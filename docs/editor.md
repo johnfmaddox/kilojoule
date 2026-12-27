@@ -45,7 +45,7 @@ If the notebook's `kj.setup()` names a textbook, or a profile that does, the sou
 
 Each argument is filled in with its symbol's own name, `T_inf=T_inf`. Tab goes from one to the next. An option, such as a geometry, is a list to pick from. If you pick it in the view before inserting, the arguments that choice doesn't use are left out. **find** changes which symbol the call works out.
 
-**Comments** puts each argument on its own line with its meaning and units. **%%showcalc** starts the new cell with it.
+**Comments** puts each argument on its own line with its meaning and units. **%%kilojoule** starts the new cell with it.
 
 ## Starting from a snippet
 

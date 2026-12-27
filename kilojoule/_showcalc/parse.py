@@ -1,4 +1,4 @@
-"""Parse stage of ``%%showcalc``: split a cell's source into statements,
+"""Parse stage of ``%%kilojoule``: split a cell's source into statements,
 with the comment text and ``#=`` equations around them and the cell's
 rubric markers.
 
@@ -66,7 +66,7 @@ class Statement:
 
 @dataclass(frozen=True)
 class CommentBlock:
-    """Comment text that ``%%showcalc --comments`` shows as Markdown
+    """Comment text that ``%%kilojoule --comments`` shows as Markdown
 
     :ivar text: the comment lines without their ``#``. A blank line in the
         code, or an empty ``#`` line, is a blank line here, so it separates
@@ -94,7 +94,7 @@ class EquationPart:
 
 @dataclass(frozen=True)
 class Cell:
-    """A parsed ``%%showcalc`` cell
+    """A parsed ``%%kilojoule`` cell
 
     :ivar tree: the cell's statements, with a ``pass`` statement in place
         of each ``#=`` line in a body (:attr:`body_equations`)
@@ -280,7 +280,7 @@ def _is_marker(comment_text: str) -> bool:
 
 
 def parse_cell(source: str) -> Cell:
-    """Parse a cell's source (without the ``%%showcalc`` line)
+    """Parse a cell's source (without the ``%%kilojoule`` line)
 
     :raises SyntaxError: if the source isn't valid Python
     """

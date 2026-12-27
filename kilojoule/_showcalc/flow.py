@@ -1,4 +1,4 @@
-"""Statements that hold others in ``%%showcalc`` (``if``, ``for`` and
+"""Statements that hold others in ``%%kilojoule`` (``if``, ``for`` and
 ``while``): the statement runs once, as Python runs it, with calls to
 display hooks added to it.
 

@@ -11,7 +11,7 @@ cylindrical or spherical coordinates::
 A field is a quantity whose magnitude is an expression of the coordinates,
 or an unknown function of them (``Unknown("K", of=(x, y))``). A vector
 field is a vector (:func:`kilojoule._matrix.vector`) with a component for
-each coordinate given. How they're shown on a ``%%showcalc`` line is
+each coordinate given. How they're shown on a ``%%kilojoule`` line is
 :mod:`kilojoule._showcalc.nabla`'s.
 """
 

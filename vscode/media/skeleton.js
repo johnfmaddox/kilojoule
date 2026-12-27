@@ -30,7 +30,7 @@
     <div id="given"></div>`,
       use: `<div class="line checks">
         <label title="An argument on each line, with what it is and its units"><input id="comments" type="checkbox"> Comments</label>
-        <label title="Start a new cell with %%showcalc, so running it shows the calculation"><input id="showcalc" type="checkbox"> <code>%%showcalc</code></label>
+        <label title="Start a new cell with %%kilojoule, so running it shows the calculation"><input id="magic" type="checkbox"> <code>%%kilojoule</code></label>
       </div>`,
     },
     snippets: {

@@ -1,4 +1,4 @@
-"""The ``%%showcalc`` pipeline, in three stages:
+"""The ``%%kilojoule`` pipeline, in three stages:
 
 1. **Parse** (:mod:`.parse`): split a cell's source into statements, with
    the comments around them and the cell's rubric markers. Runs nothing.
@@ -23,7 +23,7 @@ at the top level, and a loop shows its equations once, then a line per
 pass (:func:`.render.loop_blocks`).
 
 Debugging output goes to the ``kilojoule._showcalc`` loggers;
-``%%showcalc -v`` shows it, with kilojoule's other debug messages, for one
+``%%kilojoule -v`` shows it, with kilojoule's other debug messages, for one
 cell (see :func:`kilojoule._logging.debug_logging`).
 """
 

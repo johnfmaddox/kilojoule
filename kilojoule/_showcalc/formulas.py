@@ -1,4 +1,4 @@
-"""Formulas (roadmap feature 15) in ``%%showcalc``
+"""Formulas (roadmap feature 15) in ``%%kilojoule``
 
 A formula is used the way any other function is (D49): ``#=`` lines show,
 code calculates.
@@ -64,7 +64,7 @@ def resolve(func, namespace):
         return None
     try:
         expression = ast.fix_missing_locations(ast.Expression(copy.deepcopy(func)))
-        value = eval(compile(expression, "<showcalc>", "eval"), namespace)
+        value = eval(compile(expression, "<kilojoule>", "eval"), namespace)
     except Exception:
         return None
     return value if getattr(value, "_kj_formula", False) else None
@@ -75,7 +75,7 @@ def _value(node, namespace):
     cell hasn't defined yet)"""
     try:
         expression = ast.fix_missing_locations(ast.Expression(copy.deepcopy(node)))
-        return eval(compile(expression, "<showcalc>", "eval"), namespace)
+        return eval(compile(expression, "<kilojoule>", "eval"), namespace)
     except Exception:
         return _MISSING
 

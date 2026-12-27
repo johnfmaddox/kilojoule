@@ -29,7 +29,7 @@ class Snippets extends View {
   async insert({ where, id, example }) {
     const place = this.place(where);
     if (!place) return;
-    // in among other code it's one piece, with no %%showcalc line
+    // in among other code it's one piece, with no %%kilojoule line
     const cursor = !!place.cursor && !place.emptyCell;
     const { cells } = await this.kilojoule.ask("snippets.insert", { id, example, cursor, cells: this.target.cells });
     if (cursor && place.cursor) await insertAtCursor(place.cursor, cells[0].snippet);

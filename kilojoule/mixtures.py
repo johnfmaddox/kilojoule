@@ -82,7 +82,7 @@ COMPOSITION_COLUMNS = ("N", "y", "m", "mf")
 
 class UnknownComposition(ValueError):
     """A mixture's composition depends on a species amount that is an
-    unknown of a ``%%showcalc`` cell (D64, D26)"""
+    unknown of a ``%%kilojoule`` cell (D64, D26)"""
 
 
 class Mixture(substances.Substance):
@@ -322,7 +322,7 @@ class Mixture(substances.Substance):
 
     def _check_unknowns(self, table, state):
         """Raise :class:`UnknownComposition` if a species amount of the
-        state is an unknown of a ``%%showcalc`` cell; in the cell running,
+        state is an unknown of a ``%%kilojoule`` cell; in the cell running,
         the line then depends on it (D26)"""
         from ._showcalc import unknowns
         from .organization import SpeciesKey

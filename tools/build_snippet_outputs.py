@@ -1,5 +1,5 @@
 """Run each snippet's example and keep what it gives, for the extension to
-show: a picture, or a ``%%showcalc`` cell's Markdown
+show: a picture, or a ``%%kilojoule`` cell's Markdown
 
     python tools/build_snippet_outputs.py [ID ...]
 """
@@ -39,7 +39,7 @@ def keep(snippet, outputs):
             return path
     texts = [d.get("text/markdown") or _latex(d.get("text/latex")) or d.get("text/html") for d in data]
     embedded = re.search(r"data:image/png;base64,([A-Za-z0-9+/=]+)", "".join(filter(None, texts)))
-    if embedded and "%%showcalc" not in snippet.code:  # a captioned figure is HTML
+    if embedded and "%%kilojoule" not in snippet.code:  # a captioned figure is HTML
         path = FOLDER / f"{snippet.id}.png"
         path.write_bytes(base64.b64decode(embedded.group(1)))
         return path

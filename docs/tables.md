@@ -24,7 +24,7 @@ kj.states.fix(1, water)
 | Write | Gives |
 | --- | --- |
 | `T[1] = …`, `h['2s'] = …` | sets a state's value; the ID is text, so `T[1]` is `T['1']` |
-| `T[1]` | the value (in plain Python, `KeyError` if state 1 has none; in `%%showcalc`, an unknown) |
+| `T[1]` | the value (in plain Python, `KeyError` if state 1 has none; in `%%kilojoule`, an unknown) |
 | `states[1, 'T']` | the same value |
 | `1 in T` | whether state 1 has a value for T |
 | `T[1] = None`, `del T[1]` | removes the value |
@@ -83,7 +83,7 @@ Each state records its substance, in a `substance` column shown first. A propert
 
 ## Species
 
-A state that is a mixture has a row per species under its own: a states column's second index is a species, by name or formula (roadmap D63). `N[2]` is state 2's amount and `N[2, 'CO2']` its carbon dioxide's; `%%showcalc` writes it species first, as the textbook does: $N_{\mathrm{CO_2},2}$.
+A state that is a mixture has a row per species under its own: a states column's second index is a species, by name or formula (roadmap D63). `N[2]` is state 2's amount and `N[2, 'CO2']` its carbon dioxide's; `%%kilojoule` writes it species first, as the textbook does: $N_{\mathrm{CO_2},2}$.
 
 ```python
 products = kj.Mixture({"CO2": 3, "H2O": 4, "N2": 18.8}, abbreviation="P")
@@ -107,7 +107,7 @@ y['P', 'N2']*h_molar['P', 'N2']   # kJ/kmol_P
 - **A plain fraction takes on its state's mixture**: `y[2, 'N2'] = 0.66` is in kmol_N2/kmol_P once state 2 is P, so y·p is in kPa. A plain amount takes on its species: `N[2, 'CO2'] = 3` is 3 kmol_CO2. A fraction in a name of its own (`y_N2 = 0.66`) stays plain.
 - **A species must be one of the state's components**, once the state has a substance: `y[1, 'CO'] = 0.1` for an air state raises, and so does any species entry for a water state. A state whose substance is `kj.Mixture(species=...)` takes any species: its rows define the mixture (see [Substances](substances.md#a-mixture-from-a-states-species-rows)).
 - `p_i`, `h_molar`, `s_molar` and `g_molar` are columns of every table, shown once they hold a value; `p_i` has no `Delta_` column.
-- `g`, the Gibbs function per unit mass (h − T s), is a column of every table too, shown once it holds a value, with `Delta_g`. `from kilojoule.symbols import *` doesn't bind it, since a notebook's `g` is gravity and re-running the import cell would replace it: it's `kj.g`, and `g[2] = h[2] - T[2]*s[2]` in a `%%showcalc` cell with no `g` of its own binds it. `fix()` fills it once it's shown.
+- `g`, the Gibbs function per unit mass (h − T s), is a column of every table too, shown once it holds a value, with `Delta_g`. `from kilojoule.symbols import *` doesn't bind it, since a notebook's `g` is gravity and re-running the import cell would replace it: it's `kj.g`, and `g[2] = h[2] - T[2]*s[2]` in a `%%kilojoule` cell with no `g` of its own binds it. `fix()` fills it once it's shown.
 - A name that isn't defined, given a state and a species (`x_i[2, 'CO2'] = 0.3`), becomes a states column, as `cp[3] = 4.18` does; given two states, a processes column. A state named after a substance (`'air'`) makes that ambiguous and is an error that asks for another name.
 
 ## Showing a table
@@ -138,7 +138,7 @@ Wdot['comp'] = mdot[1]*(h[1] - h[2])   # a process named for its equipment
 
 A process table has no substance column: its values keep the units they come with (kJ/kg_a from air's enthalpies). It has no ranges either, other than `q[:]`.
 
-In `%%showcalc`, `q[2, 3]` is written $q_{2\to3}$, a process that isn't in the table is an unknown as a missing state's value is, and an undefined name used with two states, `Qdot_loss[2, 3] = …`, adds a column to `processes` (D6). A name that starts like a column the table shows, `q_in` or `w_net`, takes that column's units when it's an unknown.
+In `%%kilojoule`, `q[2, 3]` is written $q_{2\to3}$, a process that isn't in the table is an unknown as a missing state's value is, and an undefined name used with two states, `Qdot_loss[2, 3] = …`, adds a column to `processes` (D6). A name that starts like a column the table shows, `q_in` or `w_net`, takes that column's units when it's an unknown.
 
 ### Changes in state properties
 
@@ -198,7 +198,7 @@ q_fuel = Q['burner']/N['F']                       # kJ/kmol_C3H8
 - **Substances**: a state with one species becomes that substance; a state with several becomes `kj.Mixture(species='P')`, its composition read from the rows (`mix2` for a state named by a number, as `2`). A state that already has a substance keeps it if it's the same composition; otherwise the reaction raises, naming it, and fills nothing.
 - **Sums on the formation basis**: across a reaction, `H_in`, `H_out`, `Delta_H`, `Delta_U`, `Delta_S` and `Delta_G` (and their rates) add Σ N_i h̄_i over each state's species rows, whatever the convention, so the zeros of different substances agree. Each h̄_i, s̄_i and ḡ_i is the state's `h_molar`, `s_molar` or `g_molar` row if it has one (a value from a table, or one `fix()` filled), else the species as an ideal gas at the state's T, and at its partial pressure for s̄ and ḡ. ū_i is h̄_i − R̄T. The rates scale the amounts to the states' mdot.
 - **Per-kg changes** (`Delta_h`) across a reaction would compare different substances, so they stay empty; `Delta_T` and `Delta_p` don't.
-- **In `%%showcalc`**, `H_in['burner']` and `H_out['burner']` are written term by term: $\left( N_{\mathrm{CO_2},P}\,\bar h_{\mathrm{CO_2},P} + \dots \right)$, with their values.
+- **In `%%kilojoule`**, `H_in['burner']` and `H_out['burner']` are written term by term: $\left( N_{\mathrm{CO_2},P}\,\bar h_{\mathrm{CO_2},P} + \dots \right)$, with their values.
 - **Running it again** with another reaction replaces its states' species rows, those `kj.equilibrium` filled too. `processes['burner'].reaction` is the reaction.
 
 `kj.reactions.complete("C3H8", air=1.5)` writes out complete combustion with 150 % of the theoretical air, `C3H8 + 7.5 (O2 + 3.76 N2) -> 3 CO2 + 4 H2O + 2.5 O2 + 28.2 N2`, with `.AF`, the air–fuel ratio (kg_a/kg_C3H8), and `.theoretical_O2`. Less than the theoretical air leaves CO or fuel in the products, so that reaction is written out by hand.
@@ -220,12 +220,12 @@ Q['burner'] = H_out['burner'] - H_in['burner']                           # with 
 - **Species**: the minimum is taken over every neutral NASA gas made of those elements: 160 for C, H, O and N, including CO, OH, NO, H and O. `species=['N2', 'H2', 'NH3']` limits it to the gases you list. Condensed species, such as H2O(L) and C(gr), aren't included yet.
 - **T or h**: give `T`, or `h` to find T, either as the whole mixture's enthalpy on the formation basis in kJ (`H_in['burner']`) or in kJ/kg. This is CEA's "hp" problem; the adiabatic flame temperature of methane with theoretical air (O2 + 3.76 N2) comes out 2224 K. With neither, it uses the state's T; `p` defaults to the state's p.
 - **What it fills**: the state's species rows down to a mole fraction of 5×10⁻⁶ (`trace=`, CEA's default), its `N`, `T` and `p`. The state's earlier composition rows are replaced. A state with no substance becomes `kj.Mixture(species='P')`; a state of another substance raises. The species left out hold about 2×10⁻⁵ of the enthalpy, so `H_out` differs from `h=` by that much; `trace=1e-10` keeps them.
-- **It's a black box**: `%%showcalc` shows the problem and the resulting composition as a table, not the steps. The result's `.y`, `.N`, `.T` and `.elements` hold every species, traces too.
+- **It's a black box**: `%%kilojoule` shows the problem and the resulting composition as a table, not the steps. The result's `.y`, `.N`, `.T` and `.elements` hold every species, traces too.
 - **The textbook's method**, the extent of reaction with $K_p$ from `kj.reactions.Kp`, will come through the equation solver (roadmap feature 4), which isn't in this version yet.
 
 ### Net sums
 
-`q.net(1, 2, 3, 4)` adds a column's entries around a cycle, from the first state back to it: q₁→₂ + q₂→₃ + q₃→₄ + q₄→₁. The entries keep their signs, so give heat transfer out and work in as negative values. A process with no entry adds nothing. `%%showcalc` writes the sum out, with a 0 for each process that has no entry, so a wrong sign shows:
+`q.net(1, 2, 3, 4)` adds a column's entries around a cycle, from the first state back to it: q₁→₂ + q₂→₃ + q₃→₄ + q₄→₁. The entries keep their signs, so give heat transfer out and work in as negative values. A process with no entry adds nothing. `%%kilojoule` writes the sum out, with a 0 for each process that has no entry, so a wrong sign shows:
 
 ```python
 w_net = w.net(1, 2, 3, 4)
@@ -237,7 +237,7 @@ $$w_{\mathrm{net}} = w_{1\to2} + w_{2\to3} + w_{3\to4} + w_{4\to1} = -250\ \math
 
 A plot draws a process from its states: `Ts.plot_process(processes[2, 3])` is `Ts.plot_process(states[2], states[3])`, along the process's path if it has one. Without one, the path comes from the states, as it does for two states: a property that's the same at both (`p[3] = p[2]`) is held constant, and two states with the same entropy (`s[2] = s[1]`) are joined by an isentropic line. A named process needs its states first, from `kj.processes.add('comp', 1, 2)`.
 
-Set the path next to the process's analysis: in `%%showcalc`, `processes[1, 2, 'path'] = 'isentropic'` shows as path<sub>1→2</sub> = isentropic.
+Set the path next to the process's analysis: in `%%kilojoule`, `processes[1, 2, 'path'] = 'isentropic'` shows as path<sub>1→2</sub> = isentropic.
 
 ### Showing the table
 

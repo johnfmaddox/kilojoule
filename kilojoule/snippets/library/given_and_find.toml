@@ -3,7 +3,7 @@ category = "Solving"
 order = 1
 description = "The start of a solution: what's known, with units, and what's asked for."
 code = '''
-%%showcalc
+%%kilojoule
 "### Given"
 ${1:T_s} = Quantity(${2:80}, '${3:degC}')
 ${4:T_inf} = Quantity(${5:20}, '${6:degC}')

@@ -471,7 +471,7 @@ def html_figure_to_latex(html, out_path):
 
 def extract_cell_figures(nb, stem):
     """Apply `html_figure_to_latex` to every `<figure>` block in a code
-    cell's output, under `text/html` or `text/markdown` (a `%%showcalc`
+    cell's output, under `text/html` or `text/markdown` (a `%%kilojoule`
     cell's output, which holds the optimizer's `#[plot]`), landing the
     fixed LaTeX in `text/markdown` (creating it if absent) and writing each
     extracted image to a file next to the notebook (mutates `nb` in place).
@@ -633,7 +633,7 @@ def extract_cell_attachments(nb, stem):
 # ---------------------------------------------------------------------------
 _ALIGN_ENV_RE = re.compile(r"\\begin\{align\*?\}(.*?)\\end\{align\*?\}", re.DOTALL)
 
-# Code-cell outputs that can hold an `align` block: `%%showcalc` displays
+# Code-cell outputs that can hold an `align` block: `%%kilojoule` displays
 # Markdown, `Summary`/`Quantities` display LaTeX.
 _ALIGN_OUTPUT_MIMETYPES = ("text/markdown", "text/latex")
 
@@ -1459,7 +1459,7 @@ def ensure_blank_lines_before_lists(nb):
 # ---------------------------------------------------------------------------
 # kilojoule numbers a labeled equation itself in the notebook, as
 # "\tag{3} %kilojoule-label{eq:energy}" (KaTeX, VS Code's math renderer,
-# has no \label), and shows a reference in %%showcalc text as
+# has no \label), and shows a reference in %%kilojoule text as
 # "<!--kilojoule-eqref{eq:energy}-->(3)<!--/kilojoule-eqref-->".
 # These are the forms kilojoule._showcalc.labels writes.
 _KILOJOULE_TAG_RE = re.compile(r"\\tag\{[^{}]*\}\s*%kilojoule-label\{([^{}\s]+)\}")

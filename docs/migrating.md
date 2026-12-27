@@ -19,7 +19,7 @@ Give it several notebooks at once, or a shell glob (`Homework/*/*.ipynb`).
 
 ### `repeat-flags`: `%%showcalc --repeat-for` becomes a `for` loop
 
-`%%showcalc --repeat-for "i in comps"` (or `-r`) ran the cell's code once for each value, with the loop variable set but never written in the cell. `--repeat-n N` (`-n`) ran it N times. Both were removed: `%%showcalc` shows a `for` loop in the cell, as each equation once and then a line per pass.
+`%%showcalc --repeat-for "i in comps"` (or `-r`) ran the cell's code once for each value, with the loop variable set but never written in the cell. `--repeat-n N` (`-n`) ran it N times. Both were removed: the cell magic shows a `for` loop in the cell, as each equation once and then a line per pass.
 
 ```python
 %%showcalc --repeat-for " i in ['N2', 'O2', 'Ar', 'm'] "
@@ -29,12 +29,33 @@ mf[i] = y[i]*M[i]/M['m']
 becomes
 
 ```python
-%%showcalc
+%%kilojoule
 for i in ['N2', 'O2', 'Ar', 'm']:
     mf[i] = y[i]*M[i]/M['m']
 ```
 
 `--repeat-n 3` becomes `for _ in range(3):`. The cell's other flags stay. The lines of a string written over several lines aren't indented, since that would change the string.
+
+### `kilojoule-magic`: `%%showcalc` becomes `%%kilojoule`
+
+The cell magic was named `%%showcalc` until kiloJoule 0.7.0. It's now `%%kilojoule`, with `%%kj` as a short form, as `kj` is for the package. The cell does more than show a calculation: a name with no value is an unknown, `==` states an equation, and `--solve` solves the cell's equations. The new name says which package reads the cell.
+
+```python
+%%showcalc --solve
+h = c_p*(T_2 - T_1)
+```
+
+becomes
+
+```python
+%%kilojoule --solve
+h = c_p*(T_2 - T_1)
+```
+
+- The flags and the cell's code stay as they are.
+- A line magic, `%showcalc x = 2*y`, becomes `%kilojoule x = 2*y`.
+- `%%showcalc` still works until kiloJoule 1.0, and warns each time it runs.
+- The rule writes `%%kilojoule`. Use `%%kj` where you'd rather type less: the two do the same thing.
 
 ### `template-imports`: a template import becomes `setup()`
 
@@ -142,7 +163,7 @@ kj.Summary()
 - `#=` lines keep `formulas.NAME`: they're kiloJoule's grammar, not Python, so `formulas` there is always the library. A code line gets `kj.formulas.NAME`.
 - `import numpy as np` and `import matplotlib.pyplot as plt` are added where the notebook uses `np` or `plt`, which `from kilojoule import *` gave and the new lines don't.
 - A later `from kilojoule import *` is removed.
-- `kj` is the house style, not a requirement. `import kilojoule` or `import kilojoule as kJ` works the same: `%%showcalc` drops whatever the notebook calls the package, a `#=` line may write `kJ.formulas.NAME`, and a note about a new column names the table as the notebook does (`kJ.states`).
+- `kj` is the house style, not a requirement. `import kilojoule` or `import kilojoule as kJ` works the same: `%%kilojoule` drops whatever the notebook calls the package, a `#=` line may write `kJ.formulas.NAME`, and a note about a new column names the table as the notebook does (`kJ.states`).
 - Left for a person, with a note: a notebook that binds `kj` itself, and one that calls `moody_friction_factor` (now `kj.formulas.moody_friction_factor`, with the formula's symbols `Re_D`, `epsilon` and `D`) or uses `properties_dict` (use a column's units, `kj.states.dict[name].units`).
 
 After this change `from kilojoule import *` gives the math, `Quantity`, `qty` and `Unknown` only, so an unmigrated notebook's `setup(...)` raises `NameError: name 'setup' is not defined`.

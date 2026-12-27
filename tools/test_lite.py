@@ -320,7 +320,7 @@ def view_problems(seen):
         found.append(f"the formulas' count reads {seen['formulas']!r}")
     if "Churchill" not in seen["shown"]:
         found.append(f"the formula shown starts {seen['shown']!r}")
-    if not (seen["formulaCell"].startswith("%%showcalc") and "churchill_bernstein(" in seen["formulaCell"]):
+    if not (seen["formulaCell"].startswith("%%kilojoule") and "churchill_bernstein(" in seen["formulaCell"]):
         found.append(f"the formula's cell is {seen['formulaCell'][:80]!r}")
     if not seen["snippets"].endswith(" snippets"):
         found.append(f"the snippets' count reads {seen['snippets']!r}")

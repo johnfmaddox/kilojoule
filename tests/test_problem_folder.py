@@ -54,7 +54,7 @@ def wire(points=True):
         md("## Find\n(a) the heat rate"),
         md("## Solution"),
         md("### (a) Heat rate"),
-        code(f"%%showcalc\nq = h*A*(T_s - T_inf)  {mark}", find=[("q", "W")]),
+        code(f"%%kilojoule\nq = h*A*(T_s - T_inf)  {mark}", find=[("q", "W")]),
         code("#[student locked]\nkj.check_solutions(['q'])"),
     )
 
@@ -213,7 +213,7 @@ def test_a_problem_builds_its_three_folders(tmp_path):
     # the solution handed out: no markers, no instructor's cells, no rubric record
     solution = json.loads((folder / "Solution" / "Wire-Solution.ipynb").read_text(encoding="utf-8"))
     sources = ["".join(c["source"]) for c in solution["cells"]]
-    assert "%%showcalc\nq = h*A*(T_s - T_inf)" in sources
+    assert "%%kilojoule\nq = h*A*(T_s - T_inf)" in sources
     assert "kj.check_solutions(['q'])" in sources  # its marker gone
     assert not any("#[" in text or "store_solutions" in text for text in sources)
     assert result.solution.removed == 1
@@ -392,7 +392,7 @@ def test_building_again_after_a_change_has_no_stale_page_map_warning(tmp_path):
     folder = make_problem(tmp_path)
     build_problem(folder, pdf=False, exports=False)
     nb = wire()
-    nb["cells"] += [md("### (b) Wire temperature"), code("%%showcalc\nT_w = T_s  #[find]", find=[("T_w", "K")])]
+    nb["cells"] += [md("### (b) Wire temperature"), code("%%kilojoule\nT_w = T_s  #[find]", find=[("T_w", "K")])]
     (folder / "Wire.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf-8")
     again = build_problem(folder, pdf=False, exports=False, overwrite=True)
     assert not any("page map" in w for w in again.warnings), again.warnings

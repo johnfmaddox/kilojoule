@@ -32,7 +32,7 @@ It opens each notebook in the site, runs all its cells, and lists the cells that
 
 ## What works, and what can't
 
-Calculations with units, `%%showcalc`, the solver and the optimizer, the formula library with `kj.formulas.browse()`, snippets, ideal gases, solids, plots and diagrams all work. So do the Formulas, Snippets and Figures views of [the JupyterLab extension](jupyterlab.md), under the **kJ** icon in the right side bar.
+Calculations with units, `%%kilojoule`, the solver and the optimizer, the formula library with `kj.formulas.browse()`, snippets, ideal gases, solids, plots and diagrams all work. So do the Formulas, Snippets and Figures views of [the JupyterLab extension](jupyterlab.md), under the **kJ** icon in the right side bar.
 
 | | In a browser |
 |---|---|

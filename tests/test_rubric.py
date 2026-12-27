@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for kilojoule.rubric: the marker syntax, %%showcalc's rubric
+"""Tests for kilojoule.rubric: the marker syntax, %%kilojoule's rubric
 capture, building a problem rubric from a notebook, and combining/rendering
 rubric files."""
 
@@ -189,15 +189,15 @@ def test_rubric_export_skips_options_and_warns_about_broken_markers():
         _md("# Problem"),
         _md("## (a) [3 points] Find the work.\n\n<!--[hide]-->\n<!--[3 bxo]-->"),
         _code("x = 1  #[hide]\ny = 2  #[2 bxo]\n"),
-        _code("%%showcalc\nz = 3  #[box]\n"),
+        _code("%%kilojoule\nz = 3  #[box]\n"),
     ]}
     build = build_rubric(nb, "p.ipynb")
     assert "hide" not in build.markdown
     warnings = "\n".join(build.warnings)
     assert "`<!--[3 bxo]-->` is read as an ordinary comment" in warnings
     assert "line 2: `#[2 bxo]` is read as an ordinary comment" in warnings
-    only_in_showcalc = [w for w in build.warnings if "work only in %%showcalc cells" in w]
-    assert len(only_in_showcalc) == 2  # the Markdown [hide] and the plain cell's, not the %%showcalc one
+    only_in_showcalc = [w for w in build.warnings if "work only in %%kilojoule cells" in w]
+    assert len(only_in_showcalc) == 2  # the Markdown [hide] and the plain cell's, not the %%kilojoule one
     assert "`<!--[hide]-->`" in only_in_showcalc[0] and "line 1: `#[hide]`" in only_in_showcalc[1]
 
 
@@ -290,7 +290,7 @@ def test_tex_options_in_markdown_or_a_plain_cell_warn():
         _code('x = 1  #[tex.after="x"]\ny = 2  #[tex.after="x]\n'),
     ]}
     warnings = "\n".join(build_rubric(nb, "p.ipynb").warnings)
-    assert warnings.count("work only in %%showcalc cells") == 2
+    assert warnings.count("work only in %%kilojoule cells") == 2
     assert "line 2: `#[tex.after=\"x]` is read as an ordinary comment" in warnings
 
 
@@ -316,7 +316,7 @@ def test_showcalc_puts_tex_in_the_rubric_item(monkeypatch):
     assert set(payload["items"][0]["latex"]) == {"lhs", "mid", "symbolic", "numeric", "result", "complex"}
 
 
-# ------------------------------------------------------- %%showcalc capture
+# ------------------------------------------------------- %%kilojoule capture
 def _showcalc(source, monkeypatch, **kwargs):
     """Run Calculations on `source`, returning (markdown, rubric payload)"""
     shown = []
@@ -399,7 +399,7 @@ def test_build_rubric_lists_summary_block_under_its_label(monkeypatch):
     nb = {"cells": [
         _md("# Problem"),
         _md("## (a) [2 points] Find the states."),
-        _code(f"%%showcalc\n{SUMMARY_SOURCE}", [output]),
+        _code(f"%%kilojoule\n{SUMMARY_SOURCE}", [output]),
     ]}
     body = build_rubric(nb, "p.ipynb").markdown
     assert "- [ / 2] Key results:\n  $\\begin{aligned}[t] " in body
@@ -496,9 +496,9 @@ def test_showcalc_comments_hide_marker_lines(monkeypatch):
 
 def test_showcalc_rubric_magic_flag():
     from IPython.core.magic_arguments import parse_argstring
-    from kilojoule.magics import ShowCalcMagics
+    from kilojoule.magics import KilojouleMagics
 
-    args = parse_argstring(ShowCalcMagics.showcalc, "--no-progression --rubric sr")
+    args = parse_argstring(KilojouleMagics.kilojoule, "--no-progression --rubric sr")
     assert args.rubric == "sr" and args.progression is False
 
 
@@ -530,7 +530,7 @@ def _code(text, outputs=()):
     return {"cell_type": "code", "metadata": {}, "outputs": list(outputs), "source": text, "execution_count": None}
 
 
-def _showcalc_cell(body, monkeypatch, magic="%%showcalc"):
+def _showcalc_cell(body, monkeypatch, magic="%%kilojoule"):
     markdown, payload = _showcalc(body, monkeypatch)
     output = {"output_type": "display_data", "data": {"text/markdown": markdown},
               "metadata": {"kilojoule": {"rubric": payload}}}
@@ -581,7 +581,7 @@ def test_build_rubric_structure(monkeypatch):
 def test_build_rubric_flags_stale_and_unrun_cells(monkeypatch):
     nb = _notebook(monkeypatch)
     nb["cells"][3]["source"] += "# edited after running\n"
-    nb["cells"].append(_code("%%showcalc\ny = a  #[1]\n"))  # never run
+    nb["cells"].append(_code("%%kilojoule\ny = a  #[1]\n"))  # never run
     warnings = "\n".join(build_rubric(nb, "pump.ipynb").warnings)
     assert "cell 4: the cell was edited after it last ran" in warnings
     assert "cell 10: has rubric markers but no saved results" in warnings

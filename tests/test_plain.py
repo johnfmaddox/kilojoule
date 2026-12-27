@@ -1,7 +1,7 @@
 """Tests for the solver and the optimizer in plain Python
 (:mod:`kilojoule._plain`): ``kj.solve``, ``Equation(..., solve=True)``,
 the optimizer's calls with an objective as text or a function, and
-unknowns made in an ordinary cell used in a ``%%showcalc`` cell."""
+unknowns made in an ordinary cell used in a ``%%kilojoule`` cell."""
 
 import math
 import sys
@@ -355,7 +355,7 @@ def test_the_optimizers_cell_run_again(cell):
         assert _m(names["r"], "mm") == pytest.approx(r_0)
 
 
-# --------------------------------- plain Python's unknowns in a %%showcalc cell
+# --------------------------------- plain Python's unknowns in a %%kilojoule cell
 
 
 def test_showcalc_uses_an_unknown_from_an_ordinary_cell(script):

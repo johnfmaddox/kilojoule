@@ -10,7 +10,7 @@ p_atm = Quantity(1, "atm")
 # %% show: search-formulas
 kj.formulas.search("Nusselt").where(flow="external", geometry="circular cylinder")
 # %% show: formulas
-%%showcalc
+%%kilojoule
 Re_D = (V*D/air.nu(T=T_f, p=p_atm)).to("")
 Pr = air.Pr(T=T_f, p=p_atm)
 Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)

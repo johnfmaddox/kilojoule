@@ -59,7 +59,7 @@ def test_a_snippet_is_complete(snippet):
     assert snippet.code.endswith("$0")
     numbers = sorted(set(stops(snippet.code)) - {0})
     assert numbers == list(range(1, len(numbers) + 1))
-    for code in (snippet.before, re.sub(r"\A%%showcalc.*\n", "", snippet.text)):
+    for code in (snippet.before, re.sub(r"\A%%kilojoule.*\n", "", snippet.text)):
         ast.parse(code)
     assert snippet.output is not None, "run tools/build_snippet_outputs.py"
 
@@ -80,7 +80,7 @@ def test_every_snippet_runs(preset, tmp_path):
     notebook = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell(c) for c in cells])
     nbclient.NotebookClient(notebook, timeout=180, kernel_name="python3",
                             resources={"metadata": {"path": str(tmp_path)}}).execute()
-    # %%showcalc shows some problems, rather than raising them
+    # %%kilojoule shows some problems, rather than raising them
     wrong = [f"{cell.source}\n{text}" for cell in notebook.cells for o in cell.outputs
              for text in [str(o.get("data", {}).get("text/markdown", o.get("text", "")))]
              if re.search(r"Not solved|Not used by the solver|Traceback", text)]
@@ -102,7 +102,7 @@ def test_the_imports_already_there_are_left_out():
 
 def test_a_showcalc_cell_keeps_its_first_line():
     integrate = snippets.get("integrate")
-    assert [c.split("\n")[0] for c in integrate.cells()] == ["import kilojoule as kj", "%%showcalc"]
+    assert [c.split("\n")[0] for c in integrate.cells()] == ["import kilojoule as kj", "%%kilojoule"]
     assert integrate.cells({"kj"}, example=False) == [integrate.code]
 
 

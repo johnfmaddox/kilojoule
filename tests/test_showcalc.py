@@ -1,4 +1,4 @@
-"""Tests for the %%showcalc pipeline (kilojoule._showcalc) and the
+"""Tests for the %%kilojoule pipeline (kilojoule._showcalc) and the
 behavior kilojoule.display builds on it. The golden-output tests
 (test_golden_outputs.py) check the LaTeX itself against course notebooks."""
 
@@ -784,7 +784,7 @@ def test_an_error_shows_the_cells_output_so_far(monkeypatch, source, shown):
     monkeypatch.setattr(display, "display", lambda obj, **kw: displayed.append(obj.data))
     with pytest.raises(Exception) as raised:
         _calc(source, {}, strict=True)
-    assert "in this %%showcalc statement" in "\n".join(raised.value.__notes__)
+    assert "in this %%kilojoule statement" in "\n".join(raised.value.__notes__)
     (output,) = displayed
     for text in shown:
         assert text in output
@@ -1152,26 +1152,26 @@ def test_an_error_in_a_while_loop_names_the_pass(monkeypatch):
 def test_the_passes_flag(flag, passes):
     from IPython.core.magic_arguments import parse_argstring
 
-    from kilojoule.magics import ShowCalcMagics
+    from kilojoule.magics import KilojouleMagics
 
-    assert parse_argstring(ShowCalcMagics.showcalc, flag).passes == passes
+    assert parse_argstring(KilojouleMagics.kilojoule, flag).passes == passes
 
 
 def test_a_passes_flag_that_isnt_a_number_is_refused():
     from IPython.core.error import UsageError
     from IPython.core.magic_arguments import parse_argstring
 
-    from kilojoule.magics import ShowCalcMagics
+    from kilojoule.magics import KilojouleMagics
 
     with pytest.raises(UsageError):
-        parse_argstring(ShowCalcMagics.showcalc, "--passes 0")
+        parse_argstring(KilojouleMagics.kilojoule, "--passes 0")
 
 
 # ------------------------------------------------------- display behavior
 
 
 def test_line_magic_with_one_statement_works():
-    """`%showcalc x = 1` passes the code without a trailing newline, which
+    """`%kilojoule x = 1` passes the code without a trailing newline, which
     used to raise IndexError"""
     namespace = {}
     calc = Calculations(namespace=namespace, input_string="x = 1", execute=True)
@@ -1247,7 +1247,7 @@ def test_a_failing_statement_names_its_cell_line():
     with pytest.raises(ZeroDivisionError) as info:
         _calc("x = 1\ny = x/0\n", {})
     notes = "\n".join(getattr(info.value, "__notes__", []))
-    assert "3\ty = x/0" in notes  # cell line 3: the %%showcalc line is line 1
+    assert "3\ty = x/0" in notes  # cell line 3: the %%kilojoule line is line 1
 
 
 def test_summary_displays_again_after_a_failing_cell():

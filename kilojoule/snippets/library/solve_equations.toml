@@ -9,7 +9,7 @@ A_wall = Quantity(12, 'm^2')
 h_i, h_o = Quantity(8, 'W/m^2/K'), Quantity(25, 'W/m^2/K')
 '''
 code = '''
-%%showcalc --solve
+%%kilojoule --solve
 ${1:T_si} = Unknown('${2:degC}')
 ${3:T_so} = Unknown('${4:degC}')
 ${5:Qdot_wall == h_i*A_wall*(T_i - T_si)}

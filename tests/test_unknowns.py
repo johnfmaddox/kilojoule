@@ -1,4 +1,4 @@
-"""Tests for unknowns in %%showcalc (roadmap feature 3): an undefined
+"""Tests for unknowns in %%kilojoule (roadmap feature 3): an undefined
 name is an unknown, a line that uses one makes its target an unknown,
 and the cell ends with a list of them. A table entry works the same
 way, and the table isn't changed."""

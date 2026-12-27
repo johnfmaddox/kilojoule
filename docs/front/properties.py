@@ -8,7 +8,7 @@ air = kj.idealgas.Properties("air")                  # NASA's fits for ideal gas
 oil = kj.realfluid.Properties("SAE 40 engine oil")   # liquids CoolProp doesn't have
 copper = kj.solid.Properties("copper")               # metals, alloys, building materials
 # %% show: properties
-%%showcalc
+%%kilojoule
 T_f = Quantity(80, "degC")
 h_fg = water.h(T=T_f, x=1) - water.h(T=T_f, x=0)
 c_p = air.c_p(T=T_f)

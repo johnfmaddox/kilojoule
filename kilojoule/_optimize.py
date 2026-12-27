@@ -2,10 +2,10 @@
 ``target`` and ``tradeoff``.
 
 Design variables are declared with :func:`~kilojoule._showcalc.unknowns.Design`;
-limits are ``<``, ``<=``, ``>`` and ``>=`` statements in a ``%%showcalc``
+limits are ``<``, ``<=``, ``>`` and ``>=`` statements in a ``%%kilojoule``
 cell, as equations are ``==`` statements.
 
-Each searches in a ``%%showcalc`` cell, which keeps the equations the
+Each searches in a ``%%kilojoule`` cell, which keeps the equations the
 search solves (:mod:`kilojoule._showcalc.optimizer`): there each call
 checks its arguments and hands the cell a :class:`Request`. In plain
 Python the objective is given as text or as a function, with its
@@ -22,11 +22,11 @@ from dataclasses import dataclass, field
 
 from ._params import solver_warning
 
-OUTSIDE_NOTE = ("given a quantity, the optimizer searches only in a %%showcalc cell, which keeps the equations it "
+OUTSIDE_NOTE = ("given a quantity, the optimizer searches only in a %%kilojoule cell, which keeps the equations it "
                 "solves: here the call is checked, and changes nothing. In plain Python, give the objective as text, "
                 "with its equations after it, or as a function")
 
-#: the requests of the ``%%showcalc`` statement running now, a list, or
+#: the requests of the ``%%kilojoule`` statement running now, a list, or
 #: ``None`` outside one
 _REQUESTS = contextvars.ContextVar("kilojoule_optimizer_requests", default=None)
 
@@ -34,7 +34,7 @@ _REQUESTS = contextvars.ContextVar("kilojoule_optimizer_requests", default=None)
 @dataclass
 class Request:
     """A call of ``maximize``, ``minimize`` or ``target`` in a
-    ``%%showcalc`` cell, checked: the cell searches"""
+    ``%%kilojoule`` cell, checked: the cell searches"""
 
     kind: str
     """``"maximize"``, ``"minimize"`` or ``"target"``"""
@@ -68,7 +68,7 @@ class Request:
 
 
 def _request(kind, objective, over, value=None, tol=None, goals=None, points=None, method=None) -> bool:
-    """Hand the ``%%showcalc`` cell running the call a :class:`Request`:
+    """Hand the ``%%kilojoule`` cell running the call a :class:`Request`:
     whether there is one"""
     requests = _REQUESTS.get()
     if requests is None:
@@ -84,7 +84,7 @@ class Front:
     getting worse
 
     ``front = kj.tradeoff(maximize=eta_th, minimize=C_total)``, in a
-    ``%%showcalc`` cell. A column for each design variable and each
+    ``%%kilojoule`` cell. A column for each design variable and each
     objective (a target has its value's column and its miss's,
     ``"dp miss"``), named as written. ``front["eta_th"]`` is a column (a
     quantity array, or a list for values that aren't numbers),
@@ -159,7 +159,7 @@ def _plain_call(kind, goals, equations, over=None, method=None, tol=None, points
     if not _plain.is_plain(*objectives):
         if equations:
             raise TypeError(f"{kind} takes equations after its objective only in plain Python, with the objective as "
-                            "text or a function. In a %%showcalc cell, write each on a line of its own")
+                            "text or a function. In a %%kilojoule cell, write each on a line of its own")
         return None
     _method(kind, method)
     frame = sys._getframe(2)
@@ -175,7 +175,7 @@ def _plain_call(kind, goals, equations, over=None, method=None, tol=None, points
 
 
 def _optimization(function):
-    """Mark `function` as one of the optimizer's calls, which ``%%showcalc``
+    """Mark `function` as one of the optimizer's calls, which ``%%kilojoule``
     runs even when its arguments hold unknowns"""
     function._kilojoule_optimization = True
     return function
@@ -194,7 +194,7 @@ def maximize(objective, /, *equations, over=None, method=None, tol=None):
     ``maximize(eta_th)`` searches every design variable (:func:`Design`)
     that `objective` depends on, within the limits (``x[6] >= 0.88``
     statements) that apply, and writes the best design and the values
-    solved with it back, as the solver does, in a ``%%showcalc`` cell.
+    solved with it back, as the solver does, in a ``%%kilojoule`` cell.
 
     In plain Python, give the objective as text, with its equations and
     limits after it, or as a function, called with the values its
@@ -299,7 +299,7 @@ def tradeoff(*equations, maximize=None, minimize=None, target=None, over=None, p
     another getting worse
 
     ``front = tradeoff(maximize=eta_th, minimize=C_total)``, in a
-    ``%%showcalc`` cell, gives a :class:`Front`, a row for each design on
+    ``%%kilojoule`` cell, gives a :class:`Front`, a row for each design on
     the front, and shows it. Each of `maximize` and `minimize` takes one
     objective or a list; `target` takes a pair, ``(objective, value)``,
     or a list of pairs, whose miss is minimized. No design is chosen, so
@@ -432,7 +432,7 @@ def _target_value(objective, value):
     if not isinstance(objective, Quantity) and any(
             declaration(symbol) is None for symbol in getattr(objective, "free_symbols", ())):
         # an unknown whose units aren't known yet (a property call's
-        # result, in a %%showcalc cell): the search checks its values'
+        # result, in a %%kilojoule cell): the search checks its values'
         return
     has_units = isinstance(objective, Quantity) and not objective.dimensionless
     if isinstance(value, Quantity) and not value.dimensionless:

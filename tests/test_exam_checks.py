@@ -21,7 +21,7 @@ def problem(where, name, kind=None):
     folder.mkdir()
     (folder / f"{name}.ipynb").write_text(json.dumps(notebook(
         md(f"# {name}\n\nFind the power."), md("## Solution"),
-        code("%%showcalc\nWdot = 12.5  #[2 find] The power", find=[("Wdot", "kW")]))), encoding="utf-8")
+        code("%%kilojoule\nWdot = 12.5  #[2 find] The power", find=[("Wdot", "kW")]))), encoding="utf-8")
     if kind is not None:
         (folder / "problem.toml").write_text(f'schema = 1\nid = "HT-0001"\ntitle = "{name}"\nkind = {kind}\n', encoding="utf-8")
     return folder

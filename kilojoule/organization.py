@@ -231,7 +231,7 @@ class Column:
     def __getitem__(self, item):
         """Look up the value for a state, by ID (coerced to `str`)
 
-        In a ``%%showcalc`` cell, the cell's code gets an unknown for a
+        In a ``%%kilojoule`` cell, the cell's code gets an unknown for a
         state the column has no value for (roadmap feature 3).
 
         A range, ``h[1:4]``, is a :class:`ColumnRange` of the states from 1
@@ -259,7 +259,7 @@ class Column:
         """Set the value for a state, by ID (coerced to `str`); converts `value`
         to `self.units` if a Quantity, or wraps it as one, if `self.units` is set
 
-        In a ``%%showcalc`` cell, a value that holds an unknown isn't
+        In a ``%%kilojoule`` cell, a value that holds an unknown isn't
         stored: the entry is an unknown (roadmap feature 3). `None` removes
         the entry."""
         key = self._key(item)
@@ -819,7 +819,7 @@ def _is_temperature_unit(units) -> bool:
 
 class FixReport(str):
     """What :meth:`QuantityTable.fix` did, as Markdown with the state's
-    row: ``%%showcalc`` shows it, and so does a plain cell"""
+    row: ``%%kilojoule`` shows it, and so does a plain cell"""
 
     def _repr_markdown_(self):
         return str(self)
@@ -1754,7 +1754,7 @@ class QuantityTable:
                         _sources.used(value)
                     return value
                 except KeyError:
-                    # in a %%showcalc cell, an unknown (see Column)
+                    # in a %%kilojoule cell, an unknown (see Column)
                     from ._showcalc.unknowns import table_unknown
 
                     unknown = table_unknown(column, state)
@@ -1797,7 +1797,7 @@ class QuantityTable:
                 state = str(index[0])
                 property = str(index[1])
                 if _unknowns.is_unknown(value) and property in self.dict:
-                    # in a %%showcalc cell, not stored (see Column)
+                    # in a %%kilojoule cell, not stored (see Column)
                     if _unknowns.table_store(self.dict[property], state, value):
                         return
                 if property not in self._shown:
@@ -1996,7 +1996,7 @@ class ProcessColumn(Column):
         ``q.net(1, 2, 3, 4)`` is q[1,2] + q[2,3] + q[3,4] + q[4,1]
 
         Each entry keeps its sign, so heat transfer out is negative. A
-        process with no entry adds nothing; ``%%showcalc`` shows it as a
+        process with no entry adds nothing; ``%%kilojoule`` shows it as a
         0 in the sum.
 
         :param *states: the cycle's states, in order; the last process

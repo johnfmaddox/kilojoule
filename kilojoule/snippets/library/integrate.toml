@@ -9,7 +9,7 @@ t_0 = Quantity(0, 'min')
 t_1 = Quantity(60, 'min')
 '''
 code = '''
-%%showcalc
+%%kilojoule
 ${1:t} = kj.Variable('${2:min}')
 ${3:Q_total} = kj.Integral(${4:Qdot_0*exp(-t/tau)}, (${1:t}, ${5:t_0}, ${6:t_1})).to('${7:kJ}')$0
 '''

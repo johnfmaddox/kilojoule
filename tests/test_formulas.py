@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tests for kilojoule.formulas (roadmap feature 15): formula files and
 sets, evaluating, rearranging, ranges and cases, showing, and code to
-paste (step 1); formulas in %%showcalc (step 2)."""
+paste (step 1); formulas in %%kilojoule (step 2)."""
 
 import math
 import subprocess
@@ -373,7 +373,7 @@ def test_code_for_cases_with_their_own_equations():
     turbulent = code.replace("brentq(_residual, ..., ...)", "brentq(_residual, 1e-3, 1)")
     out = _run(turbulent, Re_D=25000, epsilon=0.0, D=0.05)
     assert out["f"] == pytest.approx(0.0245207, rel=1e-5)
-    assert "#= $\\begin{cases}" in moody.code(style="showcalc")
+    assert "#= $\\begin{cases}" in moody.code(style="kilojoule")
     # a case chosen by the symbol being found can't be chosen in code
     with pytest.raises(ValueError, match="depends on Re_D"):
         moody.code(target="Re_D")
@@ -581,7 +581,7 @@ def test_code_for_an_implicit_equation_uses_a_root_finder():
 
 
 def test_code_for_showcalc():
-    lines = formulas.hilpert.code(style="showcalc").splitlines()
+    lines = formulas.hilpert.code(style="kilojoule").splitlines()
     assert lines[0] == "'Hilpert, from Hilpert (1933); Knudsen and Katz (1958)'"
     assert lines[1] == "#= Nubar_D = C*Re_D**m*Pr**(1/3)"
 
@@ -1060,7 +1060,7 @@ def test_sets_load_on_first_use():
     assert result.returncode == 0, result.stderr
 
 
-# ----------------------------------------------------- in %%showcalc (step 2)
+# ----------------------------------------------------- in %%kilojoule (step 2)
 
 
 @pytest.fixture

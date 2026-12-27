@@ -12,7 +12,7 @@ TOOL = Path(__file__).resolve().parent.parent / "tools" / "build_walkthrough.py"
 
 
 SMALL = """---
-cell: "%%showcalc"
+cell: "%%kilojoule"
 ---
 # A small one
 
@@ -63,7 +63,7 @@ def test_a_file_is_its_title_statement_setup_and_steps(tool):
     assert walkthrough.title == "A small one"
     assert walkthrough.statement == "What is asked."
     assert walkthrough.setup == "import kilojoule as kj\na = 1"
-    assert walkthrough.cell == "%%showcalc"
+    assert walkthrough.cell == "%%kilojoule"
     assert [step.title for step in walkthrough.steps] == ["First", "Second", "Third"]
     assert walkthrough.steps[0].text == "Say $x$ first."
     assert walkthrough.steps[1].adds == [("above", "z", "y = 2"), ("top", "", "x = 1")]

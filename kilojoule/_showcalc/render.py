@@ -1,4 +1,4 @@
-"""Render stage of ``%%showcalc``: turn an expression's AST, with values
+"""Render stage of ``%%kilojoule``: turn an expression's AST, with values
 from the evaluate stage, into LaTeX.
 
 Each expression gets a *symbolic* form (variable names as symbols) and a
@@ -921,7 +921,7 @@ class Renderer:
                 # every operator Python has is above; one added later is
                 # shown as written
                 logger.warning(
-                    "%%showcalc can't show the %s operator yet: %s",
+                    "%%kilojoule can't show the %s operator yet: %s",
                     type(node.op).__name__,
                     ast.unparse(node),
                 )

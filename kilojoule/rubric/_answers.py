@@ -1,7 +1,7 @@
 """The values a solution's rubric items record, and the files made from
 them (roadmap feature 23, D136, D137, D146)
 
-When a marked line of a ``%%showcalc`` cell runs, its rubric item records
+When a marked line of a ``%%kilojoule`` cell runs, its rubric item records
 what the line assigns: each target as the solution writes it (``T[2]``,
 ``Wdot_T``), with :func:`value_record`'s record of its value. The build
 then writes, from the saved notebook (:func:`write_answers`):
@@ -119,7 +119,7 @@ def hash_entry(record: dict, sigfigs: int = SIGFIGS) -> dict:
 
 def find_answers(nb: dict) -> Dict[str, dict]:
     """target -> its record, for every ``find`` answer the notebook's
-    ``%%showcalc`` cells saved (the last one saved, for a target found
+    ``%%kilojoule`` cells saved (the last one saved, for a target found
     twice)"""
     return _find_entries(nb)[0]
 

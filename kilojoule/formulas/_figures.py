@@ -10,7 +10,7 @@ often to show what its geometric symbols measure::
 
 ``formula.figures`` shows them in a notebook (a cell's last line), and
 the formula itself, shown, puts them under its general form. They are
-for working out a solution, so ``%%showcalc`` never shows them. A search
+for working out a solution, so ``%%kilojoule`` never shows them. A search
 result's ``.figures`` shows those of the formulas it lists, and the docs
 pages have them in each formula's section.
 """

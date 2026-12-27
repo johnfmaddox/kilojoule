@@ -5,7 +5,7 @@
   let ranges = [];
 
   // @ts-ignore
-  const page = window.kjPage({ applies_to: {}, given: [], options: {}, comments: undefined, showcalc: undefined, narrow: undefined }, {
+  const page = window.kjPage({ applies_to: {}, given: [], options: {}, comments: undefined, magic: undefined, narrow: undefined }, {
     items: "formulas",
     count: (n) => `${n} formulas`,
     query: () => ({ applies_to: state.applies_to, given: state.given }),
@@ -39,7 +39,7 @@
     call(f) {
       if (!f.computes) return undefined;
       const target = $("target")?.value;
-      return { showcalc: state.showcalc, call: { id: f.id, target: target && target !== f.output ? target : null,
+      return { magic: state.magic, call: { id: f.id, target: target && target !== f.output ? target : null,
         options: { ...state.options }, comments: state.comments } };
     },
 
@@ -51,9 +51,9 @@
 
     defaults(data) {
       state.comments ??= data.comments;
-      state.showcalc ??= data.showcalc;
+      state.magic ??= data.magic;
       $("comments").checked = state.comments;
-      $("showcalc").checked = state.showcalc;
+      $("magic").checked = state.magic;
     },
 
     cleared: () => Object.assign(state, { applies_to: {}, given: [] }),
@@ -118,6 +118,6 @@
     save();
   });
   page.keep("comments");
-  page.keep("showcalc");
+  page.keep("magic");
   page.ready();
 })();

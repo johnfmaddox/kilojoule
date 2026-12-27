@@ -163,7 +163,7 @@ def test_relative_humidity_in_a_calculation_displays_as_phi():
         ("h_f_molar", r"\overline{h}_{f}"),
         ("ho_f_molar", r"\overline{h}^{\circ}_{f}"),
         ("ho_f_molar_CO2", r"\overline{h}^{\circ}_{f,\mathrm{CO2}}"),
-        # indices: a quoted one as its text, as %%showcalc shows it
+        # indices: a quoted one as its text, as %%kilojoule shows it
         ("s['2s']", r"{ s }_{ 2s }"),
         ("T['exit']", r"{ T }_{ \mathrm{exit} }"),
         ("h['tank exit']", r"{ h }_{ \mathrm{tank}\,\mathrm{exit} }"),

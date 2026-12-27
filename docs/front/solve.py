@@ -11,12 +11,12 @@ T_sky = Quantity(-10, "degC")
 tau = Quantity(35, "min")
 T_room = Quantity(22, "degC")
 # %% show: solve
-%%showcalc --solve numeric
+%%kilojoule --solve numeric
 T_s = Unknown("degC", bounds=(0, 200))
 q_rad = epsilon*sigma*(T_s.to("K")**4 - T_sky.to("K")**4)
 q_sun == h*(T_s - T_air) + q_rad
 # %% show: ode
-%%showcalc --solve
+%%kilojoule --solve
 t = kj.Variable("min")
 T_c = Unknown("degC", of=t)
 tau*kj.d(T_c)/kj.d(t) == -(T_c - T_room)

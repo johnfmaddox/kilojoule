@@ -31,7 +31,7 @@ Code cells are never kept without a mark, even in the Given section.
 ### Marking what to keep
 
 ```python
-%%showcalc
+%%kilojoule
 #[student]
 # Pan wall thickness
 t = Quantity(5, 'mm')
@@ -59,7 +59,7 @@ kj.set_latex({'Rprime': r"R'"})            # not marked: removed
 - A cell that mixes student and instructor lines needs no split. Mark its student statements, and the student version holds only those, in order.
 - A statement-level marker can end a `#=` line too.
 - A build writes the check cells itself ([check cells](#check-cells)). One written by hand (`kj.check_solutions(…)`) is usually `#[student locked]`, so students run it but can't change it.
-- `student` and `locked` aren't display options, so `%%showcalc` and the rubric ignore them.
+- `student` and `locked` aren't display options, so `%%kilojoule` and the rubric ignore them.
 
 ### What's cleaned from kept cells
 
@@ -74,7 +74,7 @@ kj.set_latex({'Rprime': r"R'"})            # not marked: removed
 Mark the line that calculates each answer a part asks for with `find`, alone or with the rubric item's points:
 
 ```python
-%%showcalc
+%%kilojoule
 Wdot_T = mdot*(h[1] - h[2])   #[5 find]
 eta_T = Wdot_T/Wdot_s         #[find]
 ```
@@ -82,17 +82,17 @@ eta_T = Wdot_T/Wdot_s         #[find]
 The student version gets a cell in that part with a placeholder for each answer, in place of the part's first removed code cell:
 
 ```python
-%%showcalc
+%%kilojoule
 Wdot_T = ...   # [kJ/s]
 eta_T = ...    # []
 ```
 
 - **The target is written as in the solution**: `Wdot_T`, `T[2]`, `states[3, 'h']`.
 - **In a loop's or an `if`'s body**, `find` marks the assignment on its line, and the units are those the value has when the loop is done: `h_bar = (Nu*k/D).to('W/m^2/K')  #[find]` inside a `while` that iterates on the properties.
-- **The units are those the Find section declares** (`T_o = Unknown('degC')`), as students see them asked for; else **those of the value when the solution ran**, which `%%showcalc` saves with the cell's output. Run the solution and save it before you export. An answer with no saved units (the solution wasn't run, or the line isn't in a `%%showcalc` cell) gets no unit comment, with a warning. To ask for MW rather than kJ/s, convert in the solution: `(mdot*(h[1] - h[2])).to('MW')`.
+- **The units are those the Find section declares** (`T_o = Unknown('degC')`), as students see them asked for; else **those of the value when the solution ran**, which `%%kilojoule` saves with the cell's output. Run the solution and save it before you export. An answer with no saved units (the solution wasn't run, or the line isn't in a `%%kilojoule` cell) gets no unit comment, with a warning. To ask for MW rather than kJ/s, convert in the solution: `(mdot*(h[1] - h[2])).to('MW')`.
 - **Each part's answers share one cell**, in order. A part runs from its heading to the next part or question heading. `@c` files an answer under part (c), as it does a rubric item (`#[5 find @c]`). Answers before any part heading get a cell of their own, after the problem statement.
 - **Where it goes:** in place of the part's first removed code cell, or after its last kept cell if none of its code is removed.
-- **An answer that kept code already assigns gets none**, though declaring it `Unknown(...)` in a kept Find section doesn't count: that names the answer, and the student still calculates it. A kept `%%showcalc` cell with `h_bar = ...  # [W/m^2/K]` is the scaffold, written by hand; the worksheet still gets the answer's line.
+- **An answer that kept code already assigns gets none**, though declaring it `Unknown(...)` in a kept Find section doesn't count: that names the answer, and the student still calculates it. A kept `%%kilojoule` cell with `h_bar = ...  # [W/m^2/K]` is the scaffold, written by hand; the worksheet still gets the answer's line.
 - The export's report lists each scaffold: `add  scaffold for part (a) in place of cell 7: Wdot_T`.
 
 ### Check cells
@@ -137,13 +137,13 @@ A hash of a value rounded to 3 figures can be undone by trying every 3-figure nu
 
 A notebook saved before kiloJoule recorded values has none to hash: the build says so. Run it and save it (or `build --execute`), then build again.
 
-### `x = ...` in `%%showcalc`
+### `x = ...` in `%%kilojoule`
 
 `x = ...` is a placeholder: the answer still to do.
 
 - It's shown as the target, marked as an unknown, equal to a ?, in the units of its unit comment (`# [MW]`; `# []` is dimensionless), else those of its name or its table column (`h_2`, `T[2]`). The unit comment isn't shown.
 - The cell's list of unknowns says it's still to do. A later line that uses it is an unknown that depends on it, so the student version runs from the top without errors before any work is done.
-- It's bound to nothing: a value it held from an earlier run is removed, as for any unknown. In a plain cell, or with `%%showcalc --strict`, it's Python's `x = ...`, which binds `Ellipsis`.
+- It's bound to nothing: a value it held from an earlier run is removed, as for any unknown. In a plain cell, or with `%%kilojoule --strict`, it's Python's `x = ...`, which binds `Ellipsis`.
 
 ## The worksheet
 

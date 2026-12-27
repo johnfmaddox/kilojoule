@@ -340,5 +340,5 @@ def test_table_only_is_shown_on_its_own_line(table):
 
 def test_from_notebook():
     assert _sources.from_notebook(1)  # this test file is the notebook's code
-    code = compile("_sources.from_notebook(1)", "<showcalc>", "eval")
+    code = compile("_sources.from_notebook(1)", "<kilojoule>", "eval")
     assert eval(code, {"_sources": _sources})

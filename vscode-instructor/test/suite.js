@@ -41,9 +41,9 @@ function problem(where, name, given = "V = Quantity(15, 'm/s')") {
     metadata: { kernelspec: { name: "python3", display_name: "Python 3" }, language_info: { name: "python" } }, cells: [
       cell("markdown", `# ${name}\nAir flows over it.`),
       cell("code", "import kilojoule as kj\nfrom kilojoule.symbols import *\nkj.setup('heat transfer')\nQuantity = kj.Quantity"),
-      cell("markdown", "## Given"), cell("code", `%%showcalc\n${given}`),
+      cell("markdown", "## Given"), cell("code", `%%kilojoule\n${given}`),
       cell("markdown", "## Find\n(a) twice the speed"), cell("markdown", "## Solution"),
-      cell("markdown", "### (a) Twice the speed"), cell("code", "%%showcalc\nV_2 = 2*V  #[4 find]"),
+      cell("markdown", "### (a) Twice the speed"), cell("code", "%%kilojoule\nV_2 = 2*V  #[4 find]"),
     ] }, null, 1));
   return file;
 }
@@ -269,7 +269,7 @@ test("notebooks are checked and the score sheet made, a step at a time", async (
   const { view } = api.grade;
   // one who answered right, and one who didn't
   const source = JSON.parse(fs.readFileSync(fin, "utf8"));
-  for (const [name, code] of [["Doe, Jane", "%%showcalc\nV_2 = 2*V"], ["Roe, Rick", "%%showcalc\nV_2 = 3*V"]]) {
+  for (const [name, code] of [["Doe, Jane", "%%kilojoule\nV_2 = 2*V"], ["Roe, Rick", "%%kilojoule\nV_2 = 3*V"]]) {
     fs.mkdirSync(path.join(work, "Submissions", name), { recursive: true });
     source.cells[7].source = code;
     fs.writeFileSync(path.join(work, "Submissions", name, "Fin-123.ipynb"), JSON.stringify(source));

@@ -15,7 +15,7 @@ class Formulas extends View {
 
   defaults() {
     const config = vscode.workspace.getConfiguration("kilojoule.insert");
-    return { comments: config.get("comments"), showcalc: config.get("showcalc") };
+    return { comments: config.get("comments"), magic: config.get("magic") };
   }
 
   /** @param {any} state */
@@ -31,11 +31,11 @@ class Formulas extends View {
     return { ...formula, head, tail, figures: formula.figures.map((f, i) => ({ ...f, caption: captions[i] })) };
   }
 
-  /** @param {{where: "cell" | "cursor", call: any, showcalc: boolean}} message */
-  async insert({ where, call, showcalc }) {
+  /** @param {{where: "cell" | "cursor", call: any, magic: boolean}} message */
+  async insert({ where, call, magic }) {
     const place = this.place(where);
     if (!place) return;
-    const code = await this.kilojoule.ask("formulas.call", { ...call, showcalc: showcalc && (!place.cursor || place.emptyCell) });
+    const code = await this.kilojoule.ask("formulas.call", { ...call, magic: magic && (!place.cursor || place.emptyCell) });
     if (place.cursor) await insertAtCursor(place.cursor, code.snippet);
     else if (place.editor) await insertCells(place.editor, [code]);
   }

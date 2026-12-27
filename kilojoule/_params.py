@@ -430,7 +430,7 @@ def _parameters():
         # -- display
         "display.significant_figures": _Parameter(
             5, _int_between(1, 15),
-            "significant figures of values in %%showcalc output and Summary",
+            "significant figures of values in %%kilojoule output and Summary",
             _attribute("kilojoule.display", "significant_figures")),
         "display.table_significant_figures": _Parameter(
             4, _int_between(1, 15),
@@ -446,21 +446,21 @@ def _parameters():
             _attribute("kilojoule.organization", "default_table_caption")),
         "display.loop_passes": _Parameter(
             5, _int_between(1, 10_000),
-            "passes of a for loop %%showcalc shows, unless the cell or loop says otherwise",
+            "passes of a for loop %%kilojoule shows, unless the cell or loop says otherwise",
             _attribute("kilojoule.display", "DEFAULT_PASSES")),
         "display.unknown_show": _Parameter(
             "s", _rubric_letters,
-            "how a %%showcalc line that uses an unknown is shown (s, n, r letters), unless its "
+            "how a %%kilojoule line that uses an unknown is shown (s, n, r letters), unless its "
             "#[show=...] says otherwise; None shows it as the cell's other lines",
             _attribute("kilojoule.display", "unknown_stages")),
         "display.equation_show": _Parameter(
             "s", _equation_letters,
-            "how a shown equation (a %%showcalc #= line, or Equation(...)) is shown (s, n letters), "
+            "how a shown equation (a %%kilojoule #= line, or Equation(...)) is shown (s, n letters), "
             "unless its #[show=...] or show= says otherwise",
             _attribute("kilojoule.display", "equation_stages")),
         "display.differential": _Parameter(
             "upright", _choice("upright", "italic"),
-            "how the d of a differential on a %%showcalc #= line (d(T)) is set: 'upright' (ISO 80000-2) "
+            "how the d of a differential on a %%kilojoule #= line (d(T)) is set: 'upright' (ISO 80000-2) "
             "or 'italic'",
             _attribute("kilojoule.display", "differential")),
         "display.vectors": _Parameter(
@@ -475,7 +475,7 @@ def _parameters():
             _attribute("kilojoule.display", "index_start")),
         "display.check_tolerance": _Parameter(
             1e-6, _fraction,
-            "how closely the sides of a %%showcalc `lhs == rhs` statement must agree to be checked: "
+            "how closely the sides of a %%kilojoule `lhs == rhs` statement must agree to be checked: "
             "the largest fraction of the largest term on any side they may differ by",
             _attribute("kilojoule.display", "check_tolerance")),
         "display.conversion_factors": _Parameter(
@@ -531,13 +531,13 @@ def _parameters():
             "(kilojoule.formulas)"),
         "solver.enabled": _Parameter(
             False, _boolean,
-            "solve the equations of %%showcalc cells for their unknowns, unless a cell's "
+            "solve the equations of %%kilojoule cells for their unknowns, unless a cell's "
             "--solve or --no-solve says otherwise"),
         "solver.method": _Parameter(
             "auto", _choice(*SOLVER_METHODS),
             "how the solver works: 'auto' tries a symbolic solution first and solves numerically "
             "if there isn't one, 'symbolic' only symbolically, 'numeric' only numerically; "
-            "%%showcalc --solve METHOD says otherwise for one cell, a #[solve=METHOD] marker "
+            "%%kilojoule --solve METHOD says otherwise for one cell, a #[solve=METHOD] marker "
             "for the equations solved with its line"),
         "solver.solved_lines": _Parameter(
             "in place", _choice(*SOLVED_LINES),
@@ -547,7 +547,7 @@ def _parameters():
             "of what was solved"),
         "solver.variables": _Parameter(
             lambda: dict(DEFAULT_VARIABLE_UNITS), _variable_units,
-            "the units of an independent variable a %%showcalc call form makes (T(t), q(r=R_o)) "
+            "the units of an independent variable a %%kilojoule call form makes (T(t), q(r=R_o)) "
             "when the cell takes it at no value with units, name: units; t in s and x, y, z, r in m "
             "by default", mapping=True),
         "solver.time_limit": _Parameter(

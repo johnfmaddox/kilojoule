@@ -1455,7 +1455,7 @@ class Formula:
 
         When every value given is a single one, it's a solved function,
         as the solver gives (``kj.d(f)/kj.d(x)`` and ``kj.Integral`` take
-        it, and ``%%showcalc`` shows its closed form). When some are
+        it, and ``%%kilojoule`` shows its closed form). When some are
         arrays, it's a :class:`FunctionArray`: one function for each of
         their elements, and its value at a point has their shape followed
         by the point's.
@@ -1515,7 +1515,7 @@ class Formula:
     def _symbolic(self, target, given):
         """`target` as an expression of the unknowns (``Unknown(...)``)
         among `given`'s values, in its declared units: what a line of
-        ``%%showcalc --solve`` that calls a formula with an unknown
+        ``%%kilojoule --solve`` that calls a formula with an unknown
         computes, so the name it's assigned to has units and the solver
         can work with it
 
@@ -1879,7 +1879,7 @@ class Formula:
             raise FormulaRangeError(message)
         collected = _RANGE_NOTES.get()
         if collected is not None:
-            # %%showcalc puts it under the line (see range_notes)
+            # %%kilojoule puts it under the line (see range_notes)
             collected.append(RangeNote(self, tuple(failures), dict(values), message))
             return
         warnings.warn(message, FormulaRangeWarning, skip_file_prefixes=_skip_prefixes())
@@ -2356,7 +2356,7 @@ class Formula:
         :param target: the symbol to compute (default: its output); another
             symbol needs a closed form (:meth:`solved_for`)
         :param names: symbol -> the name to use in the code
-        :param style: ``"python"``, or ``"showcalc"`` for a ``%%showcalc``
+        :param style: ``"python"``, or ``"kilojoule"`` for a ``%%kilojoule``
             cell: the general form on a ``#=`` line, the source as a
             Markdown string
         :param options: choices (``process="cooling"``), written in place
@@ -2489,7 +2489,7 @@ class FunctionArray:
                 f"{int(np.prod(self.shape))} elements, shape {self.shape}>")
 
 
-# ------------------------------------------------------- range in showcalc
+# ------------------------------------------------- range in a kiloJoule cell
 
 _RANGE_NOTES = contextvars.ContextVar("kilojoule_formula_range_notes", default=None)
 
@@ -2497,7 +2497,7 @@ _RANGE_NOTES = contextvars.ContextVar("kilojoule_formula_range_notes", default=N
 @contextlib.contextmanager
 def range_notes():
     """Collect the range warnings formulas give inside it, rather than
-    warn: ``%%showcalc`` shows each under the line that gave it
+    warn: ``%%kilojoule`` shows each under the line that gave it
     (:attr:`RangeNote.markdown`), or warns after all if the line isn't
     shown (:meth:`RangeNote.warn`)
 
@@ -2533,7 +2533,7 @@ class RangeNote:
         return "**Outside its range:** " + _markdown_text(text + (f"; here {here}." if here else "."))
 
     def warn(self):
-        """Warn, as outside ``%%showcalc``"""
+        """Warn, as outside ``%%kilojoule``"""
         warnings.warn(self.message, FormulaRangeWarning, skip_file_prefixes=_skip_prefixes())
 
 

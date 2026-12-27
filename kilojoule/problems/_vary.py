@@ -998,7 +998,7 @@ _seen: List[str] = []
 def watch():
     """In the kernel: note each formula range or property range warning
     from here on, even ones Python would show once, and each formula
-    ``%%showcalc`` shows "Outside its range" under"""
+    ``%%kilojoule`` shows "Outside its range" under"""
     import contextlib
     import warnings
 

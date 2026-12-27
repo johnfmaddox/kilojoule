@@ -1,7 +1,7 @@
 """
     styles
     ~~~~~~
-    How ``%%showcalc`` output highlights a symbol or a line, by its role
+    How ``%%kilojoule`` output highlights a symbol or a line, by its role
     (roadmap feature 2, "Styles by role").
 
     Each role has a :class:`Style`, a mark under the symbol, a color, a
@@ -66,11 +66,11 @@ __all__ = ["Style", "ROLES", "COLORS", "SHADES", "DECORATIONS", "MARKS", "RESOLV
 
 #: the roles a style can be set for, and what each highlights
 ROLES = {
-    "unknown": "a name or table entry with no value yet, in %%showcalc output",
-    "design": "a design variable (Design(...)) the optimizer hasn't picked yet, in %%showcalc output",
+    "unknown": "a name or table entry with no value yet, in %%kilojoule output",
+    "design": "a design variable (Design(...)) the optimizer hasn't picked yet, in %%kilojoule output",
     "known": "a name or table entry with a value, in a calculation's symbolic form",
-    "solved": "a name or table entry whose value the solver found, in %%showcalc output",
-    "optimized": "a design variable the optimizer has picked a value for, in %%showcalc output",
+    "solved": "a name or table entry whose value the solver found, in %%kilojoule output",
+    "optimized": "a design variable the optimizer has picked a value for, in %%kilojoule output",
     "result": "a calculation's result (the r stage)",
     "emphasis": "a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box",
 }

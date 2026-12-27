@@ -1,4 +1,4 @@
-"""Tests for the solver (roadmap feature 4): a %%showcalc cell's
+"""Tests for the solver (roadmap feature 4): a %%kilojoule cell's
 equations with unknowns, solved after each statement, symbolically or
 numerically (D38); solved values written to the namespace or the table,
 tagged with where they came from (D94), and cleared when a cell whose
@@ -354,10 +354,10 @@ def test_an_editor_cell_id_recognizes_an_edited_cell():
     from IPython.core.interactiveshell import InteractiveShell
     from IPython.utils.capture import capture_output
 
-    from kilojoule.magics import ShowCalcMagics
+    from kilojoule.magics import KilojouleMagics
 
     shell = InteractiveShell.instance()
-    shell.register_magics(ShowCalcMagics)
+    shell.register_magics(KilojouleMagics)
 
     def run(code, cell_id):
         with capture_output():
@@ -366,11 +366,11 @@ def test_an_editor_cell_id_recognizes_an_edited_cell():
     try:
         run("import kilojoule as kj\nfrom kilojoule.units import Quantity\n"
             "T_1 = Quantity(300, 'K')\nc_p = Quantity(1.005, 'kJ/kg/K')", "setup")
-        run("%%showcalc --solve\nq = c_p*(T_2 - T_1)\nq == Quantity(50, 'kJ/kg')", "a")
+        run("%%kilojoule --solve\nq = c_p*(T_2 - T_1)\nq == Quantity(50, 'kJ/kg')", "a")
         namespace = shell.user_ns
         assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 50 / 1.005)
         # the same cell, every line edited: only its ID says it's the same
-        run("%%showcalc --solve\nq_2 = c_p*(T_3 - T_1)\nq_2 == Quantity(10, 'kJ/kg')", "a")
+        run("%%kilojoule --solve\nq_2 = c_p*(T_3 - T_1)\nq_2 == Quantity(10, 'kJ/kg')", "a")
         assert "T_2" not in namespace and "q" not in namespace
         assert namespace["T_3"].to("K").magnitude == pytest.approx(300 + 10 / 1.005)
     finally:
@@ -384,17 +384,17 @@ def test_another_cell_is_named_by_its_execution_count():
     from IPython.core.interactiveshell import InteractiveShell
     from IPython.utils.capture import capture_output
 
-    from kilojoule.magics import ShowCalcMagics
+    from kilojoule.magics import KilojouleMagics
 
     shell = InteractiveShell.instance()
-    shell.register_magics(ShowCalcMagics)
+    shell.register_magics(KilojouleMagics)
     try:
         with capture_output() as captured:
             for code, cell_id in (
                     ("from kilojoule.units import Quantity\nT_1 = Quantity(300, 'K')\n"
                      "c_p = Quantity(1.005, 'kJ/kg/K')", "setup"),
-                    ("%%showcalc --solve\nq = c_p*(T_2 - T_1)", "a"),
-                    ("%%showcalc --solve\nq == Quantity(50, 'kJ/kg')", "b")):
+                    ("%%kilojoule --solve\nq = c_p*(T_2 - T_1)", "a"),
+                    ("%%kilojoule --solve\nq == Quantity(50, 'kJ/kg')", "b")):
                 shell.run_cell(code, store_history=True, cell_id=cell_id).raise_error()
         text = "".join(output.data.get("text/markdown", "") for output in captured.outputs)
         assert "**Solved** line 2 of cell [2] for $T_{2}$" in text

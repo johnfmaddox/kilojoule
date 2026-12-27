@@ -465,7 +465,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
 
     class Formulas extends Page {
       defaults() {
-        return { comments: true, showcalc: true };
+        return { comments: true, magic: true };
       }
 
       find(state) {
@@ -477,10 +477,10 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         return this.kilojoule.ask("formulas.show", { id });
       }
 
-      async insert({ where, call, showcalc }) {
+      async insert({ where, call, magic }) {
         const place = this.session.place(where, this);
         if (!place) return;
-        const code = await this.kilojoule.ask("formulas.call", { ...call, showcalc: showcalc && (!place.cursor || place.emptyCell) });
+        const code = await this.kilojoule.ask("formulas.call", { ...call, magic: magic && (!place.cursor || place.emptyCell) });
         if (place.cursor) await this.session.insertAtCursor(place.notebook, code);
         else await this.session.insertCells(place.notebook, [code]);
       }
@@ -504,7 +504,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       async insert({ where, id, example }) {
         const place = this.session.place(where, this);
         if (!place) return;
-        // in among other code it's one piece, with no %%showcalc line
+        // in among other code it's one piece, with no %%kilojoule line
         const cursor = place.cursor && !place.emptyCell;
         const { cells } = await this.kilojoule.ask("snippets.insert", { id, example, cursor, cells: this.session.cells });
         if (cursor) await this.session.insertAtCursor(place.notebook, cells[0]);

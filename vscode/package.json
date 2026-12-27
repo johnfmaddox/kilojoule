@@ -361,10 +361,10 @@
           "default": true,
           "markdownDescription": "Insert a formula with an argument on each line, and a comment saying what it is and its units. Off: the call on one line."
         },
-        "kilojoule.insert.showcalc": {
+        "kilojoule.insert.magic": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Start a new cell for a formula with `%%showcalc`, so running it shows the calculation."
+          "markdownDescription": "Start a new cell for a formula with `%%kilojoule`, so running it shows the calculation."
         },
         "kilojoule.window.alwaysOnTop": {
           "type": "boolean",

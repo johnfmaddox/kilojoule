@@ -1,4 +1,4 @@
-"""Unknowns in ``%%showcalc`` (roadmap feature 3, incremental development).
+"""Unknowns in ``%%kilojoule`` (roadmap feature 3, incremental development).
 
 A showcalc cell keeps going past a name that isn't defined yet. The name
 becomes an *unknown*, shown highlighted wherever it appears, and every
@@ -61,7 +61,7 @@ worked out with the unknowns as symbols where that's possible, for the
 solver (roadmap feature 4): ``h = c_p*(T_2 - T_1)`` is an equation in
 ``h`` and ``T_2``.
 
-``%%showcalc --strict`` turns all of this off.
+``%%kilojoule --strict`` turns all of this off.
 """
 
 import ast
@@ -248,7 +248,7 @@ class Declaration:
 def Unknown(units=None, *, name=None, guess=None, bounds=None, of=None, size=None):
     """An unknown quantity, in `units`; with `of`, an unknown function
 
-    In a ``%%showcalc`` cell, ``T_s = Unknown("degC")`` declares ``T_s``
+    In a ``%%kilojoule`` cell, ``T_s = Unknown("degC")`` declares ``T_s``
     unknown: later lines use it as a symbol, highlighted, and the cell
     lists it at the end. It works in plain Python too, as a pint Quantity
     whose magnitude is a sympy symbol.
@@ -262,7 +262,7 @@ def Unknown(units=None, *, name=None, guess=None, bounds=None, of=None, size=Non
         (``"degF"``) is an absolute temperature, in K (°R), shown in °C
         (°F), as a table's temperatures are. ``None`` gives a plain sympy
         symbol, with no units.
-    :param name: the symbol's name; in ``%%showcalc`` it is the name the
+    :param name: the symbol's name; in ``%%kilojoule`` it is the name the
         unknown is assigned to (Default value = None)
     :param guess: a starting value: a quantity, or a number in `units`
         (``Unknown("degC", guess=25)`` is 25 °C) (Default value = None)
@@ -276,7 +276,7 @@ def Unknown(units=None, *, name=None, guess=None, bounds=None, of=None, size=Non
         value = None)
     :param size: makes an unknown vector with that many elements, or a
         matrix, ``size=(2, 2)``, for an equation such as ``K @ d == F``.
-        `guess` and `bounds` are for each element. In a ``%%showcalc``
+        `guess` and `bounds` are for each element. In a ``%%kilojoule``
         cell ``d`` can go undeclared: its size and units come from ``K``
         and ``F``. (Default value = None)
     :raises TypeError: for a guess or bound that isn't one number or
@@ -325,7 +325,7 @@ def Design(units=None, *, name=None, bounds=None, values=None, guess=None):
     ``r_p = Design(bounds=(2, 30))`` or ``D = Design("in", values=[0.5,
     0.75, 1])`` declares one; ``maximize(...)``, ``minimize(...)``,
     ``target(...)`` and ``tradeoff(...)`` search over it, in a
-    ``%%showcalc`` cell (docs/optimizer.md). Until then it is an unknown,
+    ``%%kilojoule`` cell (docs/optimizer.md). Until then it is an unknown,
     as ``Unknown(...)`` gives: later lines use it as a symbol, and the
     cell lists it at the end. The arguments are checked here and listed
     with the cell's unknowns.
@@ -612,7 +612,7 @@ class Entry:
     """for a declared unknown, the guess and bounds ``Unknown(...)`` gave,
     or ``None`` if it gave neither"""
     cell: object = None
-    """the run of a ``%%showcalc`` cell that made it (a
+    """the run of a ``%%kilojoule`` cell that made it (a
     :class:`~kilojoule._showcalc.solver.CellRef`)"""
 
 
@@ -745,7 +745,7 @@ def _cell_session(frame):
 
 def table_unknown(column, state, depth=2):
     """The unknown for table entry ``column[state]``, which the table
-    doesn't have, if a ``%%showcalc`` cell's code reads it in lenient
+    doesn't have, if a ``%%kilojoule`` cell's code reads it in lenient
     mode, else ``None`` (the caller raises ``KeyError``)
 
     :param depth: how far up the stack the reading code is, from here
@@ -764,7 +764,7 @@ def table_unknown(column, state, depth=2):
 
 def entry_unknown(column, state, depth=2):
     """The unknown table entry ``column[state]`` already is, if a
-    ``%%showcalc`` cell's code reads it and an earlier line made it one,
+    ``%%kilojoule`` cell's code reads it and an earlier line made it one,
     else ``None``: a sum such as ``q.net(1, 2, 3)`` leaves out an entry
     that isn't there, but not one that's unknown
 
@@ -1023,7 +1023,7 @@ class _Skipped:
 
 @dataclass
 class Session:
-    """Lenient mode for one run of a ``%%showcalc`` cell: what it
+    """Lenient mode for one run of a ``%%kilojoule`` cell: what it
     supplied, made unknown, removed and skipped, for the list at the end"""
 
     namespace: dict
@@ -1089,7 +1089,7 @@ class Session:
     def adopt(self):
         """Name the unknowns and independent variables made in plain
         Python (``x = Unknown("m")`` in an ordinary cell): the registry
-        has each by its name while this runs, as those a ``%%showcalc``
+        has each by its name while this runs, as those a ``%%kilojoule``
         cell declares. :meth:`give_back` puts back those not solved."""
         from . import calculus
 
@@ -1285,7 +1285,7 @@ class Session:
         def units(term, extra):
             names = {**self.namespace, **{key: entry.value for key, entry in self.registry.entries.items()
                                           if isinstance(key, str) and entry.units_from is not None}, **extra}
-            value = eval(compile(ast.Expression(term), "<showcalc>", "eval"), names)
+            value = eval(compile(ast.Expression(term), "<kilojoule>", "eval"), names)
             value = value.array if isinstance(value, _index.Indexed) else value
             return Quantity(1, getattr(value, "units", ""))
 
@@ -1319,7 +1319,7 @@ class Session:
                 isinstance(n, ast.Name) and not self.defined(n.id) for n in ast.walk(node)):
             return None
         try:
-            value = eval(compile(ast.Expression(node), "<showcalc>", "eval"), self.namespace)
+            value = eval(compile(ast.Expression(node), "<kilojoule>", "eval"), self.namespace)
         except Exception:
             return None
         return value if _matrix.is_array(value) and len(_matrix.shape(value)) == dimensions else None
@@ -1337,7 +1337,7 @@ class Session:
                     return None
                 names[n.id] = entry.value
         try:
-            value = eval(compile(ast.Expression(node), "<showcalc>", "eval"), {**self.namespace, **names})
+            value = eval(compile(ast.Expression(node), "<kilojoule>", "eval"), {**self.namespace, **names})
         except Exception:
             return None
         return value if _matrix.is_array(value) and len(_matrix.shape(value)) == 1 else None
@@ -1442,7 +1442,7 @@ class Session:
 
         for node in calculus.points(self.tree, name) if self.tree is not None else ():
             try:
-                value = eval(compile(ast.Expression(node), "<showcalc>", "eval"), self.namespace)
+                value = eval(compile(ast.Expression(node), "<kilojoule>", "eval"), self.namespace)
             except Exception:
                 continue
             if isinstance(value, Quantity) and not is_unknown(value):
@@ -1521,7 +1521,7 @@ class Session:
         original = entry.value
         entry.value = trial
         try:
-            return [eval(compile(ast.Expression(side), "<showcalc>", "eval"), self.namespace, self.locals)
+            return [eval(compile(ast.Expression(side), "<kilojoule>", "eval"), self.namespace, self.locals)
                     for side in sides]
         except Exception:
             return None

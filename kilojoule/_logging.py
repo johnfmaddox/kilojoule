@@ -4,7 +4,7 @@ kilojoule's modules write their debugging messages with :mod:`logging`,
 each to its own logger under ``kilojoule`` (``kilojoule.idealgas``,
 ``kilojoule._showcalc.render``, ...). Nothing is shown unless asked for:
 
-- ``%%showcalc -v`` shows kilojoule's debug messages for that cell;
+- ``%%kilojoule -v`` shows kilojoule's debug messages for that cell;
 - ``with debug_logging(): ...`` shows them for a block of code;
 - ``verbose=True`` on a kilojoule function shows that module's messages
   for the call;

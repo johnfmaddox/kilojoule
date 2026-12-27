@@ -17,7 +17,7 @@ from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
-OUTSIDE = "searches only in a %%showcalc cell"
+OUTSIDE = "searches only in a %%kilojoule cell"
 
 
 @pytest.fixture(autouse=True)
@@ -119,7 +119,7 @@ def test_values_with_units_are_checked_against_them():
 
 
 def test_each_call_warns_and_changes_nothing():
-    # maximize, minimize, target and tradeoff search only in %%showcalc
+    # maximize, minimize, target and tradeoff search only in %%kilojoule
     r_p = Design(bounds=(2, 30))
     work = Quantity(1, "kJ") * r_p
     for call, note in ((lambda: maximize(work), OUTSIDE), (lambda: minimize(work, over=[r_p]), OUTSIDE),

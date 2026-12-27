@@ -46,7 +46,7 @@ kj.formulas.search("Nusselt").where(Re_D=Re_D, Pr=Pr)
 - **`.where(symbol=value)`** keeps the formulas whose range admits the value, in their own units (a quantity converts). A column "Here" says which case applies, and marks a range the source doesn't state or a condition that needs another value. A formula outside its range is listed under "Left out", saying why. One that doesn't use the symbol is dropped.
 - **Each name links to the formula's section in the docs.** The built-in formulas link to kiloJoule's docs (`kj.params["formulas.docs_url"]` says where those are); a set of your own links when its `set.toml` gives `docs`.
 - **The result is a list:** index it (`found[0]`), loop over it, or reach a formula by ID (`found.hilpert`). A set narrows the same way: `kj.formulas.heat_transfer.where(geometry="circular tube")`.
-- **Write the search in the notebook.** It re-runs with the notebook, and its table prints in the PDF. In a `%%showcalc` cell it shows as the table.
+- **Write the search in the notebook.** It re-runs with the notebook, and its table prints in the PDF. In a `%%kilojoule` cell it shows as the table.
 
 ### Browsing with widgets
 
@@ -96,7 +96,7 @@ Replace each `...` with a value or a name. An argument that's commented out is o
 - **A case with its own equation.** The Moody friction factor is 64/Re_D up to Re_D = 2300 and Colebrook above (`formulas.laminar_friction_factor` and `formulas.colebrook` are aliases for it), so `kj.formulas.moody_friction_factor(Re_D=1000)` needs no roughness, while a turbulent Re_D needs `epsilon` and `D`. Finding `Re_D` from `f` tries each case it has the symbols for.
 - **Arrays.** Give any symbol an array and the others single values, and the result is an array: the formula at each element, the others held. Arrays given together broadcast as NumPy's do (a 2 × 1 array and 3 values give 2 × 3), each element gets its own case, and a list of quantities, `L=[qty(10, "mm"), qty(20, "mm")]`, is an array of them.
 - **Intermediates.** Some formulas work out a group of symbols before the equation: the fin formulas' fin parameter `m = sqrt(h*P/(k*A_c))` and excess temperature `theta_b = T_b - T_inf`. They're worked out from their inputs unless the call gives them: `fin_heat_rate(m=m, M=M, L=L, tip="adiabatic")` uses your `m` and needs no `h`, `P`, `k` or `A_c`. Solving for a symbol inside one, `evaluate("h", …)`, writes the intermediate out in full first.
-- **A function of position.** A formula with a position, such as the fin's temperature `T` at `x`, gives a function when the call leaves the position out: `T_fin = kj.formulas.fin_temperature(…, tip="adiabatic")`. `T_fin(qty(20, "mm"))` is the temperature there, and `T_fin(x_values)` gives one for each point of an array. In a `%%showcalc` cell it's shown in closed form, `(59.432 cosh(14.178 x − 0.70888) + 25) °C`, in the units the base temperature was given in. `kj.d(T_fin)/kj.d(x)` and `kj.Integral(T_fin, x)` take it. When other arguments are arrays (three conductivities), the result holds a function for each, and calling it with 100 points gives a 3 × 100 array. Giving any symbol as `kj.Variable("m", name="x")` makes the result a function of it, for any formula.
+- **A function of position.** A formula with a position, such as the fin's temperature `T` at `x`, gives a function when the call leaves the position out: `T_fin = kj.formulas.fin_temperature(…, tip="adiabatic")`. `T_fin(qty(20, "mm"))` is the temperature there, and `T_fin(x_values)` gives one for each point of an array. In a `%%kilojoule` cell it's shown in closed form, `(59.432 cosh(14.178 x − 0.70888) + 25) °C`, in the units the base temperature was given in. `kj.d(T_fin)/kj.d(x)` and `kj.Integral(T_fin, x)` take it. When other arguments are arrays (three conductivities), the result holds a function for each, and calling it with 100 points gives a 3 × 100 array. Giving any symbol as `kj.Variable("m", name="x")` makes the result a function of it, for any formula.
 - **Range.** A value outside the range the source states warns (`FormulaRangeWarning`), at the notebook's line. `kj.params["formulas.out_of_range"] = "ignore"` turns that off, and `"error"` makes it an error. Your own `kilojoule.toml` can set it for every notebook in a `[formulas]` section.
 
 ## Showing a formula
@@ -110,7 +110,7 @@ kj.formulas.fin_heat_rate.plot(L=(qty(1, "mm"), qty(100, "mm")), tip=["adiabatic
                                h=h, P=P, k=k, A_c=A_c, T_b=T_b, T_inf=T_inf)
 ```
 
-**Figures.** A formula can have figures, most often a schematic that shows what its symbols measure: the diameter `D` and roughness `epsilon` of a tube, `x` and `x_c` along a flat plate. `f.figures`, as a cell's last line, shows them with their captions, and the formula itself shows them under its general form. Its symbol table says which figure shows each symbol, "Rayleigh number based on L = A_s/P (Figure 2)", and on the docs pages that's a link to the figure. In a notebook, a search result's table has a column of thumbnails of each formula's figures (hover over one for its caption; `params["formulas.thumbnails"] = False` leaves them out). Its `.figures` shows them full size, each once, headed by the formulas that use it. They're for working out a solution, so a `%%showcalc` cell never shows them. The docs show them in each formula's section.
+**Figures.** A formula can have figures, most often a schematic that shows what its symbols measure: the diameter `D` and roughness `epsilon` of a tube, `x` and `x_c` along a flat plate. `f.figures`, as a cell's last line, shows them with their captions, and the formula itself shows them under its general form. Its symbol table says which figure shows each symbol, "Rayleigh number based on L = A_s/P (Figure 2)", and on the docs pages that's a link to the figure. In a notebook, a search result's table has a column of thumbnails of each formula's figures (hover over one for its caption; `params["formulas.thumbnails"] = False` leaves them out). Its `.figures` shows them full size, each once, headed by the formulas that use it. They're for working out a solution, so a `%%kilojoule` cell never shows them. The docs show them in each formula's section.
 
 `f.show(...)`, or `kj.Equation(f, ...)`, shows the equation in a solution, with its name, source, the case used and its note underneath. Each keyword names one of its symbols:
 
@@ -124,12 +124,12 @@ kj.Equation(kj.formulas.hilpert, Nubar_D="Nubar_D_water", Re_D="Re_D_water", Pr=
 
 `show=`, `box=`, `emph=`, `label=` and `hide=` work as they do for any `Equation`, and `note=False` leaves the line underneath out. A symbol you don't name stays the formula's own: a `C` in your notebook is never substituted for Hilpert's `C`.
 
-## In a `%%showcalc` cell
+## In a `%%kilojoule` cell
 
 A `#=` line shows a formula, and a calculation uses it. That's the rule for every equation: `#=` lines never run, and code does.
 
 ```python
-%%showcalc
+%%kilojoule
 #= formulas.dittus_boelter                                              # the general form, its note and cases
 #= formulas.dittus_boelter(Nu_D=Nu_D_air, Re_D=Re_D_air, Pr=Pr_air)     #[show=sn] with this problem's names
 #= formulas.carnot_efficiency.solved_for("T_L")                          #[box]
@@ -155,7 +155,7 @@ kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h[1], h_e=h[
 - `target="Re_D"` computes another symbol: from a closed form if there is one, otherwise with `scipy.optimize.brentq`. When the case depends on that symbol (Hilpert's on `Re_D`), code can't choose it, and `code()` says to use `evaluate`.
 - `names={"Re_D": "Re"}` renames symbols.
 - `process="cooling"` fixes an option's coefficients.
-- `style="showcalc"` writes for a `%%showcalc` cell.
+- `style="kilojoule"` writes for a `%%kilojoule` cell.
 
 When an option isn't given, the code has `process = ...` for you to fill in, so it can't run with a choice you didn't make.
 

@@ -3,7 +3,7 @@
 as a function, and ``Equation(..., solve=True)``.
 
 Python works out ``x + y == 5*m`` and throws the result away, so an
-equation can't be given as an expression outside a ``%%showcalc`` cell:
+equation can't be given as an expression outside a ``%%kilojoule`` cell:
 it's given as text, or as an :class:`~kilojoule.display.Equation`, which
 keeps its text. Each is run here as the statement a cell would have for
 it, in the namespace the call was made in, by the cell's own machinery
@@ -13,7 +13,7 @@ Nothing is displayed: a call gives a :class:`Solution`, which a notebook
 shows, as any value, where it ends a cell.
 
 The equations go in the namespace's registry with those of its
-``%%showcalc`` cells, and the values are written as those a cell solves
+``%%kilojoule`` cells, and the values are written as those a cell solves
 are (D94). A call inside a function has the function's names, and its
 values are only in the :class:`Solution`.
 """
@@ -40,7 +40,7 @@ class Solution(collections.abc.Mapping):
     ``found = kj.solve("x + y = L", "x - y = dL")``: ``found["x"]`` is a
     value, ``found["T[2]"]`` a table entry's, ``dict(found)`` all of
     them. ``print(found)`` lists them with how they were found, and a
-    notebook shows the equations and the report, as a ``%%showcalc`` cell
+    notebook shows the equations and the report, as a ``%%kilojoule`` cell
     does. An unknown that wasn't found isn't in it: ``found["z"]`` says
     why.
     """
@@ -307,7 +307,7 @@ class _Goals:
 
 
 class _Call(_display.Calculations):
-    """A plain call's equations, run as a ``%%showcalc`` cell's
+    """A plain call's equations, run as a ``%%kilojoule`` cell's
     statements are, and not displayed
 
     :param call: what the call is, for messages: ``"solve"``
@@ -351,7 +351,7 @@ class _Call(_display.Calculations):
                 self._work_out()
         finally:
             self._give_back()
-        # lines of %%showcalc cells the values complete are drawn again
+        # lines of %%kilojoule cells the values complete are drawn again
         self._refresh_others()
         for other in self._touched:
             other._update()
@@ -487,7 +487,7 @@ class _Call(_display.Calculations):
         """Say in a note which equation raised `error`, rather than the
         statement made from it"""
         if hasattr(error, "__notes__"):
-            error.__notes__ = [n for n in error.__notes__ if not n.startswith("in this %%showcalc statement")]
+            error.__notes__ = [n for n in error.__notes__ if not n.startswith("in this %%kilojoule statement")]
         if given is not None:
             error.add_note(f"in {self.call}: {given.named()}")
 
@@ -683,7 +683,7 @@ class _Call(_display.Calculations):
 
 def _kept(relation) -> bool:
     """Whether `relation` is there for any call to solve: kept by
-    ``Equation(..., solve=True)``, or a ``%%showcalc`` cell's"""
+    ``Equation(..., solve=True)``, or a ``%%kilojoule`` cell's"""
     return relation.line is None or relation.cell is None or relation.cell.noun != "equation"
 
 
@@ -693,7 +693,7 @@ def _kept(relation) -> bool:
 def _run(call, given, frame, **how) -> _Call:
     """Run a plain call made in `frame`"""
     if _display._in_calculations.get():
-        raise RuntimeError(f"{call} is for plain Python. In a %%showcalc cell, write each equation as a line of its "
+        raise RuntimeError(f"{call} is for plain Python. In a %%kilojoule cell, write each equation as a line of its "
                            "own, lhs == rhs")
     namespace = _display._frame_namespace(frame)
     try:
@@ -720,15 +720,15 @@ def solve(*equations, method=None):
     where the call is made. An unknown is a name declared with
     ``Unknown(...)``, one with no value that an equation gives (``Q =
     m*c_p*dT``), or an undefined one whose units its name gives
-    (``T_2``). They're solved as a ``%%showcalc`` cell's are, with the
+    (``T_2``). They're solved as a ``%%kilojoule`` cell's are, with the
     equations kept by ``Equation(..., solve=True)``, by earlier calls and
-    by ``%%showcalc`` cells; with no arguments, only those.
+    by ``%%kilojoule`` cells; with no arguments, only those.
 
     The values are written to their names and tables, and given in a
     :class:`Solution`; for a call in a function, names' are only in the
     ``Solution``. A warning says what wasn't solved, and why.
 
-    In a ``%%showcalc`` cell, write the equations as lines of their own.
+    In a ``%%kilojoule`` cell, write the equations as lines of their own.
 
     :param method: ``"auto"`` (symbolically, then numerically),
         ``"symbolic"`` or ``"numeric"``; ``None`` for the
@@ -774,7 +774,7 @@ def keep(equation, frame):
 
 def is_plain(*objectives) -> bool:
     """Whether an optimizer's call with these objectives, one of them text
-    or a function, is a plain one: none is in a ``%%showcalc`` cell"""
+    or a function, is a plain one: none is in a ``%%kilojoule`` cell"""
     from .units import Quantity
 
     return not _display._in_calculations.get() and any(

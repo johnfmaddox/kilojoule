@@ -6,7 +6,9 @@ Version 0.7.0
 =============
 Notebooks start with a new header: ``import kilojoule as kj``, ``from
 kilojoule.symbols import *``, then ``kj.setup(...)``, which takes a
-course profile from a ``kilojoule.toml``. ``python -m kilojoule.migrate
+course profile from a ``kilojoule.toml``. The cell magic is now
+``%%kilojoule``, or ``%%kj`` for short; ``%%showcalc`` still works, with
+a warning. ``python -m kilojoule.migrate
 --write`` rewrites older notebooks (see docs/migrating.md). New in this
 release: the solver (equations with unknowns, differential equations
 and integrals), the optimizer, the formula library (with widgets to
@@ -25,6 +27,19 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- The cell magic is renamed: ``%%showcalc`` is now ``%%kilojoule``, and
+  ``%%kj`` is a short form that does the same thing. The cell does more
+  than show a calculation (a name with no value is an unknown, ``==``
+  states an equation, ``--solve`` solves), and the new name says which
+  package reads it. ``%%showcalc`` and the line magic ``%showcalc`` still
+  work until kiloJoule 1.0 and warn each time they run.
+  ``python -m kilojoule.migrate --write notebook.ipynb`` renames them
+  (rule ``kilojoule-magic``). The entries below are written with the new
+  name.
+- Renamed with it, none of them in a release before:
+  ``Formula.code(style="kilojoule")`` (was ``"showcalc"``), a snippet's
+  ``magic`` (was ``showcalc``), and the VS Code setting
+  ``kilojoule.insert.magic`` (was ``kilojoule.insert.showcalc``).
 - A second way to show what the solver found. With
   ``kj.setup(..., solver={"solved_lines": "in report"})`` a line with
   unknowns keeps its symbolic form where it is, and the solution is
@@ -293,7 +308,7 @@ kiloJoule now needs Python 3.14.
   function or an ordinary cell. ``kj.solve("x + y = L", "x - y = dL")``
   takes equations as text or as ``kj.Equation`` objects and gives the
   values by name; ``Equation(..., solve=True)`` keeps an equation for
-  ``kj.solve()`` or a later ``%%showcalc`` cell. ``kj.maximize``,
+  ``kj.solve()`` or a later ``%%kilojoule`` cell. ``kj.maximize``,
   ``kj.minimize``, ``kj.target`` and ``kj.tradeoff`` take the objective
   as text, with its equations and limits after it, or as a function of
   the design variables. See docs/solver.md and docs/optimizer.md.
@@ -302,7 +317,7 @@ kiloJoule now needs Python 3.14.
   pressure is positive); it is now no bound on that side, as documented.
 - Fixed: running a solving cell again could leave its unknown unsolved,
   with "its sides' units don't match". An unknown declared in an earlier
-  ``%%showcalc`` cell, or given its units by an equation there, keeps
+  ``%%kilojoule`` cell, or given its units by an equation there, keeps
   its units, guess and bounds when a later cell solves it again.
 - ``cancel(x)`` works in a calculation and a ``==`` statement, as well as
   on a ``#=`` line: the term is struck through, and the line runs without
@@ -317,7 +332,7 @@ kiloJoule now needs Python 3.14.
   find`` adds them. See docs/assignments.md.
 - Matrices and vectors (roadmap feature 25). ``kj.vector`` and
   ``kj.matrix`` make them with units, the same for every element or, as
-  in a beam's stiffness matrix, each its own. ``%%showcalc`` shows
+  in a beam's stiffness matrix, each its own. ``%%kilojoule`` shows
   ``K @ d``, ``K.T``, ``kj.inv``, ``kj.det``, ``kj.norm``, ``kj.dot``,
   ``kj.cross`` and NumPy's equivalents in matrix notation, with vectors
   as columns; arrays on a line that calculates with matrices are shown
@@ -328,7 +343,7 @@ kiloJoule now needs Python 3.14.
   ``display.index_start``. ``np.linalg.inv`` works on a quantity. See
   docs/matrices.md.
 - Index (Einstein) notation: with ``i, j = kj.Index("i j")``,
-  ``t[i] = sigma[i, j]*n[j]`` in a ``%%showcalc`` cell sums over the
+  ``t[i] = sigma[i, j]*n[j]`` in a ``%%kilojoule`` cell sums over the
   repeated index, makes ``t``, and is shown as it's written.
   ``kj.kronecker`` and ``kj.levi_civita`` are the Kronecker delta and the
   permutation symbol, and ``kj.tensor`` makes an array of any number of
@@ -349,11 +364,11 @@ kiloJoule now needs Python 3.14.
 - The derivative of an expression in °C is in K per unit; it was in °C,
   which couldn't be converted.
 - An ``Unknown(...)``, ``Design(...)`` or ``kj.Variable(...)`` made in an
-  ordinary cell can be solved for in a ``%%showcalc`` cell. It was shown
+  ordinary cell can be solved for in a ``%%kilojoule`` cell. It was shown
   as an unknown, and nothing solved it. ``store_solutions`` skips a name
   that's still an unknown, with a warning, and ``check_solutions`` shows
   it as ``??``.
-- The optimizer (roadmap feature 14, step 1). In a ``%%showcalc`` cell,
+- The optimizer (roadmap feature 14, step 1). In a ``%%kilojoule`` cell,
   ``kj.maximize(expr)`` and ``kj.minimize(expr)`` choose the design
   variables (``Design(units, bounds=...)`` or ``values=[...]``) that make
   ``expr`` largest or smallest, through the equations of the cell and of
@@ -366,7 +381,7 @@ kiloJoule now needs Python 3.14.
   holds with equality, skipped points and ties. Runs whatever
   ``solver.enabled`` says; ``--no-solve`` skips it. New settings
   ``optimize.grid_points`` and ``optimize.max_combinations``. Outside
-  ``%%showcalc`` a call warns and changes nothing. See
+  ``%%kilojoule`` a call warns and changes nothing. See
   docs/optimizer.md.
 - The optimizer's ``#[plot]`` and ``#[table]`` (roadmap feature 14, step
   2). On a ``kj.maximize``/``kj.minimize`` line, after the report: the
@@ -374,7 +389,7 @@ kiloJoule now needs Python 3.14.
   grid's points and the optimum marked and infeasible stretches shaded;
   and a table of the points evaluated, with the limit each one misses.
   Both go into the PDF export, which now takes figures from a
-  ``%%showcalc`` cell's Markdown output.
+  ``%%kilojoule`` cell's Markdown output.
 - ``kj.target(expr, value)`` (roadmap feature 14, step 3): the design
   that brings ``expr`` to ``value``, or as close as the ranges and lists
   allow. Over a range, the grid's crossings of the target are refined
@@ -495,7 +510,7 @@ kiloJoule now needs Python 3.14.
   ``delta_degC``), ``.to('degC')`` for a temperature. It's a kind of
   pint's ``OffsetUnitCalculusError``. Adding is unchanged: a value in K
   added to °C is a difference.
-- In ``%%showcalc``, a name starting ``delta_`` is the Greek letter
+- In ``%%kilojoule``, a name starting ``delta_`` is the Greek letter
   with a subscript, like any other: ``delta_t`` is $\delta_t$ (a thermal
   boundary layer's thickness), ``delta_lam`` $\delta_\mathrm{lam}$, as
   the formula library writes them. It was a prefix, $\delta t$. The
@@ -510,7 +525,7 @@ kiloJoule now needs Python 3.14.
   ``M['N2']`` reads $M_{N2}$). A list written in a line (``[a, b]``) is
   drawn the same way as its value, so ``L + [2]`` reads
   $\left[1\right] + \left[2\right]$. An array of integers no longer
-  stops ``%%showcalc`` with a ``ValueError``.
+  stops ``%%kilojoule`` with a ``ValueError``.
 - Fixed: a converted expression keeps its parentheses in a larger one:
   ``(a + b).to('cm')**2`` was shown as a + b², ``a - (a - b).to('m')`` as
   a − a − b, and ``c*(a + b).to('m')`` as c · a + b. The results were right.
@@ -538,14 +553,14 @@ kiloJoule now needs Python 3.14.
   heat capacity ratio) and ``exp1``, the exponential integral $E_1$
   (``E_1`` would be the energy at state 1). Each takes a number, an
   array or a dimensionless quantity, as the Bessel functions now do too.
-  ``%%showcalc`` writes them as mathematics does: $I_0(x)$,
+  ``%%kilojoule`` writes them as mathematics does: $I_0(x)$,
   $\operatorname{erf}(x)$, $\Gamma(x)$, $E_1(x)$, not
   $\mathrm{I\_0}(x)$.
-- In ``%%showcalc``, a check (``a == b``) or limit (``a <= b``) whose
+- In ``%%kilojoule``, a check (``a == b``) or limit (``a <= b``) whose
   sides have the same dimensions but different units shows both sides,
   and the residual, in the simpler of the two units:
   ``1928.6 W/m² == 1928.6 W/m²``, not ``1.9286 W/(m·mm) == 1928.6 W/m²``.
-- In ``%%showcalc``, a ratio unit (``%``, ``‰``, ``ppm``) gets a
+- In ``%%kilojoule``, a ratio unit (``%``, ``‰``, ``ppm``) gets a
   conversion factor of its own, after the rest:
   ``t = (Q/(eta*Wdot)).to('min')`` with ``eta`` in percent shows
   ``(1 kW·min / 60 kJ) (100 % / 1)``, not one factor such as
@@ -576,7 +591,7 @@ kiloJoule now needs Python 3.14.
     units the Find section asks for. ``.solution_hashes`` and the
     worksheet are copied beside it. ``--run`` checks that the student
     version runs from the top.
-  - In ``%%showcalc``, ``x = ...`` is a placeholder: shown as a
+  - In ``%%kilojoule``, ``x = ...`` is a placeholder: shown as a
     highlighted ?, and treated as an unknown until it has a value.
   - ``export_worksheet()`` writes the problem's worksheet (``.pdf``,
     ``.tex``) and its page map (``.json``): the statement, then pages
@@ -691,7 +706,7 @@ kiloJoule now needs Python 3.14.
     blank but for their QR codes, and the copy number's box covered the
     end of a statement's first line.
   - Scoring answers automatically, a start (roadmap feature 23): a
-    marked line in ``%%showcalc`` records the values it assigns in its
+    marked line in ``%%kilojoule`` records the values it assigns in its
     rubric item, and building a problem or an assignment writes two hash
     files from them. The students' ``.solution_hashes`` holds the
     ``find`` answers only, for ``check_solutions()``; the instructor's
@@ -868,11 +883,11 @@ kiloJoule now needs Python 3.14.
   - ``intermediates``: groups such as the fin parameter
     ``m = sqrt(h*P/(k*A_c))``, worked out before the equation unless a
     call gives them. They're shown under the formula ("where m = …"),
-    written out in a ``%%showcalc`` calculation, and assigned in
+    written out in a ``%%kilojoule`` calculation, and assigned in
     ``code()``. A case can have its own.
   - ``function_of``: a call that leaves out the position (``x``) gives
     the output as a function of it, ``T_fin(qty(20, "mm"))``, shown in
-    closed form in ``%%showcalc`` and taken by ``kj.d`` and
+    closed form in ``%%kilojoule`` and taken by ``kj.d`` and
     ``kj.Integral``. With array arguments it's a function for each
     element, and its values have their shape followed by the points'.
     Giving any symbol as a ``kj.Variable`` does the same for any
@@ -1124,7 +1139,7 @@ kiloJoule now needs Python 3.14.
   method's longest stable step and a contour plot. Its node equations
   are Table 4.2's. See docs/conduction.md.
 - A formula called with an unknown (``Unknown(...)``) gives an
-  expression of it in the formula's units, in a ``%%showcalc --solve``
+  expression of it in the formula's units, in a ``%%kilojoule --solve``
   cell too, through the formula's math functions (``sinh``, ``log``,
   ``arccosh``, ``erf``, the Bessel functions), so the solver can solve
   through a formula call. ``arcsinh``, ``arccosh`` and
@@ -1179,7 +1194,7 @@ kiloJoule now needs Python 3.14.
   ``kj.Summary()`` of a Find section showed "unknown K" in a notebook
   set up with T in degC. An expression of unknowns keeps K.
 - The solver (roadmap feature 4). With ``solver.enabled`` on
-  (``kj.setup(..., solver={"enabled": True})``) or ``%%showcalc
+  (``kj.setup(..., solver={"enabled": True})``) or ``%%kilojoule
   --solve``, a cell's equations with unknowns are solved after each
   statement: ``==`` statements, assignments whose right side uses an
   unknown, and an assignment of a value to a name that's an unknown from
@@ -1241,7 +1256,7 @@ kiloJoule now needs Python 3.14.
   0 is shown as 0 (``0 K/m = 0``, not ``3.6e-15 K/m = 0``), and a zero
   is shown without its sign.
 - Unknown functions and variables from calls (roadmap feature 4, step
-  5, D110-D114): in a ``%%showcalc`` cell, ``T(t)``, ``q(r=R_o)`` and
+  5, D110-D114): in a ``%%kilojoule`` cell, ``T(t)``, ``q(r=R_o)`` and
   ``kj.d(T)/kj.d(t)`` with T or t not defined make t an independent
   variable and T an unknown function of it, with no declaration.
   ``T(t, x)`` is a function of two variables, its derivatives partial
@@ -1341,7 +1356,7 @@ kiloJoule now needs Python 3.14.
   ``kj.formulas.moody_friction_factor``; ``properties_dict`` is gone.
   ``python -m kilojoule.migrate`` rewrites a notebook (rule
   ``kj-namespace``); the template shims still give the old names until
-  1.0. ``%%showcalc`` drops ``kj.`` from what it shows. See
+  1.0. ``%%kilojoule`` drops ``kj.`` from what it shows. See
   docs/migrating.md.
 - ``qty`` is ``Quantity``: ``qty(300, "K")`` or ``qty("300 K")``.
 - Mixture rules for substance units (D19). Amounts of different
@@ -1365,7 +1380,7 @@ kiloJoule now needs Python 3.14.
   interaction parameters for and for a failed flash.
 - A species table (D63): a states column's second index is a species,
   ``N[2, 'CO2']``, ``y[2, 'CO2']``, ``p_i[2, 'CO2']``, ``h_molar[2,
-  'CO2']``, written species first in ``%%showcalc`` (N_CO2,2). ``fix()``
+  'CO2']``, written species first in ``%%kilojoule`` (N_CO2,2). ``fix()``
   fills a mixture state's species rows (fractions, molar masses, partial
   pressures, amounts, and h̄, s̄ and ḡ for an ideal gas), and a state
   shows them under its row once the notebook uses one. A plain fraction
@@ -1378,13 +1393,13 @@ kiloJoule now needs Python 3.14.
 - ``kj.Mixture(species='P')`` (D64) reads its composition from state P's
   species rows (``N``, else ``y``, ``m`` or ``mf``) each time it's used,
   and becomes state P's substance. ``idealgas`` and ``realfluid`` objects
-  of it rebuild when the rows change. In ``%%showcalc``, an unknown
+  of it rebuild when the rows change. In ``%%kilojoule``, an unknown
   amount leaves its properties unknown and the cell carries on; outside,
   ``kilojoule.mixtures.UnknownComposition`` names the unknown amounts.
 - A states column ``g``, the Gibbs function per unit mass, with
   ``Delta_g``. Shown once used. ``from kilojoule.symbols import *`` binds
   ``Delta_g`` but not ``g``, which would replace a notebook's gravity:
-  the column is ``kj.g``, and ``g[2] = …`` in a ``%%showcalc`` cell binds
+  the column is ``kj.g``, and ``g[2] = …`` in a ``%%kilojoule`` cell binds
   it.
 - Processes with several inlets and outlets (D65):
   ``kj.processes.add('mix', [1, 2], 3)``, ``kj.processes.add('hx', [1,
@@ -1406,7 +1421,7 @@ kiloJoule now needs Python 3.14.
   scaled by ``basis=``) and substances, for any balanced gas reaction.
   ``H_in``, ``H_out`` and the weighted ``Delta_`` columns of a reacting
   process sum each species' molar value on the formation basis, and
-  ``%%showcalc`` writes ``H_in`` and ``H_out`` term by term. Reactions
+  ``%%kilojoule`` writes ``H_in`` and ``H_out`` term by term. Reactions
   take groups in parentheses (``Reaction.reactants``, ``.products``),
   and ``kj.reactions.complete(fuel, air=…)`` writes out complete
   combustion with the air–fuel ratio. A pure substance's state takes its
@@ -1420,7 +1435,7 @@ kiloJoule now needs Python 3.14.
   down to a mole fraction of 5e-6 (``trace=``), its ``N``, ``T`` and
   ``p``. ``h=H_in['burner']`` (kJ, or kJ/kg) in place of ``T`` finds the
   adiabatic flame temperature. With no ``reactants`` the state's own
-  atoms shift to equilibrium. In ``%%showcalc`` it shows the problem and
+  atoms shift to equilibrium. In ``%%kilojoule`` it shows the problem and
   the composition. ``kj.reactions`` and ``kj.equilibrium`` load on first
   use. A reaction on a process run again now replaces all of its states'
   species rows, not only the ones it filled.
@@ -1453,7 +1468,7 @@ kiloJoule now needs Python 3.14.
   heat transfer, friction factors), plus your own in kiloJoule's config
   folder or a course folder next to its ``kilojoule.toml``; ``python -m
   kilojoule.formulas validate`` checks a set. See docs/formulas.md.
-- Formulas in ``%%showcalc``: ``#= formulas.NAME(...)`` shows one (with
+- Formulas in ``%%kilojoule``: ``#= formulas.NAME(...)`` shows one (with
   the cell's names, or ``.solved_for("x")``) and runs nothing; a
   calculation ``Nu_D = formulas.dittus_boelter(...)`` shows it written
   out, ``0.023 Re_D^{4/5} Pr^{0.3}``, with its name, source and case on
@@ -1478,7 +1493,7 @@ kiloJoule now needs Python 3.14.
   docs pages). In a notebook a search result's table has a column of
   thumbnails (``params["formulas.thumbnails"]``), and its ``.figures``
   shows those of the formulas it lists full size. The docs pages have
-  them; ``%%showcalc`` never shows them. A file with ``extends`` can add
+  them; ``%%kilojoule`` never shows them. A file with ``extends`` can add
   figures. The built-in friction factors and convection correlations
   come with schematics: tube flow, a rough tube, a cylinder and a sphere
   in cross flow, a flat plate, and free convection from a vertical
@@ -1582,11 +1597,11 @@ kiloJoule now needs Python 3.14.
   the heat transfer of process 2→3 (``q['2-3']`` too) and ``Wdot['comp']``
   a process named for its equipment. ``setup("thermo")`` and ``setup("humid
   air")`` give it the columns ``q``, ``w``, ``Q``, ``W``, ``Qdot`` and
-  ``Wdot``, which ``from kilojoule import *`` binds; ``%%showcalc`` writes
+  ``Wdot``, which ``from kilojoule import *`` binds; ``%%kilojoule`` writes
   them :math:`q_{2\to3}`, and ``Summary()`` shows the table after the
   states. ``q.net(1, 2, 3, 4)`` adds a column's signed entries around a
-  cycle, written out term by term in ``%%showcalc``. A process can have a
-  path (``processes[2, 3, 'path'] = 'isentropic'``, shown in ``%%showcalc``
+  cycle, written out term by term in ``%%kilojoule``. A process can have a
+  path (``processes[2, 3, 'path'] = 'isentropic'``, shown in ``%%kilojoule``
   as :math:`\mathrm{path}_{2\to3}` = isentropic), and
   ``Ts.plot_process(processes[2, 3])`` draws it from its states.
 - With ``setup("thermo")``, the processes table has the change in each
@@ -1599,7 +1614,7 @@ kiloJoule now needs Python 3.14.
   property in common, as an isentropic process, where it drew a dashed
   straight line.
 - ``setup()``'s line says it empties the states and processes tables.
-- In ``%%showcalc``, an undefined name that starts like a column the
+- In ``%%kilojoule``, an undefined name that starts like a column the
   processes table shows takes its units: ``q_in`` kJ/kg, ``Qdot_out``
   Btu/s in USCS (it was hp, from the exergy rate column).
 - ``Summary`` and ``check_solutions`` show a name that is still a whole
@@ -1613,7 +1628,7 @@ kiloJoule now needs Python 3.14.
 - **Breaking:** the column class ``kilojoule.organization.PropertyDict`` is
   now ``Column``, and its alias ``QuantityDict`` is gone. ``QuantityTable``
   keeps its name.
-- In ``%%showcalc``, each unit conversion is shown in the substituted
+- In ``%%kilojoule``, each unit conversion is shown in the substituted
   form as a factor equal to one, as on paper:
   ``0.001 m³/kg · (5 MPa · (1000 kPa / 1 MPa) − 100 kPa) · (1 kJ / 1 kPa·m³)``.
   It covers a ``.to()`` ending the right side, a table column's units,
@@ -1634,12 +1649,12 @@ kiloJoule now needs Python 3.14.
   ``scipy.optimize.minimize``. ``#[plot]`` and ``#[table]`` are marker
   options for these calls' lines. A design variable has a style role of
   its own, ``params["styles.design"]`` (purple and boxed), so in
-  ``%%showcalc`` output it reads differently from an unknown, and its
+  ``%%kilojoule`` output it reads differently from an unknown, and its
   line reads *design variable*.
 - A style can be ``shaded``: the symbol on a light background, like a
   highlighter (``Style("yellow", "shaded")``; light gray by default),
   drawn in black and at each size, which reads in grayscale too.
-- In ``%%showcalc``, a ``<``, ``<=``, ``>`` or ``>=`` statement
+- In ``%%kilojoule``, a ``<``, ``<=``, ``>`` or ``>=`` statement
   (``x[4] >= 0.88``, ``0 <= x <= 1``) is a limit: shown and checked, as
   ``==`` statements are (✓, or the failed relation and by how much),
   where it used to show ``True`` or ``False``.
@@ -1647,10 +1662,10 @@ kiloJoule now needs Python 3.14.
   ``Unknown(units, guess=, bounds=)`` takes a starting value and a range,
   checked and listed with the cell's unknowns; the ``solver.enabled``
   setting (off by default; ``setup(solver={"enabled": True})`` or a
-  profile's ``[solver]``) and ``%%showcalc --solve``/``--no-solve`` turn
+  profile's ``[solver]``) and ``%%kilojoule --solve``/``--no-solve`` turn
   it on and off. ``solver.method`` chooses how it solves: ``"auto"``
   (symbolic first, then numeric; the default), ``"symbolic"`` or
-  ``"numeric"``, also for one cell with ``%%showcalc --solve numeric``.
+  ``"numeric"``, also for one cell with ``%%kilojoule --solve numeric``.
   Until the solver is added, turning it on warns and changes nothing.
 - Mass and mole quantities carry their substance (``kJ/kg_water``, shown
   as kJ/kg with a subscript w), so a calculation that mixes substances
@@ -1713,27 +1728,27 @@ kiloJoule now needs Python 3.14.
 - kilojoule now requires Python 3.14 or later (CoCalc runs 3.14). The
   coming syntax work uses newer Python features: ``match`` statements,
   exception notes and template strings (``t"..."``).
-- Fixed: printing an unknown outside ``%%showcalc`` (``print(Unknown('K'))``,
+- Fixed: printing an unknown outside ``%%kilojoule`` (``print(Unknown('K'))``,
   ``str()``, an f-string or Jupyter's display) raised ``TypeError``. Its
   magnitude is a sympy expression, which the default number format
   can't take; it's now written as sympy writes it (``_unknown K``).
-- Fixed: ``%%showcalc`` could show a wrong substituted value inside an
+- Fixed: ``%%kilojoule`` could show a wrong substituted value inside an
   expression that converts units. It rebuilt the expression's code as
   text and dropped the ``.to(...)``: for ``Quantity(omega.to('').magnitude,
   'kg_water/kg_dry_air')`` it showed the magnitude before the conversion
   (2.0354 instead of 0.020088), and ``(L + dx).to('mm').magnitude``
   became ``L + dx.magnitude`` and showed ``??``. Values now come from the
   expression as written. Results were never affected.
-- Fixed: the ``%showcalc x = 1`` line magic raised ``IndexError``, and a
-  ``%%showcalc`` cell with two statements on one line (``a = 1; b = 2``)
+- Fixed: the ``%kilojoule x = 1`` line magic raised ``IndexError``, and a
+  ``%%kilojoule`` cell with two statements on one line (``a = 1; b = 2``)
   raised ``UnboundLocalError``.
-- Fixed: ``%%showcalc`` misread a statement that came after non-ASCII
+- Fixed: ``%%kilojoule`` misread a statement that came after non-ASCII
   text (``"Δp"``, ``°``) on the same line, because Python's parser counts
   those positions in bytes: ``label = "Δp"; dp = p_1 - p_2`` assigned
   ``p``. A statement after a semicolon that continued onto the next line
   raised ``SyntaxError``, and an expression spanning lines was shown with
   text missing.
-- Fixed: in ``%%showcalc``, each output (a string, an equation, an
+- Fixed: in ``%%kilojoule``, each output (a string, an equation, an
   expression's value, a comment) is a Markdown block of its own, with a
   blank line after it. Outputs were joined by a single newline, so
   without ``--comments`` two strings ran together into one paragraph,
@@ -1741,14 +1756,14 @@ kiloJoule now needs Python 3.14.
   (``states.fix(...)``, which is HTML) showed as ``#### State 2`` text.
   Strings no longer need a ``\n`` at either end, and ``""`` is no longer
   needed as a spacer; both still work and change nothing.
-- In ``%%showcalc``, a multi-line string is indented like a docstring
+- In ``%%kilojoule``, a multi-line string is indented like a docstring
   (``inspect.cleandoc``): the indentation its lines share is removed, so
   indenting the text inside ``"""..."""`` doesn't turn it into a code
   block. Blank lines at its start and end are dropped.
-- Fixed: in ``%%showcalc``, a call that returns ``None``
+- Fixed: in ``%%kilojoule``, a call that returns ``None``
   (``mdot.ito('kg/s')``, ``store_solutions(...)``) showed a line saying
   ``None``. It now shows nothing, as in an ordinary cell.
-- Fixed: ``%%showcalc --comments`` showed the first line after the cell's
+- Fixed: ``%%kilojoule --comments`` showed the first line after the cell's
   last statement twice, the first time with its beginning cut off, and
   dropped a comment at the end of the cell's last line. Comments are now
   found with Python's tokenizer. A comment at the end of a statement's
@@ -1758,7 +1773,7 @@ kiloJoule now needs Python 3.14.
   ``source_before_node``, ``source_between_nodes``, ``source_after_node``
   and ``strip_leading_hash``, and ``get_node_source`` returns only the
   source.
-- Fixed: in ``%%showcalc``, a value converted inside an expression is
+- Fixed: in ``%%kilojoule``, a value converted inside an expression is
   shown in the new units. ``T[0].to('K') * S_gen`` showed 20 °C in place
   of 293.15 K: only a plain name was converted, with the units read from
   the code of the ``.to()`` argument, so units in a variable
@@ -1767,7 +1782,7 @@ kiloJoule now needs Python 3.14.
   a plain name as already for ``T[2]``: ``T_5 = T_2 = 20 °C = 293.15 K``.
   ``.to_base_units()`` and pint's other conversion methods are shown like
   ``.to()``, not as a function.
-- Fixed: ``%%showcalc`` showed nothing for ``sum(x)`` unless ``x`` was a
+- Fixed: ``%%kilojoule`` showed nothing for ``sum(x)`` unless ``x`` was a
   list comprehension: a generator (``sum(y[i] for i in comps)``), a
   name, a list written out, ``np.sum(x)`` and ``x.sum()`` all came out
   empty. Sums and products are now shown with their terms:
@@ -1795,7 +1810,7 @@ kiloJoule now needs Python 3.14.
   name with a subscript before ``molar`` kept a stray comma
   (``h_f_molar`` as ``\overline{h}_{f,}``).
 - A quoted index in ``Summary`` and ``check_solutions`` (``s['2s']``,
-  ``T['exit']``) is shown as its text, as in ``%%showcalc``, instead of
+  ``T['exit']``) is shown as its text, as in ``%%kilojoule``, instead of
   in typewriter type. Anything else that isn't a name, such as an
   expression index (``A[n, n - 1]``) or a ``check_solution`` key with a
   prefix (``'Exam 1 S_gen'``), is shown as code; it came out as broken
@@ -1813,10 +1828,10 @@ kiloJoule now needs Python 3.14.
   ``post_latex_substitutions``, and hold only rules added with
   ``set_latex``. The old names, ``pre_sympy_latex_substitutions`` and
   ``post_sympy_latex_substitutions``, refer to the same tables.
-- Fixed: ``%%showcalc`` dropped the parentheses after a minus sign, so
+- Fixed: ``%%kilojoule`` dropped the parentheses after a minus sign, so
   ``w_in = -(w_12 + w_34)`` was shown as ``-w_12 + w_34``. A negative
   number written in the code is substituted as ``-2``, not ``-(2)``.
-- ``%%showcalc`` shows every kind of expression as math. ``//``, ``%``,
+- ``%%kilojoule`` shows every kind of expression as math. ``//``, ``%``,
   ``@``, ``not``, and unary ``+`` and ``~`` showed as a blank space; they
   are now ⌊a/b⌋, ``a mod b``, ``A x`` (the factors side by side),
   ``not a``, ``+a`` and ``~a``, and ``&``, ``|``, ``^``, ``<<`` and ``>>``
@@ -1846,14 +1861,14 @@ kiloJoule now needs Python 3.14.
   ``x (1 ± u)``. A value with an uncertainty, and a result calculated from
   one, was shown as text, ``(30.100 +/- 0.753) foot``; it is now LaTeX,
   rounded to two significant figures of the uncertainty: (30.10 ± 0.75) ft.
-- Fixed: in ``%%showcalc``, a string result was cut to its first five
+- Fixed: in ``%%kilojoule``, a string result was cut to its first five
   characters: ``ignition = 'compression'`` showed ``compression =
   compr``, and ``Summary`` showed ``compr``.
 - Fixed: ``str()``, ``print()`` and an f-string of a value with an
   uncertainty (``x.plus_minus(u)``) raised ``ValueError``: pint passed
   the ``~`` of kilojoule's default format to the uncertainties package,
   which rejects it. They now give ``(20.000 ± 2.500) mph``.
-- Markers in ``%%showcalc`` cells take display options, which change the
+- Markers in ``%%kilojoule`` cells take display options, which change the
   notebook as well as the rubric (see ``docs/rubrics.md``): ``#[hide]``
   runs a line without showing it, ``#[box]`` boxes its result, and
   ``#[show=sr]`` picks the stages it shows (``s`` symbolic, ``n`` numbers
@@ -1869,17 +1884,17 @@ kiloJoule now needs Python 3.14.
   cell runs and when the rubric is exported. It also warns about display
   options that can't apply: with no line to attach to, ``box`` on a line
   that isn't a calculation, or in Markdown or a cell without
-  ``%%showcalc``.
-- Fixed: ``%%showcalc --no-progression`` showed a value written in the
+  ``%%kilojoule``.
+- Fixed: ``%%kilojoule --no-progression`` showed a value written in the
   code twice, ``x = 5 = 5``. Like the default display, it now skips a
   step that repeats the one before.
-- ``%%showcalc`` shows an augmented assignment, ``x += y``, as
+- ``%%kilojoule`` shows an augmented assignment, ``x += y``, as
   ``x = x + y``, with the value ``x`` had before it, then the result,
   at the top level and in the body of an ``if``, ``for`` or ``while``
   statement. It showed nothing. ``-=``, ``*=``, ``/=``, ``//=``, ``**=``, ``%=`` and
   the others likewise. The statement still runs as written, so
   ``L += [2]`` extends a list in place.
-- ``%%showcalc`` shows an ``if`` statement: the branch that ran, introduced
+- ``%%kilojoule`` shows an ``if`` statement: the branch that ran, introduced
   by its condition with the values it had, "Since Re = 27483 ≥ 2300:".
   It showed nothing. The statement runs once, as Python runs it, and the
   branches that didn't run aren't shown. An ``else`` reverses the last
@@ -1887,25 +1902,25 @@ kiloJoule now needs Python 3.14.
   doesn't reverse simply is shown as "Since (…) is false". A marker on
   the ``if`` line makes one rubric item of what it showed, and
   ``#[hide]`` runs it without showing it.
-- ``%%showcalc`` shows a ``for`` loop: each assignment in its body once,
+- ``%%kilojoule`` shows a ``for`` loop: each assignment in its body once,
   with the values the loop variable takes (``i ∈ comps``,
   ``state = 1, …, 11``), then a line per pass with those values in the
   subscripts (``ψ_1``, ``A_2,1``), the numbers substituted and the
   result. It showed nothing. A loop of more than 5 passes shows the
   first 4, ⋮ and the last; ``#[passes=8]`` or ``#[passes=all]`` on the
-  ``for`` line, or ``%%showcalc --passes 8`` for the cell, changes that.
+  ``for`` line, or ``%%kilojoule --passes 8`` for the cell, changes that.
   Strings and ``if`` statements in the body are shown in their place in
   each pass shown. The loop runs once, as Python runs it, so ``break``,
   ``continue`` and the loop's ``else`` work as usual. An error names the pass it happened in
   (``in the pass where i = 'propane'``), after the lines so far. A
   marker on the ``for`` line makes one rubric item of the loop's lines.
-- ``%%showcalc`` shows a ``while`` loop: each assignment in its body
+- ``%%kilojoule`` shows a ``while`` loop: each assignment in its body
   once, then ⋮ and the last pass's lines, with the number of passes
   ("after 5 passes"), as for an iteration that converges. It showed
   nothing. ``#[passes=3]`` on the ``while`` line, or ``--passes`` for the
   cell, shows the first passes as well. An error names the pass
   (``in pass 4``).
-- ``%%showcalc`` shows a loop inside a loop as one display: each
+- ``%%kilojoule`` shows a loop inside a loop as one display: each
   equation in either body once, each loop's values after its first line
   (``i = 1, …, 3,  j = 1, …, 3``), then a line per pass with both index
   values (``A_2,3``), with a little space after each pass of the outer
@@ -1916,9 +1931,9 @@ kiloJoule now needs Python 3.14.
   whole display. A loop in an ``if`` in a loop is shown in its place in
   the pass, and ``#=`` lines in a nested loop are shown. An error names
   each loop's pass (``in the pass where i = 1, j = 1``).
-- Breaking: ``%%showcalc --repeat-for "i in comps"`` and ``--repeat-n N``
+- Breaking: ``%%kilojoule --repeat-for "i in comps"`` and ``--repeat-n N``
   (``-r``, ``-n``) are removed. Write the loop in the cell instead
-  (``for i in comps:``), which ``%%showcalc`` now shows as each equation
+  (``for i in comps:``), which ``%%kilojoule`` now shows as each equation
   once and a line per pass, with the values of ``i``. The old flags
   raise an error that says so, and so do ``Calculations``' ``repeat_for``
   and ``repeat_n`` arguments.
@@ -1928,24 +1943,24 @@ kiloJoule now needs Python 3.14.
   ``--write``, keeping the notebook's JSON formatting. Each later
   breaking change adds a rule. See ``docs/migrating.md``. The ME321
   example Ex13.1 is migrated.
-- Fixed: when a ``%%showcalc`` calculation raised an error, only its own
+- Fixed: when a ``%%kilojoule`` calculation raised an error, only its own
   equation was shown, not the output of the statements before it. The
   output so far is now shown, ending with the failing equation, for
   every kind of statement, and an error in an expression (``"text"``,
   ``x``) also names its cell lines.
-- Fixed: after a ``%%showcalc`` cell raised an error, ``Summary()`` in
+- Fixed: after a ``%%kilojoule`` cell raised an error, ``Summary()`` in
   later ordinary cells displayed nothing.
 - Fixed: ``to_numeric``, ``to_latex``, ``Summary``, ``Calculations`` and
   the other display functions ignored an explicitly empty namespace
   (``namespace={}``) and used the caller's instead.
-- An error in a ``%%showcalc`` statement now carries the statement's cell
+- An error in a ``%%kilojoule`` statement now carries the statement's cell
   lines as a note in the traceback, instead of printing them above it.
 - Debugging output goes through Python's ``logging`` instead of
   ``print``, each module to its own logger (``kilojoule.idealgas``,
   ``kilojoule._showcalc.render``, ...), and nothing is shown unless asked
   for:
 
-  - ``%%showcalc -v`` shows kilojoule's debug messages for that cell.
+  - ``%%kilojoule -v`` shows kilojoule's debug messages for that cell.
   - ``verbose=True`` shows the function's own module's messages for that
     call. This works on property lookups (ideal gas, real fluid, humid
     air, property tables), the plotting methods, ``hashq``,
@@ -2022,7 +2037,7 @@ kiloJoule now needs Python 3.14.
   the same LaTeX.
 - Removed dependencies: ``regex``, ``rich``, ``icecream``, ``seaborn``
   (the plot style is matplotlib's own) and ``emoji``.
-- Internal: ``%%showcalc`` is split into parse, evaluate and render stages
+- Internal: ``%%kilojoule`` is split into parse, evaluate and render stages
   (``kilojoule._showcalc``), checked against the displays of 250 course
   notebooks (``tools/golden_outputs.py``).
 - Fixed: on Python 3.13 and later, kilojoule functions that look up
@@ -2047,7 +2062,7 @@ kiloJoule now needs Python 3.14.
   row that fit (leaving room for equation numbers), the same for every
   row so the columns stay aligned, and keeps the block's own row breaks.
   ``Summary`` blocks (LaTeX output) are now wrapped too; before, only
-  Markdown cells and ``%%showcalc`` output were. The standalone
+  Markdown cells and ``%%kilojoule`` output were. The standalone
   ``tools/pdf_export`` script has the same changes.
 - Fixed: ``export_pdf`` failed with ``! Missing $ inserted.`` on any
   notebook with a humid-air state table. The units in its column headers
@@ -2107,13 +2122,13 @@ kiloJoule now needs Python 3.14.
   calculations, summaries, state-table headers and rubrics.
 - Substance-specific units show the substance as a subscript instead of a
   literal underscore: ``kJ/kg_water`` displays as kJ/kg with subscript w,
-  ``kg_a`` and ``kg_dry_air`` as kg with subscript a, in ``%%showcalc``,
+  ``kg_a`` and ``kg_dry_air`` as kg with subscript a, in ``%%kilojoule``,
   ``Summary``, rubrics, PDF exports, state-table headers and plot axis
   labels. Plain text (``str()``, ``print``) still reads ``kJ/kg_water``.
   The humid-air mass unit's short name is now ``kg_ha`` (was ``kgha``,
   which still works as input).
 - A rubric marker on a ``Summary(...)`` or ``Quantities(...)`` line in a
-  ``%%showcalc`` cell (``Summary(['T_1', 'p_1'])  #[-]``) puts its
+  ``%%kilojoule`` cell (``Summary(['T_1', 'p_1'])  #[-]``) puts its
   ``symbol = value`` block in the rubric, in the same columns. Before, the
   rubric got only the marker's text, with a warning.
 - ``combine_rubrics(..., author="Last, First")`` (``combine --author`` on
@@ -2148,14 +2163,14 @@ kiloJoule now needs Python 3.14.
   string.
 - New ``kilojoule.rubric``: write a problem's grading rubric into its
   solution notebook with markers in comments (``#[3] label`` at the end of
-  a ``%%showcalc`` line, ``#[2] note`` on its own line, ``<!--[2] note-->``
+  a ``%%kilojoule`` line, ``#[2] note`` on its own line, ``<!--[2] note-->``
   in Markdown), then ``export_rubric(pdf=True)`` writes
   ``<notebook>-Rubric.md`` (and a PDF) next to the notebook. Problem
   rubrics render on their own and combine into one assignment rubric
   (``combine_rubrics()``/``render_rubric()``, or ``python -m
   kilojoule.rubric``). The pandoc filter and LaTeX template ship with
   kilojoule. See ``docs/rubrics.md``.
-- ``%%showcalc --rubric LETTERS`` sets how the cell's marked calculations
+- ``%%kilojoule --rubric LETTERS`` sets how the cell's marked calculations
   appear in the rubric: any of ``s`` (symbolic), ``n`` (numbers
   substituted), ``r`` (result). Markers never appear in the notebook, even
   with ``--comments``.
@@ -2412,7 +2427,7 @@ kiloJoule now needs Python 3.14.
   CoolProp's ``T_min`` is often the triple point.
 - New: ``kilojoule.params``, one checked store for kiloJoule's
   settings, with dotted keys (``params["display.significant_figures"] =
-  4``). It covers the significant figures of ``%%showcalc`` values (new:
+  4``). It covers the significant figures of ``%%kilojoule`` values (new:
   5 was fixed) and of tables, a loop's passes shown, the rubric display,
   the italic-name lists, the property shortcuts (``properties.aliases``),
   variable names' LaTeX (``params["names.mdot"]``, the same table as
@@ -2465,7 +2480,7 @@ kiloJoule now needs Python 3.14.
   as it was, whatever JSON style it was saved in (one line, ASCII
   escapes, hand-edited indentation). A file that isn't a notebook is
   reported instead of stopping the run.
-- New: a ``%%showcalc`` cell no longer stops at a name that isn't
+- New: a ``%%kilojoule`` cell no longer stops at a name that isn't
   defined yet. The name is an *unknown*, shown in red and underlined, and
   a line that uses it makes its target an unknown too: with ``T_2``
   undefined, ``h = c_p*(T_2 - T_1)`` shows its equation and makes ``h``
@@ -2478,18 +2493,18 @@ kiloJoule now needs Python 3.14.
   isn't run, and unknowns never become values in the notebook, so a plain
   cell that uses one gets ``NameError``; a name that held a value and is
   now unknown is removed, with a note. ``Unknown("degC")`` declares an
-  unknown. ``%%showcalc --strict`` stops at the first undefined name, as
+  unknown. ``%%kilojoule --strict`` stops at the first undefined name, as
   before. ``setup()`` forgets the notebook's unknowns.
 - A table entry works the same way: ``T[2] = T[1] + dT`` with ``dT``
   undefined makes ``T[2]`` an unknown in the column's units, and nothing
   is added to the table (a value it held from an earlier run is removed,
   with a note). Reading an entry the table doesn't have (``T[5]``) in a
-  ``%%showcalc`` cell gives an unknown too. Every unknown remembers the
+  ``%%kilojoule`` cell gives an unknown too. Every unknown remembers the
   right side of the line that made it, for the solver.
 - A name that isn't defined and is only used with an index is an unknown
   for each index: ``q = cp[3]*dT`` makes ``q`` depend on ``cp[3]``, and
   ``h[4] = cp[3]*dT`` with ``h`` undefined makes ``h[4]`` an unknown.
-- New: in a ``%%showcalc`` cell, a known value for an element of a name
+- New: in a ``%%kilojoule`` cell, a known value for an element of a name
   that isn't defined adds a column to ``states``: ``cp[3] =
   Quantity(4.18, 'kJ/kg/K')`` with no ``cp`` makes ``cp`` a column of the
   table, in the units its name gives or else the value's, and stores the
@@ -2497,7 +2512,7 @@ kiloJoule now needs Python 3.14.
   Python needs instead (``cp = states.add_property('cp', units=...)``).
   ``setup()`` takes such columns away again. Without a ``states`` table,
   or for a value that isn't a number, the line still isn't run.
-- New: a ``#=`` line in a ``%%showcalc`` cell is an equation that's
+- New: a ``#=`` line in a ``%%kilojoule`` cell is an equation that's
   shown and never run, for governing equations, rearrangements and
   intermediate forms: ``#= Qdot - Wdot = mdot*(h[2] - h[1])``. Each side
   is any Python expression, and ``a = b = c`` is a chain. It shows its
@@ -2518,16 +2533,16 @@ kiloJoule now needs Python 3.14.
   statement (a ``def``, a ``with``) or where no statement
   could be written isn't shown, with a warning.
 - New: ``Equation("…")`` shows the same equations from any cell, not
-  just ``%%showcalc``: ``Equation("eta_th = Wdot_net/Qdot_in", show="sn")``.
+  just ``%%kilojoule``: ``Equation("eta_th = Wdot_net/Qdot_in", show="sn")``.
   ``show=``, ``box=True`` and ``hide=True`` are the marker options as
   arguments. It reads its values when it's created, from where it's
   created (a function's locals too). In a plain cell it's shown where
   it's written, once even when it ends the cell; ``display(eq)`` or
-  ``eq.display()`` shows it again. In a ``%%showcalc`` cell it's part of
+  ``eq.display()`` shows it again. In a ``%%kilojoule`` cell it's part of
   the cell's output, and markers apply to it as to a ``#=`` line. Text
   that isn't an equation raises ``SyntaxError``, and ``show="r"``
   raises ``ValueError``.
-- New: in a ``%%showcalc`` cell, a statement ``lhs == rhs`` is an
+- New: in a ``%%kilojoule`` cell, a statement ``lhs == rhs`` is an
   equation that's evaluated and checked: ``h[2] - h[1] == q_in - w_out``
   shows its symbolic form, the values substituted, and each side's
   value with ✓, or ≠ and the residual with its percentage. The sides
@@ -2544,7 +2559,7 @@ kiloJoule now needs Python 3.14.
   from any cell. kilojoule numbers labels itself in the notebook, in the
   order it first sees them (``setup()`` starts again from 1), and shows
   the number at the end of the equation. ``\eqref{eq:first-law}`` in a
-  string or comment that ``%%showcalc`` shows becomes the number. The
+  string or comment that ``%%kilojoule`` shows becomes the number. The
   PDF export turns the numbers back into ``\label`` and ``\eqref``, so
   LaTeX numbers the equations and resolves references, including ones in
   Markdown cells.
@@ -2560,7 +2575,7 @@ kiloJoule now needs Python 3.14.
   commas, brackets and backslashes included). A malformed one makes the
   comment an ordinary comment, with a warning, and ``# [tex]`` (a pint
   unit) stays an ordinary comment. See ``docs/rubrics.md``.
-- New: styles by role. How ``%%showcalc`` highlights a symbol or a line
+- New: styles by role. How ``%%kilojoule`` highlights a symbol or a line
   is set in one place, by its role: ``unknown`` (red and underlined, as
   before), ``known`` (a name or table entry with a value, in a
   calculation's symbolic form; no style), ``result`` (the ``r`` stage;
@@ -2579,7 +2594,7 @@ kiloJoule now needs Python 3.14.
   (``#=`` lines, ``==`` statements, ``Equation(..., emph=True)``), inside
   the box when both are given. It isn't in the rubric, as a box isn't.
 - New: template strings (``t"…"``, Python 3.14) for text with live
-  values. In ``%%showcalc``, ``t"The exit temperature {T[2]=} is below
+  values. In ``%%kilojoule``, ``t"The exit temperature {T[2]=} is below
   {T_max}."`` shows each value as a result is shown, and ``{x=}`` the
   symbol with it. ``{p:.3 kPa}`` gives significant figures and converts
   units. An undefined name is a highlighted unknown. ``Text(t"…")``

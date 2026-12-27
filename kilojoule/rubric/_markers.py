@@ -1,9 +1,9 @@
-"""Marker grammar, shared by ``%%showcalc`` (:mod:`kilojoule.display`)
+"""Marker grammar, shared by ``%%kilojoule`` (:mod:`kilojoule.display`)
 and :func:`kilojoule.rubric.export_rubric`.
 
 A marker is a bracket at the start of a comment -- ``#[3] label`` in code,
 ``<!--[3] label-->`` in Markdown. It makes a rubric item, sets how a
-``%%showcalc`` statement is displayed (``#[hide]``, ``#[box]``, ``#[emph]``,
+``%%kilojoule`` statement is displayed (``#[hide]``, ``#[box]``, ``#[emph]``,
 ``#[show=sr]``, ``#[tex.after="\\quad"]``), or both (``#[3 box]``), or
 keeps a cell or statement in the student version (``#[student]``,
 ``#[student locked]``, :mod:`kilojoule.assignments`), or marks the line
@@ -11,7 +11,7 @@ that calculates one of a part's answers (``#[5 find]``, ``#[find]``). See ``docs
 full syntax; this module only knows how to read markers, not what to do
 with them.
 
-It also reads ``#=`` lines, the equations a ``%%showcalc`` cell shows
+It also reads ``#=`` lines, the equations a ``%%kilojoule`` cell shows
 and never runs (:func:`equation_lines`), because a marker can apply to
 one as to a statement.
 """
@@ -28,7 +28,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from typing import List, Optional, Tuple
 
-#: Letters accepted in a marker's (or ``%%showcalc --rubric``'s) display
+#: Letters accepted in a marker's (or ``%%kilojoule --rubric``'s) display
 #: option, in the order the stages appear in a calculation: s = symbolic,
 #: n = numbers substituted, r = result.
 DISPLAY_LETTERS = "snr"
@@ -38,14 +38,14 @@ DISPLAY_LETTERS = "snr"
 #: cell matches its own display.
 default_display = None
 
-#: Rubric data from every ``%%showcalc`` cell run in this kernel, keyed by
+#: Rubric data from every ``%%kilojoule`` cell run in this kernel, keyed by
 #: :func:`cell_hash` of the cell's source. Lets ``export_rubric()`` run in
 #: the notebook use results the saved file doesn't have yet.
 SESSION_RUNS = {}
 
 
 def cell_hash(source):
-    """Fingerprint of a ``%%showcalc`` cell body (without its magic line),
+    """Fingerprint of a ``%%kilojoule`` cell body (without its magic line),
     ignoring trailing whitespace, used to match saved rubric data to the
     cell source it came from"""
     lines = [line.rstrip() for line in str(source).replace("\r\n", "\n").split("\n")]
@@ -55,18 +55,18 @@ _NUMBER_RE = re.compile(r"^(?:\d+(?:\.\d*)?|\.\d+)$")
 _POINT_WORDS = {"pt", "pts", "point", "points"}
 _PART_RE = re.compile(r"^@\(?([A-Za-z0-9]{1,4})\)?$")
 
-#: Display options a marker can set for a ``%%showcalc`` statement, by
+#: Display options a marker can set for a ``%%kilojoule`` statement, by
 #: themselves (``#[hide]``) or after a rubric item's tokens (``#[3 box]``).
 #: None of these words is a pint unit, so a unit comment such as
 #: ``# [kPa]`` is never read as one (tests/test_rubric.py checks this).
 _FLAGS = ("hide", "box", "emph", "plot", "table", "expand")
 #: Words that keep a cell or statement in the student version
 #: (:mod:`kilojoule.assignments`), and lock it there. They aren't display
-#: options: showcalc and the rubric ignore them. Not pint units either.
+#: options: ``%%kilojoule`` and the rubric ignore them. Not pint units either.
 _KEEP_WORDS = ("student", "locked")
 #: The word that marks the line calculating one of a part's answers: the
 #: student version gets a scaffold for it (``Wdot_T = ...   # [MW]``) and
-#: showcalc saves its units. Not a display option, and not a pint unit.
+#: ``%%kilojoule`` saves its units. Not a display option, and not a pint unit.
 _FIND = "find"
 #: The word that keeps a rubric item out of automatic scoring (feature 23,
 #: D136): its points are for the method, which a value can't show
@@ -76,7 +76,7 @@ _MANUAL = "manual"
 _TOL_RE = re.compile(r"^tol=(?P<share>.*)$", re.I)
 # vary=20..40, vary=5,10,15, vary=Air,Nitrogen (with step=5 for a range): the
 # values a given takes in a problem's versions (feature 22, D129). Not a
-# display option: showcalc and the rubric ignore it.
+# display option: %%kilojoule and the rubric ignore it.
 _VARY_RE = re.compile(r"^vary=(?P<spec>.*)$", re.I)
 _STEP_RE = re.compile(r"^step=(?P<step>.*)$", re.I)
 # show=sr: the stages a calculation shows, as the rubric's display letters
@@ -605,7 +605,7 @@ def _tex_option(marker, name, value):
 
 def is_marker_comment_line(line):
     """Whether `line` is a Python comment line holding a rubric marker
-    (used to keep marker lines out of ``%%showcalc --comments`` output)"""
+    (used to keep marker lines out of ``%%kilojoule --comments`` output)"""
     s = line.strip()
     return s.startswith("#") and parse_marker(s[1:]) is not None
 
@@ -685,7 +685,7 @@ class LoopRef:
 @dataclass(frozen=True)
 class EquationLine:
     """A display-only equation: a ``#=`` comment on a line of its own, at
-    the top level of a ``%%showcalc`` cell or in the body of an ``if``
+    the top level of a ``%%kilojoule`` cell or in the body of an ``if``
     or a loop
 
     :ivar row: its first row
@@ -900,7 +900,7 @@ def _with_placeholders(source, rows):
 def _shown_in(chain) -> Optional[str]:
     """Why a ``#=`` line inside the statements `chain` (``(statement,
     field)`` pairs, outermost first) isn't shown, or ``None`` if it is:
-    ``%%showcalc`` shows the bodies of ``if`` statements and loops, loops
+    ``%%kilojoule`` shows the bodies of ``if`` statements and loops, loops
     inside loops included (see :func:`kilojoule._showcalc.flow.instrument`)"""
     for statement, field in chain:
         match statement:
@@ -1235,7 +1235,7 @@ def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
 
 @dataclass
 class DisplayOptions:
-    """How a ``%%showcalc`` statement is displayed, from its markers'
+    """How a ``%%kilojoule`` statement is displayed, from its markers'
     options (``#[hide]``, ``#[box]``, ``#[emph]``, ``#[show=sr]``,
     ``#[passes=8]``, ``#[solve=numeric]``, ``#[eq:first-law]``, ``#[tex.after="…"]``, and on an
     optimizer's call ``#[plot]`` and ``#[table]``)"""

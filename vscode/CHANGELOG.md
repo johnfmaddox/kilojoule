@@ -6,6 +6,7 @@
 - Code inserted in a cell that isn't finished no longer repeats the cell's own imports.
 - `kilojoule.docs.inEditor`: turn it on to read a formula's **Docs** page in a tab beside the notebook, not in your browser.
 - `kilojoule.homework.show`: turn it off to leave the Homework view out, where there's nothing to check or turn in, such as an exam taken on a server.
+- A formula's new cell starts with `%%kilojoule`, the cell magic's new name (it was `%%showcalc`). The setting that turns the line off is now `kilojoule.insert.magic` (it was `kilojoule.insert.showcalc`).
 
 ## 0.5.0
 

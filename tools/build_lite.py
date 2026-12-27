@@ -54,10 +54,10 @@ NOTEBOOKS = (
         "takes a while, as Python itself is loaded.\n\n"
         "Your changes are kept in this browser only. Download a notebook to keep it.",
         ("header",),
-        "A cell that starts with `%%showcalc` shows each calculation as an equation, with the numbers put in. "
+        "A cell that starts with `%%kilojoule` shows each calculation as an equation, with the numbers put in. "
         "Every value has units, and they're checked and converted for you.",
         ("snippet", "given_and_find"),
-        ("code", "%%showcalc\n\"### Analysis\"\nQdot = (h_bar*A_s*(T_s - T_inf)).to('W')"),
+        ("code", "%%kilojoule\n\"### Analysis\"\nQdot = (h_bar*A_s*(T_s - T_inf)).to('W')"),
         "Change a value or a unit above and run the cells again. Then try a mistake: add a temperature to an "
         "area and see what it says.",
         "## Plots\n\nQuantities go into Matplotlib as they are; `.to()` picks the units plotted.",

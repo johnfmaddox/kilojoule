@@ -6,10 +6,10 @@ updated: 2026-12-26
 
 # Matrices, vectors, index notation and vector calculus
 
-`kj.vector` and `kj.matrix` make vectors and matrices with units. A `%%showcalc` line shows them in matrix notation, and the [solver](solver.md) takes a matrix equation as it's written:
+`kj.vector` and `kj.matrix` make vectors and matrices with units. A `%%kilojoule` line shows them in matrix notation, and the [solver](solver.md) takes a matrix equation as it's written:
 
 ```python
-%%showcalc --solve
+%%kilojoule --solve
 K = kj.matrix([[2, -1], [-1, 2]], 'kN/mm')
 F = kj.vector([3, 0], 'kN')
 K @ d == F
@@ -89,7 +89,7 @@ X = Unknown('mm/kN', size=(2, 2))   # a matrix
 A vector can have both known and unknown elements. Here a bar is fixed at one end, so its displacement is 0 there and the force is the reaction:
 
 ```python
-%%showcalc --solve
+%%kilojoule --solve
 d = kj.vector([0, Unknown('mm'), Unknown('mm')])
 R_1 = Unknown('kN')
 F = kj.vector([R_1, 0, 5*kN])
@@ -109,7 +109,7 @@ This gives `d`, `F` and `R_1` together.
 `kj.Index` names the indices. An index that's in a product twice is summed over (Einstein's convention), and any other is free:
 
 ```python
-%%showcalc
+%%kilojoule
 i, j, k = kj.Index("i j k")
 delta = kj.kronecker
 sigma = kj.tensor([[80, 30, 0], [30, 40, 0], [0, 0, 0]], 'MPa')
@@ -146,7 +146,7 @@ An array of three or more dimensions, such as the stiffness $C_{ijkl}$, is shown
 A `==` between two expressions with the same free indices is a check, or an equation for the solver:
 
 ```python
-%%showcalc --solve
+%%kilojoule --solve
 K[i, j]*d[j] == F[i]
 ```
 
@@ -206,7 +206,7 @@ There's no difference between upper and lower indices ($A^i{}_j$): the component
 `kj.grad`, `kj.div`, `kj.curl` and `kj.laplacian` take a field and its coordinates:
 
 ```python
-%%showcalc
+%%kilojoule
 x = kj.Variable('m')
 y = kj.Variable('m')
 xy = kj.Cartesian(x, y)
@@ -266,7 +266,7 @@ With arrays it gives arrays, for a contour or a quiver plot. A vector's componen
 `kj.div(V, xy) == 0` checks a known field, everywhere at once. With one coordinate, an unknown field is solved as [any differential equation](solver.md#differential-equations) is:
 
 ```python
-%%showcalc --solve
+%%kilojoule --solve
 r = kj.Variable('m')
 rod = kj.Cylindrical(r)
 T = Unknown('degC', of=r)

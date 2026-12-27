@@ -245,13 +245,13 @@ def _replay(records):
 def from_notebook(depth=2):
     """Whether the code `depth` frames up (by default, whatever called the
     function that asks) is the notebook's, not kiloJoule's: a cell, a
-    ``%%showcalc`` line or a script, not a table display or a fix() report"""
+    ``%%kilojoule`` line or a script, not a table display or a fix() report"""
     try:
         frame = sys._getframe(depth)
     except ValueError:
         return False
     name = frame.f_code.co_filename
-    if name == "<showcalc>":  # a %%showcalc cell's own statements
+    if name == "<kilojoule>":  # a %%kilojoule cell's own statements
         return True
     if os.path.normcase(name).startswith(_PACKAGE):
         return False

@@ -105,9 +105,9 @@ def test_showing_a_formula_gives_its_figures_and_links(session):
 
 
 def test_a_call_is_filled_in_with_the_symbols_names(session):
-    reply = ask(session, "formulas.call", id="heat_transfer.dittus_boelter", comments=False, showcalc=True)
+    reply = ask(session, "formulas.call", id="heat_transfer.dittus_boelter", comments=False, magic=True)
     name = formulas.dittus_boelter.output
-    assert reply["snippet"].startswith("%%showcalc\n${1:" + name + "} = kj.formulas.dittus_boelter(")
+    assert reply["snippet"].startswith("%%kilojoule\n${1:" + name + "} = kj.formulas.dittus_boelter(")
     assert '|...,"heating","cooling"|}' in reply["snippet"]  # an option isn't chosen by accident
     assert "process=..." in reply["text"]
     chosen = ask(session, "formulas.call", id="heat_transfer.dittus_boelter", comments=False,
@@ -200,7 +200,7 @@ def test_snippets_are_found_and_shown(session):
     assert "kj.setup('thermo')" in plot["tail"] and plot["example"]
     solved = ask(session, "snippets.show", id="integrate")
     assert solved["picture"] is None and "$$" in solved["output"]
-    assert solved["code"].startswith("```python\n%%showcalc\nt = kj.Variable('min')")
+    assert solved["code"].startswith("```python\n%%kilojoule\nt = kj.Variable('min')")
 
 
 def test_a_snippet_is_inserted_as_the_notebook_needs_it(session):
@@ -212,7 +212,7 @@ def test_a_snippet_is_inserted_as_the_notebook_needs_it(session):
     renamed, = ask(session, "snippets.insert", id="integrate", cells=["import kilojoule as kilo"])["cells"]
     assert "t = kilo.Variable('min')" in renamed["text"] and "kj." not in renamed["snippet"]
     inside, = ask(session, "snippets.insert", id="integrate", cells=[SETUP_CELL], example=True, cursor=True)["cells"]
-    assert inside["text"].startswith("Qdot_0 = ") and "%%showcalc" not in inside["text"]
+    assert inside["text"].startswith("Qdot_0 = ") and "%%kilojoule" not in inside["text"]
 
 
 # ---------------------------------------------------------------- figures

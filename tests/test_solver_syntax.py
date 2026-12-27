@@ -1,7 +1,7 @@
 """Tests for the solver's syntax (roadmap feature 4), reserved before
 the solver was built: what a notebook writes for it, checked. ``Unknown(units, guess=, bounds=)``; the ``solver.enabled``
 and ``solver.method`` settings, through ``params``, ``setup(solver=)`` and a profile's
-``[solver]``; and ``%%showcalc --solve`` and ``--no-solve``."""
+``[solver]``; and ``%%kilojoule --solve`` and ``--no-solve``."""
 
 import warnings
 
@@ -182,9 +182,9 @@ def test_the_magic_flags():
     pytest.importorskip("IPython")
     from IPython.core.magic_arguments import parse_argstring
 
-    from kilojoule.magics import ShowCalcMagics
+    from kilojoule.magics import KilojouleMagics
 
-    magic = ShowCalcMagics.showcalc
+    magic = KilojouleMagics.kilojoule
     assert parse_argstring(magic, "").solve is None
     assert parse_argstring(magic, "--solve").solve is True
     assert parse_argstring(magic, "--no-solve").solve is False
@@ -247,9 +247,9 @@ def test_the_magic_flag_takes_a_method():
     from IPython.core.error import UsageError
     from IPython.core.magic_arguments import parse_argstring
 
-    from kilojoule.magics import ShowCalcMagics
+    from kilojoule.magics import KilojouleMagics
 
-    magic = ShowCalcMagics.showcalc
+    magic = KilojouleMagics.kilojoule
     assert parse_argstring(magic, "--solve numeric").solve == "numeric"
     assert parse_argstring(magic, "--solve symbolic --strict").solve == "symbolic"
     assert parse_argstring(magic, "--solve --strict").solve is True

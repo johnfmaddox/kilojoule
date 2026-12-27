@@ -19,7 +19,7 @@ document. (KaTeX, which draws a notebook's math in VS Code, knows
 ``\\tag`` but not ``\\label``, ``\\ref`` or ``\\eqref``.)
 
 A reference, ``\\eqref{eq:first-law}`` (or ``\\ref{...}``), written outside
-``$…$`` in text that ``%%showcalc`` shows (a string, or a comment with
+``$…$`` in text that ``%%kilojoule`` shows (a string, or a comment with
 ``--comments``) is replaced by the label's number, "(3)", in an HTML
 comment the export turns back into the reference.
 """

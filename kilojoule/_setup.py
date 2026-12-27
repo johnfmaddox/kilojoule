@@ -11,7 +11,7 @@
     It resets kiloJoule's settings (:data:`kilojoule.params`), empties
     the ``states`` and ``processes`` tables and gives them the preset's
     columns in the chosen units, forgets the notebook's unknowns and equation numbers
-    (``%%showcalc``), and prints one line saying what it set up.
+    (``%%kilojoule``), and prints one line saying what it set up.
     Property objects created afterwards answer in the same units, unless
     given ``unit_system=``. Re-running the cell starts clean.
 """
@@ -290,7 +290,7 @@ UNSHOWN_COLUMNS = {
 
 #: Columns ``from kilojoule.symbols import *`` doesn't bind: a notebook's
 #: ``g`` is gravity, which re-running the import cell would replace. The
-#: column is ``kj.g``, and ``g[2] = …`` in a ``%%showcalc`` cell binds it
+#: column is ``kj.g``, and ``g[2] = …`` in a ``%%kilojoule`` cell binds it
 #: (D6); ``Delta_g`` is bound.
 UNEXPORTED_COLUMNS = frozenset({"g"})
 
@@ -593,7 +593,7 @@ def setup(preset=None, *, units=None, T=None, profile=None, config=None, convent
     :param names: variable names' LaTeX, e.g. ``{"mdot": r"\\dot{m}"}``
     :param matplotlib: matplotlib ``rcParams`` to set
     :param solver: solver settings, ``{"enabled": True}`` to solve
-        ``%%showcalc`` cells' equations for their unknowns, or
+        ``%%kilojoule`` cells' equations for their unknowns, or
         ``{"method": "numeric"}`` to solve them only numerically
     :param optimize: the optimizer's settings, e.g. ``{"grid_points":
         41}`` (``kj.maximize``, ``kj.minimize``)

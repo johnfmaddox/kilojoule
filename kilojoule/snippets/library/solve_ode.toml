@@ -10,7 +10,7 @@ t_0 = Quantity(0, 'min')
 t_1 = Quantity(30, 'min')
 '''
 code = '''
-%%showcalc --solve
+%%kilojoule --solve
 ${1:t} = kj.Variable('${2:min}')
 ${3:T_c} = Unknown('${4:degC}', of=${1:t})
 ${5:tau*kj.d(T_c)/kj.d(t) == -(T_c - T_inf)}

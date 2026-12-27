@@ -9,7 +9,7 @@ k_ins = Quantity(0.04, "W/m/K")
 Delta_T = Quantity(40, "delta_degC")
 t_life = Quantity(10, "yr")
 # %% show: optimize
-%%showcalc
+%%kilojoule
 L_ins = kj.Design("mm", bounds=(20, 300))
 cost = (price_ins*L_ins + price_heat*t_life*k_ins*Delta_T/L_ins).to("USD/m^2")
 kj.minimize(cost)   #[plot]

@@ -4,7 +4,7 @@ order = 1
 description = "Two known properties for each state, and the rest looked up into the states table."
 preset = "thermo"
 code = '''
-%%showcalc
+%%kilojoule
 ${1:water} = kj.realfluid.Properties('${2:Water}')   #[hide]
 
 "#### State ${3:1}: ${4:superheated vapor into the turbine}"

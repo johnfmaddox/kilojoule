@@ -7,6 +7,6 @@ Qdot_out = Quantity(2.35, 'kW')
 T_out = Quantity(64.2, 'degC')
 '''
 code = '''
-%%showcalc
+%%kilojoule
 t"""${1:The heater needs {Qdot_out=\} and the water leaves at {T_out=\}.}"""$0
 '''

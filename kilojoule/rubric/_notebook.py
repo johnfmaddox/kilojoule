@@ -3,7 +3,7 @@
 The notebook is read in cell order. Markdown headings give the structure
 (the first heading names the problem, ``(a)``-style headings start parts,
 other headings start sections); rubric markers in Markdown and code cells
-add items to the current part. ``%%showcalc`` cells contribute their
+add items to the current part. ``%%kilojoule`` cells contribute their
 calculations' LaTeX from the rubric data saved in their outputs (see
 :meth:`kilojoule.display.Calculations._rubric_payload`).
 """
@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Optional
 
+from .. import _magic
 from ._frontmatter import yaml_string
 from ._markers import (
     cell_hash,
@@ -38,7 +39,7 @@ _VISIBLE_POINTS_RE = re.compile(
 )
 _LIST_BULLET_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 _OPTIONS_ONLY_IN_SHOWCALC = (
-    "display options (`hide`, `box`, `emph`, `show=`, `passes=`, `eq:`, `tex.`) work only in %%showcalc cells"
+    "display options (`hide`, `box`, `emph`, `show=`, `passes=`, `eq:`, `tex.`) work only in %%kilojoule cells"
 )
 
 
@@ -56,9 +57,9 @@ def equation(latex, display):
     :param display: which stages to show, a combination of ``"snr"``
     :returns: ``(math, multiline)`` -- inline Markdown math, which is an
         ``aligned`` block with one row per stage when all three stages show
-        for a complex expression (the same rule ``%%showcalc`` uses to
+        for a complex expression (the same rule ``%%kilojoule`` uses to
         break its own output across lines). A stage identical to the one
-        before it is skipped, as ``%%showcalc`` does.
+        before it is skipped, as ``%%kilojoule`` does.
     """
     chosen, prev = [], None
     for letter, key in (("s", "symbolic"), ("n", "numeric"), ("r", "result")):
@@ -378,7 +379,7 @@ class _Builder:
         body = "\n".join(lines[offset:])
         for row, message in comment_problems(neutralize_magics(body)):
             self.warn(f"{where}, line {row + offset}: {message}")
-        if magic.startswith("%%showcalc"):
+        if _magic.is_magic_line(magic):
             for row, message in equation_problems(body):
                 self.warn(f"{where}, line {row + offset}: {message}")
             digest = cell_hash(body)
@@ -407,23 +408,23 @@ class _Builder:
                     f"{where}: has rubric markers but no saved results, so its equations "
                     "are missing; run the cell and save the notebook"
                 )
-            self.text_markers(markers, where, offset, showcalc=True)
+            self.text_markers(markers, where, offset, magic=True)
             return
         for row, text, _ in find_comments(neutralize_magics(body)):
             mk = parse_marker(text)
             if mk is not None and mk.has_options:
                 self.warn(f"{where}, line {row + offset}: `#{text.strip()}`: {_OPTIONS_ONLY_IN_SHOWCALC}")
         _, markers = scan_code(neutralize_magics(body))
-        self.text_markers(markers, where, offset, showcalc=False)
+        self.text_markers(markers, where, offset, magic=False)
 
-    def text_markers(self, markers, where, offset, showcalc):
+    def text_markers(self, markers, where, offset, magic):
         for cm in markers:
             mk = cm.marker
             line_where = f"{where}, line {cm.line + offset}"
-            if cm.stmt is not None and not mk.text and not showcalc:
+            if cm.stmt is not None and not mk.text and not magic:
                 self.warn(
-                    f"{line_where}: only %%showcalc cells put equations in the rubric, so this "
-                    "item is blank; add a label after the marker or move the line into a %%showcalc cell"
+                    f"{line_where}: only %%kilojoule cells put equations in the rubric, so this "
+                    "item is blank; add a label after the marker or move the line into a %%kilojoule cell"
                 )
             self.add(mk.kind, mk.points, mk.part, mk.text, line_where)
 
@@ -554,7 +555,7 @@ def build_rubric(nb, source_name, title=None, session_runs=None):
     ]
     if unsaved:
         builder.warn(
-            f"{len(unsaved)} %%showcalc cell(s) with rubric markers ran in this session but don't "
+            f"{len(unsaved)} %%kilojoule cell(s) with rubric markers ran in this session but don't "
             "match any cell in the saved notebook (edited or deleted since the last save?); "
             "save the notebook and export again if the rubric looks out of date"
         )

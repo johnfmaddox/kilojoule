@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tests for temperatures (feature 10): stored absolute (K, °R), shown in
 the unit system's display unit (°C, °F); differences of temperatures are
-Δ°C (Δ°F); a substituted %%showcalc step shows K wherever °C would change
+Δ°C (Δ°F); a substituted %%kilojoule step shows K wherever °C would change
 what it reads as."""
 
 import numpy as np

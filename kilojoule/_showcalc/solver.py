@@ -1,6 +1,6 @@
 """The solver (roadmap feature 4): equations with unknowns, solved
 
-A ``%%showcalc`` cell's equations are its ``lhs == rhs`` statements and
+A ``%%kilojoule`` cell's equations are its ``lhs == rhs`` statements and
 its assignments whose right side uses an unknown (``h = c_p*(T_2 -
 T_1)`` with ``T_2`` undefined). Assigning a value to a name that's an
 unknown from an earlier line keeps both lines (D31): ``h = 100*kJ/kg``
@@ -39,7 +39,7 @@ found so that the conditions hold. A solved function is a
 variable.
 
 Nothing here runs unless the solver is on: ``solver.enabled``, or
-``%%showcalc --solve`` (D33).
+``%%kilojoule --solve`` (D33).
 """
 
 import ast
@@ -69,7 +69,7 @@ HOW = {"symbolic": "symbolically", "numeric": "numerically", "linear": "as a lin
 
 @dataclass(frozen=True, eq=False)
 class CellRef:
-    """A run of a ``%%showcalc`` cell, for telling relations' cells apart"""
+    """A run of a ``%%kilojoule`` cell, for telling relations' cells apart"""
 
     key: str | None = None
     """the cell's ID, if the editor sends one"""

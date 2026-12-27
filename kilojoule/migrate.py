@@ -16,8 +16,11 @@ The rules:
 
 - ``repeat-flags``: ``%%showcalc --repeat-for "i in comps"`` (or ``-r``)
   ran the cell's code once for each value. The cell becomes a ``for``
-  loop, which ``%%showcalc`` shows as each equation once, then a line
+  loop, which is shown as each equation once, then a line
   per pass. ``--repeat-n N`` (``-n``) becomes ``for _ in range(N):``.
+- ``kilojoule-magic`` (D223): ``%%showcalc``, the cell magic's name until
+  kiloJoule 0.7.0, becomes ``%%kilojoule``, and the line magic
+  ``%showcalc`` becomes ``%kilojoule``.
 - ``template-imports``: ``from kilojoule.templates.kSI_C import *`` (and
   the other template imports) becomes ``from kilojoule import *`` and
   ``setup("thermo", units="kSI", T="degC")``, plus the lines for names
@@ -62,7 +65,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
-#: the %%showcalc flags removed in favor of a for loop in the cell
+from . import _magic
+
+#: the cell magic's flags removed in favor of a for loop in the cell
 REPEAT_FLAGS = {"--repeat-for": "for", "-r": "for", "--repeat-n": "n", "-n": "n"}
 
 
@@ -129,7 +134,7 @@ class Change:
 
 
 def repeat_flags(magic_line: str) -> list:
-    """The ``%%showcalc`` repeat flags in `magic_line`, as ``[(flag,
+    """The cell magic's repeat flags in `magic_line`, as ``[(flag,
     value, kind)]`` with `kind` ``"for"`` or ``"n"``, and the other
     arguments: ``(repeats, others)``
 
@@ -191,14 +196,14 @@ def indent_block(code: str, indent: str = "    ") -> str:
 
 def repeat_to_for(source: str) -> Optional[str]:
     """Rule ``repeat-flags``: a ``%%showcalc --repeat-for "i in x"`` cell
-    as a ``for`` loop over its code
+    as a ``for`` loop over its code, under the name the cell gives the magic
 
     :raises ValueError: if the cell can't be rewritten (two repeat flags,
         a ``--repeat-for`` value that isn't ``target in iterable``, or
         code that doesn't parse)
     """
     magic_line, newline, body = source.partition("\n")
-    if magic_line.split()[:1] != ["%%showcalc"]:
+    if not _magic.is_magic_line(magic_line):
         return None
     repeats, others = repeat_flags(magic_line)
     if not repeats:
@@ -226,7 +231,7 @@ def repeat_to_for(source: str) -> Optional[str]:
         raise ValueError(f"the cell's code doesn't parse ({e.msg}, line {e.lineno})") from None
     if not code.strip():
         code = "pass"
-    line = shlex.join(["%%showcalc", *others[1:]])
+    line = shlex.join([others[0], *others[1:]])
     return f"{line}\n{header}\n{indent_block(code)}{trailing}"
 
 
@@ -574,8 +579,17 @@ def kj_namespace(source: str, context: Context) -> Optional[str]:
     return source if rewritten is None else rewritten
 
 
+def kilojoule_magic(source: str) -> Optional[str]:
+    """Rule ``kilojoule-magic`` (D223): ``%%showcalc``, the cell magic's
+    name until kiloJoule 0.7.0, as ``%%kilojoule``, and the line magic
+    ``%showcalc`` as ``%kilojoule``. The flags and the cell's code stay as
+    they are."""
+    return _magic.renamed(source)
+
+
 RULES = [
     Rule("repeat-flags", lambda source, context: repeat_to_for(source)),
+    Rule("kilojoule-magic", lambda source, context: kilojoule_magic(source)),
     Rule("template-imports", template_imports),
     Rule("gamma-column", gamma_column),
     Rule("humidair-object", humidair_object),

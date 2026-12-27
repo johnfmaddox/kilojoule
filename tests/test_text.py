@@ -1,5 +1,5 @@
 """Tests for text with live values (roadmap feature 7): template strings
-(t"...") in %%showcalc, and ``Text(t"...")`` from any cell."""
+(t"...") in %%kilojoule, and ``Text(t"...")`` from any cell."""
 
 import pytest
 

@@ -422,7 +422,7 @@ def test_watch_notes_range_warnings_and_showcalc_notes(monkeypatch):
         _vary.watch()
         warnings.warn("Re_D = 5000 is outside", FormulaRangeWarning)
         warnings.warn("Re_D = 5000 is outside", FormulaRangeWarning)  # shown each time
-        with _formula.range_notes() as collected:  # as %%showcalc collects them
+        with _formula.range_notes() as collected:  # as %%kilojoule collects them
             collected.append(RangeNote(None, (), {}, "Dittus-Boelter is used outside its range"))
     assert _vary._seen == ["FormulaRangeWarning: Re_D = 5000 is outside"] * 2 + [
         "FormulaRangeWarning: Dittus-Boelter is used outside its range"]

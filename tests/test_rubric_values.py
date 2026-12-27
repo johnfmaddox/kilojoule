@@ -17,7 +17,7 @@ from kilojoule.units import Quantity
 
 
 def _run(source, monkeypatch, namespace=None):
-    """Run a %%showcalc cell on `source`: (markdown, its saved metadata)"""
+    """Run a %%kilojoule cell on `source`: (markdown, its saved metadata)"""
     shown = []
     monkeypatch.setattr(kd, "display", lambda obj, **kw: shown.append((obj, kw)))
     namespace = {"Quantity": Quantity, **(namespace or {})}
@@ -33,7 +33,7 @@ def _items(source, monkeypatch, namespace=None):
 def _cell(source, monkeypatch, namespace=None):
     markdown, saved = _run(source, monkeypatch, namespace)
     output = {"output_type": "display_data", "data": {"text/markdown": markdown}, "metadata": {"kilojoule": saved}}
-    return {"cell_type": "code", "metadata": {}, "outputs": [output], "source": f"%%showcalc\n{source}",
+    return {"cell_type": "code", "metadata": {}, "outputs": [output], "source": f"%%kilojoule\n{source}",
             "execution_count": None}
 
 

@@ -213,7 +213,7 @@ air = kj.realfluid.Properties('Air')   #[vary=Air,Nitrogen]
 - **A range with a step** takes the values from one end to the other, written to the step's decimals (`0.1..0.3 step=0.05` gives `0.10`, `0.15` …). **Without a step**, a value anywhere in the range is drawn and rounded to 2 significant figures.
 - **A list** takes one of its values, numbers or text, as written.
 - **The line still runs as written:** its value is version A's, and needn't be in the list. The line sets one name and holds one number (or, for text, one string): `Quantity(20 + 273.15, 'K')` can't be varied.
-- The marker can share a rubric item's brackets (`#[3 vary=1..2]`). `%%showcalc` ignores it, and the student version and solution leave it out.
+- The marker can share a rubric item's brackets (`#[3 vary=1..2]`). `%%kilojoule` ignores it, and the student version and solution leave it out.
 
 `problem.toml` can say the same in a `[vary]` table, and more:
 
@@ -284,7 +284,7 @@ Keep it out of anything published, since anyone with the notebook and the salt c
 **Checking a draw** (D132): each draw is run from the top in a fresh kernel, as `build --execute` runs a source, and drawn again (up to 20 times) when:
 
 - a cell raises an error (one the source's saved outputs show too doesn't count);
-- a library formula is used out of its range (the note `%%showcalc` shows under the line, or the warning outside it), or a property is looked up beyond its model's range;
+- a library formula is used out of its range (the note `%%kilojoule` shows under the line, or the warning outside it), or a property is looked up beyond its model's range;
 - the solver doesn't solve: a block it couldn't solve, or a `find` answer left unknown;
 - a `find` answer isn't finite, or breaks its kind's sign, as the solver's default bounds have it: an absolute temperature, pressure, specific volume, density, mass, length, area, volume, time or amount that isn't positive, or a quality (`x`) outside 0 to 1. A difference (`delta_degC`, a name starting with `Delta`) can be negative;
 - a `require` line fails.

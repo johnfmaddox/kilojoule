@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 # Solving equations
 
-A `%%showcalc` cell can solve its equations for its unknowns. Write what you know in any order. When the equations with unknowns include a set that can be solved, kiloJoule solves it and shows what it combined and the values it found.
+A `%%kilojoule` cell can solve its equations for its unknowns. Write what you know in any order. When the equations with unknowns include a set that can be solved, kiloJoule solves it and shows what it combined and the values it found.
 
 The solver is off by default until kiloJoule 1.0. Turn it on for a notebook, or for one cell:
 
@@ -15,7 +15,7 @@ kj.setup("thermo", solver={"enabled": True})
 ```
 
 ```python
-%%showcalc --solve
+%%kilojoule --solve
 h = c_p*(T_2 - T_1)
 h = Quantity(100, 'kJ/kg')
 ```
@@ -40,7 +40,7 @@ The solver's equations are:
 
 A [matrix equation](matrices.md#matrix-equations), `K @ d == F`, is solved for the elements of its vectors, and so is one in [index notation](matrices.md#index-notation), `K[i, j]*d[j] == F[i]`.
 
-`#=` lines are shown, never solved. In plain Python, outside `%%showcalc`, a `==` statement does nothing, and an undefined name raises `NameError`: use [`kj.solve`](#in-plain-python) there.
+`#=` lines are shown, never solved. In plain Python, outside `%%kilojoule`, a `==` statement does nothing, and an undefined name raises `NameError`: use [`kj.solve`](#in-plain-python) there.
 
 ## When it solves
 
@@ -50,7 +50,7 @@ Equations from earlier cells count too. A cell can leave $T_2$ unknown, with its
 
 ## How it solves
 
-`solver.method` chooses, for a notebook (`kj.setup(..., solver={"method": "numeric"})`) or a cell (`%%showcalc --solve numeric`):
+`solver.method` chooses, for a notebook (`kj.setup(..., solver={"method": "numeric"})`) or a cell (`%%kilojoule --solve numeric`):
 
 | Method | What it does |
 | --- | --- |
@@ -61,7 +61,7 @@ Equations from earlier cells count too. A cell can leave $T_2$ unknown, with its
 A `#[solve=…]` marker on one of the equations chooses for the group of equations solved with it, whatever the cell's method:
 
 ```python
-%%showcalc
+%%kilojoule
 h = c_p*(T_2 - T_1)   #[solve=numeric]
 h = 100*kJ/kg
 ```
@@ -75,7 +75,7 @@ A property call, such as `water.h(T=T[2], x=0)`, can only be solved numerically.
 A formula from the library called with an unknown is an expression of it, in the formula's output's units, even through the formula's `sinh`, `log`, `arccosh`, `erf` or Bessel functions:
 
 ```python
-%%showcalc --solve
+%%kilojoule --solve
 z_max = Unknown('mm', bounds=(D, w))
 S_max = kj.formulas.conduction_shape_factor(system='row of buried cylinders', D=D, z=z_max, w=w, L=L)
 kj.formulas.shape_factor_heat_rate(S=S_max, k=k, T_1=T_tube, T_2=T_s)/(L*w) == q_pprime_target
@@ -124,7 +124,7 @@ kj.setup("thermo", solver={"enabled": True, "solved_lines": "in report"})
 ```
 
 ```python
-%%showcalc
+%%kilojoule
 h = c_p*(T_2 - T_1)
 h = Quantity(100, 'kJ/kg')
 ```
@@ -170,7 +170,7 @@ kiloJoule recognizes a cell that runs again by the ID VS Code and JupyterLab sen
 An unknown can be a function of an independent variable. Declare the variable with `kj.Variable(units)` and the function with `Unknown(units, of=...)`, then write its differential equation and its conditions as equations:
 
 ```python
-%%showcalc
+%%kilojoule
 t = kj.Variable("min")
 T = Unknown("degC", of=t)
 m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)
@@ -207,7 +207,7 @@ The line with the differential equation keeps its unknowns after the solve, beca
 Several unknown functions of one variable whose differential equations hold each other are solved together, as a system. Write one differential equation for each function:
 
 ```python
-%%showcalc
+%%kilojoule
 t = kj.Variable("min")
 T_1 = Unknown("degC", of=t)
 T_2 = Unknown("degC", of=t)
@@ -224,7 +224,7 @@ The system needs a condition for each order of each function: here one each. Unt
 A name given an expression of unknown functions is an unknown function too, of the same variable, with no declaration:
 
 ```python
-%%showcalc
+%%kilojoule
 t = kj.Variable("min")
 T = Unknown("degC", of=t)
 q = UA*(T - T_inf)
@@ -239,7 +239,7 @@ Here q is a function of t, solved with T: q(t) = 78.0 e^(−0.049214 t) W. An eq
 A call of a name that isn't defined makes it an unknown function, and a name in the call that isn't defined becomes its variable. Nothing has to be declared:
 
 ```python
-%%showcalc
+%%kilojoule
 m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)
 T(t=t_0) == T_0
 ```
@@ -270,7 +270,7 @@ A function of more than one variable is made the same way: `T(t, x)`, or `Unknow
 `kj.Integral(f, (t, a, b))` is the integral of `f` from `t = a` to `t = b`, where `t` is a variable made with `kj.Variable`. It's shown as on a `#=` line, with its limits:
 
 ```python
-%%showcalc
+%%kilojoule
 Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
 ```
 
@@ -292,10 +292,10 @@ found["x"]
 - An equation is Python on either side of `=` (`==` works too), with the names your code has where you make the call. `a = b = c` is two equations.
 - The unknowns are names declared with `Unknown(...)`, names with no value that an equation gives (`"Q = m*c_p*dT"`), and undefined names whose units kiloJoule knows from the name (`T_2`). The order of the equations doesn't matter.
 - Everything on this page works in the text: property calls with an unknown in them, formulas, differential equations. `method="numeric"` chooses how to solve.
-- Nothing is displayed. `print(found)` lists the values and how they were found, and a notebook cell that ends with `found` shows the equations and the report, as `%%showcalc` does.
+- Nothing is displayed. `print(found)` lists the values and how they were found, and a notebook cell that ends with `found` shows the equations and the report, as `%%kilojoule` does.
 - What isn't solved gives a warning, and `found["z"]` is an error that says why.
 
-The values are written to their names and tables too, as a `%%showcalc` cell writes them. In a function, only `found` has the names' values, though table entries are written.
+The values are written to their names and tables too, as a `%%kilojoule` cell writes them. In a function, only `found` has the names' values, though table entries are written.
 
 To solve for the same unknowns again with other equations, declare them again first. A call that's run again, in a loop or a re-run cell, starts over by itself.
 
@@ -308,7 +308,7 @@ energy = kj.Equation("Qdot = mdot*c_p*(T_out - T_in)")
 kj.solve(energy, "Qdot = Quantity(5, 'kW')")
 ```
 
-Showing an equation doesn't hand it to the solver. `solve=True` does: it keeps the equation, and `kj.solve()` solves all those kept, as does a later `%%showcalc` cell with the solver on.
+Showing an equation doesn't hand it to the solver. `solve=True` does: it keeps the equation, and `kj.solve()` solves all those kept, as does a later `%%kilojoule` cell with the solver on.
 
 ```python
 kj.Equation("Qdot = mdot*c_p*(T_out - T_in)", solve=True)

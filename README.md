@@ -29,10 +29,10 @@ p_2 = Quantity(10, "kPa")
 eta_t = 0.85
 ```
 
-A cell that starts with `%%showcalc` then shows each calculation: the equation in symbols, the numbers and units that went into it, and the result.
+A cell that starts with `%%kilojoule` then shows each calculation: the equation in symbols, the numbers and units that went into it, and the result.
 
 ```python
-%%showcalc
+%%kilojoule
 h_1 = water.h(T=T_1, p=p_1)
 s_1 = water.s(T=T_1, p=p_1)
 h_2s = water.h(p=p_2, s=s_1)
@@ -60,7 +60,7 @@ The [documentation](https://kilojoule.readthedocs.io/en/latest/) shows each of t
 Declare what's unknown and state the equations with `==`. kiloJoule finds which equations to combine, solves them with algebra where it can and numerically where it can't, and checks the result. Here a plate in the sun loses heat to the air by convection and to the sky by radiation, and `--solve numeric` asks for a numerical solution:
 
 ```python
-%%showcalc --solve numeric
+%%kilojoule --solve numeric
 T_s = Unknown("degC", bounds=(0, 200))
 q_rad = epsilon*sigma*(T_s.to("K")**4 - T_sky.to("K")**4)
 q_sun == h*(T_s - T_air) + q_rad
@@ -75,7 +75,7 @@ Differential equations, matrix equations and vector calculus are written the sam
 `kj.formulas` has more than 500 formulas: the laws, definitions and correlations of heat transfer, fluid flow, thermodynamics and mass transfer. Search them by words and by what applies. In a calculation, a formula shows as its equation, warns when a value is outside its range, and names its source:
 
 ```python
-%%showcalc
+%%kilojoule
 Re_D = (V*D/air.nu(T=T_f, p=p_atm)).to("")
 Pr = air.Pr(T=T_f, p=p_atm)
 Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)
@@ -88,7 +88,7 @@ Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)
 Name a design variable and the result to make smallest or largest. This is the thickness of insulation that costs least over ten years:
 
 ```python
-%%showcalc
+%%kilojoule
 L_ins = kj.Design("mm", bounds=(20, 300))
 cost = (price_ins*L_ins + price_heat*t_life*k_ins*Delta_T/L_ins).to("USD/m^2")
 kj.minimize(cost)   #[plot]
@@ -118,7 +118,7 @@ To use it for your own work, install it. kiloJoule needs Python 3.14 or later.
 pip install kilojoule
 ```
 
-Then start a Jupyter notebook with the three lines at the top of this page, and write a `%%showcalc` cell. The [documentation](https://kilojoule.readthedocs.io/en/latest/) has a guide to each part.
+Then start a Jupyter notebook with the three lines at the top of this page, and write a `%%kilojoule` cell (`%%kj` for short). The [documentation](https://kilojoule.readthedocs.io/en/latest/) has a guide to each part.
 
 ## License
 

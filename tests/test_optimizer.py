@@ -1,5 +1,5 @@
 """Tests for the optimizer (roadmap feature 14): ``maximize`` and
-``minimize`` over design variables in a ``%%showcalc`` cell, through the
+``minimize`` over design variables in a ``%%kilojoule`` cell, through the
 cell's equations and earlier cells', within its limits; the result
 written back as the solver's values are (D94), tagged with the call, and
 cleared when its cell or the equations' cell runs again (step 1); the
@@ -240,7 +240,7 @@ def test_over_limits_the_search():
 def test_a_search_that_cant_be_set_up_is_an_error(source, message):
     with pytest.raises(ValueError, match=message) as raised:
         _calc(source, _namespace())
-    assert any("in this %%showcalc statement" in note for note in raised.value.__notes__)
+    assert any("in this %%kilojoule statement" in note for note in raised.value.__notes__)
 
 
 def test_an_optimized_objective_has_a_value():
@@ -291,7 +291,7 @@ def test_the_search_runs_whatever_the_solver_setting(solve):
 def test_no_solve_skips_the_search():
     namespace = _namespace()
     output = _calc(PARABOLA + "maximize(y)\n", namespace, solve=False).cell_output
-    assert "**Not optimized:** `%%showcalc --no-solve` skips the search of `maximize(y)`." in output
+    assert "**Not optimized:** `%%kilojoule --no-solve` skips the search of `maximize(y)`." in output
     assert "r" not in namespace
 
 
@@ -823,7 +823,7 @@ def test_a_tradeoff_takes_its_objectives_written_in_the_call():
 def test_no_solve_skips_a_tradeoff():
     namespace = _namespace()
     output = _calc(LISTED + "front = tradeoff(maximize=a, minimize=b)\n", namespace, solve=False).cell_output
-    assert "**Not optimized:** `%%showcalc --no-solve` skips the search" in output
+    assert "**Not optimized:** `%%kilojoule --no-solve` skips the search" in output
     assert namespace.get("front") is None
 
 

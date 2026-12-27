@@ -18,7 +18,7 @@ A notebook starts with three lines, then says what's known:
 :end-before: "# %% show: turbine"
 ```
 
-A cell that starts with `%%showcalc` then shows each calculation: the equation in symbols, the numbers and units that went into it, and the result.
+A cell that starts with `%%kilojoule` then shows each calculation: the equation in symbols, the numbers and units that went into it, and the result.
 
 ```{literalinclude} front/turbine.py
 :language: python
@@ -289,7 +289,7 @@ from kilojoule.symbols import *
 kj.setup("thermo")
 ```
 
-`setup` takes a preset, such as `"thermo"`, `"heat transfer"`, `"fluids"` or `"humid air"`, that chooses the units and the columns of the states table. Then write a `%%showcalc` cell like the ones above.
+`setup` takes a preset, such as `"thermo"`, `"heat transfer"`, `"fluids"` or `"humid air"`, that chooses the units and the columns of the states table. Then write a `%%kilojoule` cell like the ones above. `%%kj` is a short form of the same thing.
 
 kiloJoule is free and open source, under the MIT license. Its code is on [GitHub](https://github.com/johnfmaddox/kilojoule), where questions and bug reports are welcome.
 

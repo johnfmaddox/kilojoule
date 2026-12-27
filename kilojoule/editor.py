@@ -24,6 +24,7 @@ import re
 import sys
 import warnings
 
+from . import _magic
 from .snippets._syntax import escape as _escape
 from .snippets._syntax import text_of as snippet_text
 
@@ -300,7 +301,7 @@ def _show(session, id):
 
 
 @_method("formulas.call")
-def _call(session, id, target=None, options=None, comments=True, showcalc=False):
+def _call(session, id, target=None, options=None, comments=True, magic=False):
     """A call to insert, as text and as a VS Code snippet: Tab goes from
     one argument to the next, each filled in with its symbol's own name"""
     from kilojoule import formulas
@@ -308,8 +309,8 @@ def _call(session, id, target=None, options=None, comments=True, showcalc=False)
     f = formulas.get(id)
     chosen = {k: v for k, v in (options or {}).items() if v}
     snippet = call_snippet(f, target=target or None, prefix=session.prefix, options=chosen, comments=comments)
-    if showcalc:
-        snippet = "%%showcalc\n" + snippet
+    if magic:
+        snippet = f"{_magic.CELL}\n" + snippet
     return {"snippet": snippet, "text": snippet_text(snippet)}
 
 
@@ -414,7 +415,7 @@ def _insert_snippet(session, id, cells=(), example=False, cursor=False):
 
     :param example: its example data first
     :param cursor: for a cell that has code in it: one piece, without a
-        ``%%showcalc`` line
+        ``%%kilojoule`` line
     """
     from kilojoule import snippets
 
@@ -422,7 +423,7 @@ def _insert_snippet(session, id, cells=(), example=False, cursor=False):
     have, kilojoule_name = read_imports(cells)
     made = s.cells(have, example=example)
     if cursor:
-        made = ["\n\n".join(re.sub(r"\A%%showcalc.*\n", "", cell) for cell in made)]
+        made = ["\n\n".join(_magic.body(cell) for cell in made)]
     if kilojoule_name and kilojoule_name != "kj":
         made = [re.sub(r"\bkj\.", f"{kilojoule_name}.", cell) for cell in made]
     return {"cells": [{"snippet": cell, "text": snippet_text(cell)} for cell in made]}

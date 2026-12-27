@@ -892,6 +892,18 @@ The rule: **a name used inside calculations comes in bare. Everything else is re
 
 `qty` needs the showcalc change listed under D56: matching the object, not the name `Quantity`. showcalc shows `qty("300 K")` as it shows `Quantity(300, "K")`.
 
+#### The cell magic is `%%kilojoule` (D223)
+
+**Decided 2026-12-27 (user), built the same day.** The cell magic was `%%showcalc` from the first version. The user's reasons for changing it: the name doesn't say which package the cell belongs to, the solver and the optimizer work fully only in such a cell and have nothing to do with showing, and the package's own name in each cell helps people find it. They would rather rename now, before 0.7.0, than carry a name they like less. The sections above and below were written before the rename and still say `%%showcalc`.
+
+- **`%%kilojoule` is the name**, and `%kilojoule` the line magic. The docs, the snippets, the code kiloJoule writes (scaffolds in student versions, formulas inserted by the editors) and its messages all use it.
+- **`%%kj` is a short form** that does the same thing, as `kj` is for the package and `qty` for `Quantity`. A magic named `kj` doesn't get in the way of the name `kj`: `kj.setup(...)`, a bare `kj` and `kj = 5` are Python as before (checked in IPython).
+- **`%%showcalc` still works until 1.0**, with a `KilojouleDeprecationWarning` each time it runs, like the other deprecated forms. The migrate rule `kilojoule-magic` rewrites it. The magics class is `KilojouleMagics`; its old name, `ShowCalcMagics`, stays until 1.0 too, since two old tutorial notebooks import it to register the magic themselves.
+- **Everything that reads a cell's first line takes all three names** (`kilojoule._magic`): the rubric, snippets, the editors' insert at the cursor, the migrate rules, and the recordings tool.
+- **Named after the old name, and renamed with it:** `Formula.code(style="kilojoule")` (was `"showcalc"`), `Snippet.magic` (was `.showcalc`), the VS Code setting `kilojoule.insert.magic` (was `kilojoule.insert.showcalc`), and the file name in a traceback, `<kilojoule>`. None of these was in a release.
+- **Not renamed:** the package `kilojoule._showcalc` and the class `Calculations`, which notebooks don't name.
+- **For review:** the warning comes with every run of a `%%showcalc` cell, as kiloJoule's other deprecation warnings do; once per session would be quieter. The course notebooks and the sources they're built from still say `%%showcalc` and need the migrate rule (the notebook pass).
+
 ### 10. Temperatures
 
 **Today.** Most temperature calculations need `.to('K')`. °C is an offset unit, and pint refuses to multiply it (`OffsetUnitCalculusError`).
@@ -3241,6 +3253,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D219 | Marks on the original equation (feature 4) | **Decided** (2026-12-27, user): with marks on found values off, the original equation loses its marks once its unknowns are solved. **Built** (for review): in the report's mode a solved line is redrawn in its place in symbolic form, each name in the style it has now, so with `styles.mark_resolved` on it has a check there; an earlier cell's output is updated for it |
 | D221 | Exporting a class's work (feature 24) | **Built** (2026-12-27, asked for by the user; the number at once is for review): one export for every two processors, up to 6, by processes that stay for the next one. Considered: a process for each export, which takes seconds to import kiloJoule; `multiprocessing`, which runs a user's script again in each process unless it's guarded; `export_pdf` without its working folder, a larger change to code every notebook uses |
 | D222 | Hand work without the empty space (feature 20) | **Built** (2026-12-27, asked for by the user; the limits are for review): `crop=` and `remove_background=`, off by default, a course's choice in `[homework]`; never in grading, where the whole page is evidence of what was handed in. A page that can't be compared is shown whole and said. Considered: one rectangle for each page, which keeps nearly everything, as the work is at the top and the answers at the bottom; finding ink by its color, which takes faint pencil for the grid |
+| D223 | The cell magic's name (feature 9) | **Decided** (2026-12-27, user): `%%kilojoule`, since the cell is more than a display and the name should say whose it is. **Built**: `%%kilojoule` with `%%kj` as a short form; `%%showcalc` works until 1.0 and warns; migrate rule `kilojoule-magic`. For review: a warning at every run, not once a session |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

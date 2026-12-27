@@ -4,7 +4,7 @@
     Grading rubrics written into a problem's notebook.
 
     Mark the calculations and other items to grade with rubric markers --
-    ``#[3] label`` at the end of a ``%%showcalc`` line, ``#[2] note`` on its
+    ``#[3] label`` at the end of a ``%%kilojoule`` line, ``#[2] note`` on its
     own line, ``<!--[2] note-->`` in Markdown -- then run
     :func:`export_rubric` to write ``<notebook>-Rubric.md`` next to the
     notebook. That file renders on its own (:func:`render_rubric`), moves
@@ -95,7 +95,7 @@ def set_rubric_display(letters=None):
     """Set how marked calculations appear in the rubric for the whole
     notebook, e.g. ``set_rubric_display("sr")``
 
-    Applies to every ``%%showcalc`` cell run afterward, so call it near the
+    Applies to every ``%%kilojoule`` cell run afterward, so call it near the
     top of the notebook and re-run the cells before :func:`export_rubric`.
     A cell's ``--rubric`` flag and a marker's own letters (``#[3 s]``) still
     take precedence.
@@ -150,7 +150,7 @@ def write_rubric(notebook, output=None, pdf=False, overwrite=False, title=None, 
     what was done instead of printing it
 
     :param notebook: path to the saved ``.ipynb``
-    :param session_runs: rubric data from ``%%showcalc`` cells run in the
+    :param session_runs: rubric data from ``%%kilojoule`` cells run in the
         current kernel, preferred over the saved outputs (Default value =
         None, use only what's saved)
     :returns: a :class:`RubricExport`
@@ -183,7 +183,7 @@ def export_rubric(filename=None, pdf=False, output=None, overwrite=False, title=
     or in ``Instructor/Rubric/`` for a source in a problem folder's layout
 
     Reads the notebook *as saved on disk* (like :func:`~kilojoule.export.export_pdf`),
-    so save it first. Calculations come from the ``%%showcalc`` cells'
+    so save it first. Calculations come from the ``%%kilojoule`` cells'
     saved results -- or, for cells run in this kernel whose source matches
     the saved notebook, from this session's results. The file is a blank
     rubric: copy it to type in a student's scores (``[1.5 / 2]``), and

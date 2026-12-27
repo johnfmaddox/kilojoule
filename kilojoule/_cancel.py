@@ -1,12 +1,12 @@
 """``cancel(x)`` in plain Python (roadmap D177): the value a canceled term
-has in a calculation. On a ``%%showcalc`` line the term is left out before
+has in a calculation. On a ``%%kilojoule`` line the term is left out before
 the line runs, and struck through (:mod:`kilojoule._showcalc.cancels`).
 """
 
 
 def cancel(term, *value_and_reason):
     """A term that cancels: its value in a calculation, and a term struck
-    through on a ``%%showcalc`` line or a ``#=`` line
+    through on a ``%%kilojoule`` line or a ``#=`` line
 
     ``cancel(x)`` is left out of the arithmetic it's in, as 0 in a sum
     and 1 in a product; ``cancel(x, v)`` is the value `v`. Either takes

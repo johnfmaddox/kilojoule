@@ -17,8 +17,8 @@ _MATH = {name: entry[2] for name, entry in FUNCTIONS.items() if entry[2] is not 
 
 def code(formula, target=None, names=None, style="python", options=None):
     """See :meth:`kilojoule.formulas.Formula.code`"""
-    if style not in ("python", "showcalc"):
-        raise ValueError(f"style is 'python' or 'showcalc', not {style!r}")
+    if style not in ("python", "kilojoule"):
+        raise ValueError(f"style is 'python' or 'kilojoule', not {style!r}")
     formula._need_equation()
     names = dict(names or {})
     for symbol in names:
@@ -45,7 +45,7 @@ def code(formula, target=None, names=None, style="python", options=None):
     lines = []
     comment = "#"
     title = formula.name + (f": {formula.description}" if formula.description else "")
-    if style == "showcalc":
+    if style == "kilojoule":
         lines.append(repr(f"{formula.name}" + (f", from {formula.source}" if formula.citations else "")))
         if formula.per_case and len(cases) > 1:
             lines.append("#= " + formula._piecewise({n: t for n, t in names.items()}))

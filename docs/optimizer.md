@@ -6,10 +6,10 @@ updated: 2026-12-25
 
 # Optimizing a design
 
-A `%%showcalc` cell can choose the values of design variables that make a quantity it calculates as large or as small as possible: the pressure ratio for the best cycle efficiency, the intercooler pressure for the least compressor work, or the temperature at which water is densest. It can also bring a quantity as close as possible to a value, such as the pipe size for a 50 kPa pressure drop ([Aiming at a target](#aiming-at-a-target)), or lay out the trade-off between two goals that pull against each other, such as a cycle's efficiency and its net work ([Trading off objectives](#trading-off-objectives)).
+A `%%kilojoule` cell can choose the values of design variables that make a quantity it calculates as large or as small as possible: the pressure ratio for the best cycle efficiency, the intercooler pressure for the least compressor work, or the temperature at which water is densest. It can also bring a quantity as close as possible to a value, such as the pipe size for a 50 kPa pressure drop ([Aiming at a target](#aiming-at-a-target)), or lay out the trade-off between two goals that pull against each other, such as a cycle's efficiency and its net work ([Trading off objectives](#trading-off-objectives)).
 
 ```python
-%%showcalc
+%%kilojoule
 T = Design('degC', bounds=(0.01, 10))
 rho = water.density(T=T, p=Quantity(1, 'atm'))
 kj.maximize(rho)
@@ -60,7 +60,7 @@ The search covers every design variable the objective depends on that isn't opti
 `kj.target(expr, value)` looks for the design that brings `expr` to `value`, or as close to it as the ranges and lists allow:
 
 ```python
-%%showcalc
+%%kilojoule
 D = Design('in', values=[0.5, 0.75, 1, 1.25, 1.5])
 dp = Quantity(1.5, 'kPa*in**5')/D**5
 kj.target(dp, Quantity(10, 'kPa'))
@@ -87,7 +87,7 @@ Design variables, limits, `over=`, `#[plot]` and `#[table]` work as for `kj.maxi
 When two goals pull against each other, no single design is best: a gas turbine's efficiency keeps rising with the pressure ratio, while its net work per kilogram peaks and falls. `kj.tradeoff` finds the designs where neither can get better without the other getting worse, the Pareto front, and leaves the choice to you:
 
 ```python
-%%showcalc
+%%kilojoule
 r_p = Design(bounds=(2, 30))
 eta_th = 1 - r_p**(-0.2857)
 w_net = c_p*T_3*eta_th - c_p*T_1*(r_p**0.2857 - 1)
@@ -124,7 +124,7 @@ front = kj.tradeoff(maximize=[eta_th, w_net], points=5)  #[plot]
 A `<`, `<=`, `>` or `>=` statement is a limit, as a `==` statement is an equation. With every value known, it's checked and shown with ✓, or with the margin it fails by. With unknowns, it's shown with them highlighted, and it limits every search over the design variables it depends on:
 
 ```python
-%%showcalc
+%%kilojoule
 T[1] = Quantity(500, 'degC')
 p[1] = Design('kPa', bounds=(2000, 15000))
 h[1] = water.h(T=T[1], p=p[1])
@@ -152,7 +152,7 @@ The best design that meets every limit is chosen. If no point tried meets them, 
 **Symbolically first.** When the objective works out to a formula in the design variables, with no property calls, the optimizer finds where its derivative is zero with sympy and compares those points with the ends of the range. Over two or three ranges, it compares where the gradient is zero inside with the same on each edge and face, down to the corners. Each candidate is then worked out the way any trial point is, so the values written back are the model's own. The optimal intercooler pressure comes out this way, in three evaluations:
 
 ```python
-%%showcalc
+%%kilojoule
 p_x = Design('kPa', bounds=(Quantity(110, 'kPa'), Quantity(1500, 'kPa')))
 w_1 = c_p*T_1*((p_x/p_1)**k - 1)
 w_2 = c_p*T_1*((p_2/p_x)**k - 1)
@@ -217,7 +217,7 @@ The report says what was searched, the best value and the design that gives it, 
 `#[plot]` and `#[table]` on the call's line show how the objective varies, after the report. Either can be used alone, or both together: `#[plot table]`. After a symbolic search, which evaluates only its candidates, the grid a numeric search starts from is evaluated too, to draw the curve; the report counts those points apart ("3 points evaluated, and 19 more for the plot").
 
 ```python
-%%showcalc
+%%kilojoule
 T = Design('degC', bounds=(0.01, 10))
 rho = water.density(T=T, p=Quantity(1, 'atm'))
 kj.maximize(rho)    #[plot table]
@@ -246,13 +246,13 @@ The design variables and every value solved on the way are written to the namesp
 
 ## When it runs
 
-The solver is off by default until kiloJoule 1.0, but a call to `kj.maximize`, `kj.minimize`, `kj.target` or `kj.tradeoff` asks for a search by itself. So it runs whatever `solver.enabled` says, solving only the equations its search needs. `%%showcalc --no-solve` skips the search, with a note.
+The solver is off by default until kiloJoule 1.0, but a call to `kj.maximize`, `kj.minimize`, `kj.target` or `kj.tradeoff` asks for a search by itself. So it runs whatever `solver.enabled` says, solving only the equations its search needs. `%%kilojoule --no-solve` skips the search, with a note.
 
 In a script, a function or an ordinary cell, give the objective as text or as a function ([In plain Python](#in-plain-python)). Given a quantity there, the call only checks its arguments and warns, since the equations behind the quantity weren't kept.
 
 ## In plain Python
 
-Outside `%%showcalc`, give the objective as text, with its equations and limits after it:
+Outside `%%kilojoule`, give the objective as text, with its equations and limits after it:
 
 ```python
 r = kj.Design("mm", bounds=(1, 50))
@@ -273,7 +273,7 @@ best = kj.minimize(cost)
 - Text means what it means in `kj.solve` ([Solving equations](solver.md#in-plain-python)), and may be searched symbolically.
 - `kj.maximize`, `kj.minimize` and `kj.target("dp", Quantity(50, "kPa"), "dp = ...")` give the values found: `best["r"]`, `best.objective`, and `best.notes` for what the report would warn about. `print(best)` lists them all. `kj.tradeoff("A = ...", minimize=["A", cost])` gives its table, as in a cell.
 - A search that finds nothing, and a target that isn't met, give a warning.
-- The design found is written to its names, as in a `%%showcalc` cell. In a function, only `best` has it. To search again with another objective, declare the design variables again first.
+- The design found is written to its names, as in a `%%kilojoule` cell. In a function, only `best` has it. To search again with another objective, declare the design variables again first.
 
 ## Settings
 

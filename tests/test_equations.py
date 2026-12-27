@@ -1,5 +1,5 @@
 """Tests for equations shown and never run (roadmap feature 2): ``#=``
-lines in %%showcalc, and ``Equation("...")`` from any cell."""
+lines in %%kilojoule, and ``Equation("...")`` from any cell."""
 
 import logging
 
@@ -242,10 +242,10 @@ def test_export_rubric_warns_about_an_equation_that_isnt_shown():
     def code(source):
         return {"cell_type": "code", "source": source, "outputs": [], "metadata": {}}
 
-    nb = {"cells": [code("%%showcalc\nx = 1  #= x = 1\n"), code("y = 2  #= y = 2\n")]}
+    nb = {"cells": [code("%%kilojoule\nx = 1  #= x = 1\n"), code("y = 2  #= y = 2\n")]}
     warnings = "\n".join(build_rubric(nb, "p.ipynb").warnings)
     assert "line 2: `#= x = 1` isn't shown" in warnings
-    assert "y = 2" not in warnings  # only %%showcalc cells show #= lines
+    assert "y = 2" not in warnings  # only %%kilojoule cells show #= lines
 
 
 def test_a_columns_name_alone_is_a_symbol():
@@ -553,7 +553,7 @@ def test_an_equals_statement_with_unknowns_is_shown_symbolically():
     equation = output.split("**Unknowns**")[0]
     assert UNKNOWN + r"w_{\mathrm{out}}}}" in equation and r"\checkmark" not in equation
     assert "\\\\" not in equation  # the symbolic form only, as for an unknown line
-    assert "used on line 2" in output and "wasn't run" not in output  # the %%showcalc line is 1
+    assert "used on line 2" in output and "wasn't run" not in output  # the %%kilojoule line is 1
     assert "w_out" not in namespace and "h" not in namespace
 
 
@@ -567,7 +567,7 @@ def test_show_on_an_equals_statement_takes_every_stage():
 def test_strict_mode_raises_for_an_undefined_name():
     with pytest.raises(NameError) as raised:
         _calc("a == 1\n", strict=True)
-    assert any("%%showcalc statement" in note for note in raised.value.__notes__)
+    assert any("%%kilojoule statement" in note for note in raised.value.__notes__)
 
 
 def test_a_marked_equals_statement_is_a_rubric_item():

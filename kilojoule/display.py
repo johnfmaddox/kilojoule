@@ -71,7 +71,7 @@ from .units import ureg, Quantity, Measurement, display_units, is_offset_tempera
 
 logger = logging.getLogger(__name__)
 
-# True while a %%showcalc cell runs, so Summary() inside one returns its
+# True while a %%kilojoule cell runs, so Summary() inside one returns its
 # LaTeX for the cell's output instead of displaying it separately
 _in_calculations = ContextVar("kilojoule_in_calculations", default=False)
 
@@ -123,7 +123,7 @@ DEFAULT_NAME_LATEX = {
 }
 name_latex = dict(DEFAULT_NAME_LATEX)
 
-# significant figures of values in showcalc output and Summary
+# significant figures of values in %%kilojoule output and Summary
 # (kilojoule.params["display.significant_figures"])
 significant_figures = 5
 
@@ -677,7 +677,7 @@ def name_to_latex(code, check_italics=None):
         return variable_name_latex_subs[code]
     code = str(code)
     if _QUOTED_RE.fullmatch(code):
-        # a quoted index, the '2s' of s['2s']: its text, as %%showcalc shows it
+        # a quoted index, the '2s' of s['2s']: its text, as %%kilojoule shows it
         return "\\,".join(code[1:-1].split())
     if "[" in code:
         return index_to_latex(code, check_italics=check_italics)
@@ -1039,12 +1039,12 @@ def _optimizer_latex(node, value) -> str:
 
 def _source_note(node, source):
     """Exception note pointing at a failing statement, numbered as cell
-    lines (the ``%%showcalc`` line is line 1)"""
+    lines (the ``%%kilojoule`` line is line 1)"""
     source = getattr(node, "kilojoule_source", source)  # with its canceled terms
     numbered = "\n".join(
         f"{node.lineno + i + 1}\t{line}" for i, line in enumerate(source.split("\n"))
     )
-    return f"in this %%showcalc statement:\n{numbered}"
+    return f"in this %%kilojoule statement:\n{numbered}"
 
 
 def _typed_value(evaluator, node):
@@ -1572,7 +1572,7 @@ class FormatCalculation:
         try:
             Quantity(1, units)
         except Exception:
-            logger.warning("%%%%showcalc cell, line %d: `# [%s]` isn't a unit kiloJoule knows, so the "
+            logger.warning("%%%%kilojoule cell, line %d: `# [%s]` isn't a unit kiloJoule knows, so the "
                            "placeholder takes its units from its name", node.lineno + 1, units)
             return None
         return units
@@ -1685,13 +1685,13 @@ def _expansion(sides, names, namespace, lenient, evaluator, line) -> list:
 
     if not any(_indices.uses(side, namespace) for side in sides):
         if not any(_nabla.uses(side, namespace) for side in sides):
-            logger.warning("%%%%showcalc cell, line %d: `expand` writes out a line in index notation, or with "
+            logger.warning("%%%%kilojoule cell, line %d: `expand` writes out a line in index notation, or with "
                            "kj.grad, kj.div, kj.curl or kj.laplacian, and this isn't one", line)
         return []
     try:
         found = _indices.written_out(sides, names, namespace, value)
     except ValueError as error:
-        logger.warning("%%%%showcalc cell, line %d: `expand` leaves the line as it is: %s", line, error)
+        logger.warning("%%%%kilojoule cell, line %d: `expand` leaves the line as it is: %s", line, error)
         return []
     rows = []
     for index, codes in found:
@@ -1748,7 +1748,7 @@ vectors = "plain"
 #: code has it, or 1
 index_start = 0
 
-#: how closely the sides of a ``%%showcalc`` ``lhs == rhs`` statement must
+#: how closely the sides of a ``%%kilojoule`` ``lhs == rhs`` statement must
 #: agree to be checked (✓): the largest fraction of the largest term on
 #: any side they may differ by (see :mod:`kilojoule._showcalc.equations`)
 check_tolerance = 1e-6
@@ -1817,7 +1817,7 @@ def _factors_option(options) -> bool:
     return conversion_factors
 
 
-# how many passes of a for loop %%showcalc shows, unless told otherwise
+# how many passes of a for loop %%kilojoule shows, unless told otherwise
 DEFAULT_PASSES = 5
 
 
@@ -1825,7 +1825,7 @@ class Calculations:
     """Display every assignment statement in a cell (or arbitrary code
     string) as a LaTeX equation progression.
 
-    The main entry point for the `%%showcalc` Jupyter cell magic (see
+    The main entry point for the `%%kilojoule` Jupyter cell magic (see
     :mod:`kilojoule.magics`): parses the cell's source into statements,
     formats each assignment via :class:`FormatCalculation`, re-displays
     non-code lines (comments) as Markdown, and executes everything else
@@ -1997,8 +1997,8 @@ class Calculations:
                 if other._undraw():
                     self._touch(other)
         for row, message in cell.marker_problems:
-            # the cell's first line is the %%showcalc line
-            logger.warning("%%%%showcalc cell, line %d: %s", row + 1, message)
+            # the cell's first line is the %%kilojoule line
+            logger.warning("%%%%kilojoule cell, line %d: %s", row + 1, message)
         rubric_markers = cell.rubric_markers
         options = cell.display_options
         self._body_equations = cell.body_equations
@@ -2144,7 +2144,7 @@ class Calculations:
         student version's scaffold (:mod:`kilojoule.assignments`)"""
         assignments = _rubric_markers.found_assignments(node, rows)
         if not assignments:
-            logger.warning("%%%%showcalc cell, line %d: `find` marks the line that calculates an answer, "
+            logger.warning("%%%%kilojoule cell, line %d: `find` marks the line that calculates an answer, "
                            "and this one assigns nothing", node.lineno + 1)
             return
         flat = []
@@ -2250,8 +2250,8 @@ class Calculations:
         problems = []
         method = options.solve if options is not None else None
         if method is not None and not any(rel.given is None for rel in lenient.pending):
-            # the cell's first line is the %%showcalc line
-            logger.warning("%%%%showcalc cell, line %s: `solve=%s` applies to no equation the solver uses: "
+            # the cell's first line is the %%kilojoule line
+            logger.warning("%%%%kilojoule cell, line %s: `solve=%s` applies to no equation the solver uses: "
                            "the line has no unknown", lenient.line, method)
         if lenient.pending:
             label = options.label if options is not None else None
@@ -2724,13 +2724,13 @@ class Calculations:
         :returns: the :class:`Equation`, for the rubric
         """
         line = equation.line
-        row = line.row + 1  # the cell's first line is the %%showcalc line
+        row = line.row + 1  # the cell's first line is the %%kilojoule line
         if options is not None and options.passes:
-            logger.warning("%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)", row)
+            logger.warning("%%%%kilojoule cell, line %d: `passes=` applies only to a loop (`for` or `while`)", row)
         try:
             equation = Equation._of_line(line.sides, self.namespace, factors=_factors_option(options))
         except Exception as e:
-            e.add_note(f"in this %%showcalc line:\n{row}\t#= {_rubric_markers.equation_text(line.sides)}")
+            e.add_note(f"in this %%kilojoule line:\n{row}\t#= {_rubric_markers.equation_text(line.sides)}")
             raise
         return self._show_equation(equation, options, row)
 
@@ -2760,11 +2760,11 @@ class Calculations:
             if options.show:
                 if "r" in options.show and "r" not in equation.LETTERS:
                     logger.warning(
-                        "%%%%showcalc cell, line %d: an equation has no result, so `show=` takes only s and n", row
+                        "%%%%kilojoule cell, line %d: an equation has no result, so `show=` takes only s and n", row
                     )
                 if "n" in options.show and equation.sides and all(_equations.is_atom(s) for s in equation.sides):
                     logger.warning(
-                        "%%%%showcalc cell, line %d: a line of raw LaTeX ($…$) has no values to substitute, "
+                        "%%%%kilojoule cell, line %d: a line of raw LaTeX ($…$) has no values to substitute, "
                         "so `show=n` shows it as written", row
                     )
                 equation.stages = equation._stages_for(options.show)
@@ -2818,13 +2818,13 @@ class Calculations:
             self._warn_tex(node.lineno + 1)
         if options is not None and (options.plot or options.table) and self._optimization_call(node) is None:
             logger.warning(
-                "%%%%showcalc cell, line %d: `plot` and `table` apply only to an optimizer's call "
+                "%%%%kilojoule cell, line %d: `plot` and `table` apply only to an optimizer's call "
                 "(maximize, minimize, target or tradeoff)",
                 node.lineno + 1,
             )
         if options is not None and options.passes and not isinstance(node, (ast.For, ast.While)):
             logger.warning(
-                "%%%%showcalc cell, line %d: `passes=` applies only to a loop (`for` or `while`)",
+                "%%%%kilojoule cell, line %d: `passes=` applies only to a loop (`for` or `while`)",
                 node.lineno + 1,
             )
         match node:
@@ -2872,14 +2872,14 @@ class Calculations:
         if not (isinstance(value, ast.Call) and isinstance(value.func, (ast.Name, ast.Attribute))):
             return False
         try:
-            return eval(compile(ast.Expression(value.func), "<showcalc>", "eval"), self.namespace) is Equation
+            return eval(compile(ast.Expression(value.func), "<kilojoule>", "eval"), self.namespace) is Equation
         except Exception:
             return False
 
     @staticmethod
     def _warn_label(row):
         logger.warning(
-            "%%%%showcalc cell, line %d: a label (`eq:...`) applies only to a calculation (`x = ...`) "
+            "%%%%kilojoule cell, line %d: a label (`eq:...`) applies only to a calculation (`x = ...`) "
             "or an equation (`#= ...`, `a == b`, `Equation(...)`), not in a loop",
             row,
         )
@@ -2887,7 +2887,7 @@ class Calculations:
     @staticmethod
     def _warn_tex(row):
         logger.warning(
-            "%%%%showcalc cell, line %d: `tex.` options apply only to a calculation (`x = ...`) "
+            "%%%%kilojoule cell, line %d: `tex.` options apply only to a calculation (`x = ...`) "
             "or an equation (`#= ...`, `a == b`, `Equation(...)`)",
             row,
         )
@@ -2895,7 +2895,7 @@ class Calculations:
     @staticmethod
     def _warn_box_show(node):
         logger.warning(
-            "%%%%showcalc cell, line %d: `box`, `emph` and `show=` apply only to a calculation (`x = ...`) "
+            "%%%%kilojoule cell, line %d: `box`, `emph` and `show=` apply only to a calculation (`x = ...`) "
             "or an equation (`#= ...`, `Equation(...)`)",
             node.lineno + 1,
         )
@@ -3373,7 +3373,7 @@ class Calculations:
         from ._showcalc import optimizer as _optimizer
 
         if self._no_search:
-            return f"**Not optimized:** `%%showcalc --no-solve` skips the search of `{ast.unparse(node)}`."
+            return f"**Not optimized:** `%%kilojoule --no-solve` skips the search of `{ast.unparse(node)}`."
         if request.kind == "tradeoff":
             return self._tradeoff(node, call, request, lenient, options)
         verb = {"maximize": "Maximized", "minimize": "Minimized", "target": None}[request.kind]
@@ -3634,10 +3634,10 @@ class Calculations:
         before = self.namespace.get(HOOK, missing)
         self.namespace[HOOK] = hooks
         try:
-            exec(compile(module, "<showcalc>", "exec"), self.namespace)
+            exec(compile(module, "<kilojoule>", "exec"), self.namespace)
         except Exception as e:
             notes = getattr(e, "__notes__", [])
-            if not any(note.startswith("in this %%showcalc statement") for note in notes):
+            if not any(note.startswith("in this %%kilojoule statement") for note in notes):
                 e.add_note(_source_note(node, source_code))
             if hooks.interrupted:
                 e.add_note(hooks.interrupted)
@@ -3692,13 +3692,13 @@ class Equation:
 
     A governing equation, a rearrangement or an intermediate form, written
     in Python with any expression on either side of each ``=``, as after
-    ``#=`` in a ``%%showcalc`` cell (roadmap feature 2)::
+    ``#=`` in a ``%%kilojoule`` cell (roadmap feature 2)::
 
         Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
         Equation("eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in", show="sn")
 
     In a plain cell it's shown where it's created, and a cell ending with
-    it doesn't show it twice. In a ``%%showcalc`` cell it's shown in the
+    it doesn't show it twice. In a ``%%kilojoule`` cell it's shown in the
     cell's output, in its place, and markers apply to it as to a ``#=``
     line (``#[box]``, ``#[show=sn]``, ``#[3] label``). Outside IPython
     its Markdown is printed.
@@ -3728,7 +3728,7 @@ class Equation:
         side after the first, as ``#[tex.symbolic="…"]`` gives
     :param namespace: where to read values (default: where it's created)
     :param solve: keep it for the solver too: ``kj.solve()``, or a later
-        ``%%showcalc`` cell that solves, uses it with the others kept. By
+        ``%%kilojoule`` cell that solves, uses it with the others kept. By
         default it's only shown. (To solve it at once, give it to
         ``kj.solve(...)``.)
     :param note: for a formula, put its name, source and note under it
@@ -3951,7 +3951,7 @@ class Equation:
 
 
 class _CheckedEquation(Equation):
-    """A ``%%showcalc`` statement ``lhs == rhs``: an equation that's
+    """A ``%%kilojoule`` statement ``lhs == rhs``: an equation that's
     evaluated, and checked when every value is known (roadmap D2)
 
     Its stages are a calculation's: ``s`` (symbolic), ``n`` (values
@@ -4023,7 +4023,7 @@ class _CheckedEquation(Equation):
 
 class Text:
     """Text with live values, from any cell: a template string
-    (``t"…"``) rendered as ``%%showcalc`` renders one (roadmap feature 7)::
+    (``t"…"``) rendered as ``%%kilojoule`` renders one (roadmap feature 7)::
 
         Text(t"The exit temperature {T[2]=} is below the limit {T_max}.")
 
@@ -4031,7 +4031,7 @@ class Text:
     value, and a format spec gives significant figures and a unit
     (``{p:.3 kPa}``); see :mod:`kilojoule._showcalc.text`. In a plain cell
     it's shown where it's created, once even when it ends the cell, as
-    :class:`Equation` is; in a ``%%showcalc`` cell it's part of the
+    :class:`Equation` is; in a ``%%kilojoule`` cell it's part of the
     cell's output. Outside IPython its Markdown is printed. ``str()``
     gives the Markdown.
 
@@ -4087,7 +4087,7 @@ def _frame_namespace(frame) -> dict:
     """The namespace a frame reads names from, for :class:`Equation`
 
     At a cell's top level that's the notebook's globals (the very dict,
-    so its unknowns are found); a ``%%showcalc`` statement's lenient
+    so its unknowns are found); a ``%%kilojoule`` statement's lenient
     local namespace gives the notebook's behind it; in a function, its
     locals in front of its globals (a copy).
     """

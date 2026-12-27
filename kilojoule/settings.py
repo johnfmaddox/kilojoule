@@ -1017,7 +1017,7 @@ _OWN = """\
 # What a course sets is in its own kilojoule.toml, which each notebook names.
 
 [display]
-# significant_figures = 4        # of values in %%showcalc cells
+# significant_figures = 4        # of values in %%kilojoule cells
 # table_significant_figures = 4  # of the tables of states
 
 [styles]

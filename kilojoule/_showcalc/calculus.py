@@ -65,7 +65,7 @@ def Variable(units=None, *, name=None):
     pint quantity whose magnitude is a sympy symbol.
 
     :param units: its units, e.g. ``"min"`` or ``"m"``; ``None`` for none
-    :param name: the symbol's name; in ``%%showcalc`` it is the name the
+    :param name: the symbol's name; in ``%%kilojoule`` it is the name the
         variable is assigned to (Default value = None)
     """
     symbol_class, dummy_class = _classes()
@@ -110,7 +110,7 @@ def is_unnamed_variable(value) -> bool:
 
 def named_variable(name, value):
     """Variable `value`, named `name`: what ``t = kj.Variable("min")``
-    stores in a ``%%showcalc`` cell"""
+    stores in a ``%%kilojoule`` cell"""
     if not is_unnamed_variable(value):
         return value
     return _unknowns._with_units(_classes()[0](name), getattr(value, "units", None))
@@ -270,7 +270,7 @@ def is_unnamed_function(value) -> bool:
 
 def named_function(name, value):
     """Unknown function `value`, named `name`: what ``T = Unknown("degC",
-    of=t)`` makes in a ``%%showcalc`` cell"""
+    of=t)`` makes in a ``%%kilojoule`` cell"""
     from ..units import display_units
 
     magnitude = applied(value)
@@ -712,7 +712,7 @@ def _at_one(f, name, variable, value):
 
 
 class CallForm:
-    """A call form in a ``%%showcalc`` statement (D110, D112): ``T(t)``,
+    """A call form in a ``%%kilojoule`` statement (D110, D112): ``T(t)``,
     ``q(r=R_o)``, or ``kj.d(T)/kj.d(t)``, which make `function` an
     unknown function of `variables` when it isn't defined
 

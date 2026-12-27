@@ -1,5 +1,5 @@
 """The special functions ``kilojoule.symbols`` gives: values, arguments,
-how ``%%showcalc`` shows them, and the solver"""
+how ``%%kilojoule`` shows them, and the solver"""
 
 import math
 

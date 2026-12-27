@@ -165,7 +165,7 @@ def parse(text, name="walkthrough"):
             step.text = VOICE.sub("", step.text)
         step.text = re.sub(r"\n{3,}", "\n\n", step.text).strip("\n")
     return Walkthrough(name, title, "\n".join(statement).strip("\n"), "\n\n".join(setup),
-                       settings.get("cell", "%%showcalc --solve"), steps, text)
+                       settings.get("cell", "%%kilojoule --solve"), steps, text)
 
 
 def stages(walkthrough):

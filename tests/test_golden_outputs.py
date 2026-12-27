@@ -50,7 +50,7 @@ def test_compare_reports_a_changed_output():
     entry = {
         "name": "made-up",
         "cells": [
-            {"source": "%%showcalc\nx = 1", "outputs": [{"kind": "display", "text/markdown": "x = 1"}], "error": None},
+            {"source": "%%kilojoule\nx = 1", "outputs": [{"kind": "display", "text/markdown": "x = 1"}], "error": None},
             {"source": "y = 2", "outputs": [], "error": None},
             {"source": "z", "outputs": [{"kind": "result", "unstable": True}], "error": None},
         ],
@@ -79,7 +79,7 @@ def test_diff_of_a_long_line_shows_just_the_changed_region():
 
 
 def test_find_notebooks_skips_ferpa_and_names_single_files_like_folders(tmp_path):
-    nb = '{"cells": [{"cell_type": "code", "source": "%%showcalc\\nx = 1"}]}'
+    nb = '{"cells": [{"cell_type": "code", "source": "%%kilojoule\\nx = 1"}]}'
     root = tmp_path / "Courses"
     (root / "HW").mkdir(parents=True)
     (root / "FERPA" / "Exam").mkdir(parents=True)
@@ -98,7 +98,7 @@ def test_find_notebooks_skips_ferpa_and_names_single_files_like_folders(tmp_path
 def test_clean_source_drops_shell_lines_and_unknown_magics():
     assert golden.clean_source("!pip install x\n%matplotlib inline\nx = 1") == "x = 1"
     assert golden.clean_source("%%bash\necho hi") is None
-    assert golden.clean_source("%%showcalc\nx = 1").startswith("%%showcalc")
+    assert golden.clean_source("%%kilojoule\nx = 1").startswith("%%kilojoule")
 
 
 def test_merge_runs_marks_outputs_that_differ_between_runs():

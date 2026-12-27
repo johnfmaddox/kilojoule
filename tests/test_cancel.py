@@ -1,5 +1,5 @@
 """``cancel(x)`` in a calculation (roadmap D177): struck through on a
-``%%showcalc`` line, and left out of what runs"""
+``%%kilojoule`` line, and left out of what runs"""
 
 import numpy as np
 import pytest
@@ -79,7 +79,7 @@ def test_cancel_is_exported():
     assert "cancel" in kj.__all__ and kilojoule.symbols.cancel is kj.cancel is cancel
 
 
-# ------------------------------------------------------ %%showcalc lines
+# ------------------------------------------------------ %%kilojoule lines
 
 
 @pytest.mark.parametrize("right, number, units, symbolic, numeric", [

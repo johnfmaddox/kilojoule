@@ -339,7 +339,7 @@ def test_every_item_checked_gets_a_comment_and_errors_go_on_the_problem_row(prob
     rubric, sheet = problem
     path = check_path(tmp_path / "Checks", RICK, "Pipe")
     data = json.loads(path.read_text(encoding="utf-8"))
-    data["errors"] = [{"cell": 7, "name": "NameError", "value": "name 'k' is not defined", "first_line": "%%showcalc"}]
+    data["errors"] = [{"cell": 7, "name": "NameError", "value": "name 'k' is not defined", "first_line": "%%kilojoule"}]
     path.write_text(json.dumps(data), encoding="utf-8")
     score_checks(rubric, sheet, checks=tmp_path / "Checks")
     cells = _cells(sheet)
@@ -348,7 +348,7 @@ def test_every_item_checked_gets_a_comment_and_errors_go_on_the_problem_row(prob
     assert "not scored" in wrong.comment.text and "hbar_i = 7 W/K/m²; solution 7.29 W/K/m²" in wrong.comment.text
     assert "score it by hand" in cells[("P1.b.2", JANE)].comment.text  # correct, but manual
     assert cells[("P1.a.3", JANE)].comment is None  # no values: graded by hand
-    assert "Cell 7 (%%showcalc): NameError: name 'k' is not defined" in cells[("P1", RICK)].comment.text
+    assert "Cell 7 (%%kilojoule): NameError: name 'k' is not defined" in cells[("P1", RICK)].comment.text
     assert cells[("P1", JANE)].comment is None
 
 

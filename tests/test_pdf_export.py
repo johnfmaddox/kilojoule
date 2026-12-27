@@ -214,7 +214,7 @@ def test_extract_cell_figures_moves_result_into_text_markdown(tmp_path, monkeypa
 
 
 def test_extract_cell_figures_reads_every_figure_in_text_markdown(tmp_path, monkeypatch):
-    # a %%showcalc cell's output: the optimizer's #[plot] (feature 14)
+    # a %%kilojoule cell's output: the optimizer's #[plot] (feature 14)
     monkeypatch.chdir(tmp_path)
     markdown = "**Maximized** $y$\n\n" + _figure_html("Plot One") + "\n\ntext\n\n" + _figure_html("Plot Two")
     nb = {"cells": [{"cell_type": "code", "outputs": [{"data": {"text/markdown": markdown}}]}]}

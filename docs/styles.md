@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 # Styles by role
 
-`%%showcalc` marks a symbol or a line by its *role*: an unknown, a design variable, a value the solver found, a value the optimizer picked, a known value, a result, or a line you marked for emphasis. Each role has one style, set in one place, so the notebook and the PDF look the same everywhere.
+`%%kilojoule` marks a symbol or a line by its *role*: an unknown, a design variable, a value the solver found, a value the optimizer picked, a known value, a result, or a line you marked for emphasis. Each role has one style, set in one place, so the notebook and the PDF look the same everywhere.
 
 | Role        | What it marks                                                                                        | Default                        |
 | ----------- | ---------------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -94,7 +94,7 @@ emphasis = { color = "blue", decoration = "double underline" }
 `#[emph]` puts what `#[box]` would box in the emphasis style: a calculation's last stage shown, or an equation's last line. With both, the emphasis is inside the box.
 
 ```python
-%%showcalc
+%%kilojoule
 Wdot_net = Wdot_t - Wdot_c          #[emph]
 eta_th = Wdot_net/Qdot_in           #[emph box]
 #= Qdot - Wdot = mdot*(h[2] - h[1])  #[emph]

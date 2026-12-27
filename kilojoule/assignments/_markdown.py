@@ -83,7 +83,7 @@ _BARE_RE = re.compile(r"\\begin\{(align\*?|equation\*?|gather\*?)\}.*?\\end\{\1\
 
 
 def _display_math(text: str) -> str:
-    """Markdown whose ``\\begin{align}`` blocks (``%%showcalc``'s, bare
+    """Markdown whose ``\\begin{align}`` blocks (``%%kilojoule``'s, bare
     or in ``$$``) are display math Obsidian, VS Code and GitHub show"""
     text = _WRAPPED_RE.sub(lambda m: _math(m.group(1)), text)
     return _BARE_RE.sub(lambda m: _math(m.group(0)), text)

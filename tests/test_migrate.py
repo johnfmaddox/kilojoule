@@ -134,10 +134,14 @@ def _notebook(*sources, as_lists=True):
 def test_migrate_notebook_rewrites_code_cells_only():
     nb = _notebook('%%showcalc --repeat-for "i in x"\ny[i] = 1\n', "z = 2", '%%showcalc -n 2\nx = (')
     changes = migrate_notebook(nb)
-    assert [(c.cell, c.after is not None, c.problem is not None) for c in changes] == [(1, True, False), (3, False, True)]
+    # each cell's old flag, then its old name (rule kilojoule-magic); the cell whose flag
+    # couldn't be rewritten is renamed all the same
+    assert [(c.cell, c.rule, c.problem is not None) for c in changes] == [
+        (1, "repeat-flags", False), (1, "kilojoule-magic", False),
+        (3, "repeat-flags", True), (3, "kilojoule-magic", False)]
     assert nb["cells"][0]["source"] == ["%%showcalc --repeat-n 2"]  # Markdown
-    assert nb["cells"][1]["source"] == ["%%showcalc\n", "for i in x:\n", "    y[i] = 1\n"]  # still a list of lines
-    assert nb["cells"][3]["source"] == ["%%showcalc -n 2\n", "x = ("]  # unchanged
+    assert nb["cells"][1]["source"] == ["%%kilojoule\n", "for i in x:\n", "    y[i] = 1\n"]  # still a list of lines
+    assert nb["cells"][3]["source"] == ["%%kilojoule -n 2\n", "x = ("]  # only its name changed
 
 
 @pytest.mark.parametrize("split, step, trailing, crlf", [(True, 1, "", False), (False, 1, "\n", False), (False, 2, "\n", True)])
@@ -150,7 +154,7 @@ def test_a_notebook_is_saved_as_it_was_written(tmp_path, split, step, trailing, 
     migrate_file(path)
     assert path.read_bytes() == before  # without write, nothing changes
     migrate_file(path, write=True)
-    expected = _notebook("%%showcalc\nfor _ in range(2):\n    x = 1", "y = 2")
+    expected = _notebook("%%kilojoule\nfor _ in range(2):\n    x = 1", "y = 2")
     written = _dumps(expected, split, step=step) + trailing
     assert path.read_bytes() == (written.replace("\n", "\r\n") if crlf else written).encode("utf-8")
     assert json.loads(path.read_bytes()) == expected
@@ -167,7 +171,7 @@ def test_only_the_changed_sources_are_rewritten(tmp_path, dump):
     path = tmp_path / "nb.ipynb"
     path.write_text(dump(nb), encoding="utf-8")
     migrate_file(path, write=True)
-    expected = _notebook("%%showcalc\nfor _ in range(2):\n    x = 1", "y = 2")
+    expected = _notebook("%%kilojoule\nfor _ in range(2):\n    x = 1", "y = 2")
     expected["cells"][0]["source"] = ["T in °C"]
     assert path.read_text(encoding="utf-8") == dump(expected)
 
@@ -251,7 +255,7 @@ def test_humid_air_object_gets_another_name_if_air_is_taken():
 def test_gamma_column_in_thermo_notebooks_only():
     cells, _ = migrate_cells("from kilojoule.templates.kSI import *",
                              "%%showcalc\nk['mix'] = c_p['mix']/c_v['mix']\nx = obj.k[1]")
-    assert cells[1] == "%%showcalc\ngamma['mix'] = c_p['mix']/c_v['mix']\nx = obj.k[1]"
+    assert cells[1] == "%%kilojoule\ngamma['mix'] = c_p['mix']/c_v['mix']\nx = obj.k[1]"
     cells, _ = migrate_cells("from kilojoule.templates.humidair_default import *", "k[1] = 0.025")
     assert cells[1] == "k[1] = 0.025"  # conductivity there
 
@@ -305,7 +309,7 @@ def test_gamma_column_renames_k_named_in_strings():
         "check_solutions(\"T[2] k['mix'] mk[1]\".split(), prefix='HW6')",
         '%%showcalc\n"""Ratio\nk[1] is c_p/c_v"""\nk[1] = c_p[1]/c_v[1]')
     assert cells[1] == "kj.check_solutions(\"T[2] gamma['mix'] mk[1]\".split(), prefix='HW6')"
-    assert cells[2] == '%%showcalc\n"""Ratio\ngamma[1] is c_p/c_v"""\ngamma[1] = c_p[1]/c_v[1]'
+    assert cells[2] == '%%kilojoule\n"""Ratio\ngamma[1] is c_p/c_v"""\ngamma[1] = c_p[1]/c_v[1]'
     assert not [c for c in changes if c.problem]
 
 
@@ -326,10 +330,10 @@ def test_the_star_import_becomes_the_two_lines_and_the_api_goes_through_kj():
         'water = kj.realfluid.Properties("Water")',
     ]
     # a #= line keeps formulas.NAME (D49); keywords and attributes stay
-    assert cells[1] == ('%%showcalc\n#= formulas.hilpert\nT[1] = Quantity(300, "K")\n'
+    assert cells[1] == ('%%kilojoule\n#= formulas.hilpert\nT[1] = Quantity(300, "K")\n'
                         'kj.states.fix(1, water, T[1], x=0)\nNu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)\n'
                         'kj.Summary(namespace=globals(), show=True);')
-    assert {c.rule for c in changes} == {"kj-namespace"} and not [c for c in changes if c.problem]
+    assert {c.rule for c in changes} == {"kj-namespace", "kilojoule-magic"} and not [c for c in changes if c.problem]
 
 
 def test_np_and_plt_are_imported_where_used():

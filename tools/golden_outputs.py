@@ -2,7 +2,7 @@
     golden_outputs
     ~~~~~~~~~~~~~~
     Golden-output tests: record what real course notebooks display today
-    (the LaTeX from ``%%showcalc``, ``Summary``, state tables, ...) and
+    (the LaTeX from ``%%kilojoule``, ``Summary``, state tables, ...) and
     check that later versions of kilojoule display the same thing, or
     differ only where a change was meant.
 
@@ -22,10 +22,10 @@
         python tools/golden_outputs.py stats
 
     ``record`` replays every notebook under the given folders that uses
-    ``%%showcalc`` (twice, to find output that changes from run to run),
-    and writes the ones whose ``%%showcalc`` cells all run to the corpus.
+    ``%%kilojoule`` (twice, to find output that changes from run to run),
+    and writes the ones whose ``%%kilojoule`` cells all run to the corpus.
     It then marks a *core* subset for routine test runs (``select``):
-    chosen greedily for the most syntax, functions, ``%%showcalc`` flags
+    chosen greedily for the most syntax, functions, ``%%kilojoule`` flags
     and imports covered per second of replay time.
     ``check`` replays the corpus and reports differences, as
     ``tests/test_golden_outputs.py`` does. ``update`` re-records the
@@ -83,11 +83,21 @@ SKIPPED_DIRS = {".ipynb_checkpoints", ".venv", "site-packages", "__pycache__"}
 
 # magics kept when snapshotting a cell; every other magic line is dropped,
 # and a cell with any other cell magic is skipped
-KEPT_LINE_MAGICS = {"showcalc", "load_ext", "autoreload", "precision", "config"}
-KEPT_CELL_MAGICS = {"showcalc"}
+#: the names of kiloJoule's cell magic: ``%%kilojoule``, its short form and
+#: its name until 0.7.0 (kilojoule._magic.NAMES; written out so reading a
+#: notebook needs no kiloJoule)
+MAGIC_NAMES = ("kilojoule", "kj", "showcalc")
+KEPT_LINE_MAGICS = {*MAGIC_NAMES, "load_ext", "autoreload", "precision", "config"}
+KEPT_CELL_MAGICS = {*MAGIC_NAMES}
 _MAGIC_LINE = re.compile(r"^\s*%(\w+)")
 _CELL_MAGIC = re.compile(r"^\s*%%(\w+)")
 _SHELL_LINE = re.compile(r"^\s*!")
+_KILOJOULE_CELL = re.compile(r"\s*%%(?:" + "|".join(MAGIC_NAMES) + r")(?=\s|\Z)")
+
+
+def is_kilojoule_cell(source):
+    """Whether a cell starts with kiloJoule's cell magic, under any of its names"""
+    return _KILOJOULE_CELL.match(source) is not None
 
 
 def corpus_dir():
@@ -158,7 +168,7 @@ def entry_name(notebook_path, root):
 
 
 def find_notebooks(paths, root=None):
-    """Notebooks that contain a ``%%showcalc`` cell: the notebook files in
+    """Notebooks that contain a ``%%kilojoule`` cell: the notebook files in
     `paths` and those in the folders under them, sorted; never anything
     inside a ``FERPA`` folder
 
@@ -187,7 +197,7 @@ def find_notebooks(paths, root=None):
                     continue
                 path = Path(dirpath) / name
                 try:
-                    if "%%showcalc" in path.read_text(encoding="utf-8"):
+                    if re.search(r"%%(?:" + "|".join(MAGIC_NAMES) + r")\b", path.read_text(encoding="utf-8")):
                         found.append((path, folder_root))
                 except (OSError, UnicodeDecodeError):
                     pass
@@ -204,9 +214,9 @@ def _parse(code):
 
 def _features(cells):
     """What a notebook exercises, for choosing a small set that covers a
-    lot: the syntax in its ``%%showcalc`` statements (node types,
+    lot: the syntax in its ``%%kilojoule`` statements (node types,
     operators, called functions and methods), the flags it passes to
-    ``%%showcalc``, and the kilojoule modules it imports"""
+    ``%%kilojoule``, and the kilojoule modules it imports"""
     found = set()
     for source in cells:
         stripped = source.lstrip()
@@ -214,7 +224,7 @@ def _features(cells):
             m = re.match(r"\s*(?:from|import)\s+(kilojoule[\w.]*)", line)
             if m:
                 found.add(f"import:{m.group(1)}")
-        if not stripped.startswith("%%showcalc"):
+        if not is_kilojoule_cell(stripped):
             continue
         first, _, body = stripped.partition("\n")
         found.update(f"flag:{f}" for f in first.split()[1:] if f.startswith("-"))
@@ -279,10 +289,10 @@ def select_core(entries, budget_seconds):
 
 
 def count_statements(cells):
-    """Number of assignment statements in the ``%%showcalc`` cells"""
+    """Number of assignment statements in the ``%%kilojoule`` cells"""
     n = 0
     for source in cells:
-        if not source.lstrip().startswith("%%showcalc"):
+        if not is_kilojoule_cell(source):
             continue
         body = source.lstrip().split("\n", 1)[1] if "\n" in source.lstrip() else ""
         try:
@@ -489,7 +499,7 @@ def run_worker(cells_path, out_path, protected):
     _install_stubs()
     import kilojoule.magics
 
-    shell.register_magics(kilojoule.magics.ShowCalcMagics)
+    shell.register_magics(kilojoule.magics.KilojouleMagics)
 
     records = []
     for source in cells:
@@ -594,10 +604,10 @@ def merge_runs(first, second):
     return merged
 
 
-def showcalc_errors(cells, records):
-    """Indexes of ``%%showcalc`` cells that raised"""
+def cell_errors(cells, records):
+    """Indexes of ``%%kilojoule`` cells that raised"""
     return [i for i, (src, rec) in enumerate(zip(cells, records))
-            if src.lstrip().startswith("%%showcalc") and rec["error"]]
+            if is_kilojoule_cell(src) and rec["error"]]
 
 
 def load_corpus(corpus=None):
@@ -771,7 +781,7 @@ def _progress(done, total, key):
 def cmd_record(args):
     corpus = Path(args.corpus or corpus_dir())
     candidates = find_notebooks(args.sources, root=args.root)
-    print(f"{len(candidates)} notebooks with %%showcalc under {', '.join(args.sources)}")
+    print(f"{len(candidates)} notebooks with %%kilojoule under {', '.join(args.sources)}")
     snapshots = {}
     for path, root in candidates:
         try:
@@ -797,13 +807,13 @@ def cmd_record(args):
             row["status"] = "failed: " + (a if isinstance(a, dict) else b)["failed"].splitlines()[0]
         else:
             row["seconds"] = round(sum(r["seconds"] for r in a), 2)
-            errs = showcalc_errors(cells, a)
+            errs = cell_errors(cells, a)
             merged = merge_runs(_strip_timing(a), _strip_timing(b))
             unstable = sum(o.get("unstable", False) for r in merged for o in r["outputs"])
             row["unstable"] = unstable
             if errs:
                 first_err = a[errs[0]]["error"]
-                row["status"] = f"showcalc error in cell {errs[0] + 1}: {first_err['type']}: {first_err['message'][:80]}"
+                row["status"] = f"%%kilojoule error in cell {errs[0] + 1}: {first_err['type']}: {first_err['message'][:80]}"
             elif row["statements"] < args.min_statements:
                 row["status"] = "too few statements"
             elif row["seconds"] > args.max_seconds:
@@ -934,13 +944,13 @@ def cmd_stats(args):
     everything = load_corpus(args.corpus)
     for label, entries in (("all", everything), ("core", [e for e in everything if e.get("core")])):
         cells = sum(len(e["cells"]) for e in entries)
-        showcalc = sum(c["source"].lstrip().startswith("%%showcalc") for e in entries for c in e["cells"])
+        magic_cells = sum(is_kilojoule_cell(c["source"]) for e in entries for c in e["cells"])
         statements = sum(count_statements([c["source"] for c in e["cells"]]) for e in entries)
         outputs = sum(len(c["outputs"]) for e in entries for c in e["cells"])
         seconds = sum(e.get("seconds") or 0 for e in entries)
         features = set().union(*(_features([c["source"] for c in e["cells"]]) for e in entries)) if entries else set()
-        print(f"{label:>4}: {len(entries)} notebooks, {cells} code cells, {showcalc} %%showcalc cells, "
-              f"{statements} %%showcalc statements, {outputs} recorded outputs, "
+        print(f"{label:>4}: {len(entries)} notebooks, {cells} code cells, {magic_cells} %%kilojoule cells, "
+              f"{statements} %%kilojoule statements, {outputs} recorded outputs, "
               f"{len(features)} features, {seconds:.0f} s of cell time")
 
 

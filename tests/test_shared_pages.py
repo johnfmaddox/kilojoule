@@ -272,9 +272,9 @@ def _shared_notebook():
         md("## Given\nSteam enters at 400 C."),
         md("## Solution"),
         md("### (a) Power output <!--[10 space=1/2]-->"),
-        code("%%showcalc\nWdot_T = mdot*(h[1] - h[2])  #[10 find]", find=[("Wdot_T", "kW")]),
+        code("%%kilojoule\nWdot_T = mdot*(h[1] - h[2])  #[10 find]", find=[("Wdot_T", "kW")]),
         md("### (b) Efficiency <!--[15 space=1/2]-->"),
-        code("%%showcalc\neta = 0.8  #[15 find]", find=[("eta", "")]),
+        code("%%kilojoule\neta = 0.8  #[15 find]", find=[("eta", "")]),
     )
 
 

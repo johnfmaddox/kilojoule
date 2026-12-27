@@ -3,7 +3,7 @@
 ``kj.norm``, ``kj.dot`` and ``kj.cross``.
 
 A vector or a matrix is a :class:`~kilojoule.units.Quantity` holding a
-numpy array, marked as one (:func:`is_marked`) so a ``%%showcalc`` line
+numpy array, marked as one (:func:`is_marked`) so a ``%%kilojoule`` line
 shows it as a column rather than a list of values. pint keeps one unit
 for a whole array, so one whose elements have different dimensions, such
 as a beam's stiffness matrix (kN/m, kN and kN·m), is a
@@ -289,7 +289,7 @@ def vector(values, units=None):
     """A vector: ``kj.vector([3, 0, 5], "kN")``, or its elements with
     their own units, ``kj.vector([5*kN, 0, 2*kN])``
 
-    A ``%%showcalc`` line shows it as a column. An element can be an
+    A ``%%kilojoule`` line shows it as a column. An element can be an
     unknown, ``kj.vector([0, kj.Unknown("mm"), kj.Unknown("mm")])``, for
     the solver to find with the known ones. Elements of different
     dimensions (a displacement and a rotation) keep their own units.

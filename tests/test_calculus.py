@@ -1,7 +1,7 @@
 """Tests for unknown functions and their derivatives (roadmap feature 4,
 step 5, D100–D103, D106–D109): ``kj.Variable``, ``Unknown(units, of=t)``,
 ``kj.d(T)/kj.d(t)``, ``T(t_0)``, ``kj.at(f, x=a)`` and ``kj.Integral``, in
-plain Python and in ``%%showcalc``."""
+plain Python and in ``%%kilojoule``."""
 
 import math
 
@@ -110,7 +110,7 @@ def test_kj_d_and_at_are_not_in_the_star_import():
         assert name not in kj.__all__ and name not in kilojoule.symbols.__all__
 
 
-# ---------------------------------------------------------------- %%showcalc
+# ---------------------------------------------------------------- %%kilojoule
 
 
 def test_a_cell_shows_the_variable_the_function_and_the_equations():

@@ -475,7 +475,7 @@ def _candidates(elements, species, stacklevel):
 
 class Equilibrium:
     """What :func:`equilibrium` found: shown as the problem and the
-    composition, in ``%%showcalc`` or at the end of a cell
+    composition, in ``%%kilojoule`` or at the end of a cell
 
     Attributes: ``state``; ``T`` and ``p``; ``N`` and ``y``, each
     species' amount and mole fraction, ``{Substance: value}``, largest
@@ -583,7 +583,7 @@ def equilibrium(state, reactants=None, p=None, T=None, h=None, species=None, tra
     :param trace: the smallest mole fraction put in the rows
         (Default value = 5e-6)
     :param table: the states table (Default value = None: ``kj.states``)
-    :returns: an :class:`Equilibrium`, which ``%%showcalc`` shows
+    :returns: an :class:`Equilibrium`, which ``%%kilojoule`` shows
     :raises ValueError: for an amount, T or p that's missing, or a state
         of another substance
     """

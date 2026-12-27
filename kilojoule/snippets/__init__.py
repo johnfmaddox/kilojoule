@@ -39,6 +39,7 @@ import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .. import _magic
 from ._syntax import escape, stops, text_of  # noqa: F401 (stops: for a snippet's tests)
 
 #: what a snippet's ``imports`` can name -> the line, and the name it makes
@@ -85,9 +86,9 @@ class Snippet:
         return text_of(self.code)
 
     @property
-    def showcalc(self):
-        """Whether it's a ``%%showcalc`` cell"""
-        return self.code.startswith("%%showcalc")
+    def magic(self):
+        """Whether it's a ``%%kilojoule`` cell (or ``%%kj``)"""
+        return _magic.is_cell(self.code)
 
     @property
     def own(self):
@@ -104,10 +105,10 @@ class Snippet:
     def cells(self, have=(), example=True):
         """The cells that run it, as snippets: its imports (less those of
         `have`) and example data, then its code. The imports go in the
-        code's own cell when there's no other and it isn't ``%%showcalc``."""
+        code's own cell when there's no other and it isn't ``%%kilojoule``."""
         imports = "\n".join(self.import_lines(have, example))
         first = escape("\n\n".join(part for part in (imports, self.before if example else "") if part))
-        if first and (self.showcalc or (example and self.before)):
+        if first and (self.magic or (example and self.before)):
             return [first, self.code]
         return [f"{first}\n\n{self.code}" if first else self.code]
 

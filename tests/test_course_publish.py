@@ -39,7 +39,7 @@ def problem(root, name):
     (folder / "Figures").mkdir(parents=True)
     (folder / "Figures" / "sketch.png").write_bytes(b"png")
     nb = {"cells": [md(f"# {name}\n![sketch](Figures/sketch.png)"), md("## Find\n(a) q"), md("## Solution"),
-                    md("### (a) Heat rate"), code("%%showcalc\nq = 5  #[4 find]", find=[("q", "W")])],
+                    md("### (a) Heat rate"), code("%%kilojoule\nq = 5  #[4 find]", find=[("q", "W")])],
           "metadata": {"kernelspec": {"name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}
     (folder / f"{name}.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf-8")
     build_problem(folder, pdf=False, exports=False)
@@ -337,7 +337,7 @@ def varied_problem(root, name, letters=()):
     folder.mkdir(parents=True)
     nb = {"cells": [md(f"# {name}\nThe rod is $5\\ \\mathrm{{m}}$<!--[given x]--> long."), md("## Find\n(a) q"),
                     code("x = 5  #[vary=5,6,7]"), md("## Solution"), md("### (a) Heat rate"),
-                    code("%%showcalc\nq = x  #[4 find]", find=[("q", "W")])],
+                    code("%%kilojoule\nq = x  #[4 find]", find=[("q", "W")])],
           "metadata": {"kernelspec": {"name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}
     (folder / f"{name}.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf-8")
     (folder / "problem.toml").write_text(f'schema = 1\nid = "HT-09{len(name):02d}"\ntitle = "{name}"\n',

@@ -1,7 +1,7 @@
 """``cancel(x)`` on a calculated line: a term struck through and left out
 of the calculation (roadmap D177)::
 
-    %%showcalc
+    %%kilojoule
     Q_in = m*(u[2] - u[1]) + cancel(Delta_KE) + cancel(W_out, 0, "rigid tank")
 
 The line runs without its canceled terms, as the substituted form of a
@@ -9,7 +9,7 @@ The line runs without its canceled terms, as the substituted form of a
 product, or the value given. Its symbolic form has them struck through.
 What a canceled term reads doesn't have to be defined.
 
-:func:`kilojoule.cancel` is the function outside a ``%%showcalc`` line.
+:func:`kilojoule.cancel` is the function outside a ``%%kilojoule`` line.
 """
 
 import ast
@@ -21,7 +21,7 @@ from .render import Renderer, as_assignment, without_conversion
 from .._cancel import cancel
 
 
-# ------------------------------------------------------ %%showcalc lines
+# ------------------------------------------------------ %%kilojoule lines
 
 
 def _is_call(node, namespace) -> bool:

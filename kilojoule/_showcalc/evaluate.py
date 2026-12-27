@@ -1,4 +1,4 @@
-"""Evaluate stage of ``%%showcalc``: run statements and find the values of
+"""Evaluate stage of ``%%kilojoule``: run statements and find the values of
 the expressions the display shows.
 
 Values come from compiling the expression's own AST node, never from
@@ -76,7 +76,7 @@ class Evaluator:
         if not isinstance(getattr(node, "ctx", ast.Load()), ast.Load):
             expr = _AsLoad().visit(copy.deepcopy(node))
         try:
-            code = compile(ast.Expression(expr), "<showcalc>", "eval")
+            code = compile(ast.Expression(expr), "<kilojoule>", "eval")
             result = Outcome(value=self._eval(code))
         except Exception as error:
             result = Outcome(error=error)

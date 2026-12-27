@@ -123,10 +123,10 @@ test("every formula's math is drawn without an error", async () => {
 test("a call goes in a new cell below, its arguments ready to fill in", async () => {
   const editor = await open("b.ipynb", [SETUP, "x = 1"]);
   editor.selections = [new vscode.NotebookRange(0, 1)];
-  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, showcalc: true });
+  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, magic: true });
   const text = () => textOf(editor, 1);
   assert.strictEqual(editor.notebook.cellCount, 3);
-  assert.match(text(), /^%%showcalc\nNubar_D = kj\.formulas\.hilpert\(Re_D=Re_D, Pr=Pr\)$/m);
+  assert.match(text(), /^%%kilojoule\nNubar_D = kj\.formulas\.hilpert\(Re_D=Re_D, Pr=Pr\)$/m);
   // the first stop is the name assigned; Tab goes on to the first argument
   await vscode.commands.executeCommand("type", { text: "Nu" });
   await vscode.commands.executeCommand("jumpToNextSnippetPlaceholder");
@@ -140,13 +140,13 @@ test("a call goes in a new cell below, its arguments ready to fill in", async ()
 test("an empty cell that's selected is used", async () => {
   const editor = await open("c.ipynb", [SETUP, ""]);
   editor.selections = [new vscode.NotebookRange(1, 2)];
-  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, showcalc: false });
+  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, magic: false });
   assert.strictEqual(editor.notebook.cellCount, 2);
   assert.match(textOf(editor, 1), /^Nubar_D = /);
 });
 
 test("a call goes at the cursor, after another view took the focus", async () => {
-  const editor = await open("d.ipynb", [SETUP, "%%showcalc\nh = "]);
+  const editor = await open("d.ipynb", [SETUP, "%%kilojoule\nh = "]);
   editor.selections = [new vscode.NotebookRange(1, 2)];
   await vscode.commands.executeCommand("notebook.cell.edit");
   const text = await until(() => vscode.window.activeTextEditor?.document === editor.notebook.cellAt(1).document
@@ -154,8 +154,8 @@ test("a call goes at the cursor, after another view took the focus", async () =>
   text.selection = new vscode.Selection(1, 4, 1, 4);
   await vscode.commands.executeCommand("kilojoule.formulas.open");
   await sleep(500);
-  await page(api.formulas).ask({ type: "insert", where: "cursor", call: HILPERT, showcalc: true });
-  assert.strictEqual(textOf(editor, 1), "%%showcalc\nh = Nubar_D = kj.formulas.hilpert(Re_D=Re_D, Pr=Pr)");
+  await page(api.formulas).ask({ type: "insert", where: "cursor", call: HILPERT, magic: true });
+  assert.strictEqual(textOf(editor, 1), "%%kilojoule\nh = Nubar_D = kj.formulas.hilpert(Re_D=Re_D, Pr=Pr)");
 });
 
 test("a notebook that doesn't import kiloJoule is offered the setup cell", async () => {
@@ -174,7 +174,7 @@ test("a Python file takes a call at its cursor", async () => {
   editor.selection = new vscode.Selection(1, 0, 1, 0);
   await until(() => api.target.uri?.fsPath.endsWith("f.py"), "the file");
   await until(async () => (await api.kilojoule.ask("formulas.call", HILPERT)).text.includes("= formulas."), "its import");
-  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, showcalc: true });
+  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, magic: true });
   assert.strictEqual(editor.document.getText().replaceAll("\r\n", "\n"), "from kilojoule import *\nNubar_D = formulas.hilpert(Re_D=Re_D, Pr=Pr)");
 });
 
@@ -183,7 +183,7 @@ test("the formulas open in a window, and insert into the notebook from there", a
   await vscode.commands.executeCommand("kilojoule.formulas.openWindow");
   assert.ok(api.formulas.panel);
   await sleep(1500);
-  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, showcalc: true });
+  await page(api.formulas).ask({ type: "insert", where: "cell", call: HILPERT, magic: true });
   assert.strictEqual(editor.notebook.cellCount, 2);
   assert.match(textOf(editor, 1), /hilpert/);
   if (process.env.KJ_TEST_HOLD === "pages") {
@@ -244,18 +244,18 @@ test("its example data goes in a cell above it", async () => {
   await page(api.snippets).ask({ type: "insert", where: "cell", id: "integrate", example: true });
   assert.strictEqual(editor.notebook.cellCount, 3);
   assert.match(textOf(editor, 1), /^Qdot_0 = /);
-  assert.match(textOf(editor, 2), /^%%showcalc\nt = kj\.Variable\('min'\)\n/);
+  assert.match(textOf(editor, 2), /^%%kilojoule\nt = kj\.Variable\('min'\)\n/);
 });
 
-test("among other code it's one piece, with no %%showcalc line", async () => {
-  const editor = await open("s4.ipynb", [SETUP, "%%showcalc\n"]);
+test("among other code it's one piece, with no %%kilojoule line", async () => {
+  const editor = await open("s4.ipynb", [SETUP, "%%kilojoule\n"]);
   editor.selections = [new vscode.NotebookRange(1, 2)];
   await vscode.commands.executeCommand("notebook.cell.edit");
   const text = await until(() => vscode.window.activeTextEditor?.document === editor.notebook.cellAt(1).document
     && vscode.window.activeTextEditor, "the cell's editor");
   text.selection = new vscode.Selection(1, 0, 1, 0);
   await page(api.snippets).ask({ type: "insert", where: "cursor", id: "integrate", example: false });
-  assert.match(textOf(editor, 1), /^%%showcalc\nt = kj\.Variable\('min'\)\n/);
+  assert.match(textOf(editor, 1), /^%%kilojoule\nt = kj\.Variable\('min'\)\n/);
 });
 
 test("a course's own snippet is listed", async () => {

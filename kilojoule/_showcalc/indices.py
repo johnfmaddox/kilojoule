@@ -1,4 +1,4 @@
-"""Index notation on a ``%%showcalc`` line (roadmap feature 25, step 3):
+"""Index notation on a ``%%kilojoule`` line (roadmap feature 25, step 3):
 which subscripts are in it, and how they're written.
 
 ``t[i] = sigma[i, j]*n[j]`` gives the name ``t`` the array of its right
@@ -44,7 +44,7 @@ def names_index(node, namespace) -> bool:
             not isinstance(n, (ast.Name, ast.Attribute, ast.Load)) for n in ast.walk(path)):
         return False
     try:
-        value = eval(compile(ast.Expression(path), "<showcalc>", "eval"), namespace)
+        value = eval(compile(ast.Expression(path), "<kilojoule>", "eval"), namespace)
     except Exception:
         return False
     return value is _index.Index if call else isinstance(value, _index.Kronecker | _index.LeviCivita)

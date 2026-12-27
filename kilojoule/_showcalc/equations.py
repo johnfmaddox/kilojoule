@@ -1,5 +1,5 @@
 """Equations shown and never run (roadmap feature 2): ``#=`` lines in a
-``%%showcalc`` cell, and :class:`kilojoule.display.Equation` anywhere
+``%%kilojoule`` cell, and :class:`kilojoule.display.Equation` anywhere
 
 A governing equation, a rearrangement or an intermediate form is written
 as Python after ``#=``, or in a string, with any expression on either
@@ -435,7 +435,7 @@ def block(rows_shown, box=False, tex=None, emph=False) -> str:
 
 # ------------------------------------------------- lhs == rhs statements
 #
-# A ``%%showcalc`` statement ``lhs == rhs`` (roadmap D2) is an equation
+# A ``%%kilojoule`` statement ``lhs == rhs`` (roadmap D2) is an equation
 # that's evaluated: valid Python, shown as an equation, and checked when
 # every value is known (``100 kJ/kg = 100 kJ/kg ✓``, or the residual).
 # With unknowns it's shown with them highlighted, an equation for the

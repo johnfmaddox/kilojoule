@@ -15,7 +15,7 @@ p[4], h[4] = p[1], h[3] - 0.85*(h[3] - water.h(p=p[1], s=s[3]))   # an 85% turbi
 kj.states.fix(4, water)
 kj.states.display();
 # %% show: cycle-efficiency
-%%showcalc
+%%kilojoule
 w_net = (h[3] - h[4]) - (h[2] - h[1])
 q_in = h[3] - h[2]
 eta_th = (w_net/q_in).to("percent")

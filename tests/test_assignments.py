@@ -68,7 +68,7 @@ def test_a_student_marker_is_no_display_option_and_no_rubric_item():
     assert comment_problems(source) == []
     assert is_marker_comment_line("#[student]")
     nb = notebook(md("# P"), md("## (a) Part [4 points]"), md("<!--[student]-->\nText"),
-                  code("%%showcalc\n#[student]\nx = 1"))
+                  code("%%kilojoule\n#[student]\nx = 1"))
     built = build_rubric(nb, "p.ipynb")
     assert not any("student" in w for w in built.warnings)
     assert "[student" not in built.markdown and [p[0] for p in built.parts] == ["a"]
@@ -107,7 +107,7 @@ def test_statement_cells_end_at_the_next_heading_of_their_level():
 
 
 def test_everything_else_is_removed_by_default():
-    out, reports, _, _, _, _ = student(md("# T"), code("x = 1"), code("%%showcalc\ny = 2"), md("Notes"))
+    out, reports, _, _, _, _ = student(md("# T"), code("x = 1"), code("%%kilojoule\ny = 2"), md("Notes"))
     assert sources(out) == ["# T"]
     assert [r.kept for r in reports] == ["title", "", "", ""]
 
@@ -115,12 +115,12 @@ def test_everything_else_is_removed_by_default():
 def test_a_marker_on_the_first_line_keeps_the_cell():
     out, reports, _, _, _, _ = student(
         md("# T"),
-        code("%%showcalc\n#[student]\n# Pan wall thickness\nt = Quantity(5,'mm')"),
+        code("%%kilojoule\n#[student]\n# Pan wall thickness\nt = Quantity(5,'mm')"),
         code("#[student locked]\nkj.check_solutions(['T_s'])"),
         md("<!--[student]-->\n### Summary"),
         md("<!--[student locked]-->\nRead this."),
     )
-    assert sources(out)[1:] == ["%%showcalc\n# Pan wall thickness\nt = Quantity(5,'mm')",
+    assert sources(out)[1:] == ["%%kilojoule\n# Pan wall thickness\nt = Quantity(5,'mm')",
                                 "kj.check_solutions(['T_s'])", "### Summary", "Read this."]
     assert [c["metadata"] for c in out["cells"][1:]] == [{}, {"editable": False, "deletable": False}, {},
                                                         {"editable": False, "deletable": False}]
@@ -149,7 +149,7 @@ def test_a_marker_ending_a_statement_keeps_that_statement_and_the_comments_above
 
 def test_a_kept_line_loses_its_rubric_item_but_keeps_display_options():
     source = (
-        "%%showcalc\n#[student]\n"
+        "%%kilojoule\n#[student]\n"
         "sigma = kj.constants.stefan_boltzmann  #[hide]\n"
         "q = h*(T_s - T_inf)   #[3 box] Convection\n"
         "#[2] Radiation\n"
@@ -158,7 +158,7 @@ def test_a_kept_line_loses_its_rubric_item_but_keeps_display_options():
     )
     out, _, warnings, _, _, _ = student(md("# T"), code(source))
     assert sources(out)[1] == (
-        "%%showcalc\n"
+        "%%kilojoule\n"
         "sigma = kj.constants.stefan_boltzmann  #[hide]\n"
         "q = h*(T_s - T_inf)  #[box]\n"
         "q_r = sigma*(T_s**4 - T_sur**4)\n"
@@ -250,7 +250,7 @@ def test_find_in_a_body_marks_the_assignment_on_its_line():
 def test_find_in_a_body_gets_a_scaffold():
     version = student(
         md("# T"), md("## (a) Heat"),
-        ran("%%showcalc\nwhile True:\n    h = 5  #[find]\n    break", ("h", "W/m^2/K")))
+        ran("%%kilojoule\nwhile True:\n    h = 5  #[find]\n    break", ("h", "W/m^2/K")))
     assert [(s.targets, s.units) for s in version.scaffolds] == [(["h"], ["W/m^2/K"])]
     assert not any("assigns nothing" in w for w in version.warnings)
 
@@ -258,12 +258,12 @@ def test_find_in_a_body_gets_a_scaffold():
 def test_an_answer_the_kept_find_section_declares_unknown_still_gets_a_scaffold():
     version = student(
         md("# T"), code("#[student]\nq = Unknown('W')\nkj.Summary()"), md("## (a) Heat"),
-        ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+        ran("%%kilojoule\nq = 5  #[find]", ("q", "W")))
     assert [(s.targets, s.units) for s in version.scaffolds] == [(["q"], ["W"])]
     # a placeholder in kept code is the scaffold, written by hand
     version = student(
-        md("# T"), md("## (a) Heat"), code("%%showcalc\n#[student]\nq = ...  # [W]"),
-        ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+        md("# T"), md("## (a) Heat"), code("%%kilojoule\n#[student]\nq = ...  # [W]"),
+        ran("%%kilojoule\nq = 5  #[find]", ("q", "W")))
     assert version.scaffolds == []
 
 
@@ -276,7 +276,7 @@ def test_an_answer_with_no_saved_units_takes_its_find_sections_units():
     # the Find section's units, as written, over pint's order
     version = student(
         md("# T"), code("#[student]\nU = Unknown('W/m^2/K')"), md("## (a) U"),
-        ran("%%showcalc\nU = 5  #[find]", ("U", "W/K/m**2")))
+        ran("%%kilojoule\nU = 5  #[find]", ("U", "W/K/m**2")))
     assert version.scaffolds[0].units == ["W/m^2/K"]
 
 
@@ -309,19 +309,19 @@ def test_each_part_gets_a_scaffold_in_place_of_its_first_removed_code_cell():
         code("#[student]\nimport kilojoule as kj"),
         md("## Solution"),
         md("### (a) Power"),
-        code("%%showcalc\nh[1] = 3000"),
-        ran("%%showcalc\nWdot_T = mdot*(h[1] - h[2])  #[5 find]\neta_T = 0.9  #[find]", ("Wdot_T", "MW"),
+        code("%%kilojoule\nh[1] = 3000"),
+        ran("%%kilojoule\nWdot_T = mdot*(h[1] - h[2])  #[5 find]\neta_T = 0.9  #[find]", ("Wdot_T", "MW"),
             ("eta_T", "")),
         md("### (b) Exit temperature"),
         md("<!--[student]-->\nUse the table."),
-        ran("%%showcalc\n#[find]\nT[2] = 300", ("T[2]", "degC")),
+        ran("%%kilojoule\n#[find]\nT[2] = 300", ("T[2]", "degC")),
     )
     assert warnings == []
     assert sources(out) == [
         "# Turbine", "## Given\nSteam", "import kilojoule as kj", "### (a) Power",
-        "%%showcalc\nWdot_T = ...   # [MW]\neta_T = ...    # []",
+        "%%kilojoule\nWdot_T = ...   # [MW]\neta_T = ...    # []",
         "### (b) Exit temperature", "Use the table.",
-        "%%showcalc\nT[2] = ...   # [degC]",
+        "%%kilojoule\nT[2] = ...   # [degC]",
     ]
     assert [(s.part, s.index, s.replaces) for s in scaffolds] == [("a", 5, True), ("b", 9, True)]
     scaffold = out["cells"][4]
@@ -353,9 +353,9 @@ def test_answers_before_any_part_and_a_moved_answer():
     out, _, warnings, _, scaffolds, _ = student(
         md("# T"), md("## Find\nthe power and the heat"),
         md("## Solution"),
-        ran("%%showcalc\nW = 5  #[find]", ("W", "kJ")),
+        ran("%%kilojoule\nW = 5  #[find]", ("W", "kJ")),
         md("### (a) Heat"),
-        ran("%%showcalc\nQ = 3  #[2 find @b]\nR = 1  #[1 find @c]", ("Q", "kJ"), ("R", "kJ")),
+        ran("%%kilojoule\nQ = 3  #[2 find @b]\nR = 1  #[1 find @c]", ("Q", "kJ"), ("R", "kJ")),
         md("### (b) Later"),
         code("print('removed')"),
     )
@@ -364,8 +364,8 @@ def test_answers_before_any_part_and_a_moved_answer():
 
 
 def test_an_answer_without_saved_units_gets_no_unit_comment_and_a_warning():
-    out, _, warnings, _, _, _ = student(md("# T"), md("### (a) A"), code("%%showcalc\nx = 1  #[find]"))
-    assert sources(out)[2] == "%%showcalc\nx = ..."
+    out, _, warnings, _, _, _ = student(md("# T"), md("### (a) A"), code("%%kilojoule\nx = 1  #[find]"))
+    assert sources(out)[2] == "%%kilojoule\nx = ..."
     assert any("no units saved for `x`" in w for w in warnings)
 
 
@@ -380,7 +380,7 @@ def test_questions_keep_their_answers_apart():
 def test_the_report_lists_scaffolds(solution):
     nb = json.loads(solution.read_text())
     nb["cells"].insert(1, md("### (a) A"))
-    nb["cells"].append(ran("%%showcalc\nT_s = 1  #[find]", ("T_s", "degC")))
+    nb["cells"].append(ran("%%kilojoule\nT_s = 1  #[find]", ("T_s", "degC")))
     solution.write_text(json.dumps(nb))
     result = export_student(solution, write=False)
     assert "add  scaffold for part (a) in place of cell 4: T_s" in result.report()
@@ -470,8 +470,8 @@ def test_nbgrader_metadata_becomes_student_markers():
         code("Name = 'Jane Doe'"),
         code("Name = 'Instructor'", **grader(remove=True)),
         code("name_and_date(Name)", **grader(grade=True, locked=True, points=0)),
-        code("%%showcalc\n##### Given\nt = Quantity(5,'mm')"),
-        code("%%showcalc\nA = pi*D**2/4", **grader(remove=True)),
+        code("%%kilojoule\n##### Given\nt = Quantity(5,'mm')"),
+        code("%%kilojoule\nA = pi*D**2/4", **grader(remove=True)),
         md("### Summary of Results"),
         md("Locked note", **grader(locked=True)),
         md("## Question 2\nstatement", **grader(locked=True)),
@@ -483,8 +483,8 @@ def test_nbgrader_metadata_becomes_student_markers():
         "#[student]\nName = 'Jane Doe'",
         "Name = 'Instructor'",
         "#[student locked]\nname_and_date(Name)",
-        "%%showcalc\n#[student]\n##### Given\nt = Quantity(5,'mm')",
-        "%%showcalc\nA = pi*D**2/4",
+        "%%kilojoule\n#[student]\n##### Given\nt = Quantity(5,'mm')",
+        "%%kilojoule\nA = pi*D**2/4",
         "<!--[student]-->\n### Summary of Results",
         "<!--[student locked]-->\nLocked note",
         "## Question 2\nstatement",
@@ -494,7 +494,7 @@ def test_nbgrader_metadata_becomes_student_markers():
     assert {c.cell for c in changes} == {1, 2, 3, 4, 5, 6, 7, 8}
     out = student_notebook(nb)[0]
     assert sources(out) == ["# HW1\nIntro", "Name = 'Jane Doe'", "name_and_date(Name)",
-                            "%%showcalc\n##### Given\nt = Quantity(5,'mm')", "### Summary of Results",
+                            "%%kilojoule\n##### Given\nt = Quantity(5,'mm')", "### Summary of Results",
                             "Locked note", "## Question 2\nstatement"]
 
 
@@ -565,8 +565,8 @@ SETUP = code("#[student]\nimport kilojoule as kj\nfrom kilojoule.symbols import 
 
 def test_a_locked_check_cell_follows_each_parts_scaffold():
     version = checked(
-        md("# T"), SETUP, md("## (a) Heat"), ran("%%showcalc\nq = 5  #[find]", ("q", "W")),
-        md("## (b) States"), ran("%%showcalc\nT[2] = 300  #[find]\nT['3'] = 400  #[find]", ("T[2]", "K"), ("T['3']", "K")))
+        md("# T"), SETUP, md("## (a) Heat"), ran("%%kilojoule\nq = 5  #[find]", ("q", "W")),
+        md("## (b) States"), ran("%%kilojoule\nT[2] = 300  #[find]\nT['3'] = 400  #[find]", ("T[2]", "K"), ("T['3']", "K")))
     cells = version.notebook["cells"]
     texts = sources(version.notebook)
     at = [i for i, s in enumerate(texts) if "check_solutions" in s]
@@ -577,29 +577,29 @@ def test_a_locked_check_cell_follows_each_parts_scaffold():
     assert [(c.part, c.targets, c.after_scaffold) for c in version.checks] == [
         ("a", ["q"], True), ("b", ["T[2]", "T['3']"], True)]
     # no checks unless asked for
-    plain = student(md("# T"), SETUP, md("## (a) Heat"), ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+    plain = student(md("# T"), SETUP, md("## (a) Heat"), ran("%%kilojoule\nq = 5  #[find]", ("q", "W")))
     assert plain.checks == [] and not any("check_solutions" in s for s in sources(plain.notebook))
 
 
 def test_a_check_cell_uses_the_notebooks_name_for_kilojoule():
     version = checked(md("# T"), code("#[student]\nimport kilojoule as thermo"), md("## (a) Heat"),
-                      ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+                      ran("%%kilojoule\nq = 5  #[find]", ("q", "W")))
     assert sources(version.notebook)[-1].endswith('thermo.check_solutions(["q"])')
-    version = checked(md("# T"), md("## (a) Heat"), ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+    version = checked(md("# T"), md("## (a) Heat"), ran("%%kilojoule\nq = 5  #[find]", ("q", "W")))
     assert sources(version.notebook)[-1].endswith('from kilojoule import check_solutions\ncheck_solutions(["q"])')
 
 
 def test_answers_kept_code_assigns_are_checked_after_it():
     version = checked(md("# T"), SETUP, md("## (a) Heat"),
-                      code("%%showcalc\n#[student]\nq = ...  # [W]"), ran("%%showcalc\nq = 5  #[find]", ("q", "W")))
+                      code("%%kilojoule\n#[student]\nq = ...  # [W]"), ran("%%kilojoule\nq = 5  #[find]", ("q", "W")))
     texts = sources(version.notebook)
     assert version.scaffolds == []
-    assert texts[-2] == "%%showcalc\nq = ...  # [W]" and texts[-1].endswith('kj.check_solutions(["q"])')
+    assert texts[-2] == "%%kilojoule\nq = ...  # [W]" and texts[-1].endswith('kj.check_solutions(["q"])')
     assert [(c.targets, c.after_scaffold) for c in version.checks] == [(["q"], False)]
 
 
 def test_hand_written_checks_mean_none_are_added():
-    version = checked(md("# T"), SETUP, md("## (a) Heat"), ran("%%showcalc\nq = 5  #[find]", ("q", "W")),
+    version = checked(md("# T"), SETUP, md("## (a) Heat"), ran("%%kilojoule\nq = 5  #[find]", ("q", "W")),
                       code("#[student locked]\nkj.check_solutions(['q'])"))
     assert version.checks == []
     assert sum("check_solutions" in s for s in sources(version.notebook)) == 1
@@ -608,6 +608,6 @@ def test_hand_written_checks_mean_none_are_added():
 
 def test_check_cells_get_ids_like_scaffolds():
     cells = [dict(c, id=f"c{i}") for i, c in enumerate(
-        [md("# T"), SETUP, md("## (a) Heat"), ran("%%showcalc\nq = 5  #[find]", ("q", "W"))])]
+        [md("# T"), SETUP, md("## (a) Heat"), ran("%%kilojoule\nq = 5  #[find]", ("q", "W"))])]
     version = checked(*cells)
     assert [c.get("id") for c in version.notebook["cells"]][-2:] == ["find-a", "check-a"]

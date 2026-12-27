@@ -148,7 +148,7 @@ kj.states.fix('P', gas)                         # fills y, mf, p_i, …; N stays
 - **The composition** comes from the first of `N`, `y`, `m` and `mf` that has rows for the state, normalized. Another of those columns may hold the same species, as fix() fills them; one that names a species the source column doesn't have (with a nonzero value) is an error, since the two can't both hold.
 - **Any species** may be added to the state's rows: they define the mixture, rather than being checked against it.
 - **The properties follow the rows**: `idealgas` and `realfluid` objects rebuild when the composition changes, and an object made before the rows exist works once they do. Until then, using it raises an error that says to give the rows first.
-- **An unknown amount** (`N['P','N2'] = 3.76*a` with `a` not known yet, in a `%%showcalc` cell) leaves the mixture's properties unknown: a line that uses them depends on the amount, and the cell carries on (D26). Outside a cell, `kilojoule.mixtures.UnknownComposition` names the unknown amounts.
+- **An unknown amount** (`N['P','N2'] = 3.76*a` with `a` not known yet, in a `%%kilojoule` cell) leaves the mixture's properties unknown: a line that uses them depends on the amount, and the cell carries on (D26). Outside a cell, `kilojoule.mixtures.UnknownComposition` names the unknown amounts.
 
 ## What an entry holds
 

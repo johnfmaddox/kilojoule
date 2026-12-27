@@ -21,7 +21,7 @@ Markdown comments; outputs are cleared.
 
 **Scaffolds** (step 2, D84): a statement marked ``find`` (``#[5 find]``,
 ``#[find]``) calculates one of its part's answers. Each part with answers
-gets a ``%%showcalc`` cell in place of its first removed code cell, with
+gets a ``%%kilojoule`` cell in place of its first removed code cell, with
 a placeholder for each answer (``Wdot_T = ...   # [MW]``, roadmap D85),
 in the units of the value the solution saved when it ran.
 """
@@ -43,6 +43,7 @@ from pathlib import Path
 from typing import List, NamedTuple, Optional
 from urllib.parse import quote, unquote
 
+from .. import _magic
 from ..rubric._markers import (
     EquationRef,
     Marker,
@@ -104,7 +105,7 @@ class CellReport:
 
 @dataclass
 class Scaffold:
-    """A ``%%showcalc`` cell the student version gets for a part's answers
+    """A ``%%kilojoule`` cell the student version gets for a part's answers
 
     :ivar part: the part's label (``"b"``), or ``None`` for answers before
         any part heading
@@ -565,7 +566,7 @@ def _body(source):
 
 
 def _saved_units(cell) -> dict:
-    """target -> units, from the ``find`` data showcalc saved in a code
+    """target -> units, from the ``find`` data ``%%kilojoule`` saved in a code
     cell's outputs when the solution ran"""
     found = {}
     for output in cell.get("outputs", []):
@@ -611,7 +612,7 @@ def _answers(cells, warnings) -> List[_Answer]:
                 units = declared.get(text, saved.get(text))
                 if text not in saved and text not in declared:
                     warnings.append(f"cell {index}: no units saved for `{text}`, so its scaffold has none: "
-                                    "run the solution in a %%showcalc cell and save it")
+                                    "run the solution in a %%kilojoule cell and save it")
                 answers.append(_Answer(index, text, units, parts.get(i)))
     return answers
 
@@ -619,7 +620,7 @@ def _answers(cells, warnings) -> List[_Answer]:
 def _declared_units(cells) -> dict:
     """name -> units, from the ``name = Unknown('units')`` declarations in
     a notebook's code cells (its Find section's): an answer's units as
-    students see them asked for, and its only units when showcalc saved
+    students see them asked for, and its only units when ``%%kilojoule`` saved
     none (a plain code cell calculates it)"""
     declared = {}
     for cell in cells:
@@ -666,10 +667,10 @@ def _declares_unknown(node) -> bool:
 
 
 def _scaffold_source(answers) -> str:
-    """A scaffold's code: ``%%showcalc`` and a placeholder for each
+    """A scaffold's code: ``%%kilojoule`` and a placeholder for each
     answer, its unit comments lined up"""
     width = max(len(a.target) for a in answers) + len(" = ...")
-    lines = ["%%showcalc"]
+    lines = [_magic.CELL]
     for a in answers:
         line = f"{a.target} = ..."
         lines.append(line if a.units is None else f"{line:<{width}}   # [{a.units}]")

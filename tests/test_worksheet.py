@@ -52,9 +52,9 @@ def turbine():
         md("## Find\n(a) the power\n\n(b) the efficiency"),
         md("## Solution"),
         md("### (a) Power output [10 points]"),
-        code("%%showcalc\nWdot_T = mdot*(h[1] - h[2])  #[10 find]", find=[("Wdot_T", "kW")]),
+        code("%%kilojoule\nWdot_T = mdot*(h[1] - h[2])  #[10 find]", find=[("Wdot_T", "kW")]),
         md("### (b) Efficiency <!--[15 pages=2]-->\nUse the isentropic state."),
-        code("%%showcalc\neta = 0.8  #[find]\nT[2] = 300  #[find]", find=[("eta", ""), ("T[2]", "degC")]),
+        code("%%kilojoule\neta = 0.8  #[find]\nT[2] = 300  #[find]", find=[("eta", ""), ("T[2]", "degC")]),
     )
 
 
@@ -178,8 +178,8 @@ def homework():
     return notebook(
         md("# Homework 1\nME 325"),
         md("## Question 1\nA pan.\nCalculate:\n* the flux\n* the temperature"),
-        code("%%showcalc\n#[student]\nT_s = ...  # [degC]"),
-        code("%%showcalc\nT_s = 300  #[find]", find=[("T_s", "degC")]),
+        code("%%kilojoule\n#[student]\nT_s = ...  # [degC]"),
+        code("%%kilojoule\nT_s = 300  #[find]", find=[("T_s", "degC")]),
         md("## Question 3\nA room."),
         code("q = 2  #[find]", find=[("q", "W/m**2")]),
         md("<!--[student]-->\n### Summary of Results"),

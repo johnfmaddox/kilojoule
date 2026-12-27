@@ -1,5 +1,5 @@
 """Tests for kilojoule's debugging output (kilojoule._logging): debug
-messages go through logging, and verbose=True, %%showcalc -v or a
+messages go through logging, and verbose=True, %%kilojoule -v or a
 debug_logging() block show them; nothing is printed otherwise."""
 
 import logging

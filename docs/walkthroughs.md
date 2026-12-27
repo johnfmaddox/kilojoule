@@ -68,11 +68,11 @@ A code block says where its lines go, after the word `python`:
 
 TEXT has to mean one line. When two lines start alike, give more of the line: `above Nu_L ==`, not `above Nu_L`. A step with no code block shows the cell as the step before left it, which suits a closing remark.
 
-The solving cell starts with `%%showcalc --solve`. For another first line, put `cell:` in YAML front matter:
+The solving cell starts with `%%kilojoule --solve`. For another first line, put `cell:` in YAML front matter:
 
 ```yaml
 ---
-cell: "%%showcalc"
+cell: "%%kilojoule"
 ---
 ```
 

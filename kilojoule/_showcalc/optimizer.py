@@ -1,5 +1,5 @@
 """The optimizer (roadmap feature 14): ``maximize``, ``minimize`` and
-``target`` over design variables, in a ``%%showcalc`` cell
+``target`` over design variables, in a ``%%kilojoule`` cell
 
 A design variable, ``r_p = Design(bounds=(2, 30))`` or ``D =
 Design("in", values=[0.5, 0.75, 1])``, is an unknown that the equations
@@ -259,7 +259,7 @@ class Goal:
 
 
 class Search:
-    """One call of ``maximize`` or ``minimize`` in a ``%%showcalc`` cell
+    """One call of ``maximize`` or ``minimize`` in a ``%%kilojoule`` cell
 
     :param kind: ``"maximize"`` or ``"minimize"``
     :param node: the objective as written, an expression

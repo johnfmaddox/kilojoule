@@ -33,7 +33,7 @@ def _code(source, outputs=()):
 
 
 def _answer(x):
-    """What a %%showcalc cell saves for ``q = x  #[4 find]``"""
+    """What a %%kilojoule cell saves for ``q = x  #[4 find]``"""
     find = [{"target": "q", "units": "W", "value": {"base": float(x), "base_units": "W", "units": "W"}}]
     return {"output_type": "display_data", "data": {"text/plain": "q"}, "metadata": {"kilojoule": {
         "find": find}}}
@@ -49,7 +49,7 @@ def _problem(folder, name, pid=None, vary="5,6,7,8,9,10", parts=1, geometry="rod
              _md("## Given"), _code(f"x = Quantity(5, 'm'){marker}"), _md("## Solution")]
     for k in range(parts):
         cells += [_md(f"### ({chr(97 + k)}) Heat rate"),
-                  _code(f"%%showcalc\nq = x  #[{points} find]", [_answer(5)])]
+                  _code(f"%%kilojoule\nq = x  #[{points} find]", [_answer(5)])]
     nb = {"cells": cells, "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3",
                                                       "language": "python"}}, "nbformat": 4, "nbformat_minor": 4}
     (folder / f"{name}.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf-8")

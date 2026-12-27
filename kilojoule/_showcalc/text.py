@@ -9,7 +9,7 @@ from the text, so kilojoule decides how each is shown::
 renders as "The exit temperature $T_2 = 549.12\\ \\mathrm{K}$ is below
 the limit $600\\ \\mathrm{K}$."
 
-- ``{x}`` is the value, as ``%%showcalc`` shows a result: a number or a
+- ``{x}`` is the value, as ``%%kilojoule`` shows a result: a number or a
   quantity in math, a temperature in its display unit, an unknown as its
   highlighted symbol. Text (a ``str``) goes in as it is; anything else as
   its ``str()``.
@@ -22,7 +22,7 @@ the limit $600\\ \\mathrm{K}$."
 - ``\\eqref{{eq:…}}`` in the text is a reference (see
   :mod:`~kilojoule._showcalc.labels`), its braces doubled as in an
   f-string; ``rt"…"`` saves doubling the backslash. A multi-line one is
-  indented like a docstring, as a ``%%showcalc`` string is.
+  indented like a docstring, as a ``%%kilojoule`` string is.
 """
 
 import ast
