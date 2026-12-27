@@ -73,6 +73,14 @@ class _Redraw:
     solved: str = ""
     """it drawn with the values, where that goes after the solver's
     report and its place keeps its symbolic form (D216)"""
+    relations: list = field(default_factory=list)
+    """the equations and limits it made"""
+
+    @property
+    def closed(self) -> bool:
+        """Whether its equations are out of use (D256): it stays as it's
+        shown, whatever its names are given since"""
+        return bool(self.relations) and all(rel.closed for rel in self.relations)
 
 
 _line_marks = False
@@ -271,6 +279,8 @@ class Calculations:
             self.lenient.tree = cell.tree
         # values its last run solved are unknowns again (D94, D95)
         self._cell = _solver.current_cell(cell.tree)
+        if self.lenient is not None:
+            self.lenient.running = self._cell
         registry = _unknowns.registry(self.namespace)
         # this cell's last output is replaced, not updated
         registry.outputs = [c for c in registry.outputs if not self._cell.reruns(c._cell)]
@@ -558,6 +568,9 @@ class Calculations:
         if lenient.pending:
             label = options.label if options is not None else None
             number = self._labels.get(label) if label else None
+            kept = next(reversed(self._redraws.values()), None)
+            if kept is not None and kept.node is lenient.node:
+                kept.relations = list(lenient.pending)
             for rel in lenient.pending:
                 rel.cell, rel.label, rel.method = self._cell, number, method
                 if rel.op is not None:
@@ -665,7 +678,7 @@ class Calculations:
         lenient = self.lenient
         drew = []
         for token, redraw in self._redraws.items():
-            if not self._ready(redraw) or (redraw.done and not self._stale(redraw)):
+            if redraw.closed or not self._ready(redraw) or (redraw.done and not self._stale(redraw)):
                 continue
             redraw.done, redraw.by = True, by
             saved = self._targets(redraw.node)
@@ -720,7 +733,7 @@ class Calculations:
         """
         changed = False
         for redraw in self._redraws.values():
-            if redraw.done and not self._ready(redraw):
+            if redraw.done and not redraw.closed and not self._ready(redraw):
                 redraw.done, redraw.markdown, redraw.by, redraw.drawn = False, redraw.first, None, {}
                 redraw.solved = ""
                 if redraw.index in self._captured:
@@ -1679,6 +1692,8 @@ class Calculations:
             _optimize._REQUESTS.reset(token)
         if not outcome.ok:
             outcome.error.add_note(_source_note(node, source_code))
+            if lenient is not None:
+                self._explain_searched(outcome.error, call, lenient.registry)
             raise outcome.error
         if isinstance(node, ast.Assign):
             self.namespace[node.targets[0].id] = outcome.value
@@ -1696,6 +1711,19 @@ class Calculations:
                 if isinstance(node, ast.Assign):
                     self.namespace[node.targets[0].id] = value
         return "\n\n".join(m for m in shown if m), value
+
+    def _explain_searched(self, error, call, registry):
+        """Say in a note to `error` which names an earlier cell's search
+        gave values, and how to search for them again (D256)"""
+        read = {n.id for n in ast.walk(call) if isinstance(n, ast.Name)}
+        found = {name: solved for name, solved in registry.solved.items()
+                 if name in read and solved.entry is not None and solved.cell is not self._cell}
+        if found:
+            cells = _solver._join(list(dict.fromkeys(solved.cell.text() for solved in found.values())))
+            error.add_note(f"{_solver._join([str(name) for name in found])} got "
+                           f"{'its value' if len(found) == 1 else 'their values'} from the search in {cells}: to "
+                           "search again, change that cell and run it again, or write the design variables and "
+                           "their equations again in this one")
 
     def _search(self, node, call, request, lenient, options=None) -> str:
         """Search for `request`'s optimum (roadmap feature 14), write it
@@ -1771,6 +1799,7 @@ class Calculations:
             text += "\n\n" + "\n".join(f"- {n}" for n in notes)
         # the lines the optimum completes: in their places, or here (D216)
         solved = self._show_solved_lines()
+        search.close()
         if solved:
             text += "\n\n" + solved
         text += views

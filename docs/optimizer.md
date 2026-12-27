@@ -244,6 +244,8 @@ Both go into the PDF export: the plot as a numbered figure with its caption, and
 
 The design variables and every value solved on the way are written to the namespace or their table, as the solver writes its values. Later lines and cells use them as ordinary values. They're tagged with the call. Running its cell again, or the cell with the equations, clears them, and the design variables are design variables again before the search runs again.
 
+To compare designs, copy the cell and change the copy: a limit, a range, a price. The copy declares its design variables again, so it uses its own equations and limits, and the first cell's output stays as it was. Copy the equations too, not only the declarations. A quantity the first search worked out is a number afterwards, and doesn't change with the copy's design variables: the report warns about one that the copy uses, and an objective that's such a number is an error.
+
 ## When it runs
 
 The solver is off by default until kiloJoule 1.0, but a call to `kj.maximize`, `kj.minimize`, `kj.target` or `kj.tradeoff` asks for a search by itself. So it runs whatever `solver.enabled` says, solving only the equations its search needs. `%%kilojoule --no-solve` skips the search, with a note.

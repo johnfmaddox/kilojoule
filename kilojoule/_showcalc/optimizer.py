@@ -393,6 +393,8 @@ class Search:
         # the limits on the design variables searched
         self.limits = []
         for rel in registry.limits:
+            if rel.closed:
+                continue
             unknown = [v for v in rel.variables if v in entries]
             if not unknown or any(v not in entries and _solver.current(v, self.namespace) is _solver._MISSING
                                   for v in rel.variables):
@@ -849,7 +851,7 @@ class Search:
     def front_notes(self, result) -> list:
         """A trade-off's warnings: front points at the end of a range,
         and points that couldn't be evaluated"""
-        found = []
+        found = self.kept_notes()
         ends = []
         for i, d in enumerate(self.ranges):
             at = [end for end, test in (("lower", lambda u: u <= _AT_END), ("upper", lambda u: u >= 1 - _AT_END))
@@ -1426,13 +1428,45 @@ class Search:
 
     # ------------------------------------------------------------ the report
 
+    def kept_notes(self) -> list:
+        """A warning for the names the search used as numbers though an
+        earlier search worked them out from a design variable this one
+        searches: likely an equation left out of a copied cell (D256)"""
+        solved = self.registry.solved
+        searched = {d.name for d in self.designs}
+        read = {n for rel in self.relations + self.limits for n in rel.bindings}
+        read.update(n.id for goal in self.goals for n in ast.walk(goal.node) if isinstance(n, ast.Name))
+        groups = {}
+        for name in sorted(read - searched, key=str):
+            found = solved.get(name)
+            if found is None or found.entry is None or not _solver.holds(name, found, self.namespace) or \
+                    any(name in block.variables for block in self.blocks):
+                continue
+            # the design variables it was worked out from
+            queue, seen = [name], set()
+            while queue:
+                at = queue.pop()
+                if at not in seen:
+                    seen.add(at)
+                    queue.extend(v for rel in found.relations if rel.target == at for v in rel.variables)
+            if on := sorted(searched & (seen - {name}), key=str):
+                groups.setdefault((found.cell.text(), tuple(on)), []).append(name)
+
+        def math(names):
+            return _solver._join([f"${_solver.name_latex(n)}$" for n in names])
+
+        return [f"{math(names)} {'keeps its value' if len(names) == 1 else 'keep their values'} from the search in "
+                f"{cell}, so {'it doesn' if len(names) == 1 else 'they don'}'t change with {math(on)} here: if "
+                f"{'it' if len(names) == 1 else 'they'} should, write {'its equation' if len(names) == 1 else 'their equations'} "
+                "in this cell too" for (cell, on), names in groups.items()]
+
     def notes(self, result) -> list:
         """The warnings for `result`: an optimum at the end of a range, a
         limit that holds with equality, infeasible points, ties"""
         from ..display import numeric_to_string
 
         best = result.best
-        found = []
+        found = self.kept_notes()
         met = self.kind == "target" and self.met(best)
         for d, u in zip(self.ranges, best.u):
             if not met and (u <= _AT_END or u >= 1 - _AT_END):
@@ -1464,7 +1498,7 @@ class Search:
         registry = self.registry
         call = _solver.Relation(None, self.node, tuple(best.known), {}, line=self.line, statement=self.statement,
                                 source=self.statement, cell=cell)
-        provenance = list(self.relations) + list(self.limits) + [call]
+        self.used = provenance = list(self.relations) + list(self.limits) + [call]
         written = []
         for name, value in best.known.items():
             entry = registry.entries.get(name)
@@ -1473,6 +1507,13 @@ class Search:
             registry.solved[name] = _solver.Solved(name, stored, provenance, "optimized", cell, entry=entry)
             written.append(name)
         return written
+
+    def close(self):
+        """Take the equations and limits the search used out of use, once
+        the lines that show them are drawn with what it wrote (D256): a
+        later cell that uses their names again starts anew. They're back
+        when their cell, or the call's, runs again."""
+        _solver.close(self.used)
 
 
 # ---------------------------------------------------------------- helpers

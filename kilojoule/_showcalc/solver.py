@@ -185,6 +185,12 @@ class Relation:
     an element of; or of an equation of a vector's elements, itself"""
     index: object = None
     """which element of the sides it is, or ``None`` for the whole"""
+    closed: object = False
+    """whether it's out of use (D256): ``True`` once the optimizer has
+    written what it gave, or an unknown it gave a value is declared
+    again; or the cell (a :class:`CellRef`) that has started all its
+    unknowns over. The solver and the optimizer leave it out, and its
+    line stays as it's shown."""
     _code: tuple = None
 
     @property
@@ -936,10 +942,10 @@ class Block:
 
 def active(registry, namespace) -> list:
     """The relations with an unknown left, whose other variables have
-    values"""
+    values, less those out of use (:attr:`Relation.closed`)"""
     found = []
     for rel in registry.relations:
-        if rel.given is not None or rel.problem is not None:
+        if rel.given is not None or rel.problem is not None or rel.closed:
             continue
         unknown = [v for v in rel.variables if v in registry.entries]
         if not unknown:
@@ -2319,13 +2325,21 @@ def clear(name, namespace):
         namespace.pop(name, None)
 
 
+def close(relations, closed=True):
+    """Take `relations` out of use (:attr:`Relation.closed`), or with
+    `closed` ``False``, put them back"""
+    for rel in relations:
+        rel.whole.closed = closed
+
+
 def forget_cell(registry, namespace, cell: CellRef, given=True) -> list:
     """Before `cell` runs again: take away the values solved with its
     relations, or given by them (D31), and drop its relations. The values
     other cells' relations took part in are cleared too, and those
     relations dropped until their cells run again. An unknown another
     cell made is that unknown again, as it was before it was solved, so
-    `cell` finds what it found on its first run.
+    `cell` finds what it found on its first run. The relations `cell`
+    took out of use are back in use, until it does so again.
 
     :param given: take the values its assignments gave unknowns (D31)
         away too, so it shows them as unknowns, as on its first run: only
@@ -2338,8 +2352,13 @@ def forget_cell(registry, namespace, cell: CellRef, given=True) -> list:
     def mine(rel):
         return cell.same(rel.cell, rel.statement)
 
-    # the unknowns of this cell's equations, which it enters again
-    entered = {v for rel in registry.relations if mine(rel) for v in rel.variables}
+    for rel in registry.relations + registry.limits:
+        if isinstance(rel.closed, CellRef) and cell.reruns(rel.closed):
+            rel.closed = False
+    # the unknowns of this cell's equations, which it enters again: not
+    # those of equations out of use, whose names another cell may have
+    # given values since
+    entered = {v for rel in registry.relations if mine(rel) and not rel.closed for v in rel.variables}
     others = []
     stale = set()
     for name, solved in list(registry.solved.items()):
@@ -2357,6 +2376,7 @@ def forget_cell(registry, namespace, cell: CellRef, given=True) -> list:
             # the optimizer's value: an unknown (a design variable) again,
             # and the other cells' equations still hold
             registry.entries[name] = solved.entry
+            close(solved.relations, False)
             continue
         auto = registry.columns.get(getattr(name, "base", None))
         if auto is not None and auto.statement.endswith("(solved)") and not auto.column.dict:

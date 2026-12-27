@@ -165,6 +165,21 @@ kiloJoule recognizes a cell that runs again by the ID VS Code and JupyterLab sen
 
 `kj.setup()` clears every solved value, so a notebook run from the top starts clean.
 
+### Solving again in another cell
+
+To solve a changed copy of a cell further down the notebook, keep its declarations in the copy. A cell that declares an unknown again starts it over: the equations and limits that gave it a value are no longer used, and neither are an earlier cell's equations whose unknowns have all been started over. The copy uses its own.
+
+```python
+%%kilojoule --solve
+T = Unknown("K")
+Q = C*T
+Q = Q_max - b*T
+```
+
+A second cell with the same lines and another `Q_max` gives its own $T$ and $Q$, and the first cell's output keeps the values it found. The names hold the values of the cell that ran last.
+
+Equations from an earlier cell still count when only some of their unknowns are declared again. Declaring an unknown that an earlier cell used without declaring it gives it units, a guess or bounds, and that cell's equations stay in use.
+
 ## Differential equations
 
 An unknown can be a function of an independent variable. Declare the variable with `kj.Variable(units)` and the function with `Unknown(units, of=...)`, then write its differential equation and its conditions as equations:

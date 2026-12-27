@@ -922,7 +922,7 @@ class Registry:
     def is_variable(self, name) -> bool:
         """Whether `name` is an unknown of a relation the solver hasn't
         solved"""
-        return any(name in rel.variables for rel in self.relations if rel.given is None)
+        return any(name in rel.variables for rel in self.relations if rel.given is None and not rel.closed)
 
     def drop_solved(self):
         """Take the solved values out of the namespace and their tables"""
@@ -1087,6 +1087,11 @@ class Session:
     explored: dict = field(default_factory=dict)
     """name -> the line of the trade-off that explored the design
     variable without fixing it (roadmap feature 14, D29)"""
+    running: object = None
+    """the run of the cell (a :class:`~kilojoule._showcalc.solver.CellRef`)"""
+    started: set = field(default_factory=set)
+    """the unknowns this run has started over (D256): declared again, or
+    given again by an assignment whose own unknowns all have been"""
 
     def __post_init__(self):
         if self.registry is None:
@@ -1134,12 +1139,38 @@ class Session:
 
                 registry.relations = [r for r in registry.relations if not about(r)]
                 registry.limits = [r for r in registry.limits if not about(r)]
-                registry.solved.pop(name, None)
+                self._close_used(name)
                 registry.declared[name] = value
             del namespace[name]
             self.store(name, calculus.with_named_variables(value, named))
         self.line, self.made, self.pending = line, made_here, []
         logger.debug("unknowns from plain Python: %s", ", ".join(registry.declared) or "none")
+
+    def _close_used(self, name) -> bool:
+        """Before `name` is declared again: take the equations and limits
+        that gave it a value, if the solver or the optimizer did, out of
+        use (D256), so that others can give it another
+
+        :returns: whether it had been given one
+        """
+        from . import solver
+
+        solved = self.registry.solved.pop(name, None)
+        if solved is None:
+            return False
+        solver.close(solved.relations)
+        return True
+
+    def _start_over(self, name):
+        """Unknown `name` starts over in this cell: take the other cells'
+        equations and limits all of whose unknowns have started over out
+        of use (D256)"""
+        from . import solver
+
+        self.started.add(name)
+        solver.close([rel for rel in self.registry.relations + self.registry.limits
+                      if rel.variables and not rel.closed and rel.cell is not None and rel.cell is not self.running
+                      and self.started.issuperset(rel.variables)], self.running)
 
     def _replaced(self, name) -> bool:
         """Whether a line of a cell has made `name`, an unknown from plain
@@ -1761,6 +1792,10 @@ class Session:
         found = solver.relation(lhs, rhs, variables, self.namespace, self.registry, self.line, statement,
                                 values=values, target=keys.get(name, name), op=op)
         self.pending.append(found)
+        if name is not None and op is None and self.running is not None:
+            others = [v for v in variables if v != found.target]
+            if others and self.started.issuperset(others):
+                self._start_over(found.target)
         return found
 
     def make_unknown(self, name, value=None, depends=(), source=None):
@@ -1793,6 +1828,13 @@ class Session:
                     _magnitude(named).kilojoule_declaration = declared
             entry = Entry(name, "declared", named, "declaration" if hasattr(value, "units") else None,
                           line=self.line, declaration=declared, **cell)
+            if self.line is not None and self.running is not None:
+                # this cell declares it: a new unknown, or one declared or
+                # solved before, which starts over. One an earlier cell
+                # used undeclared is only being given its units.
+                before = self.registry.entries.get(name)
+                if self._close_used(name) or before is None or before.kind == "declared":
+                    self._start_over(name)
         else:
             # x += 1 with no x: x isn't defined, rather than depending on itself
             depends = tuple(sorted((set(depends) | unknown_names(value)) - {name}))

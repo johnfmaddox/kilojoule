@@ -27,6 +27,16 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- Fixed: a copy of a cell that the solver or the optimizer had solved
+  used the first cell's equations and limits along with its own. A copied
+  search stopped with "more equations than unknowns" or "the objective
+  has a value", and a copied system with an equation changed could give
+  the first cell's value for one unknown and a wrong one for another. A
+  cell that declares its unknowns or design variables again now uses its
+  own equations and limits, and the first cell's output stays as it was
+  (docs/solver.md, "Solving again in another cell"). A search warns about
+  a value it uses that an earlier search worked out from the same design
+  variable.
 - Nomenclature (``kj.nomenclature``, docs/nomenclature.md): every table
   column has a full name (``temperature``, ``specific_enthalpy``,
   ``mass_flow_rate``), and a nomenclature gives each full name its
