@@ -64,6 +64,8 @@ solver (roadmap feature 4): ``h = c_p*(T_2 - T_1)`` is an equation in
 ``%%kilojoule --strict`` turns all of this off.
 """
 
+from __future__ import annotations
+
 import ast
 import builtins
 import contextvars
@@ -73,11 +75,15 @@ import logging
 import re
 import sys
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Sequence
 
 import numpy as np
 
 from .._tensors import _index, _matrix
 from . import indices
+
+if TYPE_CHECKING:
+    from ..units import Quantity
 
 logger = logging.getLogger(__name__)
 
@@ -245,45 +251,47 @@ class Declaration:
     (roadmap feature 14), which the equations leave free"""
 
 
-def Unknown(units=None, *, name=None, guess=None, bounds=None, of=None, size=None):
-    """An unknown quantity, in `units`; with `of`, an unknown function
+# roadmap feature 4 (the solver); D101: an unknown function
+def Unknown(units: str | None = None, *, name: str | None = None, guess: Quantity | float | None = None,
+            bounds: tuple | None = None, of: Quantity | None = None,
+            size: int | tuple[int, int] | None = None) -> Quantity:
+    """Declare an unknown quantity, with the units to find it in::
 
-    In a ``%%kilojoule`` cell, ``T_s = Unknown("degC")`` declares ``T_s``
-    unknown: later lines use it as a symbol, highlighted, and the cell
-    lists it at the end. It works in plain Python too, as a pint Quantity
-    whose magnitude is a sympy symbol.
+        T_s = Unknown("degC")
+        T_s = Unknown("degC", guess=25, bounds=(0, None))
 
-    `guess` and `bounds` are for the solver (roadmap feature 4): where
-    to start looking for the unknown's value, and the range it must be
-    in. They're checked here and listed with the cell's unknowns. A
-    guess also picks between solutions: the one nearest it.
+    In a ``%%kilojoule`` cell, later lines show it as a symbol, marked as
+    unknown, and the cell lists it at the end. The solver finds its value
+    from the cell's equations. `guess` says where to start looking, and
+    picks between solutions: the one nearest it. `bounds` is the range
+    the value must be in. It works in plain Python too, with
+    ``kj.solve()``.
 
-    :param units: the units, e.g. ``"kJ/kg"``; a temperature in ``"degC"``
-        (``"degF"``) is an absolute temperature, in K (°R), shown in °C
-        (°F), as a table's temperatures are. ``None`` gives a plain sympy
-        symbol, with no units.
-    :param name: the symbol's name; in ``%%kilojoule`` it is the name the
-        unknown is assigned to (Default value = None)
-    :param guess: a starting value: a quantity, or a number in `units`
-        (``Unknown("degC", guess=25)`` is 25 °C) (Default value = None)
-    :param bounds: ``(low, high)``, each a quantity, a number in `units`,
-        or ``None`` for no bound on that side: ``(0, None)`` (Default
-        value = None)
-    :param of: an independent variable, ``kj.Variable(...)``: makes an
-        unknown function of it (roadmap feature 4, D101), for an equation
-        with its derivatives, ``kj.d(T)/kj.d(t)``. ``T(t_0)`` is its value
-        at a point. `guess` and `bounds` are for its values. (Default
-        value = None)
-    :param size: makes an unknown vector with that many elements, or a
-        matrix, ``size=(2, 2)``, for an equation such as ``K @ d == F``.
-        `guess` and `bounds` are for each element. In a ``%%kilojoule``
-        cell ``d`` can go undeclared: its size and units come from ``K``
-        and ``F``. (Default value = None)
-    :raises TypeError: for a guess or bound that isn't one number or
+    :param units: its units, such as ``"kJ/kg"``. A temperature in
+        ``"degC"`` or ``"degF"`` is an absolute temperature shown in that
+        unit, as a table's are. ``None`` is a symbol with no units
+    :param name: the symbol's name (default, in a ``%%kilojoule`` cell:
+        the name it's assigned to)
+    :param guess: where to start looking: a quantity, or a number in
+        `units`
+    :param bounds: the range it must be in, ``(low, high)``: each a
+        quantity, a number in `units`, or ``None`` for no limit on that
+        side
+    :param of: an independent variable from :func:`Variable`, which makes
+        this an unknown function of it, for an equation with its
+        derivatives: ``kj.d(T)/kj.d(t)``. ``T(t_0)`` is its value at a
+        point, and `guess` and `bounds` are for its values
+    :param size: a number of elements, for an unknown vector, or
+        ``(rows, columns)`` for a matrix, as an equation such as
+        ``K @ d == F`` needs. `guess` and `bounds` are for each element.
+        In a ``%%kilojoule`` cell ``d`` can go undeclared: its size and
+        units come from ``K`` and ``F``
+    :returns: the unknown, to calculate with
+    :raises TypeError: for a guess or a bound that isn't one number or
         quantity, or whose units don't fit `units`, or an `of` that isn't
         an independent variable
-    :raises ValueError: for one that isn't finite, bounds that aren't
-        low below high, or a guess outside them
+    :raises ValueError: for one that isn't finite, bounds that aren't low
+        below high, or a guess outside them
     """
     declaration = None
     if guess is not None or bounds is not None:
@@ -318,33 +326,36 @@ def _unknown_vector(units, name, size, of, declaration):
     return _matrix.mark(_with_units(symbols, "" if units is None else units))
 
 
-def Design(units=None, *, name=None, bounds=None, values=None, guess=None):
-    """A design variable, in `units`: one the optimizer picks (roadmap
-    feature 14), within a range or from a list
+# roadmap feature 14 (the optimizer)
+def Design(units: str | None = None, *, name: str | None = None, bounds: tuple | None = None,
+           values: Sequence | None = None, guess: Quantity | float | None = None) -> Quantity:
+    """Declare a design variable: one the optimizer picks, within a range
+    or from a list::
 
-    ``r_p = Design(bounds=(2, 30))`` or ``D = Design("in", values=[0.5,
-    0.75, 1])`` declares one; ``maximize(...)``, ``minimize(...)``,
-    ``target(...)`` and ``tradeoff(...)`` search over it, in a
-    ``%%kilojoule`` cell (docs/optimizer.md). Until then it is an unknown,
-    as ``Unknown(...)`` gives: later lines use it as a symbol, and the
-    cell lists it at the end. The arguments are checked here and listed
-    with the cell's unknowns.
+        r_p = Design(bounds=(2, 30))
+        D = Design("in", values=[0.5, 0.75, 1])
 
-    :param units: as for :func:`Unknown`
-    :param name: as for :func:`Unknown`
-    :param bounds: ``(low, high)``, each a quantity or a number in
-        `units`; both ends are needed
-    :param values: the values allowed: numbers in `units` or quantities
-        (a list, a ``range``, a numpy array or an array quantity), or,
-        for a design variable with no units, other things such as
-        refrigerant names; at least two, none twice
-    :param guess: a starting point within `bounds` (not for `values`)
+    ``kj.maximize()``, ``kj.minimize()``, ``kj.target()`` and
+    ``kj.tradeoff()`` search over it. Until one does, it's an unknown, as
+    :func:`Unknown` gives: later lines show it as a symbol, and the cell
+    lists it at the end.
+
+    :param units: its units, as for :func:`Unknown`
+    :param name: the symbol's name, as for :func:`Unknown`
+    :param bounds: the range to search, ``(low, high)``: each a quantity
+        or a number in `units`. Both ends are needed
+    :param values: in place of `bounds`, the values to choose from:
+        numbers in `units`, or quantities; or, for a design variable with
+        no units, other things, such as the names of refrigerants. At
+        least two, and none twice
+    :param guess: where in `bounds` to start (not with `values`)
+    :returns: the design variable, to calculate with
     :raises TypeError: for neither or both of `bounds` and `values`, a
-        guess with `values`, or a value or bound that isn't one number or
-        quantity, or whose units don't fit `units`
+        guess with `values`, or a value or a bound that isn't one number
+        or quantity, or whose units don't fit `units`
     :raises ValueError: for a range with an open end, a bound that isn't
         finite, bounds that aren't low below high, a guess outside them,
-        or fewer than two values, or one listed twice
+        fewer than two values, or one listed twice
     """
     if (bounds is None) == (values is None):
         raise TypeError(

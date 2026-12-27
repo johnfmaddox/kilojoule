@@ -15,12 +15,22 @@ warns at the notebook's line, and changes nothing. ``tradeoff`` gives a
 :class:`Front`, a table of the designs on the trade-off's front.
 """
 
+from __future__ import annotations
+
 import contextvars
 import numbers
 import sys
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Sequence
 
 from ._params import solver_warning
+
+if TYPE_CHECKING:
+    import pandas as pd
+
+    from ._plain import Solution
+    from .display import Equation
+    from .units import Quantity
 
 OUTSIDE_NOTE = ("given a quantity, the optimizer searches only in a %%kilojoule cell, which keeps the equations it "
                 "solves: here the call is checked, and changes nothing. In plain Python, give the objective as text, "
@@ -78,22 +88,27 @@ def _request(kind, objective, over, value=None, tol=None, goals=None, points=Non
     return True
 
 
+# roadmap feature 14, D29
 class Front:
-    """A trade-off's Pareto front (roadmap feature 14, D29): a row for
-    each design on it, where no objective can get better without another
-    getting worse
+    """What ``kj.tradeoff()`` gives: the designs where no objective can
+    get better without another getting worse, a row for each::
 
-    ``front = kj.tradeoff(maximize=eta_th, minimize=C_total)``, in a
-    ``%%kilojoule`` cell. A column for each design variable and each
-    objective (a target has its value's column and its miss's,
-    ``"dp miss"``), named as written. ``front["eta_th"]`` is a column (a
-    quantity array, or a list for values that aren't numbers),
-    ``front[0]`` a row (a dict), ``len(front)`` the number of designs,
-    and ``front.to_pandas()`` a DataFrame with the units in the column
-    names. Shown, it's the table the cell shows.
+        front = kj.tradeoff(maximize=eta_th, minimize=C_total)
+        front["eta_th"]       # a column: a quantity with a value for each design
+        front[0]              # a row: a dict
+        len(front)            # the number of designs
+
+    It has a column for each design variable and each objective, named
+    as they're written. A target has two: its value's, and its miss's
+    (``"dp miss"``). Shown, it's the table the cell shows.
+
+    :ivar columns: the columns' names: the design variables, then the
+        objectives
+    :param rows: the designs, a value for each column
+    :param markdown: what a notebook shows for it
     """
 
-    def __init__(self, columns, rows, markdown=""):
+    def __init__(self, columns: Sequence[str], rows: Sequence[Sequence], markdown: str = "") -> None:
         self.columns = list(columns)
         """the column names: design variables, then objectives"""
         self._rows = [tuple(row) for row in rows]
@@ -113,9 +128,9 @@ class Front:
         column = [row[self.columns.index(key)] for row in self._rows]
         return _column(column)
 
-    def to_pandas(self):
-        """The front as a pandas DataFrame: magnitudes, with each
-        column's units in its name (``"p_2 [kPa]"``)"""
+    def to_pandas(self) -> pd.DataFrame:
+        """The front as a pandas DataFrame of numbers, with each column's
+        units in its name: ``"p_2 [kPa]"``"""
         import pandas as pd
 
         data = {}
@@ -187,46 +202,48 @@ def is_optimization(function) -> bool:
 
 
 @_optimization
-def maximize(objective, /, *equations, over=None, method=None, tol=None):
-    """Pick the design variables that make `objective` largest (roadmap
-    feature 14)
+def maximize(objective: Any, /, *equations: str | Equation, over: Sequence | None = None,
+             method: str | None = None, tol: float | Quantity | None = None) -> Solution | None:
+    """Pick the design that makes a result largest::
 
-    ``maximize(eta_th)`` searches every design variable (:func:`Design`)
-    that `objective` depends on, within the limits (``x[6] >= 0.88``
-    statements) that apply, and writes the best design and the values
-    solved with it back, as the solver does, in a ``%%kilojoule`` cell.
+        kj.maximize(eta_th)        # in a %%kilojoule cell
+
+    It searches every design variable (:func:`Design`) the objective
+    depends on, within the limits that apply (lines such as
+    ``x[6] >= 0.88``), and writes the best design, and the values solved
+    with it, to their names and tables, as the solver does.
 
     In plain Python, give the objective as text, with its equations and
-    limits after it, or as a function, called with the values its
-    arguments' names have; the call gives a
+    limits after it, or as a function, which is called with the values
+    its arguments' names have. The call gives back a
     :class:`~kilojoule._plain.Solution`::
 
         r = Design("mm", bounds=(1, 50))
-        best = maximize("Q", "Q = h*A*dT", "A = 2*pi*r*L", "r <= r_max")
-        best = maximize(heat_rate)      # def heat_rate(r): ...
+        best = kj.maximize("Q", "Q = h*A*dT", "A = 2*pi*r*L", "r <= r_max")
+        best = kj.maximize(heat_rate)      # def heat_rate(r): ...
 
-    :param objective: the quantity to make largest: a name, a table
-        entry or a formula, holding a design variable; in plain Python,
+    :param objective: what to make largest: a name, a table entry or an
+        expression that depends on a design variable; in plain Python,
         its text, or a function
-    :param equations: in plain Python, the equations and limits, as text
-        or :class:`~kilojoule.display.Equation` objects
-    :param over: the design variables to search, if not all of them
-    :param method: ``"auto"`` (symbolically where the objective works
-        out to a formula in the design variables, else numerically),
-        ``"symbolic"`` or ``"numeric"``; ``None`` for the
-        ``optimize.method`` setting
+    :param *equations: in plain Python, the equations and the limits, as
+        text or as :class:`~kilojoule.display.Equation` objects
+    :param over: the design variables to search (default: every one the
+        objective depends on)
+    :param method: how to search: ``"auto"`` (with algebra where the
+        objective works out to a formula in the design variables, else
+        numerically), ``"symbolic"`` or ``"numeric"`` (default: the
+        ``optimize.method`` setting)
     :param tol: how near the best value counts as the optimum: a
-        positive number, a fraction of the optimum (``1e-4``), or a
-        quantity in the objective's units (``Quantity(0.1, 'kJ/kg')``); the
-        local search stops within it, and designs within it of the best
-        are reported as ties. ``None`` for as close as the search gets,
-        with ties within ``display.check_tolerance``
+        fraction of it (``1e-4``), or a quantity in the objective's units
+        (``Quantity(0.1, "kJ/kg")``). The search stops within it, and
+        designs within it of the best are reported as ties (default: as
+        close as the search gets)
+    :returns: in plain Python, the best design's values, by name
     :raises TypeError: for an objective that isn't one number or
-        quantity (a function, a name in quotes, a comparison), or an
-        `over` that isn't a list of design variables
-    :raises ValueError: for an objective with a value, which can't
-        depend on a design variable, or a `method` that isn't one of
-        those
+        quantity, or an `over` that isn't a list of design variables
+    :raises ValueError: for an objective that already has a value, so it
+        can't depend on a design variable, or a `method` that isn't one
+        of those
     """
     found = _plain_call("maximize", {"maximize": [objective]}, equations, over, method, tol)
     if found is not None:
@@ -240,13 +257,30 @@ def maximize(objective, /, *equations, over=None, method=None, tol=None):
 
 
 @_optimization
-def minimize(objective, /, *equations, over=None, method=None, tol=None):
-    """Pick the design variables that make `objective` smallest (roadmap
-    feature 14); otherwise as :func:`maximize`
+def minimize(objective: Any, /, *equations: str | Equation, over: Sequence | None = None,
+             method: str | None = None, tol: float | Quantity | None = None) -> Solution | None:
+    """Pick the design that makes a result smallest: :func:`maximize`,
+    the other way::
 
-    This is kiloJoule's ``minimize``, not scipy's
-    (``scipy.optimize.minimize``): a function's arguments are design
+        kj.minimize(C_total)       # in a %%kilojoule cell
+
+    This isn't SciPy's ``minimize``: a function given to it takes design
     variables by name, with units, not an array.
+
+    :param objective: what to make smallest, as :func:`maximize` takes it
+    :param *equations: in plain Python, the equations and the limits, as
+        text or as :class:`~kilojoule.display.Equation` objects
+    :param over: the design variables to search (default: every one the
+        objective depends on)
+    :param method: how to search: ``"auto"`` (with algebra where the
+        objective works out to a formula in the design variables, else
+        numerically), ``"symbolic"`` or ``"numeric"`` (default: the
+        ``optimize.method`` setting)
+    :param tol: how near the best value counts as the optimum, as for
+        :func:`maximize`
+    :returns: in plain Python, the best design's values, by name
+    :raises TypeError: as for :func:`maximize`
+    :raises ValueError: as for :func:`maximize`
     """
     found = _plain_call("minimize", {"minimize": [objective]}, equations, over, method, tol)
     if found is not None:
@@ -260,23 +294,31 @@ def minimize(objective, /, *equations, over=None, method=None, tol=None):
 
 
 @_optimization
-def target(objective, value, /, *equations, over=None, tol=None, method=None):
-    """Pick the design variables that bring `objective` closest to
-    `value` (roadmap feature 14, D30); otherwise as :func:`maximize`
+def target(objective: Any, value: float | Quantity, /, *equations: str | Equation, over: Sequence | None = None,
+           tol: float | Quantity | None = None, method: str | None = None) -> Solution | None:  # D30
+    """Pick the design that brings a result closest to a value::
 
-    ``target(dp, Quantity(50, 'kPa'))``: as close as the ranges and lists
-    allow, with the miss reported. A target met by more than one design
-    is an error, never a quiet choice.
+        kj.target(dp, Quantity(50, "kPa"))     # in a %%kilojoule cell
 
+    It gets as close as the ranges and lists allow, and reports the miss.
+    A target that more than one design meets is an error, never a quiet
+    choice.
+
+    :param objective: what to bring to the value, as :func:`maximize`
+        takes it
     :param value: the target: a number, or a quantity in units that
-        convert to `objective`'s
-    :param tol: how near counts as met: a positive number, a fraction of
-        the target (``1e-3``), or a quantity in the objective's units
-        (``Quantity(0.5, 'kPa')``); ``None`` for
-        ``display.check_tolerance``, as ``==`` checks use
-    :param method: as for :func:`maximize`: ``"auto"`` solves
-        ``objective == value`` symbolically where it can
-    :raises TypeError: as for :func:`maximize`, and for a `value` or
+        convert to the objective's
+    :param *equations: in plain Python, the equations and the limits, as
+        text or as :class:`~kilojoule.display.Equation` objects
+    :param over: the design variables to search (default: every one the
+        objective depends on)
+    :param tol: how near counts as met: a fraction of the target
+        (``1e-3``), or a quantity in the objective's units
+        (``Quantity(0.5, "kPa")``) (default: the
+        ``display.check_tolerance`` setting)
+    :param method: how to search, as for :func:`maximize`
+    :returns: in plain Python, the best design's values, by name
+    :raises TypeError: as for :func:`maximize`, and for a `value` or a
         `tol` that isn't one number or quantity, or whose units don't fit
     :raises ValueError: for a `tol` that isn't positive
     """
@@ -293,21 +335,29 @@ def target(objective, value, /, *equations, over=None, tol=None, method=None):
 
 
 @_optimization
-def tradeoff(*equations, maximize=None, minimize=None, target=None, over=None, points=None):
-    """The Pareto front between two or more objectives (roadmap
-    feature 14, D29): the designs where none can get better without
-    another getting worse
+def tradeoff(*equations: str | Equation, maximize: Any = None, minimize: Any = None, target: Any = None,
+             over: Sequence | None = None, points: int | None = None) -> Front | None:  # D29
+    """Find the designs that trade one objective off against another:
+    the ones where no objective can get better without another getting
+    worse::
 
-    ``front = tradeoff(maximize=eta_th, minimize=C_total)``, in a
-    ``%%kilojoule`` cell, gives a :class:`Front`, a row for each design on
-    the front, and shows it. Each of `maximize` and `minimize` takes one
-    objective or a list; `target` takes a pair, ``(objective, value)``,
-    or a list of pairs, whose miss is minimized. No design is chosen, so
-    nothing is written back. In plain Python the objectives are text or
-    functions, and `equations` as for :func:`maximize`.
+        front = kj.tradeoff(maximize=eta_th, minimize=C_total)     # in a %%kilojoule cell
 
-    :param points: how many points to find on the front over ranges (at
-        least 2), or ``None`` for 11
+    It gives a :class:`Front`, with a row for each such design, and shows
+    it. No design is chosen, so nothing is written to the notebook's
+    names.
+
+    :param *equations: in plain Python, the equations and the limits, as
+        text or as :class:`~kilojoule.display.Equation` objects
+    :param maximize: an objective to make largest, or a list of them
+    :param minimize: an objective to make smallest, or a list of them
+    :param target: an objective to bring to a value, as ``(objective,
+        value)``, or a list of such pairs
+    :param over: the design variables to search (default: every one the
+        objective depends on)
+    :param points: how many designs to find along the front, at least
+        2 (default: 11)
+    :returns: the front
     :raises TypeError: as for :func:`maximize` and :func:`target`, and
         for a `target` that isn't a pair or a list of pairs
     :raises ValueError: for fewer than two objectives in all

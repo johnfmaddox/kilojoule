@@ -18,11 +18,14 @@ are (D94). A call inside a function has the function's names, and its
 values are only in the :class:`Solution`.
 """
 
+from __future__ import annotations
+
 import ast
 import collections.abc
 import inspect
 import re
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Callable, Sequence
 
 from . import _optimize
 from . import display as _display
@@ -32,20 +35,38 @@ from ._showcalc import solver as _solver
 from ._showcalc import unknowns as _unknowns
 from ._showcalc.evaluate import Evaluator
 
+if TYPE_CHECKING:
+    from .display import Equation
+    from .units import Quantity
+
 
 class Solution(collections.abc.Mapping):
-    """What ``kj.solve`` and the optimizer's calls give in plain Python:
-    the values found, by name
+    """What ``kj.solve()`` and the optimizer's calls give back in plain
+    Python: the values found, by name::
 
-    ``found = kj.solve("x + y = L", "x - y = dL")``: ``found["x"]`` is a
-    value, ``found["T[2]"]`` a table entry's, ``dict(found)`` all of
-    them. ``print(found)`` lists them with how they were found, and a
+        found = kj.solve("x + y = L", "x - y = dL")
+        found["x"]          # a value
+        found["T[2]"]       # a table entry's
+        dict(found)         # all of them
+
+    ``print(found)`` lists the values with how each was found, and a
     notebook shows the equations and the report, as a ``%%kilojoule`` cell
-    does. An unknown that wasn't found isn't in it: ``found["z"]`` says
+    does. An unknown that wasn't found isn't in it, and asking for it says
     why.
+
+    :ivar how: how the values were found, a line for each group of
+        equations
+    :ivar notes: what to know about them, such as an optimum at the end
+        of a range
+    :ivar unsolved: the unknowns that weren't found, each with why
+    :ivar objective: for the optimizer's calls, the objective's value at
+        the best design
+    :param values: the values found, by name
+    :param markdown: what a notebook shows for it
     """
 
-    def __init__(self, values, how=(), notes=(), unsolved=None, objective=None, markdown=""):
+    def __init__(self, values: dict, how: Sequence[str] = (), notes: Sequence[str] = (),
+                 unsolved: dict[str, str] | None = None, objective: Any = None, markdown: str = "") -> None:
         self._found = {str(name): value for name, value in values.items()}
         self.how = list(how)
         """how the values were found, a line for each group of equations"""
@@ -704,38 +725,38 @@ def _run(call, given, frame, **how) -> _Call:
             _unknowns._REGISTRIES.pop(id(namespace), None)
 
 
-def solve(*equations, method=None):
-    """Solve `equations` for their unknowns, in plain Python: a script, a
-    function or an ordinary notebook cell
-
-    ::
+def solve(*equations: str | Equation, method: str | None = None) -> Solution:
+    """Solve equations for their unknowns, in plain Python: a script, a
+    function or an ordinary notebook cell::
 
         x = Unknown("m")
         y = Unknown("m")
         found = kj.solve("x + y = L", "x - y = dL")
         found["x"]
 
-    Each equation is text, Python on either side of ``=`` (``==`` works
-    too), or an :class:`~kilojoule.display.Equation`. Its names are those
-    where the call is made. An unknown is a name declared with
-    ``Unknown(...)``, one with no value that an equation gives (``Q =
-    m*c_p*dT``), or an undefined one whose units its name gives
-    (``T_2``). They're solved as a ``%%kilojoule`` cell's are, with the
-    equations kept by ``Equation(..., solve=True)``, by earlier calls and
-    by ``%%kilojoule`` cells; with no arguments, only those.
+    An unknown is a name declared with ``Unknown(...)``; a name with no
+    value that an equation gives (``Q = m*c_p*dT``); or an undefined name
+    whose units its name gives (``T_2``). The names are those where the
+    call is made. The equations kept by ``Equation(..., solve=True)``, by
+    earlier calls and by ``%%kilojoule`` cells are solved with them; with
+    no arguments, those alone.
 
-    The values are written to their names and tables, and given in a
-    :class:`Solution`; for a call in a function, names' are only in the
-    ``Solution``. A warning says what wasn't solved, and why.
+    The values are written to their names and tables, and given back.
+    Called inside a function, the names' values are only given back. A
+    warning says what wasn't solved, and why.
 
-    In a ``%%kilojoule`` cell, write the equations as lines of their own.
+    In a ``%%kilojoule`` cell, write the equations as lines of their own
+    in place of this call.
 
-    :param method: ``"auto"`` (symbolically, then numerically),
-        ``"symbolic"`` or ``"numeric"``; ``None`` for the
-        ``solver.method`` setting
+    :param *equations: the equations, each as text, Python on each side
+        of ``=`` (or ``==``), or as a :class:`~kilojoule.display.Equation`
+    :param method: how to solve: ``"auto"`` (with algebra, then
+        numerically), ``"symbolic"`` or ``"numeric"`` (default: the
+        ``solver.method`` setting)
+    :returns: the values found, by name
     :raises TypeError: for an equation that isn't text or an ``Equation``
-    :raises ValueError: for text with no ``=``, a limit (``x <= 5``), or a
-        `method` that isn't one of those
+    :raises ValueError: for text with no ``=``, for a limit (``x <= 5``),
+        or for a `method` that isn't one of those
     """
     import sys
 

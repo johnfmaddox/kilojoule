@@ -25,12 +25,18 @@ All of it runs in plain Python too (guideline 1): the values are pint
 quantities with sympy magnitudes, as ``Unknown(...)``'s are.
 """
 
+from __future__ import annotations
+
 import itertools
 import numbers
 import operator
 import sys
+from typing import TYPE_CHECKING, Any
 
 from . import unknowns as _unknowns
+
+if TYPE_CHECKING:
+    from ..units import Quantity
 
 _COUNT = itertools.count(1)
 _CLASSES = None
@@ -56,17 +62,19 @@ def _classes():
 # ---------------------------------------------------------------- variables
 
 
-def Variable(units=None, *, name=None):
-    """An independent variable, in `units`: what an unknown function is a
-    function of (``Unknown(units, of=t)``), and what a derivative is taken
-    with respect to (``kj.d(T)/kj.d(t)``)
+def Variable(units: str | None = None, *, name: str | None = None) -> Quantity:
+    """Declare an independent variable, such as time or position::
 
-    It isn't an unknown: nothing solves for it. In plain Python it's a
-    pint quantity whose magnitude is a sympy symbol.
+        t = kj.Variable("s")
+        T = Unknown("degC", of=t)
 
-    :param units: its units, e.g. ``"min"`` or ``"m"``; ``None`` for none
-    :param name: the symbol's name; in ``%%kilojoule`` it is the name the
-        variable is assigned to (Default value = None)
+    It's what an unknown function is a function of, and what a derivative
+    is taken with respect to: ``kj.d(T)/kj.d(t)``. Nothing solves for it.
+
+    :param units: its units, such as ``"min"`` or ``"m"`` (default: none)
+    :param name: the symbol's name (default, in a ``%%kilojoule`` cell:
+        the name it's assigned to)
+    :returns: the variable, to calculate with
     """
     symbol_class, dummy_class = _classes()
     symbol = symbol_class(name) if name else dummy_class("variable")
@@ -559,12 +567,17 @@ _DIFFERENTIAL = ("a differential is divided by another to make a derivative: kj.
                  "or kj.d(T, 2)/kj.d(t)**2")
 
 
-def d(x, n=1):
-    """The differential of `x`, or its `n`\\ th: ``kj.d(T)/kj.d(t)`` is
-    the derivative dT/dt, ``kj.d(T, 2)/kj.d(t)**2`` the second (D100)
+def d(x: Any, n: int = 1) -> Differential:  # D100
+    """A differential, to write a derivative with: ``kj.d(T)/kj.d(t)`` is
+    dT/dt, and ``kj.d(T, 2)/kj.d(t)**2`` is the second derivative
 
-    Shown as the ``#=`` lines' ``d`` is, with an upright d
-    (``display.differential``).
+    It's shown with an upright d, which the ``display.differential``
+    setting changes.
+
+    :param x: what it's the differential of: an unknown function, or a
+        variable
+    :param n: the order: 2 for the top of a second derivative
+    :returns: the differential, to divide by another
     """
     if not isinstance(n, int) or isinstance(n, bool) or n < 1:
         raise TypeError(f"kj.d(x, n) takes a whole number n of 1 or more; not {n!r}")
@@ -604,14 +617,20 @@ def derivative(of, variable, order=1, power=1):
     return Quantity(result, of_units / units**order if units is not None else of_units)
 
 
-def at(f, *args, **point):
-    """`f` at one point of its variable: ``kj.at(kj.d(T)/kj.d(x), x=L)``,
-    for a condition on a derivative (D102); of a field, at a value of each
-    coordinate given, ``kj.at(q, x=L, y=0*m)``, or at arrays of them
+def at(f: Any, *args: Any, **point: Any) -> Any:  # D102
+    """A function, or a derivative, at one point, as a boundary condition
+    needs: ``kj.at(kj.d(T)/kj.d(x), x=L)``
 
-    Shown as the ``#=`` lines' ``at`` is, ``f`` with a bar and ``x = L``
-    under it. The keywords are the variables' names, which the caller's
-    namespace holds.
+    For a field, give a value of each coordinate, ``kj.at(q, x=L,
+    y=0*m)``, or arrays of them. It's shown as the function with a bar
+    after it and the point under the bar.
+
+    :param f: the function or the derivative
+    :param *args: not taken: the point is given by name
+    :param **point: the point: a value for each variable, by the
+        variable's name
+    :returns: `f` there
+    :raises TypeError: without a point given by name
     """
     from ..common import get_caller_namespace
 
@@ -1267,22 +1286,23 @@ _INTEGRAL = ("kj.Integral(f, (t, a, b)) is the integral of f from t = a to b; kj
              "limits, is a function of t, 0 at t = 0")
 
 
-def Integral(f, limits):
-    """The integral of `f` over independent variable `t` (D107):
-    ``kj.Integral(f, (t, a, b))`` from ``t = a`` to ``b``, a value, and
-    ``kj.Integral(f, t)`` a function of t that is 0 at ``t = 0`` (the
-    antiderivative), called as a solved function is
+def Integral(f: Any, limits: Any) -> Any:  # D107
+    """The integral of a function over an independent variable::
 
-    A definite integral of known values is worked out numerically
-    (``scipy.integrate.quad``). One with an unknown in it (in `f`, an
-    unknown function's values, or a limit) is kept as sympy's
-    ``Integral``, an equation's side for the solver. It's shown as the
-    ``#=`` lines' ``Integral`` is, with the limits.
+        kj.Integral(f, (t, a, b))     # from t = a to t = b: a value
+        kj.Integral(f, t)             # a function of t, zero at t = 0
 
-    :param f: the integrand: a quantity, an expression of `t` and of
-        unknown or solved functions of it
-    :param limits: ``(t, a, b)``, or `t`, a variable made with
-        ``kj.Variable(...)``
+    A definite integral of known values is worked out numerically. One
+    with an unknown in it (in the function, or in a limit) is left for
+    the solver, as one side of an equation. It's shown as an integral
+    sign with its limits.
+
+    :param f: what's integrated: a quantity, or an expression of the
+        variable and of unknown or solved functions of it
+    :param limits: the variable and its limits, ``(t, a, b)``; or the
+        variable alone, from :func:`Variable`
+    :returns: the integral: a value, a function, or an expression for the
+        solver
     """
     import sympy
 
