@@ -8,3 +8,49 @@ import tempfile
 # settings would otherwise apply when kilojoule is imported. Set before
 # any test module imports kilojoule.
 os.environ["KILOJOULE_CONFIG_DIR"] = tempfile.mkdtemp(prefix="kilojoule-config-")
+
+import pytest
+
+# The formula library as last read with nothing of a test's in it: its
+# sets and their formulas, kept so they can be told from ones read since.
+_library_as_read = None
+
+
+def _same_library(library):
+    if _library_as_read is None or library._session:
+        return False
+    sets, contents = _library_as_read
+    if library._sets is not sets or len(sets) != len(contents):
+        return False
+    for (name, formula_set), (was_name, was_set, was_formulas) in zip(sets.items(), contents):
+        formulas = list(formula_set.formulas.values())
+        if name != was_name or formula_set is not was_set or len(formulas) != len(was_formulas):
+            return False
+        if any(a is not b for a, b in zip(formulas, was_formulas)):
+            return False
+    return True
+
+
+def _restore_formula_library():
+    global _library_as_read
+    from kilojoule.formulas._sets import library
+
+    if _same_library(library):
+        return
+    _library_as_read = None
+    sets = library.reload()
+    _library_as_read = (sets, [(name, s, list(s.formulas.values())) for name, s in sets.items()])
+
+
+@pytest.fixture
+def restore_formula_library():
+    """A function that puts the formula library back as the built-in
+    files give it, for a fixture to call once it has undone a test's
+    changes of folder and settings. Reading the library takes seconds, so
+    it's read again only when a test left something in it: a formula
+    added, a set read from another folder (``formulas.reload()``), or one
+    replaced. A test that changes a built-in formula in place has to call
+    ``library.reload()`` itself. The library is also checked before the
+    test, for what a test in another file left behind."""
+    _restore_formula_library()
+    return _restore_formula_library

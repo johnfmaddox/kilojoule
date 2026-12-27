@@ -15,14 +15,14 @@ from kilojoule.formulas._sets import library
 
 
 @pytest.fixture(autouse=True)
-def _clean_library(monkeypatch):
+def _clean_library(monkeypatch, restore_formula_library):
     library._session.clear()
     params["formulas.out_of_range"] = "warn"
     yield
     library._session.clear()
     params["formulas.out_of_range"] = "warn"
     monkeypatch.undo()
-    library.reload()
+    restore_formula_library()
 
 
 # ------------------------------------------------------- the state

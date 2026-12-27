@@ -23,7 +23,7 @@ from kilojoule.formulas._docs import formula_section
 
 
 @pytest.fixture(autouse=True)
-def _clean_library(monkeypatch):
+def _clean_library(monkeypatch, restore_formula_library):
     """Each test starts from the built-in sets, and leaves them so"""
     library._session.clear()
     params["formulas.out_of_range"] = "warn"
@@ -33,7 +33,7 @@ def _clean_library(monkeypatch):
     params["formulas.out_of_range"] = "warn"
     params["formulas.textbooks"] = ()
     monkeypatch.undo()
-    library.reload()
+    restore_formula_library()
 
 
 def _write(folder, name, text):

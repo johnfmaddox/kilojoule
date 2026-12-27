@@ -18,14 +18,14 @@ from kilojoule.formulas._sets import library
 
 
 @pytest.fixture
-def session(monkeypatch, tmp_path):
+def session(monkeypatch, tmp_path, restore_formula_library):
     """A session whose changes of folder and settings are undone"""
     folder = os.getcwd()
     saved = params._snapshot()
     yield editor.Session()
     os.chdir(folder)
     params._restore(saved)
-    library.reload()
+    restore_formula_library()
 
 
 def ask(session, method, **given):
