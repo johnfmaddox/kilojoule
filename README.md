@@ -47,16 +47,16 @@ The [documentation](https://kilojoule.readthedocs.io/en/latest/) shows each of t
 
 ### Solves the equations you write
 
-Declare what's unknown and state the equations with `==`. kiloJoule finds which equations to combine, solves them with algebra where it can and numerically where it can't, and checks the result. Here a plate in the sun loses heat to the air by convection and to the sky by radiation:
+Declare what's unknown and state the equations with `==`. kiloJoule finds which equations to combine, solves them with algebra where it can and numerically where it can't, and checks the result. Here a plate in the sun loses heat to the air by convection and to the sky by radiation, and `--solve numeric` asks for a numerical solution:
 
 ```python
-%%showcalc --solve
+%%showcalc --solve numeric
 T_s = Unknown("degC", bounds=(0, 200))
 q_rad = epsilon*sigma*(T_s.to("K")**4 - T_sky.to("K")**4)
 q_sun == h*(T_s - T_air) + q_rad
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/solve.png" width="801" alt="What the cell shows: the two equations with the unknown surface temperature marked, then with their numbers, a check that both sides are 800 W/m², and the solution: a radiative flux of 382.42 W/m² and a surface temperature of 59.798 °C">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/solve.png" width="510" alt="What the cell shows: the two equations with the unknown surface temperature marked, then with their numbers, a check that both sides are 800 W/m², and the solution: a radiative flux of 382.42 W/m² and a surface temperature of 59.798 °C">
 
 Differential equations, matrix equations and vector calculus are written the same way.
 

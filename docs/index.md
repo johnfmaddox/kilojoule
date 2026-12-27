@@ -143,7 +143,7 @@ See [State and process tables](tables.md).
 
 Declare what's unknown and state the equations with `==`, in the order you think of them. kiloJoule finds which equations to combine, solves them with algebra where it can and numerically where it can't, and checks the result.
 
-A plate in the sun absorbs 800 W/m². It loses heat to the air by convection and to the sky by radiation, so its temperature is in the equation twice:
+A plate in the sun absorbs 800 W/m². It loses heat to the air by convection and to the sky by radiation, so its temperature is in the equations to the first power and to the fourth. `--solve numeric` asks for a numerical solution; plain `--solve` tries algebra first:
 
 ```{literalinclude} front/solve.py
 :language: python
@@ -156,7 +156,7 @@ A plate in the sun absorbs 800 W/m². It loses heat to the air by convection and
 ```
 ::::
 
-A derivative is written `kj.d(T_c)/kj.d(t)`, and the solution of a differential equation is a function. Coffee at 88 °C cools in a 22 °C room:
+A derivative is written `kj.d(T_c)/kj.d(t)`, and the solution of a differential equation is a function. Coffee at 88 °C cools in a 22 °C room, and this one has a solution in symbols:
 
 ```{literalinclude} front/solve.py
 :language: python

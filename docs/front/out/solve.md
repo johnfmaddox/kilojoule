@@ -14,7 +14,7 @@
   800\ \frac{\mathrm{W}}{\mathrm{m}^{2}} &= 800.0\ \frac{\mathrm{W}}{\mathrm{m}^{2}} \quad \checkmark
 \end{align*}
 
-**Solved** lines 3 and 4 for $q_{\mathrm{rad}}$, $T_{s}$, symbolically (also $q_{\mathrm{rad}} = 1.2932\times 10^{4}\ \frac{\mathrm{W}}{\mathrm{m}^{2}}$, $T_{s} = -985.98\ \mathrm{{}^{\circ}C}$, outside the bounds):
+**Solved** lines 3 and 4 for $q_{\mathrm{rad}}$, $T_{s}$, numerically:
 
 \begin{align*}
   \mathchoice{\colorbox{lime}{\(\displaystyle \color{black} q_{\mathrm{rad}}\)}}{\colorbox{lime}{\(\textstyle \color{black} q_{\mathrm{rad}}\)}}{\colorbox{lime}{\(\scriptstyle \color{black} q_{\mathrm{rad}}\)}}{\colorbox{lime}{\(\scriptscriptstyle \color{black} q_{\mathrm{rad}}\)}} &= 382.42\ \frac{\mathrm{W}}{\mathrm{m}^{2}} \\
