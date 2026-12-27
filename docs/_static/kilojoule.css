@@ -60,6 +60,20 @@ article img {
   box-shadow: 0 0 0 2px var(--kj-orange);
 }
 
+/* The panels below are white in the dark scheme too, so what's in them takes
+   the light scheme's colors there: with the theme's dark ones, a table's
+   headings and inline code would be dark text on a dark box. */
+.docutils.container.kj-output,
+.admonition.example {
+  --color-inline-code-background: var(--kj-panel);
+  --color-table-header-background: var(--kj-panel);
+  --color-table-border: var(--kj-line);
+  --color-link: var(--kj-navy);
+  --color-link--hover: var(--kj-navy);
+  --color-link--visited: var(--kj-navy);
+  --color-link--visited--hover: var(--kj-navy);
+}
+
 /* What an example gives. It's a sheet of white paper in a dark theme too:
    the output's own colors (a solved value's shade, a plot) are made for white. */
 .docutils.container.kj-output {   /* this exactly: the theme takes a container's padding away */

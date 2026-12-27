@@ -97,6 +97,9 @@ kiloJoule now needs Python 3.14.
   docs/equations.md. The examples in these pages are run by
   ``tools/build_guides.py``, which writes what each gives into the page,
   so a guide shows what kiloJoule shows.
+- The docs' dark theme: table headings, inline code and links in the white
+  panel under an example are readable. The headings and code were dark
+  text on a dark box, which looked like math that hadn't been drawn.
 - A formula set's docs can be split into a page for each topic:
   ``[[pages]]`` and ``[[page_rules]]`` in its ``set.toml`` list the pages
   and say which page a formula goes on, by its ID or by what it applies
