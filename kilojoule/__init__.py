@@ -24,6 +24,9 @@ except ImportError:
     # checkout that hasn't been installed (e.g. `pip install -e .`).
     __version__ = "unknown"
 
+from importlib import import_module as _import_module
+from types import ModuleType as _ModuleType
+
 # A notebook starts with two lines (D56):
 #
 #     import kilojoule as kj
@@ -58,20 +61,21 @@ from kilojoule._params import params, ParameterError
 from kilojoule.styles import Style
 from kilojoule._setup import setup
 from kilojoule.units import ureg, Quantity, qty
-import kilojoule.magics
+# registers the cell magics; `import kilojoule.magics` would also bind the
+# package to its own name here, as kj.kilojoule
+from kilojoule import magics as _magics
 from kilojoule.solution_hash import check_solutions, name_and_date, store_solutions
 import kilojoule.formulas as formulas
 import kilojoule.gallery as gallery
 import kilojoule.snippets as snippets
 from kilojoule.formulas import Formula
 from kilojoule.mixtures import Mixture
-from IPython.display import Image
-import numpy as np
 
-# matplotlib and scipy load on first use; kilojoule's plot defaults and
-# pint's unit support are applied whenever matplotlib is first imported
-# (see kilojoule.plotting._configure_matplotlib)
-from kilojoule._lazy import pyplot as plt, scipy
+# Other packages' names aren't kiloJoule's to give: a notebook imports
+# numpy, matplotlib, scipy and IPython's Image itself (there is no kj.np,
+# kj.plt, kj.scipy or kj.Image). kiloJoule's plot defaults and pint's unit
+# support are still applied whenever matplotlib is first imported (see
+# kilojoule.plotting._configure_matplotlib).
 
 # the math functions and constants (pi, sqrt, ln, sec, the Bessel
 # functions ...), which both star imports give
@@ -147,30 +151,44 @@ __all__ = ["Quantity", "qty", "Unknown", "cancel"]
 __all__ += _math.__all__  # a form editors (Pylance) follow
 
 
+# The modules that are part of the API, reached as kj.<name>. Python binds
+# every submodule that has been imported to its package, so the modules
+# behind the API are attributes too (kj.display, kj.organization,
+# kj.common, ...): they stay importable, but dir(kj) and `kj.` + Tab leave
+# them out (__dir__ below).
+_MODULES = frozenset({
+    "aliases", "constants", "diffusion", "formulas", "gallery", "humidair", "idealgas",
+    "realfluid", "snippets", "solid",
+})
+
+# Names that load on first use, and the module each one loads:
+# kj.reactions and kj.equilibrium (D67), kj.conduction and kj.radiation
+# bring in scipy, kj.figures matplotlib, kj.problems (feature 22) the banks
+_ON_FIRST_USE = {
+    "conduction": "kilojoule.conduction",
+    "equilibrium": "kilojoule.reactions",  # the function in it
+    "figures": "kilojoule.figures",
+    "problems": "kilojoule.problems",
+    "radiation": "kilojoule.radiation",
+    "reactions": "kilojoule.reactions",
+}
+
+
 def __getattr__(name):
-    """kj.reactions and kj.equilibrium (D67), kj.conduction and
-    kj.radiation, load on first use, since they bring in scipy;
-    kj.problems (feature 22) and kj.figures, which brings in matplotlib,
-    too"""
-    if name == "figures":
-        import kilojoule.figures as figures
-
-        return figures
-    if name == "problems":
-        import kilojoule.problems as problems
-
-        return problems
-    if name == "conduction":
-        import kilojoule.conduction as conduction
-
-        return conduction
-    if name == "radiation":
-        import kilojoule.radiation as radiation
-
-        return radiation
-    if name in ("reactions", "equilibrium"):
-        import kilojoule.reactions as reactions
-
-        globals()["equilibrium"] = reactions.equilibrium
-        return globals()[name]
+    """A name that loads on first use (``_ON_FIRST_USE``): the module it
+    names, or the object of that name in the module it loads"""
+    if name in _ON_FIRST_USE:
+        module = _import_module(_ON_FIRST_USE[name])
+        value = module if module.__name__ == f"{__name__}.{name}" else getattr(module, name)
+        globals()[name] = value
+        return value
     raise AttributeError(f"module 'kilojoule' has no attribute {name!r}")
+
+
+def __dir__():
+    """What ``dir(kj)`` and ``kj.`` + Tab list: every name defined here
+    but the modules that aren't part of the API (``_MODULES``), and the
+    names that load on first use, loaded yet or not"""
+    names = {name for name, value in globals().items()
+             if name in _MODULES or not isinstance(value, _ModuleType)}
+    return sorted(names | set(_ON_FIRST_USE))

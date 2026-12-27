@@ -86,6 +86,63 @@ def test_no_kj_name_is_also_a_submodule():
         assert value is None or getattr(value, "__name__", None) == f"kilojoule.{name}", name
 
 
+#: the modules that are part of the API, reached as kj.<name>: the ones the
+#: package imports, then the ones that load on first use
+KJ_MODULES = {
+    "aliases", "constants", "diffusion", "formulas", "gallery", "humidair", "idealgas",
+    "realfluid", "snippets", "solid",
+    "conduction", "figures", "problems", "radiation", "reactions",
+}
+
+
+def test_dir_lists_the_api_without_the_modules_behind_it():
+    # dir(kj) is what `kj.` + Tab offers in Jupyter
+    import types
+
+    listed = dir(kilojoule)
+    values = {name: getattr(kilojoule, name) for name in listed}  # every name resolves
+    modules = {name for name, value in values.items() if isinstance(value, types.ModuleType)}
+    assert modules == KJ_MODULES
+    for name in modules:
+        assert values[name].__name__ == f"kilojoule.{name}", name
+    # Python binds each imported submodule to its package, so these are
+    # attributes still (older notebooks write kj.display.Summary), unlisted
+    for name in ("display", "organization", "common", "magics", "units"):
+        assert name not in listed, name
+        assert getattr(kilojoule, name).__name__ == f"kilojoule.{name}", name
+    # only modules are left out
+    assert {name for name, value in vars(kilojoule).items()
+            if not isinstance(value, types.ModuleType)} <= set(listed)
+    for name in ("setup", "states", "Summary", "T", "g", "sqrt", "equilibrium", "__version__"):
+        assert name in listed, name
+
+
+def test_kj_gives_no_other_packages_names():
+    # a notebook imports numpy, matplotlib, scipy and IPython's Image itself;
+    # `import kilojoule.magics` in the package would bind kj.kilojoule
+    import types
+
+    from kilojoule import _math
+    from kilojoule._lazy import LazyModule
+
+    for name in ("np", "plt", "scipy", "Image", "kilojoule"):
+        assert not hasattr(kilojoule, name), name
+    # the exceptions: pint's Quantity under its two names (D56, D61), and
+    # the math functions and constants, numpy's among them
+    exceptions = {"Quantity", "qty"} | set(_math.__all__)
+    for name, value in vars(kilojoule).items():
+        if name.startswith("_") or name in exceptions:
+            continue
+        assert not isinstance(value, LazyModule), name
+        if isinstance(value, types.ModuleType):
+            owner = value.__name__
+        elif isinstance(value, (type, types.FunctionType)):
+            owner = value.__module__
+        else:
+            owner = type(value).__module__
+        assert owner.split(".")[0] == "kilojoule", f"kj.{name} is {owner}'s"
+
+
 def _shown(cell, namespace):
     from kilojoule.display import Calculations
 

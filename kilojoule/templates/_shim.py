@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 import kilojoule
-from kilojoule import symbols
+from kilojoule import _lazy, symbols
 from kilojoule.common import KilojouleDeprecationWarning
 from kilojoule.migrate import TEMPLATES, setup_call
 
@@ -46,9 +46,18 @@ _BEFORE_D56 = (
     "setup", "params", "Style", "realfluid", "idealgas", "humidair", "solid", "constants",
     "ureg", "Summary", "Equation", "formulas", "Formula", "Text", "Design", "maximize",
     "minimize", "target", "tradeoff", "Calculations", "set_latex", "QuantityTable",
-    "ProcessTable", "Image", "check_solutions", "store_solutions", "name_and_date", "np", "plt",
+    "ProcessTable", "check_solutions", "store_solutions", "name_and_date",
     "states", "processes",
 )
+
+
+def _other_packages():
+    """What ``from kilojoule import *`` gave before D56 that was never
+    kiloJoule's: a notebook now imports these itself, and there is no
+    ``kj.np``, ``kj.plt`` or ``kj.Image``"""
+    from IPython.display import Image
+
+    return {"Image": Image, "np": np, "plt": _lazy.pyplot}
 
 
 def _bisect(*args, **kwargs):
@@ -75,7 +84,7 @@ def _extras(template, preset):
         extras["water"] = kilojoule.realfluid.Properties("Water", unit_system=water_units)
     if template in ("templates.ht", "templates.fluids", "templates.colab"):
         extras["bisect"] = _bisect
-        extras["scipy"] = kilojoule.scipy
+        extras["scipy"] = _lazy.scipy
     if template in ("templates.fluids", "templates.colab"):
         # its angle-aware trigonometric functions; numpy's take angles as
         # Quantities and plain numbers as radians, as they did
@@ -113,6 +122,7 @@ def load(namespace):
     kilojoule.setup(preset, units=units, T=T)
     names = {name: getattr(symbols, name) for name in symbols.__all__}
     names.update({name: getattr(kilojoule, name) for name in _BEFORE_D56})
+    names.update(_other_packages())
     names.update(_extras(template, preset))
     namespace.update(names)
     return list(names)

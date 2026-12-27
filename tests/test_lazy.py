@@ -91,6 +91,23 @@ def test_import_kilojoule_loads_none_of_the_heavy_packages():
     assert out == "[]"
 
 
+def test_names_that_load_on_first_use_are_listed_before_they_load():
+    # dir(kj) is what `kj.` + Tab offers: kj.conduction is there from the start
+    out = _run_fresh(
+        """
+        import sys
+        import kilojoule as kj
+        lazy = ["conduction", "equilibrium", "figures", "problems", "radiation", "reactions"]
+        print([name for name in lazy if name not in dir(kj)],
+              [name for name in lazy if name in vars(kj)],
+              [name for name in lazy if f"kilojoule.{name}" in sys.modules])
+        print(kj.equilibrium is kj.reactions.equilibrium, "equilibrium" in vars(kj),
+              kj.conduction.__name__, "kilojoule.figures" in sys.modules)
+        """
+    )
+    assert out.splitlines() == ["[] [] []", "True True kilojoule.conduction False"]
+
+
 def test_rendering_names_does_not_load_sympy():
     out = _run_fresh(
         """

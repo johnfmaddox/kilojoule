@@ -504,13 +504,17 @@ KJ_NAMES = frozenset({
     "setup", "params", "Style", "realfluid", "idealgas", "humidair", "solid", "constants",
     "ureg", "Summary", "Equation", "formulas", "Formula", "Text", "Design", "maximize",
     "minimize", "target", "tradeoff", "Calculations", "set_latex", "QuantityTable",
-    "ProcessTable", "Image", "check_solutions", "store_solutions", "name_and_date",
+    "ProcessTable", "check_solutions", "store_solutions", "name_and_date",
     "states", "processes",
 })
 
-#: names ``from kilojoule import *`` gave before D56 that are gone: the
-#: notebook imports them itself
-_OWN_IMPORTS = {"np": "import numpy as np", "plt": "import matplotlib.pyplot as plt"}
+#: names ``from kilojoule import *`` gave before D56 that are gone, as
+#: they are other packages': the notebook imports them itself
+_OWN_IMPORTS = {
+    "np": "import numpy as np",
+    "plt": "import matplotlib.pyplot as plt",
+    "Image": "from IPython.display import Image",
+}
 
 #: names that are gone with no replacement the rule can write
 _GONE = {

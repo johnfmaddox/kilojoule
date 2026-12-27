@@ -53,7 +53,8 @@ def test_each_template_warns_with_its_replacement_and_sets_up(template, capsys):
     # what a template gave: the symbols, the functions and objects
     # `from kilojoule import *` gave before D56, and kj for the new form
     for name in kilojoule.symbols.__all__ + ["setup", "states", "processes", "Summary", "realfluid",
-                                             "np", "plt", "moody_friction_factor", "properties_dict"]:
+                                             "np", "plt", "Image", "moody_friction_factor",
+                                             "properties_dict"]:
         assert name in namespace, name
     assert namespace["kilojoule"] is kilojoule and namespace["kj"] is kilojoule
     assert namespace["states"] is kilojoule.states

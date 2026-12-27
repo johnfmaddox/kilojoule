@@ -815,7 +815,7 @@ The rule: **a name used inside calculations comes in bare. Everything else is re
   - The module is private so that it isn't a third import path.
   - `pi` and `e` belong with the math, not in `kilojoule.constants`, which holds the physical constants (`kj.constants.R_u`).
   - A public `kilojoule.math` would also read like Python's own `math` module.
-- **`np` and `plt` aren't bare (decided 2026-12-22).** A notebook imports numpy and matplotlib itself. kiloJoule's matplotlib defaults still apply, since they're applied whenever matplotlib is first imported (feature 9, import speed).
+- **`np` and `plt` aren't bare (decided 2026-12-22).** A notebook imports numpy and matplotlib itself. They aren't `kj.np` and `kj.plt` either, and IPython's `Image` goes the same way (D226). kiloJoule's matplotlib defaults still apply, since they're applied whenever matplotlib is first imported (feature 9, import speed).
 - **The name stays `symbols`.** The formula library uses `[symbols]` for the same idea: the names written in equations (feature 15).
   - `notation` is more exact but less obvious to a student, and `names` is vague.
   - `abc`, as in `sympy.abc`, means abstract base classes in Python's standard library.
@@ -832,7 +832,7 @@ The rule: **a name used inside calculations comes in bare. Everything else is re
   - setting up: `kj.setup`, `kj.params`, `kj.Style`
   - tables: `kj.states`, `kj.processes`, `kj.QuantityTable`
   - property sources: `kj.realfluid`, `kj.idealgas`, `kj.humidair`, `kj.solid`, `kj.constants`, `kj.ureg`
-  - display and grading: `kj.Summary`, `kj.Equation`, `kj.Text`, `kj.Calculations`, `kj.Image`, `kj.set_latex`, `kj.check_solutions`, `kj.store_solutions`, `kj.name_and_date`
+  - display and grading: `kj.Summary`, `kj.Equation`, `kj.Text`, `kj.Calculations`, `kj.set_latex`, `kj.check_solutions`, `kj.store_solutions`, `kj.name_and_date`
   - formulas (feature 15): `kj.formulas`, `kj.Formula`
   - optimization (feature 14): `kj.Design`, `kj.maximize`, `kj.minimize`, `kj.target`, `kj.tradeoff`
   - the solver (feature 4), if plain Python gets names for it: `kj.solve` and the like
@@ -874,6 +874,17 @@ The rule: **a name used inside calculations comes in bare. Everything else is re
 - `kj` is the house style, not a requirement: `import kilojoule` or `import kilojoule as kJ` works the same. showcalc finds the package by the object a name is bound to, not by the name, so it drops `kilojoule.` or `kJ.` from LaTeX, and `#= kJ.formulas.NAME(…)` is a formula line. A new-column note names the table as the notebook does: `states` when the notebook binds it, otherwise `<alias>.states`. A call on an attribute with nothing left in front (`kj.ureg(…)`) shows the plain name.
 - **Course notebooks migrated (2026-12-23).** `python -m kilojoule.migrate --write` rewrote 504 of the 533 course notebooks that use kilojoule; a second run finds nothing to change. Backup: `backups/courses-before-kj-namespace-2026-12-23.tar`. The 5 that call `moody_friction_factor` got `from kilojoule.friction import moody_friction_factor` first, so the rest of each is migrated; the call is rewritten in the notebook pass. The 9 that import several templates still run through the shims.
 - **Golden corpus swapped** to the migrated notebooks (backup `backups/golden-2026-12-23-kj-namespace`): all 250 match on devel once D19 merged (ef52b80; Ex13.2 Mixing Gases had been re-recorded on its branch), and the core set (58, unchanged) passes. HW3 9.132 Ideal Jet-Propulsion was re-recorded from its file, which had gained process path lines (feature 17) its entry lacked.
+
+#### What `kj.` lists (D226)
+
+**Decided (2026-12-27, user): `kj.` holds kiloJoule's own names only, and `kj.Image` is removed.** `kj.np`, `kj.plt`, `kj.scipy` and `kj.Image` were other packages' objects under kiloJoule's name, left from the imports `from kilojoule import *` once passed on. A notebook imports them itself, as D56 already said of `np` and `plt`. `kj.kilojoule` was the package under its own name.
+
+- **Removed:** `kj.np`, `kj.plt`, `kj.scipy`, `kj.Image` and `kj.kilojoule`. No course notebook, golden entry or doc used any of them (checked 2026-12-27). The template shims still give `np`, `plt`, `Image` and `scipy` to a notebook that imports a template, until 1.0.
+- **`kj-namespace` writes `from IPython.display import Image`** where a notebook uses `Image`, as it does `import numpy as np`, and no longer writes `kj.Image`.
+- **`dir(kj)` leaves out the modules behind the API.** Python binds every submodule that has been imported to its package, so `kj.display`, `kj.organization`, `kj.common`, `kj.magics` and nine more are attributes whatever `__init__.py` does. They stay (4 older ME321 and ME330 notebooks write `kj.display.Summary`), but `dir(kj)`, which is what `kj.` + Tab offers in Jupyter, lists only the modules that are part of the API: `aliases`, `constants`, `diffusion`, `formulas`, `gallery`, `humidair`, `idealgas`, `realfluid`, `snippets`, `solid`, and the ones that load on first use.
+- **The names that load on first use are listed from the start:** `kj.conduction`, `kj.radiation`, `kj.reactions`, `kj.equilibrium`, `kj.problems` and `kj.figures` were missing from Tab completion until something had used them. One table in `__init__.py` gives both what loads and what's listed.
+- **Tests** check that `dir(kj)` lists exactly those modules, that every listed name resolves, that only modules are left out, and that each public name is kiloJoule's own. The exceptions are pint's `Quantity` under its two names and the math functions.
+- **Not done: renaming the modules** (`common.py` to `_common.py` and so on). It would mark them private for editors that read the source (Pylance ignores `__dir__`), at the cost of every import of them in the package, the tests, the API docs and those 4 notebooks. The five removed names are gone for such editors too, since `__init__.py` no longer binds them. What Pylance offers after `kj.` wasn't checked.
 
 #### A short name for `Quantity` (D61)
 
@@ -3266,6 +3277,7 @@ Migration: `python -m kilojoule.migrate notebook.ipynb` rewrites old syntax and 
 | D221 | Exporting a class's work (feature 24) | **Built** (2026-12-27, asked for by the user; the number at once is for review): one export for every two processors, up to 6, by processes that stay for the next one. Considered: a process for each export, which takes seconds to import kiloJoule; `multiprocessing`, which runs a user's script again in each process unless it's guarded; `export_pdf` without its working folder, a larger change to code every notebook uses |
 | D222 | Hand work without the empty space (feature 20) | **Built** (2026-12-27, asked for by the user; the limits are for review): `crop=` and `remove_background=`, off by default, a course's choice in `[homework]`; never in grading, where the whole page is evidence of what was handed in. A page that can't be compared is shown whole and said. Considered: one rectangle for each page, which keeps nearly everything, as the work is at the top and the answers at the bottom; finding ink by its color, which takes faint pencil for the grid |
 | D223 | The cell magic's name (feature 9) | **Decided** (2026-12-27, user): `%%kilojoule`, since the cell is more than a display and the name should say whose it is. **Built**: `%%kilojoule` with `%%kj` as a short form; `%%showcalc` works until 1.0 and warns; migrate rule `kilojoule-magic`. For review: a warning at every run, not once a session |
+| D226 | What `kj.` lists (feature 9) | **Decided** (2026-12-27, user): `kj.` holds kiloJoule's own names only; `kj.Image` is removed with `kj.np`, `kj.plt`, `kj.scipy` and `kj.kilojoule`. **Built**: `dir(kj)` (Tab completion in Jupyter) leaves out the modules behind the API, which stay importable, and lists the names that load on first use; `kj-namespace` writes `from IPython.display import Image`. For review: the modules are hidden, not renamed |
 
 **D7 on CoCalc (checked 2026-12-09).** A `pre_run_cell` hook printed `cell_id: None`. The execute request's metadata is empty (`{}`), and its header carries only a `msg_id` such as `execute_e4c663f2-…`, which changes with every run and every edit. So CoCalc gives kilojoule no way to recognize a re-run cell, and it gets the warn-only fallback.
 

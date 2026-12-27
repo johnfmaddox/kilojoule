@@ -50,6 +50,18 @@ kiloJoule now needs Python 3.14.
   ``Formula.code(style="kilojoule")`` (was ``"showcalc"``), a snippet's
   ``magic`` (was ``showcalc``), and the VS Code setting
   ``kilojoule.insert.magic`` (was ``kilojoule.insert.showcalc``).
+- ``kj.`` holds kiloJoule's own names only. ``kj.np``, ``kj.plt``,
+  ``kj.scipy`` and ``kj.Image`` are removed: they were numpy,
+  matplotlib, scipy and IPython's ``Image`` under kiloJoule's name, and
+  a notebook imports them itself (``import numpy as np``, ``import
+  matplotlib.pyplot as plt``, ``from IPython.display import Image``).
+  ``python -m kilojoule.migrate`` adds the ``Image`` import where an
+  older notebook uses it, as it does the other two. ``dir(kj)``, and so
+  ``kj.`` + Tab in Jupyter, no longer lists the modules behind the API
+  (``kj.display``, ``kj.organization``, ``kj.common`` and the like),
+  which import as before, and it lists ``kj.conduction``,
+  ``kj.radiation``, ``kj.reactions``, ``kj.equilibrium``,
+  ``kj.problems`` and ``kj.figures`` before their first use.
 - A second way to show what the solver found. With
   ``kj.setup(..., solver={"solved_lines": "in report"})`` a line with
   unknowns keeps its symbolic form where it is, and the solution is

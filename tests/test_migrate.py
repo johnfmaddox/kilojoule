@@ -344,6 +344,16 @@ def test_np_and_plt_are_imported_where_used():
     assert cells[0].count("import numpy as np") == 1
 
 
+def test_ipythons_image_is_imported_where_used():
+    # it was never kiloJoule's: there is no kj.Image
+    cells, _ = migrate_cells("from kilojoule import *", 'Image("figure.png")\nSummary()')
+    assert cells[0].split("\n") == ["import kilojoule as kj", "from kilojoule.symbols import *",
+                                    "from IPython.display import Image"]
+    assert cells[1] == 'Image("figure.png")\nkj.Summary()'
+    cells, _ = migrate_cells("from kilojoule import *\nfrom IPython.display import Image", 'Image("figure.png")')
+    assert cells[0].count("import Image") == 1 and cells[1] == 'Image("figure.png")'
+
+
 def test_names_the_notebook_binds_itself_are_left_alone():
     cells, _ = migrate_cells("from kilojoule import *\nfrom kilojoule.solution_hash import name_and_date",
                              "states = [1, 2]\nname_and_date(Name)\nfor i in states:\n    print(i)\n"
