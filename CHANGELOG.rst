@@ -2,8 +2,29 @@
 Changelog
 =========
 
-Unreleased
-==========
+Version 0.7.0
+=============
+Notebooks start with a new header: ``import kilojoule as kj``, ``from
+kilojoule.symbols import *``, then ``kj.setup(...)``, which takes a
+course profile from a ``kilojoule.toml``. ``python -m kilojoule.migrate
+--write`` rewrites older notebooks (see docs/migrating.md). New in this
+release: the solver (equations with unknowns, differential equations
+and integrals), the optimizer, the formula library (with widgets to
+search it), snippets to start from (``kj.snippets``), a VS Code
+extension, conduction and radiation tools (``kj.conduction.Grid``,
+``kj.radiation.Enclosure``), the processes table, mixtures, reactions
+and chemical equilibrium, surface tension in ``realfluid``, 158 solids
+and 62 real surfaces (``kilojoule.solid``), ``kj.Sources()``, a figure
+style for schematics and plots (``kj.figures``), student
+versions, worksheets and hand work (``kilojoule.assignments``),
+automatic scoring of correct answers in the score sheet
+(``kilojoule.rubric``), problem banks with versions of a problem
+(``kj.problems``), and course files handed out with git
+(``kilojoule.course``). Textbook data no longer
+ships: Çengel's and Bergman's tables are deprecated in favor of public
+sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
+kiloJoule now needs Python 3.14.
+
 - More view factors in the formula library, each checked against
   numerical integration:
 
@@ -180,29 +201,6 @@ Unreleased
 - ``thermo.Pipe`` follows its drawing's line weight, color and type
   (``d.config(lw=1, color="gray", fontsize=10)``), as the other
   components do; it was always 2 pt black with 14 pt labels.
-
-Version 0.7.0
-=============
-Notebooks start with a new header: ``import kilojoule as kj``, ``from
-kilojoule.symbols import *``, then ``kj.setup(...)``, which takes a
-course profile from a ``kilojoule.toml``. ``python -m kilojoule.migrate
---write`` rewrites older notebooks (see docs/migrating.md). New in this
-release: the solver (equations with unknowns, differential equations
-and integrals), the optimizer, the formula library (with widgets to
-search it), snippets to start from (``kj.snippets``), a VS Code
-extension, conduction and radiation tools (``kj.conduction.Grid``,
-``kj.radiation.Enclosure``), the processes table, mixtures, reactions
-and chemical equilibrium, surface tension in ``realfluid``, 158 solids
-and 62 real surfaces (``kilojoule.solid``), ``kj.Sources()``, student
-versions, worksheets and hand work (``kilojoule.assignments``),
-automatic scoring of correct answers in the score sheet
-(``kilojoule.rubric``), problem banks with versions of a problem
-(``kj.problems``), and course files handed out with git
-(``kilojoule.course``). Textbook data no longer
-ships: Çengel's and Bergman's tables are deprecated in favor of public
-sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
-kiloJoule now needs Python 3.14.
-
 - A JupyterLab extension, which comes with kiloJoule: the VS Code
   extension's Formulas and Snippets views beside the notebook, in
   JupyterLab 4, Jupyter Notebook 7 and JupyterLite. It asks the
