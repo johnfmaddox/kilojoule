@@ -281,6 +281,8 @@ To use it for your own work, install it. kiloJoule needs Python 3.14 or later.
 pip install kilojoule
 ```
 
+[Installing kiloJoule](install.md) has the steps for a computer with no Python on it yet, and says what the optional features need.
+
 In a Jupyter notebook, in JupyterLab, VS Code or any other editor, start with:
 
 ```python
@@ -289,7 +291,7 @@ from kilojoule.symbols import *
 kj.setup("thermo")
 ```
 
-`setup` takes a preset, such as `"thermo"`, `"heat transfer"`, `"fluids"` or `"humid air"`, that chooses the units and the columns of the states table. Then write a `%%kilojoule` cell like the ones above. `%%kj` is a short form of the same thing. [Setting up a notebook](setup.md) and [Calculations with `%%kilojoule`](calculations.md) are the places to start.
+`setup` takes a preset, such as `"thermo"`, `"heat transfer"`, `"fluids"` or `"humid air"`, that chooses the units and the columns of the states table. Then write a `%%kilojoule` cell like the ones above. `%%kj` is a short form of the same thing. [Your first notebook](first-notebook.md) works one small problem from an empty notebook to a finished one. [Setting up a notebook](setup.md) and [Calculations with `%%kilojoule`](calculations.md) then say what each part does.
 
 kiloJoule is free and open source, under the MIT license. Its code is on [GitHub](https://github.com/johnfmaddox/kilojoule), where questions and bug reports are welcome.
 
@@ -299,6 +301,8 @@ kiloJoule is free and open source, under the MIT license. Its code is on [GitHub
 :maxdepth: 1
 :caption: Start here
 
+Installing kiloJoule <install>
+Your first notebook <first-notebook>
 Setting up a notebook <setup>
 Calculations with %%kilojoule <calculations>
 Units and quantities <units>

@@ -257,6 +257,8 @@ def written(page, number, outputs, version, pictures, plain=False):
             data = output.data
             if "text/markdown" in data:
                 parts.append(equations(DATA_IMAGE.sub(picture, data["text/markdown"])))
+            elif "text/latex" in data:  # kj.Summary() in a plain cell: an align block with nothing around it
+                parts.append(equations(data["text/latex"]))
             elif "text/html" in data:
                 parts.append(table(data["text/html"])
                              or DATA_IMAGE.sub(picture, FIGURE.sub(figure, data["text/html"])).strip())

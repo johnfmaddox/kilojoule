@@ -118,7 +118,7 @@ To use it for your own work, install it. kiloJoule needs Python 3.14 or later.
 pip install kilojoule
 ```
 
-Then start a Jupyter notebook with the three lines at the top of this page, and write a `%%kilojoule` cell (`%%kj` for short). The [documentation](https://kilojoule.readthedocs.io/en/latest/) has a guide to each part.
+Then start a Jupyter notebook with the three lines at the top of this page, and write a `%%kilojoule` cell (`%%kj` for short). The [documentation](https://kilojoule.readthedocs.io/en/latest/) has [the steps to install it](https://kilojoule.readthedocs.io/en/latest/install.html) on a computer with no Python yet, [a first notebook](https://kilojoule.readthedocs.io/en/latest/first-notebook.html) to work through, and a guide to each part.
 
 ## License
 

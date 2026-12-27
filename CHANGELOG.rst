@@ -46,6 +46,10 @@ kiloJoule now needs Python 3.14.
   docs/equations.md. The examples in these pages are run by
   ``tools/build_guides.py``, which writes what each gives into the page,
   so a guide shows what kiloJoule shows.
+- Two pages to start from: docs/install.md (installing with uv, pip or
+  conda, the notebook programs, what each optional feature needs, and
+  what to do when it goes wrong) and docs/first-notebook.md, which works
+  one small problem from an empty notebook to a finished one.
 - Renamed with it, none of them in a release before:
   ``Formula.code(style="kilojoule")`` (was ``"showcalc"``), a snippet's
   ``magic`` (was ``showcalc``), and the VS Code setting

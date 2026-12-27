@@ -134,6 +134,14 @@ def test_what_a_cell_gives_is_written_as_a_callout():
     assert guides.written("page", 1, outputs[:1], "x", {}, plain=True)[0] == "$$"
 
 
+def test_an_output_of_latex_alone_is_written_as_math():
+    # kj.Summary() in a plain cell displays LaTeX, with the object's own text beside it
+    output = _display(**{"text/latex": "\n\\begin{align}{ V }&={ 1\\ \\mathrm{l} }\\end{align}\n",
+                         "text/plain": "<IPython.core.display.Latex object>"})
+    lines = guides.written("page", 1, [output], "x", {})
+    assert lines == ["> [!example] Output", "> $$", "> \\begin{aligned}{ V }&={ 1\\ \\mathrm{l} }\\end{aligned}", "> $$"]
+
+
 def test_an_error_is_shown_with_its_notes():
     output = SimpleNamespace(output_type="error", ename="ZeroDivisionError", evalue="division by zero", traceback=[
         "\x1b[31m---\x1b[0m", "Traceback (most recent call last)", "Cell In[1], line 1",
