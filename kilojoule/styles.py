@@ -254,11 +254,6 @@ class Style:
     def __bool__(self):
         return self.color is not None or self.decoration is not None or self.mark is not None
 
-    def without_mark(self) -> "Style":
-        """This style with no mark: for text that already says what the
-        mark would, such as a placeholder's ``?``"""
-        return Style(self.color, self.decoration)
-
     def _marked(self) -> tuple:
         """(LaTeX before, LaTeX after) what the mark goes with. The
         outer group makes the symbol and its mark one ordinary symbol:

@@ -10,6 +10,7 @@ from ..organization import ProcessTable, QuantityTable
 from ..units import Quantity, Measurement
 from . import IN_COLAB, _in_calculations, enable_mathjax_colab
 from ._latex import to_latex, to_numeric
+from .._showcalc import unknowns as _unknowns
 
 class QuantityTables:
     """Display every `QuantityTable` found in a namespace"""
@@ -124,6 +125,10 @@ class Quantities:
             variable, namespace=self.namespace, verbose=self.verbose, check_italics=True
         )
         value = to_numeric(variable, self.namespace)
+        held = self.namespace.get(variable) if isinstance(variable, str) else None
+        if held is not None and _unknowns.is_unknown(held):
+            # Q = Unknown("kJ"): the name marked as an unknown, equal to a ?
+            symbol = _unknowns.styled(symbol.strip(), held)
         self.entries.append((symbol, value))
         boxed_styles = ["box", "boxed", "sol", "solution"]
         if self.style in boxed_styles:

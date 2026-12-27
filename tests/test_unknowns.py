@@ -163,7 +163,7 @@ def test_a_declared_unknown():
     assert entries["T_s"].kind == "declared"
     assert entries["y"].depends == ("T_s",)
     output = calc.cell_output
-    assert "\\text{unknown}" in output and "is declared unknown on line 2" in output
+    assert "&=  ?" in output and "\\text{unknown}" not in output and "is declared unknown on line 2" in output
 
 
 def test_unknown_works_in_plain_python():
@@ -602,7 +602,7 @@ def test_a_placeholder_is_an_unknown_still_to_do_in_its_unit_comments_units():
     calc = _calc("Wdot_T = ...   # [MW]\nWdot_net = Wdot_T - Quantity(1, 'MW')\n", namespace)
     output = calc.cell_output
     # the target, marked as an unknown, equal to a ?, in its units; the unit comment isn't shown
-    assert _squeezed(UNKNOWN + r"\dot{W}_{T}}}}&={\color{gray}{?}}\mathrm{MW}") in _squeezed(output)
+    assert _squeezed(UNKNOWN + r"\dot{W}_{T}}}}&=?\mathrm{MW}") in _squeezed(output)
     assert "[MW]" not in output
     assert r"is still to do (line 2); units MW. It held $5\ \mathrm{MW}$ before this run; that's removed" in output
     # bound to nothing (guideline 3), and later lines use it as an unknown

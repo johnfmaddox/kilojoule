@@ -2456,9 +2456,11 @@ def is_declaration(value) -> bool:
 
 
 def declaration_latex(value) -> str:
-    """``Unknown("degC")`` as LaTeX: *unknown*, with its units;
-    ``Design(...)``, *design variable*; ``Unknown("degC", of=t)``,
-    *unknown function of t*; ``kj.Variable("min")``, *variable*"""
+    """``Unknown("degC")`` as LaTeX: a plain ``?`` with
+    its units, as a value still to find (``? °C``, as a placeholder's is);
+    ``Unknown("degC", of=t)``, ``?(t) °C``; ``Design(...)``, *design
+    variable* with its units in brackets; ``kj.Variable("min")``,
+    *variable*"""
     from ..display import name_to_latex
     from ..units import display_units
     from . import calculus
@@ -2470,9 +2472,11 @@ def declaration_latex(value) -> str:
     elif calculus.is_function(value):
         # T = Unknown("degC", of=t), or of=(t, x)
         names = ",\\ ".join(name_to_latex(str(_magnitude(v))) for v in calculus.function_variables(value))
-        word = f"\\text{{unknown function of}}\\ {names}"
+        word = f"?\\left( {names} \\right)"
+    elif is_design(value):
+        word = "\\text{design variable}"
     else:
-        word = "\\text{design variable}" if is_design(value) else "\\text{unknown}"
+        return placeholder_latex(value)
     units = getattr(value, "units", None)
     if units is None:
         return word
@@ -2480,13 +2484,16 @@ def declaration_latex(value) -> str:
     unit_text = f"{value._REGISTRY.Unit(shown):~L}" if shown else f"{units:~L}"
     if not unit_text:
         return word
+    if calculus.is_function(value):
+        return f"{word}\\ {unit_text}"
     return f"{word}\\ \\left[ {unit_text} \\right]"
 
 
 def placeholder_latex(value) -> str:
     """A placeholder's right side (``x = ...``, roadmap D85) as LaTeX: a
-    ? in the unknown's style, with its units"""
-    text = _said("?", value)
+    plain ?, with its units. The target's name carries the unknown's
+    style; the ? is its value, still to find, and is written as one"""
+    text = "?"
     units = getattr(value, "units", None)
     if units is None:
         return text
@@ -2598,16 +2605,6 @@ def role(value=None) -> str:
     return "design" if is_design(value) else "unknown"
 
 
-def _said(latex: str, value=None) -> str:
-    """`latex` styled as the unknown `value`, where `latex` itself says
-    it's unknown: a placeholder's ``?``, or the word an unnamed unknown is
-    shown as. The style's own mark is left off, since it would say so
-    twice"""
-    from .. import styles
-
-    return styles.style(role(value)).without_mark().apply(latex)
-
-
 def style(latex: str, value=None) -> str:
     """`latex` styled as the unknown `value`: in ``params["styles.unknown"]``
     (gray, with an orange dot ahead of it, unless changed), or
@@ -2651,9 +2648,9 @@ def value_latex(value, significant_figures=5) -> str:
         from ..display import array_latex
 
         return array_latex(value)
-    # an unnamed unknown, Unknown("kJ"), is shown as the word "unknown"
+    # an unnamed unknown, Unknown("kJ"), is shown as a ?: a value still to find
     unnamed = _classes()[1]
-    names = {s: (_said if isinstance(s, unnamed) else style)(
+    names = {s: "?" if isinstance(s, unnamed) else style(
                  element_latex(s) if hasattr(s, "kilojoule_base") else name_to_latex(s.name), s)
              for s in _unknown_symbols(magnitude)}
     if isinstance(magnitude, _classes()[0]):

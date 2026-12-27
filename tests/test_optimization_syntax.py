@@ -314,7 +314,7 @@ def test_a_substituted_form_keeps_the_design_style():
 
 def test_an_unknown_with_bounds_isnt_a_design_variable():
     output = _calc("T = Unknown('K', bounds=(300, 400))\nh = 2*T\n").cell_output
-    assert UNKNOWN % "T" + r" &=  \text{unknown}" in output
+    assert UNKNOWN % "T" + r" &=  ?" in output
     assert "purple" not in output
 
 

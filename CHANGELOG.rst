@@ -143,6 +143,13 @@ kiloJoule now needs Python 3.14.
   one. To keep an old look, set it, for example
   ``styles={"unknown": {"color": "red", "decoration": "underline"}}``.
   See docs/styles.md.
+- A name declared unknown is shown as a value still to find:
+  ``T_s = kj.Unknown("degC")`` reads as the name, with the unknown's
+  mark, equal to a ``?`` in its units (it read *unknown [°C]*), and an
+  unknown function as ``?(t)``. Where a cell's values are listed, an
+  unknown's name has the mark and its value is the ``?``, in place of
+  the word *unknown*. The ``?`` is plain, in a placeholder (``x = ...``)
+  too: the name carries the ``unknown`` style.
 - A style's mark can have its own color and position:
   ``kj.Style("gray", mark="filled circle", mark_color="#E07A2F",
   mark_position="ahead")``. A mark is ``"below"`` the symbol unless the

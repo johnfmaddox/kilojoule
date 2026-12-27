@@ -127,11 +127,6 @@ def test_for_latex_spells_a_hex_color_as_latex_does():
     assert styles.for_latex("no colors, and a # that isn't one") == "no colors, and a # that isn't one"
 
 
-def test_without_mark_keeps_the_rest():
-    assert styles.DEFAULTS["unknown"].without_mark() == Style("gray")
-    assert Style("red", "underline", "?").without_mark() == Style("red", "underline")
-
-
 def test_a_mark_with_a_color_and_a_decoration():
     # the decoration is on the symbol, the mark under both, and the color on all of it
     assert Style("red", mark="?").apply("x") == r"{\color{red}{{\underset{?}{x}}}}"
@@ -335,21 +330,32 @@ def test_an_unknown_is_gray_with_an_orange_dot_ahead_of_it():
     assert r"\underset" not in output and r"\underline" not in output
 
 
-def test_a_placeholder_is_a_question_mark_without_the_mark():
+def test_a_placeholder_is_a_plain_question_mark():
+    # the name has the unknown's style; the ? is its value, still to find, whatever the style
     output = _calc("W = ...   # [kW]\n").cell_output
-    assert UNKNOWN % "W" + r" &=  {\color{gray}{?}}\ \mathrm{kW}" in output and r"\bullet}}}\mkern-1mu ?" not in output
+    assert UNKNOWN % "W" + r" &=  ?\ \mathrm{kW}" in output
     params["styles.unknown"] = Style("red", "underline", "?")
     output = _calc("Q = ...   # [kW]\n").cell_output
-    assert r"&=  {\color{red}{\underline{?}}}\ \mathrm{kW}" in output  # the rest of its style stays
+    assert r"{\color{red}{{\underset{?}{\underline{Q}}}}} &=  ?\ \mathrm{kW}" in output
 
 
-def test_an_unnamed_unknown_is_the_word_without_the_mark():
-    # where a value with no name of its own is listed: Q = unknown kJ
-    assert unknowns.value_latex(Unknown("kJ")) == r"{\color{gray}{\mathrm{unknown}}}\ \mathrm{kJ}"
+def test_a_declared_unknown_is_its_marked_name_equal_to_a_question_mark():
+    namespace = {"Quantity": Quantity, "Unknown": Unknown}
+    output = _calc("T_s = Unknown('degC')\nx = Unknown()\n", namespace).cell_output
+    assert UNKNOWN % "T_{s}" + r" &=  ?\ \mathrm{{}^{\circ}C}" in output
+    assert UNKNOWN % "x" + " &=  ? \n" in output and "unknown}" not in output
+    # an unnamed unknown where a value is listed: Q = ? kJ
+    assert unknowns.value_latex(Unknown("kJ")) == r"?\ \mathrm{kJ}"
     params["styles.unknown"] = Style("red", "underline", "?")
-    assert unknowns.value_latex(Unknown("kJ")) == r"{\color{red}{\underline{\mathrm{unknown}}}}\ \mathrm{kJ}"
-    params["styles.unknown"] = Style(mark="circle")  # any mark goes: the word says it
-    assert unknowns.value_latex(Unknown("kJ")) == r"\mathrm{unknown}\ \mathrm{kJ}"
+    assert unknowns.value_latex(Unknown("kJ")) == r"?\ \mathrm{kJ}"
+
+
+def test_a_listed_unknown_has_the_mark_on_its_name():
+    from kilojoule.display import Quantities
+
+    listed = str(Quantities(["Q", "m"], namespace={"Q": Unknown("kJ"), "m": Quantity(2, "kg")}))
+    assert "{ " + UNKNOWN % "Q" + r" }&={ ?\ \mathrm{kJ} }" in listed
+    assert r"{ m }&={ 2\ \mathrm{kg} }" in listed
 
 
 def test_known_has_no_style_by_default():
