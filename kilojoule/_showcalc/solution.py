@@ -34,6 +34,8 @@ __all__ = ["NotWritten", "Written", "written"]
 #: the most unknowns a group can have for its solution to be written
 #: out: with more, each one's expression is too long to read
 MOST = 3
+#: the highest degree of an equation, in its unknowns, whose solution is written out
+HIGHEST = 2
 
 
 class NotWritten(Exception):
@@ -290,6 +292,22 @@ def _root(exponent) -> bool:
     return exponent.is_Rational and abs(exponent.p) == 1
 
 
+def _degree(residual, symbols) -> int:
+    """The degree of `residual` in the unknowns `symbols` once it's over one
+    denominator. 0 if it isn't a polynomial in them (sympy decides then), and
+    if only one of its terms has an unknown (``T**4 == c`` is a root to take)"""
+    import sympy
+
+    try:
+        numerator = sympy.fraction(sympy.together(residual))[0]
+        polynomial = sympy.Poly(numerator, *symbols)
+    except (sympy.PolynomialError, sympy.GeneratorsNeeded, sympy.CoercionFailed):
+        return 0
+    if sum(1 for powers in polynomial.monoms() if any(powers)) < 2:
+        return 0
+    return polynomial.total_degree()
+
+
 def _close(a, b) -> bool:
     return math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9*max(abs(a), abs(b), 1e-300))
 
@@ -325,6 +343,10 @@ def written(block, variables, namespace, name_latex, numeric_to_string, mul_symb
         residuals.append(writer.expression(rel.lhs, name_latex, numeric_to_string)
                          - writer.expression(rel.rhs, name_latex, numeric_to_string))
     symbols = [writer.unknowns[str(v.name)] for v in variables]
+    if any(_degree(residual, symbols) > HIGHEST for residual in residuals):
+        # a cubic's or quartic's roots fill the page, and sympy can spend the
+        # whole time limit on them (which then slows the solver's next group)
+        raise NotWritten("an equation of too high a degree to write its solution out")
 
     def work():
         return {"solutions": sympy.solve(residuals, symbols, dict=True)}

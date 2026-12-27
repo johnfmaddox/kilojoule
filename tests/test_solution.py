@@ -124,6 +124,29 @@ def test_what_cant_be_a_symbol_isnt_written():
     assert namespace["T_w"].to("K").magnitude == pytest.approx(368.6, abs=1)
 
 
+def test_a_cubic_or_quartic_isnt_written_out():
+    # radiation with convection is a quartic in the temperature: its roots would fill the page and
+    # sympy could spend the whole time limit on them, so the report gives the value and the equations
+    output, namespace = _report(
+        "T_r = Unknown('K', bounds=(200, 400))\nh_c*(T_air - T_r) == eps*sigma*(T_r**4 - T_sky**4)\n",
+        h_c=Quantity(10, "W/m^2/K"), T_air=Quantity(300, "K"), T_sky=Quantity(250, "K"), eps=0.9,
+        sigma=Quantity(5.67e-8, "W/m^2/K^4"))
+    assert "**Solved**" in output and "T_{r} &= " in output and "\\sqrt" not in output
+    T = namespace["T_r"].to("K").magnitude
+    assert 10*(300 - T) == pytest.approx(0.9*5.67e-8*(T**4 - 250**4))
+    x, a, b = __import__("sympy").symbols("x a b")
+    assert solution._degree(a*x**4 + b*x - 1, [x]) == 4
+    assert solution._degree(a*x**4 - b, [x]) == 0  # one term with the unknown: a root to take
+    assert solution._degree(a*x**2 + b*x - 1, [x]) == 2
+    assert solution._degree(a*x**4 + sympy_sqrt(x), [x]) == 0  # not a polynomial: sympy decides
+
+
+def sympy_sqrt(x):
+    import sympy
+
+    return sympy.sqrt(x)
+
+
 def test_written_refuses_what_it_cant_check():
     # the writer never guesses: with no root that gives the solver's value, nothing is written
     registry_block = solver.Block(relations=[], variables=[])

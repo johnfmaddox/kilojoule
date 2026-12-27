@@ -142,7 +142,7 @@ The cell then reads as the equations as you wrote them, followed by their soluti
 **The solution.** An unknown solved symbolically is written alone on the left: equal to an expression of the names its equations use, then that expression with their values, then its value. The equations it came from aren't drawn again.
 
 - The expression is worked out from the equations as written, with every name a symbol, and it's written only if it gives the solver's value with the known values put in. Where an equation has more than one root, it's the root the solver chose.
-- Some solutions can't be written this way: unknowns solved numerically, a group of more than three unknowns, a matrix equation, a differential equation, or an equation with the unknown inside a property lookup or a formula from the library. The report then gives the values, as it does in place, followed by each of those equations drawn with the values.
+- Some solutions can't be written this way: unknowns solved numerically, a group of more than three unknowns, a cubic or higher equation with the unknown in more than one term (radiation with convection, a quartic in the temperature), a matrix equation, a differential equation, or an equation with the unknown inside a property lookup or a formula from the library. The report then gives the values, as it does in place, followed by each of those equations drawn with the values.
 - A value an equation gives outright, as in `q == Quantity(100, 'kJ/kg')`, is shown as its value alone.
 - When one statement lets the solver find several groups of unknowns, each group's solution follows its own note.
 
