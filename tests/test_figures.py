@@ -12,6 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pytest
 import schemdraw
+from matplotlib.collections import LineCollection
 
 import kilojoule as kj
 from kilojoule import figures as fs
@@ -156,7 +157,75 @@ def test_save_writes_three_files_and_closes_the_figure(tmp_path):
     assert not plt.fignum_exists(fig.number)
 
 
+def test_a_pgf_file_is_an_option_of_the_latex_engine(tmp_path):
+    fig, _ = fs.canvas(2, 2)
+    with pytest.raises(ValueError, match="latex"):
+        fs.save(fig, "x", tmp_path, pgf=True)
+
+
+# the user's choices of 2026-12-26 (D210) ---------------------------------------
+
+
+def lines_of(ax):
+    return [c for c in ax.collections if isinstance(c, LineCollection)]
+
+
+def test_metal_has_pairs_of_section_lines_and_masonry_single_ones():
+    def gaps(kind):
+        _, ax = fs.canvas(8, 4)
+        fs.material(ax, 1, 1, 5, 2, kind)
+        at = [segment[0][0] for segment in lines_of(ax)[0].get_segments()]
+        return {round(b - a, 6) for a, b in zip(at, at[1:])}
+
+    assert gaps("metal") == {0.07, 0.17}
+    assert gaps("masonry") == {0.2}
+
+
+def test_section_lines_cover_the_part_and_stay_inside_it():
+    _, ax = fs.canvas(8, 4)
+    patch = fs.material(ax, 1, 1, 5, 2, "masonry")
+    lines = lines_of(ax)[0]
+    # the first line passes above the top left corner, the last below the bottom right one
+    first, last = lines.get_segments()[0], lines.get_segments()[-1]
+    assert first[1][0] <= 1 and last[0][0] >= 6
+    assert lines.get_clip_path() is not None or lines.get_clip_box() is not None
+    assert patch.get_hatch() is None
+
+
+def test_the_outline_is_drawn_over_the_pattern():
+    _, ax = fs.canvas(8, 4)
+    fs.material(ax, 1, 1, 5, 2, "metal")
+    lines, outline = lines_of(ax)[0], ax.patches[-1]
+    assert outline.get_facecolor()[3] == 0 and outline.get_zorder() > lines.get_zorder()
+
+
+def test_section_lines_only_for_materials_that_have_them():
+    _, ax = fs.canvas(4, 4)
+    patch = fs.material(ax, 1, 1, 1, 1, "wood")
+    with pytest.raises(ValueError, match="section lines"):
+        fs.section_lines(ax, patch, "wood")
+
+
+def test_a_fluid_is_gray_unless_told_otherwise():
+    _, ax = fs.canvas(4, 4)
+    fs.fluid(ax, 0, 0, 1, 1)
+    fs.tube(ax, (2, 2), 1)
+    gray = matplotlib.colors.to_rgba(fs.FLUID["neutral"])
+    assert [p.get_facecolor() for p in ax.patches[:2]] == [gray, gray]
+
+
 # schemdraw and the cycle components -------------------------------------------
+
+
+@pytest.fixture
+def own_look():
+    """schemdraw as it is without kiloJoule"""
+    style = schemdraw.schemdraw.schemdrawstyle
+    before = dict(style)
+    schemdraw.config()
+    yield
+    style.clear()
+    style.update(before)
 
 
 def cycle(d):
@@ -168,7 +237,7 @@ def test_a_drawing_has_the_styles_line_ink_and_type():
     d = fs.drawing(show=False)
     cycle(d)
     ax = d.draw(show=False).ax
-    assert {t.get_fontsize() for t in ax.texts} == {fs.FONT["size"]}
+    assert {t.get_fontsize() for t in ax.texts} == {fs.FONT["diagram"]}
     assert {t.get_fontfamily()[0] for t in ax.texts} == {fonts.FAMILY}
     assert {line.get_color() for line in ax.lines} == {fs.INK}
     assert fs.LW["outline"] in {line.get_linewidth() for line in ax.lines}
@@ -176,7 +245,7 @@ def test_a_drawing_has_the_styles_line_ink_and_type():
     assert circle.get_linewidth() == fs.LW["outline"] / 2
 
 
-def test_the_state_circle_fits_the_drawings_type():
+def test_the_state_circle_fits_the_drawings_type(own_look):
     def radius(d):
         cycle(d)
         return next(p for p in d.draw(show=False).ax.patches if isinstance(p, plt.Circle)).radius
@@ -184,7 +253,15 @@ def test_the_state_circle_fits_the_drawings_type():
     assert radius(fs.drawing(show=False)) < radius(schemdraw.Drawing(show=False))
 
 
-def test_a_plain_drawing_is_as_it_was():
+def test_a_plain_drawing_has_the_style_once_the_components_are_imported():
+    d = schemdraw.Drawing(show=False)
+    cycle(d)
+    ax = d.draw(show=False).ax
+    assert {t.get_fontsize() for t in ax.texts} == {fs.FONT["diagram"]}
+    assert {line.get_color() for line in ax.lines} == {fs.INK}
+
+
+def test_schemdraws_own_look_is_one_call_away(own_look):
     d = schemdraw.Drawing(show=False)
     cycle(d)
     ax = d.draw(show=False).ax
@@ -193,10 +270,22 @@ def test_a_plain_drawing_is_as_it_was():
     assert circle.get_linewidth() == 1
 
 
+@pytest.mark.parametrize("before, lw, size", [("", 1.2, 12), ("schemdraw.config(lw=3)", 3, 12)])
+def test_importing_the_components_keeps_settings_already_made(before, lw, size):
+    code = f"""import schemdraw
+{before}
+from kilojoule.schemdraw import thermo
+style = schemdraw.schemdraw.schemdrawstyle
+print(style["lw"], style["fontsize"])"""
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert done.stdout.split() == [str(lw), str(size)]
+
+
 def test_a_with_block_draws_on_the_canvas():
     fig, ax = fs.canvas(8, 4)
     with fs.drawing(ax) as d:
-        d.add(thermo.Pump().at((1, 2)))
+        d.add(thermo.Pump().at((1, 2)).label("pump"))
+    assert {t.get_fontsize() for t in ax.texts} == {fs.FONT["size"]}
     assert ax.lines and tuple(fig.get_size_inches()) == (8 * fs.UNIT, 4 * fs.UNIT)
     n = len(ax.lines)
     assert fs._drawing_figure(d) is fig and len(ax.lines) == n  # not drawn twice
@@ -214,7 +303,7 @@ def test_save_takes_a_drawing(tmp_path):
 
 @pytest.mark.parametrize("make", [lambda: fs.drawing(show=False), lambda: schemdraw.Drawing(show=False)])
 @pytest.mark.parametrize("text", ["1", "12", "$5$"])
-def test_the_state_circle_goes_around_its_number(make, text):
+def test_the_state_circle_goes_around_its_number(make, text, own_look):
     d = make()
     d.add(thermo.Pipe("E2").state_label(text))
     ax = d.draw(show=False).ax

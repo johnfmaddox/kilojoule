@@ -10,6 +10,10 @@ Unreleased
   colors, line weights and type as named tokens. ``kj.figures.drawing()``
   is a schemdraw drawing in the same style, for circuits and for the
   cycle components of ``kilojoule.schemdraw.thermo``. See docs/figures.md.
+- Cycle diagrams have the figure style by default: importing
+  ``kilojoule.schemdraw`` makes it schemdraw's default (1.2 pt lines,
+  12 pt Latin Modern). Settings made before the import are kept, and
+  ``schemdraw.config()`` after it gives schemdraw's own look.
 - The circle of a ``thermo.Pipe`` state label goes around its number
   again; with current schemdraw it was drawn small, across the number.
 - ``thermo.Pipe`` follows its drawing's line weight, color and type

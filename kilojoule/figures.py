@@ -24,8 +24,9 @@
     components of :mod:`kilojoule.schemdraw.thermo`.
 
     Nothing changes until you ask: :func:`use_style` sets matplotlib's
-    defaults for the session, and importing this module doesn't. See
-    ``docs/figures.md``.
+    defaults for the session, and importing this module doesn't. (Importing
+    the cycle components does set schemdraw's: :func:`schemdraw_style`.)
+    See ``docs/figures.md``.
 """
 from __future__ import annotations
 
@@ -36,6 +37,7 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Circle, FancyArrowPatch, PathPatch, Polygon
+from matplotlib.collections import LineCollection
 from matplotlib.path import Path as MPath
 import schemdraw
 import schemdraw.elements as elm
@@ -45,10 +47,10 @@ from kilojoule import fonts
 __all__ = [
     "UNIT", "WIDTHS", "FONT", "LW", "INK", "INK2", "RULE", "HATCH", "ROLE", "FLUID", "SERIES", "MATERIALS",
     "use_style", "canvas", "trim", "save", "unit_text", "qty", "label", "caption_box",
-    "material", "material_polygon", "stipple", "batt", "fluid", "tube",
+    "material", "material_polygon", "section_lines", "stipple", "batt", "fluid", "tube",
     "heat_arrow", "flow_arrow", "radiation_arrow",
     "dimension", "center_mark", "marker", "sun", "guide",
-    "drawing", "resistor_chain", "plot_axes",
+    "schemdraw_style", "drawing", "resistor_chain", "plot_axes",
 ]
 
 # --------------------------------------------------------------------------
@@ -58,7 +60,7 @@ __all__ = [
 UNIT = 0.5  # inches per drawing unit (schemdraw's default)
 WIDTHS = {"full": 6.5, "two-thirds": 4.33, "half": 3.15}  # inches, final size
 
-FONT = {"size": 10, "small": 8.5}  # points, final size
+FONT = {"size": 10, "small": 8.5, "diagram": 12}  # points, final size; "diagram": cycle diagrams and circuits
 
 LW = {  # points
     "outline": 1.2,  # cut solids, tube walls, boundaries
@@ -83,6 +85,7 @@ ROLE = {  # what a mark means; each also differs by shape (docs/figures.md)
     "radiation": "#d98a00",  # wavy arrow, always labeled
 }
 
+# neutral, unless hot versus cold is the point of the figure
 FLUID = {"hot": "#fbe4df", "cold": "#e1ecf8", "neutral": "#f2f2f2"}
 
 # categorical plot series, fixed order (checked for color blindness)
@@ -90,9 +93,13 @@ SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600",
           "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 
 MATERIALS = {
-    # fill + hatch pattern; the pattern, not the tint, identifies the material
-    "metal": {"fill": "#e3e6ea", "hatch": "////"},
-    "masonry": {"fill": "#efe3d9", "hatch": "xx"},
+    # fill + pattern; the pattern, not the tint, identifies the material.
+    # Metal and masonry have the ANSI Y14.2 section lines for steel (pairs)
+    # and brick (single), which matplotlib's hatches can't draw as they are:
+    # "lines" are drawn by section_lines(), and "hatch" is the nearest one.
+    # A line's offsets and the pitch are horizontal, in drawing units.
+    "metal": {"fill": "#e3e6ea", "hatch": "////", "symbol": "lines", "pitch": 0.24, "offsets": (0, 0.07)},
+    "masonry": {"fill": "#efe3d9", "hatch": "//", "symbol": "lines", "pitch": 0.2, "offsets": (0,)},
     "board": {"fill": "#f0f0f0", "hatch": None, "symbol": "stipple"},
     "wood": {"fill": "#f4e9d6", "hatch": "--"},
     "insulation": {"fill": "#fdf6de", "hatch": None, "symbol": "batt"},
@@ -187,15 +194,17 @@ def trim(fig, ax, left=0, bottom=0, right=0, top=0):
     fig.set_size_inches((x1 - x0 - left - right) * UNIT, (y1 - y0 - bottom - top) * UNIT)
 
 
-def save(fig, stem, outdir):
+def save(fig, stem, outdir, pgf=False):
     """Write ``stem`` to ``outdir`` as SVG (notebooks, Obsidian), PDF
     (LaTeX) and PNG (fallback, preview), and close the figure. ``fig`` is a
     matplotlib figure or a schemdraw drawing (:func:`drawing`).
 
     With the latex engine the PDF comes from the PGF backend (one LuaLaTeX
-    run), the SVG and PNG from the PDF (pdftocairo), and a .pgf file is
-    written too, for ``\\input`` into a LaTeX document so the labels use
-    the document's own fonts."""
+    run), and the SVG and PNG from the PDF (pdftocairo). ``pgf=True`` writes
+    a .pgf file too, for ``\\input`` into a LaTeX document, so the labels
+    use the document's own fonts."""
+    if pgf and ENGINE != "latex":
+        raise ValueError('pgf=True needs the latex engine: call use_style("latex") before drawing')
     if isinstance(fig, schemdraw.Drawing):
         fig = _drawing_figure(fig)
     outdir = Path(outdir)
@@ -209,7 +218,8 @@ def save(fig, stem, outdir):
                                "it isn't on the PATH")
         pdf = str(outdir / f"{stem}.pdf")
         fig.savefig(pdf, backend="pgf")  # one LaTeX run
-        fig.savefig(outdir / f"{stem}.pgf", backend="pgf")  # no LaTeX run
+        if pgf:
+            fig.savefig(outdir / f"{stem}.pgf", backend="pgf")  # no LaTeX run
         subprocess.run(["pdftocairo", "-svg", pdf, str(outdir / f"{stem}.svg")], check=True)
         subprocess.run(["pdftocairo", "-png", "-r", str(plt.rcParams["savefig.dpi"]),
                         "-singlefile", "-transp", pdf, str(outdir / stem)], check=True)
@@ -315,34 +325,70 @@ def _material(kind):
     return MATERIALS[kind]
 
 
+def _pattern(ax, patch, kind, zorder):
+    """A material's pattern over a patch that's on the axes"""
+    m = MATERIALS[kind]
+    symbol = m.get("symbol")
+    if symbol == "lines":
+        section_lines(ax, patch, kind, zorder=zorder)
+    elif symbol:
+        box = _extents(patch)
+        draw = {"batt": batt, "stipple": stipple}[symbol]
+        draw(ax, box.x0, box.y0, box.width, box.height, clip=patch, zorder=zorder)
+    elif m["hatch"]:
+        patch.set(hatch=m["hatch"], hatchcolor=HATCH)
+
+
+def _outline(ax, patch, zorder):
+    """The patch's outline again, over its pattern's ends"""
+    ax.add_patch(PathPatch(patch.get_path().transformed(patch.get_patch_transform()), facecolor="none",
+                           edgecolor=patch.get_edgecolor(), lw=patch.get_linewidth(),
+                           joinstyle="miter", zorder=zorder))
+
+
+def _extents(patch):
+    return patch.get_path().transformed(patch.get_patch_transform()).get_extents()
+
+
+def section_lines(ax, patch, kind="metal", zorder=None):
+    """The ANSI section lines of ``"metal"`` or ``"masonry"`` over any
+    patch already on the axes, such as a ring. Lines have the same place on
+    the canvas whatever the patch, so they run on through touching parts."""
+    m = _material(kind)
+    if m.get("symbol") != "lines":
+        raise ValueError(f"{kind!r} has no section lines")
+    box = _extents(patch)
+    first, last = (math.floor(c / m["pitch"]) for c in (box.x0 - box.y1, box.x1 - box.y0))
+    cs = [n * m["pitch"] + off for n in range(first - 1, last + 2) for off in m["offsets"]]
+    lines = LineCollection([[(c + box.y0, box.y0), (c + box.y1, box.y1)] for c in cs], colors=HATCH,
+                           linewidths=LW["hatch"], zorder=patch.get_zorder() + 0.05 if zorder is None else zorder)
+    ax.add_collection(lines, autolim=False)
+    lines.set_clip_path(patch)
+    return lines
+
+
 def material(ax, x, y, w, h, kind, outline=True, zorder=1):
     """A cut solid: material fill + pattern, outlined. ``kind`` is a key of
     :data:`MATERIALS`."""
     m = _material(kind)
-    patch = Rectangle((x, y), w, h, facecolor=m["fill"], hatch=m["hatch"],
-                      edgecolor=INK if outline else "none", lw=LW["outline"],
-                      hatchcolor=HATCH, zorder=zorder)
+    patch = Rectangle((x, y), w, h, facecolor=m["fill"],
+                      edgecolor=INK if outline else "none", lw=LW["outline"], zorder=zorder)
     ax.add_patch(patch)
-    if m.get("symbol") == "batt":
-        batt(ax, x, y, w, h, clip=patch, zorder=zorder + 0.1)
-    elif m.get("symbol") == "stipple":
-        stipple(ax, x, y, w, h, clip=patch, zorder=zorder + 0.1)
+    _pattern(ax, patch, kind, zorder + 0.1)
+    if outline and m.get("symbol"):
+        _outline(ax, patch, zorder + 0.15)
     return patch
 
 
 def material_polygon(ax, verts, kind, outline=True, zorder=1):
     """A cut solid of any outline (sloped roofs, tapered parts)."""
     m = _material(kind)
-    patch = Polygon(verts, closed=True, facecolor=m["fill"], hatch=m["hatch"],
-                    edgecolor=INK if outline else "none", lw=LW["outline"],
-                    hatchcolor=HATCH, zorder=zorder)
+    patch = Polygon(verts, closed=True, facecolor=m["fill"],
+                    edgecolor=INK if outline else "none", lw=LW["outline"], zorder=zorder)
     ax.add_patch(patch)
-    xs, ys = zip(*verts)
-    x, y, w, h = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
-    if m.get("symbol") == "batt":
-        batt(ax, x, y, w, h, clip=patch, zorder=zorder + 0.1)
-    elif m.get("symbol") == "stipple":
-        stipple(ax, x, y, w, h, clip=patch, zorder=zorder + 0.1)
+    _pattern(ax, patch, kind, zorder + 0.1)
+    if outline and m.get("symbol"):
+        _outline(ax, patch, zorder + 0.15)
     return patch
 
 
@@ -378,8 +424,9 @@ def batt(ax, x, y, w, h, clip=None, zorder=1.1):
 
 
 def fluid(ax, x, y, w, h, kind="neutral", zorder=0):
-    """A fluid region: pale tint, no outline. ``kind`` is ``"hot"``,
-    ``"cold"`` or ``"neutral"``."""
+    """A fluid region: pale tint, no outline. It's gray unless hot versus
+    cold is the point of the figure: then ``kind`` is ``"hot"`` or
+    ``"cold"``."""
     ax.add_patch(Rectangle((x, y), w, h, facecolor=FLUID[kind], edgecolor="none", zorder=zorder))
 
 
@@ -389,7 +436,8 @@ def fluid(ax, x, y, w, h, kind="neutral", zorder=0):
 
 
 def heat_arrow(ax, start, end, width=0.22, zorder=5):
-    """Heat transfer: a filled broad arrow (reads as heat in grayscale too)."""
+    """Heat transfer: a filled broad arrow (reads as heat in grayscale
+    too). Draw one large arrow for a heat transfer, not several small ones."""
     s = 72 * UNIT  # arrowstyle sizes are in points x mutation_scale: 1 u
     style = f"simple,head_width={2.2 * width},head_length={1.8 * width},tail_width={width}"
     a = FancyArrowPatch(start, end, arrowstyle=style, mutation_scale=s,
@@ -487,7 +535,7 @@ def guide(ax, p1, p2):
     ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color=RULE, lw=LW["guide"], ls=(0, (1, 2)), zorder=0.5)
 
 
-def tube(ax, c, D, wall=0.11, inside="hot", material_kind="metal", zorder=3):
+def tube(ax, c, D, wall=0.11, inside="neutral", material_kind="metal", zorder=3):
     """A tube in cross-section: hatched annulus (cut solid), fluid inside."""
     x, y = c
     R = D / 2
@@ -495,8 +543,8 @@ def tube(ax, c, D, wall=0.11, inside="hot", material_kind="metal", zorder=3):
     m = _material(material_kind)
     ring = MPath.make_compound_path(
         MPath.circle(c, R), MPath(MPath.circle(c, R - wall).vertices[::-1], MPath.circle(c, R - wall).codes))
-    ax.add_patch(PathPatch(ring, facecolor=m["fill"], hatch=m["hatch"], hatchcolor=HATCH,
-                           edgecolor="none", zorder=zorder))
+    ring = ax.add_patch(PathPatch(ring, facecolor=m["fill"], edgecolor="none", zorder=zorder))
+    _pattern(ax, ring, material_kind, zorder + 0.05)
     ax.add_patch(Circle(c, R, facecolor="none", edgecolor=INK, lw=LW["outline"], zorder=zorder + 0.1))
     ax.add_patch(Circle(c, R - wall, facecolor="none", edgecolor=INK, lw=LW["thin"], zorder=zorder + 0.1))
 
@@ -504,6 +552,19 @@ def tube(ax, c, D, wall=0.11, inside="hot", material_kind="metal", zorder=3):
 # --------------------------------------------------------------------------
 # Networks (schemdraw on the same axes)
 # --------------------------------------------------------------------------
+
+
+def schemdraw_style(line="outline", size="diagram"):
+    """schemdraw's settings in the figure style, for ``schemdraw.config()``
+    or a drawing's ``config()``. Importing
+    :mod:`kilojoule.schemdraw.thermo` makes them schemdraw's defaults;
+    ``schemdraw.config()``, called after that, goes back to schemdraw's own.
+
+    :param line: a key of :data:`LW`, the weight of the lines
+    :param size: a key of :data:`FONT`, the size of the labels
+    """
+    return dict(lw=LW[line], color=INK, fontsize=FONT[size], font=fonts.register(), mathfont="cm",
+                inches_per_unit=UNIT)
 
 
 def drawing(ax=None, line="outline", **options):
@@ -515,7 +576,8 @@ def drawing(ax=None, line="outline", **options):
             turbine = d.add(thermo.Turbine().label("turbine"))
 
     :param ax: the axes to draw on, from :func:`canvas`; without them the
-        drawing makes its own figure, sized to what's in it
+        drawing makes its own figure, sized to what's in it, with larger
+        labels (``FONT["diagram"]``)
     :param line: a key of :data:`LW`, the weight of its lines
     :param options: passed to ``schemdraw.Drawing`` (``file``, ``unit``
         ...). In a script, ``show=False`` keeps a ``with`` block from opening
@@ -523,8 +585,7 @@ def drawing(ax=None, line="outline", **options):
     """
     _check_style()
     d = schemdraw.Drawing(canvas=ax, **options)
-    d.config(lw=LW[line], color=INK, fontsize=FONT["size"], font=fonts.register(), mathfont="cm",
-             inches_per_unit=UNIT)
+    d.config(**schemdraw_style(line, "diagram" if ax is None else "size"))
     return d
 
 

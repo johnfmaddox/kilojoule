@@ -18,7 +18,7 @@ fs = kj.figures
 fs.use_style()
 
 fig, ax = fs.canvas(8, 4.6)
-fs.fluid(ax, 0, 1.2, 3, 2.4, "hot")
+fs.fluid(ax, 0, 1.2, 3, 2.4)
 fs.material(ax, 3, 1.2, 1.5, 2.4, "metal")
 fs.heat_arrow(ax, (1.8, 2), (5.8, 2))
 fs.label(ax, (6.3, 2), "q''", role="unknown", ha="left")
@@ -27,9 +27,9 @@ fs.dimension(ax, (3, 1.2), (4.5, 1.2), -0.5, "L", Quantity(12, "mm"))
 fs.save(fig, "plate", "attachments")
 ```
 
-![A metal plate between a hot fluid and the surroundings](_static/figures/plate.svg)
+![Heat passing from a fluid through a metal plate](_static/figures/plate.svg)
 
-`use_style()` sets matplotlib's defaults for the session, so call it once, before drawing. Other plots drawn afterward in the same notebook use the style too. Importing `kj.figures` changes nothing by itself, and drawing without the style gives a warning.
+`use_style()` sets matplotlib's defaults for the session, so call it once, before drawing. Other plots drawn afterward in the same notebook use the style too. Importing `kj.figures` changes nothing in matplotlib by itself, and drawing without the style gives a warning.
 
 ## Size
 
@@ -56,7 +56,8 @@ Give values as quantities, not text, so the units are always set the same way. `
 | --- | --- |
 | `material(ax, x, y, w, h, kind)`, `material_polygon(ax, points, kind)` | a cut solid: `metal`, `masonry`, `board`, `wood`, `insulation` or `glass` |
 | `tube(ax, center, D)` | a tube in cross-section |
-| `fluid(ax, x, y, w, h, kind)` | a fluid region: `hot`, `cold` or `neutral` |
+| `fluid(ax, x, y, w, h)` | a fluid region, in gray; add `"hot"` or `"cold"` only when hot versus cold is the point of the figure |
+| `section_lines(ax, patch, "metal")` | the section lines of `metal` or `masonry` over any matplotlib patch, such as a ring |
 | `heat_arrow`, `flow_arrow`, `radiation_arrow` `(ax, start, end)` | heat transfer (broad), fluid motion (thin), radiation (wavy) |
 | `dimension(ax, p1, p2, offset, "L", value)` | a dimension line, `offset` to the left of the direction from `p1` to `p2` |
 | `center_mark(ax, center, r)`, `guide(ax, p1, p2)` | a circle's center, a dotted alignment line |
@@ -66,11 +67,15 @@ Give values as quantities, not text, so the units are always set the same way. `
 
 For anything else, draw with matplotlib and the tokens: `INK` (outlines), `INK2` (dimensions, captions), `RULE` (guides), `ROLE["heat"]`, `FLUID["cold"]`, `SERIES[0]` (plotted lines, in order), `LW["outline"]` and `FONT["small"]`.
 
+Metal and masonry have the ANSI section lines for steel (pairs) and brick (single). Draw one large arrow for a heat transfer, outside the solid where there's room, not several small ones.
+
 Each arrow and material differs from the others by its shape or pattern as well as its color, so a figure still reads when it's printed in grayscale.
 
 ## Cycle diagrams
 
-`drawing()` gives a [schemdraw](https://schemdraw.readthedocs.io) drawing in the style, for circuits and for kiloJoule's cycle components:
+Importing kiloJoule's cycle components makes the style [schemdraw](https://schemdraw.readthedocs.io)'s default, so a plain `schemdraw.Drawing()` made after that has it, circuits included, with 12 pt labels. Settings you made before the import are kept. For schemdraw's own look (2 pt black lines, 14 pt sans-serif), call `schemdraw.config()` after the import.
+
+To save a diagram with `save()` or draw it beside the parts above, make it with `drawing()`:
 
 ```python
 from kilojoule.schemdraw import thermo
@@ -83,8 +88,8 @@ kj.figures.save(d, "turbine", "attachments")
 
 ![A turbine with a pipe and a numbered state](_static/figures/turbine.svg)
 
-In a notebook, leave out `show=False` to see the drawing under the cell. `drawing(ax)` draws on a canvas, beside the parts above. A plain `schemdraw.Drawing()` keeps schemdraw's own look (2 pt black lines, 14 pt sans-serif).
+In a notebook, leave out `show=False` to see the drawing under the cell. `drawing(ax)` draws on a canvas, with 10 pt labels to match the canvas's own.
 
 ## Text set by LaTeX
 
-`use_style("latex")` has LuaLaTeX set the text, for figures that go into a LaTeX document. It needs a TeX installation and `pdftocairo` (part of poppler), and takes about 5 s for each figure. `save` then also writes a `.pgf` file: `\input` it, and the labels are set in the document's own fonts. The same labels work with both.
+`use_style("latex")` has LuaLaTeX set the text, for figures that go into a LaTeX document. It needs a TeX installation and `pdftocairo` (part of poppler), and takes about 5 s for each figure. Include the PDF in the document. To have the labels in the document's own fonts instead, `save(fig, name, folder, pgf=True)` writes a `.pgf` file too, to `\input`. The same labels work with both.
