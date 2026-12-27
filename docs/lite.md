@@ -28,11 +28,11 @@ python tools/test_lite.py             # every notebook, in headless Chromium
 python tools/test_lite.py --only Solving --keep FOLDER
 ```
 
-It opens each notebook in the site, runs all its cells, and lists the cells that failed, warned or didn't run. `--keep` saves each notebook as it ran and a picture of the page. It needs [Playwright](https://playwright.dev/python/) with a browser, which isn't among kiloJoule's test requirements.
+It opens each notebook in the site, runs all its cells, and lists the cells that failed, warned or didn't run. Then it tries the Formulas and Snippets views, in JupyterLab's interface and in Jupyter Notebook's (`--only views` for these alone). `--keep` saves each notebook as it ran and a picture of the page. It needs [Playwright](https://playwright.dev/python/) with a browser, which isn't among kiloJoule's test requirements.
 
 ## What works, and what can't
 
-Calculations with units, `%%showcalc`, the solver and the optimizer, the formula library with `kj.formulas.browse()`, snippets, ideal gases, solids, plots and diagrams all work.
+Calculations with units, `%%showcalc`, the solver and the optimizer, the formula library with `kj.formulas.browse()`, snippets, ideal gases, solids, plots and diagrams all work. So do the Formulas and Snippets views of [the JupyterLab extension](jupyterlab.md), under the **kJ** icon in the right side bar.
 
 | | In a browser |
 |---|---|

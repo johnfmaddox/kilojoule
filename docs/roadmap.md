@@ -2697,6 +2697,19 @@ Documented in [lite.md](lite.md). Not one of the steps above: it came from askin
 - Not yet: Firefox and Safari; a `kilojoule.toml` beside a notebook; CoolProp's slow start in Pyodide (about 80 s), not reported to Pyodide; a JupyterLab extension for the formulas and snippets views, on a kernel comm.
 - Tests: `tests/test_browser.py` (6), `tests/test_solver.py`.
 
+#### In JupyterLab, step 1 built 2026-12-26: the Formulas and Snippets views
+
+Documented in [jupyterlab.md](jupyterlab.md). The choices below are for review; they have no decision numbers yet.
+
+- **One page, two hosts.** `vscode/media/page.js` asks a host for what it used to ask VS Code: its elements, messages, kept state and drawing (`window.kjHost`, VS Code's webview when there's none). The pages' HTML moved from `vscode/src/` to `vscode/media/skeleton.js`, which both extensions read. `page.css` is unchanged: JupyterLab's copy is nested in `.kj-page`, its `@media` rules made container queries, and `jupyterlab/static/lab.css` names each `--vscode-*` color after a `--jp-*` one.
+- **The kernel answers, over a comm** (as recommended before this was built: no server extension, so it works in JupyterLite and where the kernel's Python is another). `kilojoule.editor.listen()` registers the comm's target; the extension runs it unseen before opening the comm. `Session(live=True)`: `context` there reads what the notebook set up and changes nothing, where VS Code's own process runs `setup()` and moves to the notebook's folder.
+- **Plain JavaScript, no Node** (as D163): `jupyterlab/static/remoteEntry.js` is the module-federation container written by hand. It takes JupyterLab's own copies of `@jupyterlab/notebook`, `rendermime`, `apputils`, `ui-components` and `@lumino/widgets` from the share scope. *Considered:* the usual TypeScript template, which needs Node to build and a second package to publish.
+- **In kiloJoule's wheel** (`[tool.setuptools.data-files]`), so `pip install kilojoule` is all there is to it. *Considered:* a package of its own with no requirements, lighter where JupyterLab's Python isn't the kernel's; it can be split off later.
+- **Drawing:** JupyterLab's own Markdown and MathJax, as a notebook's Markdown cell.
+- **Tried in** JupyterLite (JupyterLab's and Jupyter Notebook's interfaces, `tools/test_lite.py`), and by hand in a JupyterLab 4.7 server and Jupyter Notebook 7.7: the views, inserting, a restarted kernel, a notebook without kiloJoule in its cells.
+- Not yet: Tab stops (CodeMirror has a snippet function to try); settings for the `Comments` and `%%showcalc` defaults; the views in a tab of their own; what the views remember after a reload; the Homework and Settings views, which need a terminal and files, so not JupyterLite; a file name for `remoteEntry.js` that changes with its version, so a browser's cache can't hold an old one; a test in a JupyterLab server in CI.
+- Tests: `tests/test_jupyterlab.py` (7), `tests/test_editor.py` (the comm), `tools/test_lite.py --only views`.
+
 ### 25. Matrices, vectors and tensors
 
 Asked for by the user 2026-12-25: matrix notation and equations, then index (Einstein) notation and vector calculus. Four steps:

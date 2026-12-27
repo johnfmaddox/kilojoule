@@ -5,27 +5,12 @@
 const vscode = require("vscode");
 const { insertAtCursor, insertCells } = require("./notebook");
 const { View, draw } = require("./view");
-
-const SEARCH = `<details id="narrow">
-      <summary>Narrow the list</summary>
-      <div id="choices"></div>
-      <form id="value" class="line" title="Keep the formulas whose range admits a value">
-        <select id="symbol" aria-label="Symbol"></select>
-        <input id="amount" type="text" placeholder="2e4" aria-label="Value" autocomplete="off">
-        <input id="units" type="text" placeholder="units" aria-label="Units" autocomplete="off" spellcheck="false">
-        <button type="submit" class="secondary">Add</button>
-      </form>
-    </details>
-    <div id="given"></div>`;
-const USE = `<div class="line checks">
-        <label title="An argument on each line, with what it is and its units"><input id="comments" type="checkbox"> Comments</label>
-        <label title="Start a new cell with %%showcalc, so running it shows the calculation"><input id="showcalc" type="checkbox"> <code>%%showcalc</code></label>
-      </div>`;
+const { PAGES } = require("../media/skeleton");
 
 class Formulas extends View {
   /** @param {vscode.ExtensionContext} context @param {import("./view").Session} session */
   constructor(context, session) {
-    super(context, session, { id: "formulas", title: "Formulas", placeholder: "Nusselt cylinder, view factor, fin…", search: SEARCH, use: USE });
+    super(context, session, PAGES.formulas);
   }
 
   defaults() {

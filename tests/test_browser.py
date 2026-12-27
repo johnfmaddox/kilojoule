@@ -88,9 +88,10 @@ def test_a_snippet_for_another_setup_is_refused(tool, monkeypatch):
 def test_the_site_keeps_pyodides_own_versions(tool):
     lock = {"packages": {"mpmath": {"file_name": "mpmath-1.4.1-py3-none-any.whl"}, "numpy": {"file_name": "n.whl"}}}
     assert tool.overrides(lock) == [f"{tool.CDN}mpmath-1.4.1-py3-none-any.whl".join(["mpmath @ ", ""])]
-    made = tool.config(Path("out"), Path("overrides.txt"))
+    made = tool.config(Path("out"), Path("overrides.txt"), Path("wheels/kilojoule-1-py3-none-any.whl"))
     lock_settings = made["PyodideLockAddon"]
     assert lock_settings["enabled"] and lock_settings["wheels"] == ["wheels"]
     assert "ipywidgets" in lock_settings["prefetch_extra"]  # kj.formulas.browse()
     assert tool.PYODIDE in lock_settings["pyodide_lock_url"]
     assert made["LiteBuildConfig"]["contents"] == ["files"]
+    assert made["LiteBuildConfig"]["federated_extensions"] == [str(Path("wheels/kilojoule-1-py3-none-any.whl"))]

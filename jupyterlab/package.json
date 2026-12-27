@@ -1,0 +1,14 @@
+{
+  "name": "kilojoule",
+  "version": "0.1.0",
+  "description": "kiloJoule's formulas and snippets beside a notebook, in JupyterLab, Jupyter Notebook and JupyterLite",
+  "homepage": "https://github.com/johnfmaddox/kilojoule",
+  "license": "MIT",
+  "author": "Jack Maddox",
+  "jupyterlab": {
+    "_build": {
+      "load": "static/remoteEntry.js",
+      "extension": "./extension"
+    }
+  }
+}

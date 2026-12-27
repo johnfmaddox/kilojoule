@@ -68,6 +68,21 @@ include = ["kilojoule*"]
 "kilojoule.snippets" = ["library/*.toml", "outputs/*"]  # code to start from, and what each gives (tools/build_snippet_outputs.py)
 "kilojoule" = ["solid_data/*.json", "gas_data/*.csv", "substance_data/*.json", "substance_data/*.csv", "font_data/*"]  # built by tools/build_solid_tables.py, tools/build_gas_transport.py and tools/build_substances.py; font_data: the bundled Latin Modern fonts (kilojoule.fonts)
 
+# The JupyterLab extension (jupyterlab/), where JupyterLab, Jupyter Notebook and
+# JupyterLite look for one. Its pages are the VS Code extension's own files.
+[tool.setuptools.data-files]
+"share/jupyter/labextensions/kilojoule" = ["jupyterlab/package.json"]
+"share/jupyter/labextensions/kilojoule/static" = [
+    "jupyterlab/static/remoteEntry.js",
+    "jupyterlab/static/lab.css",
+    "vscode/media/skeleton.js",
+    "vscode/media/page.js",
+    "vscode/media/page.css",
+    "vscode/media/formulas.js",
+    "vscode/media/snippets.js",
+    "vscode/media/kj.svg",
+]
+
 [tool.setuptools_scm]
 write_to = "kilojoule/_version.py"
 fallback_version = "0.0.0"

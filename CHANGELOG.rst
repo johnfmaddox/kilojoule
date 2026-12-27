@@ -203,6 +203,12 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- A JupyterLab extension, which comes with kiloJoule: the VS Code
+  extension's Formulas and Snippets views beside the notebook, in
+  JupyterLab 4, Jupyter Notebook 7 and JupyterLite. It asks the
+  notebook's own kernel, over a comm that ``kilojoule.editor.listen()``
+  answers, so it shows that kernel's kiloJoule and needs nothing on the
+  server. See docs/jupyterlab.md.
 - kiloJoule runs in a browser's Python (Pyodide, JupyterLite). ``pip
   install kilojoule`` there no longer asks for ``nbconvert`` and
   ``ipynbname``, which can't be installed in one, and the solver and the

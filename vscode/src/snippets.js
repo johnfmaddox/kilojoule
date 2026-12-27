@@ -4,15 +4,12 @@
 
 const { insertAtCursor, insertCells } = require("./notebook");
 const { View, draw } = require("./view");
-
-const USE = `<div class="line checks">
-        <label id="withExample" title="Put a cell that defines the example's values first, so it runs as it is"><input id="example" type="checkbox"> With example data</label>
-      </div>`;
+const { PAGES } = require("../media/skeleton");
 
 class Snippets extends View {
   /** @param {import("vscode").ExtensionContext} context @param {import("./view").Session} session */
   constructor(context, session) {
-    super(context, session, { id: "snippets", title: "Snippets", placeholder: "plot, table, solve…", search: "", use: USE });
+    super(context, session, PAGES.snippets);
   }
 
   /** @param {any} state */

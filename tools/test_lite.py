@@ -2,6 +2,11 @@
 
     python tools/test_lite.py [--site FOLDER] [--only TEXT] [--browser chromium|firefox|webkit]
 
+Then it tries the Formulas and Snippets views of kiloJoule's JupyterLab
+extension (jupyterlab/), in JupyterLab's interface and in Jupyter Notebook's
+(``--only views`` for these alone): a search, the formula picked with its
+math drawn, and a cell inserted from each view.
+
 Needs Playwright with a browser (``pip install playwright``, ``playwright
 install chromium``) and the network, since the site takes Pyodide from its
 CDN. The notebook with real fluids takes a few minutes.
@@ -32,6 +37,67 @@ RUN = """async () => {
   await app.commands.execute('notebook:run-all-cells');
   return panel.content.model.toJSON().cells;
 }"""
+
+
+#: tries the views beside the notebook the address names; gives what it saw
+VIEWS = """async () => {
+  const wait = async (what, test, seconds = 240) => {
+    for (let i = 0; i < seconds * 5; i++) {
+      if (await test()) return;
+      await new Promise(r => setTimeout(r, 200));
+    }
+    throw new Error(`waited ${seconds} s for ${what}`);
+  };
+  await wait("the extension", () => window.kjLab, 120);
+  const session = window.kjLab.session;
+  const app = session.app;
+  const [formulas, snippets] = session.pages;
+  const $ = (page, id) => page.node.querySelector("#" + id);
+  await wait("a notebook", () => app.shell.currentWidget?.content?.widgets?.length);
+  const notebook = app.shell.currentWidget.content;
+  const cells = () => notebook.widgets.map(c => c.model.sharedModel.getSource());
+  const seen = {};
+
+  await app.commands.execute("kilojoule:formulas");
+  await wait("the formulas", () => $(formulas, "results").children.length > 100);
+  seen.formulas = $(formulas, "count").textContent;
+  $(formulas, "words").value = "churchill bernstein";
+  $(formulas, "words").dispatchEvent(new Event("input"));
+  await wait("the search", () => $(formulas, "results").children.length === 1, 30);
+  await wait("the formula found", () => $(formulas, "about").textContent.includes("Churchill"), 30);
+  await wait("its math", () => $(formulas, "about").querySelector("mjx-container"), 30);
+  seen.shown = $(formulas, "about").textContent.trim().slice(0, 40);
+  const before = cells().length;
+  $(formulas, "insert").click();
+  await wait("the formula's cell", () => cells().length === before + 1, 30);
+  seen.formulaCell = cells()[notebook.activeCellIndex];
+
+  await app.commands.execute("kilojoule:snippets");
+  await wait("the snippets", () => $(snippets, "results").children.length > 10, 30);
+  seen.snippets = $(snippets, "count").textContent;
+  await wait("a snippet's code", () => $(snippets, "about").querySelector("pre"), 30);
+  $(snippets, "insert").click();
+  await wait("the snippet's cell", () => cells().length === before + 2, 30);
+  seen.snippetCell = cells()[notebook.activeCellIndex];
+  seen.notices = session.pages.map(page => $(page, "notice").hidden ? "" : $(page, "notice").textContent);
+  return seen;
+}"""
+
+
+def view_problems(seen):
+    """What's wrong with what `VIEWS` saw, as lines of text"""
+    found = []
+    if not seen["formulas"].endswith(" formulas"):
+        found.append(f"the formulas' count reads {seen['formulas']!r}")
+    if "Churchill" not in seen["shown"]:
+        found.append(f"the formula shown starts {seen['shown']!r}")
+    if not (seen["formulaCell"].startswith("%%showcalc") and "churchill_bernstein(" in seen["formulaCell"]):
+        found.append(f"the formula's cell is {seen['formulaCell'][:80]!r}")
+    if not seen["snippets"].endswith(" snippets"):
+        found.append(f"the snippets' count reads {seen['snippets']!r}")
+    if "plt." not in seen["snippetCell"] or "${" in seen["snippetCell"]:
+        found.append(f"the snippet's cell is {seen['snippetCell'][:80]!r}")
+    return found
 
 
 class _Quiet(http.server.SimpleHTTPRequestHandler):
@@ -74,7 +140,9 @@ def main():
     parser.add_argument("--browser", default="chromium")
     parser.add_argument("--keep", type=Path, help="a folder for each notebook as it ran, and a picture of it")
     args = parser.parse_args()
-    names = sorted(f.name for f in (args.site / "files").glob("*.ipynb") if args.only in f.name)
+    notebooks = sorted(f.name for f in (args.site / "files").glob("*.ipynb"))
+    names = [name for name in notebooks if args.only in name]
+    views = [app for app in ("lab", "notebooks") if args.only in ("", "views")]
     server = serve(args.site)
     address = f"http://127.0.0.1:{server.server_address[1]}"
     failed = 0
@@ -98,9 +166,27 @@ def main():
                                                           "nbformat_minor": 5}), encoding="utf-8")
                 page.screenshot(path=args.keep / (Path(name).stem + ".png"))
             page.context.close()
+        for app in views:
+            page = browser.new_context(viewport={"width": 1500, "height": 1000}).new_page()
+            page.set_default_timeout(600_000)
+            start = time.monotonic()
+            page.goto(f"{address}/{app}/index.html?path={quote(notebooks[0])}")
+            try:
+                found = view_problems(page.evaluate(VIEWS))
+            except Exception as error:  # what it waited for and didn't see
+                found = [str(error).splitlines()[0]]
+            failed += bool(found)
+            where = "JupyterLab" if app == "lab" else "Jupyter Notebook"
+            print(f"{'FAILED' if found else 'ok':7}the views in {where} ({time.monotonic() - start:.0f} s)", flush=True)
+            for line in found:
+                print("       " + line)
+            if args.keep:
+                args.keep.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=args.keep / f"views in {app}.png")
+            page.context.close()
         browser.close()
     server.shutdown()
-    return 1 if failed or not names else 0
+    return 1 if failed or not (names or views) else 0
 
 
 if __name__ == "__main__":

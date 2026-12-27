@@ -10,6 +10,11 @@ of its own.
 
 It reads a notebook's cells to see how the notebook imports kiloJoule and
 what its ``setup()`` line says. It never runs them.
+
+The JupyterLab extension asks the notebook's own kernel instead, over a
+comm named ``kilojoule.editor`` (:func:`listen`), with the same requests as
+its messages. There kiloJoule is as the notebook set it up, and nothing
+here changes that: no ``setup()``, no change of folder.
 """
 
 import ast
@@ -24,6 +29,8 @@ from .snippets._syntax import text_of as snippet_text
 
 #: raised when a change to the methods breaks an older extension
 PROTOCOL = 1
+#: the comm's name, in a notebook's kernel
+COMM = "kilojoule.editor"
 
 METHODS = {}
 
@@ -40,7 +47,9 @@ class Session:
     """What the server remembers between requests: the notebook it's
     answering for"""
 
-    def __init__(self):
+    def __init__(self, live=False):
+        #: in the notebook's own kernel: what it set up is what's shown
+        self.live = live
         self.folder = None
         self.setup = None
         self.files = ()  # its settings files, and when each last changed
@@ -141,6 +150,8 @@ def _context(session, folder=None, cells=()):
     from kilojoule.formulas._sets import library
 
     prefix, setup = read_cells(cells)
+    if session.live:
+        return _live_context(session, prefix)
     changed = False
     messages = []
     if folder and folder != session.folder and os.path.isdir(folder):
@@ -169,6 +180,21 @@ def _context(session, folder=None, cells=()):
         changed = True
     if changed:
         session.messages = messages
+    return {"changed": changed, "prefix": session.prefix, "imported": prefix is not None,
+            "messages": session.messages}
+
+
+def _live_context(session, prefix):
+    """The same answer in the notebook's kernel, where ``setup()`` has run
+    or will: nothing is set up, reloaded or moved. ``changed`` says the
+    notebook has changed what the formulas show since the last answer."""
+    from kilojoule import params
+    from kilojoule.formulas._sets import library
+
+    now = (os.getcwd(), repr(params["formulas.textbooks"]), sum(len(s.formulas) for s in library.sets().values()))
+    changed = now != session.setup or (prefix or "kj.formulas") != session.prefix
+    session.setup, session.prefix = now, prefix or "kj.formulas"
+    session.messages = []  # the notebook's own setup() said what there was to say
     return {"changed": changed, "prefix": session.prefix, "imported": prefix is not None,
             "messages": session.messages}
 
@@ -644,9 +670,16 @@ def _settings_template(session, own=False):
 
 def answer(session, line):
     """The answer to a line: a dict to write as JSON"""
-    request = {}
     try:
         request = json.loads(line)
+    except ValueError as error:
+        return {"id": None, "error": f"{error}", "type": type(error).__name__}
+    return respond(session, request)
+
+
+def respond(session, request):
+    """The answer to a request, ``{"id": 1, "method": ..., "params": {...}}``"""
+    try:
         method = METHODS.get(request["method"])
         if method is None:
             raise ValueError(f"this kiloJoule has no {request['method']!r}; "
@@ -655,6 +688,27 @@ def answer(session, line):
     except Exception as error:
         number = request.get("id") if isinstance(request, dict) else None
         return {"id": number, "error": f"{error}" or type(error).__name__, "type": type(error).__name__}
+
+
+def listen():
+    """Answer an editor from this kernel, over comms named `COMM`: each
+    message a request, as :func:`respond` takes it, and each answer a
+    message back. Calling it again changes nothing. The JupyterLab
+    extension runs it in the notebook's kernel before it opens its comm."""
+    from comm import get_comm_manager
+
+    get_comm_manager().register_target(COMM, _opened)
+
+
+def _opened(comm, message):
+    session = Session(live=True)
+
+    @comm.on_msg
+    def received(message):
+        with warnings.catch_warnings():  # nothing of it belongs in a cell's output
+            warnings.simplefilter("ignore")
+            reply = respond(session, message["content"]["data"])
+        comm.send(json.loads(json.dumps(reply)))
 
 
 def serve(lines, write):

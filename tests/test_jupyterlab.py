@@ -1,0 +1,100 @@
+"""The JupyterLab extension (jupyterlab/): that the wheel carries every file
+it loads, and that it and kilojoule.editor name the same things. What it
+does in a browser is tried by tools/test_lite.py."""
+
+import json
+import re
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from kilojoule import editor
+
+ROOT = Path(__file__).resolve().parent.parent
+FOLDER = "share/jupyter/labextensions/kilojoule"
+
+pytestmark = pytest.mark.skipif(not (ROOT / "jupyterlab").is_dir(), reason="needs the repository's jupyterlab folder")
+
+
+@pytest.fixture(scope="module")
+def shipped():
+    """Where the wheel puts each file: folder -> the repository's paths"""
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["setuptools"]["data-files"]
+
+
+@pytest.fixture(scope="module")
+def script():
+    return (ROOT / "jupyterlab" / "static" / "remoteEntry.js").read_text(encoding="utf-8")
+
+
+def _constant(script, name):
+    """A constant's value, written in the script as a JSON string or number"""
+    return json.loads(re.search(rf"^  const {name} = (\"(?:[^\"\\]|\\.)*\"|\d+);$", script, re.MULTILINE).group(1))
+
+
+def test_every_file_the_wheel_names_is_there(shipped):
+    assert set(shipped) == {FOLDER, f"{FOLDER}/static"}
+    for paths in shipped.values():
+        for path in paths:
+            assert (ROOT / path).is_file(), path
+
+
+def test_jupyterlab_finds_the_extension_where_its_package_says(shipped, script):
+    package = json.loads((ROOT / "jupyterlab" / "package.json").read_text(encoding="utf-8"))
+    assert shipped[FOLDER] == ["jupyterlab/package.json"]
+    static = {Path(path).name for path in shipped[f"{FOLDER}/static"]}
+    build = package["jupyterlab"]["_build"]
+    assert build["load"] == "static/remoteEntry.js" and "remoteEntry.js" in static
+    assert build["extension"] == "./extension" and 'module !== "./extension"' in script
+    assert FOLDER.endswith("/" + package["name"]) and _constant(script, "NAME") == package["name"]
+    assert _constant(script, "VERSION") == package["version"]
+
+
+def test_the_wheel_has_every_file_the_extension_loads(shipped, script):
+    static = {Path(path).name for path in shipped[f"{FOLDER}/static"]}
+    asked = set(re.findall(r'\b(?:script|text)\("([^"]+)"\)', script))
+    assert asked == {"skeleton.js", "page.js", "page.css", "lab.css", "kj.svg"}
+    # and each page's own script, named by its id in skeleton.js
+    skeleton = (ROOT / "vscode" / "media" / "skeleton.js").read_text(encoding="utf-8")
+    pages = set(re.findall(r'^      id: "(\w+)",$', skeleton, re.MULTILINE))
+    assert pages == {"formulas", "snippets"} and "script(`${page.id}.js`)" in script
+    assert asked | {f"{page}.js" for page in pages} | {"remoteEntry.js"} == static
+
+
+def test_the_pages_are_the_vs_code_extensions_own(shipped):
+    # one copy of each: what's fixed for one host is fixed for the other
+    for path in shipped[f"{FOLDER}/static"]:
+        assert path.startswith("vscode/media/") or Path(path).name in ("remoteEntry.js", "lab.css")
+    page = (ROOT / "vscode" / "media" / "page.js").read_text(encoding="utf-8")
+    assert "window.kjHost ?? vscodeHost()" in page
+
+
+def test_the_extension_and_the_kernel_name_the_same_comm(script):
+    assert _constant(script, "COMM") == editor.COMM
+    assert _constant(script, "PROTOCOL") == editor.PROTOCOL
+    listen = _constant(script, "LISTEN")
+    compile(listen, "LISTEN", "exec")
+    assert "kilojoule.editor.listen()" in listen
+    for method in re.findall(r'\.ask\("([\w.]+)"', script):
+        assert method in editor.METHODS, method
+
+
+def test_what_it_runs_in_the_kernel_leaves_no_name_there(script, monkeypatch):
+    import comm
+
+    class Manager:
+        def register_target(self, name, opened):
+            pass
+
+    monkeypatch.setattr(comm, "get_comm_manager", Manager)
+    names = {"__name__": "__main__"}
+    exec(_constant(script, "LISTEN"), names)
+    assert set(names) <= {"__name__", "__builtins__"}
+
+
+def test_every_vs_code_color_the_pages_use_has_one_in_jupyterlab():
+    used = set(re.findall(r"--vscode-[\w-]+", (ROOT / "vscode" / "media" / "page.css").read_text(encoding="utf-8")))
+    given = set(re.findall(r"(--vscode-[\w-]+):", (ROOT / "jupyterlab" / "static" / "lab.css").read_text(encoding="utf-8")))
+    # a button's border is left to its fallback, as in VS Code's default themes
+    assert used - given == {"--vscode-button-border"}

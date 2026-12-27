@@ -1,7 +1,16 @@
 // @ts-check
 // What the pages share: the search box, the list, the one picked, and
 // talking to the extension. Everything they show comes from kiloJoule
-// through it. Each page's own script calls kjPage(start, own):
+// through it. The page is in a host: VS Code's webview, or another that
+// sets window.kjHost while the page's script runs (JupyterLab's extension):
+//   host.find(id)        the page's element with that id
+//   host.post(message)   to the extension
+//   host.listen(f)       f(message) for each one from the extension
+//   host.getState(), host.setState(state)   what the page remembers
+//   host.draw(element, text)   draw what kiloJoule wrote into an element (optional;
+//                        without it the text is HTML the extension drew)
+//   host.width()         the page's width
+// Each page's own script calls kjPage(start, own):
 //   start         what it remembers besides the words and the one picked
 //   own.items     the name an answer gives its list
 //   own.query     what a search asks, besides the words
@@ -20,19 +29,21 @@
 window.kjPage = function (start, own) {
   "use strict";
   // @ts-ignore
-  const vscode = acquireVsCodeApi();
+  const host = window.kjHost ?? vscodeHost();
   /** @returns {any} */
-  const $ = (id) => document.getElementById(id);
+  const $ = (id) => host.find(id);
+  /** A row's id: the pages of a host may share a document */
+  const rowId = (i) => `${own.items}-result-${i}`;
 
-  const state = { text: "", picked: "", ...start, ...(vscode.getState() || {}) };
+  const state = { text: "", picked: "", ...start, ...(host.getState() || {}) };
   let found = [];
   let shown; // the item in view
   let asked = 0; // the last search, and the last item, asked for: older answers are dropped
   let askedFor = 0;
   let timer;
 
-  const save = () => vscode.setState(state);
-  const post = (message) => vscode.postMessage(message);
+  const save = () => host.setState(state);
+  const post = (message) => host.post(message);
 
   /** An element: el("li", {class: "x"}, child, …) */
   function el(tag, given = {}, ...children) {
@@ -46,11 +57,13 @@ window.kjPage = function (start, own) {
     return made;
   }
 
-  /** HTML the extension drew from kiloJoule's Markdown; the page's security
-   * policy lets no script in it run */
-  function drawn(html, given = {}) {
+  /** What kiloJoule wrote, drawn: in VS Code, HTML the extension drew from
+   * its Markdown (the page's security policy lets no script in it run);
+   * in another host, the Markdown, which the host draws */
+  function drawn(text, given = {}) {
     const div = el("div", given);
-    div.innerHTML = html;
+    if (host.draw) host.draw(div, text);
+    else div.innerHTML = text;
     return div;
   }
 
@@ -84,7 +97,7 @@ window.kjPage = function (start, own) {
   function drawResults() {
     let group;
     $("results").replaceChildren(...found.flatMap((f, i) => {
-      const row = el("li", { role: "option", id: `result-${i}`, title: f.description || f.name,
+      const row = el("li", { role: "option", id: rowId(i), title: f.description || f.name,
         onclick: () => pick(f.id), ondblclick: () => insert("cell") }, ...own.row(f));
       const heading = own.group?.(f);
       if (heading === group) return [row];
@@ -96,13 +109,13 @@ window.kjPage = function (start, own) {
 
   function markPicked() {
     const index = found.findIndex((f) => f.id === state.picked);
-    found.forEach((_, i) => $(`result-${i}`)?.setAttribute("aria-selected", String(i === index)));
+    found.forEach((_, i) => $(rowId(i))?.setAttribute("aria-selected", String(i === index)));
     if (index < 0) {
       $("results").removeAttribute("aria-activedescendant");
       return;
     }
-    $("results").setAttribute("aria-activedescendant", `result-${index}`);
-    if (index) $(`result-${index}`)?.scrollIntoView({ block: "nearest" });
+    $("results").setAttribute("aria-activedescendant", rowId(index));
+    if (index) $(rowId(index))?.scrollIntoView({ block: "nearest" });
     else $("results").scrollTop = 0; // its heading too
   }
 
@@ -147,7 +160,7 @@ window.kjPage = function (start, own) {
     $("notice").hidden = false;
   }
 
-  window.addEventListener("message", ({ data }) => {
+  host.listen((data) => {
     switch (data.type) {
       case "defaults":
         own.defaults?.(data);
@@ -239,5 +252,19 @@ window.kjPage = function (start, own) {
     });
   }
 
-  return { state, $, el, drawn, chip, save, find, pick, copy, keep, ready: () => post({ type: "ready" }) };
+  return { state, $, el, drawn, chip, save, find, pick, copy, keep, width: () => host.width(), ready: () => post({ type: "ready" }) };
+
+  /** VS Code's webview: the page is the document */
+  function vscodeHost() {
+    // @ts-ignore
+    const vscode = acquireVsCodeApi();
+    return {
+      find: (id) => document.getElementById(id),
+      post: (message) => vscode.postMessage(message),
+      listen: (f) => window.addEventListener("message", ({ data }) => f(data)),
+      getState: () => vscode.getState(),
+      setState: (kept) => vscode.setState(kept),
+      width: () => window.innerWidth,
+    };
+  }
 };

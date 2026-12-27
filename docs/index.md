@@ -326,6 +326,7 @@ Checking and turning in homework <homework>
 :caption: Setting up
 
 VS Code extension <editor>
+JupyterLab extension <jupyterlab>
 In a browser <lite>
 Settings files <settings>
 Migrating notebooks <migrating>

@@ -1,0 +1,47 @@
+/* The pages in JupyterLab: page.css's rules, kept to the page (the extension
+   nests them in .kj-page and makes its @media rules ask about the page, not
+   the window), with VS Code's colors named after JupyterLab's theme. */
+.kj-page {
+  container: kj-page / size;
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  color: var(--jp-ui-font-color1); background: var(--jp-layout-color1);
+  font: var(--jp-ui-font-size1)/1.45 var(--jp-ui-font-family);
+
+  --vscode-foreground: var(--jp-ui-font-color1);
+  --vscode-font-size: var(--jp-ui-font-size1);
+  --vscode-font-family: var(--jp-ui-font-family);
+  --vscode-editor-font-family: var(--jp-code-font-family);
+  --vscode-editor-font-size: var(--jp-code-font-size);
+  --vscode-editor-foreground: var(--jp-content-font-color1);
+  --vscode-descriptionForeground: var(--jp-ui-font-color2);
+  --vscode-errorForeground: var(--jp-error-color1);
+  --vscode-focusBorder: var(--jp-brand-color1);
+  --vscode-widget-border: var(--jp-border-color2);
+  --vscode-panel-border: var(--jp-border-color2);
+  --vscode-input-foreground: var(--jp-ui-font-color1);
+  --vscode-input-background: var(--jp-input-background, var(--jp-layout-color1));
+  --vscode-input-border: var(--jp-border-color1);
+  --vscode-input-placeholderForeground: var(--jp-ui-font-color3);
+  --vscode-dropdown-foreground: var(--jp-ui-font-color1);
+  --vscode-dropdown-background: var(--jp-input-background, var(--jp-layout-color1));
+  --vscode-dropdown-border: var(--jp-border-color1);
+  --vscode-button-foreground: var(--jp-ui-inverse-font-color1);
+  --vscode-button-background: var(--jp-brand-color1);
+  --vscode-button-hoverBackground: var(--jp-brand-color0);
+  --vscode-button-secondaryForeground: var(--jp-ui-font-color1);
+  --vscode-button-secondaryBackground: var(--jp-layout-color2);
+  --vscode-button-secondaryHoverBackground: var(--jp-layout-color3);
+  --vscode-textLink-foreground: var(--jp-content-link-color);
+  --vscode-textPreformat-foreground: var(--jp-content-font-color1);
+  --vscode-textCodeBlock-background: var(--jp-layout-color2);
+  --vscode-list-hoverBackground: var(--jp-layout-color2);
+  --vscode-list-inactiveSelectionForeground: var(--jp-ui-font-color1);
+  --vscode-list-inactiveSelectionBackground: var(--jp-layout-color3);
+  --vscode-list-activeSelectionForeground: var(--jp-ui-inverse-font-color1);
+  --vscode-list-activeSelectionBackground: var(--jp-brand-color1);
+}
+/* what JupyterLab drew of kiloJoule's Markdown takes the page's own size and margins */
+.kj-page #about .jp-RenderedHTMLCommon { padding: 0; font-size: inherit; color: inherit; }
+.kj-page #about .jp-RenderedHTMLCommon > :first-child { margin-top: 8px; }
+.kj-page #about .MathJax { font-size: 1.08em; }
+.kj-page #about mjx-container[display="true"] { margin: 10px 0; overflow-x: auto; overflow-y: hidden; text-align: left; }

@@ -112,7 +112,7 @@
     $("amount").value = "";
     find();
   });
-  $("narrow").open = state.narrow ?? window.innerWidth >= 720; // a side bar has little room
+  $("narrow").open = state.narrow ?? page.width() >= 720; // a side bar has little room
   $("narrow").addEventListener("toggle", () => {
     state.narrow = $("narrow").open;
     save();

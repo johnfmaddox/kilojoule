@@ -6,7 +6,8 @@ The site is plain files, for GitHub Pages or any web server: Python runs
 in the visitor's browser (Pyodide), so there's nothing to install and no
 server to keep. This checkout's kiloJoule is built as a wheel and written
 into the site's package list with what it needs, so a notebook imports it
-with no ``%pip install`` cell. Pyodide itself and its own packages (NumPy,
+with no ``%pip install`` cell. The wheel's JupyterLab extension goes in too:
+the Formulas and Snippets views (docs/jupyterlab.md). Pyodide itself and its own packages (NumPy,
 SciPy, CoolProp, ...) come from its CDN when a notebook starts.
 
 Needs ``uv`` and the network. JupyterLite is installed by ``uv`` for the
@@ -134,10 +135,12 @@ def overrides(lock):
     return [f"{name} @ {CDN}{packages[name]['file_name']}" for name in OVERRIDES if name in packages]
 
 
-def config(output, overrides_file):
+def config(output, overrides_file, wheel):
     """``jupyter_lite_config.json``: what ``jupyter lite build`` is told"""
     return {
-        "LiteBuildConfig": {"contents": ["files"], "output_dir": str(output), "no_sourcemaps": True},
+        "LiteBuildConfig": {"contents": ["files"], "output_dir": str(output), "no_sourcemaps": True,
+                            # kiloJoule's wheel has its JupyterLab extension: the formulas and snippets views
+                            "federated_extensions": [str(wheel)]},
         "PyodideLockAddon": {
             "enabled": True,
             "pyodide_lock_url": CDN + "pyodide-lock.json",
@@ -178,7 +181,8 @@ def build(output=ROOT / "dist" / "lite"):
     with urllib.request.urlopen(CDN + "pyodide-lock.json") as response:
         lock = json.load(response)
     (WORK / "overrides.txt").write_text("\n".join(overrides(lock)) + "\n", encoding="utf-8")
-    _write(WORK / "jupyter_lite_config.json", config(output, WORK / "overrides.txt"))
+    [wheel] = (WORK / "wheels").glob("kilojoule-*.whl")
+    _write(WORK / "jupyter_lite_config.json", config(output, WORK / "overrides.txt", wheel))
     _write(WORK / "jupyter-lite.json", SITE)
     with_ = [part for requirement in BUILD for part in ("--with", requirement)]
     _run("uv", "run", "--no-project", "--python", "3.14", *with_, "jupyter", "lite", "build", cwd=WORK)

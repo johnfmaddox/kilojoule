@@ -7,6 +7,8 @@ kiloJoule's extension for VS Code puts formulas and ready-made code in the noteb
 - **Homework** has the steps for a course's homework, each run with a click.
 - **Settings** shows the `kilojoule.toml` files that apply to the notebook, and helps to write them.
 
+In JupyterLab and Jupyter Notebook, the first two come with kiloJoule itself: see [the JupyterLab extension](jupyterlab.md).
+
 ## Installing it
 
 It isn't on the Marketplace yet. From a clone of kiloJoule's repository:

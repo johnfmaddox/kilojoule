@@ -6,6 +6,7 @@
 const vscode = require("vscode");
 const { SetupError } = require("./backend");
 const { insertCells } = require("./notebook");
+const { body } = require("../media/skeleton");
 
 /** The setup cell: the course notebooks' header, with the presets to pick from */
 const SETUP = "import kilojoule as kj\nfrom kilojoule.symbols import *\n\n"
@@ -77,8 +78,7 @@ class View {
    * @param {vscode.ExtensionContext} context
    * @param {Session} session
    * @param {{id: string, title: string, placeholder: string, search: string, use: string}} page
-   *   id: its script's name in media/; search and use: HTML of its own, under
-   *   the search box and beside the buttons
+   *   one of media/skeleton.js's PAGES
    */
   constructor(context, session, page) {
     this.session = session;
@@ -119,7 +119,7 @@ class View {
 
   /** @param {vscode.Webview} webview */
   html(webview) {
-    const { id, title, placeholder, search, use } = this.page;
+    const { id, title } = this.page;
     const uri = (name) => webview.asWebviewUri(vscode.Uri.joinPath(this.media, name));
     const styles = [...this.styles.map((s) => webview.asWebviewUri(s)), uri("page.css")];
     const csp = `default-src 'none'; img-src ${webview.cspSource} data:; font-src ${webview.cspSource}; `
@@ -134,31 +134,7 @@ ${styles.map((s) => `<link rel="stylesheet" href="${s}">`).join("\n")}
 <title>${title}</title>
 </head>
 <body>
-<div id="notice" role="status" hidden></div>
-<main id="browser" hidden>
-  <section id="search" aria-label="Search">
-    <div class="line">
-      <input id="words" type="search" placeholder="${placeholder}" aria-label="Words to search for" autocomplete="off" spellcheck="false">
-      <button id="clear" class="quiet" title="Back to every one">Clear</button>
-    </div>
-    ${search}
-    <div id="messages" role="status"></div>
-    <div id="count" aria-live="polite"></div>
-  </section>
-  <ul id="results" role="listbox" tabindex="0" aria-label="${title}"></ul>
-  <article id="shown" aria-label="The one picked" hidden>
-    <div id="use">
-      <div id="options"></div>
-      <div class="line buttons">
-        <button id="insert" title="A new cell below the one selected; Tab goes from one part to the next">Insert cell</button>
-        <button id="cursor" class="secondary" title="At the cursor, in the cell or Python file being edited">At cursor</button>
-        <button id="copy" class="secondary" title="Copy the code">Copy</button>
-      </div>
-      ${use}
-    </div>
-    <div id="about"></div>
-  </article>
-</main>
+${body(this.page)}
 <script src="${uri("page.js")}"></script>
 <script src="${uri(`${id}.js`)}"></script>
 </body>

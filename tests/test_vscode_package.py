@@ -79,3 +79,10 @@ def test_the_instructors_extension_needs_the_first_and_names_what_it_has(instruc
                             "".join(instructor[n].decode() for n in instructor if n.endswith(".js"))))
     given = re.search(r"api: 1, ([^\n]+),", first)[1]
     assert needed and needed <= set(given.split(", "))
+
+
+def test_the_pages_html_goes_with_them(package):
+    # src/view.js takes it from media/skeleton.js, which JupyterLab's extension shares
+    _, files = package
+    assert b"kjSkeleton" in files["extension/media/skeleton.js"]
+    assert b'require("../media/skeleton")' in files["extension/src/view.js"]

@@ -254,3 +254,77 @@ def test_homework_and_the_course_folder_stand(session, tmp_path):
         "name": "Fin", "started": True, "check": None, "export": None, "assignment": None,
         "format": "html", "trouble": None, "turn_in": None}
     assert ask(session, "course.show", folder=str(tmp_path)) is None  # not a clone
+
+
+# ------------------------------------------------- in the notebook's kernel (JupyterLab)
+
+
+class _Comm:
+    """A comm as the kernel hands one to its target"""
+
+    def __init__(self):
+        self.sent = []
+
+    def on_msg(self, function):
+        self.receive = function
+
+    def send(self, data):
+        self.sent.append(data)
+
+    def ask(self, method, **given):
+        self.receive({"content": {"data": {"id": len(self.sent) + 1, "method": method, "params": given}}})
+        reply = self.sent[-1]
+        assert reply["id"] == len(self.sent) and "error" not in reply, reply
+        return reply["result"]
+
+
+@pytest.fixture
+def kernel_comm(monkeypatch):
+    """The comm JupyterLab opens, after ``listen()``"""
+    import comm
+
+    targets = {}
+
+    class Manager:
+        def register_target(self, name, opened):
+            targets[name] = opened
+
+    monkeypatch.setattr(comm, "get_comm_manager", Manager)
+    editor.listen()
+    editor.listen()  # again changes nothing
+    assert list(targets) == [editor.COMM]
+    opened = _Comm()
+    targets[editor.COMM](opened, {"content": {"data": {}}})
+    return opened
+
+
+def test_a_kernels_comm_answers_the_same_requests(kernel_comm):
+    assert kernel_comm.ask("hello")["protocol"] == editor.PROTOCOL
+    found = kernel_comm.ask("formulas.find", text="churchill bernstein")
+    assert found["formulas"][0]["id"].endswith("churchill_bernstein")
+    assert kernel_comm.ask("snippets.find", text="plot")["snippets"]
+    kernel_comm.receive({"content": {"data": {"id": 9, "method": "no.such"}}})
+    assert "has no 'no.such'" in kernel_comm.sent[-1]["error"]
+
+
+def test_in_a_kernel_the_context_leaves_the_notebooks_setup_alone(kernel_comm, tmp_path, monkeypatch):
+    # the VS Code server runs setup() and moves to the notebook's folder; a
+    # kernel is the notebook's own, with its states table and settings
+    saved = params._snapshot()
+    try:
+        kilojoule.setup("thermo", quiet=True)
+        folder = os.getcwd()
+        called = []
+        monkeypatch.setattr(kilojoule, "setup", lambda *args, **kwargs: called.append(args))
+        cells = ["import kilojoule as kj\nkj.setup('heat transfer', textbook='bergman7')"]
+        first = kernel_comm.ask("context", folder=str(tmp_path), cells=cells)
+        assert first == {"changed": True, "prefix": "kj.formulas", "imported": True, "messages": []}
+        assert not called and os.getcwd() == folder
+        assert kernel_comm.ask("context", cells=cells)["changed"] is False
+        # the notebook runs its own setup(): the formulas' sources change
+        params["formulas.textbooks"] = "bergman7"
+        assert kernel_comm.ask("context", cells=cells)["changed"] is True
+        assert kernel_comm.ask("context", cells=[]) == {
+            "changed": False, "prefix": "kj.formulas", "imported": False, "messages": []}
+    finally:
+        params._restore(saved)
