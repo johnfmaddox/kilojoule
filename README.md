@@ -5,35 +5,109 @@
   </picture>
 </h1>
 
+**Calculations that show their work.**
+
+kiloJoule is a Python package for engineering and science calculations in Jupyter notebooks. You write each step as ordinary Python. kiloJoule keeps the units, looks up the property data, and typesets the step with its numbers in it, the way you'd write it out by hand.
+
 ![PyPI - Version](https://img.shields.io/pypi/v/kilojoule)
 ![PyPI - License](https://img.shields.io/pypi/l/kilojoule)
 [![Tests](https://github.com/johnfmaddox/kilojoule/actions/workflows/tests.yml/badge.svg)](https://github.com/johnfmaddox/kilojoule/actions/workflows/tests.yml)
-[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/johnfmaddox/kilojoule-binder/HEAD?urlpath=git-pull?repo=https://github.com/johnfmaddox/kilojoule-notebooks)
 
-Convenience functions for solving thermodynamic and heat transfer problems
+A notebook starts with three lines, then says what's known:
 
-Installation
-------------
+```python
+import kilojoule as kj
+from kilojoule.symbols import *
+kj.setup("thermo", T="degC")
+
+water = kj.realfluid.Properties("water")
+mdot = Quantity(12, "kg/s")
+T_1, p_1 = Quantity(400, "degC"), Quantity(3, "MPa")
+p_2 = Quantity(10, "kPa")
+eta_t = 0.85
+```
+
+A cell that starts with `%%showcalc` then shows each calculation: the equation in symbols, the numbers and units that went into it, and the result.
+
+```python
+%%showcalc
+h_1 = water.h(T=T_1, p=p_1)
+s_1 = water.s(T=T_1, p=p_1)
+h_2s = water.h(p=p_2, s=s_1)
+Wdot_t = (eta_t*mdot*(h_1 - h_2s)).to("MW")
+```
+
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/turbine.png" width="644" alt="What the cell shows: the enthalpy and entropy of water at 400 °C and 3 MPa, the enthalpy after an ideal expansion to 10 kPa, and the turbine's power as an equation, then with its numbers and a conversion factor, then its result, 10.594 MW">
+
+The cell is the solution. Nothing is typed twice, so the numbers on the page are the numbers that were calculated: change a value, run the notebook again, and the write-up follows.
+
+## What it does
+
+The [documentation](https://kilojoule.readthedocs.io/en/latest/) shows each of these with its output.
+
+### Solves the equations you write
+
+Declare what's unknown and state the equations with `==`. kiloJoule finds which equations to combine, solves them with algebra where it can and numerically where it can't, and checks the result. Here a plate in the sun loses heat to the air by convection and to the sky by radiation:
+
+```python
+%%showcalc --solve
+T_s = Unknown("degC", bounds=(0, 200))
+q_rad = epsilon*sigma*(T_s.to("K")**4 - T_sky.to("K")**4)
+q_sun == h*(T_s - T_air) + q_rad
+```
+
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/solve.png" width="801" alt="What the cell shows: the two equations with the unknown surface temperature marked, then with their numbers, a check that both sides are 800 W/m², and the solution: a radiative flux of 382.42 W/m² and a surface temperature of 59.798 °C">
+
+Differential equations, matrix equations and vector calculus are written the same way.
+
+### Knows the formulas, their ranges and their sources
+
+`kj.formulas` has more than 300 formulas: the laws, definitions and correlations of heat transfer, fluid flow, thermodynamics and mass transfer. Search them by words and by what applies. In a calculation, a formula shows as its equation, warns when a value is outside its range, and names its source:
+
+```python
+%%showcalc
+Re_D = (V*D/air.nu(T=T_f, p=p_atm)).to("")
+Pr = air.Pr(T=T_f, p=p_atm)
+Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)
+```
+
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/formulas.png" width="769" alt="What the cell shows: the Reynolds number, 7908, and the Prandtl number of air from its properties, then the Churchill-Bernstein correlation as an equation, with its numbers, and its result, a Nusselt number of 46.98, with a line naming Churchill and Bernstein (1977)">
+
+### Optimizes a design
+
+Name a design variable and the result to make smallest or largest. This is the thickness of insulation that costs least over ten years:
+
+```python
+%%showcalc
+L_ins = kj.Design("mm", bounds=(20, 300))
+cost = (price_ins*L_ins + price_heat*t_life*k_ins*Delta_T/L_ins).to("USD/m^2")
+kj.minimize(cost)   #[plot]
+```
+
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/optimize-1.png" width="400" alt="The plot the cell draws: cost against insulation thickness, falling steeply from 20 mm, with the optimum starred at 145 mm and rising slowly to 300 mm">
+
+The cell also shows how it got there: the cost as a formula, its derivative, and where that's zero.
+
+### And more
+
+- **Units in every number.** Units from different systems go into one calculation, and the conversion is shown as a factor. Units that can't be combined are an error on the line with the mistake.
+- **Properties by name.** 137 fluids from CoolProp, NASA's fits for more than a thousand ideal gases, humid air, more than 150 solids and more than 60 surfaces, all asked for the same way and all from public sources.
+- **States in a table.** Two properties fix a state, and the table feeds the calculations and the property diagrams.
+- **Sources cited.** `kj.Sources()` lists the references behind every property and formula a notebook used.
+- **Figures in one style.** `kj.figures` draws schematics with labels that take their values from the calculation.
+- **Tools for teaching.** Student versions, printed worksheets, rubrics that score correct answers, and problem banks, all made from the solution notebook.
+- **A VS Code extension** that searches the formulas beside the notebook and inserts the one you pick.
+
+## Get started
+
+kiloJoule needs Python 3.14 or later.
 
 ```bash
 pip install kilojoule
 ```
 
-Description
-===========
+Then start a Jupyter notebook with the three lines at the top of this page, and write a `%%showcalc` cell. The [documentation](https://kilojoule.readthedocs.io/en/latest/) has a guide to each part.
 
-kilojoule is a Python module/package to provide convenience functions
-for performing thermodynamic and heat transfer calculations.  The
-primary use case for these functions is in scripts written to solve 
-specific problems.  To that end, simplicity of syntax for variables
-and readability of output are prioritized over speed.  Wrapper
-functions are provided to pull thermodynamic properties from multiple 
-sources (CoolProp for real fluids and NASA's fits for ideal gases) using 
-a consistent syntax regardless of the source and including units 
-(supplied by the Pint library) as an integral part of all calculations.  
-Variable names are chosen to be consistent with those commonly used in 
-the mechanical engineering texts.  
+## License
 
-The [GitHub: kilojoule-notebooks](https://github.com/johnfmaddox/kilojoule-notebooks) repository contains Jupyter notebooks with detailed installation and usage instructions along with example notebooks.
-
-
+kiloJoule is free and open source, under the [MIT license](https://github.com/johnfmaddox/kilojoule/blob/main/LICENSE.txt). The Latin Modern fonts it bundles keep their own, the [GUST Font License](https://github.com/johnfmaddox/kilojoule/blob/main/kilojoule/font_data/GUST-FONT-LICENSE.TXT).

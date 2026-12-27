@@ -1,0 +1,165 @@
+/* The docs' own styles, over the theme's (Furo): pictures in the dark scheme,
+   then the front page, docs/index.md: its lead, its links, the list of
+   topics, and the panel under each example that holds what the example gives.
+   A color the theme has for both schemes is used with the light one as the
+   fallback, so the page still reads under a theme without them. */
+
+:root {
+  --kj-navy: #1f4e79;      /* the logo's colors */
+  --kj-orange: #e07a2f;
+  --kj-line: #d9dee4;
+  --kj-panel: #f6f8fa;
+  --kj-quiet: #5b6673;
+}
+
+/* Figures and diagrams are drawn in dark ink on nothing, for white paper:
+   give them white in the dark scheme too */
+article img {
+  background-color: #fff;
+}
+
+/* The lead: the tagline, then a sentence or two */
+.kj-lead p:first-child {
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-brand-primary, var(--kj-navy));
+  margin: 0.3em 0 0.45em;
+}
+.kj-lead p {
+  font-size: 1.15em;
+  line-height: 1.55;
+  max-width: 42em;
+}
+
+/* Links drawn as buttons; the first is the main one */
+.kj-links p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin: 1.2em 0 2em;
+}
+.kj-links a,
+.kj-links a:visited {
+  padding: 0.5em 1.1em;
+  border: 1px solid var(--color-brand-primary, var(--kj-navy));
+  border-radius: 6px;
+  color: var(--color-brand-primary, var(--kj-navy));
+  font-weight: 600;
+  text-decoration: none;
+}
+.kj-links a:first-child,
+.kj-links a:first-child:visited {
+  background: var(--kj-navy);
+  border-color: var(--kj-navy);
+  color: #fff;
+}
+.kj-links a:hover,
+.kj-links a:focus {
+  border-color: var(--kj-orange);
+  box-shadow: 0 0 0 2px var(--kj-orange);
+}
+
+/* What an example gives. It's a sheet of white paper in a dark theme too:
+   the output's own colors (a solved value's shade, a plot) are made for white. */
+.docutils.container.kj-output {   /* this exactly: the theme takes a container's padding away */
+  margin: 0 0 1.8em;
+  padding: 0.5em 1em 0.6em;
+  border: 1px solid var(--kj-line);
+  border-left: 4px solid var(--kj-orange);
+  border-radius: 0 6px 6px 0;
+  background: #fff;
+  color: #1f2328;
+  overflow-x: auto;
+}
+.kj-output::before {
+  content: "Shows";
+  display: block;
+  margin: 0.1em 0 0.3em;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kj-quiet);
+}
+.kj-output div.math,
+.kj-output mjx-container[display="true"] {
+  margin: 0.5em 0 !important;
+}
+.kj-output img {
+  max-width: 100%;
+  height: auto;
+}
+.kj-output figure {
+  margin: 0.6em 0;
+}
+.kj-output figcaption,
+.kj-output caption {
+  display: none;   /* the page's own text says what the picture is */
+}
+.kj-output table {
+  /* as wide as it needs, up to a point: the panel scrolls sideways rather
+     than squeeze a column to a word a line */
+  width: max-content;
+  max-width: 64em;
+  margin: 0.5em 0;
+  border-collapse: collapse;
+  font-size: 0.82em;
+}
+.kj-output th,
+.kj-output td {
+  padding: 0.3em 0.6em;
+  border: 1px solid var(--kj-line);
+  text-align: right;
+  vertical-align: middle;
+}
+.kj-output th {
+  background: var(--kj-panel);
+}
+.kj-output a {
+  color: var(--kj-navy);
+}
+
+/* The topics: a list drawn as a grid of cards, each a link and a line under it */
+.kj-topics ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
+  gap: 0.7em;
+  margin: 1em 0 2em;
+  padding: 0;
+  list-style: none;
+}
+.kj-topics li {
+  margin: 0;
+  padding: 0.7em 0.9em;
+  border: 1px solid var(--color-background-border, var(--kj-line));
+  border-top: 3px solid var(--color-brand-primary, var(--kj-navy));
+  border-radius: 0 0 6px 6px;
+  background: var(--color-background-secondary, var(--kj-panel));
+  list-style: none;
+}
+.kj-topics li p {
+  margin: 0;
+  font-size: 0.92em;
+  line-height: 1.4;
+}
+.kj-topics li a {
+  display: block;
+  margin-bottom: 0.2em;
+  font-size: 1.08em;
+  font-weight: 600;
+  color: var(--color-brand-primary, var(--kj-navy));
+  text-decoration: none;
+}
+.kj-topics li a:hover,
+.kj-topics li a:focus {
+  text-decoration: underline;
+}
+
+/* A picture of the editor, or of a figure: never wider than the text */
+.kj-picture img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--kj-line);
+  border-radius: 6px;
+}

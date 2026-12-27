@@ -5,7 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kilojoule"
 dynamic = ["version"]
-description = "A convenience package for engineering calculations with a focus on fluid mechanics, thermodynamics, and heat transfer"
+description = "Calculations that show their work: units, property data and worked solutions for engineering and science in Jupyter notebooks"
+keywords = ["thermodynamics", "heat transfer", "fluid mechanics", "engineering education", "units", "Jupyter"]  # as in CITATION.cff
 readme = "README.md"
 license = "MIT AND LPPL-1.3c"  # kiloJoule's code; the bundled Latin Modern fonts (GUST Font License = LPPL 1.3c + a request)
 license-files = ["LICENSE.txt", "kilojoule/font_data/GUST-FONT-LICENSE.TXT", "kilojoule/font_data/NOTICE.md"]
@@ -46,7 +47,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/johnfmaddox/kilojoule"
-Notebooks = "https://github.com/johnfmaddox/kilojoule-notebooks"
+Documentation = "https://kilojoule.readthedocs.io"
 Changelog = "https://github.com/johnfmaddox/kilojoule/blob/main/CHANGELOG.rst"
 
 [project.optional-dependencies]
@@ -56,7 +57,7 @@ widgets = ["ipywidgets>=8"]  # kj.formulas.browse()
 grading = ["pypdf", "openpyxl"]  # grading packets (pypdf), score sheets (openpyxl)
 course = ["pyyaml"]  # publishing a course file (kilojoule.course publish); students don't need it
 scan = ["pypdf", "zxing-cpp", "pypdfium2"]  # sort_scans: reading worksheets' QR codes (zxing-cpp) from rendered pages (pypdfium2)
-docs = ["sphinx", "myst-parser", "sphinxcontrib-mermaid"]  # built by Read the Docs; see .readthedocs.yaml
+docs = ["sphinx", "furo", "myst-parser", "sphinxcontrib-mermaid"]  # built by Read the Docs; see .readthedocs.yaml
 
 [tool.setuptools.packages.find]
 include = ["kilojoule*"]

@@ -71,7 +71,9 @@ source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
 # MyST: $...$ and $$...$$ as math, ::: fences for admonitions, and an anchor
 # on each heading down to level 4, so links like [Decisions](#decisions)
 # work. ```mermaid blocks, which GitHub and Obsidian draw, are drawn here too.
-myst_enable_extensions = ["dollarmath", "colon_fence"]
+# amsmath: a \begin{align} block with no $$ around it is an equation, as in
+# the outputs the front page includes (docs/front/out)
+myst_enable_extensions = ["dollarmath", "colon_fence", "amsmath"]
 myst_heading_anchors = 4
 myst_fence_as_directive = ["mermaid"]
 
@@ -131,7 +133,9 @@ release = ""  # Is set by calling `setup.py docs`
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+# front/out: what the front page's examples give (tools/build_front_page.py),
+# included by index.md and not pages themselves
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "front/out"]
 
 # The reST default role (used for this markup: `text`) to use for all documents.
 # default_role = None
@@ -147,8 +151,8 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 # output. They are ignored by default.
 # show_authors = False
 
-# The name of the Pygments (syntax highlighting) style to use.
-pygments_style = "sphinx"
+# The Pygments (syntax highlighting) style is the theme's: one for its
+# light scheme and one for its dark.
 
 # A list of ignored prefixes for module index sorting.
 # modindex_common_prefix = []
@@ -159,20 +163,31 @@ pygments_style = "sphinx"
 
 # -- Options for HTML output -------------------------------------------------
 
-# The theme to use for HTML and HTML Help pages.  See the documentation for
-# a list of builtin themes.
-html_theme = "alabaster"
+# The theme to use for HTML and HTML Help pages: Furo, which has a light and
+# a dark scheme, a list of the page's sections at the right, and a layout
+# that works on a phone.
+html_theme = "furo"
 
-# Theme options are theme-specific and customize the look and feel of a theme
-# further.  For a list of options available for each theme, see the
-# documentation. Alabaster puts its ``logo`` (within the static path) at the
-# top of the sidebar, in place of the project name. The logo files are built
-# by tools/build_logo.py.
+# Furo shows the logo for the reader's scheme (both within the static path,
+# built by tools/build_logo.py) at the top of the sidebar. The logo has the
+# name in it, so the name isn't written under it. Links and the sidebar's
+# highlights take the logo's navy, lightened in the dark scheme so it reads.
 html_theme_options = {
-    "sidebar_width": "300px",
-    "page_width": "1200px",
-    "logo": "logo/kilojoule-logo.svg",
+    "light_logo": "logo/kilojoule-logo.svg",
+    "dark_logo": "logo/kilojoule-logo-dark.svg",
+    "sidebar_hide_name": True,
+    "light_css_variables": {
+        "color-brand-primary": "#1f4e79",
+        "color-brand-content": "#1f4e79",
+    },
+    "dark_css_variables": {
+        "color-brand-primary": "#8ab8e6",
+        "color-brand-content": "#8ab8e6",
+    },
 }
+
+# The browser tab's title, without the version: a working copy's is long
+html_title = "kiloJoule"
 
 # Add any paths that contain custom themes here, relative to this directory.
 # html_theme_path = []
@@ -200,6 +215,10 @@ html_favicon = "_static/logo/favicon.ico"
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ["_static"]
+
+# The docs' own styles: pictures on white in the dark scheme, and the front
+# page's layout (its lead, its links, the outputs under each example)
+html_css_files = ["kilojoule.css"]
 
 # If not '', a 'Last updated on:' timestamp is inserted at every page bottom,
 # using the given strftime format.
