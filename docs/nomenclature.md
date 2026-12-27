@@ -54,7 +54,7 @@ volumetric_flow_rate_in = mass_flow_rate_in/density[1]
 >
 > $$
 > \begin{aligned}
->   {\rho}_{ 1 } &=  \underset{ \mathrm{water} }{ \mathrm{density} }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
+>   {\rho}_{ 1 } &=  \underset{ \mathrm{water} }{ \mathrm{density} }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
 > \end{aligned}
 > $$
 >
@@ -67,8 +67,8 @@ volumetric_flow_rate_in = mass_flow_rate_in/density[1]
 > $$
 > \begin{aligned}
 >   \dot{V}_{\mathrm{in}} &=  \frac{ \dot{m}_{\mathrm{in}} }{ {\rho}_{ 1 } } \\
->     &= \frac{ 2\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }\\
->     &= 0.00200359\ \frac{\mathrm{m}^{3}}{\mathrm{s}}
+>     &= \frac{ 2\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }\\
+>     &= 0.002003592\ \frac{\mathrm{m}^{3}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -104,7 +104,7 @@ rho[2] = water.rho(T=T[2], p=p[2])
 >
 > $$
 > \begin{aligned}
->   {\rho}_{ 2 } &=  \underset{ \mathrm{water} }{ \rho }\left( T = {T}_{ 2 }, p = {p}_{ 2 } \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
+>   {\rho}_{ 2 } &=  \underset{ \mathrm{water} }{ \rho }\left( T = {T}_{ 2 }, p = {p}_{ 2 } \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
 > \end{aligned}
 > $$
 <!-- kj:end -->

@@ -510,6 +510,20 @@ def test_solids_liquids_and_pairs_of_gases():
         assert copper.k(T=Quantity(300, "K")).is_exact
 
 
+def test_a_gas_above_its_critical_temperature_gets_the_gas_figures():
+    # CoolProp calls nitrogen at room conditions supercritical_gas; its source states a figure for the dilute gas
+    nitrogen = kj.realfluid.Properties("Nitrogen")
+    room = dict(T=Quantity(350, "K"), p=Quantity(1, "atm"))
+    viscosity = nitrogen.mu(**room)
+    assert viscosity.relative_uncertainty == pytest.approx(0.002)
+    assert "0.2 % for viscosity" in viscosity.uncertainty_budget()[0][3]
+    # far from dilute, the figure for the whole range
+    dense = nitrogen.mu(T=Quantity(350, "K"), p=Quantity(200, "atm"))
+    assert dense.relative_uncertainty == pytest.approx(0.08)
+    state = _properties._fluid_state(nitrogen, room)
+    assert (state["phase"], state["also"]) == ("vapor", "supercritical")
+
+
 def test_what_the_sources_report_is_well_formed():
     data = _properties.reported()
     assert len(data) > 150

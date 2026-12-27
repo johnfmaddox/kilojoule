@@ -42,7 +42,7 @@ density[1] = water.density(temperature=temperature[1], pressure=pressure[1])
 >
 > $$
 > \begin{aligned}
->   {\rho}_{ 1 } &=  \underset{ \mathrm{water} }{ \mathrm{density} }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
+>   {\rho}_{ 1 } &=  \underset{ \mathrm{water} }{ \mathrm{density} }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -63,7 +63,7 @@ h[2] = water.h(T=T[1], x=0)
 > [!example] Output
 > $$
 > \begin{aligned}
->   {\rho}_{ 2 } &=  \underset{ \mathrm{water} }{ \rho }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
+>   {\rho}_{ 2 } &=  \underset{ \mathrm{water} }{ \rho }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
 > \end{aligned}
 > $$
 >

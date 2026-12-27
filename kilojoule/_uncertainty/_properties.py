@@ -221,14 +221,16 @@ def _fits(row, state) -> int | None:
     if wanted:
         if phase is None or wanted == "critical":
             return None
+        # a figure for the phase the state is in says more than one for a range of T and p that
+        # takes in every phase, and one for the dilute gas more than one for all of the vapor
         if wanted == "dilute":
             if phase != "vapor" or p is None or p > 1.0:
                 return None
-            score += 2
-        elif wanted != phase:
+            score += 4
+        elif wanted == phase:
+            score += 3
+        elif wanted != state.get("also"):
             return None
-        else:
-            score += 1
     words = row.get("range_note", "")
     if words and "T_min" not in row and "T_max" not in row and T is not None:
         # "moderate temperatures", "low and high temperatures": no numbers to compare with
@@ -267,13 +269,15 @@ def _from_rows(key, kind, state, names=(), reference=None) -> Stated | None:
         (score, row["value"], row) for _, row in rows if (score := _fits(row, state)) is not None]
     outside = ""
     if fitting:
+        # the closest fit; of two as close, one figure before a range of them, then the larger
         best = max(score for score, _, _ in fitting)
-        row = max((item for item in fitting if item[0] == best), key=lambda item: item[1])[2]
+        row = max((item for item in fitting if item[0] == best), key=lambda item: ("from" not in item[2], item[1]))[2]
     else:
         # none is stated for this state: the middle one of those stated, the critical region's left out,
         # and of the same phase if there are any
         usual = [row for _, row in rows if row.get("phase") != "critical" and row["unit"] == "%"]
-        same = [row for row in usual if state.get("phase") and row.get("phase") == state["phase"]]
+        same = [row for row in usual if state.get("phase") and row.get("phase") in (
+            state["phase"], "dilute" if state["phase"] == "vapor" and (state.get("p") or 0) <= 1.0 else state["phase"])]
         usual = sorted(same or usual or [row for _, row in rows], key=lambda row: row["value"])
         row = usual[(len(usual) - 1) // 2]
         outside = (", the middle of the figures it states" if state.get("typical") or len(usual) > 1 and not same
@@ -375,8 +379,12 @@ def _kelvin(value):
         return None
 
 
-_PHASES = {"gas": "vapor", "liquid": "liquid", "supercritical": "supercritical", "supercritical_gas": "supercritical",
-           "supercritical_liquid": "supercritical", "twophase": None, "critical_point": None}
+#: CoolProp's phase -> (the phase a figure is stated for, another it may be stated for). Above its
+#: critical temperature and below its critical pressure a fluid is a gas, as air and nitrogen are at
+#: room conditions: CoolProp calls that supercritical_gas, and a source states its figure for the gas
+_PHASES = {"gas": ("vapor", None), "liquid": ("liquid", None), "supercritical": ("supercritical", None),
+           "supercritical_gas": ("vapor", "supercritical"), "supercritical_liquid": ("liquid", "supercritical"),
+           "twophase": (None, None), "critical_point": (None, None)}
 
 _states = {}
 
@@ -390,7 +398,7 @@ def _fluid_state(obj, kwargs) -> dict:
         key = None
     if key is not None and key in _states:
         return _states[key]
-    state = {"T": None, "p": None, "phase": None}
+    state = {"T": None, "p": None, "phase": None, "also": None}
     try:
         T = kwargs["T"] if "T" in kwargs else obj._lookup("T", **kwargs)
         state["T"] = _kelvin(T)
@@ -407,7 +415,7 @@ def _fluid_state(obj, kwargs) -> dict:
             if phase == "twophase":  # a mixture of the two: the one there's more of
                 x = obj._lookup("x", **kwargs)
                 phase = "gas" if float(np.mean(getattr(x, "_magnitude", x))) >= 0.5 else "liquid"
-            state["phase"] = _PHASES.get(phase)
+            state["phase"], state["also"] = _PHASES.get(phase, (None, None))
     except Exception as error:
         logger.debug("the state of a lookup couldn't be found: %s", error)
     if key is not None:

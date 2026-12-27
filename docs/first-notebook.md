@@ -73,7 +73,7 @@ c_p = water.isobaric_specific_heat(temperature=T_1, pressure=p_atm)
 > [!example] Output
 > $$
 > \begin{aligned}
->   \rho &=  \underset{ \mathrm{water} }{ \mathrm{density} }\left( T = T_{1}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
+>   \rho &=  \underset{ \mathrm{water} }{ \mathrm{density} }\left( T = T_{1}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
 > \end{aligned}
 > $$
 >
@@ -104,7 +104,7 @@ Q = m_w*c_p*(T_2 - T_1)
 > $$
 > \begin{aligned}
 >   m_{w} &=   \rho  \cdot  V  \\
->     &= 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  1.0\ \mathrm{l} \cdot \left( \frac{ 1\ \mathrm{m}^{3} }{ 1000\ \mathrm{l} } \right)\\
+>     &= 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  1.0\ \mathrm{l} \cdot \left( \frac{ 1\ \mathrm{m}^{3} }{ 1000\ \mathrm{l} } \right)\\
 >     &= 1.0\ \mathrm{kg}
 > \end{aligned}
 > $$
@@ -254,7 +254,7 @@ kj.Summary();
 <!-- kj:output -->
 > [!example] Output
 > $$
-> \begin{aligned}{ Q }&={ 3.3\times 10^{2}\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} }\\{ V }&={ 1.0\ \mathrm{l} }&{ \dot{W}_{e} }&={ 1500\ \mathrm{W} }&{ c_{p} }&={ 4.184\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} }\\{ \mathrm{cost} }&={ 0.014\ \mathrm{USD} }&{ m_{w} }&={ 1.0\ \mathrm{kg} }&{ p_{\mathrm{atm}} }&={ 1\ \mathrm{atm} }\\{ \mathrm{price} }&={ 0.15\ \frac{\mathrm{USD}}{\mathrm{kWh}} }&{ \rho }&={ 998.21\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }&{ t }&={ 3.7\ \mathrm{min} }\end{aligned}
+> \begin{aligned}{ Q }&={ 3.3\times 10^{2}\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} }\\{ V }&={ 1.0\ \mathrm{l} }&{ \dot{W}_{e} }&={ 1500\ \mathrm{W} }&{ c_{p} }&={ 4.184\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} }\\{ \mathrm{cost} }&={ 0.014\ \mathrm{USD} }&{ m_{w} }&={ 1.0\ \mathrm{kg} }&{ p_{\mathrm{atm}} }&={ 1\ \mathrm{atm} }\\{ \mathrm{price} }&={ 0.15\ \frac{\mathrm{USD}}{\mathrm{kWh}} }&{ \rho }&={ 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }&{ t }&={ 3.7\ \mathrm{min} }\end{aligned}
 > $$
 <!-- kj:end -->
 
