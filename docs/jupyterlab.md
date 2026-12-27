@@ -47,7 +47,11 @@ What's inserted has parts to fill in, as [in VS Code](editor.md#inserting-it): t
 
 A name written in two places, such as a plot's units and its axis label's, is typed in both at once. Moving the cursor anywhere else also ends it. While JupyterLab's own list of completions is open, the keys are that list's.
 
+![The Properties view beside a notebook in JupyterLab: water found, a state looked up in the view, and the lookup inserted and calculated](../jupyterlab/images/properties.png)
+
 In **Properties**, the list, the state you look up and what's inserted work as [in VS Code](editor.md#finding-a-substances-properties). In the [site that runs in a browser](lite.md), a fluid's first lookup waits a minute or more for CoolProp to load; solids, surfaces, liquids and ideal gases answer at once.
+
+![The Plots view beside a notebook in JupyterLab: a T-s diagram of water with the notebook's four states marked, in the view and in the notebook](../jupyterlab/images/plots.png)
 
 In **Plots**, a diagram is drawn by the notebook's own kernel, so the states you name are marked in the view's picture once the notebook has them in its states table. One it doesn't have yet is named under the picture. See [Drawing a plot](editor.md#drawing-a-plot).
 
@@ -103,5 +107,7 @@ The extension runs `kilojoule.editor.listen()` in the kernel, then opens a comm 
 The kernel names files by their paths on its computer, and JupyterLab by their paths from the folder it shows. The kernel says where the notebook is (`notebook.place`), and the extension turns one name into the other from that.
 
 To try the two in a JupyterLab server: `python tools/test_lab.py --jupyter PATH/TO/jupyter`, with the `jupyter` of a Python that has JupyterLab. It starts a server with this checkout's extension and kiloJoule, checks a homework notebook, makes its files and opens its settings.
+
+The pictures on this page are taken by `python tools/lab_pictures.py --jupyter PATH/TO/jupyter`, and the VS Code extension's by `python tools/vscode_pictures.py --code PATH/TO/Code.exe`: take them again when a view's look changes.
 
 To try a change: `python tools/build_lite.py`, then `python tools/test_lite.py --only views`, which tries the views and the Tab stops, keys pressed, in JupyterLab's interface and in Jupyter Notebook's.
