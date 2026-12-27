@@ -267,6 +267,7 @@ display(Markdown("\n".join(_rows)))
 | `styles.result` | how a calculation's result (the r stage) is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |
 | `styles.emphasis` | how a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | decoration double underline |
 | `styles.uncertainty` | how the ± and the uncertainty after a value shown with one is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | color gray |
+| `styles.uncertain_digits` | how the digits past a value's last certain one, where a set number of figures shows them is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |
 | `styles.mark_resolved` | whether a value that was found is marked where styles.solved or styles.optimized gives it no style: a check under what the solver found, a filled diamond under what the optimizer picked | `False` |
 <!-- kj:end -->
 

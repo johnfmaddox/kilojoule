@@ -147,6 +147,22 @@ def escape_latex_outside_math(text):
     )
 
 
+#: part of a table's entry in a color: its digits past the last certain
+#: one (kilojoule.organization, the ``uncertain_digits`` style)
+_COLORED_RE = re.compile(r'<span style="color: (#[0-9A-Fa-f]{6}|[a-z]+)">([^<]*)</span>')
+
+
+def _entry_latex(text):
+    """A table entry's text as LaTeX, with a part that has a color in it"""
+    from ..styles import for_latex
+
+    parts = _COLORED_RE.split(text)  # text, color, colored, text, color, colored, ...
+    done = escape_latex(parts[0])
+    for color, colored, after in zip(parts[1::3], parts[2::3], parts[3::3]):
+        done += for_latex(f"{{\\color{{{color}}}{escape_latex(colored)}}}") + escape_latex(after)
+    return done
+
+
 def captioned_block(*parts):
     """Join `parts` (each a line or multi-line string, in display order --
     e.g. a caption and the table/figure it captions, in whichever order
@@ -243,7 +259,7 @@ def html_table_to_latex(html):
 
     for row in body_rows:
         row = row + [""] * (ncols - len(row))
-        escaped = [c if c in ("", "-") else escape_latex(c) for c in row]
+        escaped = [c if c in ("", "-") else _entry_latex(c) for c in row]
         if row[0]:
             # a row's label may be math: a process, $1 \to 2$ (D57)
             escaped[0] = escape_latex_outside_math(row[0])

@@ -379,18 +379,20 @@ def _uncertain(value, size, relative=True):
         that's shown in the value's units; whether units after it need it
         in parentheses; and what goes after the units, a ± in percent
     """
+    whole = isinstance(value, int | np.integer)
     value, size = float(value), float(size)
     shown = shows_uncertainty()
     digits = _package.uncertainty_digits
     if _package.auto_figures:
         number, error, exponent = _digits.rounded(value, size, digits)
     else:
-        number, exponent = f"{value:.{_package.significant_figures}}", None
+        number, exponent = f"{value:.0f}" if whole else f"{value:.{_package.significant_figures}}", None
         if match := _EXPONENT.fullmatch(number):
             number, exponent = match[1], int(match[2] + match[3])
         scaled = size / 10.0**exponent if exponent is not None else size
         its, _, power = _digits.rounded(scaled, scaled, digits)
         error = its if power is None else f"{float(its) * 10.0**power:.{max(digits - 1 - power, 0)}f}"
+        number = _set_back(number, _digits.last_place(size, digits), exponent)
     power = "" if exponent is None else f"\\times 10^{{{exponent}}}"
     if not shown or not error or not math.isfinite(value):
         return number + power, False, ""
@@ -401,6 +403,19 @@ def _uncertain(value, size, relative=True):
     if power:
         return f"\\left({inside}\\right){power}", False, ""
     return inside, True, ""
+
+
+def _set_back(number, place, exponent=None):
+    """`number` with its digits past the power of ten `place`, the last
+    one its uncertainty leaves certain, in the ``uncertain_digits`` style
+
+    :param exponent: the power of ten written after the number, if any
+    """
+    style = _styles.style("uncertain_digits")
+    if not style or place is None or not number.lstrip("-")[:1].isdigit():
+        return number
+    certain, rest = _digits.split(number, place - (exponent or 0))
+    return certain + style.apply(rest) if rest else number
 
 
 def _plus_minus(text, after_units=False):
@@ -419,7 +434,8 @@ def _plus_minus(text, after_units=False):
 def _sizes(numeric):
     """The uncertainty of each element of `numeric`, an array in the units
     it's shown in, or ``None`` if it's exact or isn't followed"""
-    if _uncertainty.spread_of(numeric) is None or not (_package.auto_figures or shows_uncertainty()):
+    if _uncertainty.spread_of(numeric) is None or not (
+            _package.auto_figures or shows_uncertainty() or _styles.style("uncertain_digits")):
         return None
     return np.broadcast_to(numeric.uncertainty.magnitude, np.shape(numeric.magnitude))
 
@@ -453,7 +469,8 @@ def numeric_to_string(numeric, absolute=False):
     (``display.significant_figures`` is ``"auto"``), and with the
     uncertainty where ``display.uncertainty`` says: ``(2.50 ± 0.01) m``,
     or ``2.50 m ± 0.4 %`` in the relative form, the ± in the
-    ``uncertainty`` style. ``True``, ``False`` and
+    ``uncertainty`` style. With a set number of figures, the digits past
+    the last certain one are in the ``uncertain_digits`` style. ``True``, ``False`` and
     ``None`` are upright, and a string is shown whole. An unknown (see
     :mod:`kilojoule._showcalc.unknowns`) is its symbol, highlighted, or an
     expression of unknowns with its units.

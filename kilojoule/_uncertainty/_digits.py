@@ -65,6 +65,18 @@ def rounded(value: float, size: float, digits: int = 1) -> tuple[str, str, int |
     return _fixed(value, place), _fixed(size, place), None
 
 
+def split(number: str, place: int) -> tuple[str, str]:
+    """A number written without an exponent, as ``"442.46"``, cut after
+    its digit at the power of ten `place`: ``("4", "42.46")`` at 2,
+    ``("442", ".46")`` at 0. A number that ends by then is whole, and one
+    that starts past it has only its sign on the left."""
+    sign = number[:len(number) - len(number.lstrip("+-"))]
+    whole, _, _ = number[len(sign):].partition(".")
+    keep = len(whole) - max(place, 0) if place >= 0 else len(whole) + 1 - place
+    at = len(sign) + max(keep, 0)
+    return number[:at], number[at:]
+
+
 def figures(value: float, size: float, digits: int = 1) -> int | None:
     """How many significant figures `value` is shown with for an
     uncertainty `size`, or ``None`` if the uncertainty doesn't say"""

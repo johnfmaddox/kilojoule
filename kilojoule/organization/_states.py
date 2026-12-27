@@ -149,20 +149,49 @@ def _certain_decimals(places, column, state):
     whose uncertainty reaches further left: a value in a table is shown
     to its last certain digit too (roadmap feature 28)"""
     from .. import display
-    from .._uncertainty import _core, _digits
 
     if places is None or not display.auto_figures:
         return places
-    try:
-        value = column.dict.get(state)
-        spread = _core.spread_of(value)
-        if spread is None:
-            return places
-        size = float(spread.size())
-    except Exception:
-        return places
-    last = _digits.last_place(size, display.uncertainty_digits)
+    last = _last_certain(column, state)
     return places if last is None else min(places, max(-last, 0))
+
+
+def _last_certain(column, state):
+    """The power of ten of an entry's last certain digit, or ``None`` for
+    an exact one"""
+    from .. import display
+    from .._uncertainty import _core, _digits
+
+    try:
+        spread = _core.spread_of(column.dict.get(state))
+        return None if spread is None else _digits.last_place(float(spread.size()), display.uncertainty_digits)
+    except Exception:
+        return None
+
+
+#: around the digits of an entry past its last certain one, until the
+#: table's HTML is written: characters pandas doesn't escape or drop
+_REST, _REST_END = "\ue000", "\ue001"
+
+
+def _mark_rest(text, last):
+    """A formatted entry with its digits past the power of ten `last`
+    between :data:`_REST` and :data:`_REST_END`"""
+    from .._uncertainty import _digits
+
+    if last is None or not isinstance(text, str) or not text.lstrip("-")[:1].isdigit():
+        return text
+    number, e, power = text.partition("e")
+    certain, rest = _digits.split(number, last - (int(power) if e else 0))
+    return f"{certain}{_REST}{rest}{_REST_END}{e}{power}" if rest else text
+
+
+def _rest_color():
+    """The color of an entry's digits past its last certain one in a
+    table with a set number of figures, ``None`` for no other color"""
+    from .. import display, styles
+
+    return None if display.auto_figures else styles.style("uncertain_digits").color
 
 
 class QuantityTable:
@@ -642,6 +671,7 @@ class QuantityTable:
             dropna=dropna,
             formatted=True,
             decimals=decimals,
+            mark_rest=bool(rest_color := _rest_color()),
             **kwargs,
         )
 
@@ -652,6 +682,8 @@ class QuantityTable:
             df = df.transpose(**kwargs)
 
         result = df.to_html(**kwargs).replace("NaN", "-")
+        if rest_color:
+            result = result.replace(_REST, f'<span style="color: {rest_color}">').replace(_REST_END, "</span>")
         if caption is None:
             caption = self.caption
         if caption:
@@ -737,7 +769,7 @@ class QuantityTable:
             df = df.dropna(axis="columns", how="all")
         # df.fillna("-", inplace=True) # <- removed to avoid incompatible type warning in newer versions of pandas
         if formatted:
-            df = self._format_columns(df, decimals)
+            df = self._format_columns(df, decimals, mark_rest=kwargs.get("mark_rest", False))
         df.index = df.index.map(str)
         headers = {}
         for prop in df.keys():
@@ -770,7 +802,7 @@ class QuantityTable:
                         if text in species_keys else text for text in df.index]
         return df
 
-    def _format_columns(self, df, decimals=None):
+    def _format_columns(self, df, decimals=None, mark_rest=False):
         """Turn each column of a magnitudes-only DataFrame (keyed by property
         symbol, as built inside :meth:`to_pandas`) into display strings with
         a fixed number of decimal places per column
@@ -778,6 +810,7 @@ class QuantityTable:
         :param df: DataFrame of magnitudes, one column per property
         :param decimals: an int for every column, a dict of per-column ints,
             or `None` (see :meth:`display`)
+        :param mark_rest: mark each entry's digits past its last certain one
         :returns: a new DataFrame of strings
         """
         formatted = {}
@@ -795,6 +828,9 @@ class QuantityTable:
                 _format_number(v, _certain_decimals(places, self.dict[prop], state), _package.table_sig_figs)
                 for state, v in zip(df.index, values)
             ]
+            if mark_rest:
+                formatted[prop] = [_mark_rest(text, _last_certain(self.dict[prop], state))
+                                   for state, text in zip(df.index, formatted[prop])]
         return pd.DataFrame(formatted, index=df.index, dtype=object)
 
     def _identify_symbol(self, quant, property_source):

@@ -37,6 +37,10 @@ kiloJoule now needs Python 3.14.
   (docs/solver.md, "Solving again in another cell"). A search warns about
   a value it uses that an earlier search worked out from the same design
   variable.
+- A new style, ``styles.uncertain_digits``, sets back the digits past a
+  value's last certain one when ``display.significant_figures`` is a
+  number: 442.46 W ± 100 W with all but its 4 in gray. It's none by
+  default (docs/uncertainty.md, "More figures than are certain").
 - Nomenclature (``kj.nomenclature``, docs/nomenclature.md): every table
   column has a full name (``temperature``, ``specific_enthalpy``,
   ``mass_flow_rate``), and a nomenclature gives each full name its

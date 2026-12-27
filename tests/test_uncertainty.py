@@ -344,6 +344,48 @@ def test_a_number_of_figures_overrides():
     assert r"&= 0.42\ \mathrm{m}^{2}" in output
 
 
+@pytest.mark.parametrize("number, place, parts", [
+    ("442.46", 2, ("4", "42.46")), ("442.46", 0, ("442", ".46")), ("442.46", -1, ("442.4", "6")),
+    ("-0.0423", -2, ("-0.04", "23")), ("442", 3, ("", "442")), ("-9.96", 1, ("-", "9.96")), ("2.5", -3, ("2.5", "")),
+])
+def test_a_number_is_cut_after_its_last_certain_digit(number, place, parts):
+    assert _digits.split(number, place) == parts
+
+
+def test_the_digits_past_the_last_certain_one_can_be_set_back():
+    """With a set number of figures and a style for them; without a style the number is written whole"""
+    q = Quantity(442.46, "W", uncertainty=110)
+    shown = display.numeric_to_string
+    with params.context(display={"significant_figures": 5}):
+        assert shown(q) == r"442.46\ \mathrm{W}"
+        with params.context(styles={"uncertain_digits": {"color": "gray"}}):
+            assert shown(q) == r"4{\color{gray}{42.46}}\ \mathrm{W}"
+            assert shown(Quantity(101325.0, "Pa", uncertainty=300)) == (
+                r"1.013{\color{gray}{2}}\times 10^{5}\ \mathrm{Pa}")
+            assert shown(Quantity([1.0, 2.2512], "m", uncertainty=0.1)) == (
+                r"\begin{pmatrix}1.0 & 2.2{\color{gray}{512}}\end{pmatrix}\ \mathrm{m}")
+            # an exact value, and a whole number, have none
+            assert shown(Quantity(1/3, "m")) == r"0.33333\ \mathrm{m}" and shown(Quantity(80, "degC")).startswith("80\\")
+    with params.context(styles={"uncertain_digits": {"color": "gray"}}):
+        assert "gray" not in shown(q)  # "auto" doesn't show those digits
+
+
+def test_a_table_sets_the_same_digits_back():
+    kj.setup("thermo", units="kSI", T="K", quiet=True)
+    kj.T[1] = Quantity(300.0, "K")
+    kj.T[2] = Quantity(451.37, "K", uncertainty=3)
+    with params.context(display={"significant_figures": 5}):
+        assert "<td>451.4</td>" in kj.states.display(show=False)
+        with params.context(styles={"uncertain_digits": {"color": "gray"}}):
+            table = kj.states.display(show=False)
+            assert '<td>451<span style="color: gray">.4</span></td>' in table and "<td>300.0</td>" in table
+            from kilojoule.export._pdf import html_table_to_latex
+
+            assert r"451{\color{gray}.4}" in html_table_to_latex(table)  # and in a PDF
+            assert "451.4" in str(kj.states.to_pandas(formatted=True))
+    kj.setup("thermo", quiet=True)
+
+
 def test_a_marker_says_for_one_line():
     source = ('L = Quantity(2.50, "m") #[uncertainty=results]\n'
               'W = Quantity(0.5, "m") #[uncertainty=relative]\n'

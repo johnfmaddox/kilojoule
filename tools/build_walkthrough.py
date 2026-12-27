@@ -95,7 +95,9 @@ LINE_MARK = re.compile(r"<!--kilojoule-line\{(\d+)(?:-(\d+))?\}-->(.*?)<!--/kilo
 #: from: a name that gains or loses one says what it said, so a style alone isn't a change in a line
 MISSING, FOUND = ("unknown", "design"), ("solved", "optimized", "known")
 #: a number in an equation's TeX, with its power of ten; a length's (\mkern-1mu) isn't one
+#: digits past the last certain one can be set back in a color: 4{\color{gray}{42.46}} is one number
 NUMBER = re.compile(r"(?<![A-Za-z\\\d.^_])\d+(?:\.\d+)?(?![ \t]*(?:mu|em|ex|pt|px)\b)"
+                    r"(?:\{\\color\{[^{}]+\}\{[\d.]+\}\})?"
                     r"(?:\s*\\times\s*10\^\{\s*-?\d+\s*\})?")
 #: commands whose braces hold words, a length or a name, not math: a number in them isn't marked by itself
 WORDS = re.compile(r"\\(?:text[a-z]*|mathrm|mbox|hbox|operatorname|hspace|label|tag|ref|eqref|class|cssId|style|color|"

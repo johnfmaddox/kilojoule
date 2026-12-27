@@ -232,6 +232,16 @@ kj.params["styles.uncertainty"] = kj.Style(color="gray", size="small")
 
 A style's `size` is `"small"` (an exponent's size) or `"smaller"`; its color is any color a style takes.
 
+### More figures than are certain
+
+A set number of figures shows digits the uncertainty says nothing sure about. Give them a style, and they're there to read while the certain ones stand out:
+
+```python
+kj.setup("heat transfer", display={"significant_figures": 5}, styles={"uncertain_digits": {"color": "gray"}})
+```
+
+A heat rate of 442.46 W ± 100 W is then $4{\color{gray}{42.46}}\ \mathrm{W}$, and an exact value is unchanged. The tables of states do the same. The style is none by default, and with `"auto"` figures there are no such digits to style.
+
 ## Properties
 
 A value from a property object has the uncertainty its source reports: the paper behind the equation of state, the correlation or the table. Where the source states none, kiloJoule uses an estimate of its own and says so.

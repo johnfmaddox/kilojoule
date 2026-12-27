@@ -503,6 +503,13 @@ def test_the_page_says_what_its_marks_mean_where_it_has_them(tool):
     assert '"[tex]/html"' in page and 'packages: { "[+]": ["html"] }' in page
 
 
+def test_a_number_with_digits_set_back_is_one_number(tool):
+    """4{\\color{gray}{42.46}}, as a course can show digits past the last certain one, is marked as a whole"""
+    row = r"&= 4{\color{gray}{42.46}}\times 10^{2}\ \mathrm{W}"
+    (start, end), = tool._numbers(row)
+    assert row[start:end] == r"4{\color{gray}{42.46}}\times 10^{2}"
+
+
 def test_a_long_statement_or_one_with_a_picture_can_be_folded_away(tool, tmp_path):
     """The statement is above every step: one that takes much of a window folds under the title"""
     from PIL import Image

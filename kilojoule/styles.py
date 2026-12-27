@@ -92,6 +92,7 @@ ROLES = {
     "result": "a calculation's result (the r stage)",
     "emphasis": "a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box",
     "uncertainty": "the ± and the uncertainty after a value shown with one",
+    "uncertain_digits": "the digits past a value's last certain one, where a set number of figures shows them",
 }
 
 #: the color names LaTeX's xcolor (without options), MathJax and KaTeX
@@ -354,6 +355,7 @@ DEFAULTS = {
     "result": Style(),
     "emphasis": Style(decoration="double underline"),
     "uncertainty": Style(color="gray", size="small"),
+    "uncertain_digits": Style(),
 }
 
 #: what ``params["styles.mark_resolved"]`` gives a value that was found,
