@@ -22,7 +22,11 @@
     every gas, so the values of different gases can be added in an
     energy balance of a reacting mixture.
 """
+
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -40,6 +44,10 @@ from ._logging import verbose_logging
 from ._setup import session_unit_system
 from . import conventions, substances
 from ._backends import _nasa
+
+if TYPE_CHECKING:
+    from .references import Reference
+    from .substances import Substance
 
 logger = logging.getLogger(__name__)
 
@@ -204,53 +212,52 @@ class _Shifted:
 
 
 class Properties(PropertyNames, SubstanceUnits):
-    """Thermodynamic properties of an ideal gas
+    """The properties of a gas, as an ideal gas::
+
+        air = kj.idealgas.Properties("air")
+        h_1 = air.h(T=T_1)
 
     Each property is a method named in full (``specific_enthalpy``,
-    ``heat_capacity_ratio``), with the short names of
-    :mod:`kilojoule.aliases` (``h``; ``gamma`` and ``heat_ratio``), and
-    the molar forms (``h_molar``, ``s_molar``, ``cp_molar``, ...).
-    ``k`` is the thermal conductivity in every kiloJoule module, which
-    the ideal-gas model doesn't give.
+    ``heat_capacity_ratio``), with short names for it (``h``; ``gamma``
+    and ``heat_ratio``) and a form per mole (``h_molar``, ``s_molar``,
+    ``cp_molar``). ``k`` is the thermal conductivity, as everywhere in
+    kiloJoule, which the ideal-gas model doesn't give.
 
-    The constants of the substance are attributes: ``M``, ``R``,
-    ``T_min`` and ``T_max`` (the range of the data), ``X`` and ``Y``
-    (mole and mass fractions), ``T_critical`` and ``p_critical``, and,
-    named like the combustion tables' columns, ``ho_f_molar``,
-    ``go_f_molar`` and ``so_molar`` (the gas at 25 degC and 1 bar),
-    ``HHV`` and ``LHV``.
+    The constants of the gas are attributes: ``M`` and ``R``; ``T_min``
+    and ``T_max``, the range of its data; ``T_critical`` and
+    ``p_critical``; ``ho_f_molar``, ``go_f_molar`` and ``so_molar``, at
+    25 °C and 1 bar; and ``HHV`` and ``LHV``.
 
-    ``convention`` names where h and s are zero (:mod:`kilojoule.conventions`).
+    :param fluid: the gas: a name (``"air"``, ``"carbon dioxide"``,
+        ``"propylene"``); a formula (``"CO2"``; one that several
+        substances share is taken as its default, with a warning); a CAS
+        number, InChI or InChIKey; or a substance from
+        :func:`kilojoule.substances.get`
+    :param unit_system: the unit system its values come in, by name:
+        ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (default: the
+        notebook's, from ``kj.setup()``; kSI in K if that hasn't run)
+    :param verbose: ``True`` shows debugging messages from this object's
+        lookups
+    :param aliases: shortcuts for this object only, such as
+        ``{"k": "heat_capacity_ratio"}``
+    :param convention: where enthalpy and entropy are zero:
+        ``"standard"``, ``"formation"``, ``"legacy"`` or one a
+        ``kilojoule.toml`` defines (default: the notebook's, or
+        ``"standard"``)
+    :param abbreviation: the letters after kg in its units, such as
+        ``"a"`` for kJ/kg_a, for every object of the substance
+        (default: as set before, or kiloJoule's own: a for air, or the
+        formula)
+    :raises kilojoule.substances.UnknownSubstanceError: for a name
+        kiloJoule doesn't know, with the names it might be
+    :raises ValueError: for a substance with no ideal-gas data
     """
 
     _label = "idealgas.Properties"
 
-    def __init__(self, fluid, unit_system=None, verbose=False, aliases=None, convention=None,
-                 abbreviation=None):
-        """
-        :param fluid: the gas: a name (``"air"``, ``"carbon dioxide"``,
-            ``"propylene"``), a formula (``"CO2"``; a formula several
-            substances share is taken as its default, with an
-            :class:`~kilojoule.common.AmbiguousSubstanceWarning`), a CAS
-            number, InChI or InChIKey, or a
-            :class:`~kilojoule.substances.Substance`
-        :param unit_system: unit system for return values, by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = None: ``setup()``'s units, or "kSI_K" before ``setup()``)
-        :param verbose: show debug messages from this object's property
-            lookups (see :func:`kilojoule.debug_logging`) (Default value = False)
-        :param aliases: shortcuts for this object only, e.g.
-            ``{"k": "heat_capacity_ratio"}`` (Default value = None)
-        :param convention: where h and s are zero: ``"standard"``,
-            ``"formation"``, ``"legacy"`` or one defined in a
-            ``kilojoule.toml`` (Default value = None: ``setup()``'s, or
-            ``"standard"``)
-        :param abbreviation: the subscript the substance's units show,
-            kJ/kg_a for ``"a"``, for every object of the substance (Default
-            value = None: as set before, or the default: a for air, or the
-            formula)
-        :raises kilojoule.substances.UnknownSubstanceError: for a name the
-            registry doesn't have, with suggestions
-        :raises ValueError: for a substance without ideal-gas data
-        """
+    def __init__(self, fluid: str | Substance, unit_system: str | None = None, verbose: bool = False,
+                 aliases: dict[str, str | None] | None = None, convention: str | None = None,
+                 abbreviation: str | None = None) -> None:
         self._set_aliases(aliases)
         self.verbose = verbose
         self.unit_system = session_unit_system("kSI_K") if unit_system is None else unit_system
@@ -295,8 +302,9 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._gas_now
 
     @property
-    def convention(self):
-        """The name of the convention that sets where h and s are zero"""
+    def convention(self) -> str:
+        """The name of the convention that sets where this gas's enthalpy
+        and entropy are zero"""
         return self._convention.name
 
     def __repr__(self):
@@ -310,9 +318,8 @@ class Properties(PropertyNames, SubstanceUnits):
         return f"{self.substance}, ideal gas, {source}"
 
     @property
-    def references(self):
-        """The sources of this gas's properties, as
-        :class:`~kilojoule.references.Reference` objects"""
+    def references(self) -> list[Reference]:
+        """The papers and databases this gas's properties come from"""
         from .references import get
 
         return [get("Martin2015" if isinstance(self._native, _PyromatGas) else "McBride2002")]
@@ -328,8 +335,9 @@ class Properties(PropertyNames, SubstanceUnits):
         return ("PYroMat",) if isinstance(self._native, _PyromatGas) else ()
 
     @property
-    def source(self):
-        """Where this gas's properties come from"""
+    def source(self) -> str:
+        """Where this gas's properties come from, and where its enthalpy
+        and entropy are zero, as text to print"""
         from .references import get
 
         if isinstance(self._native, _PyromatGas):
@@ -790,56 +798,63 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return {name: m / total for name, m in masses.items()}
 
     @property
-    def ho_f_molar(self):
-        """Enthalpy of formation of the gas at 25 degC, kJ/kmol"""
+    def ho_f_molar(self) -> Quantity:
+        """The enthalpy of formation of the gas at 25 °C, in kJ/kmol"""
         return self.substance.ho_f_molar
 
     @property
-    def go_f_molar(self):
-        """Gibbs function of formation of the gas at 25 degC, kJ/kmol"""
+    def go_f_molar(self) -> Quantity:
+        """The Gibbs function of formation of the gas at 25 °C, in kJ/kmol"""
         return self.substance.go_f_molar
 
     @property
-    def so_molar(self):
-        """Absolute entropy of the gas at 25 degC and 1 bar, kJ/(kmol K)"""
+    def so_molar(self) -> Quantity:
+        """The absolute entropy of the gas at 25 °C and 1 bar, in
+        kJ/(kmol·K)"""
         return self.substance.so_molar
 
     @property
-    def HHV(self):
-        """Higher heating value of the substance as a fuel, kJ/kg"""
+    def HHV(self) -> Quantity:
+        """The higher heating value of the gas as a fuel, in kJ/kg"""
         return self.substance.HHV
 
     @property
-    def LHV(self):
-        """Lower heating value of the substance as a fuel, kJ/kg"""
+    def LHV(self) -> Quantity:
+        """The lower heating value of the gas as a fuel, in kJ/kg"""
         return self.substance.LHV
 
     # -- diagrams
 
     def property_diagram(
         self,
-        x=None,
-        y=None,
-        x_units=None,
-        y_units=None,
-        saturation=False,
-        unit_system=None,
-        **kwargs,
-    ):
-        """Create a :class:`~kilojoule.plotting.PropertyPlot` of this gas for
-        an arbitrary pair of properties; the `x*_diagram`/`*y_diagram` methods
-        below are convenience wrappers around this for common property pairs
+        x: str | None = None,
+        y: str | None = None,
+        x_units: str | None = None,
+        y_units: str | None = None,
+        saturation: bool = False,
+        unit_system: str | None = None,
+        **kwargs: Any,
+    ) -> PropertyPlot:
+        """A property diagram of this gas, for any two properties::
 
-        :param x: property symbol for the x-axis, e.g. 's' (Default value = None)
-        :param y: property symbol for the y-axis, e.g. 'T' (Default value = None)
-        :param x_units: units for the x-axis (Default value = None, inferred from `unit_system`)
-        :param y_units: units for the y-axis (Default value = None, inferred from `unit_system`)
-        :param saturation: plot the saturation dome (Default value = False).
-            An ideal gas has no saturation dome, so passing `True` raises
-            an error from `PropertyPlot`.
-        :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
-        :param **kwargs: passed through to `PropertyPlot`
-        :returns: the `PropertyPlot`
+            Ts = air.property_diagram(x="s", y="T")
+
+        ``Ts_diagram()``, ``pv_diagram()``, ``Tv_diagram()``,
+        ``hs_diagram()``, ``ph_diagram()`` and ``pT_diagram()`` are the
+        same call for the usual pairs.
+
+        :param x: the property across the bottom, by name: ``"s"``
+        :param y: the property up the side, by name: ``"T"``
+        :param x_units: the units of `x` (default: the unit system's)
+        :param y_units: the units of `y` (default: the unit system's)
+        :param saturation: leave it ``False``: an ideal gas has no saturation lines, and
+            ``True`` is an error
+        :param unit_system: the unit system that gives the axes their
+            units (default: this object's)
+        :param **kwargs: passed on to
+            :class:`~kilojoule.plotting.PropertyPlot`: ``log_x=``,
+            ``caption=``
+        :returns: the diagram
         """
         unit_system = unit_system or self.unit_system
         return PropertyPlot(

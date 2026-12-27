@@ -13,9 +13,13 @@
     convention moves h and s by dry air's constant plus the humidity
     ratio times water's.
 """
+
+from __future__ import annotations
+
 import logging
 import os
 import warnings
+from typing import Any
 
 import pint
 
@@ -383,29 +387,34 @@ def _cited(name):
 
 
 class Properties(PropertyNames):
-    """A class to return psychrometric (humid air) properties, backed by
-    CoolProp's HAPropsSI
+    """The properties of humid air: dry air with water vapor in it, at one
+    pressure::
+
+        humid_air = kj.humidair.Properties()
+        h_1 = humid_air.h(T=T_1, rel_hum=0.5)
 
     Each property is a method named in full (``relative_humidity``,
-    ``humidity_ratio``, ``thermal_conductivity``), with the short names of
-    :mod:`kilojoule.aliases` (``phi``; ``w`` and ``omega``; ``k``).
-    Specific values are per kg of dry air unless the name says otherwise
-    (``humid_air_specific_enthalpy``, short name ``h_ha``).
+    ``humidity_ratio``, ``thermal_conductivity``), with short names for it
+    (``rel_hum``; ``omega``; ``k``). A lookup takes two properties of the
+    state. A value per unit mass is per kg of dry air unless its name says
+    otherwise (``humid_air_specific_enthalpy``, or ``h_ha``).
+
+    :param p: the pressure the air is at (default: 1 atm)
+    :param unit_system: the unit system its values come in, by name:
+        ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (default: the
+        notebook's, from ``kj.setup()``; kSI in °C if that hasn't run)
+    :param aliases: shortcuts for this object only, such as
+        ``{"k": "heat_capacity_ratio"}``
+    :param convention: where enthalpy and entropy are zero:
+        ``"standard"``, ``"formation"``, ``"legacy"`` or one a
+        ``kilojoule.toml`` defines (default: the notebook's, or
+        ``"standard"``)
     """
 
     _label = "humidair.Properties"
 
-    def __init__(self, p=None, unit_system=None, aliases=None, convention=None):
-        """
-        :param p: pressure the air is at, used as a default for `p` in
-            property lookups that don't specify it (Default value = None, 1 atm)
-        :param unit_system: unit system for return values, by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
-        :param aliases: shortcuts for this object only (Default value = None)
-        :param convention: where h and s are zero: ``"standard"``,
-            ``"formation"``, ``"legacy"`` or one defined in a
-            ``kilojoule.toml`` (Default value = None: ``setup()``'s, or
-            ``"standard"``)
-        """
+    def __init__(self, p: Quantity | None = None, unit_system: str | None = None,
+                 aliases: dict[str, str | None] | None = None, convention: str | None = None) -> None:
         self._set_aliases(aliases)
         self.substance = substances.get("humid air")
         self._convention = conventions.get(convention)
@@ -421,8 +430,9 @@ class Properties(PropertyNames):
         self.water = rfprop("water", unit_system=unit_system, convention=self._convention)
 
     @property
-    def convention(self):
-        """The name of the convention that sets where h and s are zero"""
+    def convention(self) -> str:
+        """The name of the convention that sets where humid air's enthalpy
+        and entropy are zero"""
         return self._convention.name
 
     def _sources_for(self, name):
@@ -576,23 +586,17 @@ class Properties(PropertyNames):
         return kwargs
 
     @property
-    def pressure(self):
-        """
-        set or retrieve pressure for humid air
+    def pressure(self) -> Quantity:
+        """The pressure the humid air is at, which a lookup uses unless
+        it's given another. It can be set::
 
-        example:
-        >> humair.p = Quantity(1,'atm')
-        >> humair.p
-        '1 atm'
-
-        :param pressure: pressure as a dimensional quantity
-        :returns: pressure as a dimensional quantity
+            humid_air.pressure = Quantity(85, "kPa")
         """
         return self.__p
 
     @pressure.setter
-    def pressure(self, pressure):
-        """Set the default pressure used by property lookups that don't specify `p`"""
+    def pressure(self, pressure: Quantity) -> None:
+        """Set the pressure a lookup uses unless it's given another"""
         self.__p = pressure
 
     def temperature(self, *args, **kwargs):
@@ -905,30 +909,37 @@ class Properties(PropertyNames):
 
     def property_diagram(
         self,
-        x=None,
-        y=None,
-        x_units=None,
-        y_units=None,
-        saturation=False,
-        unit_system=None,
-        **kwargs,
-    ):
-        """Create a :class:`~kilojoule.plotting.PropertyPlot` of humid air for
-        an arbitrary pair of properties
+        x: str | None = None,
+        y: str | None = None,
+        x_units: str | None = None,
+        y_units: str | None = None,
+        saturation: bool = False,
+        unit_system: str | None = None,
+        **kwargs: Any,
+    ) -> PropertyPlot:
+        """A property diagram of humid air, for any two properties::
 
-        .. note:: for the standard T-vs-omega chart, prefer
-           :meth:`psychrometric_chart`, which draws full ASHRAE-style
-           constant-rel_hum/constant-h/wet-bulb lines rather than just the
-           saturation dome.
+            Tv = humid_air.property_diagram(x="v", y="T")
 
-        :param x: property symbol for the x-axis, e.g. 'T' (Default value = None)
-        :param y: property symbol for the y-axis, e.g. 'w' (Default value = None)
-        :param x_units: units for the x-axis (Default value = None, inferred from `unit_system`)
-        :param y_units: units for the y-axis (Default value = None, inferred from `unit_system`)
-        :param saturation: plot the saturation dome (Default value = False)
-        :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
-        :param **kwargs: passed through to `PropertyPlot`
-        :returns: the `PropertyPlot`
+        ``Ts_diagram()``, ``pv_diagram()``, ``Tv_diagram()``,
+        ``hs_diagram()``, ``ph_diagram()`` and ``pT_diagram()`` are the
+        same call for the usual pairs.
+
+        For humidity ratio against temperature, use
+        :meth:`psychrometric_chart`, which draws the lines a psychrometric
+        chart has.
+
+        :param x: the property across the bottom, by name: ``"s"``
+        :param y: the property up the side, by name: ``"T"``
+        :param x_units: the units of `x` (default: the unit system's)
+        :param y_units: the units of `y` (default: the unit system's)
+        :param saturation: ``True`` draws the saturation line
+        :param unit_system: the unit system that gives the axes their
+            units (default: this object's)
+        :param **kwargs: passed on to
+            :class:`~kilojoule.plotting.PropertyPlot`: ``log_x=``,
+            ``caption=``
+        :returns: the diagram
         """
         unit_system = unit_system or self.unit_system
         return PropertyPlot(
@@ -1018,52 +1029,59 @@ class Properties(PropertyNames):
 
     def psychrometric_chart(
         self,
-        Tmin=None,
-        Tmax=None,
-        wmin=None,
-        wmax=None,
-        main_labels_color=None,
-        major_grid_style=None,
-        minor_grid_style=None,
-        n_h=15,
-        n_v=20,
-        h_isoline_style=None,
-        v_isoline_style=None,
-        rel_hum_isoline_style=None,
-        Twb_isoline_style=None,
-        unit_system=None,
-        redraw=False,
-        cache=True,
-        **kwargs,
-    ):
-        """Build (or reuse a cached) full ASHRAE-style psychrometric chart:
-        a T-omega diagram with major/minor gridlines and constant-enthalpy,
-        constant-specific-volume, constant-relative-humidity, and
-        constant-wet-bulb-temperature lines
+        Tmin: Quantity | None = None,
+        Tmax: Quantity | None = None,
+        wmin: Quantity | None = None,
+        wmax: Quantity | None = None,
+        main_labels_color: str | None = None,
+        major_grid_style: dict | None = None,
+        minor_grid_style: dict | None = None,
+        n_h: int = 15,
+        n_v: int = 20,
+        h_isoline_style: dict | None = None,
+        v_isoline_style: dict | None = None,
+        rel_hum_isoline_style: dict | None = None,
+        Twb_isoline_style: dict | None = None,
+        unit_system: str | None = None,
+        redraw: bool = False,
+        cache: bool = True,
+        **kwargs: Any,
+    ) -> PropertyPlot:
+        """A psychrometric chart: humidity ratio against temperature, with
+        lines of constant enthalpy, specific volume, relative humidity and
+        wet-bulb temperature::
 
-        Thin wrapper around :meth:`cached_psychrometric_chart` (which does
-        the actual drawing and is memoized via `functools.lru_cache`) that
-        handles re-`show()`-ing an already-built chart when needed, since a
-        cache hit returns the same `PropertyPlot` without redrawing it.
+            chart = humid_air.psychrometric_chart()
+            chart.plot_state(kj.states[1])
 
-        :param Tmin: lower temperature axis limit (Default value = None)
-        :param Tmax: upper temperature axis limit (Default value = None)
-        :param wmin: lower humidity ratio axis limit (Default value = None)
-        :param wmax: upper humidity ratio axis limit (Default value = None)
-        :param main_labels_color: color for axis/isoline labels (Default value = None, "black")
-        :param major_grid_style: line style dict for major gridlines (Default value = None)
-        :param minor_grid_style: line style dict for minor gridlines (Default value = None)
-        :param n_h: number of constant-enthalpy isolines (Default value = 15)
-        :param n_v: number of constant-specific-volume isolines (Default value = 20)
-        :param h_isoline_style: line/label style dict for constant-enthalpy isolines (Default value = None)
-        :param v_isoline_style: line/label style dict for constant-specific-volume isolines (Default value = None)
-        :param rel_hum_isoline_style: line/label style dict for constant-relative-humidity isolines (Default value = None)
-        :param Twb_isoline_style: line/label style dict for constant-wet-bulb isolines (Default value = None)
-        :param unit_system: unit system for axis units (Default value = None, uses `self.unit_system`)
-        :param redraw: force a fresh chart, clearing any cached one first (Default value = False)
-        :param cache: keep the built chart cached for reuse (Default value = True, cleared immediately after building if `False`)
-        :param **kwargs: passed through to :meth:`cached_psychrometric_chart`
-        :returns: the `PropertyPlot`
+        The chart is kept once it's drawn, so asking for the same one
+        again is quick.
+
+        :param Tmin: the lowest temperature on the chart (default: 30 °F)
+        :param Tmax: the highest temperature (default: 50 °C)
+        :param wmin: the lowest humidity ratio (default: 0)
+        :param wmax: the highest humidity ratio (default: 0.03 kg of
+            water per kg of dry air)
+        :param main_labels_color: the color of the labels (default: black)
+        :param major_grid_style: how the major grid lines are drawn, as
+            Matplotlib keywords
+        :param minor_grid_style: how the minor grid lines are drawn
+        :param n_h: how many lines of constant enthalpy
+        :param n_v: how many lines of constant specific volume
+        :param h_isoline_style: how the lines of constant enthalpy and
+            their labels are drawn
+        :param v_isoline_style: the same, for constant specific volume
+        :param rel_hum_isoline_style: the same, for constant relative
+            humidity
+        :param Twb_isoline_style: the same, for constant wet-bulb
+            temperature
+        :param unit_system: the unit system that gives the axes their
+            units (default: this object's)
+        :param redraw: ``True`` draws the chart afresh, in place of the
+            one kept
+        :param cache: ``False`` doesn't keep the chart
+        :param **kwargs: passed on to the drawing of the chart
+        :returns: the chart, a property diagram
         """
         if self.cached_psychrometric_chart.cache_info().currsize > 0:
             show_psych = True

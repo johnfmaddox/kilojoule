@@ -24,11 +24,15 @@
     :mod:`kilojoule._backends._gas_transport`). ``Properties(...).source`` names
     the source of each property.
 """
+
+from __future__ import annotations
+
 import functools
 import logging
 import os
 import re
 import warnings
+from typing import TYPE_CHECKING, Any
 
 from .units import Quantity, SubstanceUnits, ureg
 from .common import (
@@ -50,6 +54,10 @@ from ._lazy import LazyModule
 from ._logging import verbose_logging
 from ._setup import session_unit_system
 import numpy as np
+
+if TYPE_CHECKING:
+    from .references import Correlation, Reference
+    from .substances import Substance
 
 logger = logging.getLogger(__name__)
 
@@ -244,11 +252,11 @@ def _check_pairs(mixture):
             "ideal gas.") from None
 
 
-def fluids():
-    """List every fluid name CoolProp supports
+def fluids() -> list[str]:
+    """The names of the fluids ``kj.realfluid.Properties`` opens with
+    CoolProp's equations of state
 
-    :returns: CoolProp's `FluidsList()`; :func:`liquids` lists the
-        liquids kiloJoule adds
+    :returns: the names. :func:`liquids` lists the liquids kiloJoule adds
     """
     return _CP.FluidsList()
 
@@ -491,26 +499,52 @@ def _cited(fluid, group):
 
 
 class Properties(PropertyNames, SubstanceUnits):
-    """
-    A class to return thermodynamic properties for a real fluid
+    """The properties of a fluid, as liquid, vapor or a mixture of the
+    two::
+
+        water = kj.realfluid.Properties("water")
+        h_1 = water.h(T=T_1, p=p_1)
 
     Each property is a method named in full (``specific_enthalpy``,
     ``thermal_conductivity``, ``heat_capacity_ratio``), with short names
     for it (``h``; ``k`` and ``conductivity``; ``gamma`` and
-    ``heat_ratio``). :mod:`kilojoule.aliases` lists them, and keyword
-    arguments take either: ``water.h(T=T, x=0)`` is
-    ``water.specific_enthalpy(temperature=T, quality=0)``.
+    ``heat_ratio``). A lookup takes two properties of the state, by
+    either kind of name: ``water.h(T=T_1, x=0)`` is
+    ``water.specific_enthalpy(temperature=T_1, quality=0)``.
 
-    For the liquids kiloJoule computes itself (:func:`liquids`, e.g.
-    ``"mercury"``), this opens a
-    :class:`~kilojoule._backends._liquids.LiquidProperties` instead: its properties
-    depend on temperature alone.
+    The liquids kiloJoule computes itself (:func:`liquids`, such as
+    ``"mercury"``) open the same way. Their properties depend on
+    temperature alone.
+
+    :param fluid: the fluid: a name (``"water"``, ``"air"``,
+        ``"R134a"``, ``"carbon dioxide"``); a formula (``"CO2"``; one that
+        several substances share is taken as its default, with a
+        warning); a CAS number, InChI or InChIKey; a substance from
+        :func:`kilojoule.substances.get`; or a mixture as CoolProp writes
+        one (``"HEOS::Water[0.5]&Ethanol[0.5]"``)
+    :param unit_system: the unit system its values come in, by name:
+        ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (default: the
+        notebook's, from ``kj.setup()``; kSI in °C if that hasn't run)
+    :param aliases: shortcuts for this object only, such as
+        ``{"k": "heat_capacity_ratio"}``
+    :param convention: where enthalpy and entropy are zero:
+        ``"standard"``, ``"formation"``, ``"legacy"`` or one a
+        ``kilojoule.toml`` defines (default: the notebook's, or
+        ``"standard"``)
+    :param abbreviation: the letters after kg in its units, such as
+        ``"w"`` for kJ/kg_w, for every object of the substance
+        (default: as set before, or kiloJoule's own: w for water, a
+        refrigerant's number, or the formula)
+    :raises kilojoule.substances.UnknownSubstanceError: for a name
+        kiloJoule doesn't know, with the names it might be
+    :raises ValueError: for a substance CoolProp doesn't have
     """
 
     _label = "realfluid.Properties"
 
-    def __new__(cls, fluid=None, unit_system=None, aliases=None, convention=None,
-                abbreviation=None):
+    def __new__(cls, fluid: str | Substance | None = None, unit_system: str | None = None,
+                aliases: dict[str, str | None] | None = None, convention: str | None = None,
+                abbreviation: str | None = None) -> Properties | LiquidProperties:
         liquid = _liquids.find(fluid)
         if liquid is not None:
             if abbreviation is not None:
@@ -519,31 +553,9 @@ class Properties(PropertyNames, SubstanceUnits):
             return LiquidProperties(liquid, unit_system=unit_system, aliases=aliases)
         return super().__new__(cls)
 
-    def __init__(self, fluid, unit_system=None, aliases=None, convention=None,
-                 abbreviation=None):
-        """
-        :param fluid: the fluid: a name (``"water"``, ``"air"``,
-            ``"R134a"``, ``"carbon dioxide"``), a formula (``"CO2"``; a
-            formula several substances share is taken as its default, with
-            an :class:`~kilojoule.common.AmbiguousSubstanceWarning`), a CAS
-            number, InChI or InChIKey, a
-            :class:`~kilojoule.substances.Substance`, or a CoolProp
-            mixture or backend string (``"HEOS::Water[0.5]&Ethanol[0.5]"``),
-            passed to CoolProp as it is
-        :param unit_system: unit system for return values, by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (Default value = None: ``setup()``'s units, or "kSI_C" before ``setup()``)
-        :param aliases: shortcuts for this object only (Default value = None)
-        :param convention: where h and s are zero: ``"standard"``,
-            ``"formation"``, ``"legacy"`` or one defined in a
-            ``kilojoule.toml`` (Default value = None: ``setup()``'s, or
-            ``"standard"``)
-        :param abbreviation: the subscript the substance's units show,
-            kJ/kg_w for ``"w"``, for every object of the substance (Default
-            value = None: as set before, or the default: w for water, a
-            refrigerant's number, or the formula)
-        :raises kilojoule.substances.UnknownSubstanceError: for a name the
-            registry doesn't have, with suggestions
-        :raises ValueError: for a substance CoolProp doesn't have
-        """
+    def __init__(self, fluid: str | Substance, unit_system: str | None = None,
+                 aliases: dict[str, str | None] | None = None, convention: str | None = None,
+                 abbreviation: str | None = None) -> None:
         self._set_aliases(aliases)
         self.substance, self._coolprop = _resolve(fluid)
         # a mixture whose composition is a state's species rows (D64) gets
@@ -622,8 +634,9 @@ class Properties(PropertyNames, SubstanceUnits):
         }
 
     @property
-    def convention(self):
-        """The name of the convention that sets where h and s are zero"""
+    def convention(self) -> str:
+        """The name of the convention that sets where this fluid's
+        enthalpy and entropy are zero"""
         return self._convention.name
 
     def __repr__(self):
@@ -633,17 +646,18 @@ class Properties(PropertyNames, SubstanceUnits):
         return f"<{self._label}: {self.substance or self._coolprop}, CoolProp {self._coolprop}>"
 
     @property
-    def correlations(self):
-        """The :class:`~kilojoule.references.Correlation` behind each
-        property kiloJoule doesn't take from CoolProp, keyed ``"mu"`` and
-        ``"k"``: NASA's dilute-gas fits where CoolProp has no transport
-        model (empty for most fluids)"""
+    def correlations(self) -> dict[str, Correlation]:
+        """How each property that doesn't come from CoolProp is computed
+
+        :returns: the correlation behind the viscosity (``"mu"``) and the
+            thermal conductivity (``"k"``) of a gas CoolProp has no
+            transport model for; empty for most fluids
+        """
         return _gas_transport.correlations(_CP, self._coolprop)
 
     @property
-    def references(self):
-        """The sources of this fluid's properties, as
-        :class:`~kilojoule.references.Reference` objects"""
+    def references(self) -> list[Reference]:
+        """The papers and databases this fluid's properties come from"""
         from .references import get
 
         refs = [get("Bell2014")]
@@ -678,8 +692,9 @@ class Properties(PropertyNames, SubstanceUnits):
         return ("CoolProp",)
 
     @property
-    def source(self):
-        """Where this fluid's properties come from"""
+    def source(self) -> str:
+        """Where this fluid's properties come from, and where its enthalpy
+        and entropy are zero, as text to print"""
         from .references import get
 
         lines = [f"{self._coolprop}: CoolProp's reference equation of state and transport "
@@ -1308,26 +1323,33 @@ class Properties(PropertyNames, SubstanceUnits):
 
     def property_diagram(
         self,
-        x=None,
-        y=None,
-        x_units=None,
-        y_units=None,
-        saturation=True,
-        unit_system=None,
-        **kwargs,
-    ):
-        """Create a :class:`~kilojoule.plotting.PropertyPlot` of this fluid for
-        an arbitrary pair of properties; the `x*_diagram`/`*y_diagram` methods
-        below are convenience wrappers around this for common property pairs
+        x: str | None = None,
+        y: str | None = None,
+        x_units: str | None = None,
+        y_units: str | None = None,
+        saturation: bool = True,
+        unit_system: str | None = None,
+        **kwargs: Any,
+    ) -> PropertyPlot:
+        """A property diagram of this fluid, for any two properties::
 
-        :param x: property symbol for the x-axis, e.g. 's' (Default value = None)
-        :param y: property symbol for the y-axis, e.g. 'T' (Default value = None)
-        :param x_units: units for the x-axis (Default value = None, inferred from `unit_system`)
-        :param y_units: units for the y-axis (Default value = None, inferred from `unit_system`)
-        :param saturation: plot the saturation dome (Default value = True)
-        :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
-        :param **kwargs: passed through to `PropertyPlot`
-        :returns: the `PropertyPlot`
+            hs = water.property_diagram(x="s", y="h")
+
+        ``Ts_diagram()``, ``pv_diagram()``, ``Tv_diagram()``,
+        ``hs_diagram()``, ``ph_diagram()`` and ``pT_diagram()`` are the
+        same call for the usual pairs.
+
+        :param x: the property across the bottom, by name: ``"s"``
+        :param y: the property up the side, by name: ``"T"``
+        :param x_units: the units of `x` (default: the unit system's)
+        :param y_units: the units of `y` (default: the unit system's)
+        :param saturation: ``False`` leaves out the saturation lines
+        :param unit_system: the unit system that gives the axes their
+            units (default: this object's)
+        :param **kwargs: passed on to
+            :class:`~kilojoule.plotting.PropertyPlot`: ``log_x=``,
+            ``caption=``
+        :returns: the diagram
         """
         unit_system = unit_system or self.unit_system
         return PropertyPlot(

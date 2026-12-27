@@ -20,6 +20,8 @@
     as incompressible: a pressure, if given, is not used.
 """
 
+from __future__ import annotations
+
 import math
 import re
 from dataclasses import dataclass, field
@@ -446,10 +448,11 @@ def find(name):
     return by_formula.get(name) or by_key.get(_key(name))
 
 
-def liquids():
-    """The names of the liquids kiloJoule computes itself, beside CoolProp's
+def liquids() -> list[str]:
+    """The names of the liquids kiloJoule computes itself, which CoolProp
+    doesn't have, such as glycols and engine oils
 
-    :returns: a list of names, each accepted by :class:`kilojoule.realfluid.Properties`
+    :returns: the names, each of which ``kj.realfluid.Properties`` opens
     """
     return [liquid.name for liquid in _liquids()]
 
