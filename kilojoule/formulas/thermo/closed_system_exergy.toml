@@ -1,0 +1,29 @@
+schema = 1
+name = "Exergy of a closed system"
+aliases = ["nonflow exergy", "availability", "useful work potential"]
+kind = "law"
+description = "Useful work a closed system could deliver in coming to equilibrium with its environment, per unit mass"
+equation = "phi = (u - u_0) + p_0*(v - v_0) - T_0*(s - s_0)"
+output = "phi"
+note = "The dead state is the system at the environment's temperature and pressure. The term p_0 (v - v_0) is the work done on the atmosphere, which is not useful; T_0 (s - s_0) is the heat that must be given to the environment. Add the kinetic and potential energy if they matter."
+see_also = ["flow_exergy", "exergy_destruction", "heat_exergy"]
+
+[applies_to]
+law = "second law"
+topic = "exergy"
+system = "closed system"
+
+[symbols]
+phi = { quantity = "specific exergy of the closed system", units = "kJ/kg", latex = '\phi' }
+u = { quantity = "specific internal energy", units = "kJ/kg" }
+u_0 = { quantity = "specific internal energy at the dead state", units = "kJ/kg", latex = 'u_0' }
+p_0 = { quantity = "pressure of the environment", units = "kPa", latex = 'p_0', positive = true }
+v = { quantity = "specific volume", units = "m^3/kg", positive = true }
+v_0 = { quantity = "specific volume at the dead state", units = "m^3/kg", latex = 'v_0', positive = true }
+T_0 = { quantity = "temperature of the environment (the dead state)", units = "K", latex = 'T_0', positive = true }
+s = { quantity = "specific entropy", units = "kJ/kg/K" }
+s_0 = { quantity = "specific entropy at the dead state", units = "kJ/kg/K", latex = 's_0' }
+
+[[examples]]
+given = { u = "2500 kJ/kg", u_0 = "105 kJ/kg", p_0 = "100 kPa", v = "0.2 m^3/kg", v_0 = "0.001 m^3/kg", T_0 = "298.15 K", s = "6.5 kJ/kg/K", s_0 = "0.367 kJ/kg/K" }
+expect = { phi = 586.346 }

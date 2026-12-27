@@ -1,0 +1,23 @@
+schema = 1
+name = "Joule-Thomson coefficient"
+aliases = ["throttling", "Joule-Thomson effect", "inversion temperature", "Joule-Kelvin coefficient"]
+kind = "law"
+description = "Change of temperature with pressure in a throttling process, from the specific heat and the volume expansivity"
+equation = "mu_JT = v*(T*beta - 1)/c_p"
+output = "mu_JT"
+note = "Positive: the fluid cools as it is throttled, as most gases do at room temperature; negative: it warms, as hydrogen and helium do. It is zero for an ideal gas, whose expansivity is 1/T, and along the inversion curve."
+see_also = ["specific_heat_difference"]
+
+[applies_to]
+topic = "property relations"
+
+[symbols]
+mu_JT = { quantity = "Joule-Thomson coefficient", units = "K/kPa", latex = '\mu_{JT}' }
+v = { quantity = "specific volume", units = "m^3/kg", positive = true }
+T = { quantity = "temperature", units = "K", positive = true }
+beta = { quantity = "volume expansivity", units = "1/K", latex = '\beta' }
+c_p = { quantity = "specific heat at constant pressure", units = "kJ/kg/K", positive = true }
+
+[[examples]]
+given = { v = "0.05 m^3/kg", T = "300 K", beta = "0.004 1/K", c_p = "1.0 kJ/kg/K" }
+expect = { mu_JT = 0.01 }

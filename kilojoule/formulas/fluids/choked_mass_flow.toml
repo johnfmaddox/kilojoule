@@ -1,0 +1,26 @@
+schema = 1
+name = "Mass flow rate of a choked nozzle"
+aliases = ["choked flow", "critical flow", "sonic nozzle", "relief valve sizing", "maximum mass flow"]
+kind = "law"
+description = "Largest mass flow rate an ideal gas can pass through a throat, reached when the flow there is sonic"
+equation = "m_dot = A_t*p_0*sqrt(gamma/(R_gas*T_0))*(2/(gamma + 1))**((gamma + 1)/(2*(gamma - 1)))"
+output = "m_dot"
+note = "Once the back pressure is below the critical pressure (critical_pressure_ratio times p_0), lowering it further passes no more flow: news of it cannot travel upstream through the sonic throat. The flow then depends only on the upstream stagnation state, which is how sonic nozzles meter gas. For air it is 0.0404 A p_0/sqrt(T_0) in SI units."
+assumptions = ["ideal gas with constant specific heats", "isentropic flow to the throat"]
+references = [{ key = "Ames1953" }]
+see_also = ["critical_pressure_ratio", "area_mach_ratio"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+m_dot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}' }
+A_t = { quantity = "throat area", units = "m^2", latex = 'A^*', positive = true }
+p_0 = { quantity = "stagnation pressure upstream", units = "Pa", latex = 'p_0', positive = true }
+T_0 = { quantity = "stagnation temperature upstream", units = "K", latex = 'T_0', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+R_gas = { quantity = "gas constant of the gas, the universal constant over its molar mass", units = "J/kg/K", latex = 'R', positive = true }
+
+[[examples]]
+given = { A_t = "1e-4 m^2", p_0 = "500 kPa", T_0 = "300 K", gamma = 1.4, R_gas = "287.05 J/kg/K" }
+expect = { m_dot = 0.116668 }

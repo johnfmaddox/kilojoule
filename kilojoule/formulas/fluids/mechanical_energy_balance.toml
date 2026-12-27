@@ -1,0 +1,37 @@
+schema = 1
+name = "Mechanical energy balance of a pipe system"
+aliases = ["energy equation", "extended Bernoulli equation", "pump head", "system curve", "steady-flow energy equation for pipes"]
+kind = "law"
+description = "Head a pump must supply between two points of a steady incompressible flow, from the pressures, velocities and heights there and the head lost between them"
+equation = "h_pump = (p_2 - p_1)/(rho*g) + (alpha_2*V_2**2 - alpha_1*V_1**2)/(2*g) + z_2 - z_1 + h_turbine + h_L"
+output = "h_pump"
+note = "Bernoulli's equation with a pump, a turbine and friction: the pump's head goes to raising the pressure, the speed and the height and to the losses. With no pump, solve it for the flow that makes the losses use up the head available."
+instructions = "alpha is 1 for a uniform or turbulent profile (1.05 is nearer for turbulent pipe flow) and 2 for laminar pipe flow. At the surface of a large tank the velocity is zero."
+assumptions = ["steady, incompressible flow", "one inlet and one outlet"]
+see_also = ["head_loss", "pump_power", "bernoulli", "npsh_available"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+h_pump = { quantity = "head supplied by the pump", units = "m", latex = 'h_{pump}' }
+p_1 = { quantity = "pressure at point 1", units = "Pa", latex = 'p_1' }
+p_2 = { quantity = "pressure at point 2", units = "Pa", latex = 'p_2' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V_1 = { quantity = "mean velocity at point 1", units = "m/s", latex = 'V_1', default = "0 m/s" }
+V_2 = { quantity = "mean velocity at point 2", units = "m/s", latex = 'V_2', default = "0 m/s" }
+alpha_1 = { quantity = "kinetic energy correction factor at point 1", latex = '\alpha_1', default = "1" }
+alpha_2 = { quantity = "kinetic energy correction factor at point 2", latex = '\alpha_2', default = "1" }
+z_1 = { quantity = "height of point 1", units = "m", latex = 'z_1', default = "0 m" }
+z_2 = { quantity = "height of point 2", units = "m", latex = 'z_2', default = "0 m" }
+h_turbine = { quantity = "head taken out by a turbine", units = "m", latex = 'h_{turbine}', default = "0 m" }
+h_L = { quantity = "head loss between the points", units = "m", latex = 'h_L', default = "0 m" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { p_1 = "101325 Pa", p_2 = "101325 Pa", rho = "1000 kg/m^3", z_2 = "20 m", h_L = "5 m" }
+expect = { h_pump = 25 }
+
+[[examples]]
+given = { p_1 = "300 kPa", p_2 = "100 kPa", rho = "1000 kg/m^3", V_1 = "1 m/s", V_2 = "4 m/s", z_2 = "10 m", h_L = "3 m" }
+expect = { h_pump = -6.62954 }

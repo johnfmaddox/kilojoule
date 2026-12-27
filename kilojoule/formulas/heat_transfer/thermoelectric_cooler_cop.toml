@@ -1,0 +1,30 @@
+schema = 1
+name = "Thermoelectric cooler, best coefficient of performance"
+aliases = ["Peltier cooler COP", "TEC COP", "maximum COP of a thermoelectric cooler"]
+kind = "model"
+description = "Largest coefficient of performance of a thermoelectric cooler between two temperatures, reached at the current S (T_h - T_c)/(R_e (sqrt(1 + Z T_avg) - 1))"
+equation = "COP = T_c/(T_h - T_c)*(M_z - T_h/T_c)/(M_z + 1)"
+output = "COP"
+note = "The first factor is the Carnot coefficient of performance; the second is what the material allows. It falls to zero when T_h - T_c reaches the most the module can hold, Z T_c^2/2."
+instructions = "Z is from thermoelectric_figure_of_merit. At another current the coefficient of performance is the cold side's heat rate over the power, from thermoelectric_cooler_heat_rate and thermoelectric_cooler_power."
+assumptions = ["properties independent of temperature", "steady state", "the current chosen for the best coefficient of performance"]
+references = [{ key = "Ioffe1957" }]
+see_also = ["thermoelectric_figure_of_merit", "thermoelectric_cooler_heat_rate", "thermoelectric_cooler_power", "thermoelectric_cooler_max_temperature_difference", "carnot_cop_refrigerator"]
+
+[applies_to]
+mode = ["conduction"]
+equipment = ["thermoelectric module"]
+
+[intermediates]
+M_z = "sqrt(1 + Z*(T_h + T_c)/2)"
+
+[symbols]
+COP = { quantity = "coefficient of performance: cooling over the power supplied", latex = "\\mathrm{COP}" }
+Z = { quantity = "figure of merit of the module", units = "1/K", positive = true }
+T_h = { quantity = "temperature of the module's hot side", units = "K", latex = "T_h", positive = true }
+T_c = { quantity = "temperature of the module's cold side", units = "K", latex = "T_c", positive = true }
+M_z = { quantity = "sqrt(1 + Z T_avg)", latex = "M", positive = true }
+
+[[examples]]
+given = { Z = "0.0015625 1/K", T_h = "300 K", T_c = "270 K" }
+expect = { COP = 0.372309 }

@@ -1,0 +1,22 @@
+schema = 1
+name = "Compression ratio from the clearance"
+aliases = ["clearance volume", "displacement", "bore and stroke"]
+kind = "definition"
+description = "Compression ratio of a reciprocating engine from its displacement volume and its clearance volume"
+equation = "r = (V_d + V_c)/V_c"
+output = "r"
+note = "The displacement is the bore's area times the stroke, per cylinder."
+see_also = ["otto_efficiency", "mean_effective_pressure"]
+
+[applies_to]
+cycle = "gas power"
+device = "heat engine"
+
+[symbols]
+r = { quantity = "compression ratio, the largest volume over the smallest", positive = true }
+V_d = { quantity = "displacement volume, swept by the piston", units = "m^3", latex = 'V_d', positive = true }
+V_c = { quantity = "clearance volume, left at top dead center", units = "m^3", latex = 'V_c', positive = true }
+
+[[examples]]
+given = { V_d = "0.0005 m^3", V_c = "0.0000625 m^3" }
+expect = { r = 9 }

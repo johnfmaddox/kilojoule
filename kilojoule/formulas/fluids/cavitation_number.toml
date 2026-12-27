@@ -1,0 +1,20 @@
+schema = 1
+name = "Cavitation number"
+aliases = ["cavitation index", "cavitation"]
+kind = "definition"
+description = "Margin of a liquid flow's pressure above its vapor pressure, over its dynamic pressure"
+equation = "Ca_v = (p - p_v)/(rho*V**2/2)"
+output = "Ca_v"
+note = "Cavitation starts where the local pressure coefficient falls to minus this number: the smaller it is, the nearer the flow is to cavitating."
+see_also = ["npsh_available", "pressure_coefficient"]
+
+[symbols]
+Ca_v = { quantity = "Cavitation number", latex = '\sigma_c' }
+p = { quantity = "absolute pressure of the flow", units = "Pa" }
+p_v = { quantity = "vapor pressure of the liquid", units = "Pa", latex = 'p_v' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "velocity", units = "m/s" }
+
+[[examples]]
+given = { p = "101325 Pa", p_v = "2340 Pa", rho = "998 kg/m^3", V = "12 m/s" }
+expect = { Ca_v = 1.37755 }

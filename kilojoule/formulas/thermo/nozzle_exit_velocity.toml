@@ -1,0 +1,25 @@
+schema = 1
+name = "Exit velocity of a nozzle"
+aliases = ["nozzle", "diffuser", "kinetic energy from enthalpy"]
+kind = "law"
+description = "Velocity of a fluid leaving an adiabatic nozzle (or diffuser), from the drop in its enthalpy"
+equation = "Vel_e = sqrt(Vel_i**2 + 2*(h_i - h_e))"
+output = "Vel_e"
+note = "The steady-flow energy balance with no heat, work or height change. One kJ/kg is 1000 m^2/s^2: a drop of 1 kJ/kg from rest gives 44.7 m/s."
+see_also = ["steady_flow_energy", "nozzle_isentropic_efficiency"]
+
+[applies_to]
+law = "first law"
+system = "control volume"
+operation = "steady"
+device = ["nozzle", "diffuser"]
+
+[symbols]
+Vel_e = { quantity = "velocity at the exit", units = "m/s" }
+Vel_i = { quantity = "velocity at the inlet", units = "m/s", default = "0 m/s" }
+h_i = { quantity = "specific enthalpy at the inlet", units = "kJ/kg" }
+h_e = { quantity = "specific enthalpy at the exit", units = "kJ/kg" }
+
+[[examples]]
+given = { Vel_i = "50 m/s", h_i = "3000 kJ/kg", h_e = "2900 kJ/kg" }
+expect = { Vel_e = 450 }

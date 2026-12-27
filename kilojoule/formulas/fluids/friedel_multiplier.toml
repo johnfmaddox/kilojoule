@@ -1,0 +1,49 @@
+schema = 1
+name = "Two-phase friction multiplier (Friedel)"
+aliases = ["Friedel correlation", "two-phase pressure drop", "two-phase multiplier", "liquid-only multiplier"]
+kind = "correlation"
+description = "Factor by which the frictional pressure gradient of a liquid-vapor flow in a tube exceeds that of the same mass flow as liquid alone"
+equation = "phi_lo2 = E + 3.24*F*H/(Fr**0.045*We**0.035)"
+output = "phi_lo2"
+note = "Fitted to 25 000 points, and the usual choice when the liquid is less than about 1000 times as viscous as the vapor. The frictional gradient is phi_lo^2 times the gradient of all the flow as liquid, 2 f_lo m''^2/(rho_l D) with a Fanning f_lo."
+instructions = "f_lo and f_vo are the friction factors of all the flow as liquid and as vapor, at the Reynolds numbers m'' D/mu_l and m'' D/mu_v (Fanning or Darcy, as long as both are the same kind)."
+range = ["mu_l/mu_v < 1000"]
+references = [{ key = "KimMudawar2012" }]
+see_also = ["muller_steinhagen_heck", "lockhart_martinelli_parameter", "two_phase_friction_gradient", "homogeneous_density"]
+
+[applies_to]
+flow = "internal"
+phase = "two-phase"
+geometry = "circular tube"
+
+[intermediates]
+rho_h = "1/(X/rho_v + (1 - X)/rho_l)"
+Fr = "m_flux**2/(g*D*rho_h**2)"
+We = "m_flux**2*D/(sigma*rho_h)"
+E = "(1 - X)**2 + X**2*rho_l*f_vo/(rho_v*f_lo)"
+F = "X**0.78*(1 - X)**0.224"
+H = "(rho_l/rho_v)**0.91*(mu_v/mu_l)**0.19*(1 - mu_v/mu_l)**0.7"
+
+[symbols]
+phi_lo2 = { quantity = "two-phase multiplier on the liquid-only pressure gradient", latex = '\phi_{lo}^2', positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+m_flux = { quantity = "mass flux, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+f_lo = { quantity = "friction factor of all the flow as liquid", latex = 'f_{lo}', positive = true }
+f_vo = { quantity = "friction factor of all the flow as vapor", latex = 'f_{vo}', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+rho_h = { quantity = "homogeneous density", units = "kg/m^3", latex = '\rho_h', positive = true }
+Fr = { quantity = "Froude number on the homogeneous density", latex = '\mathrm{Fr}', positive = true }
+We = { quantity = "Weber number on the homogeneous density", latex = '\mathrm{We}', positive = true }
+E = { quantity = "Friedel's E", positive = true }
+F = { quantity = "Friedel's F", positive = true }
+H = { quantity = "Friedel's H", positive = true }
+
+[[examples]]
+given = { X = 0.2, m_flux = "300 kg/s/m^2", D = "0.015 m", rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", mu_l = "2.32e-4 Pa*s", mu_v = "1.28e-5 Pa*s", sigma = "0.055 N/m", f_lo = 0.0058, f_vo = 0.0031 }
+expect = { phi_lo2 = 124.533 }

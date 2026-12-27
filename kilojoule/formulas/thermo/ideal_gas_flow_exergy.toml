@@ -1,0 +1,28 @@
+schema = 1
+name = "Flow exergy of an ideal gas"
+aliases = ["exergy of compressed air", "exergy of hot gas", "availability of an ideal gas"]
+kind = "model"
+description = "Flow exergy of an ideal gas with constant specific heats, from its temperature and pressure and the environment's"
+equation = "psi = c_p*(T - T_0) - T_0*(c_p*ln(T/T_0) - R*ln(p/p_0))"
+output = "psi"
+note = "Two parts: a thermal one, c_p (T - T_0 - T_0 ln(T/T_0)), never negative, and a pressure one, R T_0 ln(p/p_0), which is the isothermal work of bringing the gas to the environment's pressure."
+assumptions = ["ideal gas with constant specific heats", "kinetic and potential energy neglected"]
+see_also = ["flow_exergy", "ideal_gas_entropy_change"]
+
+[applies_to]
+law = "second law"
+topic = "exergy"
+substance = "ideal gas"
+
+[symbols]
+psi = { quantity = "specific flow exergy", units = "kJ/kg", latex = '\psi' }
+c_p = { quantity = "specific heat at constant pressure", units = "kJ/kg/K", positive = true }
+T = { quantity = "temperature", units = "K", positive = true }
+T_0 = { quantity = "temperature of the environment (the dead state)", units = "K", latex = 'T_0', positive = true }
+R = { quantity = "gas constant of the gas", units = "kJ/kg/K", positive = true }
+p = { quantity = "pressure", units = "kPa", positive = true }
+p_0 = { quantity = "pressure of the environment", units = "kPa", latex = 'p_0', positive = true }
+
+[[examples]]
+given = { c_p = "1.005 kJ/kg/K", T = "600 K", T_0 = "300 K", R = "0.287 kJ/kg/K", p = "800 kPa", p_0 = "100 kPa" }
+expect = { psi = 271.556 }

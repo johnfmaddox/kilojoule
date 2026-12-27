@@ -1,0 +1,29 @@
+schema = 1
+name = "Bruggeman's effective thermal conductivity"
+aliases = ["effective medium theory", "EMT", "symmetric Bruggeman", "conductivity of a random mixture", "percolation"]
+kind = "model"
+description = "Effective thermal conductivity of a random mixture of two materials in which neither is the matrix: grains of each, each surrounded by the mixture"
+equation = "k_eff = (beta + sqrt(beta**2 + 8*k_1*k_2))/4"
+output = "k_eff"
+note = "It treats the two materials alike, and so suits packed powders and mixtures of grains at any volume fraction; a much better conductor takes over once its fraction passes about one third, where its grains begin to connect. It lies between the Hashin-Shtrikman bounds."
+assumptions = ["roughly equiaxed grains of each material, mixed at random", "conduction only", "perfect contact between the materials"]
+references = [{ key = "Bruggeman1935" }]
+see_also = ["maxwell_effective_conductivity", "effective_conductivity_bounds", "geometric_mean_conductivity"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["composite media"]
+
+[intermediates]
+beta = "(3*phi - 1)*k_1 + (2 - 3*phi)*k_2"
+
+[symbols]
+k_eff = { quantity = "effective thermal conductivity", units = "W/m/K", latex = "k_{eff}", positive = true }
+k_1 = { quantity = "thermal conductivity of material 1", units = "W/m/K", latex = "k_1", positive = true }
+k_2 = { quantity = "thermal conductivity of material 2", units = "W/m/K", latex = "k_2", positive = true }
+phi = { quantity = "volume fraction of material 1", latex = "\\phi" }
+beta = { quantity = "(3 phi - 1) k_1 + (2 - 3 phi) k_2", units = "W/m/K", latex = "\\beta" }
+
+[[examples]]
+given = { k_1 = "0.026 W/m/K", k_2 = "1.4 W/m/K", phi = 0.6 }
+expect = { k_eff = 0.229651 }

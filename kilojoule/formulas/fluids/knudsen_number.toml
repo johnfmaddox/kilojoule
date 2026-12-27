@@ -1,0 +1,18 @@
+schema = 1
+name = "Knudsen number"
+aliases = ["rarefied gas", "slip flow", "microchannel gas flow"]
+kind = "definition"
+description = "Ratio of a gas's molecular mean free path to the size of the flow"
+equation = "Kn = lambda_mfp/L"
+output = "Kn"
+note = "Below 0.001 the gas is a continuum; from 0.001 to 0.1 it slips at walls; above 10 the molecules hit the walls far more often than each other. Air at room conditions has a mean free path of about 68 nm."
+see_also = ["slip_flow_tube"]
+
+[symbols]
+Kn = { quantity = "Knudsen number", latex = '\mathrm{Kn}' }
+lambda_mfp = { quantity = "mean free path of the gas molecules", units = "m", latex = '\lambda', positive = true }
+L = { quantity = "characteristic length", units = "m", positive = true }
+
+[[examples]]
+given = { lambda_mfp = "68 nm", L = "1 um" }
+expect = { Kn = 0.068 }

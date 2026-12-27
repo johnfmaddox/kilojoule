@@ -2,8 +2,8 @@
     _liquids
     ~~~~~~~~
     Liquids that CoolProp does not have -- engine oil, ethylene glycol,
-    glycerin and mercury -- from cited correlations, at atmospheric
-    pressure. They open through :class:`kilojoule.realfluid.Properties`::
+    glycerin, mercury, sodium and solar salt -- from cited correlations,
+    at atmospheric pressure. They open through :class:`kilojoule.realfluid.Properties`::
 
         from kilojoule import realfluid
         from kilojoule.units import Quantity
@@ -227,6 +227,52 @@ def _eg_cp(T):
     return _R_ZAB * (5.88415 + 4.37971 * x - 1.09376e-1 * x**2) / 62.07e-3
 
 
+# ----------------------------------------------------------------- sodium
+
+_NA_TC = 2503.7  # K, the critical temperature Fink and Leibowitz use
+
+
+def _na_rho(T):
+    """Fink and Leibowitz (1995), section 1.3, Eq. (1)"""
+    return 219 + 275.32*(1 - T/_NA_TC) + 511.58*np.sqrt(1 - T/_NA_TC)
+
+
+def _na_cp(T):
+    """Fink and Leibowitz (1995), section 1.1, Eq. (35), kJ/(kg K) there"""
+    return 1e3*(1.6582 - 8.4790e-4*T + 4.4541e-7*T**2 - 2992.6/T**2)
+
+
+def _na_k(T):
+    """Fink and Leibowitz (1995), section 2.1"""
+    return 124.67 - 0.11381*T + 5.5226e-5*T**2 - 1.1842e-8*T**3
+
+
+def _na_mu(T):
+    """Fink and Leibowitz (1995), section 2.2: ln(mu/Pa s)"""
+    return np.exp(-6.4406 - 0.3958*np.log(T) + 556.835/T)
+
+
+# ------------------------------------------------------------- solar salt
+
+def _salt_rho(T):
+    """Zavoico (2001), section 1.6.3, with T in degC there"""
+    return 2090 - 0.636*(T - 273.15)
+
+
+def _salt_cp(T):
+    return 1443 + 0.172*(T - 273.15)
+
+
+def _salt_k(T):
+    return 0.443 + 1.9e-4*(T - 273.15)
+
+
+def _salt_mu(T):
+    """mPa s there"""
+    t = T - 273.15
+    return 1e-3*(22.714 - 0.120*t + 2.281e-4*t**2 - 1.474e-7*t**3)
+
+
 # ------------------------------------------------------------------ specs
 
 @dataclass(frozen=True)
@@ -320,6 +366,35 @@ def _liquids():
                        "Table 2b, p. 16, column 'Mercury'", 250, 800,
                        note="straight lines between its rows"),
                 "mu": C("viscosity", _ref("Assael2012"), "Eq. (2)", 234, 600, "2.1 %"),
+            },
+        ),
+        _Liquid(
+            "sodium", ("Na", "liquid sodium"),
+            "liquid sodium along its saturation curve, which is close to atmospheric "
+            "pressure or below it up to its boiling point, 1155 K",
+            {"rho": _na_rho, "c_p": _na_cp, "k": _na_k, "mu": _na_mu},
+            {
+                "rho": C("density", _ref("FinkLeibowitz1995"), "section 1.3, Eq. (1)", 371, 1500,
+                         "0.3 % to 700 K, 0.4 % to 1400 K"),
+                "c_p": C("specific heat", _ref("FinkLeibowitz1995"), "section 1.1, Eq. (35)", 371,
+                         1500, note="a polynomial within 0.3 % of the report's recommended "
+                                    "values up to 1900 K"),
+                "k": C("thermal conductivity", _ref("FinkLeibowitz1995"), "section 2.1", 371, 1500),
+                "mu": C("viscosity", _ref("FinkLeibowitz1995"), "section 2.2", 371, 1500,
+                        "3 to 5 %"),
+            },
+        ),
+        _Liquid(
+            "solar salt", ("nitrate salt", "molten nitrate salt", "60% NaNO3 40% KNO3",
+                           "sodium potassium nitrate"),
+            "molten nitrate salt of concentrating solar power plants, 60% sodium nitrate and "
+            "40% potassium nitrate by mass, at atmospheric pressure",
+            {"rho": _salt_rho, "c_p": _salt_cp, "k": _salt_k, "mu": _salt_mu},
+            {
+                prop: C(quantity, _ref("Zavoico2001"), "section 1.6.3", 573.15, 873.15,
+                        note="it freezes between 494 K and 511 K (221 to 238 degC)")
+                for prop, quantity in (("rho", "density"), ("c_p", "specific heat"),
+                                       ("k", "thermal conductivity"), ("mu", "viscosity"))
             },
         ),
     )

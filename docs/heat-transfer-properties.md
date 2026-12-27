@@ -35,6 +35,8 @@ The `ht` template imports `realfluid`, `idealgas` and `solid`.
 | `"ethylene glycol"`   | `"ethane-1,2-diol"`, `"ethanediol"`, `"C2H6O2"`  | −8 °C to 177 °C  |
 | `"glycerin"`          | `"glycerol"`, `"glycerine"`, `"C3H8O3"`          | 20 °C to 100 °C  |
 | `"mercury"`           | `"Hg"`, `"liquid mercury"`                       | −20 °C to 300 °C |
+| `"sodium"`            | `"Na"`, `"liquid sodium"`                        | 98 °C to 1227 °C |
+| `"solar salt"`        | `"nitrate salt"`, `"molten nitrate salt"`        | 300 °C to 600 °C |
 
 `kj.realfluid.liquids()` lists the names. A formula has to be written exactly: `"Hg"` is mercury, `"hg"` isn't.
 

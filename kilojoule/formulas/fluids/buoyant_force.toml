@@ -1,0 +1,22 @@
+schema = 1
+name = "Buoyant force (Archimedes' principle)"
+aliases = ["Archimedes", "buoyancy", "floating body"]
+kind = "law"
+description = "Upward force of a fluid at rest on a body in it: the weight of the fluid the body displaces"
+equation = "F_B = rho*g*V_d"
+output = "F_B"
+note = "It acts through the centroid of the displaced volume, the center of buoyancy. A floating body displaces its own weight of fluid."
+see_also = ["metacentric_height", "hydrostatic_force"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[symbols]
+F_B = { quantity = "buoyant force", units = "N", latex = 'F_B' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V_d = { quantity = "volume of fluid displaced", units = "m^3", latex = 'V_d', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", V_d = "0.01 m^3" }
+expect = { F_B = 98.0665 }

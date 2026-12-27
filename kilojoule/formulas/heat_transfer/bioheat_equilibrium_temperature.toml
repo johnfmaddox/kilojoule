@@ -1,0 +1,27 @@
+schema = 1
+name = "Bioheat equation, equilibrium temperature"
+aliases = ["Pennes equation", "deep tissue temperature", "tissue temperature far from the skin"]
+kind = "model"
+description = "Temperature that perfused tissue settles at far from any surface, where the blood carries away exactly the metabolic heat"
+equation = "T_eq = T_a + qdot_m/(omega*rho_b*c_b)"
+output = "T_eq"
+note = "It's a little above the arterial temperature. The excess temperature theta = T - T_eq is what the fin-like solutions of the bioheat equation are written in."
+assumptions = ["blood enters at the arterial temperature and leaves at the local tissue temperature", "uniform perfusion, metabolic heat and properties", "steady state"]
+references = [{ key = "Pennes1948" }]
+see_also = ["bioheat_perfusion_parameter", "bioheat_temperature", "bioheat_surface_heat_flux"]
+
+examples = [
+  { given = { T_a = "310.15 K", qdot_m = "700 W/m^3", omega = "0.0005 1/s", rho_b = "1000 kg/m^3", c_b = "3600 J/kg/K" }, expect = { T_eq = 310.539 } },
+]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["one-dimensional", "steady", "generation"]
+
+[symbols]
+T_eq = { quantity = "temperature of the tissue far from a surface", units = "K", latex = 'T_{eq}' }
+T_a = { quantity = "arterial blood temperature", units = "K", latex = 'T_a' }
+qdot_m = { quantity = "metabolic heat generation per volume", units = "W/m^3", latex = '\dot{q}_m' }
+omega = { quantity = "blood perfusion rate, volume of blood per volume of tissue per time", units = "1/s", latex = '\omega', positive = true }
+rho_b = { quantity = "density of blood", units = "kg/m^3", latex = '\rho_b', positive = true }
+c_b = { quantity = "specific heat of blood", units = "J/kg/K", latex = 'c_b', positive = true }

@@ -1,0 +1,22 @@
+schema = 1
+name = "Shear stress in Couette flow"
+aliases = ["Couette flow", "Newton's law of viscosity", "viscous drag in a bearing", "rotating viscometer"]
+kind = "law"
+description = "Shear stress in a thin layer of fluid between a fixed surface and one sliding parallel to it"
+equation = "tau = mu*V/h"
+output = "tau"
+note = "Newton's law of viscosity with a linear velocity profile. In a journal bearing or a rotating-cylinder viscometer the gap is thin next to the radius and V is the surface speed, omega R."
+see_also = ["plane_poiseuille"]
+
+[applies_to]
+regime = ["laminar"]
+
+[symbols]
+tau = { quantity = "shear stress", units = "Pa", latex = '\tau' }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+V = { quantity = "speed of the moving surface", units = "m/s" }
+h = { quantity = "thickness of the fluid layer", units = "m", positive = true }
+
+[[examples]]
+given = { mu = "0.1 Pa*s", V = "2 m/s", h = "0.001 m" }
+expect = { tau = 200 }

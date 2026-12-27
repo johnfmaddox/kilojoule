@@ -49,6 +49,8 @@ _SPECIAL_FUNCTIONS = {
     # spreading resistance and the elliptic integrals (kilojoule._spreading)
     "rectangle_spreading": "\\psi_{\\mathrm{rect}}", "rectangle_spreading_at": "\\psi_{\\mathrm{rect}}",
     "disk_spreading": "\\psi_{\\mathrm{disk}}", "ellipk": "K", "ellipe": "E",
+    # view factors between rectangles (kilojoule._view_factors)
+    "parallel_rectangles": "F_{\\parallel}", "perpendicular_rectangles": "F_{\\perp}",
 }
 
 # pint's methods that give a quantity in other units

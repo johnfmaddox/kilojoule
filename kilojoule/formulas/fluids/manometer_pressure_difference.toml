@@ -1,0 +1,27 @@
+schema = 1
+name = "U-tube manometer"
+aliases = ["manometer", "differential manometer", "barometer"]
+kind = "law"
+description = "Pressure difference between two points in the same fluid at the same level, from the difference in height of a U-tube manometer's columns"
+equation = "Delta_p = (rho_m - rho)*g*h"
+output = "Delta_p"
+note = "The fluid above the manometer liquid weighs on both legs, so only the difference of the densities counts. For a gas over a liquid, the gas's density can be left out."
+see_also = ["hydrostatic_pressure", "obstruction_flow_meter"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[symbols]
+Delta_p = { quantity = "pressure difference", units = "Pa", latex = '\Delta p' }
+rho_m = { quantity = "density of the manometer fluid", units = "kg/m^3", latex = '\rho_m', positive = true }
+rho = { quantity = "density of the fluid whose pressure is measured", units = "kg/m^3", latex = '\rho', default = "0 kg/m^3" }
+h = { quantity = "difference in height of the manometer fluid in the two legs", units = "m" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { rho_m = "13600 kg/m^3", rho = "1000 kg/m^3", h = "0.2 m" }
+expect = { Delta_p = 24712.8 }
+
+[[examples]]
+given = { rho_m = "13600 kg/m^3", h = "0.76 m" }
+expect = { Delta_p = 101362 }

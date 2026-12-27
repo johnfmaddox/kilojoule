@@ -1,0 +1,43 @@
+schema = 1
+name = "Thermoelectric cooler, heat rates"
+aliases = ["Peltier cooler", "Peltier effect", "TEC", "thermoelectric cooling"]
+kind = "model"
+description = "Heat a thermoelectric cooler takes in at its cold side and gives up at its hot side while a current is driven through it"
+output = "q"
+note = "The current carries the Peltier heat S I T from the cold side to the hot one. Against it, conduction brings heat back and half of the Joule heating lands on each side. The cooling is largest at the current S T_c/R_e; beyond that the Joule heating wins."
+instructions = "The temperatures are absolute and are those of the module's own faces. The power supplied is their difference, thermoelectric_cooler_power."
+assumptions = ["properties independent of temperature (the Thomson effect neglected)", "steady state", "no heat gained through the module's sides"]
+references = [{ key = "Ioffe1957" }]
+see_also = ["thermoelectric_cooler_power", "thermoelectric_cooler_cop", "thermoelectric_cooler_max_temperature_difference", "thermoelectric_generator_heat_rate"]
+
+[applies_to]
+mode = ["conduction"]
+equipment = ["thermoelectric module"]
+
+[options]
+side = ["cold", "hot"]
+
+[[cases]]
+when = { side = "cold" }
+equation = "q = S*I*T_c - K_t*(T_h - T_c) - I**2*R_e/2"
+
+[[cases]]
+when = { side = "hot" }
+equation = "q = S*I*T_h - K_t*(T_h - T_c) + I**2*R_e/2"
+
+[symbols]
+q = { quantity = "heat rate into the cold side (the cooling), or out of the hot side", units = "W" }
+K_t = { quantity = "thermal conductance of the module", units = "W/K", latex = "K_t", positive = true }
+I = { quantity = "current driven through the module", units = "A" }
+S = { quantity = "Seebeck coefficient of the module, the voltage per kelvin across it", units = "V/K", positive = true }
+R_e = { quantity = "electrical resistance of the module", units = "ohm", latex = "R_e", positive = true }
+T_h = { quantity = "temperature of the module's hot side", units = "K", latex = "T_h", positive = true }
+T_c = { quantity = "temperature of the module's cold side", units = "K", latex = "T_c", positive = true }
+
+[[examples]]
+given = { K_t = "0.4 W/K", S = "0.05 V/K", I = "2 A", R_e = "4 ohm", T_h = "300 K", T_c = "270 K", side = "cold" }
+expect = { q = 7 }
+
+[[examples]]
+given = { K_t = "0.4 W/K", S = "0.05 V/K", I = "2 A", R_e = "4 ohm", T_h = "300 K", T_c = "270 K", side = "hot" }
+expect = { q = 26 }

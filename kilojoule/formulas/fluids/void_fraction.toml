@@ -1,0 +1,65 @@
+schema = 1
+name = "Void fraction of a two-phase flow"
+aliases = ["Zivi void fraction", "homogeneous void fraction", "Lockhart-Martinelli void fraction", "slip ratio", "Butterworth", "vapor volume fraction"]
+kind = "correlation"
+description = "Share of a tube's cross-section that the vapor fills in a two-phase flow, from the quality and the phases' densities, by five models of one form"
+output = "alpha_v"
+note = "The void fraction is far larger than the quality because the vapor is so much less dense: at a quality of 0.1 steam fills most of a tube. The homogeneous model takes both phases at one velocity and is the upper limit; the others let the vapor slip ahead of the liquid, which lowers it. Zivi's is the simplest of those, from minimizing the kinetic energy of annular flow."
+instructions = "The void fraction gives the charge of fluid in an evaporator or condenser, the gravity pressure drop (the mixture's density is alpha rho_v + (1 - alpha) rho_l) and the momentum pressure change."
+references = [{ key = "Butterworth1975" }]
+see_also = ["homogeneous_density", "martinelli_parameter"]
+
+[applies_to]
+flow = "internal"
+phase = "two-phase"
+
+[options]
+model = ["homogeneous", "Zivi", "Lockhart-Martinelli", "Thom", "Baroczy"]
+
+[[cases]]
+when = { model = "homogeneous" }
+equation = "alpha_v = 1/(1 + (1 - X)/X*rho_v/rho_l)"
+
+[[cases]]
+when = { model = "Zivi" }
+equation = "alpha_v = 1/(1 + (1 - X)/X*(rho_v/rho_l)**(2/3))"
+
+[[cases]]
+when = { model = "Lockhart-Martinelli" }
+equation = "alpha_v = 1/(1 + 0.28*((1 - X)/X)**0.64*(rho_v/rho_l)**0.36*(mu_l/mu_v)**0.07)"
+
+[[cases]]
+when = { model = "Thom" }
+equation = "alpha_v = 1/(1 + (1 - X)/X*(rho_v/rho_l)**0.89*(mu_l/mu_v)**0.18)"
+
+[[cases]]
+when = { model = "Baroczy" }
+equation = "alpha_v = 1/(1 + ((1 - X)/X)**0.74*(rho_v/rho_l)**0.65*(mu_l/mu_v)**0.13)"
+
+[symbols]
+alpha_v = { quantity = "void fraction: the share of the cross-section that's vapor", latex = '\alpha', positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
+
+[[examples]]
+given = { X = 0.2, rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", model = "homogeneous" }
+expect = { alpha_v = 0.99523 }
+
+[[examples]]
+given = { X = 0.2, rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", model = "Zivi" }
+expect = { alpha_v = 0.956821 }
+
+[[examples]]
+given = { X = 0.2, rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", mu_l = "2.32e-4 Pa*s", mu_v = "1.28e-5 Pa*s", model = "Lockhart-Martinelli" }
+expect = { alpha_v = 0.931157 }
+
+[[examples]]
+given = { X = 0.2, rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", mu_l = "2.32e-4 Pa*s", mu_v = "1.28e-5 Pa*s", model = "Thom" }
+expect = { alpha_v = 0.983359 }
+
+[[examples]]
+given = { X = 0.2, rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", mu_l = "2.32e-4 Pa*s", mu_v = "1.28e-5 Pa*s", model = "Baroczy" }
+expect = { alpha_v = 0.951198 }

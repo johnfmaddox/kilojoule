@@ -1,0 +1,29 @@
+schema = 1
+name = "Flow rate under a sluice gate"
+aliases = ["underflow gate", "sluice gate", "vena contracta"]
+kind = "correlation"
+description = "Flow rate under a vertical sluice gate with a free (unsubmerged) outflow, from the gate opening and the upstream depth"
+equation = "Vdot = C_d*b*a*sqrt(2*g*y_1)"
+output = "Vdot"
+note = "The jet under the gate contracts to 0.61 of the opening and leaves supercritical. The coefficient is what Bernoulli's equation and continuity give between the upstream depth and the contracted jet."
+assumptions = ["free outflow: the downstream water does not cover the jet", "no losses under the gate"]
+references = [{ key = "White2016" }]
+see_also = ["weir_flow_rate", "specific_energy", "hydraulic_jump"]
+
+[applies_to]
+flow = ["open channel"]
+
+[intermediates]
+C_d = "0.61/sqrt(1 + 0.61*a/y_1)"
+
+[symbols]
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+b = { quantity = "width of the gate", units = "m", positive = true }
+a = { quantity = "gate opening", units = "m", positive = true }
+y_1 = { quantity = "depth upstream of the gate", units = "m", latex = 'y_1', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+C_d = { quantity = "discharge coefficient", latex = 'C_d', positive = true }
+
+[[examples]]
+given = { b = "3 m", a = "0.2 m", y_1 = "2 m" }
+expect = { Vdot = 2.22543 }

@@ -1,0 +1,36 @@
+schema = 1
+name = "Hamilton and Crosser's effective thermal conductivity"
+aliases = ["Hamilton-Crosser", "conductivity of a suspension of nonspherical particles", "nanofluid conductivity", "filled polymer conductivity"]
+kind = "correlation"
+description = "Effective thermal conductivity of a liquid or solid filled with particles that aren't spheres, from the particles' sphericity"
+equation = "k_eff = k_f*(k_p + (n - 1)*k_f - (n - 1)*phi*(k_f - k_p))/(k_p + (n - 1)*k_f + phi*(k_f - k_p))"
+output = "k_eff"
+note = "Maxwell's result with the 3 of a sphere replaced by n = 3/psi. Elongated particles, of small sphericity, raise the conductivity more than spheres of the same volume. The shape matters only when the particles conduct much better than what they're in, about 100 times or more; otherwise use n = 3."
+instructions = "The sphericity psi is the surface area of a sphere of the particle's volume over the particle's own surface area: 1 for a sphere, about 0.87 for a cylinder as long as its diameter, 0.58 for one ten times as long."
+assumptions = ["particles dispersed at random in a continuous material, not touching", "conduction only"]
+range = ["0 < psi <= 1"]
+references = [{ key = "HamiltonCrosser1962" }]
+see_also = ["maxwell_effective_conductivity", "bruggeman_effective_conductivity"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["composite media"]
+
+[intermediates]
+n = "3/psi"
+
+[symbols]
+k_eff = { quantity = "effective thermal conductivity", units = "W/m/K", latex = "k_{eff}", positive = true }
+k_f = { quantity = "thermal conductivity of the continuous material", units = "W/m/K", latex = "k_f", positive = true }
+k_p = { quantity = "thermal conductivity of the particles", units = "W/m/K", latex = "k_p", positive = true }
+phi = { quantity = "volume fraction of the particles", latex = "\\phi" }
+psi = { quantity = "sphericity of the particles", latex = "\\psi", positive = true, default = "1" }
+n = { quantity = "shape factor, 3/psi", positive = true }
+
+[[examples]]
+given = { k_f = "0.6 W/m/K", k_p = "400 W/m/K", phi = 0.05, psi = 0.5 }
+expect = { k_eff = 0.787693 }
+
+[[examples]]
+given = { k_f = "1 W/m/K", k_p = "5 W/m/K", phi = 0.1 }
+expect = { k_eff = 1.18182 }

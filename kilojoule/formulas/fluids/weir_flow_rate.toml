@@ -1,0 +1,50 @@
+schema = 1
+name = "Flow rate over a weir"
+aliases = ["weir equation", "flow measurement in open channels", "V-notch weir", "triangular weir", "spillway"]
+kind = "correlation"
+description = "Flow rate of an open channel from the head of water over a weir: a sharp-crested rectangular weir across the channel, a V-notch, or a broad-crested weir"
+output = "Vdot"
+note = "The flow over a sharp crest follows from Bernoulli's equation applied over the depth, with a coefficient for the jet's contraction that rises a little with H/P_w (Rehbock). A V-notch measures small flows well, since its head changes much for a small change of flow. Over a broad crest the flow passes through the critical depth, two thirds of the head."
+instructions = "Measure the head a few times H upstream of the weir, before the surface draws down. The broad-crested form neglects the approach velocity and friction on the crest."
+references = [{ key = "White2016" }]
+see_also = ["critical_depth", "sluice_gate_flow_rate", "torricelli"]
+
+[applies_to]
+flow = ["open channel"]
+equipment = ["flow meter"]
+
+[options]
+weir = ["sharp-crested rectangular", "V-notch", "broad-crested"]
+
+[[cases]]
+when = { weir = "sharp-crested rectangular" }
+equation = "Vdot = (0.598 + 0.0897*H/P_w)*2/3*sqrt(2*g)*b*H**(3/2)"
+
+[[cases]]
+when = { weir = "V-notch" }
+equation = "Vdot = C_d*8/15*tan(theta/2)*sqrt(2*g)*H**(5/2)"
+
+[[cases]]
+when = { weir = "broad-crested" }
+equation = "Vdot = b*sqrt(g)*(2*H/3)**(3/2)"
+
+[symbols]
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+H = { quantity = "head on the weir: the height of the upstream water surface above the crest (or the notch's vertex)", units = "m", positive = true }
+b = { quantity = "width of the weir", units = "m", positive = true }
+P_w = { quantity = "height of the weir's crest above the channel bed", units = "m", latex = 'P_w', positive = true }
+theta = { quantity = "angle of the V-notch", units = "deg", latex = '\theta', default = "90 deg" }
+C_d = { quantity = "discharge coefficient of the V-notch", latex = 'C_d', positive = true, default = "0.58" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { H = "0.3 m", b = "2 m", P_w = "1 m", weir = "sharp-crested rectangular" }
+expect = { Vdot = 0.606336 }
+
+[[examples]]
+given = { H = "0.3 m", weir = "V-notch" }
+expect = { Vdot = 0.0675313 }
+
+[[examples]]
+given = { H = "0.3 m", b = "2 m", weir = "broad-crested" }
+expect = { Vdot = 0.56019 }

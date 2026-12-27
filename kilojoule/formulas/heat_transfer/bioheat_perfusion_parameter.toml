@@ -1,0 +1,27 @@
+schema = 1
+name = "Bioheat equation, perfusion parameter"
+aliases = ["Pennes equation", "bioheat equation", "blood perfusion", "tissue fin parameter"]
+kind = "definition"
+description = "Parameter m of the bioheat equation: with it, conduction in tissue that blood perfuses follows the equation of a fin, d2(theta)/dx2 = m^2 theta"
+equation = "m_b = sqrt(omega*rho_b*c_b/k)"
+output = "m_b"
+note = "Pennes's bioheat equation adds two sources to conduction in tissue: metabolic heat, and the heat that blood brings, omega rho_b c_b (T_a - T) per volume, as if the blood entered at the arterial temperature and left at the tissue's. With theta = T - T_eq (bioheat_equilibrium_temperature) the steady equation is a fin's, so the fin formulas give the temperature and heat rate, with m_b for m. 1/m_b is the depth over which a surface's temperature is felt."
+instructions = "omega is the volume of blood through a volume of tissue per second: 0.0005 1/s is typical of resting muscle."
+assumptions = ["blood enters at the arterial temperature and leaves at the local tissue temperature", "uniform perfusion and properties"]
+references = [{ key = "Pennes1948" }]
+see_also = ["bioheat_equilibrium_temperature", "bioheat_temperature", "bioheat_surface_heat_flux", "fin_parameter"]
+
+examples = [
+  { given = { omega = "0.0005 1/s", rho_b = "1000 kg/m^3", c_b = "3600 J/kg/K", k = "0.5 W/m/K" }, expect = { m_b = 60 } },
+]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["one-dimensional", "steady", "generation"]
+
+[symbols]
+m_b = { quantity = "perfusion parameter", units = "1/m", latex = '\tilde{m}', positive = true }
+omega = { quantity = "blood perfusion rate, volume of blood per volume of tissue per time", units = "1/s", latex = '\omega', positive = true }
+rho_b = { quantity = "density of blood", units = "kg/m^3", latex = '\rho_b', positive = true }
+c_b = { quantity = "specific heat of blood", units = "J/kg/K", latex = 'c_b', positive = true }
+k = { quantity = "thermal conductivity of the tissue", units = "W/m/K", positive = true }

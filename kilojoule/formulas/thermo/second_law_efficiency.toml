@@ -1,0 +1,22 @@
+schema = 1
+name = "Second-law efficiency"
+aliases = ["exergetic efficiency", "exergy efficiency", "rational efficiency", "effectiveness"]
+kind = "definition"
+description = "How close a device or a process comes to the best that the second law allows: the exergy recovered over the exergy expended"
+equation = "eta_II = X_recovered/X_expended"
+output = "eta_II"
+note = "It is 1 less the exergy destroyed over the exergy expended. For a heat engine it is the thermal efficiency over the Carnot efficiency; for a turbine, the work over the drop in flow exergy; for a refrigerator, its coefficient of performance over the Carnot one. An electric heater has a first-law efficiency of 1 and a second-law efficiency of a few percent."
+see_also = ["exergy_destruction", "thermal_efficiency", "flow_exergy"]
+
+[applies_to]
+law = "second law"
+topic = "exergy"
+
+[symbols]
+eta_II = { quantity = "second-law efficiency", latex = '\eta_{II}' }
+X_recovered = { quantity = "exergy recovered: the useful work or the exergy gained by what is being heated, cooled or compressed", units = "kJ", latex = 'X_{recovered}' }
+X_expended = { quantity = "exergy expended: the drop in exergy of the source, or the work supplied", units = "kJ", latex = 'X_{expended}', positive = true }
+
+[[examples]]
+given = { X_recovered = "300 kJ", X_expended = "400 kJ" }
+expect = { eta_II = 0.75 }

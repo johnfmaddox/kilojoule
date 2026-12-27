@@ -1,0 +1,39 @@
+schema = 1
+name = "Friction on a fully rough flat plate"
+aliases = ["rough wall skin friction", "Schlichting rough plate", "hull roughness"]
+kind = "correlation"
+description = "Local and average skin friction coefficients of a turbulent boundary layer on a flat plate so rough that the friction no longer depends on the Reynolds number"
+output = "c_f"
+note = "Schlichting's formulas for the fully rough regime, reached when the roughness Reynolds number u_tau epsilon/nu passes about 70. Below that, use the smooth-plate formulas."
+references = [{ key = "White2016" }]
+see_also = ["flat_plate_turbulent_friction_local", "skin_friction_coefficient", "moody_friction_factor"]
+
+[applies_to]
+flow = ["external"]
+geometry = ["flat plate"]
+regime = ["turbulent"]
+surface = ["rough"]
+
+[options]
+value = ["local", "average"]
+
+[[cases]]
+when = { value = "local" }
+equation = "c_f = (2.87 + 1.58*log10(x/epsilon))**(-2.5)"
+
+[[cases]]
+when = { value = "average" }
+equation = "c_f = (1.89 + 1.62*log10(x/epsilon))**(-2.5)"
+
+[symbols]
+c_f = { quantity = "skin friction coefficient: local at x, or averaged over the length x", latex = 'c_f', positive = true }
+x = { quantity = "distance from the leading edge (the plate's length for the average)", units = "m", positive = true }
+epsilon = { quantity = "roughness height (equivalent sand grain)", units = "m", latex = '\varepsilon', positive = true }
+
+[[examples]]
+given = { x = "2 m", epsilon = "0.5 mm", value = "local" }
+expect = { c_f = 0.0046629 }
+
+[[examples]]
+given = { x = "2 m", epsilon = "0.5 mm", value = "average" }
+expect = { c_f = 0.00602846 }

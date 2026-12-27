@@ -1,0 +1,22 @@
+schema = 1
+name = "Thermal efficiency of a heat engine"
+aliases = ["first-law efficiency", "cycle efficiency", "heat rate"]
+kind = "definition"
+description = "Fraction of the heat supplied to a heat engine that it turns into net work"
+equation = "eta = W_net/Q_in"
+output = "eta"
+note = "Since the net work is the heat supplied less the heat rejected, it is also 1 - Q_out/Q_in. It can never exceed the Carnot efficiency between the same temperatures. A power plant's heat rate is the reciprocal, 3600 kJ/kWh over the efficiency."
+see_also = ["carnot_efficiency", "second_law_efficiency", "coefficient_of_performance"]
+
+[applies_to]
+law = "first law"
+device = "heat engine"
+
+[symbols]
+eta = { quantity = "thermal efficiency", latex = '\eta_{th}' }
+W_net = { quantity = "net work output", units = "kJ", latex = 'W_{net}' }
+Q_in = { quantity = "heat supplied", units = "kJ", latex = 'Q_{in}', positive = true }
+
+[[examples]]
+given = { W_net = "400 kJ", Q_in = "1000 kJ" }
+expect = { eta = 0.4 }

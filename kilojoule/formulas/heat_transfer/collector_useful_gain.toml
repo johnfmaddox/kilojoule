@@ -1,0 +1,29 @@
+schema = 1
+name = "Solar collector, useful gain"
+aliases = ["Hottel-Whillier-Bliss equation", "flat-plate collector", "useful energy gain"]
+kind = "model"
+description = "Rate at which a flat-plate solar collector heats its fluid: the solar radiation its absorber takes in, less its heat loss to the surroundings, written with the fluid's inlet temperature"
+equation = "q_u = A_c*F_R*(S - U_L*(T_i - T_a))"
+output = "q_u"
+note = "S is the radiation absorbed per area of collector, the irradiance on it times the cover's transmittance and the plate's absorptance, (tau alpha) G_T. The collector gains nothing until S exceeds the loss, and stagnates, with no flow, at T_a + S/U_L."
+instructions = "F_R is from collector_heat_removal_factor. The fluid leaves at T_i + q_u/(m c_p)."
+assumptions = ["steady state", "a single overall loss coefficient, independent of temperature"]
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["collector_heat_removal_factor", "collector_efficiency", "tilted_surface_irradiance"]
+
+examples = [
+  { given = { A_c = "2 m^2", F_R = 0.85, S = "600 W/m^2", U_L = "5 W/m^2/K", T_i = "313.15 K", T_a = "293.15 K" }, expect = { q_u = 850 } },
+]
+
+[applies_to]
+mode = ["radiation", "convection"]
+radiation = ["solar"]
+
+[symbols]
+q_u = { quantity = "useful heat gain", units = "W", latex = 'q_u' }
+A_c = { quantity = "collector area", units = "m^2", latex = 'A_c', positive = true }
+F_R = { quantity = "heat removal factor", latex = 'F_R', positive = true }
+S = { quantity = "solar radiation absorbed per area of collector", units = "W/m^2" }
+U_L = { quantity = "overall loss coefficient of the collector", units = "W/m^2/K", latex = 'U_L', positive = true }
+T_i = { quantity = "temperature of the fluid entering", units = "K", latex = 'T_i' }
+T_a = { quantity = "ambient temperature", units = "K", latex = 'T_a' }

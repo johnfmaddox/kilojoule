@@ -1,0 +1,31 @@
+schema = 1
+name = "Stoichiometric air-fuel ratio"
+aliases = ["theoretical air", "stoichiometric combustion", "air-fuel ratio"]
+kind = "law"
+description = "Mass of air per mass of fuel for the complete combustion of a fuel of formula C_x H_y O_z with exactly the oxygen it needs"
+equation = "AF = (x + y/4 - z/2)*4.76*28.97/(12.011*x + 1.008*y + 15.999*z)"
+output = "AF"
+note = "Each carbon atom needs one molecule of oxygen and each four hydrogen atoms another, less the oxygen the fuel brings; each kmol of oxygen comes with 3.76 kmol of nitrogen, 4.76 kmol of air of molar mass 28.97. It is 17.2 for methane, 15.1 for octane and 9.0 for ethanol."
+assumptions = ["dry air of 21% oxygen and 79% nitrogen by volume"]
+see_also = ["equivalence_ratio"]
+
+[applies_to]
+topic = "combustion"
+
+[symbols]
+AF = { quantity = "stoichiometric air-fuel ratio, by mass", latex = '\mathrm{AF}_{st}', positive = true }
+x = { quantity = "carbon atoms in the fuel's formula" }
+y = { quantity = "hydrogen atoms in the fuel's formula" }
+z = { quantity = "oxygen atoms in the fuel's formula", default = "0" }
+
+[[examples]]
+given = { x = 1, y = 4 }
+expect = { AF = 17.1909 }
+
+[[examples]]
+given = { x = 8, y = 18 }
+expect = { AF = 15.0896 }
+
+[[examples]]
+given = { x = 2, y = 6, z = 1 }
+expect = { AF = 8.97983 }

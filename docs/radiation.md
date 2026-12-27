@@ -1,7 +1,7 @@
 ---
 title: Radiation in an enclosure
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Radiation in an enclosure
@@ -45,7 +45,7 @@ At least one surface needs a temperature: net rates alone don't fix the temperat
 
 ## View factors
 
-Give the view factors that a table or a formula gives you (`kj.formulas.view_factor_2d`, `view_factor_3d`). The enclosure finds the rest from:
+Give the view factors that a table or a formula gives you (`kj.formulas.view_factor_2d`, `view_factor_3d` and the others listed [below](#related-formulas)), or that `kj.radiation.view_factor` finds for two flat polygons (see [View factors between polygons](#view-factors-between-polygons)). The enclosure finds the rest from:
 
 - reciprocity, $A_i F_{ij} = A_j F_{ji}$;
 - summation: the view factors from a surface add to 1, since an enclosure's surfaces see only one another.
@@ -56,6 +56,26 @@ A surface's view factor to itself is found the same way when it can be. The oute
 > If a surface is concave (a hemispherical dome, a cavity) and its view factor to itself isn't fixed by the others, give it with `view_factor(name, name, F)`. Otherwise it may be taken as 0.
 
 `oven.F` is the full array of view factors, in the order the surfaces were added. If some can't be found, or the given ones don't add to 1 from some surface or break reciprocity, it raises an error that names them.
+
+## View factors between polygons
+
+`kj.radiation.view_factor(i, j)` finds the view factor from one flat polygon to another, wherever they are: parallel, at an angle, touching along an edge, of different shapes. Each polygon is its corners in order, each corner as `(x, y, z)`, with units of length or as plain numbers in one unit. `kj.radiation.rectangle(corner, side_1, side_2)` makes the four corners of a rectangle from one corner and the two sides that leave it, and `kj.radiation.area(polygon)` gives a polygon's area.
+
+```python
+floor = kj.radiation.rectangle((0, 0, 0), (4, 0, 0), (0, 3, 0))       # 4 by 3, lying flat
+window = [(0, 1, 1), (0, 2, 1), (0, 2, 2), (0, 1, 2)]                 # 1 by 1, in the wall x = 0
+F = kj.radiation.view_factor(floor, window)                           # 0.0177
+kj.radiation.area(floor)*F == kj.radiation.area(window)*kj.radiation.view_factor(window, floor)   # reciprocity
+```
+
+- Each polygon faces the side the other's center is on, so you don't say which way a surface faces.
+- A part of either polygon that's behind the other's plane sees nothing of it and is left out. The factor is still for the whole of polygon `i`.
+- For rectangles in parallel or perpendicular planes, the formulas `view_factor_3d` and `view_factor_rectangles` give the same numbers in closed form.
+
+> [!warning] Nothing is taken to be in the way
+> The view factor is for two surfaces with a clear view of each other. If a third surface blocks part of the view, the result is too large.
+
+The method is Sparrow's contour integral, $A_i F_{ij} = \frac{1}{2\pi}\oint\oint \ln r\, d\mathbf{r}_i \cdot d\mathbf{r}_j$, around the two outlines. The integral along each straight side is taken in closed form and the other numerically, as in Walton's NIST report (2002). Results agree with the closed forms to six digits or better.
 
 ## What the enclosure solves
 
@@ -85,3 +105,8 @@ The net rates add to zero over the enclosure.
 - `surface_radiation_rate`: a surface's net rate from its temperature and radiosity
 - `two_surface_enclosure`, `radiation_shield`, `reradiating_surface_enclosure`: the closed forms of Table 13.3 and Eqs. 13.23–13.30
 - `view_factor_2d`, `view_factor_3d`, `view_factor_reciprocity`: view factors
+- `view_factor_rectangles`: rectangles of any size and offset in parallel or perpendicular planes
+- `view_factor_cylinder`, `view_factor_concentric_cylinders`: the inside of a cylinder; the gap between two concentric cylinders of finite length
+- `view_factor_sphere`, `view_factor_element`: a sphere to a disk or a rectangle; a small surface to a rectangle, a disk or a sphere
+- `crossed_strings`: any two long surfaces, from four lengths in their cross-section
+- `cavity_view_factor`, `cavity_apparent_emissivity`: a cavity's view factor to itself and the emissivity its opening appears to have

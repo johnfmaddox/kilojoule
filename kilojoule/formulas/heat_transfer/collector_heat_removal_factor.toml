@@ -1,0 +1,27 @@
+schema = 1
+name = "Solar collector, heat removal factor"
+aliases = ["Hottel-Whillier-Bliss", "flat-plate collector", "F_R", "collector efficiency factor"]
+kind = "model"
+description = "Ratio of a flat-plate solar collector's useful gain to what it would gain were its whole absorber at the fluid's inlet temperature"
+equation = "F_R = m_dot*c_p/(A_c*U_L)*(1 - exp(-A_c*U_L*F_p/(m_dot*c_p)))"
+output = "F_R"
+note = "It plays the part of a heat exchanger's effectiveness: the fluid warms as it flows, so the absorber runs hotter than the inlet and loses more. With a large flow it tends to the collector efficiency factor F'."
+instructions = "F' allows for the temperature difference between the absorber plate and the fluid (the fins between the tubes and the convection in them): 0.8 to 0.95 for liquid collectors."
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["collector_useful_gain", "collector_efficiency", "single_stream_effectiveness"]
+
+examples = [
+  { given = { m_dot = "0.03 kg/s", c_p = "4180 J/kg/K", A_c = "2 m^2", U_L = "5 W/m^2/K", F_p = 0.9 }, expect = { F_R = 0.868462 } },
+]
+
+[applies_to]
+mode = ["radiation", "convection"]
+radiation = ["solar"]
+
+[symbols]
+F_R = { quantity = "heat removal factor", latex = 'F_R', positive = true }
+m_dot = { quantity = "mass flow rate of the fluid", units = "kg/s", latex = '\dot{m}', positive = true }
+c_p = { quantity = "specific heat of the fluid", units = "J/kg/K", latex = 'c_p', positive = true }
+A_c = { quantity = "collector area", units = "m^2", latex = 'A_c', positive = true }
+U_L = { quantity = "overall loss coefficient of the collector", units = "W/m^2/K", latex = 'U_L', positive = true }
+F_p = { quantity = "collector efficiency factor", latex = "F'", positive = true }

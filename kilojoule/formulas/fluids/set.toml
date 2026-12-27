@@ -1,13 +1,13 @@
 schema = 1
 title = "Fluid mechanics"
-description = "Reynolds numbers, boundary layers, friction factors and coefficients, drag, and pressure drop for flow in pipes and ducts and past objects."
+description = "Fluid statics, Bernoulli and the energy balance of pipe systems, friction and fittings, pumps, drag and lift, open channels, compressible flow, porous media and two-phase flow, with the dimensionless groups they use."
 version = "2026.12"
 
 [applies_to]
-flow = ["internal", "external"]
+flow = ["internal", "external", "hydrostatic", "open channel", "compressible", "porous medium"]
 regime = ["laminar", "transition", "turbulent"]
 development = ["fully developed", "developing"]
-geometry = ["circular tube", "noncircular duct", "annulus", "parallel plates", "helical coil", "flat plate", "sphere", "tube bank", "noncircular cylinder", "chevron plate"]
+geometry = ["circular tube", "noncircular duct", "annulus", "parallel plates", "helical coil", "flat plate", "sphere", "tube bank", "noncircular cylinder", "chevron plate", "packed bed"]
 phase = ["two-phase"]
 surface = ["smooth", "rough"]
-equipment = ["heat exchanger"]
+equipment = ["heat exchanger", "pump", "turbine", "flow meter"]

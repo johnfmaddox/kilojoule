@@ -1,0 +1,29 @@
+schema = 1
+name = "Solar irradiance on a tilted surface (isotropic sky)"
+aliases = ["Liu and Jordan", "isotropic diffuse model", "irradiance on a tilted collector", "beam, diffuse and ground-reflected radiation"]
+kind = "model"
+description = "Solar irradiance on a tilted surface from the beam and diffuse irradiance on the horizontal: the beam at its new angle of incidence, the share of the sky's diffuse radiation the surface sees, and the radiation the ground reflects onto it"
+equation = "G_T = G_b*cos(theta)/cos(theta_z) + G_d*(1 + cos(beta))/2 + (G_b + G_d)*rho_g*(1 - cos(beta))/2"
+output = "G_T"
+note = "cos(theta)/cos(theta_z) is the ratio of the beam on the tilted surface to the beam on the horizontal. (1 + cos(beta))/2 is the surface's view factor to the sky and (1 - cos(beta))/2 its view factor to the ground, with the sky's diffuse radiation taken as the same from all directions."
+instructions = "theta is from solar_incidence_angle and theta_z from solar_zenith_angle. The ground's reflectance is about 0.2 for grass or soil and 0.7 for fresh snow."
+assumptions = ["diffuse radiation uniform over the sky", "a diffusely reflecting ground", "the sun in front of the surface (theta below 90 degrees)"]
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["solar_incidence_angle", "solar_zenith_angle", "collector_useful_gain", "view_factor_2d"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[symbols]
+G_T = { quantity = "irradiance on the tilted surface", units = "W/m^2", latex = 'G_T' }
+G_b = { quantity = "beam irradiance on the horizontal", units = "W/m^2", latex = 'G_b' }
+G_d = { quantity = "diffuse irradiance on the horizontal", units = "W/m^2", latex = 'G_d' }
+theta = { quantity = "angle of incidence on the tilted surface", units = "deg", latex = '\theta' }
+theta_z = { quantity = "zenith angle", units = "deg", latex = '\theta_z' }
+beta = { quantity = "tilt of the surface from horizontal", units = "deg", latex = '\beta' }
+rho_g = { quantity = "reflectance of the ground", latex = '\rho_g', default = "0.2" }
+
+[[examples]]
+given = { G_b = "600 W/m^2", G_d = "150 W/m^2", theta = "30 deg", theta_z = "50 deg", beta = "45 deg" }
+expect = { G_T = 958.378 }

@@ -1,0 +1,33 @@
+schema = 1
+name = "Apparent emissivity of a cavity"
+aliases = ["effective emissivity of a cavity", "cavity emissivity", "blackbody cavity", "emissivity of a hole or a groove"]
+kind = "model"
+description = "Emissivity that the opening of an isothermal cavity appears to have: the radiation leaving through the opening over what a blackbody the size of the opening would emit"
+equation = "epsilon_a = epsilon/(epsilon + (1 - epsilon)*A_o/A_i)"
+output = "epsilon_a"
+note = "Radiation that the walls reflect mostly lands on other walls, so a cavity emits, and absorbs, more than a flat surface of the same material; with an opening much smaller than its inside it's nearly black, which is how laboratory blackbodies are made. The cavity then exchanges radiation as a flat gray surface of area A_o and emissivity epsilon_a."
+instructions = "The result takes the radiosity as uniform over the inside of the cavity, which is the two-surface enclosure of the cavity and its opening. It's exact for a sphere with a hole and a fair estimate for other shapes; in a deep narrow cavity the walls near the opening are less bright than the bottom."
+assumptions = ["isothermal cavity", "opaque, diffuse, gray walls", "uniform radiosity over the inside of the cavity", "a flat opening"]
+range = ["0 < epsilon <= 1", "A_o <= A_i"]
+references = [{ key = "HowellCatalog" }]
+see_also = ["cavity_view_factor", "two_surface_enclosure", "surface_radiative_resistance"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["surface properties", "enclosures"]
+
+[symbols]
+epsilon_a = { quantity = "apparent emissivity of the opening", latex = "\\varepsilon_a", positive = true }
+epsilon = { quantity = "emissivity of the cavity's walls", latex = "\\varepsilon", positive = true }
+A_o = { quantity = "area of the opening", units = "m^2", latex = "A_o", positive = true }
+A_i = { quantity = "area of the cavity's inside surface", units = "m^2", latex = "A_i", positive = true }
+
+[[figures]]
+file = "figures/cavity.svg"
+symbols = ["A_o", "A_i", "epsilon"]
+caption = "A cavity of inside area A_i and emissivity epsilon behind a flat opening of area A_o"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { epsilon = 0.5, A_o = 1, A_i = 10 }
+expect = { epsilon_a = 0.909091 }

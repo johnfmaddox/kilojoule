@@ -1,0 +1,24 @@
+schema = 1
+name = "Mean asperity slope from the roughness"
+aliases = ["surface slope estimate", "mean absolute slope", "contact conductance"]
+kind = "correlation"
+description = "Estimate of the mean absolute slope of a machined surface's asperities from its rms roughness, for the contact conductance when the slope wasn't measured"
+equation = "m_s = 0.125*(sigma_s/sigma_0)**0.402"
+output = "m_s"
+note = "Rougher surfaces have steeper asperities. Fitted to surfaces of 0.216 to 9.6 micrometers rms roughness; the scatter about the fit is large, so a measured slope is to be preferred."
+references = [{ key = "Yovanovich1998" }]
+see_also = ["contact_conductance", "gap_conductance"]
+
+examples = [
+  { given = { sigma_s = "2 um" }, expect = { m_s = 0.165167 } },
+]
+
+[applies_to]
+mode = ["conduction"]
+
+[constants]
+sigma_0 = "1 um"
+
+[symbols]
+m_s = { quantity = "mean absolute slope of the asperities", latex = 'm_s', positive = true }
+sigma_s = { quantity = "rms roughness", units = "m", latex = '\sigma_s', positive = true }

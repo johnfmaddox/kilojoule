@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 300" width="460" height="300" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <title>A thick body freezing from its surface at x = 0, which is held at T_s by a fluid at T_inf with the coefficient h. The layer that has frozen has the thickness X; the front is at the melting temperature T_m; beyond it the body is on its way from its initial temperature T_i. Above, the temperature against x</title>
+  <defs>
+    <marker id="kj-pcf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+  </defs>
+  <rect width="460" height="300" fill="#fff"/>
+    <rect x="70" y="150" width="150" height="120" fill="#dbe6f4" stroke="none" stroke-width="1"/>
+    <rect x="220" y="150" width="200" height="120" fill="#f4ecd8" stroke="none" stroke-width="1"/>
+    <line x1="70.0" y1="150.0" x2="70.0" y2="270.0" stroke="#222" stroke-width="2.5"/>
+    <line x1="220.0" y1="150.0" x2="220.0" y2="270.0" stroke="#b03a2e" stroke-width="2" stroke-dasharray="6 4"/>
+    <line x1="70.0" y1="150.0" x2="420.0" y2="150.0" stroke="#888" stroke-width="1"/>
+    <line x1="70.0" y1="270.0" x2="420.0" y2="270.0" stroke="#888" stroke-width="1"/>
+    <text x="145.0" y="215.0" fill="#222" text-anchor="middle" font-size="13">new phase</text>
+    <text x="320.0" y="215.0" fill="#222" text-anchor="middle" font-size="13">first phase</text>
+    <line x1="72.0" y1="286.0" x2="218.0" y2="286.0" stroke="#222" stroke-width="1" marker-start="url(#kj-pcf-a)" marker-end="url(#kj-pcf-a)"/>
+    <text x="145.0" y="299.0" fill="#222" text-anchor="middle"><tspan font-style="italic">X</tspan></text>
+    <line x1="62" y1="170" x2="22" y2="170" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#kj-pcf-a)"/>
+    <line x1="62" y1="200" x2="22" y2="200" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#kj-pcf-a)"/>
+    <line x1="62" y1="230" x2="22" y2="230" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#kj-pcf-a)"/>
+    <text x="40.0" y="258.0" fill="#1f5fa8" text-anchor="middle"><tspan font-style="italic">h, T</tspan></text>
+    <text x="60.0" y="262.0" fill="#1f5fa8" text-anchor="middle" font-size="12">∞</text>
+    <line x1="70.0" y1="30.0" x2="70.0" y2="140.0" stroke="#222" stroke-width="1"/>
+    <line x1="70.0" y1="140.0" x2="420.0" y2="140.0" stroke="#222" stroke-width="1"/>
+    <line x1="70.0" y1="40.0" x2="70.0" y2="28.0" stroke="#222" stroke-width="1" marker-end="url(#kj-pcf-a)"/>
+    <line x1="410.0" y1="140.0" x2="424.0" y2="140.0" stroke="#222" stroke-width="1" marker-end="url(#kj-pcf-a)"/>
+    <text x="58.0" y="36.0" fill="#222" text-anchor="end"><tspan font-style="italic">T</tspan></text>
+    <text x="432.0" y="144.0" fill="#222" text-anchor="start"><tspan font-style="italic">x</tspan></text>
+    <path d="M70,118 C120,104 170,92 220,84 C270,72 330,52 415,48" fill="none" stroke="#b03a2e" stroke-width="2.2"/>
+    <line x1="220.0" y1="84.0" x2="220.0" y2="150.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="70.0" y1="84.0" x2="220.0" y2="84.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="70.0" y1="48.0" x2="415.0" y2="48.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="64.0" y="122.0" fill="#222" text-anchor="end"><tspan font-style="italic">T</tspan><tspan font-size="10" dy="4">s</tspan></text>
+    <text x="64.0" y="88.0" fill="#222" text-anchor="end"><tspan font-style="italic">T</tspan><tspan font-size="10" dy="4">m</tspan></text>
+    <text x="64.0" y="52.0" fill="#222" text-anchor="end"><tspan font-style="italic">T</tspan><tspan font-size="10" dy="4">i</tspan></text>
+    <circle cx="220" cy="84" r="3.5" fill="#b03a2e"/>
+    <text x="232.0" y="106.0" fill="#222" text-anchor="start" font-size="13">front</text>
+</svg>

@@ -1,0 +1,27 @@
+schema = 1
+name = "Cooling tower heat rate (effectiveness method)"
+aliases = ["Braun's method", "cooling tower effectiveness-NTU", "Merkel's method", "evaporative cooling of water"]
+kind = "model"
+description = "Heat a counterflow cooling tower removes from its water, from the air-side effectiveness and the difference between the enthalpy of saturated air at the water inlet temperature and the entering air's enthalpy"
+equation = "Qdot = epsilon_a*mdot_a*(h_sw - h_a)"
+output = "Qdot"
+note = "Merkel's simplification lets the air's enthalpy play the part that temperature plays in a heat exchanger: the water is cooled toward the wet-bulb temperature of the air, and the most heat that could be removed is the air flow times the enthalpy difference here. The effectiveness is that of a counterflow exchanger."
+instructions = "epsilon_a is counterflow_effectiveness at the tower's number of transfer units (on the air's flow) and the capacity ratio m* from cooling_tower_capacity_ratio. If m* is above 1, evaluate it at the capacity ratio 1/m* and m* times the number of transfer units, and divide the result by m*. Enthalpies of saturated air are from the humid air properties."
+assumptions = ["Lewis number of 1 (Merkel)", "the water lost by evaporation neglected in the energy balance", "saturated air's enthalpy linear in temperature over the range"]
+references = [{ key = "Braun1989" }]
+see_also = ["cooling_tower_capacity_ratio", "counterflow_effectiveness", "moist_air_enthalpy"]
+
+[applies_to]
+topic = "psychrometrics"
+device = "heat exchanger"
+
+[symbols]
+Qdot = { quantity = "heat removed from the water", units = "kW", latex = '\dot{Q}' }
+epsilon_a = { quantity = "air-side effectiveness", latex = '\varepsilon_a', positive = true }
+mdot_a = { quantity = "mass flow rate of dry air", units = "kg/s", latex = '\dot{m}_a', positive = true }
+h_sw = { quantity = "enthalpy of saturated air at the temperature of the entering water", units = "kJ/kg", latex = 'h_{s,w,i}' }
+h_a = { quantity = "enthalpy of the entering air", units = "kJ/kg", latex = 'h_{a,i}' }
+
+[[examples]]
+given = { epsilon_a = 0.6, mdot_a = "10 kg/s", h_sw = "129.5 kJ/kg", h_a = "58 kJ/kg" }
+expect = { Qdot = 429 }

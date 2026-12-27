@@ -1,0 +1,36 @@
+schema = 1
+name = "Wick permeability"
+aliases = ["permeability of a screen wick", "permeability of a sintered wick", "Blake-Kozeny", "heat pipe wick"]
+kind = "correlation"
+description = "Permeability of a heat pipe's wick, of wrapped wire screen or of sintered or packed spheres, from its porosity and its wire or sphere diameter"
+output = "K"
+note = "Both are the Blake-Kozeny form, d^2 epsilon^3/(C (1 - epsilon)^2), with C of 122 for screens and 150 for packed spheres. A fine wick pumps hard (a small pore radius) but resists the flow (a small permeability); the best wick balances the two."
+references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
+see_also = ["screen_wick_porosity", "wick_pore_radius", "heat_pipe_capillary_limit"]
+
+[applies_to]
+equipment = ["heat pipe"]
+
+[options]
+wick = ["screen", "sintered spheres"]
+
+[[cases]]
+when = { wick = "screen" }
+equation = "K = d**2*epsilon**3/(122*(1 - epsilon)**2)"
+
+[[cases]]
+when = { wick = "sintered spheres" }
+equation = "K = d**2*epsilon**3/(150*(1 - epsilon)**2)"
+
+[symbols]
+K = { quantity = "permeability", units = "m^2", positive = true }
+d = { quantity = "wire diameter of the screen, or diameter of the spheres", units = "m", positive = true }
+epsilon = { quantity = "porosity of the wick", latex = "\\varepsilon", positive = true }
+
+[[examples]]
+given = { d = "6.35e-5 m", epsilon = 0.793833, wick = "screen" }
+expect = { K = 3.88989e-10 }
+
+[[examples]]
+given = { d = "1e-4 m", epsilon = 0.4, wick = "sintered spheres" }
+expect = { K = 1.18519e-11 }

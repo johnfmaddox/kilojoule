@@ -1,0 +1,30 @@
+schema = 1
+name = "Maxwell's effective thermal conductivity"
+aliases = ["Maxwell-Eucken", "Maxwell Garnett", "Hashin-Shtrikman bounds", "conductivity of a composite with spherical particles", "conductivity of a porous solid", "nanofluid conductivity"]
+kind = "model"
+description = "Effective thermal conductivity of a continuous material (the matrix) with spheres of another material dispersed in it"
+equation = "k_eff = k_m*(k_d + 2*k_m + 2*phi*(k_d - k_m))/(k_d + 2*k_m - phi*(k_d - k_m))"
+output = "k_eff"
+note = "Exact when the spheres are far apart, and a good estimate up to a volume fraction of about a quarter. Taking each material in turn as the matrix gives the Hashin-Shtrikman bounds, the tightest that hold for any isotropic mixture of the two: the larger with the better conductor as the matrix."
+instructions = "For a solid with closed pores, the solid is the matrix and the gas in the pores is dispersed; for a liquid or polymer filled with particles, the particles are dispersed."
+assumptions = ["spheres dispersed at random in a continuous matrix, not touching", "conduction only", "perfect contact between the materials"]
+references = [{ key = "Maxwell1873" }, { key = "HashinShtrikman1962" }]
+see_also = ["effective_conductivity_bounds", "bruggeman_effective_conductivity", "hamilton_crosser"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["composite media"]
+
+[symbols]
+k_eff = { quantity = "effective thermal conductivity", units = "W/m/K", latex = "k_{eff}", positive = true }
+k_m = { quantity = "thermal conductivity of the matrix, the continuous material", units = "W/m/K", latex = "k_m", positive = true }
+k_d = { quantity = "thermal conductivity of the dispersed material", units = "W/m/K", latex = "k_d", positive = true }
+phi = { quantity = "volume fraction of the dispersed material", latex = "\\phi" }
+
+[[examples]]
+given = { k_m = "2 W/m/K", k_d = "0.1 W/m/K", phi = 0.2 }
+expect = { k_eff = 1.49107 }
+
+[[examples]]
+given = { k_m = "0.2 W/m/K", k_d = "400 W/m/K", phi = 0.15 }
+expect = { k_eff = 0.305696 }

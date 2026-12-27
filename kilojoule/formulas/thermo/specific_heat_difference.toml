@@ -1,0 +1,23 @@
+schema = 1
+name = "Difference of the specific heats"
+aliases = ["Mayer relation, general", "c_p and c_v of liquids and solids"]
+kind = "law"
+description = "Difference between the specific heats at constant pressure and at constant volume of any substance, from its expansivity and compressibility"
+equation = "Delta_c = v*T*beta**2/kappa_T"
+output = "Delta_c"
+note = "Never negative, so c_p is at least c_v. For an ideal gas it is R. For liquids and solids it is small, which is why they are given one specific heat; it vanishes where the density has a maximum, as for water at 4 C."
+see_also = ["ideal_gas_specific_heat", "joule_thomson_coefficient"]
+
+[applies_to]
+topic = "property relations"
+
+[symbols]
+Delta_c = { quantity = "c_p - c_v", units = "kJ/kg/K", latex = 'c_p - c_v' }
+v = { quantity = "specific volume", units = "m^3/kg", positive = true }
+T = { quantity = "temperature", units = "K", positive = true }
+beta = { quantity = "volume expansivity", units = "1/K", latex = '\beta' }
+kappa_T = { quantity = "isothermal compressibility", units = "1/kPa", latex = '\kappa_T', positive = true }
+
+[[examples]]
+given = { v = "0.001 m^3/kg", T = "300 K", beta = "2.6e-4 1/K", kappa_T = "4.5e-7 1/kPa" }
+expect = { Delta_c = 0.0450667 }

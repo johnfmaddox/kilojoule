@@ -1,0 +1,45 @@
+schema = 1
+name = "Offset strip fin, Colburn factor (Manglik and Bergles)"
+aliases = ["offset strip fin heat transfer", "serrated fin", "OSF j factor", "compact heat exchanger surface", "plate-fin heat exchanger"]
+kind = "correlation"
+description = "Colburn j factor of a rectangular offset strip fin surface, for laminar, transitional and turbulent flow in one expression"
+equation = "j_H = 0.6522*Re_Dh**(-0.5403)*alpha**(-0.1541)*delta**0.1499*gamma**(-0.0678)*(1 + 5.269e-5*Re_Dh**1.340*alpha**0.504*delta**0.456*gamma**(-1.055))**0.1"
+output = "j_H"
+note = "The short strips restart the boundary layer again and again, so the coefficient is several times that of plain fins of the same spacing. Fitted to 18 surfaces of Kays and London and others, mostly with air, within 20%."
+instructions = "j_H = St Pr^(2/3), with the Stanton number h/(rho V c_p) on the velocity through the free-flow area s b; Re_Dh is on that velocity and on offset_strip_fin_hydraulic_diameter. colburn_j_factor gives h from it."
+range = ["120 <= Re_Dh <= 1e4", "0.5 <= Pr <= 15"]
+references = [{ key = "ManglikBergles1995" }]
+see_also = ["offset_strip_fin_friction", "offset_strip_fin_hydraulic_diameter", "colburn_j_factor", "louvered_fin_colburn"]
+
+[applies_to]
+equipment = ["heat exchanger"]
+flow = ["internal"]
+convection = ["forced"]
+regime = ["laminar", "transition", "turbulent"]
+
+[intermediates]
+alpha = "s/b"
+delta = "t/l"
+gamma = "t/s"
+
+[symbols]
+j_H = { quantity = "Colburn j factor, St Pr^(2/3)", latex = 'j_H', positive = true }
+Re_Dh = { quantity = "Reynolds number on the hydraulic diameter", latex = '\mathrm{Re}_{D_h}', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true, default = "0.7" }
+alpha = { quantity = "s/b", latex = '\alpha', positive = true }
+delta = { quantity = "t/l", latex = '\delta', positive = true }
+gamma = { quantity = "t/s", latex = '\gamma', positive = true }
+s = { quantity = "width of the flow passage between fins", units = "m", positive = true }
+b = { quantity = "height of the flow passage (the fin height)", units = "m", positive = true }
+t = { quantity = "fin thickness", units = "m", positive = true }
+l = { quantity = "length of a strip in the flow direction", units = "m", positive = true }
+
+[[figures]]
+file = "figures/offset_strip_fin.svg"
+symbols = ["s", "b", "t", "l"]
+caption = "Offset strip fins between two plates: passages of width s and height b, fins of thickness t, in strips of length l that are offset by half a fin spacing"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { Re_Dh = 1000, s = "1.5 mm", b = "5 mm", t = "0.15 mm", l = "3 mm" }
+expect = { j_H = 0.0149292 }

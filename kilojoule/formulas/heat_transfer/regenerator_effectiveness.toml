@@ -1,0 +1,25 @@
+schema = 1
+name = "Regenerator effectiveness"
+aliases = ["rotary regenerator", "heat wheel", "periodic-flow heat exchanger", "Ljungstrom air preheater", "matrix heat exchanger"]
+kind = "correlation"
+description = "Effectiveness of a counterflow regenerator, in which a matrix is heated by one stream and then gives the heat up to the other: a rotary wheel or a pair of fixed beds switched in turn"
+equation = "epsilon = epsilon_cf*(1 - 1/(9*C_r**1.93))"
+output = "epsilon"
+note = "A regenerator falls short of a counterflow exchanger of the same NTU because the matrix's temperature swings as it turns. With a matrix capacity rate five times the smaller stream's, the loss is under 1%."
+instructions = "epsilon_cf is counterflow_effectiveness at the same capacity ratio and at NTU_o = 1/(C_min (1/(h A)_h + 1/(h A)_c)), each stream's coefficient times the matrix surface it sees. C_r is the matrix's mass times its specific heat times the rotations (or switching cycles) per time, over C_min."
+range = ["C_r >= 1"]
+references = [{ key = "Kays1984" }]
+see_also = ["counterflow_effectiveness", "number_of_transfer_units", "heat_exchanger_effectiveness"]
+
+examples = [
+  { given = { epsilon_cf = 0.85, C_r = 3 }, expect = { epsilon = 0.838667 } },
+]
+
+[applies_to]
+equipment = ["heat exchanger"]
+arrangement = ["counterflow"]
+
+[symbols]
+epsilon = { quantity = "effectiveness of the regenerator", latex = '\varepsilon', positive = true }
+epsilon_cf = { quantity = "effectiveness of a counterflow exchanger of the same NTU and capacity ratio", latex = '\varepsilon_{cf}', positive = true }
+C_r = { quantity = "matrix capacity rate over the smaller stream's capacity rate", latex = 'C_r^*', positive = true }

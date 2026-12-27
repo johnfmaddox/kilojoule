@@ -1,0 +1,83 @@
+schema = 1
+name = "View factor, a small surface to a finite one"
+aliases = ["differential element view factor", "configuration factor of an element", "point to rectangle", "point to disk", "radiation on a small target", "irradiation from a flame or a heater"]
+kind = "model"
+description = "Fraction of the radiation leaving a small flat surface (a differential element) that reaches a rectangle, a disk or a sphere"
+output = "F_dij"
+note = "It's also what the small surface receives: a diffuse surface j of radiosity J_j sends it the flux F J_j (W/m^2 of the small surface), which is how the irradiation of a sensor, a patch of skin or a spot on a wall is found from a heater, a flame or a window."
+instructions = "For the rectangles one corner is on the line named in the figure: the element's normal (parallel), or the foot of the perpendicular from the element to the rectangle's plane (perpendicular). A rectangle elsewhere is sums and differences of such ones. The sphere must be wholly above the element's plane: h cos(theta) at least r."
+assumptions = ["diffuse surfaces, uniform radiosity over surface j", "the small surface is flat and much smaller than the distances", "nothing between the surfaces"]
+references = [{ key = "HamiltonMorgan1952" }, { key = "HowellCatalog" }]
+see_also = ["view_factor_3d", "view_factor_sphere", "view_factor_reciprocity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[options]
+geometry = ["parallel rectangle", "perpendicular rectangle", "coaxial disk", "offset disk", "sphere"]
+
+[[cases]]
+when = { geometry = "parallel rectangle" }
+intermediates = { A = "a/h", B = "b/h" }
+equation = "F_dij = (A/sqrt(1 + A**2)*arctan(B/sqrt(1 + A**2)) + B/sqrt(1 + B**2)*arctan(A/sqrt(1 + B**2)))/(2*pi)"
+
+[[cases]]
+when = { geometry = "perpendicular rectangle" }
+intermediates = { X = "a/s", Y = "b/s" }
+equation = "F_dij = (arctan(X) - arctan(X/sqrt(1 + Y**2))/sqrt(1 + Y**2))/(2*pi)"
+
+[[cases]]
+when = { geometry = "coaxial disk" }
+equation = "F_dij = r**2/(h**2 + r**2)"
+
+[[cases]]
+when = { geometry = "offset disk" }
+intermediates = { H = "h/s", R = "r/s", Z = "1 + H**2 + R**2" }
+equation = "F_dij = (1 - (1 + H**2 - R**2)/sqrt(Z**2 - 4*R**2))/2"
+
+[[cases]]
+when = { geometry = "sphere" }
+equation = "F_dij = (r/h)**2*cos(theta)"
+
+[symbols]
+F_dij = { quantity = "view factor from the small surface, di, to surface j", latex = "F_{\\mathrm{d}i\\text{-}j}" }
+a = { quantity = "side of the rectangle (perpendicular rectangle: the side parallel to the small surface's plane)", units = "m", positive = true }
+b = { quantity = "the other side of the rectangle (perpendicular rectangle: its height above the small surface's plane)", units = "m", positive = true }
+h = { quantity = "distance from the small surface to the plane of the rectangle or disk, along its normal; to the center of the sphere", units = "m", positive = true }
+s = { quantity = "distance from the small surface to the perpendicular rectangle's plane; to the offset disk's axis", units = "m", positive = true }
+r = { quantity = "radius of the disk or sphere", units = "m", positive = true }
+theta = { quantity = "angle from the small surface's normal to the sphere's center", units = "deg", latex = "\\theta" }
+A = { quantity = "a/h", positive = true }
+B = { quantity = "b/h", positive = true }
+X = { quantity = "a/s", positive = true }
+Y = { quantity = "b/s", positive = true }
+H = { quantity = "h/s", positive = true }
+R = { quantity = "r/s", positive = true }
+Z = { quantity = "1 + H^2 + R^2", positive = true }
+
+[[figures]]
+file = "figures/view_factors_element.svg"
+symbols = ["a", "b", "h", "s", "r", "theta", "geometry"]
+caption = "A small surface di and the surface j it sees: a rectangle in a parallel plane, one in a perpendicular plane, a disk on its normal, a disk off it, and a sphere"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { a = 1.3, b = 0.8, h = 0.6, geometry = "parallel rectangle" }
+expect = { F_dij = 0.190145 }
+
+[[examples]]
+given = { a = 1.3, b = 0.6, s = 0.8, geometry = "perpendicular rectangle" }
+expect = { F_dij = 0.0456871 }
+
+[[examples]]
+given = { r = 1.5, h = 1, geometry = "coaxial disk" }
+expect = { F_dij = 0.692308 }
+
+[[examples]]
+given = { r = 0.5, h = 0.7, s = 1, geometry = "offset disk" }
+expect = { F_dij = 0.0645879 }
+
+[[examples]]
+given = { r = 0.5, h = 2, theta = 30, geometry = "sphere" }
+expect = { F_dij = 0.0541266 }

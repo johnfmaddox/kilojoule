@@ -1,0 +1,23 @@
+schema = 1
+name = "Exergy of heat"
+aliases = ["exergy transfer by heat", "quality of heat", "Carnot factor"]
+kind = "law"
+description = "Useful work that could be had from an amount of heat available at a temperature: what a Carnot engine would make of it"
+equation = "X_Q = Q*(1 - T_0/T)"
+output = "X_Q"
+note = "Heat at a high temperature is worth more than the same heat at a low one. Below the environment's temperature the factor is negative: taking heat out of a cold body, cooling it further, costs exergy. Work is exergy in full."
+see_also = ["carnot_efficiency", "exergy_destruction", "flow_exergy"]
+
+[applies_to]
+law = "second law"
+topic = "exergy"
+
+[symbols]
+X_Q = { quantity = "exergy transferred with the heat", units = "kJ", latex = 'X_Q' }
+Q = { quantity = "heat transferred", units = "kJ" }
+T_0 = { quantity = "temperature of the environment (the dead state)", units = "K", latex = 'T_0', positive = true }
+T = { quantity = "temperature at which the heat crosses the boundary", units = "K", positive = true }
+
+[[examples]]
+given = { Q = "1000 kJ", T_0 = "300 K", T = "900 K" }
+expect = { X_Q = 666.667 }

@@ -1,0 +1,38 @@
+schema = 1
+name = "Wick, effective thermal conductivity"
+aliases = ["conductivity of a liquid-saturated wick", "heat pipe wick conductivity", "screen wick conductivity"]
+kind = "correlation"
+description = "Effective thermal conductivity of a heat pipe's wick filled with liquid, across the wick: wrapped screen, and sintered or packed spheres"
+output = "k_eff"
+note = "Heat crosses the wick at the evaporator and at the condenser, and these two layers are most of a heat pipe's thermal resistance. A screen's layers touch poorly, so its conductivity stays near the liquid's; sintered metal, with the solid continuous, conducts far better."
+instructions = "The resistance of the wick layer at the evaporator or condenser is that of a cylindrical wall, ln(r_i/r_v)/(2 pi L k_eff)."
+references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
+see_also = ["screen_wick_porosity", "heat_pipe_boiling_limit", "maxwell_effective_conductivity"]
+
+[applies_to]
+equipment = ["heat pipe"]
+
+[options]
+wick = ["screen", "sintered spheres"]
+
+[[cases]]
+when = { wick = "screen" }
+equation = "k_eff = k_l*(k_l + k_w - (1 - epsilon)*(k_l - k_w))/(k_l + k_w + (1 - epsilon)*(k_l - k_w))"
+
+[[cases]]
+when = { wick = "sintered spheres" }
+equation = "k_eff = k_w*(2 + k_l/k_w - 2*epsilon*(1 - k_l/k_w))/(2 + k_l/k_w + epsilon*(1 - k_l/k_w))"
+
+[symbols]
+k_eff = { quantity = "effective thermal conductivity of the saturated wick", units = "W/m/K", latex = "k_{eff}", positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = "k_l", positive = true }
+k_w = { quantity = "thermal conductivity of the wick's solid", units = "W/m/K", latex = "k_w", positive = true }
+epsilon = { quantity = "porosity of the wick", latex = "\\varepsilon", positive = true }
+
+[[examples]]
+given = { k_l = "0.679 W/m/K", k_w = "400 W/m/K", epsilon = 0.67, wick = "screen" }
+expect = { k_eff = 1.34449 }
+
+[[examples]]
+given = { k_l = "0.679 W/m/K", k_w = "400 W/m/K", epsilon = 0.4, wick = "sintered spheres" }
+expect = { k_eff = 200.424 }

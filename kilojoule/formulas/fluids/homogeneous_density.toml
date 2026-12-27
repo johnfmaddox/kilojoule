@@ -1,0 +1,23 @@
+schema = 1
+name = "Homogeneous density of a two-phase mixture"
+aliases = ["mixture density", "homogeneous model", "two-phase density"]
+kind = "definition"
+description = "Density of a liquid-vapor mixture whose two phases move at one velocity: the mass flow over the volume flow"
+equation = "rho_h = 1/(X/rho_v + (1 - X)/rho_l)"
+output = "rho_h"
+note = "The mixture's specific volume is the mass-weighted mean of the phases'. It's the density of the homogeneous model of two-phase pressure drop, and the one Friedel's correlation uses in its Froude and Weber numbers."
+see_also = ["mcadams_viscosity", "void_fraction", "friedel_multiplier"]
+
+examples = [
+  { given = { X = 0.2, rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3" }, expect = { rho_h = 5.62305 } },
+]
+
+[applies_to]
+flow = "internal"
+phase = "two-phase"
+
+[symbols]
+rho_h = { quantity = "homogeneous density", units = "kg/m^3", latex = '\rho_h', positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X' }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }

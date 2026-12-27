@@ -1,0 +1,27 @@
+schema = 1
+name = "Solar declination"
+aliases = ["declination of the sun", "Cooper's equation", "sun angle", "solar geometry"]
+kind = "correlation"
+description = "Angle of the sun's rays north of the equator's plane on a given day of the year: between 23.45 degrees north at the June solstice and 23.45 degrees south at the December solstice"
+equation = "delta = delta_0*sin(2*pi*(284 + n)/365)"
+output = "delta"
+note = "Cooper's fit, good to about a degree at worst (near the equinoxes), which is enough for most engineering work."
+instructions = "n is the day of the year: 1 on January 1, 32 on February 1, 172 on June 21."
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["solar_hour_angle", "solar_zenith_angle", "solar_incidence_angle", "day_length"]
+
+examples = [
+  { given = { n = 172 }, expect = { delta = 23.4498 } },
+  { given = { n = 45 }, expect = { delta = -13.6198 } },
+]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[constants]
+delta_0 = "23.45 deg"
+
+[symbols]
+delta = { quantity = "declination, positive north", units = "deg", latex = '\delta' }
+n = { quantity = "day of the year", positive = true }

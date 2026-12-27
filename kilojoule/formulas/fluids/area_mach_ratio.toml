@@ -1,0 +1,28 @@
+schema = 1
+name = "Area ratio of isentropic nozzle flow"
+aliases = ["area-Mach relation", "converging-diverging nozzle", "de Laval nozzle", "nozzle design"]
+kind = "law"
+description = "Ratio of a duct's area to the throat area at which the same flow would be sonic, from the Mach number"
+equation = "A_ratio = 1/Ma*(2/(gamma + 1)*(1 + (gamma - 1)/2*Ma**2))**((gamma + 1)/(2*(gamma - 1)))"
+output = "A_ratio"
+note = "The area has its minimum at Mach 1: a subsonic flow speeds up as a duct narrows, a supersonic one as it widens, so a nozzle must converge and then diverge to reach supersonic speed. Each area ratio above 1 has two Mach numbers, one on each side of 1."
+instructions = "For the Mach number at a given area ratio, use nozzle_mach_subsonic or nozzle_mach_supersonic."
+assumptions = ["ideal gas with constant specific heats", "one-dimensional isentropic flow"]
+references = [{ key = "Ames1953" }]
+see_also = ["nozzle_mach_subsonic", "nozzle_mach_supersonic", "choked_mass_flow", "isentropic_flow_ratio"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+A_ratio = { quantity = "area over the sonic throat area, A/A*", latex = 'A/A^*', positive = true }
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma = 2, gamma = 1.4 }
+expect = { A_ratio = 1.6875 }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4 }
+expect = { A_ratio = 1.33984 }

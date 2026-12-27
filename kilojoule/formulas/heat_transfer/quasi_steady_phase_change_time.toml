@@ -1,0 +1,78 @@
+schema = 1
+name = "Freezing or melting time, quasi-steady"
+aliases = ["Plank's equation", "freezing time", "melting time", "quasi-stationary approximation", "ice formation on a pipe", "London and Seban"]
+kind = "model"
+description = "Time for a layer to freeze or melt when the layer's own energy storage is neglected, with convection at the surface: a plane layer, a cylinder or a sphere frozen through from its surface, and a layer grown on the outside of a cooled tube"
+output = "t"
+note = "The front moves at the rate the latent heat can be conducted through the layer that has formed and convected away: a resistance of conduction that grows with the layer, in series with the surface's. With the first two shapes frozen through, it's Plank's equation for the freezing time of food, t = rho h_sf/(T_m - T_inf) (P D/h + R D^2/k), with P and R of 1/2 and 1/8 for a slab of thickness D cooled on both sides, 1/4 and 1/16 for a cylinder and 1/6 and 1/24 for a sphere."
+instructions = "The body is at its melting temperature to begin with. A slab cooled on both sides is the plane layer with X half its thickness. Leave h out for a surface held at T_inf. The result is too short by neglecting the sensible heat: multiplying h_sf by (1 + Ste/3) brings the time for a plane layer under a surface of fixed temperature to within 1% of the exact solution up to Ste = 0.5 and 2.5% at Ste = 1 (uncorrected, it is 14% short at Ste = 0.5). k is of the phase that forms."
+assumptions = ["the body initially at its melting temperature", "the layer's sensible heat neglected (small Stefan number)", "constant properties, equal densities of the two phases", "uniform h and a constant T_inf"]
+references = [{ key = "AlexiadesSolomon1993" }, { key = "CarslawJaeger1959", where = "ch. XI" }]
+see_also = ["stefan_number", "stefan_growth_constant", "phase_change_front"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient", "phase change"]
+geometry = ["plane wall", "circular cylinder", "sphere"]
+
+[options]
+geometry = ["plane layer", "cylinder frozen through", "sphere frozen through", "layer on a tube"]
+
+[intermediates]
+Delta_T = "abs(T_m - T_inf)"
+
+[[cases]]
+when = { geometry = "plane layer" }
+equation = "t = rho*h_sf/Delta_T*(X**2/(2*k) + X/h)"
+
+[[cases]]
+when = { geometry = "cylinder frozen through" }
+equation = "t = rho*h_sf/Delta_T*(D**2/(16*k) + D/(4*h))"
+
+[[cases]]
+when = { geometry = "sphere frozen through" }
+equation = "t = rho*h_sf/Delta_T*(D**2/(24*k) + D/(6*h))"
+
+[[cases]]
+when = { geometry = "layer on a tube" }
+equation = "t = rho*h_sf/Delta_T*((r**2/2*log(r/r_o) - (r**2 - r_o**2)/4)/k + (r**2 - r_o**2)/(2*r_o*h))"
+
+[symbols]
+t = { quantity = "time to freeze or melt the layer", units = "s", positive = true }
+rho = { quantity = "density", units = "kg/m^3", latex = "\\rho", positive = true }
+h_sf = { quantity = "latent heat of fusion", units = "J/kg", latex = "h_{sf}", positive = true }
+T_m = { quantity = "melting temperature", units = "K", latex = "T_m" }
+T_inf = { quantity = "temperature of the fluid that cools or heats the surface (of the surface itself without h)", units = "K", latex = "T_\\infty" }
+Delta_T = { quantity = "|T_m - T_inf|", units = "K", latex = "\\Delta T", positive = true }
+k = { quantity = "thermal conductivity of the phase that forms", units = "W/m/K", positive = true }
+h = { quantity = "convection coefficient at the surface (on the tube's surface r_o for a layer on a tube)", units = "W/m^2/K", positive = true, default = "inf W/m^2/K" }
+X = { quantity = "thickness of the plane layer", units = "m", positive = true }
+D = { quantity = "diameter of the cylinder or sphere", units = "m", positive = true }
+r = { quantity = "outer radius of the layer on the tube", units = "m", positive = true }
+r_o = { quantity = "radius of the tube's surface the layer grows on", units = "m", latex = "r_o", positive = true }
+
+[[figures]]
+file = "figures/phase_change_front.svg"
+symbols = ["X", "T_m", "T_inf", "h"]
+caption = "A layer of thickness X that has frozen (or melted) on a surface, with the front at the melting temperature T_m"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { rho = "1000 kg/m^3", h_sf = "334 kJ/kg", T_m = "273.15 K", T_inf = "253.15 K", k = "2.2 W/m/K", h = "50 W/m^2/K", X = "0.05 m", geometry = "plane layer" }
+expect = { t = 26188.6 }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", h_sf = "334 kJ/kg", T_m = "273.15 K", T_inf = "253.15 K", k = "2.2 W/m/K", X = "0.05 m", geometry = "plane layer" }
+expect = { t = 9488.64 }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", h_sf = "334 kJ/kg", T_m = "273.15 K", T_inf = "253.15 K", k = "2.2 W/m/K", h = "50 W/m^2/K", D = "0.1 m", geometry = "cylinder frozen through" }
+expect = { t = 13094.3 }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", h_sf = "334 kJ/kg", T_m = "273.15 K", T_inf = "253.15 K", k = "2.2 W/m/K", h = "50 W/m^2/K", D = "0.1 m", geometry = "sphere frozen through" }
+expect = { t = 8729.55 }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", h_sf = "334 kJ/kg", T_m = "273.15 K", T_inf = "253.15 K", k = "2.2 W/m/K", h = "500 W/m^2/K", r = "0.03 m", r_o = "0.01 m", geometry = "layer on a tube" }
+expect = { t = 3570.58 }

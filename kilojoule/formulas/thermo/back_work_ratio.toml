@@ -1,0 +1,22 @@
+schema = 1
+name = "Back work ratio"
+aliases = ["bwr", "compressor work fraction"]
+kind = "definition"
+description = "Fraction of a power cycle's turbine work that its compressor or pump takes back"
+equation = "bwr = w_c/w_t"
+output = "bwr"
+note = "Gas turbines have large ones, 40 to 80%, because compressing a gas takes much work; steam plants have about 1%, since pumping a liquid takes little. A cycle with a large back work ratio is sensitive to the efficiencies of its machines."
+see_also = ["brayton_efficiency", "thermal_efficiency"]
+
+[applies_to]
+cycle = "gas power"
+device = "heat engine"
+
+[symbols]
+bwr = { quantity = "back work ratio", latex = 'r_{bw}' }
+w_c = { quantity = "work into the compressor or pump per unit mass", units = "kJ/kg", latex = 'w_c' }
+w_t = { quantity = "work out of the turbine per unit mass", units = "kJ/kg", latex = 'w_t', positive = true }
+
+[[examples]]
+given = { w_c = "250 kJ/kg", w_t = "600 kJ/kg" }
+expect = { bwr = 0.416667 }

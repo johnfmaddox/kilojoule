@@ -1,0 +1,25 @@
+schema = 1
+name = "Cooling tower capacity ratio"
+aliases = ["Braun's method", "cooling tower effectiveness-NTU", "saturation specific heat"]
+kind = "model"
+description = "Ratio of the air's effective capacity rate to the water's in a cooling tower, for the effectiveness method"
+equation = "m_star = mdot_a*c_s/(mdot_w*c_pw)"
+output = "m_star"
+note = "c_s is the difference of the enthalpies of saturated air at the water's inlet and outlet temperatures over the difference of those temperatures: about 3 kJ/kg K near 20 C, 5 near 30 C and 8 near 40 C."
+references = [{ key = "Braun1989" }]
+see_also = ["cooling_tower_heat_rate", "counterflow_effectiveness", "capacity_rate_ratio"]
+
+[applies_to]
+topic = "psychrometrics"
+device = "heat exchanger"
+
+[symbols]
+m_star = { quantity = "capacity ratio", latex = 'm^*', positive = true }
+mdot_a = { quantity = "mass flow rate of dry air", units = "kg/s", latex = '\dot{m}_a', positive = true }
+c_s = { quantity = "saturation specific heat: the change of saturated air's enthalpy per degree, averaged between the water's outlet and inlet temperatures", units = "kJ/kg/K", latex = 'c_s', positive = true }
+mdot_w = { quantity = "mass flow rate of water", units = "kg/s", latex = '\dot{m}_w', positive = true }
+c_pw = { quantity = "specific heat of water", units = "kJ/kg/K", latex = 'c_{pw}', positive = true, default = "4.18 kJ/kg/K" }
+
+[[examples]]
+given = { mdot_a = "10 kg/s", c_s = "5.2 kJ/kg/K", mdot_w = "12 kg/s" }
+expect = { m_star = 1.03668 }

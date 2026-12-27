@@ -1,0 +1,18 @@
+schema = 1
+name = "Mach number"
+aliases = ["Ma", "compressibility", "subsonic and supersonic"]
+kind = "definition"
+description = "Ratio of a flow's speed to the speed of sound in it"
+equation = "Ma = V/c"
+output = "Ma"
+note = "Below about 0.3 a gas flows with density changes under 5% and can be treated as incompressible. Above 1 the flow is supersonic and shock waves appear."
+see_also = ["speed_of_sound", "isentropic_flow_ratio"]
+
+[symbols]
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}' }
+V = { quantity = "velocity", units = "m/s" }
+c = { quantity = "speed of sound", units = "m/s", positive = true }
+
+[[examples]]
+given = { V = "250 m/s", c = "340 m/s" }
+expect = { Ma = 0.735294 }

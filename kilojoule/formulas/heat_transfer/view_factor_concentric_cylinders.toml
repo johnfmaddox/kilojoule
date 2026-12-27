@@ -1,0 +1,110 @@
+schema = 1
+name = "View factor, concentric cylinders of finite length"
+aliases = ["finite concentric cylinders", "annulus view factors", "coaxial cylinders", "tube in a tube", "annular end"]
+kind = "model"
+description = "View factors among the surfaces of the gap between two concentric cylinders of the same finite length: the outside of the inner one, the inside of the outer one, and the two annular ends"
+output = "F_ij"
+note = "The outer cylinder's factors to the inner one and to itself are closed forms; the other six follow from reciprocity and the summation rule. For very long cylinders they tend to the two-dimensional values: outer to inner r_1/r_2, outer to itself 1 - r_1/r_2, inner to outer 1."
+instructions = "'end' is one of the two annular ends, open or closed. An open end is a black surface at the temperature of the surroundings."
+assumptions = ["diffuse surfaces, uniform radiosity", "nothing in the gap"]
+range = ["r_2 > r_1"]
+references = [{ key = "HowellCatalog" }]
+see_also = ["view_factor_cylinder", "view_factor_2d", "concentric_gap_heat_rate", "view_factor_reciprocity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+geometry = ["concentric cylinders"]
+
+[options]
+pair = ["outer to inner", "outer to itself", "outer to end", "inner to outer", "inner to end", "end to inner", "end to outer", "end to end"]
+
+[intermediates]
+R = "r_2/r_1"
+H = "L/r_1"
+A = "H**2 + R**2 - 1"
+B = "H**2 - R**2 + 1"
+F_21 = "1/R - (arccos(B/A) - (sqrt((A + 2)**2 - 4*R**2)*arccos(B/(R*A)) + B*arcsin(1/R) - pi*A/2)/(2*H))/(pi*R)"
+F_22 = "1 - 1/R + 2/(pi*R)*arctan(2*sqrt(R**2 - 1)/H) - H/(2*pi*R)*(sqrt(4*R**2 + H**2)/H*arcsin((4*(R**2 - 1) + H**2/R**2*(R**2 - 2))/(H**2 + 4*(R**2 - 1))) - arcsin((R**2 - 2)/R**2) + pi/2*(sqrt(4*R**2 + H**2)/H - 1))"
+
+[[cases]]
+when = { pair = "outer to inner" }
+equation = "F_ij = F_21"
+
+[[cases]]
+when = { pair = "outer to itself" }
+equation = "F_ij = F_22"
+
+[[cases]]
+when = { pair = "outer to end" }
+equation = "F_ij = (1 - F_21 - F_22)/2"
+
+[[cases]]
+when = { pair = "inner to outer" }
+equation = "F_ij = R*F_21"
+
+[[cases]]
+when = { pair = "inner to end" }
+equation = "F_ij = (1 - R*F_21)/2"
+
+[[cases]]
+when = { pair = "end to inner" }
+equation = "F_ij = H*(1 - R*F_21)/(R**2 - 1)"
+
+[[cases]]
+when = { pair = "end to outer" }
+equation = "F_ij = R*H*(1 - F_21 - F_22)/(R**2 - 1)"
+
+[[cases]]
+when = { pair = "end to end" }
+equation = "F_ij = 1 - H*(1 - R*F_21)/(R**2 - 1) - R*H*(1 - F_21 - F_22)/(R**2 - 1)"
+
+[symbols]
+F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }
+r_1 = { quantity = "radius of the inner cylinder", units = "m", latex = "r_1", positive = true }
+r_2 = { quantity = "radius of the outer cylinder", units = "m", latex = "r_2", positive = true }
+L = { quantity = "length of both cylinders", units = "m", positive = true }
+R = { quantity = "r_2/r_1", positive = true }
+H = { quantity = "L/r_1", positive = true }
+A = { quantity = "H^2 + R^2 - 1", positive = true }
+B = { quantity = "H^2 - R^2 + 1" }
+F_21 = { quantity = "view factor from the outer cylinder to the inner one", latex = "F_{21}" }
+F_22 = { quantity = "view factor from the outer cylinder to itself", latex = "F_{22}" }
+
+[[figures]]
+file = "figures/view_factors_cylinders.svg"
+symbols = ["r_1", "r_2", "L", "pair"]
+caption = "The inside of a cylinder (its side and two ends), and two concentric cylinders of the same length with the annular ends between them"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { r_1 = 1, r_2 = 2, L = 3, pair = "outer to inner" }
+expect = { F_ij = 0.385759 }
+
+[[examples]]
+given = { r_1 = 1, r_2 = 2, L = 3, pair = "outer to itself" }
+expect = { F_ij = 0.288184 }
+
+[[examples]]
+given = { r_1 = 1, r_2 = 2, L = 3, pair = "outer to end" }
+expect = { F_ij = 0.163028 }
+
+[[examples]]
+given = { r_1 = 1, r_2 = 2, L = 3, pair = "inner to outer" }
+expect = { F_ij = 0.771519 }
+
+[[examples]]
+given = { r_1 = 1, r_2 = 2, L = 3, pair = "inner to end" }
+expect = { F_ij = 0.114241 }
+
+[[examples]]
+given = { r_1 = 1, r_2 = 2, L = 3, pair = "end to inner" }
+expect = { F_ij = 0.228481 }
+
+[[examples]]
+given = { r_1 = 1, r_2 = 2, L = 3, pair = "end to outer" }
+expect = { F_ij = 0.652113 }
+
+[[examples]]
+given = { r_1 = 1, r_2 = 2, L = 3, pair = "end to end" }
+expect = { F_ij = 0.119406 }

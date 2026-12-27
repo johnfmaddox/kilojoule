@@ -1,0 +1,25 @@
+schema = 1
+name = "Pump power from its head"
+aliases = ["water horsepower", "brake horsepower", "hydraulic power", "turbine power"]
+kind = "law"
+description = "Power a pump needs to deliver a flow at a head, with its efficiency"
+equation = "Pdot = rho*g*Vdot*h_pump/eta"
+output = "Pdot"
+note = "rho g Vdot h is the power given to the fluid. For a turbine the shaft gets eta times that."
+see_also = ["pumping_power", "mechanical_energy_balance", "pump_affinity_laws"]
+
+[applies_to]
+flow = ["internal"]
+equipment = ["pump"]
+
+[symbols]
+Pdot = { quantity = "power to the pump's shaft", units = "W", latex = '\dot{W}' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+h_pump = { quantity = "head supplied by the pump", units = "m", latex = 'h_{pump}' }
+eta = { quantity = "efficiency of the pump", latex = '\eta', positive = true, default = "1" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", Vdot = "0.01 m^3/s", h_pump = "25 m", eta = 0.7 }
+expect = { Pdot = 3502.38 }

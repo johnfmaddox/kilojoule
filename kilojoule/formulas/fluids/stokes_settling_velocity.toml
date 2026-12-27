@@ -1,0 +1,26 @@
+schema = 1
+name = "Stokes settling velocity"
+aliases = ["Stokes's law", "sedimentation", "falling-ball viscometer", "settling of fine particles"]
+kind = "law"
+description = "Terminal velocity of a small sphere in creeping flow, with Stokes's drag"
+equation = "V_t = (rho_p - rho)*g*D**2/(18*mu)"
+output = "V_t"
+note = "It holds while the Reynolds number rho V_t D/mu is below about 0.5: dust and fog in air, silt in water, a ball in a viscous oil."
+see_also = ["stokes_drag", "terminal_velocity"]
+
+[applies_to]
+flow = ["external"]
+geometry = ["sphere"]
+regime = ["laminar"]
+
+[symbols]
+V_t = { quantity = "terminal velocity", units = "m/s", latex = 'V_t' }
+rho_p = { quantity = "density of the sphere", units = "kg/m^3", latex = '\rho_p', positive = true }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+D = { quantity = "diameter of the sphere", units = "m", positive = true }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { rho_p = "2500 kg/m^3", rho = "1000 kg/m^3", D = "50 um", mu = "1e-3 Pa*s" }
+expect = { V_t = 0.00204305 }

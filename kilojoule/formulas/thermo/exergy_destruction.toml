@@ -1,0 +1,22 @@
+schema = 1
+name = "Exergy destroyed (Gouy-Stodola)"
+aliases = ["irreversibility", "lost work", "Gouy-Stodola theorem"]
+kind = "law"
+description = "Work potential lost to irreversibility in a process: the environment's temperature times the entropy generated"
+equation = "X_d = T_0*S_gen"
+output = "X_d"
+note = "It is the reversible work less the work actually had, and it is never negative. An exergy balance on any system: exergy in, less exergy out, less exergy destroyed, equals the change in the system's exergy."
+see_also = ["second_law_closed_system", "second_law_steady_flow", "second_law_efficiency"]
+
+[applies_to]
+law = "second law"
+topic = "exergy"
+
+[symbols]
+X_d = { quantity = "exergy destroyed", units = "kJ", latex = 'X_{destroyed}' }
+T_0 = { quantity = "temperature of the environment (the dead state)", units = "K", latex = 'T_0', positive = true }
+S_gen = { quantity = "entropy generated", units = "kJ/K", latex = 'S_{gen}' }
+
+[[examples]]
+given = { T_0 = "298.15 K", S_gen = "0.5 kJ/K" }
+expect = { X_d = 149.075 }

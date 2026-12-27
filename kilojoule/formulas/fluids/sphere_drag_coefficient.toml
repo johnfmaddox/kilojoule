@@ -1,0 +1,31 @@
+schema = 1
+name = "Drag coefficient of a sphere"
+aliases = ["sphere drag", "Clift-Gauvin", "Schiller-Naumann", "drag curve of a sphere", "particle drag"]
+kind = "correlation"
+description = "Drag coefficient of a smooth sphere over the whole range of Reynolds numbers below the drag crisis"
+equation = "C_D = 24/Re_D*(1 + 0.15*Re_D**0.687) + 0.42/(1 + 4.25e4*Re_D**(-1.16))"
+output = "C_D"
+note = "Stokes's 24/Re at the low end; the first term alone is Schiller and Naumann's, good to Re = 800; the second brings in the nearly constant 0.4 to 0.5 of Re from 1000 to 200 000. Near 300 000 the boundary layer turns turbulent and the coefficient drops to about 0.1 (the drag crisis), sooner on a rough sphere."
+range = ["Re_D < 3e5"]
+references = [{ key = "CliftGraceWeber1978" }]
+see_also = ["stokes_drag", "drag_coefficient", "terminal_velocity", "whitaker_sphere"]
+
+[applies_to]
+flow = ["external"]
+geometry = ["sphere"]
+
+[symbols]
+C_D = { quantity = "drag coefficient, on the frontal area pi D^2/4", latex = 'C_D', positive = true }
+Re_D = { quantity = "Reynolds number on the diameter", latex = '\mathrm{Re}_D', positive = true }
+
+[[examples]]
+given = { Re_D = 100 }
+expect = { C_D = 1.09379 }
+
+[[examples]]
+given = { Re_D = 0.01 }
+expect = { C_D = 2415.22 }
+
+[[examples]]
+given = { Re_D = 10000 }
+expect = { C_D = 0.41672 }

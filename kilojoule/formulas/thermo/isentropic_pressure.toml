@@ -1,0 +1,25 @@
+schema = 1
+name = "Isentropic process of an ideal gas: pressure"
+aliases = ["p v^k = constant", "reversible adiabatic process", "polytropic with n = k"]
+kind = "model"
+description = "Pressure at the end of an isentropic process of an ideal gas with constant specific heats, from the volume ratio"
+equation = "p_2 = p_1*(v_1/v_2)**gamma"
+output = "p_2"
+note = "A polytropic process with the exponent gamma. The work is polytropic_boundary_work with n = gamma."
+assumptions = ["ideal gas", "constant specific heats", "reversible and adiabatic"]
+see_also = ["isentropic_temperature", "polytropic_boundary_work"]
+
+[applies_to]
+substance = "ideal gas"
+law = "second law"
+
+[symbols]
+p_2 = { quantity = "pressure at state 2", units = "kPa", positive = true }
+p_1 = { quantity = "pressure at state 1", units = "kPa", positive = true }
+v_1 = { quantity = "specific volume at state 1", units = "m^3/kg", positive = true }
+v_2 = { quantity = "specific volume at state 2", units = "m^3/kg", positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { p_1 = "100 kPa", v_1 = "0.86 m^3/kg", v_2 = "0.0956 m^3/kg", gamma = 1.4 }
+expect = { p_2 = 2165.99 }

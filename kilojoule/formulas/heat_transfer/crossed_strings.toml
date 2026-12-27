@@ -1,0 +1,34 @@
+schema = 1
+name = "Crossed-strings method"
+aliases = ["Hottel's crossed-string method", "crossed strings", "view factor between long surfaces", "string rule"]
+kind = "law"
+description = "View factor between two surfaces that are infinitely long in one direction, from four lengths in their cross-section: strings stretched between the surfaces' edges"
+equation = "F_ij = (c_1 + c_2 - u_1 - u_2)/(2*w_i)"
+output = "F_ij"
+note = "In the cross-section each surface runs between two end points. The crossed strings join each end of i to the far end of j, so that they cross; the uncrossed strings join each end to the near end of j. Where something is in the way, or a surface curves, a string is pulled tight around it and its length is the length of that path."
+instructions = "w_i is the length of surface i in the cross-section as a string stretched between its own ends would measure it: its width when it's flat or concave, since all the radiation leaving a concave surface crosses that string. Lengths need only be in the same units."
+assumptions = ["diffuse surfaces, uniform radiosity", "surfaces infinitely long normal to the cross-section"]
+references = [{ key = "Hottel1954" }]
+see_also = ["view_factor_2d", "view_factor_reciprocity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[symbols]
+F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }
+c_1 = { quantity = "length of one crossed string", units = "m", latex = "c_1", positive = true }
+c_2 = { quantity = "length of the other crossed string", units = "m", latex = "c_2", positive = true }
+u_1 = { quantity = "length of one uncrossed string", units = "m", latex = "u_1", positive = true }
+u_2 = { quantity = "length of the other uncrossed string", units = "m", latex = "u_2", positive = true }
+w_i = { quantity = "length of surface i in the cross-section, between its ends", units = "m", positive = true }
+
+[[figures]]
+file = "figures/crossed_strings.svg"
+symbols = ["c_1", "c_2", "u_1", "u_2", "w_i"]
+caption = "Two long surfaces in cross-section, with the crossed strings c_1 and c_2 and the uncrossed strings u_1 and u_2 between their ends"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { c_1 = 1.41421356, c_2 = 1.41421356, u_1 = 1, u_2 = 1, w_i = 1 }
+expect = { F_ij = 0.414214 }

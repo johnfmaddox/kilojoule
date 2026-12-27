@@ -1,0 +1,40 @@
+schema = 1
+name = "Lift coefficient of a thin airfoil and of a finite wing"
+aliases = ["thin airfoil theory", "lift curve slope", "lifting-line theory", "wing lift"]
+kind = "law"
+description = "Lift coefficient of a thin airfoil from its angle of attack, and of a wing of finite span with an elliptical lift distribution"
+output = "C_L"
+note = "Thin airfoil theory gives a lift slope of 2 pi per radian, 0.11 per degree, which real airfoils come close to below stall. The vortices trailing from a finite wing's tips tilt the flow down at the wing, which lowers the slope; Prandtl's lifting-line theory gives the factor for an elliptical wing."
+assumptions = ["inviscid, incompressible flow below stall", "small angles", "an elliptical distribution of lift along the span"]
+see_also = ["lift_coefficient", "induced_drag_coefficient"]
+
+[applies_to]
+flow = ["external"]
+
+[options]
+wing = ["infinite span", "finite span"]
+
+[constants]
+rad_1 = "1 rad"
+
+[[cases]]
+when = { wing = "infinite span" }
+equation = "C_L = 2*pi*(alpha - alpha_0)/rad_1"
+
+[[cases]]
+when = { wing = "finite span" }
+equation = "C_L = 2*pi*(alpha - alpha_0)/rad_1/(1 + 2/AR)"
+
+[symbols]
+C_L = { quantity = "lift coefficient", latex = 'C_L' }
+alpha = { quantity = "angle of attack", units = "deg", latex = '\alpha' }
+alpha_0 = { quantity = "angle of attack of zero lift (negative for a cambered airfoil)", units = "deg", latex = '\alpha_0', default = "0 deg" }
+AR = { quantity = "aspect ratio of the wing, its span squared over its planform area", latex = '\mathit{AR}', positive = true }
+
+[[examples]]
+given = { alpha = "5 deg", wing = "infinite span" }
+expect = { C_L = 0.548311 }
+
+[[examples]]
+given = { alpha = "5 deg", alpha_0 = "-2 deg", AR = 8, wing = "finite span" }
+expect = { C_L = 0.614109 }

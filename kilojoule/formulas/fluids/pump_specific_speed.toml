@@ -1,0 +1,23 @@
+schema = 1
+name = "Specific speed of a pump"
+aliases = ["pump type", "shape number", "centrifugal or axial pump"]
+kind = "definition"
+description = "Dimensionless group of a pump's speed, flow and head at its best efficiency point, which tells what kind of pump suits a duty"
+equation = "N_s = omega*sqrt(Vdot)/(g*h_pump)**(3/4)"
+output = "N_s"
+note = "Below about 1.5, a centrifugal (radial) pump is the efficient choice; from 1.5 to 3.5 a mixed-flow pump; above that an axial one. The US customary form, rpm sqrt(gpm)/ft^(3/4), is 2734 times this."
+see_also = ["pump_affinity_laws", "npsh_available"]
+
+[applies_to]
+equipment = ["pump"]
+
+[symbols]
+N_s = { quantity = "specific speed", latex = 'N_s', positive = true }
+omega = { quantity = "angular velocity of the shaft", units = "rad/s", latex = '\omega', positive = true }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+h_pump = { quantity = "head", units = "m", latex = 'h_{pump}', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { omega = "1750 rpm", Vdot = "0.05 m^3/s", h_pump = "30 m" }
+expect = { N_s = 0.57686 }

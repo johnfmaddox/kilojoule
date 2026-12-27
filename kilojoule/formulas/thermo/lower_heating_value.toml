@@ -1,0 +1,24 @@
+schema = 1
+name = "Lower heating value from the higher"
+aliases = ["net calorific value", "gross calorific value", "heating value", "latent heat of the products' water"]
+kind = "law"
+description = "Lower heating value of a fuel, with the water in the products left as vapor, from its higher heating value and its hydrogen content"
+equation = "LHV = HHV - 8.936*w_H*h_fg"
+output = "LHV"
+note = "Burning a unit mass of hydrogen makes 8.936 units of water; the two heating values differ by the latent heat of that water at 25 C. Furnaces that condense the water in their flue gas recover part of it. For a fuel that holds moisture, the moisture's latent heat comes off as well."
+see_also = ["stoichiometric_air_fuel_ratio"]
+
+[applies_to]
+topic = "combustion"
+
+[constants]
+h_fg = "2442 kJ/kg"
+
+[symbols]
+LHV = { quantity = "lower heating value", units = "kJ/kg", latex = '\mathrm{LHV}' }
+HHV = { quantity = "higher heating value", units = "kJ/kg", latex = '\mathrm{HHV}' }
+w_H = { quantity = "mass fraction of hydrogen in the fuel", latex = 'w_H' }
+
+[[examples]]
+given = { HHV = "55500 kJ/kg", w_H = 0.2513 }
+expect = { LHV = 50016.2 }

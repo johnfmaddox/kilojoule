@@ -165,7 +165,7 @@ def test_realfluid_opens_native_liquids_and_still_opens_coolprop_fluids():
     assert isinstance(realfluid.Properties("mercury"), _liquids.LiquidProperties)
     assert isinstance(realfluid.Properties("Water"), realfluid.Properties)
     assert realfluid.liquids() == ["SAE 30 engine oil", "SAE 40 engine oil", "ethylene glycol",
-                                   "glycerin", "mercury"]
+                                   "glycerin", "mercury", "sodium", "solar salt"]
 
 
 @pytest.mark.parametrize("name, liquid", [
@@ -264,3 +264,32 @@ def test_source_names_each_correlation():
     assert [r.key for r in oil.references] == ["NBS1925", "Cragoe1929", "ASTMD341"]
     assert set(realfluid.Properties("glycerin").correlations) == {"rho", "c_p", "k", "mu"}
     assert repr(oil) == "realfluid.Properties('SAE 40 engine oil', unit_system='kSI_C')"
+
+
+# ------------------------------------------------- sodium and solar salt
+
+def test_sodium_matches_the_argonne_reports_table_values():
+    na = realfluid.Properties("sodium")
+    T = Quantity(700, "K")
+    # Fink and Leibowitz (1995): 852 kg/m^3, 1.277 kJ/(kg K), 68.0 W/(m K), 2.64e-4 Pa s at 700 K
+    assert na.rho(T).to("kg/m^3").magnitude == pytest.approx(852, abs=1)
+    assert na.c_p(T).to("kJ/kg/K").magnitude == pytest.approx(1.277, abs=0.001)
+    assert na.k(T).to("W/m/K").magnitude == pytest.approx(68.0, abs=0.1)
+    assert na.mu(T).to("Pa*s").magnitude == pytest.approx(2.64e-4, rel=0.005)
+    assert na.Pr(T).to("").magnitude == pytest.approx(0.005, abs=0.0005)          # a liquid metal
+    assert realfluid.Properties("Na").rho(T) == na.rho(T)
+    with pytest.raises(ValueError):
+        na.k(Quantity(300, "K"))                                                 # solid below 371 K
+
+
+def test_solar_salt_follows_the_sandia_design_basis():
+    salt = realfluid.Properties("solar salt")
+    T = Quantity(400, "degC")
+    assert salt.rho(T).to("kg/m^3").magnitude == pytest.approx(2090 - 0.636*400)
+    assert salt.c_p(T).to("J/kg/K").magnitude == pytest.approx(1443 + 0.172*400)
+    assert salt.k(T).to("W/m/K").magnitude == pytest.approx(0.443 + 1.9e-4*400)
+    assert salt.mu(T).to("mPa*s").magnitude == pytest.approx(22.714 - 0.120*400 + 2.281e-4*400**2 - 1.474e-7*400**3)
+    assert 1.5 < salt.mu(T).to("mPa*s").magnitude < 2.0 and 4 < salt.Pr(T).to("").magnitude < 7
+    assert realfluid.Properties("nitrate salt").rho(T) == salt.rho(T)
+    with pytest.raises(ValueError):
+        salt.rho(Quantity(200, "degC"))                                          # frozen

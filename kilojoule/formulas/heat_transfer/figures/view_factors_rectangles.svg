@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" width="640" height="290" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>Two rectangles with parallel sides. Left, in parallel planes a distance z apart: rectangle i from x_1 to x_2 and y_1 to y_2, rectangle j from xi_1 to xi_2 and eta_1 to eta_2, with x and xi along one direction and y and eta along the other. Right, in perpendicular planes: y and eta along the line where the planes meet, x the distance of a point of i from that line and xi the distance of a point of j from it</title>
+  <defs>
+    <marker id="kj-vfr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+  </defs>
+  <rect width="640" height="290" fill="#fff"/>
+  <g transform="translate(0,0)"><rect x="4" y="4" width="312" height="282" fill="none" stroke="#ccc"/><text x="160.0" y="22" text-anchor="middle" font-size="13">"parallel"</text>
+    <line x1="74.0" y1="246.0" x2="266.4" y2="246.0" stroke="#222" stroke-width="1"/>
+    <line x1="261.2" y1="246.0" x2="269.0" y2="246.0" stroke="#222" stroke-width="1" marker-end="url(#kj-vfr-a)"/>
+    <text x="271.0" y="239.0" fill="#222" text-anchor="end"><tspan font-style="italic">x, ξ</tspan></text>
+    <line x1="74.0" y1="246.0" x2="162.7" y2="189.6" stroke="#222" stroke-width="1"/>
+    <line x1="159.8" y1="191.4" x2="164.1" y2="188.7" stroke="#222" stroke-width="1" marker-end="url(#kj-vfr-a)"/>
+    <text x="170.1" y="186.7" fill="#222" text-anchor="start"><tspan font-style="italic">y, η</tspan></text>
+    <polygon points="183.5,226.0 261.5,226.0 304.4,198.7 226.4,198.7" fill="none" stroke="#1f5fa8" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="183.5" y1="226.0" x2="130.6" y2="259.6" stroke="#1f5fa8" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="261.5" y1="226.0" x2="208.6" y2="259.6" stroke="#1f5fa8" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="183.5" y1="226.0" x2="71.7" y2="226.0" stroke="#1f5fa8" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="226.4" y1="198.7" x2="114.6" y2="198.7" stroke="#1f5fa8" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="112.9" y1="237.8" x2="100.0" y2="246.0" stroke="#b03a2e" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="183.1" y1="237.8" x2="170.2" y2="246.0" stroke="#b03a2e" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="112.9" y1="237.8" x2="86.9" y2="237.8" stroke="#b03a2e" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="142.9" y1="218.7" x2="116.9" y2="218.7" stroke="#b03a2e" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <polygon points="112.9,237.8 183.1,237.8 213.1,218.7 142.9,218.7" fill="#f3d9c9" stroke="#b03a2e" stroke-width="2"/>
+    <line x1="183.5" y1="226.0" x2="183.5" y2="132.4" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
+    <line x1="261.5" y1="226.0" x2="261.5" y2="132.4" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
+    <line x1="304.4" y1="198.7" x2="304.4" y2="105.1" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
+    <line x1="226.4" y1="198.7" x2="226.4" y2="105.1" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
+    <polygon points="183.5,132.4 261.5,132.4 304.4,105.1 226.4,105.1" fill="#dbe6f4" fill-opacity="0.85" stroke="#1f5fa8" stroke-width="2"/>
+    <text x="100.0" y="261.0" fill="#b03a2e" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan font-size="10" dy="4">1</tspan></text>
+    <text x="170.2" y="261.0" fill="#b03a2e" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan font-size="10" dy="4">2</tspan></text>
+    <text x="127.6" y="273.6" fill="#1f5fa8" text-anchor="middle"><tspan font-style="italic">ξ</tspan><tspan font-size="10" dy="4">1</tspan></text>
+    <text x="205.6" y="273.6" fill="#1f5fa8" text-anchor="middle"><tspan font-style="italic">ξ</tspan><tspan font-size="10" dy="4">2</tspan></text>
+    <text x="80.9" y="239.8" fill="#b03a2e" text-anchor="end"><tspan font-style="italic">y</tspan><tspan font-size="10" dy="4">1</tspan></text>
+    <text x="110.9" y="220.7" fill="#b03a2e" text-anchor="end"><tspan font-style="italic">y</tspan><tspan font-size="10" dy="4">2</tspan></text>
+    <text x="67.7" y="230.0" fill="#1f5fa8" text-anchor="end"><tspan font-style="italic">η</tspan><tspan font-size="10" dy="4">1</tspan></text>
+    <text x="110.6" y="202.7" fill="#1f5fa8" text-anchor="end"><tspan font-style="italic">η</tspan><tspan font-size="10" dy="4">2</tspan></text>
+    <line x1="261.5" y1="226.0" x2="277.1" y2="226.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="261.5" y1="132.4" x2="277.1" y2="132.4" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="273.2" y1="226.0" x2="273.2" y2="132.4" stroke="#222" stroke-width="1" marker-start="url(#kj-vfr-a)" marker-end="url(#kj-vfr-a)"/>
+    <text x="280.2" y="183.2" fill="#222" text-anchor="start"><tspan font-style="italic">z</tspan></text>
+    <text x="163.0" y="233.3" fill="#b03a2e" text-anchor="middle"><tspan font-style="italic">i</tspan></text>
+    <text x="243.9" y="123.7" fill="#1f5fa8" text-anchor="middle"><tspan font-style="italic">j</tspan></text>
+  </g>
+  <g transform="translate(320,0)"><rect x="4" y="4" width="312" height="282" fill="none" stroke="#ccc"/><text x="160.0" y="22" text-anchor="middle" font-size="13">"perpendicular"</text>
+    <line x1="118.0" y1="168.0" x2="300.0" y2="168.0" stroke="#222" stroke-width="1"/>
+    <line x1="294.8" y1="168.0" x2="302.6" y2="168.0" stroke="#222" stroke-width="1" marker-end="url(#kj-vfr-a)"/>
+    <text x="305.6" y="185.0" fill="#222" text-anchor="end"><tspan font-style="italic">y, η</tspan></text>
+    <line x1="118.0" y1="168.0" x2="45.2" y2="229.2" stroke="#222" stroke-width="1"/>
+    <line x1="47.8" y1="227.0" x2="43.9" y2="230.2" stroke="#222" stroke-width="1" marker-end="url(#kj-vfr-a)"/>
+    <text x="57.9" y="236.2" fill="#222" text-anchor="start"><tspan font-style="italic">x</tspan></text>
+    <line x1="118.0" y1="168.0" x2="118.0" y2="38.0" stroke="#222" stroke-width="1"/>
+    <line x1="118.0" y1="43.2" x2="118.0" y2="35.4" stroke="#222" stroke-width="1" marker-end="url(#kj-vfr-a)"/>
+    <text x="126.0" y="43.4" fill="#222" text-anchor="start"><tspan font-style="italic">ξ</tspan></text>
+    <line x1="119.3" y1="186.6" x2="95.9" y2="186.6" stroke="#b03a2e" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="81.6" y1="218.2" x2="58.2" y2="218.2" stroke="#b03a2e" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="119.3" y1="186.6" x2="141.4" y2="168.0" stroke="#b03a2e" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="189.5" y1="186.6" x2="211.6" y2="168.0" stroke="#b03a2e" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="196.0" y1="131.6" x2="196.0" y2="168.0" stroke="#1f5fa8" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="274.0" y1="131.6" x2="274.0" y2="168.0" stroke="#1f5fa8" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="196.0" y1="131.6" x2="118.0" y2="131.6" stroke="#1f5fa8" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <line x1="196.0" y1="64.0" x2="118.0" y2="64.0" stroke="#1f5fa8" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <polygon points="119.3,186.6 81.6,218.2 151.8,218.2 189.5,186.6" fill="#f3d9c9" stroke="#b03a2e" stroke-width="2"/>
+    <polygon points="196.0,131.6 274.0,131.6 274.0,64.0 196.0,64.0" fill="#dbe6f4" stroke="#1f5fa8" stroke-width="2"/>
+    <text x="89.9" y="191.6" fill="#b03a2e" text-anchor="end"><tspan font-style="italic">x</tspan><tspan font-size="10" dy="4">1</tspan></text>
+    <text x="52.2" y="223.2" fill="#b03a2e" text-anchor="end"><tspan font-style="italic">x</tspan><tspan font-size="10" dy="4">2</tspan></text>
+    <text x="137.4" y="182.0" fill="#b03a2e" text-anchor="end"><tspan font-style="italic">y</tspan><tspan font-size="10" dy="4">1</tspan></text>
+    <text x="207.6" y="182.0" fill="#b03a2e" text-anchor="end"><tspan font-style="italic">y</tspan><tspan font-size="10" dy="4">2</tspan></text>
+    <text x="200.0" y="163.0" fill="#1f5fa8" text-anchor="start"><tspan font-style="italic">η</tspan><tspan font-size="10" dy="4">1</tspan></text>
+    <text x="278.0" y="163.0" fill="#1f5fa8" text-anchor="start"><tspan font-style="italic">η</tspan><tspan font-size="10" dy="4">2</tspan></text>
+    <text x="112.0" y="135.6" fill="#1f5fa8" text-anchor="end"><tspan font-style="italic">ξ</tspan><tspan font-size="10" dy="4">1</tspan></text>
+    <text x="112.0" y="68.0" fill="#1f5fa8" text-anchor="end"><tspan font-style="italic">ξ</tspan><tspan font-size="10" dy="4">2</tspan></text>
+    <text x="135.6" y="207.4" fill="#b03a2e" text-anchor="middle"><tspan font-style="italic">i</tspan></text>
+    <text x="235.0" y="102.8" fill="#1f5fa8" text-anchor="middle"><tspan font-style="italic">j</tspan></text>
+  </g>
+</svg>

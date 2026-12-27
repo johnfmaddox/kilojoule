@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <title>Offset strip fins. Left, seen along the flow: passages of width s and height b between fins of thickness t, held between two plates. Right, seen from above: the fins are cut into strips of length l, each strip offset by half a fin spacing from the one before, so the flow meets a new leading edge every length l</title>
+  <defs>
+    <marker id="kj-osf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+  </defs>
+  <rect width="600" height="300" fill="#fff"/>
+    <text x="140.0" y="24.0" fill="#222" text-anchor="middle" font-size="13">along the flow</text>
+    <text x="440.0" y="24.0" fill="#222" text-anchor="middle" font-size="13">from above</text>
+    <rect x="40" y="60" width="200" height="8" fill="#bbb" stroke="#222" stroke-width="1"/>
+    <rect x="40" y="188" width="200" height="8" fill="#bbb" stroke="#222" stroke-width="1"/>
+    <rect x="60" y="68" width="8" height="120" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="110" y="68" width="8" height="120" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="160" y="68" width="8" height="120" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="210" y="68" width="8" height="120" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <line x1="118.0" y1="128.0" x2="160.0" y2="128.0" stroke="#222" stroke-width="1" marker-start="url(#kj-osf-a)" marker-end="url(#kj-osf-a)"/>
+    <text x="139.0" y="122.0" fill="#222" text-anchor="middle"><tspan font-style="italic">s</tspan></text>
+    <line x1="240.0" y1="68.0" x2="268.0" y2="68.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="240.0" y1="188.0" x2="268.0" y2="188.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="260.0" y1="68.0" x2="260.0" y2="188.0" stroke="#222" stroke-width="1" marker-start="url(#kj-osf-a)" marker-end="url(#kj-osf-a)"/>
+    <text x="268.0" y="133.0" fill="#222" text-anchor="start"><tspan font-style="italic">b</tspan></text>
+    <line x1="60.0" y1="196.0" x2="60.0" y2="226.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="68.0" y1="196.0" x2="68.0" y2="226.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="40.0" y1="218.0" x2="59.0" y2="218.0" stroke="#222" stroke-width="1" marker-end="url(#kj-osf-a)"/>
+    <line x1="88.0" y1="218.0" x2="69.0" y2="218.0" stroke="#222" stroke-width="1" marker-end="url(#kj-osf-a)"/>
+    <text x="96.0" y="223.0" fill="#222" text-anchor="start"><tspan font-style="italic">t</tspan></text>
+    <rect x="340" y="70" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="390" y="70" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="440" y="70" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="490" y="70" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="540" y="70" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="365" y="132" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="415" y="132" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="465" y="132" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="515" y="132" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="565" y="132" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="340" y="194" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="390" y="194" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="440" y="194" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="490" y="194" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <rect x="540" y="194" width="7" height="52" fill="#888" stroke="#222" stroke-width="0.8"/>
+    <line x1="572.0" y1="70.0" x2="590.0" y2="70.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="572.0" y1="122.0" x2="590.0" y2="122.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="584.0" y1="70.0" x2="584.0" y2="122.0" stroke="#222" stroke-width="1" marker-start="url(#kj-osf-a)" marker-end="url(#kj-osf-a)"/>
+    <text x="578.0" y="101.0" fill="#222" text-anchor="end"><tspan font-style="italic">l</tspan></text>
+    <line x1="423.0" y1="158.0" x2="465.0" y2="158.0" stroke="#222" stroke-width="1" marker-start="url(#kj-osf-a)" marker-end="url(#kj-osf-a)"/>
+    <text x="444.0" y="152.0" fill="#222" text-anchor="middle"><tspan font-style="italic">s</tspan></text>
+    <line x1="372" y1="286" x2="372" y2="262" stroke="#1f5fa8" stroke-width="2" marker-end="url(#kj-osf-a)"/>
+    <line x1="472" y1="286" x2="472" y2="262" stroke="#1f5fa8" stroke-width="2" marker-end="url(#kj-osf-a)"/>
+    <text x="422.0" y="282.0" fill="#1f5fa8" text-anchor="middle" font-size="13">flow</text>
+</svg>

@@ -1,0 +1,21 @@
+schema = 1
+name = "Hydraulic jump, head loss"
+aliases = ["energy dissipation in a hydraulic jump", "stilling basin"]
+kind = "law"
+description = "Head dissipated in a hydraulic jump in a horizontal rectangular channel"
+equation = "h_L = (y_2 - y_1)**3/(4*y_1*y_2)"
+output = "h_L"
+note = "The drop in specific energy across the jump. A jump from a Froude number of 4.5 to 9 is steady and dissipates 45 to 70% of the incoming energy."
+see_also = ["hydraulic_jump", "specific_energy"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+h_L = { quantity = "head loss", units = "m", latex = 'h_L' }
+y_1 = { quantity = "depth before the jump", units = "m", latex = 'y_1', positive = true }
+y_2 = { quantity = "depth after the jump", units = "m", latex = 'y_2', positive = true }
+
+[[examples]]
+given = { y_1 = "0.3 m", y_2 = "1.55362 m" }
+expect = { h_L = 1.05675 }

@@ -1,0 +1,25 @@
+schema = 1
+name = "Adiabatic mixing of two streams"
+aliases = ["mixing of air streams", "mixing chamber", "mixed air condition"]
+kind = "law"
+description = "Enthalpy (or humidity ratio, or any property carried per unit mass) of the stream that two streams form when they mix without heat transfer or work"
+equation = "x_3 = (mdot_1*x_1 + mdot_2*x_2)/(mdot_1 + mdot_2)"
+output = "x_3"
+note = "Mass and energy balances on a mixing chamber. For two streams of moist air, with the flows of dry air, both the enthalpy and the humidity ratio mix this way, so the mixed state lies on the straight line between the two on a psychrometric chart, nearer the larger stream."
+see_also = ["moist_air_enthalpy", "steady_flow_energy"]
+
+[applies_to]
+law = "first law"
+system = "control volume"
+operation = "steady"
+
+[symbols]
+x_3 = { quantity = "property of the mixed stream per unit mass", units = "kJ/kg", latex = 'x_3' }
+mdot_1 = { quantity = "mass flow rate of stream 1", units = "kg/s", latex = '\dot{m}_1', positive = true }
+x_1 = { quantity = "property of stream 1 per unit mass", units = "kJ/kg", latex = 'x_1' }
+mdot_2 = { quantity = "mass flow rate of stream 2", units = "kg/s", latex = '\dot{m}_2', positive = true }
+x_2 = { quantity = "property of stream 2 per unit mass", units = "kJ/kg", latex = 'x_2' }
+
+[[examples]]
+given = { mdot_1 = "2 kg/s", x_1 = "50 kJ/kg", mdot_2 = "1 kg/s", x_2 = "80 kJ/kg" }
+expect = { x_3 = 60 }

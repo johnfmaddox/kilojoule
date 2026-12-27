@@ -1,0 +1,21 @@
+schema = 1
+name = "Propulsive efficiency of a jet"
+aliases = ["Froude efficiency", "jet propulsion", "bypass ratio"]
+kind = "law"
+description = "Fraction of the kinetic energy a jet engine gives the air that goes to propelling the aircraft"
+equation = "eta_p = 2/(1 + Vel_e/Vel_0)"
+output = "eta_p"
+note = "The rest is left behind as the kinetic energy of the jet. It is best when the exhaust is only a little faster than the aircraft, which is why engines with a large bypass flow, moving much air slowly, are efficient."
+see_also = ["jet_thrust"]
+
+[applies_to]
+cycle = "gas power"
+
+[symbols]
+eta_p = { quantity = "propulsive efficiency", latex = '\eta_p' }
+Vel_e = { quantity = "velocity of the exhaust relative to the aircraft", units = "m/s", positive = true }
+Vel_0 = { quantity = "flight velocity", units = "m/s", latex = 'V_0' }
+
+[[examples]]
+given = { Vel_e = "900 m/s", Vel_0 = "250 m/s" }
+expect = { eta_p = 0.434783 }

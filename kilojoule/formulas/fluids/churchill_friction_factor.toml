@@ -1,0 +1,38 @@
+schema = 1
+name = "Friction factor for all regimes (Churchill)"
+aliases = ["Churchill equation", "all-regime friction factor", "explicit friction factor", "Moody chart"]
+kind = "correlation"
+description = "Darcy friction factor of a pipe in laminar, transitional and turbulent flow, smooth or rough, in one explicit expression"
+equation = "f = 8*((8/Re_D)**12 + (A_c + B_c)**(-1.5))**(1/12)"
+output = "f"
+note = "It is 64/Re in laminar flow and within a few percent of Colebrook's equation in turbulent flow, with a smooth passage between the two that has no jump, which suits a solver that must cross the transition."
+references = [{ key = "Churchill1977b" }]
+see_also = ["moody_friction_factor", "haaland", "swamee_jain", "darcy_weisbach"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["laminar", "transition", "turbulent"]
+geometry = ["circular tube"]
+
+[intermediates]
+A_c = "(2.457*log(1/((7/Re_D)**0.9 + 0.27*e_D)))**16"
+B_c = "(37530/Re_D)**16"
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+e_D = { quantity = "relative roughness, the roughness height over the diameter", latex = '\varepsilon/D', default = "0" }
+A_c = { quantity = "Churchill's turbulent term", latex = 'A' }
+B_c = { quantity = "Churchill's transition term", latex = 'B' }
+
+[[examples]]
+given = { Re_D = 100000, e_D = 0.001 }
+expect = { f = 0.0223432 }
+
+[[examples]]
+given = { Re_D = 1000 }
+expect = { f = 0.064 }
+
+[[examples]]
+given = { Re_D = 3000, e_D = 0.0001 }
+expect = { f = 0.043049 }

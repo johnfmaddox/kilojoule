@@ -1,0 +1,26 @@
+schema = 1
+name = "Heat pipe, entrainment limit"
+aliases = ["entrainment limitation", "flooding limit of a heat pipe"]
+kind = "model"
+description = "Largest heat rate a heat pipe can carry before the vapor, flowing against the liquid, tears droplets off the wick's surface and carries them back to the condenser"
+equation = "q_e = A_v*h_fg*sqrt(sigma*rho_v/(2*r_hs))"
+output = "q_e"
+note = "The vapor's inertia, rho_v V^2, against the surface tension that holds the liquid in the wick's surface pores: a Weber number of 1 on twice the pores' hydraulic radius. Fine pores at the wick's surface raise the limit."
+instructions = "r_hs is the hydraulic radius of the pores at the wick's surface: for a screen, half the width of the openings between the wires."
+references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
+see_also = ["heat_pipe_capillary_limit", "heat_pipe_sonic_limit", "heat_pipe_boiling_limit"]
+
+examples = [
+  { given = { A_v = "5.02655e-5 m^2", h_fg = "2257 kJ/kg", sigma = "0.0589 N/m", rho_v = "0.5977 kg/m^3", r_hs = "9.5e-5 m" }, expect = { q_e = 1544.27 } },
+]
+
+[applies_to]
+equipment = ["heat pipe"]
+
+[symbols]
+q_e = { quantity = "entrainment limit on the heat rate", units = "W", latex = 'q_e' }
+A_v = { quantity = "cross-sectional area of the vapor core", units = "m^2", latex = 'A_v', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+r_hs = { quantity = "hydraulic radius of the pores at the wick's surface", units = "m", latex = 'r_{h,s}', positive = true }

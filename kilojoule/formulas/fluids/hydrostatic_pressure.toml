@@ -1,0 +1,24 @@
+schema = 1
+name = "Hydrostatic pressure"
+aliases = ["pressure at depth", "manometer", "pressure head", "gauge pressure"]
+kind = "law"
+description = "Pressure at a depth in a fluid at rest of constant density"
+equation = "p = p_0 + rho*g*h"
+output = "p"
+note = "Pressure rises by rho g for each unit of depth, whatever the shape of the container, and is the same at all points at one level in a connected fluid at rest. A manometer or a stack of layers is this applied leg by leg."
+instructions = "With p_0 = 0 the result is the gauge pressure. The head of a pressure is p/(rho g)."
+see_also = ["manometer_pressure_difference", "hydrostatic_force"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[symbols]
+p = { quantity = "pressure at the depth h", units = "Pa" }
+p_0 = { quantity = "pressure at the free surface, or at the reference level", units = "Pa", latex = 'p_0', default = "101325 Pa" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+h = { quantity = "depth below the free surface or reference level", units = "m" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { p_0 = "101325 Pa", rho = "1000 kg/m^3", h = "10 m" }
+expect = { p = 199392 }

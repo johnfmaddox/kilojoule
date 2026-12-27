@@ -1,0 +1,23 @@
+schema = 1
+name = "Compressibility factor"
+aliases = ["Z factor", "generalized compressibility chart", "deviation from ideal gas", "reduced pressure and temperature"]
+kind = "definition"
+description = "Ratio of a gas's actual specific volume to the volume the ideal gas law gives at the same temperature and pressure"
+equation = "Z = p*v/(R*T)"
+output = "Z"
+note = "It is 1 for an ideal gas. By the principle of corresponding states, gases at the same reduced temperature T/T_c and reduced pressure p/p_c have nearly the same Z, which is the generalized compressibility chart. A gas is ideal within a few percent when the reduced pressure is much less than 1, or the reduced temperature above 2 at reduced pressures up to a few."
+see_also = ["pitzer_virial", "ideal_gas_law", "peng_robinson"]
+
+[applies_to]
+topic = "equations of state"
+
+[symbols]
+Z = { quantity = "compressibility factor", positive = true }
+p = { quantity = "pressure", units = "kPa", positive = true }
+v = { quantity = "specific volume", units = "m^3/kg", positive = true }
+R = { quantity = "gas constant of the gas", units = "kJ/kg/K", positive = true }
+T = { quantity = "temperature", units = "K", positive = true }
+
+[[examples]]
+given = { p = "10000 kPa", v = "0.02 m^3/kg", R = "0.4615 kJ/kg/K", T = "600 K" }
+expect = { Z = 0.722282 }

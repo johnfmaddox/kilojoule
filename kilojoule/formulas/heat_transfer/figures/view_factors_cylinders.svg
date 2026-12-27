@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 260" width="560" height="260" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>Left, the inside of a cylinder of radius r and length L: its side and its two ends. Right, two concentric cylinders of the same length L: the inner one of radius r_1, the outer one of radius r_2, and the annular ends between them</title>
+  <defs>
+    <marker id="kj-vfc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+  </defs>
+  <rect width="560" height="260" fill="#fff"/>
+  <g transform="translate(0,0)"><rect x="4" y="4" width="242" height="252" fill="none" stroke="#ccc"/><text x="125.0" y="22" text-anchor="middle" font-size="13">inside of a cylinder</text>
+    <rect x="53" y="68" width="124" height="122" fill="#f4f4f4" stroke="none" stroke-width="1"/>
+    <ellipse cx="115.0" cy="190.0" rx="62.0" ry="14.0" fill="#f4f4f4" stroke="#222" stroke-width="1.5"/>
+    <rect x="54" y="68" width="122" height="122" fill="#f4f4f4" stroke="none" stroke-width="1"/>
+    <path d="M53,190 A62,14 0 0 1 177,190" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <ellipse cx="115.0" cy="68.0" rx="62.0" ry="14.0" fill="#fff" stroke="#222" stroke-width="1.5"/>
+    <line x1="53.0" y1="68.0" x2="53.0" y2="190.0" stroke="#222" stroke-width="1.5"/>
+    <line x1="177.0" y1="68.0" x2="177.0" y2="190.0" stroke="#222" stroke-width="1.5"/>
+    <text x="115.0" y="73.0" fill="#222" text-anchor="middle" font-size="13">end</text>
+    <text x="115.0" y="133.0" fill="#222" text-anchor="middle" font-size="13">side</text>
+    <text x="85.0" y="195.0" fill="#222" text-anchor="middle" font-size="13">end</text>
+    <line x1="115.0" y1="190.0" x2="177.0" y2="190.0" stroke="#222" stroke-width="1" marker-start="url(#kj-vfc-a)" marker-end="url(#kj-vfc-a)"/>
+    <text x="149.0" y="182.0" fill="#222" text-anchor="middle"><tspan font-style="italic">r</tspan></text>
+    <line x1="181.0" y1="68.0" x2="211.0" y2="68.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="181.0" y1="190.0" x2="211.0" y2="190.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="203.0" y1="68.0" x2="203.0" y2="190.0" stroke="#222" stroke-width="1" marker-start="url(#kj-vfc-a)" marker-end="url(#kj-vfc-a)"/>
+    <text x="210.0" y="134.0" fill="#222" text-anchor="start"><tspan font-style="italic">L</tspan></text>
+  </g>
+  <g transform="translate(250,0)"><rect x="4" y="4" width="302" height="252" fill="none" stroke="#ccc"/><text x="155.0" y="22" text-anchor="middle" font-size="13">concentric cylinders</text>
+    <rect x="56" y="68" width="168" height="122" fill="#f4f4f4" stroke="none" stroke-width="1"/>
+    <ellipse cx="140.0" cy="190.0" rx="84.0" ry="19.0" fill="#f4f4f4" stroke="#1f5fa8" stroke-width="2"/>
+    <rect x="57" y="68" width="166" height="122" fill="#f4f4f4" stroke="none" stroke-width="1"/>
+    <path d="M56,190 A84,19 0 0 1 224,190" fill="none" stroke="#1f5fa8" stroke-width="1" stroke-dasharray="4 3"/>
+    <ellipse cx="140.0" cy="190.0" rx="30.0" ry="6.8" fill="none" stroke="#b03a2e" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="110.0" y1="68.0" x2="110.0" y2="190.0" stroke="#b03a2e" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="170.0" y1="68.0" x2="170.0" y2="190.0" stroke="#b03a2e" stroke-width="1" stroke-dasharray="4 3"/>
+    <ellipse cx="140.0" cy="68.0" rx="84.0" ry="19.0" fill="#fff" stroke="#1f5fa8" stroke-width="2"/>
+    <ellipse cx="140.0" cy="68.0" rx="30.0" ry="6.8" fill="#f3d9c9" stroke="#b03a2e" stroke-width="2"/>
+    <line x1="56.0" y1="68.0" x2="56.0" y2="190.0" stroke="#1f5fa8" stroke-width="2"/>
+    <line x1="224.0" y1="68.0" x2="224.0" y2="190.0" stroke="#1f5fa8" stroke-width="2"/>
+    <text x="140.0" y="135.0" fill="#b03a2e" text-anchor="middle" font-size="13">inner</text>
+    <text x="197.0" y="135.0" fill="#1f5fa8" text-anchor="middle" font-size="13">outer</text>
+    <text x="266.0" y="44.0" fill="#222" text-anchor="start" font-size="13">end</text>
+    <line x1="263.0" y1="42.0" x2="202.0" y2="62.0" stroke="#888" stroke-width="1"/>
+    <line x1="140.0" y1="190.0" x2="140.0" y2="242.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="170.0" y1="190.0" x2="170.0" y2="222.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="224.0" y1="190.0" x2="224.0" y2="242.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="140.0" y1="218.0" x2="170.0" y2="218.0" stroke="#222" stroke-width="1" marker-start="url(#kj-vfc-a)" marker-end="url(#kj-vfc-a)"/>
+    <text x="176.0" y="222.0" fill="#222" text-anchor="start"><tspan font-style="italic">r</tspan><tspan font-size="10" dy="4">1</tspan></text>
+    <line x1="140.0" y1="238.0" x2="224.0" y2="238.0" stroke="#222" stroke-width="1" marker-start="url(#kj-vfc-a)" marker-end="url(#kj-vfc-a)"/>
+    <text x="230.0" y="242.0" fill="#222" text-anchor="start"><tspan font-style="italic">r</tspan><tspan font-size="10" dy="4">2</tspan></text>
+    <line x1="228.0" y1="68.0" x2="264.0" y2="68.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="228.0" y1="190.0" x2="264.0" y2="190.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="256.0" y1="68.0" x2="256.0" y2="190.0" stroke="#222" stroke-width="1" marker-start="url(#kj-vfc-a)" marker-end="url(#kj-vfc-a)"/>
+    <text x="263.0" y="134.0" fill="#222" text-anchor="start"><tspan font-style="italic">L</tspan></text>
+  </g>
+</svg>

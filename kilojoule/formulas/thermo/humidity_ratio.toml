@@ -1,0 +1,21 @@
+schema = 1
+name = "Humidity ratio from the vapor pressure"
+aliases = ["specific humidity", "absolute humidity", "moisture content", "mixing ratio"]
+kind = "law"
+description = "Mass of water vapor per mass of dry air in moist air, from the partial pressure of the vapor and the total pressure"
+equation = "omega = 0.622*p_v/(p - p_v)"
+output = "omega"
+note = "0.622 is the ratio of the molar masses of water and dry air. Both are treated as ideal gases, which is accurate to a fraction of a percent at atmospheric conditions."
+see_also = ["relative_humidity", "moist_air_enthalpy"]
+
+[applies_to]
+topic = "psychrometrics"
+
+[symbols]
+omega = { quantity = "humidity ratio, mass of water vapor per mass of dry air", latex = '\omega' }
+p_v = { quantity = "partial pressure of the water vapor", units = "kPa", latex = 'p_v' }
+p = { quantity = "total pressure", units = "kPa", positive = true, default = "101.325 kPa" }
+
+[[examples]]
+given = { p_v = "1.6 kPa" }
+expect = { omega = 0.00997944 }

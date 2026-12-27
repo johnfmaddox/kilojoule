@@ -1,0 +1,23 @@
+schema = 1
+name = "Darcy's law"
+aliases = ["seepage", "groundwater flow", "filtration", "permeability"]
+kind = "law"
+description = "Superficial velocity of slow flow through a porous medium, from the pressure drop, the fluid's viscosity and the medium's permeability"
+equation = "V = K*Delta_p/(mu*L)"
+output = "V"
+note = "It holds while the Reynolds number on the grain or pore size is below about 1; faster flows lose extra pressure to inertia (ergun). The fluid's own speed in the pores is V over the porosity. One darcy is 0.987e-12 m^2."
+see_also = ["kozeny_carman", "ergun", "wick_permeability"]
+
+[applies_to]
+flow = ["porous medium"]
+
+[symbols]
+V = { quantity = "superficial velocity: the flow rate over the whole cross-section", units = "m/s" }
+K = { quantity = "permeability of the medium", units = "m^2", positive = true }
+Delta_p = { quantity = "pressure difference", units = "Pa", latex = '\Delta p' }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+L = { quantity = "thickness of the medium along the flow", units = "m", positive = true }
+
+[[examples]]
+given = { K = "1e-10 m^2", Delta_p = "1000 Pa", mu = "1e-3 Pa*s", L = "0.1 m" }
+expect = { V = 0.001 }

@@ -1,0 +1,28 @@
+schema = 1
+name = "Hazen-Williams head loss"
+aliases = ["Hazen-Williams equation", "water distribution pipes", "fire sprinkler piping"]
+kind = "correlation"
+description = "Head loss of water in a pipe from the pipe's Hazen-Williams coefficient, without a friction factor"
+equation = "h_L = 10.67*L*(Vdot/Vdot_0)**1.852/(C_HW**1.852*(D/D_0)**4.8704)"
+output = "h_L"
+note = "An empirical rule of water supply practice, for water near room temperature in turbulent flow in pipes larger than about 50 mm. C is about 150 for plastic, 140 for new steel or ductile iron with a lining, 130 for new cast iron, 100 for old cast iron and 120 for concrete. The Darcy-Weisbach equation is more general."
+references = [{ key = "WilliamsHazen1933" }]
+see_also = ["head_loss", "darcy_weisbach", "manning"]
+
+[applies_to]
+flow = ["internal"]
+
+[constants]
+Vdot_0 = "1 m^3/s"
+D_0 = "1 m"
+
+[symbols]
+h_L = { quantity = "head loss", units = "m", latex = 'h_L' }
+L = { quantity = "length of the pipe", units = "m", positive = true }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+C_HW = { quantity = "Hazen-Williams coefficient of the pipe", latex = 'C', positive = true }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+
+[[examples]]
+given = { L = "100 m", Vdot = "0.01 m^3/s", C_HW = 130, D = "0.1 m" }
+expect = { h_L = 1.90345 }

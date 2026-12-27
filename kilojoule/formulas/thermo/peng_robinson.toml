@@ -1,0 +1,34 @@
+schema = 1
+name = "Peng-Robinson equation of state"
+aliases = ["PR equation", "cubic equation of state", "real gas"]
+kind = "model"
+description = "Pressure of a real fluid from its temperature and specific volume, with constants from its critical point and its acentric factor"
+equation = "p = R*T/(v - b) - a*alpha/(v**2 + 2*b*v - b**2)"
+output = "p"
+note = "Like Soave's, with a different volume term that gives better liquid densities (a critical compressibility factor of 0.307 against 0.333). The usual first choice for hydrocarbons and other nonpolar or slightly polar fluids; not accurate for water or strongly polar ones."
+references = [{ key = "PengRobinson1976" }]
+see_also = ["soave_redlich_kwong", "redlich_kwong", "van_der_waals", "compressibility_factor"]
+
+[applies_to]
+topic = "equations of state"
+
+[intermediates]
+a = "0.45724*R**2*T_c**2/p_c"
+b = "0.07780*R*T_c/p_c"
+alpha = "(1 + (0.37464 + 1.54226*omega - 0.26992*omega**2)*(1 - sqrt(T/T_c)))**2"
+
+[symbols]
+p = { quantity = "pressure", units = "kPa" }
+R = { quantity = "gas constant of the gas", units = "kJ/kg/K", positive = true }
+T = { quantity = "temperature", units = "K", positive = true }
+v = { quantity = "specific volume", units = "m^3/kg", positive = true }
+T_c = { quantity = "critical temperature", units = "K", latex = 'T_c', positive = true }
+p_c = { quantity = "critical pressure", units = "kPa", latex = 'p_c', positive = true }
+omega = { quantity = "acentric factor", latex = '\omega' }
+a = { quantity = "attraction constant at the critical temperature", units = "kPa*m^6/kg^2", positive = true }
+b = { quantity = "covolume", units = "m^3/kg", positive = true }
+alpha = { quantity = "temperature function of the attraction", latex = '\alpha', positive = true }
+
+[[examples]]
+given = { R = "0.4615 kJ/kg/K", T = "700 K", v = "0.05 m^3/kg", T_c = "647.1 K", p_c = "22064 kPa", omega = 0.344 }
+expect = { p = 5939.1 }

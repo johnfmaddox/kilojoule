@@ -1,0 +1,29 @@
+schema = 1
+name = "Solar time"
+aliases = ["apparent solar time", "local solar time", "solar noon"]
+kind = "definition"
+description = "Solar time, on which the sun crosses the observer's meridian at noon, from the clock's standard time"
+equation = "t_sol = t_std + (L_st - L_loc)/omega_e + E_t"
+output = "t_sol"
+note = "Two corrections: four minutes for each degree the place lies east of its time zone's standard meridian, and the equation of time. Daylight saving time is one hour ahead of standard time."
+instructions = "Longitudes are in degrees west of Greenwich (east longitudes negative). The standard meridian is 15 degrees times the zone's hours behind Greenwich: 75 W for US Eastern time, 90 W for Central."
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["equation_of_time", "solar_hour_angle"]
+
+examples = [
+  { given = { t_std = "10.5 h", L_st = "90 deg", L_loc = "89.4 deg", E_t = "-14.3 min" }, expect = { t_sol = 10.3017 } },
+]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[constants]
+omega_e = "15 deg/h"
+
+[symbols]
+t_sol = { quantity = "solar time", units = "h", latex = 't_{sol}' }
+t_std = { quantity = "standard (clock) time", units = "h", latex = 't_{std}' }
+L_st = { quantity = "longitude of the time zone's standard meridian, degrees west", units = "deg", latex = 'L_{st}' }
+L_loc = { quantity = "longitude of the place, degrees west", units = "deg", latex = 'L_{loc}' }
+E_t = { quantity = "equation of time", units = "min", latex = 'E' }

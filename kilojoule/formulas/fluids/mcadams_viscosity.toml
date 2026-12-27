@@ -1,0 +1,24 @@
+schema = 1
+name = "Homogeneous viscosity of a two-phase mixture (McAdams)"
+aliases = ["mixture viscosity", "homogeneous model", "two-phase viscosity"]
+kind = "correlation"
+description = "Viscosity to use for a liquid-vapor mixture treated as one fluid in the homogeneous model of two-phase pressure drop"
+equation = "mu_h = 1/(X/mu_v + (1 - X)/mu_l)"
+output = "mu_h"
+note = "With it and the homogeneous density, the mixture's Reynolds number m'' D/mu_h goes into a single-phase friction factor. The homogeneous model does best at high mass flux and high pressure, where the phases are well mixed."
+references = [{ key = "KimMudawar2012" }]
+see_also = ["homogeneous_density", "friedel_multiplier", "muller_steinhagen_heck"]
+
+examples = [
+  { given = { X = 0.2, mu_l = "2.32e-4 Pa*s", mu_v = "1.28e-5 Pa*s" }, expect = { mu_h = 5.24294e-05 } },
+]
+
+[applies_to]
+flow = "internal"
+phase = "two-phase"
+
+[symbols]
+mu_h = { quantity = "homogeneous viscosity", units = "Pa*s", latex = '\mu_h', positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X' }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }

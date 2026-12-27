@@ -31,7 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from . import _charts, _figures
-from .. import _broadcast, _math, _sources, _spreading, _transient
+from .. import _broadcast, _math, _sources, _spreading, _transient, _view_factors
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +89,8 @@ FUNCTIONS = {
     **{name: (function, None, None) for name, function in _spreading.FUNCTIONS.items()},
     "ellipk": (_spreading.ellipk, None, None),
     "ellipe": (_spreading.ellipe, None, None),
+    # the sums of the view factors between rectangles (kilojoule._view_factors)
+    **{name: (function, None, None) for name, function in _view_factors.FUNCTIONS.items()},
 }
 
 #: the functions sympy and copied code don't spell as Python's math does:
@@ -134,6 +136,8 @@ SPECIAL_FUNCTIONS = {
     # both of the parameter m = k**2, as sympy's are
     "ellipk": (lambda sympy: sympy.elliptic_k, "from scipy.special import ellipk"),
     "ellipe": (lambda sympy: sympy.elliptic_e, "from scipy.special import ellipe"),
+    **{name: (lambda sympy, name=name, function=function: _implemented(name, function), _view_factors.CODE)
+       for name, function in _view_factors.FUNCTIONS.items()},
 }
 
 

@@ -1,0 +1,21 @@
+schema = 1
+name = "Equivalent length of a fitting"
+aliases = ["equivalent pipe length", "fitting loss"]
+kind = "definition"
+description = "Length of straight pipe with the same pressure loss as a fitting"
+equation = "L_eq = K_L*D/f"
+output = "L_eq"
+see_also = ["minor_loss", "head_loss", "darcy_weisbach"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+L_eq = { quantity = "equivalent length", units = "m", latex = 'L_{eq}' }
+K_L = { quantity = "loss coefficient of the fitting", latex = 'K_L' }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+f = { quantity = "Darcy friction factor of the pipe", positive = true }
+
+[[examples]]
+given = { K_L = 0.9, D = "0.05 m", f = 0.02 }
+expect = { L_eq = 2.25 }

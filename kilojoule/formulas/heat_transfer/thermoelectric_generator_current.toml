@@ -1,0 +1,26 @@
+schema = 1
+name = "Thermoelectric generator, current"
+aliases = ["Seebeck effect", "thermoelectric power generation", "TEG current"]
+kind = "model"
+description = "Current a thermoelectric module drives through a load when its two sides are at different temperatures"
+equation = "I = S*(T_h - T_c)/(R_e + R_L)"
+output = "I"
+note = "The module is a voltage source of S (T_h - T_c), the Seebeck voltage, with the internal resistance R_e."
+references = [{ key = "Ioffe1957" }]
+see_also = ["thermoelectric_generator_power", "thermoelectric_generator_heat_rate", "thermoelectric_generator_efficiency"]
+
+examples = [
+  { given = { S = "0.05 V/K", T_h = "500 K", T_c = "300 K", R_e = "4 ohm", R_L = "4 ohm" }, expect = { I = 1.25 } },
+]
+
+[applies_to]
+mode = ["conduction"]
+equipment = ["thermoelectric module"]
+
+[symbols]
+I = { quantity = "current", units = "A" }
+S = { quantity = "Seebeck coefficient of the module, the voltage per kelvin across it", units = "V/K", positive = true }
+R_e = { quantity = "electrical resistance of the module", units = "ohm", latex = "R_e", positive = true }
+T_h = { quantity = "temperature of the module's hot side", units = "K", latex = "T_h", positive = true }
+T_c = { quantity = "temperature of the module's cold side", units = "K", latex = "T_c", positive = true }
+R_L = { quantity = "resistance of the load", units = "ohm", latex = "R_L", positive = true }

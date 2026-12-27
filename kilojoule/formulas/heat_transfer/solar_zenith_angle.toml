@@ -1,0 +1,31 @@
+schema = 1
+name = "Solar zenith angle"
+aliases = ["zenith angle of the sun", "solar altitude", "sun angle", "solar geometry", "incidence angle on a horizontal surface"]
+kind = "law"
+description = "Angle between the sun's rays and the vertical, which is the angle of incidence on a horizontal surface, from the latitude, the declination and the hour angle"
+equation = "theta_z = rad_1*arccos(cos(phi)*cos(delta)*cos(omega) + sin(phi)*sin(delta))"
+output = "theta_z"
+note = "The sun's altitude above the horizon is 90 degrees less the zenith angle. At solar noon the zenith angle is the latitude less the declination."
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["solar_declination", "solar_hour_angle", "solar_incidence_angle", "solar_irradiation", "day_length"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+theta_z = { quantity = "zenith angle", units = "deg", latex = '\theta_z' }
+phi = { quantity = "latitude, positive north", units = "deg", latex = '\phi' }
+delta = { quantity = "declination", units = "deg", latex = '\delta' }
+omega = { quantity = "hour angle", units = "deg", latex = '\omega' }
+
+[[examples]]
+given = { phi = "38 deg", delta = "-13.62 deg", omega = "-22.5 deg" }
+expect = { theta_z = 55.7658 }
+
+[[examples]]
+given = { phi = "38 deg", delta = "23.45 deg", omega = "0 deg" }
+expect = { theta_z = 14.55 }

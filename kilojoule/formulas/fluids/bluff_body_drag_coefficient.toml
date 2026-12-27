@@ -1,0 +1,67 @@
+schema = 1
+name = "Drag coefficients of bluff bodies"
+aliases = ["drag coefficient table", "drag of shapes", "form drag", "drag of a plate, a cube, a cup"]
+kind = "correlation"
+description = "Drag coefficient of common sharp-edged and bluff shapes at Reynolds numbers above about 10 000, where it no longer depends on the Reynolds number"
+output = "C_D"
+note = "A sharp edge fixes where the flow separates, so the drag is almost all from the low pressure of the wake and the coefficient is constant. The first five are two-dimensional, long across the flow, with the force per length on the width facing the flow; the rest are three-dimensional. A well streamlined body of revolution has about 0.04."
+instructions = "The drag is C_D times the frontal area times rho V^2/2 (drag_coefficient)."
+references = [{ key = "Hoerner1965" }]
+see_also = ["drag_coefficient", "sphere_drag_coefficient", "cylinder_drag_coefficient"]
+
+[applies_to]
+flow = ["external"]
+
+[options]
+shape = ["flat plate normal to the flow, long", "square cylinder, face forward", "square cylinder, corner forward", "half tube, open side upstream", "half tube, open side downstream", "disk normal to the flow", "cube, face forward", "cube, corner forward", "hollow hemisphere, open side upstream", "hollow hemisphere, open side downstream"]
+
+[[cases]]
+when = { shape = "flat plate normal to the flow, long" }
+equation = "C_D = 2.0"
+
+[[cases]]
+when = { shape = "square cylinder, face forward" }
+equation = "C_D = 2.1"
+
+[[cases]]
+when = { shape = "square cylinder, corner forward" }
+equation = "C_D = 1.6"
+
+[[cases]]
+when = { shape = "half tube, open side upstream" }
+equation = "C_D = 2.3"
+
+[[cases]]
+when = { shape = "half tube, open side downstream" }
+equation = "C_D = 1.2"
+
+[[cases]]
+when = { shape = "disk normal to the flow" }
+equation = "C_D = 1.17"
+
+[[cases]]
+when = { shape = "cube, face forward" }
+equation = "C_D = 1.05"
+
+[[cases]]
+when = { shape = "cube, corner forward" }
+equation = "C_D = 0.8"
+
+[[cases]]
+when = { shape = "hollow hemisphere, open side upstream" }
+equation = "C_D = 1.42"
+
+[[cases]]
+when = { shape = "hollow hemisphere, open side downstream" }
+equation = "C_D = 0.38"
+
+[symbols]
+C_D = { quantity = "drag coefficient, on the frontal area", latex = 'C_D', positive = true }
+
+[[examples]]
+given = { shape = "disk normal to the flow" }
+expect = { C_D = 1.17 }
+
+[[examples]]
+given = { shape = "square cylinder, face forward" }
+expect = { C_D = 2.1 }

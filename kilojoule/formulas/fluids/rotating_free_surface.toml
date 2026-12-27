@@ -1,0 +1,22 @@
+schema = 1
+name = "Free surface of a liquid in a rotating tank"
+aliases = ["forced vortex", "rigid-body rotation", "paraboloid of revolution"]
+kind = "law"
+description = "Height of the free surface of a liquid rotating as a rigid body about a vertical axis, above its lowest point on the axis"
+equation = "z = omega**2*r**2/(2*g)"
+output = "z"
+note = "A paraboloid. Its volume is half that of the cylinder around it, so the liquid at the wall rises as much as the liquid on the axis falls from the level at rest."
+see_also = ["accelerating_free_surface"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[symbols]
+z = { quantity = "height of the free surface at the radius r above its height on the axis", units = "m" }
+omega = { quantity = "angular velocity", units = "rad/s", latex = '\omega' }
+r = { quantity = "distance from the axis", units = "m" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { omega = "10 rad/s", r = "0.1 m" }
+expect = { z = 0.0509858 }

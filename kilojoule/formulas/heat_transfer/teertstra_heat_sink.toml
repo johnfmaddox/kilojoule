@@ -1,0 +1,34 @@
+schema = 1
+name = "Plate-fin heat sink, forced convection (Teertstra et al.)"
+aliases = ["heat sink Nusselt number", "parallel plate fin heat sink", "forced convection between fins", "electronics cooling"]
+kind = "correlation"
+description = "Average Nusselt number for forced flow through the channels between the fins of a plate-fin heat sink, from short channels with developing boundary layers to long ones in which the air comes to the fins' temperature"
+equation = "Nu_b = ((Re_bs*Pr/2)**(-3) + (0.664*sqrt(Re_bs)*Pr**(1/3)*sqrt(1 + 3.65/sqrt(Re_bs)))**(-3))**(-1/3)"
+output = "Nu_b"
+note = "It blends two limits. In a long, narrow channel the air leaves at the fins' temperature, and an energy balance gives Re_b* Pr/2; in a short, wide one each fin is a flat plate with a laminar boundary layer, 0.664 sqrt(Re_b*) Pr^(1/3), raised a little because the air speeds up between the boundary layers."
+instructions = "Nu_b = h b/k_f, and h is on the difference between the fins' temperature and the air's at the inlet, not a mean of inlet and outlet. Re_b is V b/nu with V the velocity in the channels. Use h with the fins' efficiency (fin_efficiency, with an adiabatic tip) for the heat sink's resistance."
+assumptions = ["laminar flow between the fins", "fins much taller than their spacing", "isothermal fins (apply the fin efficiency afterward)", "all the air flows through the channels: no bypass"]
+references = [{ key = "Teertstra1999" }]
+see_also = ["fin_efficiency", "fin_array_resistance", "bar_cohen_rohsenow", "elenbaas"]
+
+[applies_to]
+flow = ["internal"]
+convection = ["forced"]
+regime = ["laminar"]
+development = ["developing", "fully developed"]
+geometry = ["parallel plates", "straight fin"]
+
+[intermediates]
+Re_bs = "Re_b*b/L"
+
+[symbols]
+Nu_b = { quantity = "average Nusselt number on the fin spacing, h b/k_f", latex = '\mathrm{Nu}_b', positive = true }
+Re_b = { quantity = "Reynolds number on the fin spacing and the channel velocity", latex = '\mathrm{Re}_b', positive = true }
+Re_bs = { quantity = "modified channel Reynolds number, Re_b b/L", latex = '\mathrm{Re}_b^*', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+b = { quantity = "spacing between the fins", units = "m", positive = true }
+L = { quantity = "length of the fins in the flow direction", units = "m", positive = true }
+
+[[examples]]
+given = { Re_b = 800, Pr = 0.71, b = "2 mm", L = "50 mm" }
+expect = { Nu_b = 4.22319 }

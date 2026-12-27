@@ -1,0 +1,21 @@
+schema = 1
+name = "Thickness of a laminar falling film"
+aliases = ["Nusselt film", "falling film", "wetted wall", "film flow"]
+kind = "law"
+description = "Thickness of a laminar liquid film flowing down a wall under gravity, from the mass flow rate per width of wall"
+equation = "delta_f = (3*mu*Gamma_f/(rho**2*g*sin(theta)))**(1/3)"
+output = "delta_f"
+note = "Nusselt's film: gravity balanced by the wall's shear, with a half-parabola velocity profile and a surface speed 1.5 times the mean. It holds while the film Reynolds number 4 Gamma/mu is below about 30; above that waves thin the film a little, and above 1800 it is turbulent."
+see_also = ["film_condensation_reynolds_number", "nusselt_film_condensation"]
+
+[symbols]
+delta_f = { quantity = "film thickness", units = "m", latex = '\delta', positive = true }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+Gamma_f = { quantity = "mass flow rate per width of wall", units = "kg/s/m", latex = '\Gamma', positive = true }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+theta = { quantity = "angle of the wall from horizontal", units = "deg", latex = '\theta', default = "90 deg" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { mu = "1e-3 Pa*s", Gamma_f = "0.1 kg/s/m", rho = "1000 kg/m^3" }
+expect = { delta_f = 0.000312752 }

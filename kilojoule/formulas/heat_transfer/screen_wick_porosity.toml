@@ -1,0 +1,23 @@
+schema = 1
+name = "Screen wick, porosity"
+aliases = ["mesh wick porosity", "wrapped screen wick", "void fraction of a screen"]
+kind = "correlation"
+description = "Porosity of a wick of wrapped wire screen, from the screen's mesh number and wire diameter"
+equation = "epsilon = 1 - 1.05*pi*N*d/4"
+output = "epsilon"
+note = "The 1.05 allows for the crimping of the wires where they cross."
+instructions = "N is the number of wires per length: a 100-mesh screen has 100 per inch, 3937 per meter."
+references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
+see_also = ["wick_permeability", "wick_pore_radius", "wick_effective_conductivity"]
+
+examples = [
+  { given = { N = "3937 1/m", d = "6.35e-5 m" }, expect = { epsilon = 0.793833 } },
+]
+
+[applies_to]
+equipment = ["heat pipe"]
+
+[symbols]
+epsilon = { quantity = "porosity of the wick", latex = '\varepsilon', positive = true }
+N = { quantity = "mesh number, the wires per length", units = "1/m", positive = true }
+d = { quantity = "wire diameter", units = "m", positive = true }

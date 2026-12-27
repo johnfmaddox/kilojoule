@@ -1,0 +1,31 @@
+schema = 1
+name = "Redlich-Kwong equation of state"
+aliases = ["RK equation", "cubic equation of state", "real gas"]
+kind = "model"
+description = "Pressure of a real gas from its temperature and specific volume, with constants from its critical point"
+equation = "p = R*T/(v - b) - a/(v*(v + b)*sqrt(T))"
+output = "p"
+note = "Much better than van der Waals for gases, with the same two critical constants. a allows for the attraction between molecules and b for the volume they take up; both follow from the critical temperature and pressure, by requiring the critical isotherm to have a horizontal inflection at the critical point. Poor for the liquid phase and for vapor pressures, which Soave's change of the temperature term mends."
+references = [{ key = "Smith2018" }]
+see_also = ["van_der_waals", "soave_redlich_kwong", "peng_robinson", "compressibility_factor"]
+
+[applies_to]
+topic = "equations of state"
+
+[intermediates]
+a = "0.42748*R**2*T_c**2.5/p_c"
+b = "0.08664*R*T_c/p_c"
+
+[symbols]
+p = { quantity = "pressure", units = "kPa" }
+R = { quantity = "gas constant of the gas", units = "kJ/kg/K", positive = true }
+T = { quantity = "temperature", units = "K", positive = true }
+v = { quantity = "specific volume", units = "m^3/kg", positive = true }
+T_c = { quantity = "critical temperature", units = "K", latex = 'T_c', positive = true }
+p_c = { quantity = "critical pressure", units = "kPa", latex = 'p_c', positive = true }
+a = { quantity = "attraction constant", units = "kPa*m^6*K^0.5/kg^2", positive = true }
+b = { quantity = "covolume", units = "m^3/kg", positive = true }
+
+[[examples]]
+given = { R = "0.4615 kJ/kg/K", T = "700 K", v = "0.05 m^3/kg", T_c = "647.1 K", p_c = "22064 kPa" }
+expect = { p = 5966.87 }

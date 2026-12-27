@@ -1,0 +1,24 @@
+schema = 1
+name = "Compressibility factor from the second virial coefficient (Pitzer)"
+aliases = ["virial equation", "second virial coefficient", "Abbott equations", "generalized virial correlation"]
+kind = "correlation"
+description = "Compressibility factor of a gas at low to moderate pressure from its reduced temperature and pressure and its acentric factor"
+equation = "Z = 1 + (0.083 - 0.422/T_r**1.6 + omega*(0.139 - 0.172/T_r**4.2))*p_r/T_r"
+output = "Z"
+note = "The virial equation cut off after its second term, with the coefficient generalized in the Pitzer form: a simple-fluid part and a correction in proportion to the acentric factor. Good where the gas's reduced volume is above about 2, roughly where Z is above 0.75; nearer the critical point use a cubic equation or tables."
+range = ["Z >= 0.6"]
+references = [{ key = "Smith2018" }]
+see_also = ["compressibility_factor", "peng_robinson"]
+
+[applies_to]
+topic = "equations of state"
+
+[symbols]
+Z = { quantity = "compressibility factor", positive = true }
+T_r = { quantity = "reduced temperature, T/T_c", latex = 'T_r', positive = true }
+p_r = { quantity = "reduced pressure, p/p_c", latex = 'p_r', positive = true }
+omega = { quantity = "acentric factor", latex = '\omega' }
+
+[[examples]]
+given = { T_r = 1.2, p_r = 0.5, omega = 0.1 }
+expect = { Z = 0.905698 }

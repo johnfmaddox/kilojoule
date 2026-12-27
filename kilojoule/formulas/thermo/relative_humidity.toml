@@ -1,0 +1,21 @@
+schema = 1
+name = "Relative humidity"
+aliases = ["RH", "saturation", "dew point"]
+kind = "definition"
+description = "Partial pressure of the water vapor in moist air over the saturation pressure of water at the air's temperature"
+equation = "phi = p_v/p_g"
+output = "phi"
+note = "At 1 the air is saturated and can hold no more vapor at that temperature. The dew point is the temperature at which the vapor's partial pressure is the saturation pressure: cool the air to it and water condenses."
+see_also = ["humidity_ratio", "adiabatic_saturation"]
+
+[applies_to]
+topic = "psychrometrics"
+
+[symbols]
+phi = { quantity = "relative humidity", latex = '\phi' }
+p_v = { quantity = "partial pressure of the water vapor", units = "kPa", latex = 'p_v' }
+p_g = { quantity = "saturation pressure of water at the air's temperature", units = "kPa", latex = 'p_g', positive = true }
+
+[[examples]]
+given = { p_v = "1.6 kPa", p_g = "3.17 kPa" }
+expect = { phi = 0.504732 }

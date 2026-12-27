@@ -1,0 +1,22 @@
+schema = 1
+name = "Water hammer pressure rise (Joukowsky)"
+aliases = ["Joukowsky equation", "hydraulic shock", "surge pressure", "valve closure"]
+kind = "law"
+description = "Pressure rise when the flow in a pipe is slowed suddenly, as by a valve closed faster than the wave's return trip"
+equation = "Delta_p = rho*a*Delta_V"
+output = "Delta_p"
+note = "About 10 bar for each m/s of water stopped in a steel pipe. It applies when the valve closes in less than 2 L/a, the time for the wave to reach the pipe's far end and return; a slower closure gives less."
+see_also = ["pressure_wave_speed"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+Delta_p = { quantity = "pressure difference", units = "Pa", latex = '\Delta p' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+a = { quantity = "speed of the pressure wave in the pipe", units = "m/s", positive = true }
+Delta_V = { quantity = "drop in the flow's velocity", units = "m/s", latex = '\Delta V' }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", a = "1191.37 m/s", Delta_V = "2 m/s" }
+expect = { Delta_p = 2.38274e+06 }

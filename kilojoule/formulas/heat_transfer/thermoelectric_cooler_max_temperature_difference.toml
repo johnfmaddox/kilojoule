@@ -1,0 +1,24 @@
+schema = 1
+name = "Thermoelectric cooler, largest temperature difference"
+aliases = ["Delta T max of a Peltier cooler", "TEC maximum temperature difference"]
+kind = "model"
+description = "Largest temperature difference a thermoelectric cooler can hold between its sides, reached with no heat load at the current S T_c/R_e"
+equation = "Delta_T_max = Z*T_c**2/2"
+output = "Delta_T_max"
+note = "With any heat load the difference is smaller. A cooler's data sheet gives Delta_T_max, I_max and the largest cooling q_max (at no temperature difference, S^2 T_c^2/(2 R_e)), from which S, R_e and K_t follow."
+assumptions = ["properties independent of temperature", "steady state", "no heat load on the cold side"]
+references = [{ key = "Ioffe1957" }]
+see_also = ["thermoelectric_figure_of_merit", "thermoelectric_cooler_heat_rate", "thermoelectric_cooler_cop"]
+
+examples = [
+  { given = { Z = "0.0015625 1/K", T_c = "270 K" }, expect = { Delta_T_max = 56.9531 } },
+]
+
+[applies_to]
+mode = ["conduction"]
+equipment = ["thermoelectric module"]
+
+[symbols]
+Delta_T_max = { quantity = "largest temperature difference between the sides", units = "K", latex = '\Delta T_{max}', positive = true }
+Z = { quantity = "figure of merit of the module", units = "1/K", positive = true }
+T_c = { quantity = "temperature of the module's cold side", units = "K", latex = 'T_c', positive = true }

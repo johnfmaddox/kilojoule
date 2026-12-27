@@ -1,0 +1,26 @@
+schema = 1
+name = "Two-phase frictional pressure gradient (Müller-Steinhagen and Heck)"
+aliases = ["Muller-Steinhagen and Heck", "MSH correlation", "two-phase pressure drop"]
+kind = "correlation"
+description = "Frictional pressure gradient of a liquid-vapor flow in a tube, interpolated between the gradients of the whole flow as liquid and as vapor"
+equation = "dp_dz = (dp_dz_lo + 2*(dp_dz_vo - dp_dz_lo)*X)*(1 - X)**(1/3) + dp_dz_vo*X**3"
+output = "dp_dz"
+note = "It rises nearly in a straight line with the quality up to about 0.7 and then bends over to meet the vapor's value at a quality of 1, which is what measurements show. Very simple, and among the most accurate against large data banks."
+instructions = "dp_dz_lo and dp_dz_vo are the gradients with all of the mass flow as liquid and as vapor: f m''^2/(2 rho D) with a Darcy f at the Reynolds number m'' D/mu."
+references = [{ key = "MullerSteinhagenHeck1986" }, { key = "KimMudawar2012" }]
+see_also = ["friedel_multiplier", "two_phase_friction_gradient", "lockhart_martinelli_parameter", "darcy_weisbach"]
+
+examples = [
+  { given = { dp_dz_lo = "220 Pa/m", dp_dz_vo = "95000 Pa/m", X = 0.2 }, expect = { dp_dz = 36158.6 } },
+]
+
+[applies_to]
+flow = "internal"
+phase = "two-phase"
+geometry = "circular tube"
+
+[symbols]
+dp_dz = { quantity = "frictional pressure gradient (a pressure drop per length)", units = "Pa/m", latex = 'dp/dz', positive = true }
+dp_dz_lo = { quantity = "frictional pressure gradient of all the flow as liquid", units = "Pa/m", latex = '\left(dp/dz\right)_{lo}', positive = true }
+dp_dz_vo = { quantity = "frictional pressure gradient of all the flow as vapor", units = "Pa/m", latex = '\left(dp/dz\right)_{vo}', positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X' }

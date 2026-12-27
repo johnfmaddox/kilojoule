@@ -1,0 +1,36 @@
+schema = 1
+name = "Wick, effective pore radius"
+aliases = ["capillary radius of a wick", "effective capillary radius", "heat pipe wick"]
+kind = "correlation"
+description = "Effective pore radius of a heat pipe's wick, which sets the largest capillary pressure it can hold, 2 sigma/r_eff"
+output = "r_eff"
+note = "For a screen it's half the spacing of the wires' centers, (w + d)/2 with w the opening; for sintered or packed spheres, 0.21 of their diameter; for an axial groove, the groove's width."
+references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
+see_also = ["heat_pipe_capillary_limit", "wick_permeability", "screen_wick_porosity"]
+
+[applies_to]
+equipment = ["heat pipe"]
+
+[options]
+wick = ["screen", "sintered spheres"]
+
+[[cases]]
+when = { wick = "screen" }
+equation = "r_eff = 1/(2*N)"
+
+[[cases]]
+when = { wick = "sintered spheres" }
+equation = "r_eff = 0.21*d"
+
+[symbols]
+r_eff = { quantity = "effective pore radius", units = "m", latex = "r_{eff}", positive = true }
+N = { quantity = "mesh number of the screen, the wires per length", units = "1/m", positive = true }
+d = { quantity = "diameter of the spheres", units = "m", positive = true }
+
+[[examples]]
+given = { N = "3937 1/m", wick = "screen" }
+expect = { r_eff = 0.000127 }
+
+[[examples]]
+given = { d = "1e-4 m", wick = "sintered spheres" }
+expect = { r_eff = 2.1e-5 }

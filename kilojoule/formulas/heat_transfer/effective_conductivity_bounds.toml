@@ -1,0 +1,40 @@
+schema = 1
+name = "Effective thermal conductivity, parallel and series bounds"
+aliases = ["rule of mixtures", "Wiener bounds", "layers in series", "layers in parallel", "porous medium conductivity"]
+kind = "model"
+description = "Largest and smallest effective thermal conductivity a mixture of two materials can have: the materials as layers along the heat flow (parallel) and across it (series)"
+output = "k_eff"
+note = "Any arrangement of the two materials conducts between these. They're far apart when the conductivities are very different, so they bound more than they estimate; Maxwell's and Bruggeman's results estimate."
+instructions = "phi is the volume fraction of material 1; for a porous solid, take the fluid in the pores as material 1 and phi as the porosity."
+assumptions = ["conduction only: no convection or radiation in the pores", "perfect contact between the materials"]
+references = [{ key = "HashinShtrikman1962" }]
+see_also = ["maxwell_effective_conductivity", "bruggeman_effective_conductivity", "geometric_mean_conductivity"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["composite media"]
+
+[options]
+arrangement = ["parallel", "series"]
+
+[[cases]]
+when = { arrangement = "parallel" }
+equation = "k_eff = phi*k_1 + (1 - phi)*k_2"
+
+[[cases]]
+when = { arrangement = "series" }
+equation = "k_eff = 1/(phi/k_1 + (1 - phi)/k_2)"
+
+[symbols]
+k_eff = { quantity = "effective thermal conductivity", units = "W/m/K", latex = "k_{eff}", positive = true }
+k_1 = { quantity = "thermal conductivity of material 1", units = "W/m/K", latex = "k_1", positive = true }
+k_2 = { quantity = "thermal conductivity of material 2", units = "W/m/K", latex = "k_2", positive = true }
+phi = { quantity = "volume fraction of material 1", latex = "\\phi" }
+
+[[examples]]
+given = { k_1 = "0.026 W/m/K", k_2 = "1.4 W/m/K", phi = 0.6, arrangement = "parallel" }
+expect = { k_eff = 0.5756 }
+
+[[examples]]
+given = { k_1 = "0.026 W/m/K", k_2 = "1.4 W/m/K", phi = 0.6, arrangement = "series" }
+expect = { k_eff = 0.0428034 }

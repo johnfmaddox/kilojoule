@@ -1,0 +1,31 @@
+schema = 1
+name = "Offset strip fin, hydraulic diameter"
+aliases = ["offset strip fin", "serrated fin", "OSF hydraulic diameter", "compact heat exchanger"]
+kind = "definition"
+description = "Hydraulic diameter of an offset strip fin surface as Manglik and Bergles define it for their correlations, which counts the fins' leading and trailing edges"
+equation = "D_h = 4*s*b*l/(2*(s*l + b*l + t*b) + t*s)"
+output = "D_h"
+note = "Four times the free-flow area over the wetted area per length of one strip. Use it, and no other, with offset_strip_fin_colburn and offset_strip_fin_friction."
+references = [{ key = "ManglikBergles1995" }]
+see_also = ["offset_strip_fin_colburn", "offset_strip_fin_friction", "hydraulic_diameter"]
+
+examples = [
+  { given = { s = "1.5 mm", b = "5 mm", t = "0.15 mm", l = "3 mm" }, expect = { D_h = 0.00220994 } },
+]
+
+[applies_to]
+equipment = ["heat exchanger"]
+flow = ["internal"]
+
+[symbols]
+D_h = { quantity = "hydraulic diameter", units = "m", latex = 'D_h', positive = true }
+s = { quantity = "width of the flow passage between fins", units = "m", positive = true }
+b = { quantity = "height of the flow passage (the fin height)", units = "m", positive = true }
+t = { quantity = "fin thickness", units = "m", positive = true }
+l = { quantity = "length of a strip in the flow direction", units = "m", positive = true }
+
+[[figures]]
+file = "figures/offset_strip_fin.svg"
+symbols = ["s", "b", "t", "l"]
+caption = "Offset strip fins between two plates: passages of width s and height b, fins of thickness t, in strips of length l that are offset by half a fin spacing"
+credit = "Drawn for kiloJoule, MIT license"

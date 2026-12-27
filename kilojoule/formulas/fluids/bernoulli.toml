@@ -1,0 +1,25 @@
+schema = 1
+name = "Bernoulli's equation"
+aliases = ["Bernoulli", "energy along a streamline", "pressure and velocity"]
+kind = "law"
+description = "Pressure at a second point along a streamline of a steady, incompressible flow without friction, from the pressure, speed and height at a first"
+equation = "p_2 = p_1 + rho*(V_1**2 - V_2**2)/2 + rho*g*(z_1 - z_2)"
+output = "p_2"
+note = "p + rho V^2/2 + rho g z stays the same along a streamline: where the flow speeds up or climbs, its pressure falls. It leaves out friction, so it suits short, smooth stretches of flow (nozzles, contractions, the flow around a body outside its boundary layer), not long pipes."
+instructions = "Solve it for any one of its quantities. With pumps, turbines or friction, use mechanical_energy_balance."
+assumptions = ["steady flow", "incompressible", "no friction and no work between the points", "both points on one streamline"]
+see_also = ["mechanical_energy_balance", "pitot_tube", "torricelli", "obstruction_flow_meter"]
+
+[symbols]
+p_2 = { quantity = "pressure at point 2", units = "Pa", latex = 'p_2' }
+p_1 = { quantity = "pressure at point 1", units = "Pa", latex = 'p_1' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V_1 = { quantity = "speed at point 1", units = "m/s", latex = 'V_1' }
+V_2 = { quantity = "speed at point 2", units = "m/s", latex = 'V_2' }
+z_1 = { quantity = "height of point 1", units = "m", latex = 'z_1', default = "0 m" }
+z_2 = { quantity = "height of point 2", units = "m", latex = 'z_2', default = "0 m" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { p_1 = "200 kPa", rho = "1000 kg/m^3", V_1 = "2 m/s", V_2 = "8 m/s", z_2 = "3 m" }
+expect = { p_2 = 140580 }

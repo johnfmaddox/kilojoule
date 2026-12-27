@@ -1,0 +1,45 @@
+schema = 1
+name = "Isentropic flow, stagnation to static ratios"
+aliases = ["stagnation properties", "total temperature", "total pressure", "isentropic relations", "gas tables"]
+kind = "law"
+description = "Ratio of the stagnation to the static temperature, pressure or density of an ideal gas flow, from its Mach number"
+output = "ratio"
+note = "The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air."
+assumptions = ["ideal gas with constant specific heats", "adiabatic flow; for pressure and density, also reversible"]
+references = [{ key = "Ames1953" }]
+see_also = ["mach_number", "area_mach_ratio", "normal_shock", "pitot_tube"]
+
+[applies_to]
+flow = ["compressible"]
+
+[options]
+property = ["temperature", "pressure", "density"]
+
+[[cases]]
+when = { property = "temperature" }
+equation = "ratio = 1 + (gamma - 1)/2*Ma**2"
+
+[[cases]]
+when = { property = "pressure" }
+equation = "ratio = (1 + (gamma - 1)/2*Ma**2)**(gamma/(gamma - 1))"
+
+[[cases]]
+when = { property = "density" }
+equation = "ratio = (1 + (gamma - 1)/2*Ma**2)**(1/(gamma - 1))"
+
+[symbols]
+ratio = { quantity = "stagnation value over static value: T_0/T, p_0/p or rho_0/rho", latex = 'r' }
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma = 2, gamma = 1.4, property = "temperature" }
+expect = { ratio = 1.8 }
+
+[[examples]]
+given = { Ma = 2, gamma = 1.4, property = "pressure" }
+expect = { ratio = 7.82445 }
+
+[[examples]]
+given = { Ma = 2, gamma = 1.4, property = "density" }
+expect = { ratio = 4.34692 }

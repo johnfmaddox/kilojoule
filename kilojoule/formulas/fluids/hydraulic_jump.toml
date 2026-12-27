@@ -1,0 +1,22 @@
+schema = 1
+name = "Hydraulic jump, depth after"
+aliases = ["conjugate depths", "sequent depth", "stilling basin", "Belanger equation"]
+kind = "law"
+description = "Depth after a hydraulic jump in a horizontal rectangular channel, from the depth and Froude number of the supercritical flow before it"
+equation = "y_2 = y_1/2*(sqrt(1 + 8*Fr_1**2) - 1)"
+output = "y_2"
+note = "A supercritical flow can jump abruptly to a subcritical one, with a turbulent roller that dissipates energy; the momentum equation across it gives the two depths, the conjugate depths. Spillways end in a jump to protect the river bed."
+range = ["Fr_1 >= 1"]
+see_also = ["hydraulic_jump_head_loss", "froude_number", "critical_depth"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+y_2 = { quantity = "depth after the jump", units = "m", latex = 'y_2', positive = true }
+y_1 = { quantity = "depth before the jump", units = "m", latex = 'y_1', positive = true }
+Fr_1 = { quantity = "Froude number before the jump, V_1/sqrt(g y_1)", latex = '\mathrm{Fr}_1', positive = true }
+
+[[examples]]
+given = { y_1 = "0.3 m", Fr_1 = 4 }
+expect = { y_2 = 1.55367 }

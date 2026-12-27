@@ -1,0 +1,62 @@
+schema = 1
+name = "Normal shock relations"
+aliases = ["shock wave", "Rankine-Hugoniot relations", "shock tables", "supersonic inlet"]
+kind = "law"
+description = "Change across a normal shock wave in an ideal gas, from the Mach number ahead of it: the Mach number behind, and the ratios of pressure, density, temperature and stagnation pressure"
+output = "ratio"
+note = "A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed (gamma + 1)/(gamma - 1), 6 for air."
+assumptions = ["ideal gas with constant specific heats", "adiabatic, with no work or friction across the shock"]
+range = ["Ma_1 >= 1"]
+references = [{ key = "Ames1953" }]
+see_also = ["isentropic_flow_ratio", "oblique_shock_deflection", "mach_number"]
+
+[applies_to]
+flow = ["compressible"]
+
+[options]
+property = ["Mach number behind", "pressure", "density", "temperature", "stagnation pressure"]
+
+[[cases]]
+when = { property = "Mach number behind" }
+equation = "ratio = sqrt((Ma_1**2 + 2/(gamma - 1))/(2*gamma*Ma_1**2/(gamma - 1) - 1))"
+
+[[cases]]
+when = { property = "pressure" }
+equation = "ratio = (1 + 2*gamma/(gamma + 1)*(Ma_1**2 - 1))"
+
+[[cases]]
+when = { property = "density" }
+equation = "ratio = ((gamma + 1)*Ma_1**2/((gamma - 1)*Ma_1**2 + 2))"
+
+[[cases]]
+when = { property = "temperature" }
+equation = "ratio = (1 + 2*gamma/(gamma + 1)*(Ma_1**2 - 1))/((gamma + 1)*Ma_1**2/((gamma - 1)*Ma_1**2 + 2))"
+
+[[cases]]
+when = { property = "stagnation pressure" }
+equation = "ratio = ((gamma + 1)*Ma_1**2/2/(1 + (gamma - 1)*Ma_1**2/2))**(gamma/(gamma - 1))*(1 + 2*gamma/(gamma + 1)*(Ma_1**2 - 1))**(-1/(gamma - 1))"
+
+[symbols]
+ratio = { quantity = "the Mach number behind the shock, or the value behind over the value ahead", latex = 'r', positive = true }
+Ma_1 = { quantity = "Mach number ahead of the shock", latex = '\mathrm{Ma}_1', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma_1 = 2, gamma = 1.4, property = "Mach number behind" }
+expect = { ratio = 0.57735 }
+
+[[examples]]
+given = { Ma_1 = 2, gamma = 1.4, property = "pressure" }
+expect = { ratio = 4.5 }
+
+[[examples]]
+given = { Ma_1 = 2, gamma = 1.4, property = "density" }
+expect = { ratio = 2.66667 }
+
+[[examples]]
+given = { Ma_1 = 2, gamma = 1.4, property = "temperature" }
+expect = { ratio = 1.6875 }
+
+[[examples]]
+given = { Ma_1 = 2, gamma = 1.4, property = "stagnation pressure" }
+expect = { ratio = 0.720874 }

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 200" width="440" height="200" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>Two more two-dimensional geometries, surface i (red) to surface j (blue): plates of widths w_i and w_j with a common edge at the angle alpha, and parallel plates a distance L apart with plate j offset by a</title>
+  <defs>
+    <marker id="kj-vf2m-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+  </defs>
+  <rect width="440" height="200" fill="#fff"/>
+  <g transform="translate(0,0)"><rect x="4" y="4" width="212" height="192" fill="none" stroke="#ccc"/><text x="110.0" y="22" text-anchor="middle" font-size="13">"plates with a common edge"</text>
+    <line x1="50.0" y1="160.0" x2="180.0" y2="160.0" stroke="#b03a2e" stroke-width="3" stroke-linecap="round"/>
+    <line x1="50.0" y1="160.0" x2="120.7" y2="75.7" stroke="#1f5fa8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M84,160 A34,34 0 0 0 71.9,134.0" fill="none" stroke="#222" stroke-width="1"/>
+    <text x="94.0" y="146.0" fill="#222" text-anchor="middle"><tspan font-style="italic">α</tspan></text>
+    <line x1="50.0" y1="177.0" x2="180.0" y2="177.0" stroke="#222" stroke-width="1" marker-start="url(#kj-vf2m-a)" marker-end="url(#kj-vf2m-a)"/>
+    <text x="112.0" y="193.0" fill="#222" text-anchor="middle"><tspan font-style="italic">w</tspan><tspan font-size="10" dy="4">i</tspan></text>
+    <line x1="40.0" y1="151.6" x2="110.7" y2="67.4" stroke="#222" stroke-width="1" marker-start="url(#kj-vf2m-a)" marker-end="url(#kj-vf2m-a)"/>
+    <text x="62.0" y="104.0" fill="#222" text-anchor="end"><tspan font-style="italic">w</tspan><tspan font-size="10" dy="4">j</tspan></text>
+    <text x="187.0" y="165.0" fill="#b03a2e" text-anchor="start"><tspan font-style="italic">i</tspan></text>
+    <text x="126.7" y="73.7" fill="#1f5fa8" text-anchor="start"><tspan font-style="italic">j</tspan></text>
+  </g>
+  <g transform="translate(220,0)"><rect x="4" y="4" width="212" height="192" fill="none" stroke="#ccc"/><text x="110.0" y="22" text-anchor="middle" font-size="13">"offset parallel plates"</text>
+    <line x1="40.0" y1="160.0" x2="140.0" y2="160.0" stroke="#b03a2e" stroke-width="3" stroke-linecap="round"/>
+    <line x1="90.0" y1="72.0" x2="190.0" y2="72.0" stroke="#1f5fa8" stroke-width="3" stroke-linecap="round"/>
+    <line x1="40.0" y1="156.0" x2="40.0" y2="128.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="90.0" y1="76.0" x2="90.0" y2="142.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="40.0" y1="134.0" x2="90.0" y2="134.0" stroke="#222" stroke-width="1" marker-start="url(#kj-vf2m-a)" marker-end="url(#kj-vf2m-a)"/>
+    <text x="65.0" y="128.0" fill="#222" text-anchor="middle"><tspan font-style="italic">a</tspan></text>
+    <line x1="144.0" y1="160.0" x2="176.0" y2="160.0" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="168.0" y1="74.0" x2="168.0" y2="158.0" stroke="#222" stroke-width="1" marker-start="url(#kj-vf2m-a)" marker-end="url(#kj-vf2m-a)"/>
+    <text x="175.0" y="121.0" fill="#222" text-anchor="start"><tspan font-style="italic">L</tspan></text>
+    <line x1="40.0" y1="177.0" x2="140.0" y2="177.0" stroke="#222" stroke-width="1" marker-start="url(#kj-vf2m-a)" marker-end="url(#kj-vf2m-a)"/>
+    <text x="86.0" y="193.0" fill="#222" text-anchor="middle"><tspan font-style="italic">w</tspan><tspan font-size="10" dy="4">i</tspan></text>
+    <line x1="90.0" y1="55.0" x2="190.0" y2="55.0" stroke="#222" stroke-width="1" marker-start="url(#kj-vf2m-a)" marker-end="url(#kj-vf2m-a)"/>
+    <text x="136.0" y="49.0" fill="#222" text-anchor="middle"><tspan font-style="italic">w</tspan><tspan font-size="10" dy="4">j</tspan></text>
+    <text x="146.0" y="152.0" fill="#b03a2e" text-anchor="start"><tspan font-style="italic">i</tspan></text>
+    <text x="196.0" y="77.0" fill="#1f5fa8" text-anchor="start"><tspan font-style="italic">j</tspan></text>
+  </g>
+</svg>

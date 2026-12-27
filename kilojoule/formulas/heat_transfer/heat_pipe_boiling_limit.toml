@@ -1,0 +1,38 @@
+schema = 1
+name = "Heat pipe, boiling limit"
+aliases = ["boiling limitation", "heat flux limit of a heat pipe's evaporator"]
+kind = "model"
+description = "Largest heat rate a heat pipe's evaporator can take before vapor bubbles form in the wick and block the liquid's return"
+equation = "q_b = 4*pi*L_e*k_eff*T_v*sigma/(h_fg*rho_v*log(r_i/r_v))*(1/r_n - 1/r_eff)"
+output = "q_b"
+note = "A limit on the heat flux through the wick, where the others limit the flow along the pipe. A bubble of the nucleation radius r_n grows once the liquid at the wall is superheated enough, which the conduction of the heat through the wick sets. Thin wicks that conduct well raise it."
+instructions = "The nucleation radius depends on the surface and on gas left in the pipe, and is uncertain: 0.25 to 25 micrometers, with 0.25 micrometers a common, conservative choice for a clean heat pipe."
+assumptions = ["conduction through a wick fully filled with liquid", "the vapor an ideal gas (Clausius-Clapeyron relation)"]
+references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
+see_also = ["wick_effective_conductivity", "heat_pipe_capillary_limit", "heat_pipe_sonic_limit", "heat_pipe_entrainment_limit"]
+
+[applies_to]
+equipment = ["heat pipe"]
+
+[symbols]
+q_b = { quantity = "boiling limit on the heat rate", units = "W", latex = "q_b" }
+L_e = { quantity = "length of the evaporator", units = "m", latex = "L_e", positive = true }
+k_eff = { quantity = "effective thermal conductivity of the saturated wick", units = "W/m/K", latex = "k_{eff}", positive = true }
+T_v = { quantity = "temperature of the vapor", units = "K", latex = "T_v", positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = "\\sigma", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = "h_{fg}", positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = "\\rho_v", positive = true }
+r_i = { quantity = "inner radius of the pipe's wall, the outer radius of the wick", units = "m", latex = "r_i", positive = true }
+r_v = { quantity = "radius of the vapor core, the inner radius of the wick", units = "m", latex = "r_v", positive = true }
+r_n = { quantity = "nucleation radius of a vapor bubble", units = "m", latex = "r_n", positive = true }
+r_eff = { quantity = "effective pore radius of the wick", units = "m", latex = "r_{eff}", positive = true }
+
+[[figures]]
+file = "figures/heat_pipe.svg"
+symbols = ["L_e", "r_i", "r_v"]
+caption = "A heat pipe in section: the evaporator, adiabatic section and condenser, the wick of inner radius r_v against the wall of inner radius r_i, vapor flowing along the core and liquid returning in the wick"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { L_e = "0.1 m", k_eff = "1.35 W/m/K", T_v = "373.15 K", sigma = "0.0589 N/m", h_fg = "2257 kJ/kg", rho_v = "0.5977 kg/m^3", r_i = "0.005 m", r_v = "0.004 m", r_n = "2.5e-7 m", r_eff = "1.27e-4 m" }
+expect = { q_b = 494.479 }

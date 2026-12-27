@@ -4,6 +4,167 @@ Changelog
 
 Unreleased
 ==========
+- More view factors in the formula library, each checked against
+  numerical integration:
+
+  - ``view_factor_rectangles``: two rectangles of any sizes and at any
+    positions in parallel or perpendicular planes (Ehlert and Smith 1993);
+  - ``view_factor_cylinder`` and ``view_factor_concentric_cylinders``:
+    every pair of surfaces inside a cylinder, and in the gap between
+    two concentric cylinders of finite length (inner, outer and the
+    annular ends);
+  - ``view_factor_sphere``: a sphere to a coaxial disk or to a rectangle;
+  - ``view_factor_element``: a small surface to a rectangle, a disk or
+    a sphere, which is also the irradiation it receives from them;
+  - ``view_factor_2d`` has two more geometries: plates of any widths
+    with a common edge at any angle, and offset parallel plates;
+  - ``crossed_strings``: Hottel's method for any two long surfaces;
+  - ``cavity_view_factor`` and ``cavity_apparent_emissivity``: a
+    cavity's view factor to itself and the emissivity its opening
+    appears to have.
+- ``kj.radiation.view_factor(i, j)`` finds the view factor between two
+  flat polygons anywhere in space, each given by its corners, by
+  contour integration; ``kj.radiation.rectangle`` and
+  ``kj.radiation.area`` go with it. Nothing is taken to be in the way.
+  See docs/radiation.md.
+- Two more liquids open through ``kj.realfluid.Properties``: ``"sodium"``
+  (371 K to 1500 K, from Fink and Leibowitz's Argonne report) and
+  ``"solar salt"``, the 60/40 sodium and potassium nitrate salt of
+  solar power towers (300 to 600 degrees C, from Zavoico's Sandia design
+  basis), each with density, specific heat, thermal conductivity and
+  viscosity.
+- ``standard_atmosphere_temperature`` and
+  ``standard_atmosphere_pressure``: the U.S. Standard Atmosphere, 1976,
+  to 47 km.
+- Thermodynamics, 47 formulas:
+
+  - ideal-gas processes: ``isentropic_temperature``,
+    ``isentropic_pressure``, ``ideal_gas_specific_heat``,
+    ``steady_flow_compression_work``, ``nozzle_exit_velocity``;
+  - cycles: ``otto_efficiency``, ``diesel_efficiency``,
+    ``dual_cycle_efficiency``, ``brayton_efficiency`` (simple and
+    regenerative), ``brayton_optimum_pressure_ratio``,
+    ``mean_effective_pressure``, ``compression_ratio``,
+    ``thermal_efficiency``, ``coefficient_of_performance``,
+    ``back_work_ratio``, ``jet_thrust``, ``propulsive_efficiency``;
+  - exergy: ``closed_system_exergy``, ``flow_exergy``,
+    ``ideal_gas_flow_exergy``, ``heat_exergy``, ``exergy_destruction``,
+    ``second_law_efficiency``, ``entropy_generation_heat_transfer``;
+  - property relations and equations of state: ``clapeyron``,
+    ``clausius_clapeyron``, ``joule_thomson_coefficient``,
+    ``specific_heat_difference``, ``van_der_waals``, ``redlich_kwong``,
+    ``soave_redlich_kwong``, ``peng_robinson``,
+    ``compressibility_factor``, ``pitzer_virial``, ``gibbs_phase_rule``;
+  - moist air: ``humidity_ratio``, ``relative_humidity``,
+    ``moist_air_enthalpy``, ``moist_air_specific_volume``,
+    ``adiabatic_saturation``, ``adiabatic_mixing``, and cooling towers
+    by the effectiveness method (``cooling_tower_heat_rate``,
+    ``cooling_tower_capacity_ratio``);
+  - combustion and fuel cells: ``stoichiometric_air_fuel_ratio``,
+    ``equivalence_ratio``, ``lower_heating_value``,
+    ``reversible_cell_voltage``.
+- Fluid mechanics, 81 formulas, which take the ``fluids`` set from
+  friction factors to a whole first course:
+
+  - statics: ``hydrostatic_pressure``, ``manometer_pressure_difference``,
+    ``hydrostatic_force``, ``center_of_pressure``, ``buoyant_force``,
+    ``metacentric_height``, liquids in accelerating and rotating tanks,
+    ``capillary_rise`` and ``young_laplace``;
+  - ``bernoulli``, ``pitot_tube``, ``torricelli``, orifice, nozzle and
+    venturi meters (``obstruction_flow_meter``,
+    ``discharge_coefficient``);
+  - pipe systems: ``mechanical_energy_balance``, ``head_loss``,
+    ``minor_loss``, sudden expansions and contractions,
+    ``equivalent_length``, ``pump_power``, ``pump_affinity_laws``,
+    ``pump_specific_speed``, ``npsh_available``, ``hazen_williams``,
+    ``churchill_friction_factor`` (all regimes in one expression),
+    ``water_hammer`` and ``pressure_wave_speed``;
+  - exact laminar flows: ``hagen_poiseuille``, ``plane_poiseuille``,
+    ``annulus_poiseuille``, ``couette_shear_stress``,
+    ``falling_film_thickness``;
+  - drag and lift: ``sphere_drag_coefficient``,
+    ``cylinder_drag_coefficient``, ``bluff_body_drag_coefficient``,
+    ``terminal_velocity``, ``stokes_settling_velocity``,
+    ``lift_coefficient``, ``airfoil_lift_coefficient``,
+    ``induced_drag_coefficient``, ``cylinder_vortex_shedding``,
+    ``rough_plate_friction``, ``jet_force_on_vane``;
+  - open channels: ``manning``, ``hydraulic_radius``,
+    ``critical_depth``, ``specific_energy``, ``hydraulic_jump`` and its
+    head loss, ``weir_flow_rate``, ``sluice_gate_flow_rate``;
+  - compressible flow, in place of the gas tables: ``speed_of_sound``,
+    ``isentropic_flow_ratio``, ``area_mach_ratio`` and its two
+    inverses, ``choked_mass_flow``, ``critical_pressure_ratio``,
+    ``normal_shock``, ``oblique_shock_deflection``,
+    ``prandtl_meyer_angle``, ``fanno_length``,
+    ``rayleigh_stagnation_temperature``;
+  - porous media and turbomachines: ``darcy_law``, ``ergun``,
+    ``kozeny_carman``, ``minimum_fluidization_velocity``,
+    ``euler_turbomachine_head``, ``wind_turbine_power``;
+  - the Froude, Weber, Mach, Strouhal, Knudsen, capillary, cavitation,
+    Archimedes and Ohnesorge numbers and the pressure coefficient.
+- Heat exchangers, two-phase flow, electronics cooling and solar
+  radiation, 37 formulas:
+
+  - compact surfaces: offset strip fins (Manglik and Bergles:
+    ``offset_strip_fin_colburn``, ``offset_strip_fin_friction``,
+    ``offset_strip_fin_hydraulic_diameter``), louvered fins
+    (``louvered_fin_colburn``, Chang and Wang) and banks of high-fin
+    tubes (``briggs_young``); ``schmidt_fin_efficiency`` for annular
+    fins and plate fins around tubes; ``regenerator_effectiveness``;
+  - flow boiling by Chen, Gungor and Winterton, Liu and Winterton and
+    Shah (``chen_flow_boiling``, ``gungor_winterton``,
+    ``liu_winterton``, ``shah_flow_boiling`` with
+    ``shah_boiling_parameter``), and ``shah_condensation``;
+  - ``void_fraction`` (homogeneous, Zivi, Lockhart-Martinelli, Thom,
+    Baroczy), ``homogeneous_density`` and ``mcadams_viscosity``;
+    two-phase pressure drop by Friedel and by Müller-Steinhagen and
+    Heck (``friedel_multiplier``, ``muller_steinhagen_heck``) and
+    Chisholm's constants (``lockhart_martinelli_parameter``);
+  - ``critical_heat_flux_body``: the peak heat flux on plates,
+    cylinders and spheres by their size (Lienhard and Dhir);
+  - ``teertstra_heat_sink`` for the channels of a plate-fin heat sink,
+    and a joint's ``contact_conductance``, ``gap_conductance`` and
+    ``asperity_slope``;
+  - sun angles and time (``solar_declination``, ``equation_of_time``,
+    ``solar_time``, ``solar_hour_angle``, ``solar_zenith_angle``,
+    ``solar_incidence_angle``, ``day_length``,
+    ``extraterrestrial_irradiance``), ``sky_temperature``,
+    ``tilted_surface_irradiance`` and flat-plate collectors
+    (``collector_heat_removal_factor``, ``collector_useful_gain``,
+    ``collector_efficiency``).
+- Conduction topics new to the formula library, 33 formulas:
+
+  - melting and freezing: ``stefan_number``, the exact Stefan and
+    Neumann solutions (``stefan_growth_constant``,
+    ``neumann_growth_constant``, ``phase_change_front``,
+    ``phase_change_temperature``, ``phase_change_surface_heat_flux``),
+    checked against an enthalpy-method simulation, and
+    ``quasi_steady_phase_change_time`` for a plane layer, a cylinder, a
+    sphere (Plank's equation) and ice on a tube, with convection;
+  - the bioheat equation: ``bioheat_perfusion_parameter``,
+    ``bioheat_equilibrium_temperature``, ``bioheat_temperature`` and
+    ``bioheat_surface_heat_flux``;
+  - thermoelectric generators and coolers: the figure of merit, a
+    module's current, power and heat rates, the best efficiency and
+    coefficient of performance, and the largest temperature difference
+    (``thermoelectric_...``);
+  - effective conductivity of mixtures and porous solids:
+    ``effective_conductivity_bounds``,
+    ``maxwell_effective_conductivity`` (also the Hashin-Shtrikman
+    bounds), ``bruggeman_effective_conductivity``, ``hamilton_crosser``
+    and ``geometric_mean_conductivity``; and of films not much thicker
+    than the carriers' mean free path, ``thin_film_conductivity``;
+  - heat pipes: the capillary, sonic, entrainment and boiling limits,
+    the merit number and effective length, and the porosity,
+    permeability, pore radius and effective conductivity of screen and
+    sintered wicks (``heat_pipe_...``, ``wick_...``,
+    ``screen_wick_porosity``).
+- ``conduction_shape_factor`` has ten more systems: a sphere and a disk
+  near an insulated surface, two spheres, a buried disk, a cylinder off
+  center between two planes, a cylinder in a triangular and in a
+  hexagonal solid, confocal ellipses, and prolate and oblate spheroids.
+  Its instructions say how close each approximate form is to the exact
+  solution it was checked against.
 - ``kj.figures`` draws course schematics and plots in one style: cut
   solids, fluids, heat, flow and radiation arrows, dimensions, labels
   that take quantities, tubes, resistances and plot axes, with their

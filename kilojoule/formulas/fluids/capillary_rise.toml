@@ -1,0 +1,24 @@
+schema = 1
+name = "Capillary rise"
+aliases = ["capillarity", "Jurin's law", "meniscus", "wicking"]
+kind = "law"
+description = "Height a liquid climbs (or falls) in a narrow tube by surface tension"
+equation = "h = 2*sigma*cos(theta)/(rho*g*r)"
+output = "h"
+note = "The curved meniscus holds a pressure difference that the column's weight balances. A liquid that does not wet the tube (a contact angle above 90 degrees, as mercury on glass) is pushed down instead."
+see_also = ["young_laplace", "bond_number"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[symbols]
+h = { quantity = "rise of the liquid in the tube", units = "m" }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+theta = { quantity = "contact angle of the liquid on the tube", units = "deg", latex = '\theta', default = "0 deg" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+r = { quantity = "inner radius of the tube", units = "m", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { sigma = "0.0728 N/m", rho = "998 kg/m^3", r = "0.5 mm" }
+expect = { h = 0.0297536 }

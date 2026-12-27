@@ -1,0 +1,30 @@
+schema = 1
+name = "Thermoelectric generator, best efficiency"
+aliases = ["TEG efficiency", "maximum efficiency of a thermoelectric generator", "ZT efficiency"]
+kind = "model"
+description = "Largest efficiency of a thermoelectric generator between two temperatures, reached with the load R_e sqrt(1 + Z T_avg)"
+equation = "eta = (1 - T_c/T_h)*(M_z - 1)/(M_z + T_c/T_h)"
+output = "eta"
+note = "The first factor is the Carnot efficiency; the second, always below 1, is what the material allows. With Z T_avg = 1 between 500 K and 300 K it's 8.2%, against Carnot's 40%."
+instructions = "Z is from thermoelectric_figure_of_merit. At another load the efficiency is the power over the hot side's heat rate, from thermoelectric_generator_power and thermoelectric_generator_heat_rate."
+assumptions = ["properties independent of temperature", "steady state", "the load matched for the best efficiency"]
+references = [{ key = "Ioffe1957" }]
+see_also = ["thermoelectric_figure_of_merit", "thermoelectric_generator_power", "thermoelectric_generator_heat_rate", "carnot_efficiency"]
+
+[applies_to]
+mode = ["conduction"]
+equipment = ["thermoelectric module"]
+
+[intermediates]
+M_z = "sqrt(1 + Z*(T_h + T_c)/2)"
+
+[symbols]
+eta = { quantity = "efficiency: electrical power over the heat taken in", latex = "\\eta", positive = true }
+Z = { quantity = "figure of merit of the module", units = "1/K", positive = true }
+T_h = { quantity = "temperature of the module's hot side", units = "K", latex = "T_h", positive = true }
+T_c = { quantity = "temperature of the module's cold side", units = "K", latex = "T_c", positive = true }
+M_z = { quantity = "sqrt(1 + Z T_avg), the best load over the module's resistance", latex = "M", positive = true }
+
+[[examples]]
+given = { Z = "0.0015625 1/K", T_h = "500 K", T_c = "300 K" }
+expect = { eta = 0.058622 }

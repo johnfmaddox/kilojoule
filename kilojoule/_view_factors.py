@@ -1,0 +1,243 @@
+"""
+    _view_factors
+    ~~~~~~~~~~~~~
+    View factors that take a sum or an integral: rectangles of any size
+    and offset in parallel or perpendicular planes, for the formula
+    library's equations to call, and two flat polygons anywhere in space,
+    for :func:`kilojoule.radiation.view_factor`. Not star-exported: the
+    names would clash with a notebook's own.
+
+    The rectangles are the closed forms of Gross, Spindler and Hahne
+    (1981) as Ehlert and Smith (1993) wrote them: sixteen terms, one for
+    each choice of a corner's coordinates. The polygons are Sparrow's
+    (1963) contour integral, ``A_i F_ij = (1/2 pi) ∮∮ ln r dr_i·dr_j``,
+    with the inner integral along each straight edge in closed form, as
+    Mitalas and Stephenson (1966) took it, and the outer one by adaptive
+    quadrature.
+"""
+
+import numpy as np
+
+from kilojoule._lazy import scipy
+
+
+def _plain(x):
+    """`x` as a float array: a quantity's magnitude once dimensionless"""
+    if hasattr(x, "magnitude") and hasattr(x, "to"):
+        x = x.to("").magnitude
+    return np.asarray(x, dtype=float)
+
+
+def _broadcast(function, *args):
+    values = np.broadcast_arrays(*[_plain(a) for a in args])
+    out = np.vectorize(function, otypes=[float])(*values)
+    return out.item() if out.ndim == 0 else out
+
+
+# ------------------------------------------------------------- rectangles
+
+def _parallel_term(x, y, eta, xi, z):
+    a, b = x - xi, y - eta
+    p, q = np.hypot(a, z), np.hypot(b, z)
+    return (b*p*np.arctan2(b, p) + a*q*np.arctan2(a, q) - z*z/2*np.log(a*a + b*b + z*z))/(2*np.pi)
+
+
+def _perpendicular_term(x, y, eta, xi):
+    s2, d = x*x + xi*xi, y - eta
+    xlogy = scipy.special.xlogy
+    logs = xlogy(s2 - d*d, s2 + d*d) - xlogy(s2, s2) + xlogy(d*d, d*d)
+    return (d*np.sqrt(s2)*np.arctan2(d, np.sqrt(s2)) - logs/4)/(2*np.pi)
+
+
+def _corners(term, x, y, eta, xi, *z):
+    total = 0.0
+    for i in (0, 1):
+        for j in (0, 1):
+            for k in (0, 1):
+                for m in (0, 1):
+                    total += (-1)**(i + j + k + m)*term(x[i], y[j], eta[k], xi[m], *z)
+    return total/((x[1] - x[0])*(y[1] - y[0]))
+
+
+def _parallel(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2, z):
+    if z <= 0 or x_2 <= x_1 or y_2 <= y_1 or xi_2 <= xi_1 or eta_2 <= eta_1:
+        return float("nan")
+    return float(_corners(_parallel_term, (x_1, x_2), (y_1, y_2), (eta_1, eta_2), (xi_1, xi_2), z))
+
+
+def _perpendicular(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2):
+    if x_1 < 0 or xi_1 < 0 or x_2 <= x_1 or y_2 <= y_1 or xi_2 <= xi_1 or eta_2 <= eta_1:
+        return float("nan")
+    return float(_corners(_perpendicular_term, (x_1, x_2), (y_1, y_2), (eta_1, eta_2), (xi_1, xi_2)))
+
+
+def parallel_rectangles(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2, z):
+    """View factor from the rectangle x_1 to x_2 by y_1 to y_2 to the
+    rectangle xi_1 to xi_2 by eta_1 to eta_2 in a parallel plane a distance
+    z away; x and xi are along one axis, y and eta along the other, from
+    the same origin"""
+    return _broadcast(_parallel, x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2, z)
+
+
+def perpendicular_rectangles(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2):
+    """View factor from the rectangle x_1 to x_2 by y_1 to y_2 to the
+    rectangle xi_1 to xi_2 by eta_1 to eta_2 in a perpendicular plane; x
+    and xi are each rectangle's distances from the line where the planes
+    meet, y and eta the positions along that line, from the same origin"""
+    return _broadcast(_perpendicular, x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2)
+
+
+#: code that copied formulas import their sums from: the functions above,
+#: standalone (numpy and scipy only)
+CODE = '''import numpy as _np
+from scipy.special import xlogy as _xlogy
+
+
+def _parallel_term(x, y, eta, xi, z):
+    a, b = x - xi, y - eta
+    p, q = _np.hypot(a, z), _np.hypot(b, z)
+    return (b*p*_np.arctan2(b, p) + a*q*_np.arctan2(a, q) - z*z/2*_np.log(a*a + b*b + z*z))/(2*_np.pi)
+
+
+def _perpendicular_term(x, y, eta, xi):
+    s2, d = x*x + xi*xi, y - eta
+    logs = _xlogy(s2 - d*d, s2 + d*d) - _xlogy(s2, s2) + _xlogy(d*d, d*d)
+    return (d*_np.sqrt(s2)*_np.arctan2(d, _np.sqrt(s2)) - logs/4)/(2*_np.pi)
+
+
+def _corners(term, x, y, eta, xi, *z):
+    total = 0.0
+    for i in (0, 1):
+        for j in (0, 1):
+            for k in (0, 1):
+                for m in (0, 1):
+                    total += (-1)**(i + j + k + m)*term(x[i], y[j], eta[k], xi[m], *z)
+    return total/((x[1] - x[0])*(y[1] - y[0]))
+
+
+def parallel_rectangles(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2, z):
+    """F from the rectangle x_1..x_2 by y_1..y_2 to xi_1..xi_2 by eta_1..eta_2, a distance z away"""
+    return float(_corners(_parallel_term, (x_1, x_2), (y_1, y_2), (eta_1, eta_2), (xi_1, xi_2), z))
+
+
+def perpendicular_rectangles(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2):
+    """F between rectangles in perpendicular planes; x and xi are from the line where they meet"""
+    return float(_corners(_perpendicular_term, (x_1, x_2), (y_1, y_2), (eta_1, eta_2), (xi_1, xi_2)))
+
+'''
+
+#: the sums, by the name the formula grammar knows them by
+FUNCTIONS = {
+    "parallel_rectangles": parallel_rectangles,
+    "perpendicular_rectangles": perpendicular_rectangles,
+}
+
+
+# --------------------------------------------------------------- polygons
+
+#: how far out of its plane a polygon's corner may be, over its size
+FLATNESS = 1e-8
+
+
+def _newell(points):
+    """A polygon's area vector: along its normal, as long as its area"""
+    return np.cross(points, np.roll(points, -1, axis=0)).sum(axis=0)/2
+
+
+def _clip(points, origin, normal):
+    """The part of the polygon on the side of the plane that `normal`
+    points to (Sutherland and Hodgman's clipping, against one plane)"""
+    scale = np.abs(points - origin).max() or 1.0
+    side = (points - origin) @ normal
+    side[np.abs(side) < FLATNESS*scale] = 0.0
+    kept = []
+    for k in range(len(points)):
+        a, b = points[k], points[(k + 1) % len(points)]
+        s_a, s_b = side[k], side[(k + 1) % len(points)]
+        if s_a >= 0:
+            kept.append(a)
+        if s_a*s_b < 0:
+            kept.append(a + (b - a)*s_a/(s_a - s_b))
+    return np.array(kept).reshape(-1, 3)
+
+
+def _edges(points):
+    """(start, unit direction, length) of each side that has a length"""
+    out = []
+    for k in range(len(points)):
+        a, b = points[k], points[(k + 1) % len(points)]
+        length = float(np.linalg.norm(b - a))
+        if length > 0:
+            out.append((a, (b - a)/length, length))
+    return out
+
+
+def _log_along(p, start, direction, length):
+    """The integral of ln r along a straight edge, r from the point `p`"""
+    d = p - start
+    a = float(d @ direction)
+    h2 = max(float(d @ d) - a*a, 0.0)
+    e = length - a
+    xlogy = scipy.special.xlogy
+    value = (xlogy(e, e*e + h2) + xlogy(a, a*a + h2))/2 - length
+    if h2 > 0:
+        h = np.sqrt(h2)
+        value += h*(np.arctan(e/h) + np.arctan(a/h))
+    return float(value)
+
+
+def _edge_pair(edge_i, edge_j):
+    """The double integral of ln r over two straight edges"""
+    start, direction, length = edge_i
+    # where the integrand has a kink: abreast of the other edge's ends
+    breaks = sorted({float(np.clip((q - start) @ direction, 0, length))
+                     for q in (edge_j[0], edge_j[0] + edge_j[1]*edge_j[2])} - {0.0, length})
+    value, _ = scipy.integrate.quad(lambda s: _log_along(start + s*direction, *edge_j), 0, length,
+                                    points=breaks or None, limit=200, epsabs=0, epsrel=1e-10)
+    return value
+
+
+def polygons(vertices_i, vertices_j):
+    """View factor from one flat polygon to another with nothing between
+    them, each given by its corners in order (rows of x, y, z in the same
+    units). Each faces the side the other's center is on; a part of either
+    that's behind the other's plane sees nothing and is left out, though
+    the factor is still per unit of the whole of polygon i. Returns
+    ``(F_ij, A_i, A_j)``."""
+    P = [np.asarray(v, dtype=float).reshape(-1, 3) for v in (vertices_i, vertices_j)]
+    areas, normals, centers = [], [], []
+    for points, which in zip(P, "ij"):
+        if len(points) < 3:
+            raise ValueError(f"polygon {which} needs at least three corners")
+        vector = _newell(points - points.mean(axis=0))
+        area = float(np.linalg.norm(vector))
+        if area <= 0:
+            raise ValueError(f"polygon {which} has no area: its corners are in a line")
+        normal = vector/area
+        size = np.abs(points - points.mean(axis=0)).max()
+        if np.abs((points - points.mean(axis=0)) @ normal).max() > 1e-6*size:
+            raise ValueError(f"polygon {which} isn't flat: its corners aren't in one plane")
+        areas.append(area), normals.append(normal), centers.append(points.mean(axis=0))
+    # each faces the other's center
+    for k in (0, 1):
+        toward = float((centers[1 - k] - centers[k]) @ normals[k])
+        if abs(toward) <= FLATNESS*np.abs(P[1 - k] - centers[k]).max():
+            toward = float(((P[1 - k] - centers[k]) @ normals[k]).sum())
+        if toward < 0:
+            normals[k] = -normals[k]
+    seen = [_clip(P[k], centers[1 - k], normals[1 - k]) for k in (0, 1)]
+    if any(len(s) < 3 or np.linalg.norm(_newell(s - s.mean(axis=0))) <= FLATNESS*areas[k]
+           for k, s in enumerate(seen)):
+        return 0.0, areas[0], areas[1]
+    # each contour counterclockwise about its own normal
+    for k in (0, 1):
+        if _newell(seen[k] - seen[k].mean(axis=0)) @ normals[k] < 0:
+            seen[k] = seen[k][::-1]
+    total = 0.0
+    for edge_i in _edges(seen[0]):
+        for edge_j in _edges(seen[1]):
+            cosine = float(edge_i[1] @ edge_j[1])
+            if abs(cosine) > 1e-14:
+                total += cosine*_edge_pair(edge_i, edge_j)
+    F = total/(2*np.pi*areas[0])
+    return float(min(max(F, 0.0), 1.0)), areas[0], areas[1]

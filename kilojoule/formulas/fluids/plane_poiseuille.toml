@@ -1,0 +1,27 @@
+schema = 1
+name = "Laminar flow between parallel plates"
+aliases = ["plane Poiseuille flow", "slot flow", "leakage through a gap", "lubrication"]
+kind = "law"
+description = "Flow rate of fully developed laminar flow in the gap between two wide parallel plates under a pressure difference"
+equation = "Vdot = b*h**3*Delta_p/(12*mu*L)"
+output = "Vdot"
+note = "The flow goes as the cube of the gap, which is why leakage through clearances is so sensitive to them. The profile is a parabola with 1.5 times the mean velocity in the middle."
+see_also = ["hagen_poiseuille", "couette_shear_stress"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["laminar"]
+development = ["fully developed"]
+geometry = ["parallel plates"]
+
+[symbols]
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+b = { quantity = "width of the plates across the flow", units = "m", positive = true }
+h = { quantity = "gap between the plates", units = "m", positive = true }
+Delta_p = { quantity = "pressure difference", units = "Pa", latex = '\Delta p' }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+L = { quantity = "length of the plates along the flow", units = "m", positive = true }
+
+[[examples]]
+given = { b = "0.1 m", h = "0.001 m", Delta_p = "1000 Pa", mu = "1e-3 Pa*s", L = "0.5 m" }
+expect = { Vdot = 1.66667e-05 }

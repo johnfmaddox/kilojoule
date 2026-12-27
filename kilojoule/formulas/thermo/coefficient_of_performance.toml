@@ -1,0 +1,36 @@
+schema = 1
+name = "Coefficient of performance"
+aliases = ["COP", "refrigerator performance", "heat pump performance", "EER", "tons of refrigeration"]
+kind = "definition"
+description = "What a refrigerator or a heat pump delivers over the work it takes: the heat removed from the cold space, or the heat supplied to the warm one"
+output = "COP"
+note = "A heat pump delivers the heat it takes from the cold side plus the work, so its coefficient is one more than the same machine's as a refrigerator. Both can be, and usually are, above 1. An energy efficiency ratio in Btu/W h is 3.412 times the coefficient; one ton of refrigeration is 3.517 kW."
+see_also = ["carnot_cop_refrigerator", "carnot_cop_heat_pump", "thermal_efficiency"]
+
+[applies_to]
+law = "first law"
+device = ["refrigerator", "heat pump"]
+
+[options]
+device = ["refrigerator", "heat pump"]
+
+[[cases]]
+when = { device = "refrigerator" }
+equation = "COP = Q_L/W_in"
+
+[[cases]]
+when = { device = "heat pump" }
+equation = "COP = (Q_L + W_in)/W_in"
+
+[symbols]
+COP = { quantity = "coefficient of performance", latex = '\mathrm{COP}' }
+Q_L = { quantity = "heat removed from the cold space", units = "kJ", latex = 'Q_L' }
+W_in = { quantity = "net work input", units = "kJ", latex = 'W_{in}', positive = true }
+
+[[examples]]
+given = { Q_L = "300 kJ", W_in = "100 kJ", device = "refrigerator" }
+expect = { COP = 3 }
+
+[[examples]]
+given = { Q_L = "300 kJ", W_in = "100 kJ", device = "heat pump" }
+expect = { COP = 4 }

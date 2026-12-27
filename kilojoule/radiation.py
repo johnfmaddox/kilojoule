@@ -29,17 +29,30 @@ The radiosities solve the radiation network (Bergman's Eqs. 13.19 and
 ``(J_i - J_j) A_i F_ij`` over the others leaving it to them. An opening
 is a black surface (``epsilon=1``) at the surroundings' temperature,
 the size of the opening.
+
+:func:`view_factor` finds the view factor between two flat polygons
+anywhere in space, for the geometries no table has: ::
+
+    floor = kj.radiation.rectangle((0, 0, 0), (4, 0, 0), (0, 3, 0))
+    window = [(0, 1, 1), (0, 2, 1), (0, 2, 2), (0, 1, 2)]
+    kj.radiation.view_factor(floor, window)       # 0.0177
+    kj.radiation.area(floor)                      # 12.0
+
+It integrates around the two outlines (Sparrow's contour integral, the
+integral along each straight side in closed form, as in Walton 2002), and
+takes nothing to be in the way.
 """
 
 import logging
 
 import numpy as np
 
+from . import _view_factors
 from .units import Quantity
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["Enclosure", "Surface"]
+__all__ = ["Enclosure", "Surface", "area", "rectangle", "view_factor"]
 
 SIGMA = 5.670374419e-8  # W/m^2/K^4
 
@@ -296,6 +309,121 @@ class Enclosure:
             for name, s, T, q, J in self._rows())
         return ("<table><thead><tr><th>surface</th><th>A (m²)</th><th>ε</th><th>T (K)</th>"
                 f"<th>q (W)</th><th>J (W/m²)</th></tr></thead><tbody>{rows}</tbody></table>")
+
+
+# ------------------------------------------------------------- polygons
+
+def _is_quantity(value):
+    return hasattr(value, "to") and hasattr(value, "magnitude")
+
+
+def _corners(polygon, which):
+    """A polygon's corners as rows of x, y, z, and the units they're in
+    (None for plain numbers)"""
+    units = None
+    if _is_quantity(polygon):
+        units, points = polygon.units, np.asarray(polygon.magnitude, dtype=float)
+    else:
+        rows, with_units = [], set()
+        for row in polygon:
+            if _is_quantity(row):
+                units = units or row.units
+                rows.append(np.asarray(row.to(units).magnitude, dtype=float))
+                with_units.add(True)
+                continue
+            values = []
+            for value in row:
+                if _is_quantity(value):
+                    units = units or value.units
+                    value = value.to(units).magnitude
+                    with_units.add(True)
+                else:
+                    with_units.add(False)
+                values.append(float(value))
+            rows.append(values)
+        if len(with_units) > 1:
+            raise TypeError(f"polygon {which}: give every coordinate with units or none of them")
+        try:
+            points = np.array(rows, dtype=float)
+        except ValueError:
+            points = np.empty((0, 0))
+    if points.ndim != 2 or points.shape[1] != 3 or len(points) < 3:
+        raise ValueError(f"polygon {which}: give its corners in order, three or more, each as (x, y, z)")
+    if units is not None:
+        try:
+            points = points*float(Quantity(1, units).to("m").magnitude)
+        except Exception:
+            raise ValueError(f"polygon {which}: its corners must be lengths, not {units}") from None
+    return points, units
+
+
+def rectangle(corner, side_1, side_2):
+    """The four corners of a rectangle (or any parallelogram), in order,
+    from one `corner` and the two sides that leave it, each as (x, y, z):
+    what :func:`view_factor` and :func:`area` take. ::
+
+        wall = kj.radiation.rectangle((0, 0, 0), (0, 3, 0), (0, 0, 2.5))
+    """
+    if any(_is_quantity(v) for v in (corner, side_1, side_2)):
+        units = next(v for v in (corner, side_1, side_2) if _is_quantity(v)).units
+        try:
+            corner, side_1, side_2 = (np.asarray(v.to(units).magnitude, dtype=float) for v in (corner, side_1, side_2))
+        except AttributeError:
+            raise TypeError("rectangle: give the corner and both sides with units, or none of them") from None
+        return Quantity(np.array([corner, corner + side_1, corner + side_1 + side_2, corner + side_2]), units)
+    if any(_is_quantity(x) for v in (corner, side_1, side_2) for x in v):
+        units = next(x for v in (corner, side_1, side_2) for x in v if _is_quantity(x)).units
+        try:
+            corner, side_1, side_2 = (np.array([float(x.to(units).magnitude) for x in v]) for v in (corner, side_1, side_2))
+        except AttributeError:
+            raise TypeError("rectangle: give every coordinate with units, or none of them") from None
+        return Quantity(np.array([corner, corner + side_1, corner + side_1 + side_2, corner + side_2]), units)
+    corner, side_1, side_2 = (np.asarray(v, dtype=float) for v in (corner, side_1, side_2))
+    return [tuple(float(x) for x in point)
+            for point in (corner, corner + side_1, corner + side_1 + side_2, corner + side_2)]
+
+
+def area(polygon):
+    """The area of a flat polygon given by its corners in order, each as
+    (x, y, z): in m² when the corners have units, a plain number in the
+    corners' units squared when they don't"""
+    points, units = _corners(polygon, "")
+    A = float(np.linalg.norm(_view_factors._newell(points - points.mean(axis=0))))
+    return A if units is None else Quantity(A, "m^2")
+
+
+def view_factor(i, j):
+    """The view factor from flat polygon `i` to flat polygon `j`: the
+    fraction of the radiation leaving `i`, diffusely, that reaches `j`.
+
+    Each polygon is its corners in order, each corner as (x, y, z): a
+    list of three or more points, with units of length or as plain numbers
+    in one unit (:func:`rectangle` makes one from a corner and two sides).
+    The polygons can be anywhere: parallel, at an angle, touching along an
+    edge, of different shapes.
+
+    - Each polygon faces the side the other's center is on. A part of
+      either that's behind the other's plane sees nothing of it and is
+      left out, though the factor is still for the whole of `i`.
+    - Nothing is taken to be in the way. A third surface that blocks part
+      of the view isn't accounted for.
+    - ``kj.radiation.area(i)*view_factor(i, j)`` equals
+      ``kj.radiation.area(j)*view_factor(j, i)``: reciprocity.
+
+    For rectangles in parallel or perpendicular planes the formulas
+    ``view_factor_3d`` and ``view_factor_rectangles`` give the same
+    numbers in closed form. ::
+
+        floor = kj.radiation.rectangle((0, 0, 0), (4, 0, 0), (0, 3, 0))
+        window = [(0, 1, 1), (0, 2, 1), (0, 2, 2), (0, 1, 2)]
+        F = kj.radiation.view_factor(floor, window)
+    """
+    points_i, units_i = _corners(i, "i")
+    points_j, units_j = _corners(j, "j")
+    if (units_i is None) != (units_j is None):
+        raise TypeError("give both polygons' corners with units, or neither's")
+    F, _, _ = _view_factors.polygons(points_i, points_j)
+    return F
 
 
 def _temperature(value, what):

@@ -1,0 +1,60 @@
+schema = 1
+name = "Flow boiling in a tube (Chen)"
+aliases = ["Chen correlation", "saturated flow boiling", "convective boiling", "Forster-Zuber"]
+kind = "correlation"
+description = "Local heat transfer coefficient of saturated flow boiling in a vertical tube, as the sum of convection enhanced by the vapor and nucleate boiling suppressed by the flow"
+output = "h"
+note = "The first of the additive flow boiling correlations and still a standard. F, above 1, is how much the fast two-phase flow raises convection over the liquid's alone; S, below 1, is how much the thinner thermal layer suppresses bubble growth. Chen gave F and S as curves; these are the fits to them in general use. The nucleate term is Forster and Zuber's pool boiling correlation."
+instructions = "Delta_T is the wall's superheat, T_w - T_sat, and Delta_p is the difference of the saturation pressures at T_w and at T_sat. The wall temperature is usually what's sought, so solve h (T_w - T_sat) = q'' together with it. For water and organic fluids in vertical tubes at qualities up to about 0.7, before the wall dries out."
+assumptions = ["saturated boiling in vertical flow, annular or slug", "the wall wetted: below the critical heat flux"]
+range = ["X <= 0.7"]
+references = [{ key = "Chen1966" }]
+see_also = ["gungor_winterton", "liu_winterton", "shah_flow_boiling", "kandlikar_flow_boiling", "martinelli_parameter"]
+
+[applies_to]
+flow = "internal"
+phase = "flow boiling"
+geometry = "circular tube"
+
+[intermediates]
+Re_l = "m_flux*(1 - X)*D/mu_l"
+h_l = "0.023*Re_l**0.8*Pr_l**0.4*k_l/D"
+X_inv = "(X/(1 - X))**0.9*(rho_l/rho_v)**0.5*(mu_v/mu_l)**0.1"
+h_nb = "0.00122*k_l**0.79*c_pl**0.45*rho_l**0.49/(sigma**0.5*mu_l**0.29*h_fg**0.24*rho_v**0.24)*Delta_T**0.24*Delta_p**0.75"
+
+[[cases]]
+when = { condition = "(X/(1 - X))**0.9*(rho_l/rho_v)**0.5*(mu_v/mu_l)**0.1 <= 0.1" }
+intermediates = { F = "1", S = "1/(1 + 2.53e-6*Re_l**1.17)" }
+equation = "h = F*h_l + S*h_nb"
+
+[[cases]]
+when = { condition = "(X/(1 - X))**0.9*(rho_l/rho_v)**0.5*(mu_v/mu_l)**0.1 > 0.1" }
+intermediates = { F = "2.35*(X_inv + 0.213)**0.736", S = "1/(1 + 2.53e-6*(Re_l*F**1.25)**1.17)" }
+equation = "h = F*h_l + S*h_nb"
+
+[symbols]
+h = { quantity = "flow boiling heat transfer coefficient", units = "W/m^2/K", positive = true }
+m_flux = { quantity = "mass flux, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', positive = true }
+c_pl = { quantity = "specific heat of the liquid", units = "J/kg/K", latex = 'c_{p,l}', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+Delta_T = { quantity = "wall superheat, T_w - T_sat", units = "K", latex = '\Delta T_{sat}', positive = true }
+Delta_p = { quantity = "difference of the saturation pressures at T_w and T_sat", units = "Pa", latex = '\Delta p_{sat}', positive = true }
+Re_l = { quantity = "Reynolds number of the liquid flowing alone", latex = '\mathrm{Re}_l', positive = true }
+h_l = { quantity = "coefficient of the liquid flowing alone (Dittus-Boelter)", units = "W/m^2/K", latex = 'h_l', positive = true }
+X_inv = { quantity = "reciprocal of the Martinelli parameter, 1/X_tt", latex = '1/X_{tt}', positive = true }
+h_nb = { quantity = "nucleate boiling coefficient (Forster and Zuber)", units = "W/m^2/K", latex = 'h_{nb}', positive = true }
+F = { quantity = "two-phase convection multiplier", positive = true }
+S = { quantity = "nucleate boiling suppression factor", positive = true }
+
+[[examples]]
+given = { m_flux = "300 kg/s/m^2", X = 0.2, D = "0.015 m", rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", mu_l = "2.32e-4 Pa*s", mu_v = "1.28e-5 Pa*s", k_l = "0.683 W/m/K", Pr_l = 1.44, c_pl = "4250 J/kg/K", sigma = "0.055 N/m", h_fg = "2202 kJ/kg", Delta_T = "8 K", Delta_p = "0.52e5 Pa" }
+expect = { h = 26635.7 }

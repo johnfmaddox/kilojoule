@@ -1,6 +1,6 @@
 schema = 1
 title = "Thermodynamics"
-description = "Balances, efficiencies and limits from introductory thermodynamics."
+description = "Balances, efficiencies and limits; ideal-gas processes and power cycles; exergy; property relations and equations of state; moist air; combustion."
 version = "2026.12"
 
 [applies_to]
@@ -9,3 +9,5 @@ system = ["closed system", "control volume"]
 operation = ["steady", "transient"]
 device = ["turbine", "compressor", "pump", "nozzle", "diffuser", "heat exchanger", "heat engine", "refrigerator", "heat pump"]
 substance = ["ideal gas", "incompressible"]
+cycle = ["gas power"]
+topic = ["exergy", "property relations", "equations of state", "psychrometrics", "combustion"]

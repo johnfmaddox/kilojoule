@@ -1,0 +1,70 @@
+schema = 1
+name = "Critical heat flux on a finite body (Lienhard and Dhir)"
+aliases = ["peak heat flux", "burnout heat flux", "CHF of a cylinder", "CHF of a sphere", "Zuber's critical heat flux", "hydrodynamic theory"]
+kind = "correlation"
+description = "Peak heat flux of saturated pool boiling on a large flat plate, a horizontal cylinder or a sphere, as a multiple of Zuber's value for an infinite plate that depends on the body's size"
+output = "q_max"
+note = "Vapor leaves a heater in jets whose spacing is set by the instability of the liquid-vapor interface, of the scale L_b = sqrt(sigma/(g (rho_l - rho_v))); the peak flux is reached when the jets become unstable. A body not much larger than L_b fits fewer jets, differently arranged, so its peak flux depends on R' = R/L_b."
+instructions = "Zuber's value is q_Z = (pi/24) rho_v^(1/2) h_fg (sigma g (rho_l - rho_v))^(1/4). For bodies smaller than R' = 0.15, surface tension holds the vapor on the body and no such peak exists."
+assumptions = ["saturated liquid", "a clean surface that the liquid wets"]
+range = ["R_p >= 0.15"]
+references = [{ key = "Lienhard1987" }, { key = "LienhardLienhard2024", where = "Table 9.3" }]
+see_also = ["critical_heat_flux", "bond_number", "rohsenow_nucleate_boiling", "minimum_heat_flux"]
+
+[applies_to]
+phase = "pool boiling"
+geometry = ["horizontal plate", "horizontal cylinder", "sphere"]
+
+[options]
+geometry = ["large flat plate", "horizontal cylinder", "sphere"]
+
+[intermediates]
+q_Z = "pi/24*rho_v**(1/2)*h_fg*(sigma*g*(rho_l - rho_v))**(1/4)"
+R_p = "R_b/sqrt(sigma/(g*(rho_l - rho_v)))"
+
+[[cases]]
+when = { geometry = "large flat plate" }
+equation = "q_max = 1.14*q_Z"
+
+[[cases]]
+when = { geometry = "horizontal cylinder", condition = "R_b/sqrt(sigma/(g*(rho_l - rho_v))) <= 1.2" }
+equation = "q_max = (0.89 + 2.27*exp(-3.44*sqrt(R_p)))*q_Z"
+
+[[cases]]
+when = { geometry = "horizontal cylinder", condition = "R_b/sqrt(sigma/(g*(rho_l - rho_v))) > 1.2" }
+equation = "q_max = 0.90*q_Z"
+
+[[cases]]
+when = { geometry = "sphere", condition = "R_b/sqrt(sigma/(g*(rho_l - rho_v))) <= 4.26" }
+equation = "q_max = 1.734/sqrt(R_p)*q_Z"
+
+[[cases]]
+when = { geometry = "sphere", condition = "R_b/sqrt(sigma/(g*(rho_l - rho_v))) > 4.26" }
+equation = "q_max = 0.84*q_Z"
+
+[symbols]
+q_max = { quantity = "critical heat flux", units = "W/m^2", latex = "q''_{\\max}", positive = true }
+q_Z = { quantity = "Zuber's critical heat flux for an infinite flat plate", units = "W/m^2", latex = "q''_{\\max,Z}", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+R_b = { quantity = "radius of the cylinder or sphere", units = "m", latex = 'R', positive = true, default = "1 m" }
+R_p = { quantity = "radius over the length scale sqrt(sigma/(g (rho_l - rho_v)))", latex = "R'", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { h_fg = "2202 kJ/kg", rho_v = "1.13 kg/m^3", rho_l = "943 kg/m^3", sigma = "0.055 N/m", geometry = "large flat plate" }
+expect = { q_max = 1.65832e+06 }
+
+[[examples]]
+given = { h_fg = "2202 kJ/kg", rho_v = "1.13 kg/m^3", rho_l = "943 kg/m^3", sigma = "0.055 N/m", R_b = "1 mm", geometry = "horizontal cylinder" }
+expect = { q_max = 1.65975e+06 }
+
+[[examples]]
+given = { h_fg = "2202 kJ/kg", rho_v = "1.13 kg/m^3", rho_l = "943 kg/m^3", sigma = "0.055 N/m", R_b = "5 mm", geometry = "sphere" }
+expect = { q_max = 1.76214e+06 }
+
+[[examples]]
+given = { h_fg = "2202 kJ/kg", rho_v = "1.13 kg/m^3", rho_l = "943 kg/m^3", sigma = "0.055 N/m", R_b = "30 mm", geometry = "sphere" }
+expect = { q_max = 1.22192e+06 }

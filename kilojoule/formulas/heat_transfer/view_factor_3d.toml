@@ -7,7 +7,7 @@ output = "F_ij"
 note = "Lengths need only be in the same units; the view factor is a ratio. F_ji follows by reciprocity, and the summation rule gives others: the end of a cylinder to its side is 1 minus the disk-to-disk factor."
 assumptions = ["diffuse surfaces, uniform radiosity"]
 references = [{ key = "HamiltonMorgan1952" }, { key = "HowellCatalog" }]
-see_also = ["view_factor_2d", "view_factor_reciprocity", "blackbody_exchange"]
+see_also = ["view_factor_2d", "view_factor_rectangles", "view_factor_cylinder", "view_factor_concentric_cylinders", "view_factor_sphere", "view_factor_element", "view_factor_reciprocity", "blackbody_exchange"]
 
 [applies_to]
 mode = ["radiation"]

@@ -1,0 +1,39 @@
+schema = 1
+name = "Efficiency of the ideal Brayton cycle"
+aliases = ["Brayton cycle", "Joule cycle", "gas turbine cycle", "regeneration"]
+kind = "model"
+description = "Thermal efficiency of the air-standard Brayton cycle, the ideal cycle of gas turbines, simple or with an ideal regenerator"
+output = "eta"
+note = "Isentropic compression, heat added at constant pressure, isentropic expansion, heat rejected at constant pressure. The simple cycle's efficiency rises with the pressure ratio; with a perfect regenerator, which preheats the compressed air with the exhaust, it falls with the pressure ratio instead and rises with the turbine inlet temperature. A regenerator only helps while the exhaust is hotter than the compressed air."
+assumptions = ["air as an ideal gas with constant specific heats", "ideal compressor and turbine", "a regenerator of effectiveness 1"]
+see_also = ["brayton_optimum_pressure_ratio", "back_work_ratio", "isentropic_temperature", "otto_efficiency"]
+
+[applies_to]
+cycle = "gas power"
+device = "heat engine"
+
+[options]
+cycle = ["simple", "regenerative"]
+
+[[cases]]
+when = { cycle = "simple" }
+equation = "eta = 1 - r_p**((1 - gamma)/gamma)"
+
+[[cases]]
+when = { cycle = "regenerative" }
+equation = "eta = 1 - T_1/T_3*r_p**((gamma - 1)/gamma)"
+
+[symbols]
+eta = { quantity = "thermal efficiency", latex = '\eta_{th}', positive = true }
+r_p = { quantity = "pressure ratio of the compressor", latex = 'r_p', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+T_1 = { quantity = "temperature at the compressor inlet", units = "K", positive = true }
+T_3 = { quantity = "temperature at the turbine inlet", units = "K", positive = true }
+
+[[examples]]
+given = { r_p = 10, gamma = 1.4, cycle = "simple" }
+expect = { eta = 0.482053 }
+
+[[examples]]
+given = { r_p = 10, gamma = 1.4, T_1 = "300 K", T_3 = "1300 K", cycle = "regenerative" }
+expect = { eta = 0.554454 }

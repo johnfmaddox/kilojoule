@@ -1,0 +1,20 @@
+schema = 1
+name = "Weber number"
+aliases = ["We", "droplet breakup", "atomization"]
+kind = "definition"
+description = "Ratio of a flow's inertia to surface tension"
+equation = "We = rho*V**2*L/sigma"
+output = "We"
+note = "Drops and bubbles keep their shape while it is small and break up when it passes about 10."
+see_also = ["capillary_number", "bond_number", "ohnesorge_number"]
+
+[symbols]
+We = { quantity = "Weber number", latex = '\mathrm{We}' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "velocity", units = "m/s" }
+L = { quantity = "characteristic length", units = "m", positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", V = "2 m/s", L = "1 mm", sigma = "0.0728 N/m" }
+expect = { We = 54.9451 }

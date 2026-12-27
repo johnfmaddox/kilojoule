@@ -1,0 +1,26 @@
+schema = 1
+name = "Specific volume of moist air"
+aliases = ["psychrometric specific volume", "density of humid air"]
+kind = "model"
+description = "Volume of moist air per unit mass of dry air"
+equation = "v = R_a*T*(1 + 1.6078*omega)/p"
+output = "v"
+note = "The ideal gas law for the dry air at its own partial pressure; 1.6078 is the ratio of the molar masses of dry air and water. Moist air is lighter than dry air at the same temperature and pressure. The mass flow of dry air through a fan or a duct is the volume flow over this."
+references = [{ key = "ASHRAE2021" }]
+see_also = ["humidity_ratio", "moist_air_enthalpy"]
+
+[applies_to]
+topic = "psychrometrics"
+
+[constants]
+R_a = "0.287042 kJ/kg/K"
+
+[symbols]
+v = { quantity = "volume per unit mass of dry air", units = "m^3/kg", positive = true }
+T = { quantity = "dry-bulb temperature", units = "K", positive = true }
+omega = { quantity = "humidity ratio, mass of water vapor per mass of dry air", latex = '\omega' }
+p = { quantity = "total pressure", units = "kPa", positive = true, default = "101.325 kPa" }
+
+[[examples]]
+given = { T = "298.15 K", omega = 0.01 }
+expect = { v = 0.858204 }
