@@ -257,12 +257,18 @@ kiloJoule is made for courses as well as for calculations. The solution notebook
 - **Problem banks.** Problems are kept with their topics and history, and a problem can go out with different numbers for each student ([Problem banks](problems.md)).
 - **Course files.** Students get the course's files with git and one command, and check their homework before turning it in ([Course files](course-files.md), [Checking and turning in homework](homework.md)).
 
-### In VS Code
+### In VS Code and JupyterLab
 
-kiloJoule's extension for VS Code searches the formulas beside the notebook and inserts the one you pick. It has more than 20 snippets to start from, for plots, property diagrams, tables, and solver and optimizer cells, and a gallery of parts for schematics and cycle diagrams. See [The VS Code extension](editor.md).
+kiloJoule's extensions for VS Code and JupyterLab search the formulas beside the notebook and insert the one you pick, with each argument a part to fill in and Tab to go to the next. They have more than 20 snippets to start from, for plots, property diagrams, tables, and solver and optimizer cells, a gallery of parts for schematics and cycle diagrams, and steps that check a homework notebook's answers and make the files to turn in. See [The VS Code extension](editor.md) and [The JupyterLab extension](jupyterlab.md).
 
 :::{container} kj-picture
-![The Formulas view beside a notebook: a search for "cylinder cross flow", and the Churchill-Bernstein correlation inserted and calculated](../vscode/images/formulas.png)
+![The Formulas view beside a notebook in VS Code: a search for "cylinder cross flow", and the Churchill-Bernstein correlation inserted and calculated](../vscode/images/formulas.png)
+:::
+
+JupyterLab's comes with kiloJoule: `pip install kilojoule` puts it in JupyterLab 4 and Jupyter Notebook 7, with nothing more to install. Its formulas and snippets are in [the site that runs in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb) too: click **kJ** at the right.
+
+:::{container} kj-picture
+![The Formulas view beside a notebook in JupyterLab: the same search, and the Churchill-Bernstein correlation inserted and calculated to a Nusselt number of 46.98](../jupyterlab/images/formulas.png)
 :::
 
 ## Get started

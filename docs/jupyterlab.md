@@ -10,6 +10,8 @@ In JupyterLab and Jupyter Notebook, kiloJoule puts its formulas, ready-made code
 
 The first three are the VS Code extension's own pages, and the other two list the same steps in the same words, so they look and work the same.
 
+![The Formulas view beside a notebook in JupyterLab: a search for "cylinder cross flow", and the Churchill-Bernstein correlation inserted and calculated](../jupyterlab/images/formulas.png)
+
 ## Getting it
 
 It comes with kiloJoule: `pip install kilojoule` in the Python that runs JupyterLab, then start JupyterLab again. It needs JupyterLab 4 or Jupyter Notebook 7. The [site that runs in a browser](lite.md) has it too.

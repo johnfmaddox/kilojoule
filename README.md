@@ -106,7 +106,7 @@ The cell also shows how it got there: the cost as a formula, its derivative, and
 - **Sources cited.** `kj.Sources()` lists the references behind every property and formula a notebook used.
 - **Figures in one style.** `kj.figures` draws schematics with labels that take their values from the calculation.
 - **Tools for teaching.** Student versions, printed worksheets, rubrics that score correct answers, and problem banks, all made from the solution notebook.
-- **A VS Code extension** that searches the formulas beside the notebook and inserts the one you pick.
+- **Extensions for VS Code and JupyterLab** that search the formulas beside the notebook and insert the one you pick. JupyterLab's comes with `pip install kilojoule`.
 
 ## Get started
 
