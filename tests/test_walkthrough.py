@@ -179,9 +179,130 @@ def test_a_recording_belongs_to_one_step(tool, text, says):
         tool.parse(text, "test")
 
 
-def test_a_picture_in_a_steps_text_is_not_a_recording(tool):
-    step = tool.parse("# T\n## One\n![a plate](plate.png)\n", "test").steps[0]
-    assert step.voice == "" and "plate.png" in step.text
+def test_a_picture_on_its_own_line_is_the_steps_picture_not_a_recording(tool):
+    step = tool.parse("# T\n## One\n![A plate](plate.png)\n\nWords.\n", "test").steps[0]
+    assert step.voice == "" and step.picture == ("A plate", "plate.png", 100)
+    assert step.text == "Words."
+
+
+PICTURED = """# T
+
+The plate ![sketch](sketch.png) in a breeze.
+
+## One
+
+![Worked by hand](hand/My%20page.png#to-40)
+
+First part, with ![a mark](mark.png) in the text.
+
+```python
+a = 1
+```
+
+## Two
+
+![Worked by hand](hand/My%20page.png#to-100)
+
+```python
+b = 2
+```
+
+## Three
+
+![The view](view.png)
+"""
+
+def _png(width=2, height=4):
+    """A small picture's bytes (Pillow comes with Matplotlib, which kiloJoule requires)"""
+    import io
+
+    from PIL import Image
+
+    data = io.BytesIO()
+    Image.new("RGB", (width, height), "white").save(data, "PNG")
+    return data.getvalue()
+
+
+PNG = _png()   # 2 wide, 4 high
+
+
+def test_a_steps_picture_says_how_far_down_it_shows(tool):
+    one, two, three = tool.parse(PICTURED, "test").steps
+    assert one.picture == ("Worked by hand", "hand/My page.png", 40)
+    assert two.picture == ("Worked by hand", "hand/My page.png", 100)
+    assert three.picture == ("The view", "view.png", 100)
+    assert one.text == "First part, with ![a mark](mark.png) in the text."   # one inside a sentence stays there
+
+
+@pytest.mark.parametrize("text, says", [
+    ("# T\n## One\n![a](a.png)\n![b](b.png)\n", "2 pictures"),
+    ("# T\n## One\n![a](a.png#half)\n", "it's #to-N"),
+    ("# T\n## One\n![a](a.png#to-0)\n", "it's #to-N"),
+    ("# T\n## One\n![a](a.png#to-140)\n", "it's #to-N"),
+])
+def test_a_step_shows_one_picture_as_far_as_a_percent(tool, text, says):
+    with pytest.raises(tool.WalkthroughError, match=says):
+        tool.parse(text, "test")
+
+
+def _pictured(tmp_path):
+    (tmp_path / "hand").mkdir()
+    for name in ("sketch.png", "mark.png", "view.png", "hand/My page.png"):
+        (tmp_path / name).write_bytes(PNG)
+
+
+def test_pictures_are_read_once_from_beside_the_file(tool, tmp_path):
+    walkthrough = tool.parse(PICTURED, "test")
+    with pytest.raises(tool.WalkthroughError, match="isn't at"):
+        tool.pictures(walkthrough, tmp_path)
+    _pictured(tmp_path)
+    found = tool.pictures(walkthrough, tmp_path)
+    assert list(found) == ["hand/My page.png", "view.png"]
+    assert found["view.png"] == ("image/png", PNG, 2, 4)
+
+
+def test_the_page_holds_a_picture_once_and_shows_it_as_far_as_each_step_says(tool, tmp_path):
+    _pictured(tmp_path)
+    walkthrough = tool.parse(PICTURED, "test")
+    page = tool.page(walkthrough, [None, None, None], "t.md", None, tool.pictures(walkthrough, tmp_path), tmp_path)
+    assert page.count(".kj-pic-1 { background-image:") == 1 and page.count(".kj-pic-2 { background-image:") == 1
+    one, two, three = [part.split("</section>")[0] for part in page.split('<section class="kj-step"')[1:]]
+    # the top 40% of a picture 2 by 4, none of it shown before; then all of it, 40% of it shown before
+    assert 'class="kj-pic kj-pic-1"' in one and "aspect-ratio: 2 / 1.6; --seen: 0%" in one
+    assert 'class="kj-pic kj-pic-1"' in two and "aspect-ratio: 2 / 4; --seen: 40%" in two
+    assert 'aria-label="Worked by hand, its top 40%"' in one and 'aria-label="Worked by hand"' in two
+    # each is beside the cell, which has lines by then
+    for step in (one, two, three):
+        assert 'class="kj-work with-pic"' in step and "kj-out-box" in step
+    assert 'class="kj-pic kj-pic-2"' in three and 'aria-label="The view"' in three
+
+
+def test_steps_with_pictures_and_no_code_are_a_tour(tool, tmp_path):
+    """A guide to an interface: each step is its picture, with no cell beside it"""
+    _pictured(tmp_path)
+    walkthrough = tool.parse("# Tour\n## One\n![The first view](view.png)\n\nLook here.\n"
+                             "## Two\n![The second view](sketch.png)\n", "tour")
+    assert tool.stages(walkthrough) == [[], []]
+    page = tool.page(walkthrough, [None, None], "tour.md", None, tool.pictures(walkthrough, tmp_path), tmp_path)
+    for step in [part.split("</section>")[0] for part in page.split('<section class="kj-step"')[1:]]:
+        assert 'class="kj-work only-pic"' in step and "kj-pic" in step
+        assert "kj-out-box" not in step and "kj-code" not in step and "Nothing yet" not in step
+
+
+def test_pictures_in_the_text_go_inside_the_page(tool, tmp_path):
+    _pictured(tmp_path)
+    walkthrough = tool.parse(PICTURED, "test")
+    page = tool.page(walkthrough, [None, None, None], "t.md", None, tool.pictures(walkthrough, tmp_path), tmp_path)
+    assert page.count('<img src="data:image/png;base64,') == 2      # the statement's sketch and the step's mark
+    assert "sketch.png" not in page and "mark.png" not in page
+    (tmp_path / "mark.png").unlink()
+    with pytest.raises(tool.WalkthroughError, match="mark.png in its text isn't at"):
+        tool.page(walkthrough, [None, None, None], "t.md", None, {}, tmp_path)
+
+
+def test_a_picture_on_the_web_is_left_where_it_is(tool, tmp_path):
+    walkthrough = tool.parse("# T\n## One\nSee ![a](https://example.org/a.png) here.\n", "test")
+    assert 'src="https://example.org/a.png"' in tool.page(walkthrough, [None], "t.md", None, {}, tmp_path)
 
 
 def test_recordings_are_read_from_beside_the_file(tool, tmp_path):

@@ -16,7 +16,12 @@ which this builds when no file is named) that also reads as a lesson:
   is how the one line it means starts;
 - for a step that is read aloud, ``![narration](clip.mp3)`` in the step: a
   recording of its text. The page's Play then plays each step's clip and
-  moves on when it ends, with the step's text as the captions.
+  moves on when it ends, with the step's text as the captions;
+- a picture on a line of its own in a step, ``![Worked by hand](page.png)``,
+  is shown beside the step's cell: hand work, or a view of a program.
+  ``page.png#to-40`` shows the picture's top 40%, so one page of hand work
+  can be uncovered a part at a time. A walkthrough whose steps have
+  pictures and no code is a tour: a guide to an interface.
 
 Each step's cell is run in a kernel of its own, as a notebook run from the
 top would give it, and what kiloJoule shows is kept. A step that raises or
@@ -69,6 +74,11 @@ SOUNDS = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "ogg": "audio/ogg", "oga": "a
           "opus": "audio/ogg", "wav": "audio/wav"}
 #: past this, a page's recordings are worth making smaller (bytes)
 HEAVY = 2_000_000
+#: a step's picture: an image on a line of its own, with how far down it's shown after a #
+PICTURE = re.compile(
+    r"^[ \t]*!\[([^\]]*)\]\(\s*<?([^)\s>#]+\.(?:png|jpe?g|gif|svg|webp))(?:#([^)\s>]*))?>?\s*\)[ \t]*$", re.I | re.M)
+IMAGES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
+          "svg": "image/svg+xml", "webp": "image/webp"}
 #: the paper a PDF's pages can be, and what the page is asked for it with
 PAPERS = {"letter": "?print", "a4": "?print=a4"}
 
@@ -83,6 +93,7 @@ class Step:
     text: str = ""  # Markdown
     adds: list = field(default_factory=list)  # (place, anchor, code)
     voice: str = ""  # its recording, as the file names it (a path from the file's folder)
+    picture: tuple = ()  # (what it is, its file as named, the percent of its height shown)
 
 
 @dataclass
@@ -163,6 +174,18 @@ def parse(text, name="walkthrough"):
         if clips:
             step.voice = unquote(clips[0][0])
             step.text = VOICE.sub("", step.text)
+        shown_here = PICTURE.findall(step.text)
+        if len(shown_here) > 1:
+            raise WalkthroughError(f"{name}, step {number} ({step.title}): {len(shown_here)} pictures on lines of "
+                                   "their own; a step shows one beside its cell, and others go in its text")
+        if shown_here:
+            what, file, part = shown_here[0]
+            upto = re.fullmatch(r"to-(\d{1,3})", part) if part else None
+            if part and not (upto and 1 <= int(upto.group(1)) <= 100):
+                raise WalkthroughError(f"{name}, step {number} ({step.title}): '#{part}' after the picture; "
+                                       "it's #to-N, the percent of the picture's height to show, 1 to 100")
+            step.picture = (what.strip(), unquote(file), int(upto.group(1)) if upto else 100)
+            step.text = PICTURE.sub("", step.text)
         step.text = re.sub(r"\n{3,}", "\n\n", step.text).strip("\n")
     return Walkthrough(name, title, "\n".join(statement).strip("\n"), "\n\n".join(setup),
                        settings.get("cell", "%%kilojoule --solve"), steps, text)
@@ -279,17 +302,66 @@ def voices(walkthrough, folder):
     return found
 
 
+def size(kind, data):
+    """A picture's width and height, in its own units: the page needs their ratio"""
+    if kind == "image/svg+xml":
+        text = data.decode("utf-8", "replace")
+        box = re.search(r'viewBox="[\d.eE+-]+[\s,]+[\d.eE+-]+[\s,]+([\d.eE+]+)[\s,]+([\d.eE+]+)"', text)
+        if box:
+            return float(box.group(1)), float(box.group(2))
+        sides = [re.search(rf'<svg[^>]*\b{side}="([\d.]+)', text) for side in ("width", "height")]
+        return (float(sides[0].group(1)), float(sides[1].group(1))) if all(sides) else (4.0, 3.0)
+    from PIL import Image
+
+    with Image.open(io.BytesIO(data)) as picture:
+        return picture.size
+
+
+def pictures(walkthrough, folder):
+    """The pictures the steps show, each read once: {its file as named: (kind, bytes, width, height)}"""
+    found = {}
+    for number, step in enumerate(walkthrough.steps, 1):
+        if not step.picture or step.picture[1] in found:
+            continue
+        path = Path(folder) / step.picture[1]
+        if not path.is_file():
+            raise WalkthroughError(f"{walkthrough.name}, step {number} ({step.title}): "
+                                   f"its picture, {step.picture[1]}, isn't at {path}")
+        kind, data = IMAGES[path.suffix[1:].lower()], path.read_bytes()
+        found[step.picture[1]] = (kind, data, *size(kind, data))
+    return found
+
+
+def inline(text, folder, name):
+    """A page's HTML with the pictures its text names put inside it, so the page is still one file"""
+    import base64
+
+    def held(match):
+        source = html.unescape(match.group(2))
+        if re.match(r"(?:[a-z][a-z0-9+.-]*:|//|#)", source, re.I):
+            return match.group(0)  # on the web, or already inside
+        path = Path(folder) / unquote(source.split("#")[0])
+        kind = IMAGES.get(path.suffix[1:].lower())
+        if not kind or not path.is_file():
+            raise WalkthroughError(f"{name}: the picture {source} in its text isn't at {path}")
+        return f'{match.group(1)}src="data:{kind};base64,{base64.b64encode(path.read_bytes()).decode("ascii")}"'
+
+    return re.sub(r'(<img\b[^>]*?)src="([^"]+)"', held, text)
+
+
 def seconds(step):
     """How long a step stays up when the walkthrough plays: time to read it, and to look"""
     words = len(re.findall(r"\w+", step.title + " " + step.text))
     return round(min(max(2 + words / 4, 5), 14))
 
 
-def page(walkthrough, outputs, source_name, recordings=None):
+def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None, folder=None):
     """The page: every step, with the player's styles and script around them
 
-    ``recordings`` is what ``voices`` gives: the page holds each step's
-    recording itself, so it stays one file."""
+    ``recordings`` is what ``voices`` gives and ``shown_pictures`` what
+    ``pictures`` gives: the page holds them itself, so it stays one file.
+    With ``folder``, the walkthrough's own, pictures named in the text are
+    put inside it too."""
     import base64
 
     from pygments import highlight
@@ -334,6 +406,16 @@ def page(walkthrough, outputs, source_name, recordings=None):
         "</nav>",
     ]
     recordings = recordings or [None] * total
+    shown_pictures = shown_pictures or {}
+    # each picture is in the page once, as a rule a step's panel takes by its class
+    order = list(shown_pictures)
+    if order:
+        rules = "\n".join(
+            f'.kj-pic-{order.index(file) + 1} {{ background-image: '
+            f'url("data:{kind};base64,{base64.b64encode(data).decode("ascii")}"); }}'
+            for file, (kind, data, _, _) in shown_pictures.items())
+        parts.insert(0, f"<style>\n{rules}\n</style>")
+    seen = {}  # how far down each picture the steps so far have shown
     for number, (step, cell, output, recording) in enumerate(
             zip(walkthrough.steps, stages(walkthrough), outputs, recordings), 1):
         voice = ""
@@ -348,17 +430,32 @@ def page(walkthrough, outputs, source_name, recordings=None):
         rows = listing(lines, "The solving cell at this step").replace(
             '<span class="ln">', '<span class="ln magic">', 1)
         out = shown(output, render) if output else ""
+        work = (f'<div class="kj-code"><p class="kj-label">The cell so far</p>{given}{rows}</div>'
+                '<div class="kj-out"><p class="kj-label">kiloJoule shows</p>'
+                f'<div class="kj-out-box">{out or "<p class=kj-nothing>Nothing yet: the cell is empty.</p>"}</div></div>')
+        picture = layout = ""
+        if step.picture and step.picture[1] in shown_pictures:
+            what, file, upto = step.picture
+            _, _, width, height = shown_pictures[file]
+            before = seen.get(file, 0)
+            seen[file] = max(before, upto)
+            said = html.escape(what or "Picture")
+            part = "" if upto >= 100 else f", its top {upto}%"
+            picture = (f'<div class="kj-hand"><p class="kj-label">{said}</p>'
+                       f'<div class="kj-pic kj-pic-{order.index(file) + 1}" role="img" aria-label="{said}{part}" '
+                       f'style="aspect-ratio: {width:g} / {height * upto / 100:g}; '
+                       f'--seen: {100 * min(before, upto) / upto:.4g}%"></div></div>')
+            # a step with a picture and no cell yet is the picture alone: a view of a program, or a first sketch
+            layout = " with-pic" if cell else " only-pic"
+            if not cell:
+                work = ""
         parts.append(
             f'<section class="kj-step" data-seconds="{seconds(step)}" '
             f'aria-label="Step {number} of {total}: {html.escape(step.title)}">'
             f'<p class="kj-where"><span class="kj-where-title">{html.escape(walkthrough.title)}</span>'
             f"<span>Step {number} of {total}</span></p>"
             f'<div class="kj-say"><h2>{number}. {html.escape(step.title)}</h2>{voice}{render(step.text)}</div>'
-            '<div class="kj-work">'
-            f'<div class="kj-code"><p class="kj-label">The cell so far</p>{given}{rows}</div>'
-            '<div class="kj-out"><p class="kj-label">kiloJoule shows</p>'
-            f'<div class="kj-out-box">{out or "<p class=kj-nothing>Nothing yet: the cell is empty.</p>"}</div></div>'
-            "</div></section>")
+            f'<div class="kj-work{layout}">{picture}{work}</div></section>')
     values = {
         "SOURCE": html.escape(source_name),
         "HASH": hashlib.sha256(walkthrough.source.replace("\r\n", "\n").encode("utf-8")).hexdigest(),
@@ -368,6 +465,8 @@ def page(walkthrough, outputs, source_name, recordings=None):
         "MATHJAX": MATHJAX,
         "APP": "\n".join(parts),
     }
+    if folder is not None:
+        values["APP"] = inline(values["APP"], folder, walkthrough.name)
     return re.sub(r"%%(\w+)%%", lambda match: values[match.group(1)], PLAYER.read_text(encoding="utf-8"))
 
 
@@ -459,11 +558,17 @@ def build(source, folder, program=None, gif=True, pdf=True, paper="letter", log=
         shown_name = source.name
     built = folder / f"{source.stem}.html"
     recordings = voices(walkthrough, source.parent)
-    built.write_text(page(walkthrough, outputs, shown_name, recordings), encoding="utf-8", newline="\n")
+    shown_pictures = pictures(walkthrough, source.parent)
+    built.write_text(page(walkthrough, outputs, shown_name, recordings, shown_pictures, source.parent),
+                     encoding="utf-8", newline="\n")
     weight = sum(len(recording[1]) for recording in recordings if recording)
     if weight > HEAVY:
         log(f"{source.stem}: its recordings are {weight / 1e6:.1f} MB, all inside the page. Speech keeps well as "
             "MP3 or M4A at 32 to 48 kbit/s, about 0.3 MB a minute.")
+    weight = sum(len(data) for _, data, _, _ in shown_pictures.values())
+    if weight > HEAVY:
+        log(f"{source.stem}: its pictures are {weight / 1e6:.1f} MB, all inside the page. A picture 1600 pixels "
+            "wide is enough for a panel; a photograph keeps well as a JPEG.")
     made = [built]
     if gif and program:
         frames = stills(built, len(walkthrough.steps), program)

@@ -55,6 +55,26 @@ html:not(.js) .kj-listen { display: none; }  /* without the script, the browser'
 .kj-step.speaking .kj-say { padding-left: 10px; border-left: 4px solid var(--orange); }
 .kj-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 8px; }
 @media (min-width: 860px) { .kj-work { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; } }
+/* A step's picture: work done by hand, or a view of a program. It is in the
+   page once, as its class's background, and each step shows it as far down
+   as the step says. What earlier steps showed is paler, so what this step
+   uncovers stands out. Alone it has the width. With a cell, it and the cell
+   have the left half and what kiloJoule shows, the tall part, has the right. */
+.kj-pic { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 6px;
+          background-color: #fff; background-repeat: no-repeat; background-position: top left;
+          background-size: 100% auto; }
+.kj-pic::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: var(--seen, 0%);
+                  background: rgba(255, 255, 255, 0.5); }
+.kj-work.with-pic, .kj-work.only-pic { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) {
+  .kj-work.with-pic { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr;
+                      align-items: start; }
+  .kj-work.with-pic .kj-hand { grid-column: 1; grid-row: 1; }
+  .kj-work.with-pic .kj-code { grid-column: 1; grid-row: 2; }
+  .kj-work.with-pic .kj-out { grid-column: 2; grid-row: 1 / span 2; }
+}
+.kj-statement img, .kj-say img { max-width: 100%; height: auto; }
+.kj-statement img { max-height: 240px; }
 .kj-label { margin: 0 0 4px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em;
             text-transform: uppercase; color: var(--quiet); }
 .kj-code pre { margin: 0; padding: 8px 0; overflow-x: auto; background: var(--panel);
@@ -109,6 +129,12 @@ html.print.a4 { font-size: 11.6px; }
                    color: var(--quiet); font-size: 0.85rem; font-weight: 600; }
 .print .kj-step:first-of-type .kj-where-title { visibility: hidden; }  /* it's above, on the first page */
 .print .kj-work { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; }
+.print .kj-work.with-pic { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr;
+                           align-items: start; }
+.print .kj-work.with-pic .kj-hand { grid-column: 1; grid-row: 1; }
+.print .kj-work.with-pic .kj-code { grid-column: 1; grid-row: 2; }
+.print .kj-work.with-pic .kj-out { grid-column: 2; grid-row: 1 / span 2; }
+.print .kj-work.only-pic { grid-template-columns: minmax(0, 1fr); }
 .print .kj-code pre, .print .kj-out-box { overflow: visible; }
 .print .kj-step.enter .kj-out-box, .print .kj-step.enter .ln.new { animation: none; }
 

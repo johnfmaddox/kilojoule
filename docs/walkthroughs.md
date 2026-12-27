@@ -55,6 +55,7 @@ Nu_L == h_bar*L/k_air
 | `## Heading`, then text | a step and what's said about it. `$…$` is math, as in a notebook, so a dollar sign is written `\$`. |
 | a `python` code block in a step | lines the step adds to the solving cell |
 | `![narration](clip.mp3)` in a step | a recording of the step's text, for a walkthrough that is read aloud ([Narration](#narration)) |
+| a picture on a line of its own in a step | work done by hand, or a view of a program, shown beside the step's cell ([Pictures](#pictures)) |
 
 A code block says where its lines go, after the word `python`:
 
@@ -99,6 +100,27 @@ The heat rate is Newton's law of cooling. …
 
 The animated picture has no sound: it keeps its reading pace. Adding `?play` to a page's address starts it playing when it opens, though a browser may hold the sound back until the first click.
 
+## Pictures
+
+**In the text.** A picture named in the statement or in a step's text, as in any Markdown, goes inside the page with the rest: a sketch of the problem, say, in the statement.
+
+**A step's picture.** A picture on a line of its own in a step has a panel of its own, with its description as the panel's label:
+
+```markdown
+## Get the coefficient from a Nusselt number
+
+![Worked by hand](hand/plate.png#to-27)
+
+In convection, …
+```
+
+- **Hand work.** Write the solution on one page, in the order it's thought through, and save the page as a picture. In each step, `#to-N` after the picture's name shows its top N percent, so the page is uncovered a part at a time as the cell grows. What earlier steps showed is paler; what the step adds is at full strength. A step can also have a picture all its own, with no `#to-N`.
+- **Beside the cell.** The picture and the cell have the left half, and what kiloJoule shows has the right, so the hand work and the typed work can be read against each other.
+- **A tour.** A walkthrough whose steps have pictures and no code is a guide to an interface: each step is its picture, at the full width, with its text above. So is a step that comes before the cell has any lines.
+- **PNG, JPEG, GIF, SVG and WebP** pictures are taken. A picture is inside the page once, however many steps show it. One 1600 pixels wide is enough for a panel, and the build says so when the pictures pass 2 MB.
+
+The animated picture and the PDF have the pictures too.
+
 ## Building
 
 ```bash
@@ -132,6 +154,7 @@ To put a walkthrough in a page of your own, use a frame: `<iframe class="kj-walk
 ## Not here yet
 
 - A recording to show how narration sounds: the walkthrough above has none. A video of a narrated walkthrough, for where neither a page nor a silent picture will do; it needs ffmpeg.
-- Handwritten work beside the steps.
+- A recording of hand work as it's written, such as a tablet's screen recording, played with its step.
+- A walkthrough with pictures to show them: the one above has none.
 - The same steps as a notebook, and as pages shaped for a slide: the PDF's are a sheet of paper's.
-- Steps that show pictures of an editor, for guides to the VS Code and JupyterLab extensions.
+- Guides to the VS Code and JupyterLab extensions written this way: the steps can show their views, and none is written yet.
