@@ -206,6 +206,14 @@ def test_section_lines_only_for_materials_that_have_them():
         fs.section_lines(ax, patch, "wood")
 
 
+def test_a_labels_backing_is_see_through_gray_with_a_hairline_border():
+    _, ax = fs.canvas(4, 4)
+    box = fs.label(ax, (2, 2), "L", bbox=fs.caption_box()).get_bbox_patch()
+    r, g, b, alpha = box.get_facecolor()
+    assert r == g == b < 1 and 0 < alpha < 1
+    assert box.get_edgecolor() == matplotlib.colors.to_rgba(fs.INK) and 0 < box.get_linewidth() < fs.LW["thin"]
+
+
 def test_a_fluid_is_gray_unless_told_otherwise():
     _, ax = fs.canvas(4, 4)
     fs.fluid(ax, 0, 0, 1, 1)

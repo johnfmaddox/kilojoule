@@ -48,7 +48,7 @@ A schematic is drawn in drawing units: 1 u is half an inch at the figure's print
 | `label(ax, xy, "T_s", role="unknown")` | a quantity to find: the symbol and "= ?" |
 | `label(ax, xy, text="indoor air", size="small")` | a caption in gray |
 
-Give values as quantities, not text, so the units are always set the same way. `qty(q, 1)` rounds to one decimal place. Other keywords (`ha`, `va`, `color`, `bbox`, `gid`) go to matplotlib's `ax.text`; `bbox=caption_box()` puts white behind a label over a pattern.
+Give values as quantities, not text, so the units are always set the same way. `qty(q, 1)` rounds to one decimal place. Other keywords (`ha`, `va`, `color`, `bbox`, `gid`) go to matplotlib's `ax.text`; `bbox=caption_box()` puts a see-through gray box with a hairline border behind a label over a pattern.
 
 ## Parts
 

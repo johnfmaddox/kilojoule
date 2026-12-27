@@ -38,6 +38,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Circle, FancyArrowPatch, PathPatch, Polygon
 from matplotlib.collections import LineCollection
+from matplotlib.colors import to_rgb
 from matplotlib.path import Path as MPath
 import schemdraw
 import schemdraw.elements as elm
@@ -45,7 +46,7 @@ import schemdraw.elements as elm
 from kilojoule import fonts
 
 __all__ = [
-    "UNIT", "WIDTHS", "FONT", "LW", "INK", "INK2", "RULE", "HATCH", "ROLE", "FLUID", "SERIES", "MATERIALS",
+    "UNIT", "WIDTHS", "FONT", "LW", "INK", "INK2", "RULE", "HATCH", "LABEL_BOX", "ROLE", "FLUID", "SERIES", "MATERIALS",
     "use_style", "canvas", "trim", "save", "unit_text", "qty", "label", "caption_box",
     "material", "material_polygon", "section_lines", "stipple", "batt", "fluid", "tube",
     "heat_arrow", "flow_arrow", "radiation_arrow",
@@ -72,12 +73,14 @@ LW = {  # points
     "guide": 0.5,  # alignment guides (dotted)
     "data": 1.5,  # plotted data lines (= 2 px at 96 dpi)
     "grid": 0.5,  # plot gridlines
+    "box": 0.3,  # border of a label's backing
 }
 
 INK = "#1a1a1a"  # outlines, primary text
 INK2 = "#5f5f5f"  # dimensions, captions, secondary text
 RULE = "#c4c4c4"  # guides, gridlines
 HATCH = "#7a7a7a"  # hatching ink
+LABEL_BOX = "#e9e9e9"  # behind a label over a pattern, drawn see-through
 
 ROLE = {  # what a mark means; each also differs by shape (docs/figures.md)
     "heat": "#c8362d",  # filled broad arrow
@@ -310,8 +313,9 @@ def label(ax, xy, sym=None, value=None, role="given", size="size",
 
 
 def caption_box():
-    """White backing for a label set over hatching."""
-    return dict(boxstyle="round,pad=0.18,rounding_size=0.12", fc="white", ec="none", alpha=0.92)
+    """Backing for a label set over a pattern: see-through gray, with round
+    corners and a hairline border."""
+    return dict(boxstyle="round,pad=0.25,rounding_size=0.3", fc=(*to_rgb(LABEL_BOX), 0.8), ec=INK, lw=LW["box"])
 
 
 # --------------------------------------------------------------------------
