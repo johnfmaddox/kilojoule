@@ -1,7 +1,7 @@
 ---
 title: Walkthroughs
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Walkthroughs
@@ -54,6 +54,7 @@ Nu_L == h_bar*L/k_air
 | a `python setup` code block | the notebook's first cell: the imports, `kj.setup(...)` and the givens. It runs before every step, and the page keeps it folded away above the cell. |
 | `## Heading`, then text | a step and what's said about it. `$…$` is math, as in a notebook, so a dollar sign is written `\$`. |
 | a `python` code block in a step | lines the step adds to the solving cell |
+| `![narration](clip.mp3)` in a step | a recording of the step's text, for a walkthrough that is read aloud ([Narration](#narration)) |
 
 A code block says where its lines go, after the word `python`:
 
@@ -77,6 +78,27 @@ cell: "%%showcalc"
 
 Write names that are unknown at a step as `Unknown(...)`, or leave them undefined. A name the preset already has, such as `h` or `k` in `"heat transfer"`, is a column of the states table and isn't taken as unknown; `h_bar` and `k_air` are free.
 
+## Narration
+
+A walkthrough can be read aloud. Record each step's text as a clip of its own, put the clips beside the walkthrough's file, and name each one in its step, the way a picture is named:
+
+```markdown
+## Start from what's asked
+
+![narration](cooling-a-plate/1-start.m4a)
+
+The heat rate is Newton's law of cooling. …
+```
+
+- **Play** then plays each step's clip and moves on a moment after it ends. A step with no clip stays up long enough to read. **Listen**, beside a step's heading, plays that step alone.
+- **The step's text is the captions.** It's on the page while its clip plays, with a bar beside it, so read the text as it's written, or change the text to what was said.
+- **A clip for each step**, not one long recording, so a step can be recorded again, moved or dropped without the rest.
+- **MP3, M4A, Ogg and WAV** files are taken. A phone's voice recorder gives M4A. Speech keeps well at 32 to 48 kbit/s, about 0.3 MB a minute; an uncompressed WAV is ten times that.
+- **The clips go inside the page**, so it's still one file, larger by their size. The build says so when they pass 2 MB.
+- A path with a space in it is written with `%20`, as in any Markdown link.
+
+The animated picture has no sound: it keeps its reading pace. Adding `?play` to a page's address starts it playing when it opens, though a browser may hold the sound back until the first click.
+
 ## Building
 
 ```bash
@@ -95,7 +117,7 @@ It writes two files for each walkthrough, into `docs/_static/walkthroughs` unles
 
 ## The page
 
-- **Back**, **Next**, the dots and the left and right arrow keys move between steps; Home and End go to the first and the last. **Play** moves on by itself, giving each step time to be read.
+- **Back**, **Next**, the dots and the left and right arrow keys move between steps; Home and End go to the first and the last. **Play** moves on by itself, giving each step time to be read, or to be heard when it has a recording.
 - The lines a step adds are marked in the cell. A screen reader is told "added" before each.
 - An equation wider than its panel is drawn smaller, so that all of it shows.
 - Without JavaScript the page is all the steps in order.
@@ -104,6 +126,7 @@ To put a walkthrough in a page of your own, use a frame: `<iframe class="kj-walk
 
 ## Not here yet
 
-- Spoken narration with captions, and handwritten work beside the steps.
+- A recording to show how narration sounds: the walkthrough above has none. A video of a narrated walkthrough, for where neither a page nor a silent picture will do; it needs ffmpeg.
+- Handwritten work beside the steps.
 - A page for each step as a PDF, for slides and print, and the same steps as a notebook.
 - Steps that show pictures of an editor, for guides to the VS Code and JupyterLab extensions.

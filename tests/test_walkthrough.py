@@ -146,6 +146,68 @@ def test_a_page_needs_nothing_that_kilojoule_doesnt(tool):
     assert "markdown_it" not in source and "mdit_py_plugins" not in source
 
 
+NARRATED = """# T
+## One
+
+![narration](clips/My%20first.mp3)
+
+Read this aloud.
+
+```python
+a = 1
+```
+
+## Two
+
+Nothing is read here.
+"""
+
+
+def test_a_steps_recording_is_named_in_its_text_and_taken_out_of_it(tool):
+    one, two = tool.parse(NARRATED, "test").steps
+    assert one.voice == "clips/My first.mp3"          # %20 is a space, as in any Markdown link
+    assert one.text == "Read this aloud."
+    assert two.voice == "" and two.text == "Nothing is read here."
+
+
+@pytest.mark.parametrize("text, says", [
+    ("# T\n![narration](a.mp3)\n## One\nwords\n", "before the first step"),
+    ("# T\n## One\n![narration](a.mp3)\n![narration](b.mp3)\n", "2 recordings"),
+])
+def test_a_recording_belongs_to_one_step(tool, text, says):
+    with pytest.raises(tool.WalkthroughError, match=says):
+        tool.parse(text, "test")
+
+
+def test_a_picture_in_a_steps_text_is_not_a_recording(tool):
+    step = tool.parse("# T\n## One\n![a plate](plate.png)\n", "test").steps[0]
+    assert step.voice == "" and "plate.png" in step.text
+
+
+def test_recordings_are_read_from_beside_the_file(tool, tmp_path):
+    walkthrough = tool.parse(NARRATED, "test")
+    with pytest.raises(tool.WalkthroughError, match="isn't at"):
+        tool.voices(walkthrough, tmp_path)
+    (tmp_path / "clips").mkdir()
+    (tmp_path / "clips" / "My first.mp3").write_bytes(b"sound")
+    assert tool.voices(walkthrough, tmp_path) == [("audio/mpeg", b"sound"), None]
+
+
+def test_the_page_holds_a_steps_recording_and_a_button_to_hear_it(tool):
+    walkthrough = tool.parse(NARRATED, "test")
+    page = tool.page(walkthrough, [None, None], "t.md", [("audio/mpeg", b"sound"), None])
+    assert page.count("<audio ") == 1 and page.count('class="kj-listen"') == 1
+    assert 'src="data:audio/mpeg;base64,c291bmQ="' in page         # "sound", inside the page
+    first, second = page.split('<section class="kj-step"')[1:]
+    assert "<audio " in first and "<audio " not in second
+    assert "My%20first" not in page and "Read this aloud." in page  # the link is gone, the text is the captions
+
+
+def test_a_page_with_no_recordings_has_no_sound(tool):
+    page = tool.page(tool.parse(SMALL, "small"), [None, None, None], "small.md")
+    assert "<audio " not in page and 'class="kj-listen"' not in page
+
+
 def test_an_empty_cell_is_said_to_be_empty(tool):
     walkthrough = tool.parse("# T\n## One\nOnly words.\n", "test")
     assert tool.stages(walkthrough) == [[]]

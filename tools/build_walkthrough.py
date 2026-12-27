@@ -12,15 +12,19 @@ which this builds when no file is named) that also reads as a lesson:
   ``python`` code blocks with the lines the step adds to the solving cell.
   A block says where its lines go after ``python``: ``top``, ``end`` (the
   default), ``above TEXT``, ``below TEXT`` or ``replace TEXT``, where TEXT
-  is how the one line it means starts.
+  is how the one line it means starts;
+- for a step that is read aloud, ``![narration](clip.mp3)`` in the step: a
+  recording of its text. The page's Play then plays each step's clip and
+  moves on when it ends, with the step's text as the captions.
 
 Each step's cell is run in a kernel of its own, as a notebook run from the
 top would give it, and what kiloJoule shows is kept. A step that raises or
 warns stops the build. The results are
 
-- ``NAME.html``: one page with every step. It's whole in one file (only
-  MathJax is fetched), so it can be opened from a disk, put on any web
-  server, or shown in a frame, as ``docs/walkthroughs.md`` does;
+- ``NAME.html``: one page with every step. It's whole in one file, its
+  recordings too (only MathJax is fetched), so it can be opened from a
+  disk, put on any web server, or shown in a frame, as
+  ``docs/walkthroughs.md`` does;
 - ``NAME.gif``: the steps as an animated picture, for a README or a slide,
   where a script can't run (taken with Edge or Chrome).
 
@@ -38,6 +42,7 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "docs" / "walkthroughs"
@@ -53,6 +58,12 @@ PLACES = ("setup", "top", "end", "above", "below", "replace")
 STILL_WIDTH, SCALE = 960, 1.5
 #: how many kernels, or browsers, work at once
 WORKERS = 4
+#: a step's recording: an image-style link to a sound file, on a line of its own or in the text
+VOICE = re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+\.(mp3|m4a|ogg|oga|opus|wav))>?\s*\)", re.I)
+SOUNDS = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "ogg": "audio/ogg", "oga": "audio/ogg",
+          "opus": "audio/ogg", "wav": "audio/wav"}
+#: past this, a page's recordings are worth making smaller (bytes)
+HEAVY = 2_000_000
 
 
 class WalkthroughError(Exception):
@@ -64,6 +75,7 @@ class Step:
     title: str
     text: str = ""  # Markdown
     adds: list = field(default_factory=list)  # (place, anchor, code)
+    voice: str = ""  # its recording, as the file names it (a path from the file's folder)
 
 
 @dataclass
@@ -135,8 +147,16 @@ def parse(text, name="walkthrough"):
         raise WalkthroughError(f"{name}: no title; start with a '# Title' line")
     if not steps:
         raise WalkthroughError(f"{name}: no steps; each starts with a '## ' heading")
-    for step in steps:
-        step.text = step.text.strip("\n")
+    if VOICE.search("\n".join(statement)):
+        raise WalkthroughError(f"{name}: a recording comes before the first step; put it in the step it reads")
+    for number, step in enumerate(steps, 1):
+        clips = VOICE.findall(step.text)
+        if len(clips) > 1:
+            raise WalkthroughError(f"{name}, step {number} ({step.title}): {len(clips)} recordings; a step has one")
+        if clips:
+            step.voice = unquote(clips[0][0])
+            step.text = VOICE.sub("", step.text)
+        step.text = re.sub(r"\n{3,}", "\n\n", step.text).strip("\n")
     return Walkthrough(name, title, "\n".join(statement).strip("\n"), "\n\n".join(setup),
                        settings.get("cell", "%%showcalc --solve"), steps, text)
 
@@ -237,14 +257,34 @@ def shown(outputs, render):
     return "\n".join(parts)
 
 
+def voices(walkthrough, folder):
+    """Each step's recording as (kind of sound, its bytes), or None: read from beside the walkthrough's file"""
+    found = []
+    for number, step in enumerate(walkthrough.steps, 1):
+        if not step.voice:
+            found.append(None)
+            continue
+        path = Path(folder) / step.voice
+        if not path.is_file():
+            raise WalkthroughError(f"{walkthrough.name}, step {number} ({step.title}): "
+                                   f"its recording, {step.voice}, isn't at {path}")
+        found.append((SOUNDS[path.suffix[1:].lower()], path.read_bytes()))
+    return found
+
+
 def seconds(step):
     """How long a step stays up when the walkthrough plays: time to read it, and to look"""
     words = len(re.findall(r"\w+", step.title + " " + step.text))
     return round(min(max(2 + words / 4, 5), 14))
 
 
-def page(walkthrough, outputs, source_name):
-    """The page: every step, with the player's styles and script around them"""
+def page(walkthrough, outputs, source_name, recordings=None):
+    """The page: every step, with the player's styles and script around them
+
+    ``recordings`` is what ``voices`` gives: the page holds each step's
+    recording itself, so it stays one file."""
+    import base64
+
     from pygments import highlight
     from pygments.formatters import HtmlFormatter
     from pygments.lexers import PythonLexer
@@ -286,7 +326,17 @@ def page(walkthrough, outputs, source_name):
         '<button type="button" class="kj-move" id="kj-next">Next \u25B6</button>'
         "</nav>",
     ]
-    for number, (step, cell, output) in enumerate(zip(walkthrough.steps, stages(walkthrough), outputs), 1):
+    recordings = recordings or [None] * total
+    for number, (step, cell, output, recording) in enumerate(
+            zip(walkthrough.steps, stages(walkthrough), outputs, recordings), 1):
+        voice = ""
+        if recording:
+            # without the script, the browser's own player; with it, the Listen button and Play
+            voice = ('<p class="kj-hear"><button type="button" class="kj-listen" aria-pressed="false">'
+                     "\u25B6 Listen</button>"
+                     f'<audio class="kj-voice" controls preload="metadata" '
+                     f'src="data:{recording[0]};base64,{base64.b64encode(recording[1]).decode("ascii")}">'
+                     "</audio></p>")
         lines = [(walkthrough.cell, False), *cell]
         rows = listing(lines, "The solving cell at this step").replace(
             '<span class="ln">', '<span class="ln magic">', 1)
@@ -294,7 +344,7 @@ def page(walkthrough, outputs, source_name):
         parts.append(
             f'<section class="kj-step" data-seconds="{seconds(step)}" '
             f'aria-label="Step {number} of {total}: {html.escape(step.title)}">'
-            f'<div class="kj-say"><h2>{number}. {html.escape(step.title)}</h2>{render(step.text)}</div>'
+            f'<div class="kj-say"><h2>{number}. {html.escape(step.title)}</h2>{voice}{render(step.text)}</div>'
             '<div class="kj-work">'
             f'<div class="kj-code"><p class="kj-label">The cell so far</p>{given}{rows}</div>'
             '<div class="kj-out"><p class="kj-label">kiloJoule shows</p>'
@@ -374,7 +424,12 @@ def build(source, folder, program=None, gif=True, log=print):
     except ValueError:
         shown_name = source.name
     built = folder / f"{source.stem}.html"
-    built.write_text(page(walkthrough, outputs, shown_name), encoding="utf-8", newline="\n")
+    recordings = voices(walkthrough, source.parent)
+    built.write_text(page(walkthrough, outputs, shown_name, recordings), encoding="utf-8", newline="\n")
+    weight = sum(len(recording[1]) for recording in recordings if recording)
+    if weight > HEAVY:
+        log(f"{source.stem}: its recordings are {weight / 1e6:.1f} MB, all inside the page. Speech keeps well as "
+            "MP3 or M4A at 32 to 48 kbit/s, about 0.3 MB a minute.")
     made = [built]
     if gif and program:
         frames = stills(built, len(walkthrough.steps), program)
