@@ -125,3 +125,145 @@ def test_a_starred_argument_isnt_read_as_emphasis():
 ])
 def test_a_decisions_number_is_left_out_of_the_reference(docstring, shown):
     assert _read(_conf()._internal_notes, docstring) == shown
+
+
+# ------------------------------------------------- how the docstrings are written
+#
+# What the reference shows is written for whoever uses kiloJoule, in one style:
+#
+# - a summary of what the call does or what the thing is, with no period at its end (a colon, when an
+#   example follows);
+# - then what else there is to know, and an example;
+# - then the fields: every argument in the signature's order as ``:param name:`` (a class's own values
+#   as ``:ivar name:``), ``:returns:``, and ``:raises Error:``;
+# - the types are type hints on the signature, not words in the text, and a default isn't repeated:
+#   "(default: ...)" says what leaving an argument out means, when the signature doesn't;
+# - nothing about how it's done inside, and no decision's number: those go in a comment by the code.
+
+import ast
+import inspect
+
+_FIELD = re.compile(r"^:(param|ivar|returns?|raises)\b")
+_NAMED = re.compile(r"^:(param|ivar) (?:\\?\*{0,2})(\w+):", re.M)
+_OTHER_LAYOUT = re.compile(r"^\s*(Args|Arguments|Parameters|Returns|Raises|Yields|Attributes|Examples?|Notes?):?\s*\n(\s*-{3,}\s*\n)?",
+                           re.M)
+_DECISION = re.compile(r"\(D\d{1,3}\b|\bD\d{2,3}\)|roadmap feature|\(roadmap")
+
+
+def _constructor(cls):
+    """What a class is made with, as the reference shows it: its ``__new__`` or ``__init__``, its own or
+    the nearest kiloJoule class's"""
+    for klass in cls.__mro__:
+        if not klass.__module__.startswith("kilojoule") or issubclass(klass, BaseException):
+            return None
+        for name in ("__new__", "__init__"):
+            if name in vars(klass):
+                found = vars(klass)[name]
+                return found.__func__ if isinstance(found, staticmethod) else found
+    return None
+
+
+def _shown():
+    """``(name, the callable whose signature is shown or None, its docstring's text, kind)`` for
+    everything the reference documents with autodoc"""
+    seen = []
+    for page, kind, target in _documented():
+        if not kind.startswith("auto"):
+            continue
+        found = _resolve(target)
+        if isinstance(found, type):
+            made = _constructor(found)
+            text = inspect.getdoc(found) or ""
+            if made is not None and inspect.getdoc(made) and made.__doc__:
+                text += "\n\n" + inspect.cleandoc(made.__doc__)
+            seen.append((target, made, text, "class"))
+        else:
+            seen.append((target, found, inspect.getdoc(found) or "", "function"))
+    for page in PAGES:
+        for target, members in MEMBERS.findall(_blocks(page)):
+            cls = _resolve(target)
+            for member in (m.strip() for m in members.split(",")):
+                static = inspect.getattr_static(cls, member)
+                if isinstance(static, property):
+                    seen.append((f"{target}.{member}", static.fget, inspect.getdoc(static.fget) or "", "property"))
+                else:
+                    found = getattr(cls, member)
+                    seen.append((f"{target}.{member}", found, inspect.getdoc(found) or "", "function"))
+    return seen
+
+
+def _parameters(function):
+    return [p for p in inspect.signature(function).parameters.values()
+            if p.name not in ("self", "cls") and not p.name.startswith("_")]
+
+
+def test_what_the_reference_shows_has_type_hints():
+    missing = []
+    for name, function, _, kind in _shown():
+        if function is None:
+            continue
+        signature = inspect.signature(function)
+        bare = [p.name for p in _parameters(function) if p.annotation is inspect.Parameter.empty]
+        if bare:
+            missing.append(f"{name}: {', '.join(bare)}")
+        if kind != "class" and signature.return_annotation is inspect.Signature.empty:
+            missing.append(f"{name}: what it returns")
+    assert missing == []
+
+
+def test_every_argument_the_reference_shows_is_described():
+    wrong = []
+    for name, function, text, kind in _shown():
+        if function is None or kind == "property":
+            continue
+        has = [p.name for p in _parameters(function)]
+        described = [n for _, n in _NAMED.findall(text)]
+        params = [n for k, n in _NAMED.findall(text) if k == "param"]
+        if missing := [n for n in has if n not in described]:
+            wrong.append(f"{name}: no :param for {', '.join(missing)}")
+        if extra := [n for n in params if n not in has]:
+            wrong.append(f"{name}: :param for {', '.join(extra)}, which it doesn't take")
+        if [n for n in params if n in has] != [n for n in has if n in params]:
+            wrong.append(f"{name}: its :param fields aren't in the signature's order")
+    assert wrong == []
+
+
+def test_the_docstrings_the_reference_shows_are_in_one_style():
+    wrong = []
+    for name, _, text, _ in _shown():
+        if not text.strip():
+            wrong.append(f"{name}: no docstring")
+            continue
+        summary = text.split("\n\n")[0].strip()
+        if summary.endswith("."):
+            wrong.append(f"{name}: its summary ends with a period")
+        if "Default value" in text:
+            wrong.append(f"{name}: '(Default value = ...)'; say what leaving it out means, '(default: ...)', or nothing")
+        if _DECISION.search(text):
+            wrong.append(f"{name}: a decision's number, which goes in a comment")
+        if re.search(r"^:r?type\b", text, re.M):
+            wrong.append(f"{name}: a :type or :rtype field; the type hint says it")
+        if _OTHER_LAYOUT.search(text):
+            wrong.append(f"{name}: sections of another layout (Args:, Parameters ----)")
+        lines = text.split("\n")
+        first = next((i for i, line in enumerate(lines) if _FIELD.match(line)), None)
+        if first is not None:
+            after = [line for line in lines[first:] if line.strip() and not _FIELD.match(line) and not line.startswith(" ")]
+            if after:
+                wrong.append(f"{name}: text after its fields ({after[0][:40]!r}); the fields come last")
+    assert wrong == []
+
+
+def test_no_docstring_in_the_library_has_another_layout():
+    """Google's ``Args:`` and NumPy's underlined ``Parameters``, wherever they are"""
+    root = PAGES[0].parent.parent.parent / "kilojoule"
+    wrong = []
+    for path in sorted(root.rglob("*.py")):
+        if "templates" in path.parts:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                text = ast.get_docstring(node) or ""
+                if _OTHER_LAYOUT.search(text) or re.search(r"^\s*:r?type\b", text, re.M):
+                    wrong.append(f"{path.relative_to(root.parent)}:{node.lineno} {node.name}")
+    assert wrong == []

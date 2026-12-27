@@ -39,6 +39,21 @@ sys.path.insert(0, os.path.join(__location__, ".."))
 autoclass_content = "both"
 # Members in the order a page names them, or the order they're written in.
 autodoc_member_order = "bysource"
+# An argument's type is shown with its description, from the type hint on the
+# signature, so the signature itself stays short enough to read.
+autodoc_typehints = "description"
+autodoc_typehints_description_target = "documented_params"
+
+# kiloJoule's Quantity is a class Pint builds, which calls itself
+# pint.SubstanceQuantity. In the reference it goes by the name a notebook
+# writes, which is also its entry's (reference/quantities.md).
+try:
+    from kilojoule.units import Quantity as _Quantity
+except ImportError:
+    pass
+else:
+    _Quantity.__module__ = "kilojoule"
+    _Quantity.__qualname__ = _Quantity.__name__ = "Quantity"
 
 # -- General configuration ---------------------------------------------------
 

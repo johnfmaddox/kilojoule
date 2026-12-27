@@ -58,6 +58,16 @@ kiloJoule now needs Python 3.14.
   internal and deprecated modules no longer are.
   tests/test_reference.py fails when a page names something that's
   gone, or when a name on ``kj`` isn't on any page.
+- The docstrings of what the reference shows, 376 functions, classes
+  and members, are written for whoever uses kiloJoule, in one style:
+  what the call does, each argument in the signature's order, what it
+  returns and what it raises. Their signatures have type hints, which
+  ``help()``, ``?`` in a notebook and an editor's tooltip show, and the
+  reference lists each argument's type with its description. A default
+  is no longer repeated in the text, and notes for whoever works on the
+  code (which helper does it, which decision of the roadmap it follows)
+  moved to comments. No call behaves differently.
+  tests/test_reference.py keeps it so.
 - Two pages to start from: docs/install.md (installing with uv, pip or
   conda, the notebook programs, what each optional feature needs, and
   what to do when it goes wrong) and docs/first-notebook.md, which works
