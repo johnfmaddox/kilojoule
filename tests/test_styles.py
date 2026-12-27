@@ -350,6 +350,16 @@ def test_a_declared_unknown_is_its_marked_name_equal_to_a_question_mark():
     assert unknowns.value_latex(Unknown("kJ")) == r"{?}\ \mathrm{kJ}"
 
 
+def test_a_design_variable_is_two_question_marks():
+    from kilojoule.display import Quantities
+
+    namespace = {"Quantity": Quantity, "Design": Design}
+    output = _calc("D = Design('mm', bounds=(10, 50))\n", namespace, solve=True).cell_output
+    assert DESIGN % "D" + r" &=  {??}\ \mathrm{mm}" in output and "design variable}" not in output
+    listed = str(Quantities(["D"], namespace={"D": Design("mm", bounds=(10, 50))}))
+    assert "{ " + DESIGN % "D" + r" }&={ {??}\ \mathrm{mm} }" in listed
+
+
 def test_a_listed_unknown_has_the_mark_on_its_name():
     from kilojoule.display import Quantities
 
@@ -402,7 +412,7 @@ def _designing():
 def test_a_design_variable_has_a_blue_diamond_ahead_until_its_optimized():
     output = _calc("r = Design(bounds=(0.5, 4))\ny = r*(3 - r)\n", _designing(), solve=True).cell_output
     design = DESIGN % "r"
-    assert design + r" &=  \text{design variable}" in output
+    assert design + r" &=  {??}" in output
     assert UNKNOWN % "y" + " &=   " + design + r"  \cdot" in output
     assert "- $" + design + "$ is a design variable on line 2" in output
 
@@ -411,7 +421,7 @@ def test_an_optimized_value_looks_like_any_other_by_default():
     output = _calc(PARABOLA, _designing(), solve=True).cell_output
     design = DESIGN % "r"
     # its own line and the report's range are about the variable being chosen
-    assert design + r" &=  \text{design variable}" in output
+    assert design + r" &=  {??}" in output
     assert "**Maximized** $y$ over $" + design + r" \in \left[ 0.5,\ 4.0 \right]$" in output
     # the optimum, and the lines that use it, are plain
     assert "  r &= 1.5" in output and r"z &=   2  \cdot  r" in output
@@ -425,7 +435,7 @@ def test_mark_resolved_fills_the_diamond_of_an_optimized_value():
     assert "  " + optimized + " &= 1.5" in output  # the report's optimum
     assert r"z &=   2  \cdot  " + optimized in output  # a later line
     assert r"y &=   " + optimized + r"  \cdot" in output  # an earlier line, drawn again
-    assert DESIGN % "r" + r" &=  \text{design variable}" in output  # still the variable chosen
+    assert DESIGN % "r" + r" &=  {??}" in output  # still the variable chosen
 
 
 def test_the_known_role_styles_values_but_not_targets_or_indices():

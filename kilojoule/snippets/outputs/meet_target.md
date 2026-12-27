@@ -1,5 +1,5 @@
 \begin{align}
-  {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu D}}} &=  \text{design variable}\ \left[ \mathrm{mm} \right] 
+  {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu D}}} &=  {??}\ \mathrm{mm} 
 \end{align}
 
 \begin{align}

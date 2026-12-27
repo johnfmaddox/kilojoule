@@ -2469,8 +2469,8 @@ def is_declaration(value) -> bool:
 def declaration_latex(value) -> str:
     """``Unknown("degC")`` as LaTeX: a plain ``?`` with
     its units, as a value still to find (``? °C``, as a placeholder's is);
-    ``Unknown("degC", of=t)``, ``?(t) °C``; ``Design(...)``, *design
-    variable* with its units in brackets; ``kj.Variable("min")``,
+    ``Unknown("degC", of=t)``, ``?(t) °C``; ``Design(...)``, ``?? mm``: two marks for a
+    value that's chosen, not found; ``kj.Variable("min")``,
     *variable*"""
     from ..display import name_to_latex
     from ..units import display_units
@@ -2484,8 +2484,6 @@ def declaration_latex(value) -> str:
         # T = Unknown("degC", of=t), or of=(t, x)
         names = ",\\ ".join(name_to_latex(str(_magnitude(v))) for v in calculus.function_variables(value))
         word = f"{{?}}\\left( {names} \\right)"
-    elif is_design(value):
-        word = "\\text{design variable}"
     else:
         return placeholder_latex(value)
     units = getattr(value, "units", None)
@@ -2500,11 +2498,18 @@ def declaration_latex(value) -> str:
     return f"{word}\\ \\left[ {unit_text} \\right]"
 
 
+def _question(value) -> str:
+    """The value of what has none yet: ``?`` for an unknown, still to
+    find, and ``??`` for a design variable, still to choose. A group, so
+    it's an ordinary symbol, spaced from the = as a value is"""
+    return "{??}" if is_design(value) else "{?}"
+
+
 def placeholder_latex(value) -> str:
     """A placeholder's right side (``x = ...``, roadmap D85) as LaTeX: a
     plain ?, with its units. The target's name carries the unknown's
     style; the ? is its value, still to find, and is written as one"""
-    text = "{?}"  # a group: an ordinary symbol, spaced from the = as a value is
+    text = _question(value)
     units = getattr(value, "units", None)
     if units is None:
         return text
@@ -2661,7 +2666,7 @@ def value_latex(value, significant_figures=5) -> str:
         return array_latex(value)
     # an unnamed unknown, Unknown("kJ"), is shown as a ?: a value still to find
     unnamed = _classes()[1]
-    names = {s: "{?}" if isinstance(s, unnamed) else style(
+    names = {s: _question(value) if isinstance(s, unnamed) else style(
                  element_latex(s) if hasattr(s, "kilojoule_base") else name_to_latex(s.name), s)
              for s in _unknown_symbols(magnitude)}
     if isinstance(magnitude, _classes()[0]):

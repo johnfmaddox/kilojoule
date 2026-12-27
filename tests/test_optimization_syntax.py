@@ -294,7 +294,7 @@ UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu %s}}}"
 def test_design_variables_are_in_the_design_style():
     output = _calc(CYCLE, p_1=Quantity(100, "kPa")).cell_output
     # the line that declares it, and the lines that use it
-    assert DESIGN % "r_{p}" + r" &=  \text{design variable}" in output
+    assert DESIGN % "r_{p}" + r" &=  {??}" in output
     assert UNKNOWN % "p_{2}" + " &=   " + DESIGN % "r_{p}" + r"  \cdot  p_{1}" in output
     assert UNKNOWN % "W" + " &=   " + UNKNOWN % "p_{2}" + r"  \cdot  " + DESIGN % "n" in output
     # the closing list, where a line depends on one
@@ -304,7 +304,7 @@ def test_design_variables_are_in_the_design_style():
 
 def test_a_design_variables_line_gives_its_units():
     output = _calc("D = Design('in', values=[1, 2, 4])\n").cell_output
-    assert DESIGN % "D" + r" &=  \text{design variable}\ \left[ \mathrm{in} \right]" in output
+    assert DESIGN % "D" + r" &=  {??}\ \mathrm{in}" in output
 
 
 def test_a_substituted_form_keeps_the_design_style():

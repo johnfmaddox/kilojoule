@@ -159,7 +159,8 @@ kiloJoule now needs Python 3.14.
   unknown function as ``?(t)``. Where a cell's values are listed, an
   unknown's name has the mark and its value is the ``?``, in place of
   the word *unknown*. The ``?`` is plain, in a placeholder (``x = ...``)
-  too: the name carries the ``unknown`` style.
+  too: the name carries the ``unknown`` style. A design variable's
+  value is ``??`` (its line read *design variable [mm]*).
 - A style's mark can have its own color and position:
   ``kj.Style("gray", mark="filled circle", mark_color="#E07A2F",
   mark_position="ahead")``. A mark is ``"below"`` the symbol unless the

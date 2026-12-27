@@ -893,7 +893,7 @@ def test_in_the_report_the_optimizers_lines_follow_its_report():
     first, _, report = output.partition("**Maximized**")
     # in its place: the line as written, unmarked now; the line that declares r keeps its mark
     assert "  y &=   r  \\cdot  \\left(  3 - r  \\right)  \n\\end{align}" in first and "1.5" not in first
-    assert styles.apply("design", "r") + " &=  \\text{design variable}" in first
+    assert styles.apply("design", "r") + " &=  {??}" in first
     # after the report's optimum: the line with it
     assert report.index("r &= 1.5") < report.index("y &=   r  \\cdot  \\left(  3 - r  \\right)  \\\\")
     assert "&=   1.5   \\cdot  \\left(  3 -  1.5   \\right)" in report

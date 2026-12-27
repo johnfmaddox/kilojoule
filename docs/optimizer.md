@@ -16,7 +16,7 @@ kj.maximize(rho)
 ```
 
 > [!example] Output
-> ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu T}}} = \text{design variable}\ [\mathrm{^\circ C}]$
+> ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu T}}} = {??}\ \mathrm{^\circ C}$
 >
 > $\rho = \mathrm{density}(T = T,\ p = 1\ \mathrm{atm}) = \mathrm{density}(T = 3.9782\ \mathrm{^\circ C},\ p = 1\ \mathrm{atm}) = 999.97\ \mathrm{kg/m^3}$
 >
