@@ -135,17 +135,17 @@ t = (Q/Wdot_e).to("min")
 > [!example] Output
 > $$
 > \begin{aligned}
->   {\underset{?}{t}} &=  \frac{ Q }{ {\underset{?}{\dot{W}_{e}}} } 
+>   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu t}}} &=  \frac{ Q }{ {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_{e}}}} } 
 > \end{aligned}
 > $$
 >
 > **Unknowns**
 >
-> - ${\underset{?}{\dot{W}_{e}}}$ isn't defined; used on line 2; units kW from its name
-> - ${\underset{?}{t}}$ (line 2) depends on ${\underset{?}{\dot{W}_{e}}}$; units min
+> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_{e}}}}$ isn't defined; used on line 2; units kW from its name
+> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu t}}}$ (line 2) depends on ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_{e}}}}$; units min
 <!-- kj:end -->
 
-In a plain cell this would be an error. In a `%%kilojoule` cell, `Wdot_e` is an *unknown*: it's marked with a `?`, and the cell lists what's missing. So you can write a solution in the order you think of it, and fill in values as you find them.
+In a plain cell this would be an error. In a `%%kilojoule` cell, `Wdot_e` is an *unknown*: it's gray, with an orange dot ahead of it, and the cell lists what's missing. So you can write a solution in the order you think of it, and fill in values as you find them.
 
 The kettle's label says 1500 W. Give the power its value in a new cell:
 
@@ -218,7 +218,7 @@ total = Q + m_w
 > [!example] Output
 > $$
 > \begin{aligned}
->   {\underset{?}{\mathrm{total}}} &=  Q + m_{w} \\
+>   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \mathrm{total}}}} &=  Q + m_{w} \\
 >     &= 334.12\ \mathrm{kJ} + 0.99821\ \mathrm{kg}\\
 >     &= ??
 > \end{aligned}

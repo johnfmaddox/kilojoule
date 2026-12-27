@@ -23,6 +23,7 @@ _PREAMBLE = r"""% Written by kilojoule.build_assignment; changes are lost when i
 \ifPDFTeX\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\usepackage{textcomp}\fi
 \usepackage[margin=0.9in]{geometry}
 \usepackage{amsmath,amssymb,booktabs,longtable,array,multicol,pdflscape}
+\usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \IfFileExists{cancel.sty}{\usepackage{cancel}}{}
 \setlength{\parindent}{0pt}

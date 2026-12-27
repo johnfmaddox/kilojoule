@@ -2601,23 +2601,18 @@ def role(value=None) -> str:
 def _said(latex: str, value=None) -> str:
     """`latex` styled as the unknown `value`, where `latex` itself says
     it's unknown: a placeholder's ``?``, or the word an unnamed unknown is
-    shown as. The style's own ``?`` mark is left off, since it would say
-    so twice"""
-    import dataclasses
-
+    shown as. The style's own mark is left off, since it would say so
+    twice"""
     from .. import styles
 
-    found = styles.style(role(value))
-    if found.mark == "?":
-        found = dataclasses.replace(found, mark=None)
-    return found.apply(latex)
+    return styles.style(role(value)).without_mark().apply(latex)
 
 
 def style(latex: str, value=None) -> str:
     """`latex` styled as the unknown `value`: in ``params["styles.unknown"]``
-    (a ``?`` under it unless changed), or ``params["styles.design"]``
-    for a design variable (an open diamond under it;
-    :mod:`kilojoule.styles`)"""
+    (gray, with an orange dot ahead of it, unless changed), or
+    ``params["styles.design"]`` for a design variable (gray, with a blue
+    diamond ahead of it; :mod:`kilojoule.styles`)"""
     from .. import styles
 
     return styles.apply(role(value), latex)
@@ -2668,7 +2663,9 @@ def value_latex(value, significant_figures=5) -> str:
         # a coefficient of 1.0 isn't written: x, not 1.0 x
         rounded = rounded.xreplace({f: sympy.Integer(int(f)) for f in rounded.atoms(sympy.Float) if abs(float(f)) == 1})
         names = {s: name_to_latex(s.name) for s in rounded.free_symbols}
-    text = sympy.latex(rounded, symbol_names=names)
+    # parenthesize_super: a name with a raised mark ahead of it has a ^ in
+    # its LaTeX, and is one symbol: {name}^{2}, not (name)^{2}
+    text = sympy.latex(rounded, symbol_names=names, parenthesize_super=False)
     units = getattr(value, "units", None)
     if units is None:
         return text

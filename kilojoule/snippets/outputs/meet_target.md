@@ -1,5 +1,5 @@
 \begin{align}
-  {\underset{\diamond}{D}} &=  \text{design variable}\ \left[ \mathrm{mm} \right] 
+  {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu D}}} &=  \text{design variable}\ \left[ \mathrm{mm} \right] 
 \end{align}
 
 \begin{align}
@@ -8,7 +8,7 @@
     &= 1.6297\ \frac{\mathrm{m}}{\mathrm{s}}
 \end{align}
 
-**Closest to the target** $\mathrm{Vel}_{\mathrm{pipe}} = 1.5\ \frac{\mathrm{m}}{\mathrm{s}}$ over ${\underset{\diamond}{D}} \in \{ 15\ \mathrm{mm}, 20\ \mathrm{mm}, 25\ \mathrm{mm}, 32\ \mathrm{mm}, 40\ \mathrm{mm}, 50\ \mathrm{mm} \}$: each of the 6 values tried; 6 points evaluated.
+**Closest to the target** $\mathrm{Vel}_{\mathrm{pipe}} = 1.5\ \frac{\mathrm{m}}{\mathrm{s}}$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu D}}} \in \{ 15\ \mathrm{mm}, 20\ \mathrm{mm}, 25\ \mathrm{mm}, 32\ \mathrm{mm}, 40\ \mathrm{mm}, 50\ \mathrm{mm} \}$: each of the 6 values tried; 6 points evaluated.
 
 \begin{align}
   \mathrm{Vel}_{\mathrm{pipe}} &= 1.6297\ \frac{\mathrm{m}}{\mathrm{s}} \\

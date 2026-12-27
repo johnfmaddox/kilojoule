@@ -51,7 +51,7 @@ For example, with `mdot`, `c_p`, `T_1` and `T_2` known and `Wdot` not:
 > $$
 > \begin{aligned}
 >    \dot{Q} - \dot{W}  &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
->    389.44\ \mathrm{kW} - {\underset{?}{\dot{W}}}  &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) 
+>    389.44\ \mathrm{kW} - {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}}}}  &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) 
 > \end{aligned}
 > $$
 >

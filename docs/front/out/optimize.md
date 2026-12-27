@@ -1,5 +1,5 @@
 \begin{align*}
-  {\underset{\diamond}{L_{\mathrm{ins}}}} &=  \text{design variable}\ \left[ \mathrm{mm} \right] 
+  {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} &=  \text{design variable}\ \left[ \mathrm{mm} \right] 
 \end{align*}
 
 \begin{align*}
@@ -8,14 +8,14 @@
     &= 116.04\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}
 \end{align*}
 
-**Minimized** $\mathrm{cost}$ over ${\underset{\diamond}{L_{\mathrm{ins}}}} \in \left[ 20.0\ \mathrm{mm},\ 300.0\ \mathrm{mm} \right]$: symbolically, where its derivative is zero and at the ends of the range; 3 points evaluated, and 19 more for the plot.
+**Minimized** $\mathrm{cost}$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} \in \left[ 20.0\ \mathrm{mm},\ 300.0\ \mathrm{mm} \right]$: symbolically, where its derivative is zero and at the ends of the range; 3 points evaluated, and 19 more for the plot.
 
 \begin{align*}
-  \mathrm{cost} &= \frac{0.4 {\underset{\diamond}{L_{\mathrm{ins}}}}^{2} + 8415}{{\underset{\diamond}{L_{\mathrm{ins}}}}} \\
-  \frac{d \mathrm{cost}}{d {\underset{\diamond}{L_{\mathrm{ins}}}}} &= 0.8 - \frac{0.4 {\underset{\diamond}{L_{\mathrm{ins}}}}^{2} + 8415}{{\underset{\diamond}{L_{\mathrm{ins}}}}^{2}} = 0
+  \mathrm{cost} &= \frac{0.4 {{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}}^{2} + 8415}{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}} \\
+  \frac{d \mathrm{cost}}{d {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}} &= 0.8 - \frac{0.4 {{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}}^{2} + 8415}{{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}}^{2}} = 0
 \end{align*}
 
-It's zero at ${\underset{\diamond}{L_{\mathrm{ins}}}} = 145.05\ \mathrm{mm}$. The formula has $\mathrm{cost}$ in USD/m² and ${\underset{\diamond}{L_{\mathrm{ins}}}}$ in mm. Compared with the ends of the range, where $\mathrm{cost} = 428.77\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}$ at ${\underset{\diamond}{L_{\mathrm{ins}}}} = 20.0\ \mathrm{mm}$ and $\mathrm{cost} = 148.05\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}$ at ${\underset{\diamond}{L_{\mathrm{ins}}}} = 300.0\ \mathrm{mm}$, it's the smallest.
+It's zero at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 145.05\ \mathrm{mm}$. The formula has $\mathrm{cost}$ in USD/m² and ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}$ in mm. Compared with the ends of the range, where $\mathrm{cost} = 428.77\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}$ at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 20.0\ \mathrm{mm}$ and $\mathrm{cost} = 148.05\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}$ at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 300.0\ \mathrm{mm}$, it's the smallest.
 
 \begin{align*}
   \mathrm{cost} &= 116.04\ \frac{\mathrm{USD}}{\mathrm{m}^{2}} \\

@@ -1,9 +1,9 @@
 \begin{align}
-  {\underset{?}{T_{\mathrm{si}}}} &=  \text{unknown}\ \left[ \mathrm{{}^{\circ}C} \right] 
+  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{\mathrm{si}}}}} &=  \text{unknown}\ \left[ \mathrm{{}^{\circ}C} \right] 
 \end{align}
 
 \begin{align}
-  {\underset{?}{T_{\mathrm{so}}}} &=  \text{unknown}\ \left[ \mathrm{{}^{\circ}C} \right] 
+  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{\mathrm{so}}}}} &=  \text{unknown}\ \left[ \mathrm{{}^{\circ}C} \right] 
 \end{align}
 
 \begin{align}

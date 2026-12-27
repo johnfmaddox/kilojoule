@@ -960,6 +960,13 @@ def _micro_signs(latex):
     )
 
 
+def _hex_colors(latex):
+    """`latex` with a style's ``\\color{#RRGGBB}`` as LaTeX spells it"""
+    from ..styles import for_latex
+
+    return for_latex(latex)
+
+
 def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
     """Compile a minimal standalone document that measures the real
     rendered width of each string in `snippets` (each treated as
@@ -1042,7 +1049,7 @@ def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
         # `aligned` of a multi-column layout, a matrix) or an escaped
         # "\&" is real content.
         measured_snippet = "".join(_alignment_cells(snippet))
-        lines.append(r"\settowidth{\kjmeasuredlen}{$\displaystyle %s$}" % _micro_signs(measured_snippet))
+        lines.append(r"\settowidth{\kjmeasuredlen}{$\displaystyle %s$}" % _hex_colors(_micro_signs(measured_snippet)))
         lines.append(r"\typeout{KJ-WIDTH-%d=\the\kjmeasuredlen}" % i)
     lines.append(r"\end{document}")
 
@@ -2013,6 +2020,13 @@ def compile_latex(tex_path, engine="xelatex", passes=2):
         reports a LaTeX error (message includes the offending ``! ...``
         line(s) and a pointer to the full `.log`)
     """
+    # a style's "#RRGGBB" color, which the notebook's engines read as it
+    # is, in LaTeX's spelling (kilojoule.styles.for_latex)
+    from ..styles import for_latex
+
+    source = tex_path.read_text(encoding="utf-8")
+    if for_latex(source) != source:
+        tex_path.write_text(for_latex(source), encoding="utf-8")
     for i in range(passes):
         try:
             result = subprocess.run(

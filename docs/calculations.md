@@ -160,17 +160,17 @@ Wdot_c = mdot*c_p*(T_3 - T_1)
 > [!example] Output
 > $$
 > \begin{aligned}
->   {\underset{?}{\dot{W}_{c}}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  {\underset{?}{T_{3}}} - T_{1}  \right)  
+>   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_{c}}}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{3}}}} - T_{1}  \right)  
 > \end{aligned}
 > $$
 >
 > **Unknowns**
 >
-> - ${\underset{?}{T_{3}}}$ isn't defined; used on line 2; units °C from its name
-> - ${\underset{?}{\dot{W}_{c}}}$ (line 2) depends on ${\underset{?}{T_{3}}}$; units kW
+> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{3}}}}$ isn't defined; used on line 2; units °C from its name
+> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_{c}}}}$ (line 2) depends on ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{3}}}}$; units kW
 <!-- kj:end -->
 
-- The mark is a `?` under the symbol. [Styles by role](styles.md) changes it.
+- An unknown is gray, with a raised orange dot ahead of it. [Styles by role](styles.md) changes that.
 - With the solver on, a cell's equations are solved for its unknowns ([Solving equations](solver.md)).
 - `--strict` turns this off for a cell: an undefined name stops it, as it does in Python.
 

@@ -22,7 +22,7 @@ p_atm = Quantity(1, "atm")
 
 ## Start from what's asked
 
-The heat rate is Newton's law of cooling. Everything in it is given except the heat transfer coefficient, so say that $\overline{h}$ is unknown and write the law anyway. kiloJoule puts a ? under each name that has no value yet.
+The heat rate is Newton's law of cooling. Everything in it is given except the heat transfer coefficient, so say that $\overline{h}$ is unknown and write the law anyway. kiloJoule shows each name that has no value yet in gray, with an orange dot ahead of it.
 
 ```python
 h_bar = Unknown("W/m^2/K")

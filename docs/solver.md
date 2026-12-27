@@ -146,7 +146,7 @@ The cell then reads as the equations as you wrote them, followed by their soluti
 - A value an equation gives outright, as in `q == Quantity(100, 'kJ/kg')`, is shown as its value alone.
 - When one statement lets the solver find several groups of unknowns, each group's solution follows its own note.
 
-**The lines in their places.** A line keeps its symbolic form. Once the solver has given its unknowns values, their marks change with them: by default a solved name has no mark, so the `?` under it goes; with `styles.mark_resolved` on, it has a check mark in place of the `?` ([Styles by role](styles.md#marking-found-values)). A line whose unknowns aren't all solved keeps its marks.
+**The lines in their places.** A line keeps its symbolic form. Once the solver has given its unknowns values, their marks change with them: by default a solved name has no mark, so the dot ahead of it goes and it's black like any other value; with `styles.mark_resolved` on, it has a check mark under it ([Styles by role](styles.md#marking-found-values)). A line whose unknowns aren't all solved keeps its marks.
 
 - A line in an earlier cell loses its marks too, in that cell's output, which is updated where it is. Its list of unknowns leaves out the ones solved. If the values are cleared again, the marks come back.
 - The optimizer's lines follow its report the same way ([Optimizing a design](optimizer.md)): in their places they lose their marks, and after the report each is drawn with the optimum.

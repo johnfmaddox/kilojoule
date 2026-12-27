@@ -271,10 +271,11 @@ def _shortcuts(value):
 
 
 def _style_parts():
-    from kilojoule.styles import COLORS, DECORATIONS, MARKS
+    from kilojoule.styles import COLORS, DECORATIONS, HEX_PATTERN, MARK_POSITIONS, MARKS
 
-    return {"color": {"enum": list(COLORS)}, "decoration": {"enum": list(DECORATIONS)},
-            "mark": {"enum": list(MARKS)}}
+    color = {"anyOf": [{"enum": list(COLORS)}, {"type": "string", "pattern": HEX_PATTERN}]}
+    return {"color": color, "decoration": {"enum": list(DECORATIONS)}, "mark": {"enum": list(MARKS)},
+            "mark_color": color, "mark_position": {"enum": list(MARK_POSITIONS)}}
 
 
 @_takes(type="object", properties=_style_parts, additionalProperties=False)
@@ -583,7 +584,7 @@ def _parameters():
         # -- styles
         **{
             f"styles.{role}": _Parameter(_default_style(role), _style, f"how {doc} is highlighted: "
-                                         "a Style, or a dict with mark, color and decoration (kilojoule.styles)")
+                                         "a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles)")
             for role, doc in styles.ROLES.items()
         },
         "styles.mark_resolved": _Parameter(

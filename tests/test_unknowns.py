@@ -52,7 +52,7 @@ def _squeezed(text):
     return text.replace("\\ ", "").replace(" ", "")
 
 
-UNKNOWN = r"{\underset{?}{"
+UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu "
 
 
 def test_an_undefined_name_is_an_unknown_and_the_cell_carries_on():
@@ -62,7 +62,7 @@ def test_an_undefined_name_is_an_unknown_and_the_cell_carries_on():
     # unknowns never enter the namespace (guideline 3)
     assert "h" not in namespace and "T_2" not in namespace
     output = calc.cell_output
-    assert UNKNOWN + "h}}" in output and UNKNOWN + "T_{2}}}" in output
+    assert UNKNOWN + "h}}}" in output and UNKNOWN + "T_{2}}}}" in output
     assert "**Unknowns**" in output
 
 
@@ -77,7 +77,7 @@ def test_show_adds_the_substituted_form_and_the_result_with_unknowns_as_symbols(
     namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
     output = _squeezed(_calc("h = c_p*(T_2 - T_1)  #[show=snr]\n", namespace).cell_output)
     assert "300\\mathrm{K}" in output
-    assert "1.005" + UNKNOWN.replace(" ", "") + "T_{2}}}-301.5" in output
+    assert "1.005" + UNKNOWN.replace(" ", "") + "T_{2}}}}-301.5" in output
 
 
 def test_the_notebook_default_for_lines_with_unknowns_is_a_setting(monkeypatch):
@@ -106,7 +106,7 @@ def test_later_lines_see_the_target_as_an_unknown_with_its_dependencies():
     assert entries["Qdot"].depends == ("h",)
     # a name that gives units (Qdot: power) keeps them, rather than kJ/s
     assert entries["Qdot"].value.units == kilojoule.ureg.kW
-    assert UNKNOWN + "\\dot{Q}}}" in calc.cell_output
+    assert UNKNOWN + "\\dot{Q}}}}" in calc.cell_output
 
 
 def test_an_unknown_from_an_earlier_cell_is_still_unknown():
@@ -136,7 +136,7 @@ def test_a_line_that_needs_numbers_makes_its_target_unknown():
     entry = unknowns.registry(namespace).entries["h_3"]
     assert entry.depends == ("T_2",) and entry.units_from == "name"
     assert namespace["q"] == 1 and "h_3" not in namespace
-    assert UNKNOWN + "h_{3}}}" in calc.cell_output
+    assert UNKNOWN + "h_{3}}}}" in calc.cell_output
 
 
 def test_a_name_that_held_a_value_is_removed_with_a_note():
@@ -270,7 +270,7 @@ def test_a_line_that_calls_a_function_with_an_unknown_doesnt_run_it():
     assert kept == []
     entry = unknowns.registry(namespace).entries["h_2"]
     assert entry.depends == ("T_2",) and entry.units_from == "name"
-    assert UNKNOWN + "h_{2}}}" in calc.cell_output
+    assert UNKNOWN + "h_{2}}}}" in calc.cell_output
 
 
 def test_arithmetic_and_numpy_calls_are_worked_out():
@@ -328,7 +328,7 @@ def test_a_table_entry_with_unknowns_is_remembered_and_not_stored():
     assert (entry.kind, entry.source, entry.depends) == ("depends", "T[1] + dT", ("dT",))
     assert entry.column is states.dict["T"] and entry.state == "2"
     assert entry.value.units == ureg.K
-    assert UNKNOWN + "{T}_{ 2 }}}" in calc.cell_output
+    assert UNKNOWN + "{T}_{ 2 }}}}" in calc.cell_output
 
 
 def test_a_table_entry_written_as_a_table_cell_is_remembered_too():
@@ -344,7 +344,7 @@ def test_later_lines_use_the_remembered_table_entry():
     assert states.dict["h"].dict == {}
     entry = unknowns.registry(namespace).entries["h[2]"]
     assert entry.depends == ("T[2]",) and entry.value.units == ureg.kJ / ureg.kg
-    assert "c_{p}  \\cdot  " + UNKNOWN + "{T}_{ 2 }}}" in calc.cell_output
+    assert "c_{p}  \\cdot  " + UNKNOWN + "{T}_{ 2 }}}}" in calc.cell_output
 
 
 def test_a_table_value_from_an_earlier_run_is_removed_with_a_note():
@@ -421,7 +421,7 @@ def test_an_undefined_name_used_with_an_index_gives_an_unknown_per_element():
     assert entries["cp[3]"].kind == "undefined" and entries["cp[3]"].base == "cp" and entries["cp[3]"].index == 3
     assert "cp" not in entries and "cp" not in namespace
     assert entries["q"].depends == ("cp[3]",)
-    assert UNKNOWN + "{\\mathrm{cp}}_{ 3 }}}" in calc.cell_output
+    assert UNKNOWN + "{ \\mathrm{cp} }_{ 3 }}}}" in calc.cell_output
 
 
 def test_an_element_takes_its_units_from_the_name():
@@ -445,7 +445,7 @@ def test_elements_in_a_comprehension_are_unknowns():
     entry = unknowns.registry(namespace).entries["r"]
     assert entry.depends == ("cp[1]", "cp[2]")
     assert unknowns.unknown_names(entry.expression) == {"cp[1]", "cp[2]"}
-    assert UNKNOWN + "{\\mathrm{cp}}_{ i }}}" in calc.cell_output
+    assert UNKNOWN + "{\\mathrm{cp}}_{ i }}}}" in calc.cell_output
 
 
 def test_an_element_can_be_declared():
@@ -602,7 +602,7 @@ def test_a_placeholder_is_an_unknown_still_to_do_in_its_unit_comments_units():
     calc = _calc("Wdot_T = ...   # [MW]\nWdot_net = Wdot_T - Quantity(1, 'MW')\n", namespace)
     output = calc.cell_output
     # the target, marked as an unknown, equal to a ?, in its units; the unit comment isn't shown
-    assert _squeezed(UNKNOWN + r"\dot{W}_{T}}}&=?\mathrm{MW}") in _squeezed(output)
+    assert _squeezed(UNKNOWN + r"\dot{W}_{T}}}}&={\color{gray}{?}}\mathrm{MW}") in _squeezed(output)
     assert "[MW]" not in output
     assert r"is still to do (line 2); units MW. It held $5\ \mathrm{MW}$ before this run; that's removed" in output
     # bound to nothing (guideline 3), and later lines use it as an unknown
@@ -620,7 +620,7 @@ def test_a_placeholder_without_a_unit_comment_takes_its_names_or_columns_units()
     output = calc.cell_output
     assert "units kJ/kg from its name" in output
     assert "units °C from its column" in output
-    assert "\\eta}}$ is still to do (line 4); units dimensionless" in output
+    assert "\\eta}}}$ is still to do (line 4); units dimensionless" in output
     assert "no units: give them in a comment, `answer = ...   # [kJ/kg]`" in output
     assert "2" not in states.dict["T"].dict  # the table isn't changed
 

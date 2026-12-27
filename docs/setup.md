@@ -252,13 +252,13 @@ display(Markdown("\n".join(_rows)))
 | `optimize.grid_points` | how many points across a design variable's range the optimizer evaluates before it refines the best: this many for one variable, fewer each for more | `21` |
 | `optimize.method` | how the optimizer searches: 'auto' symbolically where the objective works out to a formula in the design variables (no property calls) over at most three ranges, and numerically otherwise; 'symbolic' only symbolically; 'numeric' only numerically; method= says otherwise for one call | `'auto'` |
 | `optimize.max_combinations` | the most combinations of listed design values (Design(..., values=[...])) the optimizer tries one by one, each with a search over the ranges; past it, maximize and minimize search by differential evolution, and target and tradeoff stop | `1000` |
-| `styles.unknown` | how a name or table entry with no value yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | mark ? |
-| `styles.design` | how a design variable (Design(...)) the optimizer hasn't picked yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | mark diamond |
-| `styles.known` | how a name or table entry with a value, in a calculation's symbolic form is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | plain |
-| `styles.solved` | how a name or table entry whose value the solver found, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | plain |
-| `styles.optimized` | how a design variable the optimizer has picked a value for, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | plain |
-| `styles.result` | how a calculation's result (the r stage) is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | plain |
-| `styles.emphasis` | how a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box is highlighted: a Style, or a dict with mark, color and decoration (kilojoule.styles) | decoration double underline |
+| `styles.unknown` | how a name or table entry with no value yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | mark filled circle, color gray |
+| `styles.design` | how a design variable (Design(...)) the optimizer hasn't picked yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | mark filled diamond, color gray |
+| `styles.known` | how a name or table entry with a value, in a calculation's symbolic form is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | plain |
+| `styles.solved` | how a name or table entry whose value the solver found, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | plain |
+| `styles.optimized` | how a design variable the optimizer has picked a value for, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | plain |
+| `styles.result` | how a calculation's result (the r stage) is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | plain |
+| `styles.emphasis` | how a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box is highlighted: a Style, or a dict with mark, mark_color, mark_position, color and decoration (kilojoule.styles) | decoration double underline |
 | `styles.mark_resolved` | whether a value that was found is marked where styles.solved or styles.optimized gives it no style: a check under what the solver found, a filled diamond under what the optimizer picked | `False` |
 <!-- kj:end -->
 

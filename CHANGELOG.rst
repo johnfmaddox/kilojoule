@@ -127,10 +127,15 @@ kiloJoule now needs Python 3.14.
   marks with ``styles.mark_resolved``. The optimizer's lines follow its
   report the same way. The default, ``"in place"``, is as before.
   See docs/solver.md.
-- The default styles by role are now black marks in place of colored
-  boxes. An unknown has a ``?`` under it (was red and
-  underlined), a design variable an open diamond (was a purple box), and
-  an emphasized line a black double underline (was blue). A value the
+- The default styles by role are now small marks in place of colored
+  boxes. An unknown is gray with a raised orange dot ahead of it (was
+  red and underlined), a design variable gray with a small blue diamond
+  ahead of it (was a purple box), and an emphasized line has a black
+  double underline (was blue). A mark ahead of a symbol leaves the
+  line's height and its parentheses as they are. The two colors are
+  written as ``\color{#E07A2F}``, which LaTeX can't read:
+  ``kj.export_pdf()``, worksheets, keys and rubrics rewrite it, and
+  plain ``jupyter nbconvert --to pdf`` stops on it. A value the
   solver found is no longer shaded lime: it looks like any other value,
   as does a design variable once the optimizer has picked its value.
   ``kj.setup(..., styles={"mark_resolved": True})`` marks them, with a
@@ -138,6 +143,11 @@ kiloJoule now needs Python 3.14.
   one. To keep an old look, set it, for example
   ``styles={"unknown": {"color": "red", "decoration": "underline"}}``.
   See docs/styles.md.
+- A style's mark can have its own color and position:
+  ``kj.Style("gray", mark="filled circle", mark_color="#E07A2F",
+  mark_position="ahead")``. A mark is ``"below"`` the symbol unless the
+  style says ``"ahead"``. A color can be any ``"#RRGGBB"`` as well as a
+  name.
 - A style can have a ``mark``, a small symbol under the name:
   ``kj.Style(mark="?")``, with ``check``, ``circle``, ``filled circle``,
   ``diamond``, ``filled diamond``, ``square``, ``filled square``,

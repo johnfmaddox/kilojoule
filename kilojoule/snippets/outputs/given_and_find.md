@@ -19,9 +19,9 @@
 ### Find
 
 \begin{align}
-  {\underset{?}{\dot{Q}}} &=  \text{unknown}\ \left[ \mathrm{W} \right] 
+  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{Q}}}} &=  \text{unknown}\ \left[ \mathrm{W} \right] 
 \end{align}
 
 **Unknowns**
 
-- ${\underset{?}{\dot{Q}}}$ is declared unknown on line 9; units W. It held a `ProcessColumn` before this run; that's removed
+- ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{Q}}}}$ is declared unknown on line 9; units W. It held a `ProcessColumn` before this run; that's removed

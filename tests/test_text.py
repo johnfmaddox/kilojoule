@@ -8,7 +8,7 @@ from kilojoule.display import Calculations, Text
 from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
-UNKNOWN = r"{\underset{?}{"
+UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu "
 
 
 @pytest.fixture(autouse=True)

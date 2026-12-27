@@ -1093,6 +1093,12 @@ def _micro_signs(latex):
     )
 
 
+def _hex_colors(latex):
+    """`latex` with a kiloJoule style's ``\\color{#RRGGBB}`` as LaTeX
+    spells it, ``\\color[HTML]{RRGGBB}`` (kilojoule.styles.for_latex)"""
+    return re.sub(r"\\color\{#([0-9A-Fa-f]{6})\}", lambda m: "\\color[HTML]{%s}" % m.group(1).upper(), latex)
+
+
 def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
     """Compile a minimal standalone document that measures the real
     rendered width of each string in `snippets` (each treated as
@@ -1166,7 +1172,7 @@ def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
         # environment (the `aligned` of a multi-column layout, a matrix) or
         # an escaped "\&" is real content.
         measured_snippet = "".join(_alignment_cells(snippet))
-        lines.append(r"\settowidth{\kjmeasuredlen}{$\displaystyle %s$}" % _micro_signs(measured_snippet))
+        lines.append(r"\settowidth{\kjmeasuredlen}{$\displaystyle %s$}" % _hex_colors(_micro_signs(measured_snippet)))
         lines.append(r"\typeout{KJ-WIDTH-%d=\the\kjmeasuredlen}" % i)
     lines.append(r"\end{document}")
 
@@ -1988,6 +1994,11 @@ def convert_lettered_lists(tex_path):
 # Step 5: compile
 # ---------------------------------------------------------------------------
 def compile_latex(tex_path, engine="xelatex", passes=2):
+    # a kiloJoule style's "#RRGGBB" color, which the notebook's engines
+    # read as it is, in LaTeX's spelling
+    source = tex_path.read_text(encoding="utf-8")
+    if _hex_colors(source) != source:
+        tex_path.write_text(_hex_colors(source), encoding="utf-8")
     for i in range(passes):
         result = subprocess.run(
             [engine, "-interaction=nonstopmode", tex_path.name],

@@ -113,6 +113,13 @@ local function apply_str_replacements(el)
 end
 
 local function fix_display_math(el)
+  -- a kiloJoule style's \color{#RRGGBB}, which the notebook reads as it is,
+  -- as LaTeX spells it (kilojoule.styles.for_latex)
+  local colored = el.text:gsub('\\color{#(%x%x%x%x%x%x)}', function(hex) return '\\color[HTML]{' .. hex:upper() .. '}' end)
+  if colored ~= el.text then
+    el.text = colored
+    if not (el.mathtype == 'DisplayMath' and el.text:match('^%s*\\begin%{')) then return el end
+  end
   -- $$\begin{align}..\end{align}$$ would become \[\begin{align}..\] (an error)
   if el.mathtype == 'DisplayMath' and el.text:match('^%s*\\begin%{') then
     return raw(el.text)

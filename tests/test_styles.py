@@ -14,6 +14,9 @@ from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
 EMPHASIS = r"\underline{\underline{"
+#: the defaults for what has no value yet (D228): gray, with an orange dot or a blue diamond raised ahead
+UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu %s}}}"
+DESIGN = r"{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu %s}}}"
 
 
 @pytest.fixture(autouse=True)
@@ -75,6 +78,58 @@ def test_a_mark_goes_under_the_symbol():
     assert Style(mark="diamond").apply("x") == r"{\underset{\diamond}{x}}"
     assert Style(mark="filled diamond").apply("x") == r"{\underset{\blacklozenge}{x}}"
     assert Style(mark="?") and Style(mark="?").color is None
+
+
+def test_a_mark_goes_ahead_of_the_symbol():
+    # an empty symbol's exponent, then the symbol, in one group: no taller than an exponent (D228)
+    assert Style(mark="?", mark_position="ahead").apply("T_{2}") == r"{{}^{?}\mkern-3mu T_{2}}"
+    assert Style(mark="filled circle", mark_position="ahead").apply("x") == r"{{}^{\bullet}\mkern-1mu x}"
+    # the diamond is heavy at an exponent's size, so it's one size smaller
+    assert (Style(mark="filled diamond", mark_position="ahead").apply("x")
+            == r"{{}^{\scriptscriptstyle \blacklozenge}\mkern-2mu x}")
+    # the decoration is on the symbol, and the color on all of it
+    assert (Style("red", "underline", "?", mark_position="ahead").apply("x")
+            == r"{\color{red}{{{}^{?}\mkern-3mu \underline{x}}}}")
+    assert Style(mark="?", mark_position="ahead").applied(r"{{}^{?}\mkern-3mu x}") == r"{{}^{?}\mkern-3mu x}"
+    with pytest.raises(ValueError, match="Did you mean 'ahead'"):
+        Style(mark="?", mark_position="aheed")
+    with pytest.raises(ValueError, match="needs a mark"):
+        Style(mark_position="ahead")
+
+
+def test_a_mark_has_its_own_color():
+    assert Style(mark="?", mark_color="red").apply("x") == r"{\underset{{\color{red}{?}}}{x}}"
+    assert (Style("gray", mark="check", mark_color="teal").apply("x")
+            == r"{\color{gray}{{\underset{{\color{teal}{\checkmark}}}{x}}}}")
+    assert styles.DEFAULTS["unknown"].apply("T_{2}") == UNKNOWN % "T_{2}"
+    assert styles.DEFAULTS["design"].apply("r_{p}") == DESIGN % "r_{p}"
+    with pytest.raises(ValueError, match="needs a mark"):
+        Style(mark_color="red")
+    with pytest.raises(ValueError, match="isn't a mark color"):
+        Style(mark="?", mark_color="mauve")
+
+
+def test_a_color_can_be_any_hex_color():
+    assert Style("#E07A2F").apply("x") == r"{\color{#E07A2F}{x}}"
+    assert styles.ORANGE == "#E07A2F" and styles.BLUE == "#3B82C4"
+    for wrong in ("#E07A2", "E07A2F", "#E07A2G", "#e07a2f0"):
+        with pytest.raises(ValueError, match="'#RRGGBB'"):
+            Style(wrong)
+    with pytest.raises(ValueError, match="too dark"):
+        Style("#E07A2F", "shaded")
+
+
+def test_for_latex_spells_a_hex_color_as_latex_does():
+    # MathJax and KaTeX read \color{#E07A2F}; in LaTeX a # is a macro's parameter
+    shown = UNKNOWN % "T_{2}"
+    assert styles.for_latex(shown) == shown.replace(r"\color{#E07A2F}", r"\color[HTML]{E07A2F}")
+    assert styles.for_latex(r"{\color{#3b82c4}{x}} + {\color{red}{y}}") == r"{\color[HTML]{3B82C4}{x}} + {\color{red}{y}}"
+    assert styles.for_latex("no colors, and a # that isn't one") == "no colors, and a # that isn't one"
+
+
+def test_without_mark_keeps_the_rest():
+    assert styles.DEFAULTS["unknown"].without_mark() == Style("gray")
+    assert Style("red", "underline", "?").without_mark() == Style("red", "underline")
 
 
 def test_a_mark_with_a_color_and_a_decoration():
@@ -151,6 +206,8 @@ def test_a_style_from_a_dict_or_none():
     assert Style.of({"decoration": "boxed"}) == Style(decoration="boxed")
     assert Style.of({"mark": "?"}) == Style(mark="?")
     assert Style.of({"mark": "check", "color": "teal"}) == Style("teal", mark="check")
+    assert (Style.of({"mark": "filled circle", "mark_color": "#E07A2F", "mark_position": "ahead", "color": "gray"})
+            == styles.DEFAULTS["unknown"])
     assert Style.of(None) == Style()
     with pytest.raises(ValueError, match="'colour'"):
         Style.of({"colour": "red"})
@@ -165,17 +222,18 @@ def test_style_is_exported():
 # ------------------------------------------------------------ the settings
 
 
-def test_defaults_are_black_marks_and_rules():
-    # D213: a ? under an unknown, an open diamond under a design variable, a double rule under an
-    # emphasized line, and nothing on a value, found or given
-    assert params["styles.unknown"] == Style(mark="?")
-    assert params["styles.design"] == Style(mark="diamond")
+def test_defaults_are_marks_ahead_and_rules():
+    # D228: what has no value yet is gray, with an orange dot (an unknown) or a blue diamond (a design
+    # variable) raised ahead of it; D213: a double rule under an emphasized line, and nothing on a
+    # value, found or given
+    assert params["styles.unknown"] == Style("gray", mark="filled circle", mark_color="#E07A2F", mark_position="ahead")
+    assert params["styles.design"] == Style("gray", mark="filled diamond", mark_color="#3B82C4", mark_position="ahead")
     assert params["styles.emphasis"] == Style(decoration="double underline")
     for role in ("known", "solved", "optimized", "result"):
         assert params[f"styles.{role}"] == Style(), role
     assert params["styles.mark_resolved"] is False
     for role in styles.ROLES:
-        assert params[f"styles.{role}"].color is None, role
+        assert params[f"styles.{role}"].color in (None, "gray"), role
         assert params[f"styles.{role}"].decoration != "shaded", role  # MathJax 2 has no \\colorbox
 
 
@@ -183,10 +241,11 @@ def test_no_two_roles_look_alike():
     # with found values marked too, each highlighted role still reads differently, without a color
     params["styles.mark_resolved"] = True
     shown = [styles.style(role) for role in styles.ROLES]
-    cues = [(style.mark, style.decoration) for style in shown if style]
+    cues = [(style.mark, style.mark_position, style.decoration) for style in shown if style]
     assert len(cues) == 5 and len(cues) == len(set(cues))
-    # a design variable and the optimum picked for it: the same shape, open and filled
-    assert styles.style("design").mark == "diamond" and styles.style("optimized").mark == "filled diamond"
+    # a design variable and the optimum picked for it: the same shape, ahead in gray and below in black
+    assert styles.style("design").mark == styles.style("optimized").mark == "filled diamond"
+    assert styles.style("design").mark_position == "ahead" and styles.style("optimized").mark_position == "below"
 
 
 def test_mark_resolved_marks_what_has_no_style_of_its_own():
@@ -194,7 +253,7 @@ def test_mark_resolved_marks_what_has_no_style_of_its_own():
     params["styles.mark_resolved"] = True
     assert styles.style("solved") == Style(mark="check")
     assert styles.style("optimized") == Style(mark="filled diamond")
-    assert styles.style("known") == Style() and styles.style("unknown") == Style(mark="?")
+    assert styles.style("known") == Style() and styles.style("unknown") == styles.DEFAULTS["unknown"]
     params["styles.solved"] = {"color": "teal"}
     assert styles.style("solved") == Style("teal")  # its own style, whatever the switch says
     params["styles.mark_resolved"] = False
@@ -217,7 +276,11 @@ def test_styles_are_set_checked_and_reset():
         assert params["styles.result"] == Style("purple")
     assert params["styles.result"] == Style()
     params.reset(user_file=False)
-    assert params["styles.unknown"] == Style(mark="?")
+    assert params["styles.unknown"] == styles.DEFAULTS["unknown"]
+    params["styles.design"] = {"mark": "diamond", "mark_color": "#1F4E79", "mark_position": "ahead"}
+    assert params["styles.design"] == Style(mark="diamond", mark_color="#1F4E79", mark_position="ahead")
+    with pytest.raises(ParameterError, match="styles.design"):
+        params["styles.design"] = {"mark": "diamond", "mark_position": "above"}
     assert "highlighted" in params.describe("styles.emphasis")
 
 
@@ -249,7 +312,7 @@ def test_setup_and_profiles_set_styles(tmp_path, monkeypatch):
     setup("thermo", styles={"mark_resolved": True, "unknown": {"mark": "circle"}}, quiet=True)
     assert params["styles.mark_resolved"] is True and params["styles.unknown"] == Style(mark="circle")
     setup("thermo", quiet=True)
-    assert params["styles.unknown"] == Style(mark="?")  # back to the default
+    assert params["styles.unknown"] == styles.DEFAULTS["unknown"]  # back to the default
     assert params["styles.mark_resolved"] is False
     with pytest.raises(ParameterError, match="Did you mean 'styles.unknown'"):
         setup("thermo", styles={"unknwn": None}, quiet=True)
@@ -265,28 +328,28 @@ def test_the_unknown_role_follows_its_style():
     assert r"\underset" not in output
 
 
-def test_an_unknown_has_a_question_mark_under_it():
+def test_an_unknown_is_gray_with_an_orange_dot_ahead_of_it():
     output = _calc("y = 2*x**3\n").cell_output
-    assert r"{\underset{?}{y}} &=   2  \cdot  {{\underset{?}{x}}}^{3}" in output
-    assert r"- ${\underset{?}{x}}$ isn't defined" in output
-    assert r"\color" not in output and r"\underline" not in output
+    assert UNKNOWN % "y" + r" &=   2  \cdot  {" + UNKNOWN % "x" + "}^{3}" in output
+    assert "- $" + UNKNOWN % "x" + "$ isn't defined" in output
+    assert r"\underset" not in output and r"\underline" not in output
 
 
-def test_a_placeholder_isnt_a_question_mark_under_a_question_mark():
+def test_a_placeholder_is_a_question_mark_without_the_mark():
     output = _calc("W = ...   # [kW]\n").cell_output
-    assert r"{\underset{?}{W}} &=  ?\ \mathrm{kW}" in output and r"\underset{?}{?}" not in output
+    assert UNKNOWN % "W" + r" &=  {\color{gray}{?}}\ \mathrm{kW}" in output and r"\bullet}}}\mkern-1mu ?" not in output
     params["styles.unknown"] = Style("red", "underline", "?")
     output = _calc("Q = ...   # [kW]\n").cell_output
     assert r"&=  {\color{red}{\underline{?}}}\ \mathrm{kW}" in output  # the rest of its style stays
 
 
-def test_an_unnamed_unknown_is_the_word_without_a_question_mark_under_it():
+def test_an_unnamed_unknown_is_the_word_without_the_mark():
     # where a value with no name of its own is listed: Q = unknown kJ
-    assert unknowns.value_latex(Unknown("kJ")) == r"\mathrm{unknown}\ \mathrm{kJ}"
+    assert unknowns.value_latex(Unknown("kJ")) == r"{\color{gray}{\mathrm{unknown}}}\ \mathrm{kJ}"
     params["styles.unknown"] = Style("red", "underline", "?")
     assert unknowns.value_latex(Unknown("kJ")) == r"{\color{red}{\underline{\mathrm{unknown}}}}\ \mathrm{kJ}"
-    params["styles.unknown"] = Style(mark="circle")  # another mark stays
-    assert unknowns.value_latex(Unknown("kJ")) == r"{\underset{\circ}{\mathrm{unknown}}}\ \mathrm{kJ}"
+    params["styles.unknown"] = Style(mark="circle")  # any mark goes: the word says it
+    assert unknowns.value_latex(Unknown("kJ")) == r"\mathrm{unknown}\ \mathrm{kJ}"
 
 
 def test_known_has_no_style_by_default():
@@ -314,7 +377,7 @@ def test_mark_resolved_puts_a_check_under_a_solved_value():
     output = _calc(SOLVING, _heating(), solve=True).cell_output
     assert r"  {\underset{\checkmark}{T_{2}}} &= 399.5" in output  # the report
     assert r"\tau &=  \frac{ {\underset{\checkmark}{T_{2}}} }{ T_{1} }" in output  # a later line
-    assert r"\underset{?}" not in output  # nothing is left unknown
+    assert r"\bullet" not in output  # nothing is left unknown
 
 
 def test_a_solved_values_own_style_is_used():
@@ -330,23 +393,23 @@ def _designing():
     return {"Quantity": Quantity, "Design": Design, "maximize": maximize}
 
 
-def test_a_design_variable_has_an_open_diamond_until_its_optimized():
+def test_a_design_variable_has_a_blue_diamond_ahead_until_its_optimized():
     output = _calc("r = Design(bounds=(0.5, 4))\ny = r*(3 - r)\n", _designing(), solve=True).cell_output
-    design = r"{\underset{\diamond}{r}}"
+    design = DESIGN % "r"
     assert design + r" &=  \text{design variable}" in output
-    assert r"{\underset{?}{y}} &=   " + design + r"  \cdot" in output
+    assert UNKNOWN % "y" + " &=   " + design + r"  \cdot" in output
     assert "- $" + design + "$ is a design variable on line 2" in output
 
 
 def test_an_optimized_value_looks_like_any_other_by_default():
     output = _calc(PARABOLA, _designing(), solve=True).cell_output
-    design = r"{\underset{\diamond}{r}}"
+    design = DESIGN % "r"
     # its own line and the report's range are about the variable being chosen
     assert design + r" &=  \text{design variable}" in output
     assert "**Maximized** $y$ over $" + design + r" \in \left[ 0.5,\ 4.0 \right]$" in output
     # the optimum, and the lines that use it, are plain
     assert "  r &= 1.5" in output and r"z &=   2  \cdot  r" in output
-    assert r"\blacklozenge" not in output and r"\checkmark" not in output
+    assert r"\underset" not in output and r"\checkmark" not in output
 
 
 def test_mark_resolved_fills_the_diamond_of_an_optimized_value():
@@ -356,7 +419,7 @@ def test_mark_resolved_fills_the_diamond_of_an_optimized_value():
     assert "  " + optimized + " &= 1.5" in output  # the report's optimum
     assert r"z &=   2  \cdot  " + optimized in output  # a later line
     assert r"y &=   " + optimized + r"  \cdot" in output  # an earlier line, drawn again
-    assert r"{\underset{\diamond}{r}} &=  \text{design variable}" in output  # still the variable chosen
+    assert DESIGN % "r" + r" &=  \text{design variable}" in output  # still the variable chosen
 
 
 def test_the_known_role_styles_values_but_not_targets_or_indices():
@@ -470,3 +533,13 @@ def test_emph_isnt_in_the_rubric():
 
 def test_hidden_emph_shows_nothing():
     assert EMPHASIS not in _calc("a = 3\nb = 2*a  #[emph hide]\n").cell_output
+
+
+def test_a_mark_ahead_isnt_part_of_a_names_plain_text():
+    from kilojoule.export._pdf import _hex_colors
+    from kilojoule.rubric._plaintext import latex_to_text
+
+    assert latex_to_text(UNKNOWN % "T_{2}" + " = 5") == "T₂ = 5"
+    assert latex_to_text(DESIGN % "r_{p}") == "r_p"
+    # the row-width measurement and the compile step write a color as LaTeX reads it
+    assert _hex_colors(UNKNOWN % "x") == styles.for_latex(UNKNOWN % "x") and "#" not in _hex_colors(UNKNOWN % "x")

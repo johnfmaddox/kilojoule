@@ -14,7 +14,7 @@ from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
-UNKNOWN = r"{\underset{?}{"
+UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu "
 i, j, k, l, p = kj.Index("i j k l p")
 delta, epsilon = kj.kronecker, kj.levi_civita
 
@@ -300,8 +300,8 @@ def test_a_line_written_out_is_drawn_again():
 
 def test_an_undefined_array_of_unknown_size_is_shown_as_an_unknown():
     output = _shown("t[i] = tau[i, j]*n[j]\n")
-    assert UNKNOWN + r"{\tau}_{ i j }" in output and r"{\tau}}$ isn't defined" in output
-    assert r"{\underset{?}{t}}$ (line 2) depends on $" in output
+    assert UNKNOWN + r"{\tau}_{ i j }" in output and r"\tau}}}$ isn't defined" in output
+    assert r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu t}}}$ (line 2) depends on $" in output
 
 
 def test_an_undefined_vector_with_units_of_its_own_for_each_element():

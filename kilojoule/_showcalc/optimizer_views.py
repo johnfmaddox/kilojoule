@@ -594,7 +594,10 @@ def derivation_markdown(search, best, objective, numeric_to_string, role) -> str
 
     def tex(expression):
         # 2.502 \times 10^{9}, as kiloJoule writes numbers elsewhere
-        return sympy.latex(_rounded(expression), symbol_names=names).replace(r" \cdot 10^{", r" \times 10^{")
+        # parenthesize_super: a name with a raised mark ahead of it has a
+        # ^ in its LaTeX, and is one symbol: {name}^{2}, not (name)^{2}
+        return sympy.latex(_rounded(expression), symbol_names=names, parenthesize_super=False).replace(
+            r" \cdot 10^{", r" \times 10^{")
 
     simple = isinstance(search.node, (ast.Name, ast.Subscript, ast.Attribute))
     rows = []

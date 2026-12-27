@@ -13,7 +13,7 @@ from kilojoule.organization import Column
 from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
-UNKNOWN = r"{\underset{?}{"
+UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu "
 
 
 @pytest.fixture(autouse=True)
@@ -138,7 +138,7 @@ def test_show_n_substitutes_the_known_values_and_highlights_the_rest():
     output = _calc("#= Qdot - Wdot = mdot*(h[2] - h[1])  #[show=sn]\n", namespace).cell_output
     rows = output.split("\\\\")
     assert len(rows) == 2
-    assert "50" in rows[1] and UNKNOWN + r"\dot{W}}}" in rows[1]
+    assert "50" in rows[1] and UNKNOWN + r"\dot{W}}}}" in rows[1]
     assert UNKNOWN not in rows[0]
 
 
@@ -254,7 +254,7 @@ def test_a_columns_name_alone_is_a_symbol():
     Vol["1"] = Quantity(3, "m^3")
     namespace = {"m": m, "Vol": Vol, "rho": Quantity(2, "kg/m^3"), "Quantity": Quantity}
     output = _calc("#= m = rho*Vol[1]  #[show=n]\n", namespace).cell_output
-    assert "Column" not in output and UNKNOWN + "m}}" in output and "3" in output
+    assert "Column" not in output and UNKNOWN + "m}}}" in output and "3" in output
 
 
 # ------------------------------------------------------ Equation("...")
@@ -551,7 +551,7 @@ def test_an_equals_statement_with_unknowns_is_shown_symbolically():
     calc = _calc("h[2] - h[1] == q_in - w_out\n", namespace)
     output = calc.cell_output
     equation = output.split("**Unknowns**")[0]
-    assert UNKNOWN + r"w_{\mathrm{out}}}}" in equation and r"\checkmark" not in equation
+    assert UNKNOWN + r"w_{\mathrm{out}}}}}" in equation and r"\checkmark" not in equation
     assert "\\\\" not in equation  # the symbolic form only, as for an unknown line
     assert "used on line 2" in output and "wasn't run" not in output  # the %%kilojoule line is 1
     assert "w_out" not in namespace and "h" not in namespace
@@ -907,8 +907,8 @@ def test_canceled_terms_are_left_out_of_the_substituted_form():
         r"Q-\cancel{W}&=m\cdot\left(\cancel{\mathrm{KE}}+h\right)+\frac{\cancel{m}\cdotx}{\cancel{m}\cdoty}"
         r"+\overset{7}{\cancel{Z}}",
         # W and KE left out, the m's of the fraction too, Z as the 7 it cancels to
-        r"{\underset{?}{Q}}&=2\mathrm{kg}\cdot{\underset{?}{h}}"
-        r"+\frac{{\underset{?}{x}}}{{\underset{?}{y}}}+7",
+        r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1muQ}}}&=2\mathrm{kg}\cdot{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1muh}}}"
+        r"+\frac{{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mux}}}}{{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1muy}}}}+7",
     ]
 
 
@@ -916,15 +916,15 @@ def test_canceled_terms_are_left_out_of_the_substituted_form():
     "side, substituted",
     [
         ("cancel(m)/V", r"=\frac{1}{2\mathrm{m}^{3}}"),  # a numerator canceled: 1
-        ("x/cancel(m)", r"={\underset{?}{x}}"),  # a denominator canceled: left out
-        ("cancel(W) - x", r"=-\left({\underset{?}{x}}\right)"),
+        ("x/cancel(m)", r"={\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mux}}}"),  # a denominator canceled: left out
+        ("cancel(W) - x", r"=-\left({\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mux}}}\right)"),
         ("cancel(m) + cancel(W)", "=0"),  # canceled whole: 0
     ],
 )
 def test_where_a_canceled_term_is_left_out(side, substituted):
     # q is known, so there's a substituted form
     rows = _rows(f"#= y = q = {side}  #[show=sn]\n", {"Quantity": Quantity, "V": Quantity(2, "m^3"), "q": 1})
-    assert rows[-1].replace("{\\underset{?}{y}}", "y").endswith(substituted)
+    assert rows[-1].replace("{\\color{gray}{{{}^{{\\color{#E07A2F}{\\bullet}}}\\mkern-1muy}}}", "y").endswith(substituted)
 
 
 def test_differentials_and_derivatives():
@@ -1049,7 +1049,7 @@ def test_display_forms_are_rendered_only_on_equation_lines():
 def test_a_display_forms_variables_outside_it_are_values():
     # T is Integral's variable inside it, and a value outside it
     rows = _rows("#= y = T + Integral(T, T)  #[show=sn]\n", {"Quantity": Quantity, "T": 7})
-    assert rows[1].startswith("{\\underset{?}{y}}&=7+\\intT\\,\\mathrm{d}T")
+    assert rows[1].startswith("{\\color{gray}{{{}^{{\\color{#E07A2F}{\\bullet}}}\\mkern-1muy}}}&=7+\\intT\\,\\mathrm{d}T")
 
 
 def test_equation_text_takes_the_same_grammar(shown):

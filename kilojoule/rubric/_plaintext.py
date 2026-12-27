@@ -185,8 +185,14 @@ def _token(r):
     return c
 
 
+#: a style's mark raised ahead of a symbol (kilojoule.styles): not part of
+#: the symbol's name
+_MARK_AHEAD = re.compile(r"\{\}\^\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\\mkern-?\d+mu ?")
+
+
 def latex_to_text(latex):
     """Plain text for a LaTeX math expression"""
+    latex = _MARK_AHEAD.sub("", latex)
     r = _Reader(latex)
     out = []
     while r.i < len(r.s):

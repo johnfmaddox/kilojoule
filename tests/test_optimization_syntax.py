@@ -282,13 +282,13 @@ CYCLE = (
 
 def test_showcalc_lists_design_variables():
     output = _calc(CYCLE, p_1=Quantity(100, "kPa")).cell_output
-    assert r"${\underset{\diamond}{r_{p}}}$ is a design variable on line 2; no units; between $2$ and $30$" in output
+    assert r"${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu r_{p}}}}$ is a design variable on line 2; no units; between $2$ and $30$" in output
     assert "is a design variable on line 3; no units; one of $0$, $1$, $2$" in output
     assert "Unknown('units')" not in output
 
 
-DESIGN = r"{\underset{\diamond}{%s}}"
-UNKNOWN = r"{\underset{?}{%s}}"
+DESIGN = r"{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu %s}}}"
+UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu %s}}}"
 
 
 def test_design_variables_are_in_the_design_style():
@@ -327,7 +327,7 @@ def test_the_design_style_is_a_setting():
     with params.context(styles={"design": None}):
         output = _calc(CYCLE, p_1=Quantity(100, "kPa")).cell_output
     assert r"$r_{p}$ is a design variable" in output
-    assert params["styles.design"] == Style(mark="diamond")
+    assert params["styles.design"] == kilojoule.styles.DEFAULTS["design"]
 
 
 def test_many_values_are_shortened_in_the_list():
@@ -409,7 +409,7 @@ def test_a_limit_between_different_dimensions_says_so():
 
 def test_a_limit_with_unknowns_is_shown_not_checked():
     output = _calc(CYCLE + "W >= Quantity(3, 'kPa')\n", p_1=Quantity(100, "kPa")).cell_output
-    assert r"{\underset{?}{W}} &\ge 3\ \mathrm{kPa}" in output
+    assert r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu W}}} &\ge 3\ \mathrm{kPa}" in output
     assert "wasn't run" not in output
 
 

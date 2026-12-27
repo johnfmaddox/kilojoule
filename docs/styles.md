@@ -1,7 +1,7 @@
 ---
 title: Styles by role
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Styles by role
@@ -10,17 +10,19 @@ updated: 2026-12-26
 
 | Role        | What it marks                                                                                        | Default                        |
 | ----------- | ---------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `unknown`   | a name or table entry with no value yet, wherever it's shown                                          | a `?` under it                 |
-| `design`    | a design variable, `kj.Design(...)`, that the optimizer picks but hasn't yet                          | an open diamond under it       |
-| `solved`    | a name or table entry whose value the solver found ([Solving equations](solver.md)), in its report and where later lines use it | none; a check mark with `mark_resolved` |
-| `optimized` | a design variable the optimizer has picked a value for ([Optimizing a design](optimizer.md)), in its report and where later lines use it | none; a filled diamond with `mark_resolved` |
+| `unknown`   | a name or table entry with no value yet, wherever it's shown                                          | gray, with a raised orange dot ahead of it |
+| `design`    | a design variable, `kj.Design(...)`, that the optimizer picks but hasn't yet                          | gray, with a small raised blue diamond ahead of it |
+| `solved`    | a name or table entry whose value the solver found ([Solving equations](solver.md)), in its report and where later lines use it | none; a check mark under it with `mark_resolved` |
+| `optimized` | a design variable the optimizer has picked a value for ([Optimizing a design](optimizer.md)), in its report and where later lines use it | none; a filled diamond under it with `mark_resolved` |
 | `known`     | a name or table entry with a value, in a calculation's symbolic form                                  | none                           |
 | `result`    | a calculation's result (the `r` stage), and each pass's result in a loop                              | none                           |
 | `emphasis`  | a line marked `#[emph]`, or `kj.Equation(..., emph=True)`: what `#[box]` would box                    | double underlined              |
 
-The defaults are black marks and rules, so the equations look like the rest of the page:
+What has no value yet is gray, with a small mark raised ahead of it; a result you emphasize has a black double rule:
 
-$$\underset{?}{h} = c_p \cdot \left( \underset{?}{T_2} - T_1 \right) \qquad w_c = c_p \cdot T_1 \cdot \left( {\underset{\diamond}{r_p}}^{0.286} - 1 \right) \qquad \eta = \underline{\underline{0.537}}$$
+$${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu h}}} = c_p \cdot \left( {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_2}}} - T_1 \right) \qquad w_c = c_p \cdot T_1 \cdot \left( {{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu r_p}}}}^{0.286} - 1 \right) \qquad \eta = \underline{\underline{0.537}}$$
+
+The mark sits where an exponent would, on the other side, so a line with an unknown is no taller than a line without one, and the parentheses around it keep their size. The dot is the logo's orange (`#E07A2F`) and the diamond a lighter tint of its blue (`#3B82C4`); both read on a light and on a dark theme, and in a grayscale print the two still differ by shape.
 
 A value that has been found is an ordinary value, so by default it looks like one. The solver's and the optimizer's reports still say which values they found.
 
@@ -40,13 +42,15 @@ The switch applies to a role with no style of its own. Give `solved` or `optimiz
 
 ## A style
 
-A style is a mark, a color, a decoration, any of them together, or none:
+A style is a mark, a color, a decoration, any of them together, or none. A mark has its own color and position:
 
 ```python
 import kilojoule as kj
 from kilojoule.symbols import *
 
 kj.Style(mark="?")                  # a ? under the symbol
+kj.Style(mark="?", mark_position="ahead")              # a raised ? ahead of it
+kj.Style("gray", mark="filled circle", mark_color="#E07A2F", mark_position="ahead")   # the default for an unknown
 kj.Style(mark="check", color="teal")
 kj.Style(color="red", decoration="underline")
 kj.Style(decoration="boxed")
@@ -54,14 +58,17 @@ kj.Style("yellow", "shaded")        # a highlighter
 kj.Style()                          # no highlight
 ```
 
-- Marks: `?`, `check`, `circle`, `filled circle`, `diamond`, `filled diamond`, `square`, `filled square`, `triangle`, `star`. A mark sits under the symbol, one size smaller. These are the ones every renderer draws.
-- Colors: `red`, `green`, `blue`, `cyan`, `magenta`, `yellow`, `black`, `gray`, `white`, `darkgray`, `lightgray`, `brown`, `lime`, `olive`, `orange`, `pink`, `purple`, `teal`, `violet`. These are the names LaTeX (`xcolor`), MathJax and KaTeX all know. Any other name is an error, because KaTeX would quietly draw it in black and LaTeX would stop on it. A color colors the symbol and its mark.
+- Marks: `?`, `check`, `circle`, `filled circle`, `diamond`, `filled diamond`, `square`, `filled square`, `triangle`, `star`. These are the ones every renderer draws.
+- Mark positions (`mark_position`): `below`, under the symbol, which is what a style with a mark gets unless it says otherwise; or `ahead`, raised in front of the symbol. A mark below makes the line taller (see the note); a mark ahead doesn't.
+- Mark colors (`mark_color`): any color a style can have. Without one, the mark has the symbol's color.
+- Colors: `red`, `green`, `blue`, `cyan`, `magenta`, `yellow`, `black`, `gray`, `white`, `darkgray`, `lightgray`, `brown`, `lime`, `olive`, `orange`, `pink`, `purple`, `teal`, `violet`. These are the names LaTeX (`xcolor`), MathJax and KaTeX all know. Any other name is an error, because KaTeX would quietly draw it in black and LaTeX would stop on it. Any other color is given as `"#RRGGBB"`, such as `"#E07A2F"` (see the note for what that means in a PDF). A color colors the symbol, and its mark unless the mark has a color of its own.
 - Decorations: `underline`, `double underline`, `boxed`, `bold`, `shaded`.
 - `shaded` puts the symbol on a background, like a highlighter. Its color is the background's: `lightgray` (the default, with no color), `yellow`, `pink`, `cyan`, `lime` or `orange`. The symbol on it is always black, so it reads in a dark theme too; a darker color is an error. A shade prints as gray, so it survives a grayscale copy, and it's drawn at each size, in an exponent too.
 - A style is exactly what you give it: `{"color": "blue"}` has no mark and no decoration.
 
 > [!note] What to expect from a style
-> - A mark adds a little depth under its symbol, so parentheses around a marked symbol are drawn slightly taller, and a line of text with one is slightly further from the next.
+> - A mark below its symbol adds depth under it. Parentheses around the symbol grow to match, up as well as down, so a line with one sits 60 to 100% further from the next, depending on the renderer. A mark ahead of its symbol adds nothing.
+> - A `"#RRGGBB"` color is written into the notebook as MathJax and KaTeX read it, `\color{#E07A2F}`. LaTeX can't read that, so kiloJoule's own PDF routes ([`kj.export_pdf()`](exporting.md), worksheets, answer keys and rubrics) rewrite it as `\color[HTML]{E07A2F}` before they compile. Plain `jupyter nbconvert --to pdf` doesn't, and stops with an error at the first one. The defaults for `unknown` and `design` use such colors, so use `kj.export_pdf()`, or give those two roles named colors.
 > - Printed in grayscale, or read by someone who can't tell red from green, a color alone is lost. Pair a color with a mark or a decoration. `purple` and `lime` are also different colors in a PDF than on screen, and purple and blue are hard to read on a dark theme.
 > - `shaded` isn't drawn in an HTML page that nbconvert exports, where the math is drawn by MathJax 2: the symbol shows as red `\colorbox` text. It's drawn in VS Code, JupyterLab and a PDF.
 > - Bold is available but isn't a default, because a bold symbol usually means a vector.
@@ -83,7 +90,7 @@ A style can also go in a profile (`[profiles.me321]` with `styles = { emphasis =
 ```toml
 [styles]
 mark_resolved = true
-unknown = { mark = "?", color = "red" }
+unknown = { mark = "?", mark_position = "below", color = "red" }
 emphasis = { color = "blue", decoration = "double underline" }
 ```
 
@@ -106,7 +113,7 @@ It works where `box` does: on calculations, `#=` lines, `==` statements and `kj.
 
 - `design` styles a design variable where `unknown` would style an unknown: in a line's symbolic and substituted forms, and in the cell's list of unknowns, which calls it "a design variable". Its own line reads `r_p = design variable`. A design variable is an unknown until the optimizer picks its value, so "the optimizer picks this" reads differently from "this is missing". An `Unknown(..., bounds=...)` is still an unknown.
 - `optimized` styles a design variable once the optimizer has picked its value: in the report's line with the optimum, and where lines use the value. The line that declares it and the report's range and derivation keep the `design` style, since there it's still the variable being chosen.
-- A placeholder, `x = ...`, is shown as the target equal to a `?` in the `unknown` style, without that style's own `?` mark. The same goes for the word "unknown" where a value with no name of its own is listed, as in `Q = unknown kJ`: neither needs a `?` under it to say so.
+- A placeholder, `x = ...`, is shown as the target equal to a `?` in the `unknown` style, without that style's mark. The same goes for the word "unknown" where a value with no name of its own is listed, as in `Q = unknown kJ`: neither needs a mark to say so.
 - `known` styles names and table entries whose value is a number, an array or a quantity. It doesn't style a calculation's target (the line is what gives it its value), a subscript's index (the `i` in `T[i]`), a loop's variable, or a name a `sum(... for i in ...)` binds.
 - A shown equation (`#=`, `Equation`) uses general symbols in its symbolic form, so no role applies there. Its substituted line highlights unknowns.
-- Every style is expanded into plain LaTeX (`\underset`, `\color`, `\underline`, `\boxed`, `\boldsymbol`, and `\colorbox` in a `\mathchoice` for `shaded`). All but `\colorbox` were checked in pdfLaTeX, XeLaTeX, LuaLaTeX, MathJax 2, MathJax 3 and KaTeX. In a PDF, the check mark and the filled shapes come from `amssymb`, which nbconvert's template and kiloJoule's own load.
+- Every style is expanded into plain LaTeX (`{}^{...}` for a mark ahead, `\underset` for a mark below, `\color`, `\underline`, `\boxed`, `\boldsymbol`, and `\colorbox` in a `\mathchoice` for `shaded`). All but `\colorbox` were checked in pdfLaTeX, XeLaTeX, LuaLaTeX, MathJax 2, MathJax 3 and KaTeX. In a PDF, the check mark and the filled shapes come from `amssymb`, which nbconvert's template and kiloJoule's own load.

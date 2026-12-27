@@ -1,5 +1,5 @@
 \begin{align*}
-  {\underset{?}{T_{s}}} &=  \text{unknown}\ \left[ \mathrm{{}^{\circ}C} \right] 
+  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{s}}}} &=  \text{unknown}\ \left[ \mathrm{{}^{\circ}C} \right] 
 \end{align*}
 
 \begin{align*}

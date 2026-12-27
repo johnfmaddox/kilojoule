@@ -13,7 +13,7 @@ from kilojoule._showcalc import solver, unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
-UNKNOWN = r"{\underset{?}{"
+UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu "
 
 
 @pytest.fixture(autouse=True)
@@ -145,7 +145,7 @@ def test_without_the_solver_nothing_is_solved():
     namespace = _heating()
     plain = _calc(REASSIGNED, namespace, solve=None).cell_output
     assert "T_2" not in namespace and "Solved" not in plain
-    assert UNKNOWN + "T_{2}}}" in plain
+    assert UNKNOWN + "T_{2}}}}" in plain
 
 
 # ---------------------------------------------------------------- roots and bounds
@@ -448,7 +448,7 @@ def test_a_labeled_line_keeps_its_number():
 def test_a_line_whose_unknowns_stay_unknown_is_left_as_it_was():
     namespace = _heating()
     output = _calc("h = c_p*(T_2 - T_1)\nz = w*2\nh = Quantity(100, 'kJ/kg')\n", namespace).cell_output
-    assert UNKNOWN + "z}}" in output and UNKNOWN + "w}}" in output
+    assert UNKNOWN + "z}}}" in output and UNKNOWN + "w}}}" in output
 
 
 def test_a_table_entry_line_is_drawn_again_and_keeps_its_solved_value():
@@ -466,7 +466,7 @@ def test_a_table_entry_line_is_drawn_again_and_keeps_its_solved_value():
 def test_with_the_solver_off_nothing_is_drawn_again():
     namespace = _heating()
     output = _calc(REASSIGNED, namespace, solve=False).cell_output
-    assert UNKNOWN + "T_{2}}}" in output and "\\x00" not in output
+    assert UNKNOWN + "T_{2}}}}" in output and "\\x00" not in output
 
 
 def test_the_rubric_gets_the_full_calculation(monkeypatch):
@@ -547,7 +547,7 @@ def test_an_earlier_line_shows_its_unknowns_again_when_the_values_are_cleared(sh
     # the line as first shown; its list of unknowns less q, which the
     # later cell's own equation solves
     assert restored.split("**Unknowns**")[0] == first.split("**Unknowns**")[0]
-    assert "T_{2}}}$ isn't defined" in restored and "depends on" not in restored
+    assert "T_{2}}}}$ isn't defined" in restored and "depends on" not in restored
 
 
 def test_a_later_cells_line_is_drawn_again_when_an_earlier_cell_re_solves(shown):
@@ -849,7 +849,7 @@ def test_in_the_report_a_group_too_large_to_write_out_is_drawn_with_its_values()
 def test_in_the_report_an_earlier_cells_line_loses_its_marks_too(shown):
     namespace = _heating()
     earlier = _calc(EARLIER, namespace, **IN_REPORT)
-    assert UNKNOWN + "T_{2}}}" in earlier.cell_output
+    assert UNKNOWN + "T_{2}}}}" in earlier.cell_output
     later = _calc(LATER, namespace, **IN_REPORT)
     (updated,) = _updates(shown, earlier)
     # the earlier cell: its line as written, unmarked, with no values, no list of unknowns and no note

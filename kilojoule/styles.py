@@ -4,8 +4,8 @@
     How ``%%kilojoule`` output highlights a symbol or a line, by its role
     (roadmap feature 2, "Styles by role").
 
-    Each role has a :class:`Style`, a mark under the symbol, a color, a
-    decoration, or any of them together, set in one place,
+    Each role has a :class:`Style`, a mark ahead of the symbol or under
+    it, a color, a decoration, or any of them together, set in one place,
     :data:`kilojoule.params`::
 
         from kilojoule import params, Style
@@ -16,15 +16,16 @@
     or in your own ``kilojoule.toml``, which applies to every notebook::
 
         [styles]
-        unknown = { mark = "?", color = "red" }
+        unknown = { mark = "?", mark_position = "below", color = "red" }
 
     The roles (:data:`ROLES`):
 
-    - ``unknown``: a name or table entry with no value yet (a ``?``
-      under it)
+    - ``unknown``: a name or table entry with no value yet (gray, with
+      a raised orange dot ahead of it)
     - ``design``: a design variable, ``Design(...)``, that the optimizer
-      picks but hasn't yet (an open diamond under it), so "the optimizer
-      picks this" reads differently from "this is missing"
+      picks but hasn't yet (gray, with a small raised blue diamond ahead
+      of it), so "the optimizer picks this" reads differently from "this
+      is missing"
     - ``known``: a name or table entry with a value, in a calculation's
       symbolic form (no style)
     - ``solved``: a name or table entry whose value the solver found
@@ -37,32 +38,46 @@
     - ``emphasis``: a line marked ``#[emph]``, or ``Equation(...,
       emph=True)``: what ``#[box]`` would box (double underlined)
 
-    The defaults are black marks and rules (D213): they read the same in
-    a grayscale print and on a dark theme, and they leave the equations
-    looking like the rest of the page. A value that has been found, by
-    the solver or the optimizer, is an ordinary value, so by default it
-    looks like one; ``params["styles.mark_resolved"] = True`` marks both
-    (:data:`RESOLVED`, D214).
+    What has no value yet is gray, with a small mark raised ahead of
+    it, where an exponent would sit on the other side (D228): a line
+    with one is no taller than a line without, and its parentheses keep
+    their size, which a mark under the symbol doesn't manage (it adds
+    60 to 100% to the line spacing where the symbol is in parentheses).
+    The marks are the logo's orange (:data:`ORANGE`) and a lighter tint
+    of its blue (:data:`BLUE`), which both read on a light and on a dark
+    theme; printed in grayscale, the dot and the diamond still differ by
+    shape. A value that has been found, by the solver or the optimizer,
+    is an ordinary value, so by default it looks like one;
+    ``params["styles.mark_resolved"] = True`` marks both
+    (:data:`RESOLVED`, D214). ``emphasis`` is a black rule (D213).
 
-    A style is expanded into plain LaTeX (``\\underset``, ``\\color``,
-    ``\\underline``, ``\\boxed``, ``\\boldsymbol``, ``\\colorbox``). LaTeX,
-    MathJax 2 and 3, and KaTeX all draw every one but the last, so the
-    notebook and the PDF match; MathJax 2 as nbconvert's HTML export
-    loads it has no ``\\colorbox``, so ``shaded`` shows there as an error
-    in red. The colors are the names all of them know (:data:`COLORS`),
-    and the marks are the ones all of them draw (:data:`MARKS`). Printed
-    in grayscale, or read by someone who can't tell the colors apart, a
-    color alone is lost, so pair a color with a mark or a decoration.
+    A style is expanded into plain LaTeX (``{}^{...}``, ``\\underset``,
+    ``\\color``, ``\\underline``, ``\\boxed``, ``\\boldsymbol``,
+    ``\\colorbox``). LaTeX, MathJax 2 and 3, and KaTeX all draw every one
+    but the last, so the notebook and the PDF match; MathJax 2 as
+    nbconvert's HTML export loads it has no ``\\colorbox``, so ``shaded``
+    shows there as an error in red. A color is one of the names all of
+    them know (:data:`COLORS`), or any color as ``"#RRGGBB"``. The
+    notebook's engines read that as it is; LaTeX can't (a ``#`` there is
+    a macro's parameter), so kiloJoule's own PDF routes
+    (:func:`kilojoule.export.export_pdf`, worksheets, keys, rubrics)
+    rewrite it as ``\\color[HTML]{RRGGBB}`` with :func:`for_latex` before
+    they compile. Plain ``jupyter nbconvert --to pdf`` doesn't, and stops
+    on it: use ``export_pdf``, or a named color. The marks are the ones
+    all of them draw (:data:`MARKS`). Printed in grayscale, or read by
+    someone who can't tell the colors apart, a color alone is lost, so
+    pair a color with a mark or a decoration.
     Bold is offered, but isn't a default: a bold symbol usually means a
     vector.
 """
 
 import difflib
+import re
 from dataclasses import dataclass
 from typing import Optional
 
-__all__ = ["Style", "ROLES", "COLORS", "SHADES", "DECORATIONS", "MARKS", "RESOLVED", "style", "apply", "applied",
-           "row"]
+__all__ = ["Style", "ROLES", "COLORS", "ORANGE", "BLUE", "SHADES", "DECORATIONS", "MARKS", "MARK_POSITIONS",
+           "RESOLVED", "style", "apply", "applied", "row", "for_latex"]
 
 #: the roles a style can be set for, and what each highlights
 ROLES = {
@@ -83,6 +98,29 @@ COLORS = (
     "teal", "violet",
 )
 
+#: the logo's orange, the default mark of an unknown
+ORANGE = "#E07A2F"
+#: a lighter tint of the logo's blue (#1F4E79, which is lost on a dark
+#: theme), the default mark of a design variable
+BLUE = "#3B82C4"
+
+_HEX = re.compile(r"#[0-9A-Fa-f]{6}")
+#: what a color given as ``"#RRGGBB"`` matches, for the settings' schema
+HEX_PATTERN = "^#[0-9A-Fa-f]{6}$"
+
+
+def _is_color(value) -> bool:
+    return value in COLORS or (isinstance(value, str) and _HEX.fullmatch(value) is not None)
+
+
+def for_latex(text: str) -> str:
+    """`text` with each ``\\color{#RRGGBB}`` as ``\\color[HTML]{RRGGBB}``,
+    which is how LaTeX (xcolor) spells what MathJax and KaTeX read as a
+    ``#`` color; what a LaTeX document made from kiloJoule output has to
+    go through before it's compiled"""
+    return re.sub(r"\\color\{#([0-9A-Fa-f]{6})\}", lambda m: f"\\color[HTML]{{{m.group(1).upper()}}}", text)
+
+
 #: the colors a ``shaded`` style can have: light enough for the black
 #: symbol on them to read, in a light or a dark theme
 SHADES = ("lightgray", "yellow", "pink", "cyan", "lime", "orange")
@@ -99,7 +137,7 @@ _DECORATIONS = {
 #: the decorations a style can have
 DECORATIONS = tuple(_DECORATIONS)
 
-#: mark: its LaTeX, drawn under the symbol. These are the ones pdfLaTeX,
+#: mark: its LaTeX, drawn ahead of the symbol or under it. These are the ones pdfLaTeX,
 #: XeLaTeX and LuaLaTeX (with ``amssymb``), MathJax 2 and 3, and KaTeX
 #: all draw (checked 2026-12-26); a filled star or a filled triangle has
 #: no glyph in Latin Modern Math, which nbconvert's PDFs use
@@ -117,6 +155,21 @@ MARKS = {
 }
 
 
+#: where a mark goes: raised ahead of the symbol, which keeps the line's
+#: height, or under it
+MARK_POSITIONS = ("ahead", "below")
+
+#: mark: (its size, the space after it) when it's ahead of the symbol,
+#: where they aren't :data:`_AHEAD_DEFAULT`: the dot needs a little room
+#: before an ``h``, and the diamond is heavy at an exponent's size
+_AHEAD = {
+    "filled circle": ("", "-1mu"),
+    "filled diamond": ("\\scriptscriptstyle ", "-2mu"),
+    "diamond": ("", "-2mu"),
+}
+_AHEAD_DEFAULT = ("", "-3mu")
+
+
 def _not_one_of(what, value, choices):
     close = difflib.get_close_matches(str(value), choices, n=1)
     hint = f" Did you mean {close[0]!r}?" if close else ""
@@ -125,31 +178,46 @@ def _not_one_of(what, value, choices):
 
 @dataclass(frozen=True)
 class Style:
-    """How a role is highlighted: a mark under the symbol, a color, a
-    decoration, any of them together, or none (no highlight)
+    """How a role is highlighted: a mark ahead of the symbol or under
+    it, a color, a decoration, any of them together, or none (no
+    highlight)
 
-    :param color: a color name from :data:`COLORS`, or ``None``; it
-        colors the symbol and its mark. With ``shaded``, the shade's
+    :param color: a color name from :data:`COLORS`, any color as
+        ``"#RRGGBB"``, or ``None``; it colors the symbol, and its mark
+        unless `mark_color` says otherwise. With ``shaded``, the shade's
         color, from :data:`SHADES` (light gray if ``None``), with the
         symbol on it in black
     :param decoration: ``"underline"``, ``"double underline"``,
         ``"boxed"``, ``"bold"``, ``"shaded"`` (a highlighter's background),
         or ``None``
-    :param mark: a small mark under the symbol, from :data:`MARKS`:
+    :param mark: a small mark by the symbol, from :data:`MARKS`:
         ``"?"``, ``"check"``, ``"circle"``, ``"filled circle"``,
         ``"diamond"``, ``"filled diamond"``, ``"square"``, ``"filled
         square"``, ``"triangle"``, ``"star"``; or ``None``
-    :raises ValueError: for a color, decoration or mark that isn't one of
-        these, or a shade too dark for a black symbol on it to read
+    :param mark_color: the mark's own color, as `color` is given, or
+        ``None`` for the symbol's
+    :param mark_position: ``"below"``, under the symbol (the line and
+        any parentheses around it get taller), or ``"ahead"``, raised
+        in front of it (they don't)
+    :raises ValueError: for a color, decoration, mark or position that
+        isn't one of these, a mark color or position with no mark, or a
+        shade too dark for a black symbol on it to read
     """
 
     color: Optional[str] = None
     decoration: Optional[str] = None
     mark: Optional[str] = None
+    mark_color: Optional[str] = None
+    mark_position: str = "below"
 
     def __post_init__(self):
-        if self.color is not None and self.color not in COLORS:
-            raise ValueError(_not_one_of("color", self.color, COLORS))
+        for what, value in (("color", self.color), ("mark color", self.mark_color)):
+            if value is not None and not _is_color(value):
+                raise ValueError(_not_one_of(what, value, COLORS) + " Or give any color as '#RRGGBB'.")
+        if self.mark_position not in MARK_POSITIONS:
+            raise ValueError(_not_one_of("mark position", self.mark_position, MARK_POSITIONS))
+        if self.mark is None and (self.mark_color is not None or self.mark_position != "below"):
+            raise ValueError("a mark color or a mark position needs a mark, such as mark='filled circle'")
         if self.decoration is not None and self.decoration not in _DECORATIONS:
             raise ValueError(_not_one_of("decoration", self.decoration, DECORATIONS))
         if self.mark is not None and self.mark not in MARKS:
@@ -162,8 +230,9 @@ class Style:
     @classmethod
     def of(cls, value) -> "Style":
         """`value` as a style: a :class:`Style`; a dict with ``color``,
-        ``decoration`` and ``mark`` (any can be left out, as in a TOML
-        file); or ``None``, no highlight
+        ``decoration``, ``mark``, ``mark_color`` and ``mark_position``
+        (any can be left out, as in a TOML file); or ``None``, no
+        highlight
 
         :raises ValueError: for anything else
         """
@@ -172,10 +241,11 @@ class Style:
         if value is None:
             return cls()
         if isinstance(value, dict):
-            extra = set(value) - {"color", "decoration", "mark"}
+            extra = set(value) - {"color", "decoration", "mark", "mark_color", "mark_position"}
             if extra:
                 raise ValueError(
-                    f"a style has a color, a decoration and a mark, not {', '.join(sorted(map(repr, extra)))}")
+                    f"a style has a color, a decoration, a mark, a mark_color and a mark_position, not "
+                    f"{', '.join(sorted(map(repr, extra)))}")
             return cls(**value)
         raise ValueError(
             f"must be a style, such as Style(mark='?'), Style(color='red', decoration='underline') or "
@@ -184,14 +254,29 @@ class Style:
     def __bool__(self):
         return self.color is not None or self.decoration is not None or self.mark is not None
 
+    def without_mark(self) -> "Style":
+        """This style with no mark: for text that already says what the
+        mark would, such as a placeholder's ``?``"""
+        return Style(self.color, self.decoration)
+
     def _marked(self) -> tuple:
-        """(LaTeX before, LaTeX after) what the mark goes under. The
+        """(LaTeX before, LaTeX after) what the mark goes with. The
         outer group makes the symbol and its mark one ordinary symbol:
         an exponent goes on the pair, and the spacing around it is a
         symbol's, in every renderer"""
         if self.mark is None:
             return "", ""
-        return f"{{\\underset{{{MARKS[self.mark]}}}{{", "}}"
+        mark = MARKS[self.mark]
+        if self.mark_position == "ahead":
+            size, space = _AHEAD.get(self.mark, _AHEAD_DEFAULT)
+            mark = size + mark
+        if self.mark_color is not None:
+            mark = f"{{\\color{{{self.mark_color}}}{{{mark}}}}}"
+        if self.mark_position == "ahead":
+            # an empty symbol's exponent: raised, at an exponent's size,
+            # and no taller than one
+            return f"{{{{}}^{{{mark}}}\\mkern{space} ", "}"
+        return f"{{\\underset{{{mark}}}{{", "}}"
 
     def _parts(self) -> tuple:
         """(LaTeX before, LaTeX after) the styled text, for every
@@ -247,8 +332,8 @@ class Style:
 
 #: each role's style unless :data:`kilojoule.params` says otherwise
 DEFAULTS = {
-    "unknown": Style(mark="?"),
-    "design": Style(mark="diamond"),
+    "unknown": Style(color="gray", mark="filled circle", mark_color=ORANGE, mark_position="ahead"),
+    "design": Style(color="gray", mark="filled diamond", mark_color=BLUE, mark_position="ahead"),
     "known": Style(),
     "solved": Style(),
     "optimized": Style(),

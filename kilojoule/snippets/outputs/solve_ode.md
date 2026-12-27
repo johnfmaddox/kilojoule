@@ -3,11 +3,11 @@
 \end{align}
 
 \begin{align}
-  {\underset{?}{T_{c}}} &=  \text{unknown function of}\ t\ \left[ \mathrm{{}^{\circ}C} \right] 
+  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{c}}}} &=  \text{unknown function of}\ t\ \left[ \mathrm{{}^{\circ}C} \right] 
 \end{align}
 
 \begin{align}
-   \tau  \cdot  \frac{ \mathrm{d} {\underset{?}{T_{c}}} }{ \mathrm{d} t }  &= -\left(  {\underset{?}{T_{c}}} - T_{\infty}  \right)
+   \tau  \cdot  \frac{ \mathrm{d} {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{c}}}} }{ \mathrm{d} t }  &= -\left(  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{c}}}} - T_{\infty}  \right)
 \end{align}
 
 \begin{align}
