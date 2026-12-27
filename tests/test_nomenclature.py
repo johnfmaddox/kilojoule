@@ -78,6 +78,10 @@ def test_a_symbol_may_stand_for_two_full_names():
     ("density", {"symbol": "rho", "latex": ""}, "latex must be LaTeX text"),
     ("2density", "rho", "can't be a full name"),
     ("fin_efficiency", {"latex": r"\eta_f"}, "no short name"),
+    ("density", ["rho", "2d"], "the alias '2d' must be a Python name"),
+    ("density", ["rho", "density"], "the alias is the full name itself"),
+    ("density", {"symbol": "rho", "aliases": 3}, "aliases must be a list"),
+    ("density", [], "takes a short name"),
 ])
 def test_an_entry_that_cant_be_used_is_refused(name, value, message):
     with pytest.raises(ParameterError, match=message):
@@ -100,6 +104,90 @@ def test_a_course_adds_a_full_name_of_its_own():
     params.update({"nomenclature": {"fin_efficiency": "eta_f"}})
     assert to_latex("fin_efficiency") == r"\eta_{f}"
     assert to_latex("fin_efficiency_2") == r"\eta_{f,2}"
+
+
+# ---------------------------------------------------------------- aliases
+
+
+ALIASES = {"pressure": ["p", "P", "pres"],
+           "density": {"symbol": "rho", "aliases": ["d", "dens"], "latex": r"\varrho"},
+           "thermal_conductivity": {"aliases": ["lam"]}}
+
+
+def test_a_full_name_takes_a_symbol_and_any_number_of_aliases():
+    with params.context(nomenclature=ALIASES):
+        assert nomenclature.symbol("pressure") == "p" and nomenclature.aliases("pressure") == ("P", "pres")
+        assert nomenclature.short_names("density") == ("rho", "d", "dens")
+        assert nomenclature.short_names("thermal_conductivity") == ("k", "lam")  # the symbol it had
+        assert nomenclature.full_name("pres") == "pressure" and nomenclature.full_names("P") == ("pressure",)
+        assert params["nomenclature.pressure"] == {"symbol": "p", "aliases": ["P", "pres"]}
+        assert ("pressure", "p", ("P", "pres"), None, True) in nomenclature.table()
+    assert nomenclature.aliases("pressure") == () and nomenclature.full_name("pres") is None
+    # the symbol given again as an alias, or an alias twice, is one name
+    assert nomenclature.check("density", ["rho", "rho", "d", "d"]) == {"symbol": "rho", "aliases": ["d"]}
+    assert nomenclature.check("density", ["rho"]) == "rho"
+
+
+def test_an_alias_is_shown_as_the_symbol():
+    with params.context(nomenclature=ALIASES):
+        assert to_latex("P") == to_latex("pres") == to_latex("pressure") == "p"
+        assert to_latex("pres[2]") == "{ p }_{ 2 }" and to_latex("P_in") == r"p_{\mathrm{in}}"
+        assert to_latex("Delta_pres") == r"\Delta{}p"
+        assert to_latex("dens") == to_latex("d") == to_latex("rho") == r"{\varrho}"  # the entry's LaTeX
+        assert to_latex("d_in") == r"{\varrho}_{\mathrm{in}}"
+        assert nomenclature.latex("dens") == r"\varrho"
+        assert to_latex("press") == r"\mathrm{press}"  # another name
+    assert to_latex("P") == "P" and to_latex("d") == "d"
+
+
+def test_an_alias_names_the_column_the_property_and_the_keyword(capsys):
+    ns = notebook('P = 5.0  # the notebook\'s own', f'kj.setup("thermo", T="degC", nomenclature={ALIASES!r})',
+                  'water = kj.realfluid.Properties("Water")')
+    line = capsys.readouterr().out
+    assert "nomenclature: p, P, pres = pressure, rho, d, dens = density, k, lam = thermal_conductivity" in line
+    assert "; P in the notebook keeps its own value" in line
+    assert ns["pres"] is ns["p"] is ns["pressure"] is kilojoule.pres is kilojoule.P
+    assert ns["dens"] is ns["density"] and ns["lam"] is kilojoule.k and ns["P"] == 5.0
+    assert kilojoule.Delta_pres is kilojoule.Delta_p and kilojoule.Delta_dens is kilojoule.Delta_density
+    assert callable(kilojoule.d) and kilojoule.d is not kilojoule.density  # kj.d stays kiloJoule's own
+    assert kilojoule.states.dict["pres"] is kilojoule.p
+    ns["T"][1], ns["pres"][1] = Quantity(20, "degC"), Quantity(100, "kPa")
+    assert kilojoule.states[1, "P"] == kilojoule.states[1]["pres"] == kilojoule.p[1]
+    water = ns["water"]
+    value = water.density(T=ns["T"][1], p=ns["p"][1])
+    assert water.dens(T=ns["T"][1], pres=ns["pres"][1]) == water.d(T=ns["T"][1], P=ns["p"][1]) == value
+    assert water.lam(T=ns["T"][1], P=ns["p"][1]) == water.thermal_conductivity(T=ns["T"][1], p=ns["p"][1])
+    assert {"dens", "lam", "rho", "k"} <= set(dir(water))
+    with pytest.raises(TypeError, match="the same property"):
+        water.density(T=ns["T"][1], p=ns["p"][1], pres=ns["p"][1])
+    (line,) = shown("dens[1] = water.dens(T=T[1], pres=pres[1])", ns)
+    assert line.startswith(r"\begin{align} {{\varrho}}_{ 1 } &= \underset{ \mathrm{water} }{ {\varrho} }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)")
+    setup("thermo", quiet=True)
+    for name in ("pres", "P", "dens", "lam"):  # the next setup() starts from the defaults
+        assert not hasattr(kilojoule, name), name
+
+
+def test_a_symbol_comes_before_an_alias_of_the_same_name():
+    # nu is the kinematic viscosity's symbol; as an alias of the specific volume it's a course's
+    # choice, which has the first claim
+    air = kilojoule.realfluid.Properties("Air")
+    with params.context(nomenclature={"specific_volume": ["v", "nu"]}):
+        assert air.nu(T=T, p=p) == air.specific_volume(T=T, p=p)
+    # between two entries a course changed, the one whose symbol it is
+    with params.context(nomenclature={"specific_volume": ["v", "nu"], "kinematic_viscosity": ["nu", "visc"]}):
+        assert air.nu(T=T, p=p) == air.kinematic_viscosity(T=T, p=p)
+        assert to_latex("nu") == r"\nu"
+
+
+def test_aliases_come_from_a_courses_file(tmp_path):
+    (tmp_path / "kilojoule.toml").write_text(
+        '[nomenclature]\npressure = ["p", "P"]\n'
+        'temperature = { symbol = "T", aliases = ["temp"] }\n', encoding="utf-8")
+    from kilojoule import settings
+
+    assert settings.check(tmp_path / "kilojoule.toml") == []
+    setup("thermo", quiet=True)
+    assert kilojoule.temp is kilojoule.T and nomenclature.aliases("pressure") == ("P",)
 
 
 # ------------------------------------------------------- names as symbols

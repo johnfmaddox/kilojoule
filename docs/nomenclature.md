@@ -121,7 +121,7 @@ from kilojoule import aliases as _aliases, nomenclature as _nomenclature
 from kilojoule.display import to_latex as _to_latex
 kj.params.reset(user_file=False)
 _rows = ["| Full name | Short name | Shown as |", "| --- | --- | --- |"]
-for _name, _short, _latex, _ in _nomenclature.table():
+for _name, _short, _aliases, _latex, _ in _nomenclature.table():
     _rows.append(f"| `{_name}` | `{_short}` | ${_to_latex(_name)}$ |")
 Markdown("\n".join(_rows))
 -->
@@ -236,7 +236,7 @@ thermal_conductivity = "kappa"
 specific_volume = "nu"
 ```
 
-Each entry is `full_name = "short_name"`. The short name is a Python name, since it's written in code, and it's shown by the usual rules: `kappa` is $\kappa$, `mdot` is $\dot{m}$, `c_p` is $c_p$.
+Each entry is `full_name = "short_name"`, or a list of short names ([More than one short name](#more-than-one-short-name)). The short name is a Python name, since it's written in code, and it's shown by the usual rules: `kappa` is $\kappa$, `mdot` is $\dot{m}$, `c_p` is $c_p$.
 
 `kj.setup()` reads the nomenclature from each place below, each one over the one before. A name none of them mentions keeps kiloJoule's symbol.
 
@@ -299,6 +299,60 @@ kappa_air = air.kappa(T=T[1], p=p[1])
 <!-- kj:end -->
 
 With this nomenclature `air.k(...)` is the ratio of specific heats, and `air.kappa(...)` is the thermal conductivity.
+
+## More than one short name
+
+A full name can have aliases: more short names for it, beside its symbol. Give a list, the symbol first, or a table with `aliases`:
+
+```toml
+[nomenclature]
+pressure = ["p", "P", "pres"]
+density = { symbol = "rho", aliases = ["d"], latex = "\\varrho" }
+thermal_conductivity = { aliases = ["lam"] }
+```
+
+- **The symbol is what's shown.** An alias is shown as the symbol, wherever it's written: `pres[2]` and `P_in` are $p_2$ and $p_{\mathrm{in}}$.
+- **An alias works wherever the symbol does:** as a name for the column (`pres[1]`, `kj.pres`, `Delta_pres[1, 2]`), for the property (`water.lam(...)`), and as a keyword (`pres=`).
+- **An entry with only `aliases` keeps the symbol it had**, so `thermal_conductivity` above is still `k`.
+- **An entry replaces the one before it**: a course that writes `pressure = "P"` after the list above has `P` alone.
+
+```python
+kj.setup("thermo", T="degC", quiet=True,
+         nomenclature={"pressure": ["p", "P", "pres"], "thermal_conductivity": {"aliases": ["lam"]}})
+```
+
+```python
+%%kilojoule
+temperature[1] = Quantity(20, "degC")
+pres[1] = Quantity(1, "atm")
+lam_water = water.lam(T=T[1], pres=pres[1])
+```
+
+<!-- kj:output -->
+> [!example] Output
+> $$
+> \begin{aligned}
+>   {T}_{ 1 } &=  20\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {p}_{ 1 } &=  1\ \mathrm{atm}  = 1\ \mathrm{atm} \cdot \left( \frac{ 101.325\ \mathrm{kPa} }{ 1\ \mathrm{atm} } \right) = 101.33\ \mathrm{kPa}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   k_{\mathrm{water}} &=  \underset{ \mathrm{water} }{ k }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ k }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 0.59801\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+`kj.nomenclature.aliases("pressure")` gives a full name's aliases, and `kj.nomenclature.short_names("pressure")` its symbol and aliases together.
+
+> [!note] Aliases and the other spellings
+> kiloJoule's property objects also answer to a few older spellings, such as `cp` and `d` ([Property names](property-names.md#other-spellings)). Those aren't aliases of the nomenclature: they name a property only, and a notebook's own `d` is shown as $d$. An alias of the nomenclature is shown as its symbol everywhere, so pick one the course doesn't use for something else.
 
 ## LaTeX of its own
 

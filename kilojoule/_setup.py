@@ -460,11 +460,28 @@ def short_name(full):
     return short + full[len(start):]
 
 
+def short_names(full):
+    """Every short name of a column's full name: its symbol's
+    (:func:`short_name`), then one for each alias the nomenclature gives
+    the full name it starts with (``"P"`` and ``"Delta_P"`` for an alias
+    ``P`` of ``pressure``)"""
+    from . import nomenclature
+
+    if full.startswith("Delta_"):
+        return ["Delta_" + rest for rest in short_names(full[len("Delta_"):])]
+    found = nomenclature.match(full)
+    if found is None or found[0] not in nomenclature._entries:
+        return []
+    start = found[0]
+    return [short + full[len(start):] for short in nomenclature.short_names(start)]
+
+
 def _table_names(table):
     """The names `table`'s columns answer to besides their keys: each
-    full name, and each short name the nomenclature gives one. A short
-    name that stands for two columns (``phi``: the specific exergy and
-    the relative humidity) is the one a course's nomenclature changed,
+    full name, and each short name the nomenclature gives one, its
+    symbol and its aliases. A short name that stands for two columns
+    (``phi``: the specific exergy and the relative humidity) is the one
+    a course's nomenclature changed, else the one it's the symbol of,
     else the one the table shows, else the first."""
     from . import nomenclature
 
@@ -474,16 +491,17 @@ def _table_names(table):
         if full is None:
             continue
         names[full] = key
-        short = short_name(full)
-        if short is not None and short != full:
-            base = full[len("Delta_"):] if full.startswith("Delta_") else full
-            found = nomenclature.match(base)
-            changed = found is not None and nomenclature.DEFAULTS.get(found[0]) \
-                != nomenclature._entries.get(found[0])
-            claims.setdefault(short, []).append((not changed, key not in table._shown, key))
+        base = full[len("Delta_"):] if full.startswith("Delta_") else full
+        found = nomenclature.match(base)
+        changed = found is not None and nomenclature.DEFAULTS.get(found[0]) \
+            != nomenclature._entries.get(found[0])
+        for position, short in enumerate(short_names(full)):
+            if short != full:
+                claims.setdefault(short, []).append(
+                    (not changed, position > 0, key not in table._shown, key))
     for short, candidates in claims.items():
         if short not in names:  # a full name keeps its own column
-            names[short] = min(candidates, key=lambda c: c[:2])[2]
+            names[short] = min(candidates, key=lambda c: c[:3])[3]
     return names
 
 
@@ -969,12 +987,12 @@ def _nomenclature_note(baseline, files, kept):
     removed = [name for name in baseline if name not in now]
     if not changed and not removed:
         return None
-    notes = [f"{nomenclature.symbol(name)} = {name}" for name in changed]
+    notes = [f"{', '.join(nomenclature.short_names(name))} = {name}" for name in changed]
     notes += [f"no symbol for {name}" for name in removed]
     text = "nomenclature: " + ", ".join(notes)
     if files:
         text += " (from " + ", ".join(_short(path) for path in files) + ")"
-    shorts = {nomenclature.symbol(name) for name in changed}
+    shorts = {short for name in changed for short in nomenclature.short_names(name)}
     own = sorted(name for name in kept if name in shorts)
     if own:
         text += f"; {', '.join(own)} in the notebook {'keep their' if len(own) > 1 else 'keeps its'} " \

@@ -415,8 +415,8 @@ class PropertyNames:
         own = self.__dict__.get("_aliases") or {}
         has = _has(type(self))
         shortcuts = {**{short: name for short, name in _FIXED.items()},
-                     **{nomenclature.symbol(name): name for name in has
-                        if nomenclature.symbol(name)},
+                     **{short: name for name in has
+                        for short in nomenclature.short_names(name)},
                      **_session, **own}
         return sorted({*names, *(s for s, n in shortcuts.items() if n in has)})
 

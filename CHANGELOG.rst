@@ -34,7 +34,9 @@ kiloJoule now needs Python 3.14.
   ``kj.density``; ``water.rho(T=...)`` is
   ``water.density(temperature=...)``. A course changes symbols under
   ``[nomenclature]`` in its ``kilojoule.toml``, in a profile, or with
-  ``kj.setup(nomenclature=...)``; an entry can carry LaTeX of its own.
+  ``kj.setup(nomenclature=...)``; an entry can carry LaTeX of its own,
+  and aliases (``pressure = ["p", "P", "pres"]``), each one more name
+  for the column, the property and the keyword, shown as the symbol.
   A property lookup written with the full name is shown named over its
   substance, then as its symbol with the values.
   **Changed:** ``k``, ``gamma`` and ``epsilon`` are symbols of the

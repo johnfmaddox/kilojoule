@@ -678,8 +678,8 @@ _SECTIONS = {
         _names_entries, _default_names),
     "nomenclature": _Section(
         _check_nomenclature,
-        "the symbol a full name is shown and may be written as, full name: short name, or a table "
-        "with symbol and latex (kilojoule.nomenclature)",
+        "the symbol a full name is shown and may be written as, full name: short name, a list (the "
+        "symbol, then aliases), or a table with symbol, aliases and latex (kilojoule.nomenclature)",
         _nomenclature_entries, _default_nomenclature),
     "abbreviations": _Section(
         _check_abbreviation,

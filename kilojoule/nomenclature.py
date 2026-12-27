@@ -12,6 +12,11 @@
         specific_enthalpy = "h"
         heat_capacity_ratio = "k"                              # a course's choice
         volume = { symbol = "Vol", latex = "\\\\mathcal{V}" }    # LaTeX of its own
+        pressure = ["p", "P", "pres"]                          # a symbol, then aliases
+
+    The first short name is the symbol, which is what's shown. The
+    others are aliases: more names for the same column, property and
+    keyword, each shown as the symbol.
 
     - A ``%%kilojoule`` cell shows the full name as its symbol:
       ``density[1]`` is :math:`\\rho_1`, ``specific_enthalpy_in`` is
@@ -37,7 +42,8 @@ import tomllib
 from pathlib import Path
 from types import MappingProxyType
 
-__all__ = ["DEFAULTS", "current", "symbol", "latex", "full_names", "full_name", "table"]
+__all__ = ["DEFAULTS", "current", "symbol", "aliases", "short_names", "latex", "full_names",
+           "full_name", "table"]
 
 _FILE = Path(__file__).with_name("nomenclature.toml")
 SECTION = "nomenclature"
@@ -53,9 +59,13 @@ def _is_name(text):
 
 
 def check(name, value):
-    """One entry, checked: `value` as text (the short name) or a dict
-    with ``symbol`` and ``latex``
+    """One entry, checked: `value` as text (the short name), a list of
+    short names (the symbol first, then aliases), or a dict with
+    ``symbol``, ``aliases`` and ``latex``
 
+    :returns: the short name as text where that's all there is, else a
+        dict with ``symbol`` and whichever of ``aliases`` (a list) and
+        ``latex`` it has
     :raises NomenclatureError: for a name or a short name that isn't a
         Python name, or a value in another form
     """
@@ -65,27 +75,48 @@ def check(name, value):
             "with an underscore")
     if isinstance(value, str):
         value = {"symbol": value}
-    if not isinstance(value, dict) or set(value) - {"symbol", "latex"} or not value:
+    elif isinstance(value, (list, tuple)) and value:
+        value = {"symbol": value[0], "aliases": list(value[1:])}
+    if not isinstance(value, dict) or set(value) - {"symbol", "aliases", "latex"} or not value:
         raise NomenclatureError(
-            f"nomenclature.{name} takes a short name, {name} = \"rho\", or a table with symbol "
-            f"and latex, {name} = {{ symbol = \"rho\", latex = \"\\\\varrho\" }}, not {value!r}")
+            f"nomenclature.{name} takes a short name, {name} = \"rho\"; a list, the symbol then its "
+            f"aliases, {name} = [\"rho\", \"d\"]; or a table with symbol, aliases and latex, "
+            f"{name} = {{ symbol = \"rho\", aliases = [\"d\"], latex = \"\\\\varrho\" }}, not {value!r}")
     short = value.get("symbol") or symbol(name) or (
         _short(DEFAULTS[name]) if name in DEFAULTS else None)
     if short is None:
         raise NomenclatureError(
-            f"nomenclature.{name} has LaTeX but no short name; kiloJoule has no default for "
-            f"{name!r}, so give one: {name} = {{ symbol = \"...\", latex = \"...\" }}")
-    if not _is_name(short):
-        raise NomenclatureError(
-            f"nomenclature.{name}: the short name {short!r} must be a Python name that doesn't "
-            "start with an underscore, since it is written in code. For a symbol that isn't "
-            f"one, add LaTeX: {name} = {{ symbol = \"name\", latex = \"...\" }}")
-    if short == name:
-        raise NomenclatureError(f"nomenclature.{name}: the short name is the full name itself")
+            f"nomenclature.{name} has no short name, and kiloJoule has no default for {name!r}, "
+            f"so give one: {name} = {{ symbol = \"...\", ... }}")
+
+    def checked(text, what):
+        if not _is_name(text):
+            raise NomenclatureError(
+                f"nomenclature.{name}: the {what} {text!r} must be a Python name that doesn't "
+                "start with an underscore, since it is written in code. For a symbol that isn't "
+                f"one, add LaTeX: {name} = {{ symbol = \"name\", latex = \"...\" }}")
+        if text == name:
+            raise NomenclatureError(f"nomenclature.{name}: the {what} is the full name itself")
+        return text
+
+    short = checked(short, "short name")
+    others = value.get("aliases", [])
+    if isinstance(others, str):
+        others = [others]
+    if not isinstance(others, (list, tuple)):
+        raise NomenclatureError(f"nomenclature.{name}: aliases must be a list of names, not {others!r}")
+    others = list(dict.fromkeys(checked(other, "alias") for other in others if other != short))
     raw = value.get("latex")
     if raw is not None and (not isinstance(raw, str) or not raw.strip()):
         raise NomenclatureError(f"nomenclature.{name}: latex must be LaTeX text, not {raw!r}")
-    return {"symbol": short, "latex": raw} if raw else short
+    if not others and not raw:
+        return short
+    entry = {"symbol": short}
+    if others:
+        entry["aliases"] = others
+    if raw:
+        entry["latex"] = raw
+    return entry
 
 
 def _read_defaults():
@@ -106,20 +137,33 @@ def _raw(value):
     return None if isinstance(value, str) else value.get("latex")
 
 
-# short name -> the full names it stands for, in the table's order, and
-# short name -> its LaTeX, for the ones that have their own
+def _others(value):
+    return () if isinstance(value, str) else tuple(value.get("aliases", ()))
+
+
+# short name (a symbol or an alias) -> the full names it stands for, those
+# it's the symbol of first, then in the table's order; alias -> the full
+# name it's shown as; and symbol -> its LaTeX, for the ones that have their own
 _by_symbol = {}
+_alias_of = {}
 _symbol_latex = {}
 _listeners = []  # called after the table changes
 
 
 def _reindex():
     _by_symbol.clear()
+    _alias_of.clear()
     _symbol_latex.clear()
     for name, value in _entries.items():
         _by_symbol.setdefault(_short(value), []).append(name)
         if _raw(value) is not None:
             _symbol_latex.setdefault(_short(value), _raw(value))
+    for name, value in _entries.items():
+        for other in _others(value):
+            _by_symbol.setdefault(other, []).append(name)
+    for other, names in _by_symbol.items():
+        if other not in _entries and not any(_short(_entries[n]) == other for n in names):
+            _alias_of[other] = _first(names)
 
 
 def changed():
@@ -133,6 +177,13 @@ def changed():
 DEFAULTS = MappingProxyType(_read_defaults())
 _entries.update(DEFAULTS)
 _reindex()
+
+
+def _first(names):
+    """Of `names`, one whose entry differs from kiloJoule's default if
+    there is one (a course's choice has the first claim), else the first"""
+    changed = [name for name in names if DEFAULTS.get(name) != _entries[name]]
+    return (changed or list(names))[0]
 
 
 def defaults():
@@ -161,12 +212,33 @@ def latex(name):
     value = _entries.get(name)
     if value is not None:
         return _raw(value)
+    if name in _alias_of:
+        return _raw(_entries[_alias_of[name]])
     return _symbol_latex.get(name)
 
 
+def aliases(name):
+    """The aliases of the full name `name`: its short names other than
+    its symbol
+
+    :param name: a full name, ``"pressure"``
+    :returns: a tuple, ``("P", "pres")``
+    """
+    value = _entries.get(name)
+    return () if value is None else _others(value)
+
+
+def short_names(name):
+    """Every short name of the full name `name`: its symbol, then its
+    aliases"""
+    value = _entries.get(name)
+    return () if value is None else (_short(value), *_others(value))
+
+
 def full_names(short):
-    """The full names the short name `short` stands for, in the table's
-    order (``"phi"`` is the specific exergy and the relative humidity)"""
+    """The full names the short name `short` stands for, as a symbol or
+    an alias: those it's the symbol of first, then in the table's order
+    (``"phi"`` is the specific exergy and the relative humidity)"""
     return tuple(_by_symbol.get(short, ()))
 
 
@@ -191,8 +263,8 @@ def full_name(short, among=None, changed_only=False):
 
 def match(name):
     """The start of the name `name` that the nomenclature writes another
-    way: a full name, or a short name with LaTeX of its own, alone or
-    followed by ``_`` and more (``specific_enthalpy_in``)
+    way: a full name, an alias, or a symbol with LaTeX of its own, alone
+    or followed by ``_`` and more (``specific_enthalpy_in``)
 
     :returns: ``(start, short name, LaTeX or None)``, the longest such
         start, or ``None``
@@ -205,6 +277,9 @@ def match(name):
             return start, _short(value), _raw(value)
         if start in _symbol_latex:
             return start, start, _symbol_latex[start]
+        if start in _alias_of:  # an alias is shown as the symbol it's another name for
+            value = _entries[_alias_of[start]]
+            return start, _short(value), _raw(value)
         end = name.rfind("_", 0, end)
         while end > 0 and name[end - 1] == "_":
             end -= 1  # a double underscore is one separator
@@ -213,9 +288,10 @@ def match(name):
 
 def table():
     """The nomenclature as rows, for a page or a printed list:
-    ``(full name, short name, LaTeX of its own or None, changed)``,
-    `changed` being whether it differs from kiloJoule's default"""
-    return [(name, _short(value), _raw(value), DEFAULTS.get(name) != value)
+    ``(full name, short name, aliases, LaTeX of its own or None,
+    changed)``, `changed` being whether it differs from kiloJoule's
+    default"""
+    return [(name, _short(value), _others(value), _raw(value), DEFAULTS.get(name) != value)
             for name, value in _entries.items()]
 
 

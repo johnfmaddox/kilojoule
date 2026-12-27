@@ -69,8 +69,12 @@ def _section(name, parameters):
 
             found["additionalProperties"] = {"anyOf": [
                 {"type": "string", "description": "the short name: a Python name, shown by the rules for names"},
+                {"type": "array", "items": {"type": "string"}, "minItems": 1,
+                 "description": "the short names: the symbol first, then its aliases"},
                 {"type": "object", "additionalProperties": False, "properties": {
                     "symbol": {"type": "string", "description": "the short name, a Python name"},
+                    "aliases": {"type": "array", "items": {"type": "string"},
+                                "description": "more short names, each shown as the symbol"},
                     "latex": {"type": "string", "description": "LaTeX shown in place of the short name"}}}]}
             found["x-keys"] = list(nomenclature.DEFAULTS)
         return found
