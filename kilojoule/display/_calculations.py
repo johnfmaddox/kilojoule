@@ -788,8 +788,9 @@ class Calculations:
             text = f"**Solved** {refs} for {names}, {how}"
             if block.note:
                 text += f" ({block.note})"
-            written = self._written(block) if self._in_report else None
-            rows = []
+            rows = self._step_rows(block.steps) if block.steps is not None else []
+            # (the steps of equations with an integral end in the unknowns' solution)
+            written = self._written(block) if self._in_report and not rows else None
             for name, value in block.values.items():
                 shown = styles.apply('solved', matrix_symbol(_solver.name_latex(name), value))
                 if isinstance(value, _calculus.SolvedFunction):
@@ -804,6 +805,25 @@ class Calculations:
                     rows.append(f"  {shown} &= {numeric_to_string(value)}")
             parts.append(text + ":\n\n\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
         return "\n\n".join(parts)
+
+    def _step_rows(self, derivation) -> list:
+        """The rows of `derivation`, the symbolic steps of a solution
+        (:mod:`kilojoule._showcalc.steps`, D227), for an ``align``"""
+        from .. import styles
+        from .._showcalc import steps
+
+        def name_latex(name):
+            role = _unknowns.known_role(self.namespace, _solver.current(name, self.namespace))
+            return styles.apply(role, _solver.name_latex(name))
+
+        symbol = {"\\cdot": "dot", "\\times": "times"}.get(_package.multiplication_symbol.strip())
+        d = "d" if _package.differential == "italic" else "\\mathrm{d}"
+        try:
+            return steps.latex_rows(derivation, name_latex, symbol, d, _package.significant_figures,
+                                    reference=lambda rel: rel.reference(self._cell))
+        except Exception:
+            logger.debug("the steps couldn't be drawn", exc_info=True)
+            return []
 
     def _written(self, block):
         """Solved `block`'s solution written out with symbols

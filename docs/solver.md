@@ -142,7 +142,7 @@ The cell then reads as the equations as you wrote them, followed by their soluti
 **The solution.** An unknown solved symbolically is written alone on the left: equal to an expression of the names its equations use, then that expression with their values, then its value. The equations it came from aren't drawn again.
 
 - The expression is worked out from the equations as written, with every name a symbol, and it's written only if it gives the solver's value with the known values put in. Where an equation has more than one root, it's the root the solver chose.
-- Some solutions can't be written this way: unknowns solved numerically, a group of more than three unknowns, a cubic or higher equation with the unknown in more than one term (radiation with convection, a quartic in the temperature), a matrix equation, a differential equation, or an equation with the unknown inside a property lookup or a formula from the library. The report then gives the values, as it does in place, followed by each of those equations drawn with the values.
+- Some solutions can't be written this way: unknowns solved numerically, a group of more than three unknowns, a cubic or higher equation with the unknown in more than one term (radiation with convection, a quartic in the temperature), a matrix equation, a differential equation (which has [its own steps](#the-steps) in either mode), or an equation with the unknown inside a property lookup or a formula from the library. The report then gives the values, as it does in place, followed by each of those equations drawn with the values.
 - A value an equation gives outright, as in `q == Quantity(100, 'kJ/kg')`, is shown as its value alone.
 - When one statement lets the solver find several groups of unknowns, each group's solution follows its own note.
 
@@ -201,6 +201,51 @@ The solved function is an ordinary function in the namespace:
 - In arithmetic it's a function too: `q = UA*(T - T_inf)` is a function of t, shown in closed form, so a line reads the same before and after T is solved. A function built on a numeric solution is shown as "a function of t, from a numeric solution".
 
 The line with the differential equation keeps its unknowns after the solve, because the report gives its solution. A condition line is drawn again with the values.
+
+### The steps
+
+A differential equation solved symbolically is reported with the steps of its solution, written with the notebook's names, before the closed form with the numbers. The cell above gives:
+
+> [!example] Output
+> **Solved** lines 4 and 5 for $T$, symbolically:
+>
+> $\displaystyle\int \frac{\mathrm{d}T}{T - T_\infty} = -\int \frac{UA}{m\,c_p}\,\mathrm{d}t$ (separating the variables)
+>
+> $\ln\left(T - T_\infty\right) = -\dfrac{UA\,t}{m\,c_p} + C$ (integrating)
+>
+> $T(t) = C_1\,e^{-\frac{UA\,t}{m\,c_p}} + T_\infty$ (general solution)
+>
+> $C_1 + T_\infty = T_0$ (line 5)
+>
+> $C_1 = T_0 - T_\infty$
+>
+> $T(t) = \left(T_0 - T_\infty\right) e^{-\frac{UA\,t}{m\,c_p}} + T_\infty$
+>
+> $T(t) = \left( 20.0 + 65.0\, e^{-0.049214\, t} \right)\ \mathrm{°C} \quad (t \text{ in min})$
+
+The rows are, in order:
+
+- **How the equation is solved**, where it's one of three kinds. An equation with the function only inside derivatives, such as `k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0` or `kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)`, is integrated as it stands, with a row and a constant for each integration. A first-order equation whose variables separate is shown separated and then integrated. A second-order equation with constant coefficients (a fin) gets its characteristic equation and its roots. Any other equation starts at its general solution.
+- **The general solution**, with the constants $C_1$, $C_2$.
+- **Each condition** with the general solution put in, named by its line or its `eq:` number.
+- **The constants**, and any unknown the conditions give with them. A constant its condition gives outright ($C_1 = 0$) isn't written twice.
+- **The solution** with the constants put in. An unknown found with the constants, such as `UA` from a second condition, keeps its name here, and its own row gives its expression.
+- **The closed form with the numbers**, as before, in the units the function is shown in.
+
+How to read them:
+
+- Each name stands for its value in base SI units, so no conversion factor appears and a row holds in any consistent set of units. A temperature given in °C stands for its absolute temperature.
+- A point that is 0, such as `t_0` above, is written as 0 once it's put into a condition. A point that isn't 0 keeps its name: with `t_0` at 5 min the solution has $e^{-UA\,(t - t_0)/(m\,c_p)}$.
+- The names are in the styles they have elsewhere in the cell.
+- A system gets each function's general solution, the conditions, the constants and each function's solution, with no rows on how the system is solved. A function with no derivative (`q = UA*(T - T_inf)`) is written out in the differential equation first, in a row marked "substituting", and its own solution follows T's.
+
+The steps are worked out again from the equations as written, apart from the solve itself, and checked against the solver's solution with the values put in. When they can't be written, or don't give that solution, the report has the closed form alone, as it had before. That happens for a numeric solution, an equation with a property lookup or a library formula in it, a notebook name that reads as one of the steps' own (`C`, `C1`, `lambda`), and steps that take longer than `solver.time_limit`.
+
+`solver.steps` turns them off:
+
+```python
+kj.setup("thermo", solver={"enabled": True, "steps": False})
+```
 
 ### Systems
 
@@ -274,9 +319,36 @@ A function of more than one variable is made the same way: `T(t, x)`, or `Unknow
 Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
 ```
 
-- When everything in it is known, it's a value, worked out numerically.
+- When everything in it is known, it's a value, worked out numerically. When the integral is the whole right side of a line and SymPy finds its antiderivative, the line also shows how it's worked out in symbols ([below](#an-integrals-steps)).
 - When it has an unknown, it's an equation for the solver. The unknown can be a limit (`Q == kj.Integral(q, (t, t_0, t_x))` gives `t_x`), a value in the integrand, or an unknown function. The line above can come before T is solved: it's solved after T. As a condition, `Q_lost == kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` can give an unknown in T's differential equation.
 - `kj.Integral(f, t)`, with no limits, is the antiderivative: a function of t that is 0 at t = 0, called like a solved function. It's in closed form when SymPy finds one in time, else worked out numerically. Its integrand can't have an unknown in it yet.
+
+### An integral's steps
+
+A line whose right side is `kj.Integral(f, (t, a, b))` shows the antiderivative between the limits, what that comes to, and that with the values, before the result:
+
+```python
+%%kilojoule
+t = kj.Variable("min")
+Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
+```
+
+> [!example] Output
+> $Q = \displaystyle\int_{t_0}^{t_1} q_0 \exp\left(\frac{-t}{\tau}\right) \mathrm{d}t$
+>
+> $\quad = \left[ -q_0\,\tau\,e^{-t/\tau} \right]_{t_0}^{t_1}$
+>
+> $\quad = q_0\,\tau \left(1 - e^{-t_1/\tau}\right)$
+>
+> $\quad = 50\ \mathrm{W} \cdot 10\ \mathrm{min} \cdot \left(1 - e^{-\frac{30\ \mathrm{min}}{10\ \mathrm{min}}}\right)$
+>
+> $\quad = 475.11\ \mathrm{min \cdot W}$
+
+- The row with the values replaces the integral drawn with its values.
+- A solved function in the integrand is written out with the notebook's names, from its [steps](#the-steps): `kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` after the cell above has $\left[ m\,c_p \left(T_\infty - T_0\right) e^{-UA\,t/(m\,c_p)} \right]_{t_0}^{t_1}$.
+- A limit that is 0 is written as 0 once it's put in, as `t_0` is above.
+- In an equation the solver solves, such as `Q == kj.Integral(q, (t, t_0, t_x))` for `t_x`, the report has each integral's rows and then, where SymPy can solve what they come to and gets the solver's value, the unknown's expression: $t_x = \tau \left(\ln\left(q_0\,\tau\right) - \ln\left(q_0\,\tau - Q\right)\right)$. The report's first line still says how the solver itself found the value.
+- An integral that is part of a longer right side, or one SymPy finds no antiderivative for, is shown as before. `solver.steps` turns these rows off too.
 
 ## In plain Python
 

@@ -90,6 +90,19 @@ kiloJoule now needs Python 3.14.
   comment the flag showed becomes a string, a raw one if it has a
   backslash, and each loop that took its number from the flag gets the
   marker. See docs/migrating.md.
+- The solver shows the steps of a solution with calculus in it, written
+  with the notebook's names. A differential equation solved
+  symbolically is reported with how it's solved (each integration, the
+  separated variables, or the characteristic equation and its roots),
+  its general solution, each condition with that put in, the constants,
+  and the solution with them, before the closed form with the numbers.
+  A line whose right side is ``kj.Integral(f, (t, a, b))`` shows the
+  antiderivative between the limits, what that comes to, and that with
+  the values. An equation with an integral that the solver solves has
+  the integral's steps and, where sympy finds it, the unknown's
+  expression. Steps that can't be written, or don't give the solver's
+  result, are left out, and ``solver.steps`` turns them all off. See
+  docs/solver.md.
 - A second way to show what the solver found. With
   ``kj.setup(..., solver={"solved_lines": "in report"})`` a line with
   unknowns keeps its symbolic form where it is, and the solution is

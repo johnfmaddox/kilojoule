@@ -545,6 +545,13 @@ def _parameters():
             "them values: 'in place' draws it again where it is, in an earlier cell's output too; "
             "'in report' leaves it as first shown and draws it, with the values, after the report "
             "of what was solved"),
+        "solver.steps": _Parameter(
+            True, _boolean,
+            "whether a differential equation solved symbolically, or an integral, is shown with the "
+            "steps of its solution in symbols: the integrations or the separated variables, the general "
+            "solution, each condition with it, the constants, and an integral's antiderivative between "
+            "its limits",
+            _attribute("kilojoule._showcalc.solver", "show_steps")),
         "solver.variables": _Parameter(
             lambda: dict(DEFAULT_VARIABLE_UNITS), _variable_units,
             "the units of an independent variable a %%kilojoule call form makes (T(t), q(r=R_o)) "

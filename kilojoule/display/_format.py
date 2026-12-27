@@ -368,6 +368,10 @@ class FormatCalculation:
                     # (an unknown of an equation: this line is one too, D31)
                     lenient.forget(cell)
         lhs = renderer.target(self.indexed or node.targets[0])
+        stepped = None if error else self._integral_steps(evaluator, value_node, rhs)
+        if stepped is not None:
+            # an integral: its antiderivative between the limits, in symbols (D227)
+            rhs, renderer.iscomplex = stepped, True
         if renderer.plan is not None and not error:
             # a conversion the plan couldn't foresee (a table column's)
             final = _conversions.final_factor(renderer.plan, value_node, evaluator.outcome(node.targets[0]).value)
@@ -416,6 +420,43 @@ class FormatCalculation:
                     enable_mathjax_colab()
                 _package.display(Markdown(self.output_string))
                 raise error
+
+    def _integral_steps(self, evaluator, value_node, rhs):
+        """`rhs`, the rendered ``kj.Integral(f, (t, a, b))`` that
+        `value_node` is, with the steps of working it out in symbols
+        (:mod:`kilojoule._showcalc.steps`, D227): the antiderivative
+        between the limits and what that comes to after the integral, and
+        that with the values in place of the integral with them. ``None``
+        if `value_node` isn't one, or the steps can't be written."""
+        if not _solver.show_steps or not isinstance(value_node, ast.Call):
+            return None
+        function = evaluator.outcome(value_node.func)
+        value = evaluator.outcome(value_node)
+        if not (function.ok and function.value is _calculus.Integral and value.ok):
+            return None
+        from .. import styles
+        from .._showcalc import steps
+
+        def name_latex(name):
+            role = _unknowns.known_role(self.namespace, _solver.current(name, self.namespace))
+            return styles.apply(role, _solver.name_latex(name))
+
+        def value_latex(name):
+            return numeric_to_string(self.namespace[name])
+
+        symbol = {"\\cdot": "dot", "\\times": "times"}.get(_package.multiplication_symbol.strip())
+        d = "d" if _package.differential == "italic" else "\\mathrm{d}"
+        try:
+            derivation = steps.integral_steps(value_node, self.namespace, value.value, _solver._timed)
+            bracket, worked, with_values = steps.integral_stages(
+                derivation, name_latex, value_latex, symbol, d, _package.significant_figures)
+        except steps.NotWritten as why:
+            logger.debug("the steps of %s aren't written: %s", ast.unparse(value_node), why)
+            return None
+        except Exception:
+            logger.debug("the steps of %s couldn't be written", ast.unparse(value_node), exc_info=True)
+            return None
+        return Rendered(f"{rhs.symbolic} \\\\\n    &= {bracket} \\\\\n    &= {worked}", with_values)
 
     def _expanded(self, evaluator, value_node, symbol) -> list:
         """The rows ``#[expand]`` adds: each element of the line's array

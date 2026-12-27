@@ -1,0 +1,1168 @@
+"""
+    steps
+    ~~~~~
+    The symbolic steps of a solution with calculus in it (roadmap feature
+    4, D227): how a differential equation's solution, or an integral's
+    value, is reached, written with the notebook's names::
+
+        ∫ dT/(T - T_inf) = ∫ -UA/(m c_p) dt         (separating the variables)
+        ln(T - T_inf) = -UA t/(m c_p) + C            (integrating)
+        T(t) = T_inf + C_1 exp(-UA t/(m c_p))        (general solution)
+        T_inf + C_1 exp(-UA t_0/(m c_p)) = T_0       (line 4)
+        C_1 = (T_0 - T_inf) exp(UA t_0/(m c_p))
+        T(t) = T_inf + (T_0 - T_inf) exp(-UA (t - t_0)/(m c_p))
+
+    The solver itself works with numbers (:mod:`.solver`): an equation's
+    residual has the known values in it. So the steps are worked out
+    again here, from the equations as written. Each side is evaluated by
+    the notebook's own code with a symbol for each known name, standing
+    for its value in base SI units (so no conversion factor shows, and a
+    formula reads the same in any coherent units), and sympy does the
+    calculus. What's written is checked against the solver's result with
+    the values put in: steps that don't give it aren't shown, and the
+    report then says what it said before.
+"""
+
+import ast
+import contextlib
+import math
+import numbers
+from dataclasses import dataclass, field
+
+from . import calculus as _calculus
+from . import unknowns as _unknowns
+
+__all__ = ["Derivation", "Form", "NotWritten", "equation_steps", "function_steps", "integral_stages", "integral_steps",
+           "latex_rows"]
+
+
+class NotWritten(Exception):
+    """The steps can't be written with symbols"""
+
+
+@dataclass
+class Row:
+    """One step: ``lhs = rhs``, with a few words on what it is"""
+
+    lhs: object
+    rhs: object
+    note: str = ""
+    chain: tuple = ()
+    """more right sides, each equal to the one before"""
+    relation: object = None
+    """for a condition, its relation: the note is how the report names it"""
+
+
+@dataclass
+class Form:
+    """A solved function with its known names as symbols"""
+
+    expression: object
+    """its closed form in base SI units, in the variable's symbol (the
+    variable in base units too)"""
+    names: dict
+    """symbol -> the name it stands for"""
+    values: dict
+    """symbol -> the name's value, in base SI units"""
+
+
+@dataclass
+class Derivation:
+    """The steps of one solution"""
+
+    rows: list
+    names: dict
+    """symbol -> name, for each known name a row has"""
+    variable: object = None
+    """the independent variable's symbol"""
+    functions: dict = field(default_factory=dict)
+    """sympy function -> its name"""
+    forms: dict = field(default_factory=dict)
+    """function name -> its :class:`Form`"""
+    values: dict = field(default_factory=dict)
+    """symbol -> its value in base units, where the steps end in a value"""
+
+
+# ---------------------------------------------------------------- reading
+
+
+def _base_units(units):
+    from ..units import Quantity
+
+    return Quantity(1, units).to_base_units().units
+
+
+def _real(value):
+    """`value` as a float if it's one real number, else ``None``"""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, numbers.Real):
+        return float(value)
+    if getattr(value, "shape", None) == () and getattr(value, "dtype", None) is not None:
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+class _Reading:
+    """Equations' sides as sympy expressions with a symbol for each known
+    name"""
+
+    def __init__(self, namespace, known):
+        self.namespace = namespace
+        self.known = known
+        self.symbols = {}   # name -> symbol
+        self.names = {}     # symbol -> name
+        self.values = {}    # symbol -> value in base units
+        self.trials = {}    # what the block's own names are, while it's read
+        self.unknowns = {}  # symbol -> name, the block's unknowns that aren't functions
+        self.functions = {}  # sympy function -> name
+
+    def symbol(self, name, value):
+        """The symbol of known `name`, whose value in base units is `value`"""
+        import sympy
+
+        name = str(name)
+        if name not in self.symbols:
+            sign = {"positive": True} if value > 0 else {"negative": True} if value < 0 else {"real": True}
+            # sympy writes a product's symbols in the order of their names: these are in the
+            # order the notebook's names are first written, so m*c_p stays m*c_p
+            # (with the name, so that two readings' symbols are never one)
+            symbol = sympy.Symbol(f"k{len(self.symbols):03d}_{name}", **sign)
+            self.symbols[name] = symbol
+            self.names[symbol] = name
+            self.values[symbol] = value
+        return self.symbols[name]
+
+    def stand_in(self, name, value):
+        """What known `name` is while a side is read: a symbol in base
+        units for a number, a solved function's form; `value` itself for
+        anything else (a module, a function, a table, an array)"""
+        import sympy
+
+        from ..units import Quantity
+
+        if isinstance(value, _calculus.SolvedFunction):
+            form = getattr(value, "form", None)
+            if form is None:
+                raise NotWritten(f"{name} has no closed form in symbols")
+            expression = form.expression
+            for symbol, known in form.names.items():
+                if symbol not in form.values:
+                    continue
+                mine = self.symbols.setdefault(known, symbol)
+                self.names[mine] = known
+                self.values.setdefault(mine, form.values[symbol])
+                if mine != symbol:
+                    expression = expression.subs(symbol, mine)
+            if value.units is None:
+                return expression
+            return Quantity(expression, _base_units(value.units))
+        if _calculus.is_variable(value):
+            symbol, units = _calculus._variable_parts(value)
+            return value if units is None else _unknowns._with_units(symbol, str(_base_units(units)))
+        if _unknowns.is_unknown(value):
+            return value
+        if isinstance(value, Quantity):
+            number = _real(value.magnitude)
+            if number is None:
+                return value
+            base = value.to_base_units()
+            return Quantity(self.symbol(name, float(base.magnitude)), base.units)
+        if isinstance(value, (bool, numbers.Integral)):
+            return value
+        number = _real(value)
+        if number is None:
+            return value
+        if number == math.pi:
+            return sympy.pi
+        return self.symbol(name, number)
+
+    def bound(self, rel) -> tuple:
+        """``(bindings, trials)``: what the names relation `rel` reads
+        are while it's read"""
+        from . import solver
+
+        written = sorted((n for side in (rel.lhs, rel.rhs) if side is not None for n in ast.walk(side)
+                          if isinstance(n, ast.Name)), key=lambda n: (side_order(n, rel), n.col_offset))
+        order = list(dict.fromkeys(n.id for n in written))
+        bindings = {name: self.stand_in(name, rel.bindings[name]) for name in order if name in rel.bindings}
+        bindings.update((name, self.stand_in(name, value)) for name, value in rel.bindings.items()
+                        if name not in bindings)
+        trials = dict(self.trials)
+        for name in rel.variables:
+            if name in trials:
+                continue
+            value = solver._known_value(name, self.namespace, self.known)
+            if value is solver._MISSING or not isinstance(name, str):
+                raise NotWritten(f"{name} can't be a symbol")
+            trials[name] = self.stand_in(name, value)
+        for name in trials:
+            bindings.pop(name, None)
+        return bindings, trials
+
+    def part(self, node, rel):
+        """The value of `node`, a part of relation `rel`'s sides"""
+        from . import solver
+
+        bindings, trials = self.bound(rel)
+        code = compile(ast.Expression(node), "<steps>", "eval")
+        return solver.evaluate_codes([code], bindings, self.namespace, self.known, trials, rel.vectors)[0]
+
+    def sides(self, rel):
+        """``(lhs, rhs)`` of relation `rel`, in base units"""
+        import sympy
+
+        from . import solver
+
+        if rel.index is not None or rel.lhs is None or rel.rhs is None:
+            raise NotWritten("not an equation of two sides")
+        bindings, trials = self.bound(rel)
+        lhs, rhs = solver.evaluate_codes(rel.codes(), bindings, self.namespace, self.known, trials, rel.vectors)
+        a, b = solver._magnitudes(lhs, rhs)
+        return _clean(sympy.sympify(a)), _clean(sympy.sympify(b))
+
+    @contextlib.contextmanager
+    def reading(self, names, registry):
+        """While the block's sides are read: its functions `names` are
+        functions of their variable in base units, and in base units
+        themselves, as are its other unknowns. Gives ``(parts, symbol)``
+        as :func:`.solver._function_parts` does."""
+        from ..units import Quantity
+
+        parts, swapped = [], []
+        variable = None
+        try:
+            for name in names:
+                value = registry.entries[name].value
+                applied = _calculus.applied(value)
+                if applied is None or len(applied.args) != 1:
+                    raise NotWritten("a function of more than one variable")
+                if variable is None:
+                    variable = _calculus.function_variable(value)
+                    symbol, units = _calculus._variable_parts(variable)
+                    base = variable if units is None else _unknowns._with_units(symbol, str(_base_units(units)))
+                    self.trials[str(symbol)] = base
+                swapped.append((applied.func, applied.func.kilojoule_of))
+                applied.func.kilojoule_of = base
+                units = getattr(value, "units", None)
+                self.trials[name] = applied if units is None else _calculus._function_quantity()(
+                    applied, _base_units(units))
+                self.functions[applied.func] = name
+                parts.append((name, applied.func, applied))
+            for name, entry in registry.entries.items():
+                # (one solved earlier in this pass has a value: a known name)
+                if name in self.trials or name in self.known or not isinstance(name, str):
+                    continue
+                magnitude = _unknowns._magnitude(entry.value)
+                if getattr(magnitude, "is_Symbol", False):
+                    units = getattr(entry.value, "units", None)
+                    self.trials[name] = magnitude if units is None else Quantity(magnitude, _base_units(units))
+                    self.unknowns[magnitude] = name
+            yield parts, (parts[0][2].args[0] if parts else None)
+        finally:
+            for function, of in swapped:
+                function.kilojoule_of = of
+
+
+def side_order(node, rel) -> int:
+    """0 for a name on relation `rel`'s left side, 1 on its right"""
+    return 0 if rel.lhs is not None and any(node is n for n in ast.walk(rel.lhs)) else 1
+
+
+def _clean(expression):
+    """`expression` with its floats that are whole numbers, or one over a
+    whole number, written as those: ``1.0*T`` is ``T``"""
+    import sympy
+
+    replaced = {}
+    for number in expression.atoms(sympy.Float):
+        value = float(number)
+        if value == round(value) and abs(value) < 1e15:
+            replaced[number] = sympy.Integer(round(value))
+        elif value and abs(1/value - round(1/value)) < 1e-12 and abs(1/value) <= 1000:
+            replaced[number] = sympy.Rational(1, round(1/value))
+    return expression.xreplace(replaced) if replaced else expression
+
+
+# ---------------------------------------------------------------- the calculus
+
+
+def _outer_derivatives(expression) -> set:
+    """The derivatives in `expression` that aren't inside another"""
+    import sympy
+
+    found = set()
+
+    def visit(node):
+        if isinstance(node, sympy.Derivative):
+            found.add(node)
+            return
+        for arg in node.args:
+            visit(arg)
+
+    visit(expression)
+    return found
+
+
+def _linear_in(expression, part):
+    """``(a, b)`` with ``expression == a*part + b``, neither holding
+    `part`; or ``None``"""
+    import sympy
+
+    dummy = sympy.Dummy("part")
+    replaced = expression.xreplace({part: dummy})
+    a = sympy.diff(replaced, dummy)
+    b = replaced.subs(dummy, 0)
+    if a == 0 or a.has(dummy) or b.has(dummy) or sympy.expand(replaced - a*dummy - b) != 0:
+        return None
+    return a, b
+
+
+def _has_function(expression, function) -> bool:
+    from sympy.core.function import AppliedUndef
+
+    return any(call.func == function for call in expression.atoms(AppliedUndef))
+
+
+def _integrated(residual, y, x, rows):
+    """The general solution of ``residual == 0`` by integrating it as it
+    stands, a step for each integration added to `rows`: ``d/dr(r dT/dr)
+    == -qdot*r/k`` twice. ``None`` if it isn't solved that way."""
+    import sympy
+
+    current, steps, count = residual, [], 0
+    while True:
+        outers = _outer_derivatives(current)
+        bare = current.xreplace({d: sympy.Dummy() for d in outers})
+        if _has_function(bare, y.func):
+            if outers:
+                return None  # the function and its derivative: not by integrating alone
+            parts = _linear_in(current, y)
+            if parts is None or _has_function(parts[0], y.func) or _has_function(parts[1], y.func):
+                return None
+            general = sympy.expand(-parts[1]/parts[0])
+            steps.append(Row(y, general))
+            break
+        if len(outers) != 1:
+            return None
+        derivative, = outers
+        if len(derivative.variable_count) != 1 or derivative.variable_count[0][0] != x:
+            return None
+        parts = _linear_in(current, derivative)
+        if parts is None:
+            return None
+        order = derivative.variable_count[0][1]
+        inner = derivative.expr
+        lower = sympy.Derivative(inner, (x, order - 1)) if order > 1 else inner
+        antiderivative = sympy.integrate(sympy.cancel(-parts[1]/parts[0]), x)
+        if antiderivative.has(sympy.Integral):
+            return None
+        count += 1
+        right = sympy.expand(antiderivative) + sympy.Symbol(f"C{count}")
+        if lower == y:
+            steps.append(Row(y, right))
+            break
+        steps.append(Row(lower, right))
+        current = lower - right
+        if count > 6:
+            return None
+    if count == 0:
+        return None
+    for index, row in enumerate(steps):
+        row.note = "general solution" if index == len(steps) - 1 else (
+            "integrating" if count == 1 or index == 0 else "integrating again")
+    if count == 1:
+        steps[-1].note = "integrating: the general solution"
+    rows.extend(steps)
+    return steps[-1].rhs
+
+
+def _separated(residual, y, x, rows):
+    """Add the steps of separating the variables of first-order
+    ``residual == 0`` to `rows`, if they separate"""
+    import sympy
+
+    derivative = sympy.Derivative(y, x)
+    parts = _linear_in(residual.doit(), derivative)
+    if parts is None:
+        return
+    value = sympy.Dummy(str(y.func), real=True)
+    slope = sympy.cancel((-parts[1]/parts[0]).subs(y, value))
+    separated = sympy.separatevars(slope, symbols=[x, value], dict=True)
+    if not separated or value not in separated or separated[value].is_number:
+        return
+    f = separated["coeff"]*separated.get(x, 1)
+    g = separated[value]
+    if sympy.diff(g, value).could_extract_minus_sign():  # dT/(T - T_inf), not dT/(T_inf - T)
+        f, g = -f, -g
+    left, right = sympy.integrate(1/g, value), sympy.integrate(f, x)
+    if left.has(sympy.Integral) or right.has(sympy.Integral):
+        return
+    back = {value: y}
+    rows.append(Row(sympy.Integral((1/g).subs(back), y), sympy.Integral(f, x), "separating the variables"))
+    rows.append(Row(left.subs(back), right + sympy.Symbol("C"), "integrating"))
+
+
+def _characteristic(residual, y, x, rows):
+    """Add the characteristic equation of linear ``residual == 0`` with
+    constant coefficients, and its roots, to `rows`, if it is one of
+    second order"""
+    import sympy
+
+    expanded = sympy.expand(residual.doit())
+    coefficients = {}
+    rest = expanded
+    for order in (2, 1):
+        derivative = sympy.Derivative(y, (x, order))
+        parts = _linear_in(rest, derivative)
+        if parts is None:
+            if rest.has(derivative):
+                return
+            continue
+        coefficients[order], rest = parts
+    if 2 not in coefficients or rest.atoms(sympy.Derivative):
+        return
+    parts = _linear_in(rest, y)
+    if parts is not None:
+        coefficients[0] = parts[0]
+        rest = parts[1]
+    if _has_function(rest, y.func) or any(c.has(x) or _has_function(c, y.func) for c in coefficients.values()):
+        return
+    root = sympy.Symbol("lambda")
+    leading = coefficients[2]
+    polynomial = sum(sympy.cancel(c/leading)*root**order for order, c in coefficients.items())
+    roots = sympy.roots(sympy.Poly(polynomial, root))
+    if not roots:
+        return
+    rows.append(Row(polynomial, sympy.Integer(0), "characteristic equation"))
+    ordered = sorted(roots, key=sympy.default_sort_key)
+    rows.append(Row(root, _Listed(tuple(sympy.simplify(r) for r in ordered)),
+                    "its root, twice" if len(ordered) == 1 else "its roots"))
+
+
+class _Listed(tuple):
+    """Several values of one name, written with commas"""
+
+
+def _tidy(expression, x=None):
+    """`expression` in the shortest of a few forms
+
+    :param x: the independent variable's symbol, if it has one"""
+    import sympy
+
+    def functions(e):
+        return list(e.atoms(sympy.exp, sympy.log))
+
+    def measure(e):
+        return (_awkward(e), len(sympy.latex(e)), sympy.count_ops(e))
+
+    # (again from the best form: factoring can bring exponentials together to be combined)
+    best = _tidied_once(expression, x, functions, measure)
+    for _ in range(2):
+        again = _tidied_once(best, x, functions, measure)
+        if measure(again) >= measure(best):
+            break
+        best = again
+    return best
+
+
+def _tidied_once(expression, x, functions, measure):
+    import sympy
+
+    candidates = [expression]
+    for work in (sympy.powsimp, lambda e: sympy.factor_terms(sympy.powsimp(e)),
+                 lambda e: sympy.expand(sympy.powsimp(e)), sympy.simplify, sympy.together,
+                 lambda e: sympy.collect(sympy.expand(sympy.powsimp(e)), functions(sympy.powsimp(e))),
+                 lambda e: sympy.collect(sympy.expand(sympy.powsimp(e)), functions(sympy.powsimp(e)), sympy.factor)):
+        try:
+            candidates.append(work(expression))
+        except Exception:
+            continue
+    candidates = [_signed(_exponents_factored(c, x), x) for c in candidates]
+    return min(candidates, key=measure)
+
+
+def _term_group(term, x):
+    """Where a sum's `term` is written: those with the variable first,
+    then those with a constant of integration, then the rest; in each,
+    those with a minus sign last"""
+    constant = any(_is_constant(s) for s in term.free_symbols)
+    has_x = x is not None and term.has(x)
+    return (0 if has_x and not constant else 1 if has_x else 2 if constant else 3,
+            bool(term.could_extract_minus_sign()))
+
+
+def _signed(expression, x=None):
+    """`expression` with each product's sign where it's written by hand:
+    ``-UA*(T - T_inf)``, not ``UA*(-T + T_inf)``, and ``(T_0 - T_inf)*e``,
+    not ``-(T_inf - T_0)*e``"""
+    import sympy
+
+    def leads_with_minus(total):
+        return min(total.args, key=lambda term: _term_group(term, x)).could_extract_minus_sign()
+
+    def signed(product):
+        factors = list(product.args)
+        for index, factor in enumerate(factors):
+            if not factor.is_Add or len(factors) < 2:
+                continue
+            others = sympy.Mul(*(f for i, f in enumerate(factors) if i != index))
+            here, turned = leads_with_minus(factor), leads_with_minus(-factor)
+            if (here and not turned) or (here == turned and others.could_extract_minus_sign()
+                                         and any(t.could_extract_minus_sign() for t in factor.args)):
+                return sympy.Mul(-others, -factor)
+        return product
+
+    return expression.replace(lambda node: node.is_Mul, signed)
+
+
+def _awkward(expression) -> bool:
+    """Whether `expression` written as a fraction has a fraction above
+    its bar, or a sum above it with a term that cancels with what's
+    below: ``(2*k*T_s + qdot*L**2)/(2*k)``, which reads better as
+    ``T_s + qdot*L**2/(2*k)``"""
+    import sympy
+
+    for part in sympy.Add.make_args(expression):
+        numerator, denominator = sympy.fraction(part)
+        if denominator == 1:
+            continue
+        for factor in sympy.Mul.make_args(numerator):
+            terms = sympy.Add.make_args(factor)
+            if any(sympy.fraction(term)[1] != 1 for term in terms):
+                return True
+            if len(terms) > 1 and any(term.free_symbols & denominator.free_symbols and
+                                      sympy.fraction(sympy.cancel(term/denominator))[1] != denominator
+                                      for term in terms):
+                return True
+    return False
+
+
+def _exponents_factored(expression, x=None):
+    """`expression` with each exponential's argument over one
+    denominator, its common factors taken out, and the variable's term
+    first in what's left: ``exp(-UA*(t - t_0)/(m*c_p))``"""
+    import sympy
+
+    def factored(e):
+        argument = sympy.factor(sympy.together(e.args[0]))
+        if x is not None and argument.is_Mul:
+            factors = list(argument.args)
+            for index, factor in enumerate(factors):
+                if factor.is_Add and factor.coeff(x).could_extract_minus_sign() and len(factors) > 1:
+                    factors[index] = -factor
+                    argument = sympy.Mul(-1, *factors)
+                    break
+        return sympy.exp(argument)
+
+    return expression.replace(lambda e: isinstance(e, sympy.exp), factored)
+
+
+def _numbers(expression, values, x=None, at=None) -> float:
+    substitutions = dict(values)
+    if x is not None:
+        substitutions[x] = at
+    found = complex(expression.subs(substitutions).evalf())
+    if abs(found.imag) > 1e-9*max(abs(found.real), 1.0):
+        raise ValueError("complex")
+    return found.real
+
+
+def _close(a, b) -> bool:
+    return math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9*max(abs(a), abs(b), 1e-300))
+
+
+def _sample_points(conditions, x, values, unit) -> list:
+    """Values of the variable to compare two solutions at: the
+    conditions' points, between them, and a unit past the first"""
+    import sympy
+    from sympy.core.function import AppliedUndef
+
+    points = []
+    for lhs, rhs in conditions:
+        expression = lhs - rhs
+        found = [call.args[0] for call in expression.atoms(AppliedUndef) if len(call.args) == 1]
+        found += [subs.point[0] for subs in expression.atoms(sympy.Subs)]
+        for point in found:
+            try:
+                points.append(_numbers(point, values))
+            except (TypeError, ValueError):
+                continue
+    points = sorted(set(points)) or [0.0]
+    between = [(a + b)/2 for a, b in zip(points, points[1:])]
+    return points + between + [points[0] + unit, points[0] + 0.37*unit]
+
+
+def function_steps(block, namespace, registry, known, values, timed):
+    """The steps of solved `block`, a differential equation (or a system)
+    with its conditions
+
+    :param values: what the solver found, name -> solved function or value
+    :param timed: ``timed(work)`` gives ``work()``'s result, a dict, or
+        ``None`` past the solver's time limit
+    :returns: a :class:`Derivation`
+    :raises NotWritten: if they can't be written with symbols
+    """
+    import sympy
+
+    from ..units import Quantity
+    from . import solver
+
+    group = block.group[0]
+    reading = _Reading(namespace, known)
+    try:
+        with reading.reading(group.names, registry) as (parts, x):
+            sides = [reading.sides(rel) for rel in block.relations]
+    except NotWritten:
+        raise
+    except Exception as error:
+        raise NotWritten(f"a side couldn't be read with symbols: {error}") from None
+    equations, conditions = sides[:len(group.odes)], sides[len(group.odes):]
+    references = block.relations[len(group.odes):]
+    applied = [call for _, _, call in parts]
+    scalars = [s for s in reading.unknowns if any(s in (a - b).free_symbols for a, b in sides)]
+    taken = set(reading.names.values()) | {str(s) for s in scalars}
+    if any(f"C{i}" in taken for i in range(1, 9)) or "C" in taken or "lambda" in taken:
+        raise NotWritten("a name the steps' constants would be mistaken for")
+    solved = {name: values[name] for name, _, _ in parts}
+    variable = solved[parts[0][0]].variable
+    variable_units = getattr(variable, "units", None)
+    unit = float(Quantity(1, variable_units).to_base_units().magnitude) if variable_units is not None else 1.0
+
+    def value_at(name, point):
+        at = point/unit
+        found = solved[name](Quantity(at, variable_units) if variable_units is not None else at)
+        return float(found.to_base_units().magnitude) if hasattr(found, "to_base_units") else float(found)
+
+    def work():
+        rows = []
+        # a function with no derivative (D109), q = UA*(T - T_inf): its equation gives it, and
+        # it's written out in the others
+        flat = [call for name, _, call in parts if group.orders[name] == 0]
+        differential = [(a, b) for a, b in equations if (a - b).atoms(sympy.Derivative)]
+        given = {}
+        if flat:
+            plain = [a - b for a, b in equations if not (a - b).atoms(sympy.Derivative)]
+            solutions = sympy.solve(plain, flat, dict=True)
+            if len(solutions) != 1 or set(solutions[0]) != set(flat):
+                return {"why": "a function with no derivative that its equation doesn't give"}
+            given = solutions[0]
+            differential = [(a.subs(given), b.subs(given)) for a, b in differential]
+            rows.extend(Row(_signed(sympy.factor_terms(a), x), _signed(sympy.factor_terms(b), x), "substituting")
+                        for a, b in differential)
+        residuals = [a - b for a, b in differential]
+        wanted_calls = [call for call in applied if call not in flat]
+        orders = {call: group.orders[name] for name, _, call in parts}
+        if len(wanted_calls) == 1 and len(residuals) == 1:
+            call = wanted_calls[0]
+            general = _integrated(residuals[0], call, x, rows)
+            if general is None:
+                if orders[call] == 1:
+                    _separated(residuals[0], call, x, rows)
+                else:
+                    _characteristic(residuals[0], call, x, rows)
+                found = sympy.dsolve(residuals[0].doit(), call)
+                if isinstance(found, list):
+                    if len(found) != 1:
+                        return {"why": "more than one general solution"}
+                    found = found[0]
+                if found.lhs != call:
+                    return {"why": "an implicit solution"}
+                general = found.rhs
+                rows.append(Row(call, general, "general solution"))
+            forms = {call: general}
+        else:
+            found = sympy.dsolve([r.doit() for r in residuals], wanted_calls)
+            forms = {eq.lhs: eq.rhs for eq in found}
+            if set(forms) != set(wanted_calls):
+                return {"why": "an implicit solution"}
+            rows.extend(Row(call, forms[call], "general solution" if i == 0 else "")
+                        for i, call in enumerate(wanted_calls))
+        for call in flat:
+            forms[call] = given[call].subs({c: forms[c] for c in wanted_calls})
+        constants = sorted(set().union(*(f.free_symbols for f in forms.values())) - {x} - set(reading.names)
+                           - set(scalars), key=lambda s: (len(str(s)), str(s)))
+        wanted = constants + scalars
+
+        def put_in(expression, forms):
+            for _, function, call in parts:
+                form = forms[call]
+                expression = expression.replace(function, lambda *args, form=form: form.subs(x, args[0]))
+            return solver._points(expression).doit()
+
+        def attempt(zero):
+            """The rows after the general solution, with the names in
+            `zero` (whose values are 0) written as 0"""
+            mine = {call: _clean(form.subs(zero)) for call, form in forms.items()}
+            found, shown = [], []
+            for (lhs, rhs), reference in zip(conditions, references):
+                a, b = put_in(lhs.subs(zero), mine), put_in(rhs.subs(zero), mine)
+                if any(side.has(sympy.nan, sympy.zoo) for side in (a, b)):
+                    return None
+                found.append(a - b)
+                shown.append(Row(_tidy(a, x), _tidy(b, x), relation=reference))
+            solutions = sympy.solve(found, wanted, dict=True) if wanted else [{}]
+            known_numbers = {s: v for s, v in reading.values.items() if s not in zero}
+            points = _sample_points(conditions, x, reading.values, unit)
+            for solution in solutions:
+                if any(s not in solution for s in wanted):
+                    continue
+                # with the constants put in; an unknown found with them (UA) keeps its name
+                found_constants = {c: solution[c] for c in constants}
+                particular = {call: _tidy(form.subs(found_constants), x) for call, form in mine.items()}
+                numbers = dict(known_numbers)
+                try:
+                    numbers.update((s, _numbers(solution[s], known_numbers)) for s in scalars)
+                except (TypeError, ValueError):
+                    continue
+                try:
+                    if not all(_close(numbers[s],
+                                      float(values[reading.unknowns[s]].to_base_units().magnitude))
+                               for s in scalars):
+                        continue
+                    compared = 0
+                    for name, _, call in parts:
+                        for point in points:
+                            try:
+                                mine_at = _numbers(particular[call], numbers, x, point)
+                                theirs = value_at(name, point)
+                            except (TypeError, ValueError, ZeroDivisionError, OverflowError):
+                                continue
+                            if not (math.isfinite(mine_at) and math.isfinite(theirs)):
+                                continue
+                            if not _close(mine_at, theirs):
+                                raise ValueError("not the solver's solution")
+                            compared += 1
+                    if compared < 2:
+                        continue
+                except (TypeError, ValueError):
+                    continue
+                more = list(shown)
+                more += [row for row in (Row(s, _tidy(solution[s], x)) for s in wanted)
+                         if not any(row.lhs == seen.lhs and row.rhs == seen.rhs for seen in shown)]
+                if constants or zero:
+                    more += [Row(call, particular[call]) for call in wanted_calls + flat]
+                elif flat:
+                    more += [Row(call, particular[call]) for call in flat]
+                return more, particular, numbers
+            return None
+
+        # a name that is 0 and only in the conditions (a point, x_0 = 0) is written as 0: the
+        # solution then reads as it's written by hand; if that fails, with the name
+        in_equations = set().union(*(r.free_symbols for r in residuals))
+        zero = {s: 0 for s, v in reading.values.items() if v == 0 and s not in in_equations}
+        done = attempt(zero) if zero else None
+        if done is None:
+            done = attempt({})
+        if done is None:
+            return {"why": "the steps don't give the solver's solution"}
+        more, particular, numbers = done
+        return {"rows": rows + more, "particular": particular, "numbers": numbers}
+
+    outcome = timed(work)
+    if outcome is None:
+        raise NotWritten("no steps within the time limit")
+    if "error" in outcome or "why" in outcome:
+        raise NotWritten(str(outcome.get("why") or outcome["error"]))
+    names = dict(reading.names)
+    names.update(reading.unknowns)
+    forms = {name: Form(outcome["particular"][call], dict(names), dict(outcome["numbers"]))
+             for name, _, call in parts}
+    for form in forms.values():
+        for symbol in reading.values:
+            form.values.setdefault(symbol, reading.values[symbol])
+    return Derivation(outcome["rows"], names, x, dict(reading.functions), forms)
+
+
+# ---------------------------------------------------------------- integrals
+
+
+@dataclass
+class _Bracket:
+    """An antiderivative between its limits, ``[F]_a^b``"""
+
+    expression: object
+    low: object
+    high: object
+
+
+def integral_steps(node, namespace, value, timed, bindings=None):
+    """The steps of ``kj.Integral(f, (t, a, b))``, the call `node`, whose
+    value is `value`: its antiderivative between the limits, and that
+    worked out, in symbols
+
+    :returns: a :class:`Derivation` whose one row has the integral on the
+        left
+    :raises NotWritten: if they can't be written with symbols
+    """
+    import sympy
+
+    from . import solver
+
+    if not (isinstance(node, ast.Call) and len(node.args) == 2 and not node.keywords
+            and isinstance(node.args[1], ast.Tuple) and len(node.args[1].elts) == 3):
+        raise NotWritten("not an integral between limits")
+    reading = _Reading(namespace, {})
+    read = [n.id for n in sorted((n for n in ast.walk(node) if isinstance(n, ast.Name)),
+                                 key=lambda n: (n.lineno, n.col_offset))]
+    found = dict(bindings or {})
+    for name in dict.fromkeys(read):
+        if name not in found and name in namespace:
+            found[name] = namespace[name]
+    variable_node = node.args[1].elts[0]
+    variable = found.get(variable_node.id) if isinstance(variable_node, ast.Name) else None
+    if not _calculus.is_variable(variable):
+        raise NotWritten("its variable isn't one made with kj.Variable")
+    x, units = _calculus._variable_parts(variable)
+    base = variable if units is None else _unknowns._with_units(x, str(_base_units(units)))
+    try:
+        stand_ins = {name: reading.stand_in(name, found[name]) for name in dict.fromkeys(read) if name in found}
+        stand_ins[variable_node.id] = base
+
+        def evaluated(part):
+            code = compile(ast.Expression(part), "<steps>", "eval")
+            return solver.evaluate_codes([code], stand_ins, namespace, {})[0]
+
+        f, low, high = (evaluated(part) for part in (node.args[0], *node.args[1].elts[1:]))
+        integrand = _clean(sympy.sympify(_base_magnitude(f)))
+        a, b = (_clean(sympy.sympify(_base_magnitude(limit))) for limit in (low, high))
+    except NotWritten:
+        raise
+    except Exception as error:
+        raise NotWritten(f"it couldn't be read with symbols: {error}") from None
+    if not integrand.free_symbols - {x} and not (a.free_symbols | b.free_symbols):
+        raise NotWritten("nothing in it has a name")
+    wanted = float(value.to_base_units().magnitude) if hasattr(value, "to_base_units") else float(value)
+
+    def work():
+        antiderivative = sympy.integrate(integrand, x)
+        if antiderivative.has(sympy.Integral):
+            return {"why": "no antiderivative"}
+        antiderivative = _tidy(antiderivative)
+        zero = _zero_limits(reading.values, [integrand], [a, b])
+        result = _tidy(antiderivative.subs(x, b.subs(zero)) - antiderivative.subs(x, a.subs(zero)))
+        if not _close(_numbers(result, reading.values), wanted):
+            return {"why": "the steps don't give its value"}
+        return {"antiderivative": antiderivative, "result": result}
+
+    outcome = timed(work)
+    if outcome is None:
+        raise NotWritten("no steps within the time limit")
+    if "error" in outcome or "why" in outcome:
+        raise NotWritten(str(outcome.get("why") or outcome["error"]))
+    row = Row(sympy.Integral(integrand, (x, a, b)), _Bracket(outcome["antiderivative"], a, b),
+              chain=(outcome["result"],))
+    found = Derivation([row], dict(reading.names), x)
+    found.values = dict(reading.values)
+    return found
+
+
+def _base_magnitude(value):
+    if isinstance(value, _calculus.SolvedFunction):
+        value = value.quantity()
+    return value.to_base_units().magnitude if hasattr(value, "to_base_units") else value
+
+
+# ---------------------------------------------------------------- writing
+
+
+def _printer(derivation, name_latex, mul_symbol, d):
+    import sympy
+    from sympy.core.function import AppliedUndef
+    from sympy.printing.latex import LatexPrinter
+
+    x = derivation.variable
+    names = {symbol: name_latex(name) for symbol, name in derivation.names.items()}
+    if x is not None:
+        names[x] = name_latex(str(x))
+    functions = {function: name_latex(name) for function, name in derivation.functions.items()}
+
+    class Printer(LatexPrinter):
+        whole = False  # whether a function of its variable is written with it, T(t)
+
+        def _function_name(self, function):
+            return functions.get(function) or name_latex(str(function))
+
+        def _print_Function(self, expr, exp=None):
+            if not isinstance(expr, AppliedUndef):
+                return super()._print_Function(expr, exp)
+            text = self._function_name(expr.func)
+            if expr.args != (x,) or self.whole:
+                text += "\\left( " + ", ".join(self._print(a) for a in expr.args) + " \\right)"
+            return text if exp is None else f"{{{text}}}^{{{exp}}}"
+
+        def _as_ordered_terms(self, expr, order=None):
+            return sorted(super()._as_ordered_terms(expr, order=order), key=lambda term: _term_group(term, x))
+
+        def _print_Derivative(self, expr):
+            if len(expr.variable_count) != 1:
+                return super()._print_Derivative(expr)
+            variable, order = expr.variable_count[0]
+            below = self._print(variable)
+            top = d if order == 1 else f"{d}^{{ {order} }}"
+            bottom = f"{d} {below}" if order == 1 else f"{{{d} {below}}}^{{{order}}}"
+            if isinstance(expr.expr, AppliedUndef):
+                return f"\\frac{{ {top} {self._print(expr.expr)} }}{{ {bottom} }}"
+            return f"\\frac{{ {d} }}{{ {d} {below} }} \\left( {self._print(expr.expr)} \\right)" if order == 1 else (
+                f"\\frac{{ {top} }}{{ {bottom} }} \\left( {self._print(expr.expr)} \\right)")
+
+        def _print_Integral(self, expr):
+            if len(expr.limits) != 1:
+                return super()._print_Integral(expr)
+            limit = expr.limits[0]
+            sign = "\\int"
+            if len(limit) == 3:
+                sign += f"_{{ {self._print(limit[1])} }}^{{ {self._print(limit[2])} }}"
+            function, minus = expr.function, ""
+            if function.could_extract_minus_sign() and not function.is_Add:
+                function, minus = -function, "- "
+            of = self._print(limit[0])
+            numerator, denominator = sympy.fraction(function)
+            if numerator == 1 and denominator != 1:
+                return f"{minus}{sign} \\frac{{ {d} {of} }}{{ {self._print(denominator)} }}"
+            body = self._print(function)
+            if function.is_Add:
+                body = f"\\left( {body} \\right)"
+            return f"{minus}{sign} {body} \\,{d} {of}"
+
+    return Printer({"symbol_names": names, "mul_symbol": mul_symbol, "ln_notation": True})
+
+
+def _roots_combined(expression):
+    """`expression` with a product's square roots under one sign:
+    ``sqrt(h*P/(k*A_c))``, not ``sqrt(h)*sqrt(P)/(sqrt(k)*sqrt(A_c))``"""
+    import sympy
+
+    half = sympy.Rational(1, 2)
+
+    def combined(product):
+        roots = [f for f in product.args if f.is_Pow and f.exp in (half, -half) and not f.base.is_number]
+        if len(roots) < 2:
+            return product
+        rest = [f for f in product.args if f not in roots]
+        return sympy.Mul(*rest, sympy.sqrt(sympy.Mul(*[f.base**(2*f.exp) for f in roots])))
+
+    return expression.replace(lambda node: node.is_Mul, combined)
+
+
+def _over_one(expression):
+    """A sum whose terms are all over the same number, over it once:
+    ``(T_10 + T_20)/2``, which sympy writes as ``T_10/2 + T_20/2``"""
+    import sympy
+
+    if not expression.is_Add:
+        return expression
+    coefficients = [term.as_coeff_Mul()[0] for term in expression.args]
+    if not all(c.is_Rational for c in coefficients):
+        return expression
+    below = {c.q for c in coefficients}
+    if len(below) != 1 or below == {1}:
+        return expression
+    q, = below
+    return sympy.Mul(sympy.Rational(1, q), sympy.Add(*(term*q for term in expression.args)), evaluate=False)
+
+
+def _is_constant(symbol) -> bool:
+    """Whether `symbol` is a constant of integration, ``C1``, or ``C``"""
+    name = str(symbol)
+    return name == "C" or (name[:1] == "C" and name[1:].isdigit())
+
+
+def _shown(expression, significant_figures):
+    """`expression` with its floats rounded for reading"""
+    import sympy
+
+    floats = expression.atoms(sympy.Float)
+    return expression.xreplace({f: sympy.Float(f, significant_figures) for f in floats}) if floats else expression
+
+
+def _is_function(part) -> bool:
+    from sympy.core.function import AppliedUndef
+
+    return isinstance(part, AppliedUndef)
+
+
+def latex_rows(derivation, name_latex, mul_symbol="dot", d="\\mathrm{d}", significant_figures=5,
+               reference=None) -> list:
+    """The rows of `derivation` as lines of a LaTeX ``align``
+
+    :param name_latex: a name's LaTeX, in its style
+    :param mul_symbol: sympy's name for the multiplication sign
+    :param d: the d of a differential
+    :param reference: how a condition's relation is named, ``line 5``;
+        its own way if not given
+    """
+    import sympy
+
+    # written with symbols that have no sign: sympy then keeps a root of a product whole
+    plain = {symbol: sympy.Symbol(str(symbol)) for symbol in derivation.names if symbol.is_Symbol}
+    derivation = Derivation(derivation.rows, {plain.get(s, s): name for s, name in derivation.names.items()},
+                            derivation.variable, derivation.functions, derivation.forms)
+    printer = _printer(derivation, name_latex, mul_symbol, d)
+
+    def text(part, whole=False):
+        if isinstance(part, _Listed):
+            return ",\\ ".join(text(item) for item in part)
+        if isinstance(part, _Bracket):
+            return (f"\\left[ {text(part.expression)} \\right]_{{ {text(part.low)} }}"
+                    f"^{{ {text(part.high)} }}")
+        printer.whole = whole
+        try:
+            return printer.doprint(_over_one(_roots_combined(_shown(part, significant_figures).xreplace(plain))))
+        finally:
+            printer.whole = False
+
+    lines = []
+    for row in derivation.rows:
+        line = f"  {text(row.lhs, whole=_is_function(row.lhs))} &= {text(row.rhs)}"
+        note = row.note
+        if row.relation is not None:
+            if row.relation.line is None and row.relation.label is None:
+                note = "condition"  # an equation given to kj.solve as text: it has no line
+            else:
+                note = reference(row.relation) if reference is not None else row.relation.reference()
+        if note.startswith("("):
+            line += f" \\qquad \\text{{{note}}}"  # an equation's number, (3)
+        elif note:
+            line += f" \\qquad \\text{{({note})}}"
+        lines.append(line)
+        lines.extend(f"    &= {text(more)}" for more in row.chain)
+    return lines
+
+
+def _zero_limits(values, others, limits) -> dict:
+    """The names that are 0 and only in the `limits` of integrals, not in
+    the expressions `others`: written as 0 once a limit is put in, as by
+    hand (``t_0 = 0``)"""
+    elsewhere = set().union(*(e.free_symbols for e in others)) if others else set()
+    in_limits = set().union(*(e.free_symbols for e in limits)) if limits else set()
+    return {s: 0 for s in in_limits - elsewhere if values.get(s) == 0}
+
+
+def _integral_calls(tree, value_of) -> list:
+    """The ``kj.Integral(f, (t, a, b))`` calls in `tree`; `value_of`
+    gives a node's value"""
+    found = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and len(node.args) == 2 and not node.keywords
+                and isinstance(node.args[1], ast.Tuple) and len(node.args[1].elts) == 3
+                and isinstance(node.args[1].elts[0], ast.Name)):
+            try:
+                if value_of(node.func) is _calculus.Integral:
+                    found.append(node)
+            except Exception:
+                continue
+    return found
+
+
+def equation_steps(block, namespace, registry, known, values, timed):
+    """The steps of solved `block`, equations with an integral in them:
+    each integral worked out in symbols, and the unknowns' solution from
+    that, if sympy finds the one the solver did
+
+    :param values: what the solver found, name -> value
+    :raises NotWritten: if no step can be written with symbols
+    """
+    import sympy
+
+    reading = _Reading(namespace, known)
+    try:
+        with reading.reading([], registry):
+            integrals, sides = [], []
+            for rel in block.relations:
+                for node in _integral_calls(ast.Expression(ast.Tuple([rel.lhs, rel.rhs], ast.Load())),
+                                            lambda n, rel=rel: eval(  # noqa: S307  (the cell's own name)
+                                                compile(ast.Expression(n), "<steps>", "eval"),
+                                                dict(namespace), dict(rel.bindings))):
+                    variable = rel.bindings.get(node.args[1].elts[0].id)
+                    if not _calculus.is_variable(variable):
+                        raise NotWritten("an integral's variable isn't one made with kj.Variable")
+                    f, low, high = (reading.part(part, rel) for part in (node.args[0], *node.args[1].elts[1:]))
+                    integrals.append((_calculus._variable_parts(variable)[0],
+                                      *(_clean(sympy.sympify(_base_magnitude(v))) for v in (f, low, high))))
+                sides.append(reading.sides(rel))
+    except NotWritten:
+        raise
+    except Exception as error:
+        raise NotWritten(f"a side couldn't be read with symbols: {error}") from None
+    if not integrals:
+        raise NotWritten("no integral")
+    unknowns = {s: name for s, name in reading.unknowns.items()
+                if any(s in (a - b).free_symbols for a, b in sides)}
+    numbers = dict(reading.values)
+    try:
+        numbers.update((s, float(_base_magnitude(values[name]))) for s, name in unknowns.items())
+    except (KeyError, TypeError, ValueError):
+        raise NotWritten("an unknown with no value") from None
+
+    zero = _zero_limits(reading.values, [f for _, f, _, _ in integrals],
+                        [limit for _, _, a, b in integrals for limit in (a, b)])
+
+    def work():
+        rows = []
+        for x, integrand, a, b in integrals:
+            antiderivative = sympy.integrate(integrand, x)
+            if antiderivative.has(sympy.Integral):
+                return {"why": "no antiderivative"}
+            antiderivative = _tidy(antiderivative, x)
+            result = _tidy(antiderivative.subs(x, b.subs(zero)) - antiderivative.subs(x, a.subs(zero)))
+            whole = sympy.Integral(integrand, (x, a, b))
+            if not _close(_numbers(result, numbers), _numbers(whole.subs(numbers), {})):
+                return {"why": "the steps don't give an integral's value"}
+            rows.append(Row(whole, _Bracket(antiderivative, a, b), chain=(result,)))
+        symbols = list(unknowns)
+        if len(symbols) == len(sides) <= 2:
+            residuals = [(a - b).subs(zero).doit() for a, b in sides]
+            if not any(r.has(sympy.Integral) for r in residuals):
+                for solution in sympy.solve(residuals, symbols, dict=True):
+                    try:
+                        if all(s in solution and _close(_numbers(solution[s], reading.values), numbers[s])
+                               for s in symbols):
+                            rows.extend(Row(s, _tidy(solution[s])) for s in symbols
+                                        if solution[s].free_symbols)
+                            break
+                    except (TypeError, ValueError):
+                        continue
+        return {"rows": rows}
+
+    outcome = timed(work)
+    if outcome is None:
+        raise NotWritten("no steps within the time limit")
+    if "error" in outcome or "why" in outcome:
+        raise NotWritten(str(outcome.get("why") or outcome["error"]))
+    names = dict(reading.names)
+    names.update(unknowns)
+    return Derivation(outcome["rows"], names, None)
+
+
+def integral_stages(derivation, name_latex, value_latex, mul_symbol="dot", d="\\mathrm{d}",
+                    significant_figures=5) -> tuple:
+    """An integral's steps (:func:`integral_steps`) as LaTeX: its
+    antiderivative between the limits, that worked out, and that with the
+    values of its names put in
+
+    :param value_latex: a name's value as LaTeX
+    """
+    import sympy
+
+    row = derivation.rows[0]
+    result = row.chain[0]
+    bracket, worked = (line.split("&= ", 1)[1] for line in latex_rows(
+        Derivation([Row(sympy.Integer(0), row.rhs), Row(sympy.Integer(0), result)], derivation.names,
+                   derivation.variable), name_latex, mul_symbol, d, significant_figures))
+    # a value under an exponent, or below zero, in parentheses
+    bases = {p.base for p in result.atoms(sympy.Pow) if p.base.is_Symbol and not (
+        p.exp.is_Rational and abs(p.exp.p) == 1)}
+    wrapped = {derivation.names[s] for s in derivation.names
+               if s in bases or derivation.values.get(s, 0) < 0}
+
+    def shown(name):
+        text = value_latex(name).strip()
+        return f"\\left( {text} \\right)" if name in wrapped else text
+
+    with_values = latex_rows(Derivation([Row(sympy.Integer(0), result)], derivation.names, derivation.variable),
+                             shown, mul_symbol, d, significant_figures)[0].split("&= ", 1)[1]
+    return bracket, worked, with_values

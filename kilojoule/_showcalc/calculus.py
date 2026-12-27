@@ -920,6 +920,9 @@ class SolvedFunction:
         self.start = start
         self.how = how
         self._derivative = derivative
+        self.form = None
+        """its closed form with the notebook's names as symbols
+        (:class:`.steps.Form`), if the solver could write its steps"""
         if expression is None:
             from sympy.utilities.lambdify import implemented_function
 

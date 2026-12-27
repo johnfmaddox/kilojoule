@@ -816,6 +816,10 @@ class Block:
     """its variables as the solver had them (:class:`Variable`), kept
     for writing its solution out (:mod:`.solution`): once solved, they're
     no longer unknowns"""
+    steps: object = None
+    """for a differential equation solved symbolically, the steps of its
+    solution in symbols (:class:`.steps.Derivation`), if they could be
+    written"""
 
     @property
     def solved(self) -> bool:
@@ -1348,6 +1352,7 @@ def _solve_block(block, namespace, registry, known, method):
         if values is not None:
             block.values, block.method = values, block.method or "symbolic"
             block.note = reason
+            _add_steps(block, namespace, registry, known)
             return
         reasons.append(reason)
         if method == "symbolic" or isinstance(reason, _Exact):
@@ -1356,11 +1361,49 @@ def _solve_block(block, namespace, registry, known, method):
     values, reason = numeric(block, variables, namespace, registry, known)
     if values is not None:
         block.values, block.method = values, "numeric"
+        _add_steps(block, namespace, registry, known)
         return
     if isinstance(reason, _Exact) or not reasons or reasons[0] is None:
         block.note = reason
     else:
         block.note = f"{reasons[0]}; {reason}"
+
+
+#: whether a differential equation's or an integral's solution is shown
+#: with its symbolic steps (``solver.steps``)
+show_steps = True
+
+
+def _add_steps(block, namespace, registry, known):
+    """Give solved `block` the steps of its solution in symbols (D227),
+    if it has calculus in it and they can be written: a differential
+    equation solved symbolically, whose solved functions get their forms
+    in symbols too, or equations with an integral"""
+    if not show_steps:
+        return
+    if block.group is not None:
+        if block.method != "symbolic":
+            return
+    elif not any("Integral" in rel.source for rel in block.relations):
+        return
+    from . import steps
+
+    try:
+        if block.group is not None:
+            block.steps = steps.function_steps(block, namespace, registry, known, block.values, _timed)
+        else:
+            block.steps = steps.equation_steps(block, namespace, registry, known, block.values, _timed)
+    except steps.NotWritten as why:
+        logger.debug("the steps of %s aren't written: %s", block.variables, why)
+        return
+    except Exception:
+        # a fault in writing them: the report gives the solution, and the cell goes on
+        logger.debug("the steps of %s couldn't be written", block.variables, exc_info=True)
+        return
+    for name, form in block.steps.forms.items():
+        block.values[name].form = form
+    if not block.steps.rows:
+        block.steps = None
 
 
 def _known_value(name, namespace, known):
