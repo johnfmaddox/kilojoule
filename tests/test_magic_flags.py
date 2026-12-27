@@ -62,7 +62,7 @@ def test_the_comments_flag_still_works_and_warns(shell, flag):
     message = str(warned.message)
     assert "%%kilojoule --comments (-c) is deprecated" in message and "1.0" in message
     # what to write instead, and the tool that writes it
-    assert "as a string in the cell" in message and "kilojoule.migrate" in message
+    assert "as a string in the cell" in message and "kilojoule migrate" in message
     # it points at the cell's first line, where the flag is
     assert (warned.filename, warned.lineno) == ("%%kilojoule", 1)
 
@@ -89,7 +89,7 @@ def test_the_passes_flag_still_works_and_warns(shell):
     # what a loop in the cell does, and the marker that replaces the flag
     assert "`for` or `while` loop written in the cell" in message and "a line for each pass" in message
     assert "#[passes=3] at the end of the loop's `for` or `while` line" in message
-    assert "kilojoule.migrate" in message
+    assert "kilojoule migrate" in message
     marked, warned = _run(shell, "%%kilojoule\n" + LOOP.replace(":\n", ":  #[passes=3]\n", 1))
     assert marked == shown and not warned
 
