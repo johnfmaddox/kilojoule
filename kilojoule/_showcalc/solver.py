@@ -684,10 +684,12 @@ def _variable(name, registry) -> Variable | None:
 
 
 def _declared_range(variable, declared):
-    """The guess and bounds `declared` gives `variable`, in its units"""
+    """The guess and bounds `declared` gives `variable`, in its units:
+    its bounds replace the default ones on both sides, so one that's
+    ``None`` is no bound"""
     units = variable.units
     if declared is not None and (declared.low is not None or declared.high is not None):
-        variable.kind = None
+        variable.low, variable.high, variable.kind = -math.inf, math.inf, None
     if declared is not None:
         def magnitude(v):
             return float(v.to(units).magnitude) if hasattr(v, "to") and units is not None else float(

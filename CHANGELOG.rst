@@ -32,6 +32,9 @@ kiloJoule now needs Python 3.14.
   ``kj.minimize``, ``kj.target`` and ``kj.tradeoff`` take the objective
   as text, with its equations and limits after it, or as a function of
   the design variables. See docs/solver.md and docs/optimizer.md.
+- Fixed: ``Unknown('m', bounds=(None, 0))`` refused negative solutions.
+  A ``None`` bound left the default one in place (a length, mass, time or
+  pressure is positive); it is now no bound on that side, as documented.
 - Fixed: running a solving cell again could leave its unknown unsolved,
   with "its sides' units don't match". An unknown declared in an earlier
   ``%%showcalc`` cell, or given its units by an equation there, keeps

@@ -298,6 +298,23 @@ def test_a_cell_is_recognized_by_its_id_or_its_statements():
     assert not no_id.same(solver.CellRef(None, 1, frozenset({"z = 2"})), "z = 2")
 
 
+@pytest.mark.parametrize("method", ["symbolic", "numeric"])
+@pytest.mark.parametrize("bounds, root", [("(None, 0)", -2), ("(None, -1)", -2), ("(-10, 0)", -2), ("(0, None)", 2)])
+def test_declared_bounds_replace_a_lengths_default_ones(method, bounds, root):
+    # a length is positive unless its declaration says otherwise: None is
+    # no bound on that side, not the default one
+    namespace = _namespace()
+    params["solver.method"] = method
+    _calc(f"L = Unknown('m', bounds={bounds})\nL**2 == Quantity(4, 'm^2')\n", namespace)
+    assert namespace["L"].to("m").magnitude == pytest.approx(root)
+
+
+def test_a_length_with_no_declared_bounds_is_positive():
+    namespace = _namespace()
+    _calc("L = Unknown('m', guess=-3)\nL**2 == Quantity(4, 'm^2')\n", namespace)
+    assert namespace["L"].to("m").magnitude == pytest.approx(2)
+
+
 # ---------------------------------------------------------------- the report
 
 
