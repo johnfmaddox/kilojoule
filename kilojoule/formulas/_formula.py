@@ -718,7 +718,7 @@ class Formula:
         print(f.code())                            # plain Python to paste
 
     :param id: its ID, a Python name (a file's name without ``.toml``)
-    :param name: its name as people write it, e.g. ``"Dittus–Boelter"``
+    :param name: its name as people write it, such as ``"Dittus–Boelter"``
     :param kind: ``"law"``, ``"definition"``, ``"correlation"`` or ``"model"``
     :param equation: the equation, ``"lhs = rhs"``, in Python on each side
     :param output: the symbol it's usually used for, if it has one

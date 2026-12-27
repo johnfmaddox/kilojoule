@@ -260,7 +260,7 @@ def write_score_sheet(rubric: str | Path, students: Sequence[str], output: str |
 
     :param rubric: a problem rubric, or an assignment rubric listing several
         (see :func:`combine_rubrics`)
-    :param students: student names, e.g. ``["Doe, Jane", ...]``; each becomes
+    :param students: student names, such as ``["Doe, Jane", ...]``; each becomes
         a column
     :param output: the ``.xlsx`` to write
     :param codes: also start a mistake-codes file here, with just its header
@@ -879,8 +879,7 @@ def fill_rubrics(rubric: str | Path, scores: str | Path, output: str, codes: str
 
     :param rubric: the rubric the sheet was made from
     :param scores: the score sheet ``.xlsx`` (as last saved)
-    :param output: where to write each rubric, with ``{student}`` in it, e.g.
-        ``"Rubrics_Graded/{student}-Rubric.md"``
+    :param output: where to write each rubric, with ``{student}`` in it, such as ``"Rubrics_Graded/{student}-Rubric.md"``
     :param codes: the mistake-codes ``.csv`` (default: no codes)
     :param pdf: also render each rubric to PDF
     :param totals: also write a ``.csv`` of each student's problem scores and

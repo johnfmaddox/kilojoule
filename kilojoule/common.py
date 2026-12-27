@@ -84,15 +84,13 @@ class MissingPropertyError(LookupError):
 
 
 def invert_dict(original_dict, replace_empty_string=True):
-    """Invert a dictionary creating a new key for every item
+    """Invert a dictionary of lists: each item of a list becomes a key,
+    with the list's own key as its value
 
-    Args:
-      original_dic (dict): dictionary of lists
-      replace_empty_string:  (Default value = True)
-
-    Returns:
-      dictionary
-
+    :param original_dict: a dictionary whose values are lists
+    :param replace_empty_string: ``True`` replaces a value of ``" "`` with
+        ``None``
+    :returns: the inverted dictionary
     """
     new_dict = {value: key for key in original_dict for value in original_dict[key]}
     if replace_empty_string:
@@ -390,15 +388,11 @@ units.preferred_units = "SI_C"  # 'SI_C', 'SI_K', 'English_F', 'English_R'
 
 
 def preferred_units_from_symbol(symbol, unit_system="SI_C"):
-    """Get preferred units from a variable name
+    """The units a unit system uses for a variable, by the variable's name
 
-    Args:
-      symbol (str): variable name
-      unit_system (str): "SI_C","SI_K","English_F","English_R" (Default value = "SI_C")
-
-    Returns (str):
-      units as a string
-
+    :param symbol: the variable's name, such as ``"T"``
+    :param unit_system: the unit system, by name
+    :returns: the units, as text
     """
     return predefined_unit_systems[unit_system][predefined_unit_types[symbol]]
 
@@ -444,15 +438,11 @@ def to_preferred(quantity, quantity_type, unit_system):
 
 
 def preferred_units_from_type(quantity_type, unit_system="SI_C"):
-    """Get preferred units from a quantity type
+    """The units a unit system uses for a kind of quantity
 
-    Args:
-      quantity_type (str): physical quantity type
-      unit_system (str): "SI_C","SI_K","English_F","English_R" (Default value = "SI_C")
-
-    Returns (str):
-      units as a string
-
+    :param quantity_type: the kind of quantity, such as ``"temperature"``
+    :param unit_system: the unit system, by name
+    :returns: the units, as text
     """
     return predefined_unit_systems[unit_system][quantity_type]
 

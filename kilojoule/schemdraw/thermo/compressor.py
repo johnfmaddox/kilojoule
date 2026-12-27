@@ -11,16 +11,11 @@ comp_xlen = comp_large * np.sqrt(3) / 2
 
 
 class Compressor(Element):
-    """Compressor. Anchors: `in`, `out`,
-    `toplarge`, `topmid, `topsmall`,
-    `botlarge`, `botmid`, `botsmall`,
-    `largetop`, `largemid`, `largebot`
-    `smallmid`.
+    """A compressor, for a cycle diagram
 
-    Parameters
-    ----------
-    shaft : bool
-        Draw work shaft
+    Its anchors are ``in`` and ``out``; ``toplarge``, ``topmid`` and
+    ``topsmall``; ``botlarge``, ``botmid`` and ``botsmall``; ``largetop``,
+    ``largemid`` and ``largebot``; and ``smallmid``.
     """
 
     def __init__(self, *args, **kwargs):

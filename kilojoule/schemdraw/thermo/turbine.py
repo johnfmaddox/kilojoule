@@ -16,20 +16,11 @@ turb_xlen = turbine_xlength
 
 
 class Turbine(Element):
-    """Turbine.
+    """A turbine, for a cycle diagram
 
-    Anchors: `in`, `out`,
-    `toplarge`, `topmid, `topsmall`,
-    `botlarge`, `botmid`, `botsmall`,
-    `largetop`, `largemid`, `largebot`
-    `smallmid`.
-
-    shaft: `in`, `out`, `E`, `W
-
-    Parameters
-    ----------
-    shaft : bool
-        Draw work shaft
+    Its anchors are ``in`` and ``out``; ``toplarge``, ``topmid`` and
+    ``topsmall``; ``botlarge``, ``botmid`` and ``botsmall``; ``largetop``,
+    ``largemid`` and ``largebot``; and ``smallmid``. Its shaft has ``in``, ``out``, ``E`` and ``W``.
     """
 
     def __init__(self, *args, **kwargs):

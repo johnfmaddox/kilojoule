@@ -150,7 +150,7 @@ def combine_rubrics(manifest: str | Path, output: str | Path | None = None, over
         self-contained file to copy per student for typing in scores (default:
         just return the text)
     :param overwrite: replace `output` even if it has scores typed in
-    :param author: student name for the header, e.g. ``"Last, First"``,
+    :param author: student name for the header, such as ``"Last, First"``,
         written in place of the manifest's ``author: student_name`` (default:
         keep the manifest's ``author``)
     :param copy: a numbered copy's number
@@ -209,7 +209,7 @@ def render_rubric(path: str | Path, output: str | Path | None = None, author: st
 
     :param path: the rubric ``.md`` file
     :param output: PDF path (default: `path` with ``.pdf``)
-    :param author: student name for the header, e.g. ``"Last, First"``
+    :param author: student name for the header, such as ``"Last, First"``
         (default: the file's ``author``, if any)
     :param engine: LaTeX engine for pandoc (default: pdflatex)
     :returns: the PDF's path, and the warnings: the rubric checks reported

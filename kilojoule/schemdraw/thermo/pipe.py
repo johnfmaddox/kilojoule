@@ -75,27 +75,16 @@ def mid_between(start, end):
 
 
 class Pipe(Element):
-    """Connect the .at() and .to() positions with lines depending on shape
+    """A pipe, for a cycle diagram: lines from its ``.at()`` position to
+    its ``.to()`` position, by way of the turns its shape names
 
-    Args:
-    shape: a list of shape descriptors for each lenght of a multi-segment line
-           each descriptor is centered on a mode (`N`, `S`, etc.) with an optional
-           numeric unit length before the mode and an optional fixed length after
-           the mode.  The `A` mode will treat the first (required) complete number
-           following it as the angle in degrees and the second (optional) number
-           (separated by a `:`) as the length.  Combinations of cardinal directions
-           `N`, `S`, `E`, and `W` up to a lenght of three are allowed, i.e. `SE`, `NNW`:
-                `N`: north
-                `S`: south
-                `E`: east
-                `W`: west
-                `up`: north
-                `down`: south
-                `left`: west
-                `right`: east
-                `A`: angle - followed by a number representing the angle in degrees
-    k: Minimum distance before the pipe changes directions in fixed length not provided.
-    arrow: arrowhead specifier, such as '->', '<-', '<->', or '-o'
+    The shape is text with a piece for each stretch of the pipe. A piece
+    is a direction: ``N``, ``S``, ``E`` or ``W`` (or ``up``, ``down``,
+    ``left``, ``right``), or up to three of them together, such as ``SE``
+    or ``NNW``. A number before the direction is the stretch's length in
+    units; a number after it is a fixed length. ``A`` is an angle: the
+    number after it is the angle in degrees, and a second number, after a
+    ``:``, is the length.
     """
 
     def __init__(
@@ -128,12 +117,12 @@ class Pipe(Element):
         self.verbose = verbose
 
     def to(self, xy: XY, dx: float = 0, dy: float = 0) -> "Pipe":
-        """Specify ending position
+        """Say where the pipe ends
 
-        Args:
-            xy: Ending position of element
-            dx: X-offset from xy position
-            dy: Y-offset from xy position
+        :param xy: the position it ends at
+        :param dx: how far to move that position along x
+        :param dy: how far to move that position along y
+        :returns: the pipe
         """
         xy = Point(xy)
         self._userparams["to"] = Point((xy.x + dx, xy.y + dy))
@@ -219,24 +208,28 @@ class Pipe(Element):
         outline: bool = False,
         **kwargs,
     ):
-        """Add a label to the Element.
+        """Put a label on the pipe
 
-        Args:
-            label: The text string or list of strings. If list, each string will
-                be evenly spaced along the element (e.g. ['-', 'V', '+'])
-            loc: Label position within the Element. Either ('top', 'bottom', 'left',
-                'right'), or the name of an anchor within the Element.
-            ofst: Offset from default label position
-            halign: Horizontal text alignment ('center', 'left', 'right')
-            valign: Vertical text alignment ('center', 'top', 'bottom')
-            rotate: True to rotate label with element, or specify rotation
-                angle in degrees
-            fontsize: Size of label font
-            font: Name/font-family of label text
-            mathfont: Name/font-family of math text
-            color: Color of label
-            line: Line segment to place label
-            side: side of line to place label on ('top', 'above', 'below', 'bottom', 'left', 'right')
+        :param label: the text; or a list of texts, which are spaced evenly
+            along the pipe
+        :param loc: where on the pipe the label goes: ``"top"``,
+            ``"bottom"``, ``"left"`` or ``"right"``, or the name of one of its
+            anchors
+        :param ofst: how far the label is moved from where it would go
+        :param halign: how the text is lined up across: ``"center"``,
+            ``"left"`` or ``"right"``
+        :param valign: how the text is lined up up and down: ``"center"``,
+            ``"top"`` or ``"bottom"``
+        :param rotate: ``True`` turns the label with the pipe; a number is an
+            angle in degrees
+        :param line: which stretch of the pipe the label goes on, by its
+            number
+        :param side: which side of that stretch the label is on: ``"top"``,
+            ``"above"``, ``"below"``, ``"bottom"``, ``"left"`` or ``"right"``
+        :param outline: ``True`` draws an outline around the label
+        :param **kwargs: how the text is drawn: ``fontsize=``, ``font=``,
+            ``mathfont=``, ``color=``
+        :returns: the pipe
         """
         lbl = {
             "label": label,
@@ -994,16 +987,10 @@ class Crossover(Element):
 
 
 class EnergyArrow(Element):
-    """Flow direction arrow, inline with element.
+    """An arrow for the direction of a flow or of energy, in line with an
+    element
 
-    Use `.at()` method to place arrow on an Element instance
-
-    Args:
-        direction: arrow direction 'in' or 'out' of element
-        ofst: Offset along lead length
-        start: Arrow at start or end of element
-        headlength: Length of arrowhead
-        headwidth: Width of arrowhead
+    Use ``.at()`` to put the arrow on an element.
     """
 
     def __init__(
@@ -1048,15 +1035,13 @@ class EnergyArrow(Element):
         )
 
     def at(self, xy: XY | Element) -> "Element":  # type: ignore[override]
-        """Specify EnergyArrow position.
+        """Say where the arrow goes
 
-        If xy is an Element, arrow will be placed
-        along the element's leads and the arrow color will
-        be inherited.
+        On an element, the arrow is put along the element's leads and takes
+        the element's color.
 
-        Args:
-            xy: The absolute (x, y) position or an
-            Element instance to place the arrow on
+        :param xy: a position, ``(x, y)``, or the element to put the arrow on
+        :returns: the arrow
         """
         if isinstance(xy, Element):
             super().at(xy.center)

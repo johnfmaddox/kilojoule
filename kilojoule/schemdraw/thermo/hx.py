@@ -13,16 +13,12 @@ turb_xlen = turb_large * np.sqrt(3) / 2
 
 
 class HX(Element):
-    """Heat Exchanger
+    """A heat exchanger, for a cycle diagram: a box with a line across it
+    for each pass of a fluid
 
-    Args:
-        w: Width of heat exchanger
-        h: Height of heat exhanger
-        passes: Number of fluid passes
-
-    Anchors:
-        * 16 compass points (N, S, E, W, NE, NNE, etc.)
-        * `W{n}`/`E{n}` (and `inlet{n}`/`outlet{n}`/`exit{n}`) for each fluid pass `n`
+    Its anchors are the 16 compass points (``N``, ``S``, ``E``, ``W``,
+    ``NE``, ``NNE`` and the rest), and for each pass ``n``, ``W{n}`` and
+    ``E{n}``, also named ``inlet{n}`` and ``outlet{n}`` or ``exit{n}``.
     """
 
     def __init__(
