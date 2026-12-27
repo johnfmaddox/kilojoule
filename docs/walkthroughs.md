@@ -105,7 +105,7 @@ The animated picture has no sound: it keeps its reading pace. Adding `?play` to 
 A recorder steps through the walkthrough with you and records each step while it's on the screen:
 
 ```bash
-python tools/record_walkthrough.py docs/walkthroughs/cooling-a-plate.md
+python tools/record_narration.py docs/walkthroughs/cooling-a-plate.md
 ```
 
 It opens a page in the browser: the walkthrough, and above it the recorder. The browser asks once to use the microphone. Nothing leaves the computer; the page talks only to the program that opened it.
@@ -123,21 +123,55 @@ It opens a page in the browser: the walkthrough, and above it the recorder. The 
 - **Leave a pause before and after the reading.** Each take is cut to its speech, with a short margin, so the pauses, and the click of the button, are cut away.
 - **The timeline** shows the take with the part kept marked. When a word is cut or a noise is left in, drag an orange end; *Find the speech again* puts it back. Click in the kept part to play from there.
 - **Every take is cleaned the same way**, so clips recorded on different days sound like one reading: the rumble below the voice is filtered out, the room's steady noise is turned down by 12 dB, the take is cut to its speech, it's brought to one loudness (-19 LUFS), and its peaks are held under -1.5 dB.
-- **What to check is said.** A step's number has a `!` when its take clipped the microphone, has no speech in it, was recorded in a noisy room, or has speech that runs to its very start or end. The rest need no listening to one by one.
+- **What to check is said.** A step's number has a `!` when its take clipped the microphone, has no speech in it, was recorded in a noisy room, or has speech that runs to its very start or end, and when the step has been edited since it was recorded. The rest need no listening to one by one.
 - **The level** beside the microphone's name should reach the green band when you speak and stay out of the red.
+
+Clips are MP3, about a third of a megabyte a minute, when the `soundfile` package is installed (`pip install soundfile`), and WAV, ten times that, when it isn't. The recorder needs nothing else that kiloJoule doesn't, and Edge, Chrome or Firefox.
 
 **Save and build** writes each clip into a folder beside the walkthrough's file, named for it, adds the `![narration](…)` line to each step, and builds the page again:
 
 ```text
 docs/walkthroughs/cooling-a-plate.md
-docs/walkthroughs/cooling-a-plate/1-start-from-whats-asked.mp3
-docs/walkthroughs/cooling-a-plate/2-get-the-coefficient-from-a-nusselt-number.mp3
+docs/walkthroughs/cooling-a-plate/start-from-whats-asked.mp3
+docs/walkthroughs/cooling-a-plate/get-the-coefficient-from-a-nusselt-number.mp3
 docs/walkthroughs/cooling-a-plate/takes/        the takes as recorded; git leaves them out
 ```
 
-The takes as recorded are kept, so the recorder can be closed and opened again, one step recorded again a week later, or a clip cut another way, without the rest being touched. Change a step's heading and its take is no longer matched to it; the clip its text names still is.
+### Changing it later
 
-Clips are MP3, about a third of a megabyte a minute, when the `soundfile` package is installed (`pip install soundfile`), and WAV, ten times that, when it isn't. The recorder needs nothing else that kiloJoule doesn't, and Edge, Chrome or Firefox.
+A recording belongs to its step, not to a place in the order. The `![narration](…)` line is in the step, so it goes where the step goes, and the take as recorded is filed under the clip's name.
+
+- **One clip again.** Open the recorder, go to the step, **Start over**, **Save and build**. Only that clip is written; the others aren't touched. The takes as recorded are kept, so a clip can also be cut another way without recording it again.
+- **Steps added, removed or moved.** Every other step keeps its recording. A new step has none until it's recorded; the page gives a step without one time to be read.
+- **A step edited.** Its recording stays, whatever is changed: its text, its code, its heading. The recorder marks it, *This step has changed since it was recorded*, because the text is the captions: play it, and either **It still fits** or **Start over**.
+- **A recording that lost its step.** A take not yet saved is known by its step's heading; change the heading before **Save and build** and it has no step. It's kept, and on a step with no recording the recorder offers it: *Recordings with no step now*, then **It's this step's**.
+
+The file can be edited while the recorder is open: **Save and build** reads it again.
+
+### Slides
+
+The same recorder narrates a deck of slides, from its PDF, whatever made the deck:
+
+```bash
+python tools/record_narration.py "Lecture 1.1 - Heat Transfer and Thermodynamics.pdf"
+```
+
+It shows the slides one at a time with the recorder above them, and everything above holds, with *slide* for *step*. **Save and build** writes, beside the deck,
+
+```text
+Lecture 1.1 - ….pdf
+Lecture 1.1 - … - narrated.html      the slides as a page that plays: one file
+Lecture 1.1 - ….narration/           a clip for each slide recorded, and narration.json
+Lecture 1.1 - ….narration/takes/     the takes as recorded
+```
+
+- **The narrated page** is a walkthrough whose steps are the slides: **Play** plays each slide's clip and moves on, **Listen** plays one, the arrow keys move between slides, and `#7` after its address opens it at slide 7. Each slide fits the window. It's one file, about 40 kB a slide and a third of a megabyte for each minute said.
+- **A deck that changes.** A PDF's pages have no names, so `narration.json` keeps the words of each slide that was recorded, and when the deck is built again each recording goes to the slide most like the one it was made for, wherever that slide now is. A slide put in has no recording; the slides after it keep theirs. A slide edited keeps its recording and is marked as changed. A slide taken out, or rewritten past knowing, leaves its recording with no slide: kept, and offered on any slide without one.
+- **A slide with no words**, a picture alone, is known by its picture, and only while the picture is the same.
+- It needs the `pypdfium2` package, which reads the PDF (`pip install pypdfium2`).
+
+A deck's page has no captions: a slide's words aren't what's said about it. A walkthrough shown in a lecture is recorded by itself, as above, and its page and the deck's page are two pages.
+
 
 A recording made some other way, with a phone or another program, can be put through the same cleaning by itself:
 

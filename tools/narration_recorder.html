@@ -1,13 +1,14 @@
 <!doctype html>
-<!-- The recorder for a walkthrough's narration, served by
-     tools/record_walkthrough.py: the walkthrough in a frame, and above it
-     the buttons and the timeline for the take of the step that's showing.
+<!-- The recorder for a walkthrough's or a deck's narration, served by
+     tools/record_narration.py: the walkthrough or the slides in a frame,
+     and above it the buttons and the timeline for the take of the step or
+     slide that's showing.
      It talks only to that program, on this computer. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Recording a walkthrough</title>
+<title>Recording narration</title>
 <style>
 :root {
   --navy: #1f4e79; --orange: #e07a2f; --line: #d9dee4; --panel: #f6f8fa;
@@ -50,6 +51,7 @@ select { max-width: 16em; padding: 3px 4px; }
 #says { margin: 6px 0 0; min-height: 1.4em; font-size: 0.88rem; color: var(--quiet); }
 #says.check { color: #8a4b08; }
 #says.wrong { color: var(--red); }
+#says select { max-width: 22em; margin-left: 6px; font-size: 0.85rem; }
 #says button { padding: 0 8px; margin-left: 6px; border: 1px solid var(--line); border-radius: 999px;
                background: #fff; color: var(--navy); font-size: 0.82rem; }
 
@@ -57,9 +59,10 @@ select { max-width: 16em; padding: 3px 4px; }
 .chip { min-width: 2.5em; padding: 2px 7px; border: 2px solid var(--line); border-radius: 999px;
         background: #fff; color: var(--quiet); font-weight: 600; font-size: 0.85rem; }
 .chip.on { border-color: var(--navy); color: var(--navy); }
-.chip.take { background: #fff3d6; }               /* a take that isn't in the walkthrough yet */
-.chip.written, .chip.before { background: #e3f1e8; }  /* its clip is in the walkthrough */
+.chip.take { background: #fff3d6; }               /* a take that isn't written as a clip yet */
+.chip.written, .chip.before { background: #e3f1e8; }  /* its clip is written */
 .chip.busy { background: #eee; }
+.chip.check { border-style: dashed; }
 .move { padding: 2px 9px; border: 1px solid var(--navy); border-radius: 6px; background: #fff; color: var(--navy);
         font-weight: 600; }
 #walkthrough { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; }
@@ -77,20 +80,20 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
 <body data-mode="idle">
 <header id="rec">
   <div class="row">
-    <h1 id="title">Recording a walkthrough</h1>
+    <h1 id="title">Recording narration</h1>
     <label for="mic">Microphone</label>
     <select id="mic"><option value="">(asked for at the first Record)</option></select>
     <div id="meter" role="img" aria-label="The microphone's level" title="Speech should reach the green band and stay out of the red"><div id="level"></div></div>
-    <button type="button" class="act" id="finish" disabled title="Write the clips, name them in the walkthrough's file, and build its page">Save and build</button>
+    <button type="button" class="act" id="finish" disabled title="Write the clips and build the page that plays them">Save and build</button>
   </div>
   <div class="row">
-    <button type="button" class="act" id="record" title="Record this step (R)">&#9679; Record</button>
+    <button type="button" class="act" id="record" title="Record what's showing (R)">&#9679; Record</button>
     <button type="button" class="act" id="pause" title="Pause, and go on with the same take (P)">&#10074;&#10074; Pause</button>
     <button type="button" class="act" id="stop" title="Stop: the take is saved and cleaned (S)">&#9632; Stop</button>
-    <button type="button" class="act" id="play" title="Play this step's take, cleaned, as it will sound (L)">&#9654; Play</button>
-    <button type="button" class="act" id="over" title="Drop this take and record the step again (O)">&#8634; Start over</button>
+    <button type="button" class="act" id="play" title="Play this take, cleaned, as it will sound (L)">&#9654; Play</button>
+    <button type="button" class="act" id="over" title="Drop this take and record it again (O)">&#8634; Start over</button>
     <span id="clock" aria-live="off"></span>
-    <label id="carry-label" title="While recording, Next stops this step's take and starts the next step's, so a walkthrough is read in one go">
+    <label id="carry-label" title="While recording, Next saves this take and starts the next one, so the whole is read in one go">
       <input type="checkbox" id="carry" checked> Next keeps recording</label>
   </div>
   <canvas id="timeline" tabindex="0" aria-label="The take's timeline: the part kept is marked; drag its ends to change it, click to move the playhead"></canvas>
@@ -131,6 +134,7 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
 
   const step = (number = at) => state && state.steps[number - 1];
   const take = (number = at) => { const s = step(number); return s && s.take; };
+  const noun = () => (state && state.noun) || "step";
   const time = (seconds) => {
     const whole = Math.max(seconds, 0);
     return `${Math.floor(whole / 60)}:${(whole % 60).toFixed(1).padStart(4, "0")}`;
@@ -151,6 +155,7 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
     const inside = frame.contentDocument;
     if (!inside || !inside.getElementById("kj-counter") || inside.documentElement.dataset.kjRecorder) return;
     inside.documentElement.dataset.kjRecorder = "1";
+    inside.documentElement.classList.add("fit");   // a deck's slide is seen whole in the frame
     const sheet = inside.createElement("style");
     // its own Play and Listen would sound over a take; the recorder's Play is the one to use
     sheet.textContent = "#kj-play, .kj-hear { display: none !important; }";
@@ -312,7 +317,7 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
       state.steps[number - 1] = await api(`/api/take?step=${number}`, { method: "POST", body: sent });
       forget(number);
     } catch (error) {
-      message = { wrong: `Step ${number}'s take wasn't saved: ${error.message}` };
+      message = { wrong: `The take for ${noun()} ${number} wasn't saved: ${error.message}` };
     }
     busy.delete(number);
     render();
@@ -421,8 +426,8 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
     const t = take();
     if (!t) {
       const s = step();
-      words(!state ? "" : s && s.clip ? `This step has a recording from before (${s.clip}). Play plays it; Start over records it again.`
-                                      : "No take for this step yet. Record, then read the step aloud.");
+      words(!state ? "" : s && s.clip ? `This ${noun()} has a recording from before (${s.clip}). Play plays it; Start over records it again.`
+                                      : `No take for this ${noun()} yet. Press Record and speak.`);
       return;
     }
     const [start, end] = kept();
@@ -495,6 +500,20 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
     render();
   }
 
+  async function still(number) {
+    try { state.steps[number - 1] = await api(`/api/fits?step=${number}`, { method: "POST" }); }
+    catch (error) { message = { wrong: error.message }; }
+    render();
+  }
+
+  async function give(number, name) {
+    try {
+      state = await api(`/api/give?step=${number}`, { method: "POST", body: JSON.stringify({ name }) });
+      forget(number);
+    } catch (error) { message = { wrong: error.message }; }
+    render();
+  }
+
   // -- what's on the page
 
   function render() {
@@ -505,7 +524,7 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
     const waiting = busy.has(at) || building;
     $("title").innerHTML = "";
     $("title").append(`${state.title} `, Object.assign(document.createElement("span"),
-                      { textContent: `\u2014 step ${at} of ${state.steps.length}: ${s.title}` }));
+                      { textContent: `\u2014 ${noun()} ${at} of ${state.steps.length}: ${s.title}` }));
     buttons.record.disabled = mode !== "idle" || waiting || Boolean(t);
     buttons.pause.disabled = mode === "idle";
     buttons.pause.textContent = mode === "paused" ? "\u25CF Resume" : "\u275A\u275A Pause";
@@ -529,22 +548,37 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
       says.className = message.wrong ? "wrong" : "check";
       says.textContent = message.wrong || message.check;
     } else if (building) {
-      says.textContent = "Writing the clips and building the page: a minute or two ...";
+      says.textContent = `Writing the clips and building the page: ${state.wait} ...`;
     } else if (mode !== "idle" && !mine) {
-      says.textContent = `Recording step ${recording}.`;
+      says.textContent = `Recording ${noun()} ${recording}.`;
     } else if (mine) {
       says.textContent = mode === "paused" ? "Paused. Resume goes on with the same take; Stop keeps what's recorded."
         : "Recording. A pause before and after the reading is fine: it's cut away."
-          + ($("carry").checked && at < state.steps.length ? " Next saves this step and goes on recording the next." : "");
+          + ($("carry").checked && at < state.steps.length ? " Next saves this take and goes on recording the next." : "");
     } else if (t && t.notes.length) {
       says.className = "check";
       says.textContent = "Check: " + t.notes.join(" ");
+    } else if (s.changed) {
+      says.className = "check";
+      says.textContent = `This ${noun()} has changed since it was recorded. Play it: if it no longer fits, Start over records it again.`;
+      const fits = Object.assign(document.createElement("button"), { type: "button", textContent: "It still fits" });
+      fits.addEventListener("click", () => still(at));
+      says.append(fits);
     } else if (t) {
       says.textContent = t.manual ? "The part kept was set by hand." : "The part kept is where speech was found. "
         + "Play it; drag an orange end if a word is cut or a noise is left in.";
-      if (!t.written) says.append(" It isn't in the walkthrough until Save and build.");
+      if (!t.written) says.append(" It isn't written as a clip until Save and build.");
+    } else if (!s.clip && state.lost.length && mode === "idle" && !waiting) {
+      // recordings whose step or slide has gone, or changed past knowing: one may be this one's
+      says.textContent = `Recordings with no ${noun()} now:`;
+      const which = document.createElement("select");
+      which.setAttribute("aria-label", `A recording with no ${noun()}`);
+      which.replaceChildren(...state.lost.map((one) => Object.assign(document.createElement("option"), { value: one.name, textContent: one.title })));
+      const use = Object.assign(document.createElement("button"), { type: "button", id: "give", textContent: `It's this ${noun()}'s` });
+      use.addEventListener("click", () => give(at, which.value));
+      says.append(which, use);
     } else if (without === 0 && unsaved > 0) {
-      says.textContent = "Every step has a recording. Save and build puts them in the walkthrough.";
+      says.textContent = `Every ${noun()} has a recording. Save and build writes the clips and the page.`;
     }
     if (t && t.manual && !message && !mine) {
       const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Find the speech again" });
@@ -563,12 +597,12 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
     state.steps.forEach((one, n) => {
       const chip = chips.children[n];
       const kind = busy.has(one.number) ? "busy" : one.take ? (one.take.written ? "written" : "take") : one.clip ? "before" : "";
-      const check = one.take && one.take.notes.length > 0;
-      chip.className = `chip ${kind}${one.number === at ? " on" : ""}`;
+      const check = one.changed || (one.take && one.take.notes.length > 0);
+      chip.className = `chip ${kind}${one.number === at ? " on" : ""}${check ? " check" : ""}`;
       const sign = mode !== "idle" && recording === one.number ? " \u25CF" : check ? " !" : kind === "written" || kind === "before" ? " \u2713" : "";
       chip.textContent = `${one.number}${sign}`;
-      chip.title = `${one.number}. ${one.title}: ` + (kind === "busy" ? "being saved" : kind === "take" ? "a take, not in the walkthrough yet"
-        : kind === "written" ? "its clip is in the walkthrough" : kind === "before" ? "a recording from before" : "no recording")
+      chip.title = `${one.number}. ${one.title}: ` + (kind === "busy" ? "being saved" : kind === "take" ? "a take, not written as a clip yet"
+        : kind === "written" ? "its clip is written" : kind === "before" ? "a recording from before" : "no recording")
         + (check ? "; has something to check" : "");
       if (one.number === at) chip.setAttribute("aria-current", "step"); else chip.removeAttribute("aria-current");
     });
@@ -613,16 +647,17 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
     const list = document.createElement("ul");
     for (const one of done.written) {
       const item = document.createElement("li");
-      item.append(`Step ${one.number}, ${one.title}: `, Object.assign(document.createElement("code"), { textContent: one.file }),
+      item.append(`${noun()[0].toUpperCase()}${noun().slice(1)} ${one.number}, ${one.title}: `, Object.assign(document.createElement("code"), { textContent: one.file }),
                   ` (${one.seconds} s, ${Math.round(one.bytes / 1024)} kB)`);
       if (one.notes.length) item.append(Object.assign(document.createElement("div"), { className: "check", textContent: "Check: " + one.notes.join(" ") }));
       list.append(item);
     }
     body.append(list);
     const line = (text, ...more) => { const p = document.createElement("p"); p.append(text, ...more); body.append(p); };
-    if (done.silent.length) line(`No recording yet: step${done.silent.length === 1 ? "" : "s"} ${done.silent.join(", ")}. The page gives a step without one time to be read.`);
+    if (done.silent.length) line(`No recording yet: ${noun()}${done.silent.length === 1 ? "" : "s"} ${done.silent.join(", ")}. The page gives one without a recording time to be read.`);
     line("The page: ", Object.assign(document.createElement("code"), { textContent: done.page }), ` (${Math.round(done.bytes / 1024)} kB)`);
-    line("The clips are named in ", Object.assign(document.createElement("code"), { textContent: done.file }), ".");
+    if (noun() === "step") line("The clips are named in ", Object.assign(document.createElement("code"), { textContent: done.file }), ".");
+    else line("Which slide each clip is for is kept with the clips, in narration.json: the deck can change and each keeps its recording.");
     if (done.kind === "wav") line("The clips are WAV files. With the soundfile package installed (pip install soundfile) they're MP3, a tenth the size.");
     $("report").showModal();
   }

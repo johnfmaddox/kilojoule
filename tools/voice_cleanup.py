@@ -24,7 +24,7 @@ It needs numpy and scipy, which kiloJoule requires. A clip is written as a
 WAV file by Python alone; as MP3, Ogg or FLAC when the ``soundfile`` package
 is installed (``pip install soundfile``).
 
-tools/record_walkthrough.py records a walkthrough's steps and puts each take
+tools/record_narration.py records a walkthrough's steps, or a deck's slides, and puts each take
 through this.
 """
 

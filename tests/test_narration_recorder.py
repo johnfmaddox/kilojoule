@@ -1,6 +1,7 @@
-"""Recording a walkthrough's narration (tools/record_walkthrough.py) and cleaning a take
-(tools/voice_cleanup.py): the cut to the speech, one loudness, the file's narration lines,
-and what the recorder's page asks its program"""
+"""Recording narration for a walkthrough or a deck of slides (tools/record_narration.py) and
+cleaning a take (tools/voice_cleanup.py): the cut to the speech, one loudness, the file's
+narration lines, a recording staying with its step or slide when the rest changes, and what
+the recorder's page asks its program"""
 
 import importlib.util
 import json
@@ -63,7 +64,7 @@ def cleanup():
 
 @pytest.fixture(scope="module")
 def recorder(cleanup):
-    return _tool("record_walkthrough")
+    return _tool("record_narration")
 
 
 def _voice(seconds, size=0.2, seed=0):
@@ -219,13 +220,16 @@ def test_the_cleanup_runs_from_the_command_line(cleanup, tmp_path, capsys):
 # -- the walkthrough's file
 
 
-def test_a_steps_name_comes_from_its_heading(recorder):
+def test_a_steps_key_is_its_recordings_name_or_its_headings(recorder):
     assert recorder.slug("Start from what's asked") == "start-from-whats-asked"
     assert recorder.slug("Nu = hL/k: the definition!") == "nu-hl-k-the-definition"
     assert recorder.slug("???") == "step"
     assert len(recorder.slug("word " * 40)) <= 48
     walkthrough = recorder.builder.parse(LESSON, "small")
-    assert recorder.slugs(walkthrough) == ["first-things-first", "then-the-second", "then-the-second-2"]
+    # the second names a recording, and has its name; the third's heading is its own now
+    assert recorder.keys(walkthrough) == ["first-things-first", "second", "then-the-second"]
+    twice = recorder.builder.parse(LESSON.replace("![narration](old/second.m4a)\n", ""), "small")
+    assert recorder.keys(twice) == ["first-things-first", "then-the-second", "then-the-second-2"]
 
 
 def test_recordings_are_named_in_the_file(recorder):
@@ -253,7 +257,7 @@ def test_the_files_line_endings_and_front_matter_are_kept(recorder):
     assert recorder.builder.parse(changed, "small").steps[0].voice == "a.mp3"
 
 
-# -- a session
+# -- a walkthrough's session
 
 
 @pytest.fixture
@@ -275,7 +279,8 @@ def session(recorder, tmp_path, monkeypatch):
 
     monkeypatch.setattr(recorder.builder, "build", build)
     made = recorder.Session(source, log=lambda _: None)
-    made.built = built
+    made.file, made.built = source, built
+    made.again = lambda: recorder.Session(source, log=lambda _: None)
     yield made
     made.close()
 
@@ -284,11 +289,18 @@ def _wav(recorder, **how):
     return recorder.voice_cleanup.wav(_take(**how), RATE)
 
 
+def _edit(session, old, new):
+    text = session.file.read_text(encoding="utf-8")
+    assert old in text
+    session.file.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
+
+
 def test_a_take_is_saved_and_cleaned(recorder, session):
-    assert [step["take"] for step in session.state()["steps"]] == [None, None, None]
+    state = session.state()
+    assert [step["take"] for step in state["steps"]] == [None, None, None] and state["noun"] == "step"
     step = session.take(1, _wav(recorder))
     take = step["take"]
-    assert step["name"] == "first-things-first" and not take["written"] and not take["manual"]
+    assert step["name"] == "first-things-first" and not take["written"] and not take["manual"] and not step["changed"]
     assert take["length"] == pytest.approx(7.5) and take["start"] == pytest.approx(1.3, abs=0.08)
     assert take["seconds"] == pytest.approx(take["end"] - take["start"], abs=0.01)
     assert len(take["peaks"]) == recorder.PEAKS and 0 < max(take["peaks"]) <= 1
@@ -299,13 +311,13 @@ def test_a_take_is_saved_and_cleaned(recorder, session):
     # a second take takes its place, and the first is kept beside it
     again = session.take(1, _wav(recorder, said=2.0, seed=1))["take"]
     assert again["version"] != take["version"] and again["length"] == pytest.approx(5.5)
-    assert raw.with_suffix(".previous.wav").is_file()
+    assert raw.with_suffix(".previous.wav").is_file() and session.state()["lost"] == []
     with pytest.raises(recorder.RecorderError):
         session.take(1, b"not a recording")
     with pytest.raises(recorder.RecorderError):
         session.take(9, _wav(recorder))
     with pytest.raises(recorder.RecorderError):
-        session.preview(1 + 2)  # the third step has no recording at all
+        session.preview(3)  # the third step has no recording at all
 
 
 def test_the_part_kept_is_set_by_hand_and_found_again(recorder, session):
@@ -313,8 +325,7 @@ def test_the_part_kept_is_set_by_hand_and_found_again(recorder, session):
     cut = session.trim(1, [4.5, 2.0])["take"]  # either way round
     assert cut["manual"] and (cut["start"], cut["end"]) == (2.0, 4.5) and cut["found"] == found["found"]
     assert cut["version"] != found["version"]
-    again = recorder.Session(session.source, log=lambda _: None)  # it's remembered by the next run
-    assert again.state()["steps"][0]["take"]["start"] == 2.0
+    assert session.again().state()["steps"][0]["take"]["start"] == 2.0  # it's remembered by the next run
     back = session.trim(1, None)["take"]
     assert not back["manual"] and back["start"] == found["start"]
     with pytest.raises(recorder.RecorderError):
@@ -333,55 +344,240 @@ def test_finishing_writes_the_clips_names_them_and_builds(recorder, session):
     session.take(2, _wav(recorder, seed=2))
     done = session.finish()
     kind = recorder.voice_cleanup.kinds()[0]
-    files = [f"small/1-first-things-first.{kind}", f"small/2-then-the-second.{kind}"]
+    files = [f"small/first-things-first.{kind}", f"small/second.{kind}"]
     assert [one["file"] for one in done["written"]] == files
-    assert all((session.source.parent / file).stat().st_size > 1000 for file in files)
-    text = session.source.read_text(encoding="utf-8")
+    assert all((session.file.parent / file).stat().st_size > 1000 for file in files)
+    text = session.file.read_text(encoding="utf-8")
     assert all(f"![narration]({file})" in text for file in files) and "old/second.m4a" not in text
     assert done["silent"] == [3] and done["kind"] == kind
     page, gif, pdf = session.built[-1]
-    assert str(page) == done["page"] and page.parent == session.source.parent and not gif and not pdf
+    assert str(page) == done["page"] and page.parent == session.file.parent and not gif and not pdf
     assert [bool(step["take"] and step["take"]["written"]) for step in done["state"]["steps"]] == [True, True, False]
+    assert [step["name"] for step in done["state"]["steps"]][:2] == ["first-things-first", "second"]
     assert session.show() == page  # the page the recorder shows is now the one built
 
     # nothing changed: nothing is written again, and the file is as it is
-    assert session.finish()["written"] == [] and session.source.read_text(encoding="utf-8") == text
+    assert session.finish()["written"] == [] and session.file.read_text(encoding="utf-8") == text
     # a part set by hand makes its clip one to write again, under the same name
     assert not session.trim(2, [2.0, 4.0])["take"]["written"]
     again = session.finish()
     assert [one["file"] for one in again["written"]] == files[1:] and again["written"][0]["seconds"] == 2.0
-    assert session.source.read_text(encoding="utf-8") == text
+    assert session.file.read_text(encoding="utf-8") == text
 
-    # the next run knows the clips are written
-    later = recorder.Session(session.source, log=lambda _: None)
+    # the next run knows the clips are written, and shows the built page: it's of the file as it is
+    later = session.again()
     assert [bool(step["take"] and step["take"]["written"]) for step in later.state()["steps"]] == [True, True, False]
-    assert later.show() == page and len(session.built) == 3  # and shows the built page: it's of the file as it is
+    assert later.show() == page and len(session.built) == 3
 
 
 def test_a_recording_from_before_is_shown_and_played(recorder, session):
-    old = session.source.parent / "old"
+    old = session.file.parent / "old"
     old.mkdir()
     (old / "second.m4a").write_bytes(b"sound")
-    state = recorder.Session(session.source, log=lambda _: None)
-    step = state.state()["steps"][1]
-    assert step["clip"] == "old/second.m4a" and step["take"] is None
-    assert state.preview(2) == ("audio/mp4", b"sound")
+    later = session.again()
+    step = later.state()["steps"][1]
+    assert step["clip"] == "old/second.m4a" and step["take"] is None and not step["changed"]
+    assert later.preview(2) == ("audio/mp4", b"sound")
 
 
-def test_steps_changed_under_the_recorder_are_not_written_to(recorder, session):
+def test_a_steps_recording_stays_with_it_when_the_walkthrough_changes(recorder, session):
+    (session.file.parent / "old").mkdir()  # the second step's recording from before
+    (session.file.parent / "old" / "second.m4a").write_bytes(b"sound")
     session.take(1, _wav(recorder))
-    text = session.source.read_text(encoding="utf-8").replace("## First thing's first", "## A new first heading")
-    session.source.write_text(text, encoding="utf-8", newline="\n")
-    with pytest.raises(recorder.RecorderError, match="steps have changed"):
-        session.finish()
-    assert session.source.read_text(encoding="utf-8") == text and not session.built
+    session.take(3, _wav(recorder, seed=3))
+    session.finish()
+    kind = recorder.voice_cleanup.kinds()[0]
+    # a new heading and new words for the first step, a step put in before it, and the second taken out
+    _edit(session, "## First thing's first", "## A step put in\n\nNew.\n\n## The first, renamed")
+    _edit(session, "Say $x$ first.", "Say $x$ first, and why.")
+    text = session.file.read_text(encoding="utf-8")
+    cut = text[text.index("## Then the second"):text.index("## Then the second", text.index("## Then the second") + 5)]
+    _edit(session, cut, "")
+    later = session.again()
+    steps = later.state()["steps"]
+    assert [step["title"] for step in steps] == ["A step put in", "The first, renamed", "Then the second"]
+    assert [step["name"] for step in steps] == ["a-step-put-in", "first-things-first", "then-the-second"]
+    assert [step["clip"] for step in steps] == ["", f"small/first-things-first.{kind}", f"small/then-the-second.{kind}"]
+    assert [bool(step["take"] and step["take"]["written"]) for step in steps] == [False, True, True]
+    # the step that was edited says so; the one that wasn't doesn't
+    assert [step["changed"] for step in steps] == [False, True, False]
+    assert not later.fits(2)["changed"]
+    assert not session.again().state()["steps"][1]["changed"]
+    # one clip is recorded again; the others aren't written again, and the file's other lines stay
+    later.take(2, _wav(recorder, seed=5))
+    done = later.finish()
+    assert [one["file"] for one in done["written"]] == [f"small/first-things-first.{kind}"]
+    assert session.file.read_text(encoding="utf-8").count("![narration](") == 2
+    # edited while the recorder is open: Save and build takes the file as it is
+    later.take(1, _wav(recorder, seed=6))
+    _edit(session, "## A step put in", "## A step put in, renamed")
+    with pytest.raises(recorder.RecorderError):  # that take has lost its step: nothing new to write is not an error,
+        later.give(1, "nothing")                 # but giving a recording that isn't lost is
+    done = later.finish()
+    assert done["written"] == [] and [one["title"] for one in done["state"]["lost"]] == ["A step put in"]
+
+
+def test_a_take_that_lost_its_step_is_given_to_one(recorder, session):
+    session.take(3, _wav(recorder))  # not saved: only its key says whose it is
+    _edit(session, "## Then the second\n\nSaid twice.", "## Said a third way\n\nSaid twice.")
+    later = session.again()
+    state = later.state()
+    assert state["steps"][2]["take"] is None and state["lost"] == [{"name": "then-the-second", "title": "Then the second"}]
+    with pytest.raises(recorder.RecorderError):
+        later.give(3, "no-such")
+    state = later.give(3, "then-the-second")
+    assert state["lost"] == [] and state["steps"][2]["take"]["seconds"] > 3 and not state["steps"][2]["changed"]
+    assert (later.takes / "said-a-third-way.wav").is_file()
+    later.take(1, _wav(recorder))
+    (later.takes / "stray.wav").write_bytes(_wav(recorder))
+    with pytest.raises(recorder.RecorderError, match="has a recording already"):
+        later.give(1, "stray")
 
 
 def test_the_docs_walkthroughs_build_where_the_docs_look(recorder, session, tmp_path):
     assert session.output == tmp_path
     source = recorder.builder.SOURCES / "cooling-a-plate.md"
     assert recorder.Session(source, log=lambda _: None).output == recorder.builder.BUILT
-    assert recorder.Session(session.source, tmp_path / "out", log=lambda _: None).output == tmp_path / "out"
+    assert recorder.Session(session.file, tmp_path / "out", log=lambda _: None).output == tmp_path / "out"
+    with pytest.raises(recorder.RecorderError):
+        recorder.source(tmp_path / "deck.pptx")
+
+
+# -- a deck of slides
+
+
+def test_recorded_slides_are_found_in_a_deck_that_changed(recorder):
+    def slide(text, page=0, thumb=""):
+        return {"text": text, "page": page, "thumb": thumb}
+
+    a, b, c = ("Fourier's law: the heat flux is proportional to the temperature gradient",
+               "Newton's law of cooling: the flux is proportional to the temperature difference",
+               "The Stefan-Boltzmann law: emission goes as the fourth power of temperature")
+    old = [slide(a, 1), slide(b, 2), slide(c, 3)]
+    assert recorder.match(old, [slide(a), slide(b), slide(c)]) == {0: 0, 1: 1, 2: 2}
+    # one put in at the front, one edited, one taken out, the rest moved around
+    new = [slide("A new slide about something else entirely"), slide(c), slide(a + ", in one dimension")]
+    assert recorder.match(old, new) == {0: 2, 2: 1}
+    # two slides alike, a question and its answer: each to its own, by which is more alike and then by where it was
+    q = "Which wall loses more heat? (a) the thick one (b) the thin one"
+    assert recorder.match([slide(q, 4), slide(q + " Answer: (b), by Fourier's law", 5)],
+                          [slide("x" * 30), slide(q), slide(q + " Answer: (b), by Fourier's law.")]) == {0: 1, 1: 2}
+    assert recorder.match([slide(q, 1), slide(q, 2)], [slide(q), slide(q)]) == {0: 0, 1: 1}
+    assert recorder.match([slide(q, 2)], [slide(q), slide(q), slide(q)]) == {0: 1}
+    # a slide rewritten past knowing isn't taken for another
+    assert recorder.match([slide(a, 1)], [slide(b), slide(c)]) == {}
+    # slides without words go by their pictures: the same picture, or not at all
+    dark, light = "10" * 576, "f0" * 576
+    assert recorder.match([slide("", 1, dark)], [slide("", 0, light), slide("", 0, dark)]) == {0: 1}
+    assert recorder.match([slide("", 1, dark)], [slide("", 0, light)]) == {}
+    assert recorder.words("Fourier's law\r\n  q = -k dT/dx \n 3 / 12") == "Fourier's law q = -k dT/dx"
+
+
+SLIDES = [("Heat transfer and thermodynamics", "Thermodynamics fixes the end states and the energy between them."),
+          ("Amount, rate and flux", "Heat is an amount of energy; the heat rate is how fast it crosses a boundary."),
+          ("The energy balance", "What comes in, less what goes out, plus what is generated, is what is stored."),
+          ("Summary", "Heat transfer adds how fast, and so how long and how big.")]
+
+
+def _deck(path, slides):
+    """A deck as a PDF: a page for each (title, text)"""
+    pytest.importorskip("pypdfium2")
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from matplotlib.backends.backend_pdf import PdfPages
+    from matplotlib.figure import Figure
+
+    with PdfPages(path) as pages:
+        for number, (title, text) in enumerate(slides, 1):
+            figure = Figure(figsize=(6.4, 3.6))
+            figure.text(0.06, 0.85, title, fontsize=14)
+            figure.text(0.06, 0.6, text, fontsize=7)
+            figure.text(0.9, 0.04, f"{number} / {len(slides)}", fontsize=6)
+            pages.savefig(figure)
+    return path
+
+
+@pytest.fixture
+def deck(recorder, tmp_path):
+    path = _deck(tmp_path / "Lecture 1.1 - Heat.pdf", SLIDES)
+    made = recorder.Session(path, log=lambda _: None)
+    made.file = path
+    made.again = lambda: recorder.Session(path, log=lambda _: None)
+    yield made
+    made.close()
+
+
+def test_a_decks_slides_are_what_is_recorded(recorder, deck):
+    state = deck.state()
+    assert state["noun"] == "slide" and state["title"] == "Lecture 1.1 - Heat"
+    assert [step["title"] for step in state["steps"]] == [title for title, _ in SLIDES]
+    assert [step["name"] for step in state["steps"]][1] == "amount-rate-and-flux"
+    folder = deck.file.parent / "Lecture 1.1 - Heat.narration"
+    assert not folder.exists()  # nothing is written until something is recorded
+    shown = deck.show().read_text(encoding="utf-8")
+    assert shown.count('class="kj-step"') == 4 and shown.count("kj-work only-pic") == 4 and 'class="kj-voice"' not in shown
+    assert deck.show().parent != deck.file.parent  # shown from a scratch folder, not written beside the deck
+
+    deck.take(2, _wav(recorder))
+    deck.take(3, _wav(recorder, seed=3))
+    done = deck.finish()
+    kind = recorder.voice_cleanup.kinds()[0]
+    assert [one["file"] for one in done["written"]] == [f"amount-rate-and-flux.{kind}", f"the-energy-balance.{kind}"]
+    assert (folder / f"amount-rate-and-flux.{kind}").stat().st_size > 1000 and done["silent"] == [1, 4]
+    kept = json.loads((folder / "narration.json").read_text(encoding="utf-8"))
+    assert kept["deck"] == "Lecture 1.1 - Heat.pdf"
+    assert [(entry["key"], entry["page"], entry["clip"]) for entry in kept["slides"]] == [
+        ("amount-rate-and-flux", 2, f"amount-rate-and-flux.{kind}"), ("the-energy-balance", 3, f"the-energy-balance.{kind}")]
+    page = deck.file.parent / "Lecture 1.1 - Heat - narrated.html"
+    assert done["page"] == str(page)
+    built = page.read_text(encoding="utf-8")
+    assert built.count('class="kj-voice"') == 2 and built.count("background-image") == 4
+    assert "2. Amount, rate and flux" in built
+    assert deck.finish()["written"] == []
+
+
+def test_a_slides_recording_stays_with_it_when_the_deck_changes(recorder, deck):
+    deck.take(2, _wav(recorder))
+    deck.take(3, _wav(recorder, seed=3))
+    deck.take(4, _wav(recorder, seed=4))
+    deck.finish()
+    kind = recorder.voice_cleanup.kinds()[0]
+    # a slide put in at the front, the second's words edited, the third taken out
+    edited = ("Amount, rate and flux", "Heat is an amount of energy; the heat rate is how fast it crosses a surface.")
+    _deck(deck.file, [("Where this course goes", "Conduction, convection and radiation, then all three at once."),
+                      SLIDES[0], edited, SLIDES[3]])
+    later = deck.again()
+    steps = later.state()["steps"]
+    assert [step["title"] for step in steps] == ["Where this course goes", SLIDES[0][0], edited[0], "Summary"]
+    assert [step["clip"] for step in steps] == ["", "", f"amount-rate-and-flux.{kind}", f"summary.{kind}"]
+    assert [bool(step["take"] and step["take"]["written"]) for step in steps] == [False, False, True, True]
+    assert [step["changed"] for step in steps] == [False, False, True, False]  # the edited one says so
+    assert later.state()["lost"] == [{"name": "the-energy-balance", "title": "The energy balance"}]
+    assert not later.fits(3)["changed"]
+
+    # the page is built with each recording on its own slide, wherever that now is
+    built = later.source.build(deck.file.parent / "out").read_text(encoding="utf-8")
+    steps_html = built.split('<section class="kj-step"')[1:]
+    assert ["kj-voice" in part for part in steps_html] == [False, False, True, True]
+
+    # the recording that lost its slide is given to the new one; and one clip is recorded again alone
+    with pytest.raises(recorder.RecorderError, match="has a recording already"):
+        later.give(3, "the-energy-balance")
+    state = later.give(1, "the-energy-balance")
+    assert state["lost"] == [] and state["steps"][0]["name"] == "the-energy-balance"
+    assert state["steps"][0]["clip"] == f"the-energy-balance.{kind}" and state["steps"][0]["take"]["written"]
+    with pytest.raises(recorder.RecorderError, match="lost its place"):
+        later.give(2, "the-energy-balance")
+    later.take(4, _wav(recorder, seed=9))
+    done = later.finish()
+    assert [one["file"] for one in done["written"]] == [f"summary.{kind}"] and done["silent"] == [2]
+
+    # the deck as it was is put back: the recordings go back with their slides
+    _deck(deck.file, SLIDES)
+    steps = deck.again().state()["steps"]
+    assert [step["clip"] for step in steps] == ["", f"amount-rate-and-flux.{kind}", "", f"summary.{kind}"]
+    assert deck.again().state()["lost"] == [{"name": "the-energy-balance", "title": "Where this course goes"}]
 
 
 # -- what the page asks the program
@@ -409,8 +605,8 @@ def served(recorder, session):
 
 
 def test_the_page_and_its_program(recorder, session, served):
-    (session.source.parent / "old").mkdir()  # the second step's recording from before
-    (session.source.parent / "old" / "second.m4a").write_bytes(b"sound")
+    (session.file.parent / "old").mkdir()  # the second step's recording from before
+    (session.file.parent / "old" / "second.m4a").write_bytes(b"sound")
     status, kind, page = served("")
     assert status == 200 and kind.startswith("text/html") and b"%%TOKEN%%" not in page and b'id="timeline"' in page
     status, _, state = served("api/state")
@@ -426,6 +622,8 @@ def test_the_page_and_its_program(recorder, session, served):
     assert status == 200 and json.loads(answer)["take"]["manual"]
     status, _, answer = served("api/trim?step=1", b"{}")
     assert status == 200 and not json.loads(answer)["take"]["manual"]
+    status, _, answer = served("api/fits?step=1", b"")
+    assert status == 200 and not json.loads(answer)["changed"]
     status, _, answer = served("api/finish", b"")
     assert status == 200 and len(json.loads(answer)["written"]) == 1
 
@@ -435,6 +633,7 @@ def test_the_page_and_its_program(recorder, session, served):
     assert served("api/take?step=x", _wav(recorder))[0] == 400
     assert served("api/clip?step=3")[0] == 400
     assert served("api/trim?step=1", b"not json")[0] == 400
+    assert served("api/give?step=3", json.dumps({"name": "none"}).encode())[0] == 400
     assert served("api/nothing")[0] == 404 and served("api/nothing", b"")[0] == 404
 
 
