@@ -250,6 +250,10 @@ kiloJoule now needs Python 3.14.
   The Figures view, in the VS Code extension (0.6.0) and the JupyterLab
   extension, shows them and inserts a figure in a new cell, or a part
   alone at the cursor. See docs/editor.md.
+- The VS Code extension's Homework view can be left out
+  (``kilojoule.homework.show``, in VS Code's settings), for where
+  there's nothing to check or turn in, such as an exam taken on a
+  server.
 - A JupyterLab extension, which comes with kiloJoule: the VS Code
   extension's Formulas and Snippets views beside the notebook, in
   JupyterLab 4, Jupyter Notebook 7 and JupyterLite. It asks the

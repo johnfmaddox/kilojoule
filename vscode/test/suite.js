@@ -400,6 +400,23 @@ test("a course folder has its own steps", async () => {
   await hold("homework");
 });
 
+test("the Homework view can be left out", async () => {
+  const { tree } = api.homework.view;
+  const config = vscode.workspace.getConfiguration("kilojoule");
+  await vscode.commands.executeCommand("kilojoule.homework.open");
+  await until(() => tree.visible, "the Homework view");
+  try {
+    await config.update("homework.show", false, vscode.ConfigurationTarget.Global);
+    await until(() => !tree.visible, "the Homework view to go");
+    await vscode.commands.executeCommand("kilojoule.formulas.open"); // the other views stay
+    await until(() => api.formulas.pages.size, "the Formulas view");
+  } finally {
+    await config.update("homework.show", undefined, vscode.ConfigurationTarget.Global);
+  }
+  await vscode.commands.executeCommand("kilojoule.homework.open");
+  await until(() => tree.visible, "the Homework view, back");
+});
+
 // ------------------------------------------------------------ settings
 
 /** Open a settings file with this text @param {string} name @param {string} text */

@@ -130,6 +130,8 @@ Open **Homework** under the other views, with the notebook you're working on ope
 
 **Run all**, beside each heading, runs the steps that aren't done, in order, and stops if one doesn't finish. Your notebook is saved before a step reads it, and only you change what's in it. [Checking and turning in homework](homework.md) says more about what the last steps do, and how to run them yourself.
 
+Where there's nothing to check or turn in, such as an exam taken on a server, the `kilojoule.homework.show` setting, turned off, leaves the view out.
+
 To get a course's files the first time, choose **Clone the Course's Files** in the empty view, or **Git: Clone** in the command palette, and paste the address your instructor gave you. Then open a notebook in the folder, and **Run all** under **Course files**. The step needs [uv](https://docs.astral.sh/uv/getting-started/installation/), and says so if it isn't there.
 
 ## Settings files

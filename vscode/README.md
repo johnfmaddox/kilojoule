@@ -35,5 +35,6 @@ It runs that Python to search the formulas, so it works only in a trusted folder
 | `kilojoule.pythonPath` | the Python that has kiloJoule, if not the one chosen |
 | `kilojoule.insert.comments` | an argument on each line, with its meaning and units (on), or the call on one line |
 | `kilojoule.insert.showcalc` | start a formula's new cell with `%%showcalc` |
+| `kilojoule.homework.show` | show the Homework view (on); off where there's nothing to check or turn in, such as an exam taken on a server |
 | `kilojoule.homework.format` | what **Make the files to turn in** makes: what the `course` takes, `html`, `pdf` (needs LaTeX) or `both` |
 | `kilojoule.window.alwaysOnTop` | keep a view's window above VS Code's |

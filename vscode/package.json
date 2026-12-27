@@ -80,7 +80,8 @@
           "id": "kilojoule.homework",
           "name": "Homework",
           "icon": "media/kj.svg",
-          "contextualTitle": "kiloJoule Homework"
+          "contextualTitle": "kiloJoule Homework",
+          "when": "config.kilojoule.homework.show"
         },
         {
           "id": "kilojoule.settings",
@@ -321,6 +322,10 @@
       ],
       "commandPalette": [
         {
+          "command": "kilojoule.homework.open",
+          "when": "config.kilojoule.homework.show"
+        },
+        {
           "command": "kilojoule.homework.run",
           "when": "false"
         },
@@ -365,6 +370,11 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Keep the window above VS Code's when **Open Formulas in a Window**, or the same for the snippets or figures, opens it."
+        },
+        "kilojoule.homework.show": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the Homework view. Off: no view and no steps, for where there's nothing to check or turn in, such as an exam taken on a server."
         },
         "kilojoule.homework.format": {
           "type": "string",
