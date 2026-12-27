@@ -58,7 +58,7 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Dict, Iterable, Iterator, List, NamedTuple, Optional, Sequence, Union
+from typing import Any, Dict, Iterable, Iterator, List, NamedTuple, Optional, Sequence, Union
 
 from ._copies import valid_copy_number
 from ._handwork import OVERLAP, crop, page_box, part_regions
@@ -553,26 +553,27 @@ def _write(pages: List[ScanPage], path: Path, pypdf, readers: dict) -> None:
         writer.write(f)
 
 
-def sort_scans(scans, maps, output: Optional[PathLike] = None, stack: bool = False, dpi: int = 200,
-               blank: float = 0.0002, write: bool = True) -> ScanSort:
+def sort_scans(scans: PathLike | Sequence[PathLike], maps: Any, output: Optional[PathLike] = None, stack: bool = False,
+               dpi: int = 200, blank: float = 0.0002, write: bool = True) -> ScanSort:
     """Sort scanned worksheets by their QR codes, one PDF per student
 
     :param scans: a scanned PDF, or a list of them
-    :param maps: the worksheets' page maps: a ``-Worksheet.json``, a
-        student version, a folder searched for maps, or a list of these
-        (see :func:`load_maps`)
+    :param maps: the worksheets' page maps: a ``-Worksheet.json``, a student
+        version, a folder searched for maps, or a list of these (see
+        :func:`load_maps`)
     :param output: the folder to write in (default: ``sorted`` beside the
         first scan); each student's PDF is named after their scan, with
-        ``-01``, ``-02`` … for a stack, and the report is written beside
-        them (``scan-report.txt``)
-    :param stack: each scan is a stack of several students' worksheets,
-        each student's pages together (default: one student's)
-    :param dpi: the resolution the codes are read at (300 for pages that
-        don't read)
-    :param blank: the share of a page's area that may be dark for it to
-        be left out as blank (when it has no code)
+        ``-01``, ``-02`` … for a stack, and the report is written beside them
+        (``scan-report.txt``)
+    :param stack: each scan is a stack of several students' worksheets, each
+        student's pages together (default: one student's)
+    :param dpi: the resolution the codes are read at (300 for pages that don't
+        read)
+    :param blank: the share of a page's area that may be dark for it to be
+        left out as blank (when it has no code)
     :param write: ``False`` reads and sorts, but writes nothing
-    :returns: a :class:`ScanSort`
+    :returns: what it did: each student's pages, and the pages it couldn't
+        place
     """
     pypdf, _ = _deps()
     scans = [Path(scans)] if isinstance(scans, (str, Path)) else [Path(s) for s in scans]

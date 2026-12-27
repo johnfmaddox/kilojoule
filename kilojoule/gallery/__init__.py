@@ -27,6 +27,8 @@ They're in ``parts.toml``, in the order they're listed::
 ``kj.figures``.
 """
 
+from __future__ import annotations
+
 import ast
 import re
 import tomllib
@@ -75,7 +77,22 @@ class Drawn:
 
 @dataclass(frozen=True)
 class Part:
-    """Something to draw: shown in a notebook, its picture and its code"""
+    """A part to draw a figure with: its name, its picture and the code
+    that draws it
+
+    ``kj.gallery.get()`` gives one, and a cell that ends with it shows it.
+
+    :param id: its ID
+    :param name: its name, as people write it
+    :param category: the kind of part it is
+    :param description: what it's for
+    :param code: the code that draws it, with a place to fill in for each
+        value
+    :param frame: what its code needs first: ``"canvas"``, for the parts
+        drawn on axes, or the name of another start
+    :param size: the size of the canvas its picture is drawn on
+    :param around: code its picture is drawn with that isn't part of it
+    """
 
     id: str
     name: str
@@ -87,13 +104,13 @@ class Part:
     around: str = ""
 
     @property
-    def text(self):
-        """The part's code, filled in as in its picture"""
+    def text(self) -> str:
+        """The part's code, filled in as it is in its picture"""
         return text_of(self.code)
 
     @property
-    def picture(self):
-        """The path of its picture, a PNG"""
+    def picture(self) -> Path:
+        """The file of its picture, a PNG"""
         return _PICTURES / f"{self.id}.png"
 
     def whole(self, have=Drawn()):
@@ -116,8 +133,8 @@ class Part:
             return self.whole(have)
         return _with_imports(self.code, have, "kj.figures", "\n")
 
-    def markdown(self):
-        """It as Markdown: what it is, and its code to copy"""
+    def markdown(self) -> str:
+        """The part as Markdown: what it is, and its code to copy"""
         return "\n".join([f"**{self.name}** · {self.category} · `{self.id}`", "", self.description, "",
                           "```python", text_of(self.whole()), "```"]) + "\n"
 
@@ -168,18 +185,24 @@ def load():
     return PartList(sorted(parts, key=lambda p: CATEGORIES.index(p.category)))
 
 
-def search(text=""):
-    """The parts with every word of `text` in their name, category,
-    description or code"""
+def search(text: str = "") -> PartList:
+    """Find parts by words
+
+    :param text: the words to look for, in a part's name, category,
+        description or code (default: every part)
+    :returns: the parts found, shown as a table with their pictures
+    """
     words = text.casefold().split()
     return PartList(p for p in load() if all(
         w in f"{p.id} {p.name} {p.category} {p.description} {p.text}".casefold() for w in words))
 
 
-def get(id):
-    """The part `id`
+def get(id: str) -> Part:
+    """A part, by its ID
 
-    :raises KeyError: if there's none, with the nearest
+    :param id: the part's ID, such as ``"tube"``
+    :returns: the part, which a cell that ends with it shows with its code
+    :raises KeyError: if there's none; the message has the nearest
     """
     import difflib
 
@@ -190,7 +213,7 @@ def get(id):
     raise KeyError(f"there's no part {id!r}" + (f"; did you mean {near[0]!r}?" if near else ""))
 
 
-def ids():
+def ids() -> list[str]:
     """Every part's ID"""
     return load().ids
 

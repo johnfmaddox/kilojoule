@@ -966,31 +966,32 @@ def _profile(nb, folder, profile=None) -> dict:
     return table if isinstance(table, dict) else {}
 
 
-def export_worksheet(notebook=None, output=None, pdf=True, profile=None, style=None, preamble=None,
-                     engine=None, codes=True, extra=0) -> WorksheetExport:
-    """Write the worksheet of a solution notebook: ``<name>-Worksheet.tex``,
+# D115-D117, D119
+def export_worksheet(notebook: str | Path | None = None, output: str | Path | None = None, pdf: bool = True,
+                     profile: str | None = None, style: dict | None = None, preamble: str | None = None,
+                     engine: str | None = None, codes: bool = True, extra: int = 0) -> WorksheetExport:
+    r"""Write the worksheet of a solution notebook: ``<name>-Worksheet.tex``,
     its PDF and its page map, ``<name>-Worksheet.json``
 
     Reads the notebook as saved on disk, so save it first, after running
     it: the answer lines' units and the Given's tables come from its
     outputs.
 
-    :param notebook: the solution notebook (default: the notebook this
-        runs in)
-    :param output: the folder to write in (default: ``Instructor/Rubric/``
-        for a source in a problem folder's layout, else the notebook's)
+    :param notebook: the solution notebook (default: the notebook this runs
+        in)
+    :param output: the folder to write in (default: ``Instructor/Rubric/`` for
+        a source in a problem folder's layout, else the notebook's)
     :param pdf: compile the PDF (needs a LaTeX engine and pandoc)
-    :param profile: the profile whose ``worksheet`` table gives the style
-        and preamble (default: the one the notebook's ``setup()`` names)
-    :param style: a LaTeX package loaded before kiloJoule's layout, such
-        as ``"engrpaper"`` (default: the profile's ``style``, else none)
-    :param preamble: LaTeX added to the preamble, such as
-        ``\\courseinfo[...]`` (default: the profile's ``preamble``)
-    :param engine: the LaTeX engine (default: the first found of
-        xelatex, lualatex and pdflatex)
-    :param codes: print each page's QR code (D115-D117; needs TeX's
-        ``qrcode`` package)
-    :param extra: how many extra-work sheets to add at the end (D119)
+    :param profile: the profile whose ``worksheet`` table gives the style and
+        preamble (default: the one the notebook's ``setup()`` names)
+    :param style: a LaTeX package loaded before kiloJoule's layout, such as
+        ``"engrpaper"`` (default: the profile's ``style``, else none)
+    :param preamble: LaTeX added to the preamble, such as ``\courseinfo[...]``
+        (default: the profile's ``preamble``)
+    :param engine: the LaTeX engine (default: the first found of xelatex,
+        lualatex and pdflatex)
+    :param codes: print each page's QR code (needs TeX's ``qrcode`` package)
+    :param extra: how many extra-work sheets to add at the end
     :returns: a :class:`WorksheetExport`
     """
     if notebook is None:

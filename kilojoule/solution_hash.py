@@ -7,6 +7,8 @@ can then check their solutions against the stored hashes to verify
 accuracy.
 """
 
+from __future__ import annotations
+
 from ._logging import verbose_logging
 from .common import get_caller_namespace
 from .units import Quantity
@@ -28,6 +30,10 @@ from sigfig import round
 import warnings
 import re
 from numpy import unique
+from typing import TYPE_CHECKING, Any, Sequence
+
+if TYPE_CHECKING:
+    from .organization import ColumnRange
 
 logger = logging.getLogger(__name__)
 
@@ -76,11 +82,12 @@ def build_legend(kinds=None):
 sol_legend = build_legend()
 
 
-def name_and_date(Name):
-    """Display a name and the current date/time (US Central), for a
-    notebook's signature block
+def name_and_date(Name: str) -> None:
+    """Show a name with the date and the time, as the heading of a
+    notebook that's turned in
 
-    :param Name: name to display; raises if left at the "Jane Doe" placeholder
+    :param Name: the name to show
+    :raises ValueError: if the name is still the placeholder, "Jane Doe"
     """
     if Name == "Jane Doe":
         raise ValueError("Update the Name variable above")
@@ -241,23 +248,26 @@ def str_to_sol_list(sol_list, namespace=None):
     return sol_list
 
 
-def check_solutions(sol_list, n_col=3, namespace=None, legend=False, **kwargs):
-    """Check and display a batch of solutions in a grid, via :func:`check_solution`
+def check_solutions(sol_list: str | Sequence | ColumnRange, n_col: int = 3, namespace: dict | None = None,
+                    legend: bool = False, **kwargs: Any) -> None:
+    """Check answers against the solution's, and show which are right::
 
-    :param sol_list: a delimited string of variable names (see
-        :func:`str_to_sol_list`), or a list whose items are each either a
-        variable name string or a dict of kwargs for :func:`check_solution`
-    :param n_col: number of checks per row (Default value = 3)
-    :param namespace: namespace to evaluate variables in (Default value = None, uses the caller's namespace)
-    :param legend: also display the correct/partial/incorrect symbol
-        legend below the results, restricted to the symbols actually
-        relevant here: omitted entirely when everything checked is
-        correct (nothing to decode), and otherwise always including the
-        checkmark's meaning alongside whichever of partial/incorrect
-        appear -- even if nothing in this batch happened to be fully
-        correct -- so the student knows what they're aiming for
-        (Default value = False)
-    :param **kwargs: passed through to :func:`check_solution` for every item
+        kj.check_solutions(["mdot", "Vdot", "T[2]"])
+
+    Each answer is shown with a mark: a check when it matches the
+    solution's to the figures the solution was stored with, ≈ when only
+    its first figure does, and × when it doesn't. An answer with no value
+    yet is shown as ``??``.
+
+    :param sol_list: the answers to check: a list of their names, the
+        names in one piece of text separated by commas, or a range of a
+        column, such as ``h[1:4]``
+    :param n_col: how many answers go on a row
+    :param namespace: where to find the answers (default: the notebook)
+    :param legend: ``True`` shows what the marks mean under the answers,
+        when one of them isn't right
+    :param **kwargs: options for every check: ``units=`` to check in
+        other units, ``sigfigs=`` for other significant figures
     """
     namespace = namespace or get_caller_namespace()
     kwargs["namespace"] = namespace
@@ -430,35 +440,34 @@ def read_solution_hashes(filename=default_hash_filename):
 
 
 def store_solutions(
-    sol_list=None,
-    namespace=None,
-    filename=default_hash_filename,
-    copy_to_student=True,
-    student_dir=default_student_dir,
-    ext_hash_location=default_ext_hash_location,
-    **kwargs,
-):
-    """Store a batch of solution hashes, via :func:`store_solution`, then
-    distribute the resulting hash file to the student-facing locations
+    sol_list: str | Sequence | ColumnRange | None = None,
+    namespace: dict | None = None,
+    filename: str = default_hash_filename,
+    copy_to_student: bool = True,
+    student_dir: str | Path = default_student_dir,
+    ext_hash_location: str | Path = default_ext_hash_location,
+    **kwargs: Any,
+) -> None:
+    """Store answers from a solution notebook, for a student's notebook to
+    be checked against
 
-    A name that isn't defined (a variable that doesn't exist, or a state a
-    property table doesn't have, such as the quality ``x[2]`` of a
-    compressed liquid) is skipped: the others are still stored, and a
-    warning lists the ones that weren't, as :func:`check_solution` shows
-    them as ``??``.
+    What's stored is a hash of each answer, not the answer: a student can
+    check a value against it and can't read the value from it. A name
+    with no value, such as the quality of a compressed liquid, is left
+    out with a warning, and the others are still stored.
 
-    :param sol_list: a delimited string of variable names (see
-        :func:`str_to_sol_list`), or a list whose items are each either a
-        variable name string or a dict of kwargs for :func:`store_solution`
-    :param namespace: namespace to evaluate variables in (Default value = None, uses the caller's namespace)
-    :param filename: hash database file to write to and distribute (Default value = ".solution_hashes")
-    :param copy_to_student: also copy the hash file into `student_dir` (Default value = True)
-    :param student_dir: destination directory for the student copy (Default value = "student/")
-    :param ext_hash_location: if this directory exists, also copy the hash
-        file there, mirroring the path relative to the home directory (Default value = "~/src/solution_hashes/")
-    :param **kwargs: passed through to :func:`store_solution` for every item
-        (note: a dict item in `sol_list` that also sets `namespace` or
-        `filename` will collide with these and raise `TypeError`)
+    :param sol_list: the answers to store: a list of their names, the
+        names in one piece of text separated by commas, or a range of a
+        column, such as ``h[1:4]``
+    :param namespace: where to find the answers (default: the notebook)
+    :param filename: the file to store them in
+    :param copy_to_student: ``False`` doesn't copy the file into
+        `student_dir`
+    :param student_dir: the folder the students' copy goes in
+    :param ext_hash_location: a second folder to copy the file to, if the
+        folder exists
+    :param **kwargs: options for every answer: ``units=`` for the units
+        to store it in, ``sigfigs=`` for its significant figures
     """
     namespace = namespace or get_caller_namespace()
     kwargs["namespace"] = namespace

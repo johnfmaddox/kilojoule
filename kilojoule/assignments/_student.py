@@ -40,7 +40,7 @@ import ast
 import warnings as _warnings
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, NamedTuple, Optional
+from typing import List, NamedTuple, Optional, Sequence
 from urllib.parse import quote, unquote
 
 from .. import _magic
@@ -1108,30 +1108,31 @@ def student_notebook(nb: dict, name="notebook", checks=None):
     return StudentVersion(student, reports, warnings, list(dict.fromkeys(shown)), scaffolds, check_cells)
 
 
-def export_student(notebook=None, output=None, overwrite=False, include=(), write=True,
-                   worksheet=None, checks=None) -> StudentExport:
+# D86
+def export_student(notebook: str | Path | None = None, output: str | Path | None = None, overwrite: bool = False,
+                   include: Sequence[str] = (), write: bool = True, worksheet: str | Path | None = None,
+                   checks: str | None = None) -> StudentExport:
     """Write the student version of a solution notebook
 
     Reads the notebook as saved on disk, so save it first.
 
-    :param notebook: the solution notebook (default: the notebook this
-        runs in)
-    :param output: where to write it: a ``.ipynb`` path, or a folder
-        (default: ``Student/<name>.ipynb`` for a source in a problem
-        folder's layout, else a ``student`` folder beside the notebook)
-    :param overwrite: replace a file at the output path that this
-        function didn't write, or that was edited since
-    :param include: more files to copy beside it, relative to the
-        notebook's folder (data files the kept code reads)
+    :param notebook: the solution notebook (default: the notebook this runs
+        in)
+    :param output: where to write it: a ``.ipynb`` path, or a folder (default:
+        ``Student/<name>.ipynb`` for a source in a problem folder's layout,
+        else a ``student`` folder beside the notebook)
+    :param overwrite: replace a file at the output path that this function
+        didn't write, or that was edited since
+    :param include: more files to copy beside it, relative to the notebook's
+        folder (data files the kept code reads)
     :param write: ``False`` for a dry run, which only reports
-    :param worksheet: the page map the student version carries, for
-        placing hand work (``{"file", "problem", "key", "pages"}``; default: the
-        one in ``<name>-Worksheet.json`` beside the solution, if there is
-        one)
-    :param checks: ``"find"`` adds a locked cell after each part's
-        scaffold that checks its answers against ``.solution_hashes``
-        (``kj.check_solutions``, D86), as a build does unless its checks
-        are ``none``; ``None`` (the default) or ``"none"``, none
+    :param worksheet: the page map the student version carries, for placing
+        hand work (``{"file", "problem", "key", "pages"}``; default: the one
+        in ``<name>-Worksheet.json`` beside the solution, if there is one)
+    :param checks: ``"find"`` adds a locked cell after each part's scaffold
+        that checks its answers against ``.solution_hashes``
+        (``kj.check_solutions``), as a build does unless its checks are
+        ``none``; ``None`` (the default) or ``"none"``, none
     :returns: a :class:`StudentExport`
     """
     if notebook is None:

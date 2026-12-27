@@ -15,6 +15,7 @@ from ._frontmatter import (
     front_matter_without,
     split_front_matter,
 )
+from typing import Any
 
 #: pandoc defaults file (with the rubric.lua filter and rubric.latex
 #: template next to it) that every rubric is rendered with
@@ -116,7 +117,9 @@ def problem_rubrics(manifest, copy=None) -> list:
     return [choice.rubric for *_, choice in rubric_items(manifest, copy)]
 
 
-def combine_rubrics(manifest, output=None, overwrite=False, author=None, copy=None, deal=None):
+# roadmap D134
+def combine_rubrics(manifest: str | Path, output: str | Path | None = None, overwrite: bool = False, author: str | None = None,
+                    copy: str | int | None = None, deal: Any = None) -> str:
     """Combine problem rubrics into one assignment rubric
 
     The `manifest` is an assignment file: Markdown whose front matter
@@ -137,22 +140,20 @@ def combine_rubrics(manifest, output=None, overwrite=False, author=None, copy=No
     already has its own ``#``/``##`` problem heading is included as is).
     Any text in the manifest's body goes before the problems.
 
-    When its numbered copies have different versions or problems (roadmap
-    D134), `copy` gives a copy's own rubric: its problems, with its
+    When its numbered copies have different versions or problems, `copy` gives a copy's own rubric: its problems, with its
     versions' values. Without it, each problem is in the first version
     dealt, and a number drawn from several has them all, as ``## Problem
     1 (2 of 3): <title>``.
 
     :param manifest: path to the manifest
-    :param output: also write the combined rubric here -- a single
-        self-contained file to copy per student for typing in scores
-        (Default value = None, just return the text)
+    :param output: also write the combined rubric here: a single
+        self-contained file to copy per student for typing in scores (default:
+        just return the text)
     :param overwrite: replace `output` even if it has scores typed in
-        (Default value = False)
     :param author: student name for the header, e.g. ``"Last, First"``,
-        written in place of the manifest's ``author: student_name``
-        (Default value = None, keep the manifest's ``author``)
-    :param copy: a numbered copy's number (Default value = None)
+        written in place of the manifest's ``author: student_name`` (default:
+        keep the manifest's ``author``)
+    :param copy: a numbered copy's number
     :param deal: the assignment's deal, while it's being built
     :returns: the combined rubric's text
     """
@@ -198,21 +199,21 @@ def combine_rubrics(manifest, output=None, overwrite=False, author=None, copy=No
     return text
 
 
-def render_rubric(path, output=None, author=None, engine=None):
+def render_rubric(path: str | Path, output: str | Path | None = None, author: str | None = None,
+                  engine: str | None = None) -> tuple[Path, list[str]]:
     """Render a rubric Markdown file to PDF
 
     Works on any rubric: a problem rubric from :func:`export_rubric`, an
     assignment manifest (combined on the fly, see :func:`combine_rubrics`),
-    a combined rubric, or a copy with scores typed in -- the totals are
-    added up when it renders. Needs ``pandoc`` and ``pdflatex`` on ``PATH``.
+    a combined rubric, or a copy with scores typed in. The totals are added up when it renders. Needs ``pandoc`` and ``pdflatex`` on ``PATH``.
 
     :param path: the rubric ``.md`` file
-    :param output: PDF path (Default value = None, `path` with ``.pdf``)
+    :param output: PDF path (default: `path` with ``.pdf``)
     :param author: student name for the header, e.g. ``"Last, First"``
-        (Default value = None, use the file's ``author``, if any)
-    :param engine: LaTeX engine for pandoc (Default value = None, pdflatex)
-    :returns: ``(pdf_path, warnings)`` -- warnings are the rubric checks
-        reported while rendering (points that don't add up, unscored items)
+        (default: the file's ``author``, if any)
+    :param engine: LaTeX engine for pandoc (default: pdflatex)
+    :returns: the PDF's path, and the warnings: the rubric checks reported
+        while rendering (points that don't add up, unscored items)
     :raises RuntimeError: if pandoc is missing or the render fails
     """
     path = Path(path).resolve()

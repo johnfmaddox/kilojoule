@@ -175,14 +175,18 @@ assignment = {assignment}
 """
 
 
-def new_grading(assignment, folder=".", students=None) -> Path:
-    """Start a grading folder: write its ``grading.toml``
+def new_grading(assignment: str | Path, folder: str | Path = ".", students: str | Path | None = None) -> Path:
+    """Start a folder to grade an assignment in, by writing its
+    ``grading.toml``
 
-    :param assignment: the assignment file, or a problem's folder
-    :param folder: the folder to grade in, made if it isn't there
+    :param assignment: the assignment's file, or a problem's folder
+    :param folder: the folder to grade in, which is made if it isn't
+        there
     :param students: the class list, if there's one already (default:
-        ``Roster.csv``, if the folder or the one above has it)
-    :raises GradingError: if it has one already, or the assignment can't be read
+        ``Roster.csv``, if the folder or the one above it has one)
+    :returns: the ``grading.toml`` it wrote
+    :raises GradingError: if the folder has one already, or the assignment
+        can't be read
     """
     folder, assignment = Path(folder).resolve(), Path(assignment).resolve()
     wrong = _assignment_problem(assignment)

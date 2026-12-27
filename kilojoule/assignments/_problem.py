@@ -251,9 +251,12 @@ def execute_in_place(notebook, kernel_name=None, timeout=600) -> List[str]:
     return errors
 
 
-def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execute=False, overwrite=False,
-                  profile=None, style=None, preamble=None, engine=None, codes=True, extra=0,
-                  checks=None, version=None) -> ProblemBuild:
+# D86, roadmap feature 23, D137, D207, D146, roadmap feature 22, D129-D132
+def build_problem(problem: str | Path, pdf: bool = True, exports: bool = True, rubric: bool | None = None,
+                  run: bool = False, execute: bool = False, overwrite: bool = False, profile: str | None = None,
+                  style: dict | None = None, preamble: str | None = None, engine: str | None = None,
+                  codes: bool = True, extra: int = 0, checks: str | None = None,
+                  version: str | None = None) -> ProblemBuild:
     """Make a problem folder's ``Student``, ``Solution`` and ``Instructor``
     folders from its source notebook (see the module's description)
 
@@ -261,18 +264,17 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     ``execute=True``): the worksheet's answer lines, the rubric, the
     answers and the exports come from its outputs.
 
-    :param problem: the problem folder, one of its generated folders, or
-        its source notebook
+    :param problem: the problem folder, one of its generated folders, or its
+        source notebook
     :param pdf: compile the worksheet (needs a LaTeX engine and pandoc)
     :param exports: export the solution handed out to PDF and HTML
         (``Solution/<name>-Solution.pdf`` and ``.html``)
-    :param rubric: write ``Instructor/Rubric/<name>-Rubric.md`` (default:
-        if the notebook has rubric markers)
-    :param run: run the student version from the top and report its
-        errors
+    :param rubric: write ``Instructor/Rubric/<name>-Rubric.md`` (default: if
+        the notebook has rubric markers)
+    :param run: run the student version from the top and report its errors
     :param execute: run the source first, in place, and save it
-    :param overwrite: replace a student version edited by hand, and a
-        rubric kiloJoule didn't write or with scores typed in
+    :param overwrite: replace a student version edited by hand, and a rubric
+        kiloJoule didn't write or with scores typed in
     :param profile: the profile whose ``worksheet`` table gives the
         worksheet's style and preamble (default: the one the notebook's
         ``setup()`` names)
@@ -282,18 +284,17 @@ def build_problem(problem, pdf=True, exports=True, rubric=None, run=False, execu
     :param codes: print each worksheet page's QR code
     :param extra: how many extra-work sheets the worksheet ends with
     :param checks: ``find`` gives students the hashes of the answers they're
-        asked for (``Student/.solution_hashes``) and a locked cell after
-        each part's scaffold that checks them (D86); ``none`` gives them
-        neither, for an exam (roadmap feature 23, D137). By default a
-        problem whose ``problem.toml`` says only ``kind = ["exam"]`` gets
-        ``none``, and any other ``find`` (D207). The answers of every rubric
-        item go into ``Instructor/<name>-Answers.toml`` either way (D146).
-    :param version: build this version of the problem (``"B"``): its
-        varied givens drawn, written into a copy in ``Versions/B/``, run
-        and checked (roadmap feature 22, D129-D132), and that copy built
+        asked for (``Student/.solution_hashes``) and a locked cell after each
+        part's scaffold that checks them; ``none`` gives them neither, for an
+        exam. By default a problem whose ``problem.toml`` says only ``kind =
+        ["exam"]`` gets ``none``, and any other ``find``. The answers of every
+        rubric item go into ``Instructor/<name>-Answers.toml`` either way.
+    :param version: build this version of the problem (``"B"``): its varied
+        givens drawn, written into a copy in ``Versions/B/``, run and checked,
+        and that copy built
     :returns: a :class:`ProblemBuild`
-    :raises ValueError: if no draw of `version` passes its checks, or
-        `checks` isn't given and ``problem.toml`` can't be read
+    :raises ValueError: if no draw of `version` passes its checks, or `checks`
+        isn't given and ``problem.toml`` can't be read
     """
     from ..rubric import write_rubric
     from ..rubric._answers import CHECKS, write_answers

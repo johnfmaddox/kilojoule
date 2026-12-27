@@ -59,7 +59,7 @@ import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from ..rubric._frontmatter import front_matter_value, split_front_matter
 from ._copies import copies_latex, copy_numbers
@@ -359,9 +359,12 @@ def _appendix_pages(path: Path) -> Optional[int]:
         return None
 
 
-def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=None, style=None, preamble=None,
-                     engine=None, codes=None, extra=None, copies=None, roster=None, checks=None,
-                     versions=None, handouts=None) -> AssignmentBuild:
+# D86, D207, D134
+def build_assignment(manifest: str | Path, pdf: bool = True, overwrite: bool = False, run: bool = False,
+                     profile: str | None = None, style: dict | None = None, preamble: str | None = None,
+                     engine: str | None = None, codes: bool | None = None, extra: int | None = None,
+                     copies: int | None = None, roster: str | Path | None = None, checks: str | None = None,
+                     versions: Any = None, handouts: Any = None) -> AssignmentBuild:
     """Build an assignment from its file: the student versions, the
     rubrics, the worksheet with its page map, and the assignment's rubric
 
@@ -370,47 +373,48 @@ def build_assignment(manifest, pdf=True, overwrite=False, run=False, profile=Non
     version that isn't made yet, or whose source changed since, is made
     first (:func:`kilojoule.problems.make_version`), which runs it.
 
+    , ``none`` neither (default: the file's
+
+        ``checks:``, else ``none`` for numbered copies and for each
+
+        problem that's only for exams, and ``find`` otherwise)
+
     :param manifest: the assignment file (Markdown; see the module's
         docstring)
     :param pdf: compile the worksheet and render the rubric (needs a LaTeX
         engine and pandoc)
     :param overwrite: replace student versions edited by hand, and rubrics
-        kiloJoule didn't write or with scores typed in (default: keep
-        them, with a warning)
-    :param run: run each student version from the top and report its
-        errors
-    :param profile: the profile whose ``worksheet`` table gives the style
-        and preamble (default: the file's ``profile:``, else the one the
-        first notebook's ``setup()`` names)
-    :param style: a LaTeX package loaded before kiloJoule's layout
-        (default: the profile's)
+        kiloJoule didn't write or with scores typed in (default: keep them,
+        with a warning)
+    :param run: run each student version from the top and report its errors
+    :param profile: the profile whose ``worksheet`` table gives the style and
+        preamble (default: the file's ``profile:``, else the one the first
+        notebook's ``setup()`` names)
+    :param style: a LaTeX package loaded before kiloJoule's layout (default:
+        the profile's)
     :param preamble: LaTeX added to the preamble (default: the profile's)
     :param engine: the LaTeX engine (default: the first found of xelatex,
         lualatex and pdflatex)
-    :param codes: print each page's QR code (default: the file's
-        ``codes:``, else yes)
+    :param codes: print each page's QR code (default: the file's ``codes:``,
+        else yes)
     :param extra: how many extra-work sheets to add (default: the file's
         ``extra:``, else none)
     :param copies: how many numbered copies to write, ``<name>-Copies.pdf``
-        (default: the file's ``copies:``, else none). A rebuild with
-        the same worksheet keeps the numbers already given out.
-    :param roster: a list of names (one a line, or a CSV file): a copy
-        for each, with the name on its cover. The copies' PDF and the
-        list of numbers and names (``<name>-Copies.csv``) are written
-        beside the roster, not with the course's files. Built again with
-        names added, each student keeps their copy.
-    :param checks: ``find`` gives students the hashes of the answers
-        they're asked for and a locked cell checking each part's answers
-        (D86), ``none`` neither (default: the file's
-        ``checks:``, else ``none`` for numbered copies and for each
-        problem that's only for exams (D207), and ``find`` otherwise)
-    :param versions: how many versions to deal to the copies, a list of
-        their letters, or ``"unique"`` for a different exam on every
-        copy (D134; default: the file's ``versions:``, else version A for
-        all)
-    :param handouts: write a folder for each copy, ``<name>-Handouts/``:
-        its pages and its notebooks (default: the file's ``handouts:``,
-        else only with ``versions: unique``)
+        (default: the file's ``copies:``, else none). A rebuild with the same
+        worksheet keeps the numbers already given out.
+    :param roster: a list of names (one a line, or a CSV file): a copy for
+        each, with the name on its cover. The copies' PDF and the list of
+        numbers and names (``<name>-Copies.csv``) are written beside the
+        roster, not with the course's files. Built again with names added,
+        each student keeps their copy.
+    :param checks: ``find`` gives students the hashes of the answers they're
+        asked for and a locked cell checking each part's answers
+    :param versions: how many versions to deal to the copies, a list of their
+        letters, or ``"unique"`` for a different exam on every copy (default:
+        the file's ``versions:``, else version A for all)
+    :param handouts: write a folder for each copy, ``<name>-Handouts/``: its
+        pages and its notebooks (default: the file's ``handouts:``, else only
+        with ``versions: unique``)
     :returns: an :class:`AssignmentBuild`
     """
     from ..rubric import write_rubric

@@ -36,7 +36,7 @@ import unicodedata
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -229,29 +229,36 @@ class Bank:
         return f"Bank({self.prefix!r}, {self.title!r}, {str(self.path)!r})"
 
 
+# D128; its folder: D145
 @dataclass
 class Problem:
-    """A problem in a bank, from its ``problem.toml`` (D128)
+    """A problem in a bank, as its ``problem.toml`` describes it
 
-    :ivar id: ``HT-0142``
-    :ivar folder: the problem folder (D145)
+    :ivar id: its ID, such as ``HT-0142``
+    :ivar title: its title
+    :ivar folder: its folder
     :ivar bank: the bank it's in
+    :ivar description: what it's about, in a sentence
     :ivar kind: what it suits: ``example``, ``homework``, ``exam``
+    :ivar topics: the topics it covers
     :ivar minutes: about how long it takes a student
     :ivar derived_from: the ID of the problem it's a variant of
-    :ivar formulas: the library formulas its solution calls, qualified
+    :ivar formulas: the library formulas its solution calls, by full ID
         (``heat_transfer.churchill_bernstein``), as the build found them
-    :ivar applies_to: its facets
-    :ivar authors: who wrote it (its bank's when it gives none)
-    :ivar copyright: ``2026 John Doe`` (its bank's when it gives none)
-    :ivar license: on what terms it may be shared, an SPDX identifier
-        (``CC-BY-4.0``) or ``All rights reserved`` (its bank's when it
-        gives none)
+    :ivar applies_to: its facets, such as its geometry and its flow
+    :ivar require: what a course needs to have covered to use it
+    :ivar vary: which of its given values change from version to version,
+        and how
+    :ivar authors: who wrote it (its bank's, when it names none)
+    :ivar copyright: its copyright line, such as ``2026 John Doe`` (its
+        bank's, when it has none)
+    :ivar license: the terms it may be shared on: an SPDX identifier
+        (``CC-BY-4.0``) or ``All rights reserved`` (its bank's, when it has
+        none)
     :ivar inherited: which of ``authors``, ``copyright`` and ``license``
         are its bank's
-    :ivar provenance: where it came from, a :class:`Provenance`
-    :ivar used: each time it was used or handed out, :class:`Use`, in
-        the file's order
+    :ivar provenance: where it came from
+    :ivar used: each time it was used or handed out, in the file's order
     """
 
     id: str
@@ -274,29 +281,40 @@ class Problem:
     provenance: Provenance = field(default_factory=Provenance)
     used: Tuple[Use, ...] = ()
 
-    def uses(self, course=None, since=None) -> List[Use]:
-        """Its uses, oldest first: in `course` (a name, or a list of
-        them) and in term `since` or after, when given"""
+    def uses(self, course: str | Sequence[str] | None = None, since: str | Term | None = None) -> List[Use]:
+        """The times the problem was used, oldest first
+
+        :param course: one course's uses only, by name, or several courses'
+            (default: every course)
+        :param since: a term, such as ``"fa25"``, for the uses in it or after
+            (default: every term)
+        :returns: the uses
+        """
         courses = {_loose(c) for c in _strings(course)}
         since = Term.parse(since) if since is not None else None
         found = [u for u in self.used if (not courses or _loose(u.course) in courses)
                  and (since is None or (u.term is not None and u.term >= since))]
         return sorted(found, key=lambda u: (u.term or Term(0, 0), u.date or datetime.date.min))
 
-    def last_used(self, course=None) -> Optional[Use]:
-        """Its latest use (in `course`, when given), or ``None``"""
+    def last_used(self, course: str | Sequence[str] | None = None) -> Optional[Use]:
+        """The latest time the problem was used
+
+        :param course: one course's uses only (default: every course)
+        :returns: the use, or ``None`` if it hasn't been used
+        """
         found = self.uses(course)
         return found[-1] if found else None
 
     @property
     def file(self) -> Path:
-        """its ``problem.toml``, beside its source"""
+        """Its ``problem.toml``, beside its source"""
         return self.folder / PROBLEM_FILE
 
     @property
     def notebook(self) -> Optional[Path]:
-        """its source notebook, ``<name>.ipynb`` at its folder's top
-        (``None`` if the folder has none, or more than one)"""
+        """Its source notebook, the one notebook at the top of its folder;
+        ``None`` if the folder has none there, or more than one
+        """
         from ..assignments._problem import find_problem
 
         try:
@@ -1113,26 +1131,37 @@ def _matches(value, wanted) -> bool:
 
 
 class ProblemList(list):
-    """Problems found, as a table: ``search(...)`` and ``where(...)``
-    narrow it"""
+    """The problems a search found, shown as a table. :meth:`search`,
+    :meth:`where` and :meth:`unused` narrow it
+    """
 
     def search(self, text: str = "") -> "ProblemList":
-        """The problems with every word of `text` in their ID, title,
-        description, topics, kind, facets or formulas"""
+        """The problems of the list that match some words
+
+        :param text: the words to look for, in a problem's ID, title,
+            description, topics, kind, facets or formulas
+        :returns: the problems that have every word
+        """
         words = _loose(text).split()
         return ProblemList(p for p in self if all(f" {w}" in _haystack(p) for w in words))
 
-    def where(self, **conditions) -> "ProblemList":
-        """The problems whose facets have the values given (a value or a
-        list of them, any matching): ``where(geometry="tube bank")``;
-        also ``kind=``, ``topic=``, ``formula=`` (a formula's name, its
-        set's optional), ``bank=`` (a prefix), ``derived_from=``,
-        ``author=``, ``license=``, ``origin=`` (its provenance), ``course=``
-        and ``term=`` (used in), and ``public=`` (``True``: posted publicly
-        at some time; ``False``: never)
+    def where(self, **conditions: Any) -> "ProblemList":
+        """The problems of the list that fit some conditions::
 
-        :raises ValueError: for a facet no bank lists, or a term that
-            isn't one
+            found.where(geometry="tube bank", kind="exam")
+
+        A condition is a facet and the value it must have, or a list of values
+        of which any will do. These also work: ``kind=``, ``topic=``,
+        ``formula=`` (a formula's name), ``bank=`` (a prefix),
+        ``derived_from=``, ``author=``, ``license=``, ``origin=`` (where it
+        came from), ``course=`` and ``term=`` (where and when it was used),
+        and ``public=`` (``True`` for posted publicly at some time, ``False``
+        for never).
+
+        :param **conditions: the conditions, by name
+        :returns: the problems that fit
+        :raises ValueError: for a facet no bank lists, or a term that isn't
+            one
         """
         known = {name for p in self if p.bank for name in p.bank.applies_to}
         found = list(self)
@@ -1170,10 +1199,15 @@ class ProblemList(list):
                                  + (f"; the banks' facets: {', '.join(sorted(known))}" if known else ""))
         return ProblemList(found)
 
-    def unused(self, since=None, course=None) -> "ProblemList":
-        """The problems not used in term `since` or after (never used,
-        without it), in `course` (a name or a list of them) or in any
-        course: ``unused(since="fa25", course="ME321")``"""
+    def unused(self, since: str | Term | None = None, course: str | Sequence[str] | None = None) -> "ProblemList":
+        """The problems of the list that haven't been used:
+        ``found.unused(since="fa25", course="ME321")``
+
+        :param since: a term, for the problems not used in it or after
+            (default: the problems never used)
+        :param course: one course, by name, or several (default: any course)
+        :returns: the problems that haven't been used
+        """
         return ProblemList(p for p in self if not p.uses(course, since))
 
     def ids(self) -> List[str]:

@@ -6,23 +6,25 @@ import glob
 import os
 import shutil
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from ..assignments._record import sha256
 from ._folder import (CHECKS, CODES, COMBINED, KEY, MARKED, NAMED_RETURN, NAMED_TOTALS, PACKETS, RETURN, RUBRICS, SCORES,
                       SORTED, TOTALS, Done, Grading, GradingError, read_grading)
 
 
-def run(step: str, folder=".", **options) -> Done:
+def run(step: str, folder: str | Path | Grading = ".", **options: Any) -> Done:
     """Do one step of grading
 
-    :param step: its name (:data:`STEPS`)
-    :param folder: the grading folder, or a :class:`Grading`
-    :param options: ``again=True`` for ``check`` and ``combine``: do them
-        all, not only what's new; and ``tell``, a function given a line
-        about each one as it's begun, since a class takes a while.
-        ``jobs`` for ``combine``: how many to export at once
-    :raises GradingError: if it can't be done yet, saying what's missing
+    :param step: the step's name, one of :data:`STEPS`
+    :param folder: the grading folder
+    :param **options: ``again=True``, for ``check`` and ``combine``, does
+        them for everyone, not only what's new; ``tell=`` is a function
+        that's given a line about each student as their work is begun;
+        ``jobs=``, for ``combine``, is how many to export at once
+    :returns: what the step did
+    :raises GradingError: if it can't be done yet; the message says what's
+        missing
     """
     if step not in STEPS:
         raise ValueError(f"There's no step {step!r}: {', '.join(STEPS)}")

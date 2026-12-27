@@ -74,6 +74,8 @@ a given's line, or ``[vary]`` in its ``problem.toml``, and
 See :mod:`kilojoule.problems._bank` for the details.
 """
 
+from __future__ import annotations
+
 from ._bank import (
     BANK_FILE,
     KINDS,
@@ -97,6 +99,7 @@ from ._bank import (
 from ._bank import record_use as _record_use
 from ._vary import (CheckReport, Version, VaryError, check_versions, make_salt, make_version, make_versions,
                     read_plan)
+from typing import Any
 
 __all__ = ["get", "search", "browse", "all", "banks", "variants", "reload", "validate", "new_problem",
            "refresh_formulas", "formulas_used", "roots", "record_use", "Problem", "Bank", "ProblemList",
@@ -108,45 +111,69 @@ _library = Library()
 
 
 def get(pid: str) -> Problem:
-    """The problem with ID `pid` (``"HT-0142"``)
+    """A problem, by its ID
 
+    :param pid: the problem's ID, such as ``"HT-0142"``
+    :returns: the problem
     :raises KeyError: if no bank has it
     """
     return _library.get(pid)
 
 
 def all() -> ProblemList:  # noqa: A001 - kj.problems.all() reads well
-    """Every problem in every bank found, by ID"""
+    """Every problem in every bank, in the order of their IDs"""
     return ProblemList(sorted(_library.problems().values(), key=lambda p: p.id))
 
 
-def search(text: str = "", **conditions) -> ProblemList:
-    """The problems with every word of `text` in their ID, title,
-    description, topics, kind, facets or formulas, narrowed by
-    `conditions` (see :meth:`ProblemList.where`):
-    ``search("cylinder", kind="exam", geometry="circular cylinder")``"""
+def search(text: str = "", **conditions: Any) -> ProblemList:
+    """Find problems by words::
+
+        kj.problems.search("cylinder", kind="exam", geometry="circular cylinder")
+
+    A problem matches when its ID, title, description, topics, kind,
+    facets or formulas have every word.
+
+    :param text: the words to look for (default: every problem)
+    :param **conditions: what the problems must fit, as
+        :meth:`ProblemList.where` takes them: ``kind="exam"``,
+        ``geometry="circular cylinder"``
+    :returns: the problems found, shown as a table
+    """
     found = all().search(text)
     return found.where(**conditions) if conditions else found
 
 
-def browse(text: str = "", unused: str = "", **conditions):
-    """A problem browser to show in a notebook: a search box, a drop-down
-    for each thing that narrows the list, a "not used since" term, each
-    problem's statement, and the ``problems:`` lines of an assignment
-    file for the problems added to it. Needs ipywidgets
-    (``pip install "kilojoule[widgets]"``); without it, the search's
-    table::
+def browse(text: str = "", unused: str = "", **conditions: Any) -> Any:
+    """Search the problems with boxes and lists, in a notebook::
 
         kj.problems.browse("cylinder", kind="exam", unused="fa25")
 
-    See :mod:`kilojoule.problems._browse`."""
+    There's a box for words, a list for each thing that narrows the
+    search, and a "not used since" term. Each problem shows its statement,
+    and the problems you add are written as the ``problems:`` lines of an
+    assignment's file.
+
+    It needs ipywidgets (``pip install "kilojoule[widgets]"``). Without
+    it, it gives the table :func:`search` gives.
+
+    :param text: words to start the search with
+    :param unused: a term, such as ``"fa25"``, to start with only the
+        problems not used in it or since
+    :param **conditions: what the problems must fit, as
+        :meth:`ProblemList.where` takes them: ``kind="exam"``,
+        ``geometry="circular cylinder"``
+    :returns: the browser, which a cell that ends with it shows
+    """
     from ._browse import browse as _browse
 
     return _browse(text, unused=unused, **conditions)
 
 
-def banks() -> dict:
-    """prefix -> :class:`Bank`, every bank found"""
+def banks() -> dict[str, Bank]:
+    """Every problem bank there is
+
+    :returns: the banks, by the prefix of their problems' IDs
+    """
     return dict(_library.banks())
 
 

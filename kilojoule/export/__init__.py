@@ -9,6 +9,8 @@ saved outputs are invalid per the nbformat schema (see
 :func:`sanitize_notebook_outputs`) before handing it to nbconvert.
 """
 
+from __future__ import annotations
+
 import subprocess
 import sys
 import os
@@ -19,6 +21,7 @@ from pathlib import Path
 
 # so a notebook can `from kilojoule.export import export_pdf, export_rubric`
 from ..rubric import export_rubric  # noqa: F401
+from typing import Any
 
 IN_COCALC = "COCALC_JUPYTER_FILENAME" in os.environ
 """Whether this process is running inside a CoCalc-hosted Jupyter kernel."""
@@ -336,57 +339,52 @@ def preview_in_iframe(url, collapsed=True, **kwargs):
 
 
 def export_html(
-    show_code=False,
-    capture_output=True,
-    preview=False,
-    filename=None,
-    verbose=False,
-    handwork=None,
-    page_map=None,
-    crop=False,
-    remove_background=False,
-    embed_images=False,
-    **kwargs,
-):
-    """Export the current Jupyter notebook to HTML via `jupyter nbconvert`
+    show_code: bool = False,
+    capture_output: bool = True,
+    preview: bool | str = False,
+    filename: str | Path | None = None,
+    verbose: bool = False,
+    handwork: str | Path | None = None,
+    page_map: str | Path | None = None,
+    crop: bool = False,
+    remove_background: bool = False,
+    embed_images: bool = False,
+    **kwargs: Any,
+) -> None:
+    """Write the notebook as a web page, ``<notebook name>.html`` beside
+    it::
 
-    Works in CoCalc, in a local Jupyter Notebook/JupyterLab session, or
-    anywhere the notebook's filename is given explicitly -- see
-    :func:`get_notebook_path` for how it's detected. `preview` additionally
-    requires CoCalc (`COCALC_PROJECT_ID`), since it links to the exported
-    file via a CoCalc-specific URL.
+        from kilojoule.export import export_html
+        export_html()
 
-    :param show_code: include cell source code in the export (Default value = False, code hidden)
-    :param capture_output: capture `nbconvert`'s subprocess output rather
-        than letting it print directly (Default value = True)
-    :param preview: display a collapsible iframe preview of the exported
-        HTML, via :func:`preview_in_iframe`; pass a string containing
-        "expand"/"collapse" to control its initial state. Only supported
-        in CoCalc (Default value = False)
-    :param filename: notebook filename/path to export, overriding
-        auto-detection (Default value = None)
-    :param verbose: warn about notebook issues this function already
-        repairs automatically (corrupted cell output JSON, unresolved
-        attachment: image references) -- silent by default, since these
-        are transparently fixed and not something the caller needs to act
-        on unless they're debugging the export itself (Default value = False)
-    :param handwork: a PDF of hand work on the notebook's worksheet (the
-        worksheet annotated, or printed and scanned): each part's pages
-        are shown as images just before the part's heading, found by the
-        worksheet's page map. Needs pypdf, and pypdfium2 or poppler's
-        ``pdftoppm`` (Default value = None)
-    :param crop: show only the pieces of the hand work's pages that have
-        writing on them, found by comparing them with the worksheet's PDF,
-        beside the notebook. A page is shown whole, with a warning, when
-        that can't be done (Default value = False)
-    :param remove_background: show only the writing, without the
-        worksheet's grid and print, from pages written on in a PDF; not
-        from scans (Default value = False)
-    :param page_map: the worksheet's page map (its ``.json``), if not the
-        one the notebook carries or that's beside it (Default value = None)
-    :param embed_images: put the pictures the notebook links to in the HTML,
-        so it's one file to send (Default value = False)
-    :param **kwargs: passed through to `subprocess.run` (and, if `preview`, to :func:`preview_in_iframe`)
+    The page shows what the notebook shows, without the code unless you
+    ask for it. It's made from the notebook as saved on disk: run the
+    notebook from the top and save it first.
+
+    :param show_code: ``True`` includes each cell's code
+    :param capture_output: ``False`` lets the conversion print its own
+        messages
+    :param preview: ``True`` shows the page under the cell, folded. This
+        works on CoCalc only
+    :param filename: the notebook to export (default: the one this is
+        called in)
+    :param verbose: ``True`` warns about problems in the notebook that the
+        export repairs by itself
+    :param handwork: a PDF of hand work on the notebook's worksheet,
+        written on or scanned. Each part's pages are shown as pictures
+        before the part's heading. It needs the packages pypdf and
+        pypdfium2
+    :param page_map: the worksheet's page map, its ``.json`` file
+        (default: the one the notebook carries, or the one beside it)
+    :param crop: ``True`` shows only the parts of the hand work's pages
+        with writing on them. A page that can't be compared with the
+        worksheet is shown whole, with a warning
+    :param remove_background: ``True`` shows the writing without the
+        worksheet's grid and print, for pages written on in a PDF, not for
+        scans
+    :param embed_images: ``True`` puts the pictures the notebook links to
+        inside the file, so it's one file to send
+    :param **kwargs: passed on to the conversion
     """
     import subprocess
     import os
@@ -498,172 +496,88 @@ def export_html(
         preview_in_iframe(html_url, collapsed=collapsed, **kwargs)
 
 
+# What this does that plain `jupyter nbconvert --to pdf` doesn't is listed at the top of export/_pdf.py
 def export_pdf(
-    filename=None,
-    output=None,
-    show_code=False,
-    capture_output=True,
-    preview=False,
-    title=None,
-    engine=None,
-    passes=2,
-    keep_intermediate=False,
-    margin="0.75in",
-    header_left="",
-    header_center="",
-    header_right="",
-    footer_left="",
-    footer_center="{page}",
-    footer_right="",
-    verbose=False,
-    handwork=None,
-    page_map=None,
-    crop=False,
-    remove_background=False,
-    **kwargs,
-):
-    """Export the current Jupyter notebook to a PDF via `jupyter nbconvert
-    --to latex` + a LaTeX engine.
+    filename: str | Path | None = None,
+    output: str | Path | None = None,
+    show_code: bool = False,
+    capture_output: bool = True,
+    preview: bool | str = False,
+    title: str | None = None,
+    engine: str | None = None,
+    passes: int = 2,
+    keep_intermediate: bool = False,
+    margin: str = "0.75in",
+    header_left: str = "",
+    header_center: str = "",
+    header_right: str = "",
+    footer_left: str = "",
+    footer_center: str = "{page}",
+    footer_right: str = "",
+    verbose: bool = False,
+    handwork: str | Path | None = None,
+    page_map: str | Path | None = None,
+    crop: bool = False,
+    remove_background: bool = False,
+    **kwargs: Any,
+) -> None:
+    """Write the notebook as a PDF typeset by LaTeX, ``<notebook
+    name>.pdf`` beside it::
 
-    Works the same way as :func:`export_html` -- in CoCalc, a local
-    Jupyter Notebook/JupyterLab session, or anywhere the notebook's
-    filename is given explicitly (see :func:`get_notebook_path`) -- but
-    additionally requires one of `xelatex`, `lualatex`, or `pdflatex` on
-    `PATH` (MiKTeX or TeX Live, with the `cancel`, `booktabs`,
-    `longtable`, `array`, and `graphicx` packages); see `engine` below.
-    It works around problems in plain `jupyter nbconvert --to pdf`:
+        from kilojoule.export import export_pdf
+        export_pdf()
+        export_pdf(header_left="ME 321", footer_center="Page {page} of {pages}")
 
-    1. kilojoule's ``\\cancel{}`` terms (used in energy/entropy-balance
-       derivations) fail to compile -- nbconvert's default LaTeX template
-       doesn't load the `cancel` package.
-    2. `Summary()` state tables render as a flat list of numbers instead
-       of a table -- `Summary()` displays them as raw HTML (`text/html`),
-       a mimetype nbconvert's LaTeX exporter doesn't consider at all, so
-       it silently falls back to the next representation available
-       (`text/plain`) instead.
-    3. A markdown cell's `<img src="attachment:NAME">` tag (a pasted image
-       referenced as raw HTML) vanishes from the PDF entirely -- pandoc
-       drops raw HTML `<img>` tags as unsupported when converting to
-       LaTeX.
-    4. A long equation runs off the edge of the page instead of wrapping
-       -- plain `align` only breaks where a literal `\\\\` says to. A
-       single equation is broken at its `=` steps, then at `+`/`-`; a row
-       of side-by-side `symbol = value` columns (`Summary`, or a
-       hand-typed `a &= 1 & b &= 2`) is broken between columns instead.
-    5. A Markdown list immediately following a paragraph (no blank line
-       between them) collapses into run-on text instead of becoming a
-       proper list -- pandoc's own markdown dialect (unlike the more
-       lenient one nbconvert's HTML exporter uses) requires that blank
-       line to recognize a list as a list at all.
-    6. A list whose items are hand-labeled `(a)`, `(b)`, `(c)`, ... (the
-       only way to write a lettered list in Markdown, which has no such
-       marker syntax of its own) renders as a bullet list with a
-       redundant literal "(a)" in the text, rather than a proper `(a)`-
-       labeled `enumerate`.
-    7. The PDF opens with nbconvert's generic title page -- the
-       notebook's filename as a title, and the compile date.
-    8. A raw LaTeX cell in the Given section -- the worksheet's statement,
-       laid out by hand (see :mod:`kilojoule.assignments`) -- prints the
-       statement a second time. It is left out.
+    The equations are typeset by LaTeX, a states table is a real table,
+    and an equation too long for the page is broken at its ``=`` signs.
+    It's made from the notebook as saved on disk: run the notebook from
+    the top and save it first.
 
-    Table rewriting (1, 2) and `\\usepackage{cancel}` patching (1) are
-    fixed the same way as the standalone
-    `tools/pdf_export/export_notebook_to_pdf.py` script; the rest (3-8) are
-    specific to this function -- extracting attachment images to real
-    files rewritten as Markdown image syntax, wrapping a too-wide `align`
-    row at real measured break points (see :mod:`kilojoule.export._pdf`'s
-    equation-wrapping section), inserting the blank line pandoc needs
-    before an interrupting list, converting a sequentially-labeled list to
-    `enumerate`, and patching in tighter margins/no `\\maketitle`. This
-    function also repairs corrupted output JSON the same way as
-    :func:`export_html` (see :func:`sanitize_notebook_outputs`). Unlike
-    the standalone script, this operates on the notebook as already
-    executed/saved to disk -- it does not re-execute it or strip
-    CoCalc-only cells, matching :func:`export_html`. Use the standalone
-    script instead for headless, from-scratch batch conversion (e.g. CI,
-    or a whole directory of notebooks).
+    It needs a LaTeX installation (TeX Live or MiKTeX) and pandoc. A
+    failed export leaves the last PDF in place.
 
-    The PDF is built in the notebook's own folder, so files the notebook
-    refers to by relative path are found, then moved to `output`. The
-    intermediate files use names of their own, so an existing PDF next to
-    the notebook is left alone, and a failed export leaves the previous
-    `output` file in place.
-
-    :param filename: notebook filename/path to export, overriding
-        auto-detection (Default value = None)
-    :param output: where to write the PDF -- a file path, or an existing
-        folder to write `<notebook name>.pdf` into. A relative path is
-        relative to the current working folder, and missing folders are
-        created (Default value = None, `<notebook name>.pdf` next to the
-        notebook)
-    :param show_code: include cell source code in the export (Default value = False, code hidden)
-    :param capture_output: capture `nbconvert`'s subprocess output rather
-        than letting it print directly (Default value = True)
-    :param preview: display a collapsible iframe preview of the exported
-        PDF, via :func:`preview_in_iframe`; pass a string containing
-        "expand"/"collapse" to control its initial state. Only supported
-        in CoCalc (Default value = False)
-    :param title: override the PDF's title (default: whatever nbconvert
-        derives, usually the notebook's filename)
-    :param engine: LaTeX engine to compile with -- `"xelatex"`,
-        `"lualatex"`, or `"pdflatex"`. Default value = None, which
-        auto-detects the first of those found on `PATH`, in that order
-        (`xelatex`/`lualatex` support Unicode/system fonts natively via
-        `fontspec`; `pdflatex` is the most limited of the three but often
-        the one preinstalled)
-    :param passes: number of LaTeX passes (Default value = 2, needed
-        to resolve cross-references)
-    :param keep_intermediate: keep the table-fixed intermediate `.ipynb`,
-        any extracted attachment image files, nbconvert's `_files` folder
-        of output images, and the
-        `.tex`/`.aux`/`.log`/`.out`/`.toc` build files in the notebook's
-        folder instead of deleting them (Default value = False; useful for
-        debugging a failed/broken compile)
-    :param margin: page margin on every side, as a LaTeX length (Default
-        value = `"0.75in"`; nbconvert's own default is `1in`)
-    :param header_left: text at the left of every page's header. The six
-        `header_*`/`footer_*` options are plain text (LaTeX special
-        characters such as `&`, `%`, and `_` print as themselves), except
-        that `{page}` becomes the page number and `{pages}` the number of
-        pages, e.g. `footer_right="Page {page} of {pages}"`. In an
-        f-string, double the braces: `f"{name}, page {{page}}"`. Leaving
-        all six at their defaults leaves the page as nbconvert sets it
-        up (Default value = "")
-    :param header_center: text at the center of the header (Default value = "")
-    :param header_right: text at the right of the header (Default value = "")
-    :param footer_left: text at the left of the footer (Default value = "")
-    :param footer_center: text at the center of the footer (Default value =
-        `"{page}"`, the page number, as in nbconvert's own layout; pass
-        `""` for no page number)
-    :param footer_right: text at the right of the footer (Default value = "")
-    :param verbose: warn about notebook issues this function already
-        repairs automatically (corrupted cell output JSON, attachment:
-        image references pandoc would otherwise drop, lists missing a
-        blank line pandoc needs) -- silent by default, since these are
-        transparently fixed and not something the caller needs to act on
-        unless they're debugging the export itself (Default value = False)
-    :param handwork: a PDF of hand work on the notebook's worksheet (the
-        worksheet annotated, or printed and scanned): each part's pages go
-        just before the part's heading, found by the worksheet's page map,
-        and are bookmarked ("Hand work (a)"). Pages before the first part
-        go first; a PDF the map doesn't fit goes first, whole, with a
-        warning. Needs pypdf (Default value = None)
-    :param crop: show only the pieces of the hand work's pages that have
-        writing on them, in the text just before the part, not a page
-        each. They're found by comparing each page with the worksheet's
-        PDF, beside the notebook; a page is shown whole, with a warning,
-        when that can't be done. Needs pypdfium2 (Default value = False)
-    :param remove_background: show only the writing, without the
-        worksheet's grid and print, from pages written on in a PDF; not
-        from scans (Default value = False)
-    :param page_map: the worksheet's page map (its ``.json``), if not the
-        one the notebook carries or that's beside it (Default value = None)
-    :param **kwargs: passed through to the `nbconvert` `subprocess.run` call
-        (and, if `preview`, to :func:`preview_in_iframe`)
-    :raises RuntimeError: if no usable LaTeX engine is on `PATH` (or the
-        explicit `engine` given isn't), or if it reports a compile error
-        (message includes the offending LaTeX error and a pointer to the
-        full `.log` -- rerun with `keep_intermediate=True` to inspect it)
+    :param filename: the notebook to export (default: the one this is
+        called in)
+    :param output: where to write the PDF: a file, or a folder (default:
+        beside the notebook)
+    :param show_code: ``True`` includes each cell's code
+    :param capture_output: ``False`` lets the conversion print its own
+        messages
+    :param preview: ``True`` shows the PDF under the cell, folded. This
+        works on CoCalc only
+    :param title: the document's title
+    :param engine: the LaTeX program to use: ``"xelatex"``, ``"lualatex"``
+        or ``"pdflatex"`` (default: the first of those it finds)
+    :param passes: how many times LaTeX runs; twice gets the number of
+        pages right
+    :param keep_intermediate: ``True`` keeps the ``.tex`` and ``.log``
+        files, to see why an export failed
+    :param margin: the page margin on every side, as a LaTeX length
+    :param header_left: text at the left of the top of every page. In
+        these six texts, ``{page}`` is the page number and ``{pages}``
+        the number of pages
+    :param header_center: text at the center of the top
+    :param header_right: text at the right of the top
+    :param footer_left: text at the left of the bottom
+    :param footer_center: text at the center of the bottom; ``""`` for no
+        page number
+    :param footer_right: text at the right of the bottom
+    :param verbose: ``True`` warns about problems in the notebook that the
+        export repairs by itself
+    :param handwork: a PDF of hand work on the notebook's worksheet,
+        written on or scanned. Each part's pages go before the part's
+        heading. It needs the package pypdf, and pypdfium2 to crop
+    :param page_map: the worksheet's page map, its ``.json`` file
+        (default: the one the notebook carries, or the one beside it)
+    :param crop: ``True`` shows only the parts of the hand work's pages
+        with writing on them. A page that can't be compared with the
+        worksheet is shown whole, with a warning
+    :param remove_background: ``True`` shows the writing without the
+        worksheet's grid and print, for pages written on in a PDF, not for
+        scans
+    :param **kwargs: passed on to the conversion
+    :raises RuntimeError: if there's no LaTeX program, or LaTeX reports an
+        error. The message has LaTeX's own, and says where its log is
     """
     import os
     import html

@@ -178,28 +178,28 @@ def write_rubric(notebook, output=None, pdf=False, overwrite=False, title=None, 
     )
 
 
-def export_rubric(filename=None, pdf=False, output=None, overwrite=False, title=None):
+def export_rubric(filename: str | Path | None = None, pdf: bool = False, output: str | Path | None = None, overwrite: bool = False,
+                  title: str | None = None) -> None:
     """Write this notebook's rubric to ``<notebook>-Rubric.md`` next to it,
     or in ``Instructor/Rubric/`` for a source in a problem folder's layout
 
-    Reads the notebook *as saved on disk* (like :func:`~kilojoule.export.export_pdf`),
-    so save it first. Calculations come from the ``%%kilojoule`` cells'
-    saved results -- or, for cells run in this kernel whose source matches
-    the saved notebook, from this session's results. The file is a blank
+    It reads the notebook as saved on disk, as
+    :func:`~kilojoule.export.export_pdf` does, so save it first. The
+    calculations come from the ``%%kilojoule`` cells' saved results. The
+    file is a blank
     rubric: copy it to type in a student's scores (``[1.5 / 2]``), and
     render the copy with :func:`render_rubric`.
 
     Prints what it wrote and anything to check (points that don't add up,
     duplicate or skipped part letters, cells edited since they last ran).
 
-    :param filename: notebook to read (Default value = None, the current notebook)
-    :param pdf: also render the rubric to PDF (Default value = False)
-    :param output: where to write the ``.md`` (Default value = None, next to the notebook, or in
-        ``Instructor/Rubric/``)
-    :param overwrite: replace the ``.md`` even if kilojoule didn't write it
-        or it has scores typed in (Default value = False, refuse with an
-        explanation instead)
-    :param title: problem title (Default value = None, the notebook's first heading)
+    :param filename: notebook to read (default: the current notebook)
+    :param pdf: also render the rubric to PDF
+    :param output: where to write the ``.md`` (default: next to the notebook,
+        or in ``Instructor/Rubric/``)
+    :param overwrite: replace the ``.md`` even if kiloJoule didn't write it or
+        it has scores typed in (default: refuse with an explanation instead)
+    :param title: problem title (default: the notebook's first heading)
     """
     from ..export import get_notebook_path
 

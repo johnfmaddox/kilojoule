@@ -53,11 +53,13 @@ def in_repository(folder: Path) -> Optional[Path]:
     return next((d for d in (folder, *folder.parents) if (d / ".git").exists()), None)
 
 
-def status(folder=".") -> List[Step]:
+def status(folder: str | Path | Grading = ".") -> List[Step]:
     """How each step of grading stands, in order
 
-    :param folder: the grading folder, or a :class:`Grading`
-    :raises GradingError: if there's none, or its ``grading.toml`` can't be followed
+    :param folder: the grading folder
+    :returns: the steps, each with how it stands and what it's waiting for
+    :raises GradingError: if the folder has no ``grading.toml``, or it
+        can't be followed
     """
     grading = read_grading(folder.folder if isinstance(folder, Grading) else folder)
     steps = [_sort, _names, _check, _sheet, _score, _combine, _packets, _mark, _enter, _fill, _return, _link]

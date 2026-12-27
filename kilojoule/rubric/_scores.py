@@ -17,7 +17,7 @@ import re
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional, Sequence, Union
 
 from . import _xlsx
 from ._frontmatter import front_matter_value, front_matter_with, split_front_matter
@@ -241,7 +241,8 @@ def _sheet_has_entries(path):
     return any(_cell(row, i) for row in table[1:] for i in range(len(SHEET_COLUMNS), len(row)))
 
 
-def write_score_sheet(rubric, students, output, codes=None, key=None, overwrite=False):
+def write_score_sheet(rubric: str | Path, students: Sequence[str], output: str | Path, codes: str | Path | None = None,
+                      key: str | Path | None = None, overwrite: bool = False) -> list:
     """Write a blank score sheet for grading a class against `rubric`
 
     An Excel workbook with a row for each problem, part and item, in rubric
@@ -259,16 +260,14 @@ def write_score_sheet(rubric, students, output, codes=None, key=None, overwrite=
 
     :param rubric: a problem rubric, or an assignment rubric listing several
         (see :func:`combine_rubrics`)
-    :param students: student names, e.g. ``["Doe, Jane", ...]``; each
-        becomes a column
+    :param students: student names, e.g. ``["Doe, Jane", ...]``; each becomes
+        a column
     :param output: the ``.xlsx`` to write
     :param codes: also start a mistake-codes file here, with just its header
-        row, if it doesn't exist yet (Default value = None)
-    :param key: also render the rubric to this PDF with each row's id next
-        to its item, to read alongside the sheet; needs pandoc (Default
-        value = None)
+        row, if it doesn't exist yet
+    :param key: also render the rubric to this PDF with each row's id next to
+        its item, to read alongside the sheet; needs pandoc
     :param overwrite: replace `output` even if scores have been entered in it
-        (Default value = False)
     :returns: the rows written (:class:`Row`)
     :raises FileExistsError: if `output` already has scores entered
     """
@@ -850,7 +849,9 @@ def _output_path(pattern, student):
     return Path(str(pattern).replace("{student}", student))
 
 
-def fill_rubrics(rubric, scores, output, codes=None, pdf=False, totals=None, overwrite=False):
+# roadmap D134
+def fill_rubrics(rubric: str | Path, scores: str | Path, output: str, codes: str | Path | None = None, pdf: bool = False,
+                 totals: str | Path | None = None, overwrite: bool = False) -> FillResult:
     """Write each student's rubric, scored from a score sheet
 
     For each student column in `scores` (see :func:`write_score_sheet`), a
@@ -872,27 +873,26 @@ def fill_rubrics(rubric, scores, output, codes=None, pdf=False, totals=None, ove
     The sheet is the record of the grades: fix a score there and run this
     again, rather than editing the rubrics it writes.
 
+    When the rubric is an assignment whose numbered copies have different
+    versions or problems, each copy's rubric has its own
+    problems, with its versions' values, as its page map says.
+
     :param rubric: the rubric the sheet was made from
     :param scores: the score sheet ``.xlsx`` (as last saved)
     :param output: where to write each rubric, with ``{student}`` in it, e.g.
         ``"Rubrics_Graded/{student}-Rubric.md"``
-    :param codes: the mistake-codes ``.csv`` (Default value = None, no codes)
-    :param pdf: also render each rubric to PDF (Default value = False)
-    :param totals: also write a ``.csv`` of each student's problem scores
-        and total, for a gradebook; a student's total is left blank until
-        every problem is graded (Default value = None)
+    :param codes: the mistake-codes ``.csv`` (default: no codes)
+    :param pdf: also render each rubric to PDF
+    :param totals: also write a ``.csv`` of each student's problem scores and
+        total, for a gradebook; a student's total is left blank until every
+        problem is graded
     :param overwrite: replace rubrics that this function didn't write
-        (Default value = False, refuse)
-
-    When the rubric is an assignment whose numbered copies have different
-    versions or problems (roadmap D134), each copy's rubric has its own
-    problems, with its versions' values, as its page map says.
-
+        (default: refuse)
     :returns: a :class:`FillResult`
     :raises ValueError: if the sheet doesn't match the rubric, or a graded
         problem has an item with no score, scores that don't add up, or an
-        entry or code that can't be used; nothing is written, and the
-        message lists every one
+        entry or code that can't be used; nothing is written, and the message
+        lists every one
     :raises FileExistsError: if a rubric to be written exists and wasn't
         written by this function
     """

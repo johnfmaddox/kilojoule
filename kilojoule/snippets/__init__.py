@@ -33,6 +33,8 @@ it. A picture (``.svg``, ``.png``) or Markdown file with the same name,
 beside it, is shown as what it gives.
 """
 
+from __future__ import annotations
+
 import re
 import tomllib
 import warnings
@@ -66,8 +68,22 @@ class SnippetFileWarning(UserWarning):
 
 @dataclass(frozen=True)
 class Snippet:
-    """Code to start from: shown in a notebook, its description, its code
-    and what it gives"""
+    """Code to start from: its name, what it's for, its code and what it
+    gives
+
+    ``kj.snippets.get()`` gives one, and a cell that ends with it shows it.
+
+    :param id: its ID
+    :param name: its name, as people write it
+    :param code: the code, with a place to fill in for each value
+    :param category: the kind of snippet it is
+    :param description: what it's for
+    :param imports: the import lines it needs
+    :param preset: the ``kj.setup()`` preset it's written for
+    :param before: code its example needs first, which isn't part of it
+    :param order: its place in its category's list
+    :param path: the file it comes from
+    """
 
     id: str
     name: str
@@ -81,8 +97,8 @@ class Snippet:
     path: Path = field(default=None, compare=False)
 
     @property
-    def text(self):
-        """The code, filled in as the example is"""
+    def text(self) -> str:
+        """The snippet's code, filled in as its example is"""
         return text_of(self.code)
 
     @property
@@ -124,8 +140,8 @@ class Snippet:
                 return kind, beside.with_suffix(suffix)
         return None
 
-    def markdown(self):
-        """It as Markdown: what it's for, and its code to copy"""
+    def markdown(self) -> str:
+        """The snippet as Markdown: what it's for, and its code to copy"""
         lines = [f"**{self.name}** · {self.category} · `{self.id}`", "", self.description, ""]
         if self.imports:
             lines += ["```python", *self.import_lines(), "```", ""]
@@ -208,18 +224,25 @@ def load(start=None):
     return SnippetList(sorted(found.values(), key=lambda s: (order.get(s.category, len(order)), s.category, s.order, s.name)))
 
 
-def search(text=""):
-    """The snippets with every word of `text` in their name, category,
-    description or code"""
+def search(text: str = "") -> SnippetList:
+    """Find snippets by words
+
+    :param text: the words to look for, in a snippet's name, category,
+        description or code (default: every snippet)
+    :returns: the snippets found, shown as a table
+    """
     words = text.casefold().split()
     return SnippetList(s for s in load() if all(
         w in f"{s.id} {s.name} {s.category} {s.description} {s.text}".casefold() for w in words))
 
 
-def get(id):
-    """The snippet `id`
+def get(id: str) -> Snippet:
+    """A snippet, by its ID
 
-    :raises KeyError: if there's none, with the nearest
+    :param id: the snippet's ID, such as ``"line_plot"``
+    :returns: the snippet, which a cell that ends with it shows with its
+        code
+    :raises KeyError: if there's none; the message has the nearest
     """
     import difflib
 
@@ -230,6 +253,6 @@ def get(id):
     raise KeyError(f"there's no snippet {id!r}" + (f"; did you mean {near[0]!r}?" if near else ""))
 
 
-def ids():
+def ids() -> list[str]:
     """Every snippet's ID"""
     return load().ids

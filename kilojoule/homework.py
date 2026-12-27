@@ -501,13 +501,15 @@ def _assignment(notebook):
 # ---------------------------------------------------------------- the commands
 
 
-def check(path, *, timeout=300, quiet=False):
-    """Run a copy of a notebook from the top and check its answers
+def check(path: str | Path, *, timeout: float = 300, quiet: bool = False) -> list[Checked]:
+    """Run a copy of a notebook from the top, and check its answers
+
+    The notebook itself isn't changed.
 
     :param path: the notebook, or a folder of them
-    :param timeout: seconds a cell may take (Default value = 300)
-    :param quiet: don't print what it found (Default value = False)
-    :returns: a :class:`Checked` for each notebook
+    :param timeout: how many seconds a cell may take
+    :param quiet: ``True`` doesn't print what it found
+    :returns: what it found, for each notebook
     :raises HomeworkError: when a notebook can't be read or run
     """
     folder, notebooks = _notebooks(path)
@@ -525,29 +527,31 @@ def check(path, *, timeout=300, quiet=False):
     return done
 
 
-def export(path, *, handwork=None, format=None, show_code=False, timeout=300, quiet=False, crop=None,
-           remove_background=None):
-    """Run a copy of a notebook from the top, check its answers, and put
-    what to turn in in a ``Submission`` folder: the notebook as it ran, and
-    its HTML or PDF
+def export(path: str | Path, *, handwork: str | Path | None = None, format: str | None = None,
+           show_code: bool = False, timeout: float = 300, quiet: bool = False, crop: bool | None = None,
+           remove_background: bool | None = None) -> Exported:
+    """Run a copy of a notebook from the top, check its answers, and make
+    the files to turn in
 
-    :param path: the notebook, or a folder of them (an assignment), whose
-        files go in one ``Submission`` folder; notebooks not started are
-        left out
-    :param handwork: a PDF of the hand work on the worksheet, put in with
-        each part's calculation (Default value = None)
+    They go in a folder named ``Submission``: the notebook as it ran, and
+    a web page or a PDF of it.
+
+    :param path: the notebook; or a folder of them, for an assignment,
+        whose files all go in one ``Submission`` folder. Notebooks that
+        haven't been started are left out
+    :param handwork: a PDF of the hand work on the worksheet, to put in
+        with each part's calculation
     :param format: ``"html"``, ``"pdf"`` or ``"both"`` (default: what the
-        course takes, ``[homework] format`` in its ``kilojoule.toml``, or
-        ``"html"``)
-    :param show_code: show the cells' code in the export (Default value = False)
-    :param timeout: seconds a cell may take (Default value = 300)
-    :param quiet: don't print what it did (Default value = False)
-    :param crop: show only the parts of the hand work's pages with writing
-        on them (default: what the course says, ``[homework] crop``, or no)
-    :param remove_background: leave out the worksheet's grid and print,
-        from pages written on in a PDF (default: what the course says,
-        ``[homework] remove_background``, or no)
-    :returns: an :class:`Exported`
+        course takes, or ``"html"``)
+    :param show_code: ``True`` shows the cells' code
+    :param timeout: how many seconds a cell may take
+    :param quiet: ``True`` doesn't print what it did
+    :param crop: whether to show only the parts of the hand work's pages
+        with writing on them (default: what the course says, or no)
+    :param remove_background: whether to leave out the worksheet's grid
+        and print, from pages written on in a PDF (default: what the course
+        says, or no)
+    :returns: the folder, and the files in it
     :raises HomeworkError: when there's nothing to turn in, or a notebook
         can't be read, run or exported
     """
@@ -590,18 +594,19 @@ def export(path, *, handwork=None, format=None, show_code=False, timeout=300, qu
     return result
 
 
-def turn_in(path, *, show=True, quiet=False):
-    """Open the folder of files to turn in, and the page to upload them to
+def turn_in(path: str | Path, *, show: bool = True, quiet: bool = False) -> tuple[list[Path], str]:
+    """Open the folder of files to turn in, and the page to upload them
+    to
 
-    Nothing is uploaded: that's done on the page, signed in as yourself.
+    Nothing is uploaded: you do that on the page, signed in as yourself.
 
     :param path: the notebook, or the assignment's folder, as
         :func:`export` was given it
-    :param show: open them, or only say where they are (Default value = True)
-    :param quiet: don't print them (Default value = False)
-    :returns: ``(the files, the page's address)``
+    :param show: ``False`` only says where they are
+    :param quiet: ``True`` doesn't print them
+    :returns: the files, and the page's address
     :raises HomeworkError: when the files haven't been made, or something
-        changed since, or the course doesn't say where they go
+        has changed since, or the course doesn't say where they go
     """
     folder, notebooks = _notebooks(path)
     made = folder / SUBMISSION

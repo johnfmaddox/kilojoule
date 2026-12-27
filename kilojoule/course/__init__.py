@@ -38,12 +38,15 @@ students get and when (see :func:`publish` and docs/course-files.md)::
     kilojoule course versions ME325-2027sp.md --build
 """
 
+from __future__ import annotations
+
 import logging
 import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -119,15 +122,18 @@ def _mine(path):
         n += 1
 
 
-def status(path="."):
-    """How a course folder stands, as of the last time it was updated: for
-    an editor to show. Nothing is fetched.
+def status(path: str | Path = ".") -> dict | None:
+    """How a course folder stands, as of the last time it was updated
 
-    :param path: the course folder, or any folder inside it (Default value = ".")
-    :returns: ``None`` if it isn't a clone with an upstream branch, else a
-        dict: ``root``; ``behind``, the instructor's commits fetched and not
-        yet in it; ``ahead``, the commits made in it; and ``fetched``, when they were last asked for
-        (seconds since 1970; ``None`` for never since it was cloned)
+    Nothing is fetched, so it's quick enough for an editor to show.
+
+    :param path: the course folder, or any folder inside it
+    :returns: ``None`` if the folder isn't a copy of a course's files.
+        Otherwise a dict: ``root``, the course folder; ``behind``, how many
+        of the instructor's changes it doesn't have yet, as of the last
+        update; ``ahead``, how many changes were committed in it; and
+        ``fetched``, when it was last updated, in seconds since 1970
+        (``None`` for never)
     """
     try:
         root = Path(_git(Path(path).resolve(), "rev-parse", "--show-toplevel").strip())
@@ -138,15 +144,18 @@ def status(path="."):
     return {"root": str(root), "behind": behind, "ahead": ahead, "fetched": fetched.stat().st_mtime if fetched.exists() else None}
 
 
-def update(path=".", *, quiet=False):
-    """Bring a cloned course folder up to date with the instructor's copy,
-    keeping every change the student made (see the module's description).
+def update(path: str | Path = ".", *, quiet: bool = False) -> UpdateResult:
+    """Bring a course folder up to date with the instructor's copy,
+    keeping every change you made
 
-    :param path: the course folder, or any folder inside it (Default value = ".")
-    :param quiet: don't print the summary (Default value = False)
-    :returns: an :class:`UpdateResult`
-    :raises CourseUpdateError: when git is missing, the folder isn't a course
-        clone, or the instructor's copy can't be reached
+    A file you changed and the instructor didn't stays as you left it. A
+    file you both changed is updated, and your version is kept beside it.
+
+    :param path: the course folder, or any folder inside it
+    :param quiet: ``True`` doesn't print the summary
+    :returns: what it did, file by file
+    :raises CourseUpdateError: when git is missing, the folder isn't a
+        copy of a course's files, or the instructor's copy can't be reached
     """
     start = Path(path).resolve()
     if not start.exists():
@@ -204,39 +213,39 @@ def update(path=".", *, quiet=False):
     return result
 
 
-def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock=True, clone=None):
-    """Publish what a course file lists to the students' repository: a
-    local clone of it, committed but not pushed (the instructor's side;
-    see :mod:`kilojoule.course._publish`)
+def publish(course_file: str | Path, on: Any = None, write: bool = True, commit: bool = True,
+            overwrite: bool = False, lock: bool = True, clone: str | Path | None = None) -> Any:
+    """Publish what a course file lists to the students' repository: into
+    a local copy of it, committed and not pushed
 
-    :param course_file: the course file (Markdown with front matter)
+    :param course_file: the course file, Markdown with front matter
     :param on: the date to publish as of (default: today)
-    :param write: ``False`` for a dry run, which only reports
-    :param commit: commit what changed
-    :param overwrite: replace files changed in the clone since they were
-        published, and files publishing didn't write
-    :param lock: run ``uv lock`` when ``pyproject.toml`` changed
-    :param clone: publish into this folder instead of the course file's
-        clone (to try it out)
-    :returns: a :class:`~kilojoule.course._publish.PublishResult`
+    :param write: ``False`` only reports what it would do
+    :param commit: ``False`` writes the files without committing them
+    :param overwrite: ``True`` replaces files that were changed in the
+        copy since they were published, and files publishing didn't write
+    :param lock: ``False`` doesn't run ``uv lock`` when ``pyproject.toml``
+        changed
+    :param clone: a folder to publish into, in place of the course file's
+        own copy, to try it out
+    :returns: what it wrote, what it left alone, and what to check before
+        pushing
     """
     from ._publish import publish as _publish
 
     return _publish(course_file, on=on, write=write, commit=commit, overwrite=overwrite, lock=lock, clone=clone)
 
 
-def build(course_file, everything=False, quiet=False, **build_options):
-    """Build what a course file publishes, released or not, that isn't
-    built or whose files changed since: problems, versions and
-    assignments (:func:`~kilojoule.assignments.build_problem`,
-    :func:`~kilojoule.assignments.build_assignment`)
+def build(course_file: str | Path, everything: bool = False, quiet: bool = False, **build_options: Any) -> list:
+    """Build what a course file publishes that isn't built yet, or whose
+    files have changed: problems, versions and assignments
 
     :param course_file: the course file
-    :param everything: build what's up to date too (Default value = False)
-    :param quiet: don't print what each gave (Default value = False)
-    :param build_options: ``pdf``, ``exports``
-    :returns: for each it built, ``(item, its status before, the build or
-        the error it stopped with)``
+    :param everything: ``True`` builds what's up to date too
+    :param quiet: ``True`` doesn't print what each gave
+    :param **build_options: options for each build: ``pdf=``, ``exports=``
+    :returns: for each thing it built, the item, how it stood before, and
+        the build or the error it stopped with
     """
     from ._build import build_course, course_items
 
