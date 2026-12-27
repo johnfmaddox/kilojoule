@@ -33,4 +33,5 @@ jobs:
       - name: Install package with test dependencies
         run: uv sync --extra test
       - name: Run tests
-        run: uv run pytest tests/ -v
+        # on every core; loadfile keeps each file's tests on one worker
+        run: uv run pytest tests/ -v -n auto --dist loadfile
