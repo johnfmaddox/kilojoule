@@ -1663,10 +1663,14 @@ def test_every_link_between_the_built_in_sets_pages_finds_its_section(tmp_path):
 def test_the_docs_build_is_told_of_a_generated_pages_anchors():
     from types import SimpleNamespace
 
+    pytest.importorskip("docutils")  # with Sphinx, the docs extra
+
     from docutils import nodes
     from docutils.utils import new_document
 
-    from kilojoule.formulas._sphinx import Anchors
+    from kilojoule.formulas._sphinx import anchors_transform
+
+    Anchors = anchors_transform()
 
     def read(docname):
         document = new_document("page.md")
