@@ -24,13 +24,13 @@ grid.plot()
 
 ## What the grid is
 
-A grid is a rectangle `width` by `height`, divided into square elements `dx` on a side, with a node at each corner. Each element passes heat along its four edges, with a conductance $k\,(\Delta x/2)/\Delta x = k/2$ per unit depth on each. A node inside the material therefore links to each of its four neighbors with $k$, and its energy balance is the familiar
+A grid is a rectangle `width` by `height`, divided into square elements `dx` on a side, with a node at each corner. Each element passes heat along its four edges, with a conductance $k\thinspace (\Delta x/2)/\Delta x = k/2$ per unit depth on each. A node inside the material therefore links to each of its four neighbors with $k$, and its energy balance is the familiar
 
 $$T_{m+1,n} + T_{m-1,n} + T_{m,n+1} + T_{m,n-1} - 4T_{m,n} = 0$$
 
 A node on a surface links to its neighbors along the surface with $k/2$, and gets convection or a heat flux over half of each surface edge next to it: the equations of Bergman's Table 4.2, for a plane surface, an internal corner and an external corner alike. `kj.formulas.finite_difference_node` shows those equations one at a time; the grid writes them for every node at once.
 
-An element's heat capacity, $\rho c_p\,\Delta x^2$, and the heat generated in it go a quarter to each of its corners.
+An element's heat capacity, $\rho c_p\thinspace\Delta x^2$, and the heat generated in it go a quarter to each of its corners.
 
 Heat rates are per unit depth (W/m), positive into the material.
 

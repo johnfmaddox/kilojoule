@@ -22,7 +22,7 @@ h = Quantity(100, 'kJ/kg')
 
 > [!example] Output
 >
-> $h = c_p\,(T_2 - T_1) = 1.005\ \mathrm{kJ/kg\,K}\,(399.5\ \mathrm{K} - 300\ \mathrm{K}) = 100\ \mathrm{kJ/kg}$
+> $h = c_p\thinspace (T_2 - T_1) = 1.005\ \mathrm{kJ/kg\thinspace K}\thinspace (399.5\ \mathrm{K} - 300\ \mathrm{K}) = 100\ \mathrm{kJ/kg}$
 >
 > $h = 100\ \mathrm{kJ/kg}$
 >
@@ -132,12 +132,12 @@ h = Quantity(100, 'kJ/kg')
 
 > [!example] Output
 >
-> $h = c_p\,(T_2 - T_1)$
+> $h = c_p\thinspace (T_2 - T_1)$
 >
 > $h = 100\ \mathrm{kJ/kg}$
 >
 > **Solved** lines 2 and 3 for $T_2$, symbolically:
-> $T_2 = \dfrac{h}{c_p} + T_1 = \dfrac{100\ \mathrm{kJ/kg}}{1.005\ \mathrm{kJ/kg\,K}} + 300\ \mathrm{K} = 126.35\ \mathrm{^\circ C}$
+> $T_2 = \dfrac{h}{c_p} + T_1 = \dfrac{100\ \mathrm{kJ/kg}}{1.005\ \mathrm{kJ/kg\thinspace K}} + 300\ \mathrm{K} = 126.35\ \mathrm{^\circ C}$
 
 The cell then reads as the equations as you wrote them, followed by their solution.
 
@@ -206,7 +206,7 @@ The solver works on the function the same way it works on other unknowns. With m
 
 The report gives the solution. A symbolic solution is shown in closed form, in the units the function is shown in, along with the variable's units:
 
-$$T(t) = \left( 20.0 + 65.0\, e^{-0.049214\, t} \right)\ \mathrm{°C} \quad (t \text{ in min})$$
+$$T(t) = \left( 20.0 + 65.0\thinspace e^{-0.049214\thinspace t} \right)\ \mathrm{°C} \quad (t \text{ in min})$$
 
 A numeric solution is reported as "solved numerically, from t = 0 min".
 
@@ -228,19 +228,19 @@ A differential equation solved symbolically is reported with the steps of its so
 >
 > **Solved** lines 4 and 5 for $T$, symbolically:
 >
-> $\displaystyle\int \frac{\mathrm{d}T}{T - T_\infty} = -\int \frac{UA}{m\,c_p}\,\mathrm{d}t$ (separating the variables)
+> $\displaystyle\int \frac{\mathrm{d}T}{T - T_\infty} = -\int \frac{UA}{m\thinspace c_p}\thinspace\mathrm{d}t$ (separating the variables)
 >
-> $\ln\left(T - T_\infty\right) = -\dfrac{UA\,t}{m\,c_p} + C$ (integrating)
+> $\ln\left(T - T_\infty\right) = -\dfrac{UA\thinspace t}{m\thinspace c_p} + C$ (integrating)
 >
-> $T(t) = C_1\,e^{-\frac{UA\,t}{m\,c_p}} + T_\infty$ (general solution)
+> $T(t) = C_1\thinspace e^{-\frac{UA\thinspace t}{m\thinspace c_p}} + T_\infty$ (general solution)
 >
 > $C_1 + T_\infty = T_0$ (line 5)
 >
 > $C_1 = T_0 - T_\infty$
 >
-> $T(t) = \left(T_0 - T_\infty\right) e^{-\frac{UA\,t}{m\,c_p}} + T_\infty$
+> $T(t) = \left(T_0 - T_\infty\right) e^{-\frac{UA\thinspace t}{m\thinspace c_p}} + T_\infty$
 >
-> $T(t) = \left( 20.0 + 65.0\, e^{-0.049214\, t} \right)\ \mathrm{°C} \quad (t \text{ in min})$
+> $T(t) = \left( 20.0 + 65.0\thinspace e^{-0.049214\thinspace t} \right)\ \mathrm{°C} \quad (t \text{ in min})$
 
 The rows are, in order:
 
@@ -254,7 +254,7 @@ The rows are, in order:
 How to read them:
 
 - Each name stands for its value in base SI units, so no conversion factor appears and a row holds in any consistent set of units. A temperature given in °C stands for its absolute temperature.
-- A point that is 0, such as `t_0` above, is written as 0 once it's put into a condition. A point that isn't 0 keeps its name: with `t_0` at 5 min the solution has $e^{-UA\,(t - t_0)/(m\,c_p)}$.
+- A point that is 0, such as `t_0` above, is written as 0 once it's put into a condition. A point that isn't 0 keeps its name: with `t_0` at 5 min the solution has $e^{-UA\thinspace (t - t_0)/(m\thinspace c_p)}$.
 - The names are in the styles they have elsewhere in the cell.
 - A system gets each function's general solution, the conditions, the constants and each function's solution, with no rows on how the system is solved. A function with no derivative (`q = UA*(T - T_inf)`) is written out in the differential equation first, in a row marked "substituting", and its own solution follows T's.
 
@@ -357,18 +357,18 @@ Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
 >
 > $Q = \displaystyle\int_{t_0}^{t_1} q_0 \exp\left(\frac{-t}{\tau}\right) \mathrm{d}t$
 >
-> $\quad = \left[ -q_0\,\tau\,e^{-t/\tau} \right]_{t_0}^{t_1}$
+> $\quad = \left[ -q_0\thinspace\tau\thinspace e^{-t/\tau} \right]_ {t_0}^{t_1}$
 >
-> $\quad = q_0\,\tau \left(1 - e^{-t_1/\tau}\right)$
+> $\quad = q_0\thinspace\tau \left(1 - e^{-t_1/\tau}\right)$
 >
 > $\quad = 50\ \mathrm{W} \cdot 10\ \mathrm{min} \cdot \left(1 - e^{-\frac{30\ \mathrm{min}}{10\ \mathrm{min}}}\right)$
 >
 > $\quad = 475.11\ \mathrm{min \cdot W}$
 
 - The row with the values replaces the integral drawn with its values.
-- A solved function in the integrand is written out with the notebook's names, from its [steps](#the-steps): `kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` after the cell above has $\left[ m\,c_p \left(T_\infty - T_0\right) e^{-UA\,t/(m\,c_p)} \right]_{t_0}^{t_1}$.
+- A solved function in the integrand is written out with the notebook's names, from its [steps](#the-steps): `kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` after the cell above has $\left[ m\thinspace c_p \left(T_\infty - T_0\right) e^{-UA\thinspace t/(m\thinspace c_p)} \right]_ {t_0}^{t_1}$.
 - A limit that is 0 is written as 0 once it's put in, as `t_0` is above.
-- In an equation the solver solves, such as `Q == kj.Integral(q, (t, t_0, t_x))` for `t_x`, the report has each integral's rows and then, where SymPy can solve what they come to and gets the solver's value, the unknown's expression: $t_x = \tau \left(\ln\left(q_0\,\tau\right) - \ln\left(q_0\,\tau - Q\right)\right)$. The report's first line still says how the solver itself found the value.
+- In an equation the solver solves, such as `Q == kj.Integral(q, (t, t_0, t_x))` for `t_x`, the report has each integral's rows and then, where SymPy can solve what they come to and gets the solver's value, the unknown's expression: $t_x = \tau \left(\ln\left(q_0\thinspace\tau\right) - \ln\left(q_0\thinspace\tau - Q\right)\right)$. The report's first line still says how the solver itself found the value.
 - An integral that is part of a longer right side, or one SymPy finds no antiderivative for, is shown as before. `solver.steps` turns these rows off too.
 
 ## In plain Python

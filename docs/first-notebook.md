@@ -146,8 +146,8 @@ t = (Q/Wdot_e).to("min")
 >
 > **Unknowns**
 >
-> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_{e}}}}$ isn't defined; used on line 2; units kW from its name
-> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu t}}}$ (line 2) depends on ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_{e}}}}$; units min
+> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_ {e}}}}$ isn't defined; used on line 2; units kW from its name
+> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu t}}}$ (line 2) depends on ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_ {e}}}}$; units min
 <!-- kj:end -->
 
 In a plain cell this would be an error. In a `%%kilojoule` cell, `Wdot_e` is an *unknown*: it's gray, with an orange dot ahead of it, and the cell lists what's missing. So you can write a solution in the order you think of it, and fill in values as you find them.
@@ -263,7 +263,10 @@ kj.Summary();
 > [!example] Output
 >
 > $$
-> \begin{aligned}{ Q }&={ 3.3\times 10^{2}\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} }\\{ V }&={ 1.0\ \mathrm{l} }&{ \dot{W}_{e} }&={ 1500\ \mathrm{W} }&{ c_{p} }&={ 4.184\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} }\\{ \mathrm{cost} }&={ 0.014\ \mathrm{USD} }&{ m_{w} }&={ 1.0\ \mathrm{kg} }&{ p_{\mathrm{atm}} }&={ 1\ \mathrm{atm} }\\{ \mathrm{price} }&={ 0.15\ \frac{\mathrm{USD}}{\mathrm{kWh}} }&{ \rho }&={ 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }&{ t }&={ 3.7\ \mathrm{min} }\end{aligned}
+> \begin{aligned}{ Q }&={ 3.3\times 10^{2}\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} }\\
+> { V }&={ 1.0\ \mathrm{l} }&{ \dot{W}_{e} }&={ 1500\ \mathrm{W} }&{ c_{p} }&={ 4.184\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} }\\
+> { \mathrm{cost} }&={ 0.014\ \mathrm{USD} }&{ m_{w} }&={ 1.0\ \mathrm{kg} }&{ p_{\mathrm{atm}} }&={ 1\ \mathrm{atm} }\\
+> { \mathrm{price} }&={ 0.15\ \frac{\mathrm{USD}}{\mathrm{kWh}} }&{ \rho }&={ 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }&{ t }&={ 3.7\ \mathrm{min} }\end{aligned}
 > $$
 <!-- kj:end -->
 

@@ -17,16 +17,20 @@ K @ d == F
 
 > [!example] Output
 >
-> $K = \begin{pmatrix}2 & -1\\ -1 & 2\end{pmatrix}\ \mathrm{kN/mm}$
+> $$K = \begin{pmatrix}2 & -1\\
+> -1 & 2\end{pmatrix}\ \mathrm{kN/mm}$$
 >
-> $F = \begin{pmatrix}3\\ 0\end{pmatrix}\ \mathrm{kN}$
+> $$F = \begin{pmatrix}3\\
+> 0\end{pmatrix}\ \mathrm{kN}$$
 >
-> $K\,d = F$, with the numbers substituted, and ✓
+> $K\thinspace d = F$, with the numbers substituted, and ✓
 >
 > **Solved** line 4 for $d$, as a linear system:
-> $d = \begin{pmatrix}2\\ 1\end{pmatrix}\ \mathrm{mm}$
+>
+> $$d = \begin{pmatrix}2\\
+> 1\end{pmatrix}\ \mathrm{mm}$$
 
-`@` is Python's matrix product. `*` multiplies element by element, as it does for any array. [Index notation](#index-notation), $\sigma_{ij}\,n_j$, is written with indices: `sigma[i, j]*n[j]`. [Vector calculus](#vector-calculus), $\nabla T$, has functions: `kj.grad(T, xy)`.
+`@` is Python's matrix product. `*` multiplies element by element, as it does for any array. [Index notation](#index-notation), $\sigma_{ij}\thinspace n_j$, is written with indices: `sigma[i, j]*n[j]`. [Vector calculus](#vector-calculus), $\nabla T$, has functions: `kj.grad(T, xy)`.
 
 ## Making them
 
@@ -55,8 +59,8 @@ The units must fit one matrix, so that every product in a row can be added. If t
 
 | Written | Shown |
 | --- | --- |
-| `K @ d` | $K\,d$ |
-| `d @ K @ d` | $d^{\mathsf{T}} K\,d$ |
+| `K @ d` | $K\thinspace d$ |
+| `d @ K @ d` | $d^{\mathsf{T}} K\thinspace d$ |
 | `K.T` | $K^{\mathsf{T}}$ |
 | `kj.inv(K)` | $K^{-1}$ |
 | `kj.det(K)` | $\left\lvert K \right\rvert$ |
@@ -71,7 +75,7 @@ Two settings change the symbols:
 
 | Setting | Values |
 | --- | --- |
-| `display.vectors` | `"plain"` (default); `"bold"`, $\boldsymbol{K}\,\boldsymbol{d}$; `"arrow"`, $\boldsymbol{K}\,\vec{d}$ |
+| `display.vectors` | `"plain"` (default); `"bold"`, $\boldsymbol{K}\thinspace\boldsymbol{d}$; `"arrow"`, $\boldsymbol{K}\thinspace\vec{d}$ |
 | `display.index_start` | `0` (default), or `1` to show `d[0]` as $d_1$, as most textbooks number them. The code still counts from 0 |
 
 ```python
@@ -122,11 +126,15 @@ s[i, j] = sigma[i, j] - sigma_m*delta[i, j]
 
 > [!example] Output
 >
-> $t_i = \sigma_{ij}\,n_j$, with the numbers substituted, and $\begin{pmatrix}72\\ 50\\ 0\end{pmatrix}_i\ \mathrm{MPa}$
+> $t_i = \sigma_{ij}\thinspace n_j$, with the numbers substituted, and
+>
+> $$\begin{pmatrix}72\\
+> 50\\
+> 0\end{pmatrix}_i\ \mathrm{MPa}$$
 >
 > $\sigma_m = \dfrac{\sigma_{kk}}{3} = 40\ \mathrm{MPa}$
 >
-> $s_{ij} = \sigma_{ij} - \sigma_m\,\delta_{ij}$, and its matrix
+> $s_{ij} = \sigma_{ij} - \sigma_m\thinspace\delta_{ij}$, and its matrix
 
 - `t[i] = …` makes the whole array `t`, new each time the line runs. The indices on the left are the free indices on the right.
 - With no free index left, the expression is an ordinary quantity: `sigma[k, k]`, `sigma[i, j]*sigma[i, j]`.
@@ -164,9 +172,9 @@ t[i] = sigma[i, j]*n[j]   #[expand]
 
 > [!example] Output
 >
-> $t_i = \sigma_{ij}\,n_j$ and its matrices, then
+> $t_i = \sigma_{ij}\thinspace n_j$ and its matrices, then
 >
-> $t_0 = \sigma_{0,0}\,n_0 + \sigma_{0,1}\,n_1 + \sigma_{0,2}\,n_2 = 80\ \mathrm{MPa}\cdot 0.6 + 30\ \mathrm{MPa}\cdot 0.8 + 0\ \mathrm{MPa}\cdot 0 = 72\ \mathrm{MPa}$
+> $t_0 = \sigma_{0,0}\thinspace n_0 + \sigma_{0,1}\thinspace n_1 + \sigma_{0,2}\thinspace n_2 = 80\ \mathrm{MPa}\cdot 0.6 + 30\ \mathrm{MPa}\cdot 0.8 + 0\ \mathrm{MPa}\cdot 0 = 72\ \mathrm{MPa}$
 >
 > and the same for $t_1$ and $t_2$
 
@@ -199,10 +207,10 @@ C = kj.tensor(lam*delta[i, j]*delta[k, l], i, j, k, l)
 | Written | Shown |
 | --- | --- |
 | `kj.d(V[i])/kj.d(X[i]) == 0` | $\dfrac{\partial V_i}{\partial X_i} = 0$ |
-| `a[i] = V[j]*kj.d(V[i])/kj.d(X[j])` | $a_i = V_j\,\dfrac{\partial V_i}{\partial X_j}$ |
+| `a[i] = V[j]*kj.d(V[i])/kj.d(X[j])` | $a_i = V_j\thinspace\dfrac{\partial V_i}{\partial X_j}$ |
 | `D[i, j] = (kj.d(V[i])/kj.d(X[j]) + kj.d(V[j])/kj.d(X[i]))/2` | $D_{ij} = \dfrac{1}{2}\left(\dfrac{\partial V_i}{\partial X_j} + \dfrac{\partial V_j}{\partial X_i}\right)$, as one fraction |
 
-There's no difference between upper and lower indices ($A^i{}_j$): the components are Cartesian.
+There's no difference between upper and lower indices ($A^i{}_ j$): the components are Cartesian.
 
 ## Vector calculus
 
@@ -251,7 +259,7 @@ L = kj.laplacian(T, kj.Cylindrical(r, theta, z))   #[expand]
 
 > [!example] Output
 >
-> $L = \nabla^2 T = \dfrac{1}{r}\dfrac{\partial}{\partial r}\left(r\,\dfrac{\partial T}{\partial r}\right) + \dfrac{1}{r^2}\dfrac{\partial^2 T}{\partial \theta^2} + \dfrac{\partial^2 T}{\partial z^2}$, and its value
+> $L = \nabla^2 T = \dfrac{1}{r}\dfrac{\partial}{\partial r}\left(r\thinspace\dfrac{\partial T}{\partial r}\right) + \dfrac{1}{r^2}\dfrac{\partial^2 T}{\partial \theta^2} + \dfrac{\partial^2 T}{\partial z^2}$, and its value
 
 The Laplacian of a vector and the divergence of a tensor stay as they are.
 

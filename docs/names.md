@@ -5,7 +5,7 @@ updated: 2026-12-27
 
 # Names and symbols
 
-A `%%kilojoule` cell shows each Python name as the symbol it reads as: `mdot_in` is $\dot{m}_{\mathrm{in}}$ and `eta_th` is $\eta_{\mathrm{th}}$. The rules are few, and they follow how people already name variables. Pick names by the rules, and the equations come out the way a textbook writes them.
+A `%%kilojoule` cell shows each Python name as the symbol it reads as: `mdot_in` is $\dot{m}_ {\mathrm{in}}$ and `eta_th` is $\eta_{\mathrm{th}}$. The rules are few, and they follow how people already name variables. Pick names by the rules, and the equations come out the way a textbook writes them.
 
 <!-- kj:setup
 import kilojoule as kj
@@ -154,9 +154,9 @@ A part that ends in `dot`, `ddot`, `bar` or `prime` puts that mark on the rest o
 | --- | --- |
 | `mdot`, `m_dot` | $\dot{m}$ |
 | `xddot`, `x_ddot` | $\ddot{x}$ |
-| `hbar`, `h_bar`, `Nubar_D` | $\overline{h}$, $\overline{h}$, $\overline{Nu}_{D}$ |
+| `hbar`, `h_bar`, `Nubar_D` | $\overline{h}$, $\overline{h}$, $\overline{Nu}_ {D}$ |
 | `T_prime`, `q_pprime`, `qdot_ppprime` | $T'$, $q''$, $\dot{q}'''$ |
-| `T_prime_1`, `T_1_prime` | $T'_{1}$, $T_{1'}$ |
+| `T_prime_1`, `T_1_prime` | $T'_ {1}$, $T_{1'}$ |
 
 ## Differences
 

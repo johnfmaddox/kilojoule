@@ -209,7 +209,7 @@ Both write a reaction with formulas or one-word names (`"Propylene"`, `"Cyclopro
 
 $K_p$ is for partial pressures relative to **1 bar**:
 
-$$K_p = \frac{(p_C/p_0)^{\nu_C}\,(p_D/p_0)^{\nu_D}}{(p_A/p_0)^{\nu_A}\,(p_B/p_0)^{\nu_B}}, \qquad p_0 = 1\ \text{bar}$$
+$$K_p = \frac{(p_C/p_0)^{\nu_C}\thinspace (p_D/p_0)^{\nu_D}}{(p_A/p_0)^{\nu_A}\thinspace (p_B/p_0)^{\nu_B}}, \qquad p_0 = 1\ \text{bar}$$
 
 For pressures in atm, give the reaction that standard pressure, `reactions.Reaction(..., p0=Quantity(1, "atm"))`, or subtract $\Delta\nu \ln(1.01325)$ from the table's $\ln K_p$, where $\Delta\nu$ is the change in moles of gas. The textbook's Table A-28, from the JANAF tables, is on the 1 bar basis too.
 

@@ -177,3 +177,29 @@ def test_a_callouts_title_has_an_empty_line_after_it():
     run_in = [f"{path.name}: {title}" for path in sorted(guides.DOCS.rglob("*.md"))
               for title in re.findall(r"^(> ?\[!\w+\][+-]? +\S.*)\n> *\S", path.read_text(encoding="utf-8"), re.M)]
     assert run_in == []
+
+
+def test_math_is_written_so_github_draws_it():
+    # GitHub takes the backslash off punctuation in an equation: \% then starts a comment, and \, is a comma
+    assert guides.github_math(r"$x = 2\,\%$ of $\{a\,b\}$") == r"$x = 2\thinspace\verb!%!$ of $\lbrace a\thinspace b\rbrace$"
+    assert guides.github_math(r"$78\ \mathrm{\%}$, $\mathrm{humid\_air}$") == r"$78\ \verb!%!$, $\verb!humid_air!$"
+    # written once, it stays as it is
+    assert guides.github_math(r"$K \, d \,  \begin{x}$") == r"$K \thinspace d \thinspace\begin{x}$"
+    assert guides.github_math(r"$K \thinspace d \thinspace\begin{x}$") == r"$K \thinspace d \thinspace\begin{x}$"
+    # two of `}_{` in a line of text would be italics; an equation of its own is left alone
+    assert guides.github_math(r"$\dot{m}_{a}$ $$\dot{m}_{a}$$") == r"$\dot{m}_ {a}$ $$\dot{m}_{a}$$"
+    # a row's \\ stays whole only at the end of a line, which in a callout starts with the callout's mark
+    assert guides.github_math("> $$\n> a &= 1\\\\{ b } &= 2 \\\\\n> $$") == "> $$\n> a &= 1\\\\\n> { b } &= 2 \\\\\n> $$"
+    assert guides.github_math(r"$\omega$ [kg$_\mathrm{w}$/kg$_\mathrm{a}$]") == (
+        r"$\omega$ [ $\mathrm{kg}_ {\mathrm{w}}/\mathrm{kg}_ {\mathrm{a}}$ ]")
+    code = "`$\\,$` <!-- $\\,$ -->\n\n> ```python\n> f'$\\,{x}$'\n> ```\n"
+    assert guides.github_math(code) == code
+
+
+def test_every_pages_math_is_drawn_on_github():
+    for path in sorted(guides.DOCS.glob("*.md")) + sorted((guides.DOCS / "walkthroughs").rglob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        if path.name != "roadmap.md":  # notes on the work, not a page for users
+            assert guides.github_math(text) == text, f"{path.name}: write its math as github_math does"
+            inline = re.sub(f"{guides._CODE}|\\$\\$.*?\\$\\$", "", text, flags=re.S | re.M)
+            assert not re.search(r"\$[^$\n]*\\begin", inline), f"{path.name}: math with a \\begin has to be $$ math"

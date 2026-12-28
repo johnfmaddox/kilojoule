@@ -140,7 +140,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 >
 > **Heat added**
 >
-> The air is heated at constant pressure, so $\dot{Q} = \dot{m}\,\Delta h$.
+> The air is heated at constant pressure, so $\dot{Q} = \dot{m}\thinspace\Delta h$.
 >
 > $$
 > \begin{aligned}
@@ -172,7 +172,7 @@ Wdot_c = mdot*c_p*(T_3 - T_1)
 > **Unknowns**
 >
 > - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{3}}}}$ isn't defined; used on line 2; units °C from its name
-> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_{c}}}}$ (line 2) depends on ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{3}}}}$; units kW
+> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_ {c}}}}$ (line 2) depends on ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{3}}}}$; units kW
 <!-- kj:end -->
 
 - An unknown is gray, with a raised orange dot ahead of it. [Styles by role](styles.md) changes that.

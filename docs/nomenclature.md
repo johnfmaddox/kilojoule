@@ -76,7 +76,7 @@ volumetric_flow_rate_in = mass_flow_rate_in/density[1]
 
 A property lookup written with the full name is shown in two steps: the property by name, over the substance, with the symbols of what it's given; then as its symbol, with the values.
 
-A full name at the start of a longer name is shown as its symbol too: `mass_flow_rate_in` is $\dot{m}_{\mathrm{in}}$, and `Delta_temperature` is $\Delta T$. The rest of the name follows the usual [rules for names](names.md).
+A full name at the start of a longer name is shown as its symbol too: `mass_flow_rate_in` is $\dot{m}_ {\mathrm{in}}$, and `Delta_temperature` is $\Delta T$. The rest of the name follows the usual [rules for names](names.md).
 
 ## Short names in code
 
@@ -174,8 +174,8 @@ Markdown("\n".join(_rows))
 | `molar_enthalpy` | `h_molar` | $\overline{h}$ |
 | `molar_entropy` | `s_molar` | $\overline{s}$ |
 | `molar_gibbs_energy` | `g_molar` | $\overline{g}$ |
-| `molar_isobaric_heat_capacity` | `c_p_molar` | $\overline{c}_{p}$ |
-| `molar_isochoric_heat_capacity` | `c_v_molar` | $\overline{c}_{v}$ |
+| `molar_isobaric_heat_capacity` | `c_p_molar` | $\overline{c}_ {p}$ |
+| `molar_isochoric_heat_capacity` | `c_v_molar` | $\overline{c}_ {v}$ |
 | `wet_bulb_temperature` | `T_wb` | $T_{\mathrm{wb}}$ |
 | `dew_point_temperature` | `T_dp` | $T_{\mathrm{dp}}$ |
 | `humidity_ratio` | `omega` | $\omega$ |
@@ -192,8 +192,8 @@ Markdown("\n".join(_rows))
 | `water_specific_entropy` | `s_w` | $s_{w}$ |
 | `dry_air_mass` | `m_a` | $m_{a}$ |
 | `water_mass` | `m_w` | $m_{w}$ |
-| `dry_air_mass_flow_rate` | `mdot_a` | $\dot{m}_{a}$ |
-| `water_mass_flow_rate` | `mdot_w` | $\dot{m}_{w}$ |
+| `dry_air_mass_flow_rate` | `mdot_a` | $\dot{m}_ {a}$ |
+| `water_mass_flow_rate` | `mdot_w` | $\dot{m}_ {w}$ |
 | `mass` | `m` | $m$ |
 | `mass_flow_rate` | `mdot` | $\dot{m}$ |
 | `volume` | `Vol` | $\mathrm{Vol}$ |

@@ -77,7 +77,7 @@ kj.radiation.area(floor)*F == kj.radiation.area(window)*kj.radiation.view_factor
 >
 > The view factor is for two surfaces with a clear view of each other. If a third surface blocks part of the view, the result is too large.
 
-The method is Sparrow's contour integral, $A_i F_{ij} = \frac{1}{2\pi}\oint\oint \ln r\, d\mathbf{r}_i \cdot d\mathbf{r}_j$, around the two outlines. The integral along each straight side is taken in closed form and the other numerically, as in Walton's NIST report (2002). Results agree with the closed forms to six digits or better.
+The method is Sparrow's contour integral, $A_i F_{ij} = \frac{1}{2\pi}\oint\oint \ln r\thinspace d\mathbf{r}_ i \cdot d\mathbf{r}_ j$, around the two outlines. The integral along each straight side is taken in closed form and the other numerically, as in Walton's NIST report (2002). Results agree with the closed forms to six digits or better.
 
 ## What the enclosure solves
 

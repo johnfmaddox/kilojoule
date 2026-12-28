@@ -73,13 +73,13 @@ A = L*W
 >
 > $$
 > \begin{aligned}
->   L &=  \left(2.50\,{\color{gray}{{\scriptstyle \pm\,0.01}}}\right)\ \mathrm{m} 
+>   L &=  \left(2.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   W &=  \left(0.5\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{m} 
+>   W &=  \left(0.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
@@ -87,7 +87,7 @@ A = L*W
 > \begin{aligned}
 >   A &=   L  \cdot  W  \\
 >     &=  2.50\ \mathrm{m}  \cdot  0.5\ \mathrm{m} \\
->     &= \left(1.3\,{\color{gray}{{\scriptstyle \pm\,0.3}}}\right)\ \mathrm{m}^{2}
+>     &= \left(1.3\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.3}}}\right)\ \mathrm{m}^{2}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -105,7 +105,7 @@ theta = exp(-m*Quantity(0.100, "m"))
 >
 > $$
 > \begin{aligned}
->   m &=  \sqrt{\frac{  25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.040\ \mathrm{m}  }{  180\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  0.00010\ \mathrm{m}^{2}  }}  = \left(7.5\,{\color{gray}{{\scriptstyle \pm\,0.4}}}\right)\ \frac{1}{\mathrm{m}} 
+>   m &=  \sqrt{\frac{  25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.040\ \mathrm{m}  }{  180\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  0.00010\ \mathrm{m}^{2}  }}  = \left(7.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.4}}}\right)\ \frac{1}{\mathrm{m}} 
 > \end{aligned}
 > $$
 >
@@ -113,7 +113,7 @@ theta = exp(-m*Quantity(0.100, "m"))
 > \begin{aligned}
 >   \theta &=  \mathrm{ exp }\left(  -m  \cdot  0.100\ \mathrm{m}  \right) \\
 >     &= \mathrm{ exp }\left(  -\left( 7.5\ \frac{1}{\mathrm{m}} \right)  \cdot  0.100\ \mathrm{m}  \right)\\
->     &= 0.47\,{\color{gray}{{\scriptstyle \pm\,0.02}}}
+>     &= 0.47\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.02}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -200,7 +200,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\,1.4\,\%}}}  \cdot  \left(  \left(22.5\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} - \left(4.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m}\ {\color{gray}{{\scriptstyle \pm\,0.40\,\%}}} }  = 53.3\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\ {\color{gray}{{\scriptstyle \pm\,1.6\,\%}}} 
+>   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\thinspace 1.4\thinspace\verb!%!}}}  \cdot  \left(  \left(22.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} - \left(4.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m}\ {\color{gray}{{\scriptstyle \pm\thinspace 0.40\thinspace\verb!%!}}} }  = 53.3\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\ {\color{gray}{{\scriptstyle \pm\thinspace 1.6\thinspace\verb!%!}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -292,19 +292,19 @@ k_Cu = kj.solid.Properties("copper").k(T=Quantity(300, "K"))
 >
 > $$
 > \begin{aligned}
->   \rho_{1} &=  \underset{ \mathrm{water} }{ \rho }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 3.876\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}\ {\color{gray}{{\scriptstyle \pm\,0.050\,\%}}}
+>   \rho_{1} &=  \underset{ \mathrm{water} }{ \rho }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 3.876\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}\ {\color{gray}{{\scriptstyle \pm\thinspace 0.050\thinspace\verb!%!}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mu_{1} &=  \underset{ \mathrm{water} }{ \mu }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \mu }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 2.02\times 10^{-5}\ \mathrm{Pa} \cdot \mathrm{s}\ {\color{gray}{{\scriptstyle \pm\,2.0\,\%}}}
+>   \mu_{1} &=  \underset{ \mathrm{water} }{ \mu }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \mu }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 2.02\times 10^{-5}\ \mathrm{Pa} \cdot \mathrm{s}\ {\color{gray}{{\scriptstyle \pm\thinspace 2.0\thinspace\verb!%!}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   k_{\mathrm{Cu}} &=  \underset{ \mathrm{solid.Properties("copper")} }{ k }\left( T = 300\ \mathrm{K} \right)  = 4.0\times 10^{2}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\,3.0\,\%}}} 
+>   k_{\mathrm{Cu}} &=  \underset{ \mathrm{solid.Properties("copper")} }{ k }\left( T = 300\ \mathrm{K} \right)  = 4.0\times 10^{2}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\thinspace 3.0\thinspace\verb!%!}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -377,25 +377,25 @@ q == h_bar*A_s*(T_surface - T_inf)
 >
 > $$
 > \begin{aligned}
->   \overline{h} &=  \left(25.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
+>   \overline{h} &=  \left(25.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   A_{s} &=  \left(2.00\,{\color{gray}{{\scriptstyle \pm\,0.01}}}\right)\ \mathrm{m}^{2} 
+>   A_{s} &=  \left(2.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \mathrm{m}^{2} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\infty} &=  \left(20.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{\infty} &=  \left(20.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   q &=  \left(1500\,{\color{gray}{{\scriptstyle \pm\,1}}}\right)\ \mathrm{W} 
+>   q &=  \left(1500\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\right)\ \mathrm{W} 
 > \end{aligned}
 > $$
 >
@@ -403,7 +403,7 @@ q == h_bar*A_s*(T_surface - T_inf)
 > \begin{aligned}
 >   q &=   \overline{h}  \cdot  A_{s}   \cdot  \left(  T_{\mathrm{surface}} - T_{\infty}  \right)  \\
 >   1500\ \mathrm{W} &=   25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  2.00\ \mathrm{m}^{2}   \cdot  \left(  50.0\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right)  \\
->   \left(1500\,{\color{gray}{{\scriptstyle \pm\,1}}}\right)\ \mathrm{W} &= \left(1500\,{\color{gray}{{\scriptstyle \pm\,1}}}\right)\ \mathrm{W} \quad \checkmark
+>   \left(1500\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\right)\ \mathrm{W} &= \left(1500\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\right)\ \mathrm{W} \quad \checkmark
 > \end{aligned}
 > $$
 >
@@ -411,7 +411,7 @@ q == h_bar*A_s*(T_surface - T_inf)
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{surface}} &= \left(50.0\,{\color{gray}{{\scriptstyle \pm\,0.2}}}\right)\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{surface}} &= \left(50.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -445,19 +445,19 @@ area = kj.Integral(T - T_inf, (x, 0*L, L))
 >
 > $$
 > \begin{aligned}
->   T_{b} &=  \left(100.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{b} &=  \left(100.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   m_{\mathrm{fin}} &=  \left(2.50\,{\color{gray}{{\scriptstyle \pm\,0.01}}}\right)\ \frac{1}{\mathrm{m}} 
+>   m_{\mathrm{fin}} &=  \left(2.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \frac{1}{\mathrm{m}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   L &=  \left(0.200\,{\color{gray}{{\scriptstyle \pm\,0.001}}}\right)\ \mathrm{m} 
+>   L &=  \left(0.200\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.001}}}\right)\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
@@ -471,7 +471,7 @@ area = kj.Integral(T - T_inf, (x, 0*L, L))
 >
 > $$
 > \begin{aligned}
->   T_{L} &=  \left. T \right|_{ x = L }  = \left. \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} \right|_{ x = 0.200\ \mathrm{m} } = \left(68.5\,{\color{gray}{{\scriptstyle \pm\,0.2}}}\right)\ \mathrm{{}^{\circ}C}
+>   T_{L} &=  \left. T \right|_{ x = L }  = \left. \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} \right|_{ x = 0.200\ \mathrm{m} } = \left(68.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
@@ -479,15 +479,15 @@ area = kj.Integral(T - T_inf, (x, 0*L, L))
 > \begin{aligned}
 >   \mathrm{slope} &=  \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = L } \\
 >     &= \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = 0.200\ \mathrm{m} }\\
->     &= \left(-121.3\,{\color{gray}{{\scriptstyle \pm\,0.4}}}\right)\ \frac{\mathrm{K}}{\mathrm{m}}
+>     &= \left(-121.3\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.4}}}\right)\ \frac{\mathrm{K}}{\mathrm{m}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mathrm{area} &=  \int_{  0  \cdot  L  }^{ L } \left(  T - T_{\infty}  \right) \,\mathrm{d} x \\
->     &= \int_{  0  \cdot  0.200\ \mathrm{m}  }^{ 0.200\ \mathrm{m} } \left(  \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right) \,\mathrm{d} x\\
->     &= \left(12.59\,{\color{gray}{{\scriptstyle \pm\,0.05}}}\right)\ \mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}
+>   \mathrm{area} &=  \int_{  0  \cdot  L  }^{ L } \left(  T - T_{\infty}  \right) \thinspace\mathrm{d} x \\
+>     &= \int_{  0  \cdot  0.200\ \mathrm{m}  }^{ 0.200\ \mathrm{m} } \left(  \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right) \thinspace\mathrm{d} x\\
+>     &= \left(12.59\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.05}}}\right)\ \mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -517,25 +517,25 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 >
 > $$
 > \begin{aligned}
->   M &=  \left(2.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{kg} 
+>   M &=  \left(2.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{kg} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   c_{p} &=  \left(0.90\,{\color{gray}{{\scriptstyle \pm\,0.01}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} 
+>   c_{p} &=  \left(0.90\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mathrm{UA} &=  \left(10.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \frac{\mathrm{W}}{\mathrm{K}} 
+>   \mathrm{UA} &=  \left(10.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{W}}{\mathrm{K}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{i} &=  \left(90.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{i} &=  \left(90.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
@@ -561,7 +561,7 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 > \begin{aligned}
 >   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= T_{i} \\
 >   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= 90.0\ \mathrm{{}^{\circ}C} \\
->   \left(90.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} &= \left(90.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} \quad \checkmark
+>   \left(90.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} &= \left(90.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} \quad \checkmark
 > \end{aligned}
 > $$
 >
@@ -569,7 +569,7 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 >
 > $$
 > \begin{aligned}
->   \int \frac{ \mathrm{d} T_{\mathrm{block}} }{ T_{\mathrm{block}} - T_{\infty} } &= - \int \frac{\mathrm{UA}}{M \cdot c_{p}} \,\mathrm{d} t \qquad \text{(separating the variables)} \\
+>   \int \frac{ \mathrm{d} T_{\mathrm{block}} }{ T_{\mathrm{block}} - T_{\infty} } &= - \int \frac{\mathrm{UA}}{M \cdot c_{p}} \thinspace\mathrm{d} t \qquad \text{(separating the variables)} \\
 >   \ln{\left(T_{\mathrm{block}} - T_{\infty} \right)} &= - \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}} + C \qquad \text{(integrating)} \\
 >   T_{\mathrm{block}}\left( t \right) &= C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}}} + T_{\infty} \qquad \text{(general solution)} \\
 >   C_{1} + T_{\infty} &= T_{i} \qquad \text{(line 9)} \\
@@ -581,13 +581,13 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 >
 > $$
 > \begin{aligned}
->   T_{10} &=  T_{\mathrm{block}}\left( 10\ \mathrm{min} \right)  = \left(22.5\,{\color{gray}{{\scriptstyle \pm\,0.4}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{10} &=  T_{\mathrm{block}}\left( 10\ \mathrm{min} \right)  = \left(22.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.4}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mathrm{rate} &=  \left. \frac{ \mathrm{d} T_{\mathrm{block}} }{ \mathrm{d} t } \right|_{ t = 10\ \mathrm{min} }  = \left(-0.8\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \frac{\mathrm{K}}{\mathrm{min}} 
+>   \mathrm{rate} &=  \left. \frac{ \mathrm{d} T_{\mathrm{block}} }{ \mathrm{d} t } \right|_{ t = 10\ \mathrm{min} }  = \left(-0.8\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{K}}{\mathrm{min}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -613,50 +613,52 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->   k_{1} &=  \left(2.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \frac{\mathrm{kN}}{\mathrm{mm}} 
+>   k_{1} &=  \left(2.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{kN}}{\mathrm{mm}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   k_{2} &=  \left(1.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \frac{\mathrm{kN}}{\mathrm{mm}} 
+>   k_{2} &=  \left(1.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{kN}}{\mathrm{mm}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   F_{2} &=  \left(3.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{kN} 
+>   F_{2} &=  \left(3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{kN} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   K &=  \begin{pmatrix}k_{1} + k_{2} & -k_{2} \\ -k_{2} & k_{2}\end{pmatrix} \\
+>   K &=  \begin{pmatrix}k_{1} + k_{2} & -k_{2} \\
+> -k_{2} & k_{2}\end{pmatrix} \\
 >     &= \begin{pmatrix}3.0 & -1.0\\ 
 > -1.0 & 1.0\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}\\
->     &= \begin{pmatrix}3.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}} & -1.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\\ 
-> -1.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}} & 1.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}
+>     &= \begin{pmatrix}3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}} & -1.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\\ 
+> -1.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}} & 1.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   F &=  \begin{pmatrix}0\ \mathrm{kN} \\ F_{2}\end{pmatrix}  = \begin{pmatrix}0.0\\ 
+>   F &=  \begin{pmatrix}0\ \mathrm{kN} \\
+> F_{2}\end{pmatrix}  = \begin{pmatrix}0.0\\ 
 > 3.0\end{pmatrix}\ \mathrm{kN} = \begin{pmatrix}0.0\\ 
-> 3.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\end{pmatrix}\ \mathrm{kN}
+> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->    K \, d  &= F \\
+>    K \thinspace d  &= F \\
 >    \begin{pmatrix}3.0 & -1.0\\ 
-> -1.0 & 1.0\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \, \begin{pmatrix}1.50\\ 
+> -1.0 & 1.0\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \thinspace\begin{pmatrix}1.50\\ 
 > 4.5\end{pmatrix}\ \mathrm{mm}  &= \begin{pmatrix}0.0\\ 
 > 3.0\end{pmatrix}\ \mathrm{kN} \\
 >   \begin{pmatrix}-4.4409\times 10^{-16}\\ 
-> 3.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\end{pmatrix}\ \mathrm{kN} &= \begin{pmatrix}0.0\\ 
-> 3.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\end{pmatrix}\ \mathrm{kN} \quad \checkmark
+> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} &= \begin{pmatrix}0.0\\ 
+> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} \quad \checkmark
 > \end{aligned}
 > $$
 >
@@ -664,8 +666,8 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->   d &= \begin{pmatrix}1.50\,{\color{gray}{{\scriptstyle \pm\,0.09}}}\\ 
-> 4.5\,{\color{gray}{{\scriptstyle \pm\,0.3}}}\end{pmatrix}\ \mathrm{mm}
+>   d &= \begin{pmatrix}1.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.09}}}\\ 
+> 4.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.3}}}\end{pmatrix}\ \mathrm{mm}
 > \end{aligned}
 > $$
 <!-- kj:end -->

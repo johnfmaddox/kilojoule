@@ -201,6 +201,48 @@ def table(text):
     return (f"**{parser.caption}**\n\n" if parser.caption else "") + "\n".join(lines)
 
 
+#: LaTeX's commands spelled with punctuation, and the same ones spelled with letters
+_IN_LETTERS = {r"\,": r"\thinspace ", r"\!": r"\negthinspace ", r"\{": r"\lbrace ", r"\}": r"\rbrace ", r"\|": r"\Vert ",
+               r"\%": r"\verb!%!"}
+_CODE = r"<!--.*?-->|^(?P<quote>(?:> ?)*) *(?P<fence>`{3,}|~{3,}).*?^(?P=quote) *(?P=fence)[^\n]*$|(?P<ticks>`+)(?!`).*?(?<!`)(?P=ticks)(?!`)"
+_MATH = r"\$\$.*?\$\$|(?<![\\$])\$(?=[^\s$])(?:[^$\n]*[^\s$\\])?\$(?![$\d])"
+
+
+def github_math(text):
+    r"""Markdown with its math written so that GitHub draws it too, and the same in Obsidian and the docs
+
+    GitHub reads the Markdown in an equation before the equation. It takes the backslash off
+    punctuation, so ``\,`` becomes a comma and ``\%`` starts a comment that swallows the rest of the
+    line; it can take the underscores in a line of text for italics; and it doesn't see math that
+    touches a word or a bracket. ``\%`` is written ``\verb!%!``, the one form that all three draw as a
+    percent sign. Math in a line of text can't hold a ``\begin``: write that as ``$$`` math.
+    """
+    # a unit with a subscript, as a table's heading has it: [kg$_\mathrm{w}$/kg$_\mathrm{a}$]
+    text = re.sub(r"\[((?:\w+\$_\\mathrm\{\w+\}\$/?)+)\]",
+                  lambda m: "[ $" + re.sub(r"(\w+)\$_(\\mathrm\{\w+\})\$", r"\\mathrm{\1}_{\2}", m.group(1)) + "$ ]", text)
+
+    def math(match):
+        found = match.group()
+        if not found.startswith("$"):
+            return found
+        found = found.replace(r"\mathrm{\%}", r"\%")
+        # a name with an underscore in it
+        found = re.sub(r"\\mathrm\{(\w+(?:\\_\w+)+)\}|(?<![\\\w])\w+(?:\\_\w+)+",
+                       lambda m: r"\verb!" + (m.group(1) or m.group()).replace(r"\_", "_") + "!", found)
+        if found.startswith("$$"):
+            # a row that ends in the middle of a line: its backslashes stay whole only at the end of one
+            quote = re.match(r"[> ]*", text[text.rfind("\n", 0, match.start()) + 1:]).group()
+            found = re.sub(r"\\\\[ \t]*(?=[^\s\[\\]|\\\w)", lambda m: "\\\\\n" + quote, found)
+        found = re.sub(r"\\\\|\\[^\w\s]", lambda m: _IN_LETTERS.get(m.group(), m.group()), found)
+        found = re.sub(r"(\\(?:thinspace|negthinspace|lbrace|rbrace|Vert)) +",
+                       lambda m: m.group(1) + ("" if found[m.end():m.end() + 1] in tuple("\\$}") else " "), found)
+        if not found.startswith("$$"):
+            found = re.sub(r"(?<=[^\w\s\\])_(?=\S)", "_ ", found)
+        return found
+
+    return re.sub(f"{_CODE}|{_MATH}", math, text, flags=re.S | re.M)
+
+
 def equations(text):
     """Markdown with each ``align`` block as ``$$`` math, which Obsidian, GitHub and the docs all draw,
     and a heading as bold text (a heading inside an output would join the page's own)"""
@@ -217,7 +259,7 @@ def equations(text):
     # the comments kiloJoule puts around a reference's number, for its own later runs
     text = re.sub(r"<!--/?kilojoule-eqref(?:\{[^}]*\})?-->", "", text)
     text = re.sub(r"^#{1,6} +(.*)$", r"**\1**", text, flags=re.M)
-    return re.sub(r"\n{3,}", "\n\n", text).strip()
+    return github_math(re.sub(r"\n{3,}", "\n\n", text).strip())
 
 
 def error(output):
@@ -261,7 +303,7 @@ def written(page, number, outputs, version, pictures, plain=False):
             elif "text/latex" in data:  # kj.Summary() in a plain cell: an align block with nothing around it
                 parts.append(equations(data["text/latex"]))
             elif "text/html" in data:
-                parts.append(table(data["text/html"])
+                parts.append(github_math(table(data["text/html"]) or "")
                              or DATA_IMAGE.sub(picture, FIGURE.sub(figure, data["text/html"])).strip())
             elif "image/png" in data:
                 parts.append(f"![What the cell draws]({saved(data['image/png'])})")

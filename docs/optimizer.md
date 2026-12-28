@@ -69,7 +69,7 @@ kj.target(dp, Quantity(10, 'kPa'))
 
 > [!example] Output
 >
-> **Closest to the target** $\mathrm{dp} = 10\ \mathrm{kPa}$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu D}}} \in \{0.5\ \mathrm{in}, 0.75\ \mathrm{in}, 1\ \mathrm{in}, 1.25\ \mathrm{in}, 1.5\ \mathrm{in}\}$: each of the 5 values tried; 5 points evaluated.
+> **Closest to the target** $\mathrm{dp} = 10\ \mathrm{kPa}$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu D}}} \in \lbrace 0.5\ \mathrm{in}, 0.75\ \mathrm{in}, 1\ \mathrm{in}, 1.25\ \mathrm{in}, 1.5\ \mathrm{in}\rbrace$: each of the 5 values tried; 5 points evaluated.
 >
 > $\mathrm{dp} = 6.321\ \mathrm{kPa}$, $D = 0.75\ \mathrm{in}$
 >
@@ -112,7 +112,7 @@ front = kj.tradeoff(maximize=[eta_th, w_net], points=5)  #[plot]
 >
 > - The front reaches the upper end of the range of $r_p$: it may go on outside it
 >
-> *(the plot: $w_{\mathrm{net}}$ against $\eta_{\mathrm{th}}$, the front as a line from the best net work at $r_p = 11.3$ to the best efficiency at $r_p = 30$)*
+> (the plot: $w_{\mathrm{net}}$ against $\eta_{\mathrm{th}}$, the front as a line from the best net work at $r_p = 11.3$ to the best efficiency at $r_p = 30$)
 
 - **Goals.** `maximize=` and `minimize=` each take one quantity or a list; `target=` takes a pair, `(dp, Quantity(50, 'kPa'))`, or a list of pairs, and counts a design's miss. Two goals at least. Write them in the call, not as a list made earlier: the cell works each one out at every design.
 - **How it searches.** Over lists alone, every combination is tried and those another beats on every goal are dropped. Over ranges, the ε-constraint method: each goal is optimized alone, then the first goal is optimized with the others held no worse than each of a series of levels between those optima. `points=` sets how many points the front gets (11 by default), counting both ends. With listed values too, this runs for each combination, and the front is drawn from all of them.
@@ -168,7 +168,7 @@ kj.minimize(w)
 >
 > **Minimized** $w$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}} \in [110\ \mathrm{kPa},\ 1500\ \mathrm{kPa}]$: symbolically, where its derivative is zero and at the ends of the range; 3 points evaluated.
 >
-> $$w = \frac{2481}{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}}^{0.2857}} + 80.89\,{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}}^{0.2857} - 603$$
+> $$w = \frac{2481}{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}}^{0.2857}} + 80.89\thinspace {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}}^{0.2857} - 603$$
 >
 > $$\frac{dw}{d{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}}} = -\frac{708.9}{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}}^{1.2857}} + \frac{23.11}{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}}^{0.7143}} = 0$$
 >

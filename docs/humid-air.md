@@ -48,31 +48,31 @@ v_1 = humid_air.specific_volume(temperature=T_1, relative_humidity=rel_hum_1)
 >
 > $$
 > \begin{aligned}
->   \omega_{1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{humidity\ ratio} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ \omega }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 0.01337\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
+>   \omega_{1} &=  \underset{ \verb!humid_air! }{ \mathrm{humidity\ ratio} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ \omega }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 0.01337\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ h }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 64.4\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{1} &=  \underset{ \verb!humid_air! }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ h }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 64.4\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{wb},1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{wet\ bulb\ temperature} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ T_{\mathrm{wb}} }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 22.0\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{wb},1} &=  \underset{ \verb!humid_air! }{ \mathrm{wet\ bulb\ temperature} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ T_{\mathrm{wb}} }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 22.0\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{dp},1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{dew\ point\ temperature} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ T_{\mathrm{dp}} }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 18.5\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{dp},1} &=  \underset{ \verb!humid_air! }{ \mathrm{dew\ point\ temperature} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ T_{\mathrm{dp}} }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 18.5\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   v_{1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{specific\ volume} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ v }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 0.877\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}
+>   v_{1} &=  \underset{ \verb!humid_air! }{ \mathrm{specific\ volume} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ v }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 0.877\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -106,13 +106,13 @@ rel_hum_2 = humid_air.relative_humidity(temperature=T_2, humidity_ratio=Quantity
 >
 > $$
 > \begin{aligned}
->   T_{2} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{temperature} }\left( h = h_{1}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \mathrm{humid\_air} }{ T }\left( h = 64.4\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 43\ \mathrm{{}^{\circ}C}
+>   T_{2} &=  \underset{ \verb!humid_air! }{ \mathrm{temperature} }\left( h = h_{1}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \verb!humid_air! }{ T }\left( h = 64.4\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 43\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \phi_{2} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{relative\ humidity} }\left( T = T_{2}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \mathrm{humid\_air} }{ \phi }\left( T = 43\ \mathrm{{}^{\circ}C}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 0.14
+>   \phi_{2} &=  \underset{ \verb!humid_air! }{ \mathrm{relative\ humidity} }\left( T = T_{2}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \verb!humid_air! }{ \phi }\left( T = 43\ \mathrm{{}^{\circ}C}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 0.14
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -135,7 +135,7 @@ kj.states.display();
 >
 > **State Properties**
 >
-> |   | substance | $T$ [°C] | $p$ [kPa] | $v$ [m³/kg] | $h$ [kJ/kg] | $s$ [kJ/K/kg] | $y$ [] | $c_{v}$ [kJ/K/kg] | $c_{p}$ [kJ/K/kg] | $k$ [W/K/m] | $T_{\mathrm{wb}}$ [°C] | $T_{\mathrm{dp}}$ [°C] | $\phi$ [] | $\omega$ [kg$_\mathrm{w}$/kg$_\mathrm{a}$] |
+> |   | substance | $T$ [°C] | $p$ [kPa] | $v$ [m³/kg] | $h$ [kJ/kg] | $s$ [kJ/K/kg] | $y$ [] | $c_{v}$ [kJ/K/kg] | $c_{p}$ [kJ/K/kg] | $k$ [W/K/m] | $T_{\mathrm{wb}}$ [°C] | $T_{\mathrm{dp}}$ [°C] | $\phi$ [] | $\omega$ [ $\mathrm{kg}_ {\mathrm{w}}/\mathrm{kg}_ {\mathrm{a}}$ ] |
 > | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 > | 1 | humid air | 32.00 | 101.3 | 0.889 | 78.6 | 0.276 | 0.0283 | 0.744 | 1.04 | 0.027 | 25.6 | 23.3 | 0.6000 | 0.01812 |
 > | 2 | humid air | 14.00 | 101.3 | 0.825 | 38.1 | 0.139 | 0.01505 | 0.731 | 1.02 | 0.025 | 13.5 | 13.2 | 0.9500 | 0.00951 |

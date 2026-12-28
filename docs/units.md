@@ -162,8 +162,8 @@ eta = (Quantity(3.2, "kW")/Quantity(4.1, "kW")).to("percent")
 > $$
 > \begin{aligned}
 >   \eta &=  \frac{ 3.2\ \mathrm{kW} }{ 4.1\ \mathrm{kW} } \\
->     &= \frac{ 3.2\ \mathrm{kW} }{ 4.1\ \mathrm{kW} } \cdot \left( \frac{ 100\ \mathrm{\%} }{ 1 } \right)\\
->     &= 78\ \mathrm{\%}
+>     &= \frac{ 3.2\ \mathrm{kW} }{ 4.1\ \mathrm{kW} } \cdot \left( \frac{ 100\ \verb!%! }{ 1 } \right)\\
+>     &= 78\ \verb!%!
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -287,7 +287,7 @@ F_x = Quantity(200, "N")*cos(theta)
 >
 > $$
 > \begin{aligned}
->   x_{\mathrm{percent}} &=  x  = 0.25 \cdot \left( \frac{ 100\ \mathrm{\%} }{ 1 } \right) = 25\ \mathrm{\%}
+>   x_{\mathrm{percent}} &=  x  = 0.25 \cdot \left( \frac{ 100\ \verb!%! }{ 1 } \right) = 25\ \verb!%!
 > \end{aligned}
 > $$
 >
@@ -368,19 +368,19 @@ rho_w = kj.constants.density_water
 >
 > $$
 > \begin{aligned}
->   \sigma &=  \underset{ constants }{ stefan\_boltzmann }  = 5.6704\times 10^{-8}\ \frac{\mathrm{W}}{\left(\mathrm{K}^{4} \cdot \mathrm{m}^{2}\right)} 
+>   \sigma &=  \underset{ constants }{ \verb!stefan_boltzmann! }  = 5.6704\times 10^{-8}\ \frac{\mathrm{W}}{\left(\mathrm{K}^{4} \cdot \mathrm{m}^{2}\right)} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \overline{R} &=  \underset{ constants }{ universal\_gas\_constant }  = 8.3145\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kmol}\right)} 
+>   \overline{R} &=  \underset{ constants }{ \verb!universal_gas_constant! }  = 8.3145\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kmol}\right)} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \rho_{\mathrm{H_2O}} &=  \underset{ constants }{ density\_water }  = 999.97\ \frac{\mathrm{kg}}{\mathrm{m}^{3}} 
+>   \rho_{\mathrm{H_2O}} &=  \underset{ constants }{ \verb!density_water! }  = 999.97\ \frac{\mathrm{kg}}{\mathrm{m}^{3}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->

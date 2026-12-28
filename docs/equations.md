@@ -189,7 +189,7 @@ Qdot == mdot*c_p*(T_2 - Quantity(30, "degC"))
 > \begin{aligned}
 >   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - 30\ \mathrm{{}^{\circ}C}  \right)  \\
 >   3.9\times 10^{2}\ \mathrm{kW} &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 30\ \mathrm{{}^{\circ}C}  \right)  \\
->   3.9\times 10^{2}\ \mathrm{kW} &\neq 3.8\times 10^{2}\ \mathrm{kW} \qquad \left( \text{residual } 12.6\ \mathrm{kW},\ 3.2\,\% \right)
+>   3.9\times 10^{2}\ \mathrm{kW} &\neq 3.8\times 10^{2}\ \mathrm{kW} \qquad \left( \text{residual } 12.6\ \mathrm{kW},\ 3.2\thinspace\verb!%! \right)
 > \end{aligned}
 > $$
 <!-- kj:end -->
