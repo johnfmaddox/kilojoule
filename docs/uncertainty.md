@@ -55,6 +55,8 @@ A temperature's uncertainty is a difference: `T_s` above is 25.0 °C ± 0.5 Δ°
 
 Arithmetic carries the uncertainty by the usual first-order rules, the ones Pint and the `uncertainties` package use: absolute uncertainties add in quadrature in a sum, relative ones in a product, and a power multiplies the relative uncertainty.
 
+[How uncertainty is calculated](uncertainty-theory.md) has the equations behind this page, their sources, the assumptions they rest on and how they were checked.
+
 The examples on this page show each result's uncertainty, which one setting turns on ([Showing it](#showing-it)):
 
 ```python

@@ -325,6 +325,7 @@ Formula sets <formulas/index>
 Conduction on a grid <conduction>
 Radiation in an enclosure <radiation>
 Sources <sources>
+How uncertainty is calculated <uncertainty-theory>
 Uncertainty data <uncertainty-data>
 Figures <figures>
 Styles by role <styles>

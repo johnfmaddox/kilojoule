@@ -1,0 +1,613 @@
+---
+title: How uncertainty is calculated
+updated: 2026-12-28
+---
+
+# How uncertainty is calculated
+
+This page states the method behind [Uncertainty](uncertainty.md): the equations, the algorithms and their constants as kiloJoule implements them, the published methods they follow, where they depart from those, and how they were checked. It's written to be checked. Each rule has its equation, each equation has its source or a short derivation, and the examples are run when the page is built, so the numbers in them are kiloJoule's own.
+
+It describes kiloJoule 0.7. The code is in `kilojoule/_uncertainty`, and its tests are in `tests/test_uncertainty.py`. Numbers in square brackets are the [references](#references) at the end.
+
+> [!note] In brief
+>
+> - kiloJoule applies the **law of propagation of uncertainty** of the GUM [1], a first-order Taylor series, to every calculation.
+> - **Correlation** is kept by carrying, with each value, its signed change with each independent cause of uncertainty ([1], F.1.2.3 and F.1.2.4). No covariance matrix is formed.
+> - **Arithmetic** uses the exact first-order rules. **Everything else** uses the numerical form of the same law ([1], 5.1.3, Note 2), known in engineering as sequential perturbation [6, 7, 9]: each input is raised and lowered by its uncertainty.
+> - **Unknowns found by the solver** follow the rule for implicit measurement models ([3], 6.3).
+> - kiloJoule assigns **no probability distributions, degrees of freedom or coverage factors**. A result's ± is at the level of confidence of the inputs', whatever that is.
+
+<!-- kj:setup
+import kilojoule as kj
+from kilojoule.symbols import *
+import numpy as np
+kj.setup("heat transfer", T="degC", quiet=True)
+-->
+
+| Calculation | Method | Section |
+| --- | --- | --- |
+| `+`, `-`, `*`, `/`, `**`, unit conversions, signs, indexing | exact first-order rules | [4](#4-arithmetic) |
+| `@`, sums over indices, traces | exact first-order rule of a product | [4](#4-arithmetic) |
+| numpy's functions, special functions, formulas, `kj.propagate` | sequential perturbation | [5](#5-sequential-perturbation) |
+| property lookups | perturbation of the inputs, and the source's stated uncertainty | [6](#6-property-values) |
+| unknowns the solver finds | implicit-model rule | [7](#7-unknowns-the-solver-finds) |
+| `kj.at`, `kj.d`, `kj.grad` and the other operators, `kj.Integral` | first-order rules applied to functions | [8](#8-functions-of-a-variable) |
+| solutions of differential equations | perturbation: the equations are solved again | [9](#9-differential-equations) |
+| `kj.inv`, `kj.det`, `np.linalg` | sequential perturbation | [10](#10-matrices) |
+
+## 1. The law of propagation
+
+A result $y$ is calculated from input values $x_1, \ldots, x_N$ by a function $f$, and each input has a standard uncertainty $u(x_i)$. Expanding $f$ in a Taylor series about the inputs and keeping the first-order terms gives the combined standard uncertainty of $y$ ([1], Equation (10)):
+
+$$
+u_c^2(y) = \sum_{i=1}^{N} \left( \frac{\partial f}{\partial x_i} \right)^2 u^2(x_i) \tag{1}
+$$
+
+when the inputs are independent, and ([1], Equation (13))
+
+$$
+u_c^2(y) = \sum_{i=1}^{N} \sum_{j=1}^{N} \frac{\partial f}{\partial x_i} \frac{\partial f}{\partial x_j} u(x_i, x_j) \tag{2}
+$$
+
+when they aren't, where $u(x_i, x_j)$ is the covariance of $x_i$ and $x_j$ and $u(x_i, x_i) = u^2(x_i)$. The GUM calls these the law of propagation of uncertainty. Kline and McClintock [5] gave Equation (1) for the uncertainty intervals of single-sample engineering experiments, and Ku [8] reviews its derivation and its limits.
+
+Equation (1) is exact when $f$ is linear in its inputs. Otherwise it's an approximation that is good when $f$ is close to linear over the range of each input's uncertainty ([1], 5.1.2; [2], 5.8.1). [Section 12](#12-assumptions-and-limits) says what that leaves out.
+
+## 2. Causes and signed changes
+
+### What is stored
+
+kiloJoule doesn't store $u(x)$ with a value. It stores how the value changes with each *cause* of uncertainty. A cause $q_l$ is one independent source of uncertainty, with a standard uncertainty $u(q_l)$:
+
+- a number typed with so many digits, or given with an uncertainty: one cause for each such number;
+- each element of an array made from a list of numbers: one cause for each element;
+- one kind of property of one substance, such as the viscosity of water: one cause for every value of it ([Section 6](#6-property-values)).
+
+For a value $x$ and a cause $q_l$, the *signed change* is
+
+$$
+\delta_l x = \frac{\partial x}{\partial q_l} u(q_l) \tag{3}
+$$
+
+in the units of $x$. It is the amount $x$ changes, with its sign, when the cause is raised by its standard uncertainty, to first order. A typed number has one signed change, its own uncertainty. A calculated value has one for each cause it depends on. The value itself is kept as the plain floating-point number it always was, so every calculation gives the same number with uncertainties followed or not.
+
+The uncertainty of a value, and the covariance of two values, follow from their signed changes:
+
+$$
+u^2(x) = \sum_l \left( \delta_l x \right)^2 \tag{4}
+$$
+
+$$
+u(x_i, x_j) = \sum_l \delta_l x_i \ \delta_l x_j \tag{5}
+$$
+
+These are Equations (F.1) and (F.2) of the GUM, which gives them for input quantities that depend on a common set of uncorrelated variables ([1], F.1.2.3).
+
+### How it propagates
+
+For $y = f(x_1, \ldots, x_N)$ the chain rule gives the result's signed change with each cause:
+
+$$
+\delta_l y = \sum_{i=1}^{N} \frac{\partial f}{\partial x_i} \delta_l x_i \tag{6}
+$$
+
+Every rule on this page is a way of evaluating Equation (6). With Equation (4) it reproduces the law of propagation for correlated inputs, Equation (2), exactly:
+
+$$
+u^2(y) = \sum_l \left( \sum_i \frac{\partial f}{\partial x_i} \delta_l x_i \right)^2 = \sum_i \sum_j \frac{\partial f}{\partial x_i} \frac{\partial f}{\partial x_j} \sum_l \delta_l x_i \ \delta_l x_j = \sum_i \sum_j \frac{\partial f}{\partial x_i} \frac{\partial f}{\partial x_j} u(x_i, x_j)
+$$
+
+In matrix terms, if $S_x$ has a row for each input and a column for each cause, holding $\delta_l x_i$, then the covariance matrix of the inputs is $U_x = S_x S_x^{\top}$, and Equation (6) is $S_y = C S_x$ with $C$ the matrix of sensitivity coefficients. The covariance matrix of the results, $U_y = S_y S_y^{\top} = C U_x C^{\top}$, is Expression (3) of [3]. kiloJoule carries the factor $S$ and never forms $U$.
+
+This is the approach the GUM describes in F.1.2.4: correlations between input quantities need no covariances when the quantities they have in common are made independent inputs themselves. It's also how other software carries correlated uncertainties: Hall's "uncertain numbers" keep a component of uncertainty for each influence [10], and the `uncertainties` package keeps a value's derivatives with respect to independent variables, found by automatic differentiation [11, 12].
+
+### What follows from it
+
+A difference of a value with itself has no uncertainty, since the signed changes cancel: $\delta_l (x - x) = \delta_l x - \delta_l x = 0$. Values that share a cause add linearly in that cause, and values that don't add in quadrature. The GUM's example of ten 1 kΩ resistors in series, each calibrated against the same standard with a standard uncertainty of 100 mΩ ([1], 5.2.2, Note 1), gives 1 Ω for the sum. Ten resistors with independent uncertainties of the same size give 0.32 Ω:
+
+```python
+R_s = Quantity(1000.0, "ohm", uncertainty=0.1)             # the standard
+same_standard = sum(1.0*R_s for _ in range(10))            # ten values that share its cause
+independent = sum(Quantity(1000.0, "ohm", uncertainty=0.1) for _ in range(10))
+print(same_standard.uncertainty, "|", independent.uncertainty)
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> 1 Ω | 0.31623 Ω
+> ```
+<!-- kj:end -->
+
+Two values share a cause only when one was calculated from the other, or both from a third, or when both are the same kind of property of the same substance. Two numbers entered separately are independent causes, even when they come from one instrument. A correlation of that kind has to be written into the calculation, as the GUM recommends ([1], 5.2.4): enter the common quantity once, and calculate both values from it.
+
+### Arrays
+
+An array made from a list of numbers has an independent cause for each element. kiloJoule stores this as one array of changes with, for each element of a calculated array, the index of the element it depends on, so that `x[1:] - x[:-1]` knows which elements its neighbors share. A cause that all elements depend on (a scalar multiplied into the array) is stored as an array of signed changes, one for each element.
+
+Two limits keep this small. When a vector or a matrix is put together from more than 300 separately uncertain values, their causes are replaced by one array of independent element causes, and what those elements shared with the original values is no longer known. A cause's net change smaller than $10^{-12}$ of the terms it's the sum of is taken as rounding and dropped, so that `(x + y) - x` has none of the uncertainty of `x`.
+
+## 3. Where an input's uncertainty comes from
+
+kiloJoule takes each $u(q_l)$ as it's given. It makes no Type A or Type B evaluation of its own ([1], 4.2 and 4.3), with one exception: the digits of a typed number.
+
+### Given
+
+`Quantity(2.5, "m", uncertainty=0.02)`, `uncertainty="5 %"`, `"12.70 ± 0.05 mm"`, `"12.70(5) mm"` and `x.plus_minus(u)` state $u$ directly. A percentage is taken of the absolute value of the number. For an array, one uncertainty applies to every element, or one is given for each. Either way each element is an independent cause.
+
+### Typed digits
+
+A number written out in `Quantity(...)` with a decimal point, and with no uncertainty given, is assigned
+
+$$
+u = 1 \times 10^{p} \tag{7}
+$$
+
+where $p$ is the decimal place of its last digit as typed: 0.01 for `2.50`, 1 for `300.`, 100 for `1.5e3`. A number written without a decimal point is exact. The digits are read from the source text of the call, since `2.50` and `2.5` are the same floating-point number. Where the text isn't available, the digits are those Python writes the number with, which has no trailing zeros.
+
+This is a convention and not an evaluation of uncertainty. For comparison, a value known only to have been rounded to its last digit lies within half a unit of that digit, and the GUM's rectangular distribution for that case gives a standard uncertainty of 0.29 units ([1], F.2.2.1). kiloJoule's default is about 3.5 times that. It reads the last digit typed as uncertain by one unit, a cautious reading, since it can't know how a number was obtained. The setting `uncertainty.typed` changes the convention to half a unit of the last digit (`"half digit"`), or turns it off (`"exact"`). A result that depends on the convention should be given its uncertainties explicitly.
+
+### Property sources
+
+A value from a property object has the uncertainty its source states for that property at that state. Where the source states none, kiloJoule uses an estimate of its own, and marks it as an estimate in the value's budget and in `kj.Sources()`. [Section 6](#6-property-values) gives the model, and [Uncertainty data](uncertainty-data.md) lists every figure and where it was read.
+
+### What the ± then means
+
+Equation (1) holds for standard uncertainties. It also holds for a fixed multiple of them: if every input's uncertainty is $k$ times its standard uncertainty, with the same $k$, the result's is $k$ times its combined standard uncertainty ([1], E.3.3). It does not turn intervals of one level of confidence into an interval of the same level, unless the distributions are normal (the same clause).
+
+kiloJoule doesn't know which multiple an uncertainty was given as, and doesn't convert. Property sources mostly state expanded uncertainties, with a coverage factor of 2 or "95 %", a typed digit is a convention, and a given uncertainty is whatever its author meant. So a result's ± is at the level of the inputs that dominate it. For a result with a stated level of confidence, give every input at the same multiple, and treat the result as that multiple of a combined standard uncertainty.
+
+## 4. Arithmetic
+
+The arithmetic operators evaluate Equation (6) with the exact partial derivatives. For operands $a$ and $b$ with signed changes $\delta_l a$ and $\delta_l b$:
+
+| Result $y$ | Signed change $\delta_l y$ |
+| --- | --- |
+| $a \pm b$ | $\delta_l a \pm \delta_l b$ |
+| $a b$ | $b \ \delta_l a + a \ \delta_l b$ |
+| $a / b$ | $\delta_l a / b - a \ \delta_l b / b^2$ |
+| $a^n$, with $n$ exact | $n a^{n-1} \ \delta_l a$ |
+| $a^b$ | $b a^{b-1} \ \delta_l a + a^b \ln \lvert a \rvert \ \delta_l b$ |
+| $-a$ | $-\delta_l a$ |
+| $\lvert a \rvert$ | $\operatorname{sgn}(a) \ \delta_l a$ |
+| $a$ in other units | $c \ \delta_l a$, with $c$ the ratio of the two units |
+
+An operand that is exact has no signed changes, and its terms are absent. Operands in different units are brought to the result's units by the same ratio $c$. A temperature's uncertainty is a temperature difference, so converting °C to K leaves it unchanged, and converting to °F multiplies it by 1.8. The in-place operators (`+=`, `*=`, `**=`) use the same rules. Indexing and slicing an array select the same elements of its signed changes.
+
+These are the rules that automatic differentiation applies, and the results agree with the `uncertainties` package [11] to nine significant figures ([Section 13](#13-verification)).
+
+### Products of arrays
+
+A matrix product is linear in each operand, so its differential is ([13], chapter 8)
+
+$$
+\delta_l (A B) = (\delta_l A) B + A (\delta_l B) \tag{8}
+$$
+
+which is the product rule with the sums over rows and columns kept. The same holds for a sum over repeated indices in index notation and for a trace, and kiloJoule evaluates each by applying the operation itself to the arrays of signed changes. A term that cancels to less than $10^{-12}$ of the sum of the absolute values of its terms is set to zero.
+
+For arrays whose elements are independent causes, Equation (8) would need a term for each element. Those go by perturbation instead ([Section 5](#5-sequential-perturbation)), an evaluation for each element.
+
+## 5. Sequential perturbation
+
+### The method
+
+For anything that isn't an arithmetic operator, kiloJoule evaluates the function again. The GUM gives the numerical form of Equation (1) ([1], 5.1.3, Note 2): the term $c_i u(x_i)$ may be replaced by
+
+$$
+Z_i = \tfrac{1}{2} \left[ f(x_1, \ldots, x_i + u(x_i), \ldots, x_N) - f(x_1, \ldots, x_i - u(x_i), \ldots, x_N) \right] \tag{9}
+$$
+
+and the sensitivity coefficient by $Z_i / u(x_i)$. Moffat gives a technique for carrying out an uncertainty analysis numerically inside a data-reduction program [6], and describes it as "sequentially perturbing the inputs", each raised by its uncertainty in turn [7]. Measurement texts teach it as sequential perturbation [9]. kiloJoule uses the two-sided form, Equation (9).
+
+With signed changes, the result's change with each cause follows from Equations (6) and (9):
+
+$$
+\delta_l y = \sum_i \frac{Z_i}{u(x_i)} \delta_l x_i \tag{10}
+$$
+
+so an input that depends on several causes is perturbed once, by its whole uncertainty, and the result is shared among its causes in proportion. Two inputs that share a cause contribute to it with their signs.
+
+### Its error
+
+Expanding $f$ about $x_i$ with the other inputs fixed,
+
+$$
+Z_i = \frac{\partial f}{\partial x_i} u(x_i) + \frac{1}{6} \frac{\partial^3 f}{\partial x_i^3} u^3(x_i) + \ldots \tag{11}
+$$
+
+The second-order term cancels between the two sides, so Equation (9) gives the first-order term exactly for a function that is quadratic over the interval. Raising the input alone, $f(x_i + u) - f(x_i)$, would leave a term $\tfrac{1}{2} f'' u^2$. Equation (9) differs from the exact derivative, as the `uncertainties` package finds it, by the third-order term: a fraction $\tfrac{1}{6} u^2 f''' / f'$ of the uncertainty. For $\sqrt{x}$ that is $(u/x)^2 / 8$, or 0.1 % of the uncertainty when $x$ is uncertain by 10 %.
+
+Equation (9) is still a first-order result. The next terms of the variance, which for normal distributions are $\tfrac{1}{2} (f'')^2 u^4$ for one input ([1], 5.1.2, Note), are not in it. For $y = x^2$ at $x = 0.10 \pm 0.10$ the rule of Section 4 and Equation (9) both give 0.020, and the standard deviation of $y$ is 0.0245:
+
+```python
+x = Quantity(0.10, "", uncertainty=0.10)
+draws = np.random.default_rng(0).normal(0.10, 0.10, 1_000_000)
+print(f"rule {(x**2).uncertainty.magnitude:.4f} | perturbation {np.square(x).uncertainty.magnitude:.4f}")
+print(f"Monte Carlo {np.std(draws**2):.4f} | with the second-order term {np.sqrt(4*0.1**4 + 2*0.1**4):.4f}")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> rule 0.0200 | perturbation 0.0200
+> Monte Carlo 0.0245 | with the second-order term 0.0245
+> ```
+<!-- kj:end -->
+
+### As implemented
+
+- The perturbed evaluations run with uncertainty tracking off, and their warnings and range notes are suppressed: the value itself was already calculated and reported.
+- **One side fails.** If the function raises an error or returns a value that isn't finite on one side, the change on the other side is used alone: $f(x + u) - f(x)$ or $f(x) - f(x - u)$.
+- **Both sides fail.** The step is reduced to $u/10$ and then $u/100$, and the change is scaled back up by the same factor. If that fails too, the input is left out of the result's uncertainty and an `UncertaintyWarning` says so.
+- **Element-by-element functions** of arrays (`np.exp`, a property lookup) are evaluated twice for each uncertain input, with all its elements moved at once.
+
+**Other functions of arrays** (a sum, an interpolation, a matrix inverse) are perturbed by cause. For each cause, every input is moved by its own signed change, together:
+
+$$
+\delta_l y = \tfrac{1}{2} \left[ f(x + \delta_l x) - f(x - \delta_l x) \right] \tag{12}
+$$
+
+where $x$ stands for all the inputs. This is Equation (6) to first order, and it keeps the correlations between inputs. An array with an independent cause for each element takes two evaluations for each element.
+
+**More than 1000 independent elements.** Evaluating twice for each element is then replaced by an estimate. All the elements are moved at once, each up or down at random. With $s_i = \pm 1$ independent and equally likely,
+
+$$
+Z(s) = \tfrac{1}{2} \left[ f(x + s u) - f(x - s u) \right] \approx \sum_i s_i c_i u(x_i)
+$$
+
+and its mean square is $\sum_i c_i^2 u^2(x_i)$, since the cross terms average to zero. This is Hutchinson's estimator [15]. kiloJoule averages $Z^2$ over 200 draws from a generator with a fixed seed, so a calculation gives the same result each time it's run. The variance of the estimate is at most $2/200$ of its square, so the standard error of the reported uncertainty is at most 5 %. The result's uncertainty from those elements becomes one new cause, and what it shared with the original elements is not kept. For 5000 readings, each uncertain by 0.1 m, the sum's uncertainty is $0.1 \sqrt{5000}$ m:
+
+```python
+readings = Quantity(np.ones(5000), "m", uncertainty=0.1)
+print(f"sampled: {np.sum(readings).uncertainty.magnitude:.2f} m | exact: {0.1*np.sqrt(5000):.2f} m")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> sampled: 7.29 m | exact: 7.07 m
+> ```
+<!-- kj:end -->
+
+### Where it's used
+
+numpy's functions and array methods; the special functions (`kj.erf`, the Bessel functions and the others); a formula from the formula library, whichever symbol it's solved for, as one function of the values given; `kj.inv` and `kj.det`; the inputs of a property lookup; and any function wrapped in `kj.propagate`, which is how a calculation that leaves kiloJoule (another library, or code that takes `.magnitude`) gets an uncertainty.
+
+## 6. Property values
+
+A property value $y = P(a_1, \ldots, a_n)$ of a substance has two kinds of uncertainty.
+
+**Its inputs'.** The lookup is perturbed in each uncertain input, as in Section 5. No property library that kiloJoule uses, CoolProp [22] included, propagates an uncertainty itself.
+
+**Its source's.** The equation of state, correlation or table is itself uncertain. Its authors state by how much, usually as a relative uncertainty $r_g$ of each kind of property $g$ (density, heat capacity, speed of sound, viscosity, thermal conductivity, surface tension and others), often different for each phase and range of temperature and pressure.
+
+### The model
+
+kiloJoule treats the source's uncertainty in kind $g$ of a substance as one cause, shared by every value of that kind for that substance, at any state:
+
+$$
+\delta_g y = \sigma \ r_g(z) \ y \tag{13}
+$$
+
+where $z$ is the state and $\sigma = \pm 1$ is the sense in which $y$ varies with the kind. A derived property has a cause for each kind it's made of, with the signs of its definition. For kinematic viscosity, $\nu = \mu / \rho$, the changes are $+r_\mu \nu$ in the viscosity cause and $-r_\rho \nu$ in the density cause. Specific volume has $-r_\rho v$, thermal diffusivity $k / (\rho c_p)$ has $+r_k$, $-r_\rho$ and $-r_{c_p}$, and the Prandtl number has $+r_{c_p}$, $+r_\mu$ and $-r_k$. So $\rho v$ is exactly 1, and $\nu \rho$ has the uncertainty of $\mu$.
+
+**Which figure.** Of the figures the source states for the kind, kiloJoule takes the one whose stated limits of temperature and pressure contain the state, preferring a figure stated for the state's phase, and a figure for the dilute gas for a vapor at or below 1 MPa. Of two that fit equally, a single figure is taken before a range of them, then the larger. If none is stated for the state, it takes the middle one of the figures that are stated, leaving out those for the critical region, and says so in the budget. A figure given in the property's own units (an emissivity to ±0.05) is used as it is.
+
+**Enthalpy, internal energy, entropy and Gibbs energy** have an arbitrary zero, and sources state no uncertainty for them. They are integrals of the heat capacity from a reference state, so kiloJoule takes
+
+$$
+\delta_{c_p} y = r_{c_p} \ (y - y_0) \tag{14}
+$$
+
+with $r_{c_p}$ the middle of the figures the source states for heat capacity, one figure for the substance, and $y_0$ the value at the source's own zero: the equation of state's own reference state, whatever reference state the notebook uses, and 25 °C for the enthalpy and internal energy of an ideal gas, which leaves an enthalpy of formation out. A difference of two enthalpies is then uncertain by $r_{c_p}$ times the difference, wherever the zero is:
+
+```python
+water = kj.realfluid.Properties("Water")
+h_1 = water.specific_enthalpy(temperature=Quantity(300, "degC"), pressure=Quantity(1000, "kPa"))
+h_2 = water.specific_enthalpy(temperature=Quantity(400, "degC"), pressure=Quantity(1000, "kPa"))
+print(h_1.relative_uncertainty, "|", h_2.relative_uncertainty, "|", (h_2 - h_1).relative_uncertainty)
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> 0.002 | 0.002 | 0.002
+> ```
+<!-- kj:end -->
+
+All three are the 0.2 % that the source states for heat capacity.
+
+**A state found from a calculated property.** A lookup such as $T(p, s)$ or $h(p, s)$ takes as an input a property the equation calculates. The equation's uncertainty in that property is an uncertainty in the state found from it. kiloJoule evaluates the lookup again with that input shifted by its own source uncertainty (Equation (13) or (14)), and the change is the result's signed change in that cause. For a saturated state given by a quality, the vapor pressure's stated uncertainty is carried the same way.
+
+**Estimates.** Where a source states no figure for a kind, kiloJoule's estimate is used: a round figure typical of the sources of that kind that do state one, such as 0.5 % for a density and 5 % for a viscosity from an equation of state. [Uncertainty data](uncertainty-data.md#kilojoules-estimates) lists them.
+
+### What the model assumes
+
+Equation (13) with one cause for each kind says that the source's relative error in a kind has the same sign, and the stated size, at every state. Two densities of water are then perfectly correlated, and the uncertainty of their ratio or difference is smaller than if they were independent. That is the right limit when a source's error varies slowly with the state, as a systematic deviation of an equation of state from the data does between neighboring states. It is too small for two states where the error has opposite signs, and the stated figures, which are given for whole regions, don't say where that is. Treating each lookup as independent would be the opposite limit, and would give an enthalpy difference the uncertainties of both enthalpies, which depend on an arbitrary zero. kiloJoule takes the correlated limit, and this page states it so that a result that rests on a small difference of property values can be judged with it in mind.
+
+Not included: the critical region, where sources say only that uncertainties are much larger; the model error of an ideal gas or of the humid-air model; mixtures; and the molar masses and physical constants, which are taken as exact. The figures themselves were collected from the sources, their abstracts, or publications that quote them, and [Uncertainty data](uncertainty-data.md) says which for each one.
+
+## 7. Unknowns the solver finds
+
+The [solver](solver.md) finds unknowns $y_1, \ldots, y_m$ from equations $h(y, x) = 0$, where $x$ stands for the values the equations use. This is an implicit measurement model. By the implicit function theorem its covariance matrices satisfy ([3], 6.3.1.3, Expression (8))
+
+$$
+C_y U_y C_y^{\top} = C_x U_x C_x^{\top}
+$$
+
+with $C_y = \partial h / \partial y$ and $C_x = \partial h / \partial x$ at the solution. In signed changes the same statement is one linear system for each cause:
+
+$$
+\frac{\partial h}{\partial y} \ \delta_l y = - \delta_l h \tag{15}
+$$
+
+where $\delta_l h$ is the change of the equations' residuals with cause $l$ at fixed $y$. kiloJoule gets $\delta_l h$ by evaluating both sides of each equation at the solution with the rules of Sections 4 to 6, so anything those rules follow, a property lookup or a formula included, is followed through a solution. Since $\delta_l h = C_x \delta_l x$, Equation (15) gives $S_y = -C_y^{-1} C_x S_x$, and $U_y = S_y S_y^{\top}$ satisfies Expression (8).
+
+As implemented:
+
+- $\partial h / \partial y$ is found by central differences in each unknown, with a step of $10^{-6}$ of the unknown's magnitude (and at least $10^{-12}$ in the unknown's units). This is near the step that balances truncation and rounding errors for a central difference in double precision ([16], section 5.7). For a system solved as linear equations the step is the unknown's magnitude (at least 1), which is exact for a linear function and avoids rounding.
+- Equation (15) is solved in the least-squares sense, which is the ordinary solution for a square system.
+- The solution itself is found first, with tracking off. Its value doesn't depend on the uncertainties.
+- A block of equations whose residual depends on an array with independent element causes is not followed, and its unknowns are exact.
+
+Two equations in two unknowns, one of them nonlinear, compared with Expressions (9) and (10) of [3] evaluated directly:
+
+```python
+%%kilojoule --solve
+a_1 = Quantity(3.00, "")
+a_2 = Quantity(1.50, "")
+w_1 = Unknown("")
+w_2 = Unknown("")
+w_1 + exp(w_2) == a_1
+w_1 - w_2 == a_2
+```
+
+```python
+C_y = np.array([[1.0, np.exp(w_2.magnitude)], [1.0, -1.0]])    # the equations' derivatives in w_1, w_2
+C_x = -np.eye(2)                                               # and in a_1, a_2
+C = np.linalg.solve(C_y, C_x)
+U_y = C @ np.diag([0.01**2, 0.01**2]) @ C.T
+u_1, u_2, u_sum = (v.uncertainty.magnitude for v in (w_1, w_2, w_1 + w_2))
+print(f"kiloJoule: u(w_1) = {u_1:.6f}, u(w_2) = {u_2:.6f}, u(w_1, w_2) = {(u_sum**2 - u_1**2 - u_2**2)/2:.4e}")
+print(f"JCGM 102:  u(w_1) = {np.sqrt(U_y[0, 0]):.6f}, u(w_2) = {np.sqrt(U_y[1, 1]):.6f}, u(w_1, w_2) = {U_y[0, 1]:.4e}")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> kiloJoule: u(w_1) = 0.007119, u(w_2) = 0.006244, u(w_1, w_2) = -5.1649e-06
+> JCGM 102:  u(w_1) = 0.007119, u(w_2) = 0.006244, u(w_1, w_2) = -5.1649e-06
+> ```
+<!-- kj:end -->
+
+The covariance of the two unknowns is not stored. It's read here from the uncertainty of their sum, which kiloJoule gets right because both unknowns carry their signed changes with `a_1` and `a_2`.
+
+## 8. Functions of a variable
+
+A value that is a function of an independent variable, $f(t)$ with $t$ a `kj.Variable`, is held as an expression in $t$ with the numbers it was made from already in it. Those numbers can't be perturbed afterwards. So for each cause kiloJoule keeps the signed change as a function too:
+
+$$
+\delta_l f(t) = \frac{\partial f(t)}{\partial q_l} u(q_l) \tag{16}
+$$
+
+an expression in $t$, in the units of $f$. It's built by the rules of Section 4, which hold for expressions as they do for numbers, and by the chain rule for the elementary functions: for $g(f)$, $\delta_l g = g'(f) \ \delta_l f$.
+
+Derivatives, values at a point and integrals then follow from Equation (16) with no further evaluation. Differentiation with respect to $t$ and with respect to $q_l$ commute for a function with continuous second derivatives, so
+
+$$
+\delta_l \left( \frac{d^n f}{d t^n} \right) = \frac{d^n}{d t^n} \left( \delta_l f \right) \tag{17}
+$$
+
+The value at a point $a$ that has an uncertainty of its own is $f(a; q)$, and its total differential has a term for each:
+
+$$
+\delta_l \left[ f(a) \right] = \delta_l f(a) + f'(a) \ \delta_l a \tag{18}
+$$
+
+For an integral, Leibniz's rule for differentiating under the integral sign [17] gives
+
+$$
+\delta_l \int_a^b f \ dt = \int_a^b \delta_l f \ dt + f(b) \ \delta_l b - f(a) \ \delta_l a \tag{19}
+$$
+
+`kj.at` is Equation (18), `kj.d` is Equation (17), and `kj.Integral` is Equation (19). The gradient, divergence, curl and Laplacian are sums of derivatives, and go by Equation (17). An integral worked out numerically uses the same quadrature for $\delta_l f$ as for $f$ (QUADPACK through SciPy [19], to a relative tolerance of $10^{-10}$). An antiderivative, `kj.Integral(f, t)`, is a function whose signed changes are the antiderivatives of those of $f$.
+
+A function that the formula library gives (a formula with its `function_of` symbol left out) has the uncertainty of the values it was given, by Equation (12): the function is made again with each cause raised and lowered, and half the difference of the two functions is $\delta_l f(t)$.
+
+## 9. Differential equations
+
+The solver finds an unknown function $y(t)$ from a differential equation and its conditions,
+
+$$
+R(t, y, y', \ldots; q) = 0, \qquad B(y; q) = 0
+$$
+
+where $q$ stands for the uncertain values in them. What's wanted is $\delta_l y(t) = (\partial y(t) / \partial q_l) \ u(q_l)$, the sensitivity of the solution to each cause, scaled by its uncertainty.
+
+kiloJoule finds it by solving again, which is sequential perturbation applied to the whole problem, and what the literature of sensitivity analysis calls the finite-difference or "brute force" method [20]:
+
+$$
+\delta_l y(t) = \tfrac{1}{2} \left[ y_l^{+}(t) - y_l^{-}(t) \right] \tag{20}
+$$
+
+where $y_l^{\pm}$ solve the problem with cause $l$ raised and lowered. The alternative, integrating the sensitivity equations along with the solution (the direct method [21]), gives the same first-order quantity.
+
+As implemented:
+
+- Each equation keeps the signed changes of its residual, $\delta_l R$, as expressions (Equation (16)). The perturbed problems are $R \pm \delta_l R = 0$. That is the equation with cause $l$ moved by its uncertainty, to first order in the uncertainty, and exactly when the equation is linear in the uncertain value.
+- A condition is evaluated with each value it reads by name moved by that value's signed change in cause $l$, and a number typed in the condition itself is moved by its own.
+- The perturbed problems are solved numerically, whichever way the solution itself was found: integrated with LSODA [18, 19] to a relative tolerance of $10^{-10}$, with a boundary-value problem solved by shooting. Each cause takes two solutions. If that fails for a problem whose solution was found in closed form, the perturbed problems are solved in closed form too.
+- $\delta_l y(t)$ is kept as a function of $t$, so Section 8 applies to the solution: its value at an uncertain time, its derivative and its integral have their uncertainty.
+- An unknown number found along with the function (a time constant, a heat rate) gets half the difference of its two values.
+
+A block cooling in air, $M c_p \ dT/dt = -UA (T - T_a)$ with $T(0) = T_i$, has the solution $T = T_a + (T_i - T_a) e^{-t/\tau}$ with $\tau = M c_p / UA$. Each part of the solved temperature's uncertainty at 10 min, against the partial derivative of the closed form times the input's uncertainty:
+
+```python
+%%kilojoule --solve
+M = Quantity(2.0, "kg")
+c_p = Quantity(0.90, "kJ/kg/K")
+UA = Quantity(10.0, "W/K")
+T_a = Quantity(20.0, "degC")
+T_i = Quantity(90.0, "degC")
+t = kj.Variable("min")
+T_block = Unknown("degC", of=t)
+M*c_p*kj.d(T_block)/kj.d(t) == -UA*(T_block - T_a)
+T_block(Quantity(0, "min")) == T_i
+T_10 = T_block(Quantity(10, "min"))
+```
+
+```python
+found = {cause: size for cause, size, share, basis in T_10.uncertainty_budget()}
+theta, ratio = 90.0 - 20.0, 600.0/(2.0*900.0/10.0)       # T_i - T_a in K, and t/tau
+decay = np.exp(-ratio)
+exact = {"M": theta*decay*ratio*0.1/2.0, "c_p": theta*decay*ratio*0.01/0.90, "UA": theta*decay*ratio*0.1/10.0,
+         "T_a": (1 - decay)*0.1, "T_i": decay*0.1}
+for cause in exact:
+    print(f"{cause:4} solved again: {found[cause]:.4f} K | derivative: {exact[cause]:.4f} K")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> M    solved again: 0.4157 K | derivative: 0.4162 K
+> c_p  solved again: 0.0925 K | derivative: 0.0925 K
+> UA   solved again: 0.0833 K | derivative: 0.0832 K
+> T_a  solved again: 0.0964 K | derivative: 0.0964 K
+> T_i  solved again: 0.0036 K | derivative: 0.0036 K
+> ```
+<!-- kj:end -->
+
+The two differ by 0.1 % for the mass, which is uncertain by 5 %: Equation (20) moves it by its whole uncertainty, as Equation (9) does.
+
+## 10. Matrices
+
+`kj.matrix` and `kj.vector` keep each element's signed changes, so a value that's in several elements stays one cause (Section 2). A product goes by Equation (8).
+
+An inverse and a determinant go by perturbation, Equation (12), a pair of evaluations for each cause. To first order that is the differential of each ([13], chapter 8):
+
+$$
+\delta_l \left( A^{-1} \right) = -A^{-1} (\delta_l A) A^{-1}, \qquad \delta_l \det A = \det A \ \operatorname{tr} \left( A^{-1} \delta_l A \right) \tag{21}
+$$
+
+and the two agree to the third-order term of Equation (11). For the stiffness matrix of two springs in a row, each stiffness uncertain by 5 % and 10 %:
+
+```python
+k_1, k_2 = Quantity(2.0, "kN/mm"), Quantity(1.0, "kN/mm")
+K = kj.matrix([[k_1 + k_2, -k_2], [-k_2, k_2]])
+A_inv = np.linalg.inv(K.magnitude)
+changes = [-A_inv @ dA @ A_inv for dA in (np.array([[0.1, 0], [0, 0]]), np.array([[0.1, -0.1], [-0.1, 0.1]]))]
+print("perturbation: ", np.round(kj.inv(K).uncertainty.magnitude, 4).tolist())
+print("Equation (21):", np.round(np.sqrt(sum(change**2 for change in changes)), 4).tolist())
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> perturbation:  [[0.0251, 0.0251], [0.0251, 0.1041]]
+> Equation (21): [[0.025, 0.025], [0.025, 0.1031]]
+> ```
+<!-- kj:end -->
+
+A matrix equation that the solver solves, `K @ d == F`, is Section 7 with the elements of the unknown vector as the unknowns.
+
+## 11. What's reported
+
+**Rounding.** A value with an uncertainty is shown rounded to the decimal place of its uncertainty's first significant digit, and the uncertainty to that one digit: 1.25 ± 0.25 is shown as 1.3 ± 0.3. The setting `display.uncertainty_digits = 2` keeps two digits of the uncertainty. Halves round away from zero, in decimal arithmetic on the number as it's written. The GUM asks for at most two significant digits of an uncertainty, with the value rounded to match ([1], 7.2.6), and Taylor's text gives one digit as the rule ([14], section 2.2). Rounding is for display only: every value is kept and used in full double precision.
+
+**The digits when the ± isn't shown.** By default the ± is not shown and the value is still rounded as above, so that its last digit shown is its first uncertain one. This is the convention of significant figures, applied from a calculated uncertainty instead of from counting digits.
+
+**The budget.** `x.uncertainty_budget()` lists, for each cause, $\lvert \delta_l x \rvert$ and its share of the variance, $(\delta_l x)^2 / u^2(x)$. These are the terms $u_i^2(y)$ of the GUM's Equation (11a). For an array, each cause's part is the root of the sum of its squares over the elements.
+
+## 12. Assumptions and limits
+
+1. **First order.** Every result is a first-order estimate. It's exact for linear calculations and good when each function is nearly linear across its inputs' uncertainties ([2], 5.7 and 5.8). It's poor when a relative uncertainty is large (a number typed as `0.1` is 0.1 ± 0.1), near a maximum or minimum, where the first derivative vanishes and the reported uncertainty goes to zero, and across a discontinuity, such as a phase boundary in a property lookup or a correlation that changes form at a transition. Equation (9) across a jump reports half the jump. The Monte Carlo method of [2] is the remedy, and the GUM recommends comparing with it where there's doubt ([2], 8.1).
+2. **No shift of the value.** A curved function's mean differs from its value at the inputs' means. kiloJoule reports the value at the inputs, as the GUM's framework does.
+3. **No distributions.** No probability distribution is assigned to any value. There are no degrees of freedom, no Welch-Satterthwaite formula and no coverage factor ([1], Annex G), and the ± is not a coverage interval of a stated probability (Section 3).
+4. **No distinction of random and systematic uncertainties.** Engineering standards carry the two separately through a test [23, 24]. kiloJoule carries one uncertainty for each cause. What it keeps of the distinction is correlation: a cause shared by two values acts on both in the same sense, as a systematic error does.
+5. **Independence of what's entered separately.** Two numbers entered separately are independent causes (Section 2).
+6. **The typed-digit convention** (Section 3) is not an evaluation of uncertainty.
+7. **Property sources** are taken as perfectly correlated within one kind of property of one substance, at the size the source states, which is usually an expanded uncertainty (Section 6).
+8. **What has no uncertainty.** The accuracy of the formula library's correlations themselves; molar masses and physical constants; mixtures and the legacy property tables, whose values have only their inputs' uncertainty; a design the optimizer picks, which is a choice; and a number with no decimal point.
+9. **What isn't followed.** A calculation that takes the number out of a value (`x.magnitude`, `float(x)`) or passes it to another library, unless it's wrapped in `kj.propagate`. A block of the solver's equations with an array of independent element causes in it. In a differential equation solved numerically, a condition where a typed number multiplies the unknown function. A value in these cases is shown as exact, with no warning.
+10. **Estimates in large arrays.** A function that isn't element by element, of more than 1000 independently uncertain elements, has an uncertainty estimated to within about 5 %, and loses what it shared with those elements (Section 5).
+
+## 13. Verification
+
+The test suite (`tests/test_uncertainty.py`) checks the implementation against independent results:
+
+| What | Compared with | Agreement required |
+| --- | --- | --- |
+| 19 arithmetic expressions, with shared operands (`a*b/(a+b)`, `a**(b/a)`, `(a-b)*(a+b)`) | the `uncertainties` package [11], version 3.2 | $10^{-9}$ of the uncertainty |
+| `sqrt`, `exp`, `log`, `sin`, `2**x`, `erf` by perturbation, inputs uncertain by 5 % to 12 % | the same package's exact derivatives | 2 % of the uncertainty, the third-order term of Equation (11) |
+| values | the same calculation with tracking off | identical floating-point numbers |
+| solver, one and two unknowns, with a property lookup | the same result calculated directly | $10^{-6}$ |
+| `@`, `kj.inv`, `kj.det`, index notation, a matrix equation | hand formulas and perturbation of numpy's functions | $10^{-6}$ to 2 % |
+| `kj.at`, `kj.d`, `kj.grad`, `kj.Integral` | the closed forms, by the rules of Section 4 | $10^{-4}$ |
+| differential equations, symbolic and numeric, with an unknown found along with the function | the closed-form solution | 2 % |
+
+The examples on this page add: the GUM's correlated-resistors example (Section 2); a Monte Carlo evaluation of a case where first order fails (Section 5); the implicit-model expressions of [3], covariance included (Section 7); the analytic sensitivities of a differential equation's solution (Section 9); and the analytic differential of a matrix inverse (Section 10).
+
+A last comparison is the one the GUM's Supplement 1 recommends for validating a first-order result ([2], clause 8): propagating distributions by a Monte Carlo method. The efficiency of a pin fin with an adiabatic tip, $\eta = \tanh(mL)/(mL)$ with $m = \sqrt{4h/(kD)}$, with the convection coefficient uncertain by 10 %, for $10^6$ draws from normal distributions:
+
+```python
+h = Quantity(25.0, "W/m^2/K", uncertainty="10 %")
+k = Quantity(180., "W/m/K", uncertainty="3 %")
+D = Quantity(5.00, "mm", uncertainty=0.05)
+L = Quantity(100.0, "mm", uncertainty=0.5)
+mL = (np.sqrt(4*h/(k*D))*L).to("")
+eta = np.tanh(mL)/mL
+
+draw = np.random.default_rng(1).normal
+m_L = np.sqrt(4*draw(25.0, 2.5, 10**6)/(draw(180., 5.4, 10**6)*draw(5e-3, 5e-5, 10**6)))*draw(0.1, 5e-4, 10**6)
+trials = np.tanh(m_L)/m_L
+print(f"kiloJoule:   {eta.magnitude:.4f} ± {eta.uncertainty.magnitude:.4f}")
+print(f"Monte Carlo: {trials.mean():.4f} ± {trials.std():.4f}")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> kiloJoule:   0.7432 ± 0.0188
+> Monte Carlo: 0.7436 ± 0.0188
+> ```
+<!-- kj:end -->
+
+The uncertainties agree to the digits shown. The Monte Carlo mean is 0.0004 above the value at the inputs. That is the shift that item 2 of Section 12 describes, and here it's about 2 % of the uncertainty.
+
+To run the checks: `pytest tests/test_uncertainty.py`, and `python tools/build_guides.py uncertainty-theory --check` for this page's examples.
+
+## References
+
+1. Joint Committee for Guides in Metrology. *Evaluation of measurement data: Guide to the expression of uncertainty in measurement.* JCGM 100:2008 (GUM 1995 with minor corrections). BIPM, 2008. [doi:10.59161/JCGM100-2008E](https://doi.org/10.59161/JCGM100-2008E)
+2. Joint Committee for Guides in Metrology. *Evaluation of measurement data: Supplement 1 to the "Guide to the expression of uncertainty in measurement": Propagation of distributions using a Monte Carlo method.* JCGM 101:2008. BIPM, 2008. [doi:10.59161/JCGM101-2008](https://doi.org/10.59161/JCGM101-2008)
+3. Joint Committee for Guides in Metrology. *Evaluation of measurement data: Supplement 2 to the "Guide to the expression of uncertainty in measurement": Extension to any number of output quantities.* JCGM 102:2011. BIPM, 2011. [doi:10.59161/JCGM102-2011](https://doi.org/10.59161/JCGM102-2011)
+4. B. N. Taylor and C. E. Kuyatt. *Guidelines for Evaluating and Expressing the Uncertainty of NIST Measurement Results.* NIST Technical Note 1297, 1994 edition. National Institute of Standards and Technology, 1994. [doi:10.6028/NIST.TN.1297](https://doi.org/10.6028/NIST.TN.1297)
+5. S. J. Kline and F. A. McClintock. "Describing uncertainties in single-sample experiments." *Mechanical Engineering* 75(1), 3-8, 1953.
+6. R. J. Moffat. "Describing the uncertainties in experimental results." *Experimental Thermal and Fluid Science* 1(1), 3-17, 1988. [doi:10.1016/0894-1777(88)90043-X](https://doi.org/10.1016/0894-1777(88)90043-X)
+7. R. J. Moffat. "Uncertainty analysis." *Electronics Cooling*, May 1999. <https://www.electronics-cooling.com/1999/05/uncertainty-analysis/>
+8. H. H. Ku. "Notes on the use of propagation of error formulas." *Journal of Research of the National Bureau of Standards, Section C: Engineering and Instrumentation* 70C(4), 263-273, 1966. [doi:10.6028/jres.070C.025](https://doi.org/10.6028/jres.070C.025)
+9. R. S. Figliola and D. E. Beasley. *Theory and Design for Mechanical Measurements*, 7th edition, international adaptation. Wiley, 2021. Chapter 5, "Errors and uncertainty analysis".
+10. B. D. Hall. "Computing uncertainty with uncertain numbers." *Metrologia* 43(6), L56-L61, 2006. [doi:10.1088/0026-1394/43/6/N07](https://doi.org/10.1088/0026-1394/43/6/N07)
+11. E. O. Lebigot. *Uncertainties: a Python package for calculations with uncertainties.* <https://uncertainties.readthedocs.io/>
+12. A. Griewank and A. Walther. *Evaluating Derivatives: Principles and Techniques of Algorithmic Differentiation*, 2nd edition. SIAM, 2008. [doi:10.1137/1.9780898717761](https://doi.org/10.1137/1.9780898717761)
+13. J. R. Magnus and H. Neudecker. *Matrix Differential Calculus with Applications in Statistics and Econometrics*, 3rd edition. Wiley, 2019. [doi:10.1002/9781119541219](https://doi.org/10.1002/9781119541219)
+14. J. R. Taylor. *An Introduction to Error Analysis: The Study of Uncertainties in Physical Measurements*, 2nd edition. University Science Books, 1997.
+15. M. F. Hutchinson. "A stochastic estimator of the trace of the influence matrix for Laplacian smoothing splines." *Communications in Statistics: Simulation and Computation* 19(2), 433-450, 1990. [doi:10.1080/03610919008812866](https://doi.org/10.1080/03610919008812866)
+16. W. H. Press, S. A. Teukolsky, W. T. Vetterling and B. P. Flannery. *Numerical Recipes: The Art of Scientific Computing*, 3rd edition. Cambridge University Press, 2007.
+17. H. Flanders. "Differentiation under the integral sign." *The American Mathematical Monthly* 80(6), 615-627, 1973. [doi:10.1080/00029890.1973.11993339](https://doi.org/10.1080/00029890.1973.11993339)
+18. L. Petzold. "Automatic selection of methods for solving stiff and nonstiff systems of ordinary differential equations." *SIAM Journal on Scientific and Statistical Computing* 4(1), 136-148, 1983. [doi:10.1137/0904010](https://doi.org/10.1137/0904010)
+19. P. Virtanen and others. "SciPy 1.0: fundamental algorithms for scientific computing in Python." *Nature Methods* 17, 261-272, 2020. [doi:10.1038/s41592-019-0686-2](https://doi.org/10.1038/s41592-019-0686-2)
+20. H. Rabitz, M. Kramer and D. Dacol. "Sensitivity analysis in chemical kinetics." *Annual Review of Physical Chemistry* 34, 419-461, 1983. [doi:10.1146/annurev.pc.34.100183.002223](https://doi.org/10.1146/annurev.pc.34.100183.002223)
+21. R. P. Dickinson and R. J. Gelinas. "Sensitivity analysis of ordinary differential equation systems: a direct method." *Journal of Computational Physics* 21(2), 123-143, 1976. [doi:10.1016/0021-9991(76)90007-3](https://doi.org/10.1016/0021-9991(76)90007-3)
+22. I. H. Bell, J. Wronski, S. Quoilin and V. Lemort. "Pure and pseudo-pure fluid thermophysical property evaluation and the open-source thermophysical property library CoolProp." *Industrial & Engineering Chemistry Research* 53(6), 2498-2508, 2014. [doi:10.1021/ie4033999](https://doi.org/10.1021/ie4033999)
+23. American Society of Mechanical Engineers. *Test Uncertainty.* ASME PTC 19.1-2018. ASME, New York.
+24. H. W. Coleman and W. G. Steele. *Experimentation, Validation, and Uncertainty Analysis for Engineers*, 4th edition. Wiley, 2018. [doi:10.1002/9781119417989](https://doi.org/10.1002/9781119417989)

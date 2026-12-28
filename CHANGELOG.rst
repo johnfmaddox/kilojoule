@@ -42,7 +42,8 @@ hand or in results:
   optimizer, which picks the best values for a design, with targets and
   trade-offs (docs/optimizer.md). Both work in plain Python too.
 - Uncertainty carried through a calculation, from the digits a value is
-  typed with and from what property sources report (docs/uncertainty.md).
+  typed with and from what property sources report (docs/uncertainty.md;
+  the method and its sources are in docs/uncertainty-theory.md).
 - Matrices and vectors with units, index notation, and gradient,
   divergence, curl and Laplacian (docs/matrices.md).
 - Loops, ``if`` statements, limits and unit conversions shown as they'd be
