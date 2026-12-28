@@ -1,4 +1,4 @@
-"""Take the VS Code extension's pictures of its Formulas, Properties and Plots views (vscode/images/)
+"""Take the VS Code extension's pictures of its views in use (vscode/images/)
 
     python tools/vscode_pictures.py --code PATH/TO/Code.exe [NAME ...]
 
@@ -7,7 +7,9 @@ are run here first (with this Python, which needs kiloJoule's requirements
 and ipykernel), so VS Code only shows them and needs no Jupyter extension.
 Then a VS Code with its own settings and this checkout's extension opens
 each one, the view is used through the window's debugging port as a person
-would use it, and the window is photographed.
+would use it, and the window is photographed. The Homework view's notebook is
+in a course folder made for it, whose files are got and checked by the
+commands the view's own steps run (uv and git are needed for that one).
 
 ``--code`` is a portable copy of VS Code, as for tools/test_vscode.py. The
 Python running this needs Playwright and Pillow besides. A window opens for
@@ -20,10 +22,12 @@ import json
 import os
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,12 +41,15 @@ SETTINGS = {
     "workbench.layoutControl.enabled": False, "notebook.output.scrolling": False, "notebook.output.textLineLimit": 200,
     "workbench.statusBar.visible": False, "window.menuBarVisibility": "compact",
     "chat.disableAIFeatures": True, "workbench.secondarySideBar.defaultVisibility": "hidden",
+    "git.enabled": False,  # no count of the made course's files on the side bar
     "window.titleBarStyle": "native", "window.customTitleBarVisibility": "never",  # its title says it's a test's window
 }
 
 #: each picture: its notebook's cells after the header (the last is the one the view writes), the cell
 #: to show at the top, how much wider the side bar is made, and what's done in the view (JavaScript,
-#: with $ for the page's elements by id, type() and choose() for its boxes, and wait())
+#: with $ for the page's elements by id, type() and choose() for its boxes, and wait()), or, for a view
+#: that is a list and not a page, the words it has to show (says). course: the notebook is a course's homework,
+#: with the answers it can check
 PICTURES = {
     "formulas": {
         "notebook": "Rod in crossflow.ipynb", "preset": "heat transfer", "show": 2, "wider": 9,
@@ -87,6 +94,35 @@ PICTURES = {
           await wait("the diagram", () => $("picture").querySelector("img")?.naturalWidth);
         """,
     },
+    "snippets": {
+        "notebook": "Rankine cycle, drawn.ipynb", "preset": "thermo", "show": 2, "wider": 9,
+        "cells": ["water = kj.realfluid.Properties('Water')\np[1], x[1] = Quantity(10, 'kPa'), 0\nkj.states.fix(1, water)\n"
+                  "p[2], s[2] = Quantity(3000, 'kPa'), s[1]\nkj.states.fix(2, water)\n"
+                  "p[3], T[3] = p[2], Quantity(400, 'degC')\nkj.states.fix(3, water)\n"
+                  "p[4], h[4] = p[1], h[3] - 0.85*(h[3] - water.h(p=p[1], s=s[3]))\nkj.states.fix(4, water)\nkj.states.display()",
+                  "Ts = water.Ts_diagram()\nfor i in [1, 2, 3, 4]:\n    Ts.plot_state(kj.states[i])\n"
+                  "Ts.plot_process(kj.states[1], kj.states[2], path='isentropic')\n"
+                  "Ts.plot_process(kj.states[2], kj.states[3], path='isobaric')\n"
+                  "Ts.plot_process(kj.states[3], kj.states[4], path='nonideal')\n"
+                  "Ts.plot_process(kj.states[4], kj.states[1], path='isobaric');"],
+        "use": """
+          const row = [...$("results").children].find(li => li.textContent.includes("T-s diagram of a cycle"));
+          row.click();
+          await wait("the snippet", () => $("about").querySelector("img")?.naturalWidth);
+          row.scrollIntoView({ block: "center" });
+        """,
+    },
+    "homework": {
+        "notebook": "Heat Transfer/Homework 3/Fin/Fin.ipynb", "preset": "heat transfer", "show": 4, "wider": 9,
+        "cells": ['D = Quantity(5, "mm")\nL = Quantity(40, "mm")\nk_Al = Quantity(180, "W/m/K")\nh_air = Quantity(35, "W/m^2/K")\n'
+                  'T_b = Quantity(85, "degC")\nT_inf = Quantity(20, "degC")',
+                  '%%kilojoule\n"#### (a) Fin parameter"\nm = ((4*h_air/(k_Al*D))**(1/2)).to("1/m")',
+                  '%%kilojoule\n"#### (b) Heat rate"\nq_f = (h_air*pi*D*L*(T_b - T_inf)*tanh(m*L)/(m*L)).to("W")',
+                  '%%kilojoule\n"#### (c) Fin efficiency"\neta_f = (tanh(m*L)/(m*L)).to("")',
+                  'kj.check_solutions(["m", "q_f", "eta_f"])'],
+        "course": ["m", "q_f", "eta_f"],
+        "says": ["Set up the software", "Get the latest files", "3 of 3 right", "Make the files to turn in", "Show the files"],
+    },
 }
 
 #: `use`, run in the view's own page
@@ -111,10 +147,59 @@ def run(path, cells):
     import nbformat
     from nbclient import NotebookClient
 
+    path.parent.mkdir(parents=True, exist_ok=True)
     notebook = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell(source) for source in cells])
     notebook.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
     NotebookClient(notebook, timeout=300, kernel_name="python3", resources={"metadata": {"path": str(path.parent)}}).execute()
     nbformat.write(notebook, path)
+
+
+def hand_out(work, picture):
+    """A course folder as a student has it, with the picture's notebook in it, worked: cloned from its
+    instructor's repository, its software installed, its files up to date, and the notebook checked and exported"""
+    notebook = work / picture["notebook"]
+    course = work / Path(picture["notebook"]).parts[0]
+    source = work.parent / "instructor"
+
+    def do(*command, cwd):
+        done = subprocess.run([str(c) for c in command], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if done.returncode:
+            raise SystemExit(f"{' '.join(map(str, command))}\n{done.stdout}\n{done.stderr}")
+
+    header = HEADER.format(preset=picture["preset"])
+    there = source / notebook.parent.relative_to(course)
+    there.mkdir(parents=True)
+    # the answers' hashes, from the notebook itself: here, and in no other folder
+    run(work.parent / "answers" / notebook.name, [header, *picture["cells"][:-1],
+        f"kj.store_solutions({picture['course']!r}, filename={str(there / '.solution_hashes')!r}, copy_to_student=False, "
+        f"ext_hash_location={str(work.parent / 'nowhere')!r})"])
+    (source / "pyproject.toml").write_text(
+        '[project]\nname = "heat-transfer"\nversion = "2027.1"\nrequires-python = ">=3.14"\ndependencies = ["kilojoule"]\n\n'
+        f"[tool.uv.sources]\nkilojoule = {{ path = '{ROOT.as_posix()}', editable = true }}\n", encoding="utf-8")
+    (source / ".gitignore").write_text(".venv/\nuv.lock\n", encoding="utf-8")
+    do("git", "init", "-q", cwd=source)
+    do("git", "add", "-A", cwd=source)
+    do("git", "-c", "user.name=Instructor", "-c", "user.email=instructor@example.edu", "commit", "-qm", "Homework 3", cwd=source)
+    do("git", "clone", "-q", source, course, cwd=work)
+    do("uv", "sync", "--inexact", cwd=course)
+    do(sys.executable, "-m", "kilojoule", "course", "update", cwd=course)
+    run(notebook, [header, *picture["cells"]])
+    for step in ("check", "export"):
+        do(sys.executable, "-m", "kilojoule", "homework", step, notebook.name, cwd=notebook.parent)
+
+
+def clear(folder):
+    """Delete the folder it worked in, git's read-only files among it, and say so if something holds on to it"""
+    def writable(function, path, _):
+        os.chmod(path, stat.S_IWRITE)
+        function(path)
+
+    for _ in range(10):  # VS Code's other processes take a moment to let go
+        try:
+            return shutil.rmtree(folder, onexc=writable)
+        except OSError:
+            time.sleep(1)
+    print(f"couldn't delete all of {folder}")
 
 
 def frame_of(page, view, seconds=60):
@@ -145,10 +230,17 @@ def main():
     work = folder / "work"
     work.mkdir()
     os.environ["PYTHONPATH"] = str(ROOT)  # the notebooks' kernel, and the extension's Python
-    for name in names:
+
+    def prepare(name):
         picture = PICTURES[name]
-        run(work / picture["notebook"], [HEADER.format(preset=picture["preset"]), *picture["cells"]])
+        if "course" in picture:
+            hand_out(work, picture)
+        else:
+            run(work / picture["notebook"], [HEADER.format(preset=picture["preset"]), *picture["cells"]])
         print(f"ran {picture['notebook']}", flush=True)
+
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(prepare, names))
     user = folder / "user" / "User"
     user.mkdir(parents=True)
     (user / "settings.json").write_text(json.dumps({**SETTINGS, "kilojoule.pythonPath": sys.executable}), encoding="utf-8")
@@ -191,8 +283,11 @@ def main():
                 ready.unlink(missing_ok=True)
                 if said != "ok":
                     raise SystemExit(f"{name}: {said}")
-                frame = frame_of(page, PICTURES[name].get("title", name.capitalize()))
-                frame.evaluate(USE % picture["use"])
+                if "says" in picture:  # a list of VS Code's own, in the window itself
+                    for words in picture["says"]:
+                        page.locator(".sidebar").get_by_text(words).first.wait_for(timeout=120_000)
+                else:
+                    frame_of(page, PICTURES[name].get("title", name.capitalize())).evaluate(USE % picture["use"])
                 page.wait_for_timeout(6000)
                 if not count:
                     continue
@@ -206,7 +301,8 @@ def main():
         if args.keep:
             print(f"kept: {folder}")
         else:
-            shutil.rmtree(folder, ignore_errors=True)
+            code.wait(30)
+            clear(folder)
     return 0
 
 
