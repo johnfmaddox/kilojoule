@@ -35,7 +35,15 @@ typed = "last digit"
 #: whether a property value has its source's uncertainty (``uncertainty.properties``)
 properties = True
 
+#: whether the uncertainties that take solving again are found (``uncertainty.slow``): those of a
+#: differential equation's solution, and of a function a formula gives
+slow = True
+
 TYPED = ("last digit", "half digit", "exact")
+
+#: how far uncertainties are followed in a cell or on a line (``--uncertainty``, ``#[uncertainty=...]``):
+#: all of them, all but the slow ones, or none
+LEVELS = ("on", "quick", "off")
 
 
 def dimensionless(value: float | np.ndarray) -> Quantity:

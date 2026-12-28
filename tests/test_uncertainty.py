@@ -406,7 +406,7 @@ def test_a_marker_kilojoule_cant_read_says_so():
     from kilojoule.rubric._markers import marker_problem, parse_marker
 
     assert parse_marker("[uncertainty=sometimes]") is None
-    assert "needs none, results or all, or absolute or relative" in marker_problem("[uncertainty=sometimes]")
+    assert "needs none, results or all" in marker_problem("[uncertainty=sometimes]")
     marker = parse_marker("[uncertainty=all uncertainty=relative sigfigs=4]")
     assert (marker.uncertainty, marker.uncertainty_form, marker.sigfigs) == ("all", "relative", 4)
     assert "repeats" in marker_problem("[uncertainty=all uncertainty=none]")
@@ -868,3 +868,68 @@ def test_a_condition_typed_in_a_numeric_solution():
     _, n = _latex(source, {"Unknown": Unknown}, solve=True)
     closed = n["T_a"] + (Quantity(90.0, "degC") - n["T_a"])*np.exp(-Quantity(180, "s")/n["tau"])
     assert float(u(n["T_1"])) == pytest.approx(float(u(closed)), rel=2e-2)
+
+
+# ------------------------------------------------------------ turning it off
+
+
+_WALL = 'L = Quantity(2.50, "m")\nW = Quantity(0.5, "m"){marker}\nA = L*W\n'
+
+
+def test_a_line_or_a_cell_can_turn_it_off():
+    _, n = _latex(_WALL.format(marker="  #[uncertainty=off]"))
+    assert n["W"].is_exact and u(n["L"]) == pytest.approx(0.01) and u(n["A"]) == pytest.approx(0.005)
+    _, n = _latex(_WALL.format(marker=""), uncertainty="off")
+    assert all(n[name].is_exact for name in "LWA") and n["A"].magnitude == 1.25
+    # and back on, inside one that's off
+    _, n = _latex(_WALL.format(marker="  #[uncertainty=on]"), uncertainty=False)
+    assert n["L"].is_exact and u(n["W"]) == pytest.approx(0.1) and n["A"].is_exact
+    with params.context(uncertainty={"track": False}):
+        _, n = _latex(_WALL.format(marker=""))
+        assert n["A"].is_exact
+        _, n = _latex(_WALL.format(marker=""), uncertainty=True)
+        assert u(n["A"]) == pytest.approx(math.hypot(0.01*0.5, 0.1*2.5))
+    with pytest.raises(TypeError):
+        _latex(_WALL.format(marker=""), uncertainty="some")
+
+
+def test_off_is_not_none():
+    shown, n = _latex(_WALL.format(marker="  #[uncertainty=none]"), namespace=None)
+    assert u(n["W"]) == pytest.approx(0.1)  # hidden, and still there
+    _, n = _latex('L = Quantity(2.50, "m")  #[uncertainty=sometimes]\n')
+    assert u(n["L"]) == pytest.approx(0.01)  # a marker that can't be read changes nothing
+
+
+def test_the_magic_takes_it():
+    from IPython.core.magic_arguments import parse_argstring
+
+    from kilojoule.magics import KilojouleMagics
+
+    magic = KilojouleMagics.kilojoule
+    assert parse_argstring(magic, "").uncertainty is None
+    assert parse_argstring(magic, "--no-uncertainty").uncertainty == "off"
+    assert parse_argstring(magic, "--uncertainty").uncertainty == "on"
+    assert parse_argstring(magic, "--uncertainty quick --solve").uncertainty == "quick"
+
+
+@pytest.mark.parametrize("how", ["setting", "cell", "line"])
+def test_the_slow_ones_can_be_left_out(how):
+    from kilojoule._showcalc.unknowns import Unknown
+
+    source = _COOLING.format(marker="")
+    options, setting = {}, {}
+    if how == "cell":
+        options = {"uncertainty": "quick"}
+    elif how == "line":
+        source = source.replace('T_b(Quantity(0, "min")) == T_i\n', 'T_b(Quantity(0, "min")) == T_i  #[uncertainty=quick]\n')
+    else:
+        setting = {"slow": False}
+    with params.context(uncertainty=setting):
+        _, n = _latex(source + "tau = M*c_p/UA\n", {"Unknown": Unknown}, solve=True, **options)
+        assert n["T_1"].is_exact and n["rate"].is_exact and not n["tau"].is_exact  # the rest is still followed
+        formula = kj.formulas.heat_transfer.lumped_capacitance_temperature
+        given = dict(T_i=Quantity(90.0, "degC"), T_inf=Quantity(20.0, "degC"), tau_t=Quantity(180., "s"))
+        if how == "setting":
+            assert formula(**given)(Quantity(600, "s")).is_exact
+            _, n = _latex(source, {"Unknown": Unknown}, solve=True, uncertainty="on")  # a cell says otherwise
+            assert not n["T_1"].is_exact

@@ -754,8 +754,9 @@ def _follow_uncertainty(block, namespace, registry, known):
     if not _uncertainty.tracking() or not block.values or not variables:
         return
     if block.group is not None:
-        with _expressions.guarded("a solved function"):
-            _follow_functions(block, namespace, registry, known)
+        if _uncertainty.slow():  # each cause takes solving the block twice more
+            with _expressions.guarded("a solved function"):
+                _follow_functions(block, namespace, registry, known)
         return
     quiet = _uncertainty._perturbing.set(True)  # evaluated again for the uncertainty alone: no notes of its own
     try:

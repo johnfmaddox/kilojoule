@@ -1575,7 +1575,8 @@ class Formula:
             return found
 
         found = build(given)
-        found._changes = changes
+        if _uncertainty.slow():  # each uncertain value given takes making the function twice more
+            found._changes = changes
         return found
 
     def _symbolic(self, target, given):

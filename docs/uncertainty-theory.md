@@ -445,6 +445,7 @@ As implemented:
 - The perturbed problems are solved numerically, whichever way the solution itself was found: integrated with LSODA [18, 19] to a relative tolerance of $10^{-10}$, with a boundary-value problem solved by shooting. Each cause takes two solutions. If that fails for a problem whose solution was found in closed form, the perturbed problems are solved in closed form too.
 - $\delta_l y(t)$ is kept as a function of $t$, so Section 8 applies to the solution: its value at an uncertain time, its derivative and its integral have their uncertainty.
 - An unknown number found along with the function (a time constant, a heat rate) gets half the difference of its two values.
+- With the setting `uncertainty.slow` off, or `quick` asked for in a cell or on a line, none of this is done, and the solution is exact. The same switch leaves out the uncertainty of a function that a formula gives (Section 8).
 
 A block cooling in air, $M c_p \ dT/dt = -UA (T - T_a)$ with $T(0) = T_i$, has the solution $T = T_a + (T_i - T_a) e^{-t/\tau}$ with $\tau = M c_p / UA$. Each part of the solved temperature's uncertainty at 10 min, against the partial derivative of the closed form times the input's uncertainty:
 

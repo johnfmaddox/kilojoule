@@ -480,6 +480,11 @@ def _parameters():
             "whether a property value has the uncertainty its source reports, or kiloJoule's estimate "
             "where the source gives none",
             _attribute("kilojoule._uncertainty", "properties")),
+        "uncertainty.slow": _Parameter(
+            True, _boolean,
+            "whether the uncertainties that take solving again are found: those of a differential "
+            "equation's solution, and of a function a formula gives; off, those are exact",
+            _attribute("kilojoule._uncertainty", "slow")),
         # -- display
         "display.significant_figures": _Parameter(
             "auto", _figures,

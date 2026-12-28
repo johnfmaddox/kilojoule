@@ -253,6 +253,8 @@ Flags go after the magic's name and apply to the whole cell.
 | `--solve numeric` | solve them that way: `auto`, `symbolic` or `numeric` ([How it solves](solver.md#how-it-solves)) |
 | `--no-solve` | don't solve this cell's equations |
 | `--strict` | stop at the first undefined name, as Python does |
+| `--no-uncertainty` | don't calculate uncertainties in this cell: what it calculates is exact ([Turning it off](uncertainty.md#turning-it-off)) |
+| `--uncertainty`, `--uncertainty quick` | calculate them, whatever the `uncertainty.track` setting says; with `quick`, all but the slow ones, such as a differential equation's |
 | `-P`, `--no-progression` | show each calculation as *symbols = result*, without the stage with values |
 | `-p`, `--progression` | show every stage (the default) |
 | `--rubric sr` | how this cell's marked lines appear in the rubric ([Grading rubrics](rubrics.md#equations)) |
@@ -294,6 +296,7 @@ A marker is a comment that starts with a bracket, `#[...]`. It changes how one l
 | `#[factors=off]` | show this line's unit conversions as converted values, not factors (`factors=on` where the setting is off) |
 | `#[uncertainty=results]`, `#[uncertainty=all]`, `#[uncertainty=none]` | where this line's values have their ±: the result, every number, or none ([Uncertainty](uncertainty.md#showing-it)) |
 | `#[uncertainty=relative]`, `#[uncertainty=absolute]` | the ± as a percentage, or in the value's units; with the one above, `#[uncertainty=all uncertainty=relative]` |
+| `#[uncertainty=off]`, `#[uncertainty=quick]`, `#[uncertainty=on]` | whether this line's uncertainties are calculated: none of them, all but the slow ones, or all ([Turning it off](uncertainty.md#turning-it-off)) |
 | `#[sigfigs=4]`, `#[sigfigs=auto]` | the significant figures of this line's values: a number, or each value's own from its uncertainty |
 | `#[eq:first-law]` | label the equation, which numbers it ([Equation labels](equations.md#equation-labels)) |
 | `#[tex.before="..."]`, `#[tex.after="..."]`, `#[tex.symbolic="..."]` | LaTeX of your own in the equation ([Raw LaTeX](equations.md#raw-latex)) |

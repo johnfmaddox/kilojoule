@@ -31,7 +31,8 @@ from .._showcalc import unknowns as _unknowns
 from .._showcalc.flow import HOOK, instrument
 from .._showcalc.parse import get_node_source
 from .._showcalc.render import as_assignment
-from .._uncertainty import _infer
+from .._uncertainty import LEVELS as UNCERTAINTY_LEVELS, _infer
+from .._uncertainty._core import following as _following
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
 from ..rubric import _answers as _rubric_answers
@@ -144,9 +145,17 @@ class Calculations:
         strict: bool = False,
         solve: str | bool | None = None,
         solved_lines: str | None = None,
+        uncertainty: str | bool | None = None,
         **kwargs: Any,
     ) -> None:
         """
+        :param uncertainty: whether the cell's uncertainties are calculated,
+            whatever the settings say: ``"on"`` (or True), ``"quick"`` (all
+            but the slow ones, such as a differential equation's), ``"off"``
+            (or False: what the cell calculates is exact), or ``None`` for
+            the settings'. The cell magic's ``--uncertainty`` and
+            ``--no-uncertainty``. A line's ``#[uncertainty=...]`` says
+            otherwise for that line
         :param namespace: namespace to execute/evaluate statements in (Default value = None, uses the caller's namespace)
         :param input_string: source to process (Default value = None, uses the current cell's input history)
         :param comments: re-display `#`-prefixed lines as Markdown instead of code (Default value = True).
@@ -246,8 +255,13 @@ class Calculations:
 
         token = _in_calculations.set(True)
         lines = _infer.cell_lines.set(self.input_lines)  # where a typed number's digits are read
+        if isinstance(uncertainty, bool):
+            uncertainty = "on" if uncertainty else "off"
+        if uncertainty is not None and uncertainty not in UNCERTAINTY_LEVELS:
+            raise TypeError(f"uncertainty must be None or one of {', '.join(map(repr, UNCERTAINTY_LEVELS))}, "
+                            f"not {uncertainty!r}")
         try:
-            with debug_logging(verbose):
+            with debug_logging(verbose), _following(uncertainty):
                 self.process_body()
         finally:
             _infer.cell_lines.reset(lines)
@@ -592,9 +606,11 @@ class Calculations:
         for rel in problems:
             self._add_markdown(f"**Not used by the solver:** {rel.reference()}: {rel.problem}.")
         try:
-            blocks = _solver.solve(registry, self.namespace, self.solve_method, self._cell,
-                                   add_column=lambda base, value, index: lenient.add_column(
-                                       base, value, f"{base}[{index!r}] (solved)", index))
+            # the line that completes the equations says how far their solution's uncertainty is followed
+            with _following(options.uncertainty_level if options is not None else None):
+                blocks = _solver.solve(registry, self.namespace, self.solve_method, self._cell,
+                                       add_column=lambda base, value, index: lenient.add_column(
+                                           base, value, f"{base}[{index!r}] (solved)", index))
         except Exception as error:
             # a fault in the solver: shown, and the cell goes on
             logger.exception("the solver failed after line %s", lenient.line)
@@ -1122,11 +1138,13 @@ class Calculations:
         """:meth:`_process_node`, with the statement's values written as
         its ``#[uncertainty=...]`` and ``#[sigfigs=...]`` markers say"""
         if options is None or (options.uncertainty is None and options.uncertainty_form is None
-                               and options.sigfigs is None):
+                               and options.sigfigs is None and options.uncertainty_level is None):
             return self._process_node(node, options)
+        from .._uncertainty import _core
         from ._latex import shown_as
 
-        with shown_as(options.uncertainty, options.uncertainty_form, options.sigfigs):
+        with shown_as(options.uncertainty, options.uncertainty_form, options.sigfigs), \
+                _core.following(options.uncertainty_level):
             return self._process_node(node, options)
 
     def _process_node(self, node, options=None):

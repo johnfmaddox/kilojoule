@@ -703,10 +703,71 @@ print(A.uncertainty, "|", A.relative_uncertainty, "|", A.is_exact, "|", A.magnit
 
 ## Turning it off
 
+Uncertainty can be turned off for a course, a notebook, a cell or a line. What's calculated with it off is exact: it has no uncertainty, and is shown to five figures as an exact value is.
+
+| Where | How |
+| --- | --- |
+| a course | `track = false` in the `[uncertainty]` section of the course's profile or `kilojoule.toml` ([Settings files](settings.md)) |
+| a notebook | `kj.setup(..., uncertainty={"track": False})` |
+| a cell | `%%kilojoule --no-uncertainty` |
+| a line | `#[uncertainty=off]` at its end, or on a line of its own above it |
+
+Each level can be turned back on inside one that's off: `%%kilojoule --uncertainty` for a cell in a notebook that has it off, and `#[uncertainty=on]` for a line in a cell that has it off. A value keeps the uncertainty it was calculated with, so a later line that uses an exact value gets nothing from it, and a value that already has an uncertainty brings it to a line calculated with tracking on.
+
+```python
+%%kilojoule
+#[uncertainty=results]
+L_wall = Quantity(2.50, "m")
+W_wall = Quantity(0.5, "m")  #[uncertainty=off]
+A_wall = L_wall*W_wall
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   L_{\mathrm{wall}} &=  \left(2.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   W_{\mathrm{wall}} &=  0.5\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   A_{\mathrm{wall}} &=   L_{\mathrm{wall}}  \cdot  W_{\mathrm{wall}}  \\
+>     &=  2.50\ \mathrm{m}  \cdot  0.5\ \mathrm{m} \\
+>     &= \left(1.250\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.005}}}\right)\ \mathrm{m}^{2}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+`#[uncertainty=off]` is not `#[uncertainty=none]`: `none` hides the ± of a line whose uncertainty is still calculated and carried on, and `off` doesn't calculate it.
+
+### The ones that take time
+
+Most uncertainties cost little: a rule of arithmetic, or two more evaluations of a function. Two kinds take solving again, twice for each uncertain value: the solution of a [differential equation](#differential-equations), and a function a formula gives. `quick` leaves those out and keeps the rest:
+
+| Where | How |
+| --- | --- |
+| a course | `slow = false` in the `[uncertainty]` section |
+| a notebook | `kj.setup(..., uncertainty={"slow": False})` |
+| a cell | `%%kilojoule --uncertainty quick` |
+| a line | `#[uncertainty=quick]` on the line that completes the equations, which is where they're solved |
+
+A function solved with `quick` is exact, and so are its values. `%%kilojoule --uncertainty` and `#[uncertainty=on]` turn the slow ones back on for a cell or a line.
+
+### What else can be set
+
 | Setting | What it does |
 | --- | --- |
 | `uncertainty.typed` | `"last digit"` (default): 2.5 is ±0.1. `"half digit"`: ±0.05. `"exact"`: a typed number has none |
 | `uncertainty.properties` | `False`: a property value has only its inputs' uncertainty |
 | `uncertainty.track` | `False`: nothing is followed, and every value is exact |
+| `uncertainty.slow` | `False`: the uncertainties that take solving again aren't found |
 
 These change what a result's uncertainty is, so they go in a notebook's `kj.setup(uncertainty={...})` or in a profile, where a reader can see them, and not in your own `kilojoule.toml`. For five figures on every value, as in kiloJoule 0.6, set `display.significant_figures = 5`.

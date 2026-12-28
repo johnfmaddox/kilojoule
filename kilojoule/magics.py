@@ -66,6 +66,15 @@ def _solve(text):
     return text
 
 
+def _uncertainty(text):
+    """``--uncertainty LEVEL``: on, quick or off"""
+    from ._uncertainty import LEVELS
+
+    if text not in LEVELS:
+        raise ArgumentTypeError(f"--uncertainty takes no value, or one of {', '.join(LEVELS)}, not {text!r}")
+    return text
+
+
 def _passes(text):
     """``--passes``: a positive number or ``all``"""
     try:
@@ -157,6 +166,28 @@ _ARGUMENTS = [
         default=None,
         action="store_false",
         help="Don't solve this cell's equations, whatever the solver.enabled setting says",
+    ),
+    argument(
+        "--uncertainty",
+        dest="uncertainty",
+        default=None,
+        nargs="?",
+        const="on",
+        type=_uncertainty,
+        metavar="LEVEL",
+        help=(
+            "Calculate this cell's uncertainties, whatever the uncertainty.track setting says; "
+            "with a LEVEL: on (all of them), quick (all but the slow ones, such as a differential "
+            "equation's) or off"
+        ),
+    ),
+    argument(
+        "--no-uncertainty",
+        dest="uncertainty",
+        default=None,
+        action="store_const",
+        const="off",
+        help="Don't calculate uncertainties in this cell: what it calculates is exact",
     ),
     argument(
         "--rubric",

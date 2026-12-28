@@ -95,6 +95,9 @@ _FACTOR_CHOICES = {"on": True, "off": False}
 _UNCERTAINTY_RE = re.compile(r"^uncertainty=(?P<choices>.*)$", re.I)
 UNCERTAINTY_SHOWN = ("none", "results", "all")
 UNCERTAINTY_FORMS = ("absolute", "relative")
+# uncertainty=off, uncertainty=quick, uncertainty=on: whether the line's
+# uncertainties are calculated at all
+UNCERTAINTY_LEVELS = ("on", "quick", "off")
 # sigfigs=4, sigfigs=auto: the significant figures of the line's values
 _SIGFIGS_RE = re.compile(r"^sigfigs=(?P<count>.*)$", re.I)
 # solve=numeric: how the solver solves the equations solved with the line
@@ -305,6 +308,7 @@ class Marker:
     factors: Optional[bool] = None
     uncertainty: Optional[str] = None
     uncertainty_form: Optional[str] = None
+    uncertainty_level: Optional[str] = None
     sigfigs: Optional[int | str] = None
     solve: Optional[str] = None
     tex: dict = field(default_factory=dict)
@@ -326,6 +330,7 @@ class Marker:
             or self.show is not None
             or self.passes is not None or self.factors is not None or self.solve is not None
             or self.uncertainty is not None or self.uncertainty_form is not None or self.sigfigs is not None
+            or self.uncertainty_level is not None
             or self.label is not None or bool(self.tex)
         )
 
@@ -529,10 +534,12 @@ def _parse(text):
         if uncertainty:
             # where (none, results, all) and how (absolute, relative): one option for each
             choice = uncertainty.group("choices").lower()
-            name = "uncertainty" if choice in UNCERTAINTY_SHOWN else "uncertainty_form"
-            if choice not in UNCERTAINTY_SHOWN and choice not in UNCERTAINTY_FORMS:
-                return None, (f"`{tok}` needs none, results or all, or absolute or relative, as in "
-                              "`uncertainty=results` or `uncertainty=all uncertainty=relative`")
+            name = ("uncertainty" if choice in UNCERTAINTY_SHOWN else
+                    "uncertainty_level" if choice in UNCERTAINTY_LEVELS else "uncertainty_form")
+            if choice not in UNCERTAINTY_SHOWN + UNCERTAINTY_FORMS + UNCERTAINTY_LEVELS:
+                return None, (f"`{tok}` needs none, results or all (where it's shown), absolute or relative "
+                              "(how), or on, quick or off (whether it's calculated), as in "
+                              "`uncertainty=results` or `uncertainty=off`")
             if getattr(marker, name) is not None:
                 return None, f"`{tok}` repeats `uncertainty={getattr(marker, name)}`"
             setattr(marker, name, choice)
@@ -1294,6 +1301,10 @@ class DisplayOptions:
     ``results``, ``all``), or None for the notebook's setting"""
     uncertainty_form: Optional[str] = None
     """``absolute`` or ``relative``, or None for the notebook's setting"""
+    uncertainty_level: Optional[str] = None
+    """whether the statement's uncertainties are calculated: ``on``,
+    ``quick`` (all but the slow ones) or ``off``, or None for the cell's
+    and the notebook's"""
     sigfigs: Optional[int | str] = None
     """the significant figures of the statement's values, a number or
     ``auto``, or None for the notebook's setting"""
@@ -1453,7 +1464,7 @@ def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
                 old, new = ("on" if v else "off" for v in (current.factors, marker.factors))
                 problems.append((row, f"`factors={new}` replaces `factors={old}` from an earlier marker"))
             current.factors = marker.factors
-        for name in ("uncertainty", "uncertainty_form", "sigfigs"):
+        for name in ("uncertainty", "uncertainty_form", "uncertainty_level", "sigfigs"):
             new = getattr(marker, name)
             if new is not None:
                 old = getattr(current, name)

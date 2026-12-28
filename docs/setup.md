@@ -232,6 +232,7 @@ display(Markdown("\n".join(_rows)))
 | `uncertainty.track` | whether values carry an uncertainty through calculations; off, every value is exact | `True` |
 | `uncertainty.typed` | the uncertainty of a number typed with a decimal point in Quantity(...) and no uncertainty given: 'last digit' (2.5 is ±0.1), 'half digit' (±0.05) or 'exact' (none); a number typed without a decimal point is always exact | `'last digit'` |
 | `uncertainty.properties` | whether a property value has the uncertainty its source reports, or kiloJoule's estimate where the source gives none | `True` |
+| `uncertainty.slow` | whether the uncertainties that take solving again are found: those of a differential equation's solution, and of a function a formula gives; off, those are exact | `True` |
 | `display.significant_figures` | significant figures of values in `%%kilojoule` output and Summary: 'auto' shows a value with an uncertainty to its last certain digit, whether or not the uncertainty is shown, and an exact one with 5; a number, 1 to 15, shows every value with that many; a line's #[sigfigs=...] says otherwise | `'auto'` |
 | `display.uncertainty` | where a value is shown with its uncertainty: 'none', 'results' (a value typed in and a calculation's result, not the values substituted into it) or 'all'; a line's #[uncertainty=...] says otherwise | `'none'` |
 | `display.uncertainty_form` | how an uncertainty is written: 'absolute', (2.50 ± 0.01) m, or 'relative', 2.50 m ± 0.4 %; a temperature in °C or °F and a value of zero are always absolute | `'absolute'` |

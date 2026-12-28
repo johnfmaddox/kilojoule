@@ -56,6 +56,9 @@ _DRAWS = 200
 _MAX_GATHERED = 300
 
 _untracked = contextvars.ContextVar("kilojoule_untracked", default=False)
+#: what a cell or a line says of following uncertainties, over the settings: ``(track, slow)``,
+#: each ``None`` where it says nothing
+_asked = contextvars.ContextVar("kilojoule_uncertainty_asked", default=(None, None))
 _perturbing = contextvars.ContextVar("kilojoule_perturbing", default=False)
 _numbers = itertools.count(1)
 
@@ -66,7 +69,37 @@ class UncertaintyWarning(UserWarning):
 
 def tracking() -> bool:
     """Whether uncertainties are followed now"""
-    return _package.track and not _untracked.get()
+    if _untracked.get():
+        return False
+    asked = _asked.get()[0]
+    return _package.track if asked is None else asked
+
+
+def slow() -> bool:
+    """Whether the uncertainties that take solving again are found now: a
+    differential equation's solution's, and those of a function a formula
+    gives"""
+    asked = _asked.get()[1]
+    return _package.slow if asked is None else asked
+
+
+@contextlib.contextmanager
+def following(level: str | None) -> Iterator[None]:
+    """Follow uncertainties inside a ``with`` as a cell's ``--uncertainty``
+    or a line's ``#[uncertainty=...]`` says, whatever the settings
+
+    :param level: ``"on"`` (all of them), ``"quick"`` (all but the slow
+        ones), ``"off"`` (none: what's calculated is exact), or ``None``
+        to leave things as they are
+    """
+    if level is None:
+        yield
+        return
+    token = _asked.set({"on": (True, True), "quick": (True, False), "off": (False, None)}[level])
+    try:
+        yield
+    finally:
+        _asked.reset(token)
 
 
 @contextlib.contextmanager

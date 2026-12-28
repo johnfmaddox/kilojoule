@@ -43,7 +43,12 @@ hand or in results:
   trade-offs (docs/optimizer.md). Both work in plain Python too.
 - Uncertainty carried through a calculation, from the digits a value is
   typed with and from what property sources report (docs/uncertainty.md;
-  the method and its sources are in docs/uncertainty-theory.md).
+  the method and its sources are in docs/uncertainty-theory.md). It can
+  be turned off for a course or a notebook (``uncertainty.track``), a
+  cell (``--no-uncertainty``) or a line (``#[uncertainty=off]``), and
+  ``uncertainty.slow``, ``--uncertainty quick`` and
+  ``#[uncertainty=quick]`` leave out the ones that take solving again,
+  such as a differential equation's.
 - Matrices and vectors with units, index notation, and gradient,
   divergence, curl and Laplacian (docs/matrices.md).
 - Loops, ``if`` statements, limits and unit conversions shown as they'd be
