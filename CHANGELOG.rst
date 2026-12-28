@@ -4,10 +4,14 @@ Changelog
 
 Version 0.7.0
 =============
-kiloJoule solves equations now, and it carries uncertainty. This release
-also has a formula library, matrices, tools for making and grading
-coursework, extensions for VS Code and JupyterLab, and new docs. It
-changes how a notebook begins, and needs Python 3.14.
+kiloJoule can now find unknowns: write the equations as they come from
+the problem, with the unknown anywhere in them, and it does the algebra
+or calculus, or solves them numerically where that can't be done. Until
+now each line had to be rearranged by hand to give its result. This
+release also carries uncertainty through a calculation, and has a formula
+library, matrices, tools for making and grading coursework, extensions
+for VS Code and JupyterLab, and new docs. It changes how a notebook
+begins, and needs Python 3.14.
 
 **Updating a notebook.** A notebook starts with ``import kilojoule as
 kj``, ``from kilojoule.symbols import *`` and ``kj.setup(...)``, which
@@ -33,10 +37,10 @@ hand or in results:
 
 **Calculations**
 
-- A solver for equations with unknowns, differential equations and
-  integrals, which shows its steps (docs/solver.md), and an optimizer for
-  design problems, with targets and trade-offs (docs/optimizer.md). Both
-  work in plain Python too.
+- A solver, which finds the unknowns in one equation or several at once,
+  and solves differential equations and integrals (docs/solver.md), and an
+  optimizer, which picks the best values for a design, with targets and
+  trade-offs (docs/optimizer.md). Both work in plain Python too.
 - Uncertainty carried through a calculation, from the digits a value is
   typed with and from what property sources report (docs/uncertainty.md).
 - Matrices and vectors with units, index notation, and gradient,
