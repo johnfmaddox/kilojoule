@@ -213,7 +213,7 @@ In convection, …
 
 - **Hand work.** Write the solution on one page, in the order it's thought through, and save the page as a picture. In each step, `#to-N` after the picture's name shows its top N percent, so the page is uncovered a part at a time as the cell grows. What earlier steps showed is paler; what the step adds is at full strength. A step that uncovers no more than the one before, as when a tour keeps one figure up, shows it all at full strength. A step can also have a picture all its own, with no `#to-N`.
 - **Beside the cell.** The picture and the cell have the left half, and what kiloJoule shows has the right, so the hand work and the typed work can be read against each other.
-- **A tour.** A walkthrough whose steps have pictures and no code is a guide to an interface, or an answer that is reasoned out on a figure: each step is its picture, with its text above. The picture has the full width, or less when that would make it taller than the window has room for. So is a step that comes before the cell has any lines.
+- **A tour.** [The tour of the VS Code extension](vscode-tour.md) is one. A walkthrough whose steps have pictures and no code is a guide to an interface, or an answer that is reasoned out on a figure: each step is its picture, with its text above. The picture has the full width, or less when that would make it taller than the window has room for. So is a step that comes before the cell has any lines.
 - **PNG, JPEG, GIF, SVG and WebP** pictures are taken. A picture is inside the page once, however many steps show it. One 1600 pixels wide is enough for a panel, and the build says so when the pictures pass 2 MB.
 
 The animated picture and the PDF have the pictures too.
@@ -256,6 +256,6 @@ To put a walkthrough in a page of your own, use a frame: `<iframe class="kj-walk
 
 - A recording to show how narration sounds: the walkthrough above has none. A video of a narrated walkthrough, for where neither a page nor a silent picture will do; it needs ffmpeg.
 - A recording of hand work as it's written, such as a tablet's screen recording, played with its step.
-- A walkthrough with pictures to show them: the one above has none.
+- A walkthrough with hand work to show it.
 - The same steps as a notebook, and as pages shaped for a slide: the PDF's are a sheet of paper's.
-- Guides to the VS Code and JupyterLab extensions written this way: the steps can show their views, and none is written yet.
+- A tour of the JupyterLab extension, like the one of the VS Code extension.

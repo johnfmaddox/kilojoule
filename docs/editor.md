@@ -10,6 +10,8 @@ kiloJoule's extension for VS Code puts formulas and ready-made code in the noteb
 
 In JupyterLab and Jupyter Notebook, the first three come with kiloJoule itself: see [the JupyterLab extension](jupyterlab.md).
 
+To see them in use, step through [the tour](vscode-tour.md).
+
 ## Installing it
 
 It isn't on the Marketplace yet. From a clone of kiloJoule's repository:

@@ -27,6 +27,8 @@ ships: Çengel's and Bergman's tables are deprecated in favor of public
 sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
 kiloJoule now needs Python 3.14.
 
+- The docs have a tour of the VS Code extension: five of its views, each in
+  use beside a notebook, to step through (docs/vscode-tour.md).
 - Fixed: a copy of a cell that the solver or the optimizer had solved
   used the first cell's equations and limits along with its own. A copied
   search stopped with "more equations than unknowns" or "the objective

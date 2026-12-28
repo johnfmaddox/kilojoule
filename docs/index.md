@@ -362,6 +362,7 @@ Checking and turning in homework <homework>
 :caption: Setting up
 
 VS Code extension <editor>
+VS Code tour <vscode-tour>
 JupyterLab extension <jupyterlab>
 In a browser <lite>
 The kilojoule command <command-line>
