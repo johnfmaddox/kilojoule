@@ -7,7 +7,7 @@
 
 **Calculations that show their work.**
 
-kiloJoule is a Python package for engineering and science calculations in Jupyter notebooks. You write each step as ordinary Python. kiloJoule keeps the units, looks up the property data, and typesets the step with its numbers in it, the way you'd write it out by hand.
+kiloJoule is a Python package for engineering and science calculations in Jupyter notebooks. You write each step as ordinary Python. kiloJoule keeps the units, looks up the property data, and typesets the step with its numbers in it, the way you'd write it out by hand. The result is a calculation someone else can check: every number has its units, its significant figures and its source.
 
 ![PyPI - Version](https://img.shields.io/pypi/v/kilojoule)
 ![PyPI - License](https://img.shields.io/pypi/l/kilojoule)
@@ -43,6 +43,18 @@ Wdot_t = (eta_t*mdot*(h_1 - h_2s)).to("MW")
 
 The cell is the solution. Nothing is typed twice, so the numbers on the page are the numbers that were calculated: change a value, run the notebook again, and the write-up follows.
 
+## Good practice, built in
+
+A calculation that someone else has to check, grade or build on needs more than the right number. kiloJoule does on every line what a careful engineer does by hand:
+
+- **Every step shows its work.** The equation in symbols, then the numbers that went into it with their units, then the result: the layout a hand calculation is taught in and a reviewer expects.
+- **Units are checked.** Every number has its units, a conversion is shown as the factor it is, and units that don't agree stop the calculation on the line with the mistake.
+- **Digits mean something.** Each value carries its uncertainty, so a result is shown to the figures that are known and no further, and it can say where its uncertainty comes from.
+- **Every value has a source.** Properties and formulas come from published references, and the notebook lists the ones it used.
+- **Formulas stay in their range.** A correlation used outside the conditions it was fitted for gives a warning, and so does a property outside what its data covers.
+- **Results are checked.** A solution is put back into its equations, and each one shows both sides agreeing, or the difference when they don't.
+- **The record is the calculation.** The page you hand in is made from the code that ran, with the symbols your field uses, so the report can't disagree with the numbers. It goes out as a notebook, a web page or a PDF.
+
 ## Watch a solution develop
 
 A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in.
@@ -68,7 +80,22 @@ q_sun == h*(T_s - T_air) + q_rad
 
 <img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/solve.png" width="510" alt="What the cell shows: the two equations with the unknown surface temperature marked, then with their numbers, a check that both sides are 800 W/m², and the solution: a radiative flux of 382.42 W/m² and a surface temperature of 59.798 °C">
 
-Differential equations, matrix equations and vector calculus are written the same way.
+Matrix equations and vector calculus are written the same way.
+
+### Solves differential equations
+
+An unknown can be a function. Write its derivative as `kj.d(T_c)/kj.d(t)` and give the conditions it meets. kiloJoule solves the equation in symbols when it has such a solution, and shows the steps; otherwise it solves it numerically. Here coffee at 88 °C cools in a 22 °C room:
+
+```python
+%%kilojoule --solve
+t = kj.Variable("min")
+T_c = Unknown("degC", of=t)
+tau*kj.d(T_c)/kj.d(t) == -(T_c - T_room)
+T_c(t=Quantity(0, "min")) == Quantity(88, "degC")
+T_30 = T_c(Quantity(30, "min")).to("degC")
+```
+
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/ode.png" width="436" alt="What the cell shows: the differential equation with the unknown function marked, its initial condition checked, then the steps of the solution: separating the variables, integrating, the general solution, the constant from the initial condition, and the temperature as a function of time, 22.0 + 66.0 e^(-0.028571 t) °C. The temperature at 30 minutes is 50.009 °C">
 
 ### Knows the formulas, their ranges and their sources
 
@@ -82,6 +109,46 @@ Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)
 ```
 
 <img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/formulas.png" width="769" alt="What the cell shows: the Reynolds number, 7908, and the Prandtl number of air from its properties, then the Churchill-Bernstein correlation as an equation, with its numbers, and its result, a Nusselt number of 46.98, with a line naming Churchill and Bernstein (1977)">
+
+### Carries the uncertainty
+
+The digits you type say how well you know a number, or you state the uncertainty, and a property comes with the uncertainty its source reports. Every calculation carries those through, so each result is shown to its last certain digit. One setting shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
+
+```python
+steel = kj.solid.Properties("stainless steel 304")
+kj.params["display.uncertainty"] = "results"
+```
+
+```python
+%%kilojoule
+L = Quantity("3.00 ± 0.05 mm")
+T_i = Quantity(85.0, "degC")
+T_o = Quantity(82.5, "degC")
+k = steel.thermal_conductivity(temperature=T_i)
+q_flux = (k*(T_i - T_o)/L).to("kW/m^2")
+```
+
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/uncertainty.png" width="588" alt="What the cell shows: the wall's thickness, 3.00 ± 0.05 mm, the two temperatures, 85.0 ± 0.1 °C and 82.5 ± 0.1 °C, the thermal conductivity of the steel from its properties, 16.3 ± 0.7 W/(K·m), and the heat flux as an equation, with its numbers and a conversion factor, and its result, 14 ± 1 kW/m²">
+
+A result can say what its uncertainty comes from:
+
+```python
+q_flux.uncertainty_budget()
+```
+
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/budget.png" width="714" alt="A table of what the heat flux's uncertainty comes from: the inner temperature, 0.55 kW/m² and 31.6 % of the whole, from the last digit typed; the thermal conductivity of stainless steel 304, 0.54 kW/m² and 31.5 %, from the 4 % reported by Touloukian (1966); the outer temperature, 0.54 kW/m² and 31.5 %; and the thickness, 0.23 kW/m² and 5.5 %, as given">
+
+Nearly two thirds of it is the two temperature readings: each is good to 0.1 °C, but they are only 2.5 °C apart. The solver, the formulas and solved differential equations carry uncertainty too, and [How uncertainty is calculated](https://kilojoule.readthedocs.io/en/latest/uncertainty-theory.html) has the method and its references.
+
+### Cites its sources
+
+kiloJoule records the source of every property and formula as it's used. At the end of a notebook, one line lists them, each with what it was used for, along with the software and its versions:
+
+```python
+kj.Sources()
+```
+
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/sources.png" width="800" alt="What the cell shows after the formula example: under Equations and correlations, Churchill and Bernstein (1977) with its journal and DOI, used for Churchill-Bernstein; under Properties, the two papers behind air's properties, each with the properties it was used for; under Software, kiloJoule and CoolProp with their versions">
 
 ### Optimizes a design
 
@@ -103,7 +170,6 @@ The cell also shows how it got there: the cost as a formula, its derivative, and
 - **Units in every number.** Units from different systems go into one calculation, and the conversion is shown as a factor. Units that can't be combined are an error on the line with the mistake.
 - **Properties by name.** 137 fluids from CoolProp, NASA's fits for more than a thousand ideal gases, humid air, more than 150 solids and more than 60 surfaces, all asked for the same way and all from public sources.
 - **States in a table.** Two properties fix a state, and the table feeds the calculations and the property diagrams.
-- **Sources cited.** `kj.Sources()` lists the references behind every property and formula a notebook used.
 - **Figures in one style.** `kj.figures` draws schematics with labels that take their values from the calculation.
 - **Tools for teaching.** Student versions, printed worksheets, rubrics that score correct answers, and problem banks, all made from the solution notebook.
 - **Extensions for VS Code and JupyterLab** that search the formulas beside the notebook and insert the one you pick. JupyterLab's comes with `pip install kilojoule`.

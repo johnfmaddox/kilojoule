@@ -3,11 +3,11 @@
 :::{container} kj-lead
 **Calculations that show their work.**
 
-kiloJoule is a Python package for engineering and science calculations in Jupyter notebooks. You write each step as ordinary Python. kiloJoule keeps the units, looks up the property data, and typesets the step with its numbers in it, the way you'd write it out by hand.
+kiloJoule is a Python package for engineering and science calculations in Jupyter notebooks. You write each step as ordinary Python. kiloJoule keeps the units, looks up the property data, and typesets the step with its numbers in it, the way you'd write it out by hand. The result is a calculation someone else can check: every number has its units, its significant figures and its source.
 :::
 
 :::{container} kj-links
-[Get started](#get-started) [Try it in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb) [What it does](#what-it-does) [Source on GitHub](https://github.com/johnfmaddox/kilojoule)
+[Get started](#get-started) [Try it in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb) [What it does](#what-it-does) [Good practice](#good-practice-built-in) [Source on GitHub](https://github.com/johnfmaddox/kilojoule)
 :::
 
 A notebook starts with three lines, then says what's known:
@@ -32,6 +32,18 @@ A cell that starts with `%%kilojoule` then shows each calculation: the equation 
 
 The cell is the solution. Nothing is typed twice, so the numbers on the page are the numbers that were calculated: change a value, run the notebook again, and the write-up follows. Each property lookup shows the state it was asked for, and a unit conversion shows as the factor it is.
 
+## Good practice, built in
+
+A calculation that someone else has to check, grade or build on needs more than the right number. kiloJoule does on every line what a careful engineer does by hand:
+
+- **Every step shows its work.** The equation in symbols, then the numbers that went into it with their units, then the result: the layout a hand calculation is taught in and a reviewer expects ([Calculations](calculations.md)).
+- **Units are checked.** Every number has its units, a conversion is shown as the factor it is, and units that don't agree stop the calculation on the line with the mistake ([Units](#units-in-every-number)).
+- **Digits mean something.** Each value carries its uncertainty, so a result is shown to the figures that are known and no further, and it can say where its uncertainty comes from ([Uncertainty](#uncertainty-carried-through)).
+- **Every value has a source.** Properties and formulas come from published references, and the notebook lists the ones it used ([Sources](#sources-cited)).
+- **Formulas stay in their range.** A correlation used outside the conditions it was fitted for gives a warning, and so does a property outside what its data covers ([Formulas](#formulas-with-their-ranges-and-sources)).
+- **Results are checked.** A solution is put back into its equations, and each one shows both sides agreeing, or the difference when they don't ([Solving equations](#equations-solved-as-written)).
+- **The record is the calculation.** The page you hand in is made from the code that ran, with the symbols your field uses, so the report can't disagree with the numbers. It goes out as a notebook, a web page or a PDF ([Exporting](exporting.md)).
+
 ## Watch a solution develop
 
 A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in. It plays by itself while it's in view. Press any of its buttons to take over, or **Contents** to go to a step:
@@ -50,9 +62,13 @@ Every step was run: the frame shows what kiloJoule gave for the cell at that ste
 - [States in a table](#states-in-a-table-cycles-on-a-diagram)
   Two properties fix a state. The table feeds the calculations and the diagrams.
 - [Equations solved as written](#equations-solved-as-written)
-  Say what's unknown and state the equations, differential ones too.
+  Say what's unknown and state the equations.
+- [Differential equations](#differential-equations)
+  A derivative in an equation, and the solution is a function.
 - [Formulas with their sources](#formulas-with-their-ranges-and-sources)
   More than 500 formulas that know their range and where they come from.
+- [Uncertainty carried through](#uncertainty-carried-through)
+  Each result knows how well it's known, and shows the digits that are.
 - [Designs optimized](#designs-optimized)
   Name a design variable and what to make smallest or largest.
 - [Sources cited](#sources-cited)
@@ -164,7 +180,13 @@ A plate in the sun absorbs 800 W/m². It loses heat to the air by convection and
 ```
 ::::
 
-A derivative is written `kj.d(T_c)/kj.d(t)`, and the solution of a differential equation is a function. Coffee at 88 °C cools in a 22 °C room, and this one has a solution in symbols:
+Matrix equations, index notation and vector calculus are written the same way. See [Solving equations](solver.md) and [Matrices and vectors](matrices.md).
+
+### Differential equations
+
+An unknown can be a function. Declare it with what it's a function of, write its derivative as `kj.d(T_c)/kj.d(t)`, and give the conditions it meets. kiloJoule solves an equation in symbols when it has such a solution, and shows the steps; otherwise it solves it numerically. Initial-value and boundary-value problems, and systems of equations, are written the same way.
+
+Coffee at 88 °C cools in a 22 °C room:
 
 ```{literalinclude} front/solve.py
 :language: python
@@ -176,7 +198,7 @@ A derivative is written `kj.d(T_c)/kj.d(t)`, and the solution of a differential 
 ```
 ::::
 
-Matrix equations, index notation and vector calculus are written the same way. See [Solving equations](solver.md) and [Matrices and vectors](matrices.md).
+The solved function is used like any other: evaluated at a time, differentiated or integrated. See [Solving equations](solver.md).
 
 ### Formulas with their ranges and sources
 
@@ -208,6 +230,43 @@ In a calculation, a formula shows as its equation, warns when a value is outside
 
 See [Formulas](formulas.md), and [Formula sets](formulas/index.md) for the whole list.
 
+### Uncertainty carried through
+
+No measured value is exact, and a result is only as good as what went into it. A kiloJoule value carries its uncertainty: the digits you type say how well you know a number, or you state the uncertainty, and a property comes with the uncertainty its source reports. Every calculation carries those through, and the solver, the formulas and solved differential equations do too.
+
+By default you see the effect and not the uncertainty: each result is shown to its last certain digit. One setting shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
+
+```{literalinclude} front/uncertainty.py
+:language: python
+:start-after: "# %% show: setup-uncertainty"
+:end-before: "# %% show: uncertainty"
+```
+
+```{literalinclude} front/uncertainty.py
+:language: python
+:start-after: "# %% show: uncertainty"
+:end-before: "# %% show: budget"
+```
+
+::::{container} kj-output
+```{include} front/out/uncertainty.md
+```
+::::
+
+The thickness was given with its uncertainty, each temperature has the digits it was read to, and the conductivity has the 4 % its source reports. A result can say what its uncertainty comes from:
+
+```{literalinclude} front/uncertainty.py
+:language: python
+:start-after: "# %% show: budget"
+```
+
+::::{container} kj-output
+```{include} front/out/budget.md
+```
+::::
+
+Nearly two thirds of it is the two temperature readings: each is good to 0.1 °C, but they are only 2.5 °C apart. A better thermometer would improve this result more than a better value of the conductivity. See [Uncertainty](uncertainty.md), and [How uncertainty is calculated](uncertainty-theory.md) for the method and its references.
+
 ### Designs optimized
 
 Name a design variable and the result to make smallest or largest. kiloJoule searches for the best value, with calculus when the problem allows it, and shows how it got there. This is the thickness of insulation that costs least over ten years, counting the insulation and the heat lost through it:
@@ -226,7 +285,7 @@ It can also aim at a target value, or trade one goal off against another. See [O
 
 ### Sources cited
 
-`kj.Sources()` lists the references behind every property and formula a notebook used, so a report can cite them. After the formula example above:
+A result is only as trustworthy as the data behind it, and a report has to say where its values came from. kiloJoule records the source of every property and formula as it's used, and `kj.Sources()` at the end of a notebook lists them, each with what it was used for, along with the software and its versions. After the formula example above:
 
 ```{literalinclude} front/formulas.py
 :language: python
