@@ -95,3 +95,14 @@ def test_the_site_keeps_pyodides_own_versions(tool):
     assert tool.PYODIDE in lock_settings["pyodide_lock_url"]
     assert made["LiteBuildConfig"]["contents"] == ["files"]
     assert made["LiteBuildConfig"]["federated_extensions"] == [str(Path("wheels/kilojoule-1-py3-none-any.whl"))]
+
+
+def test_a_python_without_a_user_packages_folder(monkeypatch):
+    # Pyodide's: `import kilojoule` failed there
+    import site
+
+    from kilojoule._uncertainty import _infer
+
+    monkeypatch.setattr(site, "getusersitepackages", lambda: None)
+    folders = _infer._installed()
+    assert folders and all(isinstance(folder, str) for folder in folders)

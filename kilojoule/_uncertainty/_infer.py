@@ -49,7 +49,8 @@ def _installed():
         found += [*site.getsitepackages(), site.getusersitepackages()]
     except Exception:  # a virtual environment without them
         pass
-    return tuple(dict.fromkeys(os.path.normcase(os.path.abspath(path)) + os.sep for path in found))
+    # a browser's Python has no user packages folder: getusersitepackages() is None there
+    return tuple(dict.fromkeys(os.path.normcase(os.path.abspath(path)) + os.sep for path in found if path))
 
 
 _SITE = _installed()
