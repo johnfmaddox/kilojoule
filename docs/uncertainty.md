@@ -244,6 +244,7 @@ A style's `size` is `"small"` (an exponent's size) or `"smaller"`; its color is 
 
 A set number of figures shows digits the uncertainty says nothing sure about. Give them a style, and they're there to read while the certain ones stand out:
 
+<!-- kj:skip -->
 ```python
 kj.setup("heat transfer", display={"significant_figures": 5}, styles={"uncertain_digits": {"color": "gray"}})
 ```
