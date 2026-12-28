@@ -1,13 +1,12 @@
-"""Tests for the optimizer (roadmap feature 14): ``maximize`` and
+"""Tests for the optimizer: ``maximize`` and
 ``minimize`` over design variables in a ``%%kilojoule`` cell, through the
 cell's equations and earlier cells', within its limits; the result
-written back as the solver's values are (D94), tagged with the call, and
-cleared when its cell or the equations' cell runs again (step 1); the
-``#[plot]`` and ``#[table]`` the call's line asks for (step 2);
-``target``, met by one design or come as close to as possible (step 3,
-D30); ``tradeoff``'s Pareto front, by the ε-constraint method over
-ranges (step 4, D29); a symbolic optimum first, ``method=``, and
-differential evolution past ``optimize.max_combinations`` (step 5)."""
+written back as the solver's values are, tagged with the call, and
+cleared when its cell or the equations' cell runs again; the ``#[plot]``
+and ``#[table]`` the call's line asks for; ``target``, met by one design or
+come as close to as possible; ``tradeoff``'s Pareto front, by the
+ε-constraint method over ranges; a symbolic optimum first, ``method=``, and
+differential evolution past ``optimize.max_combinations``."""
 
 import math
 
@@ -92,7 +91,7 @@ def test_minimize_finds_the_intercooler_pressure():
 
 
 def test_the_water_density_example():
-    # the roadmap's example: the temperature of water's greatest density
+    # the temperature of water's greatest density
     namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
     source = ("T = Design('degC', bounds=(0.01, 10))\n"
               "rho = water.density(T=T, p=Quantity(1, 'atm'))\n"
@@ -166,7 +165,7 @@ def test_lists_and_ranges_together():
 
 
 def test_too_many_combinations_for_a_target_is_an_error():
-    # maximize and minimize go on with differential evolution (step 5)
+    # maximize and minimize go on with differential evolution
     params["optimize.max_combinations"] = 5
     source = "a = Design(values=[1, 2, 3])\nb = Design(values=[1, 2])\ny = a*b\ntarget(y, 4)\n"
     with pytest.raises(ValueError, match=r"make 6 combinations, more than optimize.max_combinations \(5\), and a "
@@ -254,7 +253,7 @@ def test_an_optimized_objective_has_a_value():
 
 def test_the_lines_are_drawn_again_with_the_optimum():
     output = _calc(PARABOLA + "maximize(y)\n", _namespace()).cell_output
-    # y's line with r's value put in, and r an ordinary value now (D214)
+    # y's line with r's value put in, and r an ordinary value now
     assert r"&=   1.5   \cdot  \left(  3 -  1.5   \right)" in output
     assert r"y &=   r  \cdot" in output
 
@@ -498,7 +497,7 @@ def test_no_solve_shows_no_plot():
     assert "**Not optimized:**" in output and "<figure" not in output and "| " not in output
 
 
-# ------------------------------------------------------------------ step 3: target (D30)
+# ------------------------------------------------------------------ step 3: target
 
 
 def test_a_target_met_over_a_range():

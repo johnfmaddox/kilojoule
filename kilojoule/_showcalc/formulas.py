@@ -1,6 +1,6 @@
-"""Formulas (roadmap feature 15) in ``%%kilojoule``
+"""Formulas in ``%%kilojoule``
 
-A formula is used the way any other function is (D49): ``#=`` lines show,
+A formula is used the way any other function is: ``#=`` lines show,
 code calculates.
 
 - **A calculation expands it.** In
@@ -27,7 +27,7 @@ Colebrook's ``f``, which is on both sides), every other symbol of the
 equation is given, and which case applies is known from the options and
 the values. Otherwise it's shown as the call it is, with the line under
 it. A case chosen by a value the cell doesn't know yet waits for the
-solver (feature 4).
+solver.
 
 The formula's constants are shown as symbols, read from names bound in
 the namespace while the line is shown (:meth:`Expansion.bound`); a
@@ -430,8 +430,8 @@ def expand(node: ast.stmt, namespace: dict[str, Any], lines: list[str]) -> Expan
 
 
 #: what a ``#=`` line may call the library: ``formulas``, and through
-#: the package (D56's ``kj.formulas``), by these names or any other name
-#: the notebook gives the package (``import kilojoule as kJ``)
+#: the package (``kj.formulas``), by these names or any other name the
+#: notebook gives the package (``import kilojoule as kJ``)
 _PACKAGES = ("kj", "kilojoule")
 
 

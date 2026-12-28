@@ -1,8 +1,8 @@
-"""Golden-output tests: replay recorded course notebooks and check that
-they display the same LaTeX, Markdown and HTML as when they were recorded.
+"""Golden-output tests: replay recorded notebooks and check that they
+display the same LaTeX, Markdown and HTML as when they were recorded.
 
-The recorded set lives outside the repository (it holds worked course
-solutions), in ``$KILOJOULE_GOLDEN_DIR`` or ``golden-outputs`` next to the
+The recorded set isn't in the repository. Record one from notebooks of your
+own, in ``$KILOJOULE_GOLDEN_DIR`` or ``golden-outputs`` next to the
 repository; without it these tests are skipped. Routine runs replay the
 core notebooks, a subset chosen to cover the most syntax per second; set
 ``KILOJOULE_GOLDEN=all`` to replay every recorded notebook. See

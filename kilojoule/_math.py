@@ -2,10 +2,9 @@
     _math
     ~~~~~
     The math functions and constants that both star imports give
-    (``from kilojoule import *`` and ``from kilojoule.symbols import *``,
-    D56). Private, so it isn't a third import path; ``pi`` and ``e`` are
-    here, not in :mod:`kilojoule.constants`, which holds physical
-    constants.
+    (``from kilojoule import *`` and ``from kilojoule.symbols import *``).
+    Private, so it isn't a third import path; ``pi`` and ``e`` are here, not
+    in :mod:`kilojoule.constants`, which holds physical constants.
 
     numpy's trigonometric functions take angles as Quantities
     (``sin(Quantity(30, "deg"))`` is 0.5), so they are numpy's.
@@ -78,7 +77,7 @@ def cot(angle: Quantity | float) -> Quantity | float:
 def _carried(function):
     """`function`, which takes its argument as a plain number, giving a
     result with the uncertainty the argument gives it, by sequential
-    perturbation (roadmap feature 28)"""
+    perturbation"""
     from ._uncertainty._core import propagate
 
     return propagate(function, elementwise=True)

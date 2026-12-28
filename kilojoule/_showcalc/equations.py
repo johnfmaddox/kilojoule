@@ -1,4 +1,4 @@
-"""Equations shown and never run (roadmap feature 2): ``#=`` lines in a
+"""Equations shown and never run: ``#=`` lines in a
 ``%%kilojoule`` cell, and :class:`kilojoule.display.Equation` anywhere
 
 A governing equation, a rearrangement or an intermediate form is written
@@ -16,7 +16,7 @@ equation shows its symbolic form only (``display.equation_show``); with
 ``n`` (``#[show=sn]``) a line below has the known values substituted and
 everything else left as a symbol, highlighted as an unknown.
 
-A ``#=`` line can show more than Python can write (roadmap D41, D42, D46):
+A ``#=`` line can show more than Python can write:
 display forms (:mod:`.forms`: ``cancel(x)``, ``d(T)/d(t)``,
 ``Sum(f, i)``, ...), raw LaTeX between ``$`` signs, and ``~=`` for ≈.
 
@@ -240,7 +240,7 @@ def parse_sides(sides: Sequence[str]) -> tuple:
     """``(nodes, lines, atoms)``: each side's expression, the source they
     are parsed from (each side on lines of its own), for the renderer's
     source text, and the LaTeX of each ``$…$`` atom by the name it's
-    parsed as (roadmap D42)"""
+    parsed as"""
     from ..rubric import _markers
 
     nodes, lines, atoms = [], [], {}
@@ -260,7 +260,7 @@ def parse_sides(sides: Sequence[str]) -> tuple:
 
 
 def is_atom(side: str) -> bool:
-    """Whether a side is one ``$…$`` atom, raw LaTeX (roadmap D42)"""
+    """Whether a side is one ``$…$`` atom, raw LaTeX"""
     from ..rubric import _markers
 
     match = _markers.ATOM_RE.fullmatch(side.strip())
@@ -287,15 +287,15 @@ def render(sides: Sequence[str], namespace: dict[str, Any], transform: Callable 
         values in its subscripts, say), or ``None`` to render them as
         written
     :param factors: show unit conversions in the substituted form as
-        factors, each side in its own units (roadmap feature 16)
+        factors, each side in its own units
     :returns: ``(symbolic, numeric, known)``: the sides' symbolic forms
         (unknowns not highlighted: they're an equation's general
         symbols), their substituted forms (unknowns highlighted), and
         whether any value was substituted
 
-    Display forms (:mod:`.forms`, roadmap D41) are rendered; the
+    Display forms (:mod:`.forms`) are rendered; the
     substituted form leaves a canceled term out, or has the value it
-    cancels to (D43). A side that's a comparison (``… <= 0``) has no
+    cancels to. A side that's a comparison (``… <= 0``) has no
     parentheses around it.
     """
     from . import conversions, forms
@@ -309,7 +309,7 @@ def render(sides: Sequence[str], namespace: dict[str, Any], transform: Callable 
     renderer.atoms = atoms
 
     def plan(substituted):
-        # each side's conversions as factors, in its own units (feature 16)
+        # each side's conversions as factors, in its own units
         renderer.plan = conversions.plan(evaluator, namespace)
         for node in substituted:
             renderer.plan.add(node, renderer.plan.value_units(node))
@@ -446,11 +446,11 @@ def block(rows_shown: list[str], box: bool = False, tex: dict[str, str] | None =
 
 # ------------------------------------------------- lhs == rhs statements
 #
-# A ``%%kilojoule`` statement ``lhs == rhs`` (roadmap D2) is an equation
+# A ``%%kilojoule`` statement ``lhs == rhs`` is an equation
 # that's evaluated: valid Python, shown as an equation, and checked when
 # every value is known (``100 kJ/kg = 100 kJ/kg ✓``, or the residual).
 # With unknowns it's shown with them highlighted, an equation for the
-# solver (roadmap feature 4).
+# solver.
 
 
 def is_comparison(node: ast.expr) -> bool:
@@ -459,7 +459,7 @@ def is_comparison(node: ast.expr) -> bool:
 
 
 # A statement ``a <= b`` (``<``, ``>``, ``>=``, or a chain such as
-# ``0 <= x <= 1``) is a limit (roadmap feature 14), as ``a == b`` is an
+# ``0 <= x <= 1``) is a limit, as ``a == b`` is an
 # equation: shown, and checked when every value is known (✓, or the
 # negated relation and by how much it fails). With unknowns it's shown
 # with them highlighted, a limit for the optimizer.

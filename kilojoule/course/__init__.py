@@ -309,7 +309,7 @@ def _build_main(argv):
 
 def versions(course_file: Path, build: bool = False, **build_options: Any) -> tuple[list[NeededVersion], list[tuple]]:
     """The versions of problems a course file publishes (``version:``,
-    ``vary: offering``; roadmap feature 22, D131), and whether each is
+    ``vary: offering``), and whether each is
     built; with `build`, build those that aren't or whose source changed
     (:func:`~kilojoule.assignments.build_problem` with `build_options`)
 

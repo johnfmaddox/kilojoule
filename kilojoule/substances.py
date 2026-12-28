@@ -373,7 +373,7 @@ def _registry():
     return subs, exact, names, {k: tuple(v) for k, v in groups.items()}, defaults
 
 
-#: the mixtures this session declared (kilojoule.Mixture, D62), by id,
+#: the mixtures this session declared (kilojoule.Mixture), by id,
 #: name and abbreviation as written; found before the registry's own
 _DECLARED = {}
 #: units a declared mixture's abbreviation can't be: those that already

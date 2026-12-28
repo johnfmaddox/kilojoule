@@ -1,4 +1,4 @@
-"""Finding formulas (roadmap feature 15, D53)::
+"""Finding formulas::
 
     formulas.search("Nusselt")
     formulas.search("Nusselt").where(flow="external", geometry="circular cylinder")

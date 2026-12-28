@@ -1,4 +1,4 @@
-"""Scanned worksheets sorted by their QR codes (roadmap feature 20, step 8, D121)
+"""Scanned worksheets sorted by their QR codes
 
 Each worksheet page has a QR code, ``KJ1/<key>/<page>``, naming the
 worksheet (its key, in the page map) and the page; an extra-work sheet
@@ -27,7 +27,7 @@ How the pages are sorted:
   it fills a gap exactly (pages 3 and 5 read, one page between, page 4
   missing), and listed as guessed.
 - **Turned pages** are turned upright, from the code's direction.
-- **Pages parts share** (``space=1/2``, step 11, D120) are cut between
+- **Pages parts share** (``space=1/2``) are cut between
   the parts, each piece reaching 4 mm past the cut and labeled with its
   part's label (``(a)``), so hand work placement puts each before its
   part. The cut is placed by the page code's corners, which say how the
@@ -36,14 +36,14 @@ How the pages are sorted:
   map alone.
 - **Blank pages** (the backs of a two-sided scan) are left out and
   listed.
-- **Numbered copies** (step 9): when the pages have copy codes,
+- **Numbered copies**: when the pages have copy codes,
   ``KJ1C/<key>/<number>``, every scan is one stack in any order, sorted
   by copy into ``<number>.pdf``. A page whose copy code didn't read goes
   with the pages scanned next to it. A copy with other versions or
-  problems than the worksheet's (feature 22, D134) is sorted by its own
+  problems than the worksheet's is sorted by its own
   page list, from the map. The covers, where students wrote
   their names, go into ``covers.pdf`` instead, with ``covers.csv`` for
-  the names to be typed in: keep both with the course's FERPA files.
+  the names to be typed in: keep both where you keep student records.
 
 Needs ``zxing-cpp`` and ``pypdf`` (``pip install kilojoule[scan]``), and
 ``pypdfium2`` or poppler's ``pdftoppm`` to render the pages.
@@ -187,7 +187,7 @@ class ScanSort:
         if self.covers or self.covers_list:
             names = [f.name for f in (self.covers, self.covers_list) if f]
             lines.append(f"covers: {' and '.join(names)}, {sum(s.cover is not None for s in self.sorted)} covers: "
-                         "type the names into the list, and keep both with the course's FERPA files, out of "
+                         "type the names into the list, and keep both where you keep student records, out of "
                          "grading packets")
         if self.unscanned:
             lines.append(f"copies printed but not scanned: {len(self.unscanned)} ({', '.join(self.unscanned)})")
@@ -217,7 +217,7 @@ class PageMap(NamedTuple):
     pages: List[dict]
     where: str
     copies: List[str]
-    #: a copy's own pages, where they aren't `pages` (versions, drawn problems: D134)
+    #: a copy's own pages, where they aren't `pages` (versions, drawn problems)
     copy_pages: Dict[str, List[dict]] = {}
 
     def pages_of(self, copy: Optional[str]) -> List[dict]:
@@ -652,7 +652,7 @@ def _neighbor_copies(pages: List[ScanPage], has: set) -> None:
 
 def _sort_copies(scanned, known, output: Path, write: bool, inputs: set, result: ScanSort, pypdf,
                  readers: dict) -> None:
-    """Sort numbered copies (step 9): every scan's pages together, by
+    """Sort numbered copies: every scan's pages together, by
     copy, each copy's in its map's order, the covers apart"""
     import csv
 

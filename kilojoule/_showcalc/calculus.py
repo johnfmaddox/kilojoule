@@ -1,6 +1,6 @@
-"""Unknown functions, and their derivatives (roadmap feature 4, step 5)
+"""Unknown functions, and their derivatives
 
-An equation can hold an unknown function and its derivatives (D100–D103)::
+An equation can hold an unknown function and its derivatives::
 
     t = kj.Variable("min")
     T = Unknown("degC", of=t)
@@ -18,10 +18,9 @@ An equation can hold an unknown function and its derivatives (D100–D103)::
   ``T(0)``, the argument in the variable's units.
 - ``kj.d(T)/kj.d(t)`` is its derivative, ``kj.d(T, 2)/kj.d(t)**2`` the
   second; ``kj.at(f, x=a)`` is `f` at a point, for a condition on a
-  derivative. They're shown as the ``#=`` lines' ``d`` and ``at`` are
-  (D41).
+  derivative. They're shown as the ``#=`` lines' ``d`` and ``at`` are.
 
-All of it runs in plain Python too (guideline 1): the values are pint
+All of it runs in plain Python too: the values are pint
 quantities with sympy magnitudes, as ``Unknown(...)``'s are.
 """
 
@@ -209,7 +208,7 @@ FunctionQuantity = None
 def unknown_function(units: str, name: str | None, of: Quantity | float | tuple[Quantity, Quantity],
                      declaration: str | None = None) -> Quantity:
     """``Unknown(units, of=t)``: an unknown function of variable `of`, or
-    of each of a tuple of them, ``of=(t, x)`` (D113)"""
+    of each of a tuple of them, ``of=(t, x)``"""
     symbols = _symbols(of)
     function = _function(name or f"unknown{next(_COUNT)}", of, declaration)
     function.kilojoule_dummy = not name
@@ -314,7 +313,7 @@ def variable_of(value: Quantity | sympy.Basic | None) -> Quantity | None:
     for atom in _unknowns._unknown_functions(magnitude):
         of = getattr(atom.func, "kilojoule_of", None)
         if isinstance(of, tuple):
-            continue  # a function of more than one variable (D113)
+            continue  # a function of more than one variable
         if of is not None and atom.args == (_unknowns._magnitude(of),) and atom.args[0] in free:
             found[atom.args[0]] = of
     return next(iter(found.values())) if len(found) == 1 else None
@@ -323,8 +322,7 @@ def variable_of(value: Quantity | sympy.Basic | None) -> Quantity | None:
 def implied_function(name: str, of: Quantity | tuple[Quantity, Quantity], units: str | pint.Unit,
                      display: str | None = None) -> Quantity:
     """Unknown function `name` of variable `of` (or of a tuple of them), in
-    `units`: what ``q = UA*(T - T_inf)`` makes of q while T is unknown
-    (D108), and what ``T(t)`` makes of T (D110)"""
+    `units`: what ``q = UA*(T - T_inf)`` makes of q while T is unknown, and what ``T(t)`` makes of T"""
     return _quantity(_function(name, of)(*_symbols(of)), units, display)
 
 
@@ -337,7 +335,7 @@ def function_declaration(value: Quantity) -> None:
 
 def function_variable(value: Quantity) -> Quantity | tuple[Quantity, Quantity]:
     """The independent variable unknown function `value` is a function of
-    (a tuple of them for a function of more than one, D113)"""
+    (a tuple of them for a function of more than one)"""
     return applied(value).func.kilojoule_of
 
 
@@ -361,7 +359,7 @@ def variables_text(value: Quantity | SolvedFunction) -> str:
 
 def call_at(function: Quantity, args: tuple[Quantity, ...], point: dict[str, Quantity | float]) -> Quantity:
     """``T(t_0, x)`` or ``T(t=t_0, x=x)``: function `function` of more than
-    one variable at a point of some or all of them (D113), its variables
+    one variable at a point of some or all of them, its variables
     taken in order, or by name
 
     :raises TypeError: for too many values, a name that isn't one of its
@@ -416,7 +414,7 @@ def call(function: Quantity, at: Quantity | float) -> Quantity:
         raise TypeError("only an unknown function itself can be called, as T(t_0); not an expression of one")
     variable = magnitude.func.kilojoule_of
     if is_variable(at) and _unknowns._magnitude(at) == _unknowns._magnitude(variable):
-        # T(t): the function itself (D110)
+        # T(t): the function itself
         return function
     point = argument(at, variable, f"{magnitude.func.__name__}(...)")
     value = magnitude.func(point)
@@ -430,7 +428,7 @@ def one_point(name: str, variable: Quantity | sympy.Basic | None, args: tuple[Qu
               point: dict[str, Quantity | float]) -> Quantity | float:
     """The one point a call ``name(...)`` of a function of `variable`
     gives: ``T(t_0)`` or ``T(t=t_0)``, the variable's name as the keyword
-    (D110)
+
 
     :raises TypeError: for none, more than one, or another keyword
     """
@@ -581,7 +579,7 @@ _DIFFERENTIAL = ("a differential is divided by another to make a derivative: kj.
                  "or kj.d(T, 2)/kj.d(t)**2")
 
 
-def d(x: Any, n: int = 1) -> Differential:  # D100
+def d(x: Any, n: int = 1) -> Differential:
     """A differential, to write a derivative with: ``kj.d(T)/kj.d(t)`` is
     dT/dt, and ``kj.d(T, 2)/kj.d(t)**2`` is the second derivative
 
@@ -636,7 +634,7 @@ def derivative(of: Quantity | SolvedFunction | Indexed, variable: Quantity | Ind
     return found
 
 
-def at(f: Any, *args: Any, **point: Any) -> Any:  # D102
+def at(f: Any, *args: Any, **point: Any) -> Any:
     """A function, or a derivative, at one point, as a boundary condition
     needs: ``kj.at(kj.d(T)/kj.d(x), x=L)``
 
@@ -787,7 +785,7 @@ def _point_changes(at, variable):
 
 
 class CallForm:
-    """A call form in a ``%%kilojoule`` statement (D110, D112): ``T(t)``,
+    """A call form in a ``%%kilojoule`` statement: ``T(t)``,
     ``q(r=R_o)``, or ``kj.d(T)/kj.d(t)``, which make `function` an
     unknown function of `variables` when it isn't defined
 
@@ -836,8 +834,7 @@ def _differential_of(node, namespace):
 
 
 def call_forms(node: ast.stmt, namespace: dict[str, Any], bound: frozenset[str] = frozenset()) -> list:
-    """The call forms statement `node` writes, in the order written
-    (D110, D112): ``T(t)`` and ``q(r=R_o)``, a call of a name with names
+    """The call forms statement `node` writes, in the order written: ``T(t)`` and ``q(r=R_o)``, a call of a name with names
     or one keyword; ``kj.d(T)/kj.d(t)``, a derivative of a name with
     respect to a name; and any other call of a name, with ``None`` for its
     variables. Calls in a ``lambda`` or ``def`` body aren't counted, nor
@@ -959,8 +956,8 @@ def is_callable(value: Quantity | Callable | SolvedFunction | sympy.Basic | None
 
 class SolvedFunction:
     """A function of an independent variable with no unknowns: an unknown
-    function the solver solved (D94, D103), an expression of one (D106),
-    or an antiderivative, ``kj.Integral(f, t)`` (D107)
+    function the solver solved, an expression of one,
+    or an antiderivative, ``kj.Integral(f, t)``
 
     Called with a value of its variable, ``T(t_2)``, or an array of them,
     ``T(times)``, it gives its value there, in its units. In arithmetic
@@ -1081,7 +1078,7 @@ class SolvedFunction:
 
         at = one_point(self.name, self.variable, args, at)
         if is_variable(at) and _unknowns._magnitude(at) == self.symbol:
-            # T(t): the function itself (D110)
+            # T(t): the function itself
             return self
         point = argument(at, self.variable, f"{self.name}(...)")
         if isinstance(point, sympy.Basic) and not point.is_number:
@@ -1228,7 +1225,7 @@ class SolvedFunction:
             return f"{self.name}({self.symbol}) = {self.expression}{units}"
         return f"<{self.name}({self.symbol}), worked out numerically>"
 
-    # in arithmetic, a function too (D106)
+    # in arithmetic, a function too
     def _operate(self, operation, other, reverse=False):
         mine = self.quantity()
         if isinstance(other, SolvedFunction):
@@ -1365,7 +1362,7 @@ def ode_function(name: str, variable: Quantity, units: pint.Unit, display: str |
 
 class _Integrated:
     """A numeric solution of an initial-value problem: integrated from its
-    initial point as far as it's evaluated, either way, and kept (D103)
+    initial point as far as it's evaluated, either way, and kept
 
     :param rhs: ``rhs(x, y)``, the derivative of the state ``y = [F, F',
         ..., F^(n-1)]``
@@ -1438,7 +1435,7 @@ _INTEGRAL = ("kj.Integral(f, (t, a, b)) is the integral of f from t = a to b; kj
              "limits, is a function of t, 0 at t = 0")
 
 
-def Integral(f: Any, limits: Any) -> Any:  # D107
+def Integral(f: Any, limits: Any) -> Any:
     """The integral of a function over an independent variable::
 
         kj.Integral(f, (t, a, b))     # from t = a to t = b: a value

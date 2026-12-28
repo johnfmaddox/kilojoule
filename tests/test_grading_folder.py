@@ -1,5 +1,4 @@
-"""Grading an assignment from one folder, step by step (roadmap feature
-24, step 5): a made-up class of three, by name and by copy number. The
+"""Grading an assignment from one folder, step by step: a made-up class of three, by name and by copy number. The
 scans are made in Python as in ``test_scan.py``; LaTeX and pandoc aren't
 run."""
 

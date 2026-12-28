@@ -1,9 +1,9 @@
 """Problem banks: where they're found, and the problems in them
-(roadmap feature 22, step 1, D127, D128, D133; who wrote a problem, its
-license, its provenance and where it was used, D135)
+(who wrote a problem, its
+license, its provenance and where it was used)
 
 A **bank** is a folder with a ``bank.toml``, holding problem folders in
-the layout (D145), nested in folders of its own as its author likes. A
+the layout, nested in folders of its own as its author likes. A
 problem is registered in it by the ``problem.toml`` beside its source, which gives its
 ID: the bank's prefix and a number, ``HT-0142``.
 
@@ -49,11 +49,11 @@ ENTRY_POINT_GROUP = "kilojoule.problems"
 PREFIX_RE = re.compile(r"^[A-Z]{2,4}$")
 #: a problem's ID: its bank's prefix and a number of four digits or more
 ID_RE = re.compile(r"^(?P<prefix>[A-Z]{2,4})-(?P<number>\d{4,})$")
-#: what a problem suits, for search (the build doesn't depend on it, D124)
+#: what a problem suits, for search (the build doesn't depend on it)
 KINDS = ("example", "homework", "exam")
 #: what a use of a problem was (``[[used]] kind``)
 USE_KINDS = ("example", "homework", "exam", "quiz", "project", "practice")
-#: where a problem came from (``[provenance] origin``, D135)
+#: where a problem came from (``[provenance] origin``)
 ORIGINS = ("original", "adapted", "copied", "unknown")
 #: who wrote it and on what terms it may be shared: a bank's default for its problems
 RIGHTS_FIELDS = ("authors", "copyright", "license")
@@ -126,7 +126,7 @@ class Term:
         return f"{SEASONS[self.season]} {self.year}"
 
 
-# ------------------------------------------------- provenance and uses (D135)
+# ------------------------------------------------- provenance and uses
 
 
 @dataclass
@@ -168,7 +168,7 @@ class Use:
     :ivar assignment: what in: ``Exam 1``, ``Exam 1, P2``, ``HW 3``
     :ivar kind: ``example``, ``homework``, ``exam``, ``quiz``,
         ``project`` or ``practice``
-    :ivar version: the version given (feature 22, step 2), ``A``
+    :ivar version: the version given, ``A``
     :ivar date: the day it was given (a :class:`datetime.date`)
     :ivar solutions: its solution was handed out too
     :ivar public: it was posted publicly (a public repository, a web
@@ -211,7 +211,7 @@ class Bank:
     :ivar exclude: folders in it, relative to it, that aren't part of it
         (``exclude = ["0-kiloJoule"]``)
     :ivar authors, copyright, license: its problems' unless they give
-        their own (D135)
+        their own
     """
 
     prefix: str
@@ -230,7 +230,6 @@ class Bank:
         return f"Bank({self.prefix!r}, {self.title!r}, {str(self.path)!r})"
 
 
-# D128; its folder: D145
 @dataclass
 class Problem:
     """A problem in a bank, as its ``problem.toml`` describes it
@@ -988,7 +987,7 @@ def new_problem(folder: str | Path, bank: str | Path | None = None, title: str |
     with the bank's next number, and record the number in the bank's
     ``bank.toml`` (``last``)
 
-    :param folder: the problem folder (its source at the top, D145;
+    :param folder: the problem folder (its source at the top;
         ``kilojoule assignments layout`` moves a notebook there)
     :param bank: the bank's folder (default: the nearest folder above
         `folder` with a ``bank.toml``)

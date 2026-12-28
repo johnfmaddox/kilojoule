@@ -1,5 +1,4 @@
-"""Grading numbered copies without names (roadmap feature 20, step 10,
-D122): the covers list, notebooks with the name replaced by the copy
+"""Grading numbered copies without names: the covers list, notebooks with the name replaced by the copy
 number, and linking the scores back to the names"""
 
 import csv

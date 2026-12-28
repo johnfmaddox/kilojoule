@@ -2,7 +2,7 @@
     formulas
     ~~~~~~~~
     Ready-made equations: laws, definitions and correlations, each with
-    its source, assumptions, range, notes and cases (roadmap feature 15)::
+    its source, assumptions, range, notes and cases::
 
         import kilojoule as kj
         from kilojoule.symbols import *

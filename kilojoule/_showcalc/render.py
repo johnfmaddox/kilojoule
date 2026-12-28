@@ -257,7 +257,7 @@ def _renders_binop(node: ast.AST) -> bool:
         case ast.UnaryOp():
             return _renders_binop(node.operand)
         case ast.Call(func=ast.Attribute(attr="net"), args=[_, _, *_], keywords=[]):
-            return True  # q.net(1, 2, 3) is shown as a sum (D58)
+            return True  # q.net(1, 2, 3) is shown as a sum
         case ast.Call():
             parts = [*node.args, *(kw.value for kw in node.keywords)]
             if isinstance(node.func, ast.Attribute):
@@ -300,7 +300,7 @@ class Renderer:
         substituted form, where unknowns always are) and ``known``
     :param forms: render display forms (:mod:`.forms`: ``cancel(x)``,
         ``d(T)/d(t)``, ``Sum(f, i)``, ...) and ``$…$`` atoms
-        (:attr:`atoms`), as on a ``#=`` line (roadmap D41, D42)
+        (:attr:`atoms`), as on a ``#=`` line
     """
 
     def __init__(self, evaluator: _Evaluator | EquationEvaluator | Evaluator, lines: list, roles: bool = True,
@@ -317,9 +317,9 @@ class Renderer:
         self._not_known = 0  # rendering a target or an index: no known role
         #: whether the values rendered are the line's own, not ones substituted into it: a right side
         #: that is one value (L = Quantity(2.50, "m"), T_2 = T_1) is shown with its uncertainty where
-        #: only results are (roadmap feature 28)
+        #: only results are
         self.as_result = False
-        self._partial = False  # a derivative of a function of more than one variable: ∂ (D113)
+        self._partial = False  # a derivative of a function of more than one variable: ∂
         # names a comprehension or a loop around the statement binds: not known
         self._bound = frozenset(loop_variables.get())
         self.iscomplex = False  # set once any binary operation is rendered
@@ -335,7 +335,7 @@ class Renderer:
         #: while the ∇ operators are written out (:mod:`.nabla`), the terms
         #: that need no brackets
         self.written_out = []
-        #: a ``$…$`` atom's LaTeX by the name it's parsed as (roadmap D42)
+        #: a ``$…$`` atom's LaTeX by the name it's parsed as
         self.atoms = {}
         # the variables of the display forms being rendered (a sum's index,
         # an integral's variable): shown as written in the substituted form
@@ -599,7 +599,7 @@ class Renderer:
         if outcome.ok and calculus.is_variable(outcome.value):
             return Rendered(symbolic, symbolic)  # t, the independent variable
         if outcome.ok and isinstance(outcome.value, calculus.SolvedFunction):
-            # T, a function of t: T(t) with the values (D106)
+            # T, a function of t: T(t) with the values
             variable = self._display.name_to_latex(str(outcome.value.symbol))
             return Rendered(symbolic, f"{symbolic}\\left( {variable} \\right)")
         return Rendered(symbolic, self.numeric_text(outcome, code, node))
@@ -651,10 +651,10 @@ class Renderer:
         self._not_known += 1
         try:
             if len(found) == 2 and self._process_column(node.value) is not None:
-                # q[2, 3]: process 2 -> 3 (D57)
+                # q[2, 3]: process 2 -> 3
                 subscript = display.process_subscript(*(self._index_latex(index) for index in found))
             elif species is not None:
-                # y[2, 'CO2']: a state's species, species first, y_{CO2,2} (D63)
+                # y[2, 'CO2']: a state's species, species first, y_{CO2,2}
                 subscript = f"{species},{self._index_latex(found[0])}"
                 if isinstance(node.value, ast.Name) and node.value.id.endswith("_i") \
                         and len(node.value.id) > 2:
@@ -729,7 +729,7 @@ class Renderer:
 
     def _render_species_sum(self, node):
         """``H_in['burner']`` of a reacting process: Σ N_i h̄_i over its
-        inlets' species, term by term with their values (D66); else
+        inlets' species, term by term with their values; else
         ``None``"""
         from ..organization import FlowColumn, species_label, species_terms
 
@@ -770,7 +770,7 @@ class Renderer:
     def _render_held(self, node):
         """``(expr)[T]`` on a ``#=`` line: `expr` in parentheses, with the
         index as a subscript, as a property held constant is written,
-        (∂s/∂p)_T (roadmap D41)"""
+        (∂s/∂p)_T"""
         inner = self.render(node.value)
         indices = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
         self._not_known += 1
@@ -817,7 +817,7 @@ class Renderer:
 
     def _render_binop(self, node):
         if isinstance(node.op, ast.Div) and not self._partial and self._is_partial(node):
-            # kj.d(T)/kj.d(t), T a function of t and x: ∂T/∂t (D113)
+            # kj.d(T)/kj.d(t), T a function of t and x: ∂T/∂t
             self._partial = True
             try:
                 return self._render_binop(node)
@@ -1256,7 +1256,7 @@ class Renderer:
     def _render_net(self, node):
         """``q.net(1, 2, 3)``: the cycle's entries added,
         q_{1→2} + q_{2→3} + q_{3→1}, with their values, and 0 for a
-        process the column has no entry for (D58); or ``None`` if it isn't
+        process the column has no entry for; or ``None`` if it isn't
         a process column's net sum of states that have values"""
         if not (isinstance(node.func, ast.Attribute) and node.func.attr == "net" and not node.keywords):
             return None
@@ -1424,9 +1424,8 @@ class Renderer:
     def code_form(self, node: ast.AST) -> str | None:
         """``"d"`` or ``"at"`` for a call of ``kj.d`` or ``kj.at`` (the
         kilojoule module under any name), which a code line shows as a
-        ``#=`` line shows ``d`` and ``at`` (roadmap feature 4, D100,
-        D102), or ``"cancel"`` for a canceled term (:mod:`.cancels`); else
-        ``None``"""
+        ``#=`` line shows ``d`` and ``at``, or ``"cancel"`` for a canceled
+        term (:mod:`.cancels`); else ``None``"""
         if getattr(self.evaluator, "cancels", False) and isinstance(node, ast.Call):
             from . import forms
 
@@ -1472,7 +1471,7 @@ class Renderer:
         """``T(t_0)`` or ``T(t=t_0)``, with ``T`` an unknown function
         (``Unknown(units, of=t)``, or made by a call form) or one the
         solver solved: its symbol, styled, and the point; ``T(0, x)`` for
-        ``T(t=0)`` of a function of t and x, its variables in order (D113);
+        ``T(t=0)`` of a function of t and x, its variables in order;
         ``None`` for any other call"""
         if not isinstance(node.func, ast.Name) or not (node.args or node.keywords):
             return None
@@ -1594,7 +1593,7 @@ class Renderer:
             return Rendered(code, code)
         *owner, attribute = code.split(".")
         if owner and self._is_kilojoule(owner[0]):
-            owner = owner[1:]  # kj.constants.gravity as constants.gravity (D56)
+            owner = owner[1:]  # kj.constants.gravity as constants.gravity
         if owner:
             symbolic = f"\\underset{{ {'.'.join(owner)} }}{{ {attribute} }}".replace("_", "\\_")
         elif in_fn_call:  # kj.ureg(...): the function, as ureg(...) is

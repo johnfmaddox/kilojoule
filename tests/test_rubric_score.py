@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for scoring correct answers automatically (roadmap feature 23,
-step 3, D139, D140): matching a check's values with a problem's answers,
+"""Tests for scoring correct answers automatically: matching a check's values with a problem's answers,
 and score_checks filling the score sheet."""
 
 import csv
@@ -332,7 +331,7 @@ def test_cli_score(problem, tmp_path, capsys):
     assert "Scored 5 items automatically in Scores.xlsx" in capsys.readouterr().out
 
 
-# ---------------------------------------------------------------- the grader's note (step 4)
+# ---------------------------------------------------------------- the grader's note
 
 
 def test_every_item_checked_gets_a_comment_and_errors_go_on_the_problem_row(problem, tmp_path):

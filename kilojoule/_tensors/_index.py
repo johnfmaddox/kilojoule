@@ -1,4 +1,4 @@
-"""Index (Einstein) notation (roadmap feature 25, step 3): ``Index``,
+"""Index (Einstein) notation: ``Index``,
 ``tensor``, ``kronecker`` and ``levi_civita``.
 
 An array indexed by an :class:`Index`, ``sigma[i, j]``, is an

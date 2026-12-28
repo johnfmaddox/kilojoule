@@ -9,8 +9,7 @@
     Gordon, NASA/TP-2002-211556), evaluated by kiloJoule
     (:mod:`kilojoule._backends._nasa`). The gases whose NASA fits start at 298.15 K,
     where PYroMat's start lower (ethane, propane, n-butane and 145 others),
-    use PYroMat instead, so no temperature range is lost (D17, until a
-    parity test drops PYroMat). Each substance has one source, fixed when
+    use PYroMat instead, so no temperature range is lost. Each substance has one source, fixed when
     the registry is built; ``.source`` names it.
 
     Where h and s are zero follows the convention
@@ -270,7 +269,7 @@ class Properties(PropertyNames, SubstanceUnits):
         if abbreviation is not None:
             self.abbreviation = abbreviation
         self._convention = conventions.get(convention)
-        # a mixture whose composition is a state's species rows (D64) is
+        # a mixture whose composition is a state's species rows is
         # built again whenever they change, at the next use
         self._dynamic = getattr(self.substance, "species_state", None) is not None
         self._composition = None

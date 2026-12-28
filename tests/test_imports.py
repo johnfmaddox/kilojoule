@@ -24,7 +24,7 @@ def test_import_top_level():
     assert kilojoule.__version__ != "unknown"
 
 
-# the old notebook set-ups, now shims that warn and run setup()
+# the notebook set-ups from before 0.7, which warn and run setup()
 DEPRECATED_SET_UPS = {
     "kilojoule.thermo",
     "kilojoule.fluids",

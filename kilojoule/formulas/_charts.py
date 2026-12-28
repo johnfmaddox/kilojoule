@@ -1,4 +1,4 @@
-"""Charts of a formula, worked out from its equation (roadmap feature 15)
+"""Charts of a formula, worked out from its equation
 
 A textbook gives some results as charts: the efficiency of fins against
 L_c^{3/2}(h/kA_p)^{1/2}, a curve for each profile. A formula's chart is

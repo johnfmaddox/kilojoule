@@ -1,4 +1,4 @@
-"""Index notation on a ``%%kilojoule`` line (roadmap feature 25, step 3):
+"""Index notation on a ``%%kilojoule`` line:
 which subscripts are in it, and how they're written.
 
 ``t[i] = sigma[i, j]*n[j]`` gives the name ``t`` the array of its right

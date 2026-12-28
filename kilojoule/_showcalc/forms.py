@@ -1,5 +1,5 @@
 """Display forms: calls a ``#=`` line shows as mathematics Python can't
-write (roadmap feature 2, D41)
+write
 
 A ``#=`` line is never run, so a call on it needn't name a function. These
 names are shown, never looked up::
@@ -31,7 +31,7 @@ A string in a display form is text. A form's variables (a sum's index, an
 integral's or a limit's variable, what a differential applies to, what
 ``at`` evaluates at) are shown as written in the substituted form, never
 with a value. In the substituted form a canceled term is left out, as 0 in
-a sum and 1 in a product, or is the value it cancels to (D43):
+a sum and 1 in a product, or is the value it cancels to:
 :func:`without_cancels` gives the sides it's rendered from.
 
 The renderer calls :func:`render` for a call :func:`form_name` names, when
@@ -113,7 +113,7 @@ def render(renderer: Renderer, node: ast.Call, name: str) -> Rendered:
 
 
 def _wrong(name) -> TypeError:
-    where = "" if name == "cancel" else "on a #= line, "  # cancel works in a calculation too (D177)
+    where = "" if name == "cancel" else "on a #= line, "  # cancel works in a calculation too
     return TypeError(f"{where}{name}(...) is written {_USAGE[name]}")
 
 
@@ -184,7 +184,7 @@ def _cancel(renderer, node, name):
     symbolic, numeric = f"\\cancel{{ {shown.symbolic} }}", shown.numeric
     if value is not None:
         # \cancelto isn't in KaTeX, which draws a notebook's math in VS
-        # Code: the value goes above (D44)
+        # Code: the value goes above
         value = renderer.render(value)
         symbolic, numeric = f"\\overset{{ {value.symbolic} }}{{ {symbolic} }}", value.numeric
     if reason is not None:
@@ -423,7 +423,7 @@ _RENDERERS = {
 }
 
 
-# -------------------------------------------- the substituted form (D43)
+# -------------------------------------------- the substituted form
 
 
 def without_cancels(node: ast.expr) -> ast.expr:

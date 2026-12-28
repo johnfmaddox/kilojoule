@@ -40,7 +40,6 @@ def _tex_arguments(**tex) -> dict:
     return given
 
 
-# roadmap feature 2
 class Equation:
     """An equation that's shown, from any cell, and not run::
 
@@ -204,10 +203,10 @@ class Equation:
 
     def _render(self, sides, namespace, stages, box, hide, transform=None, factors=None):
         """Render `sides`; `factors` shows unit conversions in the
-        substituted form as factors (roadmap feature 16), by default as
+        substituted form as factors, by default as
         ``display.conversion_factors`` says"""
         #: the relation between each side and the next: ``=``, or ``~=``
-        #: for ≈ (roadmap D46)
+        #: for ≈
         self.relations = _rubric_markers.relations_of(sides)
         self.sides = tuple(sides)
         factors = _package.conversion_factors if factors is None else factors
@@ -307,7 +306,7 @@ class Equation:
 
 class _CheckedEquation(Equation):
     """A ``%%kilojoule`` statement ``lhs == rhs``: an equation that's
-    evaluated, and checked when every value is known (roadmap D2)
+    evaluated, and checked when every value is known
 
     Its stages are a calculation's: ``s`` (symbolic), ``n`` (values
     substituted) and ``r``, the check: each side's value, then ✓, or the
@@ -376,7 +375,6 @@ class _CheckedEquation(Equation):
         return f"<equation {self.text}>"
 
 
-# roadmap feature 7
 class Text:
     """Text with values in it, from any cell: a template string
     (``t"…"``), shown as a ``%%kilojoule`` cell shows one::

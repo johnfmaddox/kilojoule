@@ -370,7 +370,7 @@ predefined_unit_systems = {
 # A unit system with temperatures shown in degC or degF gives the same
 # values as its absolute twin: temperatures in K (degR), and specific heats,
 # entropies and conductivities per K (degR). Only how temperatures are
-# shown differs (feature 10; see DISPLAY_TEMPERATURES).
+# shown differs (see DISPLAY_TEMPERATURES).
 predefined_unit_systems["SI_C"] = predefined_unit_systems["SI"]
 predefined_unit_systems["kSI_C"] = predefined_unit_systems["kSI"]
 predefined_unit_systems["USCS_F"] = predefined_unit_systems["USCS_R"]

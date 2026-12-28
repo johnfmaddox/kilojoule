@@ -2,7 +2,7 @@
     solution
     ~~~~~~~~
     A solved group of equations written out as a person would write its
-    solution (roadmap feature 4, D218): each unknown alone on the left,
+    solution: each unknown alone on the left,
     equal to an expression of the names its equations read, then that
     expression with their values, then its value::
 

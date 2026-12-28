@@ -1,4 +1,4 @@
-"""Building what a course file publishes (roadmap feature 24, step 5)
+"""Building what a course file publishes
 
 Publishing copies what's built and warns about what isn't. These look
 through everything a course file lists, released or not: how each

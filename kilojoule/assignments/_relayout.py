@@ -1,10 +1,9 @@
-"""Moving a notebook into a problem folder's layout (roadmap feature 21,
-D145)
+"""Moving a notebook into a problem folder's layout
 
 ::
 
     kilojoule assignments layout "Ex7.3-Tube Bank/Jupyter/Ex7.3 Tube Bank.ipynb"
-    kilojoule assignments layout "Ex7.3-Tube Bank"      # one in the older layout
+    kilojoule assignments layout "Ex7.3-Tube Bank"      # its source in Solution/
 
 The problem's folder is the notebook's (its parent's, when the notebook
 is in a ``Jupyter`` folder). The notebook goes to the folder's top, with
@@ -15,11 +14,10 @@ rubric and exports) is removed, to be made again by ``build``, and an
 and the files its raw LaTeX cells include are rewritten to where the
 files went; a code cell that names a moved file is only reported.
 
-A folder in the older layout (D123: the source in
-``Solution/<name>-Solution.ipynb``, the student version at the top)
-moves the same way: the source and the files beside it go up to the
-top, in place of the copies ``build`` put there, and the rest of what
-was generated is removed.
+A folder with its source in ``Solution/<name>-Solution.ipynb`` and the
+student version at the top moves the same way: the source and the files
+beside it go up to the top, in place of the copies there, and the rest
+of what was generated is removed.
 """
 
 from __future__ import annotations
@@ -135,7 +133,7 @@ def _exists(folder: Path, name: str) -> bool:
 
 
 def _old_source(path: Path) -> Optional[Path]:
-    """The source of a folder in the older layout (D123), named by the
+    """The source of a folder that has it in ``Solution/``, named by the
     folder or the source itself, else ``None``"""
     if path.suffix.lower() == ".ipynb":
         ok = path.parent.name == SOLUTION_FOLDER and path.stem.endswith(SOLUTION_SUFFIX)
@@ -157,7 +155,8 @@ def move_into_layout(notebook: str | Path, folder: str | Path | None = None, nam
     """Move a notebook, and its problem's folder, into the layout (see
     the module's description)
 
-    :param notebook: the notebook, or a problem folder in the older layout
+    :param notebook: the notebook, or a problem folder with its source in
+        ``Solution/``
     :param folder: the problem's folder (default: the notebook's, or its
         parent's when the notebook is in a ``Jupyter`` folder)
     :param name: the problem's name (default: the notebook's)
@@ -172,7 +171,7 @@ def move_into_layout(notebook: str | Path, folder: str | Path | None = None, nam
         return _from_old_layout(old, write)
     source = given
     if source.is_dir():
-        raise ValueError(f"{source} isn't a notebook, or a folder in the older layout")
+        raise ValueError(f"{source} isn't a notebook, or a folder with its source in Solution/")
     if in_layout(source):
         raise ValueError(f"{source.name} is already in the layout")
     if folder is None:
@@ -210,7 +209,7 @@ def move_into_layout(notebook: str | Path, folder: str | Path | None = None, nam
 
 
 def _from_old_layout(old: Path, write: bool) -> Relayout:
-    """Move a folder in the older layout (D123) into this one"""
+    """Move a folder with its source in ``Solution/`` into the layout"""
     folder = old.parent.parent
     solution_dir = old.parent
     name = old.stem[: -len(SOLUTION_SUFFIX)]

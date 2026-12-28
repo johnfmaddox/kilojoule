@@ -83,7 +83,7 @@ Each state records its substance, in a `substance` column shown first. A propert
 
 ## Species
 
-A state that is a mixture has a row per species under its own: a states column's second index is a species, by name or formula (roadmap D63). `N[2]` is state 2's amount and `N[2, 'CO2']` its carbon dioxide's; `%%kilojoule` writes it species first, as the textbook does: $N_{\mathrm{CO_2},2}$.
+A state that is a mixture has a row per species under its own: a states column's second index is a species, by name or formula. `N[2]` is state 2's amount and `N[2, 'CO2']` its carbon dioxide's; `%%kilojoule` writes it species first, as the textbook does: $N_{\mathrm{CO_2},2}$.
 
 ```python
 products = kj.Mixture({"CO2": 3, "H2O": 4, "N2": 18.8}, abbreviation="P")
@@ -138,7 +138,7 @@ power['comp'] = mass_flow_rate[1]*(specific_enthalpy[1] - specific_enthalpy[2]) 
 
 A process table has no substance column: its values keep the units they come with (kJ/kg_a from air's enthalpies). It has no ranges either, other than `specific_heat_transfer[:]`.
 
-In `%%kilojoule`, `q[2, 3]` is written $q_{2\to3}$, a process that isn't in the table is an unknown as a missing state's value is, and an undefined name used with two states, `Qdot_loss[2, 3] = …`, adds a column to `processes` (D6). A name that starts like a column the table shows, `q_in` or `w_net`, takes that column's units when it's an unknown.
+In `%%kilojoule`, `q[2, 3]` is written $q_{2\to3}$, a process that isn't in the table is an unknown as a missing state's value is, and an undefined name used with two states, `Qdot_loss[2, 3] = …`, adds a column to `processes`. A name that starts like a column the table shows, `q_in` or `w_net`, takes that column's units when it's an unknown.
 
 ### Changes in state properties
 
@@ -155,7 +155,7 @@ A value set by hand, `Delta_specific_internal_energy[3, 4] = specific_heat_trans
 
 ### Several inlets and outlets
 
-A named process can have several inlets and outlets (roadmap D65): a mixing chamber, a heat exchanger's two streams, a burner's fuel and air.
+A named process can have several inlets and outlets: a mixing chamber, a heat exchanger's two streams, a burner's fuel and air.
 
 ```python
 kj.processes.add('mix', [1, 2], 3)           # two inlets, one outlet
@@ -183,7 +183,7 @@ Every process, with one stream or several, also has columns that weight each sta
 
 ### Reactions
 
-A process can carry a reaction among its states (roadmap D66): any balanced reaction among ideal gases, combustion or not.
+A process can carry a reaction among its states: any balanced reaction among ideal gases, combustion or not.
 
 ```python
 kj.processes.add('burner', ['F', 'A'], 'P',
@@ -205,7 +205,7 @@ q_fuel = heat_transfer['burner']/amount['F']                       # kJ/kmol_C3H
 
 ### Equilibrium
 
-`kj.equilibrium` finds a mixture's chemical equilibrium (roadmap D67). It minimizes the Gibbs function, $G = \sum_j N_j \bar g_j$, under the element balances, as NASA's CEA program does (Gordon and McBride, NASA RP-1311). It works for any reaction, not only combustion:
+`kj.equilibrium` finds a mixture's chemical equilibrium. It minimizes the Gibbs function, $G = \sum_j N_j \bar g_j$, under the element balances, as NASA's CEA program does (Gordon and McBride, NASA RP-1311). It works for any reaction, not only combustion:
 
 ```python
 kj.processes.add('burner', ['F', 'A'], 'P', reaction=kj.reactions.complete('CH4'))
@@ -221,7 +221,7 @@ heat_transfer['burner'] = enthalpy_out['burner'] - enthalpy_in['burner']        
 - **T or h**: give `T`, or `h` to find T, either as the whole mixture's enthalpy on the formation basis in kJ (`enthalpy_in['burner']`) or in kJ/kg. This is CEA's "hp" problem; the adiabatic flame temperature of methane with theoretical air (O2 + 3.76 N2) comes out 2224 K. With neither, it uses the state's T; `p` defaults to the state's p.
 - **What it fills**: the state's species rows down to a mole fraction of 5×10⁻⁶ (`trace=`, CEA's default), its `N`, `T` and `p`. The state's earlier composition rows are replaced. A state with no substance becomes `kj.Mixture(species='P')`; a state of another substance raises. The species left out hold about 2×10⁻⁵ of the enthalpy, so `H_out` differs from `h=` by that much; `trace=1e-10` keeps them.
 - **It's a black box**: `%%kilojoule` shows the problem and the resulting composition as a table, not the steps. The result's `.y`, `.N`, `.T` and `.elements` hold every species, traces too.
-- **The textbook's method**, the extent of reaction with $K_p$ from `kj.reactions.Kp`, will come through the equation solver (roadmap feature 4), which isn't in this version yet.
+- **The textbook's method**, the extent of reaction with $K_p$ from `kj.reactions.Kp`, is an equation for [the solver](solver.md): write $K_p$ in terms of the extent, and declare the extent with bounds, `xi = Unknown("", bounds=(0, 1))`.
 
 ### Net sums
 

@@ -1,8 +1,7 @@
 """
     symbols
     ~~~~~~~
-    The names written in calculations, for a notebook's second line
-    (D56)::
+    The names written in calculations, for a notebook's second line::
 
         import kilojoule as kj
         from kilojoule.symbols import *
@@ -19,13 +18,13 @@
       ``exp1``, the exponential integral $E_1$; and
       ``blackbody_fraction``, the fraction of a blackbody's emission
       below a wavelength, a function of λT
-    - ``Quantity``, its short name ``qty`` (D61), ``Unknown``, and
-      ``cancel``, a term struck through and left out (D177)
+    - ``Quantity``, its short name ``qty``, ``Unknown``, and
+      ``cancel``, a term struck through and left out
     - every table column, whatever the preset, under its full name and
       its short name: the ``states`` columns (``temperature`` and ``T``,
       ``specific_enthalpy`` and ``h``, ...), the ``processes`` columns
       (``specific_work`` and ``w``, ``heat_transfer_rate`` and ``Qdot``,
-      ...) and their ``Delta_`` columns (D60). The short names are the
+      ...) and their ``Delta_`` columns. The short names are the
       default nomenclature's (:mod:`kilojoule.nomenclature`); ``kj.setup()``
       rebinds the ones a course's nomenclature changes
 
@@ -50,7 +49,7 @@ from kilojoule import (
 )
 
 # the processes columns (kilojoule._setup.PROCESS_COLUMNS) and the change
-# over a process in each states column (DIFFERENCE_COLUMNS, D60)
+# over a process in each states column (DIFFERENCE_COLUMNS)
 from kilojoule import (
     q, w, Q, W, Qdot, Wdot,
     Delta_T, Delta_p, Delta_v, Delta_u, Delta_h, Delta_s, Delta_m, Delta_mdot, Delta_Vol,
@@ -58,7 +57,7 @@ from kilojoule import (
     Delta_m_w, Delta_mdot_a, Delta_mdot_w, Delta_k, Delta_T_wb, Delta_T_dp, Delta_p_w,
     Delta_omega, Delta_density, Delta_h_molar, Delta_s_molar,
     Delta_g_molar, Delta_g,
-    # flow-weighted, over a process's streams (FLOW_COLUMNS, D65)
+    # flow-weighted, over a process's streams (FLOW_COLUMNS)
     Delta_U, Delta_H, Delta_S, Delta_G, Delta_Udot, Delta_Hdot, Delta_Sdot, Delta_Gdot,
     H_in, H_out, Hdot_in, Hdot_out,
 )

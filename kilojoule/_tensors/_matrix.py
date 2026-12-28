@@ -1,4 +1,4 @@
-"""Vectors and matrices with units (roadmap feature 25): ``kj.vector``,
+"""Vectors and matrices with units: ``kj.vector``,
 ``kj.matrix`` and the functions of them, ``kj.inv``, ``kj.det``,
 ``kj.norm``, ``kj.dot`` and ``kj.cross``.
 

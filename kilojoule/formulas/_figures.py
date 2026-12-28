@@ -1,4 +1,4 @@
-"""Figures and schematics of formulas (roadmap feature 15)
+"""Figures and schematics of formulas
 
 A formula file lists its figures, each an image file next to it, most
 often to show what its geometric symbols measure::

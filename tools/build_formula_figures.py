@@ -2,7 +2,7 @@
     build_formula_figures
     ~~~~~~~~~~~~~~~~~~~~~
     Draw the formula library's figures that are made with
-    :mod:`kilojoule.figures`, the course figure style, each to
+    :mod:`kilojoule.figures`, kiloJoule's figure style, each to
     ``kilojoule/formulas/<set>/figures/<name>.svg``::
 
         python tools/build_formula_figures.py                  # all of them
@@ -1824,7 +1824,7 @@ def flat_plate_collector(ax):
     sym(ax, (4.5, 1.95), "S", size="small")
 
 
-# ============================================== heat transfer: older formulas
+# ============================================== heat transfer: conduction, fins, convection and exchangers
 
 def resistor(ax, x0, x1, y, n=5, h=0.16):
     """A resistor between two nodes on a horizontal line, with the nodes' dots"""
@@ -2764,7 +2764,7 @@ def droplet(ax):
     dim(ax, (c[0] - 0.8, c[1]), (c[0] + 0.8, c[1]), -1.65, "D")
 
 
-# ================================================= fluids and thermo: older
+# ================================================= fluids and thermo: cores, ducts and devices
 
 @figure("fluids", 10.0, 4.4)
 def compact_core(ax):

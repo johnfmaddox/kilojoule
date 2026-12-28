@@ -1,6 +1,6 @@
 // @ts-check
 // A workflow as a list of steps, each with its state, that run command lines
-// in a terminal (roadmap feature 24, D166)
+// in a terminal
 "use strict";
 
 const vscode = require("vscode");

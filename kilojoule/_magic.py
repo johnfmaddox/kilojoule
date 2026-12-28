@@ -1,5 +1,5 @@
 """The names of kiloJoule's cell magic, for everything that reads or writes
-a cell's first line (roadmap D223)
+a cell's first line
 
 ``%%kilojoule`` is the name, ``%%kj`` the short form, as ``import kilojoule
 as kj``. ``%%showcalc``, the name until 0.7.0, still works and warns; it's

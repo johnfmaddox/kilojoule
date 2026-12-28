@@ -59,9 +59,9 @@ PROFILE_ONLY_SECTIONS = ("properties", "units", "solver", "optimize", "uncertain
 # sections that hold definitions, applied only when a notebook names one
 DEFINITION_SECTIONS = ("profiles", "conventions")
 # sections read by kiloJoule's tools, not by notebooks: [problems] lists
-# problem banks (kilojoule.problems, D133); [grading] has close, how far off
-# a value may be and be listed as close when scoring (kilojoule.rubric, D139);
-# [homework] has format, what the course takes (kilojoule.homework, D170)
+# problem banks (kilojoule.problems); [grading] has close, how far off
+# a value may be and be listed as close when scoring (kilojoule.rubric);
+# [homework] has format, what the course takes (kilojoule.homework)
 TOOL_SECTIONS = ("problems", "grading", "homework")
 
 
@@ -233,7 +233,7 @@ def _regex_rules(value):
 
 
 #: ``solver.variables``'s default: the units of a variable a call form
-#: makes (``T(t)``, D111) when the cell gives it no point with units
+#: makes (``T(t)``) when the cell gives it no point with units
 DEFAULT_VARIABLE_UNITS = {"t": "s", "x": "m", "y": "m", "z": "m", "r": "m"}
 
 
@@ -464,7 +464,7 @@ def _parameters():
         "units.T": _Parameter(
             None, _temperature_unit,
             "temperature unit of setup()'s states table: 'K', 'degC', 'degF' or 'degR'"),
-        # -- uncertainty (roadmap feature 28)
+        # -- uncertainty
         "uncertainty.track": _Parameter(
             True, _boolean,
             "whether values carry an uncertainty through calculations; off, every value is exact",
@@ -633,7 +633,7 @@ def _parameters():
             "how long, in seconds, the solver tries for a symbolic solution of a group of "
             "equations before it solves them numerically ('auto') or gives up ('symbolic')",
             _attribute("kilojoule._showcalc.solver", "time_limit")),
-        # -- the optimizer (roadmap feature 14)
+        # -- the optimizer
         "optimize.grid_points": _Parameter(
             21, _whole(3),
             "how many points across a design variable's range the optimizer evaluates before it "

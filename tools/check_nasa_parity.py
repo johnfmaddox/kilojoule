@@ -2,8 +2,9 @@
     check_nasa_parity
     ~~~~~~~~~~~~~~~~~
     Compare kiloJoule's native ideal-gas backend (kilojoule._backends._nasa) with
-    PYroMat, species by species, for the parity test that decides when
-    PYroMat can be dropped (roadmap, D17).
+    PYroMat, species by species. kilojoule.idealgas uses PYroMat only for
+    gases whose range starts lower there; run this before changing which
+    gases those are.
 
     Usage::
 
@@ -17,7 +18,7 @@
     cover), so a different enthalpy of formation in the two data sets
     shows separately, as dh_f.
 
-    Findings, 2026-12-18 (759 species): below about 2000 K the two agree to
+    What it finds, for 759 species: below about 2000 K the two agree to
     a few hundred kJ/kmol (median), the gap between NASA's 1993 data, which
     PYroMat adapted, and its 2002 data. Above about 2500 K, NASA 2002's fits
     for large hydrocarbons (styrene, n-heptane, n-octane) extrapolate with

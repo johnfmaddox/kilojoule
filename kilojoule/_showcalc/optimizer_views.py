@@ -1,5 +1,4 @@
-"""What ``#[plot]`` and ``#[table]`` on an optimizer's call show (roadmap
-feature 14, step 2)
+"""What ``#[plot]`` and ``#[table]`` on an optimizer's call show
 
 Both go into the cell's Markdown output, after the report, in forms that
 every notebook front end shows and the PDF export converts: a

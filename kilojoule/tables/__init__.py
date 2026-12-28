@@ -8,9 +8,9 @@
     :mod:`kilojoule.tables.Bergman` in favor of :mod:`kilojoule.realfluid`
     (with its liquids) and :mod:`kilojoule.solid`, and
     :mod:`kilojoule.tables.air`/:mod:`kilojoule.tables.water` in favor
-    of :mod:`kilojoule.realfluid`, which they now answer from. This
-    module's :class:`Properties` is an older generic base for
-    CSV-backed, interpolated tables.
+    of :mod:`kilojoule.realfluid`, which their functions use. This
+    module's :class:`Properties` reads a table from a CSV file and
+    interpolates in it.
 """
 
 from __future__ import annotations

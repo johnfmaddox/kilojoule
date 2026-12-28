@@ -1,4 +1,4 @@
-"""Scoring correct answers automatically (roadmap feature 23, D139, D140)
+"""Scoring correct answers automatically
 
 :func:`check_submissions` collects what each student's notebook ends
 with into ``Checks/<student>-<problem>.json``. :func:`score_checks` then
@@ -6,7 +6,7 @@ compares it with the problem's answers (``Instructor/<name>-Answers.toml``)
 and puts the points of each item answered correctly into the score
 sheet's blank cells.
 
-**Matching** (D139), for each value a rubric item records (a *target*):
+**Matching**, for each value a rubric item records (a *target*):
 
 - **correct:** the student's value of the same name agrees at the
   answers' significant figures, rounded in base units as
@@ -22,7 +22,7 @@ sheet's blank cells.
 
 An item is correct when all its targets are.
 
-**Scoring** (D140): an item correct by its own names gets its full
+**Scoring**: an item correct by its own names gets its full
 points, unless it's ``manual``. Renamed and close values are never
 scored. Nothing takes points off: an item that isn't correct stays
 blank. Scores go into blank item cells only, with a green fill and a
@@ -30,12 +30,12 @@ comment saying what matched, and never under a part or problem a grader
 scored. Checking again refreshes the cells it filled (a grader's own
 number in one is left alone) and clears those no longer correct.
 
-**The grader's note** (D141): every other item checked gets a comment on
+**The grader's note**: every other item checked gets a comment on
 its blank cell saying what was found, a problem whose notebook raised
 errors gets one on its row, and each student's Checks page and the
 class's ``summary.csv`` are written beside the checks (``_notes.py``).
 
-**Copies with different versions or problems** (step 6): each copy is
+**Copies with different versions or problems**: each copy is
 compared with the answers of the problem and version it was dealt, from
 the assignment's page map, and scored on that problem's rows (``P1-2``
 for the second problem number 1 is drawn from).
@@ -454,7 +454,7 @@ def _same_number(value, points) -> bool:
 
 def _dealt_answers(dealt, students, answers_of) -> dict:
     """What each numbered copy is compared with, when the copies' versions
-    or problems differ (D134): ``{copy: [(number, check names, items,
+    or problems differ: ``{copy: [(number, check names, items,
     choice)]}``, with the sheet's numbers (``"1-2"``)
 
     A check may be named for the problem, its ID or its number (``P1``),
@@ -598,7 +598,7 @@ def score_checks(rubric: str | Path, scores: str | Path, checks: str | Path = "C
             read[student, n] = (name, check, wrong)
     result = ScoreResult(scores, matches, warnings=warnings, versions=versions)
 
-    # the grader's note (D141): a Checks page per student and problem, and the class's summary
+    # the grader's note: a Checks page per student and problem, and the class's summary
     if notes:
         labels = {student: {r.id: r.label for r in own_rows} for student, (_, own_rows) in own.items()}
         everyones = {r.id: r.label for r in rows}

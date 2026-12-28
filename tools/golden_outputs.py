@@ -1,17 +1,18 @@
 """
     golden_outputs
     ~~~~~~~~~~~~~~
-    Golden-output tests: record what real course notebooks display today
+    Golden-output tests: record what a set of notebooks displays
     (the LaTeX from ``%%kilojoule``, ``Summary``, state tables, ...) and
     check that later versions of kilojoule display the same thing, or
     differ only where a change was meant.
 
     The recorded set (the *corpus*) is a folder of JSON files, one per
     notebook, each holding a snapshot of the notebook's code cells and
-    what each cell displayed. It stays outside the repository: course
-    notebooks contain worked solutions, and some use textbook data that
-    isn't distributed with kilojoule. The folder is ``$KILOJOULE_GOLDEN_DIR``,
-    or ``golden-outputs`` next to the repository.
+    what each cell displayed. The repository has no corpus: record one from
+    notebooks of your own that use kiloJoule. It's kept outside the
+    repository, so notebooks with worked solutions or data that can't be
+    shared can be in it. The folder is ``$KILOJOULE_GOLDEN_DIR``, or
+    ``golden-outputs`` next to the repository.
 
     Commands::
 
@@ -34,8 +35,8 @@
 
     Each replay runs in a fresh Python process, so nothing carries over
     between notebooks, inside an IPython shell with no kernel, from a
-    temporary working folder with an empty ``student/`` folder in it
-    (course notebooks copy diagrams and solution hashes there). As
+    temporary working folder with an empty ``student/`` folder in it (a
+    solution notebook may copy diagrams and solution hashes there). As
     Jupyter's inline backend does, figures are closed after each cell, so
     a cell's ``plt.plot`` starts a new figure. The ``kilojoule.toml``
     files above a notebook are kept in its entry (``settings``) and put
@@ -46,7 +47,8 @@
     ``export_html``/``export_pdf``/``export_rubric``,
     ``name_and_date`` and ``Image`` are replaced with stand-ins that do
     nothing. Images and plain-text output aren't recorded. Folders named
-    ``FERPA`` are never read.
+    ``FERPA`` (after the US law on student records) are never read, so
+    students' work can't end up in the corpus.
 """
 
 import argparse
@@ -205,7 +207,7 @@ def find_notebooks(paths, root=None):
 
 
 def _parse(code):
-    """``ast.parse`` without the SyntaxWarnings course notebooks trigger
+    """``ast.parse`` without the SyntaxWarnings notebooks trigger
     (a LaTeX command such as ``\\mathrm`` in a non-raw string)"""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", SyntaxWarning)
@@ -342,7 +344,7 @@ def _running_versions():
 
 
 class _ImageStub:
-    """Stand-in for ``IPython.display.Image``: course notebooks show problem
+    """Stand-in for ``IPython.display.Image``: notebooks show problem
     figures by relative path, which the replay doesn't have"""
 
     def __init__(self, data=None, *args, filename=None, url=None, **kwargs):
@@ -484,7 +486,7 @@ def run_worker(cells_path, out_path, protected):
         work.mkdir()
         (work / SETTINGS_FILE).write_text(text, encoding="utf-8")
     os.chdir(work)
-    os.mkdir("student")  # course notebooks copy diagrams and solution hashes here
+    os.mkdir("student")  # solution notebooks may copy diagrams and solution hashes here
     _guard_writes(protected)
 
     from traitlets.config import Config

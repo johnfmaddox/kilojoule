@@ -1,4 +1,4 @@
-"""Numbered copies of an exam (roadmap feature 20, step 9, D115-D119)
+"""Numbered copies of an exam
 
 The numbers, the copies' LaTeX, the roster, building copies, and sorting
 a stack of scanned copies by their copy codes. The scans are made in

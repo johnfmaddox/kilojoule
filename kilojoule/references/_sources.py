@@ -1,7 +1,7 @@
 """
     _sources
     ~~~~~~~~
-    The sources a notebook has used (roadmap feature 19, D73-D76), and
+    The sources a notebook has used, and
     ``kj.Sources()``, which lists them at the end of a notebook::
 
         kj.Sources()                  # equations, properties and software used
@@ -11,7 +11,7 @@
     kiloJoule keeps a record as the notebook runs, cleared by
     :func:`kilojoule.setup`:
 
-    - **Properties** (D74): each property a property object evaluates,
+    - **Properties**: each property a property object evaluates,
       with the source of that property. Every class built on
       :class:`kilojoule.aliases.PropertyNames` has its property methods
       wrapped by :func:`recorded`, and answers ``_sources_for(name)``
@@ -21,9 +21,9 @@
     - **Equations and correlations:** each formula of
       :mod:`kilojoule.formulas` that's called, or shown by a ``#=`` line,
       with every source it cites, a course set's included.
-    - **Software** (D75): kiloJoule, and the libraries that supplied
+    - **Software**: kiloJoule, and the libraries that supplied
       values (CoolProp, PYroMat), each with its version.
-    - **States table only** (D77, D78): a value ``states.fix()`` stores
+    - **States table only**: a value ``states.fix()`` stores
       carries its sources, pending (:func:`capturing`, :func:`pending`).
       They're recorded as used once the notebook reads the entry (``h[2]``
       in its own code, :func:`from_notebook`), draws the state on a
@@ -86,7 +86,7 @@ class _Use:
     kind: str
     #: subject (``"water"``, ``"Dittus–Boelter equation"``) -> its details, in order
     uses: dict = field(default_factory=dict)
-    #: the same, for values only in the states table (D77)
+    #: the same, for values only in the states table
     table: dict = field(default_factory=dict)
 
     def add(self, subject, detail, table=False):
@@ -100,7 +100,7 @@ _USED = {}
 #: software name -> {subject: None}, in the order first used
 _SOFTWARE = {}
 #: (id(column), state) -> (column, state, value): values fix() stored with
-#: their sources pending (D77)
+#: their sources pending
 _TABLE = {}
 
 
@@ -190,7 +190,7 @@ def recorded(func: Callable, name: str) -> Callable:
     @functools.wraps(func)
     def wrapper(self, *args, **kwargs):
         outermost = not _DEPTH.get()
-        # the value's uncertainty is worked out once, for the outermost call (roadmap feature 28)
+        # the value's uncertainty is worked out once, for the outermost call
         follow = outermost and _uncertainty.tracking()
         token = _DEPTH.set(_DEPTH.get() + 1)
         untracked = _uncertainty._untracked.set(True) if follow else None
@@ -667,12 +667,12 @@ def _used_for(uses, markdown=True, label="Used for"):
     return f"*{_escape(text)}*" if markdown else text
 
 
-#: the heading over the uncertainties kiloJoule estimated (roadmap feature 28)
+#: the heading over the uncertainties kiloJoule estimated
 ESTIMATES = "Estimated uncertainties"
 ESTIMATES_NOTE = ("These sources state no uncertainty for the property, so the values looked up carry "
                   "kiloJoule's own estimate:")
 
-#: the label for values only in the states table (D77)
+#: the label for values only in the states table
 TABLE_ONLY = "States table only"
 
 

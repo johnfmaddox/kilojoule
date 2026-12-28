@@ -36,8 +36,8 @@ class QuantityTables:
         tables = [(k, v) for k, v in self.namespace.items()
                   if not k.startswith("_") and isinstance(v, QuantityTable)]
         # kj.states and kj.processes even when the namespace doesn't hold
-        # them (D56: `import kilojoule as kj`, or a notebook that rebinds
-        # `states`), sorted as if they were named so
+        # them (it has only `import kilojoule as kj`, or it uses the name
+        # `states` for something else), sorted as if they were named so
         found = {id(v) for _, v in tables}
         for name, table in (("states", kilojoule.states), ("processes", kilojoule.processes)):
             if id(table) not in found:
@@ -88,10 +88,10 @@ class Quantities:
         self.n = 1
         self.n_col = n_col
         self.entries = []  # (symbol, value) LaTeX pairs, for the rubric
-        self.names = []  # the variables named, whose values a rubric item records (D136)
+        self.names = []  # the variables named, whose values a rubric item records
         self.latex_string = f"{_package.math_delim_begin}\\begin{{{_package.math_latex_environment}}}{{ "
         if variables is not None:
-            # a column's range, h[1:4], gives its entries' names (D37)
+            # a column's range, h[1:4], gives its entries' names
             from ..organization import entry_names
 
             for variable in entry_names(variables, self.namespace):

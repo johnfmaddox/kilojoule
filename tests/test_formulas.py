@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Tests for kilojoule.formulas (roadmap feature 15): formula files and
-sets, evaluating, rearranging, ranges and cases, showing, and code to
-paste (step 1); formulas in %%kilojoule (step 2)."""
+"""Tests for kilojoule.formulas: formula files and sets, evaluating,
+rearranging, ranges and cases, showing, code to paste, formulas in
+%%kilojoule, searching, and the pages made for the docs."""
 
 import math
 import subprocess
@@ -1060,12 +1060,12 @@ def test_sets_load_on_first_use():
     assert result.returncode == 0, result.stderr
 
 
-# ----------------------------------------------------- in %%kilojoule (step 2)
+# ----------------------------------------------------- in %%kilojoule
 
 
 @pytest.fixture
 def notebook():
-    """A notebook's namespace, as its two import lines leave it (D56)"""
+    """A notebook's namespace, as its two import lines leave it"""
     from kilojoule._showcalc import unknowns
 
     unknowns.reset()
@@ -1276,7 +1276,7 @@ def test_equation_of_a_formula_with_cases_lists_them():
     assert "| When |" in eq.note and "0.193" in eq.note
 
 
-# ------------------------------------------------- finding formulas (step 3)
+# ------------------------------------------------- finding formulas
 
 
 def test_search_matches_every_word_in_any_order():
@@ -1384,7 +1384,7 @@ def test_a_search_in_a_showcalc_cell_shows_the_table(notebook):
     assert "| Formula | Gives |" in output and "Hilpert" in output
 
 
-# --------------------------------------------------- generated docs (step 3)
+# --------------------------------------------------- generated docs
 
 
 def test_a_set_page_has_its_applies_to_values_and_every_formula():

@@ -1,5 +1,4 @@
-"""Exporting several students' notebooks at once (roadmap feature 24,
-D221): the processes that do it, with a stand-in for ``export_pdf``"""
+"""Exporting several students' notebooks at once: the processes that do it, with a stand-in for ``export_pdf``"""
 
 import json
 import os

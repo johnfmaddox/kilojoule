@@ -49,7 +49,7 @@ def test_a_measurement_prints_with_the_default_format():
     """str() of x.plus_minus(u) raised ValueError: pint passed the whole
     default format, ~ included, to the uncertainties package"""
     measurement = Quantity(20.0, "mph").plus_minus(2.5)
-    # the value is a plain number with its uncertainty beside it (feature 28), shown to its last
+    # the value is a plain number with its uncertainty beside it, shown to its last
     # certain digit, and with the uncertainty where the display settings say
     assert str(measurement) == "20 mph"
     assert f"{measurement}" == str(measurement)
@@ -104,7 +104,7 @@ def test_latex_units_put_the_substance_in_a_subscript():
 
 def test_plain_text_units_are_unchanged():
     assert str(Quantity(2, "kJ/kg_water")) == "2 kJ/kg_water"
-    assert str(Quantity(2.0, "kJ/kg_water")) == "2.0 kJ/kg_water"  # as typed (feature 28)
+    assert str(Quantity(2.0, "kJ/kg_water")) == "2.0 kJ/kg_water"  # as typed
 
 
 def test_units_text_for_headers_and_axis_labels():

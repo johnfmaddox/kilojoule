@@ -43,7 +43,7 @@ def _is_property_source(value):
 
 
 def _fix_order_ok(state, source, known):
-    """Whether ``fix()``'s arguments are in order (D34)"""
+    """Whether ``fix()``'s arguments are in order"""
     if state is None or _is_property_source(state) or isinstance(state, (Quantity, Column)):
         return False
     if source is not None and not _is_property_source(source):
@@ -56,7 +56,7 @@ def _lookup_method(source, name):
     can't look up (``mdot``) or a constant (``M``)
 
     Asking evaluates a constant, which isn't a use: what that records is
-    dropped (feature 19)."""
+    dropped."""
     with _sources.capturing():
         method = getattr(source, name, None)
     return method if callable(method) else None
@@ -119,7 +119,7 @@ class _Row(dict):
 
 
 class _Columns(Mapping):
-    """A table's shown columns, by name, in order (D36)"""
+    """A table's shown columns, by name, in order"""
 
     def __init__(self, table):
         self._table = table
@@ -147,7 +147,7 @@ class _Columns(Mapping):
 def _certain_decimals(places, column, state):
     """`places`, the decimal places of a column, or fewer for an entry
     whose uncertainty reaches further left: a value in a table is shown
-    to its last certain digit too (roadmap feature 28)"""
+    to its last certain digit too"""
     from .. import display
 
     if places is None or not display.auto_figures:
@@ -235,7 +235,7 @@ class QuantityTable:
         self._shown = []  # the names of the columns shown, in order
         self.dict = _ColumnDict()
         self._removed = set()  # columns remove_property() took out
-        # each state's species rows (D63): the species shown, in order, and
+        # each state's species rows: the species shown, in order, and
         # the property object of a mixture state's fix(), whose rows fill
         # when first used
         self._species_shown = {}
@@ -263,7 +263,7 @@ class QuantityTable:
             raise ValueError("Expected properties to be a list, tuple, or dict")
 
     @property
-    def columns(self) -> Mapping[str, Column]:  # D36
+    def columns(self) -> Mapping[str, Column]:
         """The columns the table shows, in order, by name:
         ``kj.states.columns["T"]`` is the T column, and ``for name in
         kj.states.columns`` gives their names"""
@@ -272,7 +272,7 @@ class QuantityTable:
     properties = columns
 
     def __iter__(self):
-        """The states' IDs, in order (D36): ``for state in states``"""
+        """The states' IDs, in order: ``for state in states``"""
         return iter(self.rows)
 
     def __len__(self):
@@ -339,7 +339,7 @@ class QuantityTable:
             else:
                 self._shown.append(property)
 
-    # -- each state's substance (Refactor C)
+    # -- each state's substance
 
     def _set_state_substance(self, state, substance, inferred=False, why=""):
         """Make `substance` the state's: its values must fit it, and its
@@ -381,7 +381,7 @@ class QuantityTable:
             if isinstance(value, Quantity):
                 values.dict[state] = with_substance(value, basis)
 
-    # -- each state's species (D63)
+    # -- each state's species
 
     def _state_substance(self, state):
         """The state's substance, or None"""
@@ -408,14 +408,14 @@ class QuantityTable:
 
         substance = substance or self._state_substance(key.state)
         if substance is None or _rows_define(substance, key.state):
-            return  # the state's rows give its composition (D64): any species
+            return  # the state's rows give its composition: any species
         try:
             parts = components_of(substance)
         except ValueError:  # another state's rows, which can't be read yet
             return
         if parts is None:
             if getattr(key.substance, "id", None) == getattr(substance, "id", None):
-                return  # a pure substance's one species: N['F', 'C3H8'] (D66)
+                return  # a pure substance's one species: N['F', 'C3H8']
             raise ValueError(f"State {key.state} is {substance.name}, not a mixture, so it has no "
                              f"species such as {key.label}; a mixture's states do (kj.Mixture)")
         if key.substance in parts:
@@ -492,7 +492,7 @@ class QuantityTable:
 
         try:
             fractions = components_of(source.substance)
-        except ValueError as error:  # rows not given yet, or unknown (D64)
+        except ValueError as error:  # rows not given yet, or unknown
             logger.debug("species of state %s not filled: %s", state, error)
             return
         if not fractions or None in fractions.values():
@@ -559,7 +559,7 @@ class QuantityTable:
         substance = getattr(source, "substance", None)
         try:
             parts = components_of(substance) if substance is not None else None
-        except ValueError:  # rows not given yet: filled once they are (D64)
+        except ValueError:  # rows not given yet: filled once they are
             parts = {substance: 1.0} if _rows_define(substance, state) else None
         if not parts or None in parts.values() or not hasattr(source, "unit_system"):
             self._species_sources.pop(state, None)
@@ -739,7 +739,7 @@ class QuantityTable:
         :returns: the DataFrame, its rows in the states' order
         """
         data = self.to_dict()
-        # each state's species rows (D63), under the state
+        # each state's species rows, under the state
         species = {state: keys for state in self._species_shown
                    if (keys := self._species_rows(state))}
         species_keys = {str(key): key for keys in species.values() for key in keys}
@@ -853,7 +853,7 @@ class QuantityTable:
 
     @verbose_logging
     def fix(self, state: str | int | None = None, source: Any = None, *known: Column | Quantity,
-            **known_by_name: Quantity | float) -> FixReport:  # D34 (the arguments' order), D35 (what's stored)
+            **known_by_name: Quantity | float) -> FixReport:
         """Fix a state: look up its other properties from the ones it
         has::
 
@@ -890,7 +890,7 @@ class QuantityTable:
         state = str(state)
         substance = getattr(source, "substance", None)
         if substance is not None:
-            # as for any property lookup (Refactor C)
+            # as for any property lookup
             self._lookup_substance(state, substance, f"fix({state!r})")
         self._species_stale.discard(state)  # filled below, once the state's row is
         given = {}
@@ -986,7 +986,7 @@ class QuantityTable:
     def _keep_sources(self, prop, state, records):
         """Keep the sources of the value fix() just stored with it, for
         ``kj.Sources()``: used once the notebook reads it, else listed as
-        in the states table only (D77)"""
+        in the states table only"""
         column = self.dict.get(prop)
         if column is not None and state in column.dict:
             _sources.pending(column, state, column.dict[state], records)
@@ -1038,7 +1038,7 @@ class QuantityTable:
         - `table[state, property]`: the single value at that cell (matching
           :meth:`__setitem__`'s `table[state, property] = value`)
         - `table[1:4]`: a list of state dicts, for states 1 to 4, both
-          included, in the table's order (D37)
+          included, in the table's order
 
         :param key: a state ID, a `(state, property)` pair, or a range of state IDs
         :returns: a state dict, a single value, or a list of state dicts

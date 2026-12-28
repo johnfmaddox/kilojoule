@@ -1,8 +1,8 @@
-"""Tests for the solver (roadmap feature 4): a %%kilojoule cell's
+"""Tests for the solver: a %%kilojoule cell's
 equations with unknowns, solved after each statement, symbolically or
-numerically (D38); solved values written to the namespace or the table,
-tagged with where they came from (D94), and cleared when a cell whose
-equations gave them runs again, in any cell (D95)."""
+numerically; solved values written to the namespace or the table,
+tagged with where they came from, and cleared when a cell whose
+equations gave them runs again, in any cell."""
 
 import pytest
 
@@ -58,7 +58,7 @@ REASSIGNED = "h = c_p*(T_2 - T_1)\nq = h*2\nh = Quantity(100, 'kJ/kg')\n"
 
 
 def test_reassigning_an_unknown_solves_with_both_lines():
-    # D31: line 2 and line 4 together give T_2; line 3 then gives q
+    # line 2 and line 4 together give T_2; line 3 then gives q
     namespace = _heating()
     calc = _calc(REASSIGNED, namespace)
     assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 100 / 1.005)
@@ -404,7 +404,7 @@ def test_another_cell_is_named_by_its_execution_count():
         InteractiveShell.clear_instance()
 
 
-# ---------------------------------------------------------------- earlier lines drawn again (D96)
+# ---------------------------------------------------------------- earlier lines drawn again
 
 
 def _before_report(output):
@@ -481,7 +481,7 @@ def test_the_rubric_gets_the_full_calculation(monkeypatch):
     assert "399.5" in text and "red" not in text
 
 
-# ---------------------------------------------------------------- earlier cells updated in place (D98)
+# ---------------------------------------------------------------- earlier cells updated in place
 
 
 @pytest.fixture
@@ -519,7 +519,7 @@ def test_a_later_cells_solve_draws_an_earlier_cells_line_again(shown):
     assert UNKNOWN not in updated and "**Unknowns**" not in updated
     assert "**Drawn again** with values solved in another cell: line 2" in updated
     assert earlier.cell_output == updated
-    # the later cell says what it solved, as before
+    # the later cell says what it solved
     assert "**Solved** line 2 of another cell for $T_{2}$" in later.cell_output
 
 
@@ -646,7 +646,7 @@ def test_a_cell_run_again_replaces_its_kept_output(shown):
     assert unknowns.registry(namespace).outputs == [again]
 
 
-# ---------------------------------------------------------------- a method per group, and the time limit (step 4)
+# ---------------------------------------------------------------- a method per group, and the time limit
 
 
 def test_a_marker_chooses_the_method_for_its_equations():
@@ -743,7 +743,7 @@ def test_without_threads_the_solver_works_with_no_time_limit(monkeypatch):
 
 
 def test_a_find_answer_the_solver_finds_records_its_value(monkeypatch):
-    # feature 23 (D137): x is unknown when its line runs; the solve that
+    # x is unknown when its line runs; the solve that
     # follows gives it, and the find entry records the solved value
     from kilojoule import display
 
@@ -758,7 +758,7 @@ def test_a_find_answer_the_solver_finds_records_its_value(monkeypatch):
     assert found["value"] == {"base": 1.5, "base_units": "m", "units": "m"}
 
 
-# ----------------------- solved lines after the report (D216, D218, D219)
+# ----------------------- solved lines after the report
 
 IN_REPORT = {"solved_lines": "in report"}
 FULL = "399.5\\ \\mathrm{K} - 300\\ \\mathrm{K}"  # line 2 drawn with its values
@@ -778,7 +778,7 @@ def test_solved_lines_are_drawn_in_place_by_default():
 
 
 def test_in_the_report_a_solved_line_keeps_its_symbolic_form_and_loses_its_marks():
-    # D219: in its place the equation as it was written, its names no longer marked as unknowns
+    # in its place the equation as it was written, its names no longer marked as unknowns
     output = _calc(REASSIGNED, _heating(), **IN_REPORT).cell_output
     first = output.partition("**Solved**")[0]
     assert "  h &=   c_{p}  \\cdot  \\left(  T_{2} - T_{1}  \\right)  \n\\end{align}" in first
@@ -787,7 +787,7 @@ def test_in_the_report_a_solved_line_keeps_its_symbolic_form_and_loses_its_marks
 
 
 def test_in_the_report_a_symbolic_solution_is_written_out():
-    # D218: the unknown alone, as an expression of the names, then with their values, then its value
+    # the unknown alone, as an expression of the names, then with their values, then its value
     namespace = _heating()
     output = _calc(REASSIGNED, namespace, **IN_REPORT).cell_output
     assert "**Solved** lines 2 and 4 for $T_{2}$, symbolically:\n\n\\begin{align}\n  " + T_2_WRITTEN in output

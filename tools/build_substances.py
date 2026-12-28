@@ -748,7 +748,7 @@ def add_pyromat_keys(subs, nasa):
             continue
         if best.pyromat is None:
             best.pyromat = data["id"]
-            # idealgas uses PYroMat (D17, until a parity test drops it) where
+            # idealgas uses PYroMat where
             # its fits start lower than the native ones
             if float(data["Tlim"][0]) < native_T_min(nasa[best.nasa["g"]]) - 0.5:
                 best.ideal_gas = "pyromat"

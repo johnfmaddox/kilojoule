@@ -40,10 +40,10 @@ if TYPE_CHECKING:
 # How name_to_latex writes a variable name, between the two rule tables. The
 # name is split into parts at its underscores, and each part is looked up on
 # its own: `c_p_air` -> `c_{p,air}`, `mdot_in` -> `\dot{m}_{in}`, `Delta_T`
-# -> `\Delta{}T`, `T_prime_1` -> `T'_{1}`. sympy's printer did a version of
-# this until 2026-12, but sympy read each name as its own code first, so
-# names such as `beta`, `E`, `Q` and `Delta_S` came out as sympy's functions
-# and objects.
+# -> `\Delta{}T`, `T_prime_1` -> `T'_{1}`. sympy's own
+# printer isn't used for this: it reads each name as sympy code first, so
+# names such as `beta`, `E`, `Q` and `Delta_S` would come out as sympy's
+# functions and objects.
 
 _GREEK_LETTERS = (
     "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi "
@@ -808,7 +808,7 @@ def subscript_base(symbol: str) -> str:
 def _process_index(var, slc):
     """``(first, last)`` if `slc` is the index of a process column's
     entry from one state to another (``q[2, 3]``, ``q['2-3']``), else
-    ``None`` (D57)"""
+    ``None``"""
     from ..organization import process_states, process_symbols
 
     if var.strip() not in process_symbols:
@@ -827,8 +827,7 @@ def _process_index(var, slc):
 
 def _species_index(var, slc):
     """``(state, species LaTeX)`` if `slc` is the index of a state's
-    species, ``y[2, 'CO2']``: two parts, the second a quoted substance
-    (D63); else ``None``"""
+    species, ``y[2, 'CO2']``: two parts, the second a quoted substance; else ``None``"""
     from ..organization import as_species, species_latex
 
     parts = [part.strip() for part in slc.split(",")]
@@ -862,7 +861,7 @@ def index_to_latex(code: str, check_italics: bool | None = None) -> str:
                        for part in pair)
         return f"{{ {subscript_base(var_sym)} }}_{{ {process_subscript(first, last)} }}"
     if (found := _species_index(var, slc)) is not None:
-        # a state's species, shown species first, as y_{CO2,2} (D63)
+        # a state's species, shown species first, as y_{CO2,2}
         state, species = found
         if check_italics:
             state = adjust_italics(state, in_subscript=True)

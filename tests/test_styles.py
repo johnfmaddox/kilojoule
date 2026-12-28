@@ -1,5 +1,5 @@
-"""Tests for styles by role (kilojoule.styles, roadmap feature 2) and the
-``#[emph]`` marker (feature 1)."""
+"""Tests for styles by role (kilojoule.styles) and the
+``#[emph]`` marker."""
 
 import logging
 
@@ -14,7 +14,7 @@ from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
 EMPHASIS = r"\underline{\underline{"
-#: the defaults for what has no value yet (D228): gray, with an orange dot or a blue diamond raised ahead
+#: the defaults for what has no value yet: gray, with an orange dot or a blue diamond raised ahead
 UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu %s}}}"
 DESIGN = r"{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu %s}}}"
 
@@ -81,7 +81,7 @@ def test_a_mark_goes_under_the_symbol():
 
 
 def test_a_mark_goes_ahead_of_the_symbol():
-    # an empty symbol's exponent, then the symbol, in one group: no taller than an exponent (D228)
+    # an empty symbol's exponent, then the symbol, in one group: no taller than an exponent
     assert Style(mark="?", mark_position="ahead").apply("T_{2}") == r"{{}^{?}\mkern-3mu T_{2}}"
     assert Style(mark="filled circle", mark_position="ahead").apply("x") == r"{{}^{\bullet}\mkern-1mu x}"
     # the diamond is heavy at an exponent's size, so it's one size smaller
@@ -211,16 +211,16 @@ def test_a_style_from_a_dict_or_none():
 
 
 def test_style_is_exported():
-    assert kilojoule.Style is Style and "Style" not in kilojoule.__all__  # kj.Style (D56)
+    assert kilojoule.Style is Style and "Style" not in kilojoule.__all__  # kj.Style
 
 
 # ------------------------------------------------------------ the settings
 
 
 def test_defaults_are_marks_ahead_and_rules():
-    # D228: what has no value yet is gray, with an orange dot (an unknown) or a blue diamond (a design
-    # variable) raised ahead of it; D213: a double rule under an emphasized line, and nothing on a
-    # value, found or given
+    # what has no value yet is gray, with an orange dot (an unknown) or a blue diamond (a design
+    # variable) raised ahead of it; an emphasized line has a double rule under it, and a value, found
+    # or given, has no mark
     assert params["styles.unknown"] == Style("gray", mark="filled circle", mark_color="#E07A2F", mark_position="ahead")
     assert params["styles.design"] == Style("gray", mark="filled diamond", mark_color="#3B82C4", mark_position="ahead")
     assert params["styles.emphasis"] == Style(decoration="double underline")
@@ -383,7 +383,7 @@ def _heating():
 
 
 def test_a_solved_value_looks_like_any_other_by_default():
-    # D214: a value that was found is an ordinary value
+    # a value that was found is an ordinary value
     output = _calc(SOLVING, _heating(), solve=True).cell_output
     assert "**Solved** lines 2 and 4 for $T_{2}$" in output and "  T_{2} &= 399.5" in output
     assert r"\tau &=  \frac{ T_{2} }{ T_{1} }" in output

@@ -1,6 +1,5 @@
-"""kilojoule.assignments: the student version of a solution notebook
-(roadmap feature 20, steps 1 and 2: scaffolds for `find` answers), and
-the migrate rule for nbgrader metadata"""
+"""kilojoule.assignments: the student version of a solution notebook, with
+its scaffolds for `find` answers, and the migrate rule for nbgrader metadata"""
 
 import json
 
@@ -201,7 +200,7 @@ def test_notebook_metadata_keeps_the_kernel_and_drops_the_rest():
     assert out["metadata"] == {"kernelspec": {"name": "python3"}}
 
 
-# ----------------------------------------------- find and scaffolds (step 2)
+# ----------------------------------------------- find and scaffolds
 
 
 def ran(source, *found, **metadata):
@@ -553,7 +552,7 @@ def test_run_errors_students_see_or_only_this_run_sees_are_expected():
     assert "(expected: an export cell, run without an editor)" in str(export)
 
 
-# ------------------------------------------------------------------ check cells (D86)
+# ------------------------------------------------------------------ check cells
 
 
 def checked(*cells):

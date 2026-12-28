@@ -148,11 +148,11 @@ _MAY_NAME_MODULES = {"kilojoule/_cli.py", "kilojoule/magics.py"}
 
 def test_the_docs_and_messages_use_the_one_command():
     """``kilojoule migrate``, not ``python -m kilojoule.migrate``: the docs
-    pages, help and messages all spell a command the same way (the roadmap
-    and the changelog, which say what was done when, aren't held to it)"""
+    pages, help and messages all spell a command the same way (the
+    changelog, which quotes both, isn't held to it)"""
     names = "|".join(command.name for command in COMMANDS)
     older = re.compile(rf"python -m kilojoule\.({names})\b")
-    pages = [p for p in (ROOT / "docs").glob("*.md") if p.name != "roadmap.md"]
+    pages = list((ROOT / "docs").glob("*.md"))
     sources = [p for p in (ROOT / "kilojoule").rglob("*.py") if p.relative_to(ROOT).as_posix() not in _MAY_NAME_MODULES]
     found = [f"{path.relative_to(ROOT).as_posix()}:{n}: write `kilojoule {match[1]}`, not `{match[0]}`"
              for path in pages + sources

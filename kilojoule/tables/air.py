@@ -20,9 +20,9 @@
     ``Pr(T)``     Prandtl number                         --
     ============  =====================================  ===========
 
-    The values differ slightly from the old table's, by about 1% up to
+    The values differ slightly from that table's, by about 1% up to
     1000 K and more toward 2000 K. The equations hold to 2000 K and leave
-    out dissociation, so above 2000 K, where the old table went on to
+    out dissociation, so above 2000 K, where that table went on to
     3000 K, the functions raise ``ValueError``.
 
     To move a notebook, use realfluid directly. It takes any pressure,
@@ -56,7 +56,7 @@ To move to realfluid, which takes any pressure:
     air = realfluid.Properties("Air")
     air.k(T=T, p=Quantity(1, "atm"))  # was tables.air.k(T); also rho, c_p, mu, nu, alpha, Pr
 
-The values differ slightly from the old table's, and they stop at 2000 K, where the old table went to 3000 K. help(kilojoule.tables.air) repeats this."""
+The values differ slightly from that table's, and they stop at 2000 K, where that table went to 3000 K. help(kilojoule.tables.air) repeats this."""
 
 # Point the warning at the notebook's import, past the import machinery.
 _PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

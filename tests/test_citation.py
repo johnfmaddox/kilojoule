@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Tests for kilojoule.references._citation: kiloJoule's own citation, read from
-CITATION.cff by kj.Sources() (feature 19)"""
+CITATION.cff by kj.Sources()"""
 
 import re
 from pathlib import Path

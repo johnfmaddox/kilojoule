@@ -1,5 +1,4 @@
-"""Hand work without the empty space and the worksheet's grid (roadmap
-feature 20, D222): made-up worksheets, written on as annotations, as a
+"""Hand work without the empty space and the worksheet's grid: made-up worksheets, written on as annotations, as a
 flat PDF, and as crooked scans"""
 
 import json

@@ -1,6 +1,6 @@
 """Tests for the %%kilojoule pipeline (kilojoule._showcalc) and the
 behavior kilojoule.display builds on it. The golden-output tests
-(test_golden_outputs.py) check the LaTeX itself against course notebooks."""
+(test_golden_outputs.py) compare the LaTeX itself with recorded output."""
 
 import ast
 import logging
@@ -30,8 +30,8 @@ def test_parse_cell_lists_statements_with_kind_and_source():
 
 
 def test_source_of_an_expression_spanning_lines_keeps_every_line():
-    """Lines after the first used to be cut at the expression's starting
-    column, which dropped the minus sign here"""
+    """Lines after the first are kept whole, not cut at the expression's
+    starting column, which would drop the minus sign here"""
     from kilojoule._showcalc.parse import get_node_source
 
     cell = parse_cell("q = (h_3\n    - h_2)\n")
@@ -41,7 +41,8 @@ def test_source_of_an_expression_spanning_lines_keeps_every_line():
 
 def test_source_positions_count_characters_after_non_ascii_text():
     """The ast's column offsets count UTF-8 bytes; read as character
-    positions, a statement after "Δp" lost its first letter and assigned p"""
+    positions, a statement after "Δp" would lose its first letter and
+    assign p"""
     cell = parse_cell('label = "Δp"; dp = p_1 - p_2  # Δ again\n')
     assert cell.statements[1].source == "dp = p_1 - p_2"
     assert cell.statements[1].trailing_comment == "Δ again"
@@ -77,8 +78,8 @@ def test_comments_and_statements_come_in_order():
 
 
 def test_comments_are_found_by_tokenizing():
-    """The text after a statement used to be split at its first #, so a #
-    in a string on the same line became part of a comment"""
+    """The text after a statement isn't just split at its first #: a # in a
+    string on the same line isn't part of a comment"""
     cell = parse_cell('a = 1; b = "#2"  # note\n')
     assert [s.trailing_comment for s in cell.statements] == [None, "note"]
 
@@ -140,8 +141,8 @@ def test_evaluator_captures_errors():
 
 
 def test_substituted_value_is_the_expression_as_written():
-    """The old renderer rebuilt `x.to('').magnitude` as `x.magnitude`,
-    showing the magnitude before the conversion"""
+    """`x.to('').magnitude` shows the magnitude after the conversion, not
+    `x.magnitude`"""
     namespace = {"Quantity": Quantity, "ratio": Quantity(2, "kPa") / Quantity(1, "Pa")}
     calc = _calc("w = Quantity(ratio.to('').magnitude, 'm')\n", namespace)
     assert "2000" in calc.cell_output
@@ -173,15 +174,15 @@ def _substituted(source):
         # converted inside an expression: the value the calculation uses
         ("T_2s = T[1].to('degR')*2", "529.67", "70"),
         ("m = props.rho.to('lb/ft^3')*V", "62.428", "1000"),
-        # units in a variable used to show ??
+        # units in a variable
         ("p = 2*p_mmHg.to(units)", "101.33", "??"),
         ("p = 2*p_mmHg.to(ureg.kPa)", "101.33", "??"),
     ],
 )
 def test_a_value_converted_inside_an_expression_is_shown_converted(source, shown, not_shown, monkeypatch):
-    """`.to()` used to convert the shown value only when it was called on
-    a plain name, and took the units from the argument's code (with
-    conversion factors off: with them on, it is shown with a factor)"""
+    """`.to()` converts the shown value whatever it's called on, and takes
+    the units from the argument's value, not its code (with conversion
+    factors off: with them on, it is shown with a factor)"""
     monkeypatch.setattr(display, "conversion_factors", False)
     substituted = _substituted(source)
     assert shown in substituted and not_shown not in substituted
@@ -192,8 +193,8 @@ def test_a_value_converted_inside_an_expression_is_shown_converted(source, shown
     ["T_K = T_2.to('K')", "T_K = T_2.to_base_units()", "T_K = T_2.to('degF').to('K')"],
 )
 def test_a_conversion_ending_the_right_side_shows_the_value_before_it(source):
-    """The result shows the conversion; a plain name used to skip the
-    value before it, and to_base_units() was shown as a function"""
+    """The result shows the conversion, so the substituted form shows the
+    value before it, for a plain name and for to_base_units() too"""
     output = _calc(source + "\n", _conversion_namespace()).cell_output
     assert "300\\ " in output and "573.15\\ " in output
     assert "to\\_" not in output
@@ -447,7 +448,7 @@ def test_a_value_with_an_uncertainty_is_shown_as_latex():
     namespace = _syntax_namespace()
     output = _calc("V = Quantity(20.0, 'mph').plus_minus(2.5)\nW = 2*V", namespace).cell_output
     # as written, then as the value is shown from there on: to its last certain digit, without the
-    # uncertainty unless display.uncertainty says to show it (feature 28)
+    # uncertainty unless display.uncertainty says to show it
     assert "V &=  \\left( 20.0 \\pm 2.5 \\right)\\ \\mathrm{mph}  = 20\\ \\mathrm{mph} \n\\end{align}" in output
     assert r"&= 40\ \mathrm{mph}" in output
     assert "+/-" not in output and "mile_per_hour" not in output
@@ -1176,8 +1177,7 @@ def test_a_passes_flag_that_isnt_a_number_is_refused():
 
 
 def test_line_magic_with_one_statement_works():
-    """`%kilojoule x = 1` passes the code without a trailing newline, which
-    used to raise IndexError"""
+    """`%kilojoule x = 1` passes the code without a trailing newline"""
     namespace = {}
     calc = Calculations(namespace=namespace, input_string="x = 1", execute=True)
     assert namespace["x"] == 1
@@ -1185,7 +1185,6 @@ def test_line_magic_with_one_statement_works():
 
 
 def test_two_statements_on_one_line_work():
-    """used to raise UnboundLocalError"""
     namespace = {}
     calc = _calc("a = 1; b = 2\n", namespace)
     assert namespace["a"] == 1 and namespace["b"] == 2
@@ -1193,16 +1192,16 @@ def test_two_statements_on_one_line_work():
 
 
 def test_strings_and_equations_are_separate_markdown_blocks():
-    """Without --comments, outputs used to be joined by a single newline,
-    so two strings ran together into one paragraph"""
+    """Outputs are joined by an empty line, so two strings don't run together
+    into one paragraph"""
     calc = _calc('"First"\n"Second"\nx = 1\n"Third"\n', {}, comments=False)
     assert calc.cell_output.startswith("First\n\nSecond\n\n\\begin{align}")
     assert calc.cell_output.endswith("\\end{align}\n\nThird\n\n")
 
 
 def test_a_heading_after_a_state_table_is_still_a_heading():
-    """A state table is HTML, which Markdown continues until a blank line,
-    so the heading after it used to need a leading \\n"""
+    """A state table is HTML, which Markdown continues until a blank line, so
+    there has to be one before the heading"""
     namespace = {"fix": lambda: "<table><tr><td>1</td></tr></table>\n<br />"}
     calc = _calc('fix()\n"#### State 2"\n', namespace, comments=False)
     assert "<br />\n\n#### State 2\n" in calc.cell_output
@@ -1221,14 +1220,14 @@ def test_a_multi_line_string_is_indented_like_a_docstring():
 
 
 def test_a_call_that_returns_none_shows_nothing():
-    """`T.ito('K')` and `store_solutions()` used to show a line saying None"""
+    """Such as `T.ito('K')` and `store_solutions()`: no line saying None"""
     calc = _calc("f()\nx = 1\n", {"f": lambda: None})
     assert "None" not in calc.cell_output
 
 
 def test_comments_after_the_last_statement_are_shown_once():
-    """The first line after the last statement used to be shown twice,
-    the first time cut at the statement's last column"""
+    """The first line after the last statement isn't also taken for the rest
+    of the statement's own line"""
     calc = _calc("x = 1\n# a longer comment here\n", {}, comments=True)
     assert calc.cell_output.split("\\end{align}")[-1].strip() == "a longer comment here"
 
@@ -1415,7 +1414,7 @@ def test_a_conversion_constant_is_written_exactly():
         ("kJ/(percent*kW)", "min", (1, "kW*min", 60, "kJ"), (100, "percent", 1, "")),
         ("percent*kW*min", "kJ", (60, "kJ", 1, "kW*min"), (1, "", 100, "percent")),
         ("ppm*kg", "g", (1000, "g", 1, "kg"), (1, "", 1e6, "ppm")),
-        # alone, or the same on both sides, it's one factor as before
+        # alone, or the same on both sides, it's one factor
         ("percent*kJ", "kJ", (1, "", 100, "percent"), None),
         ("percent*kW", "percent*W", (1000, "W", 1, "kW"), None),
     ],
@@ -1533,7 +1532,7 @@ def test_an_equation_side_with_a_symbol_converts_toward_its_known_terms():
 
 
 def test_a_sum_that_fails_with_its_units_known_has_no_factors():
-    # per kg of two substances don't add (D27): no units to convert toward
+    # per kg of two substances don't add: no units to convert toward
     namespace = {**_factor_namespace(), "h_a": Quantity(300, "kJ/kg_air"), "h_v": Quantity(2.5e6, "J/kg_water")}
     output = _calc("#= q = h_a + h_v  #[show=sn]\n", namespace).cell_output
     assert "left( \\frac" not in output

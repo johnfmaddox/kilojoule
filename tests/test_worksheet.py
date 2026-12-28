@@ -1,5 +1,4 @@
-"""kilojoule.assignments: the worksheet of a solution notebook (roadmap
-feature 20, step 3): the statement, a work page per part with its answer
+"""kilojoule.assignments: the worksheet of a solution notebook: the statement, a work page per part with its answer
 lines, and the page map"""
 
 import json
@@ -228,7 +227,7 @@ def test_in_the_layout_the_figures_folder_has_a_short_name(tmp_path):
     # so a long title doesn't push the figures' paths past Windows' 260 characters
     png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
     folder = tmp_path / "Pump"
-    (folder / "Instructor" / "Rubric" / "A Long Pump Title-Worksheet-files").mkdir(parents=True)  # an older build's
+    (folder / "Instructor" / "Rubric" / "A Long Pump Title-Worksheet-files").mkdir(parents=True)  # one written outside the layout
     path = folder / "A Long Pump Title.ipynb"
     path.write_text(json.dumps(notebook(md("# T"), md("## Given\n![pump](attachment:pump.png)",
                                                        attachments={"pump.png": {"image/png": png}}))),

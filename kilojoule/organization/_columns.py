@@ -72,7 +72,6 @@ def _format_number(value, decimals, sig_figs):
     return text
 
 
-# roadmap feature 10: absolute temperatures, shown in degC or degF
 class Column:
     """A column of a table: a property's value for each state
 
@@ -98,7 +97,7 @@ class Column:
                  unit_system: str = "SI_C") -> None:
         self.dict = {}
         self.species = {}
-        """Values of a state's species (D63), by :class:`SpeciesKey`:
+        """Values of a state's species, by :class:`SpeciesKey`:
         ``N[2, 'CO2']``"""
         self.property_symbol = property_symbol
         self.full_name = None
@@ -168,7 +167,7 @@ class Column:
         """`value` in `self.units`, marked as shown in `self.display_units`
 
         A value keeps its own substance: a column in kJ/kg holds water's
-        enthalpy in kJ/kg_water and air's in kJ/kg_a (Refactor C)."""
+        enthalpy in kJ/kg_water and air's in kJ/kg_a."""
         if isinstance(value, Quantity):
             result = to_keeping_substance(value, self.units)
         else:
@@ -193,10 +192,10 @@ class Column:
         """Look up the value for a state, by ID (coerced to `str`)
 
         In a ``%%kilojoule`` cell, the cell's code gets an unknown for a
-        state the column has no value for (roadmap feature 3).
+        state the column has no value for.
 
         A range, ``h[1:4]``, is a :class:`ColumnRange` of the states from 1
-        to 4, both included, in the table's order (D37)."""
+        to 4, both included, in the table's order."""
         if isinstance(item, slice):
             states = self.table.rows if self.table is not None else sorted(self.dict, key=_natural_key)
             return ColumnRange(self, _id_range(states, item, self.property_symbol))
@@ -213,7 +212,7 @@ class Column:
                 raise
             return unknown
         if _sources.has_pending(value) and _sources.from_notebook():
-            _sources.used(value)  # feature 19: a fix() value the notebook uses
+            _sources.used(value)  # a value fix() gave, which the notebook now uses
         return value
 
     def __setitem__(self, item, value):
@@ -221,7 +220,7 @@ class Column:
         to `self.units` if a Quantity, or wraps it as one, if `self.units` is set
 
         In a ``%%kilojoule`` cell, a value that holds an unknown isn't
-        stored: the entry is an unknown (roadmap feature 3). `None` removes
+        stored: the entry is an unknown. `None` removes
         the entry."""
         key = self._key(item)
         if _unknowns.is_unknown(value) and _unknowns.table_store(self, key, value):
@@ -238,7 +237,7 @@ class Column:
             before = substances.dict.get(key) if substances is not None else None
             try:
                 if self.table is not None:
-                    # the state's substance (Refactor C)
+                    # a plain mass or mole unit takes on the state's substance
                     value = self.table._fit_to_state(key, value, self.property_symbol)
                 if self.units is not None:
                     result = self._store(value)
@@ -282,7 +281,7 @@ class Column:
     def _key(self, item):
         """The ID an index names: a state's ID is its text, so ``T[1]`` is
         ``T['1']``; a state and a substance, ``N[2, 'CO2']``, name the
-        state's species (a :class:`SpeciesKey`, D63)"""
+        state's species (a :class:`SpeciesKey`)"""
         if isinstance(item, SpeciesKey):
             return item
         if isinstance(item, tuple):
@@ -307,7 +306,7 @@ class Column:
             return f"{_index_text(key.state)}, {key.label!r}"
         return _index_text(key)
 
-    # -- a state's species (D63)
+    # -- a state's species
 
     def _species_value(self, key):
         """``N[2, 'CO2']``: the value, filling the state's species rows
@@ -400,7 +399,7 @@ def _index_text(state):
 
 def _id_range(states, key, what):
     """The IDs in `states` (in order) from `key.start` to `key.stop`, both
-    included, by ID (D37); an open end runs to the first or last state"""
+    included, by ID; an open end runs to the first or last state"""
     if key.step is not None:
         raise TypeError(f"A range of states has no step: {what}[{key.start}:{key.stop}]")
 
@@ -433,7 +432,6 @@ def _column_name(column, namespace=None):
     return symbol
 
 
-# D37
 class ColumnRange:
     """A column's entries for a range of states: ``h[1:4]`` is states 1 to
     4, both included, in the table's order
@@ -466,8 +464,7 @@ class ColumnRange:
         return [(state, self.column[state]) for state in self.states]
 
     def _used(self):
-        """The notebook iterates the range: its values count as used
-        (feature 19); ``Summary(h[1:4])``, iterating inside kiloJoule, doesn't"""
+        """The notebook iterates the range: its values count as used; ``Summary(h[1:4])``, iterating inside kiloJoule, doesn't"""
         _sources.used_all(self.column.dict.get(state) for state in self.states)
 
     def names(self, namespace: dict[str, Any] | None = None) -> list[str]:
@@ -586,7 +583,7 @@ _SPECIES_GASES = {}
 
 def _rows_define(substance, state):
     """Whether `substance` is a mixture whose composition is `state`'s
-    species rows (``kj.Mixture(species=state)``, D64)"""
+    species rows (``kj.Mixture(species=state)``)"""
     return substance is not None and getattr(substance, "species_state", None) == str(state)
 
 
@@ -607,7 +604,7 @@ def _species_gas(species, unit_system):
 
 class SubstanceColumn(Column):
     """A :class:`QuantityTable`'s ``substance`` column: each state's
-    registry substance (Refactor C)
+    registry substance
 
     A state gets its substance from, in order: setting it,
     ``states[1, 'substance'] = 'water'`` (a name, formula or property
@@ -653,7 +650,7 @@ class SubstanceColumn(Column):
 
 #: The states columns whose species entries are fractions of the state's
 #: mixture, and what of: y[2, 'CO2'] in kmol_CO2/kmol_P, mf[2, 'CO2'] in
-#: kg_CO2/kg_P (D19 rule 4)
+#: kg_CO2/kg_P
 FRACTION_COLUMNS = {"y": "kmol", "mf": "kg"}
 
 #: The states columns that fix() fills in a mixture state's species rows,
@@ -664,8 +661,7 @@ SPECIES_FILLED = ("y", "mf", "M", "p_i", "N", "m", "mdot", "h_molar", "s_molar",
 
 
 class SpeciesKey(str):
-    """The key of a state's species in a states column, ``N[2, 'CO2']``
-    (D63): text unique to the state and substance, with both
+    """The key of a state's species in a states column, ``N[2, 'CO2']``: text unique to the state and substance, with both
 
     ``state`` is the state's ID, ``substance`` the registry substance, and
     ``label`` how the substance is written (its formula, CO2)."""

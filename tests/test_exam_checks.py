@@ -1,5 +1,5 @@
 """A problem that's only for exams gives students no answer checks unless
-it's asked to (roadmap feature 24, D207)"""
+it's asked to"""
 
 import json
 import shutil
@@ -77,7 +77,7 @@ def test_a_changed_kind_puts_the_build_out_of_date(tmp_path):
     file = folder / "problem.toml"
     file.write_text(file.read_text(encoding="utf-8").replace("homework", "exam"), encoding="utf-8")
     assert status(folder).state == "stale" and "students can check its answers" in status(folder).why
-    # built before the record said what students can check
+    # a record that doesn't say what students can check
     record = folder / "Instructor" / RECORD
     old = json.loads(record.read_text(encoding="utf-8"))
     del old["checks"]

@@ -1,5 +1,5 @@
 """kilojoule.homework: checking a notebook and making the files to turn in,
-from a copy run in its own kernel (roadmap feature 24, step 3)"""
+from a copy run in its own kernel"""
 
 import json
 import re

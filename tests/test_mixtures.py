@@ -1,5 +1,5 @@
-"""A notebook's own mixtures, kj.Mixture (feature 18, D62), and the
-species table: a states column's second index (D63)"""
+"""A notebook's own mixtures, kj.Mixture, and the
+species table: a states column's second index"""
 
 import warnings
 
@@ -188,7 +188,7 @@ def test_components_of():
     assert set(components_of(substances.get("humid air")).values()) == {None}
 
 
-# -------------------------------------------------- mixture rules (D19)
+# -------------------------------------------------- mixture rules
 
 
 def test_fractions_cancel_next_to_a_pressure_and_amounts_add_to_the_mixtures():
@@ -201,7 +201,7 @@ def test_fractions_cancel_next_to_a_pressure_and_amounts_add_to_the_mixtures():
         Quantity(4.4, "kg_CO2/kmol_P") + Quantity(1, "kg_Ar/kmol_P")
 
 
-# ---------------------------------------------------------- species (D63)
+# ---------------------------------------------------------- species
 
 
 def star():
@@ -260,7 +260,7 @@ def test_a_species_must_be_a_component_of_its_states_mixture():
     kilojoule.states[2, "substance"] = "water"
     with pytest.raises(ValueError, match="not a mixture"):
         kilojoule.y[2, "CO2"] = 1
-    kilojoule.N[2, "H2O"] = 1  # a pure substance's one species (D66)
+    kilojoule.N[2, "H2O"] = 1  # a pure substance's one species
     assert kilojoule.N[2, "H2O"] == Quantity(1, "kmol_H2O")
 
 
@@ -381,7 +381,7 @@ def test_a_state_named_like_a_substance_is_ambiguous_in_a_new_name():
         unknowns._species_index((1, "air"), kilojoule.states)
 
 
-# --------------------------------------- a mixture from species rows (D64)
+# --------------------------------------- a mixture from species rows
 
 
 def kmol(value, substance):

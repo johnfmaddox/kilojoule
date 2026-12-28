@@ -1,5 +1,4 @@
-"""Tests for the symbolic steps of a solution with calculus in it (roadmap
-feature 4, D227): a differential equation's integrations or separated
+"""Tests for the symbolic steps of a solution with calculus in it: a differential equation's integrations or separated
 variables, its general solution, each condition with it, the constants
 and the solution in the notebook's names; an integral's antiderivative
 between its limits. Steps that can't be written leave the report as it

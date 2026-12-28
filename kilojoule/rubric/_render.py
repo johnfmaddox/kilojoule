@@ -22,7 +22,7 @@ from typing import Any
 DEFAULTS_FILE = Path(__file__).with_name("pandoc") / "rubric.yaml"
 
 #: what an entry of an assignment's ``problems:`` may say besides a path
-#: or an ID (roadmap D134): ``problem:`` with ``version:``, or ``draw:``
+#: or an ID: ``problem:`` with ``version:``, or ``draw:``
 #: with ``from:`` or ``where:``
 ENTRY_OPTIONS = ("problem", "version", "draw", "from", "where")
 
@@ -65,7 +65,8 @@ def check_overwrite(path: str | Path, overwrite: bool = False) -> None:
 
 def is_assignment(front: str) -> bool:
     """Whether front matter is an assignment file's: it lists ``problems:``
-    (or the old ``rubrics:``, which :func:`problem_entries` refuses)"""
+    (or ``rubrics:``, which :func:`problem_entries` refuses, saying what
+    to write)"""
     return front_matter_value(front, "problems") is not None or front_matter_value(front, "rubrics") is not None
 
 
@@ -73,7 +74,7 @@ def problem_entries(manifest: str | Path, front: str | None = None) -> list:
     """The ``problems:`` an assignment file lists, as written: a path or an
     ID, or a dict for an entry with options (:data:`ENTRY_OPTIONS`)
 
-    :raises ValueError: for the old ``rubrics:`` list, saying how to
+    :raises ValueError: for a ``rubrics:`` list, saying how to
         convert it, for no problems, or an entry that can't be read
     """
     manifest = Path(manifest)
@@ -81,7 +82,7 @@ def problem_entries(manifest: str | Path, front: str | None = None) -> list:
         front = split_front_matter(manifest.read_text(encoding="utf-8"))[0]
     if front_matter_value(front, "rubrics") is not None:
         raise ValueError(
-            f"{manifest.name} lists `rubrics:`, which is now `problems:` (roadmap D91): list each problem's "
+            f"{manifest.name} lists `rubrics:`, where an assignment file has `problems:`: list each problem's "
             "notebook (its rubric, <notebook>-Rubric.md, is found beside it) or, for a problem without one, "
             "its hand-written rubric. Change `rubrics:` to `problems:` and each `…-Rubric.md` whose notebook "
             "is beside it to that `.ipynb`.")
@@ -117,7 +118,6 @@ def problem_rubrics(manifest: Path, copy: str | None = None) -> list:
     return [choice.rubric for *_, choice in rubric_items(manifest, copy)]
 
 
-# roadmap D134
 def combine_rubrics(manifest: str | Path, output: str | Path | None = None, overwrite: bool = False,
                     author: str | None = None, copy: str | int | None = None, deal: Any = None) -> str:
     """Combine problem rubrics into one assignment rubric

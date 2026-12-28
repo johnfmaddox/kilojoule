@@ -71,7 +71,7 @@ def test_g_is_the_gibbs_column_but_no_star_import_binds_it():
 
 
 def test_no_api_name_is_bare():
-    # setup, the tables and the rest are kj.<name> (D56); an old notebook's
+    # setup, the tables and the rest are kj.<name>; an old notebook's
     # `setup(...)` after `from kilojoule import *` is a NameError
     for name in ("setup", "params", "states", "processes", "Summary", "realfluid", "humidair",
                  "constants", "formulas", "np", "plt", "moody_friction_factor", "properties_dict"):
@@ -131,7 +131,7 @@ def test_kj_gives_no_other_packages_names():
 
     for name in ("np", "plt", "scipy", "Image", "kilojoule"):
         assert not hasattr(kilojoule, name), name
-    # the exceptions: pint's Quantity under its two names (D56, D61), and
+    # the exceptions: pint's Quantity under its two names, and
     # the math functions and constants, numpy's among them
     exceptions = {"Quantity", "qty"} | set(_math.__all__)
     for name, value in vars(kilojoule).items():
@@ -193,8 +193,8 @@ def test_showcalc_shows_qty_as_it_shows_quantity():
 
 
 def test_summary_shows_kj_states_and_sorts_tables_by_name():
-    # an `import kilojoule as kj` notebook holds neither table by name;
-    # its own tables sort with "states" as they did before D56
+    # a notebook with only `import kilojoule as kj` holds neither table by
+    # name; its own tables are sorted with them as if they were named so
     from kilojoule.display import QuantityTables
     from kilojoule.organization import QuantityTable
 
@@ -439,7 +439,7 @@ def test_a_column_outside_the_preset_appears_with_a_value():
 def test_removed_column_stays_removed_until_added():
     table = kilojoule.QuantityTable({"T": "K", "p": "kPa"})
     table.remove_property("p")
-    table["1", "p"] = Quantity(100, "kPa")  # through the table: adds it back, as before
+    table["1", "p"] = Quantity(100, "kPa")  # through the table: adds it back
     assert "p" in table.columns
     table.remove_property("p")
     table.dict["p"]["2"] = Quantity(50, "kPa")  # through the column: stays out

@@ -1,4 +1,4 @@
-"""Tests for equations shown and never run (roadmap feature 2): ``#=``
+"""Tests for equations shown and never run: ``#=``
 lines in %%kilojoule, and ``Equation("...")`` from any cell."""
 
 import logging
@@ -377,7 +377,7 @@ def test_box_on_an_expression_that_isnt_an_equation_warns(caplog):
 def test_equation_is_exported():
     import kilojoule
 
-    # kj.Equation (D56): an API name, not one of the bare names
+    # kj.Equation: an API name, not one of the bare names
     assert kilojoule.Equation is display.Equation and "Equation" not in kilojoule.__all__
 
 
@@ -584,7 +584,7 @@ def test_an_equals_statement_in_a_loop_is_checked_in_each_pass():
 
 
 def test_a_comparison_that_isnt_equality_is_a_limit():
-    # roadmap feature 14: checked, as == is; see tests/test_optimization_syntax.py
+    # checked, as == is; see tests/test_optimization_syntax.py
     output = _calc("x < 3\n", {"x": 1}).cell_output
     assert "True" not in output and r"1 &< 3 \quad \checkmark" in output
 
@@ -833,7 +833,7 @@ def test_the_pdf_export_restores_a_label_after_tex_after(_labels_fresh):
     assert r"\quad\text{(a)}" in restored and r"\label{eq:x}" in restored and r"\tag" not in restored
 
 
-# ---------------------------------------- richer #= lines (D41, D42, D46)
+# ---------------------------------------- richer #= lines
 
 
 def _rows(source, namespace=None):

@@ -226,7 +226,7 @@ def str_to_sol_list(sol_list: str | list[str | dict[str, Quantity | str] | Colum
 
     Tries comma, then semicolon, then space as the delimiter (first one
     found in the string wins). A column's range (``h[1:4]``), alone or in
-    a list, gives its entries' names (D37). Passes other input through
+    a list, gives its entries' names. Passes other input through
     unchanged.
 
     :param sol_list: a delimited string of names, a column's range, or an

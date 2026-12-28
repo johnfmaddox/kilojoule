@@ -1,5 +1,4 @@
-"""The key of an assignment whose copies differ (roadmap feature 22, step
-4, D134)
+"""The key of an assignment whose copies differ
 
 ``<name>-Key.pdf`` is for the graders: a page for each problem and
 version dealt, with its given values and the answers of its rubric's

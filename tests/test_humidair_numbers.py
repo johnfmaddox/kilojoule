@@ -1,6 +1,5 @@
 """Plain numbers in humid-air lookups: read in the unit system's units, as
-realfluid and idealgas read them. They used to stop with "'float' object
-has no attribute 'to'"."""
+realfluid and idealgas read them"""
 
 import pytest
 

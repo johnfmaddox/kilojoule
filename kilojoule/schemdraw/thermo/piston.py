@@ -79,11 +79,8 @@ class Cylinder(Element):
     def __init__(self, *args: Any, stops: bool = False, **kwargs: Any) -> None:
         """
         :param *args: passed through to `schemdraw.elements.Element`
-        :param stops: intended to draw end stops on the cylinder, but
-            unimplemented -- previously crashed with `TypeError: 'list'
-            object is not callable` (called `self.segments()`, the segment
-            *list*, instead of adding a `Segment`); now a documented no-op,
-            like `Compressor`'s `shaft` flag (Default value = False)
+        :param stops: meant for end stops on the cylinder, which aren't
+            drawn yet: it changes nothing (Default value = False)
         :param width: cylinder width (Default value = 3, via `**kwargs`)
         :param height: cylinder half-height (Default value = 2.5, via `**kwargs`)
         :param ofst: currently unused (Default value = 0.025, via `**kwargs`)

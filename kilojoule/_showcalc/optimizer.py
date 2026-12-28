@@ -1,4 +1,4 @@
-"""The optimizer (roadmap feature 14): ``maximize``, ``minimize`` and
+"""The optimizer: ``maximize``, ``minimize`` and
 ``target`` over design variables, in a ``%%kilojoule`` cell
 
 A design variable, ``r_p = Design(bounds=(2, 30))`` or ``D =
@@ -29,14 +29,14 @@ leave free. ``maximize(eta_th)`` picks the design variables that make
   variables), so that a second peak isn't taken for the best, then a
   local search from the grid's best point: Brent's method for one
   variable, L-BFGS-B for more, SLSQP with limits. Everything is
-  deterministic: a re-run gives the same result (guideline 3).
-- **A target** (``target(dp, Quantity(50, 'kPa'))``, D30): the score is
+  deterministic, so running a cell again gives the same result.
+- **A target** (``target(dp, Quantity(50, 'kPa'))``): the score is
   the miss's size. Over one range, the grid's crossings of the target are
   refined with Brent's method; more than one design meeting it, or a
   target met along a curve over two ranges, is an error. With none, the
   closest design, found as ``minimize`` finds its optimum.
 - **The result.** The design variables and every value solved on the
-  way are written back as the solver writes its values (D94), tagged
+  way are written back as the solver writes its values, tagged
   with the call: running its cell again clears them, and the design
   variables are design variables again. The report says what was
   searched, the best value and design, how it was found, and warns of
@@ -208,7 +208,7 @@ class Derivation:
 
 @dataclass
 class FrontResult:
-    """What a trade-off found (D29)"""
+    """What a trade-off found"""
 
     front: list
     """the points on the front, by the first goal's value"""
@@ -361,7 +361,7 @@ class Search:
         relations = [rel for rel in _solver.active(registry, self.namespace)
                      if not any(_solver.is_function_variable(v, registry) for v in rel.variables)]
         # matrix equations aren't solved for each trial of the design
-        # variables yet (roadmap feature 25)
+        # variables yet
         relations = [rel for rel in relations if not rel.vectors and rel.residuals is None]
         adjacency = {rel: [v for v in dict.fromkeys(rel.variables) if v in entries and v not in self.all_designs]
                      for rel in relations}
@@ -632,7 +632,7 @@ class Search:
 
     def run(self) -> Result | FrontResult:
         """:meth:`_run`, with no uncertainty followed while it searches: the designs it tries, and the one
-        it picks, are exact (roadmap feature 28)"""
+        it picks, are exact"""
         from .._uncertainty._core import untracked
 
         with untracked():
@@ -791,7 +791,7 @@ class Search:
     # ------------------------------------------------------------ a trade-off
 
     def _run_tradeoff(self, combinations) -> FrontResult:
-        """A trade-off's front (D29): over lists alone, every combination,
+        """A trade-off's front: over lists alone, every combination,
         less the dominated ones; over ranges, the ε-constraint method:
         each goal optimized alone, then the first optimized with the
         others held no worse than each of a series of levels between
@@ -902,7 +902,7 @@ class Search:
 
     def _run_target(self, combinations) -> Result:
         """``target``'s search: the design that meets the target, which
-        must be the only one, else the closest (D30)"""
+        must be the only one, else the closest"""
         found = []  # (best, meetings) for each combination of listed values
         method = None
         methods = []
@@ -1070,7 +1070,7 @@ class Search:
         :param goal: the goal whose score is minimized: a trade-off's
             others are held within `levels`
         :param levels: ``(j, level)`` pairs: goal ``j``'s score must be
-            at most `level`, the ε-constraint of a trade-off (D29)
+            at most `level`, the ε-constraint of a trade-off
         """
         import numpy as np
 
@@ -1446,7 +1446,7 @@ class Search:
     def kept_notes(self) -> list:
         """A warning for the names the search used as numbers though an
         earlier search worked them out from a design variable this one
-        searches: likely an equation left out of a copied cell (D256)"""
+        searches: likely an equation left out of a copied cell"""
         solved = self.registry.solved
         searched = {d.name for d in self.designs}
         read = {n for rel in self.relations + self.limits for n in rel.bindings}
@@ -1508,8 +1508,7 @@ class Search:
         return found
 
     def write(self, best: Point, cell: CellRef, add_column: Callable | None = None) -> list:
-        """Write the best point's values back, as the solver writes its
-        (D94), tagged with the call: the names written, in order"""
+        """Write the best point's values back, as the solver writes its, tagged with the call: the names written, in order"""
         registry = self.registry
         call = _solver.Relation(None, self.node, tuple(best.known), {}, line=self.line, statement=self.statement,
                                 source=self.statement, cell=cell)
@@ -1525,7 +1524,7 @@ class Search:
 
     def close(self) -> None:
         """Take the equations and limits the search used out of use, once
-        the lines that show them are drawn with what it wrote (D256): a
+        the lines that show them are drawn with what it wrote: a
         later cell that uses their names again starts anew. They're back
         when their cell, or the call's, runs again."""
         _solver.close(self.used)

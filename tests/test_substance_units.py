@@ -1,4 +1,4 @@
-"""Substance units (roadmap feature 5, D8): units of one substance, defined
+"""Substance units: units of one substance, defined
 on first use, and plain kg and kmol taking on a substance"""
 
 import warnings
@@ -86,14 +86,13 @@ def test_a_plain_amount_added_to_a_substance_takes_it_on():
 
 
 def test_values_per_amount_of_different_substances_never_add():
-    # rule 3 of D19
     with pytest.raises(pint.DimensionalityError) as raised:
         Quantity(1, "kJ/kg_air") + Quantity(1, "kJ/kg_water")
     notes = "".join(raised.value.__notes__)
     assert "different substances" in notes and "weight each by its fraction" in notes
 
 
-# -- mixtures (D19)
+# -- mixtures
 
 
 def test_amounts_of_different_substances_add_to_a_plain_amount():
@@ -345,7 +344,7 @@ def test_setting_the_same_abbreviation_again_is_quiet():
         set_abbreviation("water", "w")
 
 
-# -- property objects and tables (step 2)
+# -- property objects and tables
 
 
 def test_property_objects_give_their_substances_units():
@@ -448,7 +447,7 @@ def test_implicit_mass_doesnt_join_different_substances():
         Quantity(0.01, "") + Quantity(0.01, "kg_water/kg_dry_air")
 
 
-# -- table columns per state (Refactor C)
+# -- table columns per state
 
 
 def test_to_keeping_substance_converts_in_the_values_substance():

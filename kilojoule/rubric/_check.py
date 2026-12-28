@@ -1,5 +1,4 @@
-"""Collecting each student's values for automatic scoring (roadmap
-feature 23, step 2, D138)
+"""Collecting each student's values for automatic scoring
 
 :func:`check_submissions` runs each student's notebook for a problem from
 the top, headless, in a kernel of its own and in a temporary copy of its
@@ -7,7 +6,8 @@ folder, going on past errors, with a time limit per cell. A last cell it
 adds collects what the namespace then holds (:mod:`._collect`): the names
 bound to quantities, numbers and arrays, and every entry of the quantity
 tables. Each goes to ``Checks/<student>-<problem>.json`` with the errors
-the cells raised, for matching against the problem's answers (step 3).
+the cells raised, for matching against the problem's answers
+(:mod:`._autoscore`).
 
 This runs students' code on the grader's computer, as nbgrader does, in
 its own process.
@@ -67,7 +67,7 @@ class Check:
     """One student's check of one problem, as its JSON file holds it
 
     :ivar version: the version the notebook was made for, when it says
-        (roadmap D134)
+
     :ivar anonymous: a numbered copy's, found by the student's name: its
         errors have the copy number in place of the name, and the Checks
         page leaves out the notebook's file name
@@ -259,8 +259,7 @@ def check_submissions(students: list[str | int] | None, problems: list[str | Pat
                       notebook: str = NOTEBOOK, output: str | Path = "Checks", kernel_name: Optional[str] = None,
                       timeout: int = 60, again: bool = False, copies: str | dict[str, str] | None = None,
                       dealt: str | Path | Dealt | None = None) -> CheckResult:
-    """Run each student's notebook for each problem and collect its values
-    (D138), into ``<output>/<student>-<problem>.json``
+    """Run each student's notebook for each problem and collect its values, into ``<output>/<student>-<problem>.json``
 
     A check written before from the same notebook is left as it is, so
     running again checks only new and changed notebooks (``again=True``
@@ -288,10 +287,10 @@ def check_submissions(students: list[str | int] | None, problems: list[str | Pat
         or ``{copy: name}``. Each is found by ``{name}`` and checked
         against the copy number typed in it, or found by that number, and
         the checks are by number, without the name
-    :param dealt: for copies with different versions or problems (roadmap
-        D134): the assignment file, or its page map. Only the problems a
-        copy was dealt are checked, with its version's ``Student/`` files,
-        and a notebook of another version is reported
+    :param dealt: for copies with different versions or problems: the
+        assignment file, or its page map. Only the problems a copy was dealt
+        are checked, with its version's ``Student/`` files, and a notebook
+        of another version is reported
     :returns: a :class:`CheckResult`
     """
     from ..assignments._dealt import as_dealt

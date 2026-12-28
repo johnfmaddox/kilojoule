@@ -1,5 +1,4 @@
-"""Checking a course file or an assignment file as it's written (roadmap
-feature 24, step 5), for :func:`kilojoule.settings.check`
+"""Checking a course file or an assignment file as it's written, for :func:`kilojoule.settings.check`
 
 Both are Markdown with YAML front matter: a course file has ``contents:``
 (:mod:`kilojoule.course._publish`), an assignment file ``problems:``

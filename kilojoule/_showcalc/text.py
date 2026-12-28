@@ -1,4 +1,4 @@
-"""Text with live values (roadmap feature 7): template strings
+"""Text with live values: template strings
 
 A template string, ``t"…"`` (Python 3.14, PEP 750), evaluates its
 ``{…}`` expressions as an f-string does, but keeps the values apart

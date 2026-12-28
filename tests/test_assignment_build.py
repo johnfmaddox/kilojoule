@@ -1,5 +1,4 @@
-"""kilojoule.assignments: an assignment built from its file (roadmap
-feature 20, step 4, D91): the student versions, the rubrics, one
+"""kilojoule.assignments: an assignment built from its file: the student versions, the rubrics, one
 worksheet with a cover page, numbered problems and the appendix, its page
 map, and the assignment's rubric"""
 
@@ -100,7 +99,7 @@ def test_build_keeps_a_rubric_with_scores_typed_in(tmp_path):
 def test_build_refuses_the_old_rubrics_list(tmp_path):
     manifest = tmp_path / "Exam-Rubric.md"
     manifest.write_text("---\ntitle: X\nrubrics:\n  - P1/P1-Rubric.md\n---\n")
-    with pytest.raises(ValueError, match="now `problems:`"):
+    with pytest.raises(ValueError, match="has `problems:`"):
         build_assignment(manifest, pdf=False)
 
 

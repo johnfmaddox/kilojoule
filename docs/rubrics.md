@@ -170,9 +170,6 @@ problems:
 
 Paths are relative to this file. A notebook's rubric is `<notebook>-Rubric.md` beside it (in `Instructor/Rubric/` for a problem folder's source), as `export_rubric()` writes it (`kilojoule assignments build` writes them all). Each problem becomes `## Problem N: <title>`, numbered in list order, with a score table and total on the first page. Any text below the front matter goes before the problems. A problem without a notebook can have a hand-written rubric in the same format, listed by its `.md` path.
 
-> [!note]
-> Before 2026-12-23 the list was `rubrics:`, of rubric files. A file that still has it gets an error saying how to convert it: rename the key to `problems:`, and list each notebook in place of the `-Rubric.md` beside it.
-
 - **Render it** with `render_rubric("Exam-Rubric.md")`. The problems are read as it renders, so the result is always current.
 - **Combine it** into one self-contained file to copy per student with `combine_rubrics("Exam-Rubric.md", output="Exam-Rubric-Combined.md")`. Pass `author="Smith, Pat"` to write a student's copy with their name in place of `student_name`.
 
@@ -308,7 +305,7 @@ build_grading_packets(list(copies), ["P1", "P2"], "Packets", combined="Combined/
 
 ### Checking the notebooks
 
-`check_submissions()` runs each student's notebook for each problem and collects the values it ends with, so the answers it got right can be scored without a person (roadmap feature 23): `score_checks()` then puts their points in the score sheet ([Scoring correct answers](#scoring-correct-answers)).
+`check_submissions()` runs each student's notebook for each problem and collects the values it ends with, so the answers it got right can be scored without a person: `score_checks()` then puts their points in the score sheet ([Scoring correct answers](#scoring-correct-answers)).
 
 ```python
 from kilojoule.rubric import check_submissions

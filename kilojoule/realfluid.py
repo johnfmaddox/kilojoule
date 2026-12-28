@@ -204,8 +204,8 @@ def _resolve(fluid):
         return None, fluid
     substance = substances.get(fluid, stacklevel=3)
     if getattr(substance, "species_state", None) is not None:
-        return substance, None  # its rows give the composition, at each use (D64)
-    if getattr(substance, "mole_fractions", None) is not None:  # kj.Mixture (D62)
+        return substance, None  # its rows give the composition, at each use
+    if getattr(substance, "mole_fractions", None) is not None:  # kj.Mixture
         key = substance.coolprop
         _check_pairs(substance)
         return substance, key
@@ -558,7 +558,7 @@ class Properties(PropertyNames, SubstanceUnits):
                  abbreviation: str | None = None) -> None:
         self._set_aliases(aliases)
         self.substance, self._coolprop = _resolve(fluid)
-        # a mixture whose composition is a state's species rows (D64) gets
+        # a mixture whose composition is a state's species rows gets
         # its CoolProp name and offsets again whenever they change
         self._dynamic = getattr(self.substance, "species_state", None) is not None
         self._composition = None

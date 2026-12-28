@@ -317,7 +317,7 @@ def _checked(shortcuts):
 
 def _record_sources(cls):
     """Wrap `cls`'s own property methods so each records its sources
-    for ``kj.Sources()`` (feature 19). A class says where a property
+    for ``kj.Sources()``. A class says where a property
     comes from with ``_sources_for(name)``.
 
     The wrapper is one more frame between a notebook and the method: a

@@ -311,7 +311,7 @@ def test_showcalc_puts_tex_in_the_rubric_item(monkeypatch):
     assert calc["latex"]["symbolic"] == "\\alpha + \\beta" and calc["latex"]["after"] == "\\quad(1)"
     assert "before" not in calc["latex"]
     assert eq["math"].startswith("B y &=")
-    # without tex. options the saved parts are as before
+    # without tex. options the saved parts have no more keys
     _, payload = _showcalc("c = a + b  #[2] Sum\n", monkeypatch)
     assert set(payload["items"][0]["latex"]) == {"lhs", "mid", "symbolic", "numeric", "result", "complex"}
 
@@ -674,7 +674,7 @@ def test_assignment_lists_notebooks_and_finds_their_rubrics(tmp_path):
 def test_old_rubrics_list_says_how_to_convert(tmp_path):
     manifest = _manifest(tmp_path)
     manifest.write_text(manifest.read_text(encoding="utf-8").replace("problems:", "rubrics:"), encoding="utf-8")
-    with pytest.raises(ValueError, match="now `problems:`"):
+    with pytest.raises(ValueError, match="has `problems:`"):
         combine_rubrics(manifest)
 
 

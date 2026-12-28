@@ -68,14 +68,14 @@ _KEEP_WORDS = ("student", "locked")
 #: student version gets a scaffold for it (``Wdot_T = ...   # [MW]``) and
 #: ``%%kilojoule`` saves its units. Not a display option, and not a pint unit.
 _FIND = "find"
-#: The word that keeps a rubric item out of automatic scoring (feature 23,
-#: D136): its points are for the method, which a value can't show
+#: The word that keeps a rubric item out of automatic scoring: its points
+#: are for the method, which a value can't show
 _MANUAL = "manual"
 # tol=5%: how far a value may be from the solution's and still be correct,
-# for one read from a chart (feature 23, D136)
+# for one read from a chart
 _TOL_RE = re.compile(r"^tol=(?P<share>.*)$", re.I)
 # vary=20..40, vary=5,10,15, vary=Air,Nitrogen (with step=5 for a range): the
-# values a given takes in a problem's versions (feature 22, D129). Not a
+# values a given takes in a problem's versions. Not a
 # display option: %%kilojoule and the rubric ignore it.
 _VARY_RE = re.compile(r"^vary=(?P<spec>.*)$", re.I)
 _STEP_RE = re.compile(r"^step=(?P<step>.*)$", re.I)
@@ -83,22 +83,22 @@ _STEP_RE = re.compile(r"^step=(?P<step>.*)$", re.I)
 _SHOW_RE = re.compile(r"^show=(?P<letters>.*)$", re.I)
 # passes=8, passes=all: how many passes of a loop are shown
 _PASSES_RE = re.compile(r"^passes=(?P<count>.*)$", re.I)
-# pages=2: the work pages a part gets on its worksheet (feature 20, D89)
+# pages=2: the work pages a part gets on its worksheet
 _PAGES_RE = re.compile(r"^pages=(?P<count>.*)$", re.I)
-# space=1/2: the share of a page a part gets, beside others (D89, D120)
+# space=1/2: the share of a page a part gets, beside others
 _SPACE_RE = re.compile(r"^space=(?P<share>.*)$", re.I)
-# factors=off, factors=on: show unit conversions as factors (feature 16)
+# factors=off, factors=on: show unit conversions as factors
 _FACTORS_RE = re.compile(r"^factors=(?P<choice>.*)$", re.I)
 _FACTOR_CHOICES = {"on": True, "off": False}
 # uncertainty=results, uncertainty=relative: where and how values are shown
-# with their uncertainty (roadmap feature 28); one of each can be given
+# with their uncertainty; one of each can be given
 _UNCERTAINTY_RE = re.compile(r"^uncertainty=(?P<choices>.*)$", re.I)
 UNCERTAINTY_SHOWN = ("none", "results", "all")
 UNCERTAINTY_FORMS = ("absolute", "relative")
 # sigfigs=4, sigfigs=auto: the significant figures of the line's values
 _SIGFIGS_RE = re.compile(r"^sigfigs=(?P<count>.*)$", re.I)
 # solve=numeric: how the solver solves the equations solved with the line
-# (roadmap feature 4); the same methods as the solver.method setting
+#; the same methods as the solver.method setting
 _SOLVE_RE = re.compile(r"^solve=(?P<method>.*)$", re.I)
 SOLVE_METHODS = ("auto", "symbolic", "numeric")
 # eq:first-law: an equation's label, referenced as \eqref{eq:first-law}
@@ -177,7 +177,7 @@ def _tokens(text):
         if c == "[":
             return None
         j = i
-        # vary=5,10,15 keeps its commas: they separate its values (D129)
+        # vary=5,10,15 keeps its commas: they separate its values
         vary = text[i : i + 5].lower() == "vary="
         while j < n and not (_ends_token(text[j]) and not (vary and text[j] == ",")):
             if text[j] in _QUOTES and text[i:j].endswith("="):
@@ -247,9 +247,9 @@ class Marker:
     :ivar emph: ``emph``: put what ``box`` would box in the ``emphasis``
         style (:mod:`kilojoule.styles`)
     :ivar expand: ``expand``: write out each element of a line in index
-        notation, with its sums (roadmap feature 25)
-    :ivar plot: ``plot``: on an optimizer's call (``maximize(...)``,
-        roadmap feature 14), plot the objective against a design variable
+        notation, with its sums
+    :ivar plot: ``plot``: on an optimizer's call (``maximize(...)``),
+        plot the objective against a design variable
         (:mod:`kilojoule._showcalc.optimizer_views`)
     :ivar table: ``table``: on an optimizer's call, list the points it
         evaluated
@@ -279,13 +279,12 @@ class Marker:
         the part gets, beside the parts after it, as a
         :class:`fractions.Fraction`, or ``None``
     :ivar manual: ``manual``, on a rubric item: never scored
-        automatically (feature 23, D136)
+        automatically
     :ivar tol: ``tol=5%``, on a rubric item: the share a value may differ
         from the solution's and still be correct (``0.05``), or ``None``
         for the stored significant figures
     :ivar vary: ``vary=20..40``, ``vary=5,10,15`` or ``vary=Air,Nitrogen``,
-        on a given's line: the values it takes in the problem's versions
-        (feature 22, D129), as written, or ``None``
+        on a given's line: the values it takes in the problem's versions, as written, or ``None``
     :ivar step: ``step=5``, with a ``vary=`` range: its step, as written
     """
 
@@ -348,7 +347,7 @@ def normalize_display(letters: str) -> str:
     return "".join(c for c in DISPLAY_LETTERS if c in low)
 
 
-#: a statement value's marker (feature 22, D130): ``<!--[given D]-->`` in
+#: a statement value's marker: ``<!--[given D]-->`` in
 #: Markdown, ``%[given D]`` in raw LaTeX
 GIVEN_RE = re.compile(r"<!--\s*\[given\s+.+?\]\s*-->|(?<!\\)%[ \t]*\[given\s[^\n]*")
 
@@ -642,7 +641,7 @@ def _tex_option(marker, name, value):
 
 def is_marker_comment_line(line: str) -> bool:
     """Whether `line` is a Python comment line holding a rubric marker
-    (used to keep marker lines out of ``%%kilojoule --comments`` output)"""
+    (so ``%%kilojoule --comments`` can leave it out of the text it shows)"""
     s = line.strip()
     return s.startswith("#") and parse_marker(s[1:]) is not None
 
@@ -756,12 +755,12 @@ class EquationLine:
         return equation_text(self.sides)
 
 
-#: raw LaTeX in an equation, shown as written (roadmap D42): ``$…$`` on
+#: raw LaTeX in an equation, shown as written: ``$…$`` on
 #: one line
 ATOM_RE = re.compile(r"\$([^$\n]+)\$")
 
 #: the relations an equation's sides can have between them, and their
-#: LaTeX: ``=``, and ``~=`` for ≈ (roadmap D46)
+#: LaTeX: ``=``, and ``~=`` for ≈
 RELATIONS = {"=": "=", "~=": "\\approx"}
 
 
@@ -838,9 +837,9 @@ def split_equation(text: str) -> tuple[Sides, str | None, int | None]:
     """Split an equation's text at its top-level ``=`` and ``~=`` signs
 
     :mod:`tokenize` finds them, so ``f(x=1)``, ``==`` and ``<=`` are left
-    alone, and a ``#`` in a string isn't a comment. ``$…$`` is raw LaTeX
-    (roadmap D42): an ``=`` or a ``#`` in it is part of it. Each side must
-    be a Python expression, an atom counting as a name.
+    alone, and a ``#`` in a string isn't a comment. ``$…$`` is raw LaTeX: an
+    ``=`` or a ``#`` in it is part of it. Each side must be a Python
+    expression, an atom counting as a name.
 
     :param text: the text after ``#=``, possibly over several lines
     :returns: ``(sides, marker, marker_line)``: the code of each side, as
@@ -1300,7 +1299,7 @@ class DisplayOptions:
     ``auto``, or None for the notebook's setting"""
     solve: Optional[str] = None
     """how the solver solves the equations solved with the statement's,
-    or None for the cell's method (roadmap feature 4)"""
+    or None for the cell's method"""
     tex: dict = field(default_factory=dict)
     """raw LaTeX by key, ``before``, ``after`` and ``symbolic``"""
     find: bool = False

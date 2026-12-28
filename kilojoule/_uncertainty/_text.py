@@ -1,7 +1,7 @@
 """
     _text
     ~~~~~
-    A value with its uncertainty written as text (roadmap feature 28):
+    A value with its uncertainty written as text:
     ``"2.5 ± 0.1 m"``, ``"2.5 +/- 0.1 m"``, ``"(2.5 ± 0.1) m"``,
     ``"2.50(5) m"`` and ``"2.5 m ± 2 %"``.
 

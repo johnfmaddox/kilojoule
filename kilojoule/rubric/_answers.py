@@ -1,5 +1,5 @@
 """The values a solution's rubric items record, and the files made from
-them (roadmap feature 23, D136, D137, D146)
+them
 
 When a marked line of a ``%%kilojoule`` cell runs, its rubric item records
 what the line assigns: each target as the solution writes it (``T[2]``,
@@ -14,8 +14,7 @@ then writes, from the saved notebook (:func:`write_answers`):
   every scored rubric item, by its ID in the problem's rubric (``a.3``,
   the score sheet's ``P1.a.3`` without the problem), with its points,
   label, ``manual`` and ``tol=``, and each value its line assigned, in
-  the units the solution shows. It's never handed out: grading reads it
-  (feature 23, steps 2-4).
+  the units the solution shows. It's never handed out: grading reads it.
 
 A hash is taken from a value's magnitude in base units, rounded to its
 significant figures (:func:`kilojoule.solution_hash.hashq`), so a hash
@@ -238,7 +237,7 @@ def answers_text(build: RubricBuild, source_name: str, title: str = "") -> str:
     :class:`~kilojoule.rubric._notebook.RubricBuild`"""
     name = title or source_name
     lines = [
-        f"# The answers of {name}'s rubric items, for grading (kiloJoule, roadmap feature 23).",
+        f"# The answers of {name}'s rubric items, for grading (kiloJoule).",
         f"# Made from {source_name} when the problem is built: build it again rather than edit this.",
         "# Never hand it out. An item is the rubric's part and item number (a.3 is the score",
         "# sheet's P1.a.3 in problem 1); each value is what its line assigned, in the solution's units.",
@@ -297,7 +296,7 @@ def read_answers(path: str | Path) -> Dict[str, dict]:
 
 def write_answers(notebook: str | Path, answers: str | Path | None = None, hashes: list[Path] = (),
                   remove: Collection[Path] = (), build: RubricBuild | None = None, title: str = "") -> AnswersExport:
-    """Write a solution's answers file and hash files (D137, D146), from
+    """Write a solution's answers file and hash files, from
     the notebook as saved
 
     :param notebook: the solution notebook

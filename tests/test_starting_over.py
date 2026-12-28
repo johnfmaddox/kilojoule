@@ -1,4 +1,4 @@
-"""Tests for unknowns that start over (D256): a cell that declares an
+"""Tests for unknowns that start over: a cell that declares an
 unknown or a design variable again, such as a copy of an earlier cell
 with a change, uses its own equations and limits and not the earlier
 cell's, whose output stays as it was. Each cell here has an ID, as VS
@@ -158,7 +158,7 @@ def test_searching_for_a_found_value_says_how(cell):
 @pytest.mark.parametrize("source, change, names, first, second", [
     (SYSTEM, ("30", "60"), ("T", "Q"), (10, 20), (20, 40)),
     (CHECKED, ("== 10", "== 20"), ("a", "b"), (6, 4), (11, 9)),
-    ("T = Unknown()\nQ = 2*T\nQ = 40\n", ("40", "60"), ("T", "Q"), (20, 40), (30, 60)),  # D31
+    ("T = Unknown()\nQ = 2*T\nQ = 40\n", ("40", "60"), ("T", "Q"), (20, 40), (30, 60)),
 ])
 def test_a_copy_of_a_solved_system_uses_its_own_equations(cell, source, change, names, first, second):
     cell("a", source, solve=True)

@@ -1,4 +1,4 @@
-"""Tests for text with live values (roadmap feature 7): template strings
+"""Tests for text with live values: template strings
 (t"...") in %%kilojoule, and ``Text(t"...")`` from any cell."""
 
 import pytest
@@ -145,4 +145,4 @@ def test_render_takes_only_a_template():
 def test_text_is_exported():
     import kilojoule
 
-    assert kilojoule.Text is Text and "Text" not in kilojoule.__all__  # kj.Text (D56)
+    assert kilojoule.Text is Text and "Text" not in kilojoule.__all__  # kj.Text

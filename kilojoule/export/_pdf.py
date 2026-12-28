@@ -44,17 +44,18 @@
     :func:`~kilojoule.export.export_pdf`'s docstring, which this module's
     functions are called from.
 
-    This module intentionally duplicates rather than imports
-    ``tools/pdf_export/export_notebook_to_pdf.py``, the standalone CLI
-    version of this same fix: that script deliberately has no
+    ``tools/pdf_export/export_notebook_to_pdf.py`` in the repository is a
+    standalone command-line version of the same fixes. The two share no
+    code on purpose: that script has no
     dependencies beyond the standard library, so it can execute a
     notebook from scratch with an arbitrary ``--kernel`` in a bare
     environment (e.g. CI), while this module is part of the installed
     ``kilojoule`` package -- importing it already pulls in every runtime
     dependency -- and is used by :func:`~kilojoule.export.export_pdf` on a
     notebook that's already running and already executed, so it has no
-    execute or strip-CoCalc-only-cells step. Keep the two in sync by hand
-    if the table/LaTeX-fixing logic changes.
+    execute or strip-CoCalc-only-cells step. When you change how tables or
+    LaTeX are fixed in one, make the same change in the other;
+    ``tests/test_pdf_export_sync.py`` compares them.
 """
 
 from __future__ import annotations
@@ -265,7 +266,7 @@ def html_table_to_latex(html: str) -> str:
         row = row + [""] * (ncols - len(row))
         escaped = [c if c in ("", "-") else _entry_latex(c) for c in row]
         if row[0]:
-            # a row's label may be math: a process, $1 \to 2$ (D57)
+            # a row's label may be math: a process, $1 \to 2$
             escaped[0] = escape_latex_outside_math(row[0])
         lines.append(" & ".join(escaped) + r" \\")
 

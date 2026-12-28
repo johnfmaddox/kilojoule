@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for temperatures (feature 10): stored absolute (K, °R), shown in
+"""Tests for temperatures: stored absolute (K, °R), shown in
 the unit system's display unit (°C, °F); differences of temperatures are
 Δ°C (Δ°F); a substituted %%kilojoule step shows K wherever °C would change
 what it reads as."""
@@ -110,7 +110,7 @@ def test_kelvin_subtracted_from_celsius_raises_with_both_readings():
     note = raised.value.__notes__[0]
     assert "29.767 °C" in note and "302.92 Δ°C" in note
     assert ".to('delta_degC')" in note and ".to('degC')" in note
-    with pytest.raises(pint.OffsetUnitCalculusError):  # caught as before
+    with pytest.raises(pint.OffsetUnitCalculusError):  # the error is a kind of pint's
         Quantity(80, "degC") - Quantity(303.15, "K")
     with pytest.raises(AmbiguousTemperatureError):  # Fahrenheit too
         Quantity(80, "degF") - Quantity(500, "degR")

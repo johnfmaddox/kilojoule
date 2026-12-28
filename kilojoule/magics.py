@@ -10,11 +10,11 @@ went into it, then its result. A name with no value yet is an unknown,
 with a warning, and is removed in kiloJoule 1.0;
 ``kilojoule migrate --write`` renames it in a notebook's cells.
 
-Two of its flags are deprecated as well, and removed in kiloJoule 1.0
-(roadmap D224). ``--comments`` (``-c``) shows the cell's comments as text:
-a string in the cell does that. ``--passes N`` sets how many passes of
-every loop in the cell are shown: a loop written in the cell says so
-itself, with ``#[passes=N]`` on its line. Both still work and warn, and
+Two of its flags are deprecated as well, and removed in kiloJoule 1.0.
+``--comments`` (``-c``) shows the cell's comments as text: a string in the
+cell does that. ``--passes N`` sets how many passes of every loop in the
+cell are shown: a loop written in the cell says so itself, with
+``#[passes=N]`` on its line. Both still work and warn, and
 ``kilojoule migrate --write`` rewrites the cells that use them.
 """
 
@@ -81,7 +81,7 @@ _ARGUMENTS = [
         "--comments",
         default=None,
         action="store_true",
-        help=SUPPRESS,  # deprecated (D224): a string in the cell is shown as text
+        help=SUPPRESS,  # deprecated: a string in the cell is shown as text
     ),
     argument(
         "-C",
@@ -89,7 +89,7 @@ _ARGUMENTS = [
         dest="comments",
         default=None,
         action="store_false",
-        help=SUPPRESS,  # deprecated (D224): comments aren't shown without it either
+        help=SUPPRESS,  # deprecated: comments aren't shown without it either
     ),
     argument(
         "-p",
@@ -125,7 +125,7 @@ _ARGUMENTS = [
         type=_passes,
         default=None,
         metavar="N",
-        help=SUPPRESS,  # deprecated (D224): #[passes=N] on the loop's line
+        help=SUPPRESS,  # deprecated: #[passes=N] on the loop's line
     ),
     argument(
         "--strict",
@@ -178,7 +178,7 @@ _MIGRATE = "`kilojoule migrate --write notebook.ipynb` rewrites a notebook's cel
 
 def _deprecated_flags(args, name=_magic.NAME):
     """What to say about the deprecated flags in the parsed `args` of the
-    cell magic `name` (roadmap D224): a message for each one given
+    cell magic `name`: a message for each one given
 
     ``--comments`` showed the cell's comments as text, which a string in
     the cell does without a flag. ``--passes`` set the number of passes
@@ -236,7 +236,7 @@ def _flags(name):
 class KilojouleMagics(Magics):
     """The ``%%kilojoule`` cell magic and ``%kilojoule`` line magic (see
     :meth:`kilojoule`), with ``kj`` as a short name for both and
-    ``showcalc`` as their old one
+    ``showcalc``, their name until 0.7.0, which is deprecated
 
     Registered when kiloJoule is imported in an IPython or Jupyter kernel
     (see the bottom of this module).

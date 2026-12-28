@@ -192,7 +192,7 @@ S = Substance
 # a formula to the first one listed, so the default comes first: the
 # isomer the textbook table lists (ethylbenzene for C8H10), else the
 # straight-chain isomer (n-pentane for C5H12, though the textbook lists
-# isopentane first; decided 2026-12-18), else the most common.
+# isopentane first), else the most common.
 SUBSTANCES = [
     # Elements and products
     S("Carbon", "C", "s", "s", condensed="C(gr)"),

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for the built-in formula library's contents (roadmap feature 15):
+"""Tests for the built-in formula library's contents:
 the correlations from Bergman et al., the mass_transfer set, the
 textbooks.bergman7 and textbooks.bergman8 equation numbers, and the
 piecewise formulas whose cases should meet where they change."""

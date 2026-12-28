@@ -1,4 +1,4 @@
-"""The old template modules (``from kilojoule.templates.kSI_C import *``)
+"""The deprecated template modules (``from kilojoule.templates.kSI_C import *``)
 are shims until 1.0: each warns with the lines that replace it, runs that
 ``setup()``, and gives the names the template gave"""
 
@@ -51,7 +51,7 @@ def test_each_template_warns_with_its_replacement_and_sets_up(template, capsys):
     assert f"kj.{setup_call(template)}" in message
     assert "kiloJoule set up for" in capsys.readouterr().out
     # what a template gave: the symbols, the functions and objects
-    # `from kilojoule import *` gave before D56, and kj for the new form
+    # `from kilojoule import *` gave before 0.7.0, and kj for the new form
     for name in kilojoule.symbols.__all__ + ["setup", "states", "processes", "Summary", "realfluid",
                                              "np", "plt", "Image", "moody_friction_factor",
                                              "properties_dict"]:

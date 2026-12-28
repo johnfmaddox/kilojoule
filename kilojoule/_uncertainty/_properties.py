@@ -1,7 +1,7 @@
 """
     _properties
     ~~~~~~~~~~~
-    The uncertainty of a property value (roadmap feature 28): what its
+    The uncertainty of a property value: what its
     source reports, or kiloJoule's estimate, with a note saying so, where
     the source reports none.
 

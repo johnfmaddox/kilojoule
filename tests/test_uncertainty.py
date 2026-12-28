@@ -1,4 +1,4 @@
-"""Uncertainty carried through calculations (roadmap feature 28)
+"""Uncertainty carried through calculations
 
 A value is the plain number it always was, with its uncertainty beside it. These tests check that the
 numbers themselves don't change, that the uncertainties are those the ``uncertainties`` package gives
@@ -234,7 +234,7 @@ def test_arrays_and_numpy():
     assert u(z) == pytest.approx([0, 0.3, 1e-4])
     assert np.argmax(x*a) == 2 and bool(np.all(x*a > Quantity(0, "m^2")))
     with pytest.raises(TypeError):
-        iter(a)  # not an array, as before: matplotlib asks this way
+        iter(a)  # not an array, so not iterable: matplotlib asks this way
 
 
 def test_many_values_of_an_array_are_sampled():
@@ -282,7 +282,7 @@ def test_a_budget_names_the_causes():
 
 
 def test_speed_of_an_exact_value_is_untouched():
-    # nothing is followed for values with no uncertainty: the same code runs as before
+    # nothing is followed for values with no uncertainty: pint's own code runs
     a, b = Quantity(2.5, "m", exact=True), Quantity(4.0, "m", exact=True)
     assert "_spread" not in (a*b + a*a).__dict__
     with _core.untracked():

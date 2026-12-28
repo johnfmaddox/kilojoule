@@ -27,8 +27,6 @@ def _use_figure_style():
 
 _use_figure_style()
 
-# from .flow import Box, RoundBox, Subroutine, Data, Start, Ellipse, Decision, Connect, Process, RoundProcess
-# from .flow import Terminal, Circle, State, StateEnd
 from .turbine import Turbine
 from .compressor import Compressor
 from .pump import Pump

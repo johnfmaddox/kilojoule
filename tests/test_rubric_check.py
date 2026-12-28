@@ -1,4 +1,4 @@
-"""Collecting students' values for automatic scoring (feature 23, step 2, D138)"""
+"""Collecting students' values for automatic scoring"""
 
 import json
 

@@ -1,5 +1,4 @@
-"""What a student's notebook holds when it has run (roadmap feature 23,
-D138), collected in its own kernel by the cell :func:`check_submissions
+"""What a student's notebook holds when it has run, collected in its own kernel by the cell :func:`check_submissions
 <kilojoule.rubric._check.check_submissions>` adds at the end
 
 The cell is ``import kilojoule.rubric._collect as _kj_check;

@@ -1,5 +1,4 @@
-"""QR codes on worksheet pages, and extra-work sheets (roadmap feature 20,
-step 7, D115-D117 and D119)"""
+"""QR codes on worksheet pages, and extra-work sheets"""
 
 import json
 import re

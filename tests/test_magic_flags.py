@@ -1,4 +1,4 @@
-"""Tests for the cell magic's deprecated flags (roadmap D224):
+"""Tests for the cell magic's deprecated flags:
 ``--comments`` (``-c``), whose text a string in the cell shows, and
 ``--passes``, which a loop's own ``#[passes=N]`` replaces. Both still work
 and warn until kiloJoule 1.0,

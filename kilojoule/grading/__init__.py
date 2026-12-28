@@ -1,4 +1,4 @@
-"""Grading an assignment, step by step (roadmap feature 24, step 5)
+"""Grading an assignment, step by step
 
 :mod:`kilojoule.rubric` and :func:`kilojoule.assignments.sort_scans` have
 the parts: sorting scans, running notebooks, the score sheet, packets,

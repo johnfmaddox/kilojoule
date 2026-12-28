@@ -15,7 +15,7 @@ kilojoule problems search --where geometry="tube bank"
 kilojoule problems show HT-0142
 ```
 
-A problem can have [versions](#versions-of-a-problem) with other given values, drawn from ranges you mark on its givens. Assignments that draw problems from a bank are coming next ([roadmap feature 22](roadmap.md#22-problem-bank-and-varied-versions)).
+A problem can have [versions](#versions-of-a-problem) with other given values, drawn from ranges you mark on its givens. An assignment can draw its problems from a bank ([Versions and drawn problems](assignments.md#versions-and-drawn-problems)).
 
 ## A bank
 
@@ -197,7 +197,7 @@ It needs ipywidgets: `pip install "kilojoule[widgets]"`. Without it, `browse()` 
 
 ## Versions of a problem
 
-A **version** is one set of given values for a problem, named by a letter: `A` is the notebook as written, and `B`, `C` … are drawn from ranges you give (roadmap D129–D132). Each version is built like any problem, so it gets its own student version, worksheet, rubric, answers and solution.
+A **version** is one set of given values for a problem, named by a letter: `A` is the notebook as written, and `B`, `C` … are drawn from ranges you give. Each version is built like any problem, so it gets its own student version, worksheet, rubric, answers and solution.
 
 ### Which givens vary
 
@@ -273,7 +273,7 @@ kilojoule assignments build "Coffee in a Travel Mug" --version B
 
 draws version B, writes the copy to `Versions/B/` (with the folder's other files: figures, data), runs it, and builds that folder as a problem folder: `Versions/B/Student/`, `Solution/` and `Instructor/`. `Versions/B/version.toml` records the problem's ID, the values drawn, the source's hash, and any draws rejected and why. `--version A` is refused: version A is the problem folder itself.
 
-**The draw is seeded** by the problem's ID, the letter, and a salt (roadmap D131), so version B is the same every time it's built, on any computer with the salt. The salt is a file, `.kilojoule-salt`, found in the problem's folder or a folder above it:
+**The draw is seeded** by the problem's ID, the letter, and a salt, so version B is the same every time it's built, on any computer with the salt. The salt is a file, `.kilojoule-salt`, found in the problem's folder or a folder above it:
 
 ```
 kilojoule problems salt Courses/HT        # makes Courses/HT/.kilojoule-salt
@@ -281,7 +281,7 @@ kilojoule problems salt Courses/HT        # makes Courses/HT/.kilojoule-salt
 
 Keep it out of anything published, since anyone with the notebook and the salt can draw the same versions. Without one, the build warns and draws without it. Copy it along with a bank you share, so others build the same versions.
 
-**Checking a draw** (D132): each draw is run from the top in a fresh kernel, as `build --execute` runs a source, and drawn again (up to 20 times) when:
+**Checking a draw**: each draw is run from the top in a fresh kernel, as `build --execute` runs a source, and drawn again (up to 20 times) when:
 
 - a cell raises an error (one the source's saved outputs show too doesn't count);
 - a library formula is used out of its range (the note `%%kilojoule` shows under the line, or the warning outside it), or a property is looked up beyond its model's range;

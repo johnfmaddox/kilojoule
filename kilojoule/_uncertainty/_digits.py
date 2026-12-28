@@ -1,11 +1,11 @@
 """
     _digits
     ~~~~~~~
-    The digits a value with an uncertainty is shown with (roadmap feature
-    28): the uncertainty rounded to one significant digit (or two), and
-    the value to the same decimal place, so that its last digit is the
-    first uncertain one. A number typed as 2.5 is ±0.1 and is shown as
-    2.5 again; 1.25 ± 0.25 is 1.2 ± 0.3.
+    The digits a value with an uncertainty is shown with: the uncertainty
+    rounded to one significant digit (or two), and the value to the same
+    decimal place, so that its last digit is the first uncertain one. A
+    number typed as 2.5 is ±0.1 and is shown as 2.5 again; 1.25 ± 0.25 is
+    1.2 ± 0.3.
 
     The digits are the same whether or not the uncertainty is shown.
 """

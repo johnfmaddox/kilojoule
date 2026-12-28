@@ -1,4 +1,4 @@
-"""The problem folder's layout (roadmap feature 21; D145)
+"""The problem folder's layout
 
 A problem is a folder that is the same in a problem bank, in a course
 folder and in a student's copy of the course. The source is at its top,
@@ -25,8 +25,8 @@ and ``build`` writes three folders from it, one for each reader::
 
 A notebook is in the layout when an ``Instructor`` folder or a
 ``problem.toml`` is beside it: ``build`` makes the first. A notebook that
-isn't keeps the older defaults (a ``student`` folder beside it, its
-rubric and worksheet beside it).
+isn't gets its student version in a ``student`` folder beside it, and its
+rubric and worksheet beside it.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ RUBRIC_FOLDER = "Rubric"
 GENERATED_FOLDERS = (STUDENT_FOLDER, SOLUTION_FOLDER, INSTRUCTOR_FOLDER)
 #: what ends the handed-out solution's name
 SOLUTION_SUFFIX = "-Solution"
-#: a problem bank's file for a problem (feature 22)
+#: a problem bank's file for a problem
 PROBLEM_FILE = "problem.toml"
 
 
@@ -61,7 +61,7 @@ def in_layout(notebook: str | Path) -> bool:
 def default_checks(notebook: str | Path) -> str:
     """What students can check in the problem of source `notebook` when
     nobody says: ``"none"`` if its ``problem.toml`` says it's only for
-    exams (``kind = ["exam"]``), else ``"find"`` (D207). A version's is
+    exams (``kind = ["exam"]``), else ``"find"``. A version's is
     its problem's: the copy in ``Versions/B/`` has no ``problem.toml``
 
     :raises ValueError: if the file can't be read, so an exam problem

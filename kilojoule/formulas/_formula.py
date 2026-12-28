@@ -1,5 +1,5 @@
 """The :class:`Formula` object: one ready-made equation with what's known
-about it (roadmap feature 15)
+about it
 
 A formula is an equation written in kiloJoule's equation grammar, two
 sides with an ``=`` between them, plus its metadata: where it comes from,
@@ -186,14 +186,14 @@ _REFERENCE_FIELDS = ("key", "where")
 _EXAMPLE_FIELDS = ("given", "expect", "tolerance", "note")
 _IDENTIFIER = re.compile(r"[A-Za-z][A-Za-z0-9_]*\Z")
 
-#: fields renamed before 1.0, old name -> new, so a message can say so
+#: names a formula file may use for a field by mistake -> the field's name, for the message
 RENAMED = {"valid": "range", "variants": "see_also", "facets": "applies_to"}
 
 
 def unknown_fields(extra: set[str]) -> str:
-    """The end of a message refusing the fields `extra`: what a renamed
-    one is now called, and for any other, that the file may be for a
-    newer kiloJoule. Schema 1 only gains fields, so a file that uses one
+    """The end of a message refusing the fields `extra`: the field's name
+    for one in :data:`RENAMED`, and for any other, that the file may be
+    for a newer kiloJoule. Schema 1 only gains fields, so a file that uses one
     added later is refused by an older kiloJoule, which can't tell it
     from a misspelling."""
     from .. import __version__

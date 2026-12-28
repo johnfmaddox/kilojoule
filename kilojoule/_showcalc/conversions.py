@@ -1,4 +1,4 @@
-"""Unit conversion factors in the substituted form (roadmap feature 16)
+"""Unit conversion factors in the substituted form
 
 pint converts units without saying so: ``(v*(p_2 - p_1)).to('kJ/kg')``
 turns MPa·m³/kg into kJ/kg, a table column stores a value in its own

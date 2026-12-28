@@ -246,7 +246,7 @@ class FormatCalculation:
         """
         if outcome.ok and (isinstance(outcome.value, _calculus.SolvedFunction)
                            or getattr(outcome.value, "_kj_function_array", False)):
-            return numeric_to_string(outcome.value)  # a function of t: its closed form (D106)
+            return numeric_to_string(outcome.value)  # a function of t: its closed form
         if not (outcome.ok and display_units(outcome.value)):
             return numeric
         value = outcome.value
@@ -276,8 +276,8 @@ class FormatCalculation:
 
     def _tex_parts(self) -> dict:
         """``before`` and ``after`` from ``tex.`` markers, for
-        `rubric_parts` (none if there aren't any, so a rubric without
-        them is saved as before)"""
+        `rubric_parts`; empty if the line has none, so nothing is saved
+        for it"""
         return {key: self.tex[key] for key in ("before", "after") if self.tex.get(key)}
 
     def _process_assignment_node(self):
@@ -300,7 +300,7 @@ class FormatCalculation:
             error.add_note(_source_note(node, self.source))
             raise
         if self.indexed is not None:
-            # t[i] = sigma[i, j]*n[j]: the line gives t (feature 25)
+            # t[i] = sigma[i, j]*n[j]: the line gives t
             node, run = _indices.as_name(node, self.indexed)
             self.input_node, self.factors = node, False
         if lenient is not None:
@@ -319,7 +319,7 @@ class FormatCalculation:
             outcome = evaluator.outcome(node.value)
             if (outcome.ok and _calculus.is_variable(outcome.value) and len(node.targets) == 1
                     and isinstance(node.targets[0], ast.Name)):
-                # t = kj.Variable("min") (roadmap feature 4, D101)
+                # t = kj.Variable("min")
                 self._variable_assignment(evaluator, renderer)
                 return
             if (outcome.ok and _unknowns.contains_unknown(outcome.value)) or (
@@ -329,7 +329,7 @@ class FormatCalculation:
                 self._unknown_assignment(evaluator, renderer, outcome)
                 return
             if outcome.ok:
-                # cp[3] = 4.18 with no cp: a new column of states (D6)
+                # cp[3] = 4.18 with no cp: a new column of states
                 statement = ast.unparse(node)
                 for target in node.targets:
                     self._add_column(evaluator, target, outcome.value, statement)
@@ -338,7 +338,7 @@ class FormatCalculation:
         # result, so the substituted form has the value before it
         value_node = without_conversion(node.value)
         if self.factors:
-            # unit conversions shown as factors (feature 16)
+            # unit conversions shown as factors
             renderer.plan = _conversions.plan(evaluator, self.namespace)
             renderer.plan.add(value_node, renderer.plan.wanted_units(node.value, node.targets[0]))
         # a right side that is one value is the line's result: it has its uncertainty where results do
@@ -349,7 +349,7 @@ class FormatCalculation:
         renderer.as_result = False
         if (isinstance(value_node, ast.Constant) and isinstance(value_node.value, str)
                 and renderer.process_entry(node.targets[0]) is not None):
-            # processes[1, 2, 'path'] = 'isentropic': the path as text (D59)
+            # processes[1, 2, 'path'] = 'isentropic': the path as text
             text = _text_latex(value_node.value)
             rhs = Rendered(text, text)
         if self.expand and _nabla.uses(value_node, self.namespace):
@@ -376,12 +376,12 @@ class FormatCalculation:
             # a table entry that has a value now isn't an unknown
             for target in node.targets:
                 if isinstance(target, ast.Subscript) and (cell := self._target_cell(evaluator, target)) is not None:
-                    # (an unknown of an equation: this line is one too, D31)
+                    # (an unknown of an equation: this line is one too)
                     lenient.forget(cell)
         lhs = renderer.target(self.indexed or node.targets[0])
         stepped = None if error else self._integral_steps(evaluator, value_node, rhs)
         if stepped is not None:
-            # an integral: its antiderivative between the limits, in symbols (D227)
+            # an integral: its antiderivative between the limits, in symbols
             rhs, renderer.iscomplex = stepped, True
         if renderer.plan is not None and not error:
             # a conversion the plan couldn't foresee (a table column's)
@@ -435,7 +435,7 @@ class FormatCalculation:
     def _integral_steps(self, evaluator, value_node, rhs):
         """`rhs`, the rendered ``kj.Integral(f, (t, a, b))`` that
         `value_node` is, with the steps of working it out in symbols
-        (:mod:`kilojoule._showcalc.steps`, D227): the antiderivative
+        (:mod:`kilojoule._showcalc.steps`): the antiderivative
         between the limits and what that comes to after the integral, and
         that with the values in place of the integral with them. ``None``
         if `value_node` isn't one, or the steps can't be written."""
@@ -567,7 +567,7 @@ class FormatCalculation:
             rhs = Rendered(text, text)
         else:
             if self.factors:
-                # unit conversions as factors (feature 16), in the units of
+                # unit conversions as factors, in the units of
                 # the result shown: the value's, or a conversion's ending it
                 renderer.plan = _conversions.plan(evaluator, self.namespace)
                 renderer.plan.add(value_node, renderer.plan.wanted_units(node.value))
@@ -617,7 +617,7 @@ class FormatCalculation:
         }
 
     def _placeholder(self, evaluator, renderer) -> bool:
-        """``x = ...``, a placeholder (roadmap D85): each target is an
+        """``x = ...``, a placeholder: each target is an
         unknown nothing calculates, still to do, in the units of the
         line's unit comment (``# [MW]``) or else its column's or its
         name's; shown as the target equal to a highlighted ?
@@ -705,14 +705,13 @@ class FormatCalculation:
                 lenient.skip(depends)
 
     def _relate(self, target, entry, value, depends, source):
-        """Keep the line as an equation for the solver (roadmap feature
-        4): its target, now the unknown `entry`, equals its right side"""
+        """Keep the line as an equation for the solver: its target, now the unknown `entry`, equals its right side"""
         if source is None or entry is None or entry.kind != "depends":
             return
         self.lenient.relate(target, source, entry.name, value, depends)
 
     def _add_column(self, evaluator, target, value, statement):
-        """Auto columns (roadmap D6): if assignment target `target` is an
+        """Auto columns: if assignment target `target` is an
         element of a name that isn't defined (``cp[3]``), add that name as
         a column of ``states`` for `value` to go in, with a note at the end
         of the cell; if `statement` added it on an earlier run, note it

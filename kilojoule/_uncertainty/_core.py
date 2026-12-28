@@ -2,7 +2,7 @@
     _core
     ~~~~~
     What a value is uncertain in, and how that carries through a
-    calculation (roadmap feature 28).
+    calculation.
 
     A value stays the plain number it always was. Beside it, a
     :class:`Spread` holds how much the value changes with each

@@ -5,10 +5,10 @@ The package-wide pint `UnitRegistry` (`ureg`), `Quantity`, and
 `Measurement` classes, with kiloJoule's own rules for
 
 - temperatures: absolute values shown in °C or °F, and differences
-  (roadmap feature 10)
+
 - substance units: ``kg_water``, ``kJ/kmol_CO2``, defined on first use
   for any substance in the registry; plain kg and kmol take on a
-  substance, and different substances never combine (feature 5)
+  substance, and different substances never combine
 
 and a few conveniences (`cfm`, `lbm`, `USD`).
 """
@@ -45,7 +45,7 @@ for _name in ("arcsinh", "arccosh", "arctanh"):
 del _name
 
 # ---------------------------------------------------------------------------
-# Temperatures (feature 10). Temperatures from tables and property objects
+# Temperatures. Temperatures from tables and property objects
 # are absolute (K or °R); one that kiloJoule knows is a temperature carries
 # the unit it is shown in (`display_units`, "degC" or "degF"). The
 # difference of two absolute temperatures is a difference unit (Δ°C, Δ°F),
@@ -361,7 +361,7 @@ class TemperatureQuantity(UnitRegistry.Quantity):
 
 
 # ---------------------------------------------------------------------------
-# Substance units (feature 5, D8). A mass or mole unit, an underscore and a
+# Substance units. A mass or mole unit, an underscore and a
 # substance (kg_water, kmol_CO2, lbmol_R134a) is a unit of that substance
 # alone, in a pint dimension of its own: [mass_water], [substance_water]
 # ([substance] is pint's name for amount of substance). Units are defined
@@ -381,20 +381,20 @@ from typing import NamedTuple as _NamedTuple
 _BASES = {"gram": "mass", "pound": "mass", "mole": "amount", "pound_mole": "amount"}
 _BASE_ORDER = ("pound_mole", "gram", "pound", "mole")  # longest match first
 
-# The three substances kiloJoule had units for before the registry keep
-# their dimension names and spellings: [mass_water], [mass_dry_air],
-# [mass_humid_air]. Air and dry air are one substance (rule 7 of feature 5).
+# Three substances have names of their own in units, not the registry's:
+# [mass_water], [mass_dry_air] and [mass_humid_air]. Air and dry air are one
+# substance.
 _WATER = "XLYOFNOQVPJJNP-UHFFFAOYSA-N"
 _SLUGS = {_WATER: "water", "air": "dry_air", "humid air": "humid_air"}  # substance id -> name in units
 _IDS = {slug: id_ for id_, slug in _SLUGS.items()}  # name in units -> substance id
 #: short names written as a unit's suffix, besides the registry's names
 _SUFFIX_ALIASES = {"w": "water", "a": "air", "da": "air", "ha": "humid air"}
-#: abbreviations of the substances above, without loading the registry
+#: abbreviations of the three substances above, without loading the registry
 _LEGACY_ABBREVIATIONS = {"water": "w", "dry_air": "a", "humid_air": "ha"}
 _REFRIGERANT = _re.compile(r"R\d")
 
-#: The name in units of a sum of different substances' amounts (rule 2 of
-#: D19): kg_water + kg_CO2 is 2 kg_mixed, shown as kg. It acts as a plain
+#: The name in units of a sum of different substances' amounts:
+#: kg_water + kg_CO2 is 2 kg_mixed, shown as kg. It acts as a plain
 #: unit (it takes on a substance in products, conversions and table rows)
 #: except in a sum, where a plain unit would take on the other operand's
 #: substance and N_CO2 + N_H2O + N_N2 would end in kmol_N2.
@@ -402,7 +402,7 @@ _MIXED = "mixed"
 _MIXED_DIMENSIONS = ("[mass_mixed]", "[substance_mixed]")
 _MIXED_TEXT = _re.compile(r"\\?_mixed(?![A-Za-z0-9_])")
 
-#: each mixture's components, by name in units (rule 1 of D19); air and
+#: each mixture's components, by name in units; air and
 #: humid air are found on first use, others come from define_mixture()
 _COMPONENTS = {}
 
@@ -537,7 +537,7 @@ def _drop(units, slugs=None):
                             if slugs is None or slug in slugs})
 
 
-# -- mixtures (D19)
+# -- mixtures
 
 
 def _components(slug):
@@ -560,8 +560,8 @@ def _components(slug):
 
 
 def define_mixture(mixture: str | Mixture, components: Collection[str | Substance]) -> None:
-    """Make `mixture` a mixture of `components` for substance units (rule 1
-    of D19): kg_N2/kmol_p + kg_CO2/kmol_p is then kg_p/kmol_p, and
+    """Make `mixture` a mixture of `components` for substance units:
+    kg_N2/kmol_p + kg_CO2/kmol_p is then kg_p/kmol_p, and
     y_CO2·p in kmol_CO2/kmol_p × kPa comes out in kPa. Air (N2, O2, Ar and
     CO2) and humid air (dry air and water) are mixtures already.
 
@@ -693,8 +693,8 @@ def _numerator_amounts(units):
 
 
 def _mix_for_sum(a, b):
-    """`a` and `b` relabeled so that amounts of different substances add
-    (rule 2 of D19), or None when they differ in anything else
+    """`a` and `b` relabeled so that amounts of different substances add,
+    or None when they differ in anything else
 
     The sum is a mixture's amount when the units name a mixture per
     amount, and every substance added is the mixture or one of its
@@ -740,7 +740,7 @@ def _join_names(names):
 def _pair_for_sum(a, b, mix=True):
     """`a` and `b`, with a plain unit in one taking on the other's
     substance so they can be added; with `mix`, amounts of different
-    substances relabeled to add (rule 2 of D19)"""
+    substances relabeled to add (:func:`_mix_for_sum`)"""
     ia, ib = _info(a._units), _info(b._units)
     if not ia.substance and not ib.substance and not (mix and (ia.mixed or ib.mixed)):
         return a, b
@@ -778,7 +778,7 @@ def _without_amounts(units):
 
 def _cancel_fraction(a, b):
     """`a` and `b`, with a component's ratio to its mixture made a plain
-    number next to a quantity with no mass or mole units (rule 5 of D19):
+    number next to a quantity with no mass or mole units:
     y_CO2·p in kmol_CO2/kmol_p × kPa is in kPa"""
     a_units = getattr(a, "_units", None)
     b_units = getattr(b, "_units", None)
@@ -980,15 +980,15 @@ class SubstanceQuantity(TemperatureQuantity):
       when that makes the two operands match (2 kg + 3 kg_water is
       5 kg_water), and in ``*`` and ``/`` when it would cancel a unit of
       exactly one substance (kg/s × kJ/kg_water is kJ/s).
-    - Amounts of different substances add to a plain amount (rule 2 of
-      D19): kg_water + kg_CO2 is 2 kg, kept as a mixed amount, which
-      takes on no substance in a later sum. With a mixture per amount in
-      the units, the sum is the mixture's: kg_N2/kmol_p + kg_CO2/kmol_p
-      is kg_p/kmol_p. Values per amount of different substances never add
-      (kJ/kg_air + kJ/kg_water raises ``DimensionalityError``, with a
-      note), and comparisons don't mix substances.
+    - Amounts of different substances add to a plain amount: kg_water +
+      kg_CO2 is 2 kg, kept as a mixed amount, which takes on no substance in
+      a later sum. With a mixture per amount in the units, the sum is the
+      mixture's: kg_N2/kmol_p + kg_CO2/kmol_p is kg_p/kmol_p. Values per
+      amount of different substances never add (kJ/kg_air + kJ/kg_water
+      raises ``DimensionalityError``, with a note), and comparisons don't
+      mix substances.
     - A component's ratio to its mixture cancels next to a quantity with
-      no mass or mole units (rule 5): kmol_CO2/kmol_p × kPa is kPa.
+      no mass or mole units: kmol_CO2/kmol_p × kPa is kPa.
     - ``.to()`` drops a substance for plain units (``.to("kg")``), and
       converts one substance's mass and amount through its molar mass.
     """
@@ -1228,15 +1228,15 @@ else:  # older pint
 ureg.default_LaTeX_format = r"~L"
 Quantity = ureg.Quantity
 Quantity.__doc__ = UncertainQuantity.__doc__  # pint makes the registry's own class of it, without its text
-#: A short name for Quantity (D61): ``qty(300, "K")``, or one string,
+#: A short name for Quantity: ``qty(300, "K")``, or one string,
 #: ``qty("300 K")``
 qty = Quantity
 Measurement = ureg.Measurement
 
 ureg.define("pound_mole = 453.59237*mol = lbmol")
 ureg.define("@alias pound = lbm")
-# the substances kiloJoule had units for before the registry, with their
-# old spellings
+# dry air, humid air and water have more spellings than the units made on
+# first use for other substances, so they're defined here
 ureg.define("gram_dry_air = [mass_dry_air] = g_a = g_dry_air = ga ")
 ureg.define(
     "pound_dry_air = 453.59237 * gram_dry_air = lb_dry_air = lba = lb_a = lbm_a = lbma = lb_dry_air = lbm_dry_air"
@@ -1461,7 +1461,7 @@ def to_keeping_substance(quantity: Quantity, units: str | pint.Unit) -> Quantity
     take on the substances `quantity` has: kJ/kg_water to ``"kJ/kg"``
     gives kJ/kg_water, Btu/lb_water to ``"kJ/kg"`` gives kJ/kg_water.
     This is how a table column holds each state's value in the column's
-    units without dropping the state's substance (Refactor C). A
+    units without dropping the state's substance. A
     `quantity` without substance units, or `units` that already name a
     substance, is converted with ``.to(units)``.
 
@@ -1565,7 +1565,7 @@ class SubstanceUnits:
 
 def _display_name(slug):
     """A substance's name for messages, without loading the registry for
-    the old three"""
+    water, dry air and humid air"""
     if slug in _LEGACY_ABBREVIATIONS:
         return slug.replace("_", " ")
     try:

@@ -1,5 +1,5 @@
 """Tests for a solved group's solution written out with symbols
-(kilojoule._showcalc.solution, roadmap feature 4, D218): where the
+(kilojoule._showcalc.solution): where the
 solver's report has it (``solver.solved_lines = "in report"``), each
 unknown alone, as an expression of the names its equations read, then
 with their values, then its value."""

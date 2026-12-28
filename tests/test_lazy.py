@@ -137,10 +137,10 @@ def test_matplotlib_gets_kilojoule_defaults_when_user_imports_it():
 
 
 def test_a_property_diagram_as_the_first_plot_sets_up_matplotlib_quietly():
-    """PropertyPlot used to call ureg.setup_matplotlib() before matplotlib was
-    loaded: pint.matplotlib then imported matplotlib, kilojoule's after-import
-    set-up ran in the middle of that and called setup_matplotlib() again, and
-    a notebook showed 'setting up matplotlib after import failed'."""
+    """PropertyPlot loads matplotlib before it calls ureg.setup_matplotlib().
+    The other way round, pint would import matplotlib, whose after-import
+    set-up in kilojoule calls setup_matplotlib() again in the middle of that,
+    and a notebook would show 'setting up matplotlib after import failed'."""
     out = _run_fresh(
         """
         import warnings

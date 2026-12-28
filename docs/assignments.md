@@ -97,7 +97,7 @@ eta_T = ...    # []
 
 ### Check cells
 
-A build whose checks are `find` (the default, except for numbered copies and problems that are only for exams, whose default is `none`) puts a locked cell after each part's scaffold that checks the part's answers against the hash file (roadmap D86):
+A build whose checks are `find` (the default, except for numbered copies and problems that are only for exams, whose default is `none`) puts a locked cell after each part's scaffold that checks the part's answers against the hash file:
 
 ```python
 # Check your answers: each is compared with the solution's, to 3 significant figures
@@ -112,10 +112,10 @@ kj.check_solutions(["Wdot_T", "T[2]"])
 
 ### The answers and their hashes
 
-Building a problem or an assignment writes two kinds of file from the solution as saved (roadmap feature 23, D137, D146), so run and save it first:
+Building a problem or an assignment writes two kinds of file from the solution as saved, so run and save it first:
 
 - **The hash file**, `.solution_hashes`, holds the `find` answers' hashes only. It goes beside the student version, where the [check cells](#check-cells) check a student's answers against it, and beside the solution handed out (`Solution/`). Entries a solution's own `store_solutions()` cell wrote are kept in it too.
-- **The answers**, `Instructor/<name>-Answers.toml` (beside the rubric, outside a problem folder), hold every scored rubric item in plain text: its number in the rubric (`a.3`, the score sheet's `P1.a.3`), its points and label, `manual` and `tol=`, which values are `find` answers, and each value its line assigned, in the units the solution shows. It's never handed out. Grading reads it to score answers automatically ([roadmap feature 23](roadmap.md#23-scoring-answers-automatically)).
+- **The answers**, `Instructor/<name>-Answers.toml` (beside the rubric, outside a problem folder), hold every scored rubric item in plain text: its number in the rubric (`a.3`, the score sheet's `P1.a.3`), its points and label, `manual` and `tol=`, which values are `find` answers, and each value its line assigned, in the units the solution shows. It's never handed out. Grading reads it to score answers automatically ([Scoring correct answers](rubrics.md#scoring-correct-answers)).
 
 ```toml
 ["a.2"]
@@ -366,7 +366,7 @@ kilojoule assignments scan Scans/ --map Homework/
 kilojoule assignments scan stack.pdf --map "HW3-Worksheet.json" --stack -o sorted/
 ```
 
-- **The maps** are found by the key in the codes: give the page maps (`<name>-Worksheet.json`), student versions (which carry their maps), or folders to look for maps in. Maps written before the codes (step 7) have no key, so export those worksheets again.
+- **The maps** are found by the key in the codes: give the page maps (`<name>-Worksheet.json`), student versions (which carry their maps), or folders to look for maps in. A map with no key is of a worksheet printed without codes, so export those worksheets again.
 - **One scan, one student**, by default; the sorted PDF has the scan's name, in `sorted/` beside the scans (`output=` or `-o` for another folder). With `stack=True` (`--stack`), a scan is a class's stack, each student's pages together: a new student starts where a page comes again or the worksheet changes (with the unread pages just before it, when they're as many as the pages before the one that came again, so a first page whose code didn't read stays with its student), and the PDFs are numbered `-01`, `-02`, …. A scan holding two worksheets is split by worksheet either way.
 - **Pages the student added** (an extra-work sheet, a sheet of their own, a page whose code didn't read) follow the coded page before them in the scan, labeled after it: `(b) +1`, `(b) +2`, or `+1` before any coded page. Hand-work placement puts such a page with the page it follows. A page scanned twice is kept, as an added page after the first.
 - **A page whose code didn't read** is taken for a missing page when it fills a gap exactly: one unread page between pages 2 and 4, with page 3 missing, is page 3. Before the first coded page and after the last, it fills the missing statement or work pages next to it. The report lists each such guess.
@@ -392,7 +392,7 @@ The student version records the solution it came from and a fingerprint of its c
 
 ## Problem folders
 
-A problem can live in a folder of its own, in one layout everywhere: in a problem bank, in a course folder and in a student's copy of the course (roadmap D145). The source is at the top, and `build` writes a folder from it for each reader:
+A problem can live in a folder of its own, in one layout everywhere: in a problem bank, in a course folder and in a student's copy of the course. The source is at the top, and `build` writes a folder from it for each reader:
 
 ```
 Cylinder in Crossflow/
@@ -417,7 +417,7 @@ Cylinder in Crossflow/
 
 Students get `Student/`, and `Solution/` when solutions are handed out; never the source or `Instructor/`. An `Instructor` folder (or a `problem.toml`) beside a notebook is what puts it in the layout: the first build makes one.
 
-One command makes all of it, whatever the problem is for: a worked example, a homework problem, or an old exam problem used again as an example (D124):
+One command makes all of it, whatever the problem is for: a worked example, a homework problem, or an old exam problem used again as an example:
 
 ```
 kilojoule assignments build "Cylinder in Crossflow"
@@ -434,9 +434,9 @@ It writes:
 - **`Student/`**: the student version with the files it shows or reads, the worksheet's PDF, and the `find` answers' [hash file](#the-answers-and-their-hashes) (left out with `--checks none`, and for a problem that's only for exams).
 - **`Solution/`**: the solution handed out. It's the source with its outputs, less what's only for grading: rubric, `find` and `student` markers (display options such as `#[box]` stay), rubric-only lines such as `#[+] Accept 600-605 K`, Markdown comments (hidden points and grader notes), cells that write answers or build (`store_solutions()`, `export_rubric()`, ...), and the rubric's record in the outputs' metadata. Beside it: its PDF and HTML, the worksheet's PDF, the hash file, and the files it shows, includes or names in code (`Figures/`, `Tables/`, ...).
 - **`Instructor/`**: the [answers](#the-answers-and-their-hashes), and in `Rubric/` the rubric (if the notebook has rubric markers) and the worksheet's LaTeX and page map.
-- **Markdown** of each notebook, beside it (D147): `Student/<name>.md`, `Solution/<name>-Solution.md` and `Instructor/<name>.md`, the last with every marker, to read without Jupyter. Outputs come out as display math, HTML and images (in `Markdown_files/` beside each, short, so a long title doesn't make the paths long); raw LaTeX cells are left out.
+- **Markdown** of each notebook, beside it: `Student/<name>.md`, `Solution/<name>-Solution.md` and `Instructor/<name>.md`, the last with every marker, to read without Jupyter. Outputs come out as display math, HTML and images (in `Markdown_files/` beside each, short, so a long title doesn't make the paths long); raw LaTeX cells are left out.
 
-`--no-pdf` skips the worksheet's PDF, `--no-exports` the solution's PDF and HTML, `--run` runs the student version and reports its errors. `--execute` runs the source in its folder and saves it with its outputs, as Jupyter would: its kernel gets the notebook's path in `KILOJOULE_NOTEBOOK`, so a `kj.export_html()` cell works there too. `export_student()`, `export_worksheet()` and `export_rubric()` follow the layout by themselves for a source in it. In an assignment file, list the source (`Fin/Fin.ipynb`) or its folder (`Fin`); its rubric is `Fin/Instructor/Rubric/Fin-Rubric.md`.
+`--no-pdf` skips the worksheet's PDF, `--no-exports` the solution's PDF and HTML, `--run` runs the student version and reports its errors. `--execute` runs the source in its folder and saves it with its outputs, as Jupyter would: its kernel gets the notebook's path in `KILOJOULE_NOTEBOOK`, so an `export_html()` cell works there too. `export_student()`, `export_worksheet()` and `export_rubric()` follow the layout by themselves for a source in it. In an assignment file, list the source (`Fin/Fin.ipynb`) or its folder (`Fin`); its rubric is `Fin/Instructor/Rubric/Fin-Rubric.md`.
 
 To move a problem you already have into the layout:
 
@@ -447,8 +447,6 @@ kilojoule assignments build "Ex7.3-Tube Bank"
 ```
 
 The problem's folder is the notebook's, or its parent's when the notebook is in a `Jupyter` folder (`--folder` gives another). The notebook goes to the folder's top with the files beside it; the folder's other files stay where they are. What was made from the notebook (its `student` folder, worksheet, rubric and exports) is removed, for `build` to make again, and an `Instructor` folder is made. Links in the notebook's Markdown are rewritten to where their files went. A code cell that names a file by a path that no longer works is listed for you to check. A folder with other notebooks in it is refused: give the problem a folder of its own first.
-
-A folder in the older layout, with its source in `Solution/<name>-Solution.ipynb`, moves the same way: `layout FOLDER` moves the source and its files up to the top, in place of the copies the older build put there, and removes the rest of what was generated. A file at the top that differs from `Solution/`'s copy is listed, and replaced by it.
 
 `--version B` builds version B of the problem, its varied givens drawn, in `Versions/B/`: see [versions of a problem](problems.md#versions-of-a-problem).
 
@@ -479,21 +477,13 @@ kilojoule assignments student "HW1.ipynb" -o handout/ --include data.csv --overw
 
 ## Notebooks marked with nbgrader
 
-CoCalc's nbgrader metadata marks the opposite way: what to remove. `export_student()` refuses a notebook that still has it. Convert it first with [the migrate tool](migrating.md):
+nbgrader, which CoCalc uses, marks the opposite way: what to remove. `export_student()` refuses a notebook with nbgrader's metadata. Convert it first with [the migrate tool](migrating.md):
 
 ```
 kilojoule migrate --write "ME325 HW1.ipynb"
 ```
 
-- Each cell CoCalc kept gets `#[student]` (`<!--[student]-->` in Markdown), with `locked` added for a locked or graded cell, unless it's part of the problem statement.
+- Each cell nbgrader would keep gets `#[student]` (`<!--[student]-->` in Markdown), with `locked` added for a locked or graded cell, unless it's part of the problem statement.
 - A cell with hidden tests gets `#[student locked]` on each statement outside the `BEGIN HIDDEN TESTS` … `END HIDDEN TESTS` region.
 - Cells marked `remove` lose their metadata and stay removed.
 - Some cells are left with their metadata and listed, to convert by hand: a statement cell marked `remove` (move it out of the Given or Find section, or delete it), an nbgrader `solution` cell with more than nbgrader's stub in it, and a raw cell students kept.
-
-Checked on 2026-12-23 against the CoCalc copies in the course folders: of 137 solution notebooks with nbgrader metadata and a CoCalc copy, the export keeps the same cells as CoCalc's copy in 93. In the other 43, the differences are cells added to the solution, retagged or edited after the copy was made. One notebook has part headings marked `remove`, left for conversion by hand. Of the 1,339 kept cells in notebooks with the same number of cells, 1,240 have the same text as CoCalc's; the rest differ because the solution was edited after its copy was made, or the copy was edited without the solution.
-
-## Coming next
-
-The rest of [roadmap feature 20](roadmap.md#20-student-versions-worksheets-and-hand-work):
-
-- Each course's notebook pass: the migrate rule, `#[student]` marks and `find` markers in place of hand-written scaffolds.

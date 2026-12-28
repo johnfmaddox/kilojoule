@@ -1,4 +1,4 @@
-"""An assignment built from its problems (roadmap feature 20, step 4, D91)
+"""An assignment built from its problems
 
 The assignment file is Markdown whose front matter lists the problems'
 notebooks, and appendix PDFs; the text below it is the cover page's::
@@ -26,29 +26,28 @@ assignment (a cover page, each problem's statement and work pages, the
 appendix), its page map and the assignment's rubric. The same file is
 what :func:`kilojoule.rubric.render_rubric` reads.
 
-Every page has its QR code (D115-D117), and ``extra: N`` adds N
-extra-work sheets after the last problem, before the appendix (D119);
+Every page has its QR code, and ``extra: N`` adds N
+extra-work sheets after the last problem, before the appendix;
 ``codes: false`` leaves the codes out. ``copies: N`` also writes
 ``<name>-Copies.pdf``, N numbered copies of the worksheet to print
-(D115-D118, :mod:`kilojoule.assignments._copies`).
+(:mod:`kilojoule.assignments._copies`).
 
 A problem can be listed by its ID in a problem bank, ``draw:`` takes
 some of a list or of a search, and ``versions: 4`` deals versions of the
-problems to the numbered copies (feature 22, D134,
-:mod:`kilojoule.assignments._dealt`). The copies then differ: each has its
-own body and, in the page map, what it was dealt; there's a rubric for
-each problem and version, and ``<name>-Key.pdf`` has the values and
-answers of each. ``versions: unique`` gives every copy a different exam,
-and a folder to hand out, with its pages and its notebooks
+problems to the numbered copies (:mod:`kilojoule.assignments._dealt`). The
+copies then differ: each has its own body and, in the page map, what it was
+dealt; there's a rubric for each problem and version, and ``<name>-Key.pdf``
+has the values and answers of each. ``versions: unique`` gives every copy a
+different exam, and a folder to hand out, with its pages and its notebooks
 (:mod:`kilojoule.assignments._handouts`).
 
-Each problem gets its answers (feature 23, D137, D146): the instructor's
+Each problem gets its answers: the instructor's
 ``<notebook>-Answers.toml`` beside its rubric (``Instructor/`` in the
 layout), with every scored rubric item's values in plain text, and the
 students' ``.solution_hashes`` in the student folder, with the ``find``
 answers' hashes. ``checks: none`` leaves the students' file out, as for
 an exam; it's the default for numbered copies and for a problem whose
-``problem.toml`` says only ``kind = ["exam"]`` (D207), and
+``problem.toml`` says only ``kind = ["exam"]``, and
 ``checks: find`` otherwise.
 """
 
@@ -359,7 +358,6 @@ def _appendix_pages(path: Path) -> Optional[int]:
         return None
 
 
-# D86, D207, D134
 def build_assignment(manifest: str | Path, pdf: bool = True, overwrite: bool = False, run: bool = False,
                      profile: str | None = None, style: dict | None = None, preamble: str | None = None,
                      engine: str | None = None, codes: bool | None = None, extra: int | None = None,
@@ -445,7 +443,7 @@ def build_assignment(manifest: str | Path, pdf: bool = True, overwrite: bool = F
     if checks is not None and checks not in CHECKS:
         raise ValueError(f"checks: {checks!r} isn't one of {', '.join(CHECKS)}")
 
-    # what each copy gets, and the versions of the problems in it (D134)
+    # what each copy gets, and the versions of the problems in it
     deal = plan_deal(manifest, copies, versions, front)
     if deal.unique and not copies:
         raise ValueError(f"versions: {UNIQUE} gives each numbered copy a different exam: give copies: too, or a roster")
@@ -608,7 +606,7 @@ def build_assignment(manifest: str | Path, pdf: bool = True, overwrite: bool = F
         **dealt,
     }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
-    # what students can check: each problem's own default, if the file doesn't say (D207)
+    # what students can check: each problem's own default, if the file doesn't say
     chosen: Dict[Path, str] = {}
     if checks is None:
         for problem in notebooks:
@@ -639,7 +637,7 @@ def build_assignment(manifest: str | Path, pdf: bool = True, overwrite: bool = F
         except (EditedByHandError, NbgraderMetadataError, ValueError) as e:
             warnings.append(f"{name}: student version not written: {e}")
         if problem.student is not None:
-            # the answers for grading, and the find answers' hashes for students (feature 23, D137, D146)
+            # the answers for grading, and the find answers' hashes for students
             from ..rubric._answers import write_answers
 
             student_folder = problem.student.path.parent

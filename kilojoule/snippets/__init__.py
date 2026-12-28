@@ -1,4 +1,4 @@
-"""Code to start from (roadmap feature 24, D167)
+"""Code to start from
 
 A snippet is a cell that works, such as a plot with labeled axes or a
 cycle on a T-s diagram, to fill in with your own names. The VS Code

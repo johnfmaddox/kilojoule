@@ -1,4 +1,4 @@
-%% kjworksheet.sty -- the layout of a kiloJoule worksheet (roadmap feature 20, D88-D90)
+%% kjworksheet.sty -- the layout of a kiloJoule worksheet
 %%
 %% Ships with kiloJoule, which writes the worksheet's .tex
 %% (kilojoule.assignments.export_worksheet) and compiles it with this file
@@ -11,7 +11,7 @@
 %%   \kjanswer{target}{units}            an answer line, in \kjworkpage's answers
 %%   \kjpagelabel{text}                  the page's footer and PDF page label
 %%
-%% Parts sharing a page (space=1/2 in a part heading's marker, D89, D120):
+%% Parts sharing a page (space=1/2 in a part heading's marker):
 %%
 %%   \kjsharedpage{page label}           starts the page, then for each part
 %%   \kjworkpart{label}{question}{points}{answers}{share}{part's label}
@@ -27,15 +27,15 @@
 %% Each page's label is written to \jobname.pages as the page goes out,
 %% one line a page: kiloJoule's page map is made from it.
 %%
-%% QR codes (D115-D117), when the preamble has \kjcodes{key} (the
+%% QR codes, when the preamble has \kjcodes{key} (the
 %% worksheet's key, from kiloJoule) and qrcode.sty is installed: every
 %% page's bottom right corner has its page code, KJ1/<key>/<page> (the
 %% page's number in the map), and an extra-work sheet's has KJ1X/<key>.
 %% kilojoule.assignments.page_code writes the same codes into the map.
 %%
-%%   \kjextrapage{label}                 an extra-work sheet (D119)
+%%   \kjextrapage{label}                 an extra-work sheet
 %%
-%% Numbered copies of an exam (D115, D117, D118): kiloJoule repeats the
+%% Numbered copies of an exam: kiloJoule repeats the
 %% document's body once for each copy, after
 %%
 %%   \kjstartcopy[name]{number}          starts a copy
@@ -44,7 +44,7 @@
 %% KJ1C/<key>/<number>, with the number below it, at its top right, and
 %% the cover has the number (and the name, from a roster).
 %%
-%%   \kjversion{letter}                  the copy's version, on its cover (D134)
+%%   \kjversion{letter}                  the copy's version, on its cover
 %%
 %% Where the parts on a shared page and the page code are, as each page
 %% goes out, is written to \jobname.positions (in sp, from the paper's
@@ -103,7 +103,7 @@
 \newwrite\kj@pages
 \AtBeginDocument{\immediate\openout\kj@pages=\jobname.pages\relax}
 \AddToHook{shipout/before}{\immediate\write\kj@pages{\unexpanded\expandafter{\kj@label}}}
-% where things are on the page (D120), by the engine's positions
+% where things are on the page, by the engine's positions
 \newwrite\kj@positions
 \ifdefined\pdfsavepos
   \let\kj@savepos\pdfsavepos\let\kj@lastxpos\pdflastxpos\let\kj@lastypos\pdflastypos
@@ -114,7 +114,7 @@
 \newcommand{\kj@position}[2]{\ifdefined\kj@savepos\kj@savepos
   \write\kj@positions{\the\kj@sheet\space#1\space\the\kj@lastxpos\space\the\kj@lastypos\space\unexpanded{#2}}\fi}
 
-% the page code (D115-D117): on a white box, so the grid doesn't touch it
+% the page code: on a white box, so the grid doesn't touch it
 \IfFileExists{qrcode.sty}{\RequirePackage{qrcode}}{}
 \newcount\kj@sheet
 \newif\ifkj@codes
@@ -280,7 +280,7 @@
   \fi
   \null}
 
-% parts sharing a page (D89, D120): #1 the page's label; a \kjworkpart
+% parts sharing a page: #1 the page's label; a \kjworkpart
 % for each part follows. A dashed line between them, in the middle of
 % \kjpartgap, is where scans of the page are cut
 \newlength{\kjpartgap}
@@ -310,7 +310,7 @@
     \noindent\kj@box{#4}\par
     \kj@position{bottom}{#6}}}
 
-% an extra-work sheet (D119): #1 its label. The student writes the part it
+% an extra-work sheet: #1 its label. The student writes the part it
 % continues (and the problem, in an assignment); scans put it after the
 % page before it
 \newcommand{\kjextrapage}[1]{%

@@ -1,5 +1,5 @@
 """Tests for kilojoule.conventions: one zero of h and s per substance, the
-same in idealgas, realfluid and humidair (D15, D16, D18)"""
+same in idealgas, realfluid and humidair"""
 
 import warnings
 

@@ -641,7 +641,7 @@ def test_materials_by_category():
 
 def test_results_follow_the_unit_system():
     T = K(300)
-    # a degC system's values are per K, as an absolute system's (feature 10)
+    # a degC system's values are per K, as an absolute system's
     assert solid.Properties("copper").k(T).units == Quantity(1, "W/m/K").units
     assert solid.Properties("copper", unit_system="kSI_K").c_p(T).units == Quantity(
         1, "kJ/kg/K").units
@@ -723,11 +723,11 @@ def test_source_tables_parse_their_notation():
     assert build.parse_cell("(3.10E-1)") == (Decimal("0.310"), {"extrapolated"})
 
 
-# Gaps filled from other public sources (2026-12)
+# Materials filled in from other public sources
 
 
 def test_the_fills_change_no_value_that_was_there():
-    """Copper, 304, white pine and concrete, which course files use, keep their values"""
+    """Copper, 304, white pine and concrete keep the values of their main sources"""
     for name, k in (("copper", 398), ("stainless steel 304", 15.2), ("iron", 80.3)):
         assert mag(solid.Properties(name).k(K(300)), "W/m/K") == pytest.approx(k)
     assert RECORDS["white pine"]["conductivity"]["source"] == "NISTInsulation"

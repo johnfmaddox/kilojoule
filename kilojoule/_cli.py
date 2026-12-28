@@ -13,8 +13,8 @@ a Python whose programs aren't on the path.
 Each command belongs to a module, which reads its own arguments
 (``kilojoule course ...`` is :func:`kilojoule.course.main`). This file
 only says which module answers to which name, so a module can move or be
-renamed without its command changing. The older ``python -m
-kilojoule.course ...`` forms still work.
+renamed without its command changing. A command's module can also be run
+itself, ``python -m kilojoule.course ...``.
 """
 
 from __future__ import annotations

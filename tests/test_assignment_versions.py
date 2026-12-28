@@ -1,5 +1,4 @@
-"""Assignments whose copies differ (roadmap feature 22, step 4, D131,
-D134): problems listed by ID, `draw:`, `versions:`, each copy's body and
+"""Assignments whose copies differ: problems listed by ID, `draw:`, `versions:`, each copy's body and
 page list, rubrics and the key by version, and grading by copy"""
 
 import csv
@@ -481,7 +480,7 @@ def test_printed_copies_sort_by_their_own_pages(course, monkeypatch):
 
 
 # ------------------------------------------------- automatic scoring
-# (roadmap feature 23, step 6)
+#
 
 
 ANSWERS = '["a.1"]\npoints = 4\nfind = ["q"]\nvalue.q = "{} W"\n'
@@ -728,7 +727,7 @@ def test_a_unique_exam_as_built(course):
 
 @needs_pandoc
 def test_how_a_unique_exam_stands(course):
-    """Its build record (roadmap feature 24, step 5) has its handouts"""
+    """Its build record has its handouts"""
     from kilojoule.assignments._record import assignment_record_path, assignment_status, read_record
 
     manifest, result, _ = _built(course, "  - HT-0001\n  - HT-0002\n", UNIQUE.format(3))

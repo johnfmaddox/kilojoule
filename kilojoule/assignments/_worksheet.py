@@ -1,31 +1,31 @@
-"""The worksheet of a solution notebook (roadmap feature 20, step 3)
+"""The worksheet of a solution notebook
 
 A printable problem statement with a work page for each part, made from
-the same solution notebook as the student version (D88-D90):
+the same solution notebook as the student version:
 
 * **The statement**: the title (the first heading), the Given section's
   Markdown with its figures and tables, the outputs of the Given
   section's kept code cells (the states table) without their code, and
   the Find section (else the parts' questions). A raw cell of format
   ``text/latex`` in the Given section replaces the generated Given.
-* **Work pages** (D89): each part starts a page with its label, question
+* **Work pages**: each part starts a page with its label, question
   and points; ``pages=2`` in the part heading's marker gives it more. At
   the bottom of its last page is an answer line for each of its ``find``
   answers, in the units the solution saved. ``space=1/2`` gives a part
-  half a page instead, shared with the parts after it that fit (D89,
-  D120): the map says where on the page each one is, from the positions
-  LaTeX writes (``<name>-Worksheet.positions``), so scans of the page and
-  hand work on it can be cut between them.
-* **A page map** (D90): ``<name>-Worksheet.json`` lists each page's part
+  half a page instead, shared with the parts after it that fit: the map says
+  where on the page each one is, from the positions LaTeX writes
+  (``<name>-Worksheet.positions``), so scans of the page and hand work on it
+  can be cut between them.
+* **A page map**: ``<name>-Worksheet.json`` lists each page's part
   and its page within the part; every page's footer and PDF page label
   say the same (``(a) 1/2``). The labels are the ones LaTeX writes as
   each page goes out (``<name>-Worksheet.pages``), so a statement that
   runs long, or a part that doesn't fit its page, shows in the map.
-* **QR codes** (D115-D117): every page's bottom right corner has its
+* **QR codes**: every page's bottom right corner has its
   page code, ``KJ1/<key>/<page>``, where the key is hashed from the
   worksheet's LaTeX, so scans name the printing they came from. The map
-  has the key and each page's code. ``extra=N`` adds extra-work sheets
-  (D119), whose code is ``KJ1X/<key>``.
+  has the key and each page's code. ``extra=N`` adds extra-work sheets,
+  whose code is ``KJ1X/<key>``.
 
 The layout is ``latex/kjworksheet.sty``. A course's profile can load a
 style of its own first, and add LaTeX to the preamble::
@@ -545,7 +545,7 @@ _BYLINE_RE = re.compile(r"^\s*([*_])(?![*_\s]).*(?<![*_\s])\1\s*$", re.S)
 
 def _without_byline(text: str) -> str:
     """The title cell's text less its byline: a paragraph all in italics
-    (``*John Doe<br>University of Kentucky*``)"""
+    (``*Pat Smith<br>Example University*``)"""
     return "\n\n".join(p for p in re.split(r"\n\s*\n", text) if p.strip() and not _BYLINE_RE.match(p))
 
 
@@ -643,7 +643,7 @@ _KJWORKSHEET_LINE = "\\usepackage{kjworksheet}"
 
 def worksheet_key(latex: str) -> str:
     """The key of a worksheet whose LaTeX is `latex`: six base-32
-    characters (``A``-``Z``, ``2``-``7``) of its SHA-256 (D116)
+    characters (``A``-``Z``, ``2``-``7``) of its SHA-256
 
     The same LaTeX gives the same key, so a worksheet written again
     unchanged prints the same codes; a change to anything on it gives a
@@ -700,7 +700,7 @@ def extra_labels(extra: int) -> List[str]:
 
 
 def extra_latex(extra: int) -> List[str]:
-    """`extra` extra-work sheets (D119), as LaTeX lines"""
+    """`extra` extra-work sheets, as LaTeX lines"""
     return [f"\\kjextrapage{{{label}}}" for label in extra_labels(extra)]
 
 
@@ -969,7 +969,6 @@ def _profile(nb, folder, profile=None) -> dict:
     return table if isinstance(table, dict) else {}
 
 
-# D115-D117, D119
 def export_worksheet(notebook: str | Path | None = None, output: str | Path | None = None, pdf: bool = True,
                      profile: str | None = None, style: str | dict | None = None, preamble: str | None = None,
                      engine: str | None = None, codes: bool = True, extra: int = 0) -> WorksheetExport:
@@ -1018,7 +1017,7 @@ def export_worksheet(notebook: str | Path | None = None, output: str | Path | No
     # their paths short (a long title twice could pass Windows' 260 characters)
     short = in_layout(source) and folder == worksheet_folder(source).resolve()
     if short:
-        shutil.rmtree(folder / f"{stem}-files", ignore_errors=True)  # an older build's
+        shutil.rmtree(folder / f"{stem}-files", ignore_errors=True)  # one written outside the layout
     title, given, find, parts, warnings, files = worksheet_content(nb, folder, stem, source.name, source.parent,
                                                                    files=WORKSHEET_FILES if short else None)
     tex = folder / f"{stem}.tex"

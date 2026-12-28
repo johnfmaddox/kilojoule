@@ -1,6 +1,6 @@
-"""Tests for matrices and vectors (roadmap feature 25): how they're shown
+"""Tests for matrices and vectors: how they're shown
 on a %%kilojoule line, elements with units of their own, and matrix
-equations in the solver (D179-D184)."""
+equations in the solver."""
 
 import numpy as np
 import pytest

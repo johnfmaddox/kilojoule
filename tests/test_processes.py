@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for the processes table (D57-D59): heat transfer and work by
+"""Tests for the processes table: heat transfer and work by
 process next to the states table, q[2, 3] for 2->3, net sums around a
 cycle, and plots drawn from a process's states and path."""
 
@@ -250,7 +250,7 @@ def test_other_two_part_indices_keep_their_comma():
 
 
 def star():
-    """A notebook's namespace after its two import lines (D56)"""
+    """A notebook's namespace after its two import lines"""
     namespace = {}
     exec("import kilojoule as kj\nfrom kilojoule.symbols import *", namespace)
     return namespace
@@ -482,7 +482,7 @@ def test_check_solutions_of_a_name_that_is_still_a_column_shows_no_value(tmp_pat
     assert "??" in body and "ProcessColumn" not in body
 
 
-# ---------------------------------------------- differences (D60)
+# ---------------------------------------------- differences
 
 
 @pytest.fixture
@@ -604,7 +604,7 @@ def test_showcalc_reads_a_difference_from_the_states():
     assert r"{ \Delta{}T }_{ 2\to{}3 }}}}$ isn't in the table" in text
 
 
-# ------------------------------- several inlets and outlets (D65)
+# ------------------------------- several inlets and outlets
 
 
 def close(value, expected):

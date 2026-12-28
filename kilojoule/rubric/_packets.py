@@ -326,12 +326,12 @@ def build_grading_packets(students: list[str], problems: list[str], output_dir: 
         ``"Checks/{student}-{problem}-Checks.pdf"``: it goes first in their
         section, for the grader, and :func:`split_grading_packets` leaves
         it out of what goes back to them (Default value = None)
-    :param dealt: for numbered copies with different versions or problems
-        (roadmap D134): the assignment file, or its page map. Each copy's
-        header and contents line then name its version; a problem's packet
-        has only the copies that were dealt it. `problems` may be the
-        problems' names, IDs or numbers (``"P1"``: whichever problem 1 a
-        copy has) (Default value = None)
+    :param dealt: for numbered copies with different versions or problems:
+        the assignment file, or its page map. Each copy's header and
+        contents line then name its version; a problem's packet has only the
+        copies that were dealt it. `problems` may be the problems' names,
+        IDs or numbers (``"P1"``: whichever problem 1 a copy has) (Default
+        value = None)
     :param by_version: with `dealt`, order each packet by version, so
         copies graded with the same key come together; ``False`` keeps the
         order of `students` (Default value = True)
@@ -563,7 +563,7 @@ def combine_handwork(students: list[str] | None, problems: list[str], notebook: 
     problem's notebook takes its own pages, by the page map its student
     version carries.
 
-    For numbered copies graded without names (D122), give `copies`: then
+    For numbered copies graded without names, give `copies`: then
     ``{student}`` is the copy number and ``{name}`` the student's name,
     for finding their notebook, and the notebook is exported with the
     name replaced by ``Copy <number>``. The copy number the student typed
@@ -587,10 +587,9 @@ def combine_handwork(students: list[str] | None, problems: list[str], notebook: 
     :param engine: the LaTeX engine (default: as ``export_pdf``)
     :param copies: the covers list (``covers.csv`` with the names typed
         in) or ``{copy: name}``, for numbered copies
-    :param dealt: for copies with different versions or problems (roadmap
-        D134): the assignment file, or its page map. Only the problems a
-        copy was dealt are looked for, and a notebook that isn't its
-        version's is reported
+    :param dealt: for copies with different versions or problems: the
+        assignment file, or its page map. Only the problems a copy was dealt
+        are looked for, and a notebook that isn't its version's is reported
     :param jobs: how many to export at once (default: one for every two
         of the computer's processors, up to 6). With 1 they're exported
         in this process
@@ -789,7 +788,7 @@ def split_grading_packets(packets_dir: str | Path, output: str | Path, marked_di
 
     warnings, written = [], []
     title_pages = index.get("title_pages", 0)
-    # every packet's: a problem some copies don't have (D134) lists only those that do
+    # every packet's: a problem some copies don't have lists only those that do
     students = list(dict.fromkeys(entry["student"] for packet in index["packets"] for entry in packet["students"]))
     for student in students:
         writer = pypdf.PdfWriter()

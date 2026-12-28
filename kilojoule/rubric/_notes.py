@@ -1,4 +1,4 @@
-"""The grader's note (roadmap feature 23, D141): what checking a
+"""The grader's note: what checking a
 student's notebook found, for the grader to read before marking
 
 :func:`score_checks <kilojoule.rubric._autoscore.score_checks>` writes,

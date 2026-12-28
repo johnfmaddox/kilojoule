@@ -1,7 +1,7 @@
-"""Tests for vector calculus (roadmap feature 25, step 4): kj.grad, kj.div,
+"""Tests for vector calculus: kj.grad, kj.div,
 kj.curl and kj.laplacian in Cartesian, cylindrical and spherical
 coordinates, derivatives in index notation, and how both are shown on a
-%%kilojoule line (D191-D197)."""
+%%kilojoule line."""
 
 import logging
 

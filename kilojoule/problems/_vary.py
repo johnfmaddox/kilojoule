@@ -1,25 +1,25 @@
-"""Versions of one problem (roadmap feature 22, D129-D132)
+"""Versions of one problem
 
 A **version** is one set of given values for a problem, named by a letter:
 ``A`` is the notebook as written, and ``B``, ``C`` ... are drawn.
 
-- **Which givens vary** (D129): a marker on the line that sets one, in the
+- **Which givens vary**: a marker on the line that sets one, in the
   line's units, or a ``[vary]`` table in ``problem.toml``::
 
       D = Quantity(25, 'mm')          #[vary=20..40 step=5]
       V = Quantity(15, 'm/s')         #[vary=5,10,15,20]
       air = kj.realfluid.Properties('Air')   #[vary=Air,Nitrogen]
 
-- **Drawing** (D131): a version's values come from a seed made of the
+- **Drawing**: a version's values come from a seed made of the
   problem's ID, its letter and a salt kept in the course folder
   (``.kilojoule-salt``, which isn't published), so the same version is
   drawn the same every time and can't be predicted from public files.
-- **The copy** (D130): ``Versions/<letter>/<name>.ipynb``, the source with
+- **The copy**: ``Versions/<letter>/<name>.ipynb``, the source with
   the drawn values written into the given lines, and into the statement
   where ``<!--[given D]-->`` (Markdown) or ``%[given D]`` (raw LaTeX)
   follows a value. It's a problem folder of its own, which ``build``
   makes the student version, worksheet, rubric and solution of.
-- **Checking a draw** (D132): each version is run headless, and drawn
+- **Checking a draw**: each version is run headless, and drawn
   again (up to 20 tries) when it raises an error, a formula or property
   warns it's out of range, the solver leaves an answer unsolved, an
   answer isn't finite or breaks its sign, or a ``require`` line in
@@ -60,7 +60,7 @@ VERSIONS_FOLDER = "Versions"
 VERSION_FILE = "version.toml"
 #: the salt's file, found in the problem's folder or a folder above it
 SALT_FILE = ".kilojoule-salt"
-#: how many draws a version gets before it fails (D132)
+#: how many draws a version gets before it fails
 TRIES = 20
 #: what the report cell prints its JSON after
 _TAG = "KILOJOULE-VARY-REPORT "
@@ -584,7 +584,7 @@ class Plan:
 
 def seed(pid: str, letter: str, attempt: int, salt: str) -> int:
     """A version's seed: the problem's ID, its letter, the try and the
-    salt (D131)"""
+    salt"""
     digest = hashlib.sha256(f"{pid}\x1f{letter}\x1f{attempt}\x1f{salt}".encode("utf-8")).digest()
     return int.from_bytes(digest[:16], "big")
 
@@ -901,7 +901,7 @@ def _fill_statement(text: str, pattern, plan: Plan, values: Dict[str, Value], wh
 
 def rewrite(plan: Plan, values: Dict[str, Value]) -> Tuple[dict, List[str]]:
     """``(notebook, warnings)``: the source's JSON with `values` written
-    into its given lines and its marked statement values (D130)"""
+    into its given lines and its marked statement values"""
     nb = json.loads(json.dumps(plan.nb))
     cells = nb.get("cells", [])
     warnings = []
@@ -952,7 +952,7 @@ def _shown_re(given) -> "re.Pattern":
 
 def _leftover(plan: Plan, nb: dict, values: Dict[str, Value]) -> List[str]:
     """Warnings for version A's values still in the Markdown and raw text
-    of a version (a missing ``[given …]``, D130)"""
+    of a version (a missing ``[given …]``)"""
     found = []
     cells = nb.get("cells", [])
     for name, given in sorted(plan.givens.items()):
@@ -1150,7 +1150,7 @@ def _errors(nb: dict) -> Dict[Tuple[int, str], str]:
 
 def run_version(notebook: str | Path, plan: Plan, kernel_name: str | None = None, timeout: int = 600) -> RunResult:
     """Run a version's notebook from the top in its own folder, save it
-    with its outputs, and say what's wrong with it (D132)
+    with its outputs, and say what's wrong with it
 
     Errors the source's saved outputs have too (a cell that shows an
     error on purpose) don't count.
@@ -1344,7 +1344,7 @@ def _write_record(plan: Plan, version: Version):
     from ._bank import toml_string
 
     digest = hashlib.sha256(plan.notebook.read_bytes()).hexdigest()
-    lines = ["# Written by kiloJoule: a version of a problem (roadmap feature 22, D129-D132).",
+    lines = ["# Written by kiloJoule: a version of a problem.",
              "# Made again by kilojoule assignments build FOLDER --version "
              f"{version.letter}; edits here are lost.",
              f"id = {toml_string(plan.id)}",
@@ -1377,11 +1377,11 @@ def make_version(problem: Path, letter: str, check: bool = True, kernel_name: st
                  tries: int = TRIES, root: str | Path | None = None, plan: Optional[Plan] = None,
                  runner: Callable | None = None, pictures: bool = True) -> Version:
     """Make version `letter` of a problem: ``Versions/<letter>/``, its
-    source with the drawn values written in, run and checked (D130-D132)
+    source with the drawn values written in, run and checked
 
     :param problem: the problem folder, or its source notebook
     :param letter: ``B``, ``C`` ...
-    :param check: run each draw and draw again when it fails (D132);
+    :param check: run each draw and draw again when it fails;
         without, the first draw is kept and the copy isn't run
     :param kernel_name: the kernel to run it in (default: the notebook's)
     :param timeout: seconds a cell may take
@@ -1459,7 +1459,7 @@ def make_versions(wanted: list[tuple[Path, str]], jobs: Optional[int] = None) ->
 
 
 def _draw_figures(plan: Plan, version: Version, pictures: bool):
-    """Fill the labels of the drawings a version shows (D130), in its
+    """Fill the labels of the drawings a version shows, in its
     folder and the notebook's embedded pictures"""
     from ._figures import drawing_hashes, version_drawings, write_drawings
 
@@ -1611,9 +1611,9 @@ def _answers_differ(a: Dict[str, dict], b: Dict[str, dict]) -> bool:
 def check_versions(problem: str | Path, count: int = 10, sensitivity: bool = True, kernel_name: str | None = None,
                    timeout: int = 600, tries: int = TRIES, runner: Callable | None = None) -> CheckReport:
     """Draw versions ``B`` … of a problem in a scratch folder, as
-    ``build --version`` would, and report the draws rejected and why
-    (D132); with `sensitivity`, also vary each given alone from version
-    A and say which change no answer
+    ``build --version`` would, and report the draws rejected and why; with
+    `sensitivity`, also vary each given alone from version A and say which
+    change no answer
 
     :param problem: a problem's ID, folder or source notebook
     """

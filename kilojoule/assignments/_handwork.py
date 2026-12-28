@@ -1,4 +1,4 @@
-"""Hand work beside the code (roadmap feature 20, step 5, D92)
+"""Hand work beside the code
 
 A student's hand work is the worksheet, annotated on a tablet or printed
 and scanned. Its pages are the worksheet's, so the page map says which
@@ -20,7 +20,7 @@ How the pages are matched to the map, in order:
    the appendix at its end (a scan handed in without it);
 3. otherwise the whole PDF goes at the start, with a warning.
 
-A page parts share (``space=1/2``, D120) is cut between them, each piece
+A page parts share (``space=1/2``) is cut between them, each piece
 reaching 4 mm past the cut, and each part's piece goes before its
 heading. The map says where the parts are on the page. A scan sorted by
 :func:`kilojoule.assignments.sort_scans` has the pieces already, cut
@@ -36,7 +36,7 @@ assignment's and not the problem's.
 
 With ``crop=True`` only the pieces of each page with writing on them are
 shown, and with ``remove_background=True`` only the writing, without the
-grid (:mod:`kilojoule.assignments._ink`, D222). Both compare a page with the
+grid (:mod:`kilojoule.assignments._ink`). Both compare a page with the
 worksheet's PDF, found beside the notebook or the page map.
 
 Ink saved as a PDF's annotations, as tablet apps do, is drawn into the
@@ -139,7 +139,7 @@ def _map_lists(data: dict, names):
     one of `names` (an assignment's map lists its problems' notebooks)"""
     problem = None
     for entry in data.get("problems", []) or []:
-        listed = [entry, *(entry.get("choices") or [])]  # every problem its number may be (D134)
+        listed = [entry, *(entry.get("choices") or [])]  # every problem its number may be
         if any(e.get("notebook") and Path(e["notebook"]).name in names for e in listed):
             problem = entry.get("number")
     return data.get("pages", []), problem
@@ -367,7 +367,7 @@ def place_handwork(notebook: str | Path, nb: dict, handwork: str | Path, page_ma
     last = None  # the block of the page before, or False when that page isn't this notebook's
     for page, entry in enumerate(page_entries):
         kind = entry.get("kind")
-        if kind == "extra":  # an extra-work sheet follows the page before it (D119)
+        if kind == "extra":  # an extra-work sheet follows the page before it
             if last is False:
                 continue
             if last is not None:

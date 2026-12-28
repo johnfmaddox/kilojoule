@@ -46,7 +46,7 @@ _ITEM_SLOT_RE = re.compile(r"\[\s*(?:-|[\d.]*)\s*/")
 _PAREN_SLOT_RE = re.compile(r"\(\s*(?:-|[\d.]*)[_\s]*/")
 _CODE_SPLIT_RE = re.compile(r"[\s,;]+")
 _PROBLEM_ID_RE = re.compile(r"^P(\d+(?:-\d+)?)(?:\.|$)")
-#: a problem that's one of those its number is drawn from (roadmap D134):
+#: a problem that's one of those its number is drawn from:
 #: "Problem 1 (2 of 3): Title", which the sheet calls P1-2
 _DRAWN_RE = re.compile(r"^Problem\s+(\d+)\s+\((\d+) of \d+\)")
 
@@ -795,7 +795,7 @@ def _number(problem) -> int:
 
 def _copies_rubrics(rubric, rows, sheet, errors) -> dict:
     """Each numbered copy's own rubric, when the copies' versions or
-    problems differ (D134): ``{copy: (text, rows)}``, its rows named as the
+    problems differ: ``{copy: (text, rows)}``, its rows named as the
     sheet's are (``P1-2`` for the second problem number 1 is drawn from);
     ``{}`` when every copy has the same
 
@@ -849,7 +849,6 @@ def _output_path(pattern, student):
     return Path(str(pattern).replace("{student}", student))
 
 
-# roadmap D134
 def fill_rubrics(rubric: str | Path, scores: str | Path, output: str | Path, codes: str | Path | None = None,
                  pdf: bool = False, totals: str | Path | None = None, overwrite: bool = False) -> FillResult:
     """Write each student's rubric, scored from a score sheet

@@ -199,7 +199,6 @@ def test_math_is_written_so_github_draws_it():
 def test_every_pages_math_is_drawn_on_github():
     for path in sorted(guides.DOCS.glob("*.md")) + sorted((guides.DOCS / "walkthroughs").rglob("*.md")):
         text = path.read_text(encoding="utf-8")
-        if path.name != "roadmap.md":  # notes on the work, not a page for users
-            assert guides.github_math(text) == text, f"{path.name}: write its math as github_math does"
-            inline = re.sub(f"{guides._CODE}|\\$\\$.*?\\$\\$", "", text, flags=re.S | re.M)
-            assert not re.search(r"\$[^$\n]*\\begin", inline), f"{path.name}: math with a \\begin has to be $$ math"
+        assert guides.github_math(text) == text, f"{path.name}: write its math as github_math does"
+        inline = re.sub(f"{guides._CODE}|\\$\\$.*?\\$\\$", "", text, flags=re.S | re.M)
+        assert not re.search(r"\$[^$\n]*\\begin", inline), f"{path.name}: math with a \\begin has to be $$ math"

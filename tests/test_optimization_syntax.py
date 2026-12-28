@@ -1,6 +1,6 @@
-"""Tests for the optimizer's reserved syntax (roadmap feature 14): the
-optimizer isn't built yet, but what a notebook writes for it is fixed and
-checked now. ``Design(units, bounds=, values=, guess=)``; ``maximize``,
+"""Tests for the optimizer's syntax, apart from its searches
+(test_optimizer.py): what a notebook writes for it, and how mistakes in it
+are reported. ``Design(units, bounds=, values=, guess=)``; ``maximize``,
 ``minimize``, ``target`` and ``tradeoff``; limits (``x >= 0.88``
 statements); and the ``#[plot]`` and ``#[table]`` markers."""
 
@@ -263,7 +263,7 @@ def test_points_is_checked(points):
 
 
 def test_the_names_are_reached_through_kj():
-    # kj.maximize (D56): API names, not bare ones, so scipy's minimize
+    # kj.maximize: API names, not bare ones, so scipy's minimize
     # and kiloJoule's don't replace each other
     for name in ("Design", "maximize", "minimize", "target", "tradeoff"):
         assert hasattr(kilojoule, name) and name not in kilojoule.__all__

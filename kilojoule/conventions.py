@@ -3,8 +3,8 @@
     ~~~~~~~~~~~
     Where a substance's enthalpy and entropy are zero: one choice per
     substance, the same in :mod:`~kilojoule.idealgas`,
-    :mod:`~kilojoule.realfluid` and :mod:`~kilojoule.humidair` (D15,
-    D16). Differences such as h2 - h1 never depend on it.
+    :mod:`~kilojoule.realfluid` and :mod:`~kilojoule.humidair`. Differences
+    such as h2 - h1 never depend on it.
 
     Built-in conventions, whose names always mean these:
 
@@ -438,7 +438,7 @@ def offset(substance: Mixture | Substance, module: str, convention: Convention |
     choice = convention.choice(substance)
     fractions = getattr(substance, "mole_fractions", None)
     if fractions is not None and choice != _NATIVE:
-        # a declared mixture (kilojoule.Mixture, D62): on the formation
+        # a declared mixture (kilojoule.Mixture): on the formation
         # basis, its components' offsets weighted by mole fraction (not
         # cached: a mixture declared again may have another composition)
         if choice == _FORMATION:

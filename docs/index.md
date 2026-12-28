@@ -383,7 +383,6 @@ Changelog <changelog>
 :maxdepth: 1
 :caption: Project
 
-Roadmap to 1.0 <roadmap>
 Authors <authors>
 License <license>
 ```

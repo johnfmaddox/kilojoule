@@ -1,6 +1,6 @@
 ---
 title: Uncertainty data
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # Uncertainty data
@@ -11,7 +11,7 @@ The uncertainties [property values carry](uncertainty.md#properties): what each 
 
 > [!warning] Check before relying on one
 >
-> The figures were collected in one pass and spot-checked, not verified one by one. A figure read from an abstract or from another publication is the weakest. To correct one, edit `kilojoule/_uncertainty/data/reported.json` and run this tool.
+> The figures have been spot-checked against their sources, not checked one by one. A figure read from an abstract or from another publication is the weakest. To correct one, edit `kilojoule/_uncertainty/data/reported.json` and run this tool.
 
 ## kiloJoule's estimates
 
@@ -58,7 +58,7 @@ For each source: where its figures were read, what it's used for, and each figur
 
 Read from: nothing found.
 
-The short version of the RP-1485 final report states no uncertainty for enthalpy, entropy, volume or saturation humidity ratio. The full report and the HVAC&R Research article (2009) were not obtained; that is where to look.
+The short version of the RP-1485 final report states no uncertainty for enthalpy, entropy, volume or saturation humidity ratio. The full report and the HVAC&R Research article (2009) weren't available, and may state them.
 
 Seen at: <https://f-m.hszg.de/fileadmin/Redakteure/Fakultaeten/Thermodynamik/Dateien/RP_1485_FINAL_090423_short.pdf>
 
@@ -66,7 +66,7 @@ Seen at: <https://f-m.hszg.de/fileadmin/Redakteure/Fakultaeten/Thermodynamik/Dat
 
 Read from: another publication quoting it.
 
-Typical size only, from search-result excerpts of the CIAAW tables (page not opened): H 1.0080(2), C 12.011(2), N 14.007(1), O 15.999(1), i.e. relative about 0.006 % to 0.02 %; argon (interval 39.792 to 39.963) is the outlier at about 0.2-0.4 %. These are intervals for natural variation, not standard uncertainties.
+Typical size only, from excerpts of the CIAAW tables: H 1.0080(2), C 12.011(2), N 14.007(1), O 15.999(1), i.e. relative about 0.006 % to 0.02 %; argon (interval 39.792 to 39.963) is the outlier at about 0.2-0.4 %. These are intervals for natural variation, not standard uncertainties.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -143,7 +143,7 @@ Seen at: <https://pmc.ncbi.nlm.nih.gov/articles/PMC8356199>
 
 Read from: nothing found. Used for: n-Undecane.
 
-Abstract as seen in search has no numbers; page returned 503.
+A summary of the abstract has no figures; the paper wasn't available.
 
 Seen at: <https://link.springer.com/article/10.1134/S0040601511080027>
 
@@ -337,7 +337,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/1.4926955.pdf>
 
 Read from: nothing found. Used for: CycloPropane, Propyne.
 
-Article not found; no accuracy figures found.
+The article wasn't available.
 
 ### Balogun et al. (2015) (`Balogun-JPCRD-2015-pxylene`)
 
@@ -374,7 +374,7 @@ Seen at: <https://www.nist.gov/node/1726656>
 
 Read from: nothing found. Used for: R123.
 
-Full paper read (text search): only fit statistics, no uncertainty statement. Fit bias/std dev: PVT 0.04/0.07 %, vapor pressure 0.00/0.06 %. Weak below 180 K for cp and sound speed and near critical.
+The paper gives fit statistics, but states no uncertainty. Fit bias/std dev: PVT 0.04/0.07 %, vapor pressure 0.00/0.06 %. Weak below 180 K for cp and sound speed and near critical.
 
 Seen at: <https://srd.nist.gov/jpcrdreprint/1.555950.pdf>
 
@@ -395,7 +395,7 @@ Seen at: <https://doi.org/10.1007/s10765-024-03347-x>
 
 Read from: another publication quoting it (k=2). Used for: Ethane.
 
-Abstract text as returned by web search snippets only; abstract page not opened. Other property figures seen in searches were mixed up with propane, so they are left out.
+From a summary of the abstract, not the paper itself. No figures for other properties.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -407,7 +407,7 @@ Seen at: <https://doi.org/10.1063/1.1859286>
 
 Read from: its abstract (k=2). Used for: IsoButane, n-Butane.
 
-Both butanes, melting line to 340 K and 12 MPa. Seen only as search-result text of the abstract (page itself refused the fetch). Other properties: none confirmed.
+Both butanes, melting line to 340 K and 12 MPa. From a summary of the abstract, not the paper itself. No figures for other properties.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -495,7 +495,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/1.4983027.pdf>
 
 Read from: nothing found.
 
-Paywalled; the open repository copy returned 403. Search summaries say only that it compares well with three literature data sets; no deviation figure seen.
+The paper wasn't read. Summaries say only that it compares well with three sets of data, and give no figure.
 
 Seen at: <https://doi.org/10.1021/ie071349z>
 
@@ -503,7 +503,7 @@ Seen at: <https://doi.org/10.1021/ie071349z>
 
 Read from: its abstract (95 %). Used for: Novec649.
 
-Read through a search summary of the author manuscript abstract.
+From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -555,7 +555,7 @@ No stated uncertainty found for the D6 equation. The later Paderborn siloxane pa
 
 Read from: its abstract. Used for: Xenon.
 
-Overall span: 0.2 % (dilute gas) up to 2.6 %, depending on state point. Seen as a search summary of the NIST abstract.
+Overall span: 0.2 % (dilute gas) up to 2.6 %, depending on state point. From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -567,7 +567,7 @@ Seen at: <https://www.nist.gov/publications/reference-correlation-thermal-conduc
 
 Read from: its abstract (95 %). Used for: PropyleneGlycol.
 
-15 % for dilute gas because no data exist there. Valid triple point to 452 K. Read through a search summary.
+15 % for dilute gas because no data exist there. Valid triple point to 452 K. From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -580,7 +580,7 @@ Seen at: <https://link.springer.com/10.1007/s10765-021-02970-2>
 
 Read from: its abstract (95 %). Used for: R32.
 
-Read through a search summary of the NIST abstract page.
+From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -664,7 +664,7 @@ Seen at: <https://iifiir.org/en/fridoc/thermodynamic-properties-of-hcfc124-14011
 
 Read from: its abstract. Used for: 1-Butene, cis-2-Butene, IsoButene, trans-2-Butene.
 
-Typical values for all four butenes (T up to 525 K, p up to 50 MPa); cp is for saturated liquid; larger near critical except vapor pressure. Abstract seen only through a web-search summary, not the publisher page.
+Typical values for all four butenes (T up to 525 K, p up to 50 MPa); cp is for saturated liquid; larger near critical except vapor pressure. From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -678,7 +678,7 @@ Seen at: <https://doi.org/10.1016/j.fluid.2004.09.004>
 
 Read from: another publication quoting it. Used for: n-Dodecane.
 
-From web search results quoting the abstract and later papers; no page with the full statement could be opened. One search result gave a conflicting set (0.1 % density, 0.5 % cp), which looks like another fluid.
+From summaries quoting the abstract and later papers, not the paper itself. One of them gives other figures (0.1 % density, 0.5 % cp), which look like another fluid's.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -735,7 +735,7 @@ Seen at: <https://webbook.nist.gov/cgi/fluid.cgi?Action=Load&ID=C354336>
 
 Read from: its abstract (k=2). Used for: R115, R13I1, R227EA, R365MFC.
 
-Typical values (first density, cp, speed of sound, vp 0.2 rows) from the NIST abstract. The region-specific R227ea and R365mfc rows are secondary (web search text quoting the paper; level k=2 also from there). R365mfc density 1 % is near the critical point. Nothing found for R115 or R13I1, which are only in an appendix.
+Typical values (first density, cp, speed of sound, vp 0.2 rows) from the NIST abstract. The region-specific R227ea and R365mfc rows, and the level k=2, are secondary: from a summary quoting the paper. R365mfc density 1 % is near the critical point. No figures for R115 or R13I1, which are only in an appendix.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -794,7 +794,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/1.1285884.pdf>
 
 Read from: its abstract. Used for: n-Propane.
 
-NIST record of the abstract; higher in the critical region except for vapor pressure. The published abstract is reported (search summary) to give region limits, e.g. density 0.01-0.03 % below 350 K, sound speed 0.03 % for 260-420 K, vapor pressure above 180 K.
+NIST record of the abstract; higher in the critical region except for vapor pressure. A summary of the published abstract gives region limits, e.g. density 0.01-0.03 % below 350 K, sound speed 0.03 % for 260-420 K, vapor pressure above 180 K.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -858,7 +858,7 @@ Seen at: <https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=925858>
 
 Read from: nothing found. Used for: R404A, R407C, R410A, R507A.
 
-Purdue record has no abstract; PDF not readable by the fetch tool.
+The record has no abstract, and the paper wasn't read.
 
 Seen at: <https://docs.lib.purdue.edu/iracc/508>
 
@@ -874,13 +874,13 @@ Seen at: <https://link.springer.com/article/10.1023/A:1010691504352>
 
 Read from: nothing found. Used for: SulfurHexafluoride.
 
-Abstract could not be opened; search snippets were mixed with other fluids’ figures and were not used.
+The abstract wasn't available.
 
 ### Hands and Arp (1981) (`Hands-CRYO-1981`)
 
 Read from: nothing found. Used for: Helium.
 
-Paper not accessible. NIST TN 1334 uses this correlation but gives no number; it says validity is unknown below 3.5 K and above 100 MPa.
+The paper wasn't available. NIST TN 1334 uses this correlation but gives no number; it says validity is unknown below 3.5 K and above 100 MPa.
 
 Seen at: <https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1334.pdf>
 
@@ -1075,7 +1075,7 @@ Seen at: <https://iapws.org/documents/release/D2OThCond.download>
 
 Read from: nothing found. Used for: R11.
 
-Abstract and paper not found.
+Neither the paper nor its abstract was available.
 
 Seen at: <https://doi.org/10.1016/0378-3812(92)87054-Q>
 
@@ -1099,7 +1099,7 @@ Seen at: <https://manuscript.isc.ac/Inventory/10/1988979.htm>
 
 Read from: its abstract. Used for: R161.
 
-Valid 130-450 K, 5 MPa; vp larger below 200 K; higher near critical. Abstract seen only via web-search summary. A newer R161 equation (Qi et al. 2016) exists - check which one the library uses.
+Valid 130-450 K, 5 MPa; vp larger below 200 K; higher near critical. From a summary of the abstract, not the paper itself. A newer R161 equation exists (Qi et al. 2016).
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -1131,7 +1131,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/1.3582533.pdf>
 
 Read from: its abstract. Used for: R22.
 
-Except in the critical region. Abstract wording seen through search-result text only.
+Except in the critical region. From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -1216,7 +1216,7 @@ Seen at: <https://www.nist.gov/node/759916>
 
 Read from: nothing found.
 
-No accuracy statement seen: the report PDF link returned 404 and the journal version (Phys. Rev. 130, 1743) is blocked. kiloJoule's own note that values were read from Figure 3 to about 3 % is a reading error, not the source's uncertainty.
+No accuracy statement was found, and the journal version (Phys. Rev. 130, 1743) wasn't read. The values are read from Figure 3 to about 3 %, which is a reading error, not the source's uncertainty.
 
 Seen at: <https://digital.library.unt.edu/ark:/67531/metadc1201591/>
 
@@ -1305,7 +1305,7 @@ Seen at: <https://www.nist.gov/node/739171>
 
 Read from: another publication quoting it. Used for: Acetone, CarbonMonoxide, CarbonylSulfide, HydrogenSulfide, Isohexane, Isopentane, Krypton, n-Decane, n-Nonane, Neopentane, NitrousOxide, R116, R141b, R142b, R218, R41, Toluene, Xenon.
 
-All 18 fluids found. 17 come from NIST WebBook fluid pages that quote per-fluid statements for this equation (same URL with each fluid's CAS id). Acetone has no WebBook page: density only, quoted in a 2025 Int. J. Thermophys. acetone transport correlation (https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=958815), where the 1 % covers all other states incl. above 100 MPa. Paper abstract gives typical values (0.2 % density up to 30 MPa, 0.5 % above, 1-2 % heat capacity, 0.2 % vapor pressure), usable for acetone cp and vapor pressure as generic values. N2O liquid sound speed: 'within 5 %' is an estimate (liquid-phase value otherwise unknown). Sound speed unknown for CO and COS.
+17 of the 18 fluids' figures are quoted for this equation by the NIST WebBook's page for each fluid. Acetone has no WebBook page: density only, quoted in a 2025 Int. J. Thermophys. acetone transport correlation (https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=958815), where the 1 % covers all other states incl. above 100 MPa. Paper abstract gives typical values (0.2 % density up to 30 MPa, 0.5 % above, 1-2 % heat capacity, 0.2 % vapor pressure), usable for acetone cp and vapor pressure as generic values. N2O liquid sound speed: 'within 5 %' is an estimate (liquid-phase value otherwise unknown). Sound speed unknown for CO and COS.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -1475,7 +1475,7 @@ Seen at: <https://webbook.nist.gov/cgi/fluid.cgi?Action=Load&ID=C115071>
 
 Read from: nothing found. Used for: R1132a.
 
-The full text of NISTIR 8209 (August 2018) was read and does not appear to cover R1132a (no match in the text or contents; it lists R1123, R1140 and others). The library citation for this fluid looks wrong or refers to a different model. Full report text searched: R1132a is not among its fluids (no match for it).
+CoolProp cites NISTIR 8209 (August 2018) for R1132a, but the report doesn't cover that fluid (it lists R1123, R1140 and others), so the citation may be meant for another model.
 
 Seen at: <https://nvlpubs.nist.gov/nistpubs/ir/2018/NIST.IR.8209.pdf>
 
@@ -1483,7 +1483,7 @@ Seen at: <https://nvlpubs.nist.gov/nistpubs/ir/2018/NIST.IR.8209.pdf>
 
 Read from: its abstract (k=2). Used for: R125.
 
-3 % applies to saturated and compressed liquid to 60 MPa. Read through a search summary of the NIST abstract page.
+3 % applies to saturated and compressed liquid to 60 MPa. From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -1511,7 +1511,7 @@ Seen at: <https://pmc.ncbi.nlm.nih.gov/articles/PMC5103321>
 
 Read from: its abstract. Used for: Propylene, R116, R124, R13, R134a, R14, R141b, R142b, R218, R227EA, R236EA, R236FA, R32, RC318.
 
-R134a figures as quoted by Velliadou, Assael and Huber (2022 R134a correlation). Nothing found for the other fluids (ECS predictions). The same source says the 2003 correlation behaves unphysically when extrapolated to high pressure. Average absolute deviations from data (not expanded uncertainties): 3.75 % over 17 fluids, range 1.37 % (R116) to 6.78 % (R115). Other per-fluid values not seen. Seen as a search summary of the abstract.
+R134a figures as quoted by Velliadou, Assael and Huber (2022 R134a correlation). No figures for the other fluids (extended corresponding states predictions). The same source says the 2003 correlation behaves unphysically when extrapolated to high pressure. Average absolute deviations from data (not expanded uncertainties): 3.75 % over 17 fluids, range 1.37 % (R116) to 6.78 % (R115). From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -1527,7 +1527,7 @@ Seen at: <https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=934107>, <https
 
 Read from: its abstract (k=2). Used for: n-Dodecane.
 
-0.5 % along the saturation boundary, 3 % compressed liquid and vapor. Seen as a search summary of the abstract (publisher page refused fetch); EES documentation repeats below 3 % up to 200 MPa. A later NIST TN 1949 reportedly gives looser values (3-10 %) for its preliminary model. Stated as below 5 %; EES documentation attributing it to this paper.
+0.5 % along the saturation boundary, 3 % compressed liquid and vapor. From a summary of the abstract, not the paper itself. EES's documentation repeats below 3 % up to 200 MPa. A later NIST TN 1949 reportedly gives looser values (3-10 %) for its preliminary model. Stated as below 5 %; EES documentation attributing it to this paper.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -1542,7 +1542,7 @@ Seen at: <https://pubs.acs.org/doi/10.1021/ef034109e>, <https://fchartsoftware.c
 
 Read from: its abstract (k=2). Used for: n-Decane, n-Nonane, n-Octane.
 
-n-Octane only: 0.6 % saturated liquid, rising to 2 % in liquid at 200 MPa (search summary of abstract). n-Nonane and n-decane: search results gave only unverified, inconsistent figures (nonane about 1 % saturation / 5 % supercritical; decane 1-2 % saturation, up to 5 % vapor); not entered.
+n-Octane only: 0.6 % saturated liquid, rising to 2 % in liquid at 200 MPa (from a summary of the abstract, not the paper itself). n-Nonane and n-decane have no figures here: the summaries available don't agree (nonane about 1 % at saturation and 5 % supercritical; decane 1-2 % at saturation, up to 5 % in vapor).
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -1705,7 +1705,7 @@ Seen at: <https://coolprop.org/fluid_properties/fluids/SES36.html>
 
 Read from: nothing found. Used for: DiethylEther, R40.
 
-Springer returned 503; no abstract in OpenAlex/Semantic Scholar; no uncertainty figures seen for DiethylEther or R40.
+Neither the paper nor its abstract was available, so no figures for diethyl ether or R40.
 
 Seen at: <https://doi.org/10.1007/s10765-014-1633-1>
 
@@ -1789,7 +1789,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/1.5036724.pdf>
 
 Read from: its abstract. Used for: cis-2-Butene, Cyclopentane, CycloPropane, D4, D5, D6, DiethylEther, DimethylCarbonate, EthylBenzene, m-Xylene, MD2M, MD3M, MD4M, MDM, MethylLinoleate, MethylOleate, MethylPalmitate, MethylStearate, MM, n-Undecane, Neopentane, o-Xylene, p-Xylene, R1234ze(E), R143a, R40, trans-2-Butene.
 
-It's a mean deviation, not an expanded uncertainty: below 1 % for 19 fluids and 1-2 % for 16 more (of 37); which fluids is not identified, so 2 % is an upper figure covering 35 of 37. Seen as a search summary of the abstract. The per-fluid table was not accessible.
+It's a mean deviation, not an expanded uncertainty: below 1 % for 19 fluids and 1-2 % for 16 more (of 37); which fluids is not identified, so 2 % is an upper figure covering 35 of 37. From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -1801,7 +1801,7 @@ Seen at: <https://scite.ai/authors/m-isabel-parra-wbv1Nr>
 
 Read from: another publication quoting it. Used for: 1-Butene, Acetone, Ammonia, Argon, Benzene, CarbonDioxide, CarbonMonoxide, CarbonylSulfide, CycloHexane, Deuterium, DimethylEther, Ethane, Ethanol, Ethylene, Fluorine, Helium, Hydrogen, HydrogenSulfide, IsoButane, IsoButene, Isohexane, Isopentane, Krypton, Methane, Methanol, n-Butane, n-Decane, n-Dodecane, n-Heptane, n-Hexane, n-Nonane, n-Octane, n-Pentane, n-Propane, Neon, Nitrogen, NitrousOxide, Oxygen, ParaHydrogen, Propylene, Propyne, R11, R113, R114, R116, R12, R123, R1234yf, R124, R125, R13, R134a, R14, R141b, R142b, R152A, R161, R21, R218, R22, R227EA, R23, R236EA, R236FA, R245ca, R245fa, R32, R365MFC, R41, RC318, SulfurDioxide, SulfurHexafluoride, Toluene, Water, Xenon.
 
-Water only: tolerances of the recommended values in IAPWS R1-76(2014), Table 1 (not a figure from Mulero). The paper's per-fluid mean deviations are in its full text/supplement, which was not accessible (AIP paywall), so no other fluid is recorded.
+Water only: tolerances of the recommended values in IAPWS R1-76(2014), Table 1 (not a figure from Mulero). The paper's per-fluid mean deviations are in its full text, which wasn't available, so no other fluid has a figure here.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -1839,7 +1839,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/1.4901166.pdf>
 
 Read from: nothing found.
 
-NASA/TP-2002-211556 was text-searched: no numeric accuracy for the fits or for the underlying data; it says condensed-phase ranges and breakpoints were chosen according to the data and the accuracy of the fits. solids.json records a per-material check of the fit against JANAF. No numeric accuracy for c_p, h or s fits found. Uncertainty would have to come from the per-species source data. Hg(L) c_p: no uncertainty found.
+NASA/TP-2002-211556 gives no numeric accuracy for the fits or for the underlying data; it says condensed-phase ranges and breakpoints were chosen according to the data and the accuracy of the fits. solids.json records a per-material check of the fit against JANAF. No numeric accuracy for c_p, h or s fits found. Uncertainty would have to come from the per-species source data. Hg(L) c_p: no uncertainty found.
 
 Seen at: <https://ntrs.nasa.gov/citations/20020085330>
 
@@ -1876,7 +1876,7 @@ Seen at: <https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular539v1.pdf>
 
 Read from: nothing found.
 
-A compilation of rounded values from other sources (Table 2; emissivity in Table 4); no uncertainty or accuracy found in the text. Values printed with a tilde are marked approximate. Concrete figure values were read by eye (about 3 %, kiloJoule's own reading). A compilation of rounded values from other sources (Table 2; emissivity in Table 4); no uncertainty or accuracy found in the text. Values printed with a tilde are marked approximate. Concrete figure values were read by eye (about 3 %, kiloJoule's own reading). A compilation of rounded values from other sources (Table 2; emissivity in Table 4); no uncertainty or accuracy found in the text. Values printed with a tilde are marked approximate. Concrete figure values were read by eye (about 3 %, kiloJoule's own reading).
+A compilation of rounded values from other sources (Table 2; emissivity in Table 4); no uncertainty or accuracy found in the text. Values printed with a tilde are marked approximate. Concrete figure values were read by eye (about 3 %, kiloJoule's own reading).
 
 Seen at: <https://doi.org/10.6028/NBS.IR.85-3223>
 
@@ -1884,7 +1884,7 @@ Seen at: <https://doi.org/10.6028/NBS.IR.85-3223>
 
 Read from: the source itself.
 
-Curve-fit % error relative to the data, as listed on each material's page (read from the repository's copy of those tables, fetched 2026-12-15, not re-fetched). It is the fit's error, not the measurement uncertainty of the underlying data. Curve-fit % error relative to the data, as listed on each material's page (read from the repository's copy of those tables, fetched 2026-12-15, not re-fetched). It is the fit's error, not the measurement uncertainty of the underlying data. 310 stainless c_p: the two fits disagree by 13 % where they meet at 47 K.
+Curve-fit % error relative to the data, as listed on each material's page (read 2026-12-15). It is the fit's error, not the measurement uncertainty of the underlying data. 310 stainless c_p: the two fits disagree by 13 % where they meet at 47 K.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -1959,7 +1959,7 @@ Seen at: <https://srdata.nist.gov/insulation/>
 
 Read from: nothing found.
 
-The local JANAF tables for Si and SiO2 give no c_p uncertainty; the 4th edition's discussion text for these species was not fetched.
+The JANAF tables for Si and SiO2 give no c_p uncertainty; the 4th edition's discussion text for these species was not read.
 
 Seen at: <https://janaf.nist.gov>
 
@@ -2070,7 +2070,7 @@ Seen at: <https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds8.pdf>
 
 Read from: its abstract. Used for: R404A, R407C, R410A, R507A.
 
-Upper bound ('at most') on measurement uncertainty; no correlation figure seen. Seen as a search summary of the abstract.
+Upper bound ('at most') on measurement uncertainty; no correlation figure seen. From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2127,7 +2127,7 @@ Seen at: <https://www.nist.gov/node/575721>
 
 Read from: nothing found. Used for: R114, R13, R14, R21, RC318.
 
-Book not accessible; no accuracy figures found.
+The book wasn't available.
 
 Seen at: <https://www.osti.gov/etdeweb/biblio/6707477>
 
@@ -2326,7 +2326,7 @@ Seen at: <https://www.nist.gov/node/1830291>
 
 Read from: its abstract (k=2 (95 %)). Used for: R1132(E).
 
-Vapor pressure larger below 275 K. Abstract as returned by web search.
+Vapor pressure larger below 275 K. From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2342,7 +2342,7 @@ Seen at: <https://link.springer.com/article/10.1007/s10765-024-03447-8>
 
 Read from: its abstract (k=2). Used for: R1243zf.
 
-Abstract as returned by web search; page not fetched.
+From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2461,13 +2461,13 @@ Seen at: <https://api.openalex.org/works/https://doi.org/10.1063/1.4895394>
 
 Read from: nothing found. Used for: n-Pentane.
 
-Paper abstract not found.
+Neither the paper nor its abstract was available.
 
 ### Sergio Quiñones-Cisneros et al. (2012) (`QuinonesCisneros-JCED-2012`)
 
 Read from: its abstract. Used for: HydrogenSulfide.
 
-Abstract as shown in a search summary (page itself refused fetch): better than 0.2 % at low density to an estimated 5 % at 100 MPa and 373-423 K.
+From a summary of the abstract, not the paper itself: better than 0.2 % at low density to an estimated 5 % at 100 MPa and 373-423 K.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2547,7 +2547,7 @@ Seen at: <https://www.nist.gov/publications/reference-correlations-viscosity-eth
 
 Read from: its abstract (95 %). Used for: Tetrahydrofuran.
 
-A predictive-correlative engineering model. Checked range 195-353 K. Read through a search summary. Validated 174-332 K, up to 110 MPa. Liquid lower limit is the triple point.
+A predictive-correlative engineering model. Checked range 195-353 K. From a summary of the abstract, not the paper itself. Validated 174-332 K, up to 110 MPa. Liquid lower limit is the triple point.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2618,7 +2618,7 @@ Seen at: <https://www.nist.gov/system/files/documents/2018/03/13/6reference_corr
 
 Read from: nothing found. Used for: R152A.
 
-Full paper read (text search): only deviations from data (density max 0.2 %, cp mostly within 2 %, sound speed AAD 0.07 %), no stated uncertainty.
+The paper gives only deviations from data (density max 0.2 %, cp mostly within 2 %, sound speed AAD 0.07 %), no stated uncertainty.
 
 Seen at: <https://srd.nist.gov/jpcrdreprint/1.555979.pdf>
 
@@ -2641,7 +2641,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/1.1559671.pdf>
 
 Read from: nothing found.
 
-TM-4647 text (OCR) gives no percent figure: accuracy is said to vary greatly between species, most have data only to about 400-500 K (some to about 2000 K), and extrapolated values are likely less accurate. kiloJoule's own ACCURACY text (comparison with CoolProp: 1 % / 3 % simple gases, up to 7 % / 23 % others) is the usable number.
+TM-4647 gives no percent figure: accuracy is said to vary greatly between species, most have data only to about 400-500 K (some to about 2000 K), and extrapolated values are likely less accurate. kiloJoule's own comparison with CoolProp (1 % / 3 % simple gases, up to 7 % / 23 % others) is the usable number.
 
 Seen at: <https://ntrs.nasa.gov/citations/19950021761>
 
@@ -2664,7 +2664,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/1.4829449.pdf>
 
 Read from: its abstract. Used for: R123.
 
-Scarce, somewhat contradictory vapor data. Read through a search summary of the abstract.
+Scarce, somewhat contradictory vapor data. From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2676,7 +2676,7 @@ Seen at: <https://www.osti.gov/biblio/212867>
 
 Read from: another publication quoting it (k=2). Used for: CycloHexane.
 
-About 0.5 % (dilute gas and liquid at ambient pressure) to 5 % (highest T and p). Seen only as a search-result summary of the abstract, which conflicts with one listing giving 1 % at the low end.
+About 0.5 % (dilute gas and liquid at ambient pressure) to 5 % (highest T and p). From a summary of the abstract, not the paper itself. Another listing gives 1 % at the low end.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2745,7 +2745,7 @@ Seen at: <https://mb.uni-paderborn.de/fileadmin-mb/tdy/Publikationen/Veroeffentl
 
 Read from: another publication quoting it. Used for: n-Hexane.
 
-LOW CONFIDENCE: numbers seen only in a search-tool summary of a 2026 paper; the page returned 503. Verify before use. The original paper was not found.
+Low confidence: the figures come from a summary of a 2026 paper that quotes this one, and neither paper was read. Check them before relying on them.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2781,7 +2781,7 @@ Seen at: <https://mb.uni-paderborn.de/fileadmin-mb/tdy/Publikationen/Veroeffentl
 
 Read from: another publication quoting it. Used for: Neon.
 
-From a web search summary of a later neon density study (page itself returned 503); that study gives both 0.03 % and 0.05 %. Weak; nothing for other properties.
+From a summary of a later study of neon's density, which gives both 0.03 % and 0.05 %. Weak, and no figures for other properties.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2844,7 +2844,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/5.0050021.pdf>
 
 Read from: another publication quoting it. Used for: Cyclopentane, Isopentane.
 
-Weak: a search summary of a book chapter says dense-fluid deviations stayed under 4 % over 37 test fluids (nonpolar, polar, associating). Not specific to cyclopentane or isopentane, and not checked in the paper. Another review quoted typical errors of 5-7 % for nonpolar compounds.
+Weak: a summary of a book chapter says dense-fluid deviations stayed under 4 % over 37 test fluids (nonpolar, polar, associating). Not specific to cyclopentane or isopentane, and not checked in the paper. Another review quoted typical errors of 5-7 % for nonpolar compounds.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2874,7 +2874,7 @@ Seen at: <https://ntrs.nasa.gov/citations/19660014513>
 
 Read from: nothing found.
 
-Paywalled; the publisher withholds the abstract from open indexes. No accuracy figure for viscosity or conductivity seen. CoolProp also evaluates the water vapor at a different state from the paper (see the bibliography note).
+The paper and its abstract weren't available, so no figure for viscosity or conductivity. CoolProp also evaluates the water vapor at a different state from the paper.
 
 Seen at: <https://doi.org/10.1016/j.enconman.2007.09.015>
 
@@ -2910,7 +2910,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/1.556025.pdf>
 
 Read from: its abstract. Used for: n-Butane.
 
-3 % where the equation of state is valid and primary data exist. Read through a search summary of the abstract.
+3 % where the equation of state is valid and primary data exist. From a summary of the abstract, not the paper itself.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2923,7 +2923,7 @@ Seen at: <https://www.oldcitypublishing.com/?p=13853>
 
 Read from: its abstract. Used for: IsoButane.
 
-3 % where the equation of state is valid and primary data exist. Read through a search summary of an abstract listing. T_min 113.55 K is the isobutane triple point, added for the range edge.
+3 % where the equation of state is valid and primary data exist. From a summary of the abstract, not the paper itself. T_min 113.55 K is the isobutane triple point, added for the range edge.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -2956,7 +2956,7 @@ Seen at: <https://webbook.nist.gov/cgi/fluid.cgi?Action=Load&ID=C76131>
 
 Read from: another publication quoting it.
 
-The 1959 memorandum states no measurement accuracy that was found. The figure here is from the same author's method paper (NACA TN 4121, about 1957), for the same kind of measurement: random error 1-2 %, a possible one-sided systematic error making values at most 5 % too high. Whether the memorandum used the identical apparatus was not confirmed. Separately, kiloJoule takes the middle of measured ranges (0.87-0.91, 0.90-0.96, 0.85-0.89), a spread of about ±0.02 to ±0.03.
+No statement of the measurements' accuracy was found in the 1959 memorandum. The figure here is from the same author's method paper (NACA TN 4121, about 1957), for the same kind of measurement: random error 1-2 %, a possible one-sided systematic error making values at most 5 % too high. Whether the memorandum used the identical apparatus was not confirmed. Separately, kiloJoule takes the middle of measured ranges (0.87-0.91, 0.90-0.96, 0.85-0.89), a spread of about ±0.02 to ±0.03.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |
@@ -3046,7 +3046,7 @@ Seen at: <https://iapws.org/technical-guidance/release/IAPWS-95.download>, <http
 
 Read from: nothing found.
 
-Paywalled; no average deviation figure seen in the abstracts found.
+The paper wasn't read; its abstract gives no average deviation.
 
 Seen at: <https://doi.org/10.1063/1.1747673>
 
@@ -3208,7 +3208,7 @@ Seen at: <https://srd.nist.gov/jpcrdreprint/1.4900538.pdf>
 
 Read from: another publication quoting it.
 
-Section 1.6 gives correlations for density, c_p, viscosity and conductivity with no uncertainty. LATER ASSESSMENT, not Zavoico: review by Serrano-Lopez et al., 'Molten salts database for energy applications'. Figures are deviations/spreads among published correlations, not measurement uncertainties. Zavoico uses Nissen's correlations. Conductivity figure is the spread about a constant 0.45 W/(m K); c_p figure is for the review's own fit 1396.044 + 0.172 T (T in K). Density row: correlation 2263.628 - 0.636 T, 573-873 K. Bauer et al. (2013) and the DLR follow-up were not read.
+Section 1.6 gives correlations for density, c_p, viscosity and conductivity with no uncertainty. The figures here are from a later review, by Serrano-Lopez et al., 'Molten salts database for energy applications'. They are deviations or spreads among published correlations, not measurement uncertainties. Zavoico uses Nissen's correlations. Conductivity figure is the spread about a constant 0.45 W/(m K); c_p figure is for the review's own fit 1396.044 + 0.172 T (T in K). Density row: correlation 2263.628 - 0.636 T, 573-873 K. Bauer et al. (2013) and the DLR follow-up were not read.
 
 | Property | Uncertainty | Stated for |
 | --- | --- | --- |

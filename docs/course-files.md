@@ -32,7 +32,7 @@ git must be installed. A folder that isn't a clone, or has no upstream branch, r
 
 ## Publishing a course
 
-The instructor fills the course's repository from a **course file**: Markdown whose front matter lists what students get and when, in the format of an [assignment file](assignments.md#an-assignment). Its text becomes the repository's README (roadmap D125):
+The instructor fills the course's repository from a **course file**: Markdown whose front matter lists what students get and when, in the format of an [assignment file](assignments.md#an-assignment). Its text becomes the repository's README:
 
 ```markdown
 ---

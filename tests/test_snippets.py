@@ -1,4 +1,4 @@
-"""Tests for kilojoule.snippets (roadmap feature 24, D167): the snippets
+"""Tests for kilojoule.snippets: the snippets
 kiloJoule comes with run as they stand, a course's own are found, and a
 file that can't be used says why"""
 

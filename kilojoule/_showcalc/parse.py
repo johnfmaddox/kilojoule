@@ -261,8 +261,7 @@ _UNIT_COMMENT_RE = re.compile(r"\s*\[([^\[\]]*)\]\s*")
 
 
 def is_placeholder(node: ast.Assign) -> bool:
-    """Whether statement `node` is ``x = ...``, a placeholder (roadmap
-    D85): an answer still to do"""
+    """Whether statement `node` is ``x = ...``, a placeholder: an answer still to do"""
     return (isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
             and node.value.value is Ellipsis)
 

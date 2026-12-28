@@ -149,7 +149,7 @@ class _Item:
     seq: int = 0
     extra: List[str] = field(default_factory=list)  # [+] continuation lines
     container: Optional["_Part"] = None
-    values: List[dict] = field(default_factory=list)  # what its lines assigned (D136)
+    values: List[dict] = field(default_factory=list)  # what its lines assigned
     manual: bool = False
     tol: Optional[float] = None
     label: str = ""
@@ -174,11 +174,10 @@ class RubricBuild:
     :ivar parts: ``(label, points)`` for each part, in order
     :ivar total: sum of the parts' points
     :ivar warnings: problems found, as human-readable messages
-    :ivar values: the scored items whose lines assigned values (roadmap
-        feature 23, D136), in rubric order: ``{"item": "a.3", "points",
-        "label", "manual", "tol", "values": [{"target", "find",
-        "record"}]}``, ``a.3`` being the score sheet's ``P1.a.3`` without
-        the problem
+    :ivar values: the scored items whose lines assigned values, in rubric
+        order:
+        ``{"item": "a.3", "points", "label", "manual", "tol", "values": [{"target", "find", "record"}]}``,
+        ``a.3`` being the score sheet's ``P1.a.3`` without the problem
     """
 
     markdown: str
@@ -198,7 +197,7 @@ class _Builder:
         self.last = None
         self.seq = 0
         self.labels = []
-        self.values = []  # scored items with values, numbered as the score sheet (D136)
+        self.values = []  # scored items with values, numbered as the score sheet
         self.warnings = []
 
     def warn(self, message):
@@ -214,7 +213,7 @@ class _Builder:
                 kind = "plain"
             else:
                 self.last.extra += [line for line in (body, *more) if line]
-                # its values count toward the item it's added to (D136)
+                # its values count toward the item it's added to
                 self.last.values += list(values)
                 self.last.manual = self.last.manual or manual
                 if tol is not None:

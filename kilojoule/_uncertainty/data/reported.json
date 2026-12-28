@@ -3,7 +3,7 @@
   "found": "secondary",
   "level": "",
   "url": "https://webbook.nist.gov/cgi/fluid.cgi?Action=Load&ID=C108883",
-  "note": "All 18 fluids found. 17 come from NIST WebBook fluid pages that quote per-fluid statements for this equation (same URL with each fluid's CAS id). Acetone has no WebBook page: density only, quoted in a 2025 Int. J. Thermophys. acetone transport correlation (https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=958815), where the 1 % covers all other states incl. above 100 MPa. Paper abstract gives typical values (0.2 % density up to 30 MPa, 0.5 % above, 1-2 % heat capacity, 0.2 % vapor pressure), usable for acetone cp and vapor pressure as generic values. N2O liquid sound speed: 'within 5 %' is an estimate (liquid-phase value otherwise unknown). Sound speed unknown for CO and COS.",
+  "note": "17 of the 18 fluids' figures are quoted for this equation by the NIST WebBook's page for each fluid. Acetone has no WebBook page: density only, quoted in a 2025 Int. J. Thermophys. acetone transport correlation (https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=958815), where the 1 % covers all other states incl. above 100 MPa. Paper abstract gives typical values (0.2 % density up to 30 MPa, 0.5 % above, 1-2 % heat capacity, 0.2 % vapor pressure), usable for acetone cp and vapor pressure as generic values. N2O liquid sound speed: 'within 5 %' is an estimate (liquid-phase value otherwise unknown). Sound speed unknown for CO and COS.",
   "rows": [
    {
     "property": "saturated_liquid_density",
@@ -1132,7 +1132,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://doi.org/10.1016/j.fluid.2004.09.004",
-  "note": "Typical values for all four butenes (T up to 525 K, p up to 50 MPa); cp is for saturated liquid; larger near critical except vapor pressure. Abstract seen only through a web-search summary, not the publisher page.",
+  "note": "Typical values for all four butenes (T up to 525 K, p up to 50 MPa); cp is for saturated liquid; larger near critical except vapor pressure. From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "density",
@@ -1256,7 +1256,7 @@
   "found": "none",
   "level": "",
   "url": "https://doi.org/10.1007/s10765-014-1633-1",
-  "note": "Springer returned 503; no abstract in OpenAlex/Semantic Scholar; no uncertainty figures seen for DiethylEther or R40.",
+  "note": "Neither the paper nor its abstract was available, so no figures for diethyl ether or R40.",
   "rows": []
  },
  "Marx-BOOK-1992": {
@@ -2156,7 +2156,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://doi.org/10.1007/s10765-011-1151-3",
-  "note": "Valid 130-450 K, 5 MPa; vp larger below 200 K; higher near critical. Abstract seen only via web-search summary. A newer R161 equation (Qi et al. 2016) exists - check which one the library uses.",
+  "note": "Valid 130-450 K, 5 MPa; vp larger below 200 K; higher near critical. From a summary of the abstract, not the paper itself. A newer R161 equation exists (Qi et al. 2016).",
   "rows": [
    {
     "property": "density",
@@ -4228,7 +4228,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://bvbvf1.bib-bvb.de/vufind/PrimoRecord/cdi_crossref_primary_10_1007_BF02081283",
-  "note": "Except in the critical region. Abstract wording seen through search-result text only.",
+  "note": "Except in the critical region. From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "density",
@@ -4260,7 +4260,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://www.nist.gov/node/611346",
-  "note": "NIST record of the abstract; higher in the critical region except for vapor pressure. The published abstract is reported (search summary) to give region limits, e.g. density 0.01-0.03 % below 350 K, sound speed 0.03 % for 260-420 K, vapor pressure above 180 K.",
+  "note": "NIST record of the abstract; higher in the critical region except for vapor pressure. A summary of the published abstract gives region limits, e.g. density 0.01-0.03 % below 350 K, sound speed 0.03 % for 260-420 K, vapor pressure above 180 K.",
   "rows": [
    {
     "property": "density",
@@ -4312,7 +4312,7 @@
   "found": "abstract",
   "level": "k=2",
   "url": "https://www.semanticscholar.org/paper/Reference-Equations-of-State-for-the-Thermodynamic-B%C3%BCcker-Wagner/236a8cd13a0267b9c0209a5444359f869fa145e8",
-  "note": "Both butanes, melting line to 340 K and 12 MPa. Seen only as search-result text of the abstract (page itself refused the fetch). Other properties: none confirmed.",
+  "note": "Both butanes, melting line to 340 K and 12 MPa. From a summary of the abstract, not the paper itself. No figures for other properties.",
   "rows": [
    {
     "property": "density",
@@ -4343,7 +4343,7 @@
   "found": "secondary",
   "level": "",
   "url": "https://link.springer.com/content/pdf/10.1007/s10765-026-03823-6.pdf",
-  "note": "LOW CONFIDENCE: numbers seen only in a search-tool summary of a 2026 paper; the page returned 503. Verify before use. The original paper was not found.",
+  "note": "Low confidence: the figures come from a summary of a 2026 paper that quotes this one, and neither paper was read. Check them before relying on them.",
   "rows": [
    {
     "property": "density",
@@ -4382,7 +4382,7 @@
   "found": "none",
   "level": "",
   "url": "",
-  "note": "Abstract could not be opened; search snippets were mixed with other fluids’ figures and were not used.",
+  "note": "The abstract wasn't available.",
   "rows": []
  },
  "deVries-ICR-1995": {
@@ -4989,7 +4989,7 @@
   "found": "abstract",
   "level": "k=2 (95 %)",
   "url": "https://link.springer.com/article/10.1007/s10765-024-03447-8",
-  "note": "Vapor pressure larger below 275 K. Abstract as returned by web search.",
+  "note": "Vapor pressure larger below 275 K. From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "density",
@@ -5027,7 +5027,7 @@
   "found": "abstract",
   "level": "k=2",
   "url": "https://link.springer.com/article/10.1007/s10765-024-03481-6",
-  "note": "Abstract as returned by web search; page not fetched.",
+  "note": "From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "vapor_pressure",
@@ -5105,7 +5105,7 @@
   "found": "abstract",
   "level": "k=2",
   "url": "https://www.nist.gov/node/786606",
-  "note": "Typical values (first density, cp, speed of sound, vp 0.2 rows) from the NIST abstract. The region-specific R227ea and R365mfc rows are secondary (web search text quoting the paper; level k=2 also from there). R365mfc density 1 % is near the critical point. Nothing found for R115 or R13I1, which are only in an appendix.",
+  "note": "Typical values (first density, cp, speed of sound, vp 0.2 rows) from the NIST abstract. The region-specific R227ea and R365mfc rows, and the level k=2, are secondary: from a summary quoting the paper. R365mfc density 1 % is near the critical point. No figures for R115 or R13I1, which are only in an appendix.",
   "rows": [
    {
     "property": "density",
@@ -5250,7 +5250,7 @@
   "found": "secondary",
   "level": "k=2",
   "url": "https://doi.org/10.1063/1.1859286",
-  "note": "Abstract text as returned by web search snippets only; abstract page not opened. Other property figures seen in searches were mixed up with propane, so they are left out.",
+  "note": "From a summary of the abstract, not the paper itself. No figures for other properties.",
   "rows": [
    {
     "property": "density",
@@ -5266,7 +5266,7 @@
   "found": "secondary",
   "level": "",
   "url": "https://doi.org/10.1021/ef0341062",
-  "note": "From web search results quoting the abstract and later papers; no page with the full statement could be opened. One search result gave a conflicting set (0.1 % density, 0.5 % cp), which looks like another fluid.",
+  "note": "From summaries quoting the abstract and later papers, not the paper itself. One of them gives other figures (0.1 % density, 0.5 % cp), which look like another fluid's.",
   "rows": [
    {
     "property": "density",
@@ -5324,7 +5324,7 @@
   "found": "secondary",
   "level": "",
   "url": "https://link.springer.com/article/10.1007/s10765-026-03836-1",
-  "note": "From a web search summary of a later neon density study (page itself returned 503); that study gives both 0.03 % and 0.05 %. Weak; nothing for other properties.",
+  "note": "From a summary of a later study of neon's density, which gives both 0.03 % and 0.05 %. Weak, and no figures for other properties.",
   "rows": [
    {
     "property": "density",
@@ -5341,35 +5341,35 @@
   "found": "none",
   "level": "",
   "url": "https://doi.org/10.1016/0378-3812(92)87054-Q",
-  "note": "Abstract and paper not found.",
+  "note": "Neither the paper nor its abstract was available.",
   "rows": []
  },
  "Younglove-JPCRD-1994": {
   "found": "none",
   "level": "",
   "url": "https://srd.nist.gov/jpcrdreprint/1.555950.pdf",
-  "note": "Full paper read (text search): only fit statistics, no uncertainty statement. Fit bias/std dev: PVT 0.04/0.07 %, vapor pressure 0.00/0.06 %. Weak below 180 K for cp and sound speed and near critical.",
+  "note": "The paper gives fit statistics, but states no uncertainty. Fit bias/std dev: PVT 0.04/0.07 %, vapor pressure 0.00/0.06 %. Weak below 180 K for cp and sound speed and near critical.",
   "rows": []
  },
  "Outcalt-JPCRD-1996-R152A": {
   "found": "none",
   "level": "",
   "url": "https://srd.nist.gov/jpcrdreprint/1.555979.pdf",
-  "note": "Full paper read (text search): only deviations from data (density max 0.2 %, cp mostly within 2 %, sound speed AAD 0.07 %), no stated uncertainty.",
+  "note": "The paper gives only deviations from data (density max 0.2 %, cp mostly within 2 %, sound speed AAD 0.07 %), no stated uncertainty.",
   "rows": []
  },
  "Platzer-BOOK-1990": {
   "found": "none",
   "level": "",
   "url": "https://www.osti.gov/etdeweb/biblio/6707477",
-  "note": "Book not accessible; no accuracy figures found.",
+  "note": "The book wasn't available.",
   "rows": []
  },
  "Polt-CT-1992": {
   "found": "none",
   "level": "",
   "url": "",
-  "note": "Article not found; no accuracy figures found.",
+  "note": "The article wasn't available.",
   "rows": []
  },
  "Thol-2012": {
@@ -5383,7 +5383,7 @@
   "found": "none",
   "level": "",
   "url": "https://link.springer.com/article/10.1134/S0040601511080027",
-  "note": "Abstract as seen in search has no numbers; page returned 503.",
+  "note": "A summary of the abstract has no figures; the paper wasn't available.",
   "rows": []
  },
  "Monogenidou-JPCRD-2018-ammonia": {
@@ -6092,7 +6092,7 @@
   "found": "none",
   "level": "",
   "url": "https://nvlpubs.nist.gov/nistpubs/ir/2018/NIST.IR.8209.pdf",
-  "note": "The full text of NISTIR 8209 (August 2018) was read and does not appear to cover R1132a (no match in the text or contents; it lists R1123, R1140 and others). The library citation for this fluid looks wrong or refers to a different model. Full report text searched: R1132a is not among its fluids (no match for it).",
+  "note": "CoolProp cites NISTIR 8209 (August 2018) for R1132a, but the report doesn't cover that fluid (it lists R1123, R1140 and others), so the citation may be meant for another model.",
   "rows": []
  },
  "Cao-JPCRD-2016-mxylene": {
@@ -6165,7 +6165,7 @@
   "found": "secondary",
   "level": "k=2",
   "url": "https://pubs.aip.org/aip/jpr/article-abstract/43/3/033101/379179/Reference-Correlation-of-the-Viscosity-of?redirectedFrom=fulltext",
-  "note": "About 0.5 % (dilute gas and liquid at ambient pressure) to 5 % (highest T and p). Seen only as a search-result summary of the abstract, which conflicts with one listing giving 1 % at the low end.",
+  "note": "About 0.5 % (dilute gas and liquid at ambient pressure) to 5 % (highest T and p). From a summary of the abstract, not the paper itself. Another listing gives 1 % at the low end.",
   "rows": [
    {
     "property": "viscosity",
@@ -6448,7 +6448,7 @@
   "found": "abstract",
   "level": "k=2",
   "url": "https://www.nist.gov/node/634856",
-  "note": "3 % applies to saturated and compressed liquid to 60 MPa. Read through a search summary of the NIST abstract page.",
+  "note": "3 % applies to saturated and compressed liquid to 60 MPa. From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "viscosity",
@@ -6471,7 +6471,7 @@
   "found": "abstract",
   "level": "95 %",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5755718",
-  "note": "Read through a search summary of the author manuscript abstract.",
+  "note": "From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "viscosity",
@@ -6488,7 +6488,7 @@
   "found": "abstract",
   "level": "95 %",
   "url": "https://www.nist.gov/publications/reference-correlation-viscosity-difluoromethane-r-32-triple-point-425-k-and-70-mpa",
-  "note": "Read through a search summary of the NIST abstract page.",
+  "note": "From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "viscosity",
@@ -6512,7 +6512,7 @@
   "found": "abstract",
   "level": "95 %",
   "url": "https://link.springer.com/10.1007/s10765-021-02970-2",
-  "note": "15 % for dilute gas because no data exist there. Valid triple point to 452 K. Read through a search summary.",
+  "note": "15 % for dilute gas because no data exist there. Valid triple point to 452 K. From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "viscosity",
@@ -6532,7 +6532,7 @@
   "found": "abstract",
   "level": "95 %",
   "url": "https://www.nist.gov/node/1857801",
-  "note": "A predictive-correlative engineering model. Checked range 195-353 K. Read through a search summary. Validated 174-332 K, up to 110 MPa. Liquid lower limit is the triple point.",
+  "note": "A predictive-correlative engineering model. Checked range 195-353 K. From a summary of the abstract, not the paper itself. Validated 174-332 K, up to 110 MPa. Liquid lower limit is the triple point.",
   "rows": [
    {
     "property": "viscosity",
@@ -6578,7 +6578,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://acnpsearch.tweb-dev.unibo.it/singlejournalindex/71552795",
-  "note": "3 % where the equation of state is valid and primary data exist. Read through a search summary of an abstract listing. T_min 113.55 K is the isobutane triple point, added for the range edge.",
+  "note": "3 % where the equation of state is valid and primary data exist. From a summary of the abstract, not the paper itself. T_min 113.55 K is the isobutane triple point, added for the range edge.",
   "rows": [
    {
     "property": "viscosity",
@@ -6602,7 +6602,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://www.oldcitypublishing.com/?p=13853",
-  "note": "3 % where the equation of state is valid and primary data exist. Read through a search summary of the abstract.",
+  "note": "3 % where the equation of state is valid and primary data exist. From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "viscosity",
@@ -6623,7 +6623,7 @@
   "found": "abstract",
   "level": "k=2",
   "url": "https://pubs.acs.org/doi/10.1021/ef034109e ; https://fchartsoftware.com/ees/eeshelp/n_dodecane.htm",
-  "note": "0.5 % along the saturation boundary, 3 % compressed liquid and vapor. Seen as a search summary of the abstract (publisher page refused fetch); EES documentation repeats below 3 % up to 200 MPa. A later NIST TN 1949 reportedly gives looser values (3-10 %) for its preliminary model. Stated as below 5 %; EES documentation attributing it to this paper.",
+  "note": "0.5 % along the saturation boundary, 3 % compressed liquid and vapor. From a summary of the abstract, not the paper itself. EES's documentation repeats below 3 % up to 200 MPa. A later NIST TN 1949 reportedly gives looser values (3-10 %) for its preliminary model. Stated as below 5 %; EES documentation attributing it to this paper.",
   "rows": [
    {
     "property": "viscosity",
@@ -6658,7 +6658,7 @@
   "found": "abstract",
   "level": "k=2",
   "url": "https://www.sciencedirect.com/science/article/abs/pii/S0378381204003528",
-  "note": "n-Octane only: 0.6 % saturated liquid, rising to 2 % in liquid at 200 MPa (search summary of abstract). n-Nonane and n-decane: search results gave only unverified, inconsistent figures (nonane about 1 % saturation / 5 % supercritical; decane 1-2 % saturation, up to 5 % vapor); not entered.",
+  "note": "n-Octane only: 0.6 % saturated liquid, rising to 2 % in liquid at 200 MPa (from a summary of the abstract, not the paper itself). n-Nonane and n-decane have no figures here: the summaries available don't agree (nonane about 1 % at saturation and 5 % supercritical; decane 1-2 % at saturation, up to 5 % in vapor).",
   "rows": [
    {
     "property": "viscosity",
@@ -6685,7 +6685,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=934107 ; https://www.nist.gov/node/575711",
-  "note": "R134a figures as quoted by Velliadou, Assael and Huber (2022 R134a correlation). Nothing found for the other fluids (ECS predictions). The same source says the 2003 correlation behaves unphysically when extrapolated to high pressure. Average absolute deviations from data (not expanded uncertainties): 3.75 % over 17 fluids, range 1.37 % (R116) to 6.78 % (R115). Other per-fluid values not seen. Seen as a search summary of the abstract.",
+  "note": "R134a figures as quoted by Velliadou, Assael and Huber (2022 R134a correlation). No figures for the other fluids (extended corresponding states predictions). The same source says the 2003 correlation behaves unphysically when extrapolated to high pressure. Average absolute deviations from data (not expanded uncertainties): 3.75 % over 17 fluids, range 1.37 % (R116) to 6.78 % (R115). From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "viscosity",
@@ -6883,7 +6883,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://pubs.acs.org/jceaax/article-abstract/57/11/3014/1666901/Reference-Correlation-for-the-Viscosity-Surface-of?redirectedFrom=fulltext",
-  "note": "Abstract as shown in a search summary (page itself refused fetch): better than 0.2 % at low density to an estimated 5 % at 100 MPa and 373-423 K.",
+  "note": "From a summary of the abstract, not the paper itself: better than 0.2 % at low density to an estimated 5 % at 100 MPa and 373-423 K.",
   "rows": [
    {
     "property": "viscosity",
@@ -6906,7 +6906,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://www.osti.gov/biblio/212867",
-  "note": "Scarce, somewhat contradictory vapor data. Read through a search summary of the abstract.",
+  "note": "Scarce, somewhat contradictory vapor data. From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "viscosity",
@@ -6935,7 +6935,7 @@
   "found": "secondary",
   "level": "",
   "url": "https://link.springer.com/chapter/10.1007/978-1-4020-5482-2_3",
-  "note": "Weak: a search summary of a book chapter says dense-fluid deviations stayed under 4 % over 37 test fluids (nonpolar, polar, associating). Not specific to cyclopentane or isopentane, and not checked in the paper. Another review quoted typical errors of 5-7 % for nonpolar compounds.",
+  "note": "Weak: a summary of a book chapter says dense-fluid deviations stayed under 4 % over 37 test fluids (nonpolar, polar, associating). Not specific to cyclopentane or isopentane, and not checked in the paper. Another review quoted typical errors of 5-7 % for nonpolar compounds.",
   "rows": [
    {
     "property": "viscosity",
@@ -6948,7 +6948,7 @@
   "found": "none",
   "level": "",
   "url": "https://docs.lib.purdue.edu/iracc/508",
-  "note": "Purdue record has no abstract; PDF not readable by the fetch tool.",
+  "note": "The record has no abstract, and the paper wasn't read.",
   "rows": []
  },
  "Shan-ASHRAE-2000": {
@@ -6969,7 +6969,7 @@
   "found": "none",
   "level": "",
   "url": "",
-  "note": "Paper abstract not found.",
+  "note": "Neither the paper nor its abstract was available.",
   "rows": []
  },
  "Klein-IJR-1997": {
@@ -7799,7 +7799,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://www.nist.gov/publications/reference-correlation-thermal-conductivity-xenon-triple-point-606-k-and-pressures-400",
-  "note": "Overall span: 0.2 % (dilute gas) up to 2.6 %, depending on state point. Seen as a search summary of the NIST abstract.",
+  "note": "Overall span: 0.2 % (dilute gas) up to 2.6 %, depending on state point. From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "conductivity",
@@ -8097,7 +8097,7 @@
   "found": "none",
   "level": "",
   "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1334.pdf",
-  "note": "Paper not accessible. NIST TN 1334 uses this correlation but gives no number; it says validity is unknown below 3.5 K and above 100 MPa.",
+  "note": "The paper wasn't available. NIST TN 1334 uses this correlation but gives no number; it says validity is unknown below 3.5 K and above 100 MPa.",
   "rows": []
  },
  "Geller-IJT-2001": {
@@ -8111,7 +8111,7 @@
   "found": "secondary",
   "level": "",
   "url": "https://iapws.org/documents/release/Surf-H2O.download",
-  "note": "Water only: tolerances of the recommended values in IAPWS R1-76(2014), Table 1 (not a figure from Mulero). The paper's per-fluid mean deviations are in its full text/supplement, which was not accessible (AIP paywall), so no other fluid is recorded.",
+  "note": "Water only: tolerances of the recommended values in IAPWS R1-76(2014), Table 1 (not a figure from Mulero). The paper's per-fluid mean deviations are in its full text, which wasn't available, so no other fluid has a figure here.",
   "rows": [
    {
     "property": "surface_tension",
@@ -8184,7 +8184,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://scite.ai/authors/m-isabel-parra-wbv1Nr",
-  "note": "It's a mean deviation, not an expanded uncertainty: below 1 % for 19 fluids and 1-2 % for 16 more (of 37); which fluids is not identified, so 2 % is an upper figure covering 35 of 37. Seen as a search summary of the abstract. The per-fluid table was not accessible.",
+  "note": "It's a mean deviation, not an expanded uncertainty: below 1 % for 19 fluids and 1-2 % for 16 more (of 37); which fluids is not identified, so 2 % is an upper figure covering 35 of 37. From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "surface_tension",
@@ -8267,7 +8267,7 @@
   "found": "abstract",
   "level": "",
   "url": "https://link.springer.com/article/10.1023/A:1021482231102",
-  "note": "Upper bound ('at most') on measurement uncertainty; no correlation figure seen. Seen as a search summary of the abstract.",
+  "note": "Upper bound ('at most') on measurement uncertainty; no correlation figure seen. From a summary of the abstract, not the paper itself.",
   "rows": [
    {
     "property": "surface_tension",
@@ -8986,7 +8986,7 @@
   "found": "paper",
   "level": "",
   "url": "https://trc.nist.gov/cryogenics/materials/materialproperties.htm",
-  "note": "Curve-fit % error relative to the data, as listed on each material's page (read from the repository's copy of those tables, fetched 2026-12-15, not re-fetched). It is the fit's error, not the measurement uncertainty of the underlying data. Curve-fit % error relative to the data, as listed on each material's page (read from the repository's copy of those tables, fetched 2026-12-15, not re-fetched). It is the fit's error, not the measurement uncertainty of the underlying data. 310 stainless c_p: the two fits disagree by 13 % where they meet at 47 K.",
+  "note": "Curve-fit % error relative to the data, as listed on each material's page (read 2026-12-15). It is the fit's error, not the measurement uncertainty of the underlying data. 310 stainless c_p: the two fits disagree by 13 % where they meet at 47 K.",
   "rows": [
    {
     "property": "conductivity",
@@ -9434,7 +9434,7 @@
   "found": "none",
   "level": "",
   "url": "https://doi.org/10.6028/NBS.IR.85-3223",
-  "note": "A compilation of rounded values from other sources (Table 2; emissivity in Table 4); no uncertainty or accuracy found in the text. Values printed with a tilde are marked approximate. Concrete figure values were read by eye (about 3 %, kiloJoule's own reading). A compilation of rounded values from other sources (Table 2; emissivity in Table 4); no uncertainty or accuracy found in the text. Values printed with a tilde are marked approximate. Concrete figure values were read by eye (about 3 %, kiloJoule's own reading). A compilation of rounded values from other sources (Table 2; emissivity in Table 4); no uncertainty or accuracy found in the text. Values printed with a tilde are marked approximate. Concrete figure values were read by eye (about 3 %, kiloJoule's own reading).",
+  "note": "A compilation of rounded values from other sources (Table 2; emissivity in Table 4); no uncertainty or accuracy found in the text. Values printed with a tilde are marked approximate. Concrete figure values were read by eye (about 3 %, kiloJoule's own reading).",
   "rows": []
  },
  "Kim1975": {
@@ -9540,7 +9540,7 @@
   "found": "secondary",
   "level": "",
   "url": "https://ntrs.nasa.gov/citations/19980228304",
-  "note": "The 1959 memorandum states no measurement accuracy that was found. The figure here is from the same author's method paper (NACA TN 4121, about 1957), for the same kind of measurement: random error 1-2 %, a possible one-sided systematic error making values at most 5 % too high. Whether the memorandum used the identical apparatus was not confirmed. Separately, kiloJoule takes the middle of measured ranges (0.87-0.91, 0.90-0.96, 0.85-0.89), a spread of about ±0.02 to ±0.03.",
+  "note": "No statement of the measurements' accuracy was found in the 1959 memorandum. The figure here is from the same author's method paper (NACA TN 4121, about 1957), for the same kind of measurement: random error 1-2 %, a possible one-sided systematic error making values at most 5 % too high. Whether the memorandum used the identical apparatus was not confirmed. Separately, kiloJoule takes the middle of measured ranges (0.87-0.91, 0.90-0.96, 0.85-0.89), a spread of about ±0.02 to ±0.03.",
   "rows": [
    {
     "property": "emissivity",
@@ -9719,7 +9719,7 @@
   "found": "secondary",
   "level": "",
   "url": "https://www.osti.gov/biblio/786629 ; https://arxiv.org/pdf/1307.7343",
-  "note": "Section 1.6 gives correlations for density, c_p, viscosity and conductivity with no uncertainty. LATER ASSESSMENT, not Zavoico: review by Serrano-Lopez et al., 'Molten salts database for energy applications'. Figures are deviations/spreads among published correlations, not measurement uncertainties. Zavoico uses Nissen's correlations. Conductivity figure is the spread about a constant 0.45 W/(m K); c_p figure is for the review's own fit 1396.044 + 0.172 T (T in K). Density row: correlation 2263.628 - 0.636 T, 573-873 K. Bauer et al. (2013) and the DLR follow-up were not read.",
+  "note": "Section 1.6 gives correlations for density, c_p, viscosity and conductivity with no uncertainty. The figures here are from a later review, by Serrano-Lopez et al., 'Molten salts database for energy applications'. They are deviations or spreads among published correlations, not measurement uncertainties. Zavoico uses Nissen's correlations. Conductivity figure is the spread about a constant 0.45 W/(m K); c_p figure is for the review's own fit 1396.044 + 0.172 T (T in K). Density row: correlation 2263.628 - 0.636 T, 573-873 K. Bauer et al. (2013) and the DLR follow-up were not read.",
   "rows": [
    {
     "property": "density",
@@ -9789,56 +9789,56 @@
   "found": "none",
   "level": "",
   "url": "https://digital.library.unt.edu/ark:/67531/metadc1201591/",
-  "note": "No accuracy statement seen: the report PDF link returned 404 and the journal version (Phys. Rev. 130, 1743) is blocked. kiloJoule's own note that values were read from Figure 3 to about 3 % is a reading error, not the source's uncertainty.",
+  "note": "No accuracy statement was found, and the journal version (Phys. Rev. 130, 1743) wasn't read. The values are read from Figure 3 to about 3 %, which is a reading error, not the source's uncertainty.",
   "rows": []
  },
  "McBride2002": {
   "found": "none",
   "level": "",
   "url": "https://ntrs.nasa.gov/citations/20020085330",
-  "note": "NASA/TP-2002-211556 was text-searched: no numeric accuracy for the fits or for the underlying data; it says condensed-phase ranges and breakpoints were chosen according to the data and the accuracy of the fits. solids.json records a per-material check of the fit against JANAF. No numeric accuracy for c_p, h or s fits found. Uncertainty would have to come from the per-species source data. Hg(L) c_p: no uncertainty found.",
+  "note": "NASA/TP-2002-211556 gives no numeric accuracy for the fits or for the underlying data; it says condensed-phase ranges and breakpoints were chosen according to the data and the accuracy of the fits. solids.json records a per-material check of the fit against JANAF. No numeric accuracy for c_p, h or s fits found. Uncertainty would have to come from the per-species source data. Hg(L) c_p: no uncertainty found.",
   "rows": []
  },
  "Chase1998": {
   "found": "none",
   "level": "",
   "url": "https://janaf.nist.gov",
-  "note": "The local JANAF tables for Si and SiO2 give no c_p uncertainty; the 4th edition's discussion text for these species was not fetched.",
+  "note": "The JANAF tables for Si and SiO2 give no c_p uncertainty; the 4th edition's discussion text for these species was not read.",
   "rows": []
  },
  "Svehla1995": {
   "found": "none",
   "level": "",
   "url": "https://ntrs.nasa.gov/citations/19950021761",
-  "note": "TM-4647 text (OCR) gives no percent figure: accuracy is said to vary greatly between species, most have data only to about 400-500 K (some to about 2000 K), and extrapolated values are likely less accurate. kiloJoule's own ACCURACY text (comparison with CoolProp: 1 % / 3 % simple gases, up to 7 % / 23 % others) is the usable number.",
+  "note": "TM-4647 gives no percent figure: accuracy is said to vary greatly between species, most have data only to about 400-500 K (some to about 2000 K), and extrapolated values are likely less accurate. kiloJoule's own comparison with CoolProp (1 % / 3 % simple gases, up to 7 % / 23 % others) is the usable number.",
   "rows": []
  },
  "Herrmann-2009": {
   "found": "none",
   "level": "",
   "url": "https://f-m.hszg.de/fileadmin/Redakteure/Fakultaeten/Thermodynamik/Dateien/RP_1485_FINAL_090423_short.pdf",
-  "note": "The short version of the RP-1485 final report states no uncertainty for enthalpy, entropy, volume or saturation humidity ratio. The full report and the HVAC&R Research article (2009) were not obtained; that is where to look.",
+  "note": "The short version of the RP-1485 final report states no uncertainty for enthalpy, entropy, volume or saturation humidity ratio. The full report and the HVAC&R Research article (2009) weren't available, and may state them.",
   "rows": []
  },
  "Tsilingiris2008": {
   "found": "none",
   "level": "",
   "url": "https://doi.org/10.1016/j.enconman.2007.09.015",
-  "note": "Paywalled; the publisher withholds the abstract from open indexes. No accuracy figure for viscosity or conductivity seen. CoolProp also evaluates the water vapor at a different state from the paper (see the bibliography note).",
+  "note": "The paper and its abstract weren't available, so no figure for viscosity or conductivity. CoolProp also evaluates the water vapor at a different state from the paper.",
   "rows": []
  },
  "Wilke1950": {
   "found": "none",
   "level": "",
   "url": "https://doi.org/10.1063/1.1747673",
-  "note": "Paywalled; no average deviation figure seen in the abstracts found.",
+  "note": "The paper wasn't read; its abstract gives no average deviation.",
   "rows": []
  },
  "Cheng2008": {
   "found": "none",
   "level": "",
   "url": "https://doi.org/10.1021/ie071349z",
-  "note": "Paywalled; the open repository copy returned 403. Search summaries say only that it compares well with three literature data sets; no deviation figure seen.",
+  "note": "The paper wasn't read. Summaries say only that it compares well with three sets of data, and give no figure.",
   "rows": []
  },
  "ASTMD341": {
@@ -9859,7 +9859,7 @@
   "found": "secondary",
   "level": "",
   "url": "https://ciaaw.org/abridged-atomic-weights.htm",
-  "note": "Typical size only, from search-result excerpts of the CIAAW tables (page not opened): H 1.0080(2), C 12.011(2), N 14.007(1), O 15.999(1), i.e. relative about 0.006 % to 0.02 %; argon (interval 39.792 to 39.963) is the outlier at about 0.2-0.4 %. These are intervals for natural variation, not standard uncertainties.",
+  "note": "Typical size only, from excerpts of the CIAAW tables: H 1.0080(2), C 12.011(2), N 14.007(1), O 15.999(1), i.e. relative about 0.006 % to 0.02 %; argon (interval 39.792 to 39.963) is the outlier at about 0.2-0.4 %. These are intervals for natural variation, not standard uncertainties.",
   "rows": [
    {
     "property": "molar_mass",

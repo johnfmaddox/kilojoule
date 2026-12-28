@@ -21,7 +21,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
   const BASE = new URL(".", /** @type {HTMLScriptElement} */ (document.currentScript).src).href;
   const beside = (name) => `${BASE}${name}?v=${VERSION}`;
 
-  /** The setup cell: the course notebooks' header, as VS Code's views insert it */
+  /** The setup cell: the lines a notebook starts with, as VS Code's views insert them */
   const SETUP = {
     snippet: 'import kilojoule as kj\nfrom kilojoule.symbols import *\n\nkj.setup(${1|"heat transfer","thermo","fluids","humid air"|})$0',
     text: 'import kilojoule as kj\nfrom kilojoule.symbols import *\n\nkj.setup("heat transfer")',

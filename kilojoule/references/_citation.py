@@ -10,7 +10,7 @@
         _citation.reference()      # a kilojoule.references.Reference
         _citation.metadata()       # the file's fields, as a dict
 
-    ``kj.Sources()`` lists kiloJoule with this reference (feature 19).
+    ``kj.Sources()`` lists kiloJoule with this reference.
 """
 
 from __future__ import annotations

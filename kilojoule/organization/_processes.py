@@ -252,7 +252,7 @@ _WEIGHTS = {"amount": ("m_a", "m_w", "m", "N"), "rate": ("mdot_a", "mdot_w", "md
 
 #: Extensive states columns that are a weighted value too, for a state
 #: with no value of its own: m·v is Vol, mdot·v is Vdot, m·phi is X and
-#: mdot·psi is Xdot (D65)
+#: mdot·psi is Xdot
 _WEIGHTED_SOURCES = {"Vol": ("v", "amount"), "Vdot": ("v", "rate"),
                      "X": ("phi", "amount"), "Xdot": ("psi", "rate")}
 
@@ -282,7 +282,7 @@ def weighted(states: QuantityTable, state: str, value: Quantity | None, basis: s
 
     The amount is the first of m_a, m_w, m and N (as N·M), or of
     mdot_a, mdot_w and mdot, that the state has and that gives `units`:
-    humid air's h, per kg of dry air, is weighted by m_a (D65).
+    humid air's h, per kg of dry air, is weighted by m_a.
     """
     if not isinstance(value, Quantity):
         return None
@@ -313,7 +313,7 @@ _R_MOLAR = Quantity(8.31446261815324, "kJ/kmol/K")
 
 def species_terms(states: QuantityTable, state: str, source: str) -> list[tuple[Substance, Quantity, Quantity]] | None:
     """``[(substance, N_i, ū_i or h̄_i, s̄_i, ḡ_i)]`` for a state's species
-    rows (D66): each species' value from the state's ``h_molar``,
+    rows: each species' value from the state's ``h_molar``,
     ``s_molar`` or ``g_molar`` row if it has one (a value looked up in a
     table, or filled by ``fix()``), else as an ideal gas at the state's T
     (and its partial pressure, y_i·p) on the formation basis. ū_i is
@@ -353,7 +353,7 @@ def species_terms(states: QuantityTable, state: str, source: str) -> list[tuple[
 def species_sum(states: QuantityTable, state: str, source: str, basis: str,
                 units: str | None = None) -> Quantity | None:
     """Σ N_i·ū_i (h̄_i, s̄_i, ḡ_i) over a state's species rows, from
-    :func:`species_terms`, so the sums across a reaction compare (D66)
+    :func:`species_terms`, so the sums across a reaction compare
 
     With `basis` ``"rate"``, the amounts are scaled to the state's mdot.
     ``None`` if a term can't be had, or there's no mdot for a rate.
@@ -374,13 +374,12 @@ def species_sum(states: QuantityTable, state: str, source: str, basis: str,
 
 
 def _extensive(column) -> bool:
-    """Whether a states column's values add over streams (D65)"""
+    """Whether a states column's values add over streams"""
     from .._setup import COLUMNS, EXTENSIVE_KINDS
 
     return COLUMNS.get(str(column.property_symbol)) in EXTENSIVE_KINDS
 
 
-# D60
 class DifferenceColumn(ProcessColumn):
     """A ``Delta_`` column: the change in a state's property over each
     process. ``Delta_h[2, 3]`` is ``h[3] - h[2]``
@@ -421,9 +420,9 @@ class DifferenceColumn(ProcessColumn):
         doesn't fill differences in)
 
         A process with several inlets or outlets has Σ out − Σ in for a
-        column whose values add (m, Vol, X, …), and none for the others
-        (D65). Vol, Vdot, X and Xdot take m·v, mdot·v, m·phi and mdot·psi
-        for a state with no value of its own.
+        column whose values add (m, Vol, X, …), and none for the others.
+        Vol, Vdot, X and Xdot take m·v, mdot·v, m·phi and mdot·psi for a
+        state with no value of its own.
         """
         source = self._source()
         if source is None:
@@ -444,7 +443,7 @@ class DifferenceColumn(ProcessColumn):
             try:
                 value = values[outlets[0]] - values[inlets[0]]
             except pint.DimensionalityError:
-                # per kg of different substances, across a reaction (D66): no change
+                # per kg of different substances, across a reaction: no change
                 return None
         else:
             value = sum(values[s] for s in outlets[1:]) + values[outlets[0]] - sum(
@@ -498,7 +497,7 @@ class DifferenceColumn(ProcessColumn):
 
     def _used(self, process):
         """The notebook read this process's change: the states' values it's
-        made from count as used (feature 19)"""
+        made from count as used"""
         source = self._source()
         ids = self.table.state_ids(process_id(process)) if source is not None else None
         if ids:
@@ -536,7 +535,6 @@ class DifferenceColumn(ProcessColumn):
         return super().items()
 
 
-# D65
 class FlowColumn(DifferenceColumn):
     """A column of the processes table worked out from its states' values,
     each weighted by that state's own amount
@@ -573,8 +571,8 @@ class FlowColumn(DifferenceColumn):
 
     @property
     def shown_when_filled(self) -> bool:
-        """A change (``Delta_H``) shows once filled, as D60's do; a sum
-        over inlets or outlets (``H_in``) once the notebook uses it, so a
+        """A change (``Delta_H``) shows once filled, as the other
+        ``Delta_`` columns do; a sum over inlets or outlets (``H_in``) once the notebook uses it, so a
         cycle's processes don't each show m·h of their states"""
         return self.flow.side == "net"
 
@@ -681,7 +679,7 @@ class ProcessRow(dict):
 
     @property
     def reaction(self) -> Reaction:
-        """Its :class:`kilojoule.reactions.Reaction`, or ``None`` (D66)"""
+        """Its :class:`kilojoule.reactions.Reaction`, or ``None``"""
         return self.table.reaction(self.process)
 
     @property
@@ -762,12 +760,11 @@ class ProcessTable(QuantityTable):
         self._states = {}
         """process ID -> (inlets, outlets), for named processes"""
         self._reactions = {}
-        """process ID -> its :class:`kilojoule.reactions.Reaction` (D66)"""
+        """process ID -> its :class:`kilojoule.reactions.Reaction`"""
         self._reaction_rows = {}
         """process ID -> the species entries its reaction filled"""
         self.differences = False
-        """Whether ``Delta_`` columns are filled in from the states table
-        (D60); ``setup("thermo")`` turns it on"""
+        """Whether ``Delta_`` columns are filled in from the states table; ``setup("thermo")`` turns it on"""
 
     def _show(self, property):
         if property not in self._shown and property not in self._removed:
@@ -782,7 +779,7 @@ class ProcessTable(QuantityTable):
 
     def add(self, process: str | int, begin: str | int | Sequence[str | int] | None = None,
             end: str | int | Sequence[str | int] | None = None, path: str | None = None,
-            reaction: str | Reaction | None = None, basis: Quantity | None = None) -> ProcessRow:  # D65, D66
+            reaction: str | Reaction | None = None, basis: Quantity | None = None) -> ProcessRow:
         """Add a process, or say which states a process joins and how it
         goes::
 
@@ -856,7 +853,7 @@ class ProcessTable(QuantityTable):
         return self._reactions.get(process_id(process))
 
     def _react(self, pid, reaction, basis):
-        """Put `reaction`'s species in process `pid`'s states (D66)"""
+        """Put `reaction`'s species in process `pid`'s states"""
         from .. import reactions
         from ..mixtures import Mixture, components_of
 
@@ -914,7 +911,7 @@ class ProcessTable(QuantityTable):
         for key in self._reaction_rows.pop(pid, ()):
             N.species.pop(key, None)  # what the reaction filled before, if it changed
         for key in [key for key in N.species if key.state in placed]:
-            N.species.pop(key)  # and any other species, e.g. from kj.equilibrium (D67)
+            N.species.pop(key)  # and any other species, e.g. from kj.equilibrium
         filled = []
         for state, group in placed.items():
             if states._state_substance(state) is None:
@@ -929,7 +926,7 @@ class ProcessTable(QuantityTable):
         self._reactions[pid] = reaction
         self._reaction_rows[pid] = filled
 
-    def streams(self, process: str | tuple) -> tuple[tuple[str, ...], tuple[str, ...]] | None:  # D65
+    def streams(self, process: str | tuple) -> tuple[tuple[str, ...], tuple[str, ...]] | None:
         """The states a process joins: its inlets, then its outlets
 
         :param process: the process: ``(2, 3)``, ``"2-3"`` or its name
@@ -1017,7 +1014,7 @@ class ProcessTable(QuantityTable):
         return super().add_property(property, units=units, unit_system=unit_system,
                                     add_to_namespace=add_to_namespace)
 
-    def refresh(self) -> None:  # D60
+    def refresh(self) -> None:
         """Fill in the ``Delta_`` columns from the states table: one for
         each states column that has units, added if the table doesn't
         have it yet

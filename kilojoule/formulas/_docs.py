@@ -1,4 +1,4 @@
-"""Documentation pages for formula sets (roadmap feature 15)
+"""Documentation pages for formula sets
 
 :func:`write` writes a Markdown page for each set, with its ``applies_to``
 values as a table at the top and then a section for each formula: the general form,
@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
 #: the front matter line that marks a page this module wrote
 GENERATED = "generated: kilojoule formulas docs (don't edit; edit the formula files)"
-#: what pages written before the ``kilojoule`` command said, so they're still known as this module's
+#: the line with the command's name as Python runs the module: a page with it is known as this one's too
 _GENERATED_BEFORE = GENERATED.replace("kilojoule formulas", "python -m " + "kilojoule.formulas")
 
 

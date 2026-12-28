@@ -1,9 +1,9 @@
-"""Problem banks (roadmap feature 22)
+"""Problem banks
 
 A problem bank is a folder of problems, each a problem folder in the
-layout (``<name>.ipynb`` the source at its top, D145), registered by the
+layout (``<name>.ipynb`` the source at its top), registered by the
 ``problem.toml`` beside it. The problem's ID is its bank's prefix
-and a number, ``HT-0142`` (D127), independent of course and term, so a
+and a number, ``HT-0142``, independent of course and term, so a
 problem can serve several courses and keep its ID when its title or
 folder changes::
 
@@ -16,7 +16,7 @@ folder changes::
     kilojoule problems new "Banks/heat-transfer/External/Cylinder in Crossflow"
 
 A bank's ``bank.toml`` gives its prefix and the facets its problems may
-use (D128)::
+use::
 
     schema = 1
     prefix = "HT"
@@ -43,7 +43,7 @@ facets and more::
     copyright = "2026 Jane Doe"   # the bank's when it gives none
     license = "CC-BY-4.0"
 
-    [provenance]                  # where it came from (D135)
+    [provenance]                  # where it came from
     origin = "adapted"
     source = "Bergman et al. (2011), Example 7.4"
 
@@ -56,14 +56,14 @@ facets and more::
     assignment = "Exam 1"
     kind = "exam"
 
-Banks are found where formula sets are (D133): built in, in installed
+Banks are found where formula sets are: built in, in installed
 packages, in the user's config folder, in ``problems/`` beside a course's
 ``kilojoule.toml``, and wherever a ``kilojoule.toml`` lists them::
 
     [problems]
     banks = ["~/Banks/heat-transfer", "~/Banks/thermodynamics"]
 
-A problem's **versions** (D129-D132) vary its givens: a ``vary=`` marker on
+A problem's **versions** vary its givens: a ``vary=`` marker on
 a given's line, or ``[vary]`` in its ``problem.toml``, and
 ``build FOLDER --version B`` builds one; see :mod:`kilojoule.problems._vary`::
 
@@ -196,7 +196,7 @@ def record_use(problem: str | Path, course: str, term: str, assignment: str = ""
                date: str | None = None, solutions: bool = False, public: bool = False, instructor: str = "",
                note: str = "") -> Use | None:
     """Record in a problem's ``problem.toml`` that it was used: a
-    ``[[used]]`` table (D135)::
+    ``[[used]]`` table::
 
         kj.problems.record_use("HT-0142", "ME321", "sp23", "Exam 1", kind="exam")
 

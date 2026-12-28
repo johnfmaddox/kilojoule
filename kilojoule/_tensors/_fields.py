@@ -1,4 +1,4 @@
-"""Vector calculus (roadmap feature 25, step 4): the gradient, the
+"""Vector calculus: the gradient, the
 divergence, the curl and the Laplacian of a field, in Cartesian,
 cylindrical or spherical coordinates::
 

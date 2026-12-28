@@ -1,6 +1,7 @@
-"""Tests for the solver's syntax (roadmap feature 4), reserved before
-the solver was built: what a notebook writes for it, checked. ``Unknown(units, guess=, bounds=)``; the ``solver.enabled``
-and ``solver.method`` settings, through ``params``, ``setup(solver=)`` and a profile's
+"""Tests for the solver's syntax, apart from its solutions (test_solver.py):
+what a notebook writes for it, and how mistakes in it are reported.
+``Unknown(units, guess=, bounds=)``; the ``solver.enabled`` and
+``solver.method`` settings, through ``params``, ``setup(solver=)`` and a profile's
 ``[solver]``; and ``%%kilojoule --solve`` and ``--no-solve``."""
 
 import warnings
@@ -126,7 +127,7 @@ def test_the_solver_is_off_by_default():
 
 
 def test_turning_it_on_is_kept():
-    with warnings.catch_warnings(action="error"):  # no warning now
+    with warnings.catch_warnings(action="error"):  # no warning
         params["solver.enabled"] = True
     assert params["solver.enabled"] is True
     with warnings.catch_warnings():
@@ -139,7 +140,7 @@ def test_turning_it_on_is_kept():
 
 
 def test_setup_takes_solver_settings_and_resets_them():
-    with warnings.catch_warnings(action="error"):  # no warning now
+    with warnings.catch_warnings(action="error"):  # no warning
         setup("thermo", solver={"enabled": True}, quiet=True)
     assert params["solver.enabled"] is True
     assert Calculations(namespace=_namespace(), input_string="a = 1\n").solve is True
@@ -152,7 +153,7 @@ def test_setup_takes_solver_settings_and_resets_them():
 def test_a_profile_can_turn_it_on(tmp_path):
     (tmp_path / "kilojoule.toml").write_text(
         '[profiles.p]\npreset = "thermo"\nsolver = { enabled = true }\n', encoding="utf-8")
-    with warnings.catch_warnings(action="error"):  # no warning now
+    with warnings.catch_warnings(action="error"):  # no warning
         setup(profile="p", quiet=True)
     assert params["solver.enabled"] is True
 
@@ -167,7 +168,7 @@ def test_the_users_own_file_can_not_turn_it_on_for_every_notebook(tmp_path):
 
 def test_a_cell_can_say_otherwise():
     params["solver.enabled"] = False
-    with warnings.catch_warnings(action="error"):  # no warning now
+    with warnings.catch_warnings(action="error"):  # no warning
         calc = Calculations(namespace=_namespace(), input_string="a = 1\n", solve=True)
     assert calc.solve is True
     with warnings.catch_warnings():
@@ -224,7 +225,7 @@ def test_setup_and_profiles_take_the_method(tmp_path):
     (tmp_path / "kilojoule.toml").write_text(
         '[profiles.p]\npreset = "thermo"\nsolver = { enabled = true, method = "symbolic" }\n',
         encoding="utf-8")
-    with warnings.catch_warnings(action="error"):  # no warning now
+    with warnings.catch_warnings(action="error"):  # no warning
         setup(profile="p", quiet=True)
     assert (params["solver.enabled"], params["solver.method"]) == (True, "symbolic")
 
@@ -232,7 +233,7 @@ def test_setup_and_profiles_take_the_method(tmp_path):
 @pytest.mark.parametrize("method", ["auto", "symbolic", "numeric"])
 def test_a_cell_can_solve_its_own_way(method):
     params["solver.method"] = "auto"
-    with warnings.catch_warnings(action="error"):  # no warning now
+    with warnings.catch_warnings(action="error"):  # no warning
         calc = Calculations(namespace=_namespace(), input_string="a = 1\n", solve=method)
     assert (calc.solve, calc.solve_method) == (True, method)
 
@@ -257,7 +258,7 @@ def test_the_magic_flag_takes_a_method():
         parse_argstring(magic, "--solve fast")
 
 
-# ---------------------------------------------------------------- the time limit (step 4)
+# ---------------------------------------------------------------- the time limit
 
 
 def test_the_time_limit_is_a_setting():

@@ -1,4 +1,4 @@
-"""Tests for unknowns in %%kilojoule (roadmap feature 3): an undefined
+"""Tests for unknowns in %%kilojoule: an undefined
 name is an unknown, a line that uses one makes its target an unknown,
 and the cell ends with a list of them. A table entry works the same
 way, and the table isn't changed."""
@@ -17,7 +17,7 @@ from kilojoule.units import Quantity, ureg
 @pytest.fixture(autouse=True)
 def _fresh():
     """No unknowns, and kj.states and kj.processes as they were: a column
-    a statement adds goes into kj.states itself (D56). A test that runs
+    a statement adds goes into kj.states itself. A test that runs
     setup() changes the tables' units and the settings in place: they're
     put back too, so later test files see a K states table."""
     unknowns.reset()
@@ -59,7 +59,7 @@ def test_an_undefined_name_is_an_unknown_and_the_cell_carries_on():
     namespace = _namespace(T_1=Quantity(300, "K"), c_p=Quantity(1.005, "kJ/kg/K"))
     calc = _calc("h = c_p*(T_2 - T_1)\nq = 5\n", namespace)
     assert namespace["q"] == 5
-    # unknowns never enter the namespace (guideline 3)
+    # unknowns never enter the namespace, so a re-run starts from the same place
     assert "h" not in namespace and "T_2" not in namespace
     output = calc.cell_output
     assert UNKNOWN + "h}}}" in output and UNKNOWN + "T_{2}}}}" in output
@@ -283,9 +283,9 @@ def test_arithmetic_and_numpy_calls_are_worked_out():
 
 
 def test_a_notebooks_own_sympy_symbols_arent_unknowns():
-    """Guideline 1: code that runs in plain Python gives the same values.
-    A course notebook that works with sympy itself (ME330 Exam 2) must
-    not have its symbols taken for kiloJoule's unknowns."""
+    """Code that runs in plain Python gives the same values in a
+    %%kilojoule cell: a notebook that works with sympy itself must not have
+    its symbols taken for kiloJoule's unknowns."""
     import sympy
 
     namespace = _namespace(symbols=sympy.symbols)
@@ -399,8 +399,8 @@ def test_a_table_entry_outside_showcalc_is_unchanged():
 
 
 def test_a_comprehension_index_left_in_the_namespace_isnt_a_table_unknown():
-    # Ex13.1 Mass Fractions: i is 'm' from an earlier loop, and M['m'] is
-    # what the line is working out
+    # mass fractions: i is 'm' from an earlier loop, and M['m'] is what the
+    # line is working out
     states = kilojoule.QuantityTable({"M": "kg/kmol", "y": ""}, unit_system="kSI_C")
     M, y = states.dict["M"], states.dict["y"]
     for gas, mass, fraction in (("N2", 28.013, 0.79), ("O2", 31.999, 0.21)):
@@ -457,7 +457,7 @@ def test_an_element_can_be_declared():
 
 
 def test_a_known_value_for_an_element_goes_into_kj_states_whatever_the_notebook_calls_it():
-    # kj.states, not a name in the namespace (D56): a notebook that
+    # kj.states, not a name in the namespace: a notebook that
     # rebinds `states` still gets the table
     namespace = _namespace(states=[1, 2, 3])
     calc = _calc("zeta[2] = 5\n", namespace)
@@ -491,7 +491,7 @@ def test_a_known_value_for_an_element_of_an_undefined_name_adds_a_column():
     output = calc.cell_output
     assert "**New columns**" in output and "**Unknowns**" not in output and "\\color" not in output
     assert "`cp` wasn't defined, so line 2 adds a column" in output and "from its value" in output
-    # what plain Python needs instead (guideline 1)
+    # what plain Python needs instead
     assert "`cp = states.add_property('cp', units='kJ/K/kg')`" in output
 
 
@@ -534,7 +534,7 @@ def test_earlier_element_unknowns_become_entries_of_the_new_column():
 
 
 def test_a_rerun_shows_the_same_note():
-    """Guideline 3: running the cell again gives the same output"""
+    """Running the cell again gives the same output"""
     states, namespace = _table()
     source = "cp[3] = Quantity(4.18, 'kJ/kg/K')\n"
     first = _calc(source, namespace).cell_output
@@ -591,11 +591,11 @@ def test_an_unknown_prints_outside_showcalc():
     assert str(2 * u) == "2*_unknown K"
     assert f"{u - Quantity(300, 'K'):~L}" == r"unknown - 300\ \mathrm{K}"
     assert u._repr_latex_() == r"$unknown\ \mathrm{K}$"
-    assert str(Quantity(1.23456789, "kJ/kg", exact=True)) == "1.2346 kJ/kg"  # numbers as before
+    assert str(Quantity(1.23456789, "kJ/kg", exact=True)) == "1.2346 kJ/kg"  # a number still has the default format
     assert str(Quantity(1.23456789, "kJ/kg")) == "1.23456789 kJ/kg"  # one typed, to its last digit
 
 
-# ------------------------------------------------------- placeholders (D85)
+# ------------------------------------------------------- placeholders
 
 
 def test_a_placeholder_is_an_unknown_still_to_do_in_its_unit_comments_units():
@@ -606,7 +606,7 @@ def test_a_placeholder_is_an_unknown_still_to_do_in_its_unit_comments_units():
     assert _squeezed(UNKNOWN + r"\dot{W}_{T}}}}&={?}\mathrm{MW}") in _squeezed(output)
     assert "[MW]" not in output
     assert r"is still to do (line 2); units MW. It held $5\ \mathrm{MW}$ before this run; that's removed" in output
-    # bound to nothing (guideline 3), and later lines use it as an unknown
+    # bound to nothing, and later lines use it as an unknown
     assert "Wdot_T" not in namespace and "Wdot_net" not in namespace
     assert "depends on" in output
     entry = unknowns.registry(namespace).entries["Wdot_T"]
@@ -647,7 +647,7 @@ def test_a_placeholder_used_in_a_later_cell_is_listed_as_still_to_do():
     assert "is still to do, in an earlier cell; used on line 2" in output
 
 
-# ------------------------------------------------------------- find (D84)
+# ------------------------------------------------------------- find
 
 
 def test_find_saves_each_targets_units_in_the_outputs_metadata(monkeypatch):
@@ -661,7 +661,7 @@ def test_find_saves_each_targets_units_in_the_outputs_metadata(monkeypatch):
           "eta = Quantity(0.4, '')  #[find]\n"
           "count = ...  #[find]\n", namespace)
     saved = shown[-1]["metadata"]["kilojoule"]
-    # each value, for the students' hash file (feature 23, D137)
+    # each value, for the students' hash file
     values = {f["target"]: f.pop("value", None) for f in saved["find"]}
     assert values["x"] == {"base": 3000.0, "base_units": "m**2/s**2", "units": "kJ/kg"}
     assert values["T[1]"] == {"base": 298.15, "base_units": "K", "units": "degC"}

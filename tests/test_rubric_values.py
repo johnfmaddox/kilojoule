@@ -1,5 +1,4 @@
-"""Rubric items' values and the two hash files (roadmap feature 23, step 1,
-D136, D137): what a marked line records, `manual` and `tol=`, the items
+"""Rubric items' values and the two hash files: what a marked line records, `manual` and `tol=`, the items
 numbered as the score sheet numbers them, the instructor's file with every
 valued item and the students' file with the find answers only"""
 
@@ -224,7 +223,7 @@ def test_a_problem_build_writes_the_answers_and_the_hashes(monkeypatch, tmp_path
     assert "find answers' hashes (1): Solution/.solution_hashes, Student/.solution_hashes" in report
     student = json.loads((folder / "Student" / "Turbine.ipynb").read_text(encoding="utf-8"))
     checks = ["".join(c["source"]) for c in student["cells"] if "check_solutions" in "".join(c["source"])]
-    assert len(checks) == 1 and 'check_solutions(["Wdot"])' in checks[0]  # D86
+    assert len(checks) == 1 and 'check_solutions(["Wdot"])' in checks[0]
     assert "add  check for" in result.student.report()
     result = build_problem(folder, pdf=False, exports=False, checks="none")
     assert not (folder / "Student" / ".solution_hashes").exists()

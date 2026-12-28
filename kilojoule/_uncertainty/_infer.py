@@ -1,7 +1,7 @@
 """
     _infer
     ~~~~~~
-    The uncertainty of a number as it was typed (roadmap feature 28).
+    The uncertainty of a number as it was typed.
 
     ``Quantity(2.50, "m")`` and ``Quantity(2.5, "m")`` are the same call to
     Python, so the digits are read from the line that made the call: the

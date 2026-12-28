@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Tests for kj.Sources(), the list of sources a notebook used
-(roadmap feature 19, D73-D76)"""
+"""
 
 import textwrap
 
@@ -260,7 +260,7 @@ def test_recording_never_breaks_a_calculation(monkeypatch):
     assert water.h(T=Quantity(100, "degC"), x=0).magnitude > 0
 
 
-# ------------------------------------------------- the states table (D77, D78)
+# ------------------------------------------------- the states table
 
 
 @pytest.fixture

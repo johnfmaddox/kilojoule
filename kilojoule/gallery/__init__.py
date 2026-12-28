@@ -1,5 +1,5 @@
 """The parts a figure is drawn with, each with its picture and its code
-(roadmap feature 24, D217)
+
 
 The parts of :mod:`kilojoule.figures` (solids, fluids, arrows, labels,
 dimensions), the cycle components of :mod:`kilojoule.schemdraw.thermo`,

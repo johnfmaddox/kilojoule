@@ -47,8 +47,8 @@ def state(gas):
     [("h",), ("u",), ("p", "s"), ("v", "s"), ("d", "s"), ("p", "v"), ("p", "d"), ("h", "s"), ("u", "v")],
 )
 def test_temperature_from_any_properties_that_fix_it(gas, state, given):
-    """T from (p, s), from h and from u used to fail with PYroMat 3, which
-    removed the T_s and T_h functions kilojoule called."""
+    """T from any two properties that fix the state, or one that depends only
+    on T, for NASA's fits and for PYroMat's gases"""
     T = gas.T(**{k: state[k] for k in given})
     assert T.to("K").magnitude == pytest.approx(500, rel=1e-9)
 
@@ -77,7 +77,7 @@ def test_properties_from_pressure_and_entropy(gas, state, prop):
     ],
 )
 def test_a_lookup_that_does_not_fix_the_state_says_so(gas, state, prop, given, needs):
-    """These used to return nan, or PYroMat's default pressure or temperature"""
+    """An error, not nan or a default pressure or temperature"""
     with pytest.raises(Exception, match=needs):
         getattr(gas, prop)(**{k: state[k] for k in given})
 

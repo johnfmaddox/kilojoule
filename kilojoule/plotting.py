@@ -127,7 +127,7 @@ def _same(begin_state, end_state, symbol):
 
 
 def _without_uncertainty(method):
-    """`method`, run with no uncertainty followed (roadmap feature 28): a
+    """`method`, run with no uncertainty followed: a
     diagram evaluates hundreds of states for its lines, and what it draws
     needs none"""
     import functools
@@ -559,7 +559,7 @@ class PropertyPlot:
         pointprops = {**pointprops, **pointprops_default}
         x = state_dict[self.x_symb]
         y = state_dict[self.y_symb]
-        _sources.used_all((x, y))  # drawn on a diagram: used (feature 19, D78)
+        _sources.used_all((x, y))  # drawn on a diagram: used
         if "label" not in kwargs.keys():
             kwargs["label"] = state_dict["ID"]
         self.plot_point(x, y, *args, **kwargs, **pointprops)
@@ -810,7 +810,7 @@ class PropertyPlot:
         label: str | None = None,
         labelprops: dict = {},
         **kwargs: Any,
-    ) -> Line2D | list[Line2D]:  # D59: a process from the processes table
+    ) -> Line2D | list[Line2D]:
         """Draw the path of a process between two states::
 
             Ts.plot_process(kj.states[1], kj.states[2], path="isentropic")
@@ -862,7 +862,7 @@ class PropertyPlot:
         x2 = end_state[self.x_symb]
         y1 = begin_state[self.y_symb]
         y2 = end_state[self.y_symb]
-        _sources.used_all((x1, x2, y1, y2))  # drawn on a diagram (feature 19, D78)
+        _sources.used_all((x1, x2, y1, y2))  # drawn on a diagram
 
         if iso_symb is None:
             if path is None:
@@ -888,7 +888,7 @@ class PropertyPlot:
                 if self.x_symb in iso_dict.keys() or self.y_symb in iso_dict.keys():
                     path = "straight"
                 elif not iso_dict and _same(begin_state, end_state, "s"):
-                    path = "isentropic"  # s[2] = s[1] (D59)
+                    path = "isentropic"  # s[2] = s[1]
                 elif not iso_dict:
                     path = "unknown"
                 else:

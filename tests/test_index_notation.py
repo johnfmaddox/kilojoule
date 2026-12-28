@@ -1,6 +1,6 @@
-"""Tests for index notation (roadmap feature 25, step 3): kj.Index,
+"""Tests for index notation: kj.Index,
 kj.tensor, the Kronecker delta and the permutation symbol, in plain Python
-and on a %%kilojoule line (D185-D190)."""
+and on a %%kilojoule line."""
 
 import logging
 

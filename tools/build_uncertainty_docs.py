@@ -110,7 +110,7 @@ def build() -> str:
     users = _users()
     counts = {kind: sum(1 for entry in data.values() if entry["found"] == kind) for kind in _READ}
     lines = [
-        "---", "title: Uncertainty data", "updated: 2026-12-27", "---", "",
+        "---", "title: Uncertainty data", "updated: 2026-12-28", "---", "",
         "# Uncertainty data", "",
         "The uncertainties [property values carry](uncertainty.md#properties): what each source reports, where the "
         "figure was read, and kiloJoule's own estimates for the sources that state none. This page is written from the "
@@ -120,7 +120,7 @@ def build() -> str:
         f"(mostly NIST's WebBook), and {counts['none']} that state no uncertainty.", "",
         "> [!warning] Check before relying on one",
         ">",
-        "> The figures were collected in one pass and spot-checked, not verified one by one. A figure read from an "
+        "> The figures have been spot-checked against their sources, not checked one by one. A figure read from an "
         "abstract or from another publication is the weakest. To correct one, edit "
         "`kilojoule/_uncertainty/data/reported.json` and run this tool.", "",
         "## kiloJoule's estimates", "",

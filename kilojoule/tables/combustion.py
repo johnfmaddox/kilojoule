@@ -344,7 +344,7 @@ class Table(_table.Table):
             self.kind, file = "gas", GAS_DIR / f"{gas}.csv"
         super().__init__(file=file, unit_system=unit_system, verbose=verbose)
         self.table_name = name
-        # a gas table's values are in its gas's units, kJ/kmol_N2 (feature 5)
+        # a gas table's values are in its gas's units, kJ/kmol_N2
         self._substance = None
         if self.kind == "gas":
             self._substance = _registry_substance("air" if file.stem == "air" else file.stem)
@@ -433,7 +433,7 @@ class Table(_table.Table):
 
     def _in_row_units(self, value, row):
         """A formation or fuels table value in its row's substance's units,
-        kJ/kmol_CO2 (feature 5)"""
+        kJ/kmol_CO2"""
         substance = _registry_substance(self.df.loc[row, self._name_column])
         return value if substance is None else with_substance(value, substance)
 

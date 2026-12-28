@@ -707,4 +707,4 @@ print(A.uncertainty, "|", A.relative_uncertainty, "|", A.is_exact, "|", A.magnit
 | `uncertainty.properties` | `False`: a property value has only its inputs' uncertainty |
 | `uncertainty.track` | `False`: nothing is followed, and every value is exact |
 
-These change what a result's uncertainty is, so they go in a notebook's `kj.setup(uncertainty={...})` or in a profile, where a reader can see them, and not in your own `kilojoule.toml`. For five figures on every value, as before, set `display.significant_figures = 5`.
+These change what a result's uncertainty is, so they go in a notebook's `kj.setup(uncertainty={...})` or in a profile, where a reader can see them, and not in your own `kilojoule.toml`. For five figures on every value, as in kiloJoule 0.6, set `display.significant_figures = 5`.

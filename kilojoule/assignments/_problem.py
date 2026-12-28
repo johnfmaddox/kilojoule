@@ -1,4 +1,4 @@
-"""Building one problem folder (roadmap feature 21; D145-D147)
+"""Building one problem folder
 
 :func:`build_problem` makes the three folders of a problem folder's
 layout (see :mod:`._layout`) from its source notebook, whatever the
@@ -119,7 +119,7 @@ def find_problem(path: str | Path) -> ProblemFolder:
     if not found:
         old = sorted((path / SOLUTION_FOLDER).glob(f"*{SOLUTION_SUFFIX}.ipynb"))
         if old:
-            raise ValueError(f"{path} is in the older layout, its source in {SOLUTION_FOLDER}/: move it with "
+            raise ValueError(f"{path} has its source in {SOLUTION_FOLDER}/, not at its top: move it with "
                              f"kilojoule assignments layout \"{path}\"")
         raise ValueError(f"{path} isn't a problem folder: it has no notebook at its top")
     if len(found) > 1:
@@ -148,15 +148,14 @@ class ProblemBuild:
     :ivar student: the student version's export
     :ivar solution: the solution handed out (``Solution/``)
     :ivar rubric: the rubric written, if the notebook has rubric markers
-    :ivar answers: the answers file and hash files written (roadmap
-        feature 23, D137, D146)
-    :ivar markdown: the Markdown exports (D147)
+    :ivar answers: the answers file and hash files written
+    :ivar markdown: the Markdown exports
     :ivar exports: the solution's PDF and HTML, as made
     :ivar run_errors: errors from running the student version (``run=True``)
     :ivar version: the version built (``version="B"``), a
         :class:`~kilojoule.problems._vary.Version`
     :ivar unchecked: students can't check their answers, since it's only
-        an exam problem (D207)
+        an exam problem
     :ivar warnings: anything to check
     """
 
@@ -218,7 +217,7 @@ class ProblemBuild:
 def execute_in_place(notebook: str | Path, kernel_name: str | None = None, timeout: int = 600) -> List[str]:
     """Run a notebook from the top in its own folder and save it with
     its outputs, in the JSON style it had. The kernel gets the notebook's
-    path in ``KILOJOULE_NOTEBOOK``, so its ``kj.export_html()`` cells work
+    path in ``KILOJOULE_NOTEBOOK``, so its ``export_html()`` cells work
     as they do in Jupyter.
 
     :returns: the errors its cells raised, as ``"cell N: Name: value"``
@@ -255,7 +254,6 @@ def execute_in_place(notebook: str | Path, kernel_name: str | None = None, timeo
     return errors
 
 
-# D86, roadmap feature 23, D137, D207, D146, roadmap feature 22, D129-D132
 def build_problem(problem: str | Path, pdf: bool = True, exports: bool = True, rubric: bool | None = None,
                   run: bool = False, execute: bool = False, overwrite: bool = False, profile: str | None = None,
                   style: dict | None = None, preamble: str | None = None, engine: str | None = None,
@@ -336,7 +334,7 @@ def build_problem(problem: str | Path, pdf: bool = True, exports: bool = True, r
 
     result.worksheet = export_worksheet(found.notebook, pdf=pdf, profile=profile, style=style,
                                         preamble=preamble, engine=engine, codes=codes, extra=extra)
-    # the student version made next carries the new page map, so a warning that the old one doesn't is moot
+    # the student version is made next, with the new page map: no need to warn that the one there doesn't have it
     result.warnings += [f"worksheet: {w}" for w in result.worksheet.warnings
                         if "doesn't carry this page map" not in w]
     result.student = export_student(found.notebook, output=found.student, overwrite=overwrite, checks=checks)
@@ -357,7 +355,7 @@ def build_problem(problem: str | Path, pdf: bool = True, exports: bool = True, r
             result.warnings += [f"rubric: {w}" for w in made.build.warnings]
         except FileExistsError as e:
             result.warnings.append(f"rubric kept as it is: {e}")
-    # every item's answers for grading; the find answers' hashes beside the notebooks that check them (D137, D146)
+    # every item's answers for grading; the find answers' hashes beside the notebooks that check them
     student_folder, solution_folder = found.student.parent, found.solution.parent
     result.answers = write_answers(found.notebook, answers=found.answers, build=built, title=built.title,
                                    hashes=[solution_folder] + ([student_folder] if checks == "find" else []),
@@ -376,7 +374,7 @@ def build_problem(problem: str | Path, pdf: bool = True, exports: bool = True, r
                 continue
             if target.is_file():
                 result.exports.append(target)
-    # each notebook as Markdown, to read without Jupyter (D147)
+    # each notebook as Markdown, to read without Jupyter
     for notebook, output, links in ((found.student, found.student.with_suffix(".md"), student_folder),
                                     (found.solution, found.solution.with_suffix(".md"), solution_folder),
                                     (found.notebook, found.instructor / f"{found.name}.md", found.folder)):
@@ -384,7 +382,7 @@ def build_problem(problem: str | Path, pdf: bool = True, exports: bool = True, r
             result.markdown.append(export_markdown(notebook, output, source_dir=links, files=MARKDOWN_FILES).path)
     if run:
         result.run_errors = [e for e in run_notebook(found.student)]
-    # a problem in a bank: the library formulas its source calls, for search (feature 22, D128)
+    # a problem in a bank: the library formulas its source calls, for search
     from ..problems import refresh_formulas
 
     try:

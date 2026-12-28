@@ -1,8 +1,8 @@
 """
     _quantity
     ~~~~~~~~~
-    What kiloJoule's Quantity does with an uncertainty (roadmap feature
-    28): :class:`Uncertain`, which :mod:`kilojoule.units` mixes into it.
+    What kiloJoule's Quantity does with an uncertainty: :class:`Uncertain`,
+    which :mod:`kilojoule.units` mixes into it.
 
     Each operation calculates as it always did, then gives the result the
     :class:`~._core.Spread` its operands' give it: by the first-order rule
@@ -252,7 +252,7 @@ class Uncertain:
             quantity, or text (``"2 %"``, ``"1 mm"``)
         :param relative: whether `error` is a fraction of the value
             (``0.02`` for 2 %)
-        :returns: a copy; the value itself is a plain number, as before
+        :returns: a copy; its value is still a plain number
         """
         new = _core.without(self)
         if not _core.is_numeric(self._magnitude):
@@ -734,7 +734,7 @@ class Uncertain:
         _core.attach(self, _placed(mine, key, np.shape(self._magnitude), theirs, factor))
 
     def __iter__(self):
-        elements = super().__iter__()  # a TypeError here, for a value that isn't an array, as before
+        elements = super().__iter__()  # raises TypeError for a value that isn't an array, as pint does
         mine = _get(self)
         if mine is None or not _core.tracking():
             return elements

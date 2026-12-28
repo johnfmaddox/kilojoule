@@ -227,7 +227,7 @@ _FLUIDS_POST_RULES = {
 
 
 # the processes table's columns: heat transfer and work, per unit mass, in
-# all and per unit time (D57)
+# all and per unit time
 _PROCESSES = {
     "q": "specific energy",
     "w": "specific energy",
@@ -249,7 +249,7 @@ class Preset:
     overrides: dict = field(default_factory=dict)  # (system, column): units
     settings: dict = field(default_factory=dict)  # params, as for params.update
     description: str = ""
-    differences: bool = False  # fill in the processes table's Delta_ columns (D60)
+    differences: bool = False  # fill in the processes table's Delta_ columns
 
 
 _ABSOLUTE = {"SI": "K", "kSI": "K", "USCS": "degR"}
@@ -281,7 +281,7 @@ PRESETS = {
 #: don't depend on its preset.
 #: Columns every states table has but no preset shows until they get a
 #: value: a species' partial pressure and molar h, s and g, which fix()
-#: fills in a mixture state's species rows (D63)
+#: fills in a mixture state's species rows
 SPECIES_COLUMNS = {
     "p_i": "pressure",  # partial pressure, p_i[2, 'CO2']
     "h_molar": "molar specific energy",
@@ -290,7 +290,7 @@ SPECIES_COLUMNS = {
 }
 
 #: Other columns every states table has but no preset shows: the Gibbs
-#: function per unit mass, g = h - T s (D65)
+#: function per unit mass, g = h - T s
 UNSHOWN_COLUMNS = {
     "g": "specific energy",
 }
@@ -298,7 +298,7 @@ UNSHOWN_COLUMNS = {
 #: Columns ``from kilojoule.symbols import *`` doesn't bind: a notebook's
 #: ``g`` is gravity, which re-running the import cell would replace. The
 #: column is ``kj.g``, and ``g[2] = …`` in a ``%%kilojoule`` cell binds it
-#: (D6); ``Delta_g`` is bound.
+#: (``Delta_g`` is bound).
 UNEXPORTED_COLUMNS = frozenset({"g"})
 
 COLUMNS = {}
@@ -312,11 +312,11 @@ for _name, _kind in [*SPECIES_COLUMNS.items(), *UNSHOWN_COLUMNS.items()]:
 PROCESS_COLUMNS = dict(_PROCESSES)
 
 #: States columns for a substance's constants, which have no ``Delta_``
-#: column: their change over a process is noise, or zero (D60)
+#: column: their change over a process is noise, or zero
 CONSTANT_PROPERTIES = frozenset({"M", "R", "c_v", "c_p"})
 
 #: The processes table's ``Delta_`` columns: the change over a process in
-#: each states column with units, other than the constants (D60)
+#: each states column with units, other than the constants
 DIFFERENCE_COLUMNS = [
     f"Delta_{name}"
     for name, kind in COLUMNS.items()
@@ -325,7 +325,7 @@ DIFFERENCE_COLUMNS = [
 
 #: Kinds of states columns that add over a process's streams: amounts,
 #: volumes and exergies. A process with several inlets or outlets gets
-#: Σ out − Σ in in their ``Delta_`` columns, and none in the others' (D65).
+#: Σ out − Σ in in their ``Delta_`` columns, and none in the others'.
 EXTENSIVE_KINDS = frozenset({
     "mass", "mass flow rate", "amount", "volume", "volumetric flow rate", "energy", "power",
     "mass, dry air", "mass, water", "mass flow rate, dry air", "mass flow rate, water",
@@ -335,7 +335,7 @@ EXTENSIVE_KINDS = frozenset({
 @dataclass(frozen=True)
 class Flow:
     """A processes column worked out from its states' values, each
-    weighted by the state's own amount (D65)"""
+    weighted by the state's own amount"""
 
     source: str  # the states column weighted: "h"
     basis: str  # "amount" (m, or N·M) or "rate" (mdot)
@@ -343,7 +343,7 @@ class Flow:
     kind: str  # kind of quantity, for its units
 
 
-#: The processes table's flow-weighted columns (D65): the change over a
+#: The processes table's flow-weighted columns: the change over a
 #: process, Σ out − Σ in, with each state's value weighted by its own
 #: amount, and the enthalpy flowing in and out. Filled, as the
 #: ``Delta_`` columns are, when every state has the amount and the value.
@@ -638,7 +638,7 @@ def make_states() -> QuantityTable:
 def make_processes(states: QuantityTable) -> ProcessTable:
     """The ``processes`` table that ``import kilojoule`` creates, with
     every column, and the thermo preset's columns shown, in kSI units
-    (D57)
+
 
     :param states: the ``states`` table, where its processes' states are
     """
@@ -945,7 +945,7 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
     _, kept = bind_names(_notebook_namespace())
     from kilojoule.references import _sources
 
-    _sources.clear()  # kj.Sources() lists what this run uses (feature 19)
+    _sources.clear()  # kj.Sources() lists what this run uses
     from ._showcalc import labels, unknowns
 
     unknowns.reset()

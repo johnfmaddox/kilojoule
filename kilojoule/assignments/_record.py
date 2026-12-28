@@ -1,5 +1,4 @@
-"""What a build was made from, and whether that has changed (roadmap
-feature 24, step 5)
+"""What a build was made from, and whether that has changed
 
 A build leaves a small file that lists what it read, with each file's
 SHA-256, and what it wrote: ``Instructor/.kilojoule-build.json`` in a
@@ -9,8 +8,8 @@ without building anything, for an editor to show and for
 ``kilojoule course build`` to build only what's out of date.
 Neither file is published.
 
-A folder built before there was a record is judged by its student
-version, which names the source it was made from.
+A folder with no record is judged by its student version, which names the
+source it was made from.
 """
 
 from __future__ import annotations
@@ -134,7 +133,7 @@ def _changed(record: dict, folder: Path) -> str:
 
 def _other_checks(notebook: Path, had: str) -> str:
     """Whether a build that chose the students' checks from the problem's
-    ``kind`` (`had`) would now choose others (D207)"""
+    ``kind`` (`had`) would now choose others"""
     try:
         now = default_checks(notebook)
     except ValueError:
@@ -181,7 +180,7 @@ def problem_status(problem: Path, versions: bool = True) -> BuildStatus:
         status.when, status.warnings = record.get("when", ""), list(record.get("warnings", ()))
         if status.state != "stale":
             status.why = _changed(record, found.folder)
-            had = record.get("checks", "find")  # what every build did before it was recorded
+            had = record.get("checks", "find")  # a record without it: the default
             if not status.why and had != "asked for":
                 status.why = _other_checks(found.notebook, had)
             status.state = "stale" if status.why else "built"
@@ -305,7 +304,7 @@ def assignment_status(manifest: str | Path) -> BuildStatus:
             (f"{Path(name).stem}: {why}" for name, had in record.get("checks", {}).items()
              if (why := _other_checks(folder / name, had))), "")
         status.state = "stale" if status.why else "built"
-    elif manifest.with_name(f"{status.name}-Worksheet.json").is_file():  # built before there was a record
+    elif manifest.with_name(f"{status.name}-Worksheet.json").is_file():  # built, but with no record
         made = manifest.with_name(f"{status.name}-Worksheet.json").stat().st_mtime
         newer = [p for p in (manifest, *(c.notebook for c in choices if c.source is not None))
                  if p.is_file() and p.stat().st_mtime > made]

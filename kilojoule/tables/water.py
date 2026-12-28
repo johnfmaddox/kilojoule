@@ -23,7 +23,7 @@
     ======================  ==============================  ===========
 
     ``c_p_f`` and ``c_p_g`` are the same as ``cp_f`` and ``cp_g``. The
-    values differ slightly from the old table's.
+    values differ slightly from that table's.
 
     To move a notebook, use realfluid directly. It gives any state, not
     only saturation (``x=0`` is the saturated liquid, ``x=1`` the
@@ -63,7 +63,7 @@ To move to realfluid, which gives any state (x=0 is the saturated liquid, x=1 th
     water.h(T=T, x=1) - water.h(T=T, x=0)    # was h_fg(T)
     water.sigma(T=T, x=0)                    # was sigma_f(T)
 
-The values differ slightly from the old table's. help(kilojoule.tables.water) repeats this."""
+The values differ slightly from that table's. help(kilojoule.tables.water) repeats this."""
 
 # Point the warning at the notebook's import, past the import machinery.
 _PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

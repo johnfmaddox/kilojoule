@@ -1,4 +1,4 @@
-"""Reactions as processes (feature 18, D66): a reaction's species fill
+"""Reactions as processes: a reaction's species fill
 the states of a process with several inlets and outlets, and its sums
 use the formation basis; reactions with groups, and complete combustion"""
 

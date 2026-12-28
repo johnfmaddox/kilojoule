@@ -1,4 +1,4 @@
-"""Browsing the formula library with widgets (roadmap D53)::
+"""Browsing the formula library with widgets::
 
     kj.formulas.browse()
     kj.formulas.browse("Nusselt", flow="external")

@@ -1,4 +1,4 @@
-"""The labels of a version's drawings (roadmap feature 22, step 5, D130)
+"""The labels of a version's drawings
 
 A version is a copy of its problem with other given values, and the
 drawings its statement shows are copied with it. A label such as

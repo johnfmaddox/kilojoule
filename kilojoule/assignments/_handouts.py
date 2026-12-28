@@ -1,5 +1,4 @@
-"""What each copy's student is handed, in a folder of its own (roadmap
-feature 22, step 6)
+"""What each copy's student is handed, in a folder of its own
 
 ``<name>-Handouts/48217/`` holds copy 48217's exam as a PDF and the
 student version of each problem it was dealt, with the copy's number

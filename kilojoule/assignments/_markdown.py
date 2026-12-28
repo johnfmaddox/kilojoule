@@ -1,4 +1,4 @@
-"""A notebook as Markdown (roadmap D147)
+"""A notebook as Markdown
 
 ``build`` writes each of a problem's notebooks as Markdown beside it, in
 ``Student/``, ``Solution/`` and ``Instructor/``, to read without Jupyter:
@@ -229,7 +229,7 @@ def export_markdown(notebook: str | Path, output: str | Path | None = None, sour
     nb = json.loads(notebook.read_bytes().decode("utf-8"))
     files = files or f"{path.stem}_files"
     if files != f"{path.stem}_files":
-        shutil.rmtree(path.parent / f"{path.stem}_files", ignore_errors=True)  # an older export's
+        shutil.rmtree(path.parent / f"{path.stem}_files", ignore_errors=True)  # one written with the default folder
     text, images = notebook_markdown(nb, notebook.name, files_dir=files,
                                      source_dir=Path(source_dir or notebook.parent), out_dir=path.parent)
     path.parent.mkdir(parents=True, exist_ok=True)

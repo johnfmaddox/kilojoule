@@ -1,4 +1,4 @@
-"""The solution handed out (roadmap D145)
+"""The solution handed out
 
 ``build`` writes ``Solution/<name>-Solution.ipynb`` from a problem's
 source: the same cells with their outputs, less what's only for grading.

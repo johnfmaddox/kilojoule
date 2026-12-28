@@ -49,7 +49,7 @@ multiplication_symbol = r" \cdot "
 # post rules (Density -> \rho, dudx -> du/dx, ...).
 pre_latex_substitutions = {}
 post_latex_substitutions = {}
-# The tables' names from when sympy did the symbol step, kept for old code
+# The tables' names in kiloJoule 0.6, kept for code that still uses them
 pre_sympy_latex_substitutions = pre_latex_substitutions
 post_sympy_latex_substitutions = post_latex_substitutions
 
@@ -72,7 +72,7 @@ name_latex = dict(DEFAULT_NAME_LATEX)
 # significant figures of values in %%kilojoule output and Summary
 # (kilojoule.params["display.significant_figures"]): a number, and whether
 # a value with an uncertainty is shown to its last certain digit instead
-# ("auto", roadmap feature 28)
+# ("auto")
 EXACT_FIGURES = 5
 significant_figures = EXACT_FIGURES
 auto_figures = True
@@ -208,8 +208,7 @@ check_tolerance = 1e-6
 
 #: show unit conversions in a calculation's substituted form as factors
 #: equal to one, (1 kJ / 1 kPa·m³); a ``#[factors=off]`` or
-#: ``#[factors=on]`` marker decides for one statement (roadmap feature 16;
-#: see :mod:`kilojoule._showcalc.conversions`)
+#: ``#[factors=on]`` marker decides for one statement (see :mod:`kilojoule._showcalc.conversions`)
 conversion_factors = True
 
 

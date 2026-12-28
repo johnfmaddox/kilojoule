@@ -1,4 +1,4 @@
-"""The optimizer's calls (roadmap feature 14): ``maximize``, ``minimize``,
+"""The optimizer's calls: ``maximize``, ``minimize``,
 ``target`` and ``tradeoff``.
 
 Design variables are declared with :func:`~kilojoule._showcalc.unknowns.Design`;
@@ -91,7 +91,6 @@ def _request(kind, objective, over, value=None, tol=None, goals=None, points=Non
     return True
 
 
-# roadmap feature 14, D29
 class Front:
     """What ``kj.tradeoff()`` gives: the designs where no objective can
     get better without another getting worse, a row for each::
@@ -298,7 +297,7 @@ def minimize(objective: Any, /, *equations: str | Equation, over: Sequence | Non
 
 @_optimization
 def target(objective: Any, value: float | Quantity, /, *equations: str | Equation, over: Sequence | None = None,
-           tol: float | Quantity | None = None, method: str | None = None) -> Solution | None:  # D30
+           tol: float | Quantity | None = None, method: str | None = None) -> Solution | None:
     """Pick the design that brings a result closest to a value::
 
         kj.target(dp, Quantity(50, "kPa"))     # in a %%kilojoule cell
@@ -339,7 +338,7 @@ def target(objective: Any, value: float | Quantity, /, *equations: str | Equatio
 
 @_optimization
 def tradeoff(*equations: str | Equation, maximize: Any = None, minimize: Any = None, target: Any = None,
-             over: Sequence | None = None, points: int | None = None) -> Front | None:  # D29
+             over: Sequence | None = None, points: int | None = None) -> Front | None:
     """Find the designs that trade one objective off against another:
     the ones where no objective can get better without another getting
     worse::

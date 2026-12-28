@@ -2,7 +2,7 @@
     styles
     ~~~~~~
     How ``%%kilojoule`` output highlights a symbol or a line, by its role
-    (roadmap feature 2, "Styles by role").
+    ("Styles by role").
 
     Each role has a :class:`Style`, a mark ahead of the symbol or under
     it, a color, a decoration, or any of them together, set in one place,
@@ -28,11 +28,11 @@
       is missing"
     - ``known``: a name or table entry with a value, in a calculation's
       symbolic form (no style)
-    - ``solved``: a name or table entry whose value the solver found
-      (roadmap feature 4), in the solver's report and where later lines
-      use it (no style; a check mark with ``styles.mark_resolved``)
+    - ``solved``: a name or table entry whose value the solver found, in the
+      solver's report and where later lines use it (no style; a check mark
+      with ``styles.mark_resolved``)
     - ``optimized``: a design variable the optimizer has picked a value
-      for (roadmap feature 14), in its report and where later lines use
+      for, in its report and where later lines use
       it (no style; a filled diamond with ``styles.mark_resolved``)
     - ``result``: a calculation's result, the ``r`` stage (no style)
     - ``emphasis``: a line marked ``#[emph]``, or ``Equation(...,
@@ -42,7 +42,7 @@
       first); ``Style()`` sets it as the value is set
 
     What has no value yet is gray, with a small mark raised ahead of
-    it, where an exponent would sit on the other side (D228): a line
+    it, where an exponent would sit on the other side: a line
     with one is no taller than a line without, and its parentheses keep
     their size, which a mark under the symbol doesn't manage (it adds
     60 to 100% to the line spacing where the symbol is in parentheses).
@@ -52,7 +52,7 @@
     shape. A value that has been found, by the solver or the optimizer,
     is an ordinary value, so by default it looks like one;
     ``params["styles.mark_resolved"] = True`` marks both
-    (:data:`RESOLVED`, D214). ``emphasis`` is a black rule (D213).
+    (:data:`RESOLVED`). ``emphasis`` is a black rule.
 
     A style is expanded into plain LaTeX (``{}^{...}``, ``\\underset``,
     ``\\color``, ``\\underline``, ``\\boxed``, ``\\boldsymbol``,
@@ -146,7 +146,7 @@ DECORATIONS = tuple(_DECORATIONS)
 
 #: mark: its LaTeX, drawn ahead of the symbol or under it. These are the ones pdfLaTeX,
 #: XeLaTeX and LuaLaTeX (with ``amssymb``), MathJax 2 and 3, and KaTeX
-#: all draw (checked 2026-12-26); a filled star or a filled triangle has
+#: all draw; a filled star or a filled triangle has
 #: no glyph in Latin Modern Math, which nbconvert's PDFs use
 MARKS = {
     "?": "?",

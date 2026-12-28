@@ -224,8 +224,8 @@ REFERENCES = (
              "viscosity in micropoise and conductivity in microwatts/(cm K)",
     ),
     # ---- humid air transport (CoolProp's HAPropsSI mixes dry air and water
-    # vapor); DOIs checked against Crossref 2026-12-23. HAPropsSI's source
-    # comment cites Tsilingiris as 2009, pages 1098-1010.
+    # vapor). HAPropsSI's source comment cites Tsilingiris as 2009, pages
+    # 1098-1010; Crossref has 2008, as here.
     Reference(
         key="Tsilingiris2008", authors=("P. T. Tsilingiris",), year=2008,
         title="Thermophysical and transport properties of humid air at temperature "
@@ -361,8 +361,7 @@ REFERENCES = (
         doi="10.1063/1.1407866", url="https://srd.nist.gov/jpcrdreprint/1.1407866.pdf",
         access="free to read (NIST reprint)",
     ),
-    # ---- convection correlations (kilojoule.formulas, heat_transfer); DOIs
-    # checked against Crossref 2026-12-22
+    # ---- convection correlations (kilojoule.formulas, heat_transfer)
     Reference(
         key="Dittus1930", authors=("F. W. Dittus", "L. M. K. Boelter"), year=1930,
         title="Heat Transfer in Automobile Radiators of the Tubular Type",
@@ -1576,7 +1575,7 @@ REFERENCES = (
         publication="Adv. Heat Transfer", volume="6", pages="503-564",
         doi="10.1016/S0065-2717(08)70153-9", access=_PAYWALLED,
     ),
-    # ---- software, for kj.Sources() (feature 19); keyed by name when there's
+    # ---- software, for kj.Sources(); keyed by name when there's
     # no paper to cite; kiloJoule's own comes from CITATION.cff (kilojoule.references._citation).
     # A long author list ends in "et al." (BibTeX "and others").
     Reference(

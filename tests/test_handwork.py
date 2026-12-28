@@ -1,5 +1,4 @@
-"""kilojoule.assignments: hand work beside the code (roadmap feature 20,
-step 5, D92): matching a hand-work PDF's pages to the worksheet's page
+"""kilojoule.assignments: hand work beside the code: matching a hand-work PDF's pages to the worksheet's page
 map, placing them before each part's heading in the PDF and HTML exports,
 student versions carrying the map, and grading packets from the combined
 PDFs"""

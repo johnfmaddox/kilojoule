@@ -149,9 +149,8 @@ def test_resolve_cell_attachments_skips_cells_without_attachments():
 
 # ---------------------------------------------------------------------------
 # export_html()/export_pdf(): the "N issue(s) auto-repaired" warnings are
-# gated behind verbose=, since these are transparently fixed and not
-# something a caller needs to see by default (regression test for that
-# gating, not just the repair functions themselves above).
+# shown only with verbose=, since the repairs are complete and a caller
+# doesn't need to hear of them. (The repairs themselves are tested above.)
 # ---------------------------------------------------------------------------
 def _notebook_with_fixable_issues():
     return {

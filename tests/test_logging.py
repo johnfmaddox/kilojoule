@@ -144,7 +144,7 @@ def test_showcalc_verbose_shows_the_other_modules_messages_too(capsys):
 def test_decorated_functions_still_find_the_callers_variables(tmp_path, monkeypatch, capsys):
     """get_caller_namespace() skips verbose_logging's wrapper, so
     store_solution/check_solution without namespace= read the caller's
-    variables (a course notebook's check marks went missing without it)."""
+    variables."""
     import kilojoule.solution_hash as sh
 
     monkeypatch.chdir(tmp_path)

@@ -1,5 +1,4 @@
-"""kilojoule.assignments: a problem folder's layout and its build
-(roadmap feature 21, D145-D147): <name>.ipynb at the top is the source;
+"""kilojoule.assignments: a problem folder's layout and its build: <name>.ipynb at the top is the source;
 build writes Student/, Solution/ and Instructor/ from it"""
 
 import json
@@ -119,7 +118,7 @@ def test_a_folder_without_one_notebook_isnt_a_problem(tmp_path):
     old = tmp_path / "Old" / "Solution"
     old.mkdir(parents=True)
     (old / "Old-Solution.ipynb").write_text("{}", encoding="utf-8")
-    with pytest.raises(ValueError, match="older layout"):
+    with pytest.raises(ValueError, match="not at its top"):
         find_problem(tmp_path / "Old")
 
 
@@ -159,7 +158,7 @@ def test_each_folders_markdown_images_go_in_a_short_folder(tmp_path):
     plot["outputs"] = [{"output_type": "display_data", "data": {"image/png": png}, "metadata": {}}]
     nb["cells"].append(plot)
     (folder / "Wire.ipynb").write_text(json.dumps(nb, indent=1), encoding="utf-8")
-    (folder / "Solution" / "Wire-Solution_files").mkdir(parents=True)  # an older build's
+    (folder / "Solution" / "Wire-Solution_files").mkdir(parents=True)  # one written with the default folder
     build_problem(folder, pdf=False, exports=False)
     for md in ("Solution/Wire-Solution.md", "Instructor/Wire.md"):
         text = (folder / md).read_text(encoding="utf-8")
@@ -263,7 +262,7 @@ def test_the_worksheet_pdf_is_copied_to_student_and_solution(tmp_path):
 
 
 def old_example(tmp_path):
-    """An example as ME325 had them: the notebook in Jupyter/, figures in ../attachments, generated files"""
+    """An example that isn't in the layout: the notebook in Jupyter/, figures in ../attachments, generated files"""
     folder = tmp_path / "Ex7.3-Tube Bank"
     (folder / "Jupyter" / "student").mkdir(parents=True)
     (folder / "attachments").mkdir()
@@ -332,7 +331,7 @@ def test_a_folder_in_the_older_layout_moves_up(tmp_path):
     for name in ("Wire-Solution.pdf", "Wire-Solution.html", "Wire-Worksheet.tex", "Wire-Worksheet.json",
                  "Wire-Worksheet.pdf", "Wire-Rubric.md", "Wire-Hashes.json", ".Wire.ipynb.sage-jupyter2"):
         (folder / "Solution" / name).write_text("x", encoding="utf-8")
-    # what the older build put at the top: the student version and copies
+    # generated files at the top: the student version and copies
     student = {"cells": [], "metadata": {"kilojoule": {"generated_by": "kilojoule.export_student"}}}
     (folder / "Wire.ipynb").write_text(json.dumps(student), encoding="utf-8")
     (folder / "Wire-Worksheet.pdf").write_text("x", encoding="utf-8")

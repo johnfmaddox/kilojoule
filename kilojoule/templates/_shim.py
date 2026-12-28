@@ -1,14 +1,13 @@
 """
     _shim
     ~~~~~
-    What the old template modules do since ``setup()`` replaced them
-    (feature 9, D11): each warns with the lines that replace its
-    import, runs that ``setup()``, and gives the names
-    a template gave: every name ``from kilojoule.symbols import *``
-    gives, the functions and objects ``from kilojoule import *`` gave
-    before D56 (``setup``, ``states``, ``Summary``, ...), ``kj`` for the
-    new form, and the few the template gave that kilojoule no longer
-    exports. They go at kiloJoule 1.0.
+    What the deprecated template modules do. ``kj.setup()`` replaced them
+    in 0.7.0, and kiloJoule 1.0 removes them. Until then each one warns
+    with the lines that replace its import, runs that ``setup()``, and
+    gives the names it gave in 0.6: every name ``from kilojoule.symbols
+    import *`` gives, the functions and objects ``from kilojoule import *``
+    gave (``states``, ``Summary``, ...), and the few of its own. It also
+    gives ``kj``, for the lines that replace it.
 
     A template module is these two lines::
 
@@ -43,9 +42,9 @@ _HUMID_AIR_UNITS = {
 }
 
 
-#: what ``from kilojoule import *`` gave before D56 besides the names
+#: what ``from kilojoule import *`` gave before 0.7.0 besides the names
 #: ``from kilojoule.symbols import *`` gives now
-_BEFORE_D56 = (
+_BEFORE_0_7 = (
     "setup", "params", "Style", "realfluid", "idealgas", "humidair", "solid", "constants",
     "ureg", "Summary", "Equation", "formulas", "Formula", "Text", "Design", "maximize",
     "minimize", "target", "tradeoff", "Calculations", "set_latex", "QuantityTable",
@@ -55,7 +54,7 @@ _BEFORE_D56 = (
 
 
 def _other_packages():
-    """What ``from kilojoule import *`` gave before D56 that was never
+    """What ``from kilojoule import *`` gave before 0.7.0 that was never
     kiloJoule's: a notebook now imports these itself, and there is no
     ``kj.np``, ``kj.plt`` or ``kj.Image``"""
     from IPython.display import Image
@@ -124,7 +123,7 @@ def load(namespace: dict[str, Any]) -> list[str]:
     )
     kilojoule.setup(preset, units=units, T=T)
     names = {name: getattr(symbols, name) for name in symbols.__all__}
-    names.update({name: getattr(kilojoule, name) for name in _BEFORE_D56})
+    names.update({name: getattr(kilojoule, name) for name in _BEFORE_0_7})
     names.update(_other_packages())
     names.update(_extras(template, preset))
     namespace.update(names)

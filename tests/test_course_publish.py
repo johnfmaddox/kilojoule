@@ -1,6 +1,6 @@
 """kilojoule.course publish: a course file lists what students get and
-when, and publishing copies it into a clone of their repository (roadmap
-feature 21)"""
+when, and publishing copies it into a clone of their repository
+"""
 
 import datetime as dt
 import json
@@ -325,7 +325,7 @@ def test_problem_folders_inside_a_folder_publish_as_problems(tmp_path):
     assert not any("Rubric" in f for f in got)
 
 
-# ---------------------------------------------------------------- versions (feature 22, step 3)
+# ---------------------------------------------------------------- versions
 
 
 def varied_problem(root, name, letters=()):

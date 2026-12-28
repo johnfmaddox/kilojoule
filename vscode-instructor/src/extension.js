@@ -1,6 +1,6 @@
 // @ts-check
 // kiloJoule for instructors: building problems and assignments, publishing
-// a course, and grading (roadmap feature 24, step 5). The students' extension
+// a course, and grading. The students' extension
 // (vscode/) does the work the two share
 "use strict";
 

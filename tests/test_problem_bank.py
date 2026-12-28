@@ -1,6 +1,6 @@
-"""Problem banks (roadmap feature 22, step 1, D127, D128, D133): banks and
+"""Problem banks: banks and
 their places, problem IDs, problem.toml, search and the command line;
-authors, license, provenance and uses (D135)"""
+authors, license, provenance and uses"""
 
 import datetime
 import json
@@ -328,7 +328,7 @@ def test_the_command_line(bank, capsys):
     assert "0 problem(s) found; 4 problem(s) in 1 bank(s)" in capsys.readouterr().out
 
 
-# ------------------------------------------- authors, license, provenance, uses (D135)
+# ------------------------------------------- authors, license, provenance, uses
 
 
 def test_terms_are_read_however_theyre_written():

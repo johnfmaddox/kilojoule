@@ -151,7 +151,7 @@ def test_table_header_units_show_substance_subscripts():
     assert columns[2].endswith(r"[kg$_\mathrm{w}$/kg$_\mathrm{a}$]")  # two: kept
 
 
-# -- the table API (Refactor C, D34-D37)
+# -- the table API
 
 
 def _water_table():
@@ -196,7 +196,7 @@ def test_fix_recomputes_what_a_state_already_has():
     t, water = _water_table()
     t[1, "h"] = Quantity(999, "kJ/kg")
     t.fix(1, water, T=t[1, "T"], p=t[1, "p"])
-    assert t[1, "h"].magnitude == pytest.approx(209.4, abs=0.1)  # D35: replaced
+    assert t[1, "h"].magnitude == pytest.approx(209.4, abs=0.1)  # replaced
 
 
 def test_a_table_iterates_its_states_and_maps_its_columns():

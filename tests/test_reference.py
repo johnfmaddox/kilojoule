@@ -110,23 +110,6 @@ def test_a_starred_argument_isnt_read_as_emphasis():
         ":param \\*known: columns\n:param \\*\\*by_name: by name\n:param x: 2*x and y**2")
 
 
-@pytest.mark.parametrize("docstring, shown", [
-    ("A design variable: one the optimizer picks (roadmap\nfeature 14, D29), within a range", "A design variable: one the optimizer picks, within a range"),
-    ("every other column is (re)computed (D35).", "every other column is (re)computed."),
-    ("its QR codes (D115-D117; needs TeX's ``qrcode`` package)", "its QR codes (needs TeX's ``qrcode`` package)"),
-    ("as the check does (``kj.check_solutions``, D86)", "as the check does (``kj.check_solutions``)"),
-    ("the versions (D134; default: the file's, else version A for\n    all)", "the versions (default: the file's, else version A for\n    all)"),
-    # a note that starts a line of a field's text leaves the line its indentation
-    (":param versions: which each copy gets\n    (D134) by default the file's", ":param versions: which each copy gets\n    by default the file's"),
-    ("a problem (D128) in a bank", "a problem in a bank"),
-    # words that only look like a note are left alone
-    ("the coefficient (D_AB), the diameter (D) and D2", "the coefficient (D_AB), the diameter (D) and D2"),
-    ("no notes here (see the roadmap for more)", "no notes here (see the roadmap for more)"),
-])
-def test_a_decisions_number_is_left_out_of_the_reference(docstring, shown):
-    assert _read(_conf()._internal_notes, docstring) == shown
-
-
 # ------------------------------------------------- how the docstrings are written
 #
 # What the reference shows is written for whoever uses kiloJoule, in one style:
@@ -138,7 +121,7 @@ def test_a_decisions_number_is_left_out_of_the_reference(docstring, shown):
 #   as ``:ivar name:``), ``:returns:``, and ``:raises Error:``;
 # - the types are type hints on the signature, not words in the text, and a default isn't repeated:
 #   "(default: ...)" says what leaving an argument out means, when the signature doesn't;
-# - nothing about how it's done inside, and no decision's number: those go in a comment by the code.
+# - nothing about how it's done inside: that goes in a comment by the code.
 
 import ast
 import inspect
@@ -147,7 +130,6 @@ _FIELD = re.compile(r"^:(param|ivar|returns?|raises)\b")
 _NAMED = re.compile(r"^:(param|ivar) (?:\\?\*{0,2})(\w+):", re.M)
 _OTHER_LAYOUT = re.compile(r"^\s*(Args|Arguments|Parameters|Returns|Raises|Yields|Attributes|Examples?|Notes?):?\s*\n(\s*-{3,}\s*\n)?",
                            re.M)
-_DECISION = re.compile(r"\(D\d{1,3}\b|\bD\d{2,3}\)|roadmap feature|\(roadmap")
 
 
 def _constructor(cls):
@@ -239,8 +221,6 @@ def test_the_docstrings_the_reference_shows_are_in_one_style():
             wrong.append(f"{name}: its summary ends with a period")
         if "Default value" in text:
             wrong.append(f"{name}: '(Default value = ...)'; say what leaving it out means, '(default: ...)', or nothing")
-        if _DECISION.search(text):
-            wrong.append(f"{name}: a decision's number, which goes in a comment")
         if re.search(r"^:r?type\b", text, re.M):
             wrong.append(f"{name}: a :type or :rtype field; the type hint says it")
         if _OTHER_LAYOUT.search(text):

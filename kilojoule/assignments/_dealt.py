@@ -1,4 +1,4 @@
-"""What each copy of an assignment gets (roadmap feature 22, step 4, D131, D134)
+"""What each copy of an assignment gets
 
 An assignment file lists its problems by path, or by ID from a problem
 bank, and can draw some of them; ``versions:`` deals versions of them to

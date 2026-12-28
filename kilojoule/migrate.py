@@ -14,7 +14,7 @@ Outputs are left as they are, so re-run a notebook after migrating it.
 
 The rules:
 
-- ``comments-flag`` (D224): ``%%kilojoule --comments`` (``-c``) showed
+- ``comments-flag``: ``%%kilojoule --comments`` (``-c``) showed
   the cell's comments as text. Each comment it showed becomes a string,
   which the cell shows without a flag, and the flag is taken out.
   Comments it didn't show (in a loop's body, markers, ``#=`` lines) stay
@@ -23,11 +23,11 @@ The rules:
   ran the cell's code once for each value. The cell becomes a ``for``
   loop, which is shown as each equation once, then a line
   per pass. ``--repeat-n N`` (``-n``) becomes ``for _ in range(N):``.
-- ``passes-flag`` (D224): ``%%kilojoule --passes N`` set how many passes
+- ``passes-flag``: ``%%kilojoule --passes N`` set how many passes
   of every loop in the cell are shown. Each loop without a ``passes=`` of
   its own gets ``#[passes=N]`` on its ``for`` or ``while`` line, and the
   flag is taken out.
-- ``kilojoule-magic`` (D223): ``%%showcalc``, the cell magic's name until
+- ``kilojoule-magic``: ``%%showcalc``, the cell magic's name until
   kiloJoule 0.7.0, becomes ``%%kilojoule``, and the line magic
   ``%showcalc`` becomes ``%kilojoule``.
 - ``template-imports``: ``from kilojoule.templates.kSI_C import *`` (and
@@ -41,17 +41,17 @@ The rules:
 - ``humidair-object``: in a notebook that used a humid-air template,
   the ``humidair`` object is created in the notebook,
   ``air = humidair.Properties()``, and used as ``air``.
-- ``kj-namespace`` (D56): ``from kilojoule import *`` becomes
+- ``kj-namespace``: ``from kilojoule import *`` becomes
   ``import kilojoule as kj`` and ``from kilojoule.symbols import *``,
   and kiloJoule's functions and objects are reached through ``kj``:
   ``kj.setup(...)``, ``kj.states.fix(...)``, ``kj.Summary()``,
   ``kj.realfluid.Properties(...)``. A name the notebook binds itself
   is left alone. ``import numpy as np`` and ``import
   matplotlib.pyplot as plt`` are added where the notebook uses them.
-  ``#=`` lines keep ``formulas.NAME`` (D49).
-- ``nbgrader`` (roadmap D82, D83): nbgrader cell metadata (CoCalc's)
+  ``#=`` lines keep ``formulas.NAME``.
+- ``nbgrader``: nbgrader cell metadata (CoCalc's)
   marks what the student version removes; kiloJoule marks what it keeps
-  (:mod:`kilojoule.assignments`). Each cell CoCalc kept gets ``#[student]``
+  (:mod:`kilojoule.assignments`). Each cell nbgrader would keep gets ``#[student]``
   on its first line (``<!--[student]-->`` in Markdown, ``locked`` added for
   a locked or graded cell) unless it's part of the problem statement,
   which is kept without a mark. A cell with hidden tests gets a
@@ -274,7 +274,7 @@ def _long_flag(word: str) -> tuple:
 
 
 def deprecated_flags(magic_line: str) -> tuple:
-    """The cell magic's deprecated flags in `magic_line` (D224):
+    """The cell magic's deprecated flags in `magic_line`:
     ``(comments, passes, others)``. `comments` is ``True`` for
     ``--comments`` (``-c``), ``False`` for ``--no-comments`` (``-C``) and
     ``None`` for neither, the last one given if there are several;
@@ -483,7 +483,7 @@ def _comments_as_strings(body: str) -> str:
 
 
 def comments_to_strings(source: str) -> Optional[str]:
-    """Rule ``comments-flag`` (D224): a ``%%kilojoule --comments`` cell
+    """Rule ``comments-flag``: a ``%%kilojoule --comments`` cell
     (``-c``) with the comments the flag showed as strings, and without the
     flag. ``--no-comments`` (``-C``), which changed nothing, is taken out
     too.
@@ -573,7 +573,7 @@ def _mark_loops(body: str, count) -> str:
 
 
 def passes_to_markers(source: str) -> Optional[str]:
-    """Rule ``passes-flag`` (D224): a ``%%kilojoule --passes N`` cell with
+    """Rule ``passes-flag``: a ``%%kilojoule --passes N`` cell with
     ``#[passes=N]`` on each of its loops that has no ``passes=`` of its
     own, and without the flag. A cell with no loop only loses the flag,
     which did nothing there.
@@ -859,7 +859,7 @@ def humidair_object(source: str, context: Context) -> Optional[str]:
 
 # ------------------------------------------------------------ kj namespace
 
-#: what ``from kilojoule import *`` gave before D56 that is now reached
+#: what ``from kilojoule import *`` gave before 0.7.0 that is now reached
 #: as ``kj.<name>``; the math, Quantity, Unknown and the columns come with
 #: ``from kilojoule.symbols import *``
 KJ_NAMES = frozenset({
@@ -870,7 +870,7 @@ KJ_NAMES = frozenset({
     "states", "processes",
 })
 
-#: names ``from kilojoule import *`` gave before D56 that are gone, as
+#: names ``from kilojoule import *`` gave before 0.7.0 that are gone, as
 #: they are other packages': the notebook imports them itself
 _OWN_IMPORTS = {
     "np": "import numpy as np",
@@ -890,7 +890,7 @@ _STAR_IMPORT = re.compile(r"^(?P<indent>[ \t]*)from[ \t]+kilojoule[ \t]+import[ 
 
 
 def kj_namespace(source: str, context: Context) -> Optional[str]:
-    """Rule ``kj-namespace`` (D56): ``from kilojoule import *`` as the two
+    """Rule ``kj-namespace``: ``from kilojoule import *`` as the two
     import lines, and kiloJoule's functions and objects as ``kj.<name>``
 
     :raises ValueError: if the notebook uses a name that's gone with no
@@ -946,7 +946,7 @@ def kj_namespace(source: str, context: Context) -> Optional[str]:
 
 
 def kilojoule_magic(source: str) -> Optional[str]:
-    """Rule ``kilojoule-magic`` (D223): ``%%showcalc``, the cell magic's
+    """Rule ``kilojoule-magic``: ``%%showcalc``, the cell magic's
     name until kiloJoule 0.7.0, as ``%%kilojoule``, and the line magic
     ``%showcalc`` as ``%kilojoule``. The flags and the cell's code stay as
     they are."""

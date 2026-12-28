@@ -61,7 +61,7 @@ def test_the_fits_agree_with_coolprop_for_simple_gases(fluid, nasa):
 def test_coolprop_models_are_used_where_they_exist():
     N2 = realfluid.Properties("Nitrogen")
     assert N2.correlations == {}
-    # CoolProp's paper, then the papers it cites for nitrogen (feature 19)
+    # CoolProp's paper, then the papers it cites for nitrogen
     assert [r.key for r in N2.references] == [
         "Bell2014", "Span-JPCRD-2000", "Huber-IJT-2024-nitrogen", "Sotiriadou-IJT-2025-nitrogen",
         "Mulero-JPCRD-2012"]

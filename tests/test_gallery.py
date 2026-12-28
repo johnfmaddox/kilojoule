@@ -1,4 +1,4 @@
-"""Tests for kilojoule.gallery (roadmap feature 24, D217): each part draws
+"""Tests for kilojoule.gallery: each part draws
 its picture, and its code fits the notebook it goes in"""
 
 import ast

@@ -1,5 +1,4 @@
-"""Scanned worksheets sorted by their QR codes (roadmap feature 20, step 8,
-D119 and D121)
+"""Scanned worksheets sorted by their QR codes
 
 The scans here are made in Python: pages drawn with Pillow, each with the
 QR code its worksheet page would have, saved as an image PDF, as a

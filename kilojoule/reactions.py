@@ -39,13 +39,13 @@
     several species is written: ``"C3H8 + 5 (O2 + 3.76 N2) -> 3 CO2 +
     4 H2O + 18.8 N2"``. ``Reaction.reactants`` and ``Reaction.products``
     keep the groups, which a reacting process puts in its inlets and
-    outlets (``kj.processes.add(..., reaction=...)``, D66).
+    outlets (``kj.processes.add(..., reaction=...)``).
     :func:`complete` writes out complete combustion of a fuel with air.
 
     :func:`equilibrium` (``kj.equilibrium``) finds a mixture's chemical
     equilibrium by minimizing its Gibbs function under the element
     balances, as NASA's CEA does, and fills a state's species rows with
-    it (D67).
+    it.
 
     Source: the NASA Glenn thermodynamic database (McBride, Zehe and
     Gordon, NASA/TP-2002-211556) as distributed with NASA CEA, evaluated
@@ -623,7 +623,7 @@ def _and(items):
 
 def equilibrium(state: str | int, reactants: Sequence[str | int] | None = None, p: Quantity | None = None,
                 T: Quantity | None = None, h: Quantity | None = None, species: Sequence[str] | None = None,
-                trace: float = TRACE, table: Any = None) -> Equilibrium:  # D67
+                trace: float = TRACE, table: Any = None) -> Equilibrium:
     """Find the composition of an ideal-gas mixture at chemical
     equilibrium, and fill a state's species entries with it::
 

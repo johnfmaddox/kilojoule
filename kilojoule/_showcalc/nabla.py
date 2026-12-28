@@ -1,4 +1,4 @@
-"""Vector calculus on a ``%%kilojoule`` line (roadmap feature 25, step 4):
+"""Vector calculus on a ``%%kilojoule`` line:
 ``kj.grad(T, xy)`` is shown as ∇T, ``kj.div(q, xy)`` as ∇·q,
 ``kj.curl(V, xyz)`` as ∇×V and ``kj.laplacian(T, xy)`` as ∇²T. With
 ``#[expand]``, each is written out in its coordinates. The values are

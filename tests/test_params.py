@@ -28,7 +28,7 @@ def write(path, text):
 
 def test_exported_and_at_defaults():
     assert kilojoule.params is params
-    assert "params" not in kilojoule.__all__  # kj.params (D56)
+    assert "params" not in kilojoule.__all__  # kj.params
     assert params.changed() == {}
     assert params["display.significant_figures"] == "auto"
     assert params["display.table_significant_figures"] == 4

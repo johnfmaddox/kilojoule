@@ -1,4 +1,4 @@
-"""Tests for the cell magic's names (roadmap D223): ``%%kilojoule``, its
+"""Tests for the cell magic's names: ``%%kilojoule``, its
 short form ``%%kj``, and ``%%showcalc``, the name until kiloJoule 0.7.0,
 which still works and warns. Everything that reads a cell's first line
 takes all three (``kilojoule._magic``), and the migrate rule

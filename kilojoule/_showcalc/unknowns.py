@@ -1,4 +1,4 @@
-"""Unknowns in ``%%kilojoule`` (roadmap feature 3, incremental development).
+"""Unknowns in ``%%kilojoule`` (incremental development).
 
 A showcalc cell keeps going past a name that isn't defined yet. The name
 becomes an *unknown*, shown highlighted wherever it appears, and every
@@ -16,11 +16,11 @@ column's units. A name with none of these is a plain sympy symbol, and a
 line that adds it to a quantity can't be worked out; its target is still
 an unknown.
 
-Unknowns never become ordinary values in the notebook's namespace
-(guideline 3): they live in a :class:`Registry` kept for that namespace,
-so a plain cell that uses one gets ``NameError`` as usual. A name that
-held a value from an earlier run and is now an unknown is removed from
-the namespace, with a note.
+Unknowns never become ordinary values in the notebook's namespace, so
+that running a cell again gives the same result: they live in a
+:class:`Registry` kept for that namespace, so a plain cell that uses one
+gets ``NameError`` as usual. A name that held a value from an earlier run
+and is now an unknown is removed from the namespace, with a note.
 
 Each statement runs with :class:`LenientLocals` as its local namespace.
 Python looks a top-level name up there before the cell's globals, so an
@@ -43,14 +43,14 @@ is a family of unknowns, one for each index: ``cp[3]`` is an unknown of
 its own, in the units the name gives, and ``h[4] = cp[3]*dT`` with ``h``
 undefined makes ``h[4]`` one. Nothing is created for the name itself.
 
-A known value for such an element is different (roadmap D6, *auto
+A known value for such an element is different (*auto
 columns*): ``cp[3] = 4.18*kJ/kg/K`` with ``cp`` undefined adds a ``cp``
 column to the notebook's ``states`` table, binds ``cp`` to it and stores
 the value, with a note at the end of the cell that gives the line plain
 Python needs instead. :func:`reset` (``setup()``) takes the column away
 again, so running the notebook from the top starts clean.
 
-``x = ...`` is a *placeholder* (roadmap D85): ``x`` is an unknown with
+``x = ...`` is a *placeholder*: ``x`` is an unknown with
 nothing to calculate it from, listed as still to do, in the units of a
 unit comment (``Wdot_T = ...   # [MW]``) or else those its name gives.
 The student version of a notebook asks for its answers this way
@@ -58,7 +58,7 @@ The student version of a notebook asks for its answers this way
 
 Every unknown a line makes keeps that line's right side, as written and
 worked out with the unknowns as symbols where that's possible, for the
-solver (roadmap feature 4): ``h = c_p*(T_2 - T_1)`` is an equation in
+solver: ``h = c_p*(T_2 - T_1)`` is an equation in
 ``h`` and ``T_2``.
 
 ``%%kilojoule --strict`` turns all of this off.
@@ -136,7 +136,7 @@ def _classes():
 
 def element_symbol(base: str, index: int | tuple[int, int]) -> sympy.Basic:
     """The symbol of element `index` of unknown vector or matrix `base`,
-    ``d[1]`` (roadmap feature 25)"""
+    ``d[1]``"""
     shown = ",".join(str(i) for i in index) if isinstance(index, tuple) else str(index)
     symbol = _classes()[2](f"{base}[{shown}]")
     symbol.kilojoule_base, symbol.kilojoule_index = base, index
@@ -162,7 +162,7 @@ def _unknown_symbols(magnitude) -> set:
 
 def _unknown_functions(magnitude) -> set:
     """kiloJoule's unknown functions applied in `magnitude`, ``T(t)`` or
-    ``T(0)`` (``Unknown(units, of=t)``, roadmap feature 4 step 5)"""
+    ``T(0)`` (``Unknown(units, of=t)``)"""
     from . import calculus
 
     if calculus.FunctionQuantity is None:
@@ -243,7 +243,7 @@ def unknown_names(value: Any) -> set:
 @dataclass(frozen=True)
 class Declaration:
     """What ``Unknown(...)`` says about an unknown besides its units: a
-    starting guess and bounds for the solver (roadmap feature 4). Each is
+    starting guess and bounds for the solver. Each is
     in the unknown's units (a temperature in K or °R, shown in °C or °F),
     or a plain number for an unknown with no units."""
 
@@ -255,11 +255,10 @@ class Declaration:
     values: tuple | None = None
     """for a design variable from a list, the values allowed"""
     design: bool = False
-    """whether ``Design(...)`` made it: a variable the optimizer picks
-    (roadmap feature 14), which the equations leave free"""
+    """whether ``Design(...)`` made it: a variable the optimizer picks,
+    which the equations leave free"""
 
 
-# roadmap feature 4 (the solver); D101: an unknown function
 def Unknown(units: str | None = None, *, name: str | None = None, guess: Quantity | float | None = None,
             bounds: Sequence | None = None, of: Quantity | tuple[Quantity, ...] | None = None,
             size: int | tuple[int, int] | None = None) -> Quantity | sympy.Symbol:
@@ -334,7 +333,6 @@ def _unknown_vector(units, name, size, of, declaration):
     return _matrix.mark(_with_units(symbols, "" if units is None else units))
 
 
-# roadmap feature 14 (the optimizer)
 def Design(units: str | None = None, *, name: str | None = None, bounds: tuple | None = None,
            values: Sequence | Quantity | None = None,
            guess: Quantity | float | None = None) -> Quantity | sympy.Symbol:
@@ -576,7 +574,7 @@ def units_from_name(name: str) -> tuple[str | None, str | None]:
     on; a first part's trailing digits (``T2``) are dropped. ``Q`` and
     ``W`` (``Qdot``, ``Wdot``) take the energy (power) column's units,
     and a name that starts like a column the ``processes`` table shows
-    (``q_in``, ``w_net``) that column's (D57).
+    (``q_in``, ``w_net``) that column's.
     """
     import kilojoule
 
@@ -732,7 +730,7 @@ def table_cell(container: Any, key: str | int | tuple[str | int, ...], symbol: s
     elif isinstance(container, Column):
         if isinstance(key, (str, int)) and not isinstance(key, bool):
             return Cell(container, key, symbol)
-        # N[2, 'CO2']: a state's species (D63)
+        # N[2, 'CO2']: a state's species
         if (isinstance(key, tuple) and len(key) == 2
                 and all(isinstance(k, (str, int)) and not isinstance(k, bool) for k in key)):
             try:
@@ -825,7 +823,7 @@ def table_store(column: Column, state: str, value: Quantity, depth: int = 2) -> 
 
 def _species_index(index, states) -> bool:
     """Whether a two-part index of an undefined name is a state and a
-    species, ``x_i[2, 'CO2']`` (D63), not a process, ``Q_loss[2, 3]``
+    species, ``x_i[2, 'CO2']``, not a process, ``Q_loss[2, 3]``
 
     :raises ValueError: for a second index that is both a state of
         `states` and a substance, whose meaning can't be told
@@ -845,7 +843,7 @@ def _species_index(index, states) -> bool:
 def _table_name(table, namespace=None) -> str:
     """What a notebook calls `table`: its own name for it (``states``,
     from a template), else ``kj.states`` or ``kj.processes`` with the
-    notebook's name for the package (``kilojoule.states``, D56)"""
+    notebook's name for the package (``kilojoule.states``)"""
     import kilojoule
     from ..organization import ProcessTable
 
@@ -862,7 +860,7 @@ def _table_name(table, namespace=None) -> str:
 @dataclass
 class AutoColumn:
     """A column of ``states`` that a statement such as ``cp[3] = 4.18``
-    added because ``cp`` wasn't defined (roadmap D6)"""
+    added because ``cp`` wasn't defined"""
 
     name: str
     column: object
@@ -893,10 +891,9 @@ class Registry:
         """the equations the solver can use, in the order they were
         entered (:class:`~kilojoule._showcalc.solver.Relation`)"""
         self.limits = []
-        """the limits with unknowns (``x[6] >= 0.88``), for the optimizer
-        (roadmap feature 14): relations with an ``op``"""
+        """the limits with unknowns (``x[6] >= 0.88``), for the optimizer: relations with an ``op``"""
         self.given = {}
-        """name -> the relation that gave an unknown a value (D31)"""
+        """name -> the relation that gave an unknown a value"""
         self.solved = {}
         """name -> where its solved value came from
         (:class:`~kilojoule._showcalc.solver.Solved`)"""
@@ -909,13 +906,13 @@ class Registry:
         display ID), so a later cell's solve can update them in place"""
         self.variables = {}
         """name -> :class:`AutoVariable`, the independent variables call
-        forms made (``T(t)``, D110)"""
+        forms made (``T(t)``)"""
         self.replaced = {}
         """name -> what a call form's function or variable replaced in the
-        namespace (a table column, D114), as Markdown"""
+        namespace (a table column), as Markdown"""
         self.unsettled = set()
         """the functions call forms made whose units no equation has
-        settled yet (D111)"""
+        settled yet"""
         self.declared = {}
         """name -> what ``Unknown(...)`` or ``Design(...)`` gave it in
         plain Python, for plain calls (:mod:`kilojoule._plain`): put back
@@ -983,7 +980,7 @@ def reset() -> None:
 
 @dataclass
 class AutoVariable:
-    """An independent variable a call form made (``T(t)``, D110)"""
+    """An independent variable a call form made (``T(t)``)"""
 
     name: str
     value: object
@@ -1081,25 +1078,25 @@ class Session:
     _locals: LenientLocals = None
     shown: dict | None = None
     """the unknowns' entries when the cell ended, so its list can be
-    shown again later without those solved since (D98)"""
+    shown again later without those solved since"""
     tree: object = None
     """the cell's code, parsed: the points a call form's variable takes
-    its units from (D111)"""
+    its units from"""
     refused: dict = field(default_factory=dict)
     """name -> why the current statement's call of it can't make it a
-    function (``T(t_0)`` with no T, D110), raised where it's used"""
+    function (``T(t_0)`` with no T), raised where it's used"""
     variables_used: dict = field(default_factory=dict)
     """name -> the lines that used it, for each variable a call form made"""
     functions_used: dict = field(default_factory=dict)
     """name -> the lines that used it, for each function a call form made
-    in place of a table column (D114)"""
+    in place of a table column"""
     explored: dict = field(default_factory=dict)
     """name -> the line of the trade-off that explored the design
-    variable without fixing it (roadmap feature 14, D29)"""
+    variable without fixing it"""
     running: object = None
     """the run of the cell (a :class:`~kilojoule._showcalc.solver.CellRef`)"""
     started: set = field(default_factory=set)
-    """the unknowns this run has started over (D256): declared again, or
+    """the unknowns this run has started over: declared again, or
     given again by an assignment whose own unknowns all have been"""
 
     def __post_init__(self):
@@ -1158,7 +1155,7 @@ class Session:
     def _close_used(self, name) -> bool:
         """Before `name` is declared again: take the equations and limits
         that gave it a value, if the solver or the optimizer did, out of
-        use (D256), so that others can give it another
+        use, so that others can give it another
 
         :returns: whether it had been given one
         """
@@ -1173,7 +1170,7 @@ class Session:
     def _start_over(self, name):
         """Unknown `name` starts over in this cell: take the other cells'
         equations and limits all of whose unknowns have started over out
-        of use (D256)"""
+        of use"""
         from . import solver
 
         self.started.add(name)
@@ -1222,7 +1219,7 @@ class Session:
         """Make each undefined name the statement multiplies by a known
         matrix (``K @ d == F``) an unknown vector: its size is the
         matrix's, and its units those that make the equation hold, or
-        those its name gives (roadmap feature 25)
+        those its name gives
 
         :raises TypeError: for a table column's name (``u``, ``T``),
             which has to be declared first
@@ -1416,7 +1413,7 @@ class Session:
     def _call_forms(self, node):
         """Make the unknown functions and independent variables the
         statement's call forms name: ``T(t)``, ``q(r=R_o)``,
-        ``kj.d(T)/kj.d(t)`` (D110–D114)"""
+        ``kj.d(T)/kj.d(t)``"""
         from . import calculus
 
         forms = calculus.call_forms(node, self.namespace, self.bound)
@@ -1428,7 +1425,7 @@ class Session:
             variables = [self._variable(name, form) for name in form.variables]
             if None in variables:
                 continue
-            # T(t, x): a function of more than one variable, not solved yet (D113)
+            # T(t, x): a function of more than one variable, not solved yet
             self._function(form.function, variables[0] if len(variables) == 1 else tuple(variables))
         for form in forms:
             if form.variables is None and self._free_function(form.function) and form.function not in self.refused:
@@ -1486,7 +1483,7 @@ class Session:
     def _variable_units(self, name):
         """``(units, units_from, point)`` for a variable a call form makes:
         those of the first value the cell takes it at, else its
-        ``solver.variables`` setting, else none (D111)"""
+        ``solver.variables`` setting, else none"""
         import ast
 
         from .. import params
@@ -1506,9 +1503,9 @@ class Session:
         return None, None, None
 
     def _function(self, name, variable):
-        """Make `name` an unknown function of `variable` (D110), in the
+        """Make `name` an unknown function of `variable`, in the
         units its name gives, else dimensionless; it takes the place of a
-        table column of that name (D114)"""
+        table column of that name"""
         from . import calculus
 
         units, display, units_from = _units_for(name)
@@ -1524,7 +1521,7 @@ class Session:
     def _settle_units(self, node):
         """Give the functions call forms made the units of the first
         equation they're in: their name's, if those fit it, else the
-        equation's (D111, as D108)"""
+        equation's"""
         from ..units import display_units
         from . import calculus
 
@@ -1736,7 +1733,7 @@ class Session:
         """`name` has a value now, `value`: it isn't an unknown
 
         If it was an unknown of an equation, the assignment that gave it
-        the value is an equation too (D31): the solver uses both.
+        the value is an equation too: the solver uses both.
         """
         if name in self.registry.entries:
             self._given(name, value)
@@ -1758,7 +1755,7 @@ class Session:
 
     def _given(self, name, value):
         """Keep the assignment giving unknown `name` the known `value`,
-        if an equation uses `name` (D31)"""
+        if an equation uses `name`"""
         if not self.registry.is_variable(name):
             return
         from . import solver
@@ -1784,7 +1781,7 @@ class Session:
             the left side's. For ``==``, the sides' values, a pair.
         :param depends: the unknowns the right side uses
         :param op: for a limit, ``lhs op rhs``, its operator (``"<="``):
-            kept for the optimizer (roadmap feature 14), not the solver
+            kept for the optimizer, not the solver
         """
         from . import solver
 
@@ -1854,7 +1851,7 @@ class Session:
 
             of = calculus.variable_of(value)
             if of is not None and not isinstance(name, Cell):
-                # q = UA*(T - T_inf), T an unknown function of t: q is one too (D108)
+                # q = UA*(T - T_inf), T an unknown function of t: q is one too
                 from ..units import display_units
 
                 units, display, _ = _units_for(name)
@@ -1884,7 +1881,7 @@ class Session:
         return self._register(name, entry)
 
     def make_placeholder(self, name: str | Cell, units: str | None = None) -> Entry:
-        """Make `name` a placeholder (``x = ...``, roadmap D85): an unknown
+        """Make `name` a placeholder (``x = ...``): an unknown
         nothing calculates, still to do
 
         :param units: the units of its unit comment (``"MW"``, ``"degC"``,
@@ -1929,7 +1926,7 @@ class Session:
         """The column of ``states`` for undefined `name`, which `statement`
         stores `value` in (``cp[3] = 4.18``), added and bound to `name`
         in the namespace; or ``None`` if there's no column to add, and the
-        statement isn't run (roadmap D6)
+        statement isn't run
 
         There's none to add if the namespace has no ``states`` table, if
         `value` isn't a number or a quantity, or if `name` is an unknown
@@ -1951,7 +1948,7 @@ class Session:
 
         import kilojoule
 
-        # kj.states and kj.processes, whatever the notebook's own names (D56)
+        # kj.states and kj.processes, whatever the notebook's own names
         table = kilojoule.states
         if isinstance(index, tuple) and len(index) == 2 and not _species_index(index, table):
             table = kilojoule.processes
@@ -2101,7 +2098,7 @@ class Session:
             from . import calculus
 
             if entry.kind == "undefined" and calculus.is_function(entry.value):
-                # T(t), with no T: a call form made it (D110)
+                # T(t), with no T: a call form made it
                 text = (f"{symbol(name)} is an unknown function of {calculus.variables_text(entry.value)}; "
                         f"used on {lines(used_on)}; " + _units_note(entry))
             elif entry.kind == "undefined" and isinstance(name, Cell):
@@ -2176,7 +2173,7 @@ class Session:
 
     def _variables_summary(self) -> str:
         """The Markdown list of the independent variables call forms made
-        that this run used (D110, D111)"""
+        that this run used"""
         from .. import params
         from ..display import name_to_latex
         from ..units import display_units
@@ -2305,7 +2302,7 @@ def resolved(node: ast.expr, namespace: dict[str, Any]) -> Any:
 
 def is_quantity_call(node: ast.expr, namespace: dict[str, Any]) -> bool:
     """Whether `node` calls kiloJoule's Quantity, by whatever name:
-    ``Quantity(300, "K")``, ``qty("300 K")`` (D61), ``kj.Quantity(…)``"""
+    ``Quantity(300, "K")``, ``qty("300 K")``, ``kj.Quantity(…)``"""
     from ..units import Quantity
 
     if not isinstance(node, ast.Call):
@@ -2342,7 +2339,7 @@ def only_calculates(node: ast.expr, namespace: dict[str, Any]) -> bool:
     builtins such as ``sum`` and ``abs``, ``Quantity``, numpy's and math's
     functions, and unit conversions; and an unknown function's value at a
     point, ``T(t_0)``, its derivative, ``kj.d(T)/kj.d(t)``, ``kj.at`` and
-    ``kj.Integral`` (roadmap feature 4, step 5)"""
+    ``kj.Integral``"""
     import math
 
     from . import calculus
@@ -2563,7 +2560,7 @@ def _question(value) -> str:
 
 
 def placeholder_latex(value: Quantity | sympy.Basic) -> str:
-    """A placeholder's right side (``x = ...``, roadmap D85) as LaTeX: a
+    """A placeholder's right side (``x = ...``) as LaTeX: a
     plain ?, with its units. The target's name carries the unknown's
     style; the ? is its value, still to find, and is written as one"""
     text = _question(value)
@@ -2659,9 +2656,9 @@ def _unit_text(units) -> str:
 
 def known_role(namespace: dict[str, Any], value: Any) -> str:
     """The style role of a name or table entry with `value`:
-    ``optimized`` for a design variable the optimizer gave it (roadmap
-    feature 14), ``solved`` if the solver gave it or the optimizer solved
-    it on the way (feature 4), else ``known``"""
+    ``optimized`` for a design variable the optimizer gave it, ``solved`` if
+    the solver gave it or the optimizer solved it on the way, else
+    ``known``"""
     found = _REGISTRIES.get(id(namespace))
     if found is None or found.namespace is not namespace:
         return "known"

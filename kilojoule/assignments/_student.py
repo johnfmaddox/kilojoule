@@ -1,7 +1,7 @@
-"""The student version of a solution notebook (roadmap feature 20, steps 1 and 2)
+"""The student version of a solution notebook
 
 Everything is removed unless it's part of the problem statement or marked
-to be kept (D82):
+to be kept:
 
 * **The problem statement**, kept without a mark and locked: the cell with
   the notebook's first heading (the title), the Markdown cells of a
@@ -19,10 +19,10 @@ to be kept (D82):
 cells lose their rubric markers, ``student`` and ``find`` markers and
 Markdown comments; outputs are cleared.
 
-**Scaffolds** (step 2, D84): a statement marked ``find`` (``#[5 find]``,
+**Scaffolds**: a statement marked ``find`` (``#[5 find]``,
 ``#[find]``) calculates one of its part's answers. Each part with answers
 gets a ``%%kilojoule`` cell in place of its first removed code cell, with
-a placeholder for each answer (``Wdot_T = ...   # [MW]``, roadmap D85),
+a placeholder for each answer (``Wdot_T = ...   # [MW]``),
 in the units of the value the solution saved when it ran.
 """
 
@@ -138,7 +138,7 @@ class Scaffold:
 @dataclass
 class CheckCell:
     """A generated cell that checks a part's answers against the hash file
-    (``kj.check_solutions([...])``, roadmap D86), locked
+    (``kj.check_solutions([...])``), locked
 
     :ivar part: the part's label, or ``None`` for answers before any part
     :ivar targets: every answer of the part, as the solution writes it
@@ -232,7 +232,7 @@ class StudentExport:
 
 class NbgraderMetadataError(ValueError):
     """The solution still marks its cells with nbgrader metadata, which
-    the student export doesn't read (D83): convert it first with
+    the student export doesn't read: convert it first with
     ``kilojoule migrate --write``"""
 
 
@@ -388,8 +388,7 @@ def _comments(source):
 
 
 def _clean_code(body, where, warnings) -> str:
-    """Kept code without rubric items, ``student`` markers and ``vary=``
-    (D129); a marker that also sets display options keeps them
+    """Kept code without rubric items, ``student`` markers and ``vary=``; a marker that also sets display options keeps them
     (``#[3 box]`` -> ``#[box]``)"""
     lines = body.split("\n")
     drop = set()
@@ -748,7 +747,7 @@ def _check_source(targets, alias) -> str:
 
 
 def _check_cells(cells, statement, produced, scaffolds, warnings) -> List[CheckCell]:
-    """A check cell for each part with answers (D86): after the part's
+    """A check cell for each part with answers: after the part's
     scaffold, or else after its last kept code cell; none if kept code
     checks answers itself"""
     kept_code = [_source(new) for new in produced.values() if new["cell_type"] == "code"]
@@ -844,7 +843,7 @@ def _group_answers(cells, statement, answers, warnings):
 def _add_copy_cell(cells, ids: bool) -> None:
     """Add the cell for a numbered exam's copy number (``Copy = 0``,
     checked by ``check_copy``) after the cell that sets ``Name``, else
-    before the first code cell (step 10)"""
+    before the first code cell"""
     from ._copies import COPY_CELL
 
     if any(c.get("cell_type") == "code" and re.search(r"^\s*Copy\s*=", _source(c), re.M) for c in cells):
@@ -1007,7 +1006,7 @@ def student_notebook(nb: dict, name: str = "notebook", checks: str | None = None
     :param nb: the solution, as a dict (not changed)
     :param name: what messages call it
     :param checks: ``"find"`` adds a locked cell checking each part's
-        answers against the hash file after its scaffold (D86); ``None``
+        answers against the hash file after its scaffold; ``None``
         or ``"none"``, none
     :returns: a :class:`StudentVersion`: the student version's JSON, a
         :class:`CellReport` per cell, warnings, the relative paths of
@@ -1111,7 +1110,6 @@ def student_notebook(nb: dict, name: str = "notebook", checks: str | None = None
     return StudentVersion(student, reports, warnings, list(dict.fromkeys(shown)), scaffolds, check_cells)
 
 
-# D86
 def export_student(notebook: str | Path | None = None, output: str | Path | None = None, overwrite: bool = False,
                    include: Sequence[str] = (), write: bool = True, worksheet: str | Path | dict | None = None,
                    checks: str | None = None) -> StudentExport:

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for kilojoule.figures, the figure style (feature 24, step 6)"""
+"""Tests for kilojoule.figures, the figure style"""
 
 import re
 import subprocess
@@ -165,7 +165,7 @@ def test_a_pgf_file_is_an_option_of_the_latex_engine(tmp_path):
         fs.save(fig, "x", tmp_path, pgf=True)
 
 
-# the user's choices of 2026-12-26 (D210) ---------------------------------------
+# the style's colors and fills -------------------------------------------
 
 
 def lines_of(ax):

@@ -1,5 +1,4 @@
-"""Tests for unknown functions and their derivatives (roadmap feature 4,
-step 5, D100–D103, D106–D109): ``kj.Variable``, ``Unknown(units, of=t)``,
+"""Tests for unknown functions and their derivatives: ``kj.Variable``, ``Unknown(units, of=t)``,
 ``kj.d(T)/kj.d(t)``, ``T(t_0)``, ``kj.at(f, x=a)`` and ``kj.Integral``, in
 plain Python and in ``%%kilojoule``."""
 
@@ -28,7 +27,7 @@ def _fresh():
 
 
 def _mug(**more):
-    """ME325 Ex1.1c, coffee in a travel mug"""
+    """Coffee cooling in a travel mug"""
     namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown,
                  "m": Quantity(0.35, "kg"), "c_p": Quantity(4.18, "kJ/kg/K"), "UA": Quantity(1.2, "W/K"),
                  "T_inf": Quantity(20, "degC"), "T_0": Quantity(85, "degC"), "t_0": Quantity(0, "min")}
@@ -142,7 +141,7 @@ def _exact(namespace, minutes):
     return 20 + 65 * math.exp(-rate * minutes)
 
 
-# ---------------------------------------------------------------- solving (step 5b)
+# ---------------------------------------------------------------- solving
 
 
 @pytest.mark.parametrize("method", ["auto", "numeric"])
@@ -318,7 +317,7 @@ def test_a_numeric_solution_is_integrated_as_far_as_it_is_used():
     assert T(Quantity(-10, "min")).to("degC").magnitude == pytest.approx(_exact(namespace, -10), rel=1e-8)
 
 
-# ---------------------------------------------------------------- solved functions in expressions (D106)
+# ---------------------------------------------------------------- solved functions in expressions
 
 
 @pytest.mark.parametrize("method", ["auto", "numeric"])
@@ -347,7 +346,7 @@ def test_a_solved_function_shows_as_a_function_of_its_variable():
             in output)
 
 
-# ---------------------------------------------------------------- integrals (D107)
+# ---------------------------------------------------------------- integrals
 
 
 def test_a_definite_integral_of_known_values_is_a_value():
@@ -541,7 +540,7 @@ def test_a_system_short_of_equations_waits():
     assert "Solved" not in output and "T_1" not in namespace
 
 
-# ---------------------------------------------------------------- equations with no derivative (D108, D109)
+# ---------------------------------------------------------------- equations with no derivative
 
 
 IMPLIED = """t = kj.Variable("min")
@@ -645,7 +644,7 @@ def test_a_constraint_between_functions_with_derivatives_is_not_solved_yet():
     assert "line 6 has no derivative but ties functions that have one" in output
 
 
-# ---------------------------------------------------------------- call forms (D110–D114)
+# ---------------------------------------------------------------- call forms
 
 
 CALLED = """m*c_p*kj.d(T_c)/kj.d(t) == -UA*(T_c - T_inf)
@@ -802,7 +801,7 @@ def test_an_unknown_function_takes_its_variables_name():
         unknowns.registry(namespace).entries["T"].value(x=Quantity(1, "hr"))
 
 
-# ---------------------------------------------------------------- conduction (ME325 Module 2)
+# ---------------------------------------------------------------- conduction
 
 
 def _wall(**more):

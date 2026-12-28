@@ -29,7 +29,7 @@ class _Shown:
     pass's, in a loop), for a marker on it"""
     assigned: list = field(default_factory=list)
     """the assignments that ran outside any loop (an ``if``'s branch's),
-    whose targets' values its rubric item records (D136)"""
+    whose targets' values its rubric item records"""
 
 
 class _Loop:

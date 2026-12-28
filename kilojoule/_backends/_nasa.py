@@ -9,7 +9,7 @@
     Values are plain floats or numpy arrays in K, kPa, kJ/kmol and
     kJ/(kmol K); the property modules add units. Enthalpy includes the
     enthalpy of formation (NASA's basis) and entropy is absolute; the
-    property modules apply reference states on top (feature 12).
+    property modules apply reference states on top.
 
     ::
 

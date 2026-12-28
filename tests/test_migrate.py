@@ -207,7 +207,7 @@ def migrate_cells(*sources):
     ("thermo", 'kj.setup("thermo", units="kSI")'),
 ])
 def test_a_template_import_becomes_setup(module, call):
-    # template-imports, then kj-namespace (D56)
+    # template-imports, then kj-namespace
     cells, _ = migrate_cells(f"from kilojoule.{module} import *  # Import library\nx = 1")
     lines = cells[0].split("\n")
     assert lines[:2] == ["import kilojoule as kj  # Import library", "from kilojoule.symbols import *"]
@@ -329,7 +329,7 @@ def test_the_star_import_becomes_the_two_lines_and_the_api_goes_through_kj():
         'kj.setup("thermo", units="kSI", T="degC")',
         'water = kj.realfluid.Properties("Water")',
     ]
-    # a #= line keeps formulas.NAME (D49); keywords and attributes stay
+    # a #= line keeps formulas.NAME; keywords and attributes stay
     assert cells[1] == ('%%kilojoule\n#= formulas.hilpert\nT[1] = Quantity(300, "K")\n'
                         'kj.states.fix(1, water, T[1], x=0)\nNu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)\n'
                         'kj.Summary(namespace=globals(), show=True);')

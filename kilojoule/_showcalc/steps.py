@@ -1,9 +1,9 @@
 """
     steps
     ~~~~~
-    The symbolic steps of a solution with calculus in it (roadmap feature
-    4, D227): how a differential equation's solution, or an integral's
-    value, is reached, written with the notebook's names::
+    The symbolic steps of a solution with calculus in it: how a differential
+    equation's solution, or an integral's value, is reached, written with
+    the notebook's names::
 
         ∫ dT/(T - T_inf) = ∫ -UA/(m c_p) dt         (separating the variables)
         ln(T - T_inf) = -UA t/(m c_p) + C            (integrating)
@@ -650,7 +650,7 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
 
     def work():
         rows = []
-        # a function with no derivative (D109), q = UA*(T - T_inf): its equation gives it, and
+        # a function with no derivative, q = UA*(T - T_inf): its equation gives it, and
         # it's written out in the others
         flat = [call for name, _, call in parts if group.orders[name] == 0]
         differential = [(a, b) for a, b in equations if (a - b).atoms(sympy.Derivative)]

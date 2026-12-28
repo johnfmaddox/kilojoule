@@ -110,7 +110,7 @@ def test_show_escapes_caption_html_entities(air, captured_html):
 
 
 def test_show_closes_figure_to_avoid_duplicate_auto_display(air, captured_html):
-    """Regression: matplotlib's inline backend auto-displays a still-open
+    """matplotlib's inline backend auto-displays a still-open
     figure a second time at cell-end. show() must close its figure so only
     the captioned HTML version above is ever shown."""
     import matplotlib.pyplot as plt
@@ -132,12 +132,10 @@ def test_figure_has_ipython_display_hook_wired_to_auto_display(air):
 
 
 def test_figure_auto_display_shows_captioned_html_without_explicit_show(air, captured_html):
-    """Regression: a real course notebook cell that just builds a
-    PropertyPlot and never calls .show() (relying on matplotlib's inline
-    backend auto-displaying the still-open figure at cell-end) got a
-    plain, uncaptioned image -- since that auto-display bypassed show()
-    entirely. _ipython_display_ must render the same captioned HTML
-    show() does.
+    """A cell that builds a PropertyPlot and never calls .show() relies on
+    matplotlib's inline backend, which displays the still-open figure at the
+    end of the cell without going through show(). _ipython_display_ must
+    render the same captioned HTML show() does.
 
     Calls the hook directly rather than through IPython.display.display()
     -- display() only dispatches to _ipython_display_ when a live
@@ -167,8 +165,8 @@ def test_figure_auto_display_uses_explicit_caption(air, captured_html):
 
 @pytest.mark.parametrize("reverse", [False, True])
 def test_label_line_sits_on_the_line_and_follows_its_slope(air, reverse):
-    """A line drawn right to left used to be labeled at a point off the
-    line (the endpoint swap assigned y1 twice and never set y2)."""
+    """A line drawn right to left is labeled on the line too: swapping its
+    endpoints has to swap both coordinates."""
     import numpy as np
 
     pT = air.property_diagram(x="s", y="T")
@@ -194,9 +192,9 @@ def _on_screen(ax, *points):
 
 @pytest.mark.parametrize("xscale, yscale", [("linear", "log"), ("log", "linear"), ("log", "log")])
 def test_arrow_on_a_two_point_line_sits_halfway_along_it_on_screen(air, xscale, yscale):
-    """matplotlib draws a two-point line straight on screen; on a log axis the
-    arrow used to be placed off that line (the y-scale check read the x-axis,
-    and the log branch spaced both axes geometrically and dropped xA)."""
+    """matplotlib draws a two-point line straight on screen, so on a log axis
+    the arrow's place is halfway in the logarithm, for each axis by its own
+    scale."""
     import numpy as np
 
     ph = air.property_diagram(x="s", y="T")
@@ -231,7 +229,7 @@ def test_pos_on_a_log_y_axis_counts_decades(air):
 
 
 def test_xcoor_places_the_arrow_on_a_two_point_line(air):
-    """xcoor used to be ignored for a line of just two points."""
+    """xcoor works for a line of just two points, which has none between."""
     ts = air.property_diagram(x="s", y="T")
     ts.ax.set_xlim(0, 2)
     ts.ax.set_ylim(0, 4)
@@ -241,8 +239,8 @@ def test_xcoor_places_the_arrow_on_a_two_point_line(air):
 
 
 def test_labeling_an_empty_line_says_what_went_wrong(air):
-    """A line none of whose points could be calculated used to fail with an
-    IndexError from deep inside the arrow/label placement."""
+    """A line none of whose points could be calculated is an error that says
+    so, not an IndexError from inside the arrow/label placement."""
     ts = air.property_diagram(x="s", y="T")
     (line,) = ts.ax.plot([], [])
     with pytest.raises(ValueError, match="has 0; .*verbose=True"):
@@ -252,7 +250,7 @@ def test_labeling_an_empty_line_says_what_went_wrong(air):
 def test_labeling_a_line_outside_the_limits_says_so():
     """Limits set in other units than the diagram's (°C on a K axis) hide
     the line; the label error says so, instead of suggesting that no
-    points could be calculated (ME321 refrigeration notebooks, 2026-12)."""
+    points could be calculated."""
     from kilojoule.realfluid import Properties as RealFluid
     from kilojoule.units import Quantity
 

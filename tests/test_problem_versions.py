@@ -1,4 +1,4 @@
-"""Versions of one problem (roadmap feature 22, step 2, D129-D132): the
+"""Versions of one problem: the
 `vary=` marker and `[vary]`, seeded drawing, the rewritten copy,
 `[given …]` in the statement, `build --version` and `problems check`"""
 

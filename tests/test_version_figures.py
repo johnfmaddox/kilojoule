@@ -1,4 +1,4 @@
-"""The labels of a version's drawings (roadmap feature 22, step 5, D130)"""
+"""The labels of a version's drawings"""
 
 import base64
 import json

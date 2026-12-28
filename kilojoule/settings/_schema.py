@@ -1,5 +1,4 @@
-"""What each settings file can have in it, as a JSON Schema (roadmap
-feature 24, step 4)
+"""What each settings file can have in it, as a JSON Schema
 
 :func:`kilojoule.settings.schema` gives these. They're made from the lists
 kiloJoule itself reads the files with: the settings in

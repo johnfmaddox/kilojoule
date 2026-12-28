@@ -1,4 +1,4 @@
-"""Equation labels and their numbers (roadmap features 1 and 2)
+"""Equation labels and their numbers
 
 A marker ``#[eq:first-law]`` on a calculation, a ``#=`` line, a
 ``lhs == rhs`` statement or an ``Equation(...)`` statement labels it, and

@@ -1,4 +1,4 @@
-"""What students get, made from the solution notebook (roadmap feature 20)
+"""What students get, made from the solution notebook
 
 ::
 

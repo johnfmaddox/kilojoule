@@ -753,33 +753,3 @@ def export_pdf(
         pdf_rel = Path(os.path.relpath(pdf_out, Path.home())).as_posix()
         pdf_url = f'https://cocalc.com/{os.environ["COCALC_PROJECT_ID"]}/files/{html.escape(pdf_rel)}'
         preview_in_iframe(pdf_url, collapsed=collapsed, **kwargs)
-
-
-# def export_html(show_code = False, capture_output=False, **kwargs):
-#     homedir = Path.home()
-#     notebook_path = Path(os.environ["COCALC_JUPYTER_FILENAME"])
-#     notebook_filename = notebook_path.name
-#     notebook_dir = notebook_path.parent
-#     kj_dir = find_kj_dir()
-#     kj_nbconvert_templates_dir = kj_dir / 'templates' / 'nbconvert'
-
-#     print(kj_nbconvert_templates_dir)
-#     if show_code:
-#         result = subprocess.run(
-#             ['jupyter', 'nbconvert',
-#              '--no-input',
-#              '--to', 'html-kj',
-#              f'--TemplateExporter.extra_template_basedirs={kj_nbconvert_templates_dir}',
-#              notebook_filename],
-#             capture_output=capture_output, **kwargs
-#         )
-#     else:
-#         result = subprocess.run(
-#             ['jupyter', 'nbconvert',
-#              '--no-input',
-#              '--no-prompt',
-#              '--to', 'html-kj',
-#              f'--TemplateExporter.extra_template_basedirs={kj_nbconvert_templates_dir}',
-#              notebook_filename],
-#             capture_output=capture_output, **kwargs
-#         )

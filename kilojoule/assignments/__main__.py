@@ -108,17 +108,17 @@ def main(argv: list[str] | None = None) -> int:
                        help="a problem: don't export the solution handed out to PDF and HTML")
     build.add_argument("--version", metavar="LETTER",
                        help="a problem: build version LETTER (B, C ...) of it, its varied givens drawn, in "
-                            "Versions/LETTER/ (roadmap feature 22, D129-D132)")
+                            "Versions/LETTER/")
     build.add_argument("--checks", choices=("find", "none"),
                        help="what students can check: the hashes of the answers they're asked for (find), or "
                             "none, for an exam (default: an assignment file's checks:, else none for numbered copies "
                             "and for a problem whose problem.toml says only kind = [\"exam\"], and find otherwise)")
     layout = commands.add_parser(
         "layout", help="move a notebook into a problem folder's layout: <name>.ipynb at the folder's top with "
-                       "its files, the generated files removed (then build it); or a folder in the older layout "
-                       "(Solution/<name>-Solution.ipynb)")
+                       "its files, the generated files removed (then build it); or a folder with its source in "
+                       "Solution/<name>-Solution.ipynb")
     layout.add_argument("notebook", type=Path, metavar="NOTEBOOK",
-                        help="the notebook, or a problem folder in the older layout")
+                        help="the notebook, or a problem folder with its source in Solution/")
     layout.add_argument("--folder", type=Path,
                         help="the problem's folder (default: the notebook's, or its parent's for a Jupyter folder)")
     layout.add_argument("--name", help="the problem's name (default: the notebook's)")

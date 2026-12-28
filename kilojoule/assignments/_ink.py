@@ -1,4 +1,4 @@
-"""What a student wrote on a worksheet's page (roadmap feature 20, D222)
+"""What a student wrote on a worksheet's page
 
 A page of hand work is compared with the worksheet's own page, as
 pictures: what isn't printed there was written. :func:`find_writing`

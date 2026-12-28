@@ -1,4 +1,4 @@
-r"""Publish a course's files to its students' repository (roadmap feature 21)
+r"""Publish a course's files to its students' repository
 
 A course file is Markdown whose front matter says what students get, the
 way an assignment file lists its problems; its text becomes the
@@ -42,7 +42,7 @@ commits. Pushing is left to you.
 - ``solutions:`` and ``release:`` at the top are the defaults for every
   entry; ``solutions:`` is ``true``, ``false`` or a date.
 - ``version: C`` publishes version C of a problem (its ``Versions/C``
-  folder, roadmap feature 22, D131) under the problem's own name, and
+  folder) under the problem's own name, and
   ``vary: offering`` the version whose letter comes from the repository's
   name, so each offering's repository has its own numbers. At the top,
   either is the default for every problem; ``vary: offering`` passes over
@@ -134,7 +134,7 @@ class Entry:
 
     def as_written(self) -> "Entry":
         """It without versions: for an assignment file's problems, whose
-        versions the assignment file gives (D134)"""
+        versions the assignment file gives"""
         import dataclasses
 
         return dataclasses.replace(self, version=None, vary=False, explicit=False)
@@ -223,7 +223,7 @@ def _folder(key, where: str) -> str:
 
 
 def offering_letter(name: str) -> str:
-    """The letter of an offering's versions (``vary: offering``, D131):
+    """The letter of an offering's versions (``vary: offering``):
     ``B`` to ``Z``, from its repository's name (``ME325-2027sp``)"""
     from ..problems._vary import letters
 

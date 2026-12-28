@@ -1,4 +1,4 @@
-"""Grading numbered copies without names (roadmap feature 20, step 10, D122)
+"""Grading numbered copies without names
 
 A numbered exam's copies are graded by number: the packets, the score
 sheet and the rubrics use the copy numbers where they'd use names (pass

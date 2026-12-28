@@ -1,12 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Tests for kilojoule.display's FormatCalculation -- specifically a
-double-escaping regression: calling a method whose name has an underscore
-on an attribute (e.g. `air.c_v(T)`) rendered as `c\\_v` in the Attribute
-branch of the renderer (now kilojoule._showcalc.render; a real LaTeX
-underscore escape), which the Call branch then escaped a *second* time
-into `c\\\\_v` -- a literal backslash-underscore in the compiled PDF
-instead of a subscript, since the Call branch didn't know the Attribute
-branch had already done it.
+"""Tests for kilojoule.display's FormatCalculation, mainly that a name's
+underscore is escaped once. The renderer (kilojoule._showcalc.render)
+renders `air.c_v(T)` in two steps, the attribute `air.c_v` and then the
+call. Escaping in both would give `c\\\\_v`, a literal backslash-underscore
+in the compiled PDF, instead of a subscript.
 """
 
 import ast
@@ -32,14 +29,13 @@ def _format(src, namespace):
 def test_method_call_on_attribute_escapes_underscore_exactly_once():
     output = _format("result = obj.c_v(1)", {"obj": _Dummy()})
     assert r"c\_v" in output
-    assert r"c\\_v" not in output  # the double-escaping bug this guards against
+    assert r"c\\_v" not in output  # escaped twice
 
 
 def test_plain_function_call_with_underscore_still_escapes():
-    """The fix only skips escaping for the ast.Attribute case (already
-    escaped by that branch); a plain top-level function call must still
-    escape its own underscore -- it goes through no other branch that
-    would have done so already."""
+    """A call skips escaping only for a method, whose name the attribute's
+    rendering has escaped. A plain function's name goes through no other
+    step, so the call has to escape it."""
 
     def my_func(x):
         return x
@@ -49,9 +45,9 @@ def test_plain_function_call_with_underscore_still_escapes():
 
 
 def test_to_numeric_finds_names_when_called_inside_a_function():
-    """Regression: on Python 3.13+ a function's frame locals are a
-    FrameLocalsProxy, which eval() rejects, so every lookup in the
-    caller's namespace came back as "??"."""
+    """On Python 3.13+ a function's frame locals are a
+    FrameLocalsProxy, which eval() rejects: passing one on would make every
+    lookup in the caller's namespace "??"."""
     from kilojoule.display import to_numeric
     from kilojoule.units import Quantity
 

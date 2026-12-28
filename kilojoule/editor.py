@@ -1,4 +1,4 @@
-"""What an editor asks kiloJoule (roadmap feature 24)
+"""What an editor asks kiloJoule
 
 The VS Code extension runs ``python -m kilojoule.editor`` with the
 notebook's Python and talks to it a line at a time: each request is a

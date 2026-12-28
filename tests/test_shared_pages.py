@@ -1,5 +1,4 @@
-"""Parts sharing a worksheet page (roadmap feature 20, step 11, D89 and
-D120): ``space=1/2`` in a part heading's marker, the parts' positions in
+"""Parts sharing a worksheet page: ``space=1/2`` in a part heading's marker, the parts' positions in
 the page map, and cutting hand work and scans between them
 
 The scans here are drawn with Pillow, as in test_scan.py; the last tests

@@ -1,14 +1,12 @@
 # -*- coding: utf-8 -*-
 """Tests for kilojoule.solution_hash's check_solution(s) indicator symbols
-and legend, added/fixed this session:
+and legend:
 
-- native LaTeX symbols (\\checkmark/\\approx/\\times) that actually render
-  in both the HTML/MathJax and PDF/pdflatex exports, replacing emoji that
-  only rendered in the former
-- a legend filtered down to only the symbols that actually appear in a
-  given batch of checks
-- check_solution's filename= argument actually being forwarded to the
-  hash-database lookup
+- the symbols are native LaTeX (\\checkmark/\\approx/\\times), which renders
+  in both the HTML/MathJax and PDF/pdflatex exports; emoji render only in
+  the former
+- the legend has only the symbols that appear in a given batch of checks
+- check_solution's filename= argument reaches the hash-database lookup
 """
 
 import pytest
@@ -64,9 +62,8 @@ def hash_db(tmp_path, monkeypatch):
 
 
 def test_check_solution_forwards_filename_to_lookup(hash_db):
-    """Regression: check_solution used to call read_solution_hash(key)
-    without its own filename= argument, silently always reading the
-    default ".solution_hashes" regardless of what was passed."""
+    """check_solution passes its filename= on to read_solution_hash(), which
+    would otherwise read the default ".solution_hashes"."""
     namespace, _ = hash_db
     body, kind = sh.check_solution(
         "x", value=Quantity(5.00, "m"), namespace=namespace,
@@ -184,8 +181,8 @@ def _states(**columns):
 
 
 def test_store_solutions_skips_undefined_names_and_stores_the_rest(tmp_path, monkeypatch):
-    """A compressed liquid has no quality: x[2] used to stop store_solutions
-    there, so nothing after it in the list (or in the cell) was stored."""
+    """A compressed liquid has no quality: a missing x[2] doesn't stop
+    store_solutions from storing what comes after it in the list."""
     monkeypatch.chdir(tmp_path)
     namespace = _states(T=("K", {1: 300, 2: 400}), x=("", {1: 0.5}))
     names = ["T[1]", "x[1]", "x[2]", "y", "T[2]"]
@@ -232,8 +229,8 @@ def test_store_and_check_a_temperature_in_degC(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("value", [168, 31.6])
 def test_plain_numbers_store_and_check(tmp_path, monkeypatch, value):
-    """A plain int or float (no units) stores and checks: store_solution
-    used to raise AttributeError on its .magnitude."""
+    """A plain int or float stores and checks, though it has no units and no
+    .magnitude."""
     monkeypatch.chdir(tmp_path)
     captured = []
     monkeypatch.setattr(sh, "display", lambda obj: captured.append(obj))

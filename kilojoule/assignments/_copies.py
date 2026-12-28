@@ -1,4 +1,4 @@
-"""Numbered copies of an exam (roadmap feature 20, step 9, D115-D118)
+"""Numbered copies of an exam
 
 Each copy is the same exam with a number of its own: five digits, four
 random and a check digit (Damm's), printed with its QR code,
@@ -110,7 +110,7 @@ def copies_latex(latex: str, numbers: List[str], names: Optional[List[str]] = No
     roster) and starts its pages' numbers again
 
     :param bodies: each copy's own body, when they differ (versions,
-        drawn problems: D134)
+        drawn problems)
     """
     from ._worksheet import _inline_latex
 

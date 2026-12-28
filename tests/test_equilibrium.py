@@ -1,4 +1,4 @@
-"""kj.equilibrium: Gibbs minimization under the element balances (D67)"""
+"""kj.equilibrium: Gibbs minimization under the element balances"""
 import math
 
 import numpy as np

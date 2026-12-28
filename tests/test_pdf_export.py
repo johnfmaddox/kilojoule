@@ -44,7 +44,7 @@ def test_captioned_block_wraps_in_indivisible_minipage():
 
 
 def test_captioned_block_forces_a_paragraph_break_before_and_after():
-    """Regression: a minipage is inline content -- it happily continues on
+    """A minipage is inline content -- it happily continues on
     the same line as whatever precedes it (e.g. a Markdown ####-level
     heading, which compiles to LaTeX's run-in \\paragraph) instead of
     starting on its own line. A leading/trailing \\leavevmode\\par forces
@@ -92,7 +92,7 @@ def test_html_table_to_latex_falls_back_when_no_caption():
 
 
 def test_html_table_to_latex_wraps_caption_and_table_together():
-    """Regression: the caption and table must be emitted inside the same
+    """The caption and table must be emitted inside the same
     captioned_block (a single indivisible minipage) so LaTeX can't split
     them across a page break."""
     result = pdfx.html_table_to_latex(_TABLE_HTML_WITH_CAPTION)
@@ -214,7 +214,7 @@ def test_extract_cell_figures_moves_result_into_text_markdown(tmp_path, monkeypa
 
 
 def test_extract_cell_figures_reads_every_figure_in_text_markdown(tmp_path, monkeypatch):
-    # a %%kilojoule cell's output: the optimizer's #[plot] (feature 14)
+    # a %%kilojoule cell's output: the optimizer's #[plot]
     monkeypatch.chdir(tmp_path)
     markdown = "**Maximized** $y$\n\n" + _figure_html("Plot One") + "\n\ntext\n\n" + _figure_html("Plot Two")
     nb = {"cells": [{"cell_type": "code", "outputs": [{"data": {"text/markdown": markdown}}]}]}
@@ -379,9 +379,8 @@ def test_grid_rows_drops_blank_trailing_cells():
 
 
 def test_split_progression_row_leaves_multicolumn_row_alone():
-    """Regression: export_pdf split a Quantities row at its 2nd and 3rd
-    "=" as if they were steps of one equation, pushing each column's value
-    onto the next line under the wrong symbol."""
+    """The 2nd and 3rd "=" of a Quantities row start its other columns: they
+    aren't steps of one equation, which would go on lines of their own."""
     assert pdfx.split_progression_row(_MULTICOLUMN_ROW) == [_MULTICOLUMN_ROW]
     assert pdfx.split_progression_row("a &= 1 & b &= 2") == ["a &= 1 & b &= 2"]
 
@@ -436,7 +435,7 @@ def test_convert_long_rows_keeps_quantities_block_columns():
 
 
 def test_top_level_term_positions_binary_minus_after_right_paren():
-    """Regression: a binary "-"/"+" immediately following "\\right)" (very
+    """A binary "-"/"+" immediately following "\\right)" (very
     common in kilojoule's energy-balance derivations, e.g. "...\\right) -
     {m}_1...") must be recognized as a term separator, not mistaken for a
     unary sign on what follows.
@@ -550,7 +549,7 @@ def test_convert_long_rows_to_multiline_splits_progression_and_wide_rows():
 # subprocess.run and inspecting/feeding it what a real compile would
 # ---------------------------------------------------------------------------
 def test_measure_latex_widths_strips_ampersand_before_measuring(tmp_path, monkeypatch):
-    """Regression: a bare "&" left in a $...$ snippet is a hard LaTeX error
+    """A bare "&" left in a $...$ snippet is a hard LaTeX error
     ("Misplaced alignment tab character") that silently truncates the
     measurement under nonstopmode. It must be stripped from the
     \\settowidth argument before compiling."""

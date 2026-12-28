@@ -1,7 +1,7 @@
 """
     _uncertainty
     ~~~~~~~~~~~~
-    Uncertainty carried through calculations (roadmap feature 28).
+    Uncertainty carried through calculations.
 
     - :mod:`._core`: what a value is uncertain in (:class:`~._core.Spread`),
       the first-order rules for arithmetic, and sequential perturbation for

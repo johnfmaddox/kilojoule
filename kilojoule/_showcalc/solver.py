@@ -1,9 +1,9 @@
-"""The solver (roadmap feature 4): equations with unknowns, solved
+"""The solver: equations with unknowns, solved
 
 A ``%%kilojoule`` cell's equations are its ``lhs == rhs`` statements and
 its assignments whose right side uses an unknown (``h = c_p*(T_2 -
 T_1)`` with ``T_2`` undefined). Assigning a value to a name that's an
-unknown from an earlier line keeps both lines (D31): ``h = 100*kJ/kg``
+unknown from an earlier line keeps both lines: ``h = 100*kJ/kg``
 after the line above gives ``T_2``. Each is a :class:`Relation`, kept in
 the namespace's registry (:class:`~kilojoule._showcalc.unknowns.Registry`)
 with the cell it came from.
@@ -15,19 +15,18 @@ solved in order, as EES and Modelica tools do (a Dulmage–Mendelsohn
 decomposition, then strongly connected components). A block is solved
 symbolically (``sympy.solve``, with a time limit) or numerically (the
 notebook's own expressions evaluated with trial values, so a property
-call such as ``water.h(T=T[2], x=0)`` works), as ``solver.method`` says
-(D38). Relations left over in a part with more equations than unknowns
-are checked against the solution: a conflict solves nothing there.
+call such as ``water.h(T=T[2], x=0)`` works), as ``solver.method`` says.
+Relations left over in a part with more equations than unknowns are checked
+against the solution: a conflict solves nothing there.
 
-Solved values go into the namespace or their table as ordinary values
-(D94), so plain cells, plots and ``Summary()`` see them. The registry
-keeps where each came from (:class:`Solved`: the relations, and so the
-cells), and running one of those cells again clears it first, so the
-cell shows it as an unknown again and solves again (guideline 3). A
-cell is recognized by the ID the editor sends (VS Code, JupyterLab), or
-on CoCalc, which sends none, by its statements' text (D95).
+Solved values go into the namespace or their table as ordinary values, so
+plain cells, plots and ``Summary()`` see them. The registry keeps where each
+came from (:class:`Solved`: the relations, and so the cells), and running
+one of those cells again clears it first, so the cell shows it as an unknown
+again and solves again. A cell is recognized by the ID the editor sends (VS
+Code, JupyterLab), or on CoCalc, which sends none, by its statements' text.
 
-An unknown function, ``T = Unknown("degC", of=t)`` (step 5, D100–D103),
+An unknown function, ``T = Unknown("degC", of=t)``,
 is solved from its differential equation and its conditions, the
 equations that call it at a point (``T(t_0) == T_0``): in the matching,
 a function whose equation is of order n is n unknowns, which its
@@ -39,7 +38,7 @@ found so that the conditions hold. A solved function is a
 variable.
 
 Nothing here runs unless the solver is on: ``solver.enabled``, or
-``%%kilojoule --solve`` (D33).
+``%%kilojoule --solve``.
 """
 
 from __future__ import annotations
@@ -174,7 +173,7 @@ class Relation:
     target: object = None
     """an assignment's target, a registry name"""
     given: object = None
-    """a value an assignment gave a name that was an unknown (D31): the
+    """a value an assignment gave a name that was an unknown: the
     relation is a known value, kept for the report and the cell's
     re-run"""
     label: int | None = None
@@ -186,10 +185,10 @@ class Relation:
     """its line's ``#[solve=…]`` marker: how the equations solved with it
     are solved, rather than the cell's method"""
     op: str | None = None
-    """for a limit (roadmap feature 14), ``lhs op rhs``: ``"<"``,
+    """for a limit, ``lhs op rhs``: ``"<"``,
     ``"<="``, ``">"`` or ``">="``; ``None`` for an equation"""
     vectors: dict = field(default_factory=dict)
-    """name -> its unknown vectors (roadmap feature 25) as they were then:
+    """name -> its unknown vectors as they were then:
     arrays with a symbol for each unknown element"""
     residuals: list | None = None
     """for sides that are arrays, ``(index, residual)`` of each element"""
@@ -202,7 +201,7 @@ class Relation:
     index: object = None
     """which element of the sides it is, or ``None`` for the whole"""
     closed: object = False
-    """whether it's out of use (D256): ``True`` once the optimizer has
+    """whether it's out of use: ``True`` once the optimizer has
     written what it gave, or an unknown it gave a value is declared
     again; or the cell (a :class:`CellRef`) that has started all its
     unknowns over. The solver and the optimizer leave it out, and its
@@ -216,7 +215,7 @@ class Relation:
         return self.parent if self.parent is not None else self
 
     def reference(self, cell: CellRef | None = None) -> str:
-        """How the report names it (D32): ``(3)`` for a labeled one, else
+        """How the report names it: ``(3)`` for a labeled one, else
         ``line 7``, with its cell when that isn't `cell`"""
         if self.label is not None:
             return f"({self.label})"
@@ -371,7 +370,7 @@ def _vector_elements(vectors) -> dict:
 
 def expand(rel: Relation, namespace: dict[str, Any]) -> list:
     """`rel` as scalar equations: each element of a matrix equation, with
-    the elements it has as its variables (roadmap feature 25). One with no
+    the elements it has as its variables. One with no
     vector in it is as it is."""
     if not rel.vectors and rel.residuals is None:
         return [rel]
@@ -548,7 +547,7 @@ class _Known(dict):
 
 def given(name: str | Cell, value: Quantity | float, line: int, statement: str) -> Relation:
     """The relation of an assignment that gave `name`, an unknown from an
-    earlier line, the known `value` (D31)"""
+    earlier line, the known `value`"""
     return Relation(None, None, (name,), {}, line=line, statement=statement, source=statement,
                     target=name, given=value)
 
@@ -569,7 +568,7 @@ def _magnitudes(lhs, rhs):
 
     from ..units import Quantity
 
-    # a solved function: its expression, in its variable (D106)
+    # a solved function: its expression, in its variable
     lhs = lhs.quantity() if isinstance(lhs, _calculus.SolvedFunction) else lhs
     rhs = rhs.quantity() if isinstance(rhs, _calculus.SolvedFunction) else rhs
     if not hasattr(lhs, "units") and not hasattr(rhs, "units"):
@@ -739,7 +738,7 @@ def _follow_functions(block, namespace, registry, known):
 
 def _follow_uncertainty(block, namespace, registry, known):
     """Give a solved block's values the uncertainty its equations' values
-    give them (roadmap feature 28)
+    give them
 
     The equations hold at the solution: F(x, k) = 0, with x the unknowns
     and k the values the equations use. A change of k by its uncertainty
@@ -1065,7 +1064,7 @@ def _base_name(name) -> str:
 
 @dataclass
 class Solved:
-    """Where a solved value came from (D94)"""
+    """Where a solved value came from"""
 
     name: object
     value: object
@@ -1077,7 +1076,7 @@ class Solved:
     cell: CellRef | None = None
     """the cell whose run solved it"""
     entry: object = None
-    """for a value the optimizer gave (roadmap feature 14), the unknown's
+    """for a value the optimizer gave, the unknown's
     registry entry, put back when the value is cleared: a design variable
     is one again"""
     before: object = None
@@ -1099,7 +1098,7 @@ class Block:
     checks: list = field(default_factory=list)
     """relations that weren't needed, checked against the solution"""
     given: list = field(default_factory=list)
-    """the assignments that gave values its relations used (D31)"""
+    """the assignments that gave values its relations used"""
     key: tuple | None = None
     """what it's remembered by if it isn't solved"""
     group: object = None
@@ -1136,7 +1135,7 @@ def active(registry: Registry, namespace: dict[str, Any]) -> list:
 
 def is_function_variable(name: str | Element | Cell | Indexed, registry: Registry) -> bool:
     """Whether unknown `name` is an unknown function, ``Unknown(units,
-    of=t)`` (step 5)"""
+    of=t)``"""
     entry = registry.entries.get(name)
     return entry is not None and _calculus.is_function(entry.value)
 
@@ -1189,7 +1188,7 @@ def called_only(tree: ast.AST, name: str, variable: str | tuple[str, ...] | None
     taken at points, not as a function
 
     :param variable: the name of the function's variable, or a tuple of
-        its variables' names: ``T(t)`` is the function itself (D110), not
+        its variables' names: ``T(t)`` is the function itself, not
         a point
     """
     def visit(node, inside_at):
@@ -1297,7 +1296,7 @@ def _function_groups(relations, registry):
             note = f"{bad.reference()} can't be worked out with symbols (a function call, or units that don't match)"
         else:
             orders = {n: max((_order(rel, n) for rel in equations if n in rel.symbols), default=0) for n in names}
-            # equations with no derivative give the functions with none (D109)
+            # equations with no derivative give the functions with none
             flat = [n for n in names if orders[n] == 0]
             plain = [rel for rel in equations if not _has_derivative(rel)]
             if len(plain) < len(flat):
@@ -1503,7 +1502,7 @@ def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", c
 
     :param add_column: ``add_column(name, value, index)`` adds a column
         for an element of an undefined name (``cp[3]``) to be stored in,
-        as an assignment would (D6), and gives it, or ``None``
+        as an assignment would, and gives it, or ``None``
     """
     relations = [part for rel in active(registry, namespace) for part in expand(rel, namespace)]
     if not relations:
@@ -1671,7 +1670,7 @@ show_steps = True
 
 
 def _add_steps(block, namespace, registry, known):
-    """Give solved `block` the steps of its solution in symbols (D227),
+    """Give solved `block` the steps of its solution in symbols,
     if it has calculus in it and they can be written: a differential
     equation solved symbolically, whose solved functions get their forms
     in symbols too, or equations with an integral"""
@@ -1919,7 +1918,7 @@ def _solved_function(name, registry, **how):
 
 def _eliminated(group, parts, equations):
     """``(parts, equations, forms, None)``: the system with its functions
-    that have no derivative taken out (D109): the parts and equations
+    that have no derivative taken out: the parts and equations
     left, and those functions' forms, ``{q(t): expression}``, in the
     others (``T(t)``); or ``(.., .., .., why not)``"""
     import sympy
@@ -2089,7 +2088,7 @@ def _shoot(block, variables, namespace, registry, known):
     numerically, by shooting: integrated together from a condition's
     point, with their values there (and any unknowns with them) found so
     that the conditions hold; or ``(None, why not)``. Functions with no
-    derivative are taken out first, symbolically (D109), and follow from
+    derivative are taken out first, symbolically, and follow from
     the others."""
     import sympy
     from sympy.core.function import AppliedUndef
@@ -2180,7 +2179,7 @@ def _shoot(block, variables, namespace, registry, known):
             integrated = _calculus._Integrated(rhs, start, x[:size], size)
             for (name, variable, units, display), n, offset in zip(shown, orders, offsets):
                 found[name] = _calculus.ode_function(name, variable, units, display, integrated, offset=offset, n=n)
-        # the functions with no derivative, from the others (D109)
+        # the functions with no derivative, from the others
         given = {call: found[name].expression for name, _, call in remaining}
         given.update((v.symbol, xi) for v, xi in zip(scalars, parameters))
         for name, _, call in parts:
@@ -2404,7 +2403,7 @@ def _join(parts) -> str:
 
 
 def references(relations: list[Relation], cell: CellRef | None = None) -> str:
-    """How the report names `relations` (D32): ``(3), (5) and lines 7
+    """How the report names `relations`: ``(3), (5) and lines 7
     and 9``, an equation by its label's number if it has one, else by its
     line, with its cell when that isn't `cell`"""
     labeled = []
@@ -2462,7 +2461,7 @@ def _store(name, value, namespace, add_column=None):
         name.column[name.state] = value
     elif isinstance(name, _unknowns.Indexed):
         if name.base not in namespace and add_column is not None:
-            # cp[3] with no cp: a column, as cp[3] = 4.18 adds (D6)
+            # cp[3] with no cp: a column, as cp[3] = 4.18 adds
             add_column(name.base, value, name.index)
         namespace[name.base][name.index] = value
     else:
@@ -2494,7 +2493,7 @@ def holds(name: str | Cell | Indexed, solved: Solved, namespace: dict[str, Any])
 
 def sourced(name: str | Cell | Indexed, registry: Registry, namespace: dict[str, Any]) -> bool:
     """Whether variable `name` has the value the solver gave it, or the
-    value an assignment gave it as an unknown (D31): a line that used it
+    value an assignment gave it as an unknown: a line that used it
     as an unknown can be drawn again with it"""
     solved = registry.solved.get(name)
     if solved is not None:
@@ -2531,17 +2530,17 @@ def close(relations: list[Relation], closed: bool | CellRef = True) -> None:
 
 def forget_cell(registry: Registry, namespace: dict[str, Any], cell: CellRef, given: bool = True) -> list:
     """Before `cell` runs again: take away the values solved with its
-    relations, or given by them (D31), and drop its relations. The values
+    relations, or given by them, and drop its relations. The values
     other cells' relations took part in are cleared too, and those
     relations dropped until their cells run again. An unknown another
     cell made is that unknown again, as it was before it was solved, so
     `cell` finds what it found on its first run. The relations `cell`
     took out of use are back in use, until it does so again.
 
-    :param given: take the values its assignments gave unknowns (D31)
+    :param given: take the values its assignments gave unknowns
         away too, so it shows them as unknowns, as on its first run: only
-        when the cell solves, so that with the solver off a re-run shows
-        what it did before the solver (D33)
+        when the cell solves. With the solver off, a value an assignment
+        gave stays
 
     :returns: ``(name, cell)`` for each value cleared that another
         cell's relations helped solve, for the note

@@ -78,13 +78,13 @@ class _Redraw:
     a later solve that gives them new ones draws it again"""
     solved: str = ""
     """it drawn with the values, where that goes after the solver's
-    report and its place keeps its symbolic form (D216)"""
+    report and its place keeps its symbolic form"""
     relations: list = field(default_factory=list)
     """the equations and limits it made"""
 
     @property
     def closed(self) -> bool:
-        """Whether its equations are out of use (D256): it stays as it's
+        """Whether its equations are out of use: it stays as it's
         shown, whatever its names are given since"""
         return bool(self.relations) and all(rel.closed for rel in self.relations)
 
@@ -103,7 +103,7 @@ marks."""
 def _symbolic_only(options):
     """A statement's display `options` for its symbolic form alone,
     without a box or emphasis: how a solved line is left in its place
-    when its solved form goes in the report (D219)"""
+    when its solved form goes in the report"""
     from dataclasses import replace
 
     if options is None:
@@ -150,8 +150,8 @@ class Calculations:
         :param namespace: namespace to execute/evaluate statements in (Default value = None, uses the caller's namespace)
         :param input_string: source to process (Default value = None, uses the current cell's input history)
         :param comments: re-display `#`-prefixed lines as Markdown instead of code (Default value = True).
-            The cell magic's ``--comments``, which is deprecated (roadmap
-            D224): a string in the cell is shown as text without it.
+            The cell magic's ``--comments``, which is deprecated: a string
+            in the cell is shown as text without it.
         :param progression: show the full symbolic -> substituted -> numeric progression rather than just the final result (Default value = True)
         :param return_latex: currently unused (Default value = False)
         :param verbose: log debug messages while processing, shown under the
@@ -173,20 +173,20 @@ class Calculations:
             :math:`\\vdots` and the last. A loop's ``#[passes=8]`` marker
             still wins. (Default value = None: 5, and for a ``while`` loop
             1, its last pass.) The cell magic's ``--passes``, which is
-            deprecated in favor of the marker (roadmap D224).
+            deprecated in favor of the marker.
         :param strict: stop at the first undefined name, as Python does.
             Without it, an undefined name is an unknown: each line that
             uses it is shown with the unknowns highlighted, its target
             becomes an unknown too, and the cell ends with a list of them
             (see :mod:`kilojoule._showcalc.unknowns`). (Default value =
             False)
-        :param solve: solve the cell's equations for its unknowns (roadmap
-            feature 4): ``True`` or ``False``, ``None`` for the
-            ``solver.enabled`` setting, or a method, ``"auto"`` (symbolic
-            first, then numeric), ``"symbolic"`` or ``"numeric"``, to solve
-            that way rather than the ``solver.method`` setting's. After
-            each statement, the equations with unknowns that can be solved
-            are, and the output says which and gives the values (see
+        :param solve: solve the cell's equations for its unknowns: ``True``
+            or ``False``, ``None`` for the ``solver.enabled`` setting, or a
+            method, ``"auto"`` (symbolic first, then numeric),
+            ``"symbolic"`` or ``"numeric"``, to solve that way rather than
+            the ``solver.method`` setting's. After each statement, the
+            equations with unknowns that can be solved are, and the output
+            says which and gives the values (see
             :mod:`kilojoule._showcalc.solver`). (Default value = None)
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
         :raises TypeError: for `repeat_for` or `repeat_n`, which were
@@ -226,17 +226,17 @@ class Calculations:
             raise TypeError(
                 f"solve must be True, False, None or one of {', '.join(map(repr, SOLVER_METHODS))}, "
                 f"not {solve!r}")
-        # whether the solver (roadmap feature 4) runs on this cell, and how
+        # whether the solver runs on this cell, and how
         self.solve = params["solver.enabled"] if solve is None else bool(solve)
         self.solve_method = solve if isinstance(solve, str) else params["solver.method"]
-        # whether a solved line is drawn after the report, not in its place (D216)
+        # whether a solved line is drawn after the report, not in its place
         if solved_lines is not None and solved_lines not in SOLVED_LINES:
             raise TypeError(f"solved_lines must be one of {', '.join(map(repr, SOLVED_LINES))}, not {solved_lines!r}")
         self._in_report = (solved_lines or params["solver.solved_lines"]) == "in report"
-        # the relations whose solutions the report has written out (D218); here, not where a cell's
+        # the relations whose solutions the report has written out; here, not where a cell's
         # parts are run, since a plain call (kj.solve) runs its equations its own way
         self._written_relations = []
-        # --no-solve: the optimizer doesn't search either (roadmap feature 14)
+        # --no-solve: the optimizer doesn't search either
         self._no_search = solve is False
         self._optimizing = False  # whether the cell calls maximize(...) or minimize(...)
         self.lenient = None  # the cell's unknowns, while it runs
@@ -281,9 +281,9 @@ class Calculations:
         cell = parse_cell(self.cell_string)
         self.tree = cell.tree
         if self.lenient is not None:
-            # the points call forms' variables take their units from (D111)
+            # the points call forms' variables take their units from
             self.lenient.tree = cell.tree
-        # values its last run solved are unknowns again (D94, D95)
+        # values its last run solved are unknowns again
         self._cell = _solver.current_cell(cell.tree)
         if self.lenient is not None:
             self.lenient.running = self._cell
@@ -295,7 +295,7 @@ class Calculations:
         if registry.relations or registry.solved or registry.given or registry.limits:
             self._cleared = _solver.forget_cell(registry, self.namespace, self._cell, given=self.solve)
             # other cells' lines drawn with values just cleared show
-            # their unknowns again (D98)
+            # their unknowns again
             for other in registry.outputs:
                 if other._undraw():
                     self._touch(other)
@@ -329,7 +329,7 @@ class Calculations:
         self._redraws = {}
         self._finds = []
         self._find_targets = []  # (entry, target node): an answer the solver finds is read again
-        self._marked_values = {}  # statement index -> what it assigned, for its rubric item (D136)
+        self._marked_values = {}  # statement index -> what it assigned, for its rubric item
         try:
             for part in cell.parts:
                 match part:
@@ -386,8 +386,8 @@ class Calculations:
     def _refresh_others(self):
         """Bring other cells' lines up to date with the values this cell
         left: put back those whose solved values are gone, and draw again
-        those the solver gave values, or new ones (D98). With solved lines
-        in the report (D216), the others' outputs keep their lines as
+        those the solver gave values, or new ones. With solved lines
+        in the report, the others' outputs keep their lines as
         first shown, and the ones this cell's values complete end this
         cell's output"""
         for other in _unknowns.registry(self.namespace).outputs:
@@ -401,7 +401,7 @@ class Calculations:
     def _show(self):
         """Display the cell's output. With lines the solver can draw
         again, it gets a display ID, so a later cell's solve can update it
-        in place (D98). Then update the other cells' outputs this run
+        in place. Then update the other cells' outputs this run
         changed."""
         self.cell_output = self._compose()
         kwargs = self._display_metadata()
@@ -479,7 +479,7 @@ class Calculations:
             found = {"target": ast.unparse(target), "units": _units_text(value), "line": lineno + 1}
             record = _rubric_answers.value_record(value)
             if record is not None:
-                found["value"] = record  # for the students' hash file (D137)
+                found["value"] = record  # for the students' hash file
             self._finds.append(found)
             self._find_targets.append((found, target))
 
@@ -514,8 +514,7 @@ class Calculations:
         return value
 
     def _assigned(self, node, result, options):
-        """What a marked statement assigned, for its rubric item (roadmap
-        feature 23, D136): ``[(target node, value, find)]``, the values as
+        """What a marked statement assigned, for its rubric item: ``[(target node, value, find)]``, the values as
         the statement left them; ``None`` for one whose values aren't
         checked (a loop, a ``#=`` line, text)
 
@@ -557,7 +556,7 @@ class Calculations:
     def _after_statement(self, options):
         """Keep the equations the statement made for the solver, with its
         label's number and the cell, and solve what can be solved now if
-        the solver is on (roadmap feature 4), adding the report"""
+        the solver is on, adding the report"""
         lenient = self.lenient
         if lenient is None:
             return
@@ -607,13 +606,13 @@ class Calculations:
         if any(block.solved for block in blocks):
             self._add_markdown(self._show_solved_lines())
 
-    # ------------------------------------------------- redrawing (feature 4)
+    # ------------------------------------------------- redrawing
 
     def _keep_for_redraw(self, index, node, options, result, start):
         """If the statement just shown has unknowns and the cell solves,
         put a placeholder where its output went, so that once the solver
         gives its unknowns values it can be drawn again as a full
-        calculation (roadmap feature 4, D96)"""
+        calculation"""
         if not (self.solve or self._optimizing) or self.lenient is None or self._in_compound:
             return
         if isinstance(result, FormatCalculation):
@@ -641,9 +640,9 @@ class Calculations:
 
     def _show_solved_lines(self, own=True) -> str:
         """Draw the lines that values just found complete: this cell's
-        and earlier cells'. In place (D96, D98), each where it was shown,
-        the earlier cells' outputs updated. In the report (D216,
-        ``solver.solved_lines``), each stays as first shown, and what's
+        and earlier cells'. In place, each where it was shown,
+        the earlier cells' outputs updated. In the report
+        (``solver.solved_lines``), each stays as first shown, and what's
         returned is the lines drawn with the values, earlier cells' first,
         to go after the report of what was solved.
 
@@ -659,7 +658,7 @@ class Calculations:
             drawn = output._redraw_ready(by=None if mine else self._cell, in_report=self._in_report)
             if drawn and not mine:
                 self._touch(output)  # drawn again there, or its marks taken off
-            # an equation whose solution the report wrote out isn't drawn again in it (D218)
+            # an equation whose solution the report wrote out isn't drawn again in it
             solved += [redraw.solved for redraw in drawn
                        if redraw.solved and not any(
                            rel.line == redraw.node.lineno + 1 and output._cell.same(rel.cell, rel.statement)
@@ -675,10 +674,10 @@ class Calculations:
         keeps where it came from.
 
         :param by: the cell whose solve gave the values, if it's another
-            (D98)
+
         :param in_report: whether the line keeps its symbolic form in
-            its place, its names in the styles they have now (D219), and
-            what's drawn is kept for the report (D216)
+            its place, its names in the styles they have now, and
+            what's drawn is kept for the report
         :returns: the lines drawn again
         """
         lenient = self.lenient
@@ -703,7 +702,7 @@ class Calculations:
                 drawn = self.cell_output[start:]
                 if in_report:
                     # in its place: its symbolic form alone, each name in the style it has now, so a
-                    # name that was an unknown loses its mark, or has the mark of a value found (D219)
+                    # name that was an unknown loses its mark, or has the mark of a value found
                     self.cell_output = self.cell_output[:start]
                     try:
                         self.process_node(redraw.node, _symbolic_only(redraw.options))
@@ -733,7 +732,7 @@ class Calculations:
 
     def _undraw(self) -> bool:
         """Show each line drawn again whose values have since been cleared
-        as it was first shown, with its unknowns (D98)
+        as it was first shown, with its unknowns
 
         :returns: whether a line was put back
         """
@@ -750,7 +749,7 @@ class Calculations:
     def _ready(self, redraw) -> bool:
         """Whether line `redraw` can be drawn again: each unknown it read,
         and each name or table entry it assigns, has the value the solver
-        or an assignment to the unknown (D31) gave it, and every other name
+        or an assignment to the unknown gave it, and every other name
         it reads has a value"""
         registry = _unknowns.registry(self.namespace)
         if set(self.lenient.missing(_reads(redraw.node))) - set(redraw.reads) - set(redraw.unknowns):
@@ -821,7 +820,7 @@ class Calculations:
 
     def _solver_report(self, blocks) -> str:
         """What the solver did after a statement, as Markdown: for each
-        block, the equations (D32) and the values, or why not"""
+        block, the equations and the values, or why not"""
         from .. import styles
 
         parts = []
@@ -846,7 +845,7 @@ class Calculations:
                     variable = _solver.name_latex(str(value.symbol))
                     rows.append(f"  {shown}\\left( {variable} \\right) &= {value.describe_latex(_package.significant_figures)}")
                 elif written is not None and name in written.rows:
-                    # T_2 = T_1 + h/c_p, then with the values, then its value (D218)
+                    # T_2 = T_1 + h/c_p, then with the values, then its value
                     stages = [*written.rows[name], numeric_to_string(value).strip()]
                     rows.append(f"  {shown} &= " + " \\\\\n    &= ".join(stages))
                 else:
@@ -856,7 +855,7 @@ class Calculations:
 
     def _step_rows(self, derivation) -> list:
         """The rows of `derivation`, the symbolic steps of a solution
-        (:mod:`kilojoule._showcalc.steps`, D227), for an ``align``"""
+        (:mod:`kilojoule._showcalc.steps`), for an ``align``"""
         from .. import styles
         from .._showcalc import steps
 
@@ -877,7 +876,7 @@ class Calculations:
         """Solved `block`'s solution written out with symbols
         (:mod:`kilojoule._showcalc.solution`), if it was solved
         symbolically and can be; else ``None``. Its equations are then
-        kept as the ones the report needn't draw again (D218)."""
+        kept as the ones the report needn't draw again."""
         from .. import styles
         from .._showcalc import solution
 
@@ -960,7 +959,7 @@ class Calculations:
 
     def _item_values(self, stmt):
         """The values a marked statement assigned, as its rubric item
-        records them (D136): ``[{"target", "find", "value"}]``; a value
+        records them: ``[{"target", "find", "value"}]``; a value
         still unknown when the statement ran is read again (the solver's,
         once solved)"""
         found = []
@@ -1521,7 +1520,7 @@ class Calculations:
                 lenient.supply(name)
             unknown = bool(missing)
         if _factors_option(options):
-            # each side's conversions as factors, in its own units (feature 16)
+            # each side's conversions as factors, in its own units
             renderer.plan = _conversions.plan(evaluator, self.namespace)
             for side in shown:
                 renderer.plan.add(side, renderer.plan.value_units(side))
@@ -1662,7 +1661,7 @@ class Calculations:
 
     def _optimization_call(self, node):
         """The call, if statement `node` is one of the optimizer's
-        (``maximize(...)``, ``front = tradeoff(...)``; roadmap feature 14),
+        (``maximize(...)``, ``front = tradeoff(...)``),
         else ``None``"""
         match node:
             case ast.Expr(value=ast.Call() as call) | ast.Assign(targets=[ast.Name()], value=ast.Call() as call):
@@ -1677,15 +1676,13 @@ class Calculations:
         symbols, as they are its objectives and design variables, and
         assign what it gives (``front = tradeoff(...)``)
 
-        ``maximize(...)`` and ``minimize(...)`` search (roadmap feature
-        14, :mod:`~kilojoule._showcalc.optimizer`): the result is written
-        back as the solver's values are, and the cell's lines and earlier
-        cells' are drawn again with it. The report is the statement's
-        output, followed by the plot and the table its ``#[plot]`` and
-        ``#[table]`` markers ask for (`options`). ``target`` and
-        ``tradeoff`` aren't in this version yet: the call checks its
-        arguments and warns, and shows nothing.
-        """
+        ``maximize(...)``, ``minimize(...)`` and ``target(...)`` search
+        (:mod:`~kilojoule._showcalc.optimizer`): the result is written back
+        as the solver's values are, and the cell's lines and earlier cells'
+        are drawn again with it. The report is the statement's output,
+        followed by the plot and the table its ``#[plot]`` and ``#[table]``
+        markers ask for (`options`). ``tradeoff(...)`` gives its front, and
+        writes nothing back."""
         if lenient is not None:
             lenient.begin(node.lineno + 1, node)
             for name in sorted(lenient.missing(call)):
@@ -1720,7 +1717,7 @@ class Calculations:
 
     def _explain_searched(self, error, call, registry):
         """Say in a note to `error` which names an earlier cell's search
-        gave values, and how to search for them again (D256)"""
+        gave values, and how to search for them again"""
         read = {n.id for n in ast.walk(call) if isinstance(n, ast.Name)}
         found = {name: solved for name, solved in registry.solved.items()
                  if name in read and solved.entry is not None and solved.cell is not self._cell}
@@ -1732,7 +1729,7 @@ class Calculations:
                            "their equations again in this one")
 
     def _search(self, node, call, request, lenient, options=None) -> str:
-        """Search for `request`'s optimum (roadmap feature 14), write it
+        """Search for `request`'s optimum, write it
         back, draw the lines that used its values again, and give the
         report, as Markdown, with the plot and the table if `options`
         asks for them (``#[plot]``, ``#[table]``)"""
@@ -1803,7 +1800,7 @@ class Calculations:
         notes = search.notes(result) + view_notes
         if notes:
             text += "\n\n" + "\n".join(f"- {n}" for n in notes)
-        # the lines the optimum completes: in their places, or here (D216)
+        # the lines the optimum completes: in their places, or here
         solved = self._show_solved_lines()
         search.close()
         if solved:
@@ -1812,7 +1809,7 @@ class Calculations:
         return text
 
     def _tradeoff(self, node, call, request, lenient, options) -> str:
-        """A trade-off's search (roadmap feature 14, D29): the report and
+        """A trade-off's search: the report and
         the front's table, as Markdown, with the plot and the table of
         every point if `options` asks for them. The
         :class:`~kilojoule._optimize.Front` goes to `request.result`.

@@ -1,5 +1,5 @@
 """How builds stand, building what a course file publishes, and checking
-course and assignment files as they're written (roadmap feature 24, step 5)"""
+course and assignment files as they're written"""
 
 import datetime as dt
 import json

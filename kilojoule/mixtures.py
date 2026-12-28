@@ -1,7 +1,7 @@
 """
     mixtures
     ~~~~~~~~
-    A notebook's own mixtures as substances (feature 18, D62)::
+    A notebook's own mixtures as substances::
 
         import kilojoule as kj
 
@@ -13,8 +13,9 @@
 
     A mixture is a substance of the registry (:mod:`kilojoule.substances`)
     for the session, found by its abbreviation and its name, with units of
-    its own (kg_P, kmol_P) and its components declared for D19's rules:
-    kg_CO2/kmol_P + kg_N2/kmol_P is kg_P/kmol_P, and y_CO2·p is in kPa.
+    its own (kg_P, kmol_P). Its components' units combine into the
+    mixture's: kg_CO2/kmol_P + kg_N2/kmol_P is kg_P/kmol_P, and y_CO2·p
+    is in kPa.
 
     The abbreviation is required, so that two mixtures (lean and rich
     products) can't share a subscript by accident. Declaring the same
@@ -83,16 +84,15 @@ def components_of(substance: Mixture | Substance) -> dict[Substance, float | Non
 
 
 #: the states columns a mixture's composition is read from, in order:
-#: the first that holds any of the state's species (D64)
+#: the first that holds any of the state's species
 COMPOSITION_COLUMNS = ("N", "y", "m", "mf")
 
 
 class UnknownComposition(ValueError):
     """A mixture's composition depends on a species amount that is an
-    unknown of a ``%%kilojoule`` cell (D64, D26)"""
+    unknown of a ``%%kilojoule`` cell"""
 
 
-# D62 (a fixed composition), D64 (a state's species rows)
 class Mixture(substances.Substance):
     """A mixture, used as one substance::
 
@@ -233,7 +233,7 @@ class Mixture(substances.Substance):
             raise ValueError("A mixture needs a positive amount of some component")
         return {sub: n / total for sub, n in moles.items()}
 
-    # -- composition from a state's species rows (D64)
+    # -- composition from a state's species rows
 
     @property
     def species_state(self) -> str | None:
@@ -260,8 +260,9 @@ class Mixture(substances.Substance):
         self._observe(table._species_in(self._state))
 
     def _observe(self, found):
-        """Make the species `found` components for D19's rules, if they
-        aren't already"""
+        """Declare the species `found` as components of this mixture, if
+        they aren't already, so that their units combine into its own
+        (:func:`kilojoule.units.define_mixture`)"""
         from . import units
 
         found = set(found)
@@ -330,7 +331,7 @@ class Mixture(substances.Substance):
     def _check_unknowns(self, table, state):
         """Raise :class:`UnknownComposition` if a species amount of the
         state is an unknown of a ``%%kilojoule`` cell; in the cell running,
-        the line then depends on it (D26)"""
+        the line then depends on it"""
         from ._showcalc import unknowns
         from .organization import SpeciesKey
 

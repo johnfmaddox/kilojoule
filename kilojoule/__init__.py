@@ -27,7 +27,7 @@ except ImportError:
 from importlib import import_module as _import_module
 from types import ModuleType as _ModuleType
 
-# A notebook starts with two lines (D56):
+# A notebook starts with two lines:
 #
 #     import kilojoule as kj
 #     from kilojoule.symbols import *    # math, Quantity, qty, Unknown, every column
@@ -61,7 +61,7 @@ from kilojoule._params import params, ParameterError
 from kilojoule.styles import Style
 from kilojoule._setup import setup
 from kilojoule.units import ureg, Quantity, qty
-# a function's results with the uncertainty of its arguments (roadmap feature 28)
+# a function's results with the uncertainty of its arguments
 from kilojoule._uncertainty._core import UncertaintyWarning, propagate
 # registers the cell magics; `import kilojoule.magics` would also bind the
 # package to its own name here, as kj.kilojoule
@@ -126,12 +126,12 @@ states = _make_states()
     "g_molar", "g",
 ))
 rho = states.dict["density"]
-# the Gibbs function column, g[2] (D65): kj.g only, never in a star
+# the Gibbs function column, g[2]: kj.g only, never in a star
 # import, which would replace a notebook's gravity g when re-run
 # (kilojoule._setup.UNEXPORTED_COLUMNS)
 g = states.dict["g"]
 
-# The processes table (D57): heat transfer and work by process, q[2, 3]
+# The processes table: heat transfer and work by process, q[2, 3]
 # for 2->3, Wdot['comp'] for a named one; setup() chooses its columns too.
 from kilojoule._setup import make_processes as _make_processes
 
@@ -140,7 +140,7 @@ processes = _make_processes(states)
 # kilojoule._setup.PROCESS_COLUMNS
 q, w, Q, W, Qdot, Wdot = (processes.dict[_name] for _name in ("q", "w", "Q", "W", "Qdot", "Wdot"))
 # the change over a process in each states column with units, other than
-# a substance's constants M, R, c_v and c_p (D60):
+# a substance's constants M, R, c_v and c_p:
 # Delta_h[2, 3] is h[3] - h[2]; tests check the list against
 # kilojoule._setup.DIFFERENCE_COLUMNS
 (
@@ -149,7 +149,7 @@ q, w, Q, W, Qdot, Wdot = (processes.dict[_name] for _name in ("q", "w", "Q", "W"
     Delta_m_w, Delta_mdot_a, Delta_mdot_w, Delta_k, Delta_T_wb, Delta_T_dp, Delta_p_w,
     Delta_omega, Delta_density, Delta_h_molar, Delta_s_molar,
     Delta_g_molar, Delta_g,
-    # flow-weighted, over a process's streams (FLOW_COLUMNS, D65)
+    # flow-weighted, over a process's streams (FLOW_COLUMNS)
     Delta_U, Delta_H, Delta_S, Delta_G, Delta_Udot, Delta_Hdot, Delta_Sdot, Delta_Gdot,
     H_in, H_out, Hdot_in, Hdot_out,
 ) = (processes.dict[_name] for _name in (
@@ -199,7 +199,7 @@ nomenclature._listeners.append(_bind_names)
 params.reset()
 
 # ``from kilojoule import *``: the functions and constants, no variable
-# names (D56), as ``from sympy import *`` defines no ``x``. The columns
+# names, as ``from sympy import *`` defines no ``x``. The columns
 # come from ``from kilojoule.symbols import *``; the rest is kj.<name>.
 __all__ = ["Quantity", "qty", "Unknown", "cancel"]
 __all__ += _math.__all__  # a form editors (Pylance) follow
@@ -216,8 +216,8 @@ _MODULES = frozenset({
 })
 
 # Names that load on first use, and the module each one loads:
-# kj.reactions and kj.equilibrium (D67), kj.conduction and kj.radiation
-# bring in scipy, kj.figures matplotlib, kj.problems (feature 22) the banks
+# kj.reactions and kj.equilibrium, kj.conduction and kj.radiation
+# bring in scipy, kj.figures matplotlib, kj.problems the banks
 _ON_FIRST_USE = {
     "conduction": "kilojoule.conduction",
     "equilibrium": "kilojoule.reactions",  # the function in it

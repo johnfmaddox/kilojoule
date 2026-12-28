@@ -29,10 +29,9 @@ sys.path.insert(0, os.path.join(__location__, ".."))
 # docs/reference/*.md say what's documented, name by name: the functions and
 # classes a notebook calls, grouped by what they're for. autodoc writes each
 # one's signature and docstring, so it imports kilojoule: build in an
-# environment where it is installed. (sphinx-apidoc used to write a page for
-# every module into docs/api on each build: the internal and the deprecated
-# ones too, and nothing for a name like kj.setup that lives in a private
-# module.)
+# environment where it is installed. sphinx-apidoc isn't used: it would list
+# the internal and deprecated modules too, and miss a name like kj.setup,
+# which lives in a private module.
 
 # A class shows what its docstring says and what its __init__'s does: some
 # describe their arguments in one and some in the other.
@@ -128,39 +127,9 @@ def _starred_arguments(app, what, name, obj, options, lines):
         lines[i] = _STARRED.sub(lambda m: m.group(1) + "\\*" * len(m.group(2)), line)
 
 
-# A docstring says which decision of the roadmap it follows: "(D35)",
-# "(roadmap feature 14, D29)". That's for whoever works on the code. Leave it
-# out of the reference: a note alone goes with its parentheses, and one that
-# shares them with other words goes by itself, "(D134; default: ...)".
-_NOTE_WORD = r"(?:roadmap|feature \d+|step \d+|D\d{1,3}(?:\s?[-–]\s?D?\d{1,3})?)"
-_NOTE = re.compile(rf"{_NOTE_WORD}(?: {_NOTE_WORD})*")
-_PARENTHESES = re.compile(r"([ \t]*)\(([^()]*)\)([ \t]*)")
-
-
-def _without_notes(match):
-    lead, inner, trail = match.groups()
-    pieces = re.split(r"(\s*[,;]\s*)", inner)
-    items, separators = pieces[0::2], pieces[1::2]
-    kept = [i for i, item in enumerate(items) if not _NOTE.fullmatch(" ".join(item.split()))]
-    if len(kept) == len(items):
-        return match.group(0)
-    if not kept:
-        # at the start of a line, the line keeps its indentation: a field's text is indented
-        starts_line = match.start() == 0 or match.string[match.start() - 1] == "\n"
-        return lead if starts_line else trail
-    return lead + "(" + "".join((separators[i - 1] if n else "") + items[i] for n, i in enumerate(kept)) + ")" + trail
-
-
-def _internal_notes(app, what, name, obj, options, lines):
-    text = "\n".join(lines)
-    if "roadmap" in text or re.search(r"\bD\d", text):
-        lines[:] = _PARENTHESES.sub(_without_notes, text).split("\n")
-
-
 def setup(app):
     app.connect("source-read", _markdown_callouts)
     app.connect("autodoc-process-docstring", _starred_arguments)
-    app.connect("autodoc-process-docstring", _internal_notes)
 
 # The encoding of source files.
 # source_encoding = 'utf-8-sig'
@@ -198,7 +167,7 @@ release = ""  # Is set by calling `setup.py docs`
 # tools/build_walkthrough.py builds its pages from (docs/walkthroughs.md).
 # These patterns are applied inside _static too, so "walkthroughs/*" would
 # leave the built pages (_static/walkthroughs/*.html) out of the site.
-# api: the pages an older build's sphinx-apidoc left in a working copy.
+# api: pages sphinx-apidoc writes, if it's run by hand.
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "front/out", "walkthroughs/*.md", "api"]
 
 # The reST default role (used for this markup: `text`) to use for all documents.

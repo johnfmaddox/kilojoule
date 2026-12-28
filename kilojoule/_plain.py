@@ -1,5 +1,4 @@
-"""The solver and the optimizer in plain Python (roadmap features 4 and
-14): ``solve``, the optimizer's calls with an objective given as text or
+"""The solver and the optimizer in plain Python: ``solve``, the optimizer's calls with an objective given as text or
 as a function, and ``Equation(..., solve=True)``.
 
 Python works out ``x + y == 5*m`` and throws the result away, so an
@@ -14,7 +13,7 @@ shows, as any value, where it ends a cell.
 
 The equations go in the namespace's registry with those of its
 ``%%kilojoule`` cells, and the values are written as those a cell solves
-are (D94). A call inside a function has the function's names, and its
+are. A call inside a function has the function's names, and its
 values are only in the :class:`Solution`.
 """
 

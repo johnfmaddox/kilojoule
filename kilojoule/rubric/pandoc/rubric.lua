@@ -424,7 +424,7 @@ function Pandoc(doc)
   for _, pr in ipairs(problems) do
     if pr.possible then
       n_valued = n_valued + 1
-      -- "Problem 1 (2 of 3)" is one of the problems number 1 is drawn from (D134): a copy has one of them
+      -- "Problem 1 (2 of 3)" is one of the problems number 1 is drawn from: a copy has one of them
       local k = pr.short:match('%((%d+) of %d+%)$')
       if k == nil or k == '1' then
         total = total + pr.possible

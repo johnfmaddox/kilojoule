@@ -1,4 +1,4 @@
-"""``cancel(x)`` in plain Python (roadmap D177): the value a canceled term
+"""``cancel(x)`` in plain Python: the value a canceled term
 has in a calculation. On a ``%%kilojoule`` line the term is left out before
 the line runs, and struck through (:mod:`kilojoule._showcalc.cancels`).
 """

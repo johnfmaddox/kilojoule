@@ -1,5 +1,5 @@
 """``kilojoule problems``: problem banks from a terminal
-(roadmap feature 22)
+
 
 ::
 
@@ -77,7 +77,7 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("banks", help="list the banks found, and where they're looked for")
 
     versions = commands.add_parser("check", help="draw versions of a problem, run them and report the draws "
-                                                 "rejected and why (D132)")
+                                                 "rejected and why")
     versions.add_argument("problem", help="its ID, or its folder")
     versions.add_argument("--versions", type=int, default=10, metavar="N",
                           help="how many versions to draw, B onward (default: 10)")
