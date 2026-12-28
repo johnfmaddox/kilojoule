@@ -13,6 +13,7 @@ kj.Sources()
 ```
 
 > [!example] A notebook with water, air and a Nusselt-number correlation
+>
 > **Equations and correlations**
 >
 > - F. W. Dittus and L. M. K. Boelter (1930). Heat Transfer in Automobile Radiators of the Tubular Type. *University of California Publications in Engineering* 2, 443-461. <https://doi.org/10.1016/0735-1933(85)90003-X> *Used for: Dittus–Boelter.*

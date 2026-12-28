@@ -26,7 +26,8 @@ In a page:
   build, and so does one that warns, unless ``<!-- kj:warns -->`` is before
   it, which shows the warning.
 
-What a cell gives is written as an ``> [!example] Output`` callout:
+What a cell gives is written as an ``> [!example] Output`` callout, with an
+empty line after its title:
 
 - an equation block (``\\begin{align}``) as ``$$`` math, which every reader
   of Markdown draws;
@@ -271,7 +272,9 @@ def written(page, number, outputs, version, pictures, plain=False):
         raise SystemExit(f"{page}, output {number}: the cell gives nothing to show")
     if plain:
         return body.split("\n")
-    return ["> [!example] Output"] + [(">" if not line.strip() else f"> {line}") for line in body.split("\n")]
+    # the empty line keeps the title a paragraph of its own where a callout is only a quote (GitHub),
+    # or it runs into the output and the math after it isn't read as math
+    return ["> [!example] Output", ">"] + [(">" if not line.strip() else f"> {line}") for line in body.split("\n")]
 
 
 def build(path):

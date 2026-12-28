@@ -15,6 +15,7 @@ kj.setup("thermo", units="kSI", T="degC")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > kiloJoule set up for thermo: kSI units, T in °C, states and processes tables empty.
 > ```
@@ -60,6 +61,7 @@ kj.setup("humid air", units="USCS")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > kiloJoule set up for humid air: USCS units, T in °F, states and processes tables empty.
 > ```
@@ -110,6 +112,7 @@ kj.setup("thermo", T="degC", display={"significant_figures": 4}, solver={"enable
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > kiloJoule set up for thermo: kSI units, T in °C, states and processes tables empty.
 > ```
@@ -126,6 +129,7 @@ kj.setup("thermo", units="metric")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > ParameterError: 'metric' isn't a unit system. The choices are 'SI', 'kSI', 'USCS'.
 > ```
@@ -138,6 +142,7 @@ kj.setup("thermo", T="degF")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > ParameterError: T='degF' doesn't go with kSI units; use 'K' or 'degC'.
 > ```
@@ -150,6 +155,7 @@ kj.setup("thermo", display={"sig_figs": 4})
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > UnknownParameterError: kiloJoule has no setting 'display.sig_figs'. Did you mean 'display.significant_figures' or 'display.table_significant_figures' or 'display.index_start'?
 > ```
@@ -165,6 +171,7 @@ kj.params["display.significant_figures"]
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > 4
 > ```
@@ -176,6 +183,7 @@ print(kj.params.describe("solver.time_limit"))
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > solver.time_limit: how long, in seconds, the solver tries for a symbolic solution of a group of equations before it solves them numerically ('auto') or gives up ('symbolic') (now 5.0, default 5.0)
 > ```

@@ -12,6 +12,7 @@ Along the way it uses what every kiloJoule notebook uses: values with units, a p
 You need kiloJoule on your computer ([Installing kiloJoule](install.md)). Type each cell or copy it, and run it with **Shift+Enter**.
 
 > [!tip] Without installing
+>
 > The [site that runs in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html) can make this notebook too. It's slower: the first cell takes about a minute, and so does the first property of water in step 3. The export in step 9 needs kiloJoule on a computer ([In a browser](lite.md)).
 
 ## 1. Start a notebook
@@ -31,6 +32,7 @@ kj.setup("thermo", T="degC")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > kiloJoule set up for thermo: kSI units, T in °C, states and processes tables empty.
 > ```
@@ -71,6 +73,7 @@ c_p = water.isobaric_specific_heat(temperature=T_1, pressure=p_atm)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \rho &=  \underset{ \mathrm{water} }{ \mathrm{density} }\left( T = T_{1}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
@@ -101,6 +104,7 @@ Q = m_w*c_p*(T_2 - T_1)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   m_{w} &=   \rho  \cdot  V  \\
@@ -133,6 +137,7 @@ t = (Q/Wdot_e).to("min")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu t}}} &=  \frac{ Q }{ {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_{e}}}} } 
@@ -162,6 +167,7 @@ t = (Q/Wdot_e).to("min")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   t &=  \frac{ Q }{ \dot{W}_{e} } \\
@@ -185,6 +191,7 @@ t"Boiling the water takes {t:.2} and costs {cost:.2}."
 
 <!-- kj:output -->
 > [!example] Output
+>
 > **Cost**
 >
 > $$
@@ -216,6 +223,7 @@ total = Q + m_w
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \mathrm{total}}}} &=  Q + m_{w} \\
@@ -253,6 +261,7 @@ kj.Summary();
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}{ Q }&={ 3.3\times 10^{2}\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} }\\{ V }&={ 1.0\ \mathrm{l} }&{ \dot{W}_{e} }&={ 1500\ \mathrm{W} }&{ c_{p} }&={ 4.184\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} }\\{ \mathrm{cost} }&={ 0.014\ \mathrm{USD} }&{ m_{w} }&={ 1.0\ \mathrm{kg} }&{ p_{\mathrm{atm}} }&={ 1\ \mathrm{atm} }\\{ \mathrm{price} }&={ 0.15\ \frac{\mathrm{USD}}{\mathrm{kWh}} }&{ \rho }&={ 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }&{ t }&={ 3.7\ \mathrm{min} }\end{aligned}
 > $$

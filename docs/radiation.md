@@ -53,6 +53,7 @@ Give the view factors that a table or a formula gives you (`kj.formulas.view_fac
 A surface's view factor to itself is found the same way when it can be. The outer of two concentric cylinders sees itself, and summation finds that. When the rest can't be found without it, a surface's view factor to itself is taken as 0, as a flat or convex surface's is. This is done one surface at a time, starting with the surface that has the fewest unknown view factors.
 
 > [!warning] Give the view factor of a concave surface to itself
+>
 > If a surface is concave (a hemispherical dome, a cavity) and its view factor to itself isn't fixed by the others, give it with `view_factor(name, name, F)`. Otherwise it may be taken as 0.
 
 `oven.F` is the full array of view factors, in the order the surfaces were added. If some can't be found, or the given ones don't add to 1 from some surface or break reciprocity, it raises an error that names them.
@@ -73,6 +74,7 @@ kj.radiation.area(floor)*F == kj.radiation.area(window)*kj.radiation.view_factor
 - For rectangles in parallel or perpendicular planes, the formulas `view_factor_3d` and `view_factor_rectangles` give the same numbers in closed form.
 
 > [!warning] Nothing is taken to be in the way
+>
 > The view factor is for two surfaces with a clear view of each other. If a third surface blocks part of the view, the result is too large.
 
 The method is Sparrow's contour integral, $A_i F_{ij} = \frac{1}{2\pi}\oint\oint \ln r\, d\mathbf{r}_i \cdot d\mathbf{r}_j$, around the two outlines. The integral along each straight side is taken in closed form and the other numerically, as in Walton's NIST report (2002). Results agree with the closed forms to six digits or better.

@@ -16,6 +16,7 @@ humid_air = kj.humidair.Properties()
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > kiloJoule set up for humid air: kSI units, T in °C, states and processes tables empty.
 > ```
@@ -44,6 +45,7 @@ v_1 = humid_air.specific_volume(temperature=T_1, relative_humidity=rel_hum_1)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \omega_{1} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{humidity\ ratio} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \mathrm{humid\_air} }{ \omega }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 0.01337\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
@@ -101,6 +103,7 @@ rel_hum_2 = humid_air.relative_humidity(temperature=T_2, humidity_ratio=Quantity
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   T_{2} &=  \underset{ \mathrm{humid\_air} }{ \mathrm{temperature} }\left( h = h_{1}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \mathrm{humid\_air} }{ T }\left( h = 64.4\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 43\ \mathrm{{}^{\circ}C}
@@ -129,6 +132,7 @@ kj.states.display();
 
 <!-- kj:output -->
 > [!example] Output
+>
 > **State Properties**
 >
 > |   | substance | $T$ [°C] | $p$ [kPa] | $v$ [m³/kg] | $h$ [kJ/kg] | $s$ [kJ/K/kg] | $y$ [] | $c_{v}$ [kJ/K/kg] | $c_{p}$ [kJ/K/kg] | $k$ [W/K/m] | $T_{\mathrm{wb}}$ [°C] | $T_{\mathrm{dp}}$ [°C] | $\phi$ [] | $\omega$ [kg$_\mathrm{w}$/kg$_\mathrm{a}$] |
@@ -152,6 +156,7 @@ q_out = specific_enthalpy[1] - specific_enthalpy[2] - Delta_omega*h_f
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \Delta{}\omega &=   {\omega}_{ 1 } - {\omega}_{ 2 }  \\
@@ -188,6 +193,7 @@ chart.plot_process(kj.states[1], kj.states[2], path="straight");
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ![Humidity Ratio-Temperature Diagram for humidair](_static/guides/humid-air-6.png)
 >
 > *Humidity Ratio-Temperature Diagram for humidair*

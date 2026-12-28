@@ -16,6 +16,7 @@ K @ d == F
 ```
 
 > [!example] Output
+>
 > $K = \begin{pmatrix}2 & -1\\ -1 & 2\end{pmatrix}\ \mathrm{kN/mm}$
 >
 > $F = \begin{pmatrix}3\\ 0\end{pmatrix}\ \mathrm{kN}$
@@ -120,6 +121,7 @@ s[i, j] = sigma[i, j] - sigma_m*delta[i, j]
 ```
 
 > [!example] Output
+>
 > $t_i = \sigma_{ij}\,n_j$, with the numbers substituted, and $\begin{pmatrix}72\\ 50\\ 0\end{pmatrix}_i\ \mathrm{MPa}$
 >
 > $\sigma_m = \dfrac{\sigma_{kk}}{3} = 40\ \mathrm{MPa}$
@@ -161,6 +163,7 @@ t[i] = sigma[i, j]*n[j]   #[expand]
 ```
 
 > [!example] Output
+>
 > $t_i = \sigma_{ij}\,n_j$ and its matrices, then
 >
 > $t_0 = \sigma_{0,0}\,n_0 + \sigma_{0,1}\,n_1 + \sigma_{0,2}\,n_2 = 80\ \mathrm{MPa}\cdot 0.6 + 30\ \mathrm{MPa}\cdot 0.8 + 0\ \mathrm{MPa}\cdot 0 = 72\ \mathrm{MPa}$
@@ -247,6 +250,7 @@ L = kj.laplacian(T, kj.Cylindrical(r, theta, z))   #[expand]
 ```
 
 > [!example] Output
+>
 > $L = \nabla^2 T = \dfrac{1}{r}\dfrac{\partial}{\partial r}\left(r\,\dfrac{\partial T}{\partial r}\right) + \dfrac{1}{r^2}\dfrac{\partial^2 T}{\partial \theta^2} + \dfrac{\partial^2 T}{\partial z^2}$, and its value
 
 The Laplacian of a vector and the divergence of a tensor stay as they are.

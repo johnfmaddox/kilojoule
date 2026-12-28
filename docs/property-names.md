@@ -28,6 +28,7 @@ density[1] = water.density(temperature=temperature[1], pressure=pressure[1])
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {T}_{ 1 } &=  20\ \mathrm{{}^{\circ}C} 
@@ -61,6 +62,7 @@ h[2] = water.h(T=T[1], x=0)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {\rho}_{ 2 } &=  \underset{ \mathrm{water} }{ \rho }\left( T = {T}_{ 1 }, p = {p}_{ 1 } \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20.0\ \mathrm{{}^{\circ}C}, p = 101.33\ \mathrm{kPa} \right) = 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
@@ -81,6 +83,7 @@ h[2] = water.h(T=T[1], x=0)
 A course that writes other symbols changes them in its nomenclature, and the lookups follow. With `heat_capacity_ratio = "k"` and `thermal_conductivity = "kappa"` under `[nomenclature]`, `air.k(...)` is the ratio of specific heats and `air.kappa(...)` the thermal conductivity. See [A course's nomenclature](nomenclature.md#a-courses-nomenclature).
 
 > [!note] `k` in idealgas
+>
 > By kiloJoule's nomenclature `k` is the thermal conductivity, which the ideal-gas model doesn't give, so `gas.k(T)` raises an error that points to `gamma` and to the nomenclature. `gas.gamma(T=T)` and `gas.heat_capacity_ratio(temperature=T)` are the ratio of specific heats.
 
 ## Other spellings

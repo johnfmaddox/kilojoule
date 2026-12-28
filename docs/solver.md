@@ -21,6 +21,7 @@ h = Quantity(100, 'kJ/kg')
 ```
 
 > [!example] Output
+>
 > $h = c_p\,(T_2 - T_1) = 1.005\ \mathrm{kJ/kg\,K}\,(399.5\ \mathrm{K} - 300\ \mathrm{K}) = 100\ \mathrm{kJ/kg}$
 >
 > $h = 100\ \mathrm{kJ/kg}$
@@ -130,6 +131,7 @@ h = Quantity(100, 'kJ/kg')
 ```
 
 > [!example] Output
+>
 > $h = c_p\,(T_2 - T_1)$
 >
 > $h = 100\ \mathrm{kJ/kg}$
@@ -153,6 +155,7 @@ The cell then reads as the equations as you wrote them, followed by their soluti
 - The values, the checks (✓) and what a rubric item shows are the same either way.
 
 > [!note] Editors
+>
 > Updating an earlier output uses Jupyter's display updates, which VS Code and JupyterLab support. An editor that doesn't support them leaves the earlier output as it was first shown; the later cell's report still says what was solved.
 
 ## Solved values
@@ -222,6 +225,7 @@ The line with the differential equation keeps its unknowns after the solve, beca
 A differential equation solved symbolically is reported with the steps of its solution, written with the notebook's names, before the closed form with the numbers. The cell above gives:
 
 > [!example] Output
+>
 > **Solved** lines 4 and 5 for $T$, symbolically:
 >
 > $\displaystyle\int \frac{\mathrm{d}T}{T - T_\infty} = -\int \frac{UA}{m\,c_p}\,\mathrm{d}t$ (separating the variables)
@@ -323,6 +327,7 @@ A function takes the units its name gives (T in K, shown in °C, as `temperature
 A function of more than one variable is made the same way: `T(t, x)`, or `Unknown(units, of=(t, x))`. Its derivatives are partial, $\partial T/\partial t$. `T(t=0, x=x)` and `T(t, x=0)` are its values at a point, shown as $T(0, x)$ and $T(t, 0)$. The solver keeps its equations and reports that a partial differential equation isn't solved yet.
 
 > [!note] Not solved yet
+>
 > Conditions that tie two separate systems together, an equation with no derivative that SymPy can't rearrange (solving it numerically at each step is planned), an equation with no derivative between functions that have derivatives, a system whose equation uses another function's value at a point, a partial differential equation (a function of more than one variable), and an integral equation, where the unknown function is inside an integral with no differential equation for it.
 
 ## Integrals
@@ -349,6 +354,7 @@ Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
 ```
 
 > [!example] Output
+>
 > $Q = \displaystyle\int_{t_0}^{t_1} q_0 \exp\left(\frac{-t}{\tau}\right) \mathrm{d}t$
 >
 > $\quad = \left[ -q_0\,\tau\,e^{-t/\tau} \right]_{t_0}^{t_1}$

@@ -91,4 +91,5 @@ turn_in = "https://canvas.example.edu/courses/123/assignments"
 The nearest file that says, in the notebook's folder or one above it, is the one used. For a PDF, students need LaTeX, and pandoc too. List `pypandoc-binary` in the course's `pyproject.toml`, and `uv sync` brings pandoc.
 
 > [!note] For instructors
+>
 > The answers come from the `.solution_hashes` file beside the notebook, which [student versions](assignments.md) have. A cell that calls `export_html()` or `export_pdf()` is skipped, as is one tagged `skip-execution`. The notebooks turned in are ones [`check_submissions`](rubrics.md) can read. For an assignment's hand work to be divided, its problems need the assignment's page map: [`publish`](course-files.md) puts it beside the worksheet, as `.<name>-Worksheet.json`.

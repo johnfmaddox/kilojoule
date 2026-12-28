@@ -121,7 +121,7 @@ def test_what_a_cell_gives_is_written_as_a_callout():
                                  "<figcaption>T-s diagram</figcaption></figure>"}),
     ]
     lines = guides.written("page", 3, outputs, "0.7.0.dev3", pictures)
-    assert lines[0] == "> [!example] Output"
+    assert lines[:2] == ["> [!example] Output", ">"]
     assert all(line == ">" or line.startswith("> ") for line in lines)
     body = "\n".join(line[2:] for line in lines[1:])
     assert "$$\n\\begin{aligned}\n  x &= 1\n\\end{aligned}\n$$" in body
@@ -139,7 +139,8 @@ def test_an_output_of_latex_alone_is_written_as_math():
     output = _display(**{"text/latex": "\n\\begin{align}{ V }&={ 1\\ \\mathrm{l} }\\end{align}\n",
                          "text/plain": "<IPython.core.display.Latex object>"})
     lines = guides.written("page", 1, [output], "x", {})
-    assert lines == ["> [!example] Output", "> $$", "> \\begin{aligned}{ V }&={ 1\\ \\mathrm{l} }\\end{aligned}", "> $$"]
+    assert lines == ["> [!example] Output", ">",
+                     "> $$", "> \\begin{aligned}{ V }&={ 1\\ \\mathrm{l} }\\end{aligned}", "> $$"]
 
 
 def test_an_error_is_shown_with_its_notes():
@@ -169,3 +170,10 @@ def test_the_guides_markers_are_well_formed_and_their_pictures_exist():
             assert last > first + 1, f"{path.name}, line {first + 1}: an output that was never built"
         for picture in re.findall(r"\]\((_static/guides/[^)]+)\)", text):
             assert (ROOT / "docs" / picture).is_file(), f"{path.name}: {picture}"
+
+
+def test_a_callouts_title_has_an_empty_line_after_it():
+    # GitHub shows a callout with a title as a quote, and ran the title into the first line, math and all
+    run_in = [f"{path.name}: {title}" for path in sorted(guides.DOCS.rglob("*.md"))
+              for title in re.findall(r"^(> ?\[!\w+\][+-]? +\S.*)\n> *\S", path.read_text(encoding="utf-8"), re.M)]
+    assert run_in == []

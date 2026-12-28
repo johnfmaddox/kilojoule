@@ -42,6 +42,7 @@ For example, with `mdot`, `c_p`, `T_1` and `T_2` known and `Wdot` not:
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >    \dot{Q} - \dot{W}  &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) 
@@ -175,6 +176,7 @@ Qdot == mdot*c_p*(T_2 - Quantity(30, "degC"))
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
@@ -221,6 +223,7 @@ Qdot_in = mdot*c_p*(T_2 - T_1)                #[eq:energy box]
 
 <!-- kj:output -->
 > [!example] Output
+>
 > The heat rate follows from the energy balance, (1).
 >
 > $$
@@ -285,6 +288,7 @@ t"In other units it is {Qdot:hp}."
 
 <!-- kj:output -->
 > [!example] Output
+>
 > The heat rate is $\dot{Q} = 3.9\times 10^{2}\ \mathrm{kW}$, for a rise of $155\ \mathrm{\Delta {}^{\circ}C}$.
 >
 > In other units it is $5.2\times 10^{2}\ \mathrm{hp}$.

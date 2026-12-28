@@ -59,6 +59,7 @@ A plain number is taken in the unit system's temperature unit. Arrays work: an a
 The liquids are taken as incompressible: a pressure is accepted (`oil.density(temperature=T, pressure=p)`) and ignored. A temperature outside a property's source raises `ValueError`, which names the range and the source. `T_min` and `T_max` give the range over which all its properties are known. Glycerin's starts at 20 °C because its specific-heat data does.
 
 > [!note] Gases in realfluid
+>
 > realfluid's gases need a pressure as well as a temperature: `air.k(T=T, p=p)`. In every kiloJoule module `k` is the thermal conductivity and `gamma` the ratio of specific heats.
 
 ## Surface tension
@@ -142,6 +143,7 @@ The Schmidt and Lewis numbers follow from `kj.formulas.schmidt_number` and `kj.f
 - Emissivity is the total hemispherical emissivity of an *ideal* surface (clean, optically smooth, the bulk material), as NASA CR-71699 recommends it, between the rows of its tables. It is known for aluminum, beryllium, chromium, copper, iron (and Armco iron), nickel, niobium, tin, titanium, aluminum 6061-T6 and 7075-T6, stainless steel 347, Inconel X-750, aluminum oxide, beryllium oxide, magnesium oxide and polycrystalline silica. `.source` gives the report's uncertainty (±0.01 to ±0.04) and the temperatures where its curve is less certain; the curves for chromium, tin, titanium, 7075-T6, 347 and Inconel are less certain throughout. For the oxides the values are normal total emissivities, which the report treats as hemispherical, and beryllium oxide's is a typical value for white specimens rather than a recommendation.
 
 > [!warning] Real surfaces
+>
 > An oxidized, rough, blasted or dirty surface emits far more than an ideal one: the report lists 0.40 for oxidized aluminum from 589 K to 811 K, where a clean surface gives 0.06 to 0.07, and 0.88 to 0.92 for oxidized 347 stainless steel from 589 K, where a clean surface gives 0.21 to 0.26 (up to 900 K). Use the ideal value only for a surface that is clean and polished, and `solid.Surface` (below) for a real one.
 
 - Some materials lack a property. Silicon has no conductivity below 615 K, gray cast iron no specific heat or density, wrought iron no density, and Corning 7740 and Pyroceram neither specific heat nor density. Polycrystalline silica has only an emissivity, and most materials have no emissivity. Of the low-temperature materials, aluminum 1100, 3003-F and 6063-T5, stainless steel 310, the nickel steels, Invar, cartridge brass, the four polymers and G-10CR have no density yet; aluminum 1100 and 6063-T5, Ti 15-3-3-3, cartridge brass, PET and the cryogenic entries for Inconel 718, Ti-6Al-4V and beryllium copper have no specific heat; Invar's runs only from 4 K to 27 K, and the nickel steels' from 55 K. Asking for one raises `MissingPropertyError`, which names what is missing.
@@ -196,6 +198,7 @@ print(cork.source)                         # the database's records behind k, an
 - **Values given only at room temperature** (NBSIR 85-3223's Table 3, and the woods' k) are used from 0 °C to 50 °C, and its tables that start at 20 °C are held at that value down to 0 °C. Those limits are kiloJoule's choice, and `.source` states them.
 
 > [!warning] Real products vary
+>
 > Conductivity depends on density, moisture and age more than one fit shows. The foams were measured in the 1960s and 1970s, when polyurethane and extruded polystyrene were blown with fluorocarbon gases. Today's boards use other gases, and an aged foam conducts more as air diffuses into its cells. For a product in hand, use the manufacturer's rated value.
 
 NIST holds copyright in SRD 81 under the Standard Reference Data Act. kiloJoule doesn't ship the database: `tools/fetch_nist_srd81.py` downloads it and keeps only the records each material uses, in `tools/solid_sources/nist_srd81_selected.csv`, which `tools/build_solid_tables.py` fits.

@@ -43,6 +43,7 @@ Ts.plot_process(kj.states[4], kj.states[1], path="isobaric");
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ![Temperature-Specific Entropy Diagram for water](_static/guides/property-diagrams-1.png)
 >
 > *Temperature-Specific Entropy Diagram for water*
@@ -77,6 +78,7 @@ pv.plot_process(kj.states[4], kj.states[1], path="isobaric");
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ![Pressure-Specific Volume Diagram for water](_static/guides/property-diagrams-2.png)
 >
 > *Pressure-Specific Volume Diagram for water*

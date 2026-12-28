@@ -23,6 +23,7 @@ Differences such as h₂ − h₁ or s₂ − s₁ never depend on the conventio
 - Air's zero under `"standard"` is a state of real air. The ideal gas has h = 0.28 kJ/kg and s = 0.0009 kJ/(kg·K) there, which is real air's departure from ideal at 1 atm.
 
 > [!note] Reacting mixtures
+>
 > Under `"standard"`, the substances in one reaction can have unrelated zeros, so an energy balance written with absolute enthalpies (Σ N h̄) is right only under `"formation"`. The textbook method, h̄°f + (h̄ − h̄°), is right under any convention. `kilojoule.reactions`, `tables.combustion`, and each substance's `HHV`, `LHV` and `ho_f_molar` use formation data directly, whatever the convention.
 
 ## Choosing one

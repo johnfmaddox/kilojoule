@@ -29,6 +29,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
@@ -46,6 +47,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   A_{c} &=  \frac{  \pi  \cdot  {50\ \mathrm{mm}}^{2}  }{ 4 } \\
@@ -86,6 +88,7 @@ ratio = T_2.to("K")/T_1.to("K")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   h_{1} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ h }\left( T = 25\ \mathrm{{}^{\circ}C}, p = 200\ \mathrm{kPa} \right) = 105.0\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
@@ -134,6 +137,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > **Heat added**
 >
 > The air is heated at constant pressure, so $\dot{Q} = \dot{m}\,\Delta h$.
@@ -158,6 +162,7 @@ Wdot_c = mdot*c_p*(T_3 - T_1)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}_{c}}}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{3}}}} - T_{1}  \right)  
@@ -182,6 +187,7 @@ Wdot_c = mdot*c_p*(T_3 - T_1)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \dot{W}_{c} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{3} - T_{1}  \right)  \\
@@ -213,6 +219,7 @@ for n in [1, 2, 3]:
 
 <!-- kj:output -->
 > [!example] Output
+>
 > Since $T_{2} = 180\ \mathrm{{}^{\circ}C} > 100\ \mathrm{{}^{\circ}C}$:
 >
 > $$
@@ -259,6 +266,7 @@ h_2 = water.specific_enthalpy(temperature=T_2, pressure=p_1)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)   = 3.9\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{s}} 
@@ -303,6 +311,7 @@ Qdot_kW = Qdot.to("kW")           #[factors=off emph]
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   q &=   c_{p}  \cdot  \Delta{}T   = 155.8\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
@@ -356,6 +365,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\

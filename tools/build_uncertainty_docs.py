@@ -119,6 +119,7 @@ def build() -> str:
         f"in full, {counts['abstract']} from the abstract, {counts['secondary']} as quoted by another publication "
         f"(mostly NIST's WebBook), and {counts['none']} that state no uncertainty.", "",
         "> [!warning] Check before relying on one",
+        ">",
         "> The figures were collected in one pass and spot-checked, not verified one by one. A figure read from an "
         "abstract or from another publication is the weakest. To correct one, edit "
         "`kilojoule/_uncertainty/data/reported.json` and run this tool.", "",

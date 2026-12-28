@@ -47,6 +47,7 @@ Quantity(30, "psig")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > UndefinedUnitError: 'psig' is not defined in the unit registry
 > ```
@@ -65,6 +66,7 @@ m = Quantity(1.2, "kg/m^3")*A*Quantity(3, "m")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   L_{\mathrm{total}} &=  15\ \mathrm{cm} + 2\ \mathrm{in} \\
@@ -97,6 +99,7 @@ Quantity(15, "cm") + Quantity(3, "s")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > DimensionalityError: Cannot convert from 'centimeter' ([length]) to 'second' ([time])
 > ```
@@ -112,6 +115,7 @@ r_p = ln(Quantity(800, "kPa")/Quantity(100, "kPa"))
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   D &=  \sqrt{\frac{  4  \cdot  A  }{ \pi }} \\
@@ -140,6 +144,7 @@ eta = (Quantity(3.2, "kW")/Quantity(4.1, "kW")).to("percent")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \mathrm{Vel} &=  \frac{ \dot{V} }{ A } \\
@@ -193,6 +198,7 @@ T_ratio = T_2.to("K")/T_1.to("K")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \Delta{}T &=   T_{2} - T_{1}  \\
@@ -238,6 +244,7 @@ T_ratio = T_2/T_1
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   T_{\mathrm{ratio}} &=  \frac{ T_{2} }{ T_{1} } \\
@@ -271,6 +278,7 @@ F_x = Quantity(200, "N")*cos(theta)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   x &=  \frac{ 1.2\ \mathrm{kg} }{ 4.8\ \mathrm{kg} }  = 0.25 
@@ -311,6 +319,7 @@ q_flux = h*(T_s - Quantity(20, "degC"))
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   T_{s} &=  \begin{pmatrix}40 & 60 & 80\end{pmatrix}\ \mathrm{{}^{\circ}C} 
@@ -350,6 +359,7 @@ rho_w = kj.constants.density_water
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   g &=  \underset{ constants }{ gravity }  = 9.8066\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 

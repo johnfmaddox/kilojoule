@@ -77,6 +77,7 @@ Quantity(2, "kg/s")*h_1        # 5351.1 kJ/s: plain kg takes on water and cancel
 - Comparisons don't mix substances: 1 kg_water == 1 kg_CO2 is False.
 
 > [!warning] Plain numbers are not amounts
+>
 > `1*h_CO2 + 2*h_H2O` adds kJ/kmol_CO2 to kJ/kmol_water and raises. Write the amounts with their units, `Quantity(1, "kmol")*h_CO2 + Quantity(2, "kmol")*h_H2O`, which gives kJ.
 
 **Conversions.** `.to()` with plain units drops the substance, explicitly: `h_1.to("kJ/kg")`. A substance's mass and amount convert through its molar mass when both units name the substance: `Quantity(1, "kmol_water").to("kg_water")` is 18.015 kg_water. Mass never becomes amount otherwise, so `Quantity(1, "kmol_water").to("kg")` is an error. One substance never converts to another. A property object accepts its own substance's values and plain ones, and refuses another substance's: `steam.temperature(specific_enthalpy=h_a, pressure=p1)` raises.

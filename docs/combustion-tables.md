@@ -75,6 +75,7 @@ N2.s_molar(T=T, p=p)
 ```
 
 > [!warning] realfluid in combustion problems
+>
 > realfluid's zero for h and s differs from one fluid to another, so use it for changes such as $\bar h(T) - \bar h(T_0)$, and the tables for absolute entropies and Gibbs functions. Water at 25 °C and 1 atm is a liquid in realfluid, and it has no O or OH. For Kp, use `kilojoule.reactions`.
 
 The values differ slightly from the textbook's. They come from the NASA Glenn database rather than the JANAF tables, and entropies are for 1 bar rather than 1 atm (see "Sources" below).
@@ -314,6 +315,7 @@ The lower heating values follow from the formulas, with water vapor at 25 °C, l
 These blends have no enthalpy of vaporization or specific heat in the tables. Heavy diesel (No. 4) and residual fuel oils are left out: EPA has no default composition for them (40 CFR 1065.655 requires measuring it), and their sulfur content keeps their carbon content from giving one.
 
 > [!note] Ideal-gas isomers
+>
 > `kilojoule.idealgas` names gases through the substance registry ([substances.md](substances.md)). A formula several isomers share is taken as its default, the one a combustion problem means (`Properties("C2H2")` is acetylene and `Properties("C3H6")` propylene), with an `AmbiguousSubstanceWarning` that names the others. Write the name (`"cyclopropane"`) for another isomer. Until 2026-12-18, idealgas used PYroMat's species, which are named by formula alone: its C2H2 was vinylidene, C3H6 cyclopropane and C5H12 neopentane.
 
 ## Rebuilding the tables

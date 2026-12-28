@@ -19,9 +19,11 @@ pip install kilojoule
 If you don't, or you'd rather keep kiloJoule apart from your other Python work, [install it with uv](#with-uv), which brings its own Python.
 
 > [!tip] Nothing to install
+>
 > To try kiloJoule first, [open it in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb). Python runs in the page, so there's nothing to set up. [In a browser](lite.md) says what works there and what doesn't.
 
 > [!note] In a course
+>
 > If you're taking a course that uses kiloJoule, follow the course's own setup guide. It installs kiloJoule along with the course's files, in the version the course was written with ([Course files](course-files.md)).
 
 ## With uv

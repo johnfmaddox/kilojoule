@@ -65,6 +65,7 @@ kj.formulas.browse("Nusselt", flow="external")
 - **Find them** is the search as a line of code, such as `kj.formulas.search("nusselt", flow="external", Re_D=20000)`. **Find them** and **Use it** each have a **Copy** button.
 
 > [!tip] Keep the search as code
+>
 > Widgets don't print in a PDF, and they don't re-run with the notebook. Once you've found the formula, paste the **Find them** line or the **Use it** call into a cell in place of `browse()`.
 
 The browser needs ipywidgets: `pip install "kilojoule[widgets]"`, or `uv add ipywidgets` in a course folder. Without it, `browse()` warns and shows the search's table instead. A notebook exported to HTML keeps the widgets as they were, but not the formula under **Formula**; where widgets can't show at all, as in a PDF, the browser's output is its **Find them** line.

@@ -29,6 +29,7 @@ An underscore starts a subscript. More underscores add to it, with commas betwee
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   T_{2} &= T_{1} + \frac{ q_{\mathrm{in}} }{ c_{p} }
@@ -72,6 +73,7 @@ A part that spells a Greek letter is that letter, in a name or in a subscript. A
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \eta_{\mathrm{th}} &=  1 - \frac{ T_{L} }{ T_{H} } 
@@ -116,6 +118,7 @@ A part that ends in `dot`, `ddot`, `bar` or `prime` puts that mark on the rest o
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \dot{Q}_{\mathrm{in}} &=  \dot{m}  \cdot  \left(  h_{2} - h_{1}  \right) 
@@ -168,6 +171,7 @@ A part that ends in `dot`, `ddot`, `bar` or `prime` puts that mark on the rest o
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \Delta{}T &=  T_{2} - T_{1} 
@@ -202,6 +206,7 @@ A name of more than one letter is a word, and is set upright, as `COP` and `Vol`
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \mathrm{COP}_{\mathrm{HP}} &= \frac{ Q_{H} }{ W_{\mathrm{net}} }
@@ -234,6 +239,7 @@ A name of more than one letter is a word, and is set upright, as `COP` and `Vol`
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   Q_{1\to{}2} &=  m  \cdot  \left(  u_{2} - u_{1}  \right)  + W_{1\to{}2}
@@ -273,6 +279,7 @@ r_p = pressure[2]/pressure[1]
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {w}_{ 1\to{}2 } &=  {h}_{ 1 } - {h}_{ 2 } 
@@ -306,6 +313,7 @@ A function is shown as mathematics writes it: a root sign for `sqrt`, $\ln$ for 
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \mathrm{Vel}_{2} &= \sqrt{ 2  \cdot  \left(  h_{1} - h_{2}  \right) }
@@ -334,6 +342,7 @@ kj.setup("thermo", T="degC", quiet=True, names={"eff": r"\varepsilon", "NTU": r"
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \varepsilon &=  1 - \mathrm{ exp }\left( -\mathit{NTU} \right) 

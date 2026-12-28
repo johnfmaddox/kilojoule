@@ -16,6 +16,7 @@ kj.maximize(rho)
 ```
 
 > [!example] Output
+>
 > ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu T}}} = {??}\ \mathrm{^\circ C}$
 >
 > $\rho = \mathrm{density}(T = T,\ p = 1\ \mathrm{atm}) = \mathrm{density}(T = 3.9782\ \mathrm{^\circ C},\ p = 1\ \mathrm{atm}) = 999.97\ \mathrm{kg/m^3}$
@@ -67,6 +68,7 @@ kj.target(dp, Quantity(10, 'kPa'))
 ```
 
 > [!example] Output
+>
 > **Closest to the target** $\mathrm{dp} = 10\ \mathrm{kPa}$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu D}}} \in \{0.5\ \mathrm{in}, 0.75\ \mathrm{in}, 1\ \mathrm{in}, 1.25\ \mathrm{in}, 1.5\ \mathrm{in}\}$: each of the 5 values tried; 5 points evaluated.
 >
 > $\mathrm{dp} = 6.321\ \mathrm{kPa}$, $D = 0.75\ \mathrm{in}$
@@ -95,6 +97,7 @@ front = kj.tradeoff(maximize=[eta_th, w_net], points=5)  #[plot]
 ```
 
 > [!example] Output
+>
 > **Trade-off** between $\eta_{\mathrm{th}}$ (maximized) and $w_{\mathrm{net}}$ (maximized) over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu r_p}}} \in [2.0,\ 30.0]$: each objective optimized alone, then `eta_th` with `w_net` held to each of 3 levels between those optima (the ε-constraint method), each by a grid of 21 points, then Brent's method; 92 points evaluated, 5 on the front.
 >
 > *The trade-off between eta_th and w_net over r_p: the 5 designs on its front*
@@ -139,6 +142,7 @@ kj.maximize(w_t)
 ```
 
 > [!example] Output (the report)
+>
 > **Maximized** $w_t$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_1}}} \in [2000\ \mathrm{kPa},\ 1.5 \times 10^4\ \mathrm{kPa}]$, within the limit on line 11: a grid of 21 points, then SLSQP; 30 points evaluated.
 >
 > $w_t = 1161.3\ \mathrm{kJ/kg}$, $p_1 = 2922.0\ \mathrm{kPa}$, then the values solved on the way: $h_1$, $s_1$, $s_2$, $h_2$, $x_2 = 0.88$
@@ -161,6 +165,7 @@ kj.minimize(w)
 ```
 
 > [!example] Output
+>
 > **Minimized** $w$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}} \in [110\ \mathrm{kPa},\ 1500\ \mathrm{kPa}]$: symbolically, where its derivative is zero and at the ends of the range; 3 points evaluated.
 >
 > $$w = \frac{2481}{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}}^{0.2857}} + 80.89\,{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu p_x}}}^{0.2857} - 603$$

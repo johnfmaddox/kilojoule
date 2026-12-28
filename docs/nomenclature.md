@@ -40,6 +40,7 @@ volumetric_flow_rate_in = mass_flow_rate_in/density[1]
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {T}_{ 1 } &=  20\ \mathrm{{}^{\circ}C} 
@@ -90,6 +91,7 @@ rho[2] = water.rho(T=T[2], p=p[2])
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {T}_{ 2 } &=  20\ \mathrm{{}^{\circ}C} 
@@ -256,6 +258,7 @@ air = kj.realfluid.Properties("Air")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > kiloJoule set up for thermo: kSI units, T in °C, states and processes tables empty; nomenclature: k = heat_capacity_ratio, kappa = thermal_conductivity.
 > ```
@@ -273,6 +276,7 @@ kappa_air = air.kappa(T=T[1], p=p[1])
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {T}_{ 1 } &=  300\ \mathrm{K}  = 26.85\ \mathrm{{}^{\circ}C} 
@@ -330,6 +334,7 @@ lam_water = water.lam(T=T[1], pres=pres[1])
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {T}_{ 1 } &=  20\ \mathrm{{}^{\circ}C} 
@@ -352,6 +357,7 @@ lam_water = water.lam(T=T[1], pres=pres[1])
 `kj.nomenclature.aliases("pressure")` gives a full name's aliases, and `kj.nomenclature.short_names("pressure")` its symbol and aliases together.
 
 > [!note] Aliases and the other spellings
+>
 > kiloJoule's property objects also answer to a few older spellings, such as `cp` and `d` ([Property names](property-names.md#other-spellings)). Those aren't aliases of the nomenclature: they name a property only, and a notebook's own `d` is shown as $d$. An alias of the nomenclature is shown as its symbol everywhere, so pick one the course doesn't use for something else.
 
 ## LaTeX of its own
@@ -378,6 +384,7 @@ kj.setup("thermo", quiet=True,
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {{\mathcal{V}}}_{ 2 } &= {{\mathcal{V}}}_{ 1 } + {\mathcal{V}}_{\mathrm{added}}
@@ -425,6 +432,7 @@ kj.nomenclature.short_names("pressure"), kj.nomenclature.short_names("thermal_co
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > (('p', 'pres'), ('k', 'lam'))
 > ```
@@ -439,6 +447,7 @@ lam_water = water.lam(T=T[1], pres=pres[1])
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   {T}_{ 1 } &=  20\ \mathrm{{}^{\circ}C} 
@@ -477,6 +486,7 @@ kj.nomenclature.symbol("density")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > 'varrho'
 > ```
@@ -489,6 +499,7 @@ kj.nomenclature.full_names("phi")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > ('relative_humidity', 'specific_exergy')
 > ```

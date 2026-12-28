@@ -48,6 +48,7 @@ V = Quantity(20.0, "mph").plus_minus(2.5)            # Pint's way: in place of a
 A temperature's uncertainty is a difference: `T_s` above is 25.0 °C ± 0.5 Δ°C. For an array, one uncertainty goes with every element, or give one for each; either way each element's is its own.
 
 > [!note] What the ± means
+>
 > kiloJoule takes each uncertainty as it's given and combines them as the root of the sum of their squares. It doesn't know whether yours is a standard deviation or a 95 % interval, so give them all the same way. Property sources mostly state expanded uncertainties (about 95 %), and a typed digit is a bound, so a result's ± is closest to a 95 % interval.
 
 ## How it's carried
@@ -69,6 +70,7 @@ A = L*W
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   L &=  \left(2.50\,{\color{gray}{{\scriptstyle \pm\,0.01}}}\right)\ \mathrm{m} 
@@ -100,6 +102,7 @@ theta = exp(-m*Quantity(0.100, "m"))
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   m &=  \sqrt{\frac{  25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.040\ \mathrm{m}  }{  180\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  0.00010\ \mathrm{m}^{2}  }}  = \left(7.5\,{\color{gray}{{\scriptstyle \pm\,0.4}}}\right)\ \frac{1}{\mathrm{m}} 
@@ -124,6 +127,7 @@ print(x - x, "|", 2*x - x, "|", (3*x).uncertainty)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > 0 m | (10 ± 1) m | 3 m
 > ```
@@ -140,6 +144,7 @@ print(J_2(Quantity(1.50, "")).uncertainty)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > 0.0024848
 > ```
@@ -175,6 +180,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }  = 53.3\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
@@ -191,6 +197,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\,1.4\,\%}}}  \cdot  \left(  \left(22.5\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} - \left(4.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m}\ {\color{gray}{{\scriptstyle \pm\,0.40\,\%}}} }  = 53.3\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\ {\color{gray}{{\scriptstyle \pm\,1.6\,\%}}} 
@@ -207,6 +214,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.25\ \mathrm{m} }  = 53.28\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
@@ -262,6 +270,7 @@ k_Cu = kj.solid.Properties("copper").k(T=Quantity(300, "K"))
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \mathrm{water} &=  \mathrm{ \underset{ realfluid }{ Properties } }\left( Water \right)  =  <realfluid.Properties: water (H2O), CoolProp Water>  
@@ -309,6 +318,7 @@ Pr.uncertainty_budget()
 
 <!-- kj:output -->
 > [!example] Output
+>
 > | Cause | Uncertainty | Share | From |
 > |:--|--:|--:|:--|
 > | viscosity of water | 0.019  | 49.8% | 2 % for viscosity, Huber et al. (2009) |
@@ -322,6 +332,7 @@ air.cp(T=Quantity(400, "K")).uncertainty_budget()
 
 <!-- kj:output -->
 > [!example] Output
+>
 > | Cause | Uncertainty | Share | From |
 > |:--|--:|--:|:--|
 > | heat capacity of air | 10 J/K/kg_a | 100.0% | kiloJoule's estimate, 1 % for heat capacity: NASA Glenn (2002) states none |
@@ -336,6 +347,7 @@ What goes into a property's uncertainty:
 - **What's shared.** Every density of water is off the same way, so `rho_1*v_1` is exactly 1. Two enthalpies from one equation of state are off the same way too: `h_1 - h_2` is uncertain by the heat capacity's share *of the difference*, not by the two enthalpies' uncertainties added.
 
 > [!note] Enthalpy, internal energy and entropy
+>
 > These have an arbitrary zero, so a source states no uncertainty for them. kiloJoule takes theirs as the source's figure for heat capacity (the middle of the figures it states), of the value measured from the zero: CoolProp's own reference state for a real fluid, and 25 °C for an ideal gas, which leaves an enthalpy of formation out. A difference of two is then uncertain by that fraction of itself, wherever the zero is. One enthalpy's own uncertainty still depends on its zero, as the enthalpy does.
 
 [Uncertainty data](uncertainty-data.md) lists every figure: for each source, where it was read (the source itself, its abstract, or another publication quoting it), and each figure with the property, phase and range it's stated for, then kiloJoule's own estimates. The figures were collected in one pass and spot-checked, so check one against its source before a result depends on it. They're in the package, in `kilojoule/_uncertainty/data/reported.json`.
@@ -361,6 +373,7 @@ q == h_bar*A_s*(T_surface - T_inf)
 
 <!-- kj:output -->
 > [!example] Output
+>
 > $$
 > \begin{aligned}
 >   \overline{h} &=  \left(25.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
@@ -413,6 +426,7 @@ print(A.uncertainty, "|", A.relative_uncertainty, "|", A.is_exact, "|", A.magnit
 
 <!-- kj:output -->
 > [!example] Output
+>
 > ```text
 > 0.25005 m² | 0.20003999600079977 | False | 1.25
 > ```
