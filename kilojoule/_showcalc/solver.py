@@ -54,7 +54,7 @@ from collections.abc import Callable, Sequence
 from typing import Any, TYPE_CHECKING
 
 from .._tensors import _index, _matrix
-from .._uncertainty import _core as _uncertainty
+from .._uncertainty import _core as _uncertainty, _symbolic as _expressions
 from . import calculus as _calculus
 from . import unknowns as _unknowns
 
@@ -193,6 +193,9 @@ class Relation:
     arrays with a symbol for each unknown element"""
     residuals: list | None = None
     """for sides that are arrays, ``(index, residual)`` of each element"""
+    changes: object = None
+    """how `residual` changes with each cause of the uncertainty of the
+    values in it, ``{cause: expression}`` (:mod:`kilojoule._uncertainty._symbolic`)"""
     parent: object = None
     """for one element's equation of a matrix equation, the relation it's
     an element of; or of an equation of a vector's elements, itself"""
@@ -288,6 +291,9 @@ def relation(lhs: ast.expr, rhs: str | ast.expr, variables: list[str | Cell | In
             if _is_dimension_error(error):
                 found.problem = f"its sides' units don't match ({error})"
             found.residual = None
+        if found.residual is not None:
+            with _expressions.guarded("an equation"):
+                found.changes = _residual_changes(*values)
     if vectors and found.residual is None and found.residuals is None and found.problem is None:
         # matrices that can't be multiplied, or a function's error: say so now
         try:
@@ -426,6 +432,7 @@ def assembled(value: Quantity | MixedArray,
     units = getattr(value, "units", None)
     array = value if units is None else value.magnitude
     items = np.empty(array.shape, dtype=object)
+    spreads = np.empty(array.shape, dtype=object)
     for index, item in _matrix.elements(array):
         magnitude = _unknowns._magnitude(item)
         own = units if units is not None else getattr(item, "units", None)
@@ -441,10 +448,34 @@ def assembled(value: Quantity | MixedArray,
             numbers[symbol] = _magnitude_in(given, own if hasattr(symbol, "kilojoule_base") else
                                             getattr(given, "units", None))
         number = float(magnitude.subs(numbers)) if symbols else float(magnitude)
-        items[index] = number if units is not None else Quantity(number, "" if own is None else own)
+        spreads[index] = _element_spread(magnitude, symbols, values, own)
+        items[index] = number if units is not None else _uncertainty.attach(
+            Quantity(number, "" if own is None else own), spreads[index])
     if units is None:
         return _matrix.MixedArray(items)
-    return _matrix.mark(mark_temperature(Quantity(items.astype(float), units), display_units(value)))
+    found = Quantity(items.astype(float), units)
+    if any(spread is not None for spread in spreads.flat):
+        _uncertainty.attach(found, _uncertainty.gathered(list(spreads.flat), spreads.shape))
+    return _matrix.mark(mark_temperature(found, display_units(value)))
+
+
+def _element_spread(magnitude, symbols, values, units):
+    """The spread of one element of an unknown vector, the expression
+    `magnitude` of its unknowns `symbols`, from those of their `values`:
+    in `units`, the element's"""
+    if not _uncertainty.tracking():
+        return None
+    parts = []
+    for symbol in symbols:
+        name = _element(symbol) if hasattr(symbol, "kilojoule_base") else symbol.name
+        given = values[name]
+        if _uncertainty.spread_of(given) is None:
+            continue
+        if hasattr(symbol, "kilojoule_base") and units is not None:
+            given = given.to(units)
+        slope = 1.0 if magnitude == symbol else float(magnitude.diff(symbol))
+        parts.append((slope, _uncertainty.spread_of(given)))
+    return _uncertainty.combined(parts) if parts else None
 
 
 def _gathered(tried, registry, namespace, known) -> list:
@@ -582,6 +613,130 @@ def _followed(lhs, rhs):
     return difference, (_uncertainty.combined(parts, np.shape(difference) or None) if parts else None)
 
 
+def _residual_changes(lhs, rhs):
+    """How ``lhs - rhs`` in base SI units (:func:`_difference`) changes
+    with each cause of the uncertainty of the values in the two sides,
+    ``{cause: expression}``; ``None`` for none"""
+    from ..units import Quantity
+
+    lhs = lhs.quantity() if isinstance(lhs, _calculus.SolvedFunction) else lhs
+    rhs = rhs.quantity() if isinstance(rhs, _calculus.SolvedFunction) else rhs
+    if not hasattr(lhs, "units") and not hasattr(rhs, "units"):
+        return None
+    if _is_zero(rhs):
+        parts = [(1, _expressions.changes_of(lhs.to_base_units()))]
+    elif _is_zero(lhs):
+        parts = [(-1, _expressions.changes_of(rhs.to_base_units()))]
+    else:
+        a = lhs.to_base_units() if hasattr(lhs, "units") else Quantity(lhs, "")
+        b = rhs.to_base_units() if hasattr(rhs, "units") else Quantity(rhs, "")
+        parts = [(1, _expressions.changes_of(a)), (-1, _expressions.changes_of(b.to(a.units)))]
+    return _expressions.plus(parts) or None
+
+
+#: while a block of unknown functions is solved again for its uncertainty,
+#: ``(cause, sign)``: its equations and the values they use are taken with
+#: that cause raised (1) or lowered (-1) by its uncertainty
+_MOVED = contextvars.ContextVar("kilojoule_solver_moved", default=None)
+
+
+def _moved_by(changes):
+    """What a value with the `changes` is moved by, for the cause being
+    raised or lowered now (:data:`_MOVED`)"""
+    moved = _MOVED.get()
+    if moved is None or not changes:
+        return 0
+    return moved[1]*changes.get(moved[0], 0)
+
+
+def _typed_change(rel, namespace, known) -> float:
+    """What `rel`'s residual is moved by, for the cause being raised or
+    lowered now (:data:`_MOVED`), when that cause is a number typed in the
+    equation itself (``T(t_0) == Quantity(90.0, "degC")``): a value the
+    equation reads by name is moved where it's read
+    (:func:`evaluate_codes`)"""
+    cause = _MOVED.get()[0]
+    change = (rel.changes or {}).get(cause)
+    if change is None:
+        return 0.0
+    for name in {name for code in rel.codes() if code is not None for name in code.co_names}:
+        value = rel.bindings.get(name, known.get(name, namespace.get(name)))
+        if cause in (_expressions.changes_of(value) or ()):
+            return 0.0
+    try:
+        return float(_moved_by(rel.changes))
+    except (TypeError, ValueError):
+        return 0.0  # it changes with the unknowns: not followed
+
+
+def _follow_functions(block, namespace, registry, known):
+    """Give a block's solved functions, and the unknowns found with them,
+    their uncertainty, by sequential perturbation: the block is solved
+    again with each cause of the uncertainty of its equations' values
+    raised and then lowered, and half the difference of the two solutions
+    is that cause's part"""
+    causes = {}
+    for rel in block.relations:
+        causes.update(dict.fromkeys(rel.changes or ()))
+        for name in rel.symbols:
+            if name in block.variables:
+                continue
+            value = _known_value(name, namespace, known)
+            if isinstance(value, _calculus.SolvedFunction):
+                causes.update(dict.fromkeys(value.changes))
+            else:
+                causes.update(dict.fromkeys(_expressions.changes_of(value) or ()))
+    if not causes:
+        return
+    variables = block.unknowns
+
+    def solved(cause, sign):
+        token = _MOVED.set((cause, sign))
+        try:
+            with _uncertainty.untracked(), _uncertainty.quietly():
+                # numerically, which is quick, whichever way the solution itself was found
+                values, _ = _shoot(block, variables, namespace, registry, known)
+                if values is None and block.method == "symbolic":
+                    values, _ = _dsolve(block, variables, namespace, registry, known)
+                return values
+        except Exception as error:
+            logger.debug("a block wasn't solved again for its uncertainty: %s", error, exc_info=True)
+            return None
+        finally:
+            _MOVED.reset(token)
+
+    found = {name: {} for name in block.values}
+    for cause in causes:
+        up, down = solved(cause, 1), solved(cause, -1)
+        if up is None or down is None:
+            continue
+        for name, value in block.values.items():
+            above, below = up.get(name), down.get(name)
+            if above is None or below is None:
+                continue
+            if isinstance(value, _calculus.SolvedFunction):
+                if value.units is not None:
+                    above = above if above.units == value.units else above.to(value.units)
+                    below = below if below.units == value.units else below.to(value.units)
+                found[name][cause] = _calculus.half_difference(above, below).expression
+            elif hasattr(value, "units"):
+                found[name][cause] = float((above.to(value.units).magnitude - below.to(value.units).magnitude)/2)
+            else:
+                found[name][cause] = float((getattr(above, "magnitude", above) - getattr(below, "magnitude", below))/2)
+    from ..units import Quantity
+
+    for name, value in list(block.values.items()):
+        changes = {cause: change for cause, change in found[name].items() if change != 0}
+        if not changes:
+            continue
+        if isinstance(value, _calculus.SolvedFunction):
+            value._changes = changes
+        else:
+            if not hasattr(value, "units"):
+                value = Quantity(value, "")
+            block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None), _uncertainty.Spread(changes))
+
+
 def _follow_uncertainty(block, namespace, registry, known):
     """Give a solved block's values the uncertainty its equations' values
     give them (roadmap feature 28)
@@ -597,8 +752,11 @@ def _follow_uncertainty(block, namespace, registry, known):
     import numpy as np
 
     variables = block.unknowns
-    if (not _uncertainty.tracking() or not block.values or block.group is not None or not variables
-            or any(isinstance(v.name, Element) for v in variables)):
+    if not _uncertainty.tracking() or not block.values or not variables:
+        return
+    if block.group is not None:
+        with _expressions.guarded("a solved function"):
+            _follow_functions(block, namespace, registry, known)
         return
     quiet = _uncertainty._perturbing.set(True)  # evaluated again for the uncertainty alone: no notes of its own
     try:
@@ -631,7 +789,9 @@ def _follow_uncertainty(block, namespace, registry, known):
 
         jacobian = np.empty((int(starts[-1]), len(x)))
         for j, xj in enumerate(x):
-            step = 1e-6 * max(abs(xj), 1e-6)
+            # linear equations have the same slope at any step: a large one, so the slope is exact to
+            # rounding, and what cancels in the solution (K @ d - F) cancels in its uncertainty too
+            step = max(abs(xj), 1.0) if block.method == "linear" else 1e-6 * max(abs(xj), 1e-6)
             up, down = x.copy(), x.copy()
             up[j], down[j] = xj + step, xj - step
             jacobian[:, j] = (residuals(up) - residuals(down)) / (2 * step)
@@ -1670,6 +1830,9 @@ def _substituted(rel, names, namespace, known):
     if rel.residual is None:
         return None, f"{rel.reference()} can't be worked out with symbols (a function call, or units that don't match)"
     expression = sympy.sympify(rel.residual)
+    moving = _MOVED.get() is not None  # solved again for its uncertainty, with one cause raised or lowered
+    if moving:
+        expression = expression + _moved_by(rel.changes)
     substitutions = {}
     for name, (symbol, units) in rel.symbols.items():
         if name in names:
@@ -1681,10 +1844,13 @@ def _substituted(rel, names, namespace, known):
             if not value.symbolic:
                 return None, f"${name_latex(name)}$ was solved numerically"
             closed = value
+            form = closed.expression + _moved_by(closed.changes) if moving else closed.expression
             expression = _points(expression.replace(
-                symbol.func, lambda *args, closed=closed: closed.expression.subs(closed.symbol, args[0]))).doit()
+                symbol.func, lambda *args, closed=closed, form=form: form.subs(closed.symbol, args[0]))).doit()
             continue
         substitutions[symbol] = _magnitude_in(value, units)
+        if moving and hasattr(value, "units"):
+            substitutions[symbol] += _moved_by(_expressions.changes_of(value if units is None else value.to(units)))
     return expression.subs(substitutions), None
 
 
@@ -2102,6 +2268,13 @@ def evaluate_codes(codes: Sequence[types.CodeType], bindings: dict[str, Any], na
     for base, values in families.items():
         if base not in namespace:
             globals_[base] = _Family(base, values)
+    moved = _MOVED.get()
+    if moved is not None:
+        # solved again for its uncertainty: the values the expressions read, with one cause raised or lowered
+        for name in {name for code in codes if code is not None for name in code.co_names}:
+            change = (_expressions.changes_of(globals_.get(name)) or {}).get(moved[0])
+            if change is not None:
+                globals_[name] = _uncertainty.shifted(globals_[name], moved[1]*change)
     token = _TRIAL.set((globals_, cells))
     try:
         # the sides of an equation in index notation, element by element
@@ -2139,6 +2312,8 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
             lhs, rhs = _evaluate(rel, namespace, registry, known, values)
             try:
                 out.append(_sized(lhs, rhs))
+                if _MOVED.get() is not None:
+                    out[-1] = (out[-1][0] + _typed_change(rel, namespace, known), out[-1][1])
             except Exception as error:
                 if _is_dimension_error(error):
                     error.relation = rel

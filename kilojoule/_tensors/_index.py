@@ -20,6 +20,7 @@ import numpy as np
 from collections.abc import Sequence
 from typing import Any, TYPE_CHECKING
 
+from .._uncertainty import _core
 from . import _matrix
 
 if TYPE_CHECKING:
@@ -286,7 +287,10 @@ def _transposed(array, axes):
     if isinstance(array, _matrix.MixedArray):
         return _matrix.MixedArray(np.transpose(array.items, axes))
     if hasattr(array, "units"):
-        return _matrix._rebuilt(array, np.transpose(array.magnitude, axes))
+        spread = _core.spread_of(array)
+        if spread is not None:
+            spread = spread.rearranged(lambda part: np.transpose(part, axes), np.shape(array.magnitude))
+        return _matrix._rebuilt(array, np.transpose(array.magnitude, axes), spread)
     return np.transpose(array, axes)
 
 
@@ -298,8 +302,11 @@ def _trace(array, indices, name):
     _check_size(name, shape[first], shape[second])
     rest = [k for k in range(len(indices)) if k not in (first, second)]
     if _is_plain(array):
-        numbers = np.trace(np.asarray(getattr(array, "magnitude", array)), axis1=first, axis2=second)
-        found = _matrix._rebuilt(array, numbers) if hasattr(array, "units") else numbers
+        def trace(numbers):
+            return np.trace(np.asarray(numbers), axis1=first, axis2=second)
+
+        numbers = trace(getattr(array, "magnitude", array))
+        found = _matrix._linear(trace, _matrix._rebuilt(array, numbers), array) if hasattr(array, "units") else numbers
     else:
         def element(index):
             key = [None]*len(indices)
@@ -327,10 +334,12 @@ def _contract(a, a_names, b, b_names, shared):
     right = [n for n in b_names if n not in shared]
     if _is_plain(a) and _is_plain(b):
         numbers = {name: k for k, name in enumerate(dict.fromkeys((*a_names, *b_names)))}
-        product = np.einsum(np.asarray(getattr(a, "magnitude", a)), [numbers[n] for n in a_names],
-                            np.asarray(getattr(b, "magnitude", b)), [numbers[n] for n in b_names],
-                            [numbers[n] for n in (*left, *right)])
-        return _matrix._times_units(product, a, b)
+        def summed(x, y):
+            return np.einsum(np.asarray(x), [numbers[n] for n in a_names], np.asarray(y), [numbers[n] for n in b_names],
+                             [numbers[n] for n in (*left, *right)])
+
+        product = summed(getattr(a, "magnitude", a), getattr(b, "magnitude", b))
+        return _matrix._linear(summed, _matrix._times_units(product, a, b), a, b)
 
     def element(index):
         at = dict(zip((*("a" + n for n in left), *("b" + n for n in right)), index))

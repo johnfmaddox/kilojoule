@@ -120,6 +120,21 @@ The rest of this section lists every change.
   value's last certain one when ``display.significant_figures`` is a
   number: 442.46 W ± 100 W with all but its 4 in gray. It's none by
   default (docs/uncertainty.md, "More figures than are certain").
+- Uncertainty is carried through matrices and calculus too. ``kj.matrix``
+  and ``kj.vector`` keep each element's uncertainty and what the elements
+  share; ``@``, ``kj.inv``, ``kj.det``, ``kj.dot``, ``kj.cross``, index
+  notation and a matrix equation the solver solves carry it. A function
+  of a ``kj.Variable`` has it at a point (``kj.at``), in its derivative
+  (``kj.d``, ``kj.grad`` and the other operators) and in its integral
+  (``kj.Integral``), the point's or a limit's own included; so does a
+  function a formula gives. A function the solver finds from a
+  differential equation has the uncertainty of its equations' values, by
+  solving again with each raised and lowered
+  (docs/uncertainty.md, "Functions, derivatives and integrals" on).
+- Fixed: ``@`` and ``kj.dot`` on arrays with an uncertainty used the rule
+  of an element-by-element product: a matrix times a vector stopped with
+  a ``ValueError``, a matrix times a matrix had a wrong uncertainty, and
+  a vector's dot product had one for each element.
 - Nomenclature (``kj.nomenclature``, docs/nomenclature.md): every table
   column has a full name (``temperature``, ``specific_enthalpy``,
   ``mass_flow_rate``), and a nomenclature gives each full name its

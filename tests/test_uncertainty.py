@@ -654,3 +654,217 @@ def test_the_solver_with_a_lookup_and_two_unknowns():
     assert 0.1 < float(u(T_2)) < 0.3
     causes = [row[0] for row in T_2.uncertainty_budget(namespace)]
     assert set(causes[:3]) == {"Qdot", "T_1", "mdot"} and "heat capacity of water" in causes
+
+
+# ------------------------------------------------------- matrices and vectors
+
+
+def _springs():
+    k_1, k_2, F_2 = Quantity(2.0, "kN/mm"), Quantity(1.0, "kN/mm"), Quantity(3.0, "kN")
+    by_hand = [(F_2/k_1).to("mm"), (F_2/k_1 + F_2/k_2).to("mm")]
+    return k_1, k_2, F_2, by_hand
+
+
+def test_a_matrix_product_sums_over_rows_and_columns():
+    A = Quantity(np.array([[2., 1.], [1., 3.]]), "N/m").plus_minus(0.1)
+    d = Quantity(np.array([1.5, 4.5]), "mm").plus_minus(0.05)
+    # each element of A @ d is a sum of products, of elements that are uncertain one by one
+    assert u(A @ d) == pytest.approx([math.sqrt(0.15**2 + 0.45**2 + 0.1**2 + 0.05**2),
+                                      math.sqrt(0.15**2 + 0.45**2 + 0.05**2 + 0.15**2)])
+    assert u(A @ A) == pytest.approx(u(kj.propagate(lambda X: X.magnitude @ X.magnitude)(A)), rel=1e-3)
+    # a vector with itself is one number, with one uncertainty
+    assert float(u(d @ d)) == pytest.approx(2*0.05*math.hypot(1.5, 4.5))
+    assert float(u(kj.dot(d, d))) == pytest.approx(float(u(d @ d)))
+    plain = np.array([[1., 2.], [3., 4.]])
+    assert u(plain @ d) == pytest.approx([0.05*math.hypot(1, 2), 0.25])
+    assert u(d @ plain) == pytest.approx([0.05*math.hypot(1, 3), 0.05*math.hypot(2, 4)])
+
+
+def test_a_matrix_keeps_what_its_elements_share():
+    k_1, k_2, F_2, by_hand = _springs()
+    K = kj.matrix([[k_1 + k_2, -k_2], [-k_2, k_2]])
+    F = kj.vector([0*F_2, F_2])
+    assert u(K) == pytest.approx(np.array([[math.hypot(0.1, 0.1), 0.1], [0.1, 0.1]]))
+    for found in ((kj.inv(K) @ F).to("mm"), np.linalg.solve(K, F).to("mm")):
+        assert found.magnitude == pytest.approx([1.5, 4.5])
+        # k_2 is in the matrix four times, and is the same spring each time
+        assert u(found) == pytest.approx([float(u(d)) for d in by_hand], rel=2e-2)
+    assert float(u(kj.det(K))) == pytest.approx(float(u(k_1*k_2)), rel=1e-3)
+    assert u(K.T) == pytest.approx(u(K).T)
+    assert kj.matrix([[1, 2], [3, 4]], "m").is_exact
+
+
+def test_index_notation_and_products_of_vectors():
+    k_1, k_2, F_2, by_hand = _springs()
+    K = kj.matrix([[k_1 + k_2, -k_2], [-k_2, k_2]])
+    F = kj.vector([0*F_2, F_2])
+    i, j = kj.Index("i"), kj.Index("j")
+    found = kj.tensor(kj.inv(K)[i, j]*F[j]).to("mm")
+    assert u(found) == pytest.approx([float(u(d)) for d in by_hand], rel=2e-2)
+    assert u(kj.tensor(K[j, i], i, j)) == pytest.approx(u(K).T)
+    a = kj.vector([Quantity(1.0, "m"), Quantity(2.0, "m"), Quantity(3.0, "m")])
+    b = kj.vector([1, 0, 0], "N")
+    assert u(kj.cross(a, b)) == pytest.approx([0, 0.1, 0.1])
+    assert float(u(kj.norm(a))) == pytest.approx(0.1, rel=1e-2)
+
+
+def test_a_matrix_of_mixed_units():
+    EI, L = Quantity(200.0, "kN*m^2"), Quantity(2.00, "m")
+    K = kj.matrix([[12*EI/L**3, 6*EI/L**2], [6*EI/L**2, 4*EI/L]])
+    flexibility = kj.inv(K)
+    corner = flexibility.items[0, 0]  # L³/(3 EI)
+    assert float(corner.to("m/kN").magnitude) == pytest.approx(8/600)
+    assert float(u(corner)/corner.magnitude) == pytest.approx(math.hypot(3*0.01/2, 0.1/200), rel=2e-2)
+    assert float(u(kj.det(K))/kj.det(K).magnitude) == pytest.approx(math.hypot(2*0.1/200, 4*0.01/2), rel=2e-2)
+
+
+def test_the_solver_with_a_matrix_equation():
+    source = ('k_1 = Quantity(2.0, "kN/mm")\nk_2 = Quantity(1.0, "kN/mm")\nF_2 = Quantity(3.0, "kN")\n'
+              'K = kj.matrix([[k_1 + k_2, -k_2], [-k_2, k_2]])\nF = kj.vector([Quantity(0, "kN"), F_2])\n'
+              'K @ d == F\n')
+    _, namespace = _latex(source, solve=True)
+    d = namespace["d"].to("mm")
+    by_hand = _springs()[3]
+    assert d.magnitude == pytest.approx([1.5, 4.5])
+    assert u(d) == pytest.approx([float(u(x)) for x in by_hand], rel=1e-6)
+    # the two displacements share the first spring: their difference doesn't have its uncertainty
+    assert float(u(d[1] - d[0])) == pytest.approx(float(u((namespace["F_2"]/namespace["k_2"]).to("mm"))), rel=1e-6)
+
+
+# ------------------------------------------- derivatives, integrals, functions
+
+
+def _fin():
+    x = kj.Variable("m", name="x")
+    given = (Quantity(100.0, "degC"), Quantity(25.0, "degC"), Quantity(2.50, "1/m"), Quantity(0.200, "m"))
+    T_s, T_inf, m, L = given
+    return x, T_inf + (T_s - T_inf)*np.exp(-m*x), given
+
+
+def test_a_function_of_a_variable_at_a_point():
+    x, T, (T_s, T_inf, m, L) = _fin()
+    found = kj.at(T, x=L)
+    direct = T_inf + (T_s - T_inf)*np.exp(-m*L)
+    assert float(found.magnitude) == pytest.approx(float(direct.magnitude))
+    assert float(u(found)) == pytest.approx(float(u(direct)), rel=1e-4)  # the point's own uncertainty too
+    assert float(u(kj.at(T, x=L.exact()))) < float(u(found))
+    assert float(u(kj.at(T - T, x=L))) == 0
+    # at an array of points, for a plot
+    along = kj.at(T, x=Quantity(np.array([0, 0.1, 0.2]), "m"))
+    assert u(along)[0] == pytest.approx(0.1) and u(along)[2] == pytest.approx(float(u(kj.at(T, x=L.exact()))))
+
+
+def test_a_derivative():
+    x, T, (T_s, T_inf, m, L) = _fin()
+    slope = kj.at(kj.d(T)/kj.d(x), x=L)
+    direct = (-m*(T_s - T_inf)*np.exp(-m*L)).to("K/m")
+    assert float(slope.to("K/m").magnitude) == pytest.approx(float(direct.magnitude))
+    assert float(u(slope.to("K/m"))) == pytest.approx(float(u(direct)), rel=1e-4)
+    k = Quantity(15.0, "W/m/K")
+    flux = kj.at(-k*kj.d(T)/kj.d(x), x=Quantity(0, "m"))
+    assert float(u(flux)) == pytest.approx(float(u((k*m*(T_s - T_inf)).to(flux.units))), rel=1e-4)
+    assert [row[0] for row in flux.uncertainty_budget({"k": k, "m": m})][:2] == ["k", "m"]
+
+
+def test_an_integral():
+    x, T, (T_s, T_inf, m, L) = _fin()
+    direct = ((T_s - T_inf)/m*(1 - np.exp(-m*L))).to("K*m")
+    found = kj.Integral(T - T_inf, (x, Quantity(0, "m"), L))
+    assert float(found.magnitude) == pytest.approx(float(direct.magnitude))
+    assert float(u(found)) == pytest.approx(float(u(direct)), rel=1e-4)  # with its limit's uncertainty
+    # as a function of its upper limit, and that function's derivative
+    function = kj.Integral(T - T_inf, x)
+    assert float(u(function(L))) == pytest.approx(float(u(direct)), rel=1e-4)
+    assert float(u(function.derivative()(L))) == pytest.approx(float(u(kj.at(T - T_inf, x=L))), rel=1e-4)
+    # one sympy has no closed form of
+    hard = kj.Integral(np.exp(-(m*x)**2)*(T_s - T_inf), (x, Quantity(0, "m"), L))
+    again = kj.propagate(lambda a, b, c, d: kj.Integral(np.exp(-(c*x)**2)*(a - b), (x, Quantity(0, "m"), d)))(
+        T_s, T_inf, m, L)
+    assert float(u(hard)) == pytest.approx(float(u(again)), rel=1e-3)
+
+
+def test_a_field_and_its_gradient():
+    x, y = kj.Variable("m", name="x"), kj.Variable("m", name="y")
+    k, a, L = Quantity(15.0, "W/m/K"), Quantity(40.0, "K/m^2"), Quantity(0.50, "m")
+    T = Quantity(300.0, "K") + a*x**2 + a*x*y
+    q = kj.at(-k*kj.grad(T, kj.Cartesian(x, y)), x=L, y=L)
+    direct = [(-k*3*a*L).to("W/m^2"), (-k*a*L).to("W/m^2")]
+    assert q.to("W/m^2").magnitude == pytest.approx([-900, -300])
+    assert u(q.to("W/m^2")) == pytest.approx([float(u(d)) for d in direct], rel=1e-4)
+
+
+def test_tracking_off_keeps_none_of_it():
+    with _core.untracked():
+        x, T, (T_s, T_inf, m, L) = _fin()
+        assert kj.at(kj.d(T)/kj.d(x), x=L).is_exact
+
+
+# ------------------------------------------------------ differential equations
+
+
+_COOLING = ('M = Quantity(2.0, "kg")\nc_p = Quantity(0.90, "kJ/kg/K")\nUA = Quantity(10.0, "W/K")\n'
+            'T_a = Quantity(20.0, "degC")\nT_i = Quantity(90.0, "degC")\nt = kj.Variable("min")\n'
+            'T_b = Unknown("degC", of=t)\nM*c_p*kj.d(T_b)/kj.d(t) == -UA*(T_b - T_a)\n'
+            'T_b(Quantity(0, "min")) == T_i\n{marker}'
+            't_1 = Quantity(10, "min")\nT_1 = T_b(t_1)\nrate = kj.at(kj.d(T_b)/kj.d(t), t=t_1)\n'
+            'Q = kj.Integral(UA*(T_b - T_a), (t, 0*t_1, t_1))\n')
+
+
+@pytest.mark.parametrize("marker", ["", "#[solve=numeric]\n"])
+def test_a_solved_function_has_the_uncertainty_of_its_equations(marker):
+    from kilojoule._showcalc.unknowns import Unknown
+
+    source = _COOLING.format(marker="")
+    if marker:
+        source = source.replace("M*c_p*kj.d(T_b)/kj.d(t) == -UA*(T_b - T_a)\n",
+                                "M*c_p*kj.d(T_b)/kj.d(t) == -UA*(T_b - T_a)  #[solve=numeric]\n")
+    _, n = _latex(source, {"Unknown": Unknown}, solve=True)
+    M, c_p, UA, T_a, T_i, t_1 = (n[name] for name in ("M", "c_p", "UA", "T_a", "T_i", "t_1"))
+    closed = T_a + (T_i - T_a)*np.exp(-UA*t_1/(M*c_p))
+    assert n["T_b"].symbolic is (not marker)
+    assert float(n["T_1"].to("degC").magnitude) == pytest.approx(float(closed.to("degC").magnitude), rel=1e-6)
+    # each value raised and lowered by its whole uncertainty: close to the slope's, not the same
+    assert float(u(n["T_1"])) == pytest.approx(float(u(closed)), rel=2e-2)
+    assert [row[0] for row in n["T_1"].uncertainty_budget(n)][0] == "M"
+    rate = (-UA*(closed - T_a)/(M*c_p)).to("K/min")
+    assert float(u(n["rate"].to("K/min"))) == pytest.approx(float(u(rate)), rel=2e-2)
+    heat = (M*c_p*(T_i - closed)).to("kJ")
+    assert float(u(n["Q"].to("kJ"))) == pytest.approx(float(u(heat)), rel=2e-2)
+
+
+def test_an_unknown_found_with_a_function():
+    from kilojoule._showcalc.unknowns import Unknown
+
+    # how long until it has cooled to 40 °C: an unknown in a condition
+    source = ('M = Quantity(2.0, "kg")\nc_p = Quantity(0.90, "kJ/kg/K")\nUA = Quantity(10.0, "W/K")\n'
+              'T_a = Quantity(20.0, "degC")\nT_i = Quantity(90.0, "degC")\nT_f = Quantity(40.0, "degC")\n'
+              't = kj.Variable("min")\nT_b = Unknown("degC", of=t)\ntau = Unknown("min", guess=5)\n'
+              'M*c_p*kj.d(T_b)/kj.d(t) == -UA*(T_b - T_a)\nT_b(Quantity(0, "min")) == T_i\nT_b(tau) == T_f\n')
+    _, n = _latex(source, {"Unknown": Unknown}, solve=True)
+    M, c_p, UA, T_a, T_i, T_f = (n[name] for name in ("M", "c_p", "UA", "T_a", "T_i", "T_f"))
+    closed = (M*c_p/UA*np.log((T_i - T_a)/(T_f - T_a))).to("min")
+    assert float(n["tau"].to("min").magnitude) == pytest.approx(float(closed.magnitude), rel=1e-6)
+    assert float(u(n["tau"].to("min"))) == pytest.approx(float(u(closed)), rel=2e-2)
+
+
+def test_a_formulas_function():
+    formula = kj.formulas.heat_transfer.lumped_capacitance_temperature
+    given = dict(T_i=Quantity(90.0, "degC"), T_inf=Quantity(20.0, "degC"), tau_t=Quantity(180., "s"))
+    t_1 = Quantity(600, "s")
+    T = formula(**given)
+    direct = formula(**given, t=t_1)
+    assert float(u(T(t_1))) == pytest.approx(float(u(direct)), rel=1e-3)
+    rate = (-(given["T_i"] - given["T_inf"])/given["tau_t"]*np.exp(-t_1/given["tau_t"])).to("K/s")
+    assert float(u(T.derivative()(t_1).to("K/s"))) == pytest.approx(float(u(rate)), rel=1e-2)
+
+
+def test_a_condition_typed_in_a_numeric_solution():
+    from kilojoule._showcalc.unknowns import Unknown
+
+    source = ('tau = Quantity(180., "s")\nT_a = Quantity(20.0, "degC")\nt = kj.Variable("s")\n'
+              'T_b = Unknown("degC", of=t)\n'
+              'tau*kj.d(T_b)/kj.d(t) == -(T_b - T_a)  #[solve=numeric]\n'
+              'T_b(Quantity(0, "s")) == Quantity(90.0, "degC")\nT_1 = T_b(Quantity(180, "s"))\n')
+    _, n = _latex(source, {"Unknown": Unknown}, solve=True)
+    closed = n["T_a"] + (Quantity(90.0, "degC") - n["T_a"])*np.exp(-Quantity(180, "s")/n["tau"])
+    assert float(u(n["T_1"])) == pytest.approx(float(u(closed)), rel=2e-2)

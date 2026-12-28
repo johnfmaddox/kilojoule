@@ -34,6 +34,8 @@ import sys
 from typing import TYPE_CHECKING, Any
 from collections.abc import Callable
 
+from .. import _uncertainty as _package
+from .._uncertainty import _core as _uncertainty, _symbolic
 from . import unknowns as _unknowns
 
 if TYPE_CHECKING:
@@ -627,7 +629,11 @@ def derivative(of: Quantity | SolvedFunction | Indexed, variable: Quantity | Ind
 
     if of_units is None:
         return Quantity(result, 1 / units**order)
-    return Quantity(result, of_units / units**order if units is not None else of_units)
+    found = Quantity(result, of_units / units**order if units is not None else of_units)
+    changes = _symbolic.changes_of(of)
+    if changes:  # a derivative changes by the derivative of the change
+        _symbolic.attach(found, _symbolic.each(changes, lambda change: sympy.diff(change, (symbol, order))))
+    return found
 
 
 def at(f: Any, *args: Any, **point: Any) -> Any:  # D102
@@ -700,7 +706,18 @@ def _at_arrays(f, given):
     else:
         found = worked_out(magnitude)
     units = getattr(f, "units", None)
-    return found if units is None else mark_temperature(Quantity(found, units), display_units(f))
+    if units is None:
+        return found
+    result = mark_temperature(Quantity(found, units), display_units(f))
+    changes = _symbolic.changes_of(f)
+    if changes and _uncertainty.tracking():
+        def numbers(change):
+            if not isinstance(change, np.ndarray):
+                return worked_out(change) if not shape else np.broadcast_to(worked_out(change), found.shape)
+            return np.array([worked_out(item) for item in change.flat]).reshape(found.shape)
+
+        _uncertainty.attach(result, _symbolic.as_spread(_symbolic.each(changes, numbers)))
+    return result
 
 
 def _at_one(f, name, variable, value):
@@ -737,7 +754,33 @@ def _at_one(f, name, variable, value):
         return result
     from ..units import display_units
 
-    return _unknowns._with_units(result, units, display_units(f))
+    found = _unknowns._with_units(result, units, display_units(f))
+    if _uncertainty.tracking():
+        with _symbolic.guarded("a value at a point"):
+            def there(change):
+                change = sympy.sympify(change)
+                return sympy.Subs(change, symbol, point) if change.atoms(AppliedUndef) else change.subs(symbol, point)
+
+            parts = [(1, _symbolic.each(_symbolic.changes_of(f), there))]
+            moved = _point_changes(value, variable)
+            if moved:  # the point's own uncertainty: the slope there times it
+                parts.append((there(sympy.diff(sympy.sympify(magnitude), symbol)), moved))
+            _symbolic.attach(found, _symbolic.plus(parts))
+    return found
+
+
+def _point_changes(at, variable):
+    """How the point `at`, a value of `variable`, changes with each cause
+    of its uncertainty, in the variable's units"""
+    from ..units import Quantity
+
+    if not isinstance(at, Quantity) or _uncertainty.spread_of(at) is None:
+        return None
+    units = getattr(variable, "units", None)
+    try:
+        return _symbolic.changes_of(at.to(units if units is not None else ""))
+    except Exception:
+        return None
 
 
 # ---------------------------------------------------------------- call forms
@@ -932,8 +975,13 @@ class SolvedFunction:
 
     def __init__(self, name: str, variable: Quantity | sympy.Basic, units: pint.Unit, display: str | None = None, *,
                  expression: sympy.Basic | None = None, evaluate: Callable | None = None,
-                 derivative: Callable | None = None, start: float | None = None, how: str = "solved") -> None:
+                 derivative: Callable | None = None, start: float | None = None, how: str = "solved",
+                 changes: dict | Callable | None = None) -> None:
         """
+        :param changes: how it changes with each cause of its uncertainty,
+            ``{cause: expression}`` in its variable and its units
+            (:mod:`kilojoule._uncertainty._symbolic`); or a function that
+            gives them when they're first needed
         :param expression: its closed form; or else
         :param evaluate: ``evaluate(x)``, its magnitudes at the magnitudes
             `x` of the variable (an array)
@@ -965,6 +1013,63 @@ class SolvedFunction:
             expression = function(self.symbol)
         self.expression = sympy.sympify(expression)
         self._lambda = None
+        self._changes = changes
+        self._change_lambdas = {}
+
+    @property
+    def changes(self) -> dict:
+        """How it changes with each cause of its uncertainty: for each,
+        an expression in its variable, in its units"""
+        if callable(self._changes):
+            if not _uncertainty.tracking():
+                return {}  # not asked for now: worked out when it is
+            work, self._changes = self._changes, {}
+            with _symbolic.guarded(f"{self.name}"):
+                self._changes = dict(work() or {})
+        return self._changes or {}
+
+    def _uncertain(self, found, x, at):
+        """`found`, its value at the numbers `x` (the point `at`), with
+        its uncertainty there: its changes at the point, and the slope
+        times the point's own uncertainty"""
+        import numpy as np
+
+        if not _uncertainty.tracking():
+            return found
+        shared = {}
+        with _symbolic.guarded(f"{self.name}(...)"):
+            for cause, change in self.changes.items():
+                function = self._change_lambdas.get(cause)
+                if function is None:
+                    function = self._change_lambdas[cause] = self._lambdified(change)
+                number = np.broadcast_to(np.asarray(function(x), dtype=float), np.shape(x))
+                number = float(number) if number.ndim == 0 else np.array(number)
+                if np.all(np.isfinite(number)) and np.any(number):
+                    shared[cause] = number
+            from ..units import Quantity
+
+            spread = _uncertainty.spread_of(at) if isinstance(at, Quantity) else None
+            if spread is not None and not spread.own:
+                units = getattr(self.variable, "units", None)
+                moved = _uncertainty.spread_of(at.to(units if units is not None else ""))
+                slope = self.derivative()._numbers(x)
+                for cause, change in moved.shared.items():
+                    total = shared.get(cause, 0.0) + slope*change
+                    if np.any(total):
+                        shared[cause] = float(total) if np.ndim(total) == 0 else total
+        if not shared:
+            return found
+        if not hasattr(found, "units"):
+            found = _package.dimensionless(found)
+        return _uncertainty.attach(found, _uncertainty.Spread(shared))
+
+    def _lambdified(self, expression):
+        import sympy
+
+        import scipy.special
+
+        # scipy: Bessel functions, erf and the rest; sympy's expint(n, x) is scipy's expn
+        return sympy.lambdify(self.symbol, expression, [{"expint": scipy.special.expn}, "scipy", "numpy"])
 
     @property
     def symbolic(self) -> bool:
@@ -983,8 +1088,9 @@ class SolvedFunction:
             if not self.symbolic:
                 raise TypeError(f"{self.name} was solved numerically: {self.name}(...) takes a value, "
                                 f"not an unknown")
-            return self._quantity(self.expression.subs(self.symbol, point))
-        return self._quantity(self._numbers(point))
+            found = self._quantity(self.expression.subs(self.symbol, point))
+            return _symbolic.attach(found, _symbolic.at(self.changes, {self.symbol: point}))
+        return self._uncertain(self._quantity(self._numbers(point)), point, at)
 
     def __getitem__(self, key):
         raise TypeError(subscripted(self.name, str(self.symbol)))
@@ -1013,13 +1119,7 @@ class SolvedFunction:
 
         x = np.asarray(point, dtype=float)
         if self._lambda is None:
-            import sympy
-
-            import scipy.special
-
-            # scipy: Bessel functions, erf and the rest; sympy's expint(n, x) is scipy's expn
-            self._lambda = sympy.lambdify(self.symbol, self.expression,
-                                          [{"expint": scipy.special.expn}, "scipy", "numpy"])
+            self._lambda = self._lambdified(self.expression)
         values = np.broadcast_to(np.asarray(self._lambda(x), dtype=float), x.shape)
         return float(values) if values.ndim == 0 else np.array(values)
 
@@ -1032,7 +1132,7 @@ class SolvedFunction:
 
     def quantity(self) -> Quantity:
         """It as a quantity whose magnitude is its expression"""
-        return self._quantity(self.expression)
+        return _symbolic.attach(self._quantity(self.expression), self.changes)
 
     @property
     def integrated(self) -> _Integrated:
@@ -1050,10 +1150,25 @@ class SolvedFunction:
 
             units = (Quantity(1, units) / Quantity(1, variable_units) ** order).units if units is not None \
                 else (1 / Quantity(1, variable_units) ** order).units
+        def changes():  # a derivative changes by the derivative of the change
+            return _symbolic.each(self.changes, lambda change: self._differentiated(sympy.sympify(change), order))
+
         bare = self.expression.func if self._derivative is not None else None
         if bare is not None and self.expression == bare(self.symbol):
-            return self._derivative(order)
-        found = sympy.diff(self.expression, self.symbol, order)
+            found = self._derivative(order)
+            if self._changes:
+                found._changes = changes
+            return found
+        found = self._differentiated(self.expression, order)
+        return SolvedFunction(f"d{self.name}/d{self.symbol}", self.variable, units, expression=found,
+                              changes=changes if self._changes else None)
+
+    def _differentiated(self, expression, order):
+        """The `order`\\ th derivative of `expression`, with those of the
+        numeric solutions in it"""
+        import sympy
+
+        found = sympy.diff(expression, self.symbol, order)
         for term in found.atoms(sympy.Derivative):
             solved = getattr(term.expr.func, "kilojoule_solved", None)
             if solved is None or solved._derivative is None:
@@ -1062,7 +1177,7 @@ class SolvedFunction:
                                .subs(solved.symbol, term.expr.args[0]))
         if found.atoms(sympy.Derivative):
             raise TypeError(f"{self.name}'s derivative isn't known: part of it was worked out numerically")
-        return SolvedFunction(f"d{self.name}/d{self.symbol}", self.variable, units, expression=found)
+        return found
 
     def describe_latex(self, significant_figures: int = 5) -> str:
         """Its right side in a report or a value: the closed form, in the
@@ -1165,6 +1280,27 @@ class SolvedFunction:
         return as_function(self.quantity().to(units), self.variable)
 
 
+_changes = itertools.count(1)
+
+
+def half_difference(above: SolvedFunction, below: SolvedFunction) -> SolvedFunction:
+    """Half of ``above - below``, two solutions of the same equations with
+    a value raised and lowered by its uncertainty: how the solution
+    changes with that value. In closed form if both are; else one numeric
+    function, with its derivatives, under a name of its own."""
+    if above.symbolic and below.symbolic:
+        return SolvedFunction("change", above.variable, above.units, expression=(above.expression - below.expression)/2)
+
+    def evaluate(x):
+        return (above._numbers(x) - below._numbers(x))/2
+
+    def derivative(order):
+        return half_difference(above.derivative(order), below.derivative(order))
+
+    return SolvedFunction(f"change_{next(_changes)}", above.variable, above.units, evaluate=evaluate,
+                          derivative=derivative)
+
+
 def _implemented(expression) -> bool:
     """Whether `expression` holds a numeric solution"""
     from sympy.core.function import AppliedUndef
@@ -1188,7 +1324,7 @@ def as_function(value: Quantity, variable: Quantity) -> SolvedFunction:
         return value
     units = getattr(value, "units", None)
     return SolvedFunction("f", variable, units, display_units(value) or None if units is not None else None,
-                          expression=magnitude)
+                          expression=magnitude, changes=_symbolic.changes_of(value))
 
 
 def ode_function(name: str, variable: Quantity, units: pint.Unit, display: str | None, integrated: _Integrated,
@@ -1331,6 +1467,7 @@ def Integral(f: Any, limits: Any) -> Any:  # D107
     symbol, variable_units = _variable_parts(variable, "kj.Integral(f, (t, a, b))'s t")
     if isinstance(f, (Differential, _Power)):
         raise TypeError(_INTEGRAL + "; its integrand is a value, not a differential: the dt is the t")
+    changes = f.changes if isinstance(f, SolvedFunction) else _symbolic.changes_of(f)
     if isinstance(f, SolvedFunction):
         f = f.quantity()
     magnitude = sympy.sympify(_unknowns._magnitude(f))
@@ -1341,7 +1478,7 @@ def Integral(f: Any, limits: Any) -> Any:  # D107
             raise TypeError("kj.Integral(f, t), with no limits, is a function of t once f is known: f has an "
                             "unknown in it. Give limits, kj.Integral(f, (t, a, b)), or write it after the "
                             "unknown is solved")
-        return _antiderivative(magnitude, variable, f_units, units)
+        return _antiderivative(magnitude, variable, f_units, units, changes)
     a = argument(low, variable, "kj.Integral(f, (t, a, b))'s a")
     b = argument(high, variable, "kj.Integral(f, (t, a, b))'s b")
     a, b = sympy.sympify(a), sympy.sympify(b)
@@ -1352,13 +1489,27 @@ def Integral(f: Any, limits: Any) -> Any:  # D107
             worked = _worked_out(lambda: integral.doit())
             if worked is not None and not worked.has(sympy.Integral):
                 integral = worked
-        return _unknowns._with_units(integral, units)
+        found = _unknowns._with_units(integral, units)
+        if changes and units is not None:  # an integral changes by the integral of the change
+            _symbolic.attach(found, _symbolic.each(changes, lambda change: sympy.Integral(change, (symbol, a, b))))
+        return found
     value = _quad(magnitude, symbol, float(a), float(b))
-    if units is None:
-        return value
     from ..units import Quantity
 
-    return Quantity(value, units)
+    found = value if units is None else Quantity(value, units)
+    if _uncertainty.tracking():
+        with _symbolic.guarded("an integral"):
+            parts = [(1, _symbolic.each(changes, lambda change: _quad(sympy.sympify(change), symbol, float(a),
+                                                                      float(b))))]
+            # a limit's own uncertainty: the integrand there times it
+            for limit, at, sign in ((high, b, 1), (low, a, -1)):
+                moved = _point_changes(limit, variable)
+                if moved:
+                    parts.append((sign*float(magnitude.subs(symbol, at)), moved))
+            spread = _symbolic.as_spread(_symbolic.plus(parts))
+            if spread is not None:
+                found = _uncertainty.attach(_package.dimensionless(found) if units is None else found, spread)
+    return found
 
 
 def _product_units(f_units, variable_units):
@@ -1396,18 +1547,29 @@ def _quad(magnitude, symbol, a, b) -> float:
     return value
 
 
-def _antiderivative(magnitude, variable, f_units, units):
+def _antiderivative(magnitude, variable, f_units, units, changes=None):
     """``kj.Integral(f, t)``: the integral of `magnitude` from 0 to t, a
-    :class:`SolvedFunction`; in closed form if sympy finds one in time"""
+    :class:`SolvedFunction`; in closed form if sympy finds one in time
+
+    :param changes: how `magnitude` changes with each cause of its
+        uncertainty: the integral changes by their integrals, worked out
+        when they're first needed
+    """
     import numpy as np
     import sympy
 
     symbol = _unknowns._magnitude(variable)
+
+    def integrated():
+        return _symbolic.each(given, lambda change: _antiderivative(sympy.sympify(change), variable, f_units,
+                                                                     units).expression)
+
+    given, changes = changes, integrated if changes else None
     if not _implemented(magnitude):
         dummy = sympy.Dummy("s")
         worked = _worked_out(lambda: sympy.integrate(magnitude.subs(symbol, dummy), (dummy, 0, symbol)))
         if worked is not None and not worked.has(sympy.Integral):
-            return SolvedFunction("Integral", variable, units, expression=worked)
+            return SolvedFunction("Integral", variable, units, expression=worked, changes=changes)
 
     def evaluate(x):
         x = np.asarray(x, dtype=float)
@@ -1420,4 +1582,4 @@ def _antiderivative(magnitude, variable, f_units, units):
         return integrand if order == 1 else integrand.derivative(order - 1)
 
     return SolvedFunction("Integral", variable, units, evaluate=evaluate, derivative=derivative, start=0.0,
-                          how="integrated")
+                          how="integrated", changes=changes)

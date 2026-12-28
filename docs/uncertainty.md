@@ -1,6 +1,6 @@
 ---
 title: Uncertainty
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # Uncertainty
@@ -417,6 +417,260 @@ q == h_bar*A_s*(T_surface - T_inf)
 <!-- kj:end -->
 
 A [formula](formulas.md) carries it whichever symbol it's asked for, a root found numerically included. A design the [optimizer](optimizer.md) picks is exact: it's a choice, not a measurement.
+
+## Functions, derivatives and integrals
+
+A value that's a function of a [variable](solver.md#differential-equations) keeps, for each uncertain number in it, how it changes with that number. So its value at a point, its derivative and its integral have their uncertainty too. The point's own uncertainty, and a limit's, are counted with it:
+
+```python
+%%kilojoule
+x = kj.Variable("m")
+T_b = Quantity(100.0, "degC")
+m_fin = Quantity(2.50, "1/m")
+L = Quantity(0.200, "m")
+T = T_inf + (T_b - T_inf)*exp(-m_fin*x)
+T_L = kj.at(T, x=L)
+slope = kj.at(kj.d(T)/kj.d(x), x=L)
+area = kj.Integral(T - T_inf, (x, 0*L, L))
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   x &=  \text{variable}\ \left[ \mathrm{m} \right] 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{b} &=  \left(100.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   m_{\mathrm{fin}} &=  \left(2.50\,{\color{gray}{{\scriptstyle \pm\,0.01}}}\right)\ \frac{1}{\mathrm{m}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   L &=  \left(0.200\,{\color{gray}{{\scriptstyle \pm\,0.001}}}\right)\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T &=  T_{\infty} +  \left(  T_{b} - T_{\infty}  \right)  \cdot  \mathrm{ exp }\left(  -m_{\mathrm{fin}}  \cdot  x  \right)  \\
+>     &= 20.0\ \mathrm{{}^{\circ}C} +  \left(  100.0\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right)  \cdot  \mathrm{ exp }\left(  -\left( 2.50\ \frac{1}{\mathrm{m}} \right)  \cdot  x  \right) \\
+>     &= \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{L} &=  \left. T \right|_{ x = L }  = \left. \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} \right|_{ x = 0.200\ \mathrm{m} } = \left(68.5\,{\color{gray}{{\scriptstyle \pm\,0.2}}}\right)\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{slope} &=  \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = L } \\
+>     &= \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = 0.200\ \mathrm{m} }\\
+>     &= \left(-121.3\,{\color{gray}{{\scriptstyle \pm\,0.4}}}\right)\ \frac{\mathrm{K}}{\mathrm{m}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{area} &=  \int_{  0  \cdot  L  }^{ L } \left(  T - T_{\infty}  \right) \,\mathrm{d} x \\
+>     &= \int_{  0  \cdot  0.200\ \mathrm{m}  }^{ 0.200\ \mathrm{m} } \left(  \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right) \,\mathrm{d} x\\
+>     &= \left(12.59\,{\color{gray}{{\scriptstyle \pm\,0.05}}}\right)\ \mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+These follow the same rules as arithmetic does: a derivative changes by the derivative of the change, and an integral by its integral. A gradient, a divergence and the other [operators on fields](matrices.md#vector-calculus) are derivatives, and carry it the same way. A function a [formula](formulas.md) gives (`function_of`) has the uncertainty of the values it was given.
+
+## Differential equations
+
+A function the solver finds from a [differential equation](solver.md#differential-equations) has the uncertainty of the values in its equations and conditions:
+
+```python
+%%kilojoule --solve
+M = Quantity(2.0, "kg")
+c_p = Quantity(0.90, "kJ/kg/K")
+UA = Quantity(10.0, "W/K")
+T_i = Quantity(90.0, "degC")
+t = kj.Variable("min")
+T_block = Unknown("degC", of=t)
+M*c_p*kj.d(T_block)/kj.d(t) == -UA*(T_block - T_inf)
+T_block(Quantity(0, "min")) == T_i
+T_10 = T_block(Quantity(10, "min"))
+rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   M &=  \left(2.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{kg} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   c_{p} &=  \left(0.90\,{\color{gray}{{\scriptstyle \pm\,0.01}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{UA} &=  \left(10.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \frac{\mathrm{W}}{\mathrm{K}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{i} &=  \left(90.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   t &=  \text{variable}\ \left[ \mathrm{min} \right] 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{\mathrm{block}}}}} &=  {?}\left( t \right)\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>     M  \cdot  c_{p}   \cdot  \frac{ \mathrm{d} {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{\mathrm{block}}}}} }{ \mathrm{d} t }  &=  -\mathrm{UA}  \cdot  \left(  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{\mathrm{block}}}}} - T_{\infty}  \right) 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= T_{i} \\
+>   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= 90.0\ \mathrm{{}^{\circ}C} \\
+>   \left(90.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} &= \left(90.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} \quad \checkmark
+> \end{aligned}
+> $$
+>
+> **Solved** lines 8 and 9 for $T_{\mathrm{block}}$, symbolically:
+>
+> $$
+> \begin{aligned}
+>   \int \frac{ \mathrm{d} T_{\mathrm{block}} }{ T_{\mathrm{block}} - T_{\infty} } &= - \int \frac{\mathrm{UA}}{M \cdot c_{p}} \,\mathrm{d} t \qquad \text{(separating the variables)} \\
+>   \ln{\left(T_{\mathrm{block}} - T_{\infty} \right)} &= - \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}} + C \qquad \text{(integrating)} \\
+>   T_{\mathrm{block}}\left( t \right) &= C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}}} + T_{\infty} \qquad \text{(general solution)} \\
+>   C_{1} + T_{\infty} &= T_{i} \qquad \text{(line 9)} \\
+>   C_{1} &= T_{i} - T_{\infty} \\
+>   T_{\mathrm{block}}\left( t \right) &= \left(T_{i} - T_{\infty}\right) \cdot e^{- \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}}} + T_{\infty} \\
+>   T_{\mathrm{block}}\left( t \right) &= \left( 20.0 + 70.0 e^{- 0.33333 t} \right)\ \mathrm{{}^{\circ}C}\quad \left( t\ \text{in}\ \mathrm{min} \right)
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{10} &=  T_{\mathrm{block}}\left( 10\ \mathrm{min} \right)  = \left(22.5\,{\color{gray}{{\scriptstyle \pm\,0.4}}}\right)\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{rate} &=  \left. \frac{ \mathrm{d} T_{\mathrm{block}} }{ \mathrm{d} t } \right|_{ t = 10\ \mathrm{min} }  = \left(-0.8\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \frac{\mathrm{K}}{\mathrm{min}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+This is by sequential perturbation: the equations are solved again, numerically, with each uncertain value raised and then lowered, and half the difference of the two solutions is that value's part. It's the same whether the solution itself is in closed form or numeric. An unknown found along with the function (a time constant, a heat rate) gets its uncertainty the same way. A cell that solves a differential equation takes a little longer for it: about a tenth of a second for each uncertain value.
+
+## Matrices and vectors
+
+`kj.matrix` and `kj.vector` keep the uncertainty of each element, and what the elements share: a spring's stiffness that's in four places of a stiffness matrix is one uncertain number, not four. `@`, `kj.inv`, `kj.det`, `kj.dot`, `kj.cross`, `kj.norm`, [index notation](matrices.md#index-notation) and a matrix equation the solver solves all carry it:
+
+```python
+%%kilojoule --solve
+k_1 = Quantity(2.0, "kN/mm")
+k_2 = Quantity(1.0, "kN/mm")
+F_2 = Quantity(3.0, "kN")
+K = kj.matrix([[k_1 + k_2, -k_2], [-k_2, k_2]])
+F = kj.vector([Quantity(0, "kN"), F_2])
+K @ d == F
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   k_{1} &=  \left(2.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \frac{\mathrm{kN}}{\mathrm{mm}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   k_{2} &=  \left(1.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \frac{\mathrm{kN}}{\mathrm{mm}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   F_{2} &=  \left(3.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{kN} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   K &=  \begin{pmatrix}k_{1} + k_{2} & -k_{2} \\ -k_{2} & k_{2}\end{pmatrix} \\
+>     &= \begin{pmatrix}3.0 & -1.0\\ 
+> -1.0 & 1.0\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}\\
+>     &= \begin{pmatrix}3.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}} & -1.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\\ 
+> -1.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}} & 1.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   F &=  \begin{pmatrix}0\ \mathrm{kN} \\ F_{2}\end{pmatrix}  = \begin{pmatrix}0.0\\ 
+> 3.0\end{pmatrix}\ \mathrm{kN} = \begin{pmatrix}0.0\\ 
+> 3.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\end{pmatrix}\ \mathrm{kN}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>    K \, d  &= F \\
+>    \begin{pmatrix}3.0 & -1.0\\ 
+> -1.0 & 1.0\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \, \begin{pmatrix}1.50\\ 
+> 4.5\end{pmatrix}\ \mathrm{mm}  &= \begin{pmatrix}0.0\\ 
+> 3.0\end{pmatrix}\ \mathrm{kN} \\
+>   \begin{pmatrix}-4.4409\times 10^{-16}\\ 
+> 3.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\end{pmatrix}\ \mathrm{kN} &= \begin{pmatrix}0.0\\ 
+> 3.0\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\end{pmatrix}\ \mathrm{kN} \quad \checkmark
+> \end{aligned}
+> $$
+>
+> **Solved** line 7 for $d$, as a linear system:
+>
+> $$
+> \begin{aligned}
+>   d &= \begin{pmatrix}1.50\,{\color{gray}{{\scriptstyle \pm\,0.09}}}\\ 
+> 4.5\,{\color{gray}{{\scriptstyle \pm\,0.3}}}\end{pmatrix}\ \mathrm{mm}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+An array made from a list of numbers, `Quantity([[3.0, -1.0], [-1.0, 1.0]], "kN/mm")`, has an uncertainty for each number on its own. The same functions work on it, with larger results where the elements really are the same quantity.
 
 ## Reading it
 

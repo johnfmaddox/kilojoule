@@ -643,7 +643,7 @@ def _with_units(quantity, units):
     new = quantity.__class__(quantity._magnitude, units)
     # attributes kiloJoule sets on a value: display_units, property_source, ...
     for name, attribute in quantity.__dict__.items():
-        if not name.startswith("_") or name == _uncertainty.ATTRIBUTE:  # the same size: the same uncertainty
+        if not name.startswith("_") or name in (_uncertainty.ATTRIBUTE, "_changes"):  # the same size: the same uncertainty
             setattr(new, name, attribute)
     return new
 
@@ -953,12 +953,23 @@ def _of_a_variable(name, quantity):
     if name == "sqrt":
         return quantity**0.5
     if name == "log10":
-        value = sympy.log(quantity.to("").magnitude, 10)
+        function = lambda x: sympy.log(x, 10)  # noqa: E731
     elif name in _SYMPY_NAMES:
-        value = getattr(sympy, _SYMPY_NAMES[name])(quantity.to("").magnitude)
+        function = getattr(sympy, _SYMPY_NAMES[name])
     else:
         return None
-    return quantity.__class__(value, "")
+    from ._uncertainty import _symbolic
+
+    inside = quantity.to("")
+    found = quantity.__class__(function(inside.magnitude), "")
+    changes = _symbolic.changes_of(inside)
+    if changes:
+        # the chain rule: the function's slope where it's taken, times how what's inside changes
+        with _symbolic.guarded(f"{name}(...)"):
+            dummy = sympy.Dummy("u")
+            slope = sympy.diff(function(dummy), dummy).subs(dummy, inside.magnitude)
+            _symbolic.attach(found, _symbolic.plus([(slope, changes)]))
+    return found
 
 
 class SubstanceQuantity(TemperatureQuantity):

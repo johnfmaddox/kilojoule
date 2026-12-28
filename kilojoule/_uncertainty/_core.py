@@ -285,6 +285,37 @@ def combined(parts: list[tuple[Any, Spread]], shape: tuple | None = None) -> Spr
     return _spread(shared, own)
 
 
+def multilinear(operation: Callable, values: list) -> Spread | None:
+    """The spread of ``operation(*magnitudes)``, an operation on arrays
+    that is linear in each of them (a matrix product, a sum over indices,
+    a trace): a cause's change is the operation with one array's change in
+    that array's place, summed over the arrays
+
+    :param operation: the operation, on magnitudes
+    :param values: its operands, quantities or arrays
+    :returns: the result's spread, or ``NotImplemented`` when an operand's
+        elements each have an uncertainty of their own
+    """
+    numbers = [getattr(value, "_magnitude", value) for value in values]
+    spreads = [spread_of(value) for value in values]
+    if any(spread is not None and spread.own for spread in spreads):
+        return NotImplemented
+    shared = {}
+    with np.errstate(all="ignore"):
+        for k, spread in enumerate(spreads):
+            if spread is None:
+                continue
+            for cause, change in spread.shared.items():
+                moved = list(numbers)
+                moved[k] = np.broadcast_to(change, np.shape(numbers[k]))
+                found = np.asarray(operation(*moved), dtype=float)
+                # terms that cancel leave rounding, not a change: 3*0.05 - 0.15
+                size = np.asarray(operation(*(np.abs(np.asarray(number, dtype=float)) for number in moved)))
+                found = np.where(np.abs(found) <= _ROUNDING*size, 0.0, found)
+                _add(shared, cause, _plain(found))
+    return _spread(shared, ())
+
+
 def single(cause: Cause, change: Any) -> Spread | None:
     """The spread of a value with one cause, all its elements together"""
     change = _plain(change)

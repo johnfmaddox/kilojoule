@@ -21,7 +21,7 @@ import numpy as np
 from collections.abc import Iterator
 
 from .. import _uncertainty as _package
-from . import _core, _infer, _text
+from . import _core, _infer, _symbolic, _text
 from ._core import ATTRIBUTE, Cause, _untracked
 
 if TYPE_CHECKING:
@@ -354,7 +354,7 @@ class Uncertain:
 
     def _add_sub(self, other, op):
         mine, theirs = _get(self), _get(other)
-        if mine is None and theirs is None:
+        if mine is None and theirs is None and not _symbolic.has(self, other):
             return super()._add_sub(other, op)
         token = _untracked.set(True)
         try:
@@ -363,6 +363,8 @@ class Uncertain:
             _untracked.reset(token)
         if result is NotImplemented or not _core.tracking():
             return result
+        if _symbolic.is_expression(result._magnitude):
+            return self._changes_of_sum(other, op, result)
         return _core.attach(result, self._spread_of_sum(other, op, result, mine, theirs))
 
     def _iadd_sub(self, other, op):
@@ -388,6 +390,61 @@ class Uncertain:
             parts.append((-factor if op in _SUBTRACTS else factor, theirs))
         return _core.attach(result, _core.combined(parts, np.shape(result._magnitude) or None))
 
+    def _changes_of_sum(self, other, op, result):
+        """`result`, a sum that's an expression, with its changes (:mod:`._symbolic`)"""
+        with _symbolic.guarded("a sum"):
+            registry = self._REGISTRY
+            parts = [(_ratio(registry, self._units, result._units), _symbolic.changes_of(self))]
+            theirs = _symbolic.changes_of(other)
+            if theirs:
+                factor = _ratio(registry, other._units, result._units)
+                parts.append((-factor if op in _SUBTRACTS else factor, theirs))
+            return _symbolic.attach(result, _symbolic.plus(parts))
+        return result
+
+    def _changes_of_product(self, other, division, result):
+        """`result`, a product or a quotient that's an expression, with its changes"""
+        with _symbolic.guarded("a product"):
+            a, r = self._magnitude, result._magnitude
+            b = other._magnitude if hasattr(other, "_magnitude") else 1 if hasattr(other, "_units") else other
+            mine, theirs = _symbolic.changes_of(self), _symbolic.changes_of(other)
+            arrays = isinstance(r, np.ndarray)
+            parts = []
+            if division:
+                # as written, a/b: 1/b and -a/b². With the operands' units put together first (kg and
+                # kg_water), the result isn't a/b, and its own size gives the slopes
+                plain = arrays or _symbolic.over(a, b) == r
+                if mine:
+                    parts.append((_symbolic.over(1, b) if plain else _slope(r, a, _symbolic.over(1, b)), mine))
+                if theirs:
+                    parts.append((_symbolic.times(-1, _symbolic.over(a, _symbolic.times(b, b)) if plain
+                                                  else _symbolic.over(r, b)), theirs))
+            else:
+                plain = arrays or _symbolic.times(a, b) == r
+                if mine:
+                    parts.append((b if plain else _slope(r, a, b), mine))
+                if theirs:
+                    parts.append((a if plain else _slope(r, b, a), theirs))
+            return _symbolic.attach(result, _symbolic.plus(parts))
+        return result
+
+    def _changes_of_power(self, other, result):
+        """`result`, a power that's an expression, with its changes"""
+        with _symbolic.guarded("a power"):
+            import sympy
+
+            a, r = self._magnitude, result._magnitude
+            n = other.to_root_units()._magnitude if hasattr(other, "_magnitude") else other
+            mine, theirs = _symbolic.changes_of(self), _symbolic.changes_of(other)
+            parts = []
+            if mine:
+                parts.append((_symbolic.times(n, a**(n - 1)), mine))
+            if theirs and not isinstance(a, np.ndarray):
+                factor = _ratio(self._REGISTRY, other._units, other.to_root_units()._units)
+                parts.append((r*sympy.log(a)*factor, theirs))
+            return _symbolic.attach(result, _symbolic.plus(parts))
+        return result
+
     def _spread_of_product(self, a, b, other, division, result, mine, theirs):
         r = _number(result)
         if r is None or a is None or b is None:
@@ -405,7 +462,7 @@ class Uncertain:
 
     def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
         mine, theirs = _get(self), _get(other)
-        if mine is None and theirs is None:
+        if mine is None and theirs is None and not _symbolic.has(self, other):
             return super()._mul_div(other, magnitude_op, units_op, **kwargs)
         token = _untracked.set(True)
         try:
@@ -414,9 +471,28 @@ class Uncertain:
             _untracked.reset(token)
         if result is NotImplemented or not _core.tracking():
             return result
+        if _symbolic.is_expression(result._magnitude) and magnitude_op is not operator.matmul:
+            return self._changes_of_product(other, _is_division(units_op or magnitude_op), result)
+        if magnitude_op is operator.matmul:
+            return _core.attach(result, self._spread_of_matmul(other, result, mine, theirs))
         division = _is_division(units_op or magnitude_op)
         spread = self._spread_of_product(_number(self), _number(other), other, division, result, mine, theirs)
         return _core.attach(result, spread)
+
+    def _spread_of_matmul(self, other, result, mine, theirs):
+        """The spread of ``self @ other``: each element of the product is
+        a sum over a row and a column, so a cause's change is
+        ``δA @ B + A @ δB``, the rule of a product with the sums kept"""
+        a, b, r = _number(self), _number(other), _number(result)
+        if a is None or b is None or r is None:
+            return None
+        spread = _core.multilinear(operator.matmul, [self if mine is not None else a, other if theirs is not None else b])
+        if spread is NotImplemented:
+            # elements with an uncertainty of their own: each is raised and lowered
+            found = _core.through(operator.matmul, (self, other), {}, _core.shifted(result, None),
+                                  _package.dimensionless, what="a matrix product")
+            return _get(found)
+        return spread
 
     def _imul_div(self, other, magnitude_op, units_op=None, **kwargs):
         mine, theirs = _get(self), _get(other)
@@ -439,7 +515,7 @@ class Uncertain:
 
     def __rtruediv__(self, other):
         mine = _get(self)
-        if mine is None:
+        if mine is None and not _symbolic.has(self):
             return super().__rtruediv__(other)
         token = _untracked.set(True)
         try:
@@ -447,6 +523,11 @@ class Uncertain:
         finally:
             _untracked.reset(token)
         if result is NotImplemented or not _core.tracking():
+            return result
+        if _symbolic.is_expression(result._magnitude):
+            with _symbolic.guarded("a quotient"):
+                slope = _symbolic.times(-1, _symbolic.over(result._magnitude, self._magnitude))
+                return _symbolic.attach(result, _symbolic.plus([(slope, _symbolic.changes_of(self))]))
             return result
         r, a = _number(result), _number(self)
         if r is None or a is None:
@@ -474,7 +555,7 @@ class Uncertain:
 
     def __pow__(self, other):
         mine, theirs = _get(self), _get(other)
-        if mine is None and theirs is None:
+        if mine is None and theirs is None and not _symbolic.has(self, other):
             return super().__pow__(other)
         token = _untracked.set(True)
         try:
@@ -483,6 +564,8 @@ class Uncertain:
             _untracked.reset(token)
         if result is NotImplemented or not _core.tracking() or result is self:
             return result
+        if _symbolic.is_expression(result._magnitude):
+            return self._changes_of_power(other, result)
         return _core.attach(result, self._spread_of_power(_number(self), other, result, mine, theirs))
 
     def __ipow__(self, other):
@@ -516,6 +599,10 @@ class Uncertain:
 
     def _signed(self, result, factor):
         mine = _get(self)
+        if _symbolic.has(self) and _core.tracking() and result is not self:
+            with _symbolic.guarded("a sign"):
+                return _symbolic.attach(result, _symbolic.plus([(factor, _symbolic.changes_of(self))]))
+            return result
         if mine is None or not _core.tracking() or not _core.is_numeric(getattr(result, "_magnitude", None)):
             return result
         return _core.attach(result, _core.combined([(factor, mine)], np.shape(result._magnitude) or None))
@@ -527,6 +614,10 @@ class Uncertain:
         return self._signed(super().__pos__(), 1.0)
 
     def __abs__(self):
+        if _symbolic.has(self):
+            import sympy
+
+            return self._signed(super().__abs__(), sympy.sign(self._magnitude))
         if _get(self) is None:
             return super().__abs__()
         return self._signed(super().__abs__(), np.where(np.less(self._magnitude, 0), -1.0, 1.0))
@@ -539,6 +630,8 @@ class Uncertain:
         mine = _get(self)
         if mine is not None:
             new.__dict__[ATTRIBUTE] = mine
+        if _symbolic.has(self):
+            new.__dict__[_symbolic.ATTRIBUTE] = self.__dict__[_symbolic.ATTRIBUTE]
         return new
 
     def __deepcopy__(self, memo):
@@ -546,6 +639,8 @@ class Uncertain:
         mine = _get(self)
         if mine is not None:
             new.__dict__[ATTRIBUTE] = mine
+        if _symbolic.has(self):
+            new.__dict__[_symbolic.ATTRIBUTE] = self.__dict__[_symbolic.ATTRIBUTE]
         return new
 
     # ----------------------------------------------------------- conversions
@@ -554,6 +649,11 @@ class Uncertain:
         """`result`, this value in other units, with its spread; `units`
         are this value's before the conversion"""
         mine = _get(self)
+        if _symbolic.has(self) and _core.tracking() and _symbolic.is_expression(getattr(result, "_magnitude", None)):
+            with _symbolic.guarded("a conversion"):
+                factor = _ratio(self._REGISTRY, units, result._units)
+                return _symbolic.attach(result, _symbolic.plus([(factor, _symbolic.changes_of(self))]))
+            return result
         if mine is None or not _core.tracking() or not _core.is_numeric(getattr(result, "_magnitude", None)):
             if result is self:
                 self.__dict__.pop(ATTRIBUTE, None)
@@ -566,7 +666,7 @@ class Uncertain:
 
     def to(self, other: str | pint.Unit | pint.util.UnitsContainer | None = None, *contexts: Any,
            **ctx_kwargs: Any) -> Quantity:
-        if _get(self) is None:
+        if _get(self) is None and not _symbolic.has(self):
             return super().to(other, *contexts, **ctx_kwargs)
         return self._converted(super().to(other, *contexts, **ctx_kwargs), self._units)
 
@@ -608,6 +708,11 @@ class Uncertain:
     def __getitem__(self, key):
         result = super().__getitem__(key)
         mine = _get(self)
+        if mine is None and _symbolic.has(self) and _core.tracking() and hasattr(result, "_magnitude"):
+            with _symbolic.guarded("an element"):
+                return _symbolic.attach(result, {cause: change[key] if isinstance(change, np.ndarray) else change
+                                                 for cause, change in _symbolic.changes_of(self).items()})
+            return result
         if mine is None or not _core.tracking() or not hasattr(result, "_magnitude"):
             return result
         try:
@@ -717,6 +822,19 @@ class Uncertain:
         if result is NotImplemented or name in _NO_VALUE or "out" in kwargs:
             return result
         return _core.through(call, args, kwargs, result, _package.dimensionless, what=name or "a numpy function")
+
+
+def _slope(result, value, otherwise):
+    """``result/value``, how a product changes with one of its factors;
+    `otherwise` where the factor is zero, or an array of expressions"""
+    if isinstance(value, np.ndarray) or isinstance(result, np.ndarray):
+        return otherwise
+    try:
+        if value == 0:
+            return otherwise
+    except Exception:
+        return otherwise
+    return result/value
 
 
 def _ratio(registry, source, target):

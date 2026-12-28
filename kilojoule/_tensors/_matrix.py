@@ -22,6 +22,9 @@ from typing import Any, TYPE_CHECKING
 import numpy as np
 from collections.abc import Iterator
 
+from .. import _uncertainty as _package
+from .._uncertainty import _core, _symbolic
+
 if TYPE_CHECKING:
     from ..units import Quantity
     from ._fields import Cartesian
@@ -42,13 +45,74 @@ def is_marked(value: Any) -> bool:
     return isinstance(value, MixedArray) or bool(getattr(value, "__dict__", {}).get(_MARK))
 
 
-def _rebuilt(array, numbers):
+def _rebuilt(array, numbers, spread=None):
     """`numbers` as a quantity like `array`: in its units, and shown as it
-    is"""
+    is; with the uncertainty `spread`, if one is given"""
     from ..units import display_units, mark_temperature
 
     found = mark_temperature(type(array)(numbers, array.units), display_units(array))
+    if spread is not None:
+        _core.attach(found, spread)
     return mark(found) if is_marked(array) else found
+
+
+def _gathered(found, items, units):
+    """`found`, the quantity put together from `items`, with the
+    uncertainty of each of them"""
+    if not _core.tracking():
+        return found
+    if not _core.is_numeric(found.magnitude):
+        if not any(_symbolic.changes_of(item) for item in items.flat):
+            return found
+        converted = np.empty(items.shape, dtype=object)
+        for index in np.ndindex(*items.shape):
+            converted[index] = items[index].to(units) if hasattr(items[index], "units") else items[index]
+        return _symbolic.gathered(found, converted)
+    spreads = [_core.spread_of(item) for item in items.flat]
+    if not any(spread is not None for spread in spreads):
+        return found
+    spreads = [None if spread is None else _core.spread_of(item.to(units)) for item, spread in zip(items.flat, spreads)]
+    return _core.attach(found, _core.gathered(spreads, items.shape))
+
+
+def _carried(function, result, *arrays):
+    """`result`, what `function` gives for `arrays`, with the uncertainty
+    theirs give it: `function` is worked out again with each uncertain
+    value raised and lowered"""
+    if not _core.tracking():
+        return result
+    inputs = []
+    for array in arrays:
+        if isinstance(array, MixedArray):
+            inputs += [item for item in array.items.flat if _core.spread_of(item) is not None]
+        elif _core.spread_of(array) is not None:
+            inputs.append(array)
+    if not inputs:
+        return result
+
+    def replaced(array, new):
+        if not isinstance(array, MixedArray):
+            return new.get(id(array), array)
+        items = np.empty(array.shape, dtype=object)
+        for index in np.ndindex(*array.shape):
+            items[index] = new.get(id(array.items[index]), array.items[index])
+        return MixedArray(items)
+
+    def flat(found):
+        return list(found.items.flat) if isinstance(found, MixedArray) else found
+
+    def call(new):
+        return flat(function(*(replaced(array, new) for array in arrays)))
+
+    base = flat(result)
+    spreads = _core.perturbed(call, inputs, _core._leaves(base), elementwise=False, what=f"kj.{function.__name__}")
+    found = _core.rebuilt(base, spreads, _package.dimensionless)
+    if isinstance(result, MixedArray):
+        items = np.empty(result.shape, dtype=object)
+        for index, item in zip(np.ndindex(*result.shape), found):
+            items[index] = item
+        return MixedArray(items)
+    return mark(found) if is_marked(result) else found
 
 
 def _times_units(numbers, a, b):
@@ -58,6 +122,20 @@ def _times_units(numbers, a, b):
     if not (hasattr(a, "units") or hasattr(b, "units")):
         return numbers
     return mark(numbers*(Quantity(1, getattr(a, "units", ""))*Quantity(1, getattr(b, "units", ""))))
+
+
+def _linear(operation, result, *arrays):
+    """`result`, what `operation` (on magnitudes, linear in each) gives
+    for `arrays`, with the uncertainty theirs give it"""
+    if not hasattr(result, "units") or not _core.tracking() or all(_core.spread_of(a) is None for a in arrays):
+        return result
+    spread = _core.multilinear(operation, list(arrays))
+    if spread is NotImplemented:  # elements with an uncertainty of their own: each raised and lowered
+        def again(*moved):
+            return type(result)(operation(*(getattr(a, "magnitude", a) for a in moved)), result.units)
+
+        return _carried(again, result, *arrays)
+    return _core.attach(result, spread)
 
 
 def shape(value: Any) -> tuple:
@@ -249,7 +327,7 @@ def collected(items: np.ndarray) -> Quantity | MixedArray:
     first = next((item for item in flat if hasattr(item, "units")), None)
     if first is None:
         return mark(Quantity(_magnitudes(items, ""), ""))
-    found = mark(Quantity(_magnitudes(items, first.units), first.units))
+    found = mark(_gathered(Quantity(_magnitudes(items, first.units), first.units), items, first.units))
     shown = {display_units(item) for item in flat}
     return mark_temperature(found, shown.pop()) if len(shown) == 1 else found
 
@@ -268,7 +346,8 @@ def _made(what, values, units, dimensions):
         elif hasattr(values, "units"):
             from ..units import display_units
 
-            values = mark_temperature(Quantity(np.array(values.magnitude), values.units), display_units(values))
+            values = _core.attach(mark_temperature(Quantity(np.array(values.magnitude), values.units),
+                                                   display_units(values)), _core.spread_of(values))
         return mark(values) if hasattr(values, "units") else values
     rows = [list(row) for row in values] if dimensions == 2 else list(values)
     if dimensions == 2 and len({len(row) for row in rows}) > 1:
@@ -407,9 +486,13 @@ def inv(matrix: Any) -> Any:
     :param matrix: a square matrix
     :returns: its inverse
     """
+    _square(matrix, "inv")
+    return _carried(_inv, _inv(matrix), matrix)
+
+
+def _inv(matrix):
     from ..units import Quantity
 
-    _square(matrix, "inv")
     if isinstance(matrix, MixedArray):
         numbers, rows, columns = _numbers(matrix)
         found = np.linalg.inv(numbers)
@@ -428,9 +511,13 @@ def det(matrix: Any) -> Any:
     :param matrix: a square matrix
     :returns: its determinant
     """
+    _square(matrix, "det")
+    return _carried(_det, _det(matrix), matrix)
+
+
+def _det(matrix):
     from ..units import Quantity
 
-    _square(matrix, "det")
     if isinstance(matrix, MixedArray):
         numbers, rows, columns = _numbers(matrix)
         units = Quantity(1, "").units

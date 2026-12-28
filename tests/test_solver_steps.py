@@ -142,7 +142,7 @@ def test_an_unknown_found_with_the_constants_keeps_its_name_in_the_solution():
     assert (r"\mathrm{UA} &= \frac{m \cdot c_{p} \cdot \ln{\left(\frac{T_{\infty} - T_{0}}{T_{\infty} - T_{1}} "
             r"\right)}}{t_{1}}") in rows
     assert rf"T\left( t \right) &= \left(T_{{0}} - T_{{\infty}}\right) \cdot {EXPONENT} + T_{{\infty}}" in rows
-    assert rows[-1].startswith(r"\mathrm{UA} &= 0.39461")
+    assert rows[-1].startswith(r"\mathrm{UA} &= 0.39\ ")  # to the digits its equations' values leave certain
 
 
 def test_a_system_has_each_functions_general_and_particular_solution():

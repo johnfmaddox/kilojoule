@@ -1538,22 +1538,45 @@ class Formula:
         _sources.record_formula(self)
         self._warn_range(values)
         units = _quantity(1, self.symbols[target].units).units
-        expression = None
-        if len(complete) == 1:
-            try:
-                expression = self._closed_form(target, of, variable, values, complete[0])
-            except Exception as error:  # numerically, then
-                logger.debug("%s: no closed form of %s(%s): %s", self.id, target, of, error)
         shown = _shown_units(units, given)
-        if expression is not None:
-            return calculus.SolvedFunction(target, variable, units, shown, expression=expression)
         of_units = self.symbols[of].units
 
-        def numbers(points):
-            at = _quantity(np.asarray(points, dtype=float), of_units)
-            return self.evaluate(target, **given, **{of: at}).to(units).magnitude
+        def build(given):
+            values, _ = self._split(given, target)
+            values.pop(of, None)
+            expression = None
+            if len(complete) == 1:
+                try:
+                    expression = self._closed_form(target, of, variable, values, complete[0])
+                except Exception as error:  # numerically, then
+                    logger.debug("%s: no closed form of %s(%s): %s", self.id, target, of, error)
+            if expression is not None:
+                return calculus.SolvedFunction(target, variable, units, shown, expression=expression)
 
-        return calculus.SolvedFunction(target, variable, units, shown, evaluate=numbers)
+            def numbers(points):
+                at = _quantity(np.asarray(points, dtype=float), of_units)
+                return self.evaluate(target, **given, **{of: at}).to(units).magnitude
+
+            return calculus.SolvedFunction(target, variable, units, shown, evaluate=numbers)
+
+        def changes():
+            # how the function changes with each uncertain value given: it's made again with the value
+            # raised and lowered (sequential perturbation), when its uncertainty is first asked for
+            from .._uncertainty import _core
+
+            found = {}
+            with _core.untracked(), _core.quietly():
+                for cause, moves in _core._by_cause(_core.tracked_in(given)):
+                    def moved(sign):
+                        new = {id(q): _core.shifted(q, sign*change) for q, change in moves}
+                        return build({name: _core._replaced(value, new) for name, value in given.items()})
+
+                    found[cause] = calculus.half_difference(moved(1), moved(-1)).expression
+            return found
+
+        found = build(given)
+        found._changes = changes
+        return found
 
     def _symbolic(self, target, given):
         """`target` as an expression of the unknowns (``Unknown(...)``)

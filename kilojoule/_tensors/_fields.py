@@ -21,6 +21,7 @@ from typing import Any, TYPE_CHECKING
 
 import numpy as np
 
+from .._uncertainty import _symbolic
 from . import _matrix
 
 if TYPE_CHECKING:
@@ -254,7 +255,9 @@ def tidy(value: Quantity | float) -> Quantity | float:
         found = min(forms, key=sympy.count_ops)
         if found.is_number:
             found = float(found)
-    return Quantity(found, value.units) if hasattr(value, "units") else found
+    if not hasattr(value, "units"):
+        return found
+    return _symbolic.attach(Quantity(found, value.units), _symbolic.changes_of(value))
 
 
 def _derivative(value, coordinates, place):
@@ -319,7 +322,10 @@ def _plus(a, b):
         if getattr(found, "is_Float", False) and abs(found) <= 1e-12*max(abs(x), abs(y)):
             continue
         total += found*term
-    return Quantity(total, units) if units is not None else total
+    if units is None:
+        return total
+    return _symbolic.attach(Quantity(total, units), _symbolic.plus([(1, _symbolic.changes_of(a)),
+                                                                     (1, _symbolic.changes_of(b))]))
 
 
 def _field(value, what):
