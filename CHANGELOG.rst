@@ -37,6 +37,13 @@ kiloJoule now needs Python 3.14.
   (docs/solver.md, "Solving again in another cell"). A search warns about
   a value it uses that an earlier search worked out from the same design
   variable.
+- Fixed: ``plot_isobar``, ``plot_isotherm`` and the diagrams' other
+  constant-property lines drew a straight segment from their end back to
+  the saturation dome, and drew the parts of the line twice.
+- Fixed: a humid-air lookup given a plain number stopped with ``'float'
+  object has no attribute 'to'``. The number is now read in the unit
+  system's units, as ``realfluid`` and ``idealgas`` read it:
+  ``humid_air.h(T=25, rel_hum=0.5)`` is at 25 °C in a °C system.
 - A new style, ``styles.uncertain_digits``, sets back the digits past a
   value's last certain one when ``display.significant_figures`` is a
   number: 442.46 W ± 100 W with all but its 4 in gray. It's none by

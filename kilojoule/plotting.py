@@ -279,12 +279,12 @@ class PropertyPlot:
             return line_list
 
     def _trim_line2D_data(self, line, axis_lim, extend=True):
-        """Drop a line's data points that fall outside the given axis limits
+        """Drop the points at a line's ends that fall outside the given axis limits
 
         :param line: a `Line2D` (or list of `Line2D`, merged via :meth:`_merge_line2D_list`)
         :param axis_lim: `[xmin, xmax, ymin, ymax]` (magnitudes or Quantities)
-        :param extend: keep one extra point on either side of each retained
-            run, so the trimmed line still reaches the axis edges (Default value = True)
+        :param extend: keep one extra point at each end, so the trimmed
+            line still reaches the axis edges (Default value = True)
         :returns: the same `Line2D`, mutated in place with the trimmed data
         """
         line = self._merge_line2D_list(line)
@@ -316,6 +316,12 @@ class PropertyPlot:
                 if i < maxind:
                     ind2 = np.append(ind2, i + 1)
             ind = np.unique(ind2.astype(int))
+        else:
+            ind = ind[0]
+        if len(ind):
+            # a line that leaves the limits and comes back keeps the points
+            # between, or it would be drawn straight across the gap
+            ind = np.arange(ind[0], ind[-1] + 1)
         line.set_xdata(xdata[ind])
         line.set_ydata(ydata[ind])
         return line
@@ -1316,7 +1322,7 @@ class PropertyPlot:
         :param label: text to label the line with; defaults to `"$<iso_value>$"` (Default value = None)
         :param labelprops: extra kwargs passed to :meth:`label_line` (Default value = {})
         :param **kwargs: passed through to the underlying plotting call
-        :returns: the constant-property line (`Line2D` or list of `Line2D`)
+        :returns: the constant-property line, one `Line2D`
         """
         if label is None:
             try:
@@ -1404,10 +1410,15 @@ class PropertyPlot:
                         y_range=[Quantity(i, self.y_units) for i in orig_ylim],
                         **kwargs,
                     )
+        # one line from the pieces on either side of a phase change, joined
+        # once: joining them again would run the line back to where they start
+        pieces, isoline = isoline, self._merge_line2D_list(isoline)
+        for piece in pieces[1:]:
+            piece.remove()
         if preserve_limits:
             self.ax.set_xlim(orig_xlim)
             self.ax.set_ylim(orig_ylim)
-            computed = len(self._merge_line2D_list(isoline).get_xdata())
+            computed = len(isoline.get_xdata())
             isoline = self._trim_line2D_data(isoline, [xmin, xmax, ymin, ymax])
             if (arrow or label) and computed >= 2 and len(isoline.get_xdata()) < 2:
                 def show(q):
@@ -1440,7 +1451,7 @@ class PropertyPlot:
             )
         return isoline
 
-    def plot_isobar(self, p: Quantity | None = None, **kwargs: Any) -> Line2D | list[Line2D]:
+    def plot_isobar(self, p: Quantity | None = None, **kwargs: Any) -> Line2D:
         """Draw a line of constant pressure across the diagram
 
         :param p: the pressure to hold constant
@@ -1450,7 +1461,7 @@ class PropertyPlot:
         """
         return self._plot_iso_wrapper(iso_symb="p", iso_value=p, **kwargs)
 
-    def plot_isotherm(self, T: Quantity | None = None, **kwargs: Any) -> Line2D | list[Line2D]:
+    def plot_isotherm(self, T: Quantity | None = None, **kwargs: Any) -> Line2D:
         """Draw a line of constant temperature across the diagram
 
         :param T: the temperature to hold constant
@@ -1460,7 +1471,7 @@ class PropertyPlot:
         """
         return self._plot_iso_wrapper(iso_symb="T", iso_value=T, **kwargs)
 
-    def plot_isochor(self, v: Quantity | None = None, **kwargs: Any) -> Line2D | list[Line2D]:
+    def plot_isochor(self, v: Quantity | None = None, **kwargs: Any) -> Line2D:
         """Draw a line of constant specific volume across the diagram
 
         :param v: the specific volume to hold constant
@@ -1470,7 +1481,7 @@ class PropertyPlot:
         """
         return self._plot_iso_wrapper(iso_symb="v", iso_value=v, **kwargs)
 
-    def plot_isenthalp(self, h: Quantity | None = None, **kwargs: Any) -> Line2D | list[Line2D]:
+    def plot_isenthalp(self, h: Quantity | None = None, **kwargs: Any) -> Line2D:
         """Draw a line of constant specific enthalpy across the diagram
 
         :param h: the specific enthalpy to hold constant
@@ -1480,7 +1491,7 @@ class PropertyPlot:
         """
         return self._plot_iso_wrapper(iso_symb="h", iso_value=h, **kwargs)
 
-    def plot_isentrop(self, s: Quantity | None = None, **kwargs: Any) -> Line2D | list[Line2D]:
+    def plot_isentrop(self, s: Quantity | None = None, **kwargs: Any) -> Line2D:
         """Draw a line of constant specific entropy across the diagram
 
         :param s: the specific entropy to hold constant

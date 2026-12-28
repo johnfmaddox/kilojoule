@@ -263,3 +263,33 @@ def test_labeling_a_line_outside_the_limits_says_so():
         ts.plot_isotherm(Quantity(-12, "degC"), label="$T_L$")
     ts.ax.set_ylim(bottom=243.15, top=353.15)
     ts.plot_isotherm(Quantity(-12, "degC"), label="$T_L$")
+
+
+@pytest.mark.parametrize("diagram, method, value", [
+    ("Ts_diagram", "plot_isobar", (1, "MPa")),
+    ("pv_diagram", "plot_isotherm", (200, "degC")),
+])
+def test_a_line_through_the_dome_is_drawn_once_without_doubling_back(diagram, method, value):
+    """The pieces on either side of the phase change were joined twice, so
+    the line jumped from its end back to the dome, and each piece was left
+    on the diagram under the joined line."""
+    import numpy as np
+    from kilojoule.realfluid import Properties as RealFluid
+    from kilojoule.units import Quantity
+
+    plot = getattr(RealFluid("Water", unit_system="kSI_C"), diagram)()
+    before = len(plot.ax.lines)
+    line = getattr(plot, method)(Quantity(*value))
+    assert plot.ax.lines[before:] == [line]
+    assert np.all(np.diff(np.asarray(line.get_xdata(), float)) >= 0)
+    # nothing left out between the first point and the last
+    on_screen = plot.ax.transData.transform(line.get_xydata())
+    width = plot.ax.get_window_extent().width
+    assert np.max(np.diff(on_screen[:, 0])) < 0.1 * width
+
+
+def test_trimming_keeps_a_line_that_leaves_the_limits_and_comes_back(air):
+    ts = air.property_diagram(x="s", y="T")
+    (line,) = ts.ax.plot([0, 1, 2, 3, 4, 5, 6], [9, 1, 5, 5, 5, 1, 9])
+    ts._trim_line2D_data(line, [0, 6, 0, 2], extend=False)
+    assert list(line.get_xdata()) == [1, 2, 3, 4, 5]

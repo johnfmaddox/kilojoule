@@ -28,6 +28,7 @@ from .units import Quantity, ureg
 from .aliases import PropertyNames, keywords
 from .common import (
     KilojouleDeprecationWarning,
+    input_units_from_type,
     invert_dict,
     CP_symbUpper_to_units,
     preferred_units_from_type,
@@ -264,6 +265,9 @@ def PropertyLookup(
                 CPSymb
             )  # Add independent parameter symbol to argument list
             if CP_HA_symb_to_units[CPSymb] is not None:
+                if not isinstance(arg, Quantity):  # a plain number is in the unit system's units
+                    arg = Quantity(arg, input_units_from_type(
+                        CP_HA_symb_to_type[CPSymb], unit_system or units.preferred_units))
                 value = float(
                     arg.to(CP_HA_symb_to_units[CPSymb]).magnitude
                 )  # Add independent parameter value to argument list with appropriate magnitude and units stripped
