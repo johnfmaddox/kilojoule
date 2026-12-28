@@ -7,13 +7,15 @@
   index, into the folder OUT: every set found, or those in each PATH.
 """
 
+from __future__ import annotations
+
 import argparse
 import sys
 
 from . import ids, validate
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kilojoule formulas",
                                      description="Check kiloJoule formula sets, or write their docs.")
     commands = parser.add_subparsers(dest="command", required=True)

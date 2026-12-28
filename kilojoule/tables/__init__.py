@@ -12,6 +12,9 @@
     module's :class:`Properties` is an older generic base for
     CSV-backed, interpolated tables.
 """
+
+from __future__ import annotations
+
 from kilojoule.units import Quantity
 from kilojoule.common import (
     preferred_units_from_type,
@@ -26,6 +29,10 @@ import pint
 import pint_pandas
 import functools
 import os
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _transport_property_data_path = os.path.join(
     os.path.realpath(os.path.join(__file__, os.pardir, "Data"))
@@ -48,7 +55,8 @@ class Properties:
     interpolated linearly against another column.
     """
 
-    def __init__(self, material=None, file=None, unit_system="kSI_K", verbose=False):
+    def __init__(self, material: str | None = None, file: str | Path | None = None, unit_system: str = "kSI_K",
+                 verbose: bool = False) -> None:
         """
         :param material: name of the data file to load, without extension, from the `Data` directory (Default value = None)
         :param file: explicit path to a data file, used instead of looking `material` up (Default value = None)
@@ -68,7 +76,7 @@ class Properties:
             prop_func = functools.partial(self._property_lookup, p)
             setattr(self, f"{p}", prop_func)
 
-    def find_file(self, material):
+    def find_file(self, material: str) -> str:
         """Locate the data file for a given material name in the `Data` directory
 
         :param material: name of the data file to load, without extension
@@ -76,7 +84,7 @@ class Properties:
         """
         return os.path.join(_transport_property_data_path, f"{material}.csv")
 
-    def read_table(self):
+    def read_table(self) -> None:
         """Read `self.file` into `self.df` and build the symbol/unit lookup dictionaries
 
         Populates `self.symbol_to_units`, `self.units_to_symbol`, and

@@ -225,7 +225,7 @@ class PageMap(NamedTuple):
         return self.copy_pages.get(copy, self.pages)
 
 
-def load_maps(maps) -> Dict[str, PageMap]:
+def load_maps(maps: Path | list[Path]) -> Dict[str, PageMap]:
     """The page maps in `maps`, by key: ``{key: PageMap(pages, where, copies, copy_pages)}``
 
     :param maps: a page map's path (``<name>-Worksheet.json``), a student
@@ -515,7 +515,8 @@ def _similarity(ours, theirs):
     return lambda u, v: (float(a * u - b * v + tx), float(b * u + a * v + ty))
 
 
-def scan_pieces(corners, entry: dict, overlap: float = OVERLAP):
+def scan_pieces(corners: list[tuple[float, float]] | None, entry: dict,
+                overlap: float = OVERLAP) -> list[tuple[dict, tuple]] | None:
     """Where a scanned shared page's parts are: ``[(part, (left, top,
     right, bottom))]``, in points on the page as shown, from its page
     code's `corners` (points as shown) and where the map puts the code

@@ -267,3 +267,67 @@ def test_no_docstring_in_the_library_has_another_layout():
                 if _OTHER_LAYOUT.search(text) or re.search(r"^\s*:r?type\b", text, re.M):
                     wrong.append(f"{path.relative_to(root.parent)}:{node.lineno} {node.name}")
     assert wrong == []
+
+
+# ------------------------------------------------- type hints, on everything public
+
+def _modules():
+    root = PAGES[0].parent.parent.parent / "kilojoule"
+    for path in sorted(root.rglob("*.py")):
+        yield path.relative_to(root.parent).as_posix(), ast.parse(path.read_text(encoding="utf-8"))
+
+
+def _public_functions(node, inside=False):
+    """``(function, whether it's in a class)`` for each public function of a module, and each public
+    method and ``__init__`` of its public classes"""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, ast.ClassDef):
+            if not child.name.startswith("_"):
+                yield from _public_functions(child, True)
+        elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if not child.name.startswith("_") or child.name == "__init__":
+                yield child, inside
+        elif isinstance(child, (ast.If, ast.Try, ast.With)):
+            yield from _public_functions(child, inside)
+
+
+def test_every_public_function_has_type_hints():
+    missing = []
+    for path, tree in _modules():
+        for function, method in _public_functions(tree):
+            a = function.args
+            arguments = a.posonlyargs + a.args
+            if method and not any(getattr(d, "id", "") == "staticmethod" for d in function.decorator_list):
+                arguments = arguments[1:]  # self or cls
+            arguments += a.kwonlyargs + [x for x in (a.vararg, a.kwarg) if x]
+            bare = [x.arg for x in arguments if x.annotation is None]
+            if bare or function.returns is None:
+                missing.append(f"{path}:{function.lineno} {function.name}: "
+                               f"{', '.join(bare + ['what it returns'] * (function.returns is None))}")
+    assert missing == []
+
+
+def test_every_name_in_a_type_hint_is_imported():
+    """A hint isn't evaluated, so one that names something the module doesn't have would go unnoticed"""
+    import builtins
+
+    wrong = []
+    for path, tree in _modules():
+        if "/templates/" in path:
+            continue
+        known = set(dir(builtins))
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                known |= {(alias.asname or alias.name).split(".")[0] for alias in node.names}
+            elif isinstance(node, ast.ClassDef):
+                known.add(node.name)
+            elif isinstance(node, ast.Assign):
+                known |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+        for node in ast.walk(tree):
+            hint = getattr(node, "annotation", None) or getattr(node, "returns", None)
+            if hint is None:
+                continue
+            for part in ast.walk(hint):
+                if isinstance(part, ast.Name) and part.id not in known:
+                    wrong.append(f"{path}:{part.lineno} {part.id}")
+    assert wrong == []

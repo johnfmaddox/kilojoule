@@ -44,7 +44,7 @@ default_display = None
 SESSION_RUNS = {}
 
 
-def cell_hash(source):
+def cell_hash(source: str) -> str:
     """Fingerprint of a ``%%kilojoule`` cell body (without its magic line),
     ignoring trailing whitespace, used to match saved rubric data to the
     cell source it came from"""
@@ -202,7 +202,7 @@ def _tokens(text):
     return None
 
 
-def check_label(label):
+def check_label(label: str) -> str:
     """`label`, if it's an equation label (``eq:first-law``)
 
     :raises ValueError: if it isn't
@@ -215,7 +215,7 @@ def check_label(label):
     return label
 
 
-def normalize_passes(count):
+def normalize_passes(count: str | int) -> str | int:
     """A number of passes of a loop to show: a positive whole number, or
     ``"all"``
 
@@ -331,7 +331,7 @@ class Marker:
         )
 
 
-def normalize_display(letters):
+def normalize_display(letters: str) -> str:
     """Validate display letters and put them in stage order (``"rs"`` ->
     ``"sr"``)
 
@@ -367,7 +367,7 @@ def strip_given(text: str) -> str:
     return "\n".join(out)
 
 
-def parse_marker(text):
+def parse_marker(text: str) -> Marker | None:
     """Parse a comment's text as a marker
 
     The grammar is deliberately strict so ordinary comments are never
@@ -382,7 +382,7 @@ def parse_marker(text):
     return _parse(text)[0]
 
 
-def marker_problem(text):
+def marker_problem(text: str) -> str | None:
     """Why a comment that starts like a marker isn't one (``# [3 bxo]``:
     ``bxo`` isn't a marker option), or ``None`` if it is one or doesn't
     start like one
@@ -640,7 +640,7 @@ def _tex_option(marker, name, value):
     return None
 
 
-def is_marker_comment_line(line):
+def is_marker_comment_line(line: str) -> bool:
     """Whether `line` is a Python comment line holding a rubric marker
     (used to keep marker lines out of ``%%kilojoule --comments`` output)"""
     s = line.strip()
@@ -669,7 +669,7 @@ class CodeMarker:
     equation: Optional[int] = None
 
 
-def neutralize_magics(source):
+def neutralize_magics(source: str) -> str:
     """Turn IPython magic/shell lines (``%pip ...``, ``!ls``) into comments so
     the rest of a cell can be parsed as Python, keeping line numbers"""
     lines = source.split("\n")
@@ -679,7 +679,7 @@ def neutralize_magics(source):
     return "\n".join(lines)
 
 
-def find_comments(source):
+def find_comments(source: str) -> list[tuple[int, str, bool]]:
     """Every comment in `source` as ``(row, text, own_line)``, found with
     :mod:`tokenize` so a ``#`` inside a string is never mistaken for one"""
     lines = source.split("\n")
@@ -777,13 +777,13 @@ class Sides(tuple):
         return self
 
 
-def relations_of(sides) -> tuple:
+def relations_of(sides: Sides) -> tuple:
     """The relations between `sides` (:class:`Sides`, or any sequence of
     sides, all ``=``)"""
     return getattr(sides, "relations", None) or ("=",) * max(len(sides) - 1, 0)
 
 
-def equation_text(sides) -> str:
+def equation_text(sides: Sides) -> str:
     """`sides` joined by their relations, as written: ``a = b ~= c``"""
     text = sides[0] if sides else ""
     for relation, side in zip(relations_of(sides), sides[1:]):
@@ -791,18 +791,18 @@ def equation_text(sides) -> str:
     return text
 
 
-def masked_atoms(text) -> str:
+def masked_atoms(text: str) -> str:
     """`text` with each ``$…$`` atom replaced by as many underscores, so
     :mod:`tokenize` reads it as a name and the positions stay the same"""
     return ATOM_RE.sub(lambda m: "_" * len(m.group(0)), text)
 
 
-def atom_name(index) -> str:
+def atom_name(index: int) -> str:
     """The name a ``$…$`` atom is parsed as"""
     return f"__kj_atom{index}__"
 
 
-def with_atom_names(text) -> tuple:
+def with_atom_names(text: str) -> tuple:
     """``(code, atoms)``: `text` with each ``$…$`` atom replaced by a name
     (:func:`atom_name`), and the atoms' LaTeX by name"""
     atoms = {}
@@ -815,7 +815,7 @@ def with_atom_names(text) -> tuple:
     return ATOM_RE.sub(name, text), atoms
 
 
-def parse_side(side) -> ast.expr:
+def parse_side(side: str) -> ast.expr:
     """A side's expression, ``$…$`` atoms parsed as names
     (:func:`with_atom_names`)
 
@@ -834,7 +834,7 @@ class _Unclosed(Exception):
     """An equation with a bracket left open: it goes on to the next line"""
 
 
-def split_equation(text):
+def split_equation(text: str) -> tuple[Sides, str | None, int | None]:
     """Split an equation's text at its top-level ``=`` and ``~=`` signs
 
     :mod:`tokenize` finds them, so ``f(x=1)``, ``==`` and ``<=`` are left
@@ -894,7 +894,7 @@ def split_equation(text):
     return sides, marker, marker_line
 
 
-def equation_lines(source) -> List[EquationLine]:
+def equation_lines(source: str) -> List[EquationLine]:
     """The ``#=`` lines of a code cell, in order
 
     A ``#=`` comment on a line of its own is an equation: at the top
@@ -908,7 +908,7 @@ def equation_lines(source) -> List[EquationLine]:
     return list(_equation_placement(source)[0])
 
 
-def equation_tree(source) -> Optional[ast.Module]:
+def equation_tree(source: str) -> Optional[ast.Module]:
     """`source` parsed with a ``pass`` statement in place of each ``#=``
     line shown in a body, so the line's place among the body's
     statements is known (:attr:`EquationLine.body`); ``None`` if
@@ -1065,7 +1065,7 @@ def _place(source, tree, rows):
     return accepted, _chains(placed, set(accepted))
 
 
-def equation_problems(source) -> List[Tuple[int, str]]:
+def equation_problems(source: str) -> List[Tuple[int, str]]:
     """``(row, message)`` for each ``#=`` line that isn't shown, and each
     marker ending a ``#=`` line that starts like one but isn't one"""
     problems = []
@@ -1200,7 +1200,7 @@ def _containing(spans, row):
     return None
 
 
-def scan_code(source) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
+def scan_code(source: str) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
     """Find the rubric markers in a code cell and what each applies to
 
     * A marker ending a line of code applies to that statement, and one
@@ -1314,7 +1314,7 @@ class DisplayOptions:
 _ASSIGNMENTS = (ast.Assign, ast.AugAssign, ast.AnnAssign)
 
 
-def found_assignments(node, rows=()) -> list:
+def found_assignments(node: ast.stmt, rows: tuple[int, ...] = ()) -> list:
     """The assignments that calculate the answers of top-level statement
     `node`, marked ``find``: the statement itself, or for a loop or an
     ``if``, the assignment in its body on each of `rows` (its ``find``
@@ -1342,7 +1342,7 @@ def found_assignments(node, rows=()) -> list:
     return found
 
 
-def flat_targets(node) -> list:
+def flat_targets(node: ast.stmt) -> list:
     """The targets an assignment statement stores into, tuples unpacked"""
     if isinstance(node, ast.Assign):
         targets = list(node.targets)
@@ -1360,7 +1360,7 @@ def flat_targets(node) -> list:
     return flat
 
 
-def comment_problems(source) -> List[Tuple[int, str]]:
+def comment_problems(source: str) -> List[Tuple[int, str]]:
     """``(row, message)`` for each comment in a code cell that starts like
     a marker but isn't one (``#[3 bxo]``), so it would silently be an
     ordinary comment"""
@@ -1372,7 +1372,7 @@ def comment_problems(source) -> List[Tuple[int, str]]:
     return problems
 
 
-def scan_options(source) -> Tuple[dict, List[Tuple[int, str]]]:
+def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
     """The display options each statement or ``#=`` line of a code cell
     gets from its markers
 

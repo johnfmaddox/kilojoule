@@ -15,11 +15,14 @@
     it is the minimum version.
 """
 
+from __future__ import annotations
+
 import importlib
 import importlib.abc
 import importlib.util
 import sys
 import warnings
+from collections.abc import Callable
 
 
 class LazyModule:
@@ -28,7 +31,7 @@ class LazyModule:
     ``plt.plot(...)``. Behaves like the module for attribute access, setting
     attributes, and ``dir()``."""
 
-    def __init__(self, name):
+    def __init__(self, name: str) -> None:
         """
         :param name: full module name, e.g. ``"matplotlib.pyplot"``
         """
@@ -62,7 +65,7 @@ class LazyModule:
 _after_import = {}  # module name -> callbacks waiting for its first import
 
 
-def call_after_import(name, callback):
+def call_after_import(name: str, callback: Callable) -> None:
     """Run ``callback(module)`` once the top-level package `name` has been
     imported: right away if it already has been, otherwise as soon as
     anything imports it. A callback that raises only produces a warning, so

@@ -37,6 +37,7 @@ import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+from collections.abc import Collection
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +97,7 @@ class Term:
     season: int
 
     @classmethod
-    def parse(cls, text) -> "Term":
+    def parse(cls, text: str) -> "Term":
         """A term written as ``sp23``, ``Sp 23``, ``2023sp``, ``Spring
         2023``, ``2023 Spring``, ``fa26``, ``Su26``, ``wi24`` ...
 
@@ -638,7 +639,7 @@ def rights_notes(problem: Problem) -> List[str]:
     return notes
 
 
-def problem_files(bank_folder: Path, exclude=()) -> Tuple[List[Path], List[Path]]:
+def problem_files(bank_folder: Path, exclude: tuple[str, ...] = ()) -> Tuple[List[Path], List[Path]]:
     """``(registered, unregistered)``: the ``problem.toml`` files under a
     bank's folder, and its problem folders (in the layout, with an
     ``Instructor`` folder) without one, less the folders `exclude` names
@@ -676,7 +677,7 @@ def _listed_banks(start=None) -> List[Path]:
     return found
 
 
-def roots(start=None) -> List[Tuple[str, Optional[Path], str]]:
+def roots(start: Path | None = None) -> List[Tuple[str, Optional[Path], str]]:
     """The places banks are found, in order: ``(place, folder, what)``"""
     from .._params import CONFIG_FILE, config_dir
 
@@ -709,7 +710,7 @@ def _bank_folders(root: Path) -> List[Path]:
     return [f for f in sorted(root.iterdir()) if f.is_dir() and (f / BANK_FILE).is_file()]
 
 
-def enclosing_bank(path) -> Optional[Path]:
+def enclosing_bank(path: str | Path) -> Optional[Path]:
     """The folder of the bank `path` is in (the nearest folder above it
     with a ``bank.toml``), or ``None``"""
     path = Path(path).resolve()
@@ -723,7 +724,7 @@ class Library:
     """Every bank found, and their problems, read the first time they're
     used (:func:`reload` reads them again)"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._banks: Optional[Dict[str, Bank]] = None
         self._problems: Dict[str, Problem] = {}
         self._issues: List[Tuple[Optional[Path], str]] = []
@@ -784,7 +785,7 @@ class Library:
             self._load(self._start)
         return self._banks
 
-    def forget(self):
+    def forget(self) -> None:
         """Read the banks again when next asked (from the folder they
         were last read from)"""
         self._banks = None
@@ -794,12 +795,12 @@ class Library:
         self.banks()
         return self._problems
 
-    def reload(self, start=None, warn=True):
+    def reload(self, start: Path | None = None, warn: bool = True) -> None:
         """Read every bank again: after adding or editing a problem, or
         changing the working folder"""
         self._load(start, warn)
 
-    def issues(self, strict=False) -> List[Tuple[Optional[Path], str]]:
+    def issues(self, strict: bool = False) -> List[Tuple[Optional[Path], str]]:
         """Every problem found in the banks' files, and each problem
         folder with no ``problem.toml``; with `strict`, each problem's
         :func:`rights_notes` too"""
@@ -876,7 +877,7 @@ def toml_string(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def toml_list(items) -> str:
+def toml_list(items: Collection[str]) -> str:
     return "[" + ", ".join(toml_string(str(i)) for i in items) + "]"
 
 
@@ -911,7 +912,7 @@ def notebook_title(solution: Path) -> Optional[str]:
     return None
 
 
-def formulas_used(solution) -> List[str]:
+def formulas_used(solution: str | Path) -> List[str]:
     """The library formulas a solution notebook's code calls, qualified
     by their sets (``heat_transfer.churchill_bernstein``), sorted"""
     import json
@@ -938,7 +939,8 @@ def formulas_used(solution) -> List[str]:
     return sorted(found)
 
 
-def problem_text(pid: str, title: str, kind=(), formulas=(), description="") -> str:
+def problem_text(pid: str, title: str, kind: Collection[str] = (), formulas: Collection[str] = (),
+                 description: str = "") -> str:
     """A new ``problem.toml``"""
     return "\n".join([
         f"schema = {SCHEMA}",
@@ -980,7 +982,8 @@ class NewProblem:
     title: str
 
 
-def new_problem(folder, bank=None, title=None, kind=(), renumber=False) -> NewProblem:
+def new_problem(folder: str | Path, bank: str | Path | None = None, title: str | None = None,
+                kind: Collection[str] = (), renumber: bool = False) -> NewProblem:
     """Give a problem folder an ID: write its ``problem.toml``
     with the bank's next number, and record the number in the bank's
     ``bank.toml`` (``last``)
@@ -1031,7 +1034,7 @@ def new_problem(folder, bank=None, title=None, kind=(), renumber=False) -> NewPr
     return NewProblem(pid, file, bank_folder, title)
 
 
-def refresh_formulas(folder) -> Optional[List[str]]:
+def refresh_formulas(folder: Path) -> Optional[List[str]]:
     """Write the library formulas a problem's solution calls into its
     ``problem.toml`` (``formulas``); ``None`` if it has no
     ``problem.toml``"""
@@ -1067,8 +1070,9 @@ def use_text(use: Use) -> str:
     return "\n".join(lines) + "\n"
 
 
-def record_use(file, course: str, term, assignment: str = "", kind: str = "", version: str = "", date=None,
-               solutions: bool = False, public: bool = False, instructor: str = "", note: str = "") -> Optional[Use]:
+def record_use(file: str | Path, course: str, term: str, assignment: str = "", kind: str = "", version: str = "",
+               date: str | None = None, solutions: bool = False, public: bool = False, instructor: str = "",
+               note: str = "") -> Optional[Use]:
     """Add a ``[[used]]`` table to a problem's ``problem.toml``: it was
     used in `course` in `term` (``sp23``, ``Spring 2023``), in
     `assignment` (``Exam 1``)

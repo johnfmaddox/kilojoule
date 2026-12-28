@@ -4,19 +4,24 @@
     The Darcy friction factor for fully developed flow in a circular
     duct (:func:`moody_friction_factor`), from the Colebrook equation.
 """
+
+from __future__ import annotations
+
+from typing import Any
+
 from ._lazy import scipy  # scipy.optimize loads on first use
 from .units import Quantity
 from numpy import log10, sqrt
 
 
-def bisect(*args, **kwargs):
+def bisect(*args: Any, **kwargs: Any) -> float:
     """`scipy.optimize.bisect`, imported on first use"""
     return scipy.optimize.bisect(*args, **kwargs)
 
 
-def moody_friction_factor(
-    Re, e=None, D=None, relative_roughness=0, Re_cr=Quantity(2300, ""), **kwargs
-):
+def moody_friction_factor(Re: Quantity | float, e: Quantity | None = None, D: Quantity | None = None,
+                          relative_roughness: Quantity | float = 0, Re_cr: Quantity | float = Quantity(2300, ""),
+                          **kwargs: Any) -> Quantity | float:
     """The friction factor for fully developed flow in a circular duct, as
     the Moody chart gives it::
 

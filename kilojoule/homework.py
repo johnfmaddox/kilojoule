@@ -108,7 +108,7 @@ class Checked:
     _nb: object = field(default=None, repr=False)
 
     @property
-    def right(self):
+    def right(self) -> int:
         return sum(a.kind == "correct" for a in self.answers)
 
     def __str__(self):
@@ -327,7 +327,7 @@ def _course_says(path):
         yield folder / CONFIG_FILE, said
 
 
-def course_format(path) -> str:
+def course_format(path: Path) -> str:
     """What the course a file or folder is in takes: ``[homework] format``
     in the nearest ``kilojoule.toml`` that has it, or ``"html"``"""
     for file, said in _course_says(path):
@@ -343,7 +343,7 @@ def course_format(path) -> str:
 SHOWN = ("crop", "remove_background")
 
 
-def course_shows(path) -> dict:
+def course_shows(path: Path) -> dict:
     """How the course a file or folder is in has hand work shown: ``crop``
     and ``remove_background`` (``[homework]``, the nearest
     ``kilojoule.toml`` that has each), ``False`` without one"""
@@ -357,7 +357,7 @@ def course_shows(path) -> dict:
     return {key: found.get(key, False) for key in SHOWN}
 
 
-def is_web_page(value) -> bool:
+def is_web_page(value: str | int) -> bool:
     """Whether a value is an address that's safe to open: a web page's, not
     a program's or a file's"""
     from urllib.parse import urlsplit
@@ -369,7 +369,7 @@ def is_web_page(value) -> bool:
         return False
 
 
-def turn_in_page(path):
+def turn_in_page(path: str | Path) -> dict[str, str | bool] | None:
     """Where a notebook or an assignment's folder is turned in
 
     An assignment's own page, ``[homework.pages]``, is found by the
@@ -455,7 +455,7 @@ def _handwork_mark(handwork):
     return {"path": str(path), "modified": path.stat().st_mtime if path.exists() else None}
 
 
-def status(notebook, handwork=None, format=None) -> dict:
+def status(notebook: str | Path, handwork: Path | None = None, format: str | None = None) -> dict:
     """What was done with a notebook, and whether it has changed since: for
     an editor to show, with nothing run
 
@@ -715,7 +715,7 @@ def _html(text):
     return html.escape(text)
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(prog="kilojoule homework",

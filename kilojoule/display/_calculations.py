@@ -1,5 +1,7 @@
 """A cell's calculations, shown line by line (:class:`Calculations`)"""
 
+from __future__ import annotations
+
 import ast
 import contextlib
 import inspect
@@ -8,6 +10,7 @@ import uuid
 from string.templatelib import Template
 from dataclasses import dataclass, field
 from IPython.display import Markdown
+from typing import Any, TYPE_CHECKING
 
 from .. import display as _package  # its settings are read where they're used, so a new value takes effect
 from .._showcalc import (
@@ -43,6 +46,9 @@ from ._format import (
 from ._equation import Equation, Text, _CheckedEquation
 from ._hooks import _Hooks, _Shown
 from ._summary import Quantities, Summary
+
+if TYPE_CHECKING:
+    from ..rubric._markers import DisplayOptions
 
 @dataclass
 class _Redraw:
@@ -124,22 +130,22 @@ class Calculations:
 
     def __init__(
         self,
-        namespace=None,
-        input_string=None,
-        comments=True,
-        progression=True,
-        return_latex=False,
-        verbose=False,
-        execute=False,
-        symbolic=True,
-        numeric=True,
-        rubric=None,
-        passes=None,
-        strict=False,
-        solve=None,
-        solved_lines=None,
-        **kwargs,
-    ):
+        namespace: dict[str, Any] | None = None,
+        input_string: str | None = None,
+        comments: bool = True,
+        progression: bool = True,
+        return_latex: bool = False,
+        verbose: bool = False,
+        execute: bool = False,
+        symbolic: bool = True,
+        numeric: bool = True,
+        rubric: str | None = None,
+        passes: str | int | None = None,
+        strict: bool = False,
+        solve: str | bool | None = None,
+        solved_lines: str | None = None,
+        **kwargs: Any,
+    ) -> None:
         """
         :param namespace: namespace to execute/evaluate statements in (Default value = None, uses the caller's namespace)
         :param input_string: source to process (Default value = None, uses the current cell's input history)
@@ -247,7 +253,7 @@ class Calculations:
             _infer.cell_lines.reset(lines)
             _in_calculations.reset(token)
 
-    def process_body(self):
+    def process_body(self) -> None:
         """Process `self.cell_string` top to bottom and display the accumulated
         result as a single Markdown block
 
@@ -1044,7 +1050,7 @@ class Calculations:
         _rubric_markers.SESSION_RUNS[payload["source_sha1"]] = [payload]
         return payload
 
-    def process_equation(self, equation, options=None):
+    def process_equation(self, equation: EquationPart, options: DisplayOptions | None = None) -> Equation:
         """Show a ``#=`` line, adding its block to `self.cell_output`
 
         Its sides are rendered as a calculation's are, but nothing runs
@@ -1113,7 +1119,7 @@ class Calculations:
                 equation.tex = {**equation.tex, **options.tex}
         return equation
 
-    def process_node(self, node, options=None):
+    def process_node(self, node: ast.stmt, options: DisplayOptions | None = None) -> Any:
         """:meth:`_process_node`, with the statement's values written as
         its ``#[uncertainty=...]`` and ``#[sigfigs=...]`` markers say"""
         if options is None or (options.uncertainty is None and options.uncertainty_form is None

@@ -42,12 +42,15 @@
     ``params.context`` and ``params.reset()`` work on it as on any other.
 """
 
+from __future__ import annotations
+
 import difflib
 
 import keyword
 import tomllib
 from pathlib import Path
 from types import MappingProxyType
+from typing import Any
 
 __all__ = ["DEFAULTS", "alias", "current", "symbol", "aliases", "short_names", "latex", "full_names",
            "full_name", "table"]
@@ -65,7 +68,7 @@ def _is_name(text):
         and not text.startswith("_")
 
 
-def check(name, value):
+def check(name: str, value: str | int | dict[str, Any] | list[str]) -> str | dict[str, Any]:
     """One entry, checked: `value` as text (the short name), a list of
     short names (the symbol first, then aliases), or a dict with
     ``symbol``, ``aliases`` and ``latex``
@@ -173,7 +176,7 @@ def _reindex():
             _alias_of[other] = _first(names)
 
 
-def changed():
+def changed() -> None:
     """The table was written (by ``kj.params``): rebuild what is worked
     out from it, and tell whoever follows it"""
     _reindex()
@@ -193,7 +196,7 @@ def _first(names):
     return (changed or list(names))[0]
 
 
-def defaults():
+def defaults() -> dict[str, str]:
     """A copy of kiloJoule's default table"""
     return dict(DEFAULTS)
 
@@ -337,7 +340,8 @@ def full_names(short: str) -> tuple[str, ...]:
     return tuple(_by_symbol.get(short, ()))
 
 
-def full_name(short, among=None, changed_only=False):
+def full_name(short: str, among: dict[str, str | tuple[str, tuple]] | frozenset[str] | None = None,
+              changed_only: bool = False) -> str | None:
     """The full name `short` stands for, or ``None`` if it stands for
     none. Where it stands for several, an entry that differs from
     kiloJoule's default comes before one that doesn't (a course's choice
@@ -356,7 +360,7 @@ def full_name(short, among=None, changed_only=False):
     return names[0] if names else None
 
 
-def match(name):
+def match(name: str) -> tuple[str, str, str | None] | None:
     """The start of the name `name` that the nomenclature writes another
     way: a full name, an alias, or a symbol with LaTeX of its own, alone
     or followed by ``_`` and more (``specific_enthalpy_in``)
@@ -392,7 +396,7 @@ def table() -> list[tuple]:
             for name, value in _entries.items()]
 
 
-def differences():
+def differences() -> dict[str, Any]:
     """What differs from kiloJoule's defaults: a dict of full name: the
     entry now, or ``None`` for a default that was removed"""
     result = {name: value for name, value in _entries.items() if DEFAULTS.get(name) != value}
@@ -400,7 +404,7 @@ def differences():
     return result
 
 
-def from_files(start=None, config=None):
+def from_files(start: str | Path | None = None, config: str | Path | None = None) -> list[tuple[dict, Path]]:
     """The ``[nomenclature]`` sections of the course's files, in the
     order ``kj.setup()`` applies them: each ``kilojoule.toml`` from the
     farthest folder above the notebook to the notebook's own, so the

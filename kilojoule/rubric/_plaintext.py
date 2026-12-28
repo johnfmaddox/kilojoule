@@ -190,7 +190,7 @@ def _token(r):
 _MARK_AHEAD = re.compile(r"\{\}\^\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\\mkern-?\d+mu ?")
 
 
-def latex_to_text(latex):
+def latex_to_text(latex: str) -> str:
     """Plain text for a LaTeX math expression"""
     latex = _MARK_AHEAD.sub("", latex)
     r = _Reader(latex)
@@ -204,6 +204,6 @@ def latex_to_text(latex):
     return unicodedata.normalize("NFC", " ".join(text.split()))
 
 
-def text_with_math(text):
+def text_with_math(text: str) -> str:
     """`text` with each ``$...$`` replaced by :func:`latex_to_text`"""
     return " ".join(_MATH_RE.sub(lambda m: latex_to_text(m.group(1)), text).split())

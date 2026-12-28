@@ -22,6 +22,7 @@ import numbers
 import sys
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Sequence
+from collections.abc import Callable
 
 from ._params import solver_warning
 
@@ -31,6 +32,8 @@ if TYPE_CHECKING:
     from ._plain import Solution
     from .display import Equation
     from .units import Quantity
+    from ._showcalc.calculus import SolvedFunction
+    from .formulas._formula import Formula
 
 OUTSIDE_NOTE = ("given a quantity, the optimizer searches only in a %%kilojoule cell, which keeps the equations it "
                 "solves: here the call is checked, and changes nothing. In plain Python, give the objective as text, "
@@ -196,7 +199,7 @@ def _optimization(function):
     return function
 
 
-def is_optimization(function) -> bool:
+def is_optimization(function: Callable | SolvedFunction | Formula) -> bool:
     """Whether `function` is one of the optimizer's calls"""
     return getattr(function, "_kilojoule_optimization", False) is True
 

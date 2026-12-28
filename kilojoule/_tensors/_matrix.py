@@ -17,21 +17,26 @@ import contextlib
 import contextvars
 import operator
 import types
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 import numpy as np
+from collections.abc import Iterator
+
+if TYPE_CHECKING:
+    from ..units import Quantity
+    from ._fields import Cartesian
 
 _MARK = "kilojoule_matrix"
 
 
-def mark(value):
+def mark(value: Quantity | MixedArray) -> Quantity | MixedArray:
     """`value`, a quantity holding an array, marked as a vector or matrix"""
     if hasattr(value, "units") and np.ndim(value.magnitude):
         value.__dict__[_MARK] = True
     return value
 
 
-def is_marked(value) -> bool:
+def is_marked(value: Any) -> bool:
     """Whether `value` was made a vector or matrix (``kj.vector``, or
     arithmetic on one), rather than an array of values"""
     return isinstance(value, MixedArray) or bool(getattr(value, "__dict__", {}).get(_MARK))
@@ -55,19 +60,19 @@ def _times_units(numbers, a, b):
     return mark(numbers*(Quantity(1, getattr(a, "units", ""))*Quantity(1, getattr(b, "units", ""))))
 
 
-def shape(value) -> tuple:
+def shape(value: Any) -> tuple:
     """The shape of `value`: ``()`` for a number or a quantity of one"""
     return tuple(np.shape(getattr(value, "magnitude", value))) if not isinstance(value, MixedArray) else value.shape
 
 
-def is_array(value) -> bool:
+def is_array(value: Any) -> bool:
     """Whether `value` is an array of any kind"""
     if isinstance(value, MixedArray):
         return True
     return isinstance(getattr(value, "magnitude", value), np.ndarray) and bool(shape(value))
 
 
-def elements(value):
+def elements(value: Quantity | Cartesian | MixedArray | np.ndarray) -> Iterator[tuple[int | tuple[int, ...], Any]]:
     """``(index, element)`` for each element of `value`, an array: the
     index a number for a vector and a tuple for a matrix"""
     items = value.items if isinstance(value, MixedArray) else value
@@ -87,23 +92,23 @@ class MixedArray:
 
     __array_ufunc__ = None  # numpy arrays and quantities leave their arithmetic to it
 
-    def __init__(self, items):
+    def __init__(self, items: np.ndarray) -> None:
         self.items = items
 
     @property
-    def shape(self):
+    def shape(self) -> tuple[int, ...]:
         return self.items.shape
 
     @property
-    def ndim(self):
+    def ndim(self) -> int:
         return self.items.ndim
 
     @property
-    def size(self):
+    def size(self) -> int:
         return self.items.size
 
     @property
-    def T(self):
+    def T(self) -> MixedArray:
         return MixedArray(self.items.T)
 
     def __len__(self):
@@ -230,7 +235,7 @@ def _magnitudes(items, units):
         return out  # with unknowns
 
 
-def collected(items):
+def collected(items: np.ndarray) -> Quantity | MixedArray:
     """`items`, an array of quantities and numbers, as one quantity if
     they have one dimension, else a :class:`MixedArray`. A 0 without units
     takes the others'."""
@@ -493,7 +498,7 @@ def _functions():
             id(_fields.Cylindrical): "coordinates", id(_fields.Spherical): "coordinates"}
 
 
-def function_name(call, namespace):
+def function_name(call: ast.Call, namespace: dict[str, Any]) -> str | None:
     """The matrix function that `call`, a call's node, calls: ``"inv"``
     for ``np.linalg.inv(K)`` or ``kj.inv(K)``, or ``None``"""
     path, node = [], call.func
@@ -510,7 +515,7 @@ def function_name(call, namespace):
     return _functions().get(id(value))
 
 
-def is_matrix_line(nodes, namespace) -> bool:
+def is_matrix_line(nodes: list[ast.AST], namespace: dict[str, Any]) -> bool:
     """Whether expressions `nodes` calculate with vectors or matrices: a
     matrix product, a matrix function, or a vector made with
     ``kj.vector``"""
@@ -530,7 +535,7 @@ def is_matrix_line(nodes, namespace) -> bool:
 
 
 @contextlib.contextmanager
-def line(nodes, namespace):
+def line(nodes: list[ast.AST], namespace: dict[str, Any]) -> Iterator[None]:
     """While a line with expressions `nodes` is shown, its vectors are
     columns if it calculates with matrices"""
     token = layout.set("columns") if is_matrix_line(nodes, namespace) else None
@@ -542,7 +547,7 @@ def line(nodes, namespace):
 
 
 @contextlib.contextmanager
-def laid_out(how):
+def laid_out(how: str) -> Iterator[None]:
     token = layout.set(how)
     try:
         yield
@@ -556,7 +561,7 @@ plain_symbols = contextvars.ContextVar("kilojoule_matrix_plain_symbols", default
 
 
 @contextlib.contextmanager
-def elementwise():
+def elementwise() -> Iterator[None]:
     token = plain_symbols.set(True)
     try:
         yield

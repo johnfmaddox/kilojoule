@@ -1,9 +1,13 @@
 """One line of a calculation as LaTeX (:class:`FormatCalculation`): the
 line as written, with its values, and its result"""
 
+from __future__ import annotations
+
 import ast
 import numpy as np
 from IPython.display import Latex, Markdown
+from collections.abc import Callable
+from typing import Any, TYPE_CHECKING
 
 from .. import display as _package  # its settings are read where they're used, so a new value takes effect
 from .._showcalc import Evaluator, Rendered, Renderer, assemble_equation, debug_logging
@@ -22,6 +26,9 @@ from ..rubric import _markers as _rubric_markers
 from ..units import ureg, Quantity, display_units, is_offset_temperature
 from . import IN_COLAB, enable_mathjax_colab, logger
 from ._latex import element_subscript, name_to_latex, numeric_to_string, subscript_base
+
+if TYPE_CHECKING:
+    from .._showcalc.unknowns import Session
 
 #: a limit's operator, as the solver keeps it
 _LIMIT_OPS = {ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">="}
@@ -129,25 +136,25 @@ class FormatCalculation:
 
     def __init__(
         self,
-        input_node=None,
-        namespace=None,
-        progression=None,
-        verbose=False,
-        execute=False,
-        source_code=None,
-        input_lines=None,
-        show=None,
-        box=False,
-        emph=False,
-        expand=False,
-        raise_errors=True,
-        lenient=None,
-        tex=None,
-        factors=None,
-        solver_source=None,
-        canceled=None,
-        **kwargs,
-    ):
+        input_node: ast.Assign | None = None,
+        namespace: dict[str, Any] | None = None,
+        progression: bool | None = None,
+        verbose: bool = False,
+        execute: bool = False,
+        source_code: str | None = None,
+        input_lines: list[str] | None = None,
+        show: str | None = None,
+        box: bool = False,
+        emph: bool = False,
+        expand: bool = False,
+        raise_errors: bool = True,
+        lenient: Session | None = None,
+        tex: dict[str, str] | None = None,
+        factors: Any = None,
+        solver_source: Callable | None = None,
+        canceled: ast.expr | None = None,
+        **kwargs: Any,
+    ) -> None:
         """
         :param input_node: the `ast.Assign` node to format; for ``x += y``,
             the assignment it is shown as (Default value = None)
@@ -221,7 +228,7 @@ class FormatCalculation:
         with debug_logging(verbose):
             self._process_assignment_node()
 
-    def display(self):
+    def display(self) -> None:
         """Render `self.output_string` as LaTeX in the notebook output"""
         if IN_COLAB:
             enable_mathjax_colab()

@@ -85,8 +85,8 @@ class Surface:
     :param q: the net radiation leaving it, if that's given
     """
 
-    def __init__(self, enclosure: Enclosure, name: str, A: Quantity, epsilon: float | None, T: Quantity | None,
-                 q: Quantity | None) -> None:
+    def __init__(self, enclosure: Enclosure, name: str, A: Quantity | float, epsilon: float | None,
+                 T: Quantity | float | None, q: Quantity | float | None) -> None:
         self.enclosure = enclosure
         self.name = name
         self.A = A
@@ -139,8 +139,8 @@ class Enclosure:
 
     # ------------------------------------------------------------ building
 
-    def surface(self, name: str, A: Quantity, epsilon: float | None = None, T: Quantity | None = None,
-                q: Quantity | None = None) -> Surface:
+    def surface(self, name: str, A: Quantity | float, epsilon: float | None = None, T: Quantity | float | None = None,
+                q: Quantity | float | None = None) -> Surface:
         """Add a surface, with its temperature or its net radiation rate
 
         :param name: its name
@@ -407,7 +407,7 @@ def _corners(polygon, which):
     return points, units
 
 
-def rectangle(corner: Sequence, side_1: Sequence, side_2: Sequence) -> Any:
+def rectangle(corner: Sequence | Quantity, side_1: Sequence | Quantity, side_2: Sequence | Quantity) -> Any:
     """The four corners of a rectangle, or of any parallelogram, from one
     corner and the two sides that leave it::
 
@@ -438,7 +438,7 @@ def rectangle(corner: Sequence, side_1: Sequence, side_2: Sequence) -> Any:
             for point in (corner, corner + side_1, corner + side_1 + side_2, corner + side_2)]
 
 
-def area(polygon: Sequence) -> Quantity | float:
+def area(polygon: Sequence | Quantity) -> Quantity | float:
     """The area of a flat polygon
 
     :param polygon: its corners in order, each as ``(x, y, z)``: quantities of length, or plain numbers in one unit
@@ -450,7 +450,7 @@ def area(polygon: Sequence) -> Quantity | float:
     return A if units is None else Quantity(A, "m^2")
 
 
-def view_factor(i: Sequence, j: Sequence) -> float:
+def view_factor(i: Sequence | Quantity, j: Sequence | Quantity) -> float:
     """The view factor from one flat polygon to another: the fraction of
     the radiation leaving the first, diffusely, that reaches the second::
 

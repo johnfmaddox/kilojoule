@@ -23,10 +23,17 @@
     values as it did.
 """
 
+from __future__ import annotations
+
 import ast
 import math
 import numbers
 from dataclasses import dataclass, field
+from collections.abc import Callable
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .solver import Block, Variable
 
 __all__ = ["NotWritten", "Written", "written"]
 
@@ -312,7 +319,8 @@ def _close(a, b) -> bool:
     return math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9*max(abs(a), abs(b), 1e-300))
 
 
-def written(block, variables, namespace, name_latex, numeric_to_string, mul_symbol="dot", timed=None):
+def written(block: Block, variables: list[Variable | None], namespace: dict[str, Any], name_latex: Callable,
+            numeric_to_string: Callable, mul_symbol: str = "dot", timed: Callable | None = None) -> Written:
     """The solution of solved `block`, written out
 
     :param block: a solved :class:`~kilojoule._showcalc.solver.Block`

@@ -15,10 +15,14 @@ result's ``.figures`` shows those of the formulas it lists, and the docs
 pages have them in each formula's section.
 """
 
+from __future__ import annotations
+
 import base64
 import html
 from dataclasses import dataclass
 from pathlib import Path
+from collections.abc import Callable, Collection
+from typing import Any
 
 #: file suffix -> the MIME type it's shown as
 FORMATS = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
@@ -57,15 +61,15 @@ class Figure:
     symbols: tuple = ()
 
     @property
-    def mimetype(self):
+    def mimetype(self) -> str:
         return FORMATS[self.path.suffix.lower()]
 
     @property
-    def text(self):
+    def text(self) -> str:
         """A text stand-in for it: its alt text, caption or file name"""
         return self.alt or self.caption or self.file
 
-    def caption_markdown(self, number=None):
+    def caption_markdown(self, number: int | None = None) -> str:
         """``*Figure 1.* A cylinder in cross flow. (Drawn for kiloJoule.)``"""
         from ._formula import _markdown_text
 
@@ -81,7 +85,7 @@ class Figure:
         return " ".join(parts)
 
     @property
-    def thumbnail_path(self):
+    def thumbnail_path(self) -> Path:
         """The file a thumbnail of it holds: ``thumbnails/<its name>.png``
         in its folder, a small copy of it, if there is one, and otherwise
         the figure itself. A detailed figure with a small copy keeps a
@@ -89,7 +93,7 @@ class Figure:
         small = self.path.parent / THUMBNAILS / (self.path.stem + ".png")
         return small if small.is_file() else self.path
 
-    def thumbnail(self, height=THUMBNAIL_HEIGHT):
+    def thumbnail(self, height: int = THUMBNAIL_HEIGHT) -> str:
         """It as a small inline image, an HTML ``<img>`` holding its data
         (:attr:`thumbnail_path`'s), for a table cell in a notebook's
         Markdown; its caption shows on hover"""
@@ -123,7 +127,7 @@ class Figures(tuple):
         made.labels = tuple(labels)
         return made
 
-    def numbers(self, name):
+    def numbers(self, name: str) -> list[int]:
         """The numbers of the figures that show the symbol or option `name`"""
         return [number for number, figure in enumerate(self, 1) if name in figure.symbols]
 
@@ -141,7 +145,7 @@ class Figures(tuple):
             if caption:
                 display(Markdown(caption))
 
-    def markdown(self):
+    def markdown(self) -> str:
         """Each figure as a line of text (a Markdown string can't hold the
         images): its number, caption and file"""
         return "\n".join(f"- {f.caption_markdown(i)} `{f.file}`" for i, f in enumerate(self, 1))
@@ -152,7 +156,8 @@ class Figures(tuple):
         return "\n".join(f"Figure {i}. {f.text} ({f.file})" for i, f in enumerate(self, 1))
 
 
-def parse(entries, base, where, inside=None, added_by=""):
+def parse(entries: Collection[dict[str, Any]], base: str | Path, where: str, inside: str | Path | None = None,
+          added_by: str = "") -> tuple[Figure, ...]:
     """`entries` (a list of tables, as ``[[figures]]`` gives) as Figures,
     each file found relative to the folder `base`
 
@@ -204,7 +209,7 @@ def parse(entries, base, where, inside=None, added_by=""):
     return tuple(found)
 
 
-def field(figure):
+def field(figure: Figure) -> dict[str, Any]:
     """A figure as a formula file writes it"""
     entry = {"file": figure.file}
     for name in _TEXT_FIELDS[1:]:
@@ -215,14 +220,14 @@ def field(figure):
     return entry
 
 
-def unknown_symbols(figures, names):
+def unknown_symbols(figures: Figures | tuple[Figure, ...], names: set[str]) -> list:
     """``(number, name)`` for each symbol a figure says it shows that
     isn't in `names`"""
     return [(number, name) for number, figure in enumerate(figures, 1)
             for name in figure.symbols if name not in names]
 
 
-def reference(numbers, link=None):
+def reference(numbers: list[int], link: Callable | None = None) -> str:
     """``(Figure 1)``, ``(Figures 1, 2)``; each a link when `link`
     (number -> address) is given"""
     if not numbers:

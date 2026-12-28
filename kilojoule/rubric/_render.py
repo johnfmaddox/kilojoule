@@ -33,14 +33,14 @@ _PROBLEM_HEADING_RE = re.compile(r"^#{1,2}\s+\S", re.M)
 _PROBLEM_HEADING_LINE_RE = re.compile(r"^#{1,2}\s+\S.*$\n?", re.M)
 
 
-def has_scores(text):
+def has_scores(text: str) -> bool:
     """Whether any score has been typed into a rubric (``[1.5 / 2]``,
     ``( 12 / 15 )``)"""
     _, body = split_front_matter(text)
     return bool(_SCORED_ITEM_RE.search(body) or _SCORED_HEADING_RE.search(body))
 
 
-def check_overwrite(path, overwrite=False):
+def check_overwrite(path: str | Path, overwrite: bool = False) -> None:
     """Refuse to replace a rubric kilojoule didn't write, or one with scores
     typed into it, unless `overwrite`
 
@@ -63,13 +63,13 @@ def check_overwrite(path, overwrite=False):
         )
 
 
-def is_assignment(front):
+def is_assignment(front: str) -> bool:
     """Whether front matter is an assignment file's: it lists ``problems:``
     (or the old ``rubrics:``, which :func:`problem_entries` refuses)"""
     return front_matter_value(front, "problems") is not None or front_matter_value(front, "rubrics") is not None
 
 
-def problem_entries(manifest, front=None) -> list:
+def problem_entries(manifest: str | Path, front: str | None = None) -> list:
     """The ``problems:`` an assignment file lists, as written: a path or an
     ID, or a dict for an entry with options (:data:`ENTRY_OPTIONS`)
 
@@ -94,7 +94,7 @@ def problem_entries(manifest, front=None) -> list:
     return entries
 
 
-def rubric_for(entry: str, base=None) -> str:
+def rubric_for(entry: str, base: str | Path | None = None) -> str:
     """The rubric of a ``problems:`` entry, relative to the assignment
     file's folder `base`: a notebook's is ``<notebook>-Rubric.md`` beside
     it, or ``Instructor/Rubric/<name>-Rubric.md`` for a source in a
@@ -109,7 +109,7 @@ def rubric_for(entry: str, base=None) -> str:
     return entry
 
 
-def problem_rubrics(manifest, copy=None) -> list:
+def problem_rubrics(manifest: Path, copy: str | None = None) -> list:
     """The rubric files of an assignment file's problems, in order (those
     of numbered copy `copy`, when its copies differ)"""
     from ..assignments._dealt import rubric_items
@@ -118,8 +118,8 @@ def problem_rubrics(manifest, copy=None) -> list:
 
 
 # roadmap D134
-def combine_rubrics(manifest: str | Path, output: str | Path | None = None, overwrite: bool = False, author: str | None = None,
-                    copy: str | int | None = None, deal: Any = None) -> str:
+def combine_rubrics(manifest: str | Path, output: str | Path | None = None, overwrite: bool = False,
+                    author: str | None = None, copy: str | int | None = None, deal: Any = None) -> str:
     """Combine problem rubrics into one assignment rubric
 
     The `manifest` is an assignment file: Markdown whose front matter

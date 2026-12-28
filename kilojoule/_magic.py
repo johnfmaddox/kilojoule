@@ -7,6 +7,8 @@ removed in kiloJoule 1.0. Nothing here imports IPython, so the tools that
 only read notebooks can use it.
 """
 
+from __future__ import annotations
+
 import re
 
 #: the magic's name: ``%%kilojoule``
@@ -24,7 +26,7 @@ _FIRST = re.compile(r"%%(" + "|".join(NAMES) + r")(?=\s|\Z)")
 _LINE = re.compile(r"%(" + "|".join(NAMES) + r")(?=\s|\Z)")
 
 
-def cell_name(source: str):
+def cell_name(source: str) -> str | None:
     """The name of the magic a cell starts with (``"kilojoule"``, ``"kj"``
     or ``"showcalc"``), whatever blank space is before it; ``None`` if
     it isn't a kiloJoule cell"""
@@ -52,7 +54,7 @@ def body(source: str) -> str:
     return source.lstrip().partition("\n")[2]
 
 
-def renamed(source: str):
+def renamed(source: str) -> str | None:
     """`source` with the old name of the magic as the new one:
     ``%%showcalc`` as ``%%kilojoule`` on a cell's first line, and
     ``%showcalc`` as ``%kilojoule`` at the start of any line. ``None`` if

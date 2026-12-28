@@ -11,7 +11,11 @@ import glob
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List
+from typing import List, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import pypdf
+    from ..assignments._dealt import Dealt
 
 PACKET_INDEX = "grading-packets.json"
 BUILT_BY = "kilojoule.build_grading_packets"
@@ -81,7 +85,7 @@ def _content(data):
     return content
 
 
-def stamp_page(page, text):
+def stamp_page(page: pypdf.PageObject, text: str) -> None:
     """Write `text` small and gray across the top of `page`, above its
     margin, as page content (so it survives being annotated and exported)"""
     pypdf = _pypdf()
@@ -222,7 +226,7 @@ class PacketResult:
     files: List[Path]
     warnings: List[str] = field(default_factory=list)
 
-    def report(self):
+    def report(self) -> str:
         lines = [f"Wrote {len(self.files)} PDF{'s' if len(self.files) != 1 else ''}"]
         lines += [f"  {f}" for f in self.files]
         if self.warnings:
@@ -273,9 +277,10 @@ def _parts(reader, offset):
     return parts
 
 
-def build_grading_packets(students, problems, output_dir, paper=None, code=None,
-                          paper_pages=None, title_pages=0, combined=None, checks=None, dealt=None,
-                          by_version=True):
+def build_grading_packets(students: list[str], problems: list[str], output_dir: str | Path, paper: str | None = None,
+                          code: str | None = None, paper_pages: list[int] | None = None, title_pages: int = 0,
+                          combined: str | Path | None = None, checks: str | Path | None = None,
+                          dealt: str | Path | Dealt | None = None, by_version: bool = True) -> PacketResult:
     """Build one PDF per problem with every student's work on it, so a
     problem can be graded for the whole class before moving to the next
 
@@ -547,7 +552,9 @@ def _dealt_choices(dealt, students, problems):
     return found
 
 
-def combine_handwork(students, problems, notebook, handwork, output, engine=None, copies=None, dealt=None, jobs=None):
+def combine_handwork(students: list[str] | None, problems: list[str], notebook: str, handwork: str | None,
+                     output: str | Path, engine: str | None = None, copies: str | Path | dict[str, str] | None = None,
+                     dealt: str | Path | Dealt | None = None, jobs: int | None = None) -> PacketResult:
     """Export each student's notebook for each problem with their hand
     work (``export_pdf(handwork=...)``), ready for
     :func:`build_grading_packets` ``(combined=...)``
@@ -602,7 +609,9 @@ def combine_handwork(students, problems, notebook, handwork, output, engine=None
     return PacketResult([items[i].output for i in sorted(written)], problems_found)
 
 
-def plan_exports(students, problems, notebook, handwork, output, engine=None, copies=None, dealt=None) -> tuple:
+def plan_exports(students: list[str] | None, problems: list[str], notebook: str, handwork: str | None,
+                 output: str | Path, engine: str | None = None, copies: str | Path | dict[str, str] | None = None,
+                 dealt: str | Path | Dealt | None = None) -> tuple:
     """What :func:`combine_handwork` exports: ``(exports, warnings)``,
     each a :class:`~kilojoule.rubric._exporting.Export`. The notebooks
     are all found before any is exported, which writes files beside them"""
@@ -736,7 +745,8 @@ def _marked_copy(packet, marked_dir):
     )
 
 
-def split_grading_packets(packets_dir, output, marked_dir=None, prepend=None, append=None):
+def split_grading_packets(packets_dir: str | Path, output: str | Path, marked_dir: str | Path | None = None,
+                          prepend: str | Path | None = None, append: str | Path | None = None) -> PacketResult:
     """Split marked grading packets back into one PDF per student
 
     Each student's PDF holds `prepend` (e.g. their scored rubric), their

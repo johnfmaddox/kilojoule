@@ -35,6 +35,8 @@ function the formula calls (``log``) that the notebook hasn't is bound
 the same way.
 """
 
+from __future__ import annotations
+
 import ast
 import builtins
 import contextlib
@@ -43,8 +45,14 @@ import math
 import numbers
 import textwrap
 from dataclasses import dataclass
+from collections.abc import Iterator
+from typing import Any, TYPE_CHECKING
 
 from .._uncertainty import _infer
+
+if TYPE_CHECKING:
+    from ..formulas._formula import Case, Formula
+    from ..rubric._markers import Sides
 
 #: names a formula's constants are bound to while a line is shown
 HIDDEN = "__kj_formula_"
@@ -53,7 +61,7 @@ _UNDECIDED = object()
 _MISSING = object()
 
 
-def resolve(func, namespace):
+def resolve(func: ast.expr, namespace: dict[str, Any]) -> Formula | None:
     """The formula a call's function is (``formulas.hilpert``,
     ``formulas.heat_transfer.hilpert``, ``f``), or ``None``
 
@@ -108,7 +116,7 @@ class Expansion:
     :ivar uses: the formulas called, in order
     """
 
-    def __init__(self, namespace, lines):
+    def __init__(self, namespace: dict[str, Any], lines: list[str]) -> None:
         self.namespace = namespace
         self.lines = list(lines)
         self.bindings = {}  # hidden name -> a constant's value
@@ -122,11 +130,11 @@ class Expansion:
         self.bare = None
 
     @property
-    def expanded(self):
+    def expanded(self) -> bool:
         return any(use.expanded for use in self.uses)
 
     @contextlib.contextmanager
-    def bound(self):
+    def bound(self) -> Iterator[Expansion]:
         """The constants' hidden names, and functions the notebook hasn't,
         in the namespace while the line is shown
 
@@ -155,7 +163,7 @@ class Expansion:
             for name in added:
                 self.namespace.pop(name, None)
 
-    def notes(self):
+    def notes(self) -> list[str]:
         """The line under it for each formula used: its name, source, case
         and note (each once)"""
         seen, notes = set(), []
@@ -167,7 +175,7 @@ class Expansion:
                 notes.append(note)
         return notes
 
-    def source(self, node):
+    def source(self, node: ast.BinOp) -> str:
         """`node` as Python, each constant as a quantity, for an unknown
         the solver will read (the hidden names aren't there then)"""
         bindings = self.bindings
@@ -184,7 +192,7 @@ class Expansion:
 
     # ------------------------------------------------------------- expanding
 
-    def expression(self, node):
+    def expression(self, node: ast.expr) -> ast.expr:
         """`node` (an expression) with each formula call in it expanded"""
         return _Expander(self).visit(copy.deepcopy(node))
 
@@ -198,7 +206,7 @@ class Expansion:
             return None
         return given
 
-    def plan(self, formula, call):
+    def plan(self, formula: Formula, call: ast.Call) -> tuple[int, dict[str, ast.expr], Case | None] | None:
         """``(side, given, case)`` to expand `call`: the side its output is
         alone on, the arguments, and the case; ``None`` if it can't be
         expanded"""
@@ -221,7 +229,7 @@ class Expansion:
             return None
         return side, given, case
 
-    def case(self, formula, given):
+    def case(self, formula: Formula, given: dict[str, ast.expr]) -> object:
         """The case the arguments `given` decide, ``None`` for a formula
         without cases, or ``_UNDECIDED``"""
         if not formula.cases:
@@ -267,7 +275,7 @@ class Expansion:
                 return False
         return True
 
-    def side(self, formula, index, given, case):
+    def side(self, formula: Formula, index: int, given: dict[str, ast.expr], case: Case | None) -> ast.BinOp:
         """The formula's side `index` as a node: its text added to `lines`,
         its symbols replaced by the argument nodes in `given`, the case's
         coefficients by numbers, and its constants by hidden names"""
@@ -317,7 +325,7 @@ class Expansion:
         # the source text at its position is the formula's own name (g)
         return ast.copy_location(ast.Name(id=name, ctx=ast.Load()), node)
 
-    def bare_equation(self, call):
+    def bare_equation(self, call: ast.Call) -> ast.Compare | None:
         """The ``==`` comparison of a bare call's two sides, expanded, if it
         gives every symbol of the equation, else ``None``"""
         formula = resolve(call.func, self.namespace)
@@ -396,7 +404,7 @@ def _calls_formula(node, namespace):
     return any(isinstance(n, ast.Call) and resolve(n.func, namespace) is not None for n in ast.walk(node))
 
 
-def expand(node, namespace, lines):
+def expand(node: ast.stmt, namespace: dict[str, Any], lines: list[str]) -> Expansion | None:
     """An :class:`Expansion` of statement `node` (an assignment, an
     augmented one, or an expression), or ``None`` if it calls no formula
 
@@ -489,7 +497,7 @@ def _formula_of(node, text, namespace=None):
         "or formulas.NAME.solved_for('x')")
 
 
-def display_form(sides, namespace=None):
+def display_form(sides: Sides, namespace: dict[str, Any] | None = None) -> tuple[Formula, dict[str, str]] | None:
     """``(formula, symbols)`` for a ``#=`` line that shows a formula
     (``#= formulas.NAME``, ``#= formulas.NAME(Re_D=Re_D_air, ...)``,
     ``#= formulas.NAME.solved_for("x")``), else ``None``

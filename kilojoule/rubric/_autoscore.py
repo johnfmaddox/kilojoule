@@ -295,7 +295,7 @@ def match_target(target: str, solution_record: dict, values: Dict[str, dict], si
     return TargetMatch(target, "close" if slip else "wrong", solution, name, _value_text(record), slip)
 
 
-def match_items(answers: Dict[str, dict], values: Dict[str, dict], problem: int = 1,
+def match_items(answers: Dict[str, dict], values: Dict[str, dict], problem: int | str = 1,
                 sigfigs: int = 3, close: float = CLOSE) -> List[ItemMatch]:
     """Each valued item of a problem's answers (:func:`read_answers`)
     compared with a student's values (a check's)"""
@@ -318,7 +318,7 @@ def match_items(answers: Dict[str, dict], values: Dict[str, dict], problem: int 
 # ---------------------------------------------------------------- the problems
 
 
-def close_setting(start=None) -> float:
+def close_setting(start: Path | None = None) -> float:
     """``[grading] close`` from the ``kilojoule.toml`` files (a share,
     ``0.02``, or a percentage, ``"2%"``), else :data:`CLOSE`"""
     import tomllib
@@ -352,7 +352,7 @@ def _close(value) -> Optional[float]:
     return share
 
 
-def rubric_problems(rubric) -> list:
+def rubric_problems(rubric: str | Path) -> list:
     """Each problem of a rubric, by the score sheet's number: its
     :class:`~kilojoule.assignments._problem.ProblemFolder`, or ``None`` for
     a problem not in a problem folder (a hand-written rubric)"""
@@ -478,7 +478,8 @@ def _dealt_answers(dealt, students, answers_of) -> dict:
     return compared
 
 
-def score_checks(rubric, scores, checks="Checks", problems=None, close=None, notes=True) -> ScoreResult:
+def score_checks(rubric: str | Path, scores: str | Path, checks: str | Path = "Checks",
+                 problems: list[str | Path] | None = None, close: str | None = None, notes: bool = True) -> ScoreResult:
     """Score the items each student answered correctly, in the score sheet
 
     For each student column of `scores` and each problem of `rubric`,

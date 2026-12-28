@@ -12,10 +12,15 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple, TYPE_CHECKING
+from collections.abc import Callable, Collection
 
 from ..assignments._dealt import Choice, Dealt, Hand, map_path, read_dealt, rubric_items
 from ..assignments._record import sha256
+
+if TYPE_CHECKING:
+    from ..assignments._problem import ProblemFolder
+    from ..settings import _Notes
 
 GRADING_FILE = "grading.toml"
 #: what each step made, and from what
@@ -50,13 +55,13 @@ class Done:
         return "\n".join([self.said, *(["Check:"] if self.warnings else []), *(f"  - {w}" for w in self.warnings)])
 
 
-def find_grading(folder) -> Optional[Path]:
+def find_grading(folder: str | Path) -> Optional[Path]:
     """The ``grading.toml`` in a folder, or the nearest one above it"""
     folder = Path(folder).resolve()
     return next((d / GRADING_FILE for d in (folder, *folder.parents) if (d / GRADING_FILE).is_file()), None)
 
 
-def find_gradings(folder, below: int = 2) -> List[Path]:
+def find_gradings(folder: str | Path, below: int = 2) -> List[Path]:
     """The ``grading.toml`` files in a folder, above it, and up to `below`
     folders down, nearest first"""
     folder = Path(folder).resolve()
@@ -86,7 +91,7 @@ def _assignment_problem(path: Path) -> str:
     return ""
 
 
-def check_grading(data: dict, path: Path, note) -> None:
+def check_grading(data: dict, path: Path, note: Callable | _Notes) -> None:
     """Note what's wrong with a ``grading.toml``: ``note(message, *keys)``"""
     for key in data:
         if key not in KEYS:
@@ -124,7 +129,7 @@ def check_grading(data: dict, path: Path, note) -> None:
         note("timeout is a number of seconds", "timeout")
 
 
-def read_grading(path) -> "Grading":
+def read_grading(path: str | Path) -> "Grading":
     """The grading folder of a ``grading.toml``, or of a folder with one in
     it or above it
 
@@ -242,13 +247,13 @@ class Grading:
     timeout: int = 60
     _by_number: Dict[str, dict] = field(default_factory=dict, repr=False)
 
-    def path(self, *parts) -> Path:
+    def path(self, *parts: str) -> Path:
         return self.folder.joinpath(*parts)
 
     # ---------------------------------------------------------- what's graded
 
     @functools.cached_property
-    def problem(self):
+    def problem(self) -> ProblemFolder | None:
         """The problem graded by itself, a
         :class:`~kilojoule.assignments._problem.ProblemFolder`; ``None``
         for an assignment"""
@@ -292,7 +297,7 @@ class Grading:
             return [Choice(1, self.problem.name, self.problem.rubric, self.problem.notebook)]
         return [c for *_, c in rubric_items(self.assignment)]
 
-    def given(self, students) -> Dealt:
+    def given(self, students: Collection[str]) -> Dealt:
         """Each student's problems, whether the copies differ or not"""
         if self.dealt is not None:
             return self.dealt
@@ -492,7 +497,7 @@ class Grading:
             return {}
         return data if isinstance(data, dict) else {}
 
-    def digest(self, *files) -> Dict[str, str]:
+    def digest(self, *files: Path) -> Dict[str, str]:
         """Files and their SHA-256, by their paths from here"""
         found = {}
         for path in files:
@@ -504,7 +509,7 @@ class Grading:
                     found[Path(path).as_posix()] = digest
         return found
 
-    def note(self, step: str, inputs: Dict[str, str], done: Done, **more) -> Done:
+    def note(self, step: str, inputs: Dict[str, str], done: Done, **more: Any) -> Done:
         """Record what a step was made from"""
         self.record[step] = {"when": _dt.datetime.now().astimezone().isoformat(timespec="seconds"), "inputs": inputs,
                              "warnings": done.warnings, **more}

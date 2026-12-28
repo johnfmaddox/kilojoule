@@ -23,14 +23,24 @@
     report then says what it said before.
 """
 
+from __future__ import annotations
+
 import ast
 import contextlib
 import math
 import numbers
 from dataclasses import dataclass, field
+from collections.abc import Callable
+from typing import Any, TYPE_CHECKING
 
 from . import calculus as _calculus
 from . import unknowns as _unknowns
+
+if TYPE_CHECKING:
+    from ..units import Quantity
+    from .calculus import SolvedFunction
+    from .solver import Block, Relation
+    from .unknowns import Registry
 
 __all__ = ["Derivation", "Form", "NotWritten", "equation_steps", "function_steps", "integral_stages", "integral_steps",
            "latex_rows"]
@@ -267,7 +277,7 @@ class _Reading:
                 function.kilojoule_of = of
 
 
-def side_order(node, rel) -> int:
+def side_order(node: ast.Name, rel: Relation) -> int:
     """0 for a name on relation `rel`'s left side, 1 on its right"""
     return 0 if rel.lhs is not None and any(node is n for n in ast.walk(rel.lhs)) else 1
 
@@ -596,7 +606,8 @@ def _sample_points(conditions, x, values, unit) -> list:
     return points + between + [points[0] + unit, points[0] + 0.37*unit]
 
 
-def function_steps(block, namespace, registry, known, values, timed):
+def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, known: dict,
+                   values: dict[str, Quantity | SolvedFunction], timed: Callable) -> Derivation:
     """The steps of solved `block`, a differential equation (or a system)
     with its conditions
 
@@ -789,7 +800,8 @@ class _Bracket:
     high: object
 
 
-def integral_steps(node, namespace, value, timed, bindings=None):
+def integral_steps(node: ast.Call, namespace: dict[str, Any], value: Quantity | SolvedFunction, timed: Callable,
+                   bindings: dict[str, Any] | None = None) -> Derivation:
     """The steps of ``kj.Integral(f, (t, a, b))``, the call `node`, whose
     value is `value`: its antiderivative between the limits, and that
     worked out, in symbols
@@ -985,8 +997,8 @@ def _is_function(part) -> bool:
     return isinstance(part, AppliedUndef)
 
 
-def latex_rows(derivation, name_latex, mul_symbol="dot", d="\\mathrm{d}", significant_figures=5,
-               reference=None) -> list:
+def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "dot", d: str = "\\mathrm{d}",
+               significant_figures: int = 5, reference: Callable | None = None) -> list:
     """The rows of `derivation` as lines of a LaTeX ``align``
 
     :param name_latex: a name's LaTeX, in its style
@@ -1058,7 +1070,8 @@ def _integral_calls(tree, value_of) -> list:
     return found
 
 
-def equation_steps(block, namespace, registry, known, values, timed):
+def equation_steps(block: Block, namespace: dict[str, Any], registry: Registry, known: dict[str, SolvedFunction],
+                   values: dict[str, Quantity], timed: Callable) -> Derivation:
     """The steps of solved `block`, equations with an integral in them:
     each integral worked out in symbols, and the unknowns' solution from
     that, if sympy finds the one the solver did
@@ -1138,8 +1151,8 @@ def equation_steps(block, namespace, registry, known, values, timed):
     return Derivation(outcome["rows"], names, None)
 
 
-def integral_stages(derivation, name_latex, value_latex, mul_symbol="dot", d="\\mathrm{d}",
-                    significant_figures=5) -> tuple:
+def integral_stages(derivation: Derivation, name_latex: Callable, value_latex: Callable, mul_symbol: str = "dot",
+                    d: str = "\\mathrm{d}", significant_figures: int = 5) -> tuple:
     """An integral's steps (:func:`integral_steps`) as LaTeX: its
     antiderivative between the limits, that worked out, and that with the
     values of its names put in

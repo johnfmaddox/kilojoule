@@ -8,14 +8,13 @@
 """
 from __future__ import annotations
 
-from typing import Sequence, Union
+from typing import Any, Sequence, Union
 import warnings
 import math
 
 
 import re
 
-from schemdraw.types import XY, Point
 from schemdraw.segments import (
     Segment,
     SegmentCircle,
@@ -24,7 +23,7 @@ from schemdraw.segments import (
 )
 from schemdraw.elements import Element, Element2Term, Label
 from schemdraw.elements.twoterm import gap
-from schemdraw.types import XY, Point, BilateralDirection
+from schemdraw.types import XY, Point, BilateralDirection, Halign, LabelLoc, Valign
 from schemdraw import util
 from kilojoule.schemdraw.thermo.common import default_style
 
@@ -49,7 +48,7 @@ car_dir_angle = {car_dir_names[i]: 360 * i / 16 for i in range(16)}
 dir_angle.update(car_dir_angle)
 
 
-def angle_between(start, end):
+def angle_between(start: Sequence[float], end: Sequence[float]) -> float:
     """Angle of the line from `start` to `end`, in degrees, measured
     counterclockwise from the positive x-axis
 
@@ -61,7 +60,7 @@ def angle_between(start, end):
     return angle
 
 
-def mid_between(start, end):
+def mid_between(start: Sequence[float], end: Sequence[float]) -> tuple[float, float]:
     """Half of the displacement from `start` to `end`
 
     .. note:: despite the name, this is not the absolute midpoint -- add
@@ -91,10 +90,10 @@ class Pipe(Element):
         self,
         shape: str = "-",
         k: float = 1,
-        arrow: str = None,
+        arrow: str | None = None,
         verbose: bool = False,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         """
         :param shape: shape descriptor string; see the class docstring (Default value = "-")
         :param k: minimum segment length used when a segment's length isn't otherwise fixed (Default value = 1)
@@ -143,7 +142,7 @@ class Pipe(Element):
         self._userparams["delta"] = Point((dx, dy))
         return self
 
-    def up(self, length: float = None) -> "Pipe":
+    def up(self, length: float | None = None) -> "Pipe":
         """Set the direction to up"""
         if length:
             self._userparams["shape"] = f"N{length}"
@@ -151,7 +150,7 @@ class Pipe(Element):
             self._userparams["shape"] = "N"
         return self
 
-    def down(self, length: float = None) -> "Pipe":
+    def down(self, length: float | None = None) -> "Pipe":
         """Set the direction to down"""
         if length:
             self._userparams["shape"] = f"S{length}"
@@ -159,7 +158,7 @@ class Pipe(Element):
             self._userparams["shape"] = "S"
         return self
 
-    def left(self, length: float = None) -> "Pipe":
+    def left(self, length: float | None = None) -> "Pipe":
         """Set the direction to left"""
         if length:
             self._userparams["shape"] = f"W{length}"
@@ -167,7 +166,7 @@ class Pipe(Element):
             self._userparams["shape"] = "W"
         return self
 
-    def right(self, length: float = None) -> "Pipe":
+    def right(self, length: float | None = None) -> "Pipe":
         """Set the direction to right"""
         if length:
             self._userparams["shape"] = f"E{length}"
@@ -198,16 +197,16 @@ class Pipe(Element):
     def label(
         self,
         label: str | Sequence[str],
-        loc: LabelLoc = None,
+        loc: LabelLoc | None = None,
         ofst: XY | float | None = None,
-        halign: Halign = None,
-        valign: Valign = None,
+        halign: Halign | None = None,
+        valign: Valign | None = None,
         rotate: bool | float = False,
-        line: int = None,
-        side: str = None,
+        line: int | None = None,
+        side: str | None = None,
         outline: bool = False,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> Pipe:
         """Put a label on the pipe
 
         :param label: the text; or a list of texts, which are spaced evenly
@@ -249,14 +248,14 @@ class Pipe(Element):
     def state_label(
         self,
         label: str | Sequence[str],
-        loc: LabelLoc = None,
+        loc: LabelLoc | None = None,
         ofst: XY | float | None = None,
         arrow: str | bool = True,
-        line: int = None,
-        side: str = None,
+        line: int | None = None,
+        side: str | None = None,
         outline: bool = True,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> Pipe:
         """Add a state label with optional flow arrow"""
         state_label = {
             "label": label,
@@ -273,8 +272,8 @@ class Pipe(Element):
         return self
 
     def flow_arrow(
-        self, loc: LabelLoc = None, arrow: str | bool = True, line: int = None, **kwargs
-    ):
+        self, loc: LabelLoc | None = None, arrow: str | bool = True, line: int | None = None, **kwargs: Any
+    ) -> Pipe:
         """Add a flow arrow"""
         flow_arrow = {"loc": loc, "arrow": arrow, "line": line}
         flow_arrow.update(kwargs)
@@ -588,7 +587,7 @@ class Pipe(Element):
             "theta": angle,
         }
 
-    def intersect(self, other: Element, **kwargs):
+    def intersect(self, other: Element, **kwargs: Any) -> Pipe:
         """Mark other elements to intersect"""
         intersect = {"other": other}
         intersect["radius"] = kwargs.get("radius", default_style["intersect radius"])
@@ -596,7 +595,7 @@ class Pipe(Element):
         self._userparams["intersects"].append(intersect)
         return self
 
-    def crossover(self, other: Element, **kwargs):
+    def crossover(self, other: Element, **kwargs: Any) -> Pipe:
         """Mark other elements to crossover"""
         crossover = {"other": other}
         crossover["radius"] = kwargs.get("radius", default_style["crossover radius"])
@@ -932,7 +931,7 @@ class Pipe(Element):
 class StateLabelInline(Element2Term):
     """Flow direction arrow with state label"""
 
-    def __init__(self, *d, label: str = None, **kwargs):
+    def __init__(self, *d: Any, label: str | None = None, **kwargs: Any) -> None:
         """
         :param *d: passed through to `schemdraw.elements.Element2Term`
         :param label: text to label the arrow with, placed above it (Default value = None)
@@ -967,7 +966,7 @@ class StateLabelInline(Element2Term):
 class Crossover(Element):
     """Crossover element showing that intersecting lines are not joined"""
 
-    def __init__(self, *d, radius: float = 0.25, **kwargs):
+    def __init__(self, *d: Any, radius: float = 0.25, **kwargs: Any) -> None:
         """
         :param *d: passed through to `schemdraw.elements.Element`
         :param radius: radius of the drawn hop/arc (Default value = 0.25)
@@ -1000,8 +999,8 @@ class EnergyArrow(Element):
         start: bool = True,
         headlength: float = 0.3,
         headwidth: float = 0.3,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         """
         :param direction: arrow direction, 'in' or 'out' of the element it's placed on (Default value = "in")
         :param ofst: offset along the lead length (Default value = 0.8)

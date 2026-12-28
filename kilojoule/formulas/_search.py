@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any, Iterable
 
 if TYPE_CHECKING:
     from ._formula import Formula
+    from ._figures import Figures
 
 
 def _loose(text):
@@ -257,7 +258,7 @@ class FormulaList:
 
     # ----------------------------------------------------------- summaries
 
-    def vocabulary(self):
+    def vocabulary(self) -> dict[str, tuple[str, ...]]:
         """``applies_to`` key -> the values it can take: those the formulas' sets
         declare, then any others the formulas use"""
         from ._sets import library
@@ -274,7 +275,7 @@ class FormulaList:
                 known += [v for v in values if v not in known]
         return {k: tuple(v) for k, v in vocabulary.items()}
 
-    def applies_to_counts(self):
+    def applies_to_counts(self) -> dict[str, Counter]:
         """``applies_to`` key -> Counter of the values these formulas have,
         for the keys that would narrow the list (more than one value, or not on
         every formula), in the sets' order"""
@@ -287,7 +288,7 @@ class FormulaList:
         return counts
 
     @property
-    def figures(self):
+    def figures(self) -> Figures:
         """The figures of these formulas, each once, headed by the formulas
         that have it: a cell's last line, they're shown"""
         from ._figures import Figures
@@ -418,7 +419,7 @@ def _cell(text):
     return _markdown_text(str(text)).replace("|", "\\|")
 
 
-def search(formulas, text="", **conditions):
+def search(formulas: list[Formula], text: str = "", **conditions: Any) -> FormulaList:
     """:class:`FormulaList` of `formulas` matching `text`, narrowed by
     `conditions` (see :meth:`FormulaList.where`)"""
     found = FormulaList(formulas).search(text)

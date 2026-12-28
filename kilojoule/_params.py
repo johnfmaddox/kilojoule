@@ -144,7 +144,7 @@ SOLVER_METHODS = ("auto", "symbolic", "numeric")
 #: where a line's solved form is drawn (``solver.solved_lines``)
 SOLVED_LINES = ("in place", "in report")
 
-def solver_warning(message):
+def solver_warning(message: str) -> None:
     """Warn at the user's line (the optimizer isn't here yet)"""
     import warnings
 
@@ -770,7 +770,7 @@ class Parameters:
     lists every setting.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._spec = None
         self._values = {}  # for parameters without a store
         self._own_entries = {name: {} for name, section in _SECTIONS.items() if section.entries is None}
@@ -816,7 +816,7 @@ class Parameters:
             return False
         return True
 
-    def items(self):
+    def items(self) -> list[tuple[str, Any]]:
         return [(key, self[key]) for key in self.keys()]
 
     def _locate(self, key):
@@ -862,7 +862,7 @@ class Parameters:
             raise UnknownParameterError(
                 f"{key!r} isn't set; params[{section!r}] lists the {section} settings") from None
 
-    def get(self, key, default=None):
+    def get(self, key: str, default: Any = None) -> Any:
         try:
             return self[key]
         except UnknownParameterError:
@@ -1106,7 +1106,7 @@ def _apply_matplotlib(matplotlib=None):
 # ----------------------------------------------------------------- files
 
 
-def config_dir():
+def config_dir() -> Path:
     """The folder of the user's own settings file: ``$KILOJOULE_CONFIG_DIR``
     if set, else ``%APPDATA%\\kilojoule`` on Windows and
     ``~/.config/kilojoule`` (or ``$XDG_CONFIG_HOME/kilojoule``) elsewhere"""
@@ -1119,13 +1119,13 @@ def config_dir():
     return Path(base) / "kilojoule"
 
 
-def user_config_file():
+def user_config_file() -> Path | None:
     """The user's own ``kilojoule.toml``, or ``None`` if there isn't one"""
     path = config_dir() / CONFIG_FILE
     return path if path.is_file() else None
 
 
-def read_file(path):
+def read_file(path: str | Path) -> dict[str, Any]:
     """A settings file's contents
 
     :raises ParameterError: if it can't be read or isn't valid TOML
@@ -1140,7 +1140,7 @@ def read_file(path):
         raise ParameterError(f"{path} isn't valid TOML: {error}") from None
 
 
-def user_display_settings(path):
+def user_display_settings(path: Path) -> dict[str, Any]:
     """The settings in the user's file that apply by themselves: its
     display sections, flattened to dotted keys
 
@@ -1178,7 +1178,7 @@ def user_display_settings(path):
     return flat
 
 
-def definition_files(start=None, config=None):
+def definition_files(start: str | Path | None = None, config: str | Path | None = None) -> list[Path]:
     """The files a profile can be defined in, in the order they're
     searched: ``kilojoule.toml`` in `start` (the working folder, which
     is the notebook's in Jupyter) and each folder above it, the user's
@@ -1201,7 +1201,8 @@ def definition_files(start=None, config=None):
     return files
 
 
-def find_definition(kind, name, start=None, config=None):
+def find_definition(kind: str, name: str, start: Path | None = None,
+                    config: Path | None = None) -> tuple[dict[str, Any], Path]:
     """A profile or convention defined in a settings file
 
     :param kind: ``"profiles"`` or ``"conventions"``

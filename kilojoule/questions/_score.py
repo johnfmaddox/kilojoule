@@ -151,7 +151,8 @@ def _points_of(answer: str) -> Optional[List[Tuple[float, float]]]:
     return sorted(points) if len(points) > 1 else None
 
 
-def curve_does(check: Check, points, x_axis, y_axis) -> bool:
+def curve_does(check: Check, points: Sequence[Sequence[float]], x_axis: Sequence[float],
+               y_axis: Sequence[float]) -> bool:
     """Whether the curve through the points does what the check asks"""
     import numpy as np
 

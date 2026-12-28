@@ -51,14 +51,14 @@ SOLUTION_SUFFIX = "-Solution"
 PROBLEM_FILE = "problem.toml"
 
 
-def in_layout(notebook) -> bool:
+def in_layout(notebook: str | Path) -> bool:
     """Whether source `notebook` is in a problem folder's layout: an
     ``Instructor`` folder or a ``problem.toml`` is beside it"""
     folder = Path(notebook).parent
     return (folder / INSTRUCTOR_FOLDER).is_dir() or (folder / PROBLEM_FILE).is_file()
 
 
-def default_checks(notebook) -> str:
+def default_checks(notebook: str | Path) -> str:
     """What students can check in the problem of source `notebook` when
     nobody says: ``"none"`` if its ``problem.toml`` says it's only for
     exams (``kind = ["exam"]``), else ``"find"`` (D207). A version's is
@@ -82,29 +82,29 @@ def default_checks(notebook) -> str:
     return "none" if kinds and all(k == "exam" for k in kinds) else "find"
 
 
-def student_path(notebook) -> Path:
+def student_path(notebook: str | Path) -> Path:
     """``Student/<name>.ipynb`` beside source `notebook`"""
     path = Path(notebook)
     return path.parent / STUDENT_FOLDER / path.name
 
 
-def solution_path(notebook) -> Path:
+def solution_path(notebook: str | Path) -> Path:
     """``Solution/<name>-Solution.ipynb`` beside source `notebook`"""
     path = Path(notebook)
     return path.parent / SOLUTION_FOLDER / f"{path.stem}{SOLUTION_SUFFIX}.ipynb"
 
 
-def instructor_folder(notebook) -> Path:
+def instructor_folder(notebook: str | Path) -> Path:
     """``Instructor/`` beside source `notebook`"""
     return Path(notebook).parent / INSTRUCTOR_FOLDER
 
 
-def rubric_folder(notebook) -> Path:
+def rubric_folder(notebook: Path) -> Path:
     """``Instructor/Rubric/`` beside source `notebook`"""
     return instructor_folder(notebook) / RUBRIC_FOLDER
 
 
-def rubric_path(notebook) -> Path:
+def rubric_path(notebook: str | Path) -> Path:
     """Where source `notebook`'s rubric goes: ``Instructor/Rubric/<name>-Rubric.md``
     in the layout, else ``<name>-Rubric.md`` beside it"""
     path = Path(notebook)
@@ -112,20 +112,20 @@ def rubric_path(notebook) -> Path:
     return folder / f"{path.stem}-Rubric.md"
 
 
-def worksheet_folder(notebook) -> Path:
+def worksheet_folder(notebook: str | Path) -> Path:
     """Where source `notebook`'s worksheet source and page map go:
     ``Instructor/Rubric/`` in the layout, else beside it"""
     path = Path(notebook)
     return rubric_folder(path) if in_layout(path) else path.parent
 
 
-def answers_path(notebook) -> Path:
+def answers_path(notebook: str | Path) -> Path:
     """``Instructor/<name>-Answers.toml`` beside source `notebook`"""
     path = Path(notebook)
     return instructor_folder(path) / f"{path.stem}-Answers.toml"
 
 
-def source_of(notebook) -> Optional[Path]:
+def source_of(notebook: str | Path) -> Optional[Path]:
     """The source a notebook in a generated folder was made from
     (``Student/<name>.ipynb`` or ``Solution/<name>-Solution.ipynb`` ->
     ``<name>.ipynb``), if it's there, else ``None``"""
@@ -140,6 +140,6 @@ def source_of(notebook) -> Optional[Path]:
     return source if source.is_file() and in_layout(source) else None
 
 
-def generated_by_layout(notebook) -> bool:
+def generated_by_layout(notebook: Path) -> bool:
     """Whether `notebook` is one ``build`` wrote from a source beside its folder"""
     return source_of(notebook) is not None

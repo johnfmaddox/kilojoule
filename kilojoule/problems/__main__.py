@@ -108,7 +108,7 @@ def _plain_output():
                 stream.reconfigure(errors="replace")
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None) -> int:
     _plain_output()
     args = _parser().parse_args(argv)
     if args.command == "validate":

@@ -49,10 +49,14 @@ import re
 import warnings
 from importlib import resources
 from types import MappingProxyType
-from typing import NamedTuple
+from typing import NamedTuple, TYPE_CHECKING
+from collections.abc import Mapping
 
 from .common import AmbiguousSubstanceWarning, MissingPropertyError
 from .units import Quantity, with_substance
+
+if TYPE_CHECKING:
+    from .mixtures import Mixture
 
 __all__ = ["Substance", "Formation", "UnknownSubstanceError", "get", "search", "all_substances",
            "defaults", "isomers", "normalize", "parse_formula", "hill", "declare", "declared"]
@@ -72,7 +76,7 @@ class Formation(NamedTuple):
     so_molar: Quantity | None
 
 
-def normalize(name):
+def normalize(name: str) -> str:
     """A name as the registry matches it: case, spaces, underscores and
     hyphens aside"""
     return re.sub(r"[\s_\-]+", "", name).casefold()
@@ -109,7 +113,7 @@ def _composition(formula):
     return {element: round(n, 6) for element, n in stack[0].items()}
 
 
-def parse_formula(text):
+def parse_formula(text: str) -> tuple[dict[str, float], int] | None:
     """The composition and charge a formula stands for
 
     :param text: e.g. ``"C2H5OH"``, ``"(CH3)2CO"``, ``"O2-"``, ``"Ar+"``, ``"e-"``
@@ -140,7 +144,7 @@ def _count(n):
     return "" if n == 1 else (f"{n:g}" if n != int(n) else str(int(n)))
 
 
-def hill(composition, charge=0):
+def hill(composition: Mapping, charge: int = 0) -> str:
     """A composition's Hill formula: C, then H, then the other elements
     alphabetically; with no carbon, every element alphabetically"""
     if not composition and charge == -1:
@@ -223,17 +227,17 @@ class Substance:
 
     # -- sources
 
-    def nasa(self, phase="g"):
+    def nasa(self, phase: str = "g") -> str | None:
         """The NASA species of a phase (``"g"``, ``"l"``, or NASA's label of
         a solid phase such as ``"cr"``), or None"""
         return self._data.get("sources", {}).get("nasa", {}).get(phase)
 
     @property
-    def phases(self):
+    def phases(self) -> tuple[str, ...]:
         """The phases NASA has data for, by label"""
         return tuple(self._data.get("sources", {}).get("nasa", {}))
 
-    def condensed_phase(self, key):
+    def condensed_phase(self, key: str) -> str | None:
         """How to describe the liquid or solid phase NASA calls `key`
         (``"liquid"`` for ``"H2O(L)"``), when the substance has a gas
         too; None if `key` isn't such a phase"""
@@ -251,7 +255,7 @@ class Substance:
         return MissingPropertyError(f"kiloJoule has no {what} for {self}")
 
     @property
-    def M(self):
+    def M(self) -> Quantity:
         """Molar mass"""
         if "M" not in self._data:
             raise self._missing("molar mass")
@@ -259,7 +263,7 @@ class Substance:
 
     molar_mass = M
 
-    def formation(self, phase="g"):
+    def formation(self, phase: str = "g") -> Formation:
         """Enthalpy and Gibbs function of formation and absolute entropy of
         a phase at 25 degC and 1 bar
 
@@ -284,17 +288,17 @@ class Substance:
         return value
 
     @property
-    def ho_f_molar(self):
+    def ho_f_molar(self) -> Quantity:
         """Enthalpy of formation of the gas at 25 degC"""
         return self._gas(0, "enthalpy of formation of the gas")
 
     @property
-    def go_f_molar(self):
+    def go_f_molar(self) -> Quantity:
         """Gibbs function of formation of the gas at 25 degC and 1 bar"""
         return self._gas(1, "Gibbs function of formation of the gas")
 
     @property
-    def so_molar(self):
+    def so_molar(self) -> Quantity:
         """Absolute entropy of the gas at 25 degC and 1 bar"""
         return self._gas(2, "absolute entropy of the gas")
 
@@ -305,17 +309,17 @@ class Substance:
         return with_substance(Quantity(fuel[key], "kJ/kg"), self)
 
     @property
-    def HHV(self):
+    def HHV(self) -> Quantity:
         """Higher heating value at 25 degC, of the fuel in :attr:`fuel_phase`"""
         return self._fuel("HHV")
 
     @property
-    def LHV(self):
+    def LHV(self) -> Quantity:
         """Lower heating value at 25 degC, of the fuel in :attr:`fuel_phase`"""
         return self._fuel("LHV")
 
     @property
-    def fuel_phase(self):
+    def fuel_phase(self) -> str:
         """The phase the heating values are for, or None"""
         return self._data.get("fuel", {}).get("phase")
 
@@ -325,12 +329,12 @@ class Substance:
         return Quantity(self._data["critical"][index], units)
 
     @property
-    def T_critical(self):
+    def T_critical(self) -> Quantity:
         """Critical temperature (CoolProp)"""
         return self._critical(0, "K")
 
     @property
-    def p_critical(self):
+    def p_critical(self) -> Quantity:
         """Critical pressure (CoolProp)"""
         return self._critical(1, "kPa")
 
@@ -377,7 +381,7 @@ _DECLARED = {}
 _RESERVED = ("w", "a", "da", "ha")
 
 
-def declare(mixture):
+def declare(mixture: Mixture) -> Mixture:
     """Make a :class:`~kilojoule.mixtures.Mixture` a substance of the
     registry for the session, found by its id, name and abbreviation
 
@@ -425,19 +429,19 @@ def declare(mixture):
     return mixture
 
 
-def declared():
+def declared() -> dict[str, Mixture]:
     """The mixtures this session declared, ``{abbreviation: Mixture}``"""
     return {m.abbreviation: m for m in dict.fromkeys(_DECLARED.values())}
 
 
-def all_substances(kind=None):
+def all_substances(kind: str | None = None) -> tuple[Substance, ...]:
     """Every substance in the registry, or those of one kind (``"pure"``,
     ``"mixture"`` or ``"blend"``)"""
     subs = _registry()[0]
     return subs if kind is None else tuple(s for s in subs if s.kind == kind)
 
 
-def defaults():
+def defaults() -> dict[str, Substance]:
     """The default substance of each formula several substances share, by
     Hill formula: ``{"C3H6": <Substance propylene (C3H6)>, ...}``"""
     return dict(_registry()[4])
@@ -456,7 +460,7 @@ def _join(words, conjunction="or"):
     return ", ".join(words[:-1]) + f", {conjunction} " + words[-1]
 
 
-def isomers(substance):
+def isomers(substance: str) -> tuple[Substance, ...]:
     """The other pure substances with a substance's formula"""
     substance = get(substance, warn=False) if isinstance(substance, str) else substance
     if substance.composition is None:

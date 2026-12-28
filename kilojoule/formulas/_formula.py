@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from collections.abc import Iterator
 
 from . import _charts, _figures
 from .. import _broadcast, _math
@@ -40,9 +41,12 @@ from . import _spreading, _transient, _view_factors
 from typing import TYPE_CHECKING, Any, Sequence
 
 if TYPE_CHECKING:
+    from .._showcalc.calculus import SolvedFunction
     from ..display import Equation
     from ..references import Reference
     from ..units import Quantity
+    from ._charts import Charts
+    from ._figures import Figures
 
 logger = logging.getLogger(__name__)
 
@@ -186,7 +190,7 @@ _IDENTIFIER = re.compile(r"[A-Za-z][A-Za-z0-9_]*\Z")
 RENAMED = {"valid": "range", "variants": "see_also", "facets": "applies_to"}
 
 
-def unknown_fields(extra):
+def unknown_fields(extra: set[str]) -> str:
     """The end of a message refusing the fields `extra`: what a renamed
     one is now called, and for any other, that the file may be for a
     newer kiloJoule. Schema 1 only gains fields, so a file that uses one
@@ -327,7 +331,7 @@ def _is_or(node):
     return isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or)
 
 
-def rename(text, mapping):
+def rename(text: str, mapping: dict[str, str]) -> str:
     """`text` with each name token in `mapping` replaced, everything else
     as written (spacing, numbers, comments)"""
     tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
@@ -391,7 +395,7 @@ class Symbol:
     default: object = None
 
     @property
-    def label(self):
+    def label(self) -> str:
         """What it is, for a message or a table: its quantity, else its
         description, else its name"""
         return self.quantity or self.description or self.name
@@ -410,11 +414,11 @@ class Condition:
     names: frozenset = field(compare=False, repr=False)
 
     @classmethod
-    def parse(cls, text, where):
+    def parse(cls, text: str, where: str) -> Condition:
         node = _parse(text, "a condition", where, compare=True)
         return cls(text.strip(), node, frozenset(_names(node)))
 
-    def holds(self, magnitudes):
+    def holds(self, magnitudes: dict[str, np.ndarray | float]) -> bool | None:
         """Whether it holds for `magnitudes` (name -> number in its
         declared units), or ``None`` if a name isn't given"""
         if not self.names <= magnitudes.keys():
@@ -423,7 +427,7 @@ class Condition:
         result = eval(_elementwise_code(self.text, self.node), {"__builtins__": {}, "_np": np}, namespace)
         return bool(np.all(result))
 
-    def bounds(self, name, known=None):
+    def bounds(self, name: str, known: dict[str, float] | None = None) -> tuple[float | None, float | None]:
         """``(low, high)`` this condition gives `name` when it's a chain
         of numbers and `name` alone (``0.4 <= Re_D < 4``), each ``None``
         where open; ``(None, None)`` otherwise, and for comparisons
@@ -455,7 +459,7 @@ class Condition:
                     high = number if high is None else min(high, number)
         return low, high
 
-    def latex(self, latex_names=None):
+    def latex(self, latex_names: dict[str, str] | None = None) -> str:
         """The condition as LaTeX, its numbers written plainly; comparisons
         joined with ``and`` separated by commas, with ``or`` by \\text{or}"""
         parts = []
@@ -558,14 +562,14 @@ class Case:
     params: dict
     condition: Condition = None
     options: dict = field(default_factory=dict)
-    equation: str = None
+    equation: str | None = None
     #: its own equation's sides as text and as parsed, ``()`` if it has none
     sides: tuple = field(default=(), compare=False, repr=False)
     nodes: tuple = field(default=(), compare=False, repr=False)
     intermediates: dict = field(default_factory=dict, compare=False, repr=False)
 
     @property
-    def when(self):
+    def when(self) -> str:
         """When it applies, as written: ``"4000 <= Re_D < 4e4"`` or
         ``"process = cooling"``"""
         parts = [f"{k} = {v}" for k, v in self.options.items()]
@@ -573,7 +577,7 @@ class Case:
             parts.insert(0, self.condition.text)
         return ", ".join(parts)
 
-    def describe(self):
+    def describe(self) -> str:
         """``"4000 <= Re_D < 4e4: C = 0.193, m = 0.618"``, or with its
         own equation ``"Re_D <= 2300: f = 64/Re_D"``"""
         parts = [f"{self.sides[0]} = {self.sides[1]}"] if self.sides else []
@@ -604,7 +608,7 @@ def _format_value(value):
 TEXTBOOKS = "textbooks"
 
 
-def textbook_of(set_name):
+def textbook_of(set_name: str) -> str | None:
     """The book a set belongs to, ``"bergman7"`` for ``textbooks.bergman7``
     (or a subset of it), or ``None`` if it isn't a textbook's"""
     parent, _, rest = (set_name or "").partition(".")
@@ -622,7 +626,7 @@ class Citation:
     reference: object = None
 
     @property
-    def short(self):
+    def short(self) -> str:
         """``"Hilpert (1933), Eq. (2)"``, or the key with a question mark
         when no reference has it"""
         text = self.reference.short if self.reference is not None else f"{self.key}?"
@@ -938,7 +942,7 @@ class Formula:
     # ------------------------------------------------------------- metadata
 
     @property
-    def qualified_id(self):
+    def qualified_id(self) -> str:
         """``"heat_transfer.hilpert"``"""
         return f"{self.set}.{self.id}"
 
@@ -962,7 +966,7 @@ class Formula:
             (s, _references(f.get("references", ()), s), refs) for s, f, refs in self._shown_annotations])
 
     @property
-    def textbook_citations(self):
+    def textbook_citations(self) -> list[Citation]:
         """Where every textbook kiloJoule knows has it, whichever the
         notebook's: :class:`Citation` objects, ``added_by`` the book's set"""
         return self._citations([(s, _references(f.get("references", ()), s), refs)
@@ -994,14 +998,14 @@ class Formula:
         return "; ".join(c.short for c in self.citations)
 
     @property
-    def figures(self):
+    def figures(self) -> Figures:
         """Its figures, then those other sets added: a cell's last line,
         they're shown with their captions"""
         added = [f for _, data, _ in self._shown_annotations for f in data.get("figures", ())]
         return _figures.Figures([*self._figures, *added])
 
     @property
-    def charts(self):
+    def charts(self) -> Charts:
         """Its charts, worked out from its equation: a cell's last line,
         they're drawn (``.charts.figure(1)`` is the first as a matplotlib
         figure)"""
@@ -1025,12 +1029,12 @@ class Formula:
         return _charts.plot(self, y, ax, **given)
 
     @property
-    def notes(self):
+    def notes(self) -> list[str]:
         """Its note, then notes other sets added"""
         return [n for n in [self.note] + [f.get("note", "") for _, f, _ in self._shown_annotations] if n]
 
     @property
-    def all_instructions(self):
+    def all_instructions(self) -> list[str]:
         """Its instructions, then instructions other sets added"""
         return [n for n in [self.instructions] + [f.get("instructions", "") for _, f, _ in self._shown_annotations]
                 if n]
@@ -1053,16 +1057,16 @@ class Formula:
     # ------------------------------------------------------------ equations
 
     @property
-    def computes(self):
+    def computes(self) -> bool:
         """Whether it has an equation to compute with (not only a display)"""
         return bool(self.sides) or any(c.sides for c in self.cases)
 
     @property
-    def per_case(self):
+    def per_case(self) -> bool:
         """Whether a case has an equation of its own"""
         return any(c.sides for c in self.cases)
 
-    def equation_of(self, case):
+    def equation_of(self, case: Case | None) -> tuple[tuple[str, str], tuple[ast.expr, ast.expr]]:
         """``(sides, nodes)`` of the equation `case` uses: its own, or the
         formula's (for ``None`` too)"""
         if case is not None and case.sides:
@@ -1078,7 +1082,7 @@ class Formula:
     # -------------------------------------------------------- intermediates
 
     @property
-    def all_intermediates(self):
+    def all_intermediates(self) -> tuple[str, ...]:
         """The names of its intermediates, its own and its cases'"""
         return tuple(dict.fromkeys([*self.intermediates, *(n for c in self.cases for n in c.intermediates)]))
 
@@ -1266,7 +1270,7 @@ class Formula:
                     f"{', '.join(accepted)}.{_did_you_mean(name, accepted)}")
         return self.with_defaults(values, target), options
 
-    def with_defaults(self, values, target=None):
+    def with_defaults(self, values: dict[str, Quantity], target: str | None = None) -> dict[str, Quantity]:
         """`values` (name -> quantity) with each symbol's default added
         where it isn't given, except for `target`"""
         added = {n: v for n, v in self.defaults.items() if n not in values and n != target}
@@ -1418,7 +1422,8 @@ class Formula:
             return False
         return all(not self._missing(c, have) for c in found)
 
-    def evaluate(self, target: str, /, *, bounds: tuple | None = None, **given: Any) -> Quantity:
+    def evaluate(self, target: str, /, *, bounds: tuple | None = None,
+                 **given: Any) -> Quantity | SolvedFunction | FunctionArray:
         """Find any symbol of the equation from the others' values::
 
             f.evaluate("h", q=..., A_s=..., T_s=..., T_inf=...)
@@ -2376,7 +2381,7 @@ class Formula:
                 "at a value, or at an array of them.")
 
     @property
-    def anchor(self):
+    def anchor(self) -> str:
         """The ID of its section on its set's docs page
         (``formula-fluids-moody-friction-factor``)"""
         return re.sub(r"[^a-z0-9]+", "-", f"formula-{self.set}-{self.id}".lower()).strip("-")
@@ -2497,7 +2502,8 @@ class FunctionArray:
 
     _kj_function_array = True
 
-    def __init__(self, formula, target, of, variable, given, shape):
+    def __init__(self, formula: Formula, target: str, of: str, variable: Quantity, given: dict[str, Quantity],
+                 shape: tuple[int, ...]) -> None:
         self.formula = formula
         self.name = target
         self.of = of
@@ -2536,7 +2542,7 @@ class FunctionArray:
     def __len__(self):
         return len(self.functions)
 
-    def describe_latex(self, significant_figures=5):
+    def describe_latex(self, significant_figures: int = 5) -> str:
         """Each element's closed form, in brackets, as LaTeX"""
         shown = [f.describe_latex(significant_figures) for f in self.functions.ravel()]
         if len(shown) > 4:
@@ -2554,7 +2560,7 @@ _RANGE_NOTES = contextvars.ContextVar("kilojoule_formula_range_notes", default=N
 
 
 @contextlib.contextmanager
-def range_notes():
+def range_notes() -> Iterator[list[RangeNote]]:
     """Collect the range warnings formulas give inside it, rather than
     warn: ``%%kilojoule`` shows each under the line that gave it
     (:attr:`RangeNote.markdown`), or warns after all if the line isn't
@@ -2581,7 +2587,7 @@ class RangeNote:
     message: str
 
     @property
-    def markdown(self):
+    def markdown(self) -> str:
         """``**Outside its range:** Dittus–Boelter holds for $Re_D ≥ 10000$; here $Re_D = 5000$.``"""
         latex = self.formula._latex_names()
         holds = "; ".join(f"${c.latex(latex)}$" for c in self.failures)
@@ -2591,7 +2597,7 @@ class RangeNote:
         text = f"{self.formula.name} holds for {holds}"
         return "**Outside its range:** " + _markdown_text(text + (f"; here {here}." if here else "."))
 
-    def warn(self):
+    def warn(self) -> None:
         """Warn, as outside ``%%kilojoule``"""
         warnings.warn(self.message, FormulaRangeWarning, skip_file_prefixes=_skip_prefixes())
 
@@ -2603,7 +2609,7 @@ class Balance:
     """Whether a formula's sides agree for every symbol's value: true
     when they do, within ``display.check_tolerance``"""
 
-    def __init__(self, formula, lhs, rhs):
+    def __init__(self, formula: Formula, lhs: Quantity, rhs: Quantity) -> None:
         from .. import display
 
         self.formula = formula
@@ -2625,17 +2631,17 @@ class RangeCheck:
     """A formula's conditions, each met (``True``), not met (``False``)
     or not checked (``None``) for the values given; true when none fails"""
 
-    def __init__(self, formula, results):
+    def __init__(self, formula: Formula, results: list[tuple[Condition, bool | None]]) -> None:
         self.formula = formula
         #: (Condition, True/False/None) pairs
         self.results = results
 
     @property
-    def failed(self):
+    def failed(self) -> list[Condition]:
         return [c for c, ok in self.results if ok is False]
 
     @property
-    def unchecked(self):
+    def unchecked(self) -> list[Condition]:
         return [c for c, ok in self.results if ok is None]
 
     def __bool__(self):

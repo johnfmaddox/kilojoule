@@ -50,6 +50,8 @@ import difflib
 import inspect
 import keyword
 from types import MappingProxyType
+from collections.abc import Collection
+from typing import Any
 
 from . import nomenclature
 
@@ -181,7 +183,7 @@ def _has(cls: type) -> frozenset:
 
 
 def canonical(name: str, aliases: dict[str, str | None] | None = None,
-              among: frozenset | set | None = None) -> str | None:
+              among: Collection[str] | None = None) -> str | None:
     """The full name of the property that a name stands for
 
     A name is looked up in this order: a full name, the object's own
@@ -251,7 +253,7 @@ def current() -> dict[str, str]:
     return dict(_session)
 
 
-def keywords(kwargs):
+def keywords(kwargs: dict[str, Any]) -> dict[str, Any]:
     """`kwargs` with any full names replaced by the short keywords the
     property modules read (``temperature`` by ``T``)
 

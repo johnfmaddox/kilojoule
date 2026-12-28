@@ -17,16 +17,23 @@ its messages. There kiloJoule is as the notebook set it up, and nothing
 here changes that: no ``setup()``, no change of folder.
 """
 
+from __future__ import annotations
+
 import ast
 import json
 import os
 import re
 import sys
 import warnings
+from collections.abc import Callable, Collection, Iterable
+from typing import Any, TYPE_CHECKING
 
 from . import _magic
 from .snippets._syntax import escape as _escape
 from .snippets._syntax import text_of as snippet_text
+
+if TYPE_CHECKING:
+    from .formulas._formula import Formula
 
 #: raised when a change to the methods breaks an older extension
 PROTOCOL = 1
@@ -51,7 +58,7 @@ class Session:
     """What the server remembers between requests: the notebook it's
     answering for"""
 
-    def __init__(self, live=False):
+    def __init__(self, live: bool = False) -> None:
         #: in the notebook's own kernel: what it set up is what's shown
         self.live = live
         self.folder = None
@@ -91,7 +98,7 @@ def _parsed(cells, unfinished=False):
                 yield from _parsed(line.strip() for line in text.splitlines())
 
 
-def read_imports(cells):
+def read_imports(cells: Collection[str]) -> tuple[set[str], str | None]:
     """What a notebook's cells import of what snippets need: the names
     they use that are already there (``np``, ``plt``), ``kj`` among them if
     it has kiloJoule under any name, and that name, or ``None``"""
@@ -113,7 +120,7 @@ def read_imports(cells):
     return have - {None}, kilojoule_name
 
 
-def read_cells(cells):
+def read_cells(cells: list[str]) -> tuple[str | None, tuple[tuple, dict] | None]:
     """How a notebook reaches the formula library, and its ``setup()``
     call's arguments, from its code cells' text
 
@@ -324,7 +331,8 @@ def _python(session, id, target=None, options=None):
     return {"text": str(f.code(target or None, **{k: v for k, v in (options or {}).items() if v}))}
 
 
-def call_snippet(formula, target=None, prefix="kj.formulas", options=None, comments=True):
+def call_snippet(formula: Formula, target: str | None = None, prefix: str = "kj.formulas",
+                 options: dict[str, str] | None = None, comments: bool = True) -> str:
     """:meth:`~kilojoule.formulas.Formula.template` as a VS Code snippet
 
     The first stop is the name it assigns, then each argument, filled in
@@ -991,7 +999,7 @@ def _make_settings(session, path, own=False):
 # ------------------------------------------------------------ the server
 
 
-def answer(session, line):
+def answer(session: Session, line: str) -> dict[str, Any]:
     """The answer to a line: a dict to write as JSON"""
     try:
         request = json.loads(line)
@@ -1000,7 +1008,7 @@ def answer(session, line):
     return respond(session, request)
 
 
-def respond(session, request):
+def respond(session: Session, request: dict[str, Any]) -> dict[str, Any]:
     """The answer to a request, ``{"id": 1, "method": ..., "params": {...}}``"""
     try:
         method = METHODS.get(request["method"])
@@ -1013,7 +1021,7 @@ def respond(session, request):
         return {"id": number, "error": f"{error}" or type(error).__name__, "type": type(error).__name__}
 
 
-def listen():
+def listen() -> None:
     """Answer an editor from this kernel, over comms named `COMM`: each
     message a request, as :func:`respond` takes it, and each answer a
     message back. Calling it again changes nothing. The JupyterLab
@@ -1034,7 +1042,7 @@ def _opened(comm, message):
         comm.send(json.loads(json.dumps(reply)))
 
 
-def serve(lines, write):
+def serve(lines: Iterable[str], write: Callable) -> None:
     """Answer each of `lines` with `write`, until they end"""
     session = Session()
     for line in lines:
@@ -1042,7 +1050,7 @@ def serve(lines, write):
             write(json.dumps(answer(session, line)) + "\n")
 
 
-def main():
+def main() -> None:
     out = sys.stdout
     sys.stdout = sys.stderr  # nothing a library prints gets in among the answers
 

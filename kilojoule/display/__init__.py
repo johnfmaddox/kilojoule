@@ -8,6 +8,8 @@ equation. The \LaTeX code can be stored as a string for writing to a
 file or copying to an external document.
 """
 
+from __future__ import annotations
+
 import logging
 from contextvars import ContextVar
 from IPython import get_ipython
@@ -22,7 +24,7 @@ _in_calculations = ContextVar("kilojoule_in_calculations", default=False)
 IN_COLAB = "google.colab" in str(get_ipython())
 
 
-def enable_mathjax_colab():
+def enable_mathjax_colab() -> None:
     """Load the MathJax script directly, needed for LaTeX rendering in Google
     Colab (which doesn't preconfigure MathJax the way classic Jupyter does)"""
     display(

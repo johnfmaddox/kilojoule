@@ -26,6 +26,8 @@ calculate (:func:`~.unknowns.only_calculates`), a name nothing defines is
 a symbol, and the cell's unknowns aren't touched.
 """
 
+from __future__ import annotations
+
 import ast
 import builtins
 import logging
@@ -35,12 +37,18 @@ import textwrap
 from dataclasses import dataclass
 
 import numpy as np
+from collections.abc import Callable, Sequence
+from typing import Any, TYPE_CHECKING
 
 from . import unknowns
 from .. import styles
 from .._tensors import _index, _matrix
 from .evaluate import Evaluator, Outcome
 from .render import Renderer
+
+if TYPE_CHECKING:
+    from .._tensors._matrix import MixedArray
+    from ..units import Quantity
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +115,7 @@ class EquationEvaluator(Evaluator):
     (``T[5]``).
     """
 
-    def __init__(self, namespace: dict, nodes):
+    def __init__(self, namespace: dict, nodes: list[ast.expr]) -> None:
         super().__init__(namespace)
         indexed = frozenset().union(*(unknowns._indexed_only(node) for node in nodes))
         self._symbols = _Symbols(namespace, indexed)
@@ -213,7 +221,7 @@ def text_sides(text: str) -> tuple:
     return sides
 
 
-def letters(show) -> str:
+def letters(show: str) -> str:
     """`show` (``s`` and ``n``, any order), checked, in stage order
 
     :raises ValueError: for anything else, ``r`` included: an equation
@@ -228,7 +236,7 @@ def letters(show) -> str:
     return "".join(c for c in LETTERS if c in low)
 
 
-def parse_sides(sides) -> tuple:
+def parse_sides(sides: Sequence[str]) -> tuple:
     """``(nodes, lines, atoms)``: each side's expression, the source they
     are parsed from (each side on lines of its own), for the renderer's
     source text, and the LaTeX of each ``$…$`` atom by the name it's
@@ -251,7 +259,7 @@ def parse_sides(sides) -> tuple:
     return nodes, lines, atoms
 
 
-def is_atom(side) -> bool:
+def is_atom(side: str) -> bool:
     """Whether a side is one ``$…$`` atom, raw LaTeX (roadmap D42)"""
     from ..rubric import _markers
 
@@ -259,7 +267,7 @@ def is_atom(side) -> bool:
     return match is not None
 
 
-def stages_shown(show=None) -> str:
+def stages_shown(show: str | None = None) -> str:
     """The stages a ``#=`` line shows: `show` (a marker's ``show=``
     letters) if given, else ``display.equation_show``, without the ``r``
     an equation hasn't got"""
@@ -269,7 +277,8 @@ def stages_shown(show=None) -> str:
     return "".join(c for c in letters if c in LETTERS) or "s"
 
 
-def render(sides, namespace, transform=None, factors=False) -> tuple:
+def render(sides: Sequence[str], namespace: dict[str, Any], transform: Callable | None = None,
+           factors: bool = False) -> tuple:
     """Render an equation's sides
 
     :param sides: each side's code
@@ -335,7 +344,8 @@ def _side(renderer, node):
     return renderer.render(node)
 
 
-def rows(symbolic, numeric, known, stages, relations=None) -> list:
+def rows(symbolic: list[str] | tuple[str, str], numeric: list[str], known: bool, stages: str,
+         relations: tuple[str, ...] | None = None) -> list:
     """The rows an equation shows, each its sides with ``&=`` (or its
     relation, `relations`: ``=`` or ``~=``) after the first: the symbolic
     form for ``s``, and the substituted form for ``n`` unless it's the
@@ -362,14 +372,14 @@ def rows(symbolic, numeric, known, stages, relations=None) -> list:
     return [row(sides) for sides in forms]
 
 
-def boxed_row(row) -> str:
+def boxed_row(row: str) -> str:
     """`row` in a box, whole: from the alignment point, without its ``&``
     (KaTeX, which draws a notebook's math in VS Code, hasn't mathtools'
     ``\\Aboxed``)"""
     return _whole_row(row, lambda text: f"\\boxed{{ {text} }}")
 
 
-def emphasized_row(row) -> str:
+def emphasized_row(row: str) -> str:
     """`row` in the ``emphasis`` style (:mod:`kilojoule.styles`), whole,
     as :func:`boxed_row` boxes it"""
     return _whole_row(row, lambda text: styles.apply("emphasis", text))
@@ -391,7 +401,7 @@ def _whole_row(row, wrap) -> str:
 _CHECK_NOTE_RE = re.compile(r" \\q?quad (?:\\checkmark|\\left\( .* \\right\)|\\text\{\(.*\)\})$")
 
 
-def with_symbolic(sides, symbolic) -> tuple:
+def with_symbolic(sides: list[str], symbolic: str) -> tuple:
     """An equation's symbolic `sides` with raw LaTeX `symbolic` (a
     ``#[tex.symbolic="…"]`` marker's) in place of every side after the
     first; the first is kept, as a calculation's target is, so the
@@ -399,7 +409,7 @@ def with_symbolic(sides, symbolic) -> tuple:
     return (sides[0], symbolic) if len(sides) > 1 else (symbolic,)
 
 
-def decorate(rows_shown, tex) -> list:
+def decorate(rows_shown: list[str], tex: dict[str, str]) -> list:
     """`rows_shown` with a ``#[tex.before="…"]`` marker's LaTeX at the
     start of the first and a ``#[tex.after="…"]`` marker's at the end of
     the last, as written
@@ -416,7 +426,7 @@ def decorate(rows_shown, tex) -> list:
     return shown
 
 
-def block(rows_shown, box=False, tex=None, emph=False) -> str:
+def block(rows_shown: list[str], box: bool = False, tex: dict[str, str] | None = None, emph: bool = False) -> str:
     """The LaTeX block for an equation's rows; `box` boxes the last
     (:func:`boxed_row`), `emph` puts it in the ``emphasis`` style inside
     the box (:func:`emphasized_row`), and `tex`'s ``before`` and
@@ -443,7 +453,7 @@ def block(rows_shown, box=False, tex=None, emph=False) -> str:
 # solver (roadmap feature 4).
 
 
-def is_comparison(node) -> bool:
+def is_comparison(node: ast.expr) -> bool:
     """Whether expression `node` is ``a == b``, or a chain ``a == b == c``"""
     return isinstance(node, ast.Compare) and all(isinstance(op, ast.Eq) for op in node.ops)
 
@@ -459,13 +469,13 @@ LIMITS = {ast.Lt: "<", ast.LtE: "\\le", ast.Gt: ">", ast.GtE: "\\ge"}
 _FAILED = {ast.Lt: "\\nless", ast.LtE: "\\nleq", ast.Gt: "\\ngtr", ast.GtE: "\\ngeq"}
 
 
-def is_limit(node) -> bool:
+def is_limit(node: ast.expr) -> bool:
     """Whether expression `node` is a limit: ``a <= b``, ``a > b``, or a
     chain of them, ``0 <= x <= 1``"""
     return isinstance(node, ast.Compare) and all(type(op) in LIMITS for op in node.ops)
 
 
-def check_limit(a, op, b, size, tolerance) -> "Relation":
+def check_limit(a: Quantity | float, op: ast.cmpop, b: Quantity | float, size: float, tolerance: float) -> "Relation":
     """Whether limit ``a op b`` holds, elementwise for arrays. ``<=`` and
     ``>=`` allow `tolerance` times `size` (see :func:`scale`), so a limit
     met with equality isn't failed by rounding; ``<`` and ``>`` don't.
@@ -492,7 +502,7 @@ def check_limit(a, op, b, size, tolerance) -> "Relation":
     return Relation(False, residual=residual if np.size(excess) == 1 else None)
 
 
-def as_held(row) -> str:
+def as_held(row: str) -> str:
     """A check row's values with each failed relation (``\\neq``,
     ``\\nleq``, ...) as the one that was checked, to compare with the
     substituted row"""
@@ -513,7 +523,8 @@ def _unsigned(value):
     return value
 
 
-def limit_row(values, ops, relations, value_text) -> str:
+def limit_row(values: list[Quantity | float], ops: list[ast.cmpop], relations: list[Relation],
+              value_text: Callable) -> str:
     """The row with each side's value and the limits between them, then
     ✓ if every one holds, else the first that doesn't negated, and by how
     much it fails
@@ -575,7 +586,8 @@ def _magnitude(value, units):
     return np.asarray(getattr(value, "magnitude", value), dtype=float)
 
 
-def scale(evaluator, sides, values):
+def scale(evaluator: Evaluator, sides: list[ast.expr],
+          values: list[Quantity | MixedArray | np.ndarray | float]) -> float | dict[int, float] | np.ndarray:
     """The size the sides of a checked equation are compared at: the
     largest term on any side, in the first side's units (each element's,
     for arrays), so ``Qdot - Wdot - mdot*(h[2] - h[1]) == 0`` is checked
@@ -742,7 +754,8 @@ def _solved_size(evaluator, term):
         return None
 
 
-def compare(a, b, size, tolerance) -> Relation:
+def compare(a: Quantity | float | MixedArray, b: Quantity | float | MixedArray | np.ndarray,
+            size: float | dict[int, float] | np.ndarray, tolerance: float) -> Relation:
     """Whether `a` and `b` agree: their difference is no more than
     `tolerance` times `size` (see :func:`scale`), elementwise for arrays"""
     if isinstance(a, _matrix.MixedArray) or isinstance(b, _matrix.MixedArray):
@@ -839,7 +852,8 @@ def _in_units(value, units):
         return value
 
 
-def check_row(values, relations, value_text) -> str:
+def check_row(values: list[Quantity | MixedArray | np.ndarray | float], relations: list[Relation],
+              value_text: Callable) -> str:
     """The row with each side's value, then ✓ if every pair agrees, else
     the residual of the first pair that doesn't. Sides with the same
     dimensions are shown in the same units (`_common_units`).

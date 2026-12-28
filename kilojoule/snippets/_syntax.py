@@ -6,6 +6,8 @@ where the cursor ends. ``\\$``, ``\\}`` and ``\\\\`` are the characters
 themselves.
 """
 
+from __future__ import annotations
+
 import re
 
 _STOP = re.compile(r"""\\(?P<escaped>[\\$},|])
@@ -14,7 +16,7 @@ _STOP = re.compile(r"""\\(?P<escaped>[\\$},|])
                      | \$(?P<bare>\d+)""", re.X | re.S)
 
 
-def escape(text, more=""):
+def escape(text: str, more: str = "") -> str:
     """`text` as a snippet writes it"""
     return re.sub(rf"([\\$}}{re.escape(more)}])", r"\\\1", text)
 
@@ -23,7 +25,7 @@ def _plain(text):
     return re.sub(r"\\(.)", r"\1", text, flags=re.S)
 
 
-def stops(snippet):
+def stops(snippet: str) -> dict[int, str]:
     """The stops' numbers, each with what it's filled in with"""
     found = {}
     for m in _STOP.finditer(snippet):
@@ -39,7 +41,7 @@ def stops(snippet):
     return found
 
 
-def text_of(snippet):
+def text_of(snippet: str) -> str:
     """A snippet's text, each stop replaced by what it's filled in with"""
     values = stops(snippet)
 

@@ -58,9 +58,12 @@ import weakref
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, TYPE_CHECKING
 
 from ._student import _PART_RE, _headings, _source, statement_cells
+
+if TYPE_CHECKING:
+    import pypdf
 
 #: ``"start"``: before the notebook's first cell
 START = "start"
@@ -142,7 +145,8 @@ def _map_lists(data: dict, names):
     return data.get("pages", []), problem
 
 
-def find_page_map(notebook: Path, nb: dict, page_map=None):
+def find_page_map(notebook: Path, nb: dict,
+                  page_map: str | Path | dict[str, Any] | None = None) -> tuple[list[dict], int | None, str | None]:
     """The page map for a notebook's hand work
 
     :param page_map: a page map's path or its JSON (default: found as the
@@ -206,7 +210,7 @@ def _map_of(labels, notebook: Path, nb: dict, entries, problem, where):
     return entries, problem, where
 
 
-def handwork_map(notebook, nb: dict, handwork) -> Optional[dict]:
+def handwork_map(notebook: str | Path, nb: dict, handwork: Path) -> Optional[dict]:
     """The page map to place a hand-work PDF in a notebook with, as
     ``page_map=`` takes it: for an export made from a copy of the notebook
     under another name; ``None`` if there's none"""
@@ -219,7 +223,8 @@ def handwork_map(notebook, nb: dict, handwork) -> Optional[dict]:
     return {"pages": entries, "problem": problem, **({"worksheet": str(sheet)} if sheet else {})}
 
 
-def find_worksheet(notebook: Path, nb: dict, entries, where, page_map=None) -> Optional[Path]:
+def find_worksheet(notebook: Path, nb: dict, entries: list[dict[str, Any]], where: str,
+                   page_map: dict[str, Any] | None = None) -> Optional[Path]:
     """The worksheet's PDF: the one a page map says, beside the map, or
     beside the notebook under the name its student version carries; it has
     the map's pages"""
@@ -277,8 +282,8 @@ def _level(cells, index) -> int:
     return heads[0][1] if heads else 1
 
 
-def place_handwork(notebook, nb: dict, handwork, page_map=None, crop: bool = False,
-                   remove_background: bool = False) -> Placement:
+def place_handwork(notebook: str | Path, nb: dict, handwork: str | Path, page_map: Path | dict[str, Any] | None = None,
+                   crop: bool = False, remove_background: bool = False) -> Placement:
     """Where each page of a hand-work PDF goes in a notebook
 
     :param notebook: the notebook's path (to find its page map)
@@ -520,7 +525,7 @@ def _clean_picture(pdf: Path, index: int, writing, sheet: Path, number: int):
 # ------------------------------------------------------- shared pages
 
 
-def shared_parts(entries) -> dict:
+def shared_parts(entries: list[dict[str, Any]]) -> dict:
     """The parts of the map's shared pages (``space=``) as map entries of
     their own, by their labels"""
     found = {}
@@ -554,7 +559,7 @@ def part_regions(entry: dict, overlap: float = OVERLAP) -> List[Tuple[dict, floa
     return [(part, max(0.0, cuts[k] - extra), min(1.0, cuts[k + 1] + extra)) for k, part in enumerate(parts)]
 
 
-def shown_size(page) -> Tuple[float, float]:
+def shown_size(page: pypdf.PageObject) -> Tuple[float, float]:
     """A PDF page's width and height as shown (its crop box, turned by
     its ``/Rotate``), in points"""
     box = page.cropbox
@@ -562,7 +567,8 @@ def shown_size(page) -> Tuple[float, float]:
     return (height, width) if (page.rotation or 0) % 180 else (width, height)
 
 
-def page_box(page, left: float, top: float, right: float, bottom: float):
+def page_box(page: pypdf.PageObject, left: float, top: float, right: float,
+             bottom: float) -> pypdf.generic.RectangleObject:
     """A rectangle on a page as shown (points from its shown top left
     corner, after its ``/Rotate``) as a box in the page's own space,
     within its crop box"""
@@ -586,7 +592,7 @@ def page_box(page, left: float, top: float, right: float, bottom: float):
     return RectangleObject([max(x0, min(xs)), max(y0, min(ys)), min(x1, max(xs)), min(y1, max(ys))])
 
 
-def crop(page, box) -> None:
+def crop(page: pypdf.PageObject, box: pypdf.generic.RectangleObject) -> None:
     """Show only `box` of a PDF page (its media and crop boxes)"""
     page.mediabox = box
     page.cropbox = box

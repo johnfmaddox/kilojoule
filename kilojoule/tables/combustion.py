@@ -81,6 +81,9 @@
     Tables that use 1 atm give a gas's absolute entropy 0.11 kJ/(kmol K)
     lower, R ln(1.01325), and Kp for partial pressures in atm.
 """
+
+from __future__ import annotations
+
 import csv
 import functools
 import re
@@ -103,7 +106,7 @@ PHASE_NAMES = {"g": "gas", "l": "liquid", "s": "solid"}
 _FORMULA_PART = re.compile(r"([A-Z][a-z]?|\(|\))(\d+(?:\.\d+)?)?")
 
 
-def formula_composition(formula):
+def formula_composition(formula: str) -> dict[str, float]:
     """Atoms per formula unit of a chemical formula
 
     Repeated elements add up and parenthesized groups multiply out, so
@@ -137,7 +140,7 @@ def formula_composition(formula):
     return {element: round(n, 6) for element, n in stack[0].items()}
 
 
-def read_rows(path):
+def read_rows(path: Path) -> tuple[list[str], list[list]]:
     """The column names of a table file and the rows after them, the
     units row first, without the comment lines"""
     with open(path, encoding="utf-8") as f:
@@ -159,13 +162,13 @@ def _gases():
 
 
 @functools.cache
-def ideal_gases():
+def ideal_gases() -> tuple[str, ...]:
     """The names of the gases with ideal-gas tables, in the formation
     table's order, for ``Table(name)``"""
     return tuple(name for name, _, _ in _gases() if (GAS_DIR / f"{name}.csv").is_file())
 
 
-def resolve_gas(value, available, what, stacklevel=2):
+def resolve_gas(value: str, available: tuple[str, ...], what: str, stacklevel: int = 2) -> str:
     """The name of the gas a name or formula stands for
 
     A name matches whatever its case. A formula matches as written, or
@@ -214,7 +217,7 @@ _ARROW = re.compile(r"<->|<=>|->|=>|⇌|↔|→|=")
 _TERM = re.compile(r"(\d+/\d+|\d*\.\d+|\d+)?\s*([A-Za-z][\w,()\-]*)")
 
 
-def parse_reaction(reaction):
+def parse_reaction(reaction: str) -> dict[str, Fraction]:
     """Species and stoichiometric coefficients of a reaction
 
     :param reaction: e.g. ``"CO2 <-> CO + 1/2 O2"``; the arrow may be
@@ -242,7 +245,7 @@ def parse_reaction(reaction):
     return {species: n for species, n in nu.items() if n}
 
 
-def resolve_reaction(reaction, available, what, stacklevel=2):
+def resolve_reaction(reaction: str, available: tuple[str, ...], what: str, stacklevel: int = 2) -> dict[str, Fraction]:
     """A reaction's gases, by name, and their coefficients, after checking
     that it balances
 
@@ -269,7 +272,7 @@ def resolve_reaction(reaction, available, what, stacklevel=2):
     return {name: n for name, n in nu.items() if n}
 
 
-def kelvin(T, name="T"):
+def kelvin(T: Quantity, name: str = "T") -> float:
     """The magnitude of a temperature in K. A plain number is taken as K,
     with a warning, as table lookups do."""
     if isinstance(T, Quantity):
@@ -314,7 +317,7 @@ class Table(_table.Table):
     absolute entropy is not published.
     """
 
-    def __init__(self, name, unit_system="kSI_K", verbose=False):
+    def __init__(self, name: str, unit_system: str = "kSI_K", verbose: bool = False) -> None:
         """
         :param name: ``"formation"``, ``"fuels"``, ``"air"``, ``"Kp"``,
             or a gas's name or formula (see :func:`ideal_gases`)

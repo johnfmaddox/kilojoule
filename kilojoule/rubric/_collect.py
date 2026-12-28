@@ -23,6 +23,11 @@ from __future__ import annotations
 import ast
 import sys
 import types
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..organization._columns import Column
+    from ..organization._processes import ProcessColumn
 
 #: the output's MIME type
 MIME = "application/vnd.kilojoule.check+json"
@@ -34,7 +39,7 @@ SCHEMA = 1
 class Collected:
     """The values collected, shown as one :data:`MIME` output"""
 
-    def __init__(self, data):
+    def __init__(self, data: dict[str, Any]) -> None:
         self.data = data
 
     def _repr_mimebundle_(self, include=None, exclude=None):
@@ -58,7 +63,7 @@ def _library_objects() -> dict:
     return found
 
 
-def entry_label(name, column, key) -> str:
+def entry_label(name: str, column: Column | ProcessColumn, key: str) -> str:
     """A table entry's name as code writes it, the same however it was
     indexed: ``T[2]`` for ``T['2']``, ``q[2, 3]`` for ``q['2-3']``,
     ``T['2s']``"""
@@ -85,7 +90,7 @@ def _record(value):
     return value_record(value)
 
 
-def collect(namespace) -> dict:
+def collect(namespace: dict[str, Any]) -> dict:
     """``{"values": {name: record}, "tables": {label: table name},
     "skipped": [...]}`` for a namespace"""
     from ..organization import Column, QuantityTable
@@ -136,7 +141,7 @@ def collect(namespace) -> dict:
     return {"values": values, "tables": tables, "skipped": skipped}
 
 
-def collected(namespace) -> Collected:
+def collected(namespace: dict[str, Any]) -> Collected:
     """The check cell's result: what `namespace` holds, as one output"""
     try:
         data = collect(namespace)

@@ -56,6 +56,9 @@
     execute or strip-CoCalc-only-cells step. Keep the two in sync by hand
     if the table/LaTeX-fixing logic changes.
 """
+
+from __future__ import annotations
+
 import base64
 import json
 import os
@@ -69,6 +72,7 @@ from pathlib import Path
 # parameter name for raw HTML text (matching export._ATTACHMENT_IMG_RE's
 # convention), which would shadow a plain `import html`.
 import html as _html_stdlib
+from typing import Any
 
 from . import sanitize_notebook_outputs
 
@@ -120,7 +124,7 @@ _LATEX_SPECIAL_MAP = {
 }
 
 
-def escape_latex(text):
+def escape_latex(text: str) -> str:
     """Minimally LaTeX-escape plain-text table cell contents."""
     text = text.strip()
     if not text:
@@ -131,7 +135,7 @@ def escape_latex(text):
 _MATH_SPAN_RE = re.compile(r"(\$[^$]*\$)")
 
 
-def escape_latex_outside_math(text):
+def escape_latex_outside_math(text: str) -> str:
     """LaTeX-escape `text` everywhere except its ``$...$`` math spans.
 
     For a table header like ``$h_{w}$ [kJ/kg_water]``: the symbol is
@@ -163,7 +167,7 @@ def _entry_latex(text):
     return done
 
 
-def captioned_block(*parts):
+def captioned_block(*parts: str) -> str:
     """Join `parts` (each a line or multi-line string, in display order --
     e.g. a caption and the table/figure it captions, in whichever order
     the caller wants them to appear) inside a centered ``minipage`` the
@@ -210,7 +214,7 @@ def captioned_block(*parts):
 _TABLE_CAPTION_FALLBACK = "State Properties"
 
 
-def html_table_to_latex(html):
+def html_table_to_latex(html: str) -> str:
     """Convert one HTML ``<table>...</table>`` block to a LaTeX
     ``tabular``, wrapped in a conditional ``\\resizebox`` so wide
     kilojoule state tables shrink to fit ``\\linewidth`` instead of
@@ -292,7 +296,7 @@ DATA_URI_IMG_RE = re.compile(
 )
 
 
-def html_figure_to_latex(html, out_path):
+def html_figure_to_latex(html: str, out_path: str | Path) -> tuple[str, Path | None]:
     """Convert one ``<figure><img src="data:MIME;base64,...">...
     <figcaption>...</figcaption></figure>`` block -- as
     :meth:`kilojoule.plotting.PropertyPlot.show` displays a captioned plot
@@ -334,7 +338,7 @@ def html_figure_to_latex(html, out_path):
     return new_text, out_path
 
 
-def extract_cell_figures(nb, stem):
+def extract_cell_figures(nb: dict[str, Any], stem: str) -> tuple[int, list[Path]]:
     """Apply :func:`html_figure_to_latex` to every ``<figure>`` block in a
     code cell's output, under ``text/html`` (see
     :func:`fix_notebook_tables` for why that mimetype needs special
@@ -384,7 +388,7 @@ def extract_cell_figures(nb, stem):
     return n_fixed, written
 
 
-def fix_markdown_tables(text):
+def fix_markdown_tables(text: str) -> str:
     # Surround the replacement with blank lines so it becomes its own
     # Markdown paragraph/block rather than continuing inline after the
     # preceding text. Without this, pandoc treats "descriptive text\n<table>"
@@ -395,7 +399,7 @@ def fix_markdown_tables(text):
     return TABLE_RE.sub(lambda m: "\n\n" + html_table_to_latex(m.group(0)) + "\n\n", text)
 
 
-def extract_cell_attachments(nb, stem):
+def extract_cell_attachments(nb: dict[str, Any], stem: str) -> tuple[int, list[Path]]:
     """Extract each markdown cell's `<img src="attachment:NAME">`-referenced
     image (already embedded as base64 in that cell's `attachments` dict,
     per the nbformat spec) to a real file next to the notebook, and rewrite
@@ -657,7 +661,8 @@ def _is_multicolumn_block(raw_rows):
     return any(_is_multicolumn_row(r) for r in raw_rows)
 
 
-def wrap_multicolumn_block(raw_rows, widths, row_width, numbered=True):
+def wrap_multicolumn_block(raw_rows: list[str], widths: dict[str, float], row_width: float,
+                           numbered: bool = True) -> list[str]:
     """Wrap a multi-column ``align`` block (see :func:`_is_multicolumn_row`)
     that's too wide for the page by moving whole ``symbol = value`` column
     pairs onto the next row -- never breaking an equation at its ``=``.
@@ -691,7 +696,7 @@ def wrap_multicolumn_block(raw_rows, widths, row_width, numbered=True):
     return candidates[-1][1]
 
 
-def split_progression_row(row):
+def split_progression_row(row: str) -> list[str]:
     """Split one ``align`` row at each top-level ``=`` beyond the first
     into multiple ``&=``-prefixed rows -- turning a single-line
     symbolic-=-substituted-=-numeric progression (kilojoule's usual
@@ -894,7 +899,7 @@ def _all_contiguous_concats(pieces):
     return ["".join(pieces[i:j]) for i in range(n) for j in range(i + 1, n + 1)]
 
 
-def collect_width_measurement_requests(nb):
+def collect_width_measurement_requests(nb: dict[str, Any]) -> list[str]:
     """Collect every LaTeX snippet whose real rendered width is needed to
     decide how :func:`convert_notebook_long_rows` should wrap a row: each
     ``align`` block's shared column-1 content (see :func:`_block_lhs` --
@@ -983,7 +988,8 @@ def _hex_colors(latex):
     return for_latex(latex)
 
 
-def measure_latex_widths(snippets, engine, margin="0.75in", cwd="."):
+def measure_latex_widths(snippets: list[str], engine: str, margin: str = "0.75in",
+                         cwd: str | Path = ".") -> tuple[float | None, dict[str, float]]:
     """Compile a minimal standalone document that measures the real
     rendered width of each string in `snippets` (each treated as
     display-style math -- e.g. as it would render inside ``align``) via
@@ -1152,7 +1158,7 @@ def _pack_greedy(pieces, widths, safe_width):
     return lines
 
 
-def wrap_row_using_widths(row, widths, row_width):
+def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float) -> list[str]:
     """Break one ``align`` row (already past :func:`split_progression_row`)
     onto multiple continuation lines, greedily packing pieces by their
     real measured width (from :func:`measure_latex_widths`, via
@@ -1201,7 +1207,7 @@ def wrap_row_using_widths(row, widths, row_width):
     return [lines[0].strip()] + ["&\\quad{}" + l.strip() for l in lines[1:]]
 
 
-def convert_long_rows_to_multiline(text, widths, row_width):
+def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_width: float) -> tuple[str, int]:
     """Rewrite every ``\\begin{align}...\\end{align}`` block in `text`:
     split any row with a multi-step symbolic-=-substituted-=-numeric
     progression (see :func:`split_progression_row`) onto its own
@@ -1271,7 +1277,7 @@ def convert_long_rows_to_multiline(text, widths, row_width):
     return new_text, n_split
 
 
-def convert_notebook_long_rows(nb, widths, row_width):
+def convert_notebook_long_rows(nb: dict[str, Any], widths: dict[str, float], row_width: float) -> int:
     """Apply :func:`convert_long_rows_to_multiline` to every markdown
     cell's source and every code cell's ``text/markdown`` or ``text/latex``
     output in `nb` (mutates `nb` in place).
@@ -1316,7 +1322,7 @@ def convert_notebook_long_rows(nb, widths, row_width):
 _LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 
 
-def ensure_blank_lines_before_lists(nb):
+def ensure_blank_lines_before_lists(nb: dict[str, Any]) -> int:
     """Insert a blank line before a Markdown list that immediately follows
     non-blank, non-list text, in every markdown cell's source (mutates `nb`
     in place).
@@ -1372,7 +1378,7 @@ _KILOJOULE_REF_RE = re.compile(
 )
 
 
-def restore_equation_labels(nb):
+def restore_equation_labels(nb: dict[str, Any]) -> int:
     r"""Turn kilojoule's equation numbers back into LaTeX labels and
     references, in every markdown cell's source and every code cell's
     ``text/markdown``/``text/latex`` output (mutates `nb` in place): a
@@ -1429,7 +1435,7 @@ _MULTI_SUBSCRIPT_NAME_RE = re.compile(r"(?<![\\\w])([A-Za-z][A-Za-z0-9]*(?:_[A-Z
 
 
 
-def fix_double_subscripts(nb):
+def fix_double_subscripts(nb: dict[str, Any]) -> int:
     r"""Inside math regions of every markdown cell's source and every code
     cell's ``text/markdown``/``text/latex`` output, rewrite each bare
     identifier with two or more unbraced subscripts (e.g. ``eta_II_DL``) as
@@ -1472,7 +1478,8 @@ def fix_double_subscripts(nb):
     return count
 
 
-def fix_notebook_tables(in_path, out_path, split_long_rows=False, engine=None, margin="0.75in"):
+def fix_notebook_tables(in_path: str | Path, out_path: str | Path, split_long_rows: bool = False,
+                        engine: str | None = None, margin: str = "0.75in") -> tuple[Any, ...]:
     """Read the notebook at `in_path`, rewrite every ``text/markdown``/
     ``text/html`` cell output containing an HTML ``<table>`` into a LaTeX
     `tabular` block (landed in ``text/markdown`` either way, so
@@ -1570,8 +1577,8 @@ def fix_notebook_tables(in_path, out_path, split_long_rows=False, engine=None, m
 # ---------------------------------------------------------------------------
 # nbconvert --to latex, \usepackage{cancel} patch, optional \title{} override
 # ---------------------------------------------------------------------------
-def convert_to_latex(nbconvert_cmd, ipynb_name, out_basename, show_code=False,
-                      capture_output=True, **kwargs):
+def convert_to_latex(nbconvert_cmd: list[str], ipynb_name: str | Path, out_basename: str, show_code: bool = False,
+                      capture_output: bool = True, **kwargs: Any) -> Path:
     """Convert `ipynb_name` (in the current working directory) to a
     `.tex` file via `nbconvert --to latex`.
 
@@ -1601,7 +1608,7 @@ def convert_to_latex(nbconvert_cmd, ipynb_name, out_basename, show_code=False,
     return Path(ipynb_name).parent / f"{out_basename}.tex"
 
 
-def patch_cancel_package(tex_path):
+def patch_cancel_package(tex_path: Path) -> None:
     """Add ``\\usepackage{cancel}`` (so kilojoule's ``\\cancel{}`` terms
     compile), ``\\usepackage{capt-of}`` (so :func:`html_table_to_latex`
     can caption a state table via ``\\captionof`` without it being a
@@ -1639,7 +1646,7 @@ def patch_cancel_package(tex_path):
     tex_path.write_text(content, encoding="utf-8")
 
 
-def shorten_long_matrices(tex_path, keep=4):
+def shorten_long_matrices(tex_path: Path, keep: int = 4) -> int:
     """Shorten each ``pmatrix`` with more than ``2*keep + 1`` values in a row (or
     rows in a column) to its first and last `keep`, around ``\\cdots`` (or
     ``\\vdots``), in a generated `.tex` file: an array of a few hundred values
@@ -1675,7 +1682,7 @@ def shorten_long_matrices(tex_path, keep=4):
     return count
 
 
-def patch_table_captions(tex_path):
+def patch_table_captions(tex_path: Path) -> None:
     """Re-enable normal caption rendering for :data:`_TABLE_CAPTION`
     (table) and :func:`html_figure_to_latex` (figure) captions
     specifically, in a generated `.tex` file.
@@ -1710,7 +1717,7 @@ def patch_table_captions(tex_path):
     tex_path.write_text(content.replace(anchor, replacement, 1), encoding="utf-8")
 
 
-def patch_title(tex_path, title):
+def patch_title(tex_path: Path, title: str) -> None:
     """Override the `\\title{}` in a generated `.tex` file."""
     content = tex_path.read_text(encoding="utf-8")
     escaped = escape_latex(title)
@@ -1718,7 +1725,7 @@ def patch_title(tex_path, title):
     tex_path.write_text(content, encoding="utf-8")
 
 
-def remove_title_block(tex_path):
+def remove_title_block(tex_path: Path) -> None:
     """Remove the ``\\maketitle`` call from a generated `.tex` file, so the
     PDF doesn't open with nbconvert's generic title page (the notebook's
     filename as a title, and the compile date via LaTeX's default
@@ -1737,7 +1744,7 @@ def remove_title_block(tex_path):
     tex_path.write_text(new_content, encoding="utf-8")
 
 
-def patch_margins(tex_path, margin="0.75in"):
+def patch_margins(tex_path: Path, margin: str = "0.75in") -> None:
     """Replace the generated `.tex` file's page margins (nbconvert's
     default ``\\geometry{...}`` call, normally 1in on every side) with
     `margin` on every side."""
@@ -1766,7 +1773,7 @@ _PAGE_FIELD_RE = re.compile(r"(\{page\}|\{pages\})")
 _PAGE_FIELDS = {"{page}": r"\thepage{}", "{pages}": r"\pageref*{LastPage}"}
 
 
-def header_footer_text_to_latex(text):
+def header_footer_text_to_latex(text: str) -> str:
     """LaTeX for one header/footer slot: `text` escaped as plain text, except
     ``{page}`` becomes the page number and ``{pages}`` the number of pages."""
     parts = _PAGE_FIELD_RE.split(str(text))
@@ -1778,7 +1785,8 @@ def header_footer_text_to_latex(text):
     )
 
 
-def patch_header_footer(tex_path, header=("", "", ""), footer=("", "", "")):
+def patch_header_footer(tex_path: Path, header: tuple[str, str, str] = ("", "", ""),
+                        footer: tuple[str, str, str] = ("", "", "")) -> None:
     """Put text in the page header and footer of a generated `.tex` file,
     using the ``fancyhdr`` package.
 
@@ -1902,7 +1910,7 @@ def _try_nested_lettered_list(body, item_re, label_opt):
     return "\n".join(lines)
 
 
-def convert_lettered_lists(tex_path):
+def convert_lettered_lists(tex_path: Path) -> int:
     """Convert an ``itemize`` block whose items all start with a strictly
     sequential ``(a)``/``(b)``/``(c)...`` or ``1)``/``2)``/``3)...`` label
     into a proper LaTeX ``enumerate`` (via `enumitem`'s ``label=`` option),
@@ -1974,7 +1982,7 @@ def convert_lettered_lists(tex_path):
 # ---------------------------------------------------------------------------
 # Compile
 # ---------------------------------------------------------------------------
-def pick_latex_engine(engine=None):
+def pick_latex_engine(engine: str | None = None) -> str:
     """Resolve which LaTeX engine executable :func:`compile_latex` should
     use.
 
@@ -2002,7 +2010,7 @@ def pick_latex_engine(engine=None):
     )
 
 
-def find_pandoc():
+def find_pandoc() -> str:
     """Make sure nbconvert will find pandoc, which turns the notebook's
     Markdown into LaTeX: the one on `PATH`, else the one the
     ``pypandoc_binary`` package carries, whose folder is added to `PATH`
@@ -2027,7 +2035,7 @@ def find_pandoc():
                        "with Python's packages: pypandoc_binary.")
 
 
-def compile_latex(tex_path, engine="xelatex", passes=2):
+def compile_latex(tex_path: Path, engine: str = "xelatex", passes: int = 2) -> Path:
     """Compile `tex_path` with `engine` (`xelatex`, `lualatex`, or
     `pdflatex` -- see :func:`pick_latex_engine` to auto-detect which is
     available), run `passes` times (needed to resolve cross-references).
@@ -2079,7 +2087,7 @@ def compile_latex(tex_path, engine="xelatex", passes=2):
     return tex_path.with_suffix(".pdf")
 
 
-def cleanup_files(tex_path, *extra_paths):
+def cleanup_files(tex_path: Path, *extra_paths: str) -> None:
     """Delete the `.tex`, its `.aux`/`.log`/`.out`/`.toc` build files, and
     any `extra_paths` (e.g. the table-fixed intermediate `.ipynb`)."""
     for ext in (".tex", ".aux", ".log", ".out", ".toc"):

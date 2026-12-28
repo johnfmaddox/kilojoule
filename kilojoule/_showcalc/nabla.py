@@ -5,9 +5,16 @@
 :mod:`kilojoule._tensors._fields`'s.
 """
 
+from __future__ import annotations
+
 import ast
+from typing import Any, TYPE_CHECKING
 
 from .._tensors import _fields, _matrix
+
+if TYPE_CHECKING:
+    from .._tensors._fields import Cartesian, Cylindrical, Spherical
+    from .render import Rendered, Renderer
 
 OPERATORS = {"grad": "\\nabla ", "div": "\\nabla \\cdot ", "curl": "\\nabla \\times ", "laplacian": "\\nabla^{2} "}
 
@@ -54,7 +61,7 @@ def _d(renderer, coordinates) -> str:
     return "\\partial" if len(coordinates) > 1 else _differential_d(renderer)
 
 
-def operator(node, namespace) -> str | None:
+def operator(node: ast.AST, namespace: dict[str, Any]) -> str | None:
     """``"grad"``, ``"div"``, ``"curl"`` or ``"laplacian"`` for a call of
     one with a field and its coordinates, else ``None``"""
     if not isinstance(node, ast.Call):
@@ -63,17 +70,17 @@ def operator(node, namespace) -> str | None:
     return name if name in OPERATORS and node.args else None
 
 
-def uses(node, namespace) -> bool:
+def uses(node: ast.expr, namespace: dict[str, Any]) -> bool:
     """Whether expression `node` has one of the operators in it"""
     return any(operator(child, namespace) for child in ast.walk(node))
 
 
-def coordinates_call(node, namespace) -> bool:
+def coordinates_call(node: ast.AST, namespace: dict[str, Any]) -> bool:
     """Whether `node` is ``kj.Cartesian(x, y)``, or another system's"""
     return isinstance(node, ast.Call) and _matrix.function_name(node, namespace) == "coordinates"
 
 
-def starts(node, namespace) -> bool:
+def starts(node: ast.expr, namespace: dict[str, Any]) -> bool:
     """Whether product or term `node` starts with ∇, so that what's before
     it is written with no sign between: k ∇T"""
     while isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult | ast.MatMult):
@@ -81,7 +88,7 @@ def starts(node, namespace) -> bool:
     return operator(node, namespace) is not None
 
 
-def ends(node, namespace) -> bool:
+def ends(node: ast.expr, namespace: dict[str, Any]) -> bool:
     """Whether factor `node` ends with an operator, whose field would take
     in what's after it: (∇T) · V, not ∇T · V"""
     while isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult | ast.MatMult):
@@ -89,7 +96,7 @@ def ends(node, namespace) -> bool:
     return operator(node, namespace) is not None
 
 
-def value_latex(coordinates) -> str:
+def value_latex(coordinates: Cylindrical) -> str:
     """A coordinate system as a line shows it"""
     from ..display import name_to_latex
 
@@ -100,13 +107,13 @@ def value_latex(coordinates) -> str:
 class Written:
     """Writes the operators out in their coordinates, for `renderer`"""
 
-    def __init__(self, renderer):
+    def __init__(self, renderer: Renderer) -> None:
         self.renderer = renderer
         self.namespace = renderer.evaluator.namespace
 
     # ------------------------------------------------------------- parts
 
-    def coordinates(self, node):
+    def coordinates(self, node: ast.Call) -> Cartesian | Cylindrical | Spherical:
         found = node.args[1] if len(node.args) > 1 else next(
             (kw.value for kw in node.keywords if kw.arg == "coordinates"), None)
         outcome = self.renderer.evaluator.outcome(found) if found is not None else None
@@ -148,7 +155,7 @@ class Written:
         outcome = self.renderer.evaluator.outcome(node)
         return _matrix.shape(outcome.value) if outcome.ok else ()
 
-    def component(self, node, coordinates, place) -> str:
+    def component(self, node: ast.expr, coordinates: Cartesian | Cylindrical | Spherical, place: int) -> str:
         """The component of vector field `node` at `place`"""
         inner = operator(node, self.namespace)
         if inner == "grad" and (own := self.coordinates(node)) is not None:
@@ -180,7 +187,7 @@ class Written:
 
     # --------------------------------------------------------- operators
 
-    def gradient(self, node, coordinates, place) -> str:
+    def gradient(self, node: ast.Call, coordinates: Cartesian, place: int) -> str:
         front = _GRAD[type(coordinates).__name__][place]
         return f"{self._put(front, coordinates)} {self._by(coordinates, place, self._text(node.args[0]))}".strip()
 
@@ -195,7 +202,7 @@ class Written:
             of = f"\\left( {of} \\right)"
         return f"{front} {self._apply(coordinates, by, f'{inside} \\, {of}' if inside else of)}".strip()
 
-    def rows(self, node):
+    def rows(self, node: ast.Call) -> str | list[str]:
         """What `node`, a call of an operator, is written out: one text
         for a scalar, a list for a vector, or ``None`` if it's left as it
         is"""
@@ -235,7 +242,7 @@ class Written:
         return items
 
 
-def render(renderer, node, name):
+def render(renderer: Renderer, node: ast.Call, name: str) -> Rendered:
     """The call `node` of operator `name` as LaTeX: ∇T, or written out if
     the renderer is asked to (``written_out``)"""
     from .render import Rendered, _is_operation, _is_sum
@@ -261,7 +268,7 @@ def render(renderer, node, name):
     return Rendered(text, text)
 
 
-def added(node) -> list:
+def added(node: ast.expr) -> list:
     """The terms of expression `node` with a + before them, which need no
     brackets"""
     match node:
@@ -275,7 +282,7 @@ def added(node) -> list:
     return [node]
 
 
-def written_out(renderer, node) -> str:
+def written_out(renderer: Renderer, node: ast.expr) -> str:
     """Expression `node` with its operators written out (``#[expand]``)"""
     renderer.written_out = added(node) + [None]
     try:

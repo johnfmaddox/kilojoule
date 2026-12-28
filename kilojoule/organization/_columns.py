@@ -7,7 +7,7 @@ import pint
 import re
 import math
 import numbers
-from typing import Iterable
+from typing import Any, Iterable, TYPE_CHECKING
 
 from .. import organization as _package  # its settings are read where they're used, so a new value takes effect
 from ..units import (
@@ -19,7 +19,10 @@ from .._showcalc import unknowns as _unknowns
 from ..references import _sources
 from . import logger
 
-def column_decimals(values, sig_figs=None, max_decimals=None):
+if TYPE_CHECKING:
+    from ..substances import Substance
+
+def column_decimals(values: Iterable[Any], sig_figs: int | None = None, max_decimals: int | None = None) -> int | None:
     """Decimal places for a table column: enough to show the column's
     smallest nonzero magnitude with `sig_figs` significant figures
 
@@ -91,7 +94,8 @@ class Column:
         ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"``
     """
 
-    def __init__(self, property_symbol: str | None = None, units: str | None = None, unit_system: str = "SI_C") -> None:
+    def __init__(self, property_symbol: str | None = None, units: str | pint.Unit | None = None,
+                 unit_system: str = "SI_C") -> None:
         self.dict = {}
         self.species = {}
         """Values of a state's species (D63), by :class:`SpeciesKey`:
@@ -156,7 +160,7 @@ class Column:
         self._update_units()
 
     @property
-    def shown_units(self):
+    def shown_units(self) -> str | pint.Unit | None:
         """The units the column is shown in: `display_units`, or `units`"""
         return self.display_units or self.units
 
@@ -289,14 +293,14 @@ class Column:
                            f"{self.property_symbol}[2, 'CO2']")
         return str(item)
 
-    def index_text(self, key):
+    def index_text(self, key: str | SpeciesKey) -> str:
         """How an entry's ID is written in its name, ``T[2s]``: the ID
         itself; a species', ``y[2,'CO2']``"""
         if isinstance(key, SpeciesKey):
             return f"{key.state},{key.label!r}"
         return key
 
-    def entry_index(self, key):
+    def entry_index(self, key: str | SpeciesKey) -> str:
         """An entry's index as Python code: ``1`` or ``'2s'``; a
         species', ``2, 'CO2'``"""
         if isinstance(key, SpeciesKey):
@@ -358,7 +362,7 @@ class Column:
         return value
 
     @property
-    def states(self):
+    def states(self) -> list[str]:
         """The IDs of the states the column has a value for, in the
         table's order (natural order without a table: ``2`` before ``10``,
         ``2`` before ``2s``)"""
@@ -375,7 +379,7 @@ class Column:
             _sources.used_all(self.dict.values())
         return (self.dict[state] for state in self.states)
 
-    def items(self):
+    def items(self) -> list[tuple[str, Any]]:
         """``(state, value)`` pairs, in the table's order of states"""
         if _sources.from_notebook():
             _sources.used_all(self.dict.values())
@@ -455,7 +459,7 @@ class ColumnRange:
     def __len__(self):
         return len(self.states)
 
-    def items(self):
+    def items(self) -> list[tuple[str, Any]]:
         """``(state, value)`` pairs"""
         if _sources.from_notebook():
             self._used()
@@ -466,7 +470,7 @@ class ColumnRange:
         (feature 19); ``Summary(h[1:4])``, iterating inside kiloJoule, doesn't"""
         _sources.used_all(self.column.dict.get(state) for state in self.states)
 
-    def names(self, namespace=None):
+    def names(self, namespace: dict[str, Any] | None = None) -> list[str]:
         """The entries' names, ``["h[1]", "h['2s']", …]``
 
         :param namespace: where to find the column's name (Default value =
@@ -480,7 +484,8 @@ class ColumnRange:
         return f"<{self.column.property_symbol}, states {span}>"
 
 
-def entry_names(variables, namespace=None):
+def entry_names(variables: ColumnRange | list[str | dict[str, Quantity | str] | ColumnRange],
+                namespace: dict[str, Any] | None = None) -> list[Any]:
     """`variables` as a list of names: each :class:`ColumnRange` becomes
     its entries' names, and names stay as they are
 
@@ -614,13 +619,13 @@ class SubstanceColumn(Column):
     The table shows the column first, by the substances' names.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(SUBSTANCE)
         self.inferred = set()
         """States whose substance came from a value's units, which a
         property lookup may replace"""
 
-    def set_units(self, units=None, display=None):
+    def set_units(self, units: str | pint.Unit | None = None, display: str | None = None) -> None:
         self.units = None
         self.display_units = None
 
@@ -672,14 +677,14 @@ class SpeciesKey(str):
         return key
 
     @property
-    def label(self):
+    def label(self) -> str:
         return species_label(self.substance)
 
     def __reduce__(self):
         return SpeciesKey, (self.state, self.substance)
 
 
-def species_label(substance):
+def species_label(substance: Substance) -> str:
     """How a species is written in an index and a row: a pure
     substance's formula (CO2, H2O), else its abbreviation (a, P)"""
     from ..units import abbreviation
@@ -689,14 +694,14 @@ def species_label(substance):
     return abbreviation(substance)
 
 
-def species_latex(substance):
+def species_latex(substance: Substance) -> str:
     """A species as LaTeX: \\mathrm{CO}_{2}"""
     from ..units import _abbreviation_latex
 
     return _abbreviation_latex(species_label(substance))
 
 
-def as_species(value):
+def as_species(value: str) -> Substance | None:
     """The registry substance a species index names, or None if it names
     none: ``'CO2'``, ``'carbon dioxide'``, a Substance"""
     from .. import substances
@@ -711,7 +716,7 @@ def as_species(value):
         return None
 
 
-def species_key(state, species):
+def species_key(state: str | int, species: str | int | Substance) -> SpeciesKey:
     """The :class:`SpeciesKey` of ``column[state, species]``
 
     :raises KeyError: if `species` names no substance"""

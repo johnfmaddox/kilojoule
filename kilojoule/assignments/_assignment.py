@@ -267,7 +267,7 @@ def _extra(front) -> int:
     return _count(front, "extra", "extra-work sheets")
 
 
-def read_roster(path) -> List[str]:
+def read_roster(path: str | Path) -> List[str]:
     """The names in a roster: a text file, one name a line, or a CSV
     file, its ``name`` or ``student`` column (any case), else its first
 

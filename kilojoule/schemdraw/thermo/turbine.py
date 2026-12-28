@@ -1,5 +1,7 @@
 """ Turbine """
 
+from __future__ import annotations
+
 import numpy as np
 
 from schemdraw.elements import Element
@@ -9,6 +11,7 @@ from kilojoule.schemdraw.thermo.common import (
     turbine_large_length,
     turbine_xlength,
 )
+from typing import Any
 
 turb_small = turbine_small_length
 turb_large = turbine_large_length
@@ -23,7 +26,7 @@ class Turbine(Element):
     ``largemid`` and ``largebot``; and ``smallmid``. Its shaft has ``in``, ``out``, ``E`` and ``W``.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         """
         :param *args: passed through to `schemdraw.elements.Element`
         :param shaft: intended to draw a work shaft, per the class

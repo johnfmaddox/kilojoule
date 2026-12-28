@@ -13,10 +13,13 @@ import datetime as _dt
 import difflib
 import re
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, TYPE_CHECKING
 
 from ..settings._toml import Entry
 from ..rubric._frontmatter import front_matter_value, split_front_matter
+
+if TYPE_CHECKING:
+    from ..settings import _Notes
 
 #: an assignment file's keys
 ASSIGNMENT_KEYS = ("title", "date", "author", "profile", "problems", "appendix", "extra", "copies", "codes", "checks",
@@ -96,7 +99,7 @@ def yaml_error(text: str) -> Optional[tuple]:
     return None
 
 
-def check_course(path: Path, text: str, note):
+def check_course(path: Path, text: str, note: _Notes) -> None:
     """Note what's wrong with a course file"""
     from ._publish import KEYS, CourseFileError, _yaml, read_course_file
 
@@ -122,7 +125,7 @@ def check_course(path: Path, text: str, note):
         places[place] = entry.written
 
 
-def check_assignment(path: Path, text: str, note):
+def check_assignment(path: Path, text: str, note: _Notes) -> None:
     """Note what's wrong with an assignment file"""
     from ..assignments import _assignment as made
     from ..assignments._dealt import _Banks, _entry_slots, plan_deal

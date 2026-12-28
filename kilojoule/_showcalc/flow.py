@@ -30,9 +30,12 @@ the rewritten code reaches under the name :data:`HOOK`, which the caller
 puts in the namespace while the statement runs.
 """
 
+from __future__ import annotations
+
 import ast
 from dataclasses import dataclass
 from typing import Optional
+from collections.abc import Collection
 
 #: the name the rewritten statement calls its hooks by
 HOOK = "__kilojoule_showcalc__"
@@ -184,7 +187,8 @@ class _Instrument:
         return ast.copy_location(statement, node)
 
 
-def instrument(node: ast.If | ast.For | ast.While, equations=frozenset()) -> tuple[ast.Module, list[Site]]:
+def instrument(node: ast.If | ast.For | ast.While,
+               equations: Collection[int] = frozenset()) -> tuple[ast.Module, list[Site]]:
     """`node` rewritten with calls to the display hooks, and the sites the
     calls name (a call's first argument is its site's index)
 

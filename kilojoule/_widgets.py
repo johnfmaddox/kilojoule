@@ -1,8 +1,14 @@
 """What the widget browsers share (``kj.formulas.browse()``,
 ``kj.problems.browse()``): the install hint, a Copy button, quoting"""
 
+from __future__ import annotations
+
 import html
 import json
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .formulas._code import Code
 
 #: what to install for the widgets
 INSTALL = 'pip install "kilojoule[widgets]"  (or: uv add ipywidgets)'
@@ -20,7 +26,7 @@ _COPY_SCRIPT = (
 )
 
 
-def copy_button(code):
+def copy_button(code: str | Code) -> str:
     """HTML for a button that copies `code` to the clipboard"""
     if not code:
         return ""

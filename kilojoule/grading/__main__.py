@@ -24,7 +24,7 @@ def _some(text: str) -> int:
     return n
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or (argv[0] not in STEPS and argv[0] not in ("new", "status", "-h", "--help")):
         argv = ["status", *argv]

@@ -25,11 +25,14 @@ the limit $600\\ \\mathrm{K}$."
   indented like a docstring, as a ``%%kilojoule`` string is.
 """
 
+from __future__ import annotations
+
 import ast
 import inspect
 import numbers
 import re
 from string.templatelib import Interpolation, Template
+from typing import Any
 
 from . import unknowns
 from .equations import EquationEvaluator
@@ -98,7 +101,7 @@ def _debug_prefix(text, expression):
     return text[: match.start()], True
 
 
-def render(template, namespace) -> str:
+def render(template: str | Template, namespace: dict[str, Any]) -> str:
     """The Markdown for `template`, a :class:`~string.templatelib.Template`
 
     :param namespace: where a ``{x=}`` symbol's names are looked up

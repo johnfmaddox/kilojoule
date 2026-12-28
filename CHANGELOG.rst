@@ -37,6 +37,11 @@ kiloJoule now needs Python 3.14.
   (docs/solver.md, "Solving again in another cell"). A search warns about
   a value it uses that an earlier search worked out from the same design
   variable.
+- Every public function has type hints, so an editor can say what each
+  argument takes and what comes back. They were checked against the
+  values the test suite passes, which corrected some of the earlier ones:
+  ``Unknown()`` and ``Variable()`` can also give a plain symbol, and a
+  view factor's polygons can be quantities.
 - Fixed: ``plot_isobar``, ``plot_isotherm`` and the diagrams' other
   constant-property lines drew a straight segment from their end back to
   the saturation dome, and drew the parts of the line twice.

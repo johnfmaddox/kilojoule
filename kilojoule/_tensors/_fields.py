@@ -17,11 +17,14 @@ each coordinate given. How they're shown on a ``%%kilojoule`` line is
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 import numpy as np
 
 from . import _matrix
+
+if TYPE_CHECKING:
+    from ..units import Quantity
 
 
 class Coordinates:
@@ -120,7 +123,7 @@ class Coordinates:
             items[k] = variable
         return _matrix.collected(items)
 
-    def scale(self, place):
+    def scale(self, place: int) -> int:
         """The length per unit of the coordinate at `place` of the three:
         1, r, or r sin θ"""
         return 1
@@ -163,7 +166,7 @@ class Cylindrical(Coordinates):
         if "r" not in self.given:
             raise TypeError("kj.Cylindrical(...) needs its r")
 
-    def scale(self, place):
+    def scale(self, place: int) -> Quantity | float:
         return self.given["r"] if place == 1 else 1
 
 
@@ -189,7 +192,7 @@ class Spherical(Coordinates):
         if "phi" in self.given and "theta" not in self.given:
             raise TypeError("kj.Spherical(...) with a phi needs its theta, the angle from the z axis")
 
-    def scale(self, place):
+    def scale(self, place: int) -> Quantity | float:
         if place == 0:
             return 1
         r = self.given["r"]
@@ -197,7 +200,7 @@ class Spherical(Coordinates):
             return r
         return r*_sine(self.given["theta"])
 
-    def sine(self):
+    def sine(self) -> Quantity | float:
         """sin θ, or 1 with no θ"""
         return _sine(self.given["theta"]) if "theta" in self.given else 1
 
@@ -227,7 +230,7 @@ def _coordinates(coordinates, what) -> Coordinates:
                     f"kj.Cylindrical(r, theta, z) or kj.Spherical(r, theta, phi); not {coordinates!r}")
 
 
-def tidy(value):
+def tidy(value: Quantity | float) -> Quantity | float:
     """A derivative's value with its expression simplified: a number if no
     variable is left in it. One with an unknown function in it stays as it
     is, for the solver."""

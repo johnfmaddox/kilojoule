@@ -24,7 +24,10 @@ A reference, ``\\eqref{eq:first-law}`` (or ``\\ref{...}``), written outside
 comment the export turns back into the reference.
 """
 
+from __future__ import annotations
+
 import re
+from typing import Any
 
 #: the LaTeX comment after a tag that names its label
 TAG_COMMENT = "%kilojoule-label"
@@ -33,17 +36,17 @@ TAG_COMMENT = "%kilojoule-label"
 class Numbers:
     """The labels of one namespace (a notebook) and their numbers"""
 
-    def __init__(self, namespace):
+    def __init__(self, namespace: dict[str, Any]) -> None:
         self.namespace = namespace
         self.numbers = {}
 
-    def number(self, label) -> int:
+    def number(self, label: str) -> int:
         """`label`'s number, given the next one the first time it's seen"""
         if label not in self.numbers:
             self.numbers[label] = len(self.numbers) + 1
         return self.numbers[label]
 
-    def get(self, label):
+    def get(self, label: str) -> int | None:
         """`label`'s number, or ``None`` if it hasn't one yet"""
         return self.numbers.get(label)
 
@@ -51,7 +54,7 @@ class Numbers:
 _REGISTRIES = {}
 
 
-def registry(namespace) -> Numbers:
+def registry(namespace: dict[str, Any]) -> Numbers:
     """The :class:`Numbers` of `namespace`"""
     found = _REGISTRIES.get(id(namespace))
     if found is None or found.namespace is not namespace:
@@ -59,12 +62,12 @@ def registry(namespace) -> Numbers:
     return found
 
 
-def reset():
+def reset() -> None:
     """Forget every namespace's labels: numbering starts again from 1"""
     _REGISTRIES.clear()
 
 
-def tag(markdown, number, label) -> str:
+def tag(markdown: str, number: int, label: str) -> str:
     """`markdown`, a math block, with ``\\tag{number}`` and the label's
     comment at the end of its last line"""
     end = markdown.rfind("\n\\end{")
@@ -82,7 +85,7 @@ _MATH_RE = re.compile(
 )
 
 
-def references(text, numbers: Numbers) -> str:
+def references(text: str, numbers: Numbers) -> str:
     """`text` with each reference to a numbered label outside math,
     ``\\eqref{eq:x}`` or ``\\ref{eq:x}``, replaced by its number, "(3)" or
     "3", inside HTML comments that name it for the PDF export; a label

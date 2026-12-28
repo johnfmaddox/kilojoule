@@ -27,15 +27,22 @@
     CoolProp's models where CoolProp has them.
 """
 
+from __future__ import annotations
+
 import csv
 import re
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+from typing import TYPE_CHECKING
 
 from ..common import MissingPropertyError
 from ..references import Correlation, get as _ref
+
+if TYPE_CHECKING:
+    from .._lazy import LazyModule
+    from ..units import Quantity
 
 DATA = Path(__file__).resolve().parent.parent / "gas_data" / "nasa_transport.csv"
 
@@ -71,7 +78,7 @@ def _fits():
     return table
 
 
-def has(fluid, prop):
+def has(fluid: str, prop: str) -> bool:
     """True if NASA has a fit of `prop` ("V" or "C") for CoolProp's `fluid`"""
     return prop in _fits().get(fluid, {})
 
@@ -84,7 +91,7 @@ def _basis(text):
                     for i, w in enumerate(words) if w != "Et" or words[i + 1:i + 2] != ["Al"])
 
 
-def correlation(fluid, prop):
+def correlation(fluid: str, prop: str) -> Correlation:
     """The :class:`~kilojoule.references.Correlation` of `prop` ("V" or
     "C") for CoolProp's `fluid`"""
     species, basis, pieces = _fits()[fluid][prop]
@@ -126,7 +133,7 @@ fits each needs"""
 
 
 @lru_cache(maxsize=None)
-def coolprop_lacks(CP, fluid, prop):
+def coolprop_lacks(CP: LazyModule, fluid: str, prop: str) -> bool:
     """True if CoolProp has no model of `prop` ("V" or "C") for `fluid`.
     Asked once per fluid, at a dilute state: with arrays, CoolProp's error
     doesn't say why."""
@@ -138,13 +145,13 @@ def coolprop_lacks(CP, fluid, prop):
     return False
 
 
-def needed(CP, desired, fluid):
+def needed(CP: LazyModule, desired: str, fluid: str) -> bool:
     """True if a PropsSI call for `desired` needs a property CoolProp has
     no model of, so :func:`lookup` should answer it"""
     return any(coolprop_lacks(CP, fluid, prop) for prop in TRANSPORT.get(desired, ""))
 
 
-def lookup(CP, desired, PropsSI_args):
+def lookup(CP: LazyModule, desired: str, PropsSI_args: list[Quantity | str | np.ndarray | float]) -> float | np.ndarray:
     """Viscosity, conductivity or Prandtl number for a PropsSI call that
     needs a transport model CoolProp lacks (see :func:`needed`)
 
@@ -198,7 +205,7 @@ def _check_dilute(CP, fluid, inputs, what):
             f"density is {densest:.4g} kg/m^3.")
 
 
-def correlations(CP, fluid):
+def correlations(CP: LazyModule, fluid: str) -> dict[str, Correlation]:
     """The NASA fits realfluid uses for CoolProp's `fluid`, keyed "mu"
     and "k": those it has for properties CoolProp has no model of"""
     return {key: correlation(fluid, prop) for prop, key in (("V", "mu"), ("C", "k"))

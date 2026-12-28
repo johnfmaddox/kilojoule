@@ -21,8 +21,13 @@ from __future__ import annotations
 import difflib
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, TYPE_CHECKING
 
 from ._params import DefinitionNotFound, ParameterError, find_definition, params
+
+if TYPE_CHECKING:
+    from .organization._processes import ProcessTable
+    from .organization._states import QuantityTable
 
 __all__ = ["setup", "PRESETS", "COLUMNS", "PROCESS_COLUMNS", "DIFFERENCE_COLUMNS",
            "CONSTANT_PROPERTIES", "SPECIES_COLUMNS", "UNSHOWN_COLUMNS", "UNEXPORTED_COLUMNS",
@@ -117,13 +122,13 @@ _TEMPERATURE_ALIASES = {"C": "degC", "°C": "degC", "F": "degF", "°F": "degF", 
                         "rankine": "degR"}
 
 
-def legacy_unit_system(system, T):
+def legacy_unit_system(system: str, T: str) -> str:
     """The unit-system name the property modules use for `system` with
     temperatures in `T` (``"kSI"``, ``"degC"`` -> ``"kSI_C"``)"""
     return _LEGACY[system, T]
 
 
-def session_unit_system(default):
+def session_unit_system(default: str) -> str:
     """The unit system a new property object uses when not given one:
     ``setup()``'s units, or `default`, the module's own, before
     ``setup()`` has run"""
@@ -432,7 +437,7 @@ FULL_NAMES.update({
 })
 
 
-def full_names(exported=True):
+def full_names(exported: bool = True) -> list[str]:
     """Every column's full name, in the tables' order
 
     :param exported: leave out the ones ``from kilojoule.symbols import *``
@@ -443,7 +448,7 @@ def full_names(exported=True):
                                         *FLOW_COLUMNS] if key in FULL_NAMES]
 
 
-def short_name(full):
+def short_name(full: str) -> str:
     """The short name of a column's full name, by the nomenclature:
     ``"T"`` for ``"temperature"``, ``"Delta_h"`` for
     ``"Delta_specific_enthalpy"``, ``"H_in"`` for ``"enthalpy_in"``; or
@@ -460,7 +465,7 @@ def short_name(full):
     return short + full[len(start):]
 
 
-def short_names(full):
+def short_names(full: str) -> list[str]:
     """Every short name of a column's full name: its symbol's
     (:func:`short_name`), then one for each alias the nomenclature gives
     the full name it starts with (``"P"`` and ``"Delta_P"`` for an alias
@@ -510,7 +515,7 @@ def _table_names(table):
 _added = set()
 
 
-def bind_names(namespace=None):
+def bind_names(namespace: dict[str, Any] | None = None) -> tuple[list, list]:
     """Make every column's full name and its short name, by the
     nomenclature in effect, names for the column: on the package
     (``kj.rho is kj.density``), in :mod:`kilojoule.symbols`, in the
@@ -617,7 +622,7 @@ def _units_for(preset, system, T, column, kind):
     return _UNITS[system][kind]
 
 
-def make_states():
+def make_states() -> QuantityTable:
     """The ``states`` table that ``import kilojoule`` creates, with
     every column, and the thermo preset's columns shown, in kSI units
     with T in K, as ``kilojoule.templates.default`` had"""
@@ -630,7 +635,7 @@ def make_states():
     return table
 
 
-def make_processes(states):
+def make_processes(states: QuantityTable) -> ProcessTable:
     """The ``processes`` table that ``import kilojoule`` creates, with
     every column, and the thermo preset's columns shown, in kSI units
     (D57)
@@ -646,7 +651,7 @@ def make_processes(states):
     return table
 
 
-def process_units(column, unit_system):
+def process_units(column: str, unit_system: str) -> str:
     """The units of process column `column` (``"q"``, ``"Qdot_in"``,
     by its first part) in a property module's unit system (``"kSI_C"``),
     or ``None`` if it isn't one of :data:`PROCESS_COLUMNS`"""
@@ -657,7 +662,7 @@ def process_units(column, unit_system):
     return _UNITS[system][kind]
 
 
-def configure_processes(table, preset_name, system, T):
+def configure_processes(table: ProcessTable, preset_name: str, system: str, T: str) -> None:
     """Empty `table`, and give it the preset's process columns in
     `system`'s units, as :func:`configure_states` does for states"""
     from .organization import DifferenceColumn, FlowColumn, _difference_units
@@ -687,7 +692,7 @@ def configure_processes(table, preset_name, system, T):
     table.unit_system = legacy_unit_system(system, T)
 
 
-def configure_states(table, preset_name, system, T):
+def configure_states(table: QuantityTable, preset_name: str, system: str, T: str) -> None:
     """Empty `table` and give it the preset's columns, in `system`'s
     units with temperatures in `T`. Every column stays in the table, so
     a column outside the preset appears once it gets a value."""

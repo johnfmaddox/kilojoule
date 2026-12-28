@@ -20,6 +20,7 @@ import inspect
 import logging
 import sys
 from typing import Iterator, TextIO
+from collections.abc import Callable
 
 __all__ = ["debug_logging", "verbose_logging"]
 
@@ -81,7 +82,7 @@ def debug_logging(enabled: bool = True, stream: TextIO | None = None, name: str 
         logger.setLevel(previous_level)
 
 
-def verbose_logging(function):
+def verbose_logging(function: Callable) -> Callable:
     """Decorator: a call made with ``verbose=True`` shows the debug messages
     of the function's module while it runs (see :func:`debug_logging`)
 

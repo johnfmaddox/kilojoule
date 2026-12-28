@@ -1,9 +1,12 @@
 """ Compressor """
 
+from __future__ import annotations
+
 import numpy as np
 
 from schemdraw.elements import Element
 from schemdraw.segments import Segment
+from typing import Any
 
 comp_large = 3
 comp_small = 1.25
@@ -18,7 +21,7 @@ class Compressor(Element):
     ``largemid`` and ``largebot``; and ``smallmid``.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         """
         :param *args: passed through to `schemdraw.elements.Element`
         :param shaft: intended to draw a work shaft, per the class

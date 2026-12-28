@@ -7,9 +7,13 @@ temperatures and 3 pressures give 2 × 3 values), and a list of quantities,
 ``[qty(300, "K"), qty(350, "K")]``, is an array of them.
 """
 
+from __future__ import annotations
+
 import numbers
 
 import numpy as np
+from collections.abc import Callable
+from typing import Any
 
 
 def _magnitude(value):
@@ -20,7 +24,7 @@ def _is_quantity(value):
     return hasattr(value, "magnitude") and hasattr(value, "units")
 
 
-def as_array(value):
+def as_array(value: Any) -> Any:
     """`value`, or a list or tuple of quantities as one array quantity in
     the first one's units, and of numbers as an array
 
@@ -74,7 +78,7 @@ def _stacked(results, shape):
     return result
 
 
-def elementwise(lookup, kwargs, vectorized=False):
+def elementwise(lookup: Callable, kwargs: dict[str, Any], vectorized: bool = False) -> Any:
     """``lookup(**kwargs)``, with the array values among `kwargs`
     broadcast: the lookup's value at each element, as an array
 

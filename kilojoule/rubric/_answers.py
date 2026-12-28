@@ -28,7 +28,11 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional, TYPE_CHECKING
+from collections.abc import Collection
+
+if TYPE_CHECKING:
+    from ._notebook import RubricBuild
 
 #: the significant figures answers are hashed to (``solution_hash``'s default)
 SIGFIGS = 3
@@ -44,7 +48,7 @@ CHECKS = ("find", "none")
 SCHEMA = 1
 
 
-def value_record(value) -> Optional[dict]:
+def value_record(value: Any) -> Optional[dict]:
     """A value as a rubric item records it: ``{"base": magnitude in base
     units (a list for an array), "base_units": ..., "units": its display
     units}``, or ``None`` for a value that isn't a number or a quantity
@@ -229,7 +233,7 @@ def answer_line(target: str, record: dict) -> str:
     return line
 
 
-def answers_text(build, source_name: str, title: str = "") -> str:
+def answers_text(build: RubricBuild, source_name: str, title: str = "") -> str:
     """The answers file's text, from a
     :class:`~kilojoule.rubric._notebook.RubricBuild`"""
     name = title or source_name
@@ -259,7 +263,7 @@ def answers_text(build, source_name: str, title: str = "") -> str:
     return "\n".join(lines) + "\n"
 
 
-def read_answers(path) -> Dict[str, dict]:
+def read_answers(path: str | Path) -> Dict[str, dict]:
     """An answers file's items: item ID -> ``{"points", "label", "find"
     (a set of targets), "manual", "tol" (a share, or ``None``), "values"
     (target -> a quantity, a number, or an array)}``"""
@@ -291,7 +295,8 @@ def read_answers(path) -> Dict[str, dict]:
     return items
 
 
-def write_answers(notebook, answers=None, hashes=(), remove=(), build=None, title="") -> AnswersExport:
+def write_answers(notebook: str | Path, answers: str | Path | None = None, hashes: list[Path] = (),
+                  remove: Collection[Path] = (), build: RubricBuild | None = None, title: str = "") -> AnswersExport:
     """Write a solution's answers file and hash files (D137, D146), from
     the notebook as saved
 

@@ -216,11 +216,11 @@ def _unknown_property(arg):
 
 @verbose_logging
 def PropertyLookup(
-    desired,
-    unit_system=None,
-    verbose=False,
-    **kwargs,
-):
+    desired: str,
+    unit_system: str | None = None,
+    verbose: bool = False,
+    **kwargs: Any,
+) -> Quantity:
     """
     Each of the follow properties/parameters is expected to be a quantity with units
 
@@ -418,7 +418,8 @@ class Properties(PropertyNames):
     _label = "humidair.Properties"
 
     def __init__(self, p: Quantity | None = None, unit_system: str | None = None,
-                 aliases: dict[str, str | None] | None = None, convention: str | None = None) -> None:
+                 aliases: dict[str, str | None] | None = None,
+                 convention: str | conventions.Convention | None = None) -> None:
         self._set_aliases(aliases)
         self.substance = substances.get("humid air")
         self._convention = conventions.get(convention)
@@ -603,7 +604,7 @@ class Properties(PropertyNames):
         """Set the pressure a lookup uses unless it's given another"""
         self.__p = pressure
 
-    def temperature(self, *args, **kwargs):
+    def temperature(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Dry-bulb Temperature from two independent intensive properties
 
@@ -616,7 +617,7 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("T", **kwargs)
 
-    def wet_bulb_temperature(self, *args, **kwargs):
+    def wet_bulb_temperature(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Wet-bulb Temperature from two independent intensive properties
 
@@ -629,7 +630,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("T_wb", **kwargs)
 
-    def dew_point_temperature(self, *args, **kwargs):
+    def dew_point_temperature(self, *args: Quantity | float,
+                              **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Dew-point Temperature from two independent intensive properties
 
@@ -642,7 +644,7 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("T_dp", **kwargs)
 
-    def humidity_ratio(self, *args, **kwargs):
+    def humidity_ratio(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         humidity ratio from two independent intensive properties
 
@@ -655,7 +657,7 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("w", **kwargs)
 
-    def specific_volume(self, *args, **kwargs):
+    def specific_volume(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         mixture volume per unit of dry air from two independent intensive properties
 
@@ -668,7 +670,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("v", **kwargs)
 
-    def humid_air_specific_volume(self, *args, **kwargs):
+    def humid_air_specific_volume(self, *args: Quantity | float,
+                                  **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         mixture volume per unit of humid air from two independent intensive properties
 
@@ -681,7 +684,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("v_ha", **kwargs)
 
-    def water_specific_volume(self, *args, **kwargs):
+    def water_specific_volume(self, *args: Quantity | float,
+                              **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Deprecated: specific volume of liquid or vapor water, from two of its own
         properties (``v_w(T=T_1, x=0)``). Use a water object,
         ``realfluid.Properties("water")``, whose values carry their
@@ -691,7 +695,7 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs, water=True)
         return Quantity(self.water.v(**kwargs).to("m^3/kg").magnitude, "m^3/kg_water")
 
-    def specific_enthalpy(self, *args, **kwargs):
+    def specific_enthalpy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         enthalpy per unit dry air from two independent intensive properties
 
@@ -704,7 +708,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("h", **kwargs)
 
-    def humid_air_specific_enthalpy(self, *args, **kwargs):
+    def humid_air_specific_enthalpy(self, *args: Quantity | float,
+                                    **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         enthalpy per unit humid air from two independent intensive properties
 
@@ -717,7 +722,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("h_ha", **kwargs)
 
-    def water_specific_enthalpy(self, *args, **kwargs):
+    def water_specific_enthalpy(self, *args: Quantity | float,
+                                **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Deprecated: specific enthalpy of liquid or vapor water, from two of its own
         properties (``h_w(T=T_1, x=0)``). Use a water object,
         ``realfluid.Properties("water")``, whose values carry their
@@ -727,7 +733,7 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs, water=True)
         return Quantity(self.water.h(**kwargs).to("kJ/kg").magnitude, "kJ/kg_water")
 
-    def specific_entropy(self, *args, **kwargs):
+    def specific_entropy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         entropy per unit dry air from two independent intensive properties
 
@@ -740,7 +746,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("s", **kwargs)
 
-    def humid_air_specific_entropy(self, *args, **kwargs):
+    def humid_air_specific_entropy(self, *args: Quantity | float,
+                                   **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         entropy per unit humid air from two independent intensive properties
 
@@ -753,7 +760,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("s_ha", **kwargs)
 
-    def water_specific_entropy(self, *args, **kwargs):
+    def water_specific_entropy(self, *args: Quantity | float,
+                               **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Deprecated: specific entropy of liquid or vapor water, from two of its own
         properties (``s_w(T=T_1, x=0)``). Use a water object,
         ``realfluid.Properties("water")``, whose values carry their
@@ -763,7 +771,7 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs, water=True)
         return Quantity(self.water.s(**kwargs).to("kJ/kg/K").magnitude, "kJ/kg_water/K")
 
-    def relative_humidity(self, *args, **kwargs):
+    def relative_humidity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         relative humidity from two independent intensive properties
 
@@ -776,7 +784,7 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("rel_hum", **kwargs)
 
-    def water_mole_fraction(self, *args, **kwargs):
+    def water_mole_fraction(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         water mole fraction from two independent intensive properties
 
@@ -789,7 +797,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("Y", **kwargs)
 
-    def isobaric_specific_heat(self, *args, **kwargs):
+    def isobaric_specific_heat(self, *args: Quantity | float,
+                               **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         specific heat per unit dry air from two independent intensive properties
 
@@ -802,7 +811,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("cp", **kwargs)
 
-    def humid_air_isobaric_specific_heat(self, *args, **kwargs):
+    def humid_air_isobaric_specific_heat(self, *args: Quantity | float,
+                                         **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         specific heat per unit humid air from two independent intensive properties
 
@@ -815,7 +825,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("cp_ha", **kwargs)
 
-    def isochoric_specific_heat(self, *args, **kwargs):
+    def isochoric_specific_heat(self, *args: Quantity | float,
+                                **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         constant volume specific heat per unit dry air from two independent intensive properties
 
@@ -828,7 +839,8 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("cv", **kwargs)
 
-    def humid_air_isochoric_specific_heat(self, *args, **kwargs):
+    def humid_air_isochoric_specific_heat(self, *args: Quantity | float,
+                                          **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         constant volume specific heat per unit humid air from two independent intensive properties
 
@@ -841,7 +853,7 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("cv_ha", **kwargs)
 
-    def heat_capacity_ratio(self, *args, **kwargs):
+    def heat_capacity_ratio(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         ratio of specific heats, c_p/c_v, of the humid air from two independent intensive properties
         {also accessible as .gamma() and .heat_ratio()}
@@ -856,7 +868,7 @@ class Properties(PropertyNames):
         cv = self._lookup("cv_ha", **kwargs)
         return Quantity((cp / cv).to("").magnitude, "")
 
-    def thermal_conductivity(self, *args, **kwargs):
+    def thermal_conductivity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         thermal conductivity from two independent intensive properties
         {also accessible as .k() and .conductivity()}
@@ -870,7 +882,7 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("k", **kwargs)
 
-    def dynamic_viscosity(self, *args, **kwargs):
+    def dynamic_viscosity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         dynamic viscosity from two independent intensive properties
 
@@ -883,7 +895,7 @@ class Properties(PropertyNames):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("mu", **kwargs)
 
-    def kinematic_viscosity(self, *args, **kwargs):
+    def kinematic_viscosity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         kinematic viscosity, mu/rho = mu v_ha, from two independent intensive properties
 
@@ -898,7 +910,8 @@ class Properties(PropertyNames):
         v_ha = self._lookup("v_ha", **kwargs)
         return Quantity(mu.to("Pa*s").magnitude * v_ha.to("m^3/kg_humid_air").magnitude, "m^2/s")
 
-    def compressibility_factor(self, *args, **kwargs):
+    def compressibility_factor(self, *args: Quantity | float,
+                               **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Compressibility factor
 
@@ -957,7 +970,7 @@ class Properties(PropertyNames):
             **kwargs,
         )
 
-    def format_units(self, units, displaystyle=True):
+    def format_units(self, units: str, displaystyle: bool = True) -> str:
         """Render a units string as LaTeX for psychrometric-chart axis labels
 
         Abbreviates `_water`/`_dry_air` suffixes to `_w`/`_a`, renders `deg`
@@ -976,7 +989,7 @@ class Properties(PropertyNames):
             units = f"\\frac{{{match.group(1)}}}{{{match.group(2)}}}"
         return units
 
-    def rounded_array(self, val1, val2, n=20, spacing=None):
+    def rounded_array(self, val1: float, val2: float, n: int = 20, spacing: float | None = None) -> np.ndarray:
         """Build a "nice"-spaced array of tick values spanning `val1` to `val2`,
         for psychrometric chart gridlines
 
@@ -1120,22 +1133,22 @@ class Properties(PropertyNames):
     @functools.lru_cache()
     def cached_psychrometric_chart(
         self,
-        Tmin=None,
-        Tmax=None,
-        wmin=None,
-        wmax=None,
-        main_labels_color=None,
-        major_grid_style=None,
-        minor_grid_style=None,
-        n_h=15,
-        n_v=20,
-        h_isoline_style=None,
-        v_isoline_style=None,
-        rel_hum_isoline_style=None,
-        Twb_isoline_style=None,
-        unit_system=None,
-        **kwargs,
-    ):
+        Tmin: Quantity | None = None,
+        Tmax: Quantity | None = None,
+        wmin: Quantity | None = None,
+        wmax: Quantity | None = None,
+        main_labels_color: str | None = None,
+        major_grid_style: dict[str, Any] | None = None,
+        minor_grid_style: dict[str, Any] | None = None,
+        n_h: int = 15,
+        n_v: int = 20,
+        h_isoline_style: dict[str, Any] | None = None,
+        v_isoline_style: dict[str, Any] | None = None,
+        rel_hum_isoline_style: dict[str, Any] | None = None,
+        Twb_isoline_style: dict[str, Any] | None = None,
+        unit_system: str | None = None,
+        **kwargs: Any,
+    ) -> PropertyPlot:
         """Draw the full ASHRAE-style psychrometric chart; does the actual work
         for :meth:`psychrometric_chart`, which callers should use instead
 
@@ -1459,7 +1472,7 @@ class Properties(PropertyNames):
 
         return psych
 
-    def Ts_diagram(self, unit_system=None, saturation=False, **kwargs):
+    def Ts_diagram(self, unit_system: str | None = None, saturation: bool = False, **kwargs: Any) -> PropertyPlot:
         """Temperature-entropy diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -1472,9 +1485,8 @@ class Properties(PropertyNames):
             x="s", y="T", unit_system=unit_system, saturation=saturation, **kwargs
         )
 
-    def pv_diagram(
-        self, unit_system=None, saturation=None, log_x=None, log_y=None, **kwargs
-    ):
+    def pv_diagram(self, unit_system: str | None = None, saturation: bool | None = None, log_x: bool | None = None,
+                   log_y: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Pressure-specific volume diagram; see :meth:`property_diagram`
 
         .. note:: the `self.fluid == "Air"` branch below is dead code left
@@ -1509,7 +1521,7 @@ class Properties(PropertyNames):
             **kwargs,
         )
 
-    def Tv_diagram(self, unit_system=None, saturation=None, **kwargs):
+    def Tv_diagram(self, unit_system: str | None = None, saturation: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Temperature-specific volume diagram; see :meth:`property_diagram`
 
         .. note:: see the note on :meth:`pv_diagram` -- the `fluid == "Air"`
@@ -1529,7 +1541,7 @@ class Properties(PropertyNames):
             x="v", y="T", unit_system=unit_system, saturation=saturation, **kwargs
         )
 
-    def hs_diagram(self, unit_system=None, saturation=None, **kwargs):
+    def hs_diagram(self, unit_system: str | None = None, saturation: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Enthalpy-entropy diagram; see :meth:`property_diagram`
 
         .. note:: see the note on :meth:`pv_diagram` -- the `fluid == "Air"`
@@ -1549,7 +1561,7 @@ class Properties(PropertyNames):
             x="s", y="h", unit_system=unit_system, saturation=saturation, **kwargs
         )
 
-    def ph_diagram(self, unit_system=None, saturation=None, **kwargs):
+    def ph_diagram(self, unit_system: str | None = None, saturation: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Pressure-enthalpy diagram; see :meth:`property_diagram`
 
         .. note:: see the note on :meth:`pv_diagram` -- the `fluid == "Air"`
@@ -1569,7 +1581,7 @@ class Properties(PropertyNames):
             x="h", y="p", unit_system=unit_system, saturation=saturation, **kwargs
         )
 
-    def pT_diagram(self, unit_system=None, saturation=None, **kwargs):
+    def pT_diagram(self, unit_system: str | None = None, saturation: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Pressure-temperature diagram; see :meth:`property_diagram`
 
         .. note:: see the note on :meth:`pv_diagram` -- the `fluid == "Air"`
@@ -1591,16 +1603,16 @@ class Properties(PropertyNames):
 
 
 def LegacyPropertyPlot(
-    x=None,
-    y=None,
-    x_units=None,
-    y_units=None,
-    plot_type=None,
-    fluid=None,
-    saturation=False,
-    unit_system="SI_C",
-    **kwargs,
-):
+    x: str | None = None,
+    y: str | None = None,
+    x_units: str | None = None,
+    y_units: str | None = None,
+    plot_type: str | None = None,
+    fluid: str | None = None,
+    saturation: bool = False,
+    unit_system: str = "SI_C",
+    **kwargs: Any,
+) -> PropertyPlot:
     """Deprecated: builds a `Properties` instance and its `PropertyPlot` in one
     call, instead of `Properties(p=...).property_diagram(...)`
 

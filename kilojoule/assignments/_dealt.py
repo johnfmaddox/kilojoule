@@ -47,12 +47,15 @@ import os
 import random
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
 
 from ..rubric._render import ENTRY_OPTIONS, problem_entries
 from ._layout import (INSTRUCTOR_FOLDER, RUBRIC_FOLDER, STUDENT_FOLDER, answers_path, in_layout, rubric_path,
                       student_path)
 from ._problem import ProblemFolder
+
+if TYPE_CHECKING:
+    from ..problems._vary import Plan
 
 #: ``versions:`` for a different exam on each copy
 UNIQUE = "unique"
@@ -209,7 +212,7 @@ class Hand:
     version: str
     choices: Tuple[Choice, ...]
 
-    def choice(self, problem) -> Optional[Choice]:
+    def choice(self, problem: str) -> Optional[Choice]:
         """Its problem named `problem`: ``P1`` (or 1), an ID, or the
         problem's name; ``None`` if this copy doesn't have it"""
         text = str(problem).strip()
@@ -278,18 +281,18 @@ class Deal:
 # ------------------------------------------------------------ the file
 
 
-def assignment_name(manifest) -> str:
+def assignment_name(manifest: str | Path) -> str:
     """The assignment's name: its file's, less a ``-Rubric``"""
     return Path(manifest).stem.removesuffix("-Rubric")
 
 
-def map_path(manifest) -> Path:
+def map_path(manifest: str | Path) -> Path:
     """The page map of an assignment file, ``<name>-Worksheet.json``"""
     manifest = Path(manifest)
     return manifest.with_name(f"{assignment_name(manifest)}-Worksheet.json")
 
 
-def parse_versions(value, where: str = "versions") -> object:
+def parse_versions(value: str | list[str] | None, where: str = "versions") -> object:
     """``versions:`` as a list of letters, or :data:`UNIQUE`
 
     :param value: a count, ``unique`` (``per-copy`` means the same), or a
@@ -385,7 +388,7 @@ def _option(number: int, entry: str, manifest: Path, banks: _Banks) -> Choice:
     return Choice(number, entry, _rubric(source, outputs), source, "A", varied, pid, outputs, title)
 
 
-def read_slots(manifest, front=None) -> List[Slot]:
+def read_slots(manifest: str | Path, front: str | None = None) -> List[Slot]:
     """An assignment file's problem numbers, and the problems each may be
 
     :raises ValueError: for an entry that can't be read, an ID no bank
@@ -461,7 +464,8 @@ def _drawn(item: dict, version, first: int, manifest: Path, banks: _Banks) -> Li
             for k in range(count)]
 
 
-def plan_deal(manifest, count: int = 0, versions=None, front=None) -> Deal:
+def plan_deal(manifest: str | Path, count: int = 0, versions: str | list[str] | None = None,
+              front: str | None = None) -> Deal:
     """What each of `count` copies gets
 
     :param versions: instead of the file's ``versions:``
@@ -499,11 +503,11 @@ class DrawnValues:
     version's own if it's built, else its first draw's (which its checks
     may still reject, so a deal is planned again once they're built)"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._plans: Dict[Path, object] = {}
         self._values: Dict[Tuple[Path, str], tuple] = {}
 
-    def plan(self, source: Path):
+    def plan(self, source: Path) -> Plan:
         from ..problems._vary import read_plan
 
         if source not in self._plans:
@@ -656,7 +660,7 @@ class Dealt:
             found.setdefault(choice.number, {}).setdefault(choice.entry, choice)
         return {n: list(c.values()) for n, c in sorted(found.items())}
 
-    def hand(self, copy) -> Hand:
+    def hand(self, copy: str) -> Hand:
         """What copy `copy` was dealt
 
         :raises KeyError: for a number the map doesn't have
@@ -666,7 +670,7 @@ class Dealt:
         except KeyError:
             raise KeyError(f"copy {copy} isn't in {self.map.name}") from None
 
-    def row(self, choice: Choice):
+    def row(self, choice: Choice) -> str | int:
         """The problem number of a choice's rows in the score sheet: 1, or
         ``"1-2"`` for the second problem number 1 is drawn from"""
         found = [c.entry for c in self.options[choice.number]]
@@ -679,7 +683,7 @@ class Dealt:
         return " ".join(drawn + ([f"version {choice.version}"] if choice.varied else []))
 
 
-def read_dealt(path) -> Optional[Dealt]:
+def read_dealt(path: str | Path) -> Optional[Dealt]:
     """What an assignment's copies were dealt: from its page map
     (``<name>-Worksheet.json``) or its assignment file, whose map is
     beside it; ``None`` if there's no map, or every copy is the same"""
@@ -706,7 +710,7 @@ def read_dealt(path) -> Optional[Dealt]:
     return result
 
 
-def as_dealt(value) -> Optional[Dealt]:
+def as_dealt(value: str | Path | Dealt | None) -> Optional[Dealt]:
     """`value` as a :class:`Dealt`: one already, a page map or an
     assignment file
 
@@ -721,7 +725,8 @@ def as_dealt(value) -> Optional[Dealt]:
     return found
 
 
-def rubric_items(manifest, copy=None, deal: Optional[Deal] = None) -> List[Tuple[int, int, int, Choice]]:
+def rubric_items(manifest: str | Path, copy: str | None = None,
+                 deal: Optional[Deal] = None) -> List[Tuple[int, int, int, Choice]]:
     """The rubrics an assignment's combined rubric has, as ``(number, k,
     of, choice)``: the choice is the `k`-th of the `of` problems its
     number may be

@@ -10,12 +10,15 @@ Three kinds, in one list:
 - the plots and diagrams of :mod:`kilojoule.snippets`, as they are there.
 """
 
+from __future__ import annotations
+
 import base64
 import functools
 import io
 import json
 import re
 from dataclasses import dataclass
+from collections.abc import Collection
 
 from . import _property_finder as finder
 
@@ -55,7 +58,7 @@ class Plot:
     snippet: object = None  # one of kilojoule.snippets, shown and inserted as it is there
 
     @property
-    def words(self):
+    def words(self) -> str:
         return f"{self.name} {self.category} {self.description}".lower()
 
 
@@ -63,7 +66,7 @@ _STATES = Field("states", "states", "", "The states of the notebook's states tab
 _FLUID = Field("fluid", "fluid", "water", "A fluid's name or formula, as the Properties view lists them. A gas that's only an ideal gas is drawn as one.")
 
 
-def items():
+def items() -> tuple[Plot, ...]:
     """Every plot, in the list's order (the snippets are read each time: a course has its own)"""
     from kilojoule import snippets
 
@@ -90,14 +93,14 @@ def _built():
     return tuple(made)
 
 
-def get(id):
+def get(id: str) -> Plot:
     for plot in items():
         if plot.id == id:
             return plot
     raise ValueError(f"kiloJoule has no plot {id!r}")
 
 
-def find(text=""):
+def find(text: str = "") -> list[Plot]:
     """The plots with every word of `text` in a name, a category or what it's for"""
     words = text.lower().split()
     return [plot for plot in items() if all(word in plot.words for word in words)]
@@ -140,7 +143,7 @@ def _substance(text, models, what):
 # ---------------------------------------------------------------- drawing
 
 
-def draw(plot, values=None, live=False):
+def draw(plot: Plot, values: dict[str, str] | None = None, live: bool = False) -> dict[str, str]:
     """The plot as a picture, from what's typed: ``picture``, data an
     ``<img>`` shows, and ``message``, what there is to say of it or why it
     couldn't be drawn. Nothing of the notebook's is changed, and no figure
@@ -307,7 +310,8 @@ def _escape(text):
     return escape(text)
 
 
-def code(plot, values=None, kj="kj", cells=(), have=()):
+def code(plot: Plot, values: dict[str, str] | None = None, kj: str = "kj", cells: Collection[str] = (),
+         have: Collection[str] = ()) -> str:
     """The code that draws it, as a VS Code snippet (Tab goes through its
     names): with the line that loads the properties, if the notebook's
     `cells` don't have one, and the imports that aren't in `have`

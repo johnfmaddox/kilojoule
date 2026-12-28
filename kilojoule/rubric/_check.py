@@ -24,9 +24,12 @@ import shutil
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, TYPE_CHECKING
 
 from ._collect import MIME, SCHEMA
+
+if TYPE_CHECKING:
+    from ..assignments._dealt import Dealt
 
 GENERATED_BY = "kilojoule.rubric.check"
 #: the default pattern for a student's notebook for a problem
@@ -132,7 +135,7 @@ def _problem_name(problem) -> tuple:
     return str(problem), None
 
 
-def check_path(output, student, problem) -> Path:
+def check_path(output: str | Path, student: str | int, problem: str) -> Path:
     """Where a student's check of a problem goes: ``<output>/<student>-<problem>.json``"""
     return Path(output) / _UNSAFE.sub("_", f"{student}-{problem}.json")
 
@@ -151,7 +154,7 @@ def _current(path: Path, sha: str, anonymous: bool) -> bool:
             and bool(data.get("anonymous")) == anonymous)
 
 
-def run_check(notebook, kernel_name: Optional[str] = None, timeout: int = 60,
+def run_check(notebook: str | Path, kernel_name: Optional[str] = None, timeout: int = 60,
               files: Iterable = ()) -> tuple:
     """Run a notebook from the top in a fresh kernel and collect its
     values: ``(collected data or None, [CellError], failure text, [cells
@@ -252,9 +255,10 @@ def _dealt_names(dealt) -> List[str]:
     return [c.name if names.count(c.name) == 1 else c.id or f"P{c.number}" for c in found.values()]
 
 
-def check_submissions(students, problems=None, notebook: str = NOTEBOOK, output="Checks",
-                      kernel_name: Optional[str] = None, timeout: int = 60,
-                      again: bool = False, copies=None, dealt=None) -> CheckResult:
+def check_submissions(students: list[str | int] | None, problems: list[str | Path] | None = None,
+                      notebook: str = NOTEBOOK, output: str | Path = "Checks", kernel_name: Optional[str] = None,
+                      timeout: int = 60, again: bool = False, copies: str | dict[str, str] | None = None,
+                      dealt: str | Path | Dealt | None = None) -> CheckResult:
     """Run each student's notebook for each problem and collect its values
     (D138), into ``<output>/<student>-<problem>.json``
 
@@ -402,7 +406,7 @@ def _write(check: Check, sha: str, timeout: int, skipped: list):
     check.path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def read_check(path) -> Check:
+def read_check(path: str | Path) -> Check:
     """A check :func:`check_submissions` wrote"""
     path = Path(path)
     data = json.loads(path.read_text(encoding="utf-8"))

@@ -24,7 +24,13 @@ import csv
 import re
 import textwrap
 from pathlib import Path
-from typing import Dict, List
+from typing import Any, Dict, List, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import types
+    from ._autoscore import ItemMatch
+    from ._check import Check
+    from ._scores import Row
 
 #: a Checks page's name: ``<student>-<problem>-Checks.pdf``
 NOTE_SUFFIX = "-Checks.pdf"
@@ -49,12 +55,12 @@ _LINE = 0.19  # inches a line of body text takes
 _LABEL = 64  # characters of an item's label shown
 
 
-def note_path(folder, student, problem) -> Path:
+def note_path(folder: str | Path, student: str, problem: str) -> Path:
     """Where a student's Checks page for a problem goes"""
     return Path(folder) / _UNSAFE.sub("_", f"{student}-{problem}{NOTE_SUFFIX}")
 
 
-def result_kind(item) -> str:
+def result_kind(item: ItemMatch) -> str:
     """An item's result as the note and the summary give it"""
     return "manual" if item.correct and item.manual else item.kind
 
@@ -99,7 +105,8 @@ def _lines(student, problem, items, check, labels, version="", wrong="") -> List
     return lines
 
 
-def write_note(path, student, problem, items, check, labels, version="", wrong="") -> Path:
+def write_note(path: str | Path, student: str, problem: str, items: list[ItemMatch], check: Check,
+               labels: dict[str, str], version: str = "", wrong: str = "") -> Path:
     """Write a student's Checks page for a problem (one page or more)
 
     :param version: which problem and version the copy was dealt
@@ -155,7 +162,8 @@ def _letter(text) -> str:
     return text.rpartition("version ")[2] if "version " in text else ""
 
 
-def write_summary(path, matches, rows, versions=None) -> Path:
+def write_summary(path: str | Path, matches: dict[str, Any], rows: list[Row | types.SimpleNamespace],
+                  versions: dict[str, Any] | None = None) -> Path:
     """``summary.csv``: a row per valued item, a column per student, with
     each item's count of students correct
 

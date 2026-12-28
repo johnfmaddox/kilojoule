@@ -32,7 +32,7 @@ import itertools
 import logging
 import math
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import numpy as np
@@ -70,7 +70,7 @@ def tracking() -> bool:
 
 
 @contextlib.contextmanager
-def untracked():
+def untracked() -> Iterator[None]:
     """Calculate without uncertainties inside a ``with``: the values are
     the same, and nothing calculated has an uncertainty"""
     token = _untracked.set(True)
@@ -89,7 +89,7 @@ def perturbing() -> bool:
 
 
 @contextlib.contextmanager
-def quietly():
+def quietly() -> Iterator[None]:
     """Evaluate inside a ``with`` only for an uncertainty (:func:`perturbing`)"""
     token = _perturbing.set(True)
     try:

@@ -1,10 +1,13 @@
 """ Piston and Cylinder """
 
+from __future__ import annotations
+
 import numpy as np
 
 from schemdraw.elements import Element
 from schemdraw.segments import Segment
 from schemdraw.segments import SegmentArc
+from typing import Any
 
 piston_width = 3
 piston_height = 0.5
@@ -24,7 +27,7 @@ class Piston(Element):
        -- only via `from kilojoule.schemdraw.thermo.piston import Piston, Cylinder`.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         """
         :param *args: passed through to `schemdraw.elements.Element`
         :param width: piston width (Default value = 3, via `**kwargs`)
@@ -73,7 +76,7 @@ class Cylinder(Element):
     `center`
     """
 
-    def __init__(self, *args, stops=False, **kwargs):
+    def __init__(self, *args: Any, stops: bool = False, **kwargs: Any) -> None:
         """
         :param *args: passed through to `schemdraw.elements.Element`
         :param stops: intended to draw end stops on the cylinder, but

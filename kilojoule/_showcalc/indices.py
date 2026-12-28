@@ -6,16 +6,23 @@ side (:func:`target`); plain Python has no ``t`` to put it in. The
 arithmetic is :mod:`kilojoule._tensors._index`'s.
 """
 
+from __future__ import annotations
+
 import ast
 import copy
 
 import numpy as np
+from collections.abc import Callable, Sequence
+from typing import Any, TYPE_CHECKING
 
 from .._tensors import _fields, _index, _matrix
 from .._uncertainty import _infer
 
+if TYPE_CHECKING:
+    from .._tensors._index import Indexed
 
-def parts(node) -> list:
+
+def parts(node: ast.Subscript) -> list:
     """The indices of subscript `node`, each a node"""
     return list(node.slice.elts) if isinstance(node.slice, ast.Tuple) else [node.slice]
 
@@ -24,18 +31,18 @@ def _is_index(node, namespace) -> bool:
     return isinstance(node, ast.Name) and type(namespace.get(node.id)) is _index.Index
 
 
-def is_indexed(node, namespace) -> bool:
+def is_indexed(node: ast.AST, namespace: dict[str, Any]) -> bool:
     """Whether `node` is a subscript with a ``kj.Index`` in it,
     ``sigma[i, j]`` or ``sigma[i, 0]``"""
     return isinstance(node, ast.Subscript) and any(_is_index(part, namespace) for part in parts(node))
 
 
-def uses(node, namespace) -> bool:
+def uses(node: ast.AST, namespace: dict[str, Any]) -> bool:
     """Whether expression `node` has index notation in it"""
     return any(is_indexed(child, namespace) for child in ast.walk(node))
 
 
-def names_index(node, namespace) -> bool:
+def names_index(node: ast.expr, namespace: dict[str, Any]) -> bool:
     """Whether expression `node`, an assignment's right side, is what
     index notation is written with: ``kj.Index("i j")``, or
     ``kj.kronecker`` for a name of the notebook's own"""
@@ -51,7 +58,7 @@ def names_index(node, namespace) -> bool:
     return value is _index.Index if call else isinstance(value, _index.Kronecker | _index.LeviCivita)
 
 
-def target(node, namespace):
+def target(node: ast.Assign, namespace: dict[str, Any]) -> ast.Subscript | None:
     """The target of assignment `node`, ``t[i]``, if it's in index
     notation, else ``None``
 
@@ -77,12 +84,12 @@ def target(node, namespace):
     return only
 
 
-def order(node, namespace) -> tuple:
+def order(node: ast.Subscript, namespace: dict[str, Any]) -> tuple:
     """The names of the indices of target `node`"""
     return tuple(namespace[part.id].name for part in parts(node))
 
 
-def as_name(node, only):
+def as_name(node: ast.Assign, only: ast.Subscript) -> tuple[ast.Assign, str]:
     """``(node, source)``: assignment `node` with the name of its target
     `only` in the target's place, and the code that runs it"""
     new = copy.copy(node)
@@ -101,7 +108,7 @@ def _differential(node, namespace):
     return None
 
 
-def check(node, namespace):
+def check(node: ast.expr, namespace: dict[str, Any]) -> None:
     """Raise ``ValueError`` if an index is in a term of expression `node`
     more than twice: ``a[j]*b[j]*c[j]`` doesn't say which two are summed"""
 
@@ -151,20 +158,20 @@ def _edge(node, side):
                 return node
 
 
-def touch(left, right, namespace) -> bool:
+def touch(left: ast.expr, right: ast.expr, namespace: dict[str, Any]) -> bool:
     """Whether the product `left`*`right` puts two factors with indices
     side by side, written with no sign between them: σ_ij n_j"""
     return is_indexed(_edge(left, "right"), namespace) and is_indexed(_edge(right, "left"), namespace)
 
 
-def subscript(texts) -> str:
+def subscript(texts: list[str]) -> str:
     """The indices `texts`, LaTeX, as one subscript: ``ij``, or with
     commas if one has more than one character"""
     single = all(len(text) == 1 or (text.startswith("\\") and text[1:].isalpha()) for text in texts)
     return (" " if single else ",").join(texts)
 
 
-def value_latex(value) -> str:
+def value_latex(value: Indexed) -> str:
     """An :class:`~kilojoule._tensors._index.Indexed` value as LaTeX: its array
     with its indices as a subscript"""
     from ..display import array_latex, name_to_latex
@@ -323,7 +330,7 @@ class _Writer:
         return ast.BinOp(left, ast.Add(), right)
 
 
-def written_out(sides, names, namespace, values) -> list:
+def written_out(sides: list[ast.expr], names: Sequence[str], namespace: dict[str, Any], values: Callable) -> list:
     """For each element of a line in index notation, ``(index, [code for
     each side])``: the sides with their sums written out
 

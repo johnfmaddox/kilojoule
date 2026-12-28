@@ -67,10 +67,16 @@ import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional, TYPE_CHECKING, Union
 
 from ..problems._vary import version_state
 from ..rubric._frontmatter import split_front_matter
+
+if TYPE_CHECKING:
+    import datetime
+    from ..assignments._dealt import AssignedProblem
+    from ..assignments._problem import ProblemFolder
+    from ..settings import _Notes
 
 #: the clone's list of the files publishing wrote
 MANIFEST = ".kilojoule-published.json"
@@ -248,7 +254,7 @@ def _version_options(options: dict, where: str):
     return None, False
 
 
-def read_course_file(path, text=None, note=None) -> CourseFile:
+def read_course_file(path: str | Path, text: str | None = None, note: _Notes | None = None) -> CourseFile:
     """Read a course file (see the module's description)
 
     :param text: what it says, if that isn't saved yet
@@ -380,7 +386,7 @@ def _is_assignment(path: Path) -> bool:
     return front_matter_value(front, "problems") is not None
 
 
-def wanted_version(problem, entry: Entry) -> Optional[str]:
+def wanted_version(problem: AssignedProblem | ProblemFolder, entry: Entry) -> Optional[str]:
     """The letter of the version of `problem` an entry publishes, or
     ``None`` for the problem as written
 
@@ -588,7 +594,7 @@ class NeededVersion:
         return f"{self.problem.folder.name}: version {self.letter}, {what[self.state]} ({self.entry.written})"
 
 
-def course_versions(course_file) -> List[NeededVersion]:
+def course_versions(course_file: Path) -> List[NeededVersion]:
     """The versions of problems a course file publishes (``version:``,
     ``vary: offering``), released or not, and whether each is built"""
     course = read_course_file(course_file)
@@ -730,7 +736,8 @@ def _readme(course: CourseFile) -> bytes:
     return text.encode("utf-8")
 
 
-def publish(course_file, on=None, write=True, commit=True, overwrite=False, lock=True, clone=None) -> PublishResult:
+def publish(course_file: str | Path, on: str | datetime.date | None = None, write: bool = True, commit: bool = True,
+            overwrite: bool = False, lock: bool = True, clone: str | Path | None = None) -> PublishResult:
     """Publish a course file's released entries to its repository's local
     clone (see the module's description)
 

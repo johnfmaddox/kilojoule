@@ -13,10 +13,16 @@
     ``kj.Sources()`` lists kiloJoule with this reference (feature 19).
 """
 
+from __future__ import annotations
+
 import logging
 import re
 from functools import lru_cache
 from pathlib import Path
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from . import Reference
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +32,7 @@ __all__ = ["path", "metadata", "reference", "parse"]
 REPOSITORY = "https://github.com/johnfmaddox/kilojoule"
 
 
-def path():
+def path() -> Path:
     """CITATION.cff: the package's copy (an installed wheel), else the
     repository's (a checkout or an editable install), else ``None``"""
     package = Path(__file__).resolve().parent.parent
@@ -37,7 +43,7 @@ def path():
 
 
 @lru_cache(maxsize=None)
-def metadata():
+def metadata() -> dict[str, Any]:
     """CITATION.cff's fields as a dict (empty if it can't be read)"""
     found = path()
     if found is None:
@@ -50,7 +56,7 @@ def metadata():
         return {}
 
 
-def parse(text):
+def parse(text: str) -> dict[str, Any]:
     """The fields of a CITATION.cff, as a dict
 
     Reads the part of YAML such a file uses: ``key: value`` at the top
@@ -121,7 +127,7 @@ def _initials(given):
     return " ".join(f"{part[0]}." for part in re.split(r"[\s.]+", given) if part)
 
 
-def reference():
+def reference() -> Reference:
     """kiloJoule as a :class:`~kilojoule.references.Reference`, from
     CITATION.cff: its authors, the year and version of the release it
     names, its license and repository; keyed by the first author's

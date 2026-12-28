@@ -32,11 +32,18 @@
     ``kilojoule/substance_data/nasa9.csv``.
 """
 
+from __future__ import annotations
+
 import csv
 import functools
 from importlib import resources
 
 import numpy as np
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..mixtures import Mixture
+    from ..substances import Substance
 
 R = 8.314472  # kJ/(kmol K), the value NASA's fits were made with
 P0 = 100.0  # kPa, the standard-state pressure of the fits
@@ -53,7 +60,8 @@ class Species:
     ``T_min`` and ``T_max`` (K; NaN for a species with no fit).
     """
 
-    def __init__(self, name, condensed, M, hf, fits, T_assigned=None):
+    def __init__(self, name: str, condensed: bool, M: float, hf: float, fits: list[tuple[float, float, tuple, tuple]],
+                 T_assigned: float | None = None) -> None:
         self.name = name
         self.condensed = condensed
         self.M = M
@@ -91,21 +99,21 @@ class Species:
         i = np.searchsorted(self._bounds, T, side="right")
         return T, self._a[i], self._b[i]
 
-    def cp(self, T):
+    def cp(self, T: float | np.ndarray) -> float | np.ndarray:
         """Molar c_p at T, kJ/(kmol K)"""
         T, a, _ = self._coefficients(T)
         a = np.moveaxis(a, -1, 0)
         return R * (a[0] / T**2 + a[1] / T + a[2] + a[3] * T + a[4] * T**2
                     + a[5] * T**3 + a[6] * T**4)
 
-    def h(self, T):
+    def h(self, T: float | np.ndarray) -> float | np.ndarray:
         """Molar enthalpy at T, kJ/kmol, including the enthalpy of formation"""
         T, a, b = self._coefficients(T)
         a, b = np.moveaxis(a, -1, 0), np.moveaxis(b, -1, 0)
         return R * T * (-a[0] / T**2 + a[1] * np.log(T) / T + a[2] + a[3] * T / 2
                         + a[4] * T**2 / 3 + a[5] * T**3 / 4 + a[6] * T**4 / 5 + b[0] / T)
 
-    def s(self, T):
+    def s(self, T: float | np.ndarray) -> float | np.ndarray:
         """Absolute molar entropy at T and 1 bar, kJ/(kmol K)"""
         T, a, b = self._coefficients(T)
         a, b = np.moveaxis(a, -1, 0), np.moveaxis(b, -1, 0)
@@ -131,7 +139,7 @@ def _species():
             for name, (condensed, M, hf, fits, T_assigned) in rows.items()}
 
 
-def species(name):
+def species(name: str) -> Species:
     """The NASA species of that name
 
     :raises KeyError: if NASA has no such species
@@ -178,7 +186,7 @@ class IdealGas:
         mole fractions (normalized here)
     """
 
-    def __init__(self, components):
+    def __init__(self, components: str | dict[str, float]) -> None:
         if isinstance(components, str):
             components = {components: 1.0}
         total = sum(components.values())
@@ -199,7 +207,7 @@ class IdealGas:
         self._mixing = -R * sum(x * np.log(x) for x in self.y.values())  # kJ/(kmol K)
 
     @classmethod
-    def of(cls, substance):
+    def of(cls, substance: str | Mixture | Substance) -> IdealGas:
         """The ideal gas of a registry substance: its NASA gas, or for a
         mixture such as air, its components
 
@@ -233,56 +241,56 @@ class IdealGas:
                              f"{self.T_max:g} K, not {bad:g} K")
         return T
 
-    def cp_molar(self, T):
+    def cp_molar(self, T: float | np.ndarray) -> float | np.ndarray:
         """c_p, kJ/(kmol K)"""
         return _float(self._sum("cp", self._check(T)))
 
-    def cv_molar(self, T):
+    def cv_molar(self, T: float | np.ndarray) -> float | np.ndarray:
         """c_v = c_p - R, kJ/(kmol K)"""
         return _float(self._sum("cp", self._check(T)) - R)
 
-    def gamma(self, T):
+    def gamma(self, T: float | np.ndarray) -> float | np.ndarray:
         """c_p/c_v"""
         cp = self._sum("cp", self._check(T))
         return _float(cp / (cp - R))
 
-    def h_molar(self, T):
+    def h_molar(self, T: float | np.ndarray) -> float | np.ndarray:
         """Enthalpy, kJ/kmol, including the enthalpy of formation"""
         return _float(self._sum("h", self._check(T)))
 
-    def u_molar(self, T):
+    def u_molar(self, T: float | np.ndarray) -> float | np.ndarray:
         """Internal energy h - R T, kJ/kmol"""
         T = self._check(T)
         return _float(self._sum("h", T) - R * T)
 
-    def so_molar(self, T):
+    def so_molar(self, T: float | np.ndarray) -> float | np.ndarray:
         """Entropy at 1 bar, kJ/(kmol K), with the entropy of mixing"""
         return _float(self._sum("s", self._check(T)) + self._mixing)
 
-    def s_molar(self, T, p):
+    def s_molar(self, T: float | np.ndarray, p: float | np.ndarray) -> float | np.ndarray:
         """Entropy at T and p (kPa), kJ/(kmol K)"""
         p = np.asarray(p, float)
         if np.any(p <= 0):
             raise ValueError(f"an ideal gas's entropy needs a positive pressure, not {p.min():g} kPa")
         return _float(self._sum("s", self._check(T)) + self._mixing - R * np.log(p / P0))
 
-    def T_from_h_molar(self, h):
+    def T_from_h_molar(self, h: float | np.ndarray) -> float | np.ndarray:
         """The temperature at which the molar enthalpy is h"""
         return self._solve_T(lambda T: self._sum("h", T), lambda T: self._sum("cp", T), h,
                              "a molar enthalpy of")
 
-    def T_from_u_molar(self, u):
+    def T_from_u_molar(self, u: float | np.ndarray) -> float | np.ndarray:
         """The temperature at which the molar internal energy is u"""
         return self._solve_T(lambda T: self._sum("h", T) - R * T,
                              lambda T: self._sum("cp", T) - R, u, "a molar internal energy of")
 
-    def T_from_s_molar(self, s, p):
+    def T_from_s_molar(self, s: float | np.ndarray, p: float | np.ndarray) -> float | np.ndarray:
         """The temperature at which the molar entropy at p (kPa) is s"""
         target = np.asarray(s, float) - self._mixing + R * np.log(np.asarray(p, float) / P0)
         return self._solve_T(lambda T: self._sum("s", T), lambda T: self._sum("cp", T) / T,
                              target, "an entropy at 1 bar of")
 
-    def p_from_s_molar(self, s, T):
+    def p_from_s_molar(self, s: float | np.ndarray, T: np.ndarray) -> float | np.ndarray:
         """The pressure (kPa) at which the molar entropy at T is s"""
         T = self._check(T)
         return _float(P0 * np.exp((self._sum("s", T) + self._mixing - np.asarray(s, float)) / R))

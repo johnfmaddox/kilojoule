@@ -21,8 +21,11 @@ from . import pd
 
 if TYPE_CHECKING:
     from ..reactions import Reaction
+    from ..substances import Substance
+    from ._columns import SubstanceColumn
+    from ._states import _Row
 
-def process_id(key):
+def process_id(key: Any) -> str:
     """The ID a process index names: ``'2-3'`` for ``(2, 3)`` or
     ``'2-3'``, the name itself for a process named for its equipment
     (``'comp'``)"""
@@ -33,7 +36,7 @@ def process_id(key):
     return str(key)
 
 
-def process_states(pid):
+def process_states(pid: str) -> tuple[str, str] | None:
     """The two states a process ID names, ``('2', '3')`` for ``'2-3'``,
     or ``None`` for a name such as ``'comp'``"""
     parts = pid.split(_SEPARATOR)
@@ -130,7 +133,7 @@ class ProcessColumn(Column):
     def __repr__(self):
         return f"<kilojoule.ProcessColumn for {self.property_symbol}>"
 
-    def set_units(self, units=None, display=None):
+    def set_units(self, units: str | None = None, display: str | None = None) -> None:
         """As for :class:`Column`; the units of a column ``setup()`` gives
         the processes table (``q``, ``Wdot``) come from its kind of
         quantity when not given"""
@@ -151,20 +154,20 @@ class ProcessColumn(Column):
             return ColumnRange(self, self.states)
         return super().__getitem__(item)
 
-    def entry_index(self, key):
+    def entry_index(self, key: str) -> str:
         """An entry's index as Python code: ``2, 3`` or ``'comp'``"""
         return _process_text(key)
 
     def _key(self, item):
         return process_id(item)
 
-    def index_text(self, key):
+    def index_text(self, key: str) -> str:
         """``2,3`` for process ``'2-3'``, as in ``q[2,3]``"""
         pair = process_states(key)
         return key if pair is None else ",".join(pair)
 
     @property
-    def states(self):
+    def states(self) -> list[str]:
         """The processes the column has a value for, in the table's order"""
         if self.table is not None:
             return [pid for pid in self.table.rows if pid in self.dict]
@@ -225,7 +228,7 @@ def _difference_units(column):
     return column.units
 
 
-def has_difference(column) -> bool:
+def has_difference(column: Column | SubstanceColumn) -> bool:
     """Whether a states column's property has a change over a process:
     a column with units that aren't dimensionless, other than a
     substance's constants (M, R, c_v, c_p)"""
@@ -271,7 +274,8 @@ def _molar_mass(states, state):
     return M if isinstance(M, Quantity) else None
 
 
-def weighted(states, state, value, basis, units=None):
+def weighted(states: QuantityTable, state: str, value: Quantity | None, basis: str,
+             units: str | None = None) -> Quantity | None:
     """A per-amount `value` of `state` times the state's own amount,
     ``m[2]*h[2]`` (`basis` ``"amount"``) or ``mdot[2]*h[2]`` (``"rate"``),
     in `units`; or ``None`` if the state has no amount that fits
@@ -307,7 +311,7 @@ _MOLAR = {"u": (None, "u_molar", False), "h": ("h_molar", "h_molar", False),
 _R_MOLAR = Quantity(8.31446261815324, "kJ/kmol/K")
 
 
-def species_terms(states, state, source):
+def species_terms(states: QuantityTable, state: str, source: str) -> list[tuple[Substance, Quantity, Quantity]] | None:
     """``[(substance, N_i, ū_i or h̄_i, s̄_i, ḡ_i)]`` for a state's species
     rows (D66): each species' value from the state's ``h_molar``,
     ``s_molar`` or ``g_molar`` row if it has one (a value looked up in a
@@ -346,7 +350,8 @@ def species_terms(states, state, source):
     return terms
 
 
-def species_sum(states, state, source, basis, units=None):
+def species_sum(states: QuantityTable, state: str, source: str, basis: str,
+                units: str | None = None) -> Quantity | None:
     """Σ N_i·ū_i (h̄_i, s̄_i, ḡ_i) over a state's species rows, from
     :func:`species_terms`, so the sums across a reaction compare (D66)
 
@@ -410,7 +415,7 @@ class DifferenceColumn(ProcessColumn):
             return None
         return table.states_table.dict.get(self.source)
 
-    def difference(self, process):
+    def difference(self, process: str | tuple[int, int]) -> Quantity | None:
         """The states' difference for a process, ``h[3] - h[2]``, or
         ``None`` if a state doesn't have the property (or the table
         doesn't fill differences in)
@@ -458,7 +463,7 @@ class DifferenceColumn(ProcessColumn):
             value = weighted(states, state, intensive, basis, source.units)
         return value
 
-    def refresh(self):
+    def refresh(self) -> None:
         """Fill in the states' difference for each process of the table"""
         for pid in self.computed:
             self.dict.pop(pid, None)
@@ -520,13 +525,13 @@ class DifferenceColumn(ProcessColumn):
         return super().__contains__(item)
 
     @property
-    def states(self):
+    def states(self) -> list[str]:
         self.refresh()
         return super().states
 
     processes = states
 
-    def items(self):
+    def items(self) -> list[tuple[str, Any]]:
         self.refresh()
         return super().items()
 
@@ -567,7 +572,7 @@ class FlowColumn(DifferenceColumn):
         return f"<kilojoule.FlowColumn for {self.property_symbol}>"
 
     @property
-    def shown_when_filled(self):
+    def shown_when_filled(self) -> bool:
         """A change (``Delta_H``) shows once filled, as D60's do; a sum
         over inlets or outlets (``H_in``) once the notebook uses it, so a
         cycle's processes don't each show m·h of their states"""
@@ -594,7 +599,7 @@ class FlowColumn(DifferenceColumn):
             self.table._show(self.property_symbol)
         return value
 
-    def difference(self, process):
+    def difference(self, process: str | tuple[int, int]) -> Quantity | None:
         """Its value for a process, from the states, or ``None``"""
         source = self._source()
         if source is None:
@@ -633,10 +638,10 @@ class PathColumn(Column):
     its first state to its last, as plots draw it (``'isentropic'``,
     ``'isobaric'``)"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(PATH)
 
-    def set_units(self, units=None, display=None):
+    def set_units(self, units: str | pint.Unit | None = None, display: str | None = None) -> None:
         self.units = None
         self.display_units = None
 
@@ -662,31 +667,31 @@ class ProcessRow(dict):
     with its ``ID``. A plot draws it from its states:
     ``Ts.plot_process(processes[2, 3])``."""
 
-    def __init__(self, table, pid, entries):
+    def __init__(self, table: ProcessTable, pid: str, entries: dict[str, Quantity | str]) -> None:
         super().__init__(entries)
         self.table = table
         self.process = pid
 
     @property
-    def state_ids(self):
+    def state_ids(self) -> tuple[str, str] | None:
         """The IDs of its first and last states, ``('2', '3')``, or
         ``None`` for a named process given none (:meth:`ProcessTable.add`)
         or one with several inlets or outlets"""
         return self.table.state_ids(self.process)
 
     @property
-    def reaction(self):
+    def reaction(self) -> Reaction:
         """Its :class:`kilojoule.reactions.Reaction`, or ``None`` (D66)"""
         return self.table.reaction(self.process)
 
     @property
-    def inlets(self):
+    def inlets(self) -> tuple[str, str]:
         """The IDs of its inlet states, ``('F', 'A')``, or ``()``"""
         streams = self.table.streams(self.process)
         return streams[0] if streams else ()
 
     @property
-    def outlets(self):
+    def outlets(self) -> tuple[str, ...]:
         """The IDs of its outlet states, ``('P',)``, or ``()``"""
         streams = self.table.streams(self.process)
         return streams[1] if streams else ()
@@ -710,12 +715,12 @@ class ProcessRow(dict):
         return states[state]
 
     @property
-    def begin(self):
+    def begin(self) -> _Row:
         """Its first state, as a dict (``states[2]``)"""
         return self._state(0)
 
     @property
-    def end(self):
+    def end(self) -> _Row:
         """Its last state, as a dict (``states[3]``)"""
         return self._state(1)
 
@@ -1101,7 +1106,7 @@ class ProcessTable(QuantityTable):
         self._reactions.clear()
         self._reaction_rows.clear()
 
-    def to_dict(self) -> dict[str, dict[str, Quantity]]:
+    def to_dict(self) -> dict[str, dict[str, Any]]:
         """The table's values as a dict of dicts
 
         :returns: each column's values by process, by the column's name

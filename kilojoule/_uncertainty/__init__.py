@@ -18,6 +18,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import numpy as np
+    from ..units import Quantity
+
 #: whether uncertainties are followed at all (``uncertainty.track``)
 track = True
 
@@ -32,7 +38,7 @@ properties = True
 TYPED = ("last digit", "half digit", "exact")
 
 
-def dimensionless(value):
+def dimensionless(value: float | np.ndarray) -> Quantity:
     """A dimensionless quantity of a number"""
     from ..units import Quantity
 

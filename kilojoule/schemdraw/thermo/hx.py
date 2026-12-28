@@ -1,9 +1,12 @@
 """ Heat Exchanger """
 
+from __future__ import annotations
+
 import numpy as np
 
 from schemdraw.elements import Element
 from schemdraw.segments import Segment
+from typing import Any
 
 turb_large = 2.5
 turb_small = 1
@@ -22,8 +25,8 @@ class HX(Element):
     """
 
     def __init__(
-        self, w: float = 0, h: float = 0, passes: int = 1, coils: bool = True, **kwargs
-    ):
+        self, w: float = 0, h: float = 0, passes: int = 1, coils: bool = True, **kwargs: Any
+    ) -> None:
         """
         :param w: box width (Default value = 0, resolves to 3)
         :param h: box height (Default value = 0, resolves to `passes`)

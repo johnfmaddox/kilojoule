@@ -341,7 +341,7 @@ def _link(grading: Grading) -> Optional[Step]:
     return _made(grading, step, grading.path(NAMED_TOTALS).is_file())
 
 
-def status_text(folder=".") -> str:
+def status_text(folder: str | Path = ".") -> str:
     """:func:`status`, as the command line prints it"""
     grading = read_grading(folder.folder if isinstance(folder, Grading) else folder)
     lines = [f"{grading.name}, in {grading.folder}"]

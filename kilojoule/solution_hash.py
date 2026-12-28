@@ -34,6 +34,8 @@ from typing import TYPE_CHECKING, Any, Sequence
 
 if TYPE_CHECKING:
     from .organization import ColumnRange
+    import pint
+    import types
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +62,7 @@ _sol_kind_descriptions = {
 }
 
 
-def build_legend(kinds=None):
+def build_legend(kinds: set[str] | None = None) -> str:
     """Build the LaTeX ``align*`` legend mapping each check symbol to its
     meaning, restricted to `kinds`.
 
@@ -112,7 +114,7 @@ class IncorrectValueError(QuietError):
     pass
 
 
-def quiet_hook(kind, message, traceback):
+def quiet_hook(kind: type[BaseException], message: BaseException, traceback: types.TracebackType | None) -> None:
     """`sys.excepthook` replacement (installed below) that prints
     `QuietError` subclasses as a plain one-line message instead of a full
     traceback, so a failed solution check doesn't bury a notebook in noise
@@ -133,9 +135,8 @@ sys.excepthook = quiet_hook
 
 
 @verbose_logging
-def hashq(
-    obj, units=None, sigfigs=None, round_machine_zero=True, verbose=True, **kwargs
-):
+def hashq(obj: Any, units: str | pint.Unit | None = None, sigfigs: int | None = None, round_machine_zero: bool = True,
+          verbose: bool = True, **kwargs: Any) -> tuple[str, str, dict[str, Any]]:
     """Hash a value's magnitude (in base units, rounded to `sigfigs`) so it
     can be compared for equality without exposing the actual value
 
@@ -219,7 +220,8 @@ def _is_column(value):
     return isinstance(value, Column)
 
 
-def str_to_sol_list(sol_list, namespace=None):
+def str_to_sol_list(sol_list: str | list[str | dict[str, Quantity | str] | ColumnRange],
+                    namespace: dict[str, Any] | None = None) -> list[str | dict[str, Quantity | str]]:
     """Split a delimited string of variable names into a list, if given one
 
     Tries comma, then semicolon, then space as the delimiter (first one
@@ -304,19 +306,19 @@ def check_solutions(sol_list: str | Sequence | ColumnRange, n_col: int = 3, name
 
 @verbose_logging
 def check_solution(
-    name,
-    value=None,
-    units=None,
-    sigfigs=None,
-    namespace=None,
-    prefix="",
-    filename=default_hash_filename,
-    verbose=False,
-    raise_error=False,
-    single_check=True,
-    legend=False,
-    **kwargs,
-):
+    name: str,
+    value: Any = None,
+    units: str | pint.Unit | None = None,
+    sigfigs: int | None = None,
+    namespace: dict[str, Any] | None = None,
+    prefix: str = "",
+    filename: str = default_hash_filename,
+    verbose: bool = False,
+    raise_error: bool = False,
+    single_check: bool = True,
+    legend: bool = False,
+    **kwargs: Any,
+) -> tuple[str, str | None]:
     """Check one value's hash against the stored solution hash and display
     (or return) a correct/partial/incorrect indicator
 
@@ -423,7 +425,7 @@ def check_solution(
         return result_str_body, kind
 
 
-def read_solution_hashes(filename=default_hash_filename):
+def read_solution_hashes(filename: str = default_hash_filename) -> dict[str, Any]:
     """Load the stored hash database from disk
 
     :param filename: path to the hash database file (Default value = ".solution_hashes")
@@ -505,18 +507,18 @@ def store_solutions(
 
 @verbose_logging
 def store_solution(
-    name,
-    value=None,
-    units=None,
-    sigfigs=default_sigfigs,
-    append=False,
-    namespace=None,
-    prefix="",
-    filename=default_hash_filename,
-    round_machine_zero=True,
-    verbose=False,
-    **kwargs,
-):
+    name: str,
+    value: Any = None,
+    units: str | pint.Unit | None = None,
+    sigfigs: int | None = default_sigfigs,
+    append: bool = False,
+    namespace: dict[str, Any] | None = None,
+    prefix: str = "",
+    filename: str = default_hash_filename,
+    round_machine_zero: bool = True,
+    verbose: bool = False,
+    **kwargs: Any,
+) -> None:
     """Store the hash of a value
 
     Generate a hash of the value stored in `name` and store that hash in a file
@@ -575,7 +577,7 @@ def store_solution(
         json.dump(hash_db, f, indent=4)
 
 
-def read_solution_hash(key, filename=default_hash_filename):
+def read_solution_hash(key: str, filename: str = default_hash_filename) -> dict[str, Any]:
     """Look up one entry from the stored hash database
 
     :param key: database key to look up, i.e. `prefix + name`
@@ -586,7 +588,7 @@ def read_solution_hash(key, filename=default_hash_filename):
     return hashes[key]
 
 
-def get_notebook_filename():
+def get_notebook_filename() -> str | None:
     """Get the current notebook's filename from the environment (CoCalc or
     JupyterHub), split into `(directory, filename)`
 
@@ -605,7 +607,7 @@ def get_notebook_filename():
     return filename
 
 
-def export_html(show_code=False, capture_output=True, **kwargs):
+def export_html(show_code: bool = False, capture_output: bool = True, **kwargs: Any) -> None:
     """Deprecated: warns that this has moved to :func:`kilojoule.export.export_html`
 
     :param show_code: unused, kept for signature compatibility (Default value = False)

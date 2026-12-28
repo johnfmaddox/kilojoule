@@ -30,6 +30,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
+from collections.abc import Callable
 
 #: what a name is replaced with in a notebook graded by number
 COPY_LABEL = "Copy {copy}"
@@ -51,7 +52,7 @@ class LinkResult:
         return "\n".join(lines)
 
 
-def read_covers(path, require_names: bool = True) -> Dict[str, str]:
+def read_covers(path: str | Path, require_names: bool = True) -> Dict[str, str]:
     """The copy numbers and names in a covers list (``covers.csv``, from
     :func:`kilojoule.assignments.sort_scans`, with the names typed in from
     the covers; or a roster's ``<name>-Copies.csv``)
@@ -145,7 +146,7 @@ def notebook_copy(nb: dict) -> Optional[str]:
     return None
 
 
-def name_replacer(names, number: str):
+def name_replacer(names: list[str], number: str) -> Callable:
     """A function giving a text with each of `names` (also as ``First
     Last``) replaced by ``Copy <number>``"""
     variants = sorted({v for n in names for v in _variants(n)}, key=len, reverse=True)
@@ -211,7 +212,8 @@ def _fill(pattern, **fields) -> str:
     return text
 
 
-def link_scores(copies, totals=None, output=None, files=None, covers_pdf=None) -> LinkResult:
+def link_scores(copies: str | Path, totals: str | Path | None = None, output: str | Path | None = None,
+                files: dict[str | Path, str | Path] | None = None, covers_pdf: str | Path | None = None) -> LinkResult:
     """Join copy numbers back to names after grading
 
     :param copies: the covers list (``covers.csv`` with names typed in),

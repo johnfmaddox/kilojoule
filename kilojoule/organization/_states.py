@@ -283,7 +283,7 @@ class QuantityTable:
         """Whether the table has a state: ``'2s' in states``"""
         return str(state) in self.rows
 
-    def add_to_namespace(self, namespace=None):
+    def add_to_namespace(self, namespace: dict[str, Any] | None = None) -> None:
         """Add table column names to local namespace as primary variables"""
         if namespace is None:
             namespace = get_caller_namespace()
@@ -291,7 +291,7 @@ class QuantityTable:
             namespace[column] = self.dict[column]
 
     def add_property(
-        self, property: str, units: str | None = None, unit_system: str | None = None,
+        self, property: str, units: str | pint.Unit | None = None, unit_system: str | None = None,
         add_to_namespace: bool | dict | None = None,
     ) -> Column:
         """Add a column to the table::
@@ -697,7 +697,7 @@ class QuantityTable:
             display(HTML(result))
         return result
 
-    def to_dict(self) -> dict[str, dict[str, Quantity]]:
+    def to_dict(self) -> dict[str, dict[str, Any]]:
         """The table's values as a dict of dicts
 
         :returns: each column's values by state, by the column's name
@@ -853,7 +853,7 @@ class QuantityTable:
 
     @verbose_logging
     def fix(self, state: str | int | None = None, source: Any = None, *known: Column | Quantity,
-            **known_by_name: Quantity) -> FixReport:  # D34 (the arguments' order), D35 (what's stored)
+            **known_by_name: Quantity | float) -> FixReport:  # D34 (the arguments' order), D35 (what's stored)
         """Fix a state: look up its other properties from the ones it
         has::
 

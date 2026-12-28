@@ -8,6 +8,8 @@ values it shows. See :mod:`kilojoule._showcalc` for how the stages fit
 together.
 """
 
+from __future__ import annotations
+
 import ast
 import contextlib
 import contextvars
@@ -15,12 +17,19 @@ import copy
 import logging
 import numbers
 from dataclasses import dataclass
+from collections.abc import Iterator
+from typing import TYPE_CHECKING
 
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
 from . import calculus, indices, nabla, unknowns
 from .._tensors import _fields, _index, _matrix
 from .. import styles
+
+if TYPE_CHECKING:
+    from .cancels import _Evaluator
+    from .equations import EquationEvaluator
+    from .evaluate import Evaluator, Outcome
 
 logger = logging.getLogger(__name__)
 
@@ -294,7 +303,8 @@ class Renderer:
         (:attr:`atoms`), as on a ``#=`` line (roadmap D41, D42)
     """
 
-    def __init__(self, evaluator, lines: list, roles: bool = True, forms: bool = False):
+    def __init__(self, evaluator: _Evaluator | EquationEvaluator | Evaluator, lines: list, roles: bool = True,
+                 forms: bool = False) -> None:
         # the display settings (multiplication_symbol, upright_multichar_names,
         # ...) and naming helpers live in kilojoule.display and are read at
         # render time, so changing them there takes effect
@@ -332,7 +342,7 @@ class Renderer:
         self._form_bound = frozenset()
 
     @contextlib.contextmanager
-    def binding(self, names):
+    def binding(self, names: set[str]) -> Iterator[None]:
         """Render with `names` bound by a display form (:mod:`.forms`):
         never in the ``known`` role, and shown as written in the
         substituted form"""
@@ -345,7 +355,7 @@ class Renderer:
             self._bound, self._form_bound = saved
 
     @contextlib.contextmanager
-    def canceled(self, term):
+    def canceled(self, term: ast.expr) -> Iterator[None]:
         """Render `term`, a canceled one: a calculated line doesn't read
         its names, so one that isn't defined is a symbol rather than an
         unknown, and it may have display forms (``cancel(d(E)/d(t))``)
@@ -416,7 +426,7 @@ class Renderer:
 
     # ------------------------------------------------------------------ values
 
-    def numeric_text(self, outcome, code: str, node=None, shown=False) -> str:
+    def numeric_text(self, outcome: Outcome, code: str, node: ast.expr | None = None, shown: bool = False) -> str:
         """A value as LaTeX: an expression that refers to an undefined name
         shows as its code, any other error as ``??``
 
@@ -470,7 +480,7 @@ class Renderer:
         outcome = self.evaluator.outcome(node)
         return outcome.value if outcome.ok else None
 
-    def name_latex(self, code: str, outcome) -> str:
+    def name_latex(self, code: str, outcome: Outcome) -> str:
         """A variable as a symbol: the value's own ``.latex`` if it has one
         (constants such as ``gravity``), else built from the name"""
         if outcome.ok:
@@ -487,8 +497,8 @@ class Renderer:
         self,
         node: ast.AST,
         *,
-        nested_attr=False,
-        in_fn_call=False,
+        nested_attr: bool = False,
+        in_fn_call: bool = False,
     ) -> Rendered:
         """Render an expression
 
@@ -1205,7 +1215,7 @@ class Renderer:
         # `{:}` so the colon isn't spaced as a relation
         return Rendered("{:}".join(p.symbolic for p in parts), "{:}".join(p.numeric for p in parts))
 
-    def process_entry(self, node):
+    def process_entry(self, node: ast.expr) -> tuple[ast.Constant, ast.Constant, str] | None:
         """For ``processes[2, 3, 'path']``, an entry of the processes table
         named by its process and column: the index nodes of the process's
         two states and the column's name; else ``None``"""
@@ -1411,7 +1421,7 @@ class Renderer:
             full = None
         return None if full is None else self._display.name_to_latex(full)
 
-    def code_form(self, node) -> str | None:
+    def code_form(self, node: ast.AST) -> str | None:
         """``"d"`` or ``"at"`` for a call of ``kj.d`` or ``kj.at`` (the
         kilojoule module under any name), which a code line shows as a
         ``#=`` line shows ``d`` and ``at`` (roadmap feature 4, D100,
@@ -1681,7 +1691,7 @@ class Renderer:
         :meth:`_index_range`"""
         return self._index_range(generator.target, generator.iter, generator.ifs)
 
-    def loop_range(self, target, iterable) -> str:
+    def loop_range(self, target: ast.Name, iterable: ast.expr) -> str:
         """The values a ``for`` loop's variable takes, as a sum writes
         its index: ``i = 1, \\ldots, 11`` for ``range(1, 12)``, else
         ``i \\in \\mathrm{comps}``"""
@@ -1889,7 +1899,7 @@ def _condition_latex(renderer, node: ast.AST, operators=None) -> str:
             return _with_value(renderer, node)
 
 
-def since_text(renderer, test: ast.AST, holds: bool) -> str:
+def since_text(renderer: Renderer, test: ast.AST, holds: bool) -> str:
     """The Markdown line that introduces a branch: ``Since $Re = 27483 \\ge
     2300$:``
 
@@ -1912,7 +1922,7 @@ def since_text(renderer, test: ast.AST, holds: bool) -> str:
     return f"Since ${_with_value(renderer, test)}$:"
 
 
-def with_index_values(target: ast.AST, names: set, evaluator) -> ast.AST:
+def with_index_values(target: ast.AST, names: set, evaluator: EquationEvaluator | Evaluator) -> ast.AST:
     """A copy of an assignment target in which each subscript index that
     reads one of the variables `names` (a loop's) is its value, so that
     ``psi[state]`` shows as :math:`\\psi_1` in the pass where `state` is 1,
@@ -2036,10 +2046,9 @@ def loop_blocks(header: list, passes: list) -> list:
     return blocks
 
 
-def assemble_equation(
-    lhs_symbolic, mid_symbolic, rhs, lhs_numeric, progression, iscomplex, stages=None, box=False, tex=None,
-    emph=False,
-):
+def assemble_equation(lhs_symbolic: str, mid_symbolic: str, rhs: Rendered, lhs_numeric: str, progression: bool,
+                      iscomplex: bool, stages: str | None = None, box: bool = False, tex: dict[str, str] | None = None,
+                      emph: bool = False) -> str:
     """The LaTeX block for an assignment: the target, then the stages
     shown, each skipped if it's the same as the one before (the rule the
     rubric uses, :func:`kilojoule.rubric._notebook.equation`)

@@ -21,6 +21,9 @@
     Nowacki under the GUST Font License; ``font_data/NOTICE.md`` says
     where the complete family is.
 """
+
+from __future__ import annotations
+
 import logging
 from pathlib import Path
 
@@ -43,7 +46,7 @@ class _LowTimestampFilter(logging.Filter):
         return "timestamp seems very low" not in record.getMessage()
 
 
-def paths():
+def paths() -> list[Path]:
     """The bundled font files, sorted.
 
     :returns: a list of :class:`pathlib.Path`
@@ -51,7 +54,7 @@ def paths():
     return sorted(FONT_DIR.glob("*.otf"))
 
 
-def register():
+def register() -> str:
     """Add the bundled fonts to matplotlib's font list, once per session,
     and return the family name to use in ``rcParams["font.family"]``.
 

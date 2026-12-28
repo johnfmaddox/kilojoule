@@ -74,6 +74,8 @@
     vector.
 """
 
+from __future__ import annotations
+
 import difflib
 import re
 from dataclasses import dataclass
@@ -245,7 +247,7 @@ class Style:
                 f"use one of {', '.join(map(repr, SHADES))}")
 
     @classmethod
-    def of(cls, value) -> "Style":
+    def of(cls, value: dict[str, str] | Style | None) -> "Style":
         """`value` as a style: a :class:`Style`; a dict with ``color``,
         ``decoration``, ``mark``, ``mark_color``, ``mark_position`` and
         ``size`` (any can be left out, as in a TOML file); or ``None``,

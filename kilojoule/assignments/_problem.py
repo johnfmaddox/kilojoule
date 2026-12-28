@@ -27,7 +27,7 @@ import os
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 
 from ._layout import (GENERATED_FOLDERS, INSTRUCTOR_FOLDER, SOLUTION_FOLDER, SOLUTION_SUFFIX, STUDENT_FOLDER,
                       answers_path, default_checks, in_layout, rubric_folder, rubric_path, solution_path, source_of, student_path)
@@ -35,6 +35,10 @@ from ._record import problem_record, sha256
 from ._run import RunError, run_notebook
 from ._student import StudentExport, export_student
 from ._worksheet import WorksheetExport, export_worksheet
+
+if TYPE_CHECKING:
+    from ..rubric._answers import AnswersExport
+    from ._solution import SolutionExport
 
 #: never a problem's source
 _NOT_SOURCES = {".ipynb_checkpoints"}
@@ -97,7 +101,7 @@ def _sources(folder: Path) -> List[Path]:
     return sorted(p for p in folder.glob("*.ipynb") if p.is_file())
 
 
-def find_problem(path) -> ProblemFolder:
+def find_problem(path: str | Path) -> ProblemFolder:
     """The problem folder `path` names: the folder, one of the folders
     ``build`` writes in it, its source notebook, or a notebook ``build``
     wrote
@@ -123,7 +127,7 @@ def find_problem(path) -> ProblemFolder:
     return ProblemFolder(path, found[0], found[0].stem)
 
 
-def is_problem(path) -> bool:
+def is_problem(path: str | Path) -> bool:
     """Whether `path` is a problem folder in the layout: one notebook at
     its top, with an ``Instructor`` folder or a ``problem.toml`` beside it"""
     if not Path(path).is_dir():
@@ -211,7 +215,7 @@ class ProblemBuild:
         return "\n".join(lines)
 
 
-def execute_in_place(notebook, kernel_name=None, timeout=600) -> List[str]:
+def execute_in_place(notebook: str | Path, kernel_name: str | None = None, timeout: int = 600) -> List[str]:
     """Run a notebook from the top in its own folder and save it with
     its outputs, in the JSON style it had. The kernel gets the notebook's
     path in ``KILOJOULE_NOTEBOOK``, so its ``kj.export_html()`` cells work

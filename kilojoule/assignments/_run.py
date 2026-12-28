@@ -50,7 +50,7 @@ class RunError:
         return f"cell {self.cell} ({self.first_line}): {self.name}: {self.value}{note}"
 
 
-def run_notebook(path, kernel_name: Optional[str] = None, timeout: int = 600) -> List[RunError]:
+def run_notebook(path: str | Path, kernel_name: Optional[str] = None, timeout: int = 600) -> List[RunError]:
     """Run a notebook from the top in a fresh kernel, in a copy of its
     folder so nothing it writes lands beside it, going on past errors
 

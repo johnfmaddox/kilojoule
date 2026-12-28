@@ -93,7 +93,7 @@ def _dimensionless(x):
 
 
 @_carried
-def I_0(x: Quantity | float) -> float | np.ndarray:
+def I_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """Modified Bessel function of the first kind, order 0
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -104,7 +104,7 @@ def I_0(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def I_1(x: Quantity | float) -> float | np.ndarray:
+def I_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """Modified Bessel function of the first kind, order 1
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -115,7 +115,7 @@ def I_1(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def I_2(x: Quantity | float) -> float | np.ndarray:
+def I_2(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """Modified Bessel function of the first kind, order 2
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -126,7 +126,7 @@ def I_2(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def K_0(x: Quantity | float) -> float | np.ndarray:
+def K_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """Modified Bessel function of the second kind, order 0
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -137,7 +137,7 @@ def K_0(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def K_1(x: Quantity | float) -> float | np.ndarray:
+def K_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """Modified Bessel function of the second kind, order 1
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -148,7 +148,7 @@ def K_1(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def J_0(x: Quantity | float) -> float | np.ndarray:
+def J_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """Bessel function of the first kind, order 0
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -159,7 +159,7 @@ def J_0(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def J_1(x: Quantity | float) -> float | np.ndarray:
+def J_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """Bessel function of the first kind, order 1
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -170,7 +170,7 @@ def J_1(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def Y_0(x: Quantity | float) -> float | np.ndarray:
+def Y_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """Bessel function of the second kind, order 0
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -181,7 +181,7 @@ def Y_0(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def Y_1(x: Quantity | float) -> float | np.ndarray:
+def Y_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """Bessel function of the second kind, order 1
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -192,7 +192,7 @@ def Y_1(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def erf(x: Quantity | float) -> float | np.ndarray:
+def erf(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """The error function
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -203,7 +203,7 @@ def erf(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def erfc(x: Quantity | float) -> float | np.ndarray:
+def erfc(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """The complementary error function, 1 - erf(x)
 
     :param x: where to evaluate it: a number, or a quantity whose units
@@ -214,7 +214,7 @@ def erfc(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def erfinv(y: Quantity | float) -> float | np.ndarray:
+def erfinv(y: Quantity | float | np.ndarray) -> float | np.ndarray:
     """The inverse error function: the x for which erf(x) = y
 
     :param y: the error function's value, between -1 and 1
@@ -224,7 +224,7 @@ def erfinv(y: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def ierfc(x: Quantity | float) -> float | np.ndarray:
+def ierfc(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """The integral of the complementary error function from x to
     infinity, exp(-x²)/√π - x erfc(x)
 
@@ -240,7 +240,7 @@ def ierfc(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def Gamma(x: Quantity | float) -> float | np.ndarray:
+def Gamma(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """The gamma function, Γ(x), which is (x - 1)! for a whole number x
 
     It's written with a capital: ``gamma`` is the ratio of specific
@@ -254,7 +254,7 @@ def Gamma(x: Quantity | float) -> float | np.ndarray:
 
 
 @_carried
-def exp1(x: Quantity | float) -> float | np.ndarray:
+def exp1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
     """The exponential integral E₁(x), the integral of exp(-t)/t from x
     to infinity
 
@@ -273,7 +273,7 @@ _C_2 = 14387.768775
 
 
 @_carried
-def blackbody_fraction(lambda_T: Quantity | float) -> float | np.ndarray:
+def blackbody_fraction(lambda_T: Quantity | float | np.ndarray) -> float | np.ndarray:
     """The fraction of a blackbody's emission at wavelengths shorter than
     λ, F(0→λ)
 

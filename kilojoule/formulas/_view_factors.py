@@ -16,9 +16,15 @@
     quadrature.
 """
 
+from __future__ import annotations
+
 import numpy as np
 
 from kilojoule._lazy import scipy
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..units import Quantity
 
 
 def _plain(x):
@@ -71,7 +77,9 @@ def _perpendicular(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2):
     return float(_corners(_perpendicular_term, (x_1, x_2), (y_1, y_2), (eta_1, eta_2), (xi_1, xi_2)))
 
 
-def parallel_rectangles(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2, z):
+def parallel_rectangles(x_1: Quantity | float, x_2: Quantity | float, y_1: Quantity | float, y_2: Quantity | float,
+                        xi_1: Quantity | float, xi_2: Quantity | float, eta_1: Quantity | float,
+                        eta_2: Quantity | float, z: float) -> float | np.ndarray:
     """View factor from the rectangle x_1 to x_2 by y_1 to y_2 to the
     rectangle xi_1 to xi_2 by eta_1 to eta_2 in a parallel plane a distance
     z away; x and xi are along one axis, y and eta along the other, from
@@ -79,7 +87,9 @@ def parallel_rectangles(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2, z):
     return _broadcast(_parallel, x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2, z)
 
 
-def perpendicular_rectangles(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2):
+def perpendicular_rectangles(x_1: Quantity | float, x_2: Quantity | float, y_1: Quantity | float, y_2: Quantity | float,
+                             xi_1: Quantity | float, xi_2: Quantity | float, eta_1: Quantity | float,
+                             eta_2: Quantity | float) -> float:
     """View factor from the rectangle x_1 to x_2 by y_1 to y_2 to the
     rectangle xi_1 to xi_2 by eta_1 to eta_2 in a perpendicular plane; x
     and xi are each rectangle's distances from the line where the planes
@@ -197,7 +207,7 @@ def _edge_pair(edge_i, edge_j):
     return value
 
 
-def polygons(vertices_i, vertices_j):
+def polygons(vertices_i: np.ndarray, vertices_j: np.ndarray) -> tuple[float, float, float]:
     """View factor from one flat polygon to another with nothing between
     them, each given by its corners in order (rows of x, y, z in the same
     units). Each faces the side the other's center is on; a part of either

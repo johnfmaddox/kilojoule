@@ -42,17 +42,30 @@ Nothing here runs unless the solver is on: ``solver.enabled``, or
 ``%%kilojoule --solve`` (D33).
 """
 
+from __future__ import annotations
+
 import ast
 import contextvars
 import logging
 import math
 import threading
 from dataclasses import dataclass, field, replace
+from collections.abc import Callable, Sequence
+from typing import Any, TYPE_CHECKING
 
 from .._tensors import _index, _matrix
 from .._uncertainty import _core as _uncertainty
 from . import calculus as _calculus
 from . import unknowns as _unknowns
+
+if TYPE_CHECKING:
+    import sympy
+    import types
+    from .._tensors._matrix import MixedArray
+    from ..organization._columns import Column, SpeciesKey
+    from ..organization._processes import DifferenceColumn, FlowColumn, ProcessColumn
+    from ..units import Quantity
+    from .unknowns import Cell, Indexed, Registry
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +122,7 @@ class CellRef:
         return f"cell [{self.count}]" if self.count is not None else "another cell"
 
 
-def current_cell(tree) -> CellRef:
+def current_cell(tree: ast.Module | None) -> CellRef:
     """The :class:`CellRef` of the cell running now, whose parsed code
     is `tree`"""
     key = count = None
@@ -211,7 +224,7 @@ class Relation:
             text += f" of {self.cell.text()}"
         return text
 
-    def codes(self):
+    def codes(self) -> tuple[types.CodeType, types.CodeType]:
         if self._code is None:
             self._code = tuple(
                 None if side is None else compile(ast.Expression(side), "<solver>", "eval")
@@ -233,7 +246,10 @@ def _load(node):
     return node
 
 
-def relation(lhs, rhs, variables, namespace, registry, line, statement, values=None, target=None, op=None):
+def relation(lhs: ast.expr, rhs: str | ast.expr, variables: list[str | Cell | Indexed], namespace: dict[str, Any],
+             registry: Registry, line: int, statement: str,
+             values: tuple[Quantity | MixedArray | sympy.Basic | float, Any] | None = None,
+             target: str | Cell | Indexed | None = None, op: str | None = None) -> Relation:
     """A :class:`Relation` ``lhs == rhs``, with the unknowns `variables`
 
     :param lhs: the left side, an expression (an assignment's target)
@@ -347,7 +363,7 @@ def _vector_elements(vectors) -> dict:
     return found
 
 
-def expand(rel, namespace) -> list:
+def expand(rel: Relation, namespace: dict[str, Any]) -> list:
     """`rel` as scalar equations: each element of a matrix equation, with
     the elements it has as its variables (roadmap feature 25). One with no
     vector in it is as it is."""
@@ -393,13 +409,14 @@ def _trial_indices(rel, namespace) -> list:
     return [None] if side is None else [index for index, _ in _matrix.elements(side)]
 
 
-def is_open(name, registry) -> bool:
+def is_open(name: str | Element | Cell | Indexed, registry: Registry) -> bool:
     """Whether variable `name` has no value yet: a vector's element, while
     the vector is an unknown"""
     return (name.base if isinstance(name, Element) else name) in registry.entries
 
 
-def assembled(value, values):
+def assembled(value: Quantity | MixedArray,
+              values: dict[str | Element, Quantity] | _Known) -> Quantity | MixedArray | None:
     """Unknown vector `value` with the numbers `values` (:class:`Element`
     or name -> value) for its unknowns, or ``None`` if one is missing"""
     import numpy as np
@@ -498,7 +515,7 @@ class _Known(dict):
         return current(name, self.namespace)
 
 
-def given(name, value, line, statement) -> Relation:
+def given(name: str | Cell, value: Quantity | float, line: int, statement: str) -> Relation:
     """The relation of an assignment that gave `name`, an unknown from an
     earlier line, the known `value` (D31)"""
     return Relation(None, None, (name,), {}, line=line, statement=statement, source=statement,
@@ -677,7 +694,7 @@ def _sized(lhs, rhs):
 _MISSING = object()
 
 
-def current(name, namespace):
+def current(name: str | Element | Cell, namespace: dict[str, Any]) -> Any:
     """The value variable `name` has now, or ``_MISSING``"""
     if isinstance(name, _unknowns.Cell):
         column = name.column
@@ -703,7 +720,8 @@ def current(name, namespace):
 _TRIAL = contextvars.ContextVar("kilojoule_solver_trial", default=None)
 
 
-def trial_entry(column, state, frame):
+def trial_entry(column: Column | DifferenceColumn | FlowColumn | ProcessColumn, state: str | SpeciesKey,
+                frame: types.FrameType) -> Quantity | None:
     """The trial value of table entry ``column[state]`` if the code at
     `frame` is a residual being evaluated, else ``None``"""
     trial = _TRIAL.get()
@@ -746,7 +764,7 @@ class Variable:
     """what its default bounds come from (``"a quality"``), if it has
     them and no declared ones"""
 
-    def quantity(self, magnitude):
+    def quantity(self, magnitude: float) -> Quantity | float:
         """`magnitude` in this variable's units"""
         if self.units is None:
             return magnitude
@@ -940,7 +958,7 @@ class Block:
         return bool(self.values)
 
 
-def active(registry, namespace) -> list:
+def active(registry: Registry, namespace: dict[str, Any]) -> list:
     """The relations with an unknown left, whose other variables have
     values, less those out of use (:attr:`Relation.closed`)"""
     found = []
@@ -956,7 +974,7 @@ def active(registry, namespace) -> list:
     return found
 
 
-def is_function_variable(name, registry) -> bool:
+def is_function_variable(name: str | Element | Cell | Indexed, registry: Registry) -> bool:
     """Whether unknown `name` is an unknown function, ``Unknown(units,
     of=t)`` (step 5)"""
     entry = registry.entries.get(name)
@@ -1005,7 +1023,7 @@ def _calls_only(rel, name) -> bool:
     return all(called_only(side, name, variables) for side in (rel.lhs, rel.rhs) if side is not None)
 
 
-def called_only(tree, name, variable=None) -> bool:
+def called_only(tree: ast.AST, name: str, variable: str | tuple[str, ...] | None = None) -> bool:
     """Whether every use of `name` in code `tree` calls it at a point,
     ``T(t_0)``, or is in ``kj.at(...)`` or ``kj.Integral(...)``: it's
     taken at points, not as a function
@@ -1043,7 +1061,7 @@ def _itself(call, variable) -> bool:
             and all(isinstance(given[n], ast.Name) and given[n].id == n for n in names))
 
 
-def function_variable_name(name, registry):
+def function_variable_name(name: str, registry: Registry) -> str | tuple[str, str]:
     """The name of the variable unknown function `name` is a function of"""
     entry = registry.entries.get(name)
     if entry is None or not _calculus.is_function(entry.value):
@@ -1243,7 +1261,8 @@ def _strong_components(nodes, edges):
     return found
 
 
-def decompose(relations, registry, adjacency=None):
+def decompose(relations: list[Relation], registry: Registry,
+              adjacency: dict[Relation, Any] | None = None) -> tuple[list[Block], list[Block], list[Relation]]:
     """``(over, square, checks)``: the blocks of the part with more
     equations than unknowns, those of the part with as many, each in the
     order they can be solved, and the relations of the first part left
@@ -1312,7 +1331,8 @@ def decompose(relations, registry, adjacency=None):
 # ---------------------------------------------------------------- solving
 
 
-def solve(registry, namespace, method="auto", cell=None, add_column=None) -> list:
+def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", cell: CellRef | None = None,
+          add_column: Callable | None = None) -> list:
     """Solve what the registry's relations can give: the blocks tried,
     solved or not, in order. Solved values are written to the namespace
     or their tables, and the registry keeps where they came from
@@ -2049,7 +2069,9 @@ def _evaluate(rel, namespace, registry, known, trials):
     return sides if rel.index is None else [side[rel.index] if _matrix.is_array(side) else side for side in sides]
 
 
-def evaluate_codes(codes, bindings, namespace, known, trials=None, vectors=None) -> list:
+def evaluate_codes(codes: Sequence[types.CodeType], bindings: dict[str, Any], namespace: dict[str, Any],
+                   known: dict[str | Element | Cell, Any], trials: dict[Any, Any] | None = None,
+                   vectors: dict[str, Quantity] | None = None) -> list:
     """The values of compiled expressions `codes` (``None`` for none),
     with `bindings` (the names they read that had values when written),
     and the values of unknowns `known` and `trials` (variable -> value)
@@ -2191,7 +2213,7 @@ def _clip(x, variable):
 # ---------------------------------------------------------------- results
 
 
-def name_latex(name) -> str:
+def name_latex(name: str | Cell | Indexed) -> str:
     """Variable `name` as LaTeX: ``T_{2}`` for ``T[2]``"""
     from ..display import name_to_latex
 
@@ -2206,7 +2228,7 @@ def _join(parts) -> str:
     return ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
-def references(relations, cell: CellRef | None = None) -> str:
+def references(relations: list[Relation], cell: CellRef | None = None) -> str:
     """How the report names `relations` (D32): ``(3), (5) and lines 7
     and 9``, an equation by its label's number if it has one, else by its
     line, with its cell when that isn't `cell`"""
@@ -2274,7 +2296,7 @@ def _store(name, value, namespace, add_column=None):
     return value if kept is _MISSING else kept
 
 
-def restore(name, value, namespace):
+def restore(name: str | Cell, value: Quantity | float, namespace: dict[str, Any]) -> None:
     """Put `value`, the very object variable `name` held, back after a
     line that stores into it was drawn again (``_MISSING``: take away
     what it stored)"""
@@ -2289,13 +2311,13 @@ def restore(name, value, namespace):
         namespace[name] = value
 
 
-def holds(name, solved, namespace) -> bool:
+def holds(name: str | Cell | Indexed, solved: Solved, namespace: dict[str, Any]) -> bool:
     """Whether variable `name` still holds the value the solver gave it"""
     now = current(name, namespace)
     return now is not _MISSING and now is solved.value
 
 
-def sourced(name, registry, namespace) -> bool:
+def sourced(name: str | Cell | Indexed, registry: Registry, namespace: dict[str, Any]) -> bool:
     """Whether variable `name` has the value the solver gave it, or the
     value an assignment gave it as an unknown (D31): a line that used it
     as an unknown can be drawn again with it"""
@@ -2305,7 +2327,7 @@ def sourced(name, registry, namespace) -> bool:
     return name in registry.given and current(name, namespace) is not _MISSING
 
 
-def clear(name, namespace):
+def clear(name: str | Cell | Indexed, namespace: dict[str, Any]) -> None:
     """Take solved variable `name`'s value away"""
     if isinstance(name, _unknowns.Cell):
         column = name.column
@@ -2325,14 +2347,14 @@ def clear(name, namespace):
         namespace.pop(name, None)
 
 
-def close(relations, closed=True):
+def close(relations: list[Relation], closed: bool | CellRef = True) -> None:
     """Take `relations` out of use (:attr:`Relation.closed`), or with
     `closed` ``False``, put them back"""
     for rel in relations:
         rel.whole.closed = closed
 
 
-def forget_cell(registry, namespace, cell: CellRef, given=True) -> list:
+def forget_cell(registry: Registry, namespace: dict[str, Any], cell: CellRef, given: bool = True) -> list:
     """Before `cell` runs again: take away the values solved with its
     relations, or given by them (D31), and drop its relations. The values
     other cells' relations took part in are cleared too, and those

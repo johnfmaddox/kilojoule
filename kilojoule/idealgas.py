@@ -256,7 +256,7 @@ class Properties(PropertyNames, SubstanceUnits):
     _label = "idealgas.Properties"
 
     def __init__(self, fluid: str | Substance, unit_system: str | None = None, verbose: bool = False,
-                 aliases: dict[str, str | None] | None = None, convention: str | None = None,
+                 aliases: dict[str, str | None] | None = None, convention: str | conventions.Convention | None = None,
                  abbreviation: str | None = None) -> None:
         self._set_aliases(aliases)
         self.verbose = verbose
@@ -504,7 +504,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
     # -- state properties
 
     @verbose_logging
-    def temperature(self, *args, verbose=False, **kwargs):
+    def temperature(self, *args: Quantity | float, verbose: bool = False,
+                    **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Temperature from one or two independent, intensive properties
 
@@ -521,7 +522,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._result(self._T(args, kwargs, verbose), "K", "temperature")
 
     @verbose_logging
-    def pressure(self, *args, verbose=False, **kwargs):
+    def pressure(self, *args: Quantity | float, verbose: bool = False,
+                 **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         pressure from two independent, intensive properties
 
@@ -536,7 +538,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
         """
         return self._result(self._Tp(args, kwargs, verbose)[1], "kPa", "pressure")
 
-    def isobaric_specific_heat(self, *args, **kwargs):
+    def isobaric_specific_heat(self, *args: Quantity | float,
+                               **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         constant pressure specific heat from one or two independent, intensive properties
 
@@ -551,7 +554,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
         T = self._T(args, kwargs)
         return self._result(self._gas.cp_molar(T) / self._gas.M, "kJ/kg/K", "specific heat")
 
-    def isochoric_specific_heat(self, *args, **kwargs):
+    def isochoric_specific_heat(self, *args: Quantity | float,
+                                **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         constant volume specific heat from one or two independent, intensive properties
 
@@ -566,7 +570,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         T = self._T(args, kwargs)
         return self._result(self._gas.cv_molar(T) / self._gas.M, "kJ/kg/K", "specific heat")
 
-    def heat_capacity_ratio(self, *args, **kwargs):
+    def heat_capacity_ratio(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         ratio of specific heats, c_p/c_v, from one or two independent, intensive properties
         {also accessible as .gamma() and .heat_ratio()}
@@ -582,7 +586,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         T = self._T(args, kwargs)
         return self._result(self._gas.gamma(T), "", "dimensionless")
 
-    def density(self, *args, **kwargs):
+    def density(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         density from two independent, intensive properties
 
@@ -596,7 +600,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         T, p = self._Tp(args, kwargs)
         return self._result(p / (self._gas.R * T), "kg/m^3", "density")
 
-    def specific_volume(self, *args, **kwargs):
+    def specific_volume(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         specific volume from two independent, intensive properties
 
@@ -610,7 +614,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
         T, p = self._Tp(args, kwargs)
         return self._result(self._gas.R * T / p, "m^3/kg", "specific volume")
 
-    def specific_internal_energy(self, *args, **kwargs):
+    def specific_internal_energy(self, *args: Quantity | float,
+                                 **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         specific internal energy from one or two independent, intensive properties
 
@@ -626,7 +631,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._result(self._gas.u_molar(T) / self._gas.M, "kJ/kg", "specific energy")
 
     @verbose_logging
-    def specific_enthalpy(self, *args, verbose=False, **kwargs):
+    def specific_enthalpy(self, *args: Quantity | float, verbose: bool = False,
+                          **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         specific enthalpy from one or two independent, intensive properties
 
@@ -642,7 +648,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         T = self._T(args, kwargs, verbose)
         return self._result(self._gas.h_molar(T) / self._gas.M, "kJ/kg", "specific energy")
 
-    def specific_entropy(self, *args, **kwargs):
+    def specific_entropy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         specific entropy from two independent, intensive properties
 
@@ -657,7 +663,8 @@ Use the long-form `(keyword = argument)` notation, i.e.
         T, p = self._Tp(args, kwargs)
         return self._result(self._gas.s_molar(T, p) / self._gas.M, "kJ/kg/K", "specific entropy")
 
-    def specific_gibbs_energy(self, *args, **kwargs):
+    def specific_gibbs_energy(self, *args: Quantity | float,
+                              **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         specific Gibbs function, g = h - T s, from two independent,
         intensive properties: ``co2.g(T=T1, p=p1)``
@@ -671,34 +678,35 @@ Use the long-form `(keyword = argument)` notation, i.e.
 
     # -- molar
 
-    def molar_density(self, *args, **kwargs):
+    def molar_density(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """molar density from two independent, intensive properties: ``air.d_molar(T=T1, p=p1)``"""
         T, p = self._Tp(args, kwargs)
         return self._result(p / (self._gas.R * self._gas.M * T), "kmol/m^3", "molar density")
 
-    def molar_volume(self, *args, **kwargs):
+    def molar_volume(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """molar volume from two independent, intensive properties: ``air.v_molar(T=T1, p=p1)``"""
         T, p = self._Tp(args, kwargs)
         return self._result(self._gas.R * self._gas.M * T / p, "m^3/kmol", "molar specific volume")
 
-    def molar_internal_energy(self, *args, **kwargs):
+    def molar_internal_energy(self, *args: Quantity | float,
+                              **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """molar internal energy from one or two independent, intensive properties: ``air.u_molar(T=T1)``"""
         T = self._T(args, kwargs)
         return self._result(self._gas.u_molar(T), "kJ/kmol", "molar specific energy")
 
-    def molar_enthalpy(self, *args, **kwargs):
+    def molar_enthalpy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """molar enthalpy, with the enthalpy of formation, from one or two
         independent, intensive properties: ``co2.h_molar(T=T1)``"""
         T = self._T(args, kwargs)
         return self._result(self._gas.h_molar(T), "kJ/kmol", "molar specific energy")
 
-    def molar_entropy(self, *args, **kwargs):
+    def molar_entropy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """absolute molar entropy from two independent, intensive properties: ``co2.s_molar(T=T1, p=p1)``"""
         T, p = self._Tp(args, kwargs)
         return self._result(self._gas.s_molar(T, p), "kJ/kmol/K",
                             _molar_entropy_type(self.unit_system))
 
-    def molar_gibbs_energy(self, *args, **kwargs):
+    def molar_gibbs_energy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """molar Gibbs function, h - T s, with the enthalpy of formation and
         the absolute entropy, from two independent, intensive properties:
         ``co2.g_molar(T=T1, p=p1)``"""
@@ -706,12 +714,14 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._result(self._gas.h_molar(T) - T * self._gas.s_molar(T, p), "kJ/kmol",
                             "molar specific energy")
 
-    def molar_isobaric_heat_capacity(self, *args, **kwargs):
+    def molar_isobaric_heat_capacity(self, *args: Quantity | float,
+                                     **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """molar c_p from one or two independent, intensive properties: ``air.cp_molar(T=T1)``"""
         T = self._T(args, kwargs)
         return self._result(self._gas.cp_molar(T), "kJ/kmol/K", "molar specific heat")
 
-    def molar_isochoric_heat_capacity(self, *args, **kwargs):
+    def molar_isochoric_heat_capacity(self, *args: Quantity | float,
+                                      **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """molar c_v from one or two independent, intensive properties: ``air.cv_molar(T=T1)``"""
         T = self._T(args, kwargs)
         return self._result(self._gas.cv_molar(T), "kJ/kmol/K", "molar specific heat")
@@ -719,7 +729,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
     # -- constants
 
     @property
-    def specific_gas_constant(self):
+    def specific_gas_constant(self) -> Quantity:
         """
         specific gas constant (independent of state)
 
@@ -730,7 +740,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._result(self._gas.R, "kJ/kg/K", "specific heat")
 
     @property
-    def molar_mass(self):
+    def molar_mass(self) -> Quantity:
         """molar mass (independent of state)
         {also accessible as .M, .mm and .mw}
 
@@ -741,23 +751,23 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._result(self._gas.M, "kg/kmol", "molar mass")
 
     @property
-    def minimum_temperature(self):
+    def minimum_temperature(self) -> Quantity:
         """The lowest temperature the data cover"""
         return self._result(self._gas.T_min, "K", "temperature")
 
     @property
-    def maximum_temperature(self):
+    def maximum_temperature(self) -> Quantity:
         """The highest temperature the data cover"""
         return self._result(self._gas.T_max, "K", "temperature")
 
     @property
-    def critical_temperature(self):
+    def critical_temperature(self) -> Quantity:
         """The substance's critical-point temperature (a constant; the
         ideal-gas model has no critical point)"""
         return self._result(self.substance.T_critical.to("K").magnitude, "K", "temperature")
 
     @property
-    def critical_pressure(self):
+    def critical_pressure(self) -> Quantity:
         """The substance's critical-point pressure (a constant)"""
         return self._result(self.substance.p_critical.to("kPa").magnitude, "kPa", "pressure")
 
@@ -768,7 +778,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return {substances.get(name).name: y for name, y in self._gas.y.items()}
 
     @property
-    def mole_fractions(self):
+    def mole_fractions(self) -> dict[str, float]:
         """mixture composition as mole fractions, by registry name
         (independent of state)
 
@@ -780,7 +790,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         return self._components()
 
     @property
-    def mass_fractions(self):
+    def mass_fractions(self) -> dict[str, float]:
         """mixture composition as mass fractions, by registry name
         (independent of state)
 
@@ -868,7 +878,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
             **kwargs,
         )
 
-    def Ts_diagram(self, unit_system=None, **kwargs):
+    def Ts_diagram(self, unit_system: str | None = None, **kwargs: Any) -> PropertyPlot:
         """Temperature-entropy diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -878,7 +888,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         unit_system = unit_system or self.unit_system
         return self.property_diagram(x="s", y="T", unit_system=unit_system, **kwargs)
 
-    def pv_diagram(self, unit_system=None, **kwargs):
+    def pv_diagram(self, unit_system: str | None = None, **kwargs: Any) -> PropertyPlot:
         """Pressure-specific volume diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -888,7 +898,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         unit_system = unit_system or self.unit_system
         return self.property_diagram(x="v", y="p", unit_system=unit_system, **kwargs)
 
-    def Tv_diagram(self, unit_system=None, **kwargs):
+    def Tv_diagram(self, unit_system: str | None = None, **kwargs: Any) -> PropertyPlot:
         """Temperature-specific volume diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -898,7 +908,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         unit_system = unit_system or self.unit_system
         return self.property_diagram(x="v", y="T", unit_system=unit_system, **kwargs)
 
-    def hs_diagram(self, unit_system=None, **kwargs):
+    def hs_diagram(self, unit_system: str | None = None, **kwargs: Any) -> PropertyPlot:
         """Enthalpy-entropy (Mollier) diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -908,7 +918,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         unit_system = unit_system or self.unit_system
         return self.property_diagram(x="s", y="h", unit_system=unit_system, **kwargs)
 
-    def ph_diagram(self, unit_system=None, **kwargs):
+    def ph_diagram(self, unit_system: str | None = None, **kwargs: Any) -> PropertyPlot:
         """Pressure-enthalpy diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -918,7 +928,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
         unit_system = unit_system or self.unit_system
         return self.property_diagram(x="h", y="p", unit_system=unit_system, **kwargs)
 
-    def pT_diagram(self, unit_system=None, **kwargs):
+    def pT_diagram(self, unit_system: str | None = None, **kwargs: Any) -> PropertyPlot:
         """Pressure-temperature diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -930,15 +940,15 @@ Use the long-form `(keyword = argument)` notation, i.e.
 
 
 def LegacyPropertyPlot(
-    x=None,
-    y=None,
-    x_units=None,
-    y_units=None,
-    plot_type=None,
-    fluid=None,
-    unit_system="SI_C",
-    **kwargs,
-):
+    x: str | None = None,
+    y: str | None = None,
+    x_units: str | None = None,
+    y_units: str | None = None,
+    plot_type: str | None = None,
+    fluid: str | None = None,
+    unit_system: str = "SI_C",
+    **kwargs: Any,
+) -> PropertyPlot:
     """Deprecated: builds a `Properties` instance and its `PropertyPlot` in one
     call, instead of `Properties(fluid, ...).property_diagram(...)`
 

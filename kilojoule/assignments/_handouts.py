@@ -13,7 +13,10 @@ from __future__ import annotations
 import re
 import shutil
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ._dealt import Hand
 
 #: the folder, after the assignment's name
 HANDOUTS_SUFFIX = "-Handouts"
@@ -31,7 +34,7 @@ def folder_names(numbers: List[str], names: Optional[List[str]] = None) -> List[
     return [c if c and lower.count(c.lower()) == 1 else f"{c} {number}".strip() for c, number in zip(clean, numbers)]
 
 
-def write_handouts(folder: Path, base: str, numbers: List[str], hands, students: Dict[object, object],
+def write_handouts(folder: Path, base: str, numbers: List[str], hands: list[Hand], students: Dict[object, object],
                    names: Optional[List[str]] = None, copies_pdf: Optional[Path] = None,
                    labels: Tuple[str, ...] = (), checks: bool = False) -> Tuple[Path, List[str]]:
     """Write each copy's folder

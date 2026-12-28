@@ -16,11 +16,17 @@
     arrays.
 """
 
+from __future__ import annotations
+
 import functools
 
 import numpy as np
 
 from kilojoule._lazy import scipy
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..units import Quantity
 
 #: the most terms a sum takes; Fo below about 1e-6 needs more for the
 #: sum to converge at the surface, where the semi-infinite solid's
@@ -47,7 +53,7 @@ def _terms(Fo):
 
 
 @functools.lru_cache(maxsize=512)
-def eigenvalues(shape, Bi, count):
+def eigenvalues(shape: str, Bi: float, count: int) -> np.ndarray:
     """The first `count` positive roots zeta_n of the eigenvalue equation
     of `shape` (``"wall"``, ``"cylinder"`` or ``"sphere"``) for Biot
     number `Bi`, as an array:
@@ -97,7 +103,7 @@ def eigenvalues(shape, Bi, count):
     return (lower + upper) / 2
 
 
-def coefficients(shape, zeta):
+def coefficients(shape: str, zeta: np.ndarray) -> np.ndarray:
     """C_n of each eigenvalue in `zeta` (Eqs. 5.42b, 5.50b, 5.51b)"""
     if shape == "wall":
         return 4 * np.sin(zeta) / (2 * zeta + np.sin(2 * zeta))
@@ -142,7 +148,7 @@ def _Q_one(shape, Bi, Fo):
     return float(1 - np.sum(coefficients(shape, zeta) * _energy(shape, zeta) * np.exp(-zeta**2 * Fo)))
 
 
-def erfcx(x):
+def erfcx(x: Quantity) -> float | np.ndarray:
     """The scaled complementary error function, exp(x**2) erfc(x), which
     stays finite where exp(x**2) alone overflows (x above about 26)"""
     x = _plain(x)
@@ -156,37 +162,38 @@ def _broadcast(function, *args):
     return out.item() if out.ndim == 0 else out
 
 
-def plane_wall_theta(Bi, Fo, x_star):
+def plane_wall_theta(Bi: Quantity | float, Fo: Quantity | float,
+                     x_star: Quantity | float | np.ndarray) -> float | np.ndarray:
     """(T - T_inf)/(T_i - T_inf) in a plane wall of thickness 2L, by the
     exact series (Eq. 5.42a): Bi = h L/k, Fo = alpha t/L**2, x_star = x/L
     measured from the midplane"""
     return _broadcast(lambda b, f, x: _theta_one("wall", b, f, x), Bi, Fo, x_star)
 
 
-def cylinder_theta(Bi, Fo, r_star):
+def cylinder_theta(Bi: Quantity | float, Fo: Quantity | float, r_star: Quantity | np.ndarray) -> float | np.ndarray:
     """(T - T_inf)/(T_i - T_inf) in a long cylinder, by the exact series
     (Eq. 5.50a): Bi = h r_o/k, Fo = alpha t/r_o**2, r_star = r/r_o"""
     return _broadcast(lambda b, f, r: _theta_one("cylinder", b, f, r), Bi, Fo, r_star)
 
 
-def sphere_theta(Bi, Fo, r_star):
+def sphere_theta(Bi: Quantity | float, Fo: Quantity | float, r_star: Quantity | float) -> float:
     """(T - T_inf)/(T_i - T_inf) in a sphere, by the exact series (Eq.
     5.51a): Bi = h r_o/k, Fo = alpha t/r_o**2, r_star = r/r_o"""
     return _broadcast(lambda b, f, r: _theta_one("sphere", b, f, r), Bi, Fo, r_star)
 
 
-def plane_wall_Q_ratio(Bi, Fo):
+def plane_wall_Q_ratio(Bi: Quantity | float, Fo: Quantity | float) -> float:
     """Q/Q_o of a plane wall by the exact series: the fraction of the
     energy it can exchange, rho c V (T_i - T_inf), exchanged by Fo"""
     return _broadcast(lambda b, f: _Q_one("wall", b, f), Bi, Fo)
 
 
-def cylinder_Q_ratio(Bi, Fo):
+def cylinder_Q_ratio(Bi: Quantity | float, Fo: Quantity | float) -> float:
     """Q/Q_o of a long cylinder by the exact series"""
     return _broadcast(lambda b, f: _Q_one("cylinder", b, f), Bi, Fo)
 
 
-def sphere_Q_ratio(Bi, Fo):
+def sphere_Q_ratio(Bi: Quantity | float, Fo: Quantity | float) -> float:
     """Q/Q_o of a sphere by the exact series"""
     return _broadcast(lambda b, f: _Q_one("sphere", b, f), Bi, Fo)
 

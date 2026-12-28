@@ -17,13 +17,19 @@ does the searching and writes the code, with no widgets, so it's tested
 on its own; :class:`ProblemBrowser` puts widgets on it.
 """
 
+from __future__ import annotations
+
 import json
 import os
 import re
 from collections import Counter
 from pathlib import Path
+from typing import Any, TYPE_CHECKING
 
 from .._widgets import INSTALL, _escape, _string, copy_button
+
+if TYPE_CHECKING:
+    from ._bank import Problem, ProblemList
 
 #: the keys every problem can be narrowed by, besides its banks' facets
 #: (``kind`` and ``topic`` first, ``course``, where it was used, last)
@@ -60,7 +66,7 @@ class ProblemBrowse:
     :ivar picked: the IDs added to the assignment, in order
     """
 
-    def __init__(self, text="", unused="", prefix="kj.problems", **conditions):
+    def __init__(self, text: str = "", unused: str = "", prefix: str = "kj.problems", **conditions: Any) -> None:
         from . import all as every
 
         self._everything = every()
@@ -75,7 +81,7 @@ class ProblemBrowse:
 
     # ------------------------------------------------------------ changing
 
-    def keys(self):
+    def keys(self) -> list[str]:
         """Every key a drop-down can narrow by, in order"""
         facets = []
         for problem in self._everything:
@@ -85,7 +91,7 @@ class ProblemBrowse:
                     facets.append(name)
         return [*FIXED, *[f for f in facets if f not in FIXED], "course"]
 
-    def choose(self, key, value):
+    def choose(self, key: str, value: str | None) -> None:
         """Keep the problems with `value` of `key`; ``None`` takes the
         choice away
 
@@ -103,7 +109,7 @@ class ProblemBrowse:
                              + ", ".join(map(repr, sorted(values))))
         self.chosen[key] = str(value)
 
-    def set_unused(self, text):
+    def set_unused(self, text: str) -> None:
         """Keep the problems not used in term `text` or since (``fa25``);
         ``"never"``: never used; ``""``: any
 
@@ -117,19 +123,19 @@ class ProblemBrowse:
             Term.parse(text)  # raises for one it can't read
         self.unused = "never" if never else text
 
-    def pick(self, pid):
+    def pick(self, pid: str) -> None:
         """Add problem `pid` to the assignment (once)"""
         if pid and pid not in self.picked:
             self.picked.append(pid)
 
-    def unpick(self, pid=None):
+    def unpick(self, pid: str | None = None) -> None:
         """Take problem `pid` out of the assignment; ``None``: every one"""
         if pid is None:
             self.picked.clear()
         elif pid in self.picked:
             self.picked.remove(pid)
 
-    def clear(self):
+    def clear(self) -> None:
         """Back to every problem (the assignment's kept)"""
         self.text = ""
         self.chosen.clear()
@@ -138,7 +144,7 @@ class ProblemBrowse:
     # ------------------------------------------------------------ finding
 
     @property
-    def found(self):
+    def found(self) -> ProblemList:
         """The problems found: a :class:`~kilojoule.problems.ProblemList`"""
         return self._found()
 
@@ -153,7 +159,7 @@ class ProblemBrowse:
             found = found.unused(since=self.unused)
         return found
 
-    def choices(self):
+    def choices(self) -> dict[str, list[tuple]]:
         """key -> ``[(value, count), …]`` for each key worth a drop-down:
         one chosen, or one whose values would narrow what's found. A
         key's counts are of what the other choices find, so a choice can
@@ -171,11 +177,11 @@ class ProblemBrowse:
                 out[key] = [(v, counter[v]) for v in values]
         return out
 
-    def without(self, key):
+    def without(self, key: str) -> int:
         """How many problems there'd be without the choice for `key`"""
         return len(self._found(without=key))
 
-    def code(self):
+    def code(self) -> str:
         """The line that finds them again:
         ``kj.problems.search("cylinder", kind="exam").unused(since="fa25")``"""
         args = [_string(self.text)] if self.text.strip() else []
@@ -189,12 +195,12 @@ class ProblemBrowse:
 
     # ------------------------------------------------------------ using
 
-    def problem(self, pid):
+    def problem(self, pid: str) -> Problem:
         from . import get
 
         return get(pid)
 
-    def assignment(self, relative_to=None):
+    def assignment(self, relative_to: Path | None = None) -> str:
         """The ``problems:`` lines of an assignment file for the problems
         picked, each its source notebook relative to `relative_to` (the
         working folder: where the assignment file is going), and their
@@ -235,7 +241,7 @@ _IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)[^)]*\)")
 _IMG_TAG = re.compile(r"<img\b[^>]*?src=[\"']([^\"']+)[\"'][^>]*>", re.IGNORECASE)
 
 
-def statement(problem):
+def statement(problem: Problem) -> str:
     """`problem`'s statement, from its source notebook, as Markdown
     (the title, Given, Find and parts, as the student version keeps
     them), its figures named rather than shown"""
@@ -260,7 +266,7 @@ def statement(problem):
     return "\n\n".join(p for p in parts if p)
 
 
-def details(problem):
+def details(problem: Problem) -> str:
     """What the bank says about `problem`, as Markdown"""
     from ._bank import _last_used
 
@@ -288,7 +294,8 @@ class ProblemBrowser:
     :ivar state: the :class:`ProblemBrowse` the widgets change
     """
 
-    def __init__(self, text="", unused="", prefix="kj.problems", rows=10, relative_to=None, **conditions):
+    def __init__(self, text: str = "", unused: str = "", prefix: str = "kj.problems", rows: int = 10,
+                 relative_to: Path | None = None, **conditions: Any) -> None:
         import ipywidgets as w
 
         self.state = ProblemBrowse(text, unused=unused, prefix=prefix, **conditions)
@@ -353,23 +360,23 @@ class ProblemBrowser:
     # ------------------------------------------------------------ results
 
     @property
-    def found(self):
+    def found(self) -> ProblemList:
         """The problems found"""
         return self.state.found
 
     @property
-    def selected(self):
+    def selected(self) -> Problem:
         """The problem picked in the list, or ``None``"""
         return self.state.problem(self.results.value) if self.results.value else None
 
     @property
-    def code(self):
+    def code(self) -> str:
         """The line that finds the problems again"""
         return self.state.code()
 
     # ------------------------------------------------------------ drawing
 
-    def refresh(self):
+    def refresh(self) -> None:
         """Redraw everything from the state"""
         import ipywidgets as w
 
@@ -510,7 +517,8 @@ class ProblemBrowser:
         return f"<ProblemBrowser: {found} problem{'s' if found != 1 else ''}; {self.code}>"
 
 
-def browse(text="", unused="", prefix="kj.problems", relative_to=None, **conditions):
+def browse(text: str = "", unused: str = "", prefix: str = "kj.problems", relative_to: str | Path | None = None,
+           **conditions: Any) -> ProblemList | ProblemBrowser:
     """A problem browser to show in a notebook (:class:`ProblemBrowser`);
     without ipywidgets, a warning saying how to install it and the
     search's table instead"""

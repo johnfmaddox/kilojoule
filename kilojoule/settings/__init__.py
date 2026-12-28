@@ -33,7 +33,7 @@ import tomllib
 from bisect import bisect_right
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from . import _toml
 from .._params import (AUTO_SECTIONS, CONFIG_FILE, DEFINITION_SECTIONS, PROFILE_ONLY_SECTIONS, TOOL_SECTIONS,
@@ -169,7 +169,7 @@ def _check_markdown(path, text, lines):
     return _placed(note, _course_check.entries(text), lines)
 
 
-def places(path) -> dict:
+def places(path: str | Path) -> dict:
     """The line, from 0, of each key and list item of a course or
     assignment file's front matter, by its path"""
     from ..course import _check as _course_check
@@ -549,7 +549,7 @@ class Section:
     applies: bool = True
 
     @property
-    def name(self):
+    def name(self) -> str:
         return ".".join(self.path)
 
 
@@ -579,7 +579,7 @@ def files(folder: str | Path | None = None) -> List[SettingsFile]:
     return [read(path) for path in definition_files(folder)]
 
 
-def read(path) -> SettingsFile:
+def read(path: str | Path) -> SettingsFile:
     """What's in a ``kilojoule.toml``, and what's wrong with it"""
     path = Path(path)
     file = SettingsFile(path, _own(path))
@@ -608,7 +608,7 @@ def read(path) -> SettingsFile:
     return file
 
 
-def toml_text(value) -> str:
+def toml_text(value: Any) -> str:
     """A value as TOML writes it, on one line"""
     from ._schema import _plain
 
@@ -624,7 +624,7 @@ def toml_text(value) -> str:
     return str(value)  # a date
 
 
-def toml_key(name) -> str:
+def toml_key(name: str) -> str:
     """A key as TOML writes it: in quotes if it has to be"""
     return name if re.fullmatch(r"[A-Za-z0-9_-]+", name) else json.dumps(name, ensure_ascii=False)
 
@@ -663,7 +663,7 @@ class Applied:
     at: Optional[Tuple[str, int]] = None
 
 
-def applied(arguments, options) -> List[Applied]:
+def applied(arguments: tuple[str, ...], options: dict[str, str]) -> List[Applied]:
     """The settings a notebook's ``setup()`` left changed, with where
     each is from; for :mod:`kilojoule.editor`, which has just run it
 
@@ -745,7 +745,7 @@ def _line_of(file, above, key):
 # ------------------------------------------------------------ schemas
 
 
-def schema(name=CONFIG_FILE, folder=None) -> dict:
+def schema(name: str = CONFIG_FILE, folder: str | Path | None = None) -> dict:
     """What a settings file can have in it, as a JSON Schema, for an
     editor that checks TOML with one
 
@@ -860,7 +860,7 @@ def _known_file(path):
     return path
 
 
-def complete(path, text, line, column) -> List[dict]:
+def complete(path: str | Path, text: str, line: int, column: int) -> List[dict]:
     """What can go at the cursor in a settings file
 
     :param path: the file
@@ -997,7 +997,7 @@ def _offers(root, place, entries, text, offset, own):
                "doc": _about(".".join(str(p) for p in place.path if not isinstance(p, int)), node), "order": n}
 
 
-def hover(path, text, line, column) -> Optional[dict]:
+def hover(path: str | Path, text: str, line: int, column: int) -> Optional[dict]:
     """What the key or table at the cursor is for: its ``text`` in
     Markdown, and its ``start`` and ``end``; ``None`` where there's
     nothing to say"""
@@ -1081,7 +1081,7 @@ def template(own: bool = False) -> str:
 # ------------------------------------------------------------ the command line
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(prog="kilojoule settings",

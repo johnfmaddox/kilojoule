@@ -16,11 +16,17 @@
     hyperbolic tangents.
 """
 
+from __future__ import annotations
+
 import functools
 
 import numpy as np
 
 from kilojoule._lazy import scipy
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..units import Quantity
 
 #: the most terms a sum takes in each direction
 MAX_TERMS = 2000
@@ -39,14 +45,14 @@ def _broadcast(function, *args):
     return out.item() if out.ndim == 0 else out
 
 
-def ellipk(m):
+def ellipk(m: Quantity) -> float:
     """The complete elliptic integral of the first kind K(m), of the
     parameter m = k**2, not the modulus k"""
     out = scipy.special.ellipk(_plain(m))
     return out.item() if np.ndim(out) == 0 else out
 
 
-def ellipe(m):
+def ellipe(m: Quantity) -> float:
     """The complete elliptic integral of the second kind E(m), of the
     parameter m = k**2, not the modulus k"""
     out = scipy.special.ellipe(_plain(m))
@@ -85,7 +91,9 @@ def _rectangle(c, d, b, x_c, y_c, Bi, tau, kappa, tau_2, x, y):
     return float(total / b)
 
 
-def rectangle_spreading(c, d, b, x_c, y_c, Bi, tau, kappa, tau_2):
+def rectangle_spreading(c: Quantity | float, d: Quantity | float, b: Quantity | float, x_c: Quantity | float,
+                        y_c: Quantity | float, Bi: Quantity | float, tau: Quantity | float, kappa: Quantity | float,
+                        tau_2: Quantity | float) -> float:
     """Dimensionless spreading resistance k_1 a R_s of a c by d source
     centered at (x_c, y_c) on an a by b plate, from the source's average
     temperature. The lengths are over a: c/a, d/a, b/a, x_c/a, y_c/a;
@@ -94,7 +102,10 @@ def rectangle_spreading(c, d, b, x_c, y_c, Bi, tau, kappa, tau_2):
     return _broadcast(lambda *v: _rectangle(*v, None, None), c, d, b, x_c, y_c, Bi, tau, kappa, tau_2)
 
 
-def rectangle_spreading_at(c, d, b, x_c, y_c, Bi, tau, kappa, tau_2, x, y):
+def rectangle_spreading_at(c: Quantity | float, d: Quantity | float, b: Quantity | float, x_c: Quantity | float,
+                           y_c: Quantity | float, Bi: Quantity | float, tau: Quantity | float, kappa: Quantity | float,
+                           tau_2: Quantity | float, x: Quantity | float | np.ndarray,
+                           y: Quantity | float | np.ndarray) -> float | np.ndarray:
     """The same at the point (x, y) of the surface, over a from the same
     corner, on the source or off it: k_1 a (T - T_inf - Q R_1D)/Q"""
     return _broadcast(_rectangle, c, d, b, x_c, y_c, Bi, tau, kappa, tau_2, x, y)
@@ -118,7 +129,8 @@ def _disk(eps, Bi, tau, kappa, tau_2):
     return float(16 / (np.pi * eps) * np.sum(terms * _layers(z, Bi, tau, kappa, tau_2)))
 
 
-def disk_spreading(eps, Bi, tau, kappa, tau_2):
+def disk_spreading(eps: Quantity | float, Bi: Quantity | float, tau: Quantity | float, kappa: Quantity | float,
+                   tau_2: Quantity | float) -> float | np.ndarray:
     """Dimensionless spreading resistance 4 k_1 r_s R_s of a circular
     source of radius r_s centered on a disk of radius r_o, from the
     source's average temperature: eps = r_s/r_o, Bi = h r_o/k_1,

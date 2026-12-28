@@ -44,14 +44,26 @@ leave free. ``maximize(eta_th)`` picks the design variables that make
   and infeasible points.
 """
 
+from __future__ import annotations
+
 import ast
 import itertools
 import logging
 import math
 from dataclasses import dataclass, field
+from collections.abc import Callable
+from typing import Any, TYPE_CHECKING
 
 from . import solver as _solver
 from . import unknowns as _unknowns
+
+if TYPE_CHECKING:
+    import pint
+    import sympy
+    from .._plain import _Opaque
+    from ..units import Quantity
+    from .solver import CellRef
+    from .unknowns import Cell, Registry
 
 logger = logging.getLogger(__name__)
 
@@ -147,7 +159,7 @@ class Point:
     """whether it's one of the grid's points, rather than the local
     search's"""
 
-    def feasible(self, tolerance) -> bool:
+    def feasible(self, tolerance: float) -> bool:
         return self.score is not None and all(m >= -tolerance * max(s, 1e-300) or m >= -1e-12
                                               for m, s in self.margins)
 
@@ -234,7 +246,7 @@ class Goal:
         self.target = _scalar(self.value, "the target", self.units) if self.kind == "target" else None
 
     @property
-    def formula_units(self):
+    def formula_units(self) -> pint.Unit | None:
         """The units a symbolic formula has the objective in: a target's,
         but K or °R for one in °C or °F, which adds an offset to a power
         law (``T = (81 + 2.502e9/ε)**0.25 - 273.15``)"""
@@ -245,13 +257,13 @@ class Goal:
         return self.units
 
     @property
-    def formula_target(self):
+    def formula_target(self) -> float:
         """The target in :attr:`formula_units`, as a number"""
         if self.formula_units == self.units:
             return self.target
         return _scalar(self.value.to(self.formula_units), "the target", self.formula_units)
 
-    def score(self, number) -> float:
+    def score(self, number: float) -> float:
         """What's minimized for the objective's value `number`"""
         if self.kind == "target":
             return abs(number - self.target)
@@ -273,8 +285,11 @@ class Search:
         out one it does; an equation determines a design variable
     """
 
-    def __init__(self, kind, node, objective, over, namespace, registry, missing, line, statement, value=None,
-                 tol=None, goals=None, points=None, method="auto"):
+    def __init__(self, kind: str, node: ast.expr | None, objective: Quantity | _Opaque | sympy.Basic | None,
+                 over: list[Quantity | sympy.Basic] | None, namespace: dict[str, Any], registry: Registry,
+                 missing: Callable, line: int, statement: str, value: Quantity | float | None = None,
+                 tol: Quantity | float | None = None, goals: list[Goal] | None = None, points: int | None = None,
+                 method: str = "auto") -> None:
         from .. import display
 
         self.kind = kind
@@ -494,7 +509,7 @@ class Search:
 
     # ------------------------------------------------------------ a trial point
 
-    def evaluate(self, designs, u=()) -> Point:
+    def evaluate(self, designs: dict[str | Cell, Any], u: tuple[float, ...] = ()) -> Point:
         """The point with the design variables' values `designs`"""
         key = tuple((str(n), _key(v)) for n, v in designs.items())
         found = self._cache.get(key)
@@ -615,7 +630,7 @@ class Search:
 
     # ------------------------------------------------------------ the search
 
-    def run(self) -> Result:
+    def run(self) -> Result | FrontResult:
         """:meth:`_run`, with no uncertainty followed while it searches: the designs it tries, and the one
         it picks, are exact (roadmap feature 28)"""
         from .._uncertainty._core import untracked
@@ -623,7 +638,7 @@ class Search:
         with untracked():
             return self._run()
 
-    def _run(self) -> Result:
+    def _run(self) -> Result | FrontResult:
         """Search, and give what was found"""
         combinations = 1
         for d in self.lists:
@@ -848,7 +863,7 @@ class Search:
         best_alone = [min(front, key=lambda p: p.scores[j]) for j in range(k)] if front else []
         return FrontResult(front, best_alone, self.evaluations, method, infeasible, note)
 
-    def front_notes(self, result) -> list:
+    def front_notes(self, result: FrontResult) -> list:
         """A trade-off's warnings: front points at the end of a range,
         and points that couldn't be evaluated"""
         found = self.kept_notes()
@@ -871,7 +886,7 @@ class Search:
 
     # ------------------------------------------------------------ a target
 
-    def met(self, point) -> bool:
+    def met(self, point: Point) -> bool:
         """Whether `point` meets the target, within the tolerance"""
         if point.miss is None or not point.feasible(self.tolerance):
             return False
@@ -1032,7 +1047,7 @@ class Search:
         """`point`'s design, as plain text: ``D = 0.75 in``"""
         return ", ".join(f"{d.name} = {_plain_value(point.designs[d.name])}" for d in self.designs)
 
-    def miss_quantity(self, point):
+    def miss_quantity(self, point: Point) -> Quantity | float:
         """`point`'s miss, the objective less the target, in the target's
         units (a temperature as a difference)"""
         from ..units import Quantity
@@ -1352,7 +1367,7 @@ class Search:
         self.derivations[_fixed_key(fixed)] = Derivation("optimum", expression, roots, points)
         return best, _symbolic_method(len(self.ranges)), ties
 
-    def fill_grid(self):
+    def fill_grid(self) -> None:
         """Evaluate the grid a numeric search starts from, for each
         combination of listed values: for the plot and the table of a
         search that didn't need it (a symbolic one)"""
@@ -1460,7 +1475,7 @@ class Search:
                 f"{'it' if len(names) == 1 else 'they'} should, write {'its equation' if len(names) == 1 else 'their equations'} "
                 "in this cell too" for (cell, on), names in groups.items()]
 
-    def notes(self, result) -> list:
+    def notes(self, result: Result) -> list:
         """The warnings for `result`: an optimum at the end of a range, a
         limit that holds with equality, infeasible points, ties"""
         from ..display import numeric_to_string
@@ -1492,7 +1507,7 @@ class Search:
                          "values, or raise optimize.max_combinations to try them all")
         return found
 
-    def write(self, best, cell, add_column=None) -> list:
+    def write(self, best: Point, cell: CellRef, add_column: Callable | None = None) -> list:
         """Write the best point's values back, as the solver writes its
         (D94), tagged with the call: the names written, in order"""
         registry = self.registry
@@ -1508,7 +1523,7 @@ class Search:
             written.append(name)
         return written
 
-    def close(self):
+    def close(self) -> None:
         """Take the equations and limits the search used out of use, once
         the lines that show them are drawn with what it wrote (D256): a
         later cell that uses their names again starts anew. They're back
@@ -1791,7 +1806,7 @@ def _value_latex(value, numeric_to_string) -> str:
     return numeric_to_string(value).strip()
 
 
-def domain_latex(design, numeric_to_string, role) -> str:
+def domain_latex(design: _Design, numeric_to_string: Callable, role: Callable) -> str:
     """``r_p \\in [2, 30]``, or ``N \\in \\{0, 1, 2\\}`` (past 6
     values, the first 3 and the last 2)"""
     name = role(_solver.name_latex(design.name))

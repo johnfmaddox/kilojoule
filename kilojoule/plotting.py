@@ -448,12 +448,12 @@ class PropertyPlot:
         return self.ax.annotate(*args, **kwargs)
 
     @property
-    def xlim(self):
+    def xlim(self) -> tuple[float, float]:
         """Current x-axis limits, as returned by `Axes.get_xlim`"""
         return self.ax.get_xlim()
 
     @property
-    def ylim(self):
+    def ylim(self) -> tuple[float, float]:
         """Current y-axis limits, as returned by `Axes.get_ylim`"""
         return self.ax.get_ylim()
 
@@ -1547,7 +1547,7 @@ class PropertyPlot:
             y = getattr(self.props, self.y_symb)(T=self.T_critical, x=0)
         self.plot_point(x, y, label=label, label_loc=label_loc, **kwargs)
 
-    def default_caption(self):
+    def default_caption(self) -> str:
         """The caption :meth:`show` uses when `caption` wasn't given (to
         `__init__` or to :meth:`show` itself): the axis property names and
         fluid, e.g. ``"Temperature-Specific Entropy Diagram for Water"``.

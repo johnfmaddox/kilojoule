@@ -60,6 +60,8 @@ The rules:
   that can't be converted keeps its metadata and is listed.
 """
 
+from __future__ import annotations
+
 import argparse
 import ast
 import difflib
@@ -143,7 +145,7 @@ class Change:
 # ------------------------------------------------------------ repeat flags
 
 
-def repeat_flags(magic_line: str) -> list:
+def repeat_flags(magic_line: str) -> tuple:
     """The cell magic's repeat flags in `magic_line`, as ``[(flag,
     value, kind)]`` with `kind` ``"for"`` or ``"n"``, and the other
     arguments: ``(repeats, others)``
@@ -1259,7 +1261,7 @@ def migrate_file(path: Path, write: bool = False) -> list:
     return changes
 
 
-def describe(path, changes) -> str:
+def describe(path: Path, changes: list[Change]) -> str:
     """The changes to one notebook, as a diff of each cell"""
     out = []
     for change in changes:
@@ -1280,7 +1282,7 @@ def describe(path, changes) -> str:
     return "".join(out)
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="kilojoule migrate",
         description="Rewrite notebooks written for an older kilojoule. Shows the changes unless --write is given.",

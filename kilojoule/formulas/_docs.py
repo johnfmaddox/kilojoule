@@ -23,14 +23,21 @@ Obsidian and GitHub all show. Two things write them:
   user's or a course's).
 """
 
+from __future__ import annotations
+
 import json
 import re
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import _figures
 from ._formula import _format_value, _markdown_text, _render_latex, _units_text  # noqa: F401
 from ._formula import textbook_of
 from ._sets import additions_text
+
+if TYPE_CHECKING:
+    from ._formula import Formula
+    from ._sets import FormulaSet, Page
 
 #: the front matter line that marks a page this module wrote
 GENERATED = "generated: kilojoule formulas docs (don't edit; edit the formula files)"
@@ -63,7 +70,7 @@ def _yaml(text):
     return text if plain else json.dumps(text, ensure_ascii=False)
 
 
-def page_file(formula_set, page=None):
+def page_file(formula_set: FormulaSet, page: Page | None = None) -> str:
     """The name of the file of a set's page: its own, or one of its topic pages'"""
     return f"{formula_set.name}.md" if page is None else f"{formula_set.name}-{page.name}.md"
 
@@ -108,7 +115,9 @@ def _figure_anchor(formula, number):
     return f"{formula.anchor}-figure-{number}"
 
 
-def formula_section(formula, level=2, figure_paths=None, chart_paths=None, here=None, files=None):
+def formula_section(formula: Formula, level: int = 2, figure_paths: dict[Path, str] | None = None,
+                    chart_paths: list[str] | None = None, here: str | None = None,
+                    files: dict[str, str] | None = None) -> str:
     """A formula's section: everything about it
 
     :param figure_paths: figure path -> where the page finds it (default:
@@ -254,7 +263,8 @@ def _formulas_table(formulas, here=None, files=None):
     return lines + [""]
 
 
-def topic_page(formula_set, page, figure_paths=None, chart_paths=None, files=None):
+def topic_page(formula_set: FormulaSet, page: Page, figure_paths: dict[Path, str] | None = None,
+               chart_paths: dict[str, list[str]] | None = None, files: dict[str, str] | None = None) -> str:
     """One of a set's topic pages: the sections of the formulas on it
 
     :param page: the :class:`~kilojoule.formulas._sets.Page`
@@ -281,7 +291,8 @@ def topic_page(formula_set, page, figure_paths=None, chart_paths=None, files=Non
     return "\n".join(lines).rstrip() + "\n"
 
 
-def set_page(formula_set, figure_paths=None, pages=None, chart_paths=None, files=None):
+def set_page(formula_set: FormulaSet, figure_paths: dict[Path, str] | None = None, pages: set[str] | None = None,
+             chart_paths: dict[str, list[str]] | None = None, files: dict[str, str] | None = None) -> str:
     """A set's page: its description, its subsets, what it adds to other
     sets' formulas, its ``applies_to`` values as a table, a table of its
     formulas, then a section for each. For a set with topic pages, the
@@ -360,7 +371,7 @@ def set_page(formula_set, figure_paths=None, pages=None, chart_paths=None, files
     return "\n".join(lines).rstrip() + "\n"
 
 
-def index_page(sets, title="Formula sets", guide=None):
+def index_page(sets: list[FormulaSet], title: str = "Formula sets", guide: str | None = None) -> str:
     """The page listing the sets, linking each one's page
 
     :param guide: a link to the guide to formulas, if there is one
@@ -387,7 +398,7 @@ def index_page(sets, title="Formula sets", guide=None):
 FIGURES = "_figures"
 
 
-def write(out, sets, title="Formula sets", guide=None):
+def write(out: str | Path, sets: list[FormulaSet], title: str = "Formula sets", guide: str | None = None) -> list[Path]:
     """Write `sets`' pages and the index into the folder `out`, each only
     if it changed (so Sphinx doesn't rebuild what didn't), copy their
     formulas' figures into ``out/_figures``, and remove pages and figures

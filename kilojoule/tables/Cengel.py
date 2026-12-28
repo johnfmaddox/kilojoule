@@ -62,6 +62,9 @@
     computes Kp of any reaction from the Gibbs functions, with no
     interpolation.
 """
+
+from __future__ import annotations
+
 import functools
 import importlib
 import os
@@ -75,6 +78,10 @@ from kilojoule.common import (
 )
 from kilojoule.tables import _table, combustion
 from kilojoule.units import Quantity
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 REPLACEMENTS = {
     "A17": "air", "A18": "N2", "A19": "O2", "A20": "CO2", "A21": "CO",
@@ -172,7 +179,8 @@ class Table(_table.Table):
             f'of the table, pass its file: Cengel.Table(file="{material}.csv").'
         )
 
-    def __init__(self, material=None, file=None, unit_system="kSI_K", verbose=False):
+    def __init__(self, material: str | None = None, file: Path | None = None, unit_system: str = "kSI_K",
+                 verbose: bool = False) -> None:
         super().__init__(file=file, unit_system=unit_system, verbose=verbose)
         self.material = material
 
@@ -199,7 +207,7 @@ def _coolprop_names():
     return names
 
 
-def coolprop_name(substance):
+def coolprop_name(substance: str) -> str:
     """CoolProp's name for a substance as Table A-1 names it, trying the
     name, the code in parentheses ("R-134a") and the name without it"""
     names = _coolprop_names()
@@ -224,7 +232,7 @@ class CriticalProperties:
     _UNITS = {"M": "kg/kmol", "R": "kJ/kg/K", "T_crit": "K", "p_crit": "MPa",
               "v_molar_crit": "m^3/kmol"}
 
-    def __init__(self):
+    def __init__(self) -> None:
         for column in self._UNITS:
             setattr(self, column, functools.partial(self._lookup, column))
 

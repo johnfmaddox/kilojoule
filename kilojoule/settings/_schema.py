@@ -13,7 +13,10 @@ do; ``x-insert``, a snippet for a value; ``x-where``, ``"own"`` for a
 section that applies by itself, so only in the user's own file.
 """
 
+from __future__ import annotations
+
 from pathlib import Path
+from typing import Any
 
 from .._params import (AUTO_SECTIONS, _SECTIONS, _parameters)
 
@@ -185,7 +188,7 @@ def _convention():
     }
 
 
-def settings_schema(folder=None):
+def settings_schema(folder: Path | None = None) -> dict[str, Any]:
     """The schema of a ``kilojoule.toml``
 
     :param folder: where it is, for the course's own textbooks
@@ -239,7 +242,7 @@ _RIGHTS = {
 }
 
 
-def bank_schema(folder=None):
+def bank_schema(folder: str | Path | None = None) -> dict[str, Any]:
     """The schema of a ``bank.toml``"""
     from ..problems._bank import BANK_FIELDS, SCHEMA
 
@@ -261,7 +264,7 @@ def bank_schema(folder=None):
             "required": ["prefix"], "properties": {k: fields[k] for k in BANK_FIELDS}}
 
 
-def problem_schema(folder=None):
+def problem_schema(folder: str | Path | None = None) -> dict[str, Any]:
     """The schema of a ``problem.toml``, with the facets of the bank it's in"""
     from ..problems._bank import (BANK_FILE, KINDS, ORIGINS, PROBLEM_FIELDS, PROVENANCE_FIELDS, SCHEMA, USE_FIELDS,
                                  USE_KINDS, enclosing_bank, read_bank)
@@ -346,7 +349,7 @@ def problem_schema(folder=None):
 # ------------------------------------------------------------ grading
 
 
-def grading_schema(folder=None):
+def grading_schema(folder: Path | None = None) -> dict[str, Any]:
     """The schema of a ``grading.toml``"""
     from ..grading._folder import KEYS, NOTEBOOKS
 

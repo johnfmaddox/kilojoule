@@ -20,12 +20,19 @@ it would warn about every link to one, on the page or from another
 them as each generated page is read.
 """
 
+from __future__ import annotations
+
 import logging
 import re
 from pathlib import Path
 
 from docutils import nodes
 from docutils.transforms import Transform
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from sphinx.application import Sphinx
+    from ._sets import FormulaSet
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +48,7 @@ class Anchors(Transform):
     # resolves the page's links to them (its ResolveAnchorIds, 879)
     default_priority = 800
 
-    def apply(self, **kwargs):
+    def apply(self, **kwargs: Any) -> None:
         env = self.document.settings.env
         folder = env.config.kilojoule_formulas_dir.strip("/") + "/"
         slugs = getattr(self.document, "myst_slugs", None)
@@ -54,7 +61,7 @@ class Anchors(Transform):
         env.metadata[env.docname]["myst_slugs"] = slugs  # for links from other pages
 
 
-def builtin_sets():
+def builtin_sets() -> list[FormulaSet]:
     """The built-in sets, read from kiloJoule's own folder only"""
     from ._sets import collect, library, link
 
@@ -73,7 +80,7 @@ def _generate(app):
     logger.info("kilojoule formulas: %d page(s) written to %s", len(written), out)
 
 
-def setup(app):
+def setup(app: Sphinx) -> dict[str, bool]:
     app.add_config_value("kilojoule_formulas_dir", "formulas", "env")
     app.connect("builder-inited", _generate)
     app.add_transform(Anchors)

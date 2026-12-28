@@ -34,6 +34,9 @@
         air = realfluid.Properties("Air")
         air.k(T=T, p=Quantity(1, "atm"))
 """
+
+from __future__ import annotations
+
 import importlib
 import os
 import warnings
@@ -84,36 +87,36 @@ def _property(name, T, units):
     return getattr(_air, name)(T=T, p=_P).to(units)
 
 
-def rho(T):
+def rho(T: Quantity) -> Quantity:
     """Density of air at 1 atm, in kg/m^3"""
     return _property("density", T, "kg/m^3")
 
 
-def c_p(T):
+def c_p(T: Quantity) -> Quantity:
     """Isobaric specific heat of air at 1 atm, in kJ/kg/K"""
     return _property("isobaric_specific_heat", T, "kJ/kg/K")
 
 
-def mu(T):
+def mu(T: Quantity) -> Quantity:
     """Dynamic viscosity of air at 1 atm, in N*s/m^2"""
     return _property("dynamic_viscosity", T, "N*s/m^2")
 
 
-def nu(T):
+def nu(T: Quantity) -> Quantity:
     """Kinematic viscosity of air at 1 atm, in m^2/s"""
     return _property("kinematic_viscosity", T, "m^2/s")
 
 
-def k(T):
+def k(T: Quantity) -> Quantity:
     """Thermal conductivity of air at 1 atm, in W/m/K"""
     return _property("thermal_conductivity", T, "W/m/K")
 
 
-def alpha(T):
+def alpha(T: Quantity) -> Quantity:
     """Thermal diffusivity of air at 1 atm, in m^2/s"""
     return _property("thermal_diffusivity", T, "m^2/s")
 
 
-def Pr(T):
+def Pr(T: Quantity) -> Quantity:
     """Prandtl number of air at 1 atm"""
     return _property("prandtl_number", T, "")

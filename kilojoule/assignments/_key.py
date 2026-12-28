@@ -13,9 +13,12 @@ its answers from the answers file the build writes
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, TYPE_CHECKING
 
 from ._dealt import Deal
+
+if TYPE_CHECKING:
+    from ._assignment import Problem
 
 _PREAMBLE = r"""% Written by kilojoule.build_assignment; changes are lost when it's built again.
 \documentclass[11pt]{article}
@@ -205,7 +208,7 @@ def _repeated(name: str, answers: Dict[str, Dict[str, object]]) -> List[str]:
             f"{', '.join(found.values())}"]
 
 
-def key_latex(title: str, deal: Deal, problems, numbers: List[str]) -> tuple:
+def key_latex(title: str, deal: Deal, problems: list[Problem], numbers: List[str]) -> tuple:
     """``(LaTeX, warnings)``: the key's document
 
     :param problems: a :class:`~kilojoule.assignments.Problem` for each
@@ -256,7 +259,7 @@ def key_latex(title: str, deal: Deal, problems, numbers: List[str]) -> tuple:
     return "\n".join(lines + ["\\end{document}", ""]), warnings
 
 
-def write_key(tex: Path, title: str, deal: Deal, problems, numbers: List[str], pdf: bool = True,
+def write_key(tex: Path, title: str, deal: Deal, problems: list[Problem], numbers: List[str], pdf: bool = True,
               engine: Optional[str] = None) -> tuple:
     """Write the key, ``<name>-Key.tex``, and compile it
 

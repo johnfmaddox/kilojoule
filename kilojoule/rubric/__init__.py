@@ -91,7 +91,7 @@ __all__ = [
 ]
 
 
-def set_rubric_display(letters=None):
+def set_rubric_display(letters: str | None = None) -> None:
     """Set how marked calculations appear in the rubric for the whole
     notebook, e.g. ``set_rubric_display("sr")``
 
@@ -128,7 +128,7 @@ class RubricExport:
     build: RubricBuild
     render_warnings: List[str]
 
-    def report(self):
+    def report(self) -> str:
         """A short human-readable summary, as printed by :func:`export_rubric`"""
         files = self.markdown.name + (f" and {self.pdf.name}" if self.pdf else "")
         lines = [
@@ -145,7 +145,8 @@ class RubricExport:
         return "\n".join(lines)
 
 
-def write_rubric(notebook, output=None, pdf=False, overwrite=False, title=None, session_runs=None):
+def write_rubric(notebook: str | Path, output: str | Path | None = None, pdf: bool = False, overwrite: bool = False,
+                 title: str | None = None, session_runs: dict[str, list[dict]] | None = None) -> RubricExport:
     """Write a notebook's rubric file (see :func:`export_rubric`) and return
     what was done instead of printing it
 
@@ -178,8 +179,8 @@ def write_rubric(notebook, output=None, pdf=False, overwrite=False, title=None, 
     )
 
 
-def export_rubric(filename: str | Path | None = None, pdf: bool = False, output: str | Path | None = None, overwrite: bool = False,
-                  title: str | None = None) -> None:
+def export_rubric(filename: str | Path | None = None, pdf: bool = False, output: str | Path | None = None,
+                  overwrite: bool = False, title: str | None = None) -> None:
     """Write this notebook's rubric to ``<notebook>-Rubric.md`` next to it,
     or in ``Instructor/Rubric/`` for a source in a problem folder's layout
 

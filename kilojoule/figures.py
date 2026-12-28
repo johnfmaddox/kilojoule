@@ -327,7 +327,7 @@ def qty(q: Quantity, digits: int | None = None) -> str:
     return f"{num}$\\,${unit_text(q.units)}"
 
 
-def label(ax: Axes, xy: tuple[float, float], sym: str | None = None, value: Quantity | str | None = None,
+def label(ax: Axes, xy: tuple[float, float] | np.ndarray, sym: str | None = None, value: Quantity | str | None = None,
           role: str = "given", size: str | float = "size", text: str | None = None, **kw: Any) -> Text:
     """Put a label on a figure: a symbol, with its value if you give one
 

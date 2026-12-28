@@ -47,10 +47,16 @@ import sys
 from collections import namedtuple
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
+from collections.abc import Callable, Iterable, Iterator
 
 if TYPE_CHECKING:
     from . import Reference
+    from ..formulas._formula import Formula
+    from ..mixtures import Mixture
+    from ..organization._columns import Column
+    from ..substances import Substance
+    from ..units import Quantity
 
 from .._uncertainty import _core as _uncertainty
 
@@ -98,7 +104,7 @@ _SOFTWARE = {}
 _TABLE = {}
 
 
-def clear():
+def clear() -> None:
     """Forget every source recorded so far (:func:`kilojoule.setup` does
     this, so a notebook run from the top lists what that run used)"""
     _USED.clear()
@@ -109,7 +115,7 @@ def clear():
     _properties.clear_notes()
 
 
-def record(reference, subject, detail="", kind=PROPERTY):
+def record(reference: Reference, subject: str, detail: str = "", kind: str = PROPERTY) -> None:
     """Note that the notebook used `reference`
 
     :param reference: a :class:`~kilojoule.references.Reference`
@@ -130,7 +136,7 @@ def record(reference, subject, detail="", kind=PROPERTY):
     use.add(str(subject), detail)
 
 
-def record_software(name, subject=""):
+def record_software(name: str, subject: str = "") -> None:
     """Note that the notebook used the library `name` (one of
     :data:`SOFTWARE`), for `subject` (a substance) if given"""
     captured = _CAPTURE.get()
@@ -142,7 +148,7 @@ def record_software(name, subject=""):
         subjects[str(subject)] = None
 
 
-def record_formula(formula):
+def record_formula(formula: Formula) -> None:
     """Note that the notebook used `formula`, with each source it cites"""
     try:
         for citation in formula.citations:
@@ -152,7 +158,7 @@ def record_formula(formula):
         logger.debug("couldn't record the sources of %r", formula, exc_info=True)
 
 
-def record_property(obj, name):
+def record_property(obj: Any, name: str) -> None:
     """Note the sources of property `name` (a full name, as in
     :data:`kilojoule.aliases.NAMES`) of the property object `obj`"""
     finder = getattr(type(obj), "_sources_for", None)
@@ -168,7 +174,7 @@ def record_property(obj, name):
         logger.debug("couldn't record the source of %s for %r", name, obj, exc_info=True)
 
 
-def recorded(func, name):
+def recorded(func: Callable, name: str) -> Callable:
     """`func`, a property method for the property `name`, recording its
     sources each time a notebook calls it (not when kiloJoule calls it
     from inside another property method)"""
@@ -210,7 +216,7 @@ def recorded(func, name):
 
 
 @contextlib.contextmanager
-def capturing():
+def capturing() -> Iterator[list]:
     """Records made inside go into the list this yields, not the ledger:
     ``states.fix()`` keeps a looked-up value's sources with the value"""
     records = []
@@ -221,7 +227,7 @@ def capturing():
         _CAPTURE.reset(token)
 
 
-def pending(column, state, value, records):
+def pending(column: Column, state: str, value: Quantity, records: list[tuple]) -> None:
     """`value`, stored in `column` for `state` by ``fix()``, has the sources
     in `records` (from :func:`capturing`), not yet used"""
     if not records:
@@ -234,7 +240,7 @@ def pending(column, state, value, records):
     _TABLE[(id(column), state)] = (column, state, value)
 
 
-def has_pending(value):
+def has_pending(value: Quantity | str | Mixture | Substance | None) -> bool:
     """Whether `value` has sources ``fix()`` kept with it, not yet used
     (read from its ``__dict__``: pint's lookup of a missing attribute is
     slow, and every table read asks)"""
@@ -244,7 +250,7 @@ def has_pending(value):
         return False
 
 
-def used(value):
+def used(value: Quantity | None) -> None:
     """The notebook used `value`: record the sources ``fix()`` kept with
     it, if it has any still pending"""
     if has_pending(value):
@@ -253,7 +259,7 @@ def used(value):
         _replay(records)
 
 
-def used_all(values):
+def used_all(values: Iterable[Any]) -> None:
     """:func:`used` for each of `values`"""
     for value in values:
         used(value)
@@ -271,7 +277,7 @@ def _replay(records):
         _CAPTURE.reset(token)
 
 
-def from_notebook(depth=2):
+def from_notebook(depth: int = 2) -> bool:
     """Whether the code `depth` frames up (by default, whatever called the
     function that asks) is the notebook's, not kiloJoule's: a cell, a
     ``%%kilojoule`` line or a script, not a table display or a fix() report"""
@@ -299,7 +305,7 @@ def _table_only():
 
 
 @lru_cache(maxsize=None)
-def symbol(name):
+def symbol(name: str) -> str:
     """How a property is named in the list: ``"h"`` for
     ``"specific_enthalpy"``, ``"k"`` for ``"thermal_conductivity"``"""
     from .. import nomenclature
@@ -390,7 +396,7 @@ COOLPROP_GROUPS = {
 }
 
 
-def coolprop_reference(fluid, group):
+def coolprop_reference(fluid: str, group: str) -> Reference | None:
     """The :class:`~kilojoule.references.Reference` CoolProp cites for
     `fluid`'s `group` (``"EOS"``, ``"VISCOSITY"``, ``"CONDUCTIVITY"``,
     ``"SURFACE_TENSION"``), or ``None`` if it cites none (or `fluid` isn't one of its pure fluids)"""
@@ -423,7 +429,7 @@ _ENTRY = re.compile(r"@(\w+)\s*\{\s*([^,\s]+)\s*,")
 _FIELD = re.compile(r"\s*,?\s*(\w+)\s*=\s*")
 
 
-def parse_bibtex(text):
+def parse_bibtex(text: str) -> Iterator[tuple[str, str, dict[str, str]]]:
     """``(key, type, fields)`` for each entry of a BibTeX file, the field
     names in lower case and their values as written (braces included)
 
@@ -473,7 +479,7 @@ _SYMBOLS = {"ss": "ß", "o": "ø", "O": "Ø", "aa": "å", "AA": "Å", "ae": "æ"
             "l": "ł", "L": "Ł", "i": "ı", "&": "&", "%": "%", "_": "_"}
 
 
-def latex_to_text(value):
+def latex_to_text(value: str) -> str:
     """A BibTeX value as plain text: accents to Unicode, braces and
     LaTeX commands dropped, ``--`` to an en dash, spaces collapsed"""
     import unicodedata

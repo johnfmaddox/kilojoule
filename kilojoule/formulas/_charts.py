@@ -32,6 +32,8 @@ out at each: a chart of the efficiency against a dimensionless group
 sweeps a quantity in it and plots the group.
 """
 
+from __future__ import annotations
+
 import ast
 import numbers
 import textwrap
@@ -40,6 +42,13 @@ from dataclasses import dataclass
 from dataclasses import field as _field
 
 import numpy as np
+from collections.abc import Collection
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
+    from ._formula import Formula
 
 _FIELDS = ("caption", "x", "y", "sweep", "given", "curves", "xlabel", "ylabel", "xlim", "ylim",
            "percent", "scale", "points")
@@ -56,7 +65,7 @@ class Chart:
     caption: str
     x: str
     sweep: tuple  # (symbol, low, high), low and high as written
-    y: str = None
+    y: str | None = None
     given: dict = _field(default_factory=dict)
     curves: tuple = ()
     xlabel: str = ""
@@ -64,11 +73,11 @@ class Chart:
     xlim: tuple = None
     ylim: tuple = None
     percent: bool = False
-    scale: str = None
+    scale: str | None = None
     points: int = 400
 
 
-def parse(entries, formula, where):
+def parse(entries: Collection[dict[str, Any]], formula: Formula, where: str) -> tuple[Chart, ...]:
     """A formula's ``charts`` field as :class:`Chart` objects
 
     :raises ChartError: for a field that isn't valid
@@ -137,7 +146,7 @@ def parse(entries, formula, where):
     return tuple(found)
 
 
-def field(chart):
+def field(chart: Chart) -> dict[str, Any]:
     """A chart as a formula file writes it"""
     entry = {"caption": chart.caption, "x": chart.x, "y": chart.y,
              "sweep": {chart.sweep[0]: list(chart.sweep[1:])}, "given": dict(chart.given),
@@ -164,7 +173,7 @@ def _value(formula, name, value):
     return _quantity(value, formula.symbols[name].units)
 
 
-def data(formula, chart, points=None):
+def data(formula: Formula, chart: Chart, points: int | None = None) -> list[tuple[str, np.ndarray, np.ndarray]]:
     """Each curve of `chart` as ``(label, x, y)``, numbers (y in percent
     if the chart says so); the range warning is left out, as a chart
     goes past where the formula holds on purpose only if its author says"""
@@ -203,7 +212,7 @@ def data(formula, chart, points=None):
     return curves
 
 
-def draw(formula, chart, ax=None):
+def draw(formula: Formula, chart: Chart, ax: Axes | None = None) -> Figure:
     """`chart` drawn on `ax` (default: a new figure's); returns the figure"""
     import matplotlib.pyplot as plt
 
@@ -254,11 +263,11 @@ def _mathtext(latex):
 class Charts(list):
     """A formula's charts: as a cell's last line, each is drawn"""
 
-    def __init__(self, formula, charts):
+    def __init__(self, formula: Formula, charts: tuple[Chart, ...]) -> None:
         super().__init__(charts)
         self.formula = formula
 
-    def figure(self, number=1):
+    def figure(self, number: int = 1) -> Figure:
         """Chart `number` (from 1) as a matplotlib figure"""
         return draw(self.formula, self[number - 1])
 
@@ -275,7 +284,7 @@ class Charts(list):
         return "\n".join(f"Chart {i}: {c.caption}" for i, c in enumerate(self, 1)) or "no charts"
 
 
-def svg(formula, chart):
+def svg(formula: Formula, chart: Chart) -> str:
     """`chart` as SVG text, the same each time for the same chart (for
     the docs pages)"""
     import io
@@ -293,7 +302,7 @@ def svg(formula, chart):
     return buffer.getvalue()
 
 
-def plot(formula, y=None, ax=None, **given):
+def plot(formula: Formula, y: str | None = None, ax: Axes | None = None, **given: Any) -> Figure:
     """A chart of `y` (default: the output) against the one symbol given
     as a range, ``(low, high)``; a symbol or option given as a list gives
     a curve for each value. Returns the matplotlib figure."""

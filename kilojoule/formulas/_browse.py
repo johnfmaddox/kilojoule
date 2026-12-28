@@ -15,10 +15,18 @@ does the searching and writes the code, with no widgets, so it's tested
 on its own; :class:`FormulaBrowser` puts widgets on it.
 """
 
+from __future__ import annotations
+
 import logging
 from collections import Counter
+from typing import Any, TYPE_CHECKING
 
 from .._widgets import INSTALL, _escape, _string, copy_button  # noqa: F401 (copy_button: tests)
+
+if TYPE_CHECKING:
+    from ..units import Quantity
+    from ._formula import Formula
+    from ._search import FormulaList
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +55,7 @@ class Browse:
     :ivar given: symbol -> its value (a number or a quantity)
     """
 
-    def __init__(self, text="", prefix="kj.formulas", **conditions):
+    def __init__(self, text: str = "", prefix: str = "kj.formulas", **conditions: Any) -> None:
         from . import search
 
         self._everything = search()
@@ -64,7 +72,7 @@ class Browse:
 
     # ------------------------------------------------------------ changing
 
-    def choose(self, key, value):
+    def choose(self, key: str, value: str | None) -> None:
         """Keep the formulas that apply to `value` of ``applies_to`` key
         `key`; ``None`` takes the choice away
 
@@ -81,7 +89,7 @@ class Browse:
             raise ValueError(f"{key}={value!r}: its values are " + ", ".join(map(repr, vocabulary[key])))
         self.applies_to[key] = value
 
-    def give(self, name, value):
+    def give(self, name: str, value: Quantity | float | None) -> None:
         """Keep the formulas whose range admits `value` of symbol `name`;
         ``None`` takes it away"""
         if value is None:
@@ -100,7 +108,7 @@ class Browse:
             raise ValueError(f"{name} has units: give them ({units}, or units that convert)")
         self.given[name] = value
 
-    def clear(self):
+    def clear(self) -> None:
         """Back to every formula"""
         self.text = ""
         self.applies_to.clear()
@@ -114,14 +122,14 @@ class Browse:
         return conditions
 
     @property
-    def found(self):
+    def found(self) -> FormulaList:
         """The formulas found: a :class:`~kilojoule.formulas._search.FormulaList`"""
         return self._found()
 
     def _found(self, without=None):
         return self._everything.search(self.text).where(**self._conditions(without))
 
-    def choices(self):
+    def choices(self) -> dict[str, list[tuple]]:
         """``applies_to`` key -> ``[(value, count), …]`` for each key worth a
         drop-down: one chosen, or one whose values would narrow what's
         found. A key's counts are of what the other choices find, so a
@@ -136,23 +144,23 @@ class Browse:
                 out[key] = [(v, counter[v]) for v in values if counter[v] or self.applies_to.get(key) == v]
         return out
 
-    def without(self, key):
+    def without(self, key: str) -> int:
         """How many formulas there'd be without the choice for `key`"""
         return len(self._found(without=key))
 
-    def ranges(self):
+    def ranges(self) -> list[str]:
         """The symbols the formulas found state a range for, most used
         first, not counting those given: what a value can narrow by"""
         return [n for n in self.found.ranges() if n not in self.given]
 
-    def ranges_of(self, formula):
+    def ranges_of(self, formula: Formula) -> list[str]:
         """The symbols `formula` states a range for, not counting those
         given: the values that would say whether it applies"""
         from ._search import FormulaList
 
         return [n for n in FormulaList([formula]).ranges() if n not in self.given]
 
-    def units_of(self, name):
+    def units_of(self, name: str) -> str:
         """The units the formulas found give symbol `name` (the first that
         has it), as text: what a value of it is in, if none is given"""
         for formula in [*self.found, *self._everything]:
@@ -161,7 +169,7 @@ class Browse:
                 return "" if units is None else str(units)
         return ""
 
-    def code(self):
+    def code(self) -> str:
         """The line that finds them again:
         ``kj.formulas.search("Nusselt", flow="external", Re_D=2e4)``"""
         args = [_string(self.text)] if self.text.strip() else []
@@ -176,7 +184,7 @@ class FormulaBrowser:
     :ivar state: the :class:`Browse` the widgets change
     """
 
-    def __init__(self, text="", prefix="kj.formulas", rows=10, **conditions):
+    def __init__(self, text: str = "", prefix: str = "kj.formulas", rows: int = 10, **conditions: Any) -> None:
         import ipywidgets as w
 
         self.state = Browse(text, prefix=prefix, **conditions)
@@ -237,12 +245,12 @@ class FormulaBrowser:
     # ------------------------------------------------------------ results
 
     @property
-    def found(self):
+    def found(self) -> FormulaList:
         """The formulas found"""
         return self.state.found
 
     @property
-    def selected(self):
+    def selected(self) -> Formula | None:
         """The formula picked, or ``None``"""
         if not self.results.value:
             return None
@@ -251,13 +259,13 @@ class FormulaBrowser:
         return get(self.results.value)
 
     @property
-    def code(self):
+    def code(self) -> str:
         """The line that finds the formulas again"""
         return self.state.code()
 
     # ------------------------------------------------------------ drawing
 
-    def refresh(self):
+    def refresh(self) -> None:
         """Redraw everything from the state"""
         import ipywidgets as w
 
@@ -340,7 +348,7 @@ class FormulaBrowser:
             buttons.append(button)
         self.its_values.children = [w.HTML("Narrow by its value of&nbsp;"), *buttons]
 
-    def pick_symbol(self, name):
+    def pick_symbol(self, name: str) -> None:
         """Put symbol `name` in the value box, with its units"""
         if name not in self.symbol.options:
             self._busy = True
@@ -437,7 +445,7 @@ class FormulaBrowser:
         return f"<FormulaBrowser: {found} formula{'s' if found != 1 else ''}; {self.code}>"
 
 
-def browse(text="", prefix="kj.formulas", **conditions):
+def browse(text: str = "", prefix: str = "kj.formulas", **conditions: Any) -> FormulaBrowser | FormulaList:
     """A formula browser to show in a notebook (:class:`FormulaBrowser`);
     without ipywidgets, a warning saying how to install it and the
     search's table instead"""

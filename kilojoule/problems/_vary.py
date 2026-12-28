@@ -49,7 +49,10 @@ import threading
 import tokenize
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..assignments._problem import ProblemBuild, ProblemFolder
 
 #: where a problem's versions are made, in its folder
 VERSIONS_FOLDER = "Versions"
@@ -586,7 +589,7 @@ def seed(pid: str, letter: str, attempt: int, salt: str) -> int:
     return int.from_bytes(digest[:16], "big")
 
 
-def find_salt(folder) -> Tuple[str, Optional[Path]]:
+def find_salt(folder: str | Path) -> Tuple[str, Optional[Path]]:
     """``(salt, file)``: the nearest ``.kilojoule-salt`` in `folder` or a
     folder above it, or ``("", None)``"""
     folder = Path(folder).resolve()
@@ -597,7 +600,7 @@ def find_salt(folder) -> Tuple[str, Optional[Path]]:
     return "", None
 
 
-def make_salt(folder) -> Tuple[Path, bool]:
+def make_salt(folder: str | Path) -> Tuple[Path, bool]:
     """``(file, made)``: write a new salt in `folder`, unless the folder or
     one above it has one"""
     salt, found = find_salt(folder)
@@ -608,7 +611,7 @@ def make_salt(folder) -> Tuple[Path, bool]:
     return path, True
 
 
-def read_plan(problem) -> Plan:
+def read_plan(problem: Path) -> Plan:
     """A problem's varied givens: its ``vary=`` markers and its
     ``problem.toml``'s ``[vary]`` and ``require``
 
@@ -710,7 +713,7 @@ def read_plan(problem) -> Plan:
     return plan
 
 
-def has_varied_givens(problem) -> bool:
+def has_varied_givens(problem: Path) -> bool:
     """Whether a problem has varied givens: a ``vary=`` marker or a
     ``[vary]`` table
 
@@ -733,7 +736,7 @@ def has_varied_givens(problem) -> bool:
     return True
 
 
-def version_state(problem, letter: str) -> str:
+def version_state(problem: ProblemFolder, letter: str) -> str:
     """``"built"``, ``"missing"`` (not built) or ``"stale"`` (its source
     or a drawing it shows changed since it was drawn) for version `letter` of a problem (a
     :class:`~kilojoule.assignments.ProblemFolder`)"""
@@ -756,7 +759,7 @@ def version_state(problem, letter: str) -> str:
     return "built"
 
 
-def read_record(folder) -> Optional[dict]:
+def read_record(folder: str | Path) -> Optional[dict]:
     """What a version folder's ``version.toml`` records, or ``None``"""
     import tomllib
 
@@ -766,7 +769,7 @@ def read_record(folder) -> Optional[dict]:
         return None
 
 
-def given_values(problem, letter: str = "A", plan: Optional[Plan] = None) -> Dict[str, Tuple[str, str]]:
+def given_values(problem: Path, letter: str = "A", plan: Optional[Plan] = None) -> Dict[str, Tuple[str, str]]:
     """A version's varied givens, name -> ``(value, units)``: ``{"D":
     ("25", "mm")}``, a text given's label for its value, and ``""`` for
     units its line doesn't show
@@ -995,7 +998,7 @@ _REPORT_CODE = ("print(__import__('kilojoule.problems._vary', fromlist=['report'
 _seen: List[str] = []
 
 
-def watch():
+def watch() -> None:
     """In the kernel: note each formula range or property range warning
     from here on, even ones Python would show once, and each formula
     ``%%kilojoule`` shows "Outside its range" under"""
@@ -1079,7 +1082,7 @@ def _sign_issue(target: str, value) -> Optional[str]:
     return None
 
 
-def report(namespace, targets: Sequence[str], require: Sequence[str]) -> str:
+def report(namespace: dict[str, Any], targets: Sequence[str], require: Sequence[str]) -> str:
     """In the kernel, after the notebook's cells: a JSON line for
     :func:`run_version` with what's wrong with this version"""
     import numpy as np
@@ -1145,7 +1148,7 @@ def _errors(nb: dict) -> Dict[Tuple[int, str], str]:
     return found
 
 
-def run_version(notebook, plan: Plan, kernel_name=None, timeout=600) -> RunResult:
+def run_version(notebook: str | Path, plan: Plan, kernel_name: str | None = None, timeout: int = 600) -> RunResult:
     """Run a version's notebook from the top in its own folder, save it
     with its outputs, and say what's wrong with it (D132)
 
@@ -1370,8 +1373,9 @@ def _write_record(plan: Plan, version: Version):
     (version.folder / VERSION_FILE).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
-def make_version(problem, letter: str, check: bool = True, kernel_name=None, timeout=600, tries: int = TRIES,
-                 root=None, plan: Optional[Plan] = None, runner=None, pictures: bool = True) -> Version:
+def make_version(problem: Path, letter: str, check: bool = True, kernel_name: str | None = None, timeout: int = 600,
+                 tries: int = TRIES, root: str | Path | None = None, plan: Optional[Plan] = None,
+                 runner: Callable | None = None, pictures: bool = True) -> Version:
     """Make version `letter` of a problem: ``Versions/<letter>/``, its
     source with the drawn values written in, run and checked (D130-D132)
 
@@ -1435,7 +1439,7 @@ def make_version(problem, letter: str, check: bool = True, kernel_name=None, tim
 _DRAWING = threading.Lock()
 
 
-def make_versions(wanted, jobs: Optional[int] = None) -> List[Version]:
+def make_versions(wanted: list[tuple[Path, str]], jobs: Optional[int] = None) -> List[Version]:
     """Make several versions (:func:`make_version`), some at once: most of
     a version's time is its kernel's
 
@@ -1472,7 +1476,8 @@ def _draw_figures(plan: Plan, version: Version, pictures: bool):
         _write_notebook(plan, nb, version.notebook)
 
 
-def build_version(problem, letter: str, kernel_name=None, timeout=600, **build_options):
+def build_version(problem: str | Path, letter: str, kernel_name: str | None = None, timeout: int = 600,
+                  **build_options: Any) -> tuple[Version, ProblemBuild | None]:
     """Make version `letter` (:func:`make_version`) and build its folder
     (:func:`~kilojoule.assignments.build_problem`)
 
@@ -1603,8 +1608,8 @@ def _answers_differ(a: Dict[str, dict], b: Dict[str, dict]) -> bool:
     return False
 
 
-def check_versions(problem, count: int = 10, sensitivity: bool = True, kernel_name=None, timeout=600,
-                   tries: int = TRIES, runner=None) -> CheckReport:
+def check_versions(problem: str | Path, count: int = 10, sensitivity: bool = True, kernel_name: str | None = None,
+                   timeout: int = 600, tries: int = TRIES, runner: Callable | None = None) -> CheckReport:
     """Draw versions ``B`` … of a problem in a scratch folder, as
     ``build --version`` would, and report the draws rejected and why
     (D132); with `sensitivity`, also vary each given alone from version

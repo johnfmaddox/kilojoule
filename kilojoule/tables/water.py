@@ -38,11 +38,18 @@
 
         water.sigma(T=T, x=0)                      # was sigma_f(T)
 """
+
+from __future__ import annotations
+
 import importlib
 import os
 import warnings
 
 from kilojoule.common import KilojouleDeprecationWarning
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..units import Quantity
 
 MESSAGE = """\
 kilojoule.tables.water is deprecated: kiloJoule no longer ships the textbook table it held. Its functions now answer from realfluid (CoolProp), with the same names and units, at saturation.
@@ -79,29 +86,29 @@ def _property(name, T, x, units):
     return getattr(_water, name)(T=T, x=x).to(units)
 
 
-def p_sat(T):
+def p_sat(T: Quantity) -> Quantity:
     """Saturation pressure of water, in bar"""
     return _property("pressure", T, 0, "bar")
 
 
-def v_f(T):
+def v_f(T: Quantity) -> Quantity:
     """Specific volume of saturated liquid water, in m^3/kg"""
     return _property("specific_volume", T, 0, "m^3/kg")
 
 
-def v_g(T):
+def v_g(T: Quantity) -> Quantity:
     """Specific volume of saturated water vapor, in m^3/kg"""
     return _property("specific_volume", T, 1, "m^3/kg")
 
 
-def h_fg(T):
+def h_fg(T: Quantity) -> Quantity:
     """Enthalpy of vaporization of water, in kJ/kg"""
     return _property("specific_enthalpy", T, 1, "kJ/kg") - _property(
         "specific_enthalpy", T, 0, "kJ/kg"
     )
 
 
-def cp_f(T):
+def cp_f(T: Quantity) -> Quantity:
     """Isobaric specific heat of saturated liquid water, in kJ/kg/K"""
     return _property("isobaric_specific_heat", T, 0, "kJ/kg/K")
 
@@ -109,7 +116,7 @@ def cp_f(T):
 c_p_f = cp_f
 
 
-def cp_g(T):
+def cp_g(T: Quantity) -> Quantity:
     """Isobaric specific heat of saturated water vapor, in kJ/kg/K"""
     return _property("isobaric_specific_heat", T, 1, "kJ/kg/K")
 
@@ -117,36 +124,36 @@ def cp_g(T):
 c_p_g = cp_g
 
 
-def mu_f(T):
+def mu_f(T: Quantity) -> Quantity:
     """Dynamic viscosity of saturated liquid water, in N*s/m^2"""
     return _property("dynamic_viscosity", T, 0, "N*s/m^2")
 
 
-def mu_g(T):
+def mu_g(T: Quantity) -> Quantity:
     """Dynamic viscosity of saturated water vapor, in N*s/m^2"""
     return _property("dynamic_viscosity", T, 1, "N*s/m^2")
 
 
-def k_f(T):
+def k_f(T: Quantity) -> Quantity:
     """Thermal conductivity of saturated liquid water, in W/m/K"""
     return _property("thermal_conductivity", T, 0, "W/m/K")
 
 
-def k_g(T):
+def k_g(T: Quantity) -> Quantity:
     """Thermal conductivity of saturated water vapor, in W/m/K"""
     return _property("thermal_conductivity", T, 1, "W/m/K")
 
 
-def Pr_f(T):
+def Pr_f(T: Quantity) -> Quantity:
     """Prandtl number of saturated liquid water"""
     return _property("prandtl_number", T, 0, "")
 
 
-def Pr_g(T):
+def Pr_g(T: Quantity) -> Quantity:
     """Prandtl number of saturated water vapor"""
     return _property("prandtl_number", T, 1, "")
 
 
-def sigma_f(T):
+def sigma_f(T: Quantity) -> Quantity:
     """Surface tension of saturated liquid water, in N/m"""
     return _property("surface_tension", T, 0, "N/m")

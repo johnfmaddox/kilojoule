@@ -1,5 +1,7 @@
 """Command line for kilojoule rubrics: ``kilojoule rubric --help``"""
 
+from __future__ import annotations
+
 import argparse
 import sys
 from pathlib import Path
@@ -8,7 +10,7 @@ from . import (check_submissions, combine_rubrics, fill_rubrics, link_scores, re
                score_checks, write_rubric, write_score_sheet)
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     # rubric text can hold characters (ω, →) a Windows console's code page
     # can't print; show a placeholder rather than fail after the work is done
     for stream in (sys.stdout, sys.stderr):

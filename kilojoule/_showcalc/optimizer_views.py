@@ -23,14 +23,22 @@ formula library's tables are).
   couldn't be evaluated).
 """
 
+from __future__ import annotations
+
 import base64
 import html as _html
 import io
 import itertools
 import logging
 import math
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from . import solver as _solver
+
+if TYPE_CHECKING:
+    from .optimizer import FrontResult, Point, Result, Search, _Design
+    from .solver import CellRef
 
 logger = logging.getLogger(__name__)
 
@@ -187,7 +195,8 @@ def _render(caption, columns, points, bold=()) -> str:
     return "\n".join(lines)
 
 
-def table_markdown(search, result, latexes, caption, cell=None) -> str:
+def table_markdown(search: Search, result: FrontResult | Result, latexes: str | list[str], caption: str,
+                   cell: CellRef | None = None) -> str:
     """The points `search` evaluated, as a Markdown table under an
     italic caption: every listed value or combination, the grid's points
     over ranges, and the optimum, in bold (a trade-off's front points).
@@ -231,7 +240,8 @@ def table_markdown(search, result, latexes, caption, cell=None) -> str:
     return _render(caption, columns, points, bests)
 
 
-def front_table(search, result, latexes, caption):
+def front_table(search: Search, result: FrontResult, latexes: list[str],
+                caption: str) -> tuple[str, list[str], list[tuple]]:
     """A trade-off's front: ``(markdown, names, rows)``, the table the
     cell shows, and the :class:`~kilojoule._optimize.Front`'s column
     names and rows"""
@@ -293,7 +303,7 @@ def _numbers(values, units, spread=False, gaps=False) -> list:
 # ---------------------------------------------------------------- the plot
 
 
-def plot_axis(search):
+def plot_axis(search: Search) -> tuple[_Design | None, str | None]:
     """The design variable a plot draws the objective against, or a note
     saying why there's no plot"""
     if len(search.ranges) > 1:
@@ -311,7 +321,7 @@ def plot_axis(search):
     return axis, None
 
 
-def figure_html(search, result, axis, objective_latex, caption) -> str:
+def figure_html(search: Search, result: Result, axis: _Design, objective_latex: str, caption: str) -> str:
     """The objective against design variable `axis`, as an HTML
     ``<figure>`` holding a PNG
 
@@ -455,7 +465,7 @@ def _draw(search, result, axis, objective_latex, math) -> bytes:
 max_pairs = 6
 
 
-def front_plot_note(search):
+def front_plot_note(search: Search) -> None:
     """Why a trade-off has no plot, or ``None``"""
     k = len(search.goals)
     pairs = k * (k - 1) // 2
@@ -465,7 +475,7 @@ def front_plot_note(search):
     return None
 
 
-def front_figure_html(search, result, latexes, caption) -> str:
+def front_figure_html(search: Search, result: FrontResult, latexes: list[str], caption: str) -> str:
     """A trade-off's front, objective against objective (each pair, for
     more than two), as an HTML ``<figure>`` holding a PNG"""
     try:
@@ -565,7 +575,8 @@ def _value_text(value) -> str:
 # ---------------------------------------------------------------- the derivation
 
 
-def derivation_markdown(search, best, objective, numeric_to_string, role) -> str:
+def derivation_markdown(search: Search, best: Point, objective: str, numeric_to_string: Callable,
+                        role: Callable) -> str:
     """How a symbolic search found `best`, as Markdown for the report: the
     objective as a formula in the design variables, its derivative (or
     gradient) set to zero, or the formula set to the target, where that

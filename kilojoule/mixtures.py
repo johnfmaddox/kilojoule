@@ -32,10 +32,14 @@ from __future__ import annotations
 
 import numbers
 import warnings
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 from . import substances
 from .units import Quantity
+
+if TYPE_CHECKING:
+    from .organization._states import QuantityTable
+    from .substances import Substance
 
 __all__ = ["Mixture", "UnknownComposition", "components_of", "COMPOSITION_COLUMNS"]
 
@@ -60,7 +64,7 @@ def _amount(name, value, basis):
     return float(value), basis
 
 
-def components_of(substance):
+def components_of(substance: Mixture | Substance) -> dict[Substance, float | None] | None:
     """A mixture's components and their mole fractions, as
     ``{Substance: y}``, or None for a pure substance: a declared
     :class:`Mixture`, air (N2, O2, Ar, CO2), or humid air (dry air and
@@ -232,13 +236,13 @@ class Mixture(substances.Substance):
     # -- composition from a state's species rows (D64)
 
     @property
-    def species_state(self):
+    def species_state(self) -> str | None:
         """The state whose species rows give the composition, or None for
         a fixed one"""
         return self._state
 
     @property
-    def table(self):
+    def table(self) -> QuantityTable:
         """The states table of :attr:`species_state`"""
         if self._table is not None:
             return self._table
@@ -387,16 +391,16 @@ class Mixture(substances.Substance):
         return nasa if None not in nasa else {sub.id: y for sub, y in fractions.items()}
 
     @property
-    def ideal_gas(self):
+    def ideal_gas(self) -> str:
         """``"nasa"`` if NASA has every component's gas, else None"""
         return "nasa" if all(sub.nasa("g") for sub in self._fractions) else None
 
-    def composition_key(self):
+    def composition_key(self) -> tuple[tuple[str, float], ...]:
         """The composition as a hashable value, to tell when it changed"""
         return tuple(sorted((sub.id, round(y, 15)) for sub, y in self._fractions.items()))
 
     @property
-    def coolprop(self):
+    def coolprop(self) -> str:
         """The mixture as CoolProp names it, ``"HEOS::CarbonDioxide[0.3]&..."``
 
         :raises ValueError: for a component CoolProp doesn't have
@@ -428,7 +432,7 @@ class Mixture(substances.Substance):
     def __hash__(self):
         return hash(self.id)
 
-    def same_as(self, other):
+    def same_as(self, other: Mixture) -> bool:
         """Whether `other` is the same mixture: the same components at the
         same fractions, or the same state's species rows"""
         if not isinstance(other, Mixture):

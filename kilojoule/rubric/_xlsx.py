@@ -6,6 +6,10 @@ Needs the ``openpyxl`` package (``pip install kilojoule[grading]``).
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ._scores import Row
 
 SHEET_NAME = "Scores"
 CREATOR = "kilojoule.write_score_sheet"
@@ -27,7 +31,7 @@ def _openpyxl():
     return openpyxl
 
 
-def check_suffix(path):
+def check_suffix(path: str | Path) -> Path:
     path = Path(path)
     if path.suffix.lower() != ".xlsx":
         raise ValueError(f"{path.name}: a score sheet is an Excel workbook, so its name should end in .xlsx")
@@ -65,7 +69,7 @@ def _kind(row):
     return ("problem", "part", "item")[row.id.count(".")]
 
 
-def write_sheet(path, rows, students):
+def write_sheet(path: str | Path, rows: list[Row], students: list[str]) -> None:
     """Write a blank score sheet for `rows` (from ``score_rows``) and
     `students` to `path` (``.xlsx``)"""
     openpyxl = _openpyxl()
@@ -134,7 +138,7 @@ def write_sheet(path, rows, students):
         raise PermissionError(f"Can't write {Path(path).name}. If it's open in Excel, close it first.") from err
 
 
-def add_students(path, students):
+def add_students(path: str | Path, students: list[str]) -> None:
     """Add a blank column for each of `students` at the right of a score
     sheet, leaving what's in it as it is"""
     from copy import copy
@@ -173,7 +177,7 @@ def _text(value):
     return str(value).strip()
 
 
-def read_table(path):
+def read_table(path: Path) -> list[list[str]]:
     """The score sheet's cells as text, a list per row (as last saved)"""
     openpyxl = _openpyxl()
     wb = openpyxl.load_workbook(path, data_only=True)

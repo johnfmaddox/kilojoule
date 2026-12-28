@@ -21,9 +21,13 @@ import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, TYPE_CHECKING
 
 from ._layout import INSTRUCTOR_FOLDER, default_checks
+
+if TYPE_CHECKING:
+    from ._assignment import AssignmentBuild
+    from ._problem import ProblemBuild, ProblemFolder
 
 #: a problem's record, in ``Instructor/``
 RECORD = ".kilojoule-build.json"
@@ -31,7 +35,7 @@ RECORD = ".kilojoule-build.json"
 _known: Dict[Tuple, str] = {}
 
 
-def sha256(path) -> Optional[str]:
+def sha256(path: str | Path) -> Optional[str]:
     """A file's SHA-256, or ``None`` if it can't be read. One whose size
     and time are the same as before isn't read again."""
     try:
@@ -51,7 +55,8 @@ def _relative(path, folder: Path) -> str:
         return Path(path).as_posix()
 
 
-def write_record(record: Path, folder: Path, inputs: Dict[Path, Optional[str]], outputs, warnings, **more):
+def write_record(record: Path, folder: Path, inputs: Dict[Path, Optional[str]], outputs: list[Path | None],
+                 warnings: list[str], **more: Any) -> None:
     """Write what a build in `folder` read and wrote
 
     :param inputs: each file read, with its SHA-256 when it was
@@ -148,7 +153,7 @@ def _present(**files) -> Dict[str, Path]:
     return {name.replace("_", " "): path for name, path in files.items() if path is not None and Path(path).is_file()}
 
 
-def problem_status(problem, versions: bool = True) -> BuildStatus:
+def problem_status(problem: Path, versions: bool = True) -> BuildStatus:
     """How a problem folder's build stands (:func:`~kilojoule.assignments.build_problem`)
 
     :param problem: the problem folder, one of its generated folders, or
@@ -209,7 +214,8 @@ def _text_sha(notebook: Path) -> str:
     return sha256(notebook) or ""  # the student version's is of the same bytes
 
 
-def problem_record(problem, inputs, build, skipped=(), checks="asked for") -> None:
+def problem_record(problem: ProblemFolder, inputs: dict[Path, str], build: ProblemBuild, skipped: list[str] = (),
+                   checks: str = "asked for") -> None:
     """Write a problem's record, once it's built (`build`, a
     :class:`~kilojoule.assignments.ProblemBuild`); `skipped` names what
     it was told not to make, and `checks` is what students can check when
@@ -234,14 +240,15 @@ def problem_record(problem, inputs, build, skipped=(), checks="asked for") -> No
 # ---------------------------------------------------------------- assignments
 
 
-def assignment_record_path(manifest) -> Path:
+def assignment_record_path(manifest: str | Path) -> Path:
     from ._dealt import assignment_name
 
     manifest = Path(manifest)
     return manifest.with_name(f".{assignment_name(manifest)}-Build.json")
 
 
-def assignment_record(build, inputs, skipped=(), checks=None) -> None:
+def assignment_record(build: AssignmentBuild, inputs: dict[Path, str], skipped: list[str] = (),
+                      checks: dict[Path, str] | None = None) -> None:
     """Write an assignment's record, once it's built (`build`, an
     :class:`~kilojoule.assignments.AssignmentBuild`); `checks` is what
     students can check in each source notebook whose ``kind`` chose that"""
@@ -257,7 +264,7 @@ def assignment_record(build, inputs, skipped=(), checks=None) -> None:
                  checks={_relative(n, folder): c for n, c in (checks or {}).items()})
 
 
-def assignment_files(manifest) -> Dict[str, Path]:
+def assignment_files(manifest: str | Path) -> Dict[str, Path]:
     """What an assignment's build makes, that's there to open"""
     from ._dealt import assignment_name
 
@@ -267,7 +274,7 @@ def assignment_files(manifest) -> Dict[str, Path]:
                     key=named("Key"))
 
 
-def assignment_status(manifest) -> BuildStatus:
+def assignment_status(manifest: str | Path) -> BuildStatus:
     """How an assignment's build stands, and each of its problems'
     (:func:`~kilojoule.assignments.build_assignment`)"""
     from ._dealt import assignment_name, rubric_items
@@ -306,7 +313,7 @@ def assignment_status(manifest) -> BuildStatus:
     return status
 
 
-def assignments_of(problem) -> List[Path]:
+def assignments_of(problem: ProblemFolder) -> List[Path]:
     """The assignment files that list a problem, in the folders above it
     (three at most)"""
     from ..rubric._frontmatter import front_matter_value, split_front_matter

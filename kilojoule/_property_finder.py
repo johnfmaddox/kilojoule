@@ -9,10 +9,14 @@ One list for every property module: the fluids of
 surfaces of :mod:`~kilojoule.solid`, and the gases only NASA has.
 """
 
+from __future__ import annotations
+
 import functools
 import json
 import re
 from dataclasses import dataclass
+from collections.abc import Collection
+from typing import Any
 
 from . import _magic
 
@@ -77,7 +81,7 @@ class Item:
     models: tuple  # of _MODELS' keys
 
     @property
-    def variable(self):
+    def variable(self) -> str:
         """A Python name for its properties object"""
         text = re.sub(r"\W+", "_", self.name.split(",")[0].strip().lower()).strip("_")
         return text if text.isidentifier() else f"fluid_{text}" if text else "substance"
@@ -88,7 +92,7 @@ def _folded(text):
 
 
 @functools.lru_cache(maxsize=1)
-def items():
+def items() -> tuple[Item, ...]:
     """Every substance and material with properties, in the list's order"""
     from kilojoule import realfluid, solid, substances
 
@@ -139,14 +143,14 @@ def _categories(names):
     return re.findall(r'``"([^"]+)"``', names.__doc__.split(":param category:")[1].split(":returns:")[0])
 
 
-def get(id):
+def get(id: str) -> Item:
     for item in items():
         if item.id == id:
             return item
     raise ValueError(f"kiloJoule has no properties for {id!r}")
 
 
-def find(text="", kind=""):
+def find(text: str = "", kind: str = "") -> list[Item]:
     """The items with every word of `text` in a name, formula, synonym or
     category, those of `kind` only if one is named: the ones whose name or
     formula is the text first, then those that start with it"""
@@ -163,7 +167,7 @@ def find(text="", kind=""):
     return [item for *_, item in sorted(found, key=lambda t: t[:2])]
 
 
-def kinds(text=""):
+def kinds(text: str = "") -> list[tuple[str, str, int]]:
     """How many of each kind a search finds: (kind, its heading, the count)"""
     counts = dict.fromkeys(KINDS, 0)
     for item in find(text):
@@ -174,7 +178,7 @@ def kinds(text=""):
 # ---------------------------------------------------------------- one of them
 
 
-def load(item, model=None):
+def load(item: Item, model: str | None = None) -> Any:
     """Its properties object"""
     from kilojoule import humidair, idealgas, realfluid, solid
 
@@ -196,7 +200,7 @@ def _name(item):
     return json.dumps(item.name, ensure_ascii=False)
 
 
-def words(name):
+def words(name: str) -> str:
     """A property's name in words"""
     from kilojoule import aliases
 
@@ -215,7 +219,7 @@ def _system():
     return 1 if str(params["units.system"]).lower().startswith(("english", "usc", "e")) else 0
 
 
-def form(model):
+def form(model: str) -> dict[str, Any]:
     """What the page's state form needs for a model: how many properties fix
     a state, the ones to choose from with the units each is typed in, the
     ones it starts with, the ones a lookup can find, and what it takes
@@ -231,7 +235,7 @@ def form(model):
     }
 
 
-def about(item, kj="kj"):
+def about(item: Item, kj: str = "kj") -> tuple[str, str]:
     """What's known of an item without looking anything up: its heading and
     what follows the state form, as Markdown"""
     from kilojoule import substances
@@ -310,7 +314,7 @@ def _plain_units(units):
     return text.replace("^2", "²").replace("^3", "³")
 
 
-def examples(item, kj="kj"):
+def examples(item: Item, kj: str = "kj") -> list[str]:
     """Code that uses its properties, in a notebook's own names: one piece
     for each model, to read and to copy from. The values are the
     reader's own (``T_1``, ``p_1``)."""
@@ -382,7 +386,7 @@ def _given(given):
     return known
 
 
-def state(item, model=None, given=()):
+def state(item: Item, model: str | None = None, given: list[dict[str, str]] = ()) -> dict[str, Any]:
     """Its properties at a state: ``rows``, each a property with its
     words and its value as text, the ones given first; ``source``, where
     they're from; and ``message``, why there are none"""
@@ -431,7 +435,8 @@ def _escape(text):
     return escape(text)
 
 
-def code(item, model=None, kj="kj", what="load", given=(), find=None, magic=True):
+def code(item: Item, model: str | None = None, kj: str = "kj", what: str = "load",
+         given: Collection[dict[str, str]] = (), find: str | None = None, magic: bool = True) -> str:
     """The code to insert, as a VS Code snippet (Tab goes through its
     names; the state's number is typed once)
 

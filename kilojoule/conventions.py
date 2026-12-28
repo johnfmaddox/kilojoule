@@ -57,12 +57,14 @@ import functools
 import math
 import re
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 from .common import MissingPropertyError
 
 if TYPE_CHECKING:
     from .substances import Substance
+    from pathlib import Path
+    from .mixtures import Mixture
 
 __all__ = ["Convention", "ConventionError", "get", "BUILT_IN", "describe"]
 
@@ -83,8 +85,8 @@ class _State:
     """A reference state: h and s at T with p (kPa) or x"""
 
     T: float  # K
-    p: float = None  # kPa
-    x: float = None
+    p: float | None = None  # kPa
+    x: float | None = None
     h: float = 0.0  # kJ/kg, or kJ/kmol if molar
     s: float = 0.0  # kJ/(kg K), or kJ/(kmol K) if molar
     molar: bool = False
@@ -137,7 +139,7 @@ class Convention:
     entries: tuple = ()  # ((substance id, choice), ...)
     path: str = field(default=None, compare=False)
 
-    def choice(self, substance):
+    def choice(self, substance: Mixture | Substance) -> tuple[Any, ...]:
         """How `substance`'s zero is chosen"""
         for sid, choice in self.entries:
             if sid == substance.id:
@@ -191,7 +193,7 @@ def get(name: str | Convention | None = None) -> Convention:
     return load(name)
 
 
-def load(name, config=None):
+def load(name: str, config: str | Path | None = None) -> Convention:
     """Read the convention `name` from the settings files
     (:func:`kilojoule._params.find_definition`)"""
     from ._params import ParameterError, find_definition
@@ -206,7 +208,7 @@ def load(name, config=None):
     return parse(name, definition, path)
 
 
-def remember(convention):
+def remember(convention: Convention) -> None:
     """Keep a convention setup() resolved, for objects created later"""
     if convention.name not in _BUILT_IN:
         _session[convention.name] = convention
@@ -267,7 +269,7 @@ def _state(table, where):
     return _State(T, p=p, x=x, h=values["h"], s=values["s"], molar=bool(molar))
 
 
-def parse(name, definition, path=None):
+def parse(name: str, definition: dict[str, Any], path: Path | None = None) -> Convention:
     """A :class:`Convention` from its table in a settings file"""
     from . import substances
 
@@ -428,7 +430,7 @@ def _offset(substance, module, choice, convention_name):
     raise ValueError(f"no module {module!r}")
 
 
-def offset(substance, module, convention=None):
+def offset(substance: Mixture | Substance, module: str, convention: Convention | None = None) -> tuple[float, float]:
     """The constant Δh and Δs, in kJ/kmol and kJ/(kmol K), that
     `module` (``"idealgas"`` or ``"realfluid"``) adds to its own values
     of `substance` under `convention`"""
@@ -454,7 +456,7 @@ def offset(substance, module, convention=None):
     return _offset(substance, module, choice, convention.name)
 
 
-def humid_air_offsets(convention=None):
+def humid_air_offsets(convention: Convention | None = None) -> tuple[float, float, float, float]:
     """(Δh, Δs) of dry air, per kg of dry air, and of water, per kg of
     water, that humidair adds to its own values (kJ/kg, kJ/(kg K))"""
     from . import substances

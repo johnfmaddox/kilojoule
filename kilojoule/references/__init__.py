@@ -91,7 +91,7 @@ class Reference:
     note: str = ""
 
     @property
-    def cited_year(self):
+    def cited_year(self) -> str:
         """The year as cited: ``"2021a"`` for the key ``"Mebelli2021a"``,
         to tell apart two sources of one author and year"""
         letter = re.search(r"\d{4}([a-z])$", self.key)
@@ -183,8 +183,8 @@ class Correlation:
     quantity: str
     reference: Reference
     where: str = ""
-    T_min: float = None
-    T_max: float = None
+    T_min: float | None = None
+    T_max: float | None = None
     uncertainty: str = ""
     note: str = ""
 

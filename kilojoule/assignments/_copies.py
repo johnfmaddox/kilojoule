@@ -11,9 +11,12 @@ its check.
 from __future__ import annotations
 
 import random
-from typing import Iterable, List, Optional
+from typing import Iterable, List, Optional, TYPE_CHECKING
 
 from ._worksheet import CODE_VERSION
+
+if TYPE_CHECKING:
+    import types
 
 # Damm's quasigroup of order 10 (H. M. Damm, 2004): one check digit catches
 # every single-digit error and every swap of adjacent digits
@@ -39,7 +42,7 @@ def damm_digit(digits: str) -> str:
     return str(interim)
 
 
-def valid_copy_number(number) -> bool:
+def valid_copy_number(number: str | None) -> bool:
     """Whether `number` is a copy number: five digits whose check digit
     is right"""
     number = str(number)
@@ -72,7 +75,7 @@ check_copy(Copy)"""
 TYPE_COPY = "Type your exam's copy number in Copy above"
 
 
-def check_copy(number) -> None:
+def check_copy(number: str | int | types.EllipsisType) -> None:
     """Check the copy number a student typed into their exam's notebook
     (``Copy = 48217``), and show it
 

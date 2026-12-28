@@ -147,7 +147,7 @@ def _parse(body):
     return lines, problems
 
 
-def score_rows(text):
+def score_rows(text: str) -> list[Row]:
     """The score-sheet rows for a rubric's text (a problem rubric or a
     combined assignment rubric), in rubric order
 
@@ -194,7 +194,7 @@ def score_rows(text):
     return rows
 
 
-def keyed_text(text, rows):
+def keyed_text(text: str, rows: list[Row]) -> str:
     """`text` with each row's id shown in its item or part heading, so a
     rendered copy can be read alongside the score sheet"""
     front, body = split_front_matter(text)
@@ -217,7 +217,7 @@ def keyed_text(text, rows):
     return prefix + "\n".join(lines)
 
 
-def rubric_text(rubric):
+def rubric_text(rubric: str | Path) -> str:
     """A rubric file's text, combining an assignment manifest's problems"""
     rubric = Path(rubric)
     text = rubric.read_text(encoding="utf-8")
@@ -303,7 +303,7 @@ def write_score_sheet(rubric: str | Path, students: Sequence[str], output: str |
     return rows
 
 
-def add_students(rubric, students, scores) -> List[str]:
+def add_students(rubric: Path, students: list[str], scores: Path) -> List[str]:
     """Add a column to a score sheet for each of `students` it doesn't
     have, such as one who turned their work in late, and leave the scores
     entered in it as they are
@@ -346,7 +346,7 @@ class Progress:
         return ", ".join(f"{p}: {len(self.finished[p])} of {n}" for p, n in self.of.items())
 
 
-def sheet_progress(rubric, scores, codes=None) -> Progress:
+def sheet_progress(rubric: Path, scores: Path, codes: str | Path | None = None) -> Progress:
     """How many students have all their scores for each problem, in a score
     sheet as last saved. A problem with only some of its scores, such as
     the ones :func:`score_checks` entered, isn't finished.
@@ -383,7 +383,7 @@ class _Sheet:
     entries: Dict[str, Dict[str, str]]  # student -> row id -> what was entered
 
 
-def read_score_sheet(path, rows):
+def read_score_sheet(path: Path, rows: list[Row]) -> _Sheet:
     """Read a score sheet, checking that its rows still match the rubric's
 
     :raises ValueError: if the sheet's rows or points differ from `rows`,
@@ -465,7 +465,7 @@ class Code:
     effects: list = field(default_factory=list)
 
 
-def read_codes(path, rows):
+def read_codes(path: str | Path, rows: list[Row]) -> dict[tuple[int, str], Code]:
     """Read a mistake-codes file: columns ``code``, ``item``, ``points``,
     ``comment``
 
@@ -541,15 +541,15 @@ class StudentScores:
     render_warnings: List[str] = field(default_factory=list)
 
     @property
-    def graded(self):
+    def graded(self) -> bool:
         return all(awarded is not None for awarded, _ in self.problems.values())
 
     @property
-    def total(self):
+    def total(self) -> float | None:
         return sum(a for a, _ in self.problems.values()) if self.graded else None
 
     @property
-    def possible(self):
+    def possible(self) -> float:
         return sum(p for _, p in self.problems.values())
 
 
@@ -562,7 +562,7 @@ class FillResult:
     totals: Optional[Path]
     warnings: List[str]
 
-    def report(self):
+    def report(self) -> str:
         """A short summary, as printed by the command line"""
         made = "rubrics and PDFs" if any(s.pdf for s in self.students) else "rubrics"
         lines = [f"Filled {len(self.students)} {made} from {self.scores.name}"]
@@ -850,8 +850,8 @@ def _output_path(pattern, student):
 
 
 # roadmap D134
-def fill_rubrics(rubric: str | Path, scores: str | Path, output: str, codes: str | Path | None = None, pdf: bool = False,
-                 totals: str | Path | None = None, overwrite: bool = False) -> FillResult:
+def fill_rubrics(rubric: str | Path, scores: str | Path, output: str | Path, codes: str | Path | None = None,
+                 pdf: bool = False, totals: str | Path | None = None, overwrite: bool = False) -> FillResult:
     """Write each student's rubric, scored from a score sheet
 
     For each student column in `scores` (see :func:`write_score_sheet`), a

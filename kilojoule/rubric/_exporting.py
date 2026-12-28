@@ -219,7 +219,7 @@ class _Worker:
                 process.kill()
 
 
-def serve():
+def serve() -> None:
     """A worker process: read exports as JSON lines, and answer each with
     its warnings and error, until there are no more"""
     # what an export prints, and the programs it runs, mustn't get into the answers

@@ -46,7 +46,10 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ._publish import CourseFile, NeededVersion
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +74,7 @@ class UpdateResult:
     environment_changed: bool = False             # pyproject.toml, uv.lock or requirements.txt
 
     @property
-    def up_to_date(self):
+    def up_to_date(self) -> bool:
         return not (self.updated or self.kept or self.restored)
 
     def __str__(self):
@@ -304,7 +307,7 @@ def _build_main(argv):
     return 1 if failed else 0
 
 
-def versions(course_file, build=False, **build_options):
+def versions(course_file: Path, build: bool = False, **build_options: Any) -> tuple[list[NeededVersion], list[tuple]]:
     """The versions of problems a course file publishes (``version:``,
     ``vary: offering``; roadmap feature 22, D131), and whether each is
     built; with `build`, build those that aren't or whose source changed
@@ -371,7 +374,7 @@ def _versions_main(argv):
     return 1 if failed or waiting else 0
 
 
-def read_course_file(path):
+def read_course_file(path: Path) -> CourseFile:
     """Read a course file: what it lists, and where it publishes to"""
     from ._publish import read_course_file as _read
 
@@ -439,7 +442,7 @@ What one takes: kilojoule course update --help
 """
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     steps = {"update": _update_main, "build": _build_main, "publish": _publish_main, "versions": _versions_main}
     if argv and argv[0] in steps:

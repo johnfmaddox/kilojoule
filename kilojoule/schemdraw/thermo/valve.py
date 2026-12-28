@@ -1,9 +1,12 @@
 """ Valve """
 
+from __future__ import annotations
+
 import numpy as np
 
 from schemdraw.elements import Element
 from schemdraw.segments import Segment
+from typing import Any
 
 valve_length = 0.5
 valve_height = valve_length
@@ -19,7 +22,7 @@ class Valve(Element):
        unlike the other anchors around its outline.
     """
 
-    def __init__(self, *args, handle=True, **kwargs):
+    def __init__(self, *args: Any, handle: bool = True, **kwargs: Any) -> None:
         """
         :param *args: passed through to `schemdraw.elements.Element`
         :param handle: draw the valve handle (Default value = True)
@@ -88,7 +91,7 @@ class Throttle(Valve):
     ``N``, ``S``, ``E``, ``W`` and those between.
     """
 
-    def __init__(self, *args, handle=False, **kwargs):
+    def __init__(self, *args: Any, handle: bool = False, **kwargs: Any) -> None:
         """
         :param *args: passed through to :class:`Valve`
         :param handle: draw the valve handle (Default value = False, unlike `Valve`)

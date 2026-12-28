@@ -373,7 +373,8 @@ class Properties(_Temperature, PropertyNames):
         self._check_range(prop, T, low, high, _ref(data["source"]).short)
         return Quantity(_scalar(_evaluate(data, T), T), units)
 
-    def thermal_conductivity(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
+    def thermal_conductivity(self, *args: Quantity | float,
+                             **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """The thermal conductivity at a temperature; also ``k`` and
         ``conductivity``
 

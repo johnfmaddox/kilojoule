@@ -7,9 +7,17 @@
     `KilojouleDeprecationWarning`, `MissingDataFileError`,
     `MissingPropertyError`, and `get_caller_namespace`.
 """
+
+from __future__ import annotations
+
+from typing import Any, TYPE_CHECKING
+
 from . import units
 import inspect
 import warnings
+
+if TYPE_CHECKING:
+    from .units import Quantity
 
 STP = {"T": units.Quantity(0, "degC"), "p": units.Quantity(1, "bar")}
 NTP = {"T": units.Quantity(20, "degC"), "p": units.Quantity(1, "atm")}
@@ -83,7 +91,7 @@ class MissingPropertyError(LookupError):
     The message names the property and the material."""
 
 
-def invert_dict(original_dict, replace_empty_string=True):
+def invert_dict(original_dict: dict[str, Any], replace_empty_string: bool = True) -> dict[str, str]:
     """Invert a dictionary of lists: each item of a list becomes a key,
     with the list's own key as its value
 
@@ -387,7 +395,7 @@ default_isoline_colors = {
 units.preferred_units = "SI_C"  # 'SI_C', 'SI_K', 'English_F', 'English_R'
 
 
-def preferred_units_from_symbol(symbol, unit_system="SI_C"):
+def preferred_units_from_symbol(symbol: str, unit_system: str = "SI_C") -> str:
     """The units a unit system uses for a variable, by the variable's name
 
     :param symbol: the variable's name, such as ``"T"``
@@ -408,7 +416,7 @@ DISPLAY_TEMPERATURES = {
 }
 
 
-def display_temperature(unit_system):
+def display_temperature(unit_system: str) -> str | None:
     """The unit `unit_system` shows temperatures in, ``"degC"`` or
     ``"degF"``, or ``None`` if it shows them as stored (K, degR)
 
@@ -418,7 +426,7 @@ def display_temperature(unit_system):
     return DISPLAY_TEMPERATURES.get(unit_system)
 
 
-def input_units_from_type(quantity_type, unit_system="SI_C"):
+def input_units_from_type(quantity_type: str, unit_system: str = "SI_C") -> str:
     """The units a plain number given for a `quantity_type` is read in:
     the unit system's units, with temperatures in the unit they're shown
     in (a plain ``T=30`` in a degC system is 30 degC)"""
@@ -427,7 +435,7 @@ def input_units_from_type(quantity_type, unit_system="SI_C"):
     return preferred_units_from_type(quantity_type, unit_system)
 
 
-def to_preferred(quantity, quantity_type, unit_system):
+def to_preferred(quantity: Quantity, quantity_type: str, unit_system: str) -> Quantity:
     """`quantity` in `unit_system`'s units for `quantity_type`, an absolute
     temperature marked with the unit the system shows it in (see
     :func:`kilojoule.units.mark_temperature`)"""
@@ -437,7 +445,7 @@ def to_preferred(quantity, quantity_type, unit_system):
     return mark_temperature(result, display_temperature(unit_system))
 
 
-def preferred_units_from_type(quantity_type, unit_system="SI_C"):
+def preferred_units_from_type(quantity_type: str, unit_system: str = "SI_C") -> str:
     """The units a unit system uses for a kind of quantity
 
     :param quantity_type: the kind of quantity, such as ``"temperature"``
@@ -448,7 +456,7 @@ def preferred_units_from_type(quantity_type, unit_system="SI_C"):
 
 
 # Adapted from: https://stackoverflow.com/questions/6618795/get-locals-from-calling-namespace-in-python
-def get_caller_namespace(n=2):
+def get_caller_namespace(n: int = 2) -> dict[str, Any]:
     """Get the local variables in the caller's frame, `n` frames up.
 
     At a notebook cell's top level this is the notebook's own globals

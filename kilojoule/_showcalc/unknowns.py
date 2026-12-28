@@ -75,9 +75,10 @@ import logging
 import re
 import sys
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Sequence
+from typing import Any, Sequence, TYPE_CHECKING
 
 import numpy as np
+from collections.abc import Callable, Collection
 
 from .._tensors import _index, _matrix
 from .._uncertainty import _infer
@@ -85,6 +86,12 @@ from . import indices
 
 if TYPE_CHECKING:
     from ..units import Quantity
+    import sympy
+    import types
+    from .._tensors._matrix import MixedArray
+    from ..organization._columns import Column, SpeciesKey
+    from ..organization._processes import DifferenceColumn, FlowColumn, ProcessColumn
+    from .solver import Relation
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +134,7 @@ def _classes():
     return _CLASSES
 
 
-def element_symbol(base, index):
+def element_symbol(base: str, index: int | tuple[int, int]) -> sympy.Basic:
     """The symbol of element `index` of unknown vector or matrix `base`,
     ``d[1]`` (roadmap feature 25)"""
     shown = ",".join(str(i) for i in index) if isinstance(index, tuple) else str(index)
@@ -172,7 +179,7 @@ def _magnitude(value):
         return value
 
 
-def is_unknown(value) -> bool:
+def is_unknown(value: Any) -> bool:
     """Whether `value` holds an unknown: a sympy expression with one of
     kiloJoule's unknown symbols in it, alone or as a quantity's magnitude
 
@@ -200,7 +207,7 @@ def _holds_objects(magnitude) -> bool:
         isinstance(magnitude, np.ndarray) and magnitude.dtype == object and magnitude.ndim > 0)
 
 
-def is_vector(value) -> bool:
+def is_vector(value: Quantity | float | MixedArray | sympy.Basic | None) -> bool:
     """Whether `value` is an unknown vector or matrix: an array with an
     unknown in it"""
     return _holds_objects(_magnitude(value)) and is_unknown(value)
@@ -210,14 +217,14 @@ def _is_vector_entry(entry) -> bool:
     return entry is not None and _holds_objects(_magnitude(entry.value))
 
 
-def contains_unknown(value) -> bool:
+def contains_unknown(value: Any) -> bool:
     """Whether `value`, or an item of a tuple or list it is, holds an unknown"""
     if isinstance(value, (tuple, list)):
         return any(contains_unknown(item) for item in value)
     return is_unknown(value)
 
 
-def unknown_names(value) -> set:
+def unknown_names(value: Any) -> set:
     """The names of the unknowns `value` depends on"""
     if isinstance(value, (tuple, list)):
         return set().union(*(unknown_names(item) for item in value)) if value else set()
@@ -254,8 +261,8 @@ class Declaration:
 
 # roadmap feature 4 (the solver); D101: an unknown function
 def Unknown(units: str | None = None, *, name: str | None = None, guess: Quantity | float | None = None,
-            bounds: tuple | None = None, of: Quantity | None = None,
-            size: int | tuple[int, int] | None = None) -> Quantity:
+            bounds: Sequence | None = None, of: Quantity | tuple[Quantity, ...] | None = None,
+            size: int | tuple[int, int] | None = None) -> Quantity | sympy.Symbol:
     """Declare an unknown quantity, with the units to find it in::
 
         T_s = Unknown("degC")
@@ -329,7 +336,8 @@ def _unknown_vector(units, name, size, of, declaration):
 
 # roadmap feature 14 (the optimizer)
 def Design(units: str | None = None, *, name: str | None = None, bounds: tuple | None = None,
-           values: Sequence | None = None, guess: Quantity | float | None = None) -> Quantity:
+           values: Sequence | Quantity | None = None,
+           guess: Quantity | float | None = None) -> Quantity | sympy.Symbol:
     """Declare a design variable: one the optimizer picks, within a range
     or from a list::
 
@@ -417,7 +425,7 @@ def _same_value(a, b) -> bool:
         return False
 
 
-def is_design(value) -> bool:
+def is_design(value: Quantity | float | MixedArray | sympy.Basic | None) -> bool:
     """Whether `value` is a design variable itself: what ``Design(...)``
     gave, or the name it was assigned to"""
     if not is_unknown(value):
@@ -494,7 +502,7 @@ def _declared(what, value, units):
     return result
 
 
-def declaration(value) -> Declaration | None:
+def declaration(value: Quantity | float | MixedArray | sympy.Basic) -> Declaration | None:
     """The :class:`Declaration` that ``Unknown(...)`` made `value` with, if
     it was given a guess or bounds"""
     from . import calculus
@@ -559,7 +567,7 @@ def _named_vector(name, value):
     return _matrix.mark(mark_temperature(Quantity(items, value.units), display_units(value)))
 
 
-def units_from_name(name):
+def units_from_name(name: str) -> tuple[str | None, str | None]:
     """``(units, display)`` for an undefined name that starts like a
     ``states`` column (``T_s`` -> the T column's K, shown in degC), or
     ``(None, None)``
@@ -674,7 +682,7 @@ class Family:
     """What an undefined name that's only used with an index stands for:
     ``cp[3]`` gives the unknown ``cp[3]``. Nothing can be stored in it."""
 
-    def __init__(self, session, name):
+    def __init__(self, session: Session, name: str) -> None:
         self.session = session
         self.name = name
 
@@ -706,7 +714,7 @@ def _indexed_only(node) -> frozenset:
     return frozenset({base.id for base in bases} - plain)
 
 
-def table_cell(container, key, symbol=None):
+def table_cell(container: Any, key: str | int | tuple[str | int, ...], symbol: str | None = None) -> Cell | None:
     """The :class:`Cell` that ``container[key]`` names, if `container` is
     a table column (``T[2]``) or a table with a ``(state, property)`` key
     whose column exists (``states[2, "T"]``), else ``None``
@@ -756,7 +764,8 @@ def _cell_session(frame):
     return session
 
 
-def table_unknown(column, state, depth=2):
+def table_unknown(column: Column | DifferenceColumn | FlowColumn | ProcessColumn, state: str | SpeciesKey,
+                  depth: int = 2) -> Quantity | sympy.Basic | None:
     """The unknown for table entry ``column[state]``, which the table
     doesn't have, if a ``%%kilojoule`` cell's code reads it in lenient
     mode, else ``None`` (the caller raises ``KeyError``)
@@ -775,7 +784,7 @@ def table_unknown(column, state, depth=2):
     return session.supply(Cell(column, state))
 
 
-def entry_unknown(column, state, depth=2):
+def entry_unknown(column: ProcessColumn, state: str, depth: int = 2) -> Quantity | None:
     """The unknown table entry ``column[state]`` already is, if a
     ``%%kilojoule`` cell's code reads it and an earlier line made it one,
     else ``None``: a sum such as ``q.net(1, 2, 3)`` leaves out an entry
@@ -798,7 +807,7 @@ def entry_unknown(column, state, depth=2):
     return session.supply(cell)
 
 
-def table_store(column, state, value, depth=2) -> bool:
+def table_store(column: Column, state: str, value: Quantity, depth: int = 2) -> bool:
     """Whether storing `value` in table entry ``column[state]`` was taken
     over: in lenient mode, a value holding an unknown makes the entry an
     unknown, and never goes into the table
@@ -875,7 +884,7 @@ class Registry:
     """The unknowns of one namespace, by name, kept across cells: a cell
     that uses an unknown from an earlier cell knows what it depends on"""
 
-    def __init__(self, namespace):
+    def __init__(self, namespace: dict[str, Any]) -> None:
         self.namespace = namespace
         self.entries = {}
         self.columns = {}
@@ -919,12 +928,12 @@ class Registry:
         plain call: the first call of another run takes away what the
         cell's calls left"""
 
-    def is_variable(self, name) -> bool:
+    def is_variable(self, name: str | Cell) -> bool:
         """Whether `name` is an unknown of a relation the solver hasn't
         solved"""
         return any(name in rel.variables for rel in self.relations if rel.given is None and not rel.closed)
 
-    def drop_solved(self):
+    def drop_solved(self) -> None:
         """Take the solved values out of the namespace and their tables"""
         from . import solver
 
@@ -933,12 +942,12 @@ class Registry:
                 solver.clear(name, self.namespace)
         self.solved.clear()
 
-    def drop_columns(self):
+    def drop_columns(self) -> None:
         """Take the added columns out of their tables and the namespace"""
         for name in list(self.columns):
             self.drop_column(name)
 
-    def drop_column(self, name):
+    def drop_column(self, name: str) -> None:
         """Take the column a statement added for `name` out of its table
         and the namespace"""
         auto = self.columns.pop(name)
@@ -955,7 +964,7 @@ class Registry:
 _REGISTRIES = {}
 
 
-def registry(namespace) -> Registry:
+def registry(namespace: dict[str, Any]) -> Registry:
     """The :class:`Registry` of `namespace`"""
     found = _REGISTRIES.get(id(namespace))
     if found is None or found.namespace is not namespace:
@@ -963,7 +972,7 @@ def registry(namespace) -> Registry:
     return found
 
 
-def reset():
+def reset() -> None:
     """Forget every namespace's unknowns, and take away the columns
     statements added to ``states`` (:func:`kilojoule.setup` does)"""
     for found in _REGISTRIES.values():
@@ -996,12 +1005,12 @@ class LenientLocals(dict):
     unknown instead.
     """
 
-    def __init__(self, session):
+    def __init__(self, session: Session) -> None:
         super().__init__()
         self.session = session
 
     @property
-    def kilojoule_namespace(self):
+    def kilojoule_namespace(self) -> dict[str, Any]:
         """The cell's namespace, for a function that looks up its
         caller's (:func:`kilojoule.common.get_caller_namespace`)"""
         return self.session.namespace
@@ -1104,7 +1113,7 @@ class Session:
 
     # ------------------------------------------ unknowns made in plain Python
 
-    def adopt(self):
+    def adopt(self) -> None:
         """Name the unknowns and independent variables made in plain
         Python (``x = Unknown("m")`` in an ordinary cell): the registry
         has each by its name while this runs, as those a ``%%kilojoule``
@@ -1178,7 +1187,7 @@ class Session:
         entry = self.registry.entries.get(name)
         return entry is not None and entry.kind in ("depends", "placeholder")
 
-    def give_back(self, everything=False):
+    def give_back(self, everything: bool = False) -> None:
         """Put the plain-Python unknowns that have no value back in their
         names, where plain Python left them: those no line replaced, or
         `everything`, after a plain call"""
@@ -1188,7 +1197,7 @@ class Session:
 
     # ---------------------------------------------------------- statements
 
-    def begin(self, line, node=None):
+    def begin(self, line: int, node: ast.stmt | None = None) -> None:
         """Start statement `node`, on cell line `line`"""
         self.line = line
         self.node = node
@@ -1586,10 +1595,10 @@ class Session:
         return (text + f". To make {name} an unknown function, call it with its variable's name, {name}(t), "
                 f"or give a point with it, {name}(t=t_0)")
 
-    def defined(self, name) -> bool:
+    def defined(self, name: str) -> bool:
         return name in self.namespace or hasattr(builtins, name)
 
-    def supply(self, name):
+    def supply(self, name: str | Cell | Indexed) -> Quantity | Family | MixedArray | sympy.Basic:
         """The unknown for undefined `name`, made the first time it's used
 
         A name the statement uses only with an index is a :class:`Family`,
@@ -1618,7 +1627,7 @@ class Session:
                 lines.append(self.line)
         return entry.value
 
-    def missing(self, node, assigned_inside=False) -> set:
+    def missing(self, node: ast.AST, assigned_inside: bool = False) -> set:
         """The undefined names `node` reads, which are unknowns
 
         Read from the code, before it runs: a statement that uses an
@@ -1679,7 +1688,7 @@ class Session:
         visit(node)
         return {name for name in names if name not in bound and not self.defined(name)} | cells
 
-    def cell(self, container, index, bound=frozenset()):
+    def cell(self, container: str, index: ast.expr, bound: frozenset[str] = frozenset()) -> Cell | None:
         """The :class:`Cell` that ``container[index]`` names, read from
         the code: `container` a name for a table or a column, and `index`
         a constant or a name, or a pair of them; else ``None``
@@ -1723,7 +1732,7 @@ class Session:
             return None
         return key
 
-    def forget(self, name, value=None):
+    def forget(self, name: Cell, value: Any = None) -> None:
         """`name` has a value now, `value`: it isn't an unknown
 
         If it was an unknown of an equation, the assignment that gave it
@@ -1733,7 +1742,7 @@ class Session:
             self._given(name, value)
         self.registry.entries.pop(name, None)
 
-    def store(self, name, value):
+    def store(self, name: str, value: Any) -> None:
         """An assignment to `name`: into the namespace, or an unknown"""
         from . import calculus
 
@@ -1759,7 +1768,9 @@ class Session:
             value = solver.current(name, self.namespace)
         self.pending.append(solver.given(name, value, self.line, statement))
 
-    def relate(self, lhs, rhs, name=None, value=None, depends=(), op=None):
+    def relate(self, lhs: ast.expr, rhs: str | ast.expr, name: str | Cell | Indexed | None = None,
+               value: Quantity | sympy.Basic | tuple[Quantity | MixedArray | sympy.Basic | float, Any] | None = None,
+               depends: set[str | Cell | Indexed] = (), op: str | None = None) -> Relation:
         """Keep equation ``lhs == rhs`` for the solver, made by the
         current statement
 
@@ -1798,7 +1809,8 @@ class Session:
                 self._start_over(found.target)
         return found
 
-    def make_unknown(self, name, value=None, depends=(), source=None):
+    def make_unknown(self, name: str | Cell | Indexed, value: Quantity | sympy.Basic | None = None,
+                     depends: Collection[str | Cell | Indexed] = (), source: str | None = None) -> Entry:
         """Make `name` an unknown, from the line's value if it has one
         (its units), else in the units its name gives
 
@@ -1871,7 +1883,7 @@ class Session:
                           expression=value if is_unknown(value) else None, **cell)
         return self._register(name, entry)
 
-    def make_placeholder(self, name, units=None):
+    def make_placeholder(self, name: str | Cell, units: str | None = None) -> Entry:
         """Make `name` a placeholder (``x = ...``, roadmap D85): an unknown
         nothing calculates, still to do
 
@@ -1905,14 +1917,15 @@ class Session:
         logger.debug("unknown %s (%s), depends on %s", name, entry.kind, entry.depends)
         return entry
 
-    def skip(self, names):
+    def skip(self, names: set[str]) -> None:
         """The current statement wasn't run (fully): it uses `names`, and
         the undefined names it used with an index"""
         self.skipped.append(_Skipped(self.line, tuple(sorted(set(names) | self.families))))
 
     # ---------------------------------------------------------- auto columns
 
-    def add_column(self, name, value, statement, index=None):
+    def add_column(self, name: str, value: Quantity | str | float, statement: str,
+                   index: int | tuple[int, str | int] | None = None) -> Column | ProcessColumn | None:
         """The column of ``states`` for undefined `name`, which `statement`
         stores `value` in (``cp[3] = 4.18``), added and bound to `name`
         in the namespace; or ``None`` if there's no column to add, and the
@@ -1968,7 +1981,7 @@ class Session:
         logger.debug("column %s added to %s, units %s (%s)", name, _table_name(table, self.namespace), column.units, units_from)
         return column
 
-    def added_before(self, name, statement):
+    def added_before(self, name: str, statement: str) -> None:
         """Note column `name` again if `statement` added it on an earlier
         run: re-running a cell shows what it showed the first time"""
         auto = self.registry.columns.get(name)
@@ -1980,7 +1993,7 @@ class Session:
 
     # ---------------------------------------------------------- evaluation
 
-    def run(self, function, code=None):
+    def run(self, function: Callable, code: types.CodeType | None = None) -> Any:
         """``function(locals)``, with an unknown in the namespace for each
         undefined name a nested scope (a generator, a lambda) looks up,
         for as long as it runs
@@ -2269,7 +2282,7 @@ def _nested_bindings(node) -> frozenset:
 _MISSING = object()
 
 
-def resolved(node, namespace):
+def resolved(node: ast.expr, namespace: dict[str, Any]) -> Any:
     """The object a name or a dotted name (``kj.Quantity``) in `node`
     refers to in `namespace`, or ``None`` if it isn't one or isn't
     defined"""
@@ -2290,7 +2303,7 @@ def resolved(node, namespace):
     return None
 
 
-def is_quantity_call(node, namespace) -> bool:
+def is_quantity_call(node: ast.expr, namespace: dict[str, Any]) -> bool:
     """Whether `node` calls kiloJoule's Quantity, by whatever name:
     ``Quantity(300, "K")``, ``qty("300 K")`` (D61), ``kj.Quantity(…)``"""
     from ..units import Quantity
@@ -2324,7 +2337,7 @@ def _converted(source) -> bool:
     return without_conversion(node) is not node
 
 
-def only_calculates(node, namespace) -> bool:
+def only_calculates(node: ast.expr, namespace: dict[str, Any]) -> bool:
     """Whether every call in `node` is one that only calculates:
     builtins such as ``sum`` and ``abs``, ``Quantity``, numpy's and math's
     functions, and unit conversions; and an unknown function's value at a
@@ -2505,12 +2518,12 @@ def _held(old) -> str:
     return f"a `{type(old).__name__}`"
 
 
-def is_declaration(value) -> bool:
+def is_declaration(value: Any) -> bool:
     """Whether `value` is what ``Unknown(...)`` gave, not yet named"""
     return is_unknown(value) and _is_dummy(value)
 
 
-def declaration_latex(value) -> str:
+def declaration_latex(value: Quantity | sympy.Basic) -> str:
     """``Unknown("degC")`` as LaTeX: a plain ``?`` with
     its units, as a value still to find (``? °C``, as a placeholder's is);
     ``Unknown("degC", of=t)``, ``?(t) °C``; ``Design(...)``, ``?? mm``: two marks for a
@@ -2549,7 +2562,7 @@ def _question(value) -> str:
     return "{??}" if is_design(value) else "{?}"
 
 
-def placeholder_latex(value) -> str:
+def placeholder_latex(value: Quantity | sympy.Basic) -> str:
     """A placeholder's right side (``x = ...``, roadmap D85) as LaTeX: a
     plain ?, with its units. The target's name carries the unknown's
     style; the ? is its value, still to find, and is written as one"""
@@ -2644,7 +2657,7 @@ def _unit_text(units) -> str:
 
 # ------------------------------------------------------------------ display
 
-def known_role(namespace, value) -> str:
+def known_role(namespace: dict[str, Any], value: Any) -> str:
     """The style role of a name or table entry with `value`:
     ``optimized`` for a design variable the optimizer gave it (roadmap
     feature 14), ``solved`` if the solver gave it or the optimizer solved
@@ -2659,13 +2672,13 @@ def known_role(namespace, value) -> str:
     return "known"
 
 
-def role(value=None) -> str:
+def role(value: Quantity | MixedArray | sympy.Basic | None = None) -> str:
     """The style role of the unknown `value` (:mod:`kilojoule.styles`):
     ``design`` for a design variable, else ``unknown``"""
     return "design" if is_design(value) else "unknown"
 
 
-def style(latex: str, value=None) -> str:
+def style(latex: str, value: Quantity | MixedArray | sympy.Basic | None = None) -> str:
     """`latex` styled as the unknown `value`: in ``params["styles.unknown"]``
     (gray, with an orange dot ahead of it, unless changed), or
     ``params["styles.design"]`` for a design variable (gray, with a blue
@@ -2675,14 +2688,14 @@ def style(latex: str, value=None) -> str:
     return styles.apply(role(value), latex)
 
 
-def styled(latex: str, value=None) -> str:
+def styled(latex: str, value: Quantity | MixedArray | sympy.Basic | None = None) -> str:
     """`latex` styled as the unknown `value`, unless it already is"""
     from .. import styles
 
     return styles.applied(role(value), latex)
 
 
-def element_latex(symbol) -> str:
+def element_latex(symbol: sympy.Basic) -> str:
     """The symbol of an unknown vector's element, ``d[1]``, as LaTeX"""
     from ..display import element_subscript, name_to_latex, subscript_base
 
@@ -2691,7 +2704,7 @@ def element_latex(symbol) -> str:
             f"_{{ {element_subscript(index if isinstance(index, tuple) else (index,))} }}")
 
 
-def value_latex(value, significant_figures=5) -> str:
+def value_latex(value: Quantity | MixedArray | sympy.Basic, significant_figures: int = 5) -> str:
     """An unknown value as LaTeX: an unknown alone is its symbol, styled;
     an expression of unknowns is shown with its numbers rounded and its
     units"""

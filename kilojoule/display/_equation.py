@@ -229,7 +229,7 @@ class Equation:
         """The stages a marker's ``show=`` letters give it"""
         return _equations.stages_shown(show)
 
-    def rows(self, stages=None) -> list:
+    def rows(self, stages: str | None = None) -> list:
         """The LaTeX rows for `stages` (default: the ones shown), each with
         ``&=`` after its first side, and its ``tex`` before and after;
         for a rubric item, say"""

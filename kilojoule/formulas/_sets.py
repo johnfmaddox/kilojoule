@@ -47,6 +47,7 @@ import unicodedata
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
+from collections.abc import Callable
 
 from . import _figures
 from ._formula import FIELDS, Formula, FormulaError, SCHEMA, _IDENTIFIER, _references, unknown_fields
@@ -298,7 +299,7 @@ class FormulaSet:
         return "\n".join(lines) + "\n"
 
 
-def additions_text(fields, references=None):
+def additions_text(fields: dict[str, Any], references: dict | None = None) -> str:
     """What an ``extends`` file adds: ``"Bergman et al. (2011), Eq. (7.52)"``
 
     :param references: key -> Reference, the set's own, for keys
@@ -321,7 +322,7 @@ def additions_text(fields, references=None):
     return "; ".join(parts)
 
 
-def collect(roots):
+def collect(roots: list[tuple[str, Path, str | None]]) -> tuple[dict[str, FormulaSet], list[tuple], list[tuple]]:
     """The sets in `roots`, ``(place, folder, name for loose files)``
     as :meth:`Library.roots` gives them: ``(name -> FormulaSet, problems,
     extends)``, to :func:`link` next. A set named like one found earlier
@@ -352,7 +353,7 @@ def collect(roots):
     return sets, problems, annotations
 
 
-def link(sets, annotations, find):
+def link(sets: dict[str, FormulaSet], annotations: list[tuple[str, Path, dict, dict]], find: Callable) -> list:
     """Join the sets read: each subset to its parent, whose ``applies_to``
     and references it reads too, and each ``extends`` file's fields to the
     formula it names (`find(name, sets)` finds it)
@@ -395,7 +396,7 @@ def _normalize(text):
 class Library:
     """Every formula set found, loaded the first time one is used"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._sets = None
         self._problems = []
         self._session = {}
@@ -403,7 +404,7 @@ class Library:
     # ---------------------------------------------------------------- finding
 
     @staticmethod
-    def roots(start=None):
+    def roots(start: str | Path | None = None) -> list[tuple[str, Path, str | None]]:
         """The folders sets are found in, in order: ``(place, folder,
         name for loose files)``"""
         from .._params import CONFIG_FILE, config_dir
@@ -446,20 +447,20 @@ class Library:
             warnings.warn(f"{path}: {message}" if path else message, FormulaFileWarning, stacklevel=4)
         return sets
 
-    def sets(self):
+    def sets(self) -> dict[str, FormulaSet]:
         """name -> :class:`FormulaSet`, loading them the first time"""
         if self._sets is None:
             self._load()
         return self._sets
 
-    def reload(self, start=None):
+    def reload(self, start: str | Path | None = None) -> dict[str, FormulaSet]:
         """Read every set again: after adding or editing a formula file,
         or changing the working folder"""
         self._sets = None
         return self._load(start)
 
     @property
-    def problems(self):
+    def problems(self) -> list[tuple[Path, str]]:
         self.sets()
         return list(self._problems)
 
@@ -494,7 +495,7 @@ class Library:
                           + (f"; did you mean {hint[0]!r}?" if hint else "")
                           + f" Sets loaded: {places}")
 
-    def related(self, formula, name, formula_set=None):
+    def related(self, formula: Formula, name: str, formula_set: FormulaSet | None = None) -> Formula:
         """The formula `formula`'s ``see_also`` entry `name` names: an ID
         in its own set (`formula_set`, default the set of its name), else
         ``"set.id"`` or an ID, name or alias in any set
@@ -509,14 +510,14 @@ class Library:
             sets = {**sets, own.name: own}
         return self._find(name, sets)
 
-    def get(self, name):
+    def get(self, name: str) -> Formula:
         """The formula named `name`: ``"set.id"``, an ID, a name or an alias"""
         try:
             return self._find(name)
         except LookupError as error:
             raise KeyError(str(error)) from None
 
-    def add(self, formula):
+    def add(self, formula: Formula) -> Formula:
         """Add `formula`, defined in the notebook, for this session; one
         added again with the same set and ID replaces it"""
         if not isinstance(formula, Formula):
@@ -532,7 +533,7 @@ class Library:
         existing.formulas[formula.id] = formula
         return formula
 
-    def ids(self):
+    def ids(self) -> list[str]:
         """Every formula's full ID, ``"set.id"``"""
         return [f.qualified_id for s in self.sets().values() for f in s]
 
@@ -540,7 +541,7 @@ class Library:
 # ------------------------------------------------------------------ reading
 
 
-def read_root(root, place, loose_name):
+def read_root(root: str | Path, place: str, loose_name: str | None) -> list[tuple[FormulaSet | None, list, list]]:
     """The sets in a ``formulas/`` folder: ``(set or None, problems,
     extends)`` for each"""
     root = Path(root)
@@ -570,7 +571,8 @@ def _holds_set(folder):
             or any(_holds_set(p) for p in folder.iterdir() if p.is_dir()))
 
 
-def read_set(folder, place, default_name, files=None, parent=""):
+def read_set(folder: str | Path, place: str, default_name: str, files: list[Path] | None = None,
+             parent: str = "") -> list[tuple[FormulaSet | None, list, list]]:
     """One set and its subsets, each ``(FormulaSet or None, problems,
     extends)``, the set first
 

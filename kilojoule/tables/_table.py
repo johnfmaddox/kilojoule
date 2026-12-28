@@ -5,6 +5,9 @@
     metadata-annotated CSV. :mod:`kilojoule.tables.combustion` builds on
     it. See :class:`Table` for the file format and lookup behavior.
 """
+
+from __future__ import annotations
+
 import ast
 import functools
 import logging
@@ -20,6 +23,10 @@ from scipy.interpolate import interp1d
 from kilojoule._logging import verbose_logging
 from kilojoule.common import AmbiguousUnitsError
 from kilojoule.units import Quantity, ureg
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 pint.set_application_registry(ureg)
 
@@ -42,7 +49,7 @@ class Table:
     substance).
     """
 
-    def __init__(self, file, unit_system="kSI_K", verbose=False):
+    def __init__(self, file: Path, unit_system: str = "kSI_K", verbose: bool = False) -> None:
         """
         :param file: path to the data file
         :param unit_system: unit system used for return values -- one of 'SI_C', 'SI_K', 'English_F', 'English_R' (Default value = "kSI_K")
@@ -62,7 +69,7 @@ class Table:
             col_func = functools.partial(self._property_lookup, c, verbose=self.verbose)
             setattr(self, re.sub(r"\W|^(?=\d)", "_", c), col_func)
 
-    def parse_header(self):
+    def parse_header(self) -> None:
         """Parse the file's leading `#`-commented lines into `self._params`
 
         Each `# key: value` line becomes an entry in `self._params` and is
@@ -78,7 +85,7 @@ class Table:
         for name, val in self._params.items():
             setattr(self, re.sub(r"\W|^(?=\d)", "_", name), val)
 
-    def read_table(self):
+    def read_table(self) -> None:
         """Read the CSV data (below the header comments) into `self.df` and build
         the symbol/unit lookup dictionaries
 
@@ -257,7 +264,7 @@ class Table:
             self._matched = df.index  # the rows, for a subclass that tags the value
             return result if len(result) > 1 else result.iloc[0]
 
-    def head(self, *args, **kwargs):
+    def head(self, *args: Any, **kwargs: Any) -> Any:
         """Preview the first rows of the table, suppressing pint-pandas warnings
 
         :param *args: passed through to `pandas.DataFrame.head`

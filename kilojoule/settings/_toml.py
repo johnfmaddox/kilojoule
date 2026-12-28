@@ -10,6 +10,8 @@ far as the cursor and says what is being written there. Neither checks the
 file: ``tomllib`` does that.
 """
 
+from __future__ import annotations
+
 import re
 import tomllib
 from dataclasses import dataclass
@@ -273,7 +275,7 @@ class _Reader:
         return None
 
 
-def read(text) -> list:
+def read(text: str) -> list:
     """The :class:`Entry` of each table, key and item in `text`, in order"""
     reader = _Reader(text)
     try:
@@ -283,7 +285,7 @@ def read(text) -> list:
     return [e for e in reader.entries if e.kind == "table" or e.value or e.kind == "key"]
 
 
-def at(text, offset) -> Place:
+def at(text: str, offset: int) -> Place:
     """What is being written at `offset` (a :class:`Place`)"""
     try:
         _Reader(text[:offset]).document()
@@ -292,7 +294,7 @@ def at(text, offset) -> Place:
     raise AssertionError("a document ends")
 
 
-def find(entries, path) -> Optional[Entry]:
+def find(entries: list[Entry], path: tuple[str | int, ...]) -> Optional[Entry]:
     """The entry at `path`, or the nearest one it's in or that's in it:
     ``("profiles", "me325")`` is ``[profiles.me325]``, or without one, the
     first ``[profiles.me325.units]``; ``None`` if there's nothing like it"""

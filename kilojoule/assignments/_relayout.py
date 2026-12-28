@@ -152,7 +152,8 @@ def _is_student_version(path: Path) -> bool:
     return meta.get("generated_by") == "kilojoule.export_student"
 
 
-def move_into_layout(notebook, folder=None, name=None, write=True) -> Relayout:
+def move_into_layout(notebook: str | Path, folder: str | Path | None = None, name: str | None = None,
+                     write: bool = True) -> Relayout:
     """Move a notebook, and its problem's folder, into the layout (see
     the module's description)
 

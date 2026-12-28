@@ -1,6 +1,8 @@
 """``kilojoule assignments``: student versions, worksheets,
 assignment builds and sorting scans from the command line"""
 
+from __future__ import annotations
+
 import argparse
 import sys
 from pathlib import Path
@@ -31,7 +33,7 @@ def _notebooks(paths):
             yield path
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(

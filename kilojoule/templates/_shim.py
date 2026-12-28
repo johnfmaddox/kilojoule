@@ -16,6 +16,8 @@
         __all__ = load(globals())
 """
 
+from __future__ import annotations
+
 import importlib
 import itertools
 import os
@@ -28,6 +30,7 @@ import kilojoule
 from kilojoule import _lazy, symbols
 from kilojoule.common import KilojouleDeprecationWarning
 from kilojoule.migrate import TEMPLATES, setup_call
+from typing import Any
 
 # warnings point at the line that imported the template, past kiloJoule's
 # own modules and the import machinery
@@ -98,7 +101,7 @@ def _extras(template, preset):
     return extras
 
 
-def load(namespace):
+def load(namespace: dict[str, Any]) -> list[str]:
     """Set up a notebook as the template module whose globals are
     `namespace` did, and say what replaces it
 

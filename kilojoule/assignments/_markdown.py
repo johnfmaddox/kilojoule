@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.parse import quote, unquote
+from collections.abc import Collection
 
 GENERATED_BY = "kilojoule.assignments.markdown"
 
@@ -89,7 +90,7 @@ def _display_math(text: str) -> str:
     return _BARE_RE.sub(lambda m: _math(m.group(0)), text)
 
 
-def relink(text: str, source_dir: Path, out_dir: Path, keep=()) -> str:
+def relink(text: str, source_dir: Path, out_dir: Path, keep: Collection[str] = ()) -> str:
     """Markdown `text` written relative to `source_dir`, with each
     relative link rewritten to reach the same place from `out_dir`, except
     those to the files `keep` names (copied there, at the same relative
@@ -130,7 +131,7 @@ def _title(nb: dict, fallback: str) -> str:
 
 
 def notebook_markdown(nb: dict, name: str, files_dir: Optional[str] = None, source_dir: Optional[Path] = None,
-                      out_dir: Optional[Path] = None):
+                      out_dir: Optional[Path] = None) -> tuple[str, dict[str, bytes]]:
     """A notebook's JSON as Markdown
 
     :param nb: the notebook
@@ -208,7 +209,8 @@ def _output(output: dict, image) -> Optional[str]:
     return None
 
 
-def export_markdown(notebook, output=None, source_dir=None, files=None) -> MarkdownExport:
+def export_markdown(notebook: str | Path, output: str | Path | None = None, source_dir: Path | None = None,
+                    files: str | None = None) -> MarkdownExport:
     """Write a notebook as Markdown
 
     :param notebook: the notebook

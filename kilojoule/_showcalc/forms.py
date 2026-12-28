@@ -40,10 +40,16 @@ it renders with ``forms=True`` (:class:`~.render.Renderer`): only a
 calculation or a ``==`` statement they're ordinary calls.
 """
 
+from __future__ import annotations
+
 import ast
 import copy
+from typing import TYPE_CHECKING
 
 from .render import Rendered, _is_sum, _text_latex
+
+if TYPE_CHECKING:
+    from .render import Renderer
 
 #: the display forms, by the name they're called by
 FORMS = frozenset({
@@ -69,7 +75,7 @@ _USAGE = {
 }
 
 
-def form_name(node) -> str | None:
+def form_name(node: ast.AST) -> str | None:
     """The display form `node` calls (``"cancel"``, ``"tex.vec"``), or
     ``None`` if it isn't a call to one"""
     if not isinstance(node, ast.Call):
@@ -82,18 +88,18 @@ def form_name(node) -> str | None:
     return None
 
 
-def is_differential(node) -> bool:
+def is_differential(node: ast.expr) -> bool:
     """Whether `node` is a differential, ``d(x)``, ``delta(x)`` or
     ``partial(x)``"""
     return form_name(node) in DIFFERENTIALS
 
 
-def has_cancel(nodes) -> bool:
+def has_cancel(nodes: list[ast.expr]) -> bool:
     """Whether any of the expressions `nodes` cancels a term"""
     return any(form_name(child) == "cancel" for node in nodes for child in ast.walk(node))
 
 
-def render(renderer, node, name) -> Rendered:
+def render(renderer: Renderer, node: ast.Call, name: str) -> Rendered:
     """The display form `name` that `node` calls, rendered
 
     :raises TypeError: if it isn't written as the form is
@@ -155,7 +161,7 @@ def _body(renderer, node, variables, grouped) -> Rendered:
 # ------------------------------------------------------------------- forms
 
 
-def cancel_parts(node) -> tuple:
+def cancel_parts(node: ast.Call) -> tuple:
     """``(term, value, reason)`` of ``cancel(term, value, "reason")``:
     `value` an expression or ``None``, `reason` a string or ``None``
 
@@ -222,7 +228,7 @@ def _is_denominator(node) -> bool:
     return is_differential(node)
 
 
-def is_operator_derivative(node) -> bool:
+def is_operator_derivative(node: ast.expr) -> bool:
     """Whether `node` is ``d(expr)/d(x)`` or ``partial(expr)/partial(x)``
     with `expr` an operation: shown as the operator d/dx applied to
     ``(expr)``, as a derivation writes it"""
@@ -236,7 +242,7 @@ def is_operator_derivative(node) -> bool:
     )
 
 
-def operator_derivative(renderer, node) -> Rendered:
+def operator_derivative(renderer: Renderer, node: ast.BinOp) -> Rendered:
     """``partial(k*r*partial(T)/partial(r))/partial(r)`` as
     ∂/∂r (k r ∂T/∂r)"""
     symbol = _differential_symbol(renderer, node.left, form_name(node.left))
@@ -420,7 +426,7 @@ _RENDERERS = {
 # -------------------------------------------- the substituted form (D43)
 
 
-def without_cancels(node) -> ast.expr:
+def without_cancels(node: ast.expr) -> ast.expr:
     """A copy of expression `node` without its canceled terms, for the
     substituted form: ``cancel(x)`` is left out, as 0 in a sum and 1 in a
     product (``cancel(m)/V`` is ``1/V``), and ``cancel(x, v)`` is `v`. A

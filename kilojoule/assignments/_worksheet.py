@@ -49,7 +49,7 @@ import subprocess
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from ..rubric._markers import parse_marker
 from ._layout import in_layout, student_path, worksheet_folder
@@ -386,7 +386,7 @@ def _is_latex(cell):
     return cell.get("cell_type") == "raw" and "text/latex" in (meta.get("format"), meta.get("raw_mimetype"))
 
 
-def statement_layout_cells(cells) -> list:
+def statement_layout_cells(cells: list[dict[str, Any]]) -> list:
     """The indices of the raw ``text/latex`` cells in the Given section: the
     worksheet's statement, laid out by hand, which replaces the generated
     Given on the worksheet and is left out of the solution's PDF"""
@@ -399,8 +399,8 @@ def statement_layout_cells(cells) -> list:
     return [i for i in given_range if _is_latex(cells[i])]
 
 
-def worksheet_content(nb: dict, folder: Path, stem: str, name="notebook", source: Optional[Path] = None,
-                      files: Optional[str] = None):
+def worksheet_content(nb: dict, folder: Path, stem: str, name: str = "notebook", source: Optional[Path] = None,
+                      files: Optional[str] = None) -> tuple[Any, ...]:
     """What a worksheet holds
 
     :param folder: the worksheet's folder, where figures are written
@@ -580,7 +580,7 @@ def _page_label(part: WorkPart, page: int, questions: int, prefix: str = "") -> 
     return prefix + question + label + (f" {page}/{part.pages}" if part.pages > 1 else "")
 
 
-def page_groups(parts) -> List[list]:
+def page_groups(parts: list[WorkPart]) -> List[list]:
     """The parts as their pages hold them: a part alone, or parts sharing
     a page (``space=``), in order, as many as fit one. A part with a share
     of a page and none beside it gets the page."""
@@ -619,7 +619,8 @@ def _inline_latex(text: str) -> str:
     return _pandoc_latex(text)
 
 
-def latex_head(style=None, preamble="", generator="kilojoule.export_worksheet") -> List[str]:
+def latex_head(style: str | None = None, preamble: str = "",
+               generator: str = "kilojoule.export_worksheet") -> List[str]:
     """The worksheet's LaTeX up to ``\\begin{document}``"""
     lines = [
         f"% Written by {generator}; changes are lost when it's written again.",
@@ -673,7 +674,7 @@ def qrcode_available() -> bool:
     return bool(found.stdout.strip())
 
 
-def with_codes(latex: str, codes=True, also: str = "", key: Optional[str] = None) -> tuple:
+def with_codes(latex: str, codes: bool = True, also: str = "", key: Optional[str] = None) -> tuple:
     """`latex` with ``\\kjcodes{key}`` after ``\\usepackage{kjworksheet}``,
     which prints the pages' QR codes
 
@@ -715,7 +716,7 @@ def _braced(latex: str) -> str:
     return f"%\n{latex}\n" if latex.strip() else ""
 
 
-def problem_latex(title, given, find, parts, prefix="") -> List[str]:
+def problem_latex(title: str, given: str, find: str, parts: list[WorkPart], prefix: str = "") -> List[str]:
     """A problem's statement and work pages, as LaTeX lines; `prefix` goes
     before each page label (``P1 `` in an assignment)"""
     questions = max((p.number for p in parts), default=1)
@@ -740,14 +741,15 @@ def problem_latex(title, given, find, parts, prefix="") -> List[str]:
     return lines
 
 
-def worksheet_latex(title, given, find, parts, style=None, preamble="", extra=0) -> str:
+def worksheet_latex(title: str, given: str, find: str, parts: list[WorkPart], style: str | None = None,
+                    preamble: str = "", extra: int = 0) -> str:
     """The worksheet's LaTeX document, with `extra` extra-work sheets at
     the end (its QR codes are added by :func:`with_codes`)"""
     lines = latex_head(style, preamble) + problem_latex(title, given, find, parts) + extra_latex(extra)
     return "\n".join(lines + ["", "\\end{document}", ""])
 
 
-def page_info(parts, prefix="", problem=None) -> dict:
+def page_info(parts: list[WorkPart], prefix: str = "", problem: int | None = None) -> dict:
     """What each of a problem's page labels stands for: ``{label: {"kind",
     "problem", "question", "part", "of"}}``"""
     questions = max((p.number for p in parts), default=1)
@@ -769,7 +771,7 @@ def page_info(parts, prefix="", problem=None) -> dict:
     return info
 
 
-def predicted_labels(parts, prefix="") -> List[str]:
+def predicted_labels(parts: list[WorkPart], prefix: str = "") -> List[str]:
     """A problem's page labels, one a page, if its statement takes a page
     and each part the pages it asks for (for a worksheet not compiled)"""
     questions = max((p.number for p in parts), default=1)
@@ -777,7 +779,8 @@ def predicted_labels(parts, prefix="") -> List[str]:
                                      for label in _group_labels(group, questions, prefix)]
 
 
-def page_map(labels, info, key=None, positions=None) -> tuple:
+def page_map(labels: list[str], info: dict[str, Any], key: str | None = None,
+             positions: dict[str, Any] | None = None) -> tuple:
     """The page map's entries, from the pages' labels in order and what
     each label stands for (:func:`page_info`)
 
@@ -911,7 +914,7 @@ def _places_pictures(aux: Path) -> bool:
     return aux.exists() and "\\pgfsyspdfmark" in aux.read_text(encoding="utf-8", errors="replace")
 
 
-def compile_worksheet(tex: Path, engine=None, passes: int = 2, positions: bool = False,
+def compile_worksheet(tex: Path, engine: str | None = None, passes: int = 2, positions: bool = False,
                       copies: bool = False) -> tuple:
     """Compile a worksheet's `tex` (twice, or `passes` times, with
     kiloJoule's LaTeX folder on the search path) and clean up after it
@@ -968,7 +971,7 @@ def _profile(nb, folder, profile=None) -> dict:
 
 # D115-D117, D119
 def export_worksheet(notebook: str | Path | None = None, output: str | Path | None = None, pdf: bool = True,
-                     profile: str | None = None, style: dict | None = None, preamble: str | None = None,
+                     profile: str | None = None, style: str | dict | None = None, preamble: str | None = None,
                      engine: str | None = None, codes: bool = True, extra: int = 0) -> WorksheetExport:
     r"""Write the worksheet of a solution notebook: ``<name>-Worksheet.tex``,
     its PDF and its page map, ``<name>-Worksheet.json``

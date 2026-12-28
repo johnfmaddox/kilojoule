@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from textwrap import indent
+from collections.abc import Iterable
 
 from ..snippets._syntax import escape, stops, text_of  # noqa: F401 (stops: for the parts' tests)
 
@@ -113,7 +114,7 @@ class Part:
         """The file of its picture, a PNG"""
         return _PICTURES / f"{self.id}.png"
 
-    def whole(self, have=Drawn()):
+    def whole(self, have: Drawn = Drawn()) -> str:
         """A cell that draws the picture, as a snippet, less what the
         notebook has"""
         start = [] if have.figures else ["fs = kj.figures"]
@@ -126,7 +127,7 @@ class Part:
         figure = "\n".join(part for part in (frame, body) if part)
         return _with_imports("\n\n".join(part for part in ("\n".join(start), figure) if part), have, "fs", "\n\n")
 
-    def alone(self, have=Drawn()):
+    def alone(self, have: Drawn = Drawn()) -> str:
         """Its code for a figure that's already started, as a snippet, with
         the imports the notebook doesn't have"""
         if self.frame == "none":
@@ -150,7 +151,7 @@ class PartList(tuple):
     """Parts found, shown as a table"""
 
     @property
-    def ids(self):
+    def ids(self) -> list[str]:
         return [p.id for p in self]
 
     def _repr_markdown_(self):
@@ -173,7 +174,7 @@ def _with_imports(code, have, figures, between):
 
 
 @cache
-def load():
+def load() -> PartList:
     """Every part, in the gallery's order"""
     data = tomllib.loads((_FOLDER / "parts.toml").read_text(encoding="utf-8"))
     parts = []
@@ -218,7 +219,7 @@ def ids() -> list[str]:
     return load().ids
 
 
-def read(trees):
+def read(trees: Iterable[ast.AST]) -> Drawn:
     """What a notebook has, from its cells' syntax trees (:class:`Drawn`)"""
     lines = {line: name for name, line in IMPORTS.items()}
     names, kilojoule, figures, styled = set(), None, None, False

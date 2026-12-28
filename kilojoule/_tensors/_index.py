@@ -17,8 +17,15 @@ from __future__ import annotations
 import itertools
 
 import numpy as np
+from collections.abc import Sequence
+from typing import Any, TYPE_CHECKING
 
 from . import _matrix
+
+if TYPE_CHECKING:
+    import pint
+    from ..units import Quantity
+    from ._matrix import MixedArray
 
 #: the size of a Kronecker delta that nothing else gives one
 DIMENSIONS = 3
@@ -68,7 +75,7 @@ class Index:
                         "A = kj.tensor(A)")
 
 
-def has_index(key) -> bool:
+def has_index(key: Any) -> bool:
     """Whether subscript `key` has an :class:`Index` in it"""
     return type(key) is Index or (type(key) is tuple and any(type(k) is Index for k in key))
 
@@ -89,7 +96,8 @@ class Indexed:
     __array_ufunc__ = None  # numpy arrays and quantities leave their arithmetic to it
     __hash__ = None
 
-    def __init__(self, array, indices, pending=()):
+    def __init__(self, array: Quantity | float | MixedArray | np.ndarray, indices: Sequence[str],
+                 pending: Sequence[tuple[str, str]] = ()) -> None:
         self.array, self.indices, self.pending = array, tuple(indices), tuple(pending)
 
     @property
@@ -159,7 +167,7 @@ class Indexed:
         a, b = _aligned(self, other, "compared with")
         return a.array == b.array
 
-    def to(self, units):
+    def to(self, units: str | pint.Unit) -> Indexed:
         """The same in `units`"""
         return Indexed(self.array.to(units), self.indices, self.pending)
 
@@ -354,7 +362,7 @@ def _filled(shape, element):
     return _matrix.collected(items)
 
 
-def derivative(of, variable, order=1):
+def derivative(of: Quantity | Indexed, variable: Indexed, order: int = 1) -> Quantity | Indexed:
     """``kj.d(V[i])/kj.d(X[j])``: the derivative of each component of `of`
     by each of the coordinates `variable`, either of them one value;
     summed over an index in both, as ``kj.d(V[i])/kj.d(X[i])`` is"""
@@ -384,7 +392,7 @@ def derivative(of, variable, order=1):
 # ---------------------------------------------------------------- made and read
 
 
-def at(array, key):
+def at(array: Quantity | MixedArray | np.ndarray, key: Any) -> Quantity | Indexed:
     """``array[key]``, with an :class:`Index` in `key`: summed over an
     index that's there twice, ``sigma[k, k]``"""
     key = key if isinstance(key, tuple) else (key,)
@@ -402,7 +410,7 @@ def at(array, key):
     return _settle(array, [k.name for k in key if type(k) is Index])
 
 
-def put(array, key, value):
+def put(array: Quantity, key: Index, value: Indexed) -> None:
     """``array[key] = value`` with an :class:`Index` in `key`, in plain
     Python: every element, in the array's units"""
     key = key if isinstance(key, tuple) else (key,)
@@ -414,7 +422,7 @@ def put(array, key, value):
     array[...] = found
 
 
-def ordered(value, names):
+def ordered(value: Indexed, names: Sequence[str]) -> Quantity | MixedArray:
     """:class:`Indexed` `value` as an array with its dimensions in the
     order of `names`"""
     whole = _worked_out(value)
@@ -433,7 +441,7 @@ def _unitless(array):
     return Quantity(array, "")
 
 
-def aligned(values) -> list:
+def aligned(values: list[Any]) -> list:
     """The sides of an equation as arrays that match element by element:
     `values` as they are if none is an :class:`Indexed`
 

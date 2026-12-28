@@ -121,7 +121,7 @@ def _term(term, reaction):
     return species, Fraction(count or 1)
 
 
-def parse_groups(reaction):
+def parse_groups(reaction: str) -> tuple[list[dict], list[dict]]:
     """A reaction's species as written, side by side and group by group
 
     Each term is a group of its own, and a coefficient and terms in
@@ -555,7 +555,7 @@ class Equilibrium:
         entries
     """
 
-    def __init__(self, state: str, T: Quantity, p: Quantity, N: dict, elements: dict, reactants: list,
+    def __init__(self, state: str, T: Quantity, p: Quantity, N: dict, elements: dict, reactants: list | None,
                  problem: str, iterations: int, trace: float) -> None:
         self.state = state
         self.T = T
@@ -574,7 +574,7 @@ class Equilibrium:
         top = ", ".join(f"{sub.formula or sub.name}: {y:.4g}" for sub, y in list(self.y.items())[:4])
         return f"<Equilibrium of state {self.state} at {self.T:.6g~P}, {self.p:.6g~P}: {top}, …>"
 
-    def markdown(self):
+    def markdown(self) -> str:
         """The problem and the composition, as Markdown with LaTeX"""
         from kilojoule.display import numeric_to_string
         from kilojoule.organization import species_latex

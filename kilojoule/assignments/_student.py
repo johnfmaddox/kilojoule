@@ -40,7 +40,7 @@ import ast
 import warnings as _warnings
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, NamedTuple, Optional, Sequence
+from typing import Any, List, NamedTuple, Optional, Sequence
 from urllib.parse import quote, unquote
 
 from .. import _magic
@@ -798,7 +798,7 @@ def _check_cell(check, like, ids) -> dict:
     return dict(sorted(cell.items()))
 
 
-def answer_groups(cells, warnings=None) -> list:
+def answer_groups(cells: list[dict[str, Any]], warnings: list[str] | None = None) -> list:
     """Every ``find`` answer, grouped by question and part, kept code's
     included (the worksheet's answer lines)
 
@@ -920,7 +920,7 @@ def _files_shown(text):
     return found
 
 
-def worksheet_metadata(map_path: Path, problem=None) -> dict:
+def worksheet_metadata(map_path: Path, problem: str | None = None) -> dict:
     """What a student version carries of its worksheet's page map
     (``{}`` if there's no map at `map_path`)"""
     if not map_path.exists():
@@ -957,7 +957,7 @@ def _check_existing(path: Path):
 # ------------------------------------------------------------------- export
 
 
-def statement_cells(cells) -> dict:
+def statement_cells(cells: list[dict[str, Any]]) -> dict:
     """Which Markdown cells are the problem statement, kept without a mark
 
     :param cells: a notebook's cells
@@ -1001,7 +1001,7 @@ def statement_cells(cells) -> dict:
     return found
 
 
-def student_notebook(nb: dict, name="notebook", checks=None):
+def student_notebook(nb: dict, name: str = "notebook", checks: str | None = None) -> StudentVersion:
     """The student version of a solution notebook's JSON
 
     :param nb: the solution, as a dict (not changed)
@@ -1113,7 +1113,7 @@ def student_notebook(nb: dict, name="notebook", checks=None):
 
 # D86
 def export_student(notebook: str | Path | None = None, output: str | Path | None = None, overwrite: bool = False,
-                   include: Sequence[str] = (), write: bool = True, worksheet: str | Path | None = None,
+                   include: Sequence[str] = (), write: bool = True, worksheet: str | Path | dict | None = None,
                    checks: str | None = None) -> StudentExport:
     """Write the student version of a solution notebook
 

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 class QuantityTables:
     """Display every `QuantityTable` found in a namespace"""
 
-    def __init__(self, namespace=None, show=False, **kwargs):
+    def __init__(self, namespace: dict[str, Any] | None = None, show: bool = False, **kwargs: Any) -> None:
         """
         :param namespace: namespace to scan for `QuantityTable` instances (Default value = None, uses the caller's namespace)
         :param show: display each table immediately, rather than only building `self.output_string` (Default value = False)
@@ -63,14 +63,14 @@ class Quantities:
 
     def __init__(
         self,
-        variables=None,
-        n_col=3,
-        style=None,
-        namespace=None,
-        show=False,
-        verbose=False,
-        **kwargs,
-    ):
+        variables: ColumnRange | list[str] | None = None,
+        n_col: int = 3,
+        style: str | None = None,
+        namespace: dict[str, Any] | None = None,
+        show: bool = False,
+        verbose: bool = False,
+        **kwargs: Any,
+    ) -> None:
         """
         :param variables: names of the variables to display, and a
             column's ranges (``h[1:4]``) for its entries (Default value =
@@ -121,7 +121,7 @@ class Quantities:
                 enable_mathjax_colab()
             _package.display(self.latex)
 
-    def add_variable(self, variable, **kwargs):
+    def add_variable(self, variable: str, **kwargs: Any) -> None:
         """Append one `symbol = value` entry to `self.latex_string`, wrapping
         to a new row every `self.n_col` entries
 
@@ -157,7 +157,7 @@ class Quantities:
         """The assembled LaTeX `align` block source"""
         return self.latex_string
 
-    def rubric_math(self):
+    def rubric_math(self) -> str:
         """The entries as the body of an ``aligned`` block for a rubric, in
         the same `n_col` layout but without boxes
 
@@ -235,7 +235,7 @@ class Summary:
             output_string += "\n" + str(self.state_tables)
         return output_string
 
-    def rubric_math(self):
+    def rubric_math(self) -> str:
         """The quantities as the body of an ``aligned`` block for a rubric
         (see :meth:`Quantities.rubric_math`); state tables aren't included"""
         return self.quantities.rubric_math() if self.quantities else ""

@@ -99,7 +99,10 @@ from ._bank import (
 from ._bank import record_use as _record_use
 from ._vary import (CheckReport, Version, VaryError, check_versions, make_salt, make_version, make_versions,
                     read_plan)
-from typing import Any
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 __all__ = ["get", "search", "browse", "all", "banks", "variants", "reload", "validate", "new_problem",
            "refresh_formulas", "formulas_used", "roots", "record_use", "Problem", "Bank", "ProblemList",
@@ -182,16 +185,16 @@ def variants(pid: str) -> ProblemList:
     return ProblemList(_library.variants(_library.get(pid).id))
 
 
-def reload(start=None) -> None:
+def reload(start: str | Path | None = None) -> None:
     """Read every bank again (after adding or editing a problem, or
     changing the working folder; `start` is the folder ``kilojoule.toml``
     is looked for from)"""
     _library.reload(start)
 
 
-def record_use(problem, course: str, term, assignment: str = "", kind: str = "", version: str = "",
-               date=None, solutions: bool = False, public: bool = False, instructor: str = "",
-               note: str = "") -> Use:
+def record_use(problem: str | Path, course: str, term: str, assignment: str = "", kind: str = "", version: str = "",
+               date: str | None = None, solutions: bool = False, public: bool = False, instructor: str = "",
+               note: str = "") -> Use | None:
     """Record in a problem's ``problem.toml`` that it was used: a
     ``[[used]]`` table (D135)::
 
@@ -218,7 +221,7 @@ def record_use(problem, course: str, term, assignment: str = "", kind: str = "",
     return use
 
 
-def validate(start=None, strict=False) -> list:
+def validate(start: str | Path | None = None, strict: bool = False) -> list:
     """Every problem in the banks' files, as ``(path, message)``: files
     that can't be read, IDs missing or given twice, facets the bank
     doesn't list, uses whose term can't be read, problem folders with

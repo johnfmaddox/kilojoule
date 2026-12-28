@@ -36,6 +36,8 @@ calls only calculate (numpy, math, builtins such as ``abs``, conversions)
 or are a kiloJoule object's methods (property lookups).
 """
 
+from __future__ import annotations
+
 import ast
 import functools
 import logging
@@ -43,8 +45,14 @@ import math
 from dataclasses import dataclass, field, replace
 
 from pint.util import UnitsContainer
+from typing import Any, TYPE_CHECKING
 
 from . import unknowns
+
+if TYPE_CHECKING:
+    import pint
+    from .equations import EquationEvaluator
+    from .evaluate import Evaluator, Outcome
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +101,7 @@ def _needs_plain(node) -> bool:
     return name in _PLAIN_ARGUMENT and (owner is None or owner in _MATH_MODULES)
 
 
-def terms(node) -> list:
+def terms(node: ast.expr) -> list:
     """The terms of a sum, ``a + b - c`` as ``[a, b, c]``: the chain of
     sums on the left, as Python groups them; a sum in parentheses on the
     right (``a - (b + c)``) is one term"""
@@ -102,7 +110,7 @@ def terms(node) -> list:
     return [*terms(node.left), node.right]
 
 
-def units_of(value):
+def units_of(value: Any) -> pint.util.UnitsContainer | None:
     """`value`'s units as a pint ``UnitsContainer``: empty for a plain
     number, ``None`` for anything else (a string, a table, an error)"""
     if isinstance(value, bool) or value is None:
@@ -151,7 +159,7 @@ class Factor:
         return f"{text} {self.then.latex(significant_figures)}" if self.then else text
 
 
-def conversion(from_units, to_units):
+def conversion(from_units: pint.util.UnitsContainer | None, to_units: pint.util.UnitsContainer | None) -> Factor | None:
     """The :class:`Factor` that converts `from_units` to `to_units`, or
     ``None`` if there is nothing to show: the same units (Δ°C and K
     count as the same, and so do kg and a substance's kg_w, which only
@@ -376,7 +384,7 @@ class Plan:
             return False
         return True
 
-    def value_units(self, node):
+    def value_units(self, node: ast.expr) -> pint.util.UnitsContainer | None:
         """The units of `node`'s value, or ``None`` if it isn't read or
         has none"""
         if not self._evaluable(node):
@@ -386,7 +394,7 @@ class Plan:
             return None
         return units_of(outcome.value)
 
-    def shown_units(self, node):
+    def shown_units(self, node: ast.expr) -> pint.util.UnitsContainer | None:
         """The units `node`'s substituted form reads in: those of the
         values shown, multiplied as written, and of any factor in it"""
         if node in self.factors:
@@ -426,7 +434,7 @@ class Plan:
             return 0.0
         return 0.5 + abs(math.log10(factor.scale))
 
-    def walk(self, node, wanted=None):
+    def walk(self, node: ast.expr, wanted: pint.util.UnitsContainer | None = None) -> None:
         """Plan `node`, which is to be shown in `wanted` units (or in
         whatever units it reads in, for ``None``)"""
         if _is_sum(node):
@@ -506,7 +514,7 @@ class Plan:
         for part in parts:
             self.walk(part, chosen)
 
-    def add(self, node, wanted=None):
+    def add(self, node: ast.expr, wanted: pint.util.UnitsContainer | None = None) -> None:
         """Plan expression `node`, to be shown in `wanted` units (a
         ``UnitsContainer``), or in its own if ``None``"""
         factors, sums = dict(self.factors), dict(self.sums)
@@ -523,7 +531,7 @@ class Plan:
                 if part not in factors:
                     logger.debug("factor after %s: %s", ast.unparse(part), factor.latex())
 
-    def wanted_units(self, value, target=None):
+    def wanted_units(self, value: ast.expr, target: ast.expr | None = None) -> pint.util.UnitsContainer | None:
         """The units an assignment's right side `value` is shown in:
         those of a conversion that ends it (``.to('kJ/kg')``), else those
         of the table column `target` is an entry of, else its value's"""
@@ -552,7 +560,7 @@ class Plan:
                     pass
         return self.value_units(inner)
 
-    def factor_latex(self, node, significant_figures=5):
+    def factor_latex(self, node: ast.expr, significant_figures: int = 5) -> str | None:
         """The LaTeX of the factor shown after `node`, or ``None``"""
         entry = self.factors.get(node)
         return None if entry is None else entry[0].latex(significant_figures)
@@ -567,7 +575,7 @@ def _is_temperature(units) -> bool:
         return False
 
 
-def outcome_is_kilojoule(outcome) -> bool:
+def outcome_is_kilojoule(outcome: Outcome) -> bool:
     """Whether `outcome` is a kiloJoule object (a property lookup's
     owner), whose methods only look values up"""
     if not outcome.ok:
@@ -576,12 +584,12 @@ def outcome_is_kilojoule(outcome) -> bool:
     return module.split(".")[0] == "kilojoule"
 
 
-def plan(evaluator, namespace) -> Plan:
+def plan(evaluator: EquationEvaluator | Evaluator, namespace: dict[str, Any]) -> Plan:
     """An empty :class:`Plan`: :meth:`Plan.add` plans each expression"""
     return Plan(evaluator, namespace)
 
 
-def final_factor(plan_: Plan, node, value):
+def final_factor(plan_: Plan, node: ast.expr, value: Any) -> Factor | None:
     """The factor the whole right side `node` still needs to read in
     `value`'s units, once the statement has run (a table column's
     units the plan couldn't know), or ``None``"""

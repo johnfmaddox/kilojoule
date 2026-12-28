@@ -7,12 +7,18 @@ statement itself, so showing intermediate values can't change a result.
 See :mod:`kilojoule._showcalc` for how the stages fit together.
 """
 
+from __future__ import annotations
+
 import ast
 import copy
 import logging
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from .._uncertainty import _infer
+
+if TYPE_CHECKING:
+    from .unknowns import Session
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +56,7 @@ class Evaluator:
     on the left after.
     """
 
-    def __init__(self, namespace: dict, lenient=None):
+    def __init__(self, namespace: dict, lenient: Session | None = None) -> None:
         """
         :param lenient: a :class:`~kilojoule._showcalc.unknowns.Session`
             to give undefined names unknowns, or ``None`` for plain Python

@@ -5,17 +5,24 @@ The code runs without kiloJoule: it uses only :mod:`math` (and
 works on numbers in each symbol's declared units, which its comments list.
 """
 
+from __future__ import annotations
+
 import ast
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ._formula import FUNCTIONS, BUILTIN_CONSTANTS, SPECIAL_FUNCTIONS, _format_value, _plain_number, rename
+
+if TYPE_CHECKING:
+    from ._formula import Formula
 
 #: a formula's function names as :mod:`math` spells them (the others, such
 #: as the Bessel functions, come from scipy: SPECIAL_FUNCTIONS)
 _MATH = {name: entry[2] for name, entry in FUNCTIONS.items() if entry[2] is not None}
 
 
-def code(formula, target=None, names=None, style="python", options=None):
+def code(formula: Formula, target: str | None = None, names: dict[str, str] | None = None, style: str = "python",
+         options: dict[str, str] | None = None) -> str:
     """See :meth:`kilojoule.formulas.Formula.code`"""
     if style not in ("python", "kilojoule"):
         raise ValueError(f"style is 'python' or 'kilojoule', not {style!r}")
@@ -206,7 +213,8 @@ def _number(value):
     return _plain_number(value)
 
 
-def template(formula, target=None, prefix="kj.formulas", options=None):
+def template(formula: Formula, target: str | None = None, prefix: str = "kj.formulas",
+             options: dict[str, str | int] | None = None) -> Code:
     """See :meth:`kilojoule.formulas.Formula.template`"""
     call = call_parts(formula, target=target, prefix=prefix, options=options)
     width = max((len(a.text()) for a in call.arguments), default=0)
@@ -231,11 +239,11 @@ class Argument:
 
     name: str
     comment: str
-    value: str = None
+    value: str | None = None
     choices: tuple = ()
     optional: bool = False
 
-    def text(self):
+    def text(self) -> str:
         """``Re_D=...,``, or ``# b=0.2,`` for an optional one"""
         return f"{'# ' if self.optional else ''}{self.name}={'...' if self.value is None else self.value},"
 
@@ -253,7 +261,8 @@ class Call:
     arguments: tuple
 
 
-def call_parts(formula, target=None, prefix="kj.formulas", options=None):
+def call_parts(formula: Formula, target: str | None = None, prefix: str = "kj.formulas",
+               options: dict[str, str] | None = None) -> Call:
     """The :class:`Call` that computes `target`, with the `options` chosen
     written in and the symbols only other choices use left out"""
     formula._need_equation()

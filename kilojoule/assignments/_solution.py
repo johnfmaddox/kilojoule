@@ -26,7 +26,7 @@ import re
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List
+from typing import Any, List
 
 from ..rubric._markers import parse_marker, strip_given
 from ._layout import GENERATED_FOLDERS
@@ -90,7 +90,7 @@ def _clean_cell_code(source: str) -> str:
     return _clean_code(source, "", []).strip("\n")
 
 
-def solution_notebook(nb: dict):
+def solution_notebook(nb: dict) -> tuple[dict[str, Any], int]:
     """The solution handed out, from a source notebook's JSON
 
     :returns: ``(notebook, removed)``: its JSON, and how many cells were
@@ -163,7 +163,7 @@ def needed_files(nb: dict, folder: Path) -> List[str]:
     return list(dict.fromkeys(found))
 
 
-def export_solution(notebook, output) -> SolutionExport:
+def export_solution(notebook: str | Path, output: str | Path) -> SolutionExport:
     """Write the solution handed out (see the module's description)
 
     :param notebook: the source notebook

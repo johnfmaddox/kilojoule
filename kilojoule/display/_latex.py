@@ -10,6 +10,8 @@ import math
 import numbers
 import re
 import numpy as np
+from collections.abc import Iterator
+from typing import Any, TYPE_CHECKING
 
 from .. import display as _package  # its settings are read where they're used, so a new value takes effect
 from .._showcalc import indices as _indices
@@ -26,6 +28,12 @@ from .._uncertainty import _core as _uncertainty
 from .._uncertainty import _digits
 from ..units import ureg, Quantity, display_units, is_offset_temperature
 from . import logger
+
+if TYPE_CHECKING:
+    import pint
+    from .._showcalc.unknowns import Cell, Indexed
+    from .._tensors._fields import Cartesian
+    from .._tensors._matrix import MixedArray
 
 # ------------------------------------------------------------ name as a symbol
 #
@@ -208,7 +216,7 @@ def _symbol(name, named=True):
     return symbol
 
 
-def symbol_to_latex(name):
+def symbol_to_latex(name: str) -> str:
     r"""A variable name as a LaTeX symbol: `c_p_air` -> `c_{p,air}`,
     `Delta_T` -> `\Delta{}T`, `T_prime_1` -> `T'_{1}`. This is the step of
     :func:`name_to_latex` between the `set_latex` rule tables, without
@@ -259,7 +267,7 @@ def set_latex(sub_dict: dict[str, str], pre: bool = False, post: bool = False) -
 _MULTI_SUBSCRIPT_NAME_RE = re.compile(r"(?<![\\\w])([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,})(?!\w)")
 
 
-def escape_multi_subscript_names(text):
+def escape_multi_subscript_names(text: str) -> str:
     r"""Render every bare multi-subscript identifier in `text` (e.g.
     `eta_II_DL`) as literal code, `\mathtt{eta\_II\_DL}`, so it can't
     trigger LaTeX's "Double subscript" error. Identifiers with at most one
@@ -269,7 +277,8 @@ def escape_multi_subscript_names(text):
     )
 
 
-def to_numeric(code, namespace=None, verbose=False, line_indent="", to_units=None):
+def to_numeric(code: Any, namespace: dict[str, Any] | None = None, verbose: bool = False, line_indent: str = "",
+               to_units: str | pint.Unit | None = None) -> str:
     """Evaluate a code string (or pass through a value) and format the result
     as a numeric string, for the "numeric" stage of a calculation progression
 
@@ -314,7 +323,7 @@ def to_numeric(code, namespace=None, verbose=False, line_indent="", to_units=Non
 _EXPONENT = re.compile(r"(-?[0-9]\.?[0-9]*)e(-?)\+?0*([0-9]+)")
 
 
-def times_ten(text):
+def times_ten(text: str) -> str:
     """``2.2802e+05`` written as pint writes a quantity's number in
     LaTeX: ``2.2802\\times 10^{5}``"""
     return _EXPONENT.sub(r"\1\\times 10^{\2\3}", text)
@@ -326,7 +335,7 @@ _operand = contextvars.ContextVar("kilojoule_operand", default=False)
 
 
 @contextlib.contextmanager
-def as_operand(operand: bool = True):
+def as_operand(operand: bool = True) -> Iterator[None]:
     """Write the values inside a ``with`` as ones substituted into a
     calculation (or, with ``False``, as results)"""
     token = _operand.set(operand)
@@ -337,7 +346,8 @@ def as_operand(operand: bool = True):
 
 
 @contextlib.contextmanager
-def shown_as(uncertainty: str | None = None, form: str | None = None, figures: int | str | None = None):
+def shown_as(uncertainty: str | None = None, form: str | None = None,
+             figures: int | str | None = None) -> Iterator[None]:
     """Write the values inside a ``with`` as a line's ``#[uncertainty=...]``
     and ``#[sigfigs=...]`` markers say, whatever the notebook's settings
 
@@ -455,7 +465,7 @@ def _number_latex(number, size=None, relative=True):
     return times_ten(text)
 
 
-def numeric_to_string(numeric, absolute=False):
+def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
     """Format a value for display: `significant_figures` significant
     figures (5 unless changed), with LaTeX units if it's a Quantity (or
     `str()` as a fallback)
@@ -582,7 +592,7 @@ def numeric_to_string(numeric, absolute=False):
 _COLUMN = 10
 
 
-def array_latex(value, indices=""):
+def array_latex(value: Quantity | Cartesian | MixedArray | np.ndarray, indices: str = "") -> str:
     """A vector or a matrix as LaTeX: a vector as a column (a row on the
     left of a matrix product), with its units after it, or each element
     with its own if they differ. Unknown elements are their symbols.
@@ -631,13 +641,13 @@ def array_latex(value, indices=""):
     return f"{text}\\ {units}" if units else text
 
 
-def element_subscript(index):
+def element_subscript(index: tuple[int, ...]) -> str:
     """The indices `index` of an array's element, a tuple, as a
     subscript, counted from `index_start`"""
     return ",".join(str(i + _package.index_start if isinstance(i, numbers.Integral) and i >= 0 else i) for i in index)
 
 
-def matrix_symbol(latex, value):
+def matrix_symbol(latex: str, value: Any) -> str:
     """The symbol `latex` of a vector or matrix `value`, in bold or with
     an arrow if `vectors` says so; any other value's as it is"""
     if _package.vectors == "plain" or _matrix.plain_symbols.get():
@@ -650,7 +660,7 @@ def matrix_symbol(latex, value):
     return f"{command}{{{base.strip()}}}{separator}{subscript}"
 
 
-def string_item_latex(text):
+def string_item_latex(text: str) -> str:
     """A string in a list, tuple or set, as it is shown as an index: its
     text, a word upright (``['N2', 'methane']`` reads N2, methane, as
     ``M['N2']`` reads M with subscript N2)"""
@@ -679,7 +689,8 @@ def _collection_to_string(collection, absolute=False):
     return "\\left\\{ " + ", ".join(items) + " \\right\\}"
 
 
-def to_latex(code, namespace=None, verbose=False, check_italics=None):
+def to_latex(code: str, namespace: dict[str, Any] | None = None, verbose: bool = False,
+             check_italics: bool | None = None) -> str:
     """Render a variable name (or arbitrary expression string) as LaTeX
 
     Resolution order: if `code` evaluates to an object with a `.latex`
@@ -714,7 +725,7 @@ def to_latex(code, namespace=None, verbose=False, check_italics=None):
 _reported_patterns = set()
 
 
-def name_to_latex(code, check_italics=None):
+def name_to_latex(code: str | Cell | Indexed, check_italics: bool | None = None) -> str:
     """Render a variable name (or expression string) as LaTeX from its text
     alone: the part of :func:`to_latex` after the `.latex` attribute check
 
@@ -765,7 +776,7 @@ def name_to_latex(code, check_italics=None):
         return code
 
 
-def over_to_latex(code, check_italics=None):
+def over_to_latex(code: str, check_italics: bool | None = None) -> str:
     """Format a variable name as a fraction if it has '_over_' in it's name"""
     num, denom = code.split("_over_")
     try:
@@ -780,7 +791,7 @@ def over_to_latex(code, check_italics=None):
     return symbolic
 
 
-def subscript_base(symbol):
+def subscript_base(symbol: str) -> str:
     r"""LaTeX for `symbol` as the base of an index subscript, e.g. the
     ``\dot{m}_{a}`` in ``mdot_a[10]``
 
@@ -832,12 +843,12 @@ def _species_index(var, slc):
     return parts[0].strip("'\""), species_latex(species)
 
 
-def process_subscript(first, last):
+def process_subscript(first: str, last: str) -> str:
     r"""The subscript of a process from state `first` to `last`: 2\to{}3"""
     return f"{first}\\to{{}}{last}"
 
 
-def index_to_latex(code, check_italics=None):
+def index_to_latex(code: str, check_italics: bool | None = None) -> str:
     """Format a variable name with the index in the subscript; a process
     column's entry from one state to another, ``q[2, 3]``, as
     :math:`q_{2\\to 3}`"""
@@ -911,7 +922,7 @@ def _subscript_mask(code):
     return mask
 
 
-def adjust_italics(code, in_subscript=False):
+def adjust_italics(code: str, in_subscript: bool = False) -> str:
     r"""Wrap multi-character sequences in a LaTeX variable name in
     `\mathrm{}` so they render upright instead of as a product of italic
     single-letter variables, e.g. `c_{p,air}` -> `c_{p,\mathrm{air}}` and

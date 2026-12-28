@@ -26,8 +26,12 @@ import sys
 from functools import lru_cache
 
 import numpy as np
+from typing import TYPE_CHECKING
 
 from .. import _uncertainty as _package
+
+if TYPE_CHECKING:
+    import types
 
 _HERE = os.path.normcase(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) + os.sep
 
@@ -93,7 +97,7 @@ def cell_filename() -> str:
     return "<kilojoule>" if lines is None else filename(lines)
 
 
-def compiled(source: str, mode: str = "exec"):
+def compiled(source: str, mode: str = "exec") -> types.CodeType:
     """`source`, a statement's text, compiled so that the digits of its
     numbers can be read"""
     return compile(source, filename(source, "statement"), mode)
@@ -259,7 +263,7 @@ def _flat(places):
     return [places]
 
 
-def typed(value, depth: int = 2):
+def typed(value: str | float | list[list[float] | float] | np.ndarray, depth: int = 2) -> float | np.ndarray | None:
     """The uncertainty of `value` as the call `depth` frames up wrote it:
     a number, an array of them for an array, or ``None`` when the value is
     exact or wasn't typed there
@@ -317,7 +321,7 @@ def typed(value, depth: int = 2):
     return sizes.reshape(shape)
 
 
-def of_text(number: str):
+def of_text(number: str) -> float | None:
     """The uncertainty of a number written in a string, ``"2.50"``, or
     ``None`` for an exact one"""
     unit = {"last digit": 1.0, "half digit": 0.5}.get(_package.typed)

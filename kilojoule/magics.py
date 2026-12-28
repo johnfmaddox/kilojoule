@@ -18,9 +18,12 @@ itself, with ``#[passes=N]`` on its line. Both still work and warn, and
 ``kilojoule migrate --write`` rewrites the cells that use them.
 """
 
+from __future__ import annotations
+
 import warnings
 
 from argparse import SUPPRESS, ArgumentTypeError
+from typing import Any
 
 from . import _magic
 from ._params import SOLVER_METHODS
@@ -242,7 +245,8 @@ class KilojouleMagics(Magics):
     @_flags(_magic.NAME)
     @needs_local_scope
     @line_cell_magic
-    def kilojoule(self, line=None, cell=None, local_ns=None):
+    def kilojoule(self, line: str | None = None, cell: str | None = None,
+                  local_ns: dict[str, Any] | None = None) -> None:
         """``%%kilojoule`` (or ``%%kj``): show the cell's calculations, each
         as its equation, then with its numbers, then its result
 
@@ -277,7 +281,7 @@ class KilojouleMagics(Magics):
     @_flags(_magic.SHORT)
     @needs_local_scope
     @line_cell_magic
-    def kj(self, line=None, cell=None, local_ns=None):
+    def kj(self, line: str | None = None, cell: str | None = None, local_ns: dict[str, Any] | None = None) -> None:
         """``%%kj``: short for ``%%kilojoule``, as ``kj`` is for the package
         (``import kilojoule as kj``)"""
         self._run(_magic.SHORT, line, cell, local_ns)
@@ -285,7 +289,8 @@ class KilojouleMagics(Magics):
     @_flags(_magic.OLD)
     @needs_local_scope
     @line_cell_magic
-    def showcalc(self, line=None, cell=None, local_ns=None):
+    def showcalc(self, line: str | None = None, cell: str | None = None,
+                 local_ns: dict[str, Any] | None = None) -> None:
         """``%%showcalc``: the old name of ``%%kilojoule``. Deprecated, and
         removed in kiloJoule 1.0: it warns, then does what ``%%kilojoule``
         does"""

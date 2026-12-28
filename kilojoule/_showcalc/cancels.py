@@ -12,13 +12,20 @@ What a canceled term reads doesn't have to be defined.
 :func:`kilojoule.cancel` is the function outside a ``%%kilojoule`` line.
 """
 
+from __future__ import annotations
+
 import ast
 import copy
+from typing import Any, TYPE_CHECKING
 
 from . import calculus, forms, formulas
 from .evaluate import Evaluator
 from .render import Renderer, as_assignment, without_conversion
 from .._cancel import cancel
+
+if TYPE_CHECKING:
+    from .formulas import Expansion
+    from .unknowns import Session
 
 
 # ------------------------------------------------------ %%kilojoule lines
@@ -46,7 +53,7 @@ class Statement:
     :ivar source: its code, which runs
     """
 
-    def __init__(self, written, source):
+    def __init__(self, written: ast.stmt, source: str) -> None:
         self.written = written
         self.node = _stripped(written)
         self.source = ast.unparse(self.node)
@@ -54,7 +61,7 @@ class Statement:
         self.node.kilojoule_source = source
 
 
-def read(node, source, namespace):
+def read(node: ast.stmt, source: str, namespace: dict[str, Any]) -> Statement | None:
     """The :class:`Statement` that `node` is, or ``None`` if it cancels
     nothing
 
@@ -88,7 +95,7 @@ def _stripped(node):
                      "as in cancel(x, 0)")
 
 
-def without(node, namespace):
+def without(node: ast.stmt, namespace: dict[str, Any]) -> ast.stmt:
     """A copy of an ``if`` or a loop whose lines don't have their canceled
     terms, for the names it reads; any other statement as it is"""
     if not isinstance(node, (ast.If, ast.For, ast.While)):
@@ -103,7 +110,7 @@ def without(node, namespace):
     return new
 
 
-def expand(statement, namespace, lines):
+def expand(statement: Statement, namespace: dict[str, Any], lines: list[str]) -> Expansion | None:
     """The statement's formula calls expanded (:func:`.formulas.expand`),
     with `statement`'s nodes changed to the expanded ones; ``None`` if it
     calls none, or cancels a term in a call's arguments"""
@@ -132,7 +139,7 @@ class _Evaluator(Evaluator):
         return super().outcome(node)
 
 
-def symbolic(node, namespace, lenient, lines) -> tuple:
+def symbolic(node: ast.expr, namespace: dict[str, Any], lenient: Session | None, lines: list[str]) -> tuple:
     """``(LaTeX, whether it's a compound expression)`` of the symbolic
     form of expression `node`, its canceled terms struck through"""
     renderer = Renderer(_Evaluator(namespace, lenient), lines)

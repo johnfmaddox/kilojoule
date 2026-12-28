@@ -38,6 +38,8 @@ from ._showcalc.evaluate import Evaluator
 if TYPE_CHECKING:
     from .display import Equation
     from .units import Quantity
+    import types
+    from ._optimize import Front
 
 
 class Solution(collections.abc.Mapping):
@@ -778,7 +780,7 @@ def solve(*equations: str | Equation, method: str | None = None) -> Solution:
         del frame
 
 
-def keep(equation, frame):
+def keep(equation: Equation, frame: types.FrameType) -> None:
     """Keep `equation`, an ``Equation(..., solve=True)`` made in `frame`,
     for the solver"""
     call = "Equation(..., solve=True)"
@@ -793,7 +795,7 @@ def keep(equation, frame):
         solver_warning(f"{call}: {note}")
 
 
-def is_plain(*objectives) -> bool:
+def is_plain(*objectives: Any) -> bool:
     """Whether an optimizer's call with these objectives, one of them text
     or a function, is a plain one: none is in a ``%%kilojoule`` cell"""
     from .units import Quantity
@@ -802,7 +804,7 @@ def is_plain(*objectives) -> bool:
         isinstance(o, str) or callable(o) and not isinstance(o, Quantity) for o in objectives)
 
 
-def optimize(aim, equations, frame):
+def optimize(aim: Aim, equations: tuple[Any, ...], frame: types.FrameType) -> Front | Solution:
     """Run an optimizer's plain call: a :class:`Solution`, or a
     :class:`~kilojoule._optimize.Front` for a trade-off"""
     call = _run(aim.kind, _equations_given(equations, aim.kind), frame, aim=aim)

@@ -8,12 +8,13 @@ directly and otherwise leaves the front matter's text untouched.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 _FRONT_MATTER_RE = re.compile(r"\A---[ \t]*\r?\n(.*?\r?\n)?(?:---|\.\.\.)[ \t]*(?:\r?\n|\Z)", re.S)
 _LIST_ITEM_RE = re.compile(r"^\s*-\s+(.*)$")
 
 
-def split_front_matter(text):
+def split_front_matter(text: str) -> tuple[str, str]:
     """Split a Markdown file into ``(front_matter, body)``
 
     :returns: the YAML between the ``---`` lines (``""`` if there isn't
@@ -56,7 +57,7 @@ def _block_end(lines, start):
     return end
 
 
-def front_matter_value(front_matter, key):
+def front_matter_value(front_matter: str, key: str) -> str | list[str] | None:
     """Read a top-level key: a string for ``key: value``, a list of strings
     for a block list (``key:`` then ``- item`` lines) or a flow list
     (``key: [a, b]``), or ``None`` if the key isn't there"""
@@ -76,7 +77,7 @@ def front_matter_value(front_matter, key):
     return items
 
 
-def front_matter_without(front_matter, key):
+def front_matter_without(front_matter: str, key: str) -> str:
     """The front matter's text with `key` (and any list under it) removed"""
     lines = front_matter.split("\n")
     i, _ = _key_line(lines, key)
@@ -85,7 +86,7 @@ def front_matter_without(front_matter, key):
     return "\n".join(lines[:i] + lines[_block_end(lines, i):])
 
 
-def front_matter_with(front_matter, key, value):
+def front_matter_with(front_matter: str, key: str, value: str) -> str:
     """The front matter's text with `key` set to the string `value`: an
     existing `key` (and any list under it) is replaced where it stands,
     otherwise the key is added at the end"""
@@ -98,7 +99,7 @@ def front_matter_with(front_matter, key, value):
     return (kept + "\n" if kept else "") + new_line + "\n"
 
 
-def yaml_string(value):
+def yaml_string(value: str) -> str:
     """Quote a string as a single-line YAML scalar (single quotes, so LaTeX
     backslashes need no escaping)"""
     return "'" + " ".join(str(value).split()).replace("'", "''") + "'"
@@ -130,7 +131,7 @@ def _split_flow(text):
     return [i.strip() for i in items if i.strip()]
 
 
-def flow_value(text):
+def flow_value(text: str) -> str | dict[str, Any] | list[str]:
     """A YAML value on one line: ``[a, b]`` as a list, ``{k: v}`` as a
     dict, anything else as a string
 
@@ -150,7 +151,8 @@ def flow_value(text):
     return _unquote(text)
 
 
-def front_matter_items(front_matter, key, options):
+def front_matter_items(front_matter: str, key: str,
+                       options: tuple[str, str, str, str, str]) -> list[str | dict[str, Any]] | None:
     """A block list whose items are strings or have `options`: a string
     for ``- P1/P1.ipynb``, a dict for ``- draw: 1`` with ``from: [...]``
     on the lines under it. A comment (`` # ...``) ends a line. An item

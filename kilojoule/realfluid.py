@@ -318,25 +318,25 @@ def _check_range(CP_desired, PropsSI_args, result):
 
 @verbose_logging
 def PropertyLookup(
-    desired,
-    T=None,
-    p=None,
-    v=None,
-    u=None,
-    h=None,
-    s=None,
-    x=None,
-    d=None,
-    rho=None,
-    u_molar=None,
-    h_molar=None,
-    s_molar=None,
-    d_molar=None,
-    fluid=None,
-    unit_system=None,
-    verbose=False,
-    **kwargs,
-):
+    desired: str,
+    T: Quantity | float | None = None,
+    p: Quantity | float | None = None,
+    v: Quantity | float | None = None,
+    u: Quantity | float | None = None,
+    h: Quantity | float | None = None,
+    s: Quantity | float | None = None,
+    x: Quantity | float | None = None,
+    d: Quantity | float | None = None,
+    rho: Quantity | float | None = None,
+    u_molar: Quantity | float | None = None,
+    h_molar: Quantity | float | None = None,
+    s_molar: Quantity | float | None = None,
+    d_molar: Quantity | float | None = None,
+    fluid: str | None = None,
+    unit_system: str | None = None,
+    verbose: bool = False,
+    **kwargs: Any,
+) -> Quantity | str:
     """
     Each of the follow properties/parameters is expected to be a quantity with units
 
@@ -543,7 +543,7 @@ class Properties(PropertyNames, SubstanceUnits):
     _label = "realfluid.Properties"
 
     def __new__(cls, fluid: str | Substance | None = None, unit_system: str | None = None,
-                aliases: dict[str, str | None] | None = None, convention: str | None = None,
+                aliases: dict[str, str | None] | None = None, convention: str | conventions.Convention | None = None,
                 abbreviation: str | None = None) -> Properties | LiquidProperties:
         liquid = _liquids.find(fluid)
         if liquid is not None:
@@ -554,7 +554,7 @@ class Properties(PropertyNames, SubstanceUnits):
         return super().__new__(cls)
 
     def __init__(self, fluid: str | Substance, unit_system: str | None = None,
-                 aliases: dict[str, str | None] | None = None, convention: str | None = None,
+                 aliases: dict[str, str | None] | None = None, convention: str | conventions.Convention | None = None,
                  abbreviation: str | None = None) -> None:
         self._set_aliases(aliases)
         self.substance, self._coolprop = _resolve(fluid)
@@ -797,7 +797,7 @@ class Properties(PropertyNames, SubstanceUnits):
                             pass
         return kwargs
 
-    def temperature(self, *args, **kwargs):
+    def temperature(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Temperature from two independent intensive properties
 
@@ -810,7 +810,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("T", **kwargs)
 
-    def pressure(self, *args, **kwargs):
+    def pressure(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         pressure from two independent intensive properties
 
@@ -823,7 +823,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("p", **kwargs)
 
-    def density(self, *args, **kwargs):
+    def density(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         density from two independent intensive properties
 
@@ -836,7 +836,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("D", **kwargs)
 
-    def specific_volume(self, *args, **kwargs):
+    def specific_volume(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         specific volume from two independent intensive properties
 
@@ -849,7 +849,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("v", **kwargs)
 
-    def specific_enthalpy(self, *args, **kwargs):
+    def specific_enthalpy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         enthalpy from two independent intensive properties
 
@@ -862,7 +862,8 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("h", **kwargs)
 
-    def specific_internal_energy(self, *args, **kwargs):
+    def specific_internal_energy(self, *args: Quantity | float,
+                                 **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         internal energy from two independent intensive properties
 
@@ -875,7 +876,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("u", **kwargs)
 
-    def specific_entropy(self, *args, **kwargs):
+    def specific_entropy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         entropy from two independent intensive properties
 
@@ -888,7 +889,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("s", **kwargs)
 
-    def quality(self, *args, **kwargs):
+    def quality(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity | str:
         """
         vapor quality from two independent intensive properties
 
@@ -905,7 +906,7 @@ class Properties(PropertyNames, SubstanceUnits):
         else:
             return "N/A"
 
-    def phase(self, *args, **kwargs):
+    def phase(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> str:
         """
         fluid phase from two independent intensive properties
 
@@ -918,7 +919,8 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("phase", **kwargs)
 
-    def isobaric_specific_heat(self, *args, **kwargs):
+    def isobaric_specific_heat(self, *args: Quantity | float,
+                               **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         constant pressure specific heat from two independent intensive properties
 
@@ -931,7 +933,8 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("CpMass", **kwargs)
 
-    def isochoric_specific_heat(self, *args, **kwargs):
+    def isochoric_specific_heat(self, *args: Quantity | float,
+                                **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         constant volume specific heat from two independent intensive properties
 
@@ -944,7 +947,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("CvMass", **kwargs)
 
-    def heat_capacity_ratio(self, *args, **kwargs):
+    def heat_capacity_ratio(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         ratio of specific heats, c_p/c_v, from two independent intensive properties
         {also accessible as .gamma() and .heat_ratio()}
@@ -959,7 +962,7 @@ class Properties(PropertyNames, SubstanceUnits):
         return (self._lookup("CpMass", **kwargs) / self._lookup("CvMass", **kwargs)).to("")
 
     @property
-    def molar_mass(self, *args, **kwargs):
+    def molar_mass(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         molar mass
 
@@ -973,7 +976,8 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._lookup_trivial("MOLARMASS", **kwargs)
 
     @property
-    def specific_gas_constant(self, *args, **kwargs):
+    def specific_gas_constant(self, *args: Quantity | float,
+                              **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         specific gas constant, R_u/M
 
@@ -987,7 +991,7 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._lookup_trivial("gas_constant", **kwargs) / self.molar_mass
 
     @property
-    def critical_temperature(self, *args, **kwargs):
+    def critical_temperature(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Critical point temperature
 
@@ -1000,7 +1004,8 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._lookup_trivial("T_critical", **kwargs)
 
     @property
-    def triple_point_temperature(self, *args, **kwargs):
+    def triple_point_temperature(self, *args: Quantity | float,
+                                 **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Triple point temperature
 
@@ -1013,7 +1018,7 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._lookup_trivial("T_triple", **kwargs)
 
     @property
-    def maximum_temperature(self, *args, **kwargs):
+    def maximum_temperature(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Maximum temperature of validity
 
@@ -1026,7 +1031,7 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._lookup_trivial("T_max", **kwargs)
 
     @property
-    def minimum_temperature(self, *args, **kwargs):
+    def minimum_temperature(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Minimum temperature of validity
 
@@ -1039,7 +1044,7 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._lookup_trivial("T_min", **kwargs)
 
     @property
-    def critical_pressure(self, *args, **kwargs):
+    def critical_pressure(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Critical point pressure
 
@@ -1052,7 +1057,8 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._lookup_trivial("p_critical", **kwargs)
 
     @property
-    def triple_point_pressure(self, *args, **kwargs):
+    def triple_point_pressure(self, *args: Quantity | float,
+                              **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Triple point pressure
 
@@ -1065,7 +1071,7 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._lookup_trivial("p_triple", **kwargs)
 
     @property
-    def maximum_pressure(self, *args, **kwargs):
+    def maximum_pressure(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Maximum pressure of validity
 
@@ -1078,7 +1084,7 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._lookup_trivial("p_max", **kwargs)
 
     @property
-    def minimum_pressure(self, **kwargs):
+    def minimum_pressure(self, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Minimum pressure of validity
 
@@ -1090,7 +1096,7 @@ class Properties(PropertyNames, SubstanceUnits):
         """
         return self._lookup_trivial("p_min", **kwargs)
 
-    def molar_density(self, *args, **kwargs):
+    def molar_density(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         molar density from two independent intensive properties
 
@@ -1103,7 +1109,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("Dmolar", **kwargs)
 
-    def molar_volume(self, *args, **kwargs):
+    def molar_volume(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         molar specific volume from two independent intensive properties
 
@@ -1116,7 +1122,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("vmolar", **kwargs)
 
-    def molar_enthalpy(self, *args, **kwargs):
+    def molar_enthalpy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         molar enthalpy from two independent intensive properties
 
@@ -1129,7 +1135,8 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("hmolar", **kwargs)
 
-    def molar_internal_energy(self, *args, **kwargs):
+    def molar_internal_energy(self, *args: Quantity | float,
+                              **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         molar internal energy from two independent intensive properties
 
@@ -1142,7 +1149,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("umolar", **kwargs)
 
-    def molar_entropy(self, *args, **kwargs):
+    def molar_entropy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         molar entropy from two independent intensive properties
 
@@ -1164,7 +1171,8 @@ class Properties(PropertyNames, SubstanceUnits):
         return self._in_substance_units(
             self._lookup(h_name, **kwargs) - T * self._lookup(s_name, **kwargs))
 
-    def specific_gibbs_energy(self, *args, **kwargs):
+    def specific_gibbs_energy(self, *args: Quantity | float,
+                              **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         specific Gibbs function, g = h - T s, from two independent
         intensive properties: ``fluid.g(T=T1, p=p1)``
@@ -1173,7 +1181,7 @@ class Properties(PropertyNames, SubstanceUnits):
         """
         return self._gibbs("h", "s", self._update_kwargs(args, kwargs))
 
-    def molar_gibbs_energy(self, *args, **kwargs):
+    def molar_gibbs_energy(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         molar Gibbs function, h - T s, from two independent intensive
         properties: ``fluid.g_molar(T=T1, p=p1)``
@@ -1182,7 +1190,8 @@ class Properties(PropertyNames, SubstanceUnits):
         """
         return self._gibbs("hmolar", "smolar", self._update_kwargs(args, kwargs))
 
-    def molar_isobaric_heat_capacity(self, *args, **kwargs):
+    def molar_isobaric_heat_capacity(self, *args: Quantity | float,
+                                     **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         molar constant pressure specific heat from two independent intensive properties
 
@@ -1195,7 +1204,8 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("CpMolar", **kwargs)
 
-    def molar_isochoric_heat_capacity(self, *args, **kwargs):
+    def molar_isochoric_heat_capacity(self, *args: Quantity | float,
+                                      **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         molar constant volume specific heat from two independent intensive properties
 
@@ -1208,7 +1218,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("CvMolar", **kwargs)
 
-    def speed_of_sound(self, *args, **kwargs):
+    def speed_of_sound(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         speed of sound from two independent intensive properties
 
@@ -1221,7 +1231,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("speed_of_sound", **kwargs)
 
-    def thermal_conductivity(self, *args, **kwargs):
+    def thermal_conductivity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         thermal conductivity from two independent intensive properties
         {also accessible as .k() and .conductivity()}
@@ -1235,7 +1245,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("conductivity", **kwargs)
 
-    def dynamic_viscosity(self, *args, **kwargs):
+    def dynamic_viscosity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         dynamic viscosity from two independent intensive properties
 
@@ -1248,7 +1258,7 @@ class Properties(PropertyNames, SubstanceUnits):
         kwargs = self._update_kwargs(args, kwargs)
         return self._lookup("viscosity", **kwargs)
 
-    def kinematic_viscosity(self, *args, **kwargs):
+    def kinematic_viscosity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         kinematic viscosity from two independent intensive properties
 
@@ -1263,7 +1273,7 @@ class Properties(PropertyNames, SubstanceUnits):
             "m^2/s"
         )
 
-    def thermal_diffusivity(self, *args, **kwargs):
+    def thermal_diffusivity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         thermal diffusivity from two independent intensive properties
 
@@ -1278,7 +1288,7 @@ class Properties(PropertyNames, SubstanceUnits):
             self._lookup("D", **kwargs) * self._lookup("CpMass", **kwargs)
         )).to("m^2/s")
 
-    def surface_tension(self, *args, **kwargs):
+    def surface_tension(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         surface tension of the liquid against its vapor, on the saturation
         line, from the temperature or the pressure and a quality
@@ -1308,7 +1318,7 @@ class Properties(PropertyNames, SubstanceUnits):
                 "not " + " and ".join(sorted(given)))
         return self._lookup("surface_tension", **kwargs)
 
-    def prandtl_number(self, *args, **kwargs):
+    def prandtl_number(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         Prandtl number from two independent intensive properties
 
@@ -1363,7 +1373,7 @@ class Properties(PropertyNames, SubstanceUnits):
             **kwargs,
         )
 
-    def Ts_diagram(self, unit_system=None, saturation=None, **kwargs):
+    def Ts_diagram(self, unit_system: str | None = None, saturation: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Temperature-entropy diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -1380,9 +1390,8 @@ class Properties(PropertyNames, SubstanceUnits):
             x="s", y="T", unit_system=unit_system, saturation=saturation, **kwargs
         )
 
-    def pv_diagram(
-        self, unit_system=None, saturation=None, log_x=None, log_y=None, **kwargs
-    ):
+    def pv_diagram(self, unit_system: str | None = None, saturation: bool | None = None, log_x: bool | None = None,
+                   log_y: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Pressure-specific volume diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -1411,7 +1420,7 @@ class Properties(PropertyNames, SubstanceUnits):
             **kwargs,
         )
 
-    def Tv_diagram(self, unit_system=None, saturation=None, **kwargs):
+    def Tv_diagram(self, unit_system: str | None = None, saturation: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Temperature-specific volume diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -1428,7 +1437,7 @@ class Properties(PropertyNames, SubstanceUnits):
             x="v", y="T", unit_system=unit_system, saturation=saturation, **kwargs
         )
 
-    def hs_diagram(self, unit_system=None, saturation=None, **kwargs):
+    def hs_diagram(self, unit_system: str | None = None, saturation: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Enthalpy-entropy (Mollier) diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -1445,7 +1454,7 @@ class Properties(PropertyNames, SubstanceUnits):
             x="s", y="h", unit_system=unit_system, saturation=saturation, **kwargs
         )
 
-    def ph_diagram(self, unit_system=None, saturation=None, **kwargs):
+    def ph_diagram(self, unit_system: str | None = None, saturation: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Pressure-enthalpy diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -1462,7 +1471,7 @@ class Properties(PropertyNames, SubstanceUnits):
             x="h", y="p", unit_system=unit_system, saturation=saturation, **kwargs
         )
 
-    def pT_diagram(self, unit_system=None, saturation=None, **kwargs):
+    def pT_diagram(self, unit_system: str | None = None, saturation: bool | None = None, **kwargs: Any) -> PropertyPlot:
         """Pressure-temperature (phase) diagram; see :meth:`property_diagram`
 
         :param unit_system: unit system for default axis units (Default value = None, uses `self.unit_system`)
@@ -1481,16 +1490,16 @@ class Properties(PropertyNames, SubstanceUnits):
 
 
 def LegacyPropertyPlot(
-    x=None,
-    y=None,
-    x_units=None,
-    y_units=None,
-    plot_type=None,
-    fluid=None,
-    saturation=False,
-    unit_system="kSI_C",
-    **kwargs,
-):
+    x: str | None = None,
+    y: str | None = None,
+    x_units: str | None = None,
+    y_units: str | None = None,
+    plot_type: str | None = None,
+    fluid: str | None = None,
+    saturation: bool = False,
+    unit_system: str = "kSI_C",
+    **kwargs: Any,
+) -> PropertyPlot:
     """Deprecated: builds a `Properties` instance and its `PropertyPlot` in one
     call, instead of `Properties(fluid, ...).property_diagram(...)`
 

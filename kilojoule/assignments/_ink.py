@@ -16,9 +16,13 @@ Needs ``pypdf``, and ``pypdfium2`` to compare pages.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+from typing import List, Optional, Tuple, TYPE_CHECKING
 
 import numpy as np
+
+if TYPE_CHECKING:
+    import pypdf
+    import pypdfium2
 
 #: the pictures compared, in dots per inch
 DPI = 100
@@ -58,7 +62,7 @@ _NOT_DRAWN = {"/Link", "/Popup"}
 _HIDDEN = 2 | 32  # the Hidden and NoView flags
 
 
-def annotated(page) -> bool:
+def annotated(page: pypdf.PageObject) -> bool:
     """Whether a pypdf page has annotations that show"""
     return any(True for _ in _shown(page))
 
@@ -71,7 +75,7 @@ def _shown(page):
             yield a
 
 
-def flatten(writer, page, background: bool = True) -> int:
+def flatten(writer: pypdf.PdfWriter, page: pypdf.PageObject, background: bool = True) -> int:
     """Draw a page's annotations into it, and remove them
 
     :param writer: the ``pypdf.PdfWriter`` the page is in
@@ -163,7 +167,7 @@ def _onto(form, rect):
     return sx, 0.0, 0.0, sy, u0 - sx * left, v0 - sy * bottom
 
 
-def only_ink(writer, page, rows: List[Box]) -> int:
+def only_ink(writer: pypdf.PdfWriter, page: pypdf.PageObject, rows: List[Box]) -> int:
     """Leave only a page's annotations, and what's printed in `rows`
 
     :returns: how many annotations can't be drawn
@@ -187,7 +191,7 @@ def only_ink(writer, page, rows: List[Box]) -> int:
     return left_out
 
 
-def ink_is_separate(page, sheet, dpi: float = DPI) -> bool:
+def ink_is_separate(page: pypdfium2.PdfPage, sheet: pypdfium2.PdfPage, dpi: float = DPI) -> bool:
     """Whether a ``pypdfium2`` page is the worksheet's own but for its
     annotations, so all the writing is in them"""
     hand, blank = picture(page, dpi, annotations=False), picture(sheet, dpi)
@@ -196,7 +200,7 @@ def ink_is_separate(page, sheet, dpi: float = DPI) -> bool:
     return not _without_dust(differs(hand, blank), dpi, True).any()
 
 
-def ink_picture(page, sheet, rows: List[Box], dpi: float = 200) -> np.ndarray:
+def ink_picture(page: pypdfium2.PdfPage, sheet: pypdfium2.PdfPage, rows: List[Box], dpi: float = 200) -> np.ndarray:
     """A page written on the worksheet's own as a picture of the writing,
     with what's printed in `rows`, on white"""
     from scipy import ndimage
@@ -213,7 +217,7 @@ def ink_picture(page, sheet, rows: List[Box], dpi: float = 200) -> np.ndarray:
     return np.where(keep[..., None], hand, 255).astype(np.uint8)
 
 
-def add_picture(writer, image: np.ndarray, width: float, height: float):
+def add_picture(writer: pypdf.PdfWriter, image: np.ndarray, width: float, height: float) -> pypdf.PageObject:
     """A new page, `width` by `height` points, that is a picture"""
     import zlib
 
@@ -237,7 +241,7 @@ def add_picture(writer, image: np.ndarray, width: float, height: float):
 # ------------------------------------------------------------ the pictures
 
 
-def picture(page, dpi: float = DPI, annotations: bool = True) -> np.ndarray:
+def picture(page: pypdfium2.PdfPage, dpi: float = DPI, annotations: bool = True) -> np.ndarray:
     """A pypdfium2 page as it's shown: rows of RGB pixels"""
     image = page.render(scale=dpi / 72, may_draw_forms=annotations, draw_annots=annotations).to_pil()
     return np.asarray(image.convert("RGB")).astype(np.int16)
@@ -273,7 +277,7 @@ def _warped(image: np.ndarray, matrix, shape) -> np.ndarray:
     return ndimage.affine_transform(image, matrix[:, :2], matrix[:, 2], output_shape=shape, order=1, cval=1.0)
 
 
-def line_up(scan: np.ndarray, sheet: np.ndarray, dpi: float = DPI):
+def line_up(scan: np.ndarray, sheet: np.ndarray, dpi: float = DPI) -> np.ndarray | None:
     """The matrix (:func:`_warped`) that lays the worksheet's page on a
     scan of it, both as :func:`_light` gives them; ``None`` if it can't be
     found"""
@@ -370,8 +374,8 @@ def _shift(a: np.ndarray, b: np.ndarray, reach: float):
 # ------------------------------------------------------------ the writing
 
 
-def find_writing(page, sheet, region: Optional[Tuple[float, float]] = None, numbered: bool = False,
-                 dpi: float = DPI) -> Writing:
+def find_writing(page: pypdfium2.PdfPage, sheet: pypdfium2.PdfPage, region: Optional[Tuple[float, float]] = None,
+                 numbered: bool = False, dpi: float = DPI) -> Writing:
     """Where a page has writing
 
     :param page: the page of hand work, a ``pypdfium2`` page

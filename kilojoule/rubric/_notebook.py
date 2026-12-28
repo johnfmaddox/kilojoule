@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from .. import _magic
 from ._frontmatter import yaml_string
@@ -43,12 +43,12 @@ _OPTIONS_ONLY_IN_SHOWCALC = (
 )
 
 
-def fmt_points(x):
+def fmt_points(x: float) -> str:
     """``3.0`` -> ``"3"``, ``1.5`` -> ``"1.5"``"""
     return str(int(x)) if float(x).is_integer() else f"{x:g}"
 
 
-def equation(latex, display):
+def equation(latex: dict[str, str | bool], display: str) -> tuple[str, bool]:
     """Rubric equation for one calculation's LaTeX stages
 
     :param latex: ``FormatCalculation.rubric_parts`` (``lhs``, ``mid``,
@@ -528,7 +528,8 @@ def _source(cell):
     return "".join(source) if isinstance(source, list) else source
 
 
-def build_rubric(nb, source_name, title=None, session_runs=None):
+def build_rubric(nb: dict[str, Any], source_name: str, title: str | None = None,
+                 session_runs: dict[str, list[dict]] | None = None) -> RubricBuild:
     """Build a problem rubric from a notebook's JSON
 
     :param nb: the notebook, as loaded from its ``.ipynb`` JSON

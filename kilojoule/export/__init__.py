@@ -86,7 +86,7 @@ def _looks_like_valid_asset(mimetype, value):
     return True  # unverifiable mimetype -- assume plausible
 
 
-def sanitize_notebook_outputs(nb):
+def sanitize_notebook_outputs(nb: dict[str, Any]) -> int:
     """Strip stray top-level keys from cell outputs that aren't allowed by
     the nbformat v4 schema for that output's `output_type` (mutates `nb`
     in place).
@@ -137,7 +137,7 @@ _ATTACHMENT_IMG_RE = re.compile(
 )
 
 
-def resolve_cell_attachments(nb):
+def resolve_cell_attachments(nb: dict[str, Any]) -> int:
     """Rewrite `<img src="attachment:NAME">` tags in markdown cell sources
     into inline `data:` URIs, using that cell's own `attachments` dict
     (mutates `nb` in place).
@@ -187,7 +187,7 @@ def resolve_cell_attachments(nb):
     return n_fixed
 
 
-def sanitize_notebook(in_path, out_path):
+def sanitize_notebook(in_path: str | Path, out_path: str | Path) -> int:
     """Read the notebook at `in_path`, repair it via
     :func:`sanitize_notebook_outputs`, and write the result to `out_path`.
 
@@ -203,7 +203,7 @@ def sanitize_notebook(in_path, out_path):
     return n_fixed
 
 
-def get_notebook_path(filename=None):
+def get_notebook_path(filename: str | Path | None = None) -> Path:
     """Determine the path of the currently-running Jupyter notebook
 
     Resolution order: an explicit `filename` if given; else the
@@ -245,7 +245,7 @@ def get_notebook_path(filename=None):
         ) from e
 
 
-def find_kj_dir(name="kilojoule"):
+def find_kj_dir(name: str = "kilojoule") -> Path | None:
     """Walk up this file's parent directories to find the one named `name`
 
     :param name: directory name to look for (Default value = 'kilojoule')
@@ -258,7 +258,7 @@ def find_kj_dir(name="kilojoule"):
     return None
 
 
-def preview_in_iframe(url, collapsed=True, **kwargs):
+def preview_in_iframe(url: str, collapsed: bool = True, **kwargs: Any) -> None:
     """Display a collapsible, click-to-expand iframe preview of `url` in the
     notebook output
 
@@ -345,7 +345,7 @@ def export_html(
     filename: str | Path | None = None,
     verbose: bool = False,
     handwork: str | Path | None = None,
-    page_map: str | Path | None = None,
+    page_map: str | Path | dict | None = None,
     crop: bool = False,
     remove_background: bool = False,
     embed_images: bool = False,
@@ -516,7 +516,7 @@ def export_pdf(
     footer_right: str = "",
     verbose: bool = False,
     handwork: str | Path | None = None,
-    page_map: str | Path | None = None,
+    page_map: str | Path | dict | None = None,
     crop: bool = False,
     remove_background: bool = False,
     **kwargs: Any,

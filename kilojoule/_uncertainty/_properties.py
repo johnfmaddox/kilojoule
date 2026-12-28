@@ -44,13 +44,17 @@ import logging
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple, TYPE_CHECKING
 
 import numpy as np
+from collections.abc import Callable
 
 from .. import _uncertainty as _package
 from . import _core
 from ._core import Cause, Spread
+
+if TYPE_CHECKING:
+    from ..units import Quantity
 
 logger = logging.getLogger(__name__)
 
@@ -521,7 +525,7 @@ _MODELS = {
 }
 
 
-def stated(obj, kind: str, state: dict | None = None) -> Stated | None:
+def stated(obj: Any, kind: str, state: dict | None = None) -> Stated | None:
     """The uncertainty of one kind of property (``"density"``,
     ``"heat_capacity"``, ``"viscosity"``, ``"conductivity"``, ...) for a
     property object at a state (``{"T": K, "p": MPa, "phase": ...}``), or
@@ -705,7 +709,8 @@ def clear_notes() -> None:
     _NOTES.clear()
 
 
-def of_lookup(obj, name: str, call, args: tuple, kwargs: dict, result):
+def of_lookup(obj: Any, name: str, call: Callable, args: tuple, kwargs: dict,
+              result: Quantity | str | dict[str, float]) -> Quantity | str | dict[str, float]:
     """`result`, the value of property `name` that ``call(*args,
     **kwargs)`` gave, with its uncertainty: its inputs', by sequential
     perturbation, and its source's"""

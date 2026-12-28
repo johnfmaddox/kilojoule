@@ -18,6 +18,7 @@ import sys
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+from collections.abc import Iterator
 
 from .. import _uncertainty as _package
 from . import _core, _infer, _text
@@ -25,6 +26,7 @@ from ._core import ATTRIBUTE, Cause, _untracked
 
 if TYPE_CHECKING:
     from ..units import Quantity
+    import pint
 
 _SUBTRACTS = (operator.sub, operator.isub)
 
@@ -88,7 +90,7 @@ class Budget(list):
     table.
     """
 
-    def __init__(self, rows, units):
+    def __init__(self, rows: list[tuple[str, float, float, str]], units: str) -> None:
         super().__init__(rows)
         self.units = units
 
@@ -562,38 +564,39 @@ class Uncertain:
             spread = mine.scaled(_ratio(self._REGISTRY, units, result._units))
         return _core.attach(result, spread)
 
-    def to(self, other=None, *contexts, **ctx_kwargs):
+    def to(self, other: str | pint.Unit | pint.util.UnitsContainer | None = None, *contexts: Any,
+           **ctx_kwargs: Any) -> Quantity:
         if _get(self) is None:
             return super().to(other, *contexts, **ctx_kwargs)
         return self._converted(super().to(other, *contexts, **ctx_kwargs), self._units)
 
-    def ito(self, other=None, *contexts, **ctx_kwargs):
+    def ito(self, other: str | None = None, *contexts: Any, **ctx_kwargs: Any) -> None:
         mine, units = _get(self), self._units
         super().ito(other, *contexts, **ctx_kwargs)
         if mine is not None:
             self.__dict__[ATTRIBUTE] = mine
             self._converted(self, units)
 
-    def to_base_units(self, *args, **kwargs):
+    def to_base_units(self, *args: Any, **kwargs: Any) -> Quantity:
         return self._converted(super().to_base_units(*args, **kwargs), self._units)
 
-    def to_root_units(self):
+    def to_root_units(self) -> Quantity:
         return self._converted(super().to_root_units(), self._units)
 
-    def to_reduced_units(self):
+    def to_reduced_units(self) -> Quantity:
         return self._converted(super().to_reduced_units(), self._units)
 
-    def to_compact(self, *args, **kwargs):
+    def to_compact(self, *args: Any, **kwargs: Any) -> Quantity:
         return self._converted(super().to_compact(*args, **kwargs), self._units)
 
-    def ito_base_units(self, *args, **kwargs):
+    def ito_base_units(self, *args: Any, **kwargs: Any) -> None:
         mine, units = _get(self), self._units
         super().ito_base_units(*args, **kwargs)
         if mine is not None:
             self.__dict__[ATTRIBUTE] = mine
             self._converted(self, units)
 
-    def ito_root_units(self):
+    def ito_root_units(self) -> None:
         mine, units = _get(self), self._units
         super().ito_root_units()
         if mine is not None:
@@ -634,7 +637,7 @@ class Uncertain:
         return (_core.attach(element, mine.at(i, shape)) for i, element in enumerate(elements))
 
     @property
-    def T(self):
+    def T(self) -> Quantity:
         result = super().T
         mine = _get(self)
         if mine is None or not _core.tracking():
@@ -642,7 +645,7 @@ class Uncertain:
         return _core.attach(result, mine.rearranged(np.transpose, np.shape(self._magnitude)))
 
     @property
-    def flat(self):
+    def flat(self) -> Iterator[Quantity]:
         mine = _get(self)
         if mine is None or not _core.tracking():
             yield from super().flat

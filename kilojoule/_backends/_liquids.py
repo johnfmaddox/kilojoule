@@ -28,11 +28,16 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 import numpy as np
+from typing import TYPE_CHECKING
 
 from ..aliases import PropertyNames, keywords
 from ..common import preferred_units_from_type, input_units_from_type, to_preferred
 from ..references import Correlation, get as _ref
 from ..units import Quantity
+
+if TYPE_CHECKING:
+    from ..mixtures import Mixture
+    from ..references import Reference
 
 __all__ = ["LiquidProperties", "liquids", "find"]
 
@@ -430,7 +435,7 @@ def _is_formula(name):
     return re.fullmatch(r"(?:[A-Z][a-z]?\d*)+", name) is not None
 
 
-def find(name):
+def find(name: str | Mixture) -> _Liquid | None:
     """The liquid named, or None if kiloJoule has no such native liquid
 
     :param name: a name or alias, case and punctuation aside, or a formula
@@ -482,7 +487,7 @@ class LiquidProperties(PropertyNames):
 
     _label = "realfluid.Properties"
 
-    def __init__(self, liquid, unit_system=None, aliases=None):
+    def __init__(self, liquid: _Liquid, unit_system: str | None = None, aliases: dict[str, str] | None = None) -> None:
         self._set_aliases(aliases)
         spec = liquid if isinstance(liquid, _Liquid) else find(liquid)
         if spec is None:
@@ -500,13 +505,13 @@ class LiquidProperties(PropertyNames):
         return f"realfluid.Properties({self.name!r}, unit_system={self.unit_system!r})"
 
     @property
-    def correlations(self):
+    def correlations(self) -> dict[str, Correlation]:
         """The :class:`~kilojoule.references.Correlation` behind each
         property, keyed ``"rho"``, ``"c_p"``, ``"k"`` and ``"mu"``"""
         return dict(self._spec.correlations)
 
     @property
-    def references(self):
+    def references(self) -> list[Reference]:
         """The sources of this liquid's properties, as
         :class:`~kilojoule.references.Reference` objects"""
         refs = []
@@ -525,7 +530,7 @@ class LiquidProperties(PropertyNames):
                 if key in correlations]
 
     @property
-    def source(self):
+    def source(self) -> str:
         """Where each property comes from, with its range of temperature"""
         lines = [f"{self.name}: {self.description}"]
         lines += [f"{p}: {c.citation}" for p, c in self._spec.correlations.items()]
@@ -534,13 +539,13 @@ class LiquidProperties(PropertyNames):
         return "\n".join(lines)
 
     @property
-    def minimum_temperature(self):
+    def minimum_temperature(self) -> Quantity:
         """The lowest temperature at which every property is known"""
         low = max(c.T_min for c in self._spec.correlations.values())
         return to_preferred(Quantity(low, "K"), "temperature", self.unit_system)
 
     @property
-    def maximum_temperature(self):
+    def maximum_temperature(self) -> Quantity:
         """The highest temperature at which every property is known"""
         high = min(c.T_max for c in self._spec.correlations.values())
         return to_preferred(Quantity(high, "K"), "temperature", self.unit_system)
@@ -587,7 +592,7 @@ class LiquidProperties(PropertyNames):
         return float(value) if np.ndim(T) == 0 else np.asarray(value, dtype=float)
 
     # ---- properties
-    def density(self, *args, **kwargs):
+    def density(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Density
 
         :param T: temperature (or ``temperature=``)
@@ -597,7 +602,7 @@ class LiquidProperties(PropertyNames):
         T = self._kelvin(args, kwargs)
         return Quantity(self._value("rho", T), "kg/m^3").to(self._units("density"))
 
-    def specific_volume(self, *args, **kwargs):
+    def specific_volume(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Specific volume, 1/rho
 
         :param T: temperature (or ``temperature=``)
@@ -608,7 +613,8 @@ class LiquidProperties(PropertyNames):
         return Quantity(1 / self._value("rho", T), "m^3/kg").to(
             self._units("specific volume"))
 
-    def isobaric_specific_heat(self, *args, **kwargs):
+    def isobaric_specific_heat(self, *args: Quantity | float,
+                               **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Specific heat
 
         :param T: temperature (or ``temperature=``)
@@ -618,7 +624,7 @@ class LiquidProperties(PropertyNames):
         T = self._kelvin(args, kwargs)
         return Quantity(self._value("c_p", T), "J/kg/K").to(self._units("specific heat"))
 
-    def thermal_conductivity(self, *args, **kwargs):
+    def thermal_conductivity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Thermal conductivity
 
         :param T: temperature (or ``temperature=``)
@@ -628,7 +634,7 @@ class LiquidProperties(PropertyNames):
         T = self._kelvin(args, kwargs)
         return Quantity(self._value("k", T), "W/m/K").to(self._units("conductivity"))
 
-    def dynamic_viscosity(self, *args, **kwargs):
+    def dynamic_viscosity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Dynamic viscosity
 
         :param T: temperature (or ``temperature=``)
@@ -638,7 +644,7 @@ class LiquidProperties(PropertyNames):
         T = self._kelvin(args, kwargs)
         return Quantity(self._value("mu", T), "Pa*s").to(self._units("viscosity"))
 
-    def kinematic_viscosity(self, *args, **kwargs):
+    def kinematic_viscosity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Kinematic viscosity, mu/rho
 
         :param T: temperature (or ``temperature=``)
@@ -649,7 +655,7 @@ class LiquidProperties(PropertyNames):
         nu = Quantity(self._value("mu", T) / self._value("rho", T), "m^2/s")
         return nu if self._metric() else nu.to("ft^2/s")
 
-    def thermal_diffusivity(self, *args, **kwargs):
+    def thermal_diffusivity(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Thermal diffusivity, k/(rho c_p)
 
         :param T: temperature (or ``temperature=``)
@@ -661,7 +667,7 @@ class LiquidProperties(PropertyNames):
                      / (self._value("rho", T) * self._value("c_p", T)), "m^2/s")
         return a if self._metric() else a.to("ft^2/hr")
 
-    def prandtl_number(self, *args, **kwargs):
+    def prandtl_number(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Prandtl number, mu c_p/k
 
         :param T: temperature (or ``temperature=``)
@@ -672,7 +678,8 @@ class LiquidProperties(PropertyNames):
         return Quantity(self._value("mu", T) * self._value("c_p", T) / self._value("k", T),
                         "")
 
-    def isobaric_expansion_coefficient(self, *args, **kwargs):
+    def isobaric_expansion_coefficient(self, *args: Quantity | float,
+                                       **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """Volumetric thermal expansion coefficient, -(1/rho)(d rho/dT)
 
         :param T: temperature (or ``temperature=``)

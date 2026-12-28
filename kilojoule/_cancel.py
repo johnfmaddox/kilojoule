@@ -62,7 +62,7 @@ class Canceled:
 
     __pos__ = __abs__ = __neg__
 
-    def to(self, *args, **kwargs):
+    def to(self, *args: str, **kwargs: Any) -> Canceled:
         """Itself, in any units"""
         return self
 

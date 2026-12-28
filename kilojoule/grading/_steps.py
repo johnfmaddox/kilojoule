@@ -6,11 +6,14 @@ import glob
 import os
 import shutil
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple, TYPE_CHECKING
 
 from ..assignments._record import sha256
 from ._folder import (CHECKS, CODES, COMBINED, KEY, MARKED, NAMED_RETURN, NAMED_TOTALS, PACKETS, RETURN, RUBRICS, SCORES,
                       SORTED, TOTALS, Done, Grading, GradingError, read_grading)
+
+if TYPE_CHECKING:
+    from ..assignments._dealt import Choice
 
 
 def run(step: str, folder: str | Path | Grading = ".", **options: Any) -> Done:
@@ -221,11 +224,11 @@ def _score(grading: Grading) -> Done:
 # ------------------------------------------------------------ the packets
 
 
-def combined_name(grading: Grading, student: str, choice) -> str:
+def combined_name(grading: Grading, student: str, choice: Choice) -> str:
     return f"{student}-{grading.label(choice)}.pdf"
 
 
-def combine_from(grading: Grading, student: str, choice) -> Tuple[str, List[Path]]:
+def combine_from(grading: Grading, student: str, choice: Choice) -> Tuple[str, List[Path]]:
     """How a student's PDF for a problem is made, and from which files:
     ``export`` (the notebook, and their scan when there's one), ``own``
     (the PDF they exported), ``scan`` (its pages), or ``""``: there's

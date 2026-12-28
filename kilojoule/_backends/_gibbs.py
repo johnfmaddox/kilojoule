@@ -23,6 +23,9 @@
     (CO2, H2O and N2 from a stoichiometric flame, cooled) leaves them
     undetermined to within the precision of floating point.
 """
+
+from __future__ import annotations
+
 import logging
 import math
 
@@ -51,7 +54,8 @@ class EquilibriumError(ValueError):
     with the species given"""
 
 
-def minimize(A, g_RT, b, ln_p, ln_n=None):
+def minimize(A: list[list[float]] | np.ndarray, g_RT: list[float] | np.ndarray, b: list[float] | np.ndarray,
+             ln_p: float, ln_n: np.ndarray | None = None) -> tuple[np.ndarray, int]:
     """The amounts that minimize the Gibbs function at fixed T and p
 
     :param A: the atoms of each element in each species, shape

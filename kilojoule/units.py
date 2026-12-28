@@ -13,12 +13,16 @@ The package-wide pint `UnitRegistry` (`ureg`), `Quantity`, and
 and a few conveniences (`cfm`, `lbm`, `USD`).
 """
 
+from __future__ import annotations
+
 import operator as _operator
 import sys as _sys
 
 import pint
 from pint import UnitRegistry
 from pint.util import UnitsContainer as _UnitsContainer
+from collections.abc import Callable, Collection
+from typing import Any, TYPE_CHECKING
 
 from ._cancel import Canceled as _Canceled
 from ._tensors import _index
@@ -30,6 +34,11 @@ from ._tensors._matrix import MixedArray as _MixedArray, is_marked as _is_marked
 # pint has it (arccosh(3) in rad), so a shape factor 2 pi L/arccosh(2z/D)
 # is in m, with no 1 rad/1 shown converting it
 from pint.facets.numpy.numpy_func import implement_func as _implement_func, implements as _implements
+
+if TYPE_CHECKING:
+    import numpy as np
+    from .mixtures import Mixture
+    from .substances import Substance
 
 for _name in ("arcsinh", "arccosh", "arctanh"):
     _implement_func("ufunc", _name, input_units="", output_unit="")
@@ -76,7 +85,7 @@ def _units_of(quantity):
     return quantity._units if isinstance(quantity, pint.Quantity) else None
 
 
-def display_units(quantity):
+def display_units(quantity: Any) -> str | None:
     """The unit an absolute temperature is shown in (``"degC"``,
     ``"degF"``), or ``None`` for anything else, including a temperature
     kiloJoule doesn't know is absolute (a value typed in K could be a
@@ -86,7 +95,7 @@ def display_units(quantity):
     return quantity.__dict__.get("display_units")
 
 
-def mark_temperature(quantity, display):
+def mark_temperature(quantity: Quantity, display: str | None) -> Quantity:
     """Mark `quantity`, if it is an absolute temperature (K or °R), as one
     shown in `display` (``"degC"``, ``"degF"``, or ``None`` for its own
     units); returns `quantity`"""
@@ -95,17 +104,17 @@ def mark_temperature(quantity, display):
     return quantity
 
 
-def is_absolute_temperature(quantity) -> bool:
+def is_absolute_temperature(quantity: Any) -> bool:
     """Whether `quantity` is in K or °R"""
     return _units_of(quantity) in _ABSOLUTE
 
 
-def is_offset_temperature(quantity) -> bool:
+def is_offset_temperature(quantity: Any) -> bool:
     """Whether `quantity` is in °C or °F"""
     return _units_of(quantity) in _OFFSET
 
 
-def is_temperature_difference(quantity) -> bool:
+def is_temperature_difference(quantity: Any) -> bool:
     """Whether `quantity` is in Δ°C or Δ°F"""
     return _units_of(quantity) in _DIFFERENCE
 
@@ -118,7 +127,7 @@ def _converted_temperature(quantity) -> bool:
     return _units_of(quantity) in _ABSOLUTE and quantity.__dict__.get("converted_temperature", False)
 
 
-def known_temperature(quantity) -> bool:
+def known_temperature(quantity: Any) -> bool:
     """Whether `quantity` is an absolute temperature kiloJoule knows is
     one: marked with its display unit, or written in °C or °F"""
     return display_units(quantity) is not None or is_offset_temperature(quantity)
@@ -267,10 +276,11 @@ class TemperatureQuantity(UnitRegistry.Quantity):
             result.__dict__["converted_temperature"] = True
         return result
 
-    def to(self, other=None, *contexts, **ctx_kwargs):
+    def to(self, other: str | pint.Unit | pint.util.UnitsContainer | None = None, *contexts: Any,
+           **ctx_kwargs: Any) -> Quantity:
         return self._note_conversion(super().to(other, *contexts, **ctx_kwargs))
 
-    def ito(self, other=None, *contexts, **ctx_kwargs):
+    def ito(self, other: str | None = None, *contexts: Any, **ctx_kwargs: Any) -> None:
         known = self._units in _OFFSET or display_units(self) is not None or _converted_temperature(self)
         super().ito(other, *contexts, **ctx_kwargs)
         self.__dict__.pop("converted_temperature", None)
@@ -549,7 +559,7 @@ def _components(slug):
     return found
 
 
-def define_mixture(mixture, components):
+def define_mixture(mixture: str | Mixture, components: Collection[str | Substance]) -> None:
     """Make `mixture` a mixture of `components` for substance units (rule 1
     of D19): kg_N2/kmol_p + kg_CO2/kmol_p is then kg_p/kmol_p, and
     y_CO2·p in kmol_CO2/kmol_p × kPa comes out in kPa. Air (N2, O2, Ar and
@@ -1021,10 +1031,11 @@ class SubstanceQuantity(TemperatureQuantity):
         return _as_matrix(super().__neg__(), self)
 
     @property
-    def T(self):
+    def T(self) -> Quantity:
         return _as_matrix(mark_temperature(type(self)(self._magnitude.T, self._units), display_units(self)), self)
 
-    def to(self, other=None, *contexts, **ctx_kwargs):
+    def to(self, other: str | pint.Unit | pint.util.UnitsContainer | None = None, *contexts: Any,
+           **ctx_kwargs: Any) -> Quantity:
         return _as_matrix(super().to(other, *contexts, **ctx_kwargs), self)
 
     def _iadd_sub(self, other, op):
@@ -1067,7 +1078,7 @@ class SubstanceQuantity(TemperatureQuantity):
             return super(SubstanceQuantity, a)._mul_div(other, plain, units_op, **kwargs)
         return super()._imul_div(other, magnitude_op, units_op, **kwargs)
 
-    def compare(self, other, op):
+    def compare(self, other: Quantity | float, op: Callable) -> bool | np.ndarray:
         # 1 kg < 2 kg_water as 1 kg + 2 kg_water adds, as == already does;
         # different substances don't compare (1 kg_water != 1 kg_CO2), and
         # a mixed amount compares as a plain one
@@ -1358,7 +1369,7 @@ def _define_substance(reg, sub):
 # -- the public functions
 
 
-def substance(slug):
+def substance(slug: str) -> Mixture | Substance:
     """The registry substance of a name used in units (``"water"``,
     ``"dry_air"``, ``"carbon_dioxide"``)"""
     from . import substances
@@ -1366,7 +1377,7 @@ def substance(slug):
     return substances.get(_IDS[slug])
 
 
-def substance_slug(substance_):
+def substance_slug(substance_: Mixture | Substance) -> str:
     """The name `substance_`'s units use, defining them if needed:
     ``"water"`` for ``"H2O"``
 
@@ -1386,7 +1397,7 @@ def substance_slug(substance_):
         _DEFINING = False
 
 
-def with_substance(quantity, substance_):
+def with_substance(quantity: Quantity | str, substance_: Mixture | Substance) -> Quantity | str:
     """`quantity` with its plain mass and mole units made `substance_`'s:
     kJ/kg -> kJ/kg_water. Units of another substance are left as they
     are. Anything without units is returned as it is.
@@ -1401,7 +1412,7 @@ def with_substance(quantity, substance_):
     return quantity if new is units else _with_units(quantity, new)
 
 
-def without_substance(quantity):
+def without_substance(quantity: Quantity) -> Quantity:
     """`quantity` in plain mass and mole units: kJ/kg_water -> kJ/kg (the
     same as ``.to()`` with the plain units)"""
     units = getattr(quantity, "_units", None)
@@ -1419,7 +1430,7 @@ it, as it does for ``fix()``. Arithmetic and ``.to()`` give new values
 without it."""
 
 
-def tag_lookup(quantity, substance_):
+def tag_lookup(quantity: Quantity | str, substance_: Mixture | Substance) -> Quantity | str:
     """`quantity`, marked as a property lookup of `substance_` (see
     :data:`LOOKUP_ATTRIBUTE`); anything that can't hold the mark is
     returned as it is"""
@@ -1428,13 +1439,13 @@ def tag_lookup(quantity, substance_):
     return quantity
 
 
-def lookup_substance(quantity):
+def lookup_substance(quantity: Quantity) -> Substance | None:
     """The registry substance of the property object that gave
     `quantity`, or None for a value that isn't a lookup's"""
     return getattr(quantity, LOOKUP_ATTRIBUTE, None)
 
 
-def to_keeping_substance(quantity, units):
+def to_keeping_substance(quantity: Quantity, units: str | pint.Unit) -> Quantity:
     """`quantity` converted to `units`, whose plain mass and mole units
     take on the substances `quantity` has: kJ/kg_water to ``"kJ/kg"``
     gives kJ/kg_water, Btu/lb_water to ``"kJ/kg"`` gives kJ/kg_water.
@@ -1456,7 +1467,7 @@ def to_keeping_substance(quantity, units):
     return quantity.to(units)
 
 
-def substances_of(quantity):
+def substances_of(quantity: Quantity) -> frozenset[Substance]:
     """The substances `quantity`'s units are for, as registry substances"""
     units = getattr(quantity, "_units", None)
     if units is None:
@@ -1464,14 +1475,14 @@ def substances_of(quantity):
     return frozenset(substance(slug) for slug in _substances_in(units))
 
 
-def is_generic(quantity):
+def is_generic(quantity: Quantity) -> bool:
     """Whether `quantity` has a plain mass or mole unit (kg, kmol) that
     could take on a substance"""
     units = getattr(quantity, "_units", None)
     return units is not None and any(ok for *_, ok in _info(units).generic)
 
 
-def check_substance(quantity, substance_, what="the value"):
+def check_substance(quantity: Quantity | float, substance_: Mixture | Substance, what: str = "the value") -> None:
     """Raise ``DimensionalityError`` if `quantity` has units of a
     substance other than `substance_`; for a property object's inputs"""
     units = getattr(quantity, "_units", None)
@@ -1507,14 +1518,14 @@ class SubstanceUnits:
     substance = None
 
     @property
-    def abbreviation(self):
+    def abbreviation(self) -> str:
         """The subscript the substance's units show (kg_w for ``"w"``),
         for every object of the substance; None without a registry
         substance"""
         return None if self.substance is None else abbreviation(self.substance)
 
     @abbreviation.setter
-    def abbreviation(self, text):
+    def abbreviation(self, text: str) -> None:
         if self.substance is None:
             raise ValueError(f"{self} has no substance in kiloJoule's registry, so its values "
                              "are in plain units, without an abbreviation")
@@ -1584,7 +1595,7 @@ def _abbreviation_of_slug(slug):
     return _default_abbreviation(slug)
 
 
-def abbreviation(substance_):
+def abbreviation(substance_: str | Substance) -> str:
     """The abbreviation substance units show for `substance_`, as a
     subscript: ``"w"`` for water (kg_w), ``"CO2"`` for carbon dioxide
 
@@ -1596,7 +1607,7 @@ def abbreviation(substance_):
     return _abbreviation_of_slug(substance_slug(substance_))
 
 
-def set_abbreviation(substance_, text):
+def set_abbreviation(substance_: str | Substance, text: str | None) -> None:
     """Show `substance_`'s units with `text` as the subscript, everywhere,
     for the session (``params["abbreviations"]``); a change from an
     abbreviation set before warns that it applies everywhere
@@ -1663,7 +1674,7 @@ def _split(symbol):
     return None
 
 
-def split_substance_unit(symbol):
+def split_substance_unit(symbol: str) -> tuple[str, str] | None:
     """Split a substance-specific unit into its mass or mole unit and the
     abbreviation shown for the substance
 
@@ -1685,7 +1696,7 @@ def split_substance_unit(symbol):
 _LATEX_UNIT_RE = _re.compile(r"\\mathrm\{((?:[^{}\\]|\\_)+)\}")
 
 
-def substance_subscripts_latex(latex):
+def substance_subscripts_latex(latex: str) -> str:
     r"""Rewrite each ``\mathrm{kg\_water}`` in pint's LaTeX for a unit as
     ``\mathrm{kg}_{\mathrm{w}}``; anything else is left as it is"""
 
@@ -1702,7 +1713,7 @@ def substance_subscripts_latex(latex):
 _TEXT_UNIT_RE = _re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
 
-def substance_subscripts_text(text):
+def substance_subscripts_text(text: str) -> str:
     r"""Write each substance-specific unit in plain unit text with a math
     subscript, ``"kJ/kg_water"`` -> ``"kJ/kg$_\mathrm{w}$"``, for text that
     MathJax, matplotlib, or the PDF export typesets (table headers, axis
@@ -1720,7 +1731,7 @@ def substance_subscripts_text(text):
     return _TEXT_UNIT_RE.sub(_replace, text)
 
 
-def units_text(units):
+def units_text(units: str | pint.Unit) -> str:
     """Units as text for a table header or axis label: pint's short form
     (``kJ/kg``) with substance subscripts (see
     :func:`substance_subscripts_text`)

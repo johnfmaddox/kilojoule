@@ -15,10 +15,15 @@ import datetime as _dt
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator, List, Optional, Tuple
+from typing import Any, Iterator, List, Optional, Tuple, TYPE_CHECKING
 
 from ._publish import (MANIFEST, CourseFile, Entry, _entry_problems, _git, _is_assignment, publish, read_course_file,
                               wanted_version)
+
+if TYPE_CHECKING:
+    import datetime
+    from ..assignments._problem import ProblemBuild
+    from ..assignments._record import BuildStatus
 
 
 @dataclass
@@ -38,7 +43,7 @@ class CourseItem:
     version: str = ""
     assignment: bool = False
 
-    def status(self):
+    def status(self) -> BuildStatus:
         """How its build stands now, a :class:`~kilojoule.assignments.BuildStatus`"""
         from ..assignments import BuildStatus, assignment_status, problem_status
         from ..problems._vary import VERSIONS_FOLDER
@@ -52,7 +57,7 @@ class CourseItem:
         except ValueError:
             return BuildStatus(self.name, self.path, "missing", version=self.version)
 
-    def build(self, **options):
+    def build(self, **options: Any) -> ProblemBuild:
         """Build it, and return its report's object"""
         from ..assignments import build_assignment, build_problem
 
@@ -61,7 +66,7 @@ class CourseItem:
         return build_problem(self.path, version=self.version or None, **options)
 
 
-def find_course_files(folder, below: int = 2) -> List[Path]:
+def find_course_files(folder: str | Path, below: int = 2) -> List[Path]:
     """The course files (Markdown with ``contents:``) in a folder, in
     those above it, and up to `below` folders down, nearest first"""
     from ._check import kind
@@ -126,7 +131,8 @@ def _assignment_problems(entry: Entry) -> List[Tuple[object, str]]:
             for c in choices if c.source is not None and in_layout(c.source)]
 
 
-def build_course(course_file, everything=False, **options) -> Iterator[Tuple[CourseItem, object, Optional[object]]]:
+def build_course(course_file: Path, everything: bool = False,
+                 **options: Any) -> Iterator[Tuple[CourseItem, object, Optional[object]]]:
     """Build what a course file publishes that isn't built or is out of
     date, one at a time
 
@@ -151,7 +157,7 @@ def build_course(course_file, everything=False, **options) -> Iterator[Tuple[Cou
 # ---------------------------------------------------------------- how it stands
 
 
-def course_builds(course_file) -> List[Tuple[CourseItem, object]]:
+def course_builds(course_file: str | Path) -> List[Tuple[CourseItem, object]]:
     """``(item, status)`` for each thing a course file publishes that's built"""
     return [(item, item.status()) for item in course_items(read_course_file(course_file))]
 
@@ -195,7 +201,7 @@ def clone_status(clone: Path) -> CloneStatus:
     return status
 
 
-def course_status(course_file, on=None, clone=None) -> dict:
+def course_status(course_file: str | Path, on: datetime.date | None = None, clone: str | Path | None = None) -> dict:
     """How a course file's publishing stands, for an editor to show:
     ``publish``, a dry run's :class:`~kilojoule.course._publish.PublishResult`;
     ``clone``, a :class:`CloneStatus`; ``coming``, what's released later,

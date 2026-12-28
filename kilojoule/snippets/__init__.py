@@ -40,6 +40,7 @@ import tomllib
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
+from collections.abc import Collection
 
 from .. import _magic
 from ._syntax import escape, stops, text_of  # noqa: F401 (stops: for a snippet's tests)
@@ -102,23 +103,23 @@ class Snippet:
         return text_of(self.code)
 
     @property
-    def magic(self):
+    def magic(self) -> bool:
         """Whether it's a ``%%kilojoule`` cell (or ``%%kj``)"""
         return _magic.is_cell(self.code)
 
     @property
-    def own(self):
+    def own(self) -> bool:
         """Whether it's the course's or the user's, not kiloJoule's"""
         return self.path is not None and self.path.parent != _LIBRARY
 
-    def import_lines(self, have=(), example=True):
+    def import_lines(self, have: Collection[str] = (), example: bool = True) -> list[str]:
         """The import lines it needs, with its example data or without,
         less those for the names in `have`"""
         code = f"{self.before}\n{self.text}" if example else self.text
         return [line for line, name in map(IMPORTS.get, self.imports)
                 if name not in have and re.search(rf"\b{name}\b", code)]
 
-    def cells(self, have=(), example=True):
+    def cells(self, have: Collection[str] = (), example: bool = True) -> list[str]:
         """The cells that run it, as snippets: its imports (less those of
         `have`) and example data, then its code. The imports go in the
         code's own cell when there's no other and it isn't ``%%kilojoule``."""
@@ -129,7 +130,7 @@ class Snippet:
         return [f"{first}\n\n{self.code}" if first else self.code]
 
     @property
-    def output(self):
+    def output(self) -> tuple[str, Path]:
         """``(MIME type, path)`` of what the example gives: a picture or
         Markdown, or ``None``"""
         if self.path is None:
@@ -158,7 +159,7 @@ class SnippetList(tuple):
     """Snippets found, shown as a table"""
 
     @property
-    def ids(self):
+    def ids(self) -> list[str]:
         return [s.id for s in self]
 
     def _repr_markdown_(self):
@@ -166,7 +167,7 @@ class SnippetList(tuple):
         return "\n".join(["| ID | | | |", "|---|---|---|---|", *rows]) + "\n"
 
 
-def read(path):
+def read(path: str | Path) -> Snippet:
     """The :class:`Snippet` in a file
 
     :raises SnippetError: saying what's wrong with it
@@ -198,7 +199,7 @@ def read(path):
     return Snippet(id=path.stem, imports=tuple(imports), order=order, path=path, **texts)
 
 
-def folders(start=None):
+def folders(start: Path | None = None) -> list[Path]:
     """The folders snippets are found in, kiloJoule's first; one in a
     later folder replaces an earlier one with its ID"""
     from .._params import CONFIG_FILE, config_dir
@@ -209,7 +210,7 @@ def folders(start=None):
     return [f for i, f in enumerate(found) if f.is_dir() and f not in found[:i]]
 
 
-def load(start=None):
+def load(start: Path | None = None) -> SnippetList:
     """Every snippet for a notebook in the folder `start` (default: the
     working folder), by category; a file that can't be used is left out
     with a warning"""

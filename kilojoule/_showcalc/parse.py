@@ -6,6 +6,8 @@ Nothing here runs the code. See :mod:`kilojoule._showcalc` for how the
 stages fit together.
 """
 
+from __future__ import annotations
+
 import ast
 import re
 from dataclasses import dataclass
@@ -258,14 +260,14 @@ class Cell:
 _UNIT_COMMENT_RE = re.compile(r"\s*\[([^\[\]]*)\]\s*")
 
 
-def is_placeholder(node) -> bool:
+def is_placeholder(node: ast.Assign) -> bool:
     """Whether statement `node` is ``x = ...``, a placeholder (roadmap
     D85): an answer still to do"""
     return (isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
             and node.value.value is Ellipsis)
 
 
-def unit_comment(comment_text: str):
+def unit_comment(comment_text: str) -> str | None:
     """The units a unit comment gives (``[MW]`` -> ``"MW"``, ``[]`` ->
     ``""``), or ``None`` if `comment_text` (without its ``#``) isn't one"""
     match = _UNIT_COMMENT_RE.fullmatch(comment_text)
