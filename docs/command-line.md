@@ -27,6 +27,7 @@ For its instructor:
 | [`kilojoule assignments`](assignments.md) | Makes what students get from solution notebooks, and sorts scans | `student`, `worksheet`, `build`, `layout`, `scan` |
 | [`kilojoule course`](course-files.md#publishing-a-course) | Builds and publishes what a course file lists | `build`, `publish`, `versions` |
 | [`kilojoule problems`](problems.md) | Finds, numbers and checks the problems in a bank | `list`, `search`, `show`, `new`, `used`, `validate`, `banks`, `check`, `salt` |
+| [`kilojoule questions`](questions.md) | Checks, hands out and scores conceptual questions | `new`, `check`, `student`, `key`, `responses`, `score` |
 | [`kilojoule rubric`](rubrics.md) | Writes, combines and renders grading rubrics | `export`, `render`, `combine`, `sheet`, `fill`, `link`, `check`, `score` |
 | [`kilojoule grading`](grading.md) | Grades an assignment from a folder, step by step | `new`, `status`, `sort`, `check`, `sheet`, `score`, `combine`, `packets`, `fill`, `return`, `link` |
 

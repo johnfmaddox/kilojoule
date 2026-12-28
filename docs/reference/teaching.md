@@ -165,3 +165,27 @@ See [Problem banks](../problems.md).
 .. autoclass:: kilojoule.problems.ProblemList
    :members: search, where, unused
 ```
+
+## Conceptual questions
+
+See [Conceptual questions](../questions.md).
+
+| Name | What it does |
+| --- | --- |
+| `kilojoule.questions.read_questions()` | reads a question file, and says what's wrong with it |
+| `kilojoule.questions.write_student()` | writes the copy students get |
+| `kilojoule.questions.write_key()` | writes the answer key |
+| `kilojoule.questions.score()` | scores a class's responses |
+| `kilojoule.questions.score_file()` | does the same from a CSV, and writes the scores and the review list |
+
+```{eval-rst}
+.. autofunction:: kilojoule.questions.read_questions
+
+.. autofunction:: kilojoule.questions.write_student
+
+.. autofunction:: kilojoule.questions.write_key
+
+.. autofunction:: kilojoule.questions.score
+
+.. autofunction:: kilojoule.questions.score_file
+```

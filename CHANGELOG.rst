@@ -1185,6 +1185,12 @@ kiloJoule now needs Python 3.14.
   ``kilojoule[widgets]`` extra; without it, ``browse()`` warns and
   shows the search's table. Where widgets can't show (a PDF), the
   output is the search line.
+- Conceptual questions (``kilojoule questions``, ``kilojoule.questions``):
+  multiple choice, select all that apply, blanks, tables, matching,
+  short responses, essays and drawings, written in one Markdown file
+  with their answers. It gives the students' copy, the key, and scores
+  a CSV of responses; an answer it can't settle is listed once for a
+  person to mark. See docs/questions.md.
 - ``kj.problems.browse()``: the same for the problem banks, for
   choosing an assignment's problems: a drop-down for bank, kind, topic,
   each facet and the courses a problem was used in, a "not used since"
