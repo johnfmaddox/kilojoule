@@ -4,28 +4,89 @@ Changelog
 
 Version 0.7.0
 =============
-Notebooks start with a new header: ``import kilojoule as kj``, ``from
-kilojoule.symbols import *``, then ``kj.setup(...)``, which takes a
-course profile from a ``kilojoule.toml``. The cell magic is now
-``%%kilojoule``, or ``%%kj`` for short; ``%%showcalc`` still works, with
-a warning. ``kilojoule migrate
---write`` rewrites older notebooks (see docs/migrating.md). New in this
-release: the solver (equations with unknowns, differential equations
-and integrals), the optimizer, the formula library (with widgets to
-search it), snippets to start from (``kj.snippets``), a VS Code
-extension, conduction and radiation tools (``kj.conduction.Grid``,
-``kj.radiation.Enclosure``), the processes table, mixtures, reactions
-and chemical equilibrium, surface tension in ``realfluid``, 158 solids
-and 62 real surfaces (``kilojoule.solid``), ``kj.Sources()``, a figure
-style for schematics and plots (``kj.figures``), student
-versions, worksheets and hand work (``kilojoule.assignments``),
-automatic scoring of correct answers in the score sheet
-(``kilojoule.rubric``), problem banks with versions of a problem
-(``kj.problems``), and course files handed out with git
-(``kilojoule.course``). Textbook data no longer
-ships: Çengel's and Bergman's tables are deprecated in favor of public
-sources (``realfluid``, ``kilojoule.solid``, ``tables.combustion``).
-kiloJoule now needs Python 3.14.
+kiloJoule solves equations now, and it carries uncertainty. This release
+also has a formula library, matrices, tools for making and grading
+coursework, extensions for VS Code and JupyterLab, and new docs. It
+changes how a notebook begins, and needs Python 3.14.
+
+**Updating a notebook.** A notebook starts with ``import kilojoule as
+kj``, ``from kilojoule.symbols import *`` and ``kj.setup(...)``, which
+can take a course's settings from a ``kilojoule.toml``. The cell magic is
+now ``%%kilojoule``, or ``%%kj`` for short; ``%%showcalc`` still works,
+with a warning, until 1.0. ``kilojoule migrate NOTEBOOK.ipynb --write``
+rewrites an older notebook (docs/migrating.md). Some of what changes by
+hand or in results:
+
+- ``k`` is thermal conductivity everywhere; the ratio of specific heats
+  is ``gamma``.
+- ``kj.np``, ``kj.plt``, ``kj.scipy`` and ``kj.Image`` are gone: import
+  them themselves.
+- ``--repeat-for`` and ``--repeat-n`` are gone: write the loop in the cell.
+- Subtracting a temperature in K from one in °C is an error unless it's
+  clear whether the K value is a temperature or a difference.
+- Amounts of different substances don't add: ``1*h_CO2 + 2*h_H2O`` is an
+  error, and ``Quantity(1, 'kmol')*h_CO2 + Quantity(2, 'kmol')*h_H2O``
+  gives kJ.
+- Çengel's and Bergman's tables no longer ship and are deprecated, in
+  favor of public sources (``realfluid``, ``kilojoule.solid``,
+  ``tables.combustion``).
+
+**Calculations**
+
+- A solver for equations with unknowns, differential equations and
+  integrals, which shows its steps (docs/solver.md), and an optimizer for
+  design problems, with targets and trade-offs (docs/optimizer.md). Both
+  work in plain Python too.
+- Uncertainty carried through a calculation, from the digits a value is
+  typed with and from what property sources report (docs/uncertainty.md).
+- Matrices and vectors with units, index notation, and gradient,
+  divergence, curl and Laplacian (docs/matrices.md).
+- Loops, ``if`` statements, limits and unit conversions shown as they'd be
+  written on paper, and terms struck through with ``cancel(x)``.
+- Full names for every table column, with symbols and aliases a course can
+  set (``kj.nomenclature``, docs/nomenclature.md).
+
+**Formulas and properties**
+
+- A library of 544 formulas in heat transfer, fluid mechanics,
+  thermodynamics and mass transfer, each with its source and range, most
+  with a figure (``kj.formulas``, docs/formulas.md).
+- 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
+  coefficients of gases (``kj.diffusion``), and surface tension in
+  ``realfluid``.
+- A table of processes beside the states, mixtures, reactions and chemical
+  equilibrium.
+- Conduction on a grid (``kj.conduction.Grid``) and radiation in an
+  enclosure (``kj.radiation.Enclosure``).
+- ``kj.Sources()`` lists the sources a solution used.
+
+**Working in a notebook**
+
+- Extensions for VS Code (docs/editor.md) and JupyterLab
+  (docs/jupyterlab.md), with views to search and insert formulas,
+  snippets, properties and plots, and to check homework. JupyterLab's
+  comes with kiloJoule.
+- Snippets to start from (``kj.snippets``), and one style for schematics
+  and plots, with a gallery of their parts (``kj.figures``,
+  ``kj.gallery``).
+- kiloJoule runs in a browser, with nothing to install (docs/lite.md).
+
+**Teaching**
+
+- Student versions, worksheets and hand work, made from a solution
+  notebook (docs/assignments.md), and problem banks with versions of a
+  problem (docs/problems.md).
+- Conceptual questions, with their key and scoring, from one Markdown file
+  (docs/questions.md).
+- Grading from one folder, with rubrics, score sheets and automatic
+  scoring of correct answers (docs/grading.md).
+- Course files handed out with git, and updated by students with
+  ``kilojoule course update`` (docs/course-files.md).
+
+**Docs.** An install page, a first notebook, guides to the core of
+kiloJoule, walkthroughs, and a reference written by hand.
+
+The rest of this section lists every change.
 
 - The docs have a tour of the VS Code extension: five of its views, each in
   use beside a notebook, to step through (docs/vscode-tour.md).
