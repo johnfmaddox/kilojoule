@@ -254,10 +254,14 @@ T_ratio = T_2/T_1
 > $$
 >
 > ```text
+> Traceback, your own code only: %%kilojoule --traceback shows all of it
+>
+> Cell In[11], line 2
+> ----> 2 T_ratio = T_2/T_1
+>                   ^^^^^^^
+>
 > OffsetUnitCalculusError: Ambiguous operation with offset unit (degree_Celsius, degree_Celsius). See https://pint.readthedocs.io/en/stable/user/nonmult.html for guidance.
 > A temperature in °C or °F is in an offset unit, which can't be multiplied, divided or raised to a power. Use T.to('K') (or 'degR') for the absolute temperature, or subtract two temperatures for a difference. Temperatures in a kiloJoule table, or from a property object, are already absolute.
-> in this %%kilojoule statement:
-> 2	T_ratio = T_2/T_1
 > ```
 <!-- kj:end -->
 

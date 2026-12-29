@@ -22,7 +22,8 @@ In a page:
 - ``<!-- kj:skip -->`` before a block leaves it out: a fragment, or code that
   needs something a build doesn't have;
 - ``<!-- kj:raises -->`` before a block says its error is the point. What's
-  shown is the error's last line. Without it, a cell that raises stops the
+  shown is the error as the cell shows it, or for a plain cell the end of
+  its traceback. Without it, a cell that raises stops the
   build, and so does one that warns, unless ``<!-- kj:warns -->`` is before
   it, which shows the warning.
 
@@ -277,9 +278,12 @@ def equations(text):
 
 
 def error(output):
-    """An error as Python ends a traceback: its name and message, then the notes added to it
-    (kiloJoule says in a note which line raised it and what to write instead)"""
+    """An error as a %%kilojoule cell shows it: how to see the full traceback, the line that raised it, and
+    its name and message with the notes added to it. For a plain cell, whose traceback is long, only the
+    name, the message and the notes"""
     lines = ANSI.sub("", "\n".join(output.traceback)).split("\n")
+    if lines[0].startswith("Traceback, your own code only"):
+        return "\n".join(line.rstrip() for line in lines).rstrip()
     start = max((i for i, line in enumerate(lines) if line.startswith(f"{output.ename}:")), default=None)
     if start is None:
         return f"{output.ename}: {ANSI.sub('', output.evalue).rstrip()}"

@@ -233,9 +233,13 @@ total = Q + m_w
 > $$
 >
 > ```text
+> Traceback, your own code only: %%kilojoule --traceback shows all of it
+>
+> Cell In[11], line 2
+> ----> 2 total = Q + m_w
+>                 ^^^^^^^
+>
 > DimensionalityError: Cannot convert from 'kilojoule' ([mass] * [length] ** 2 / [time] ** 2) to 'kilogram' ([mass])
-> in this %%kilojoule statement:
-> 2	total = Q + m_w
 > ```
 <!-- kj:end -->
 

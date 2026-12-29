@@ -20,12 +20,13 @@ cell are shown: a loop written in the cell says so itself, with
 
 from __future__ import annotations
 
+import contextlib
 import warnings
 
 from argparse import SUPPRESS, ArgumentTypeError
 from typing import Any
 
-from . import _magic
+from . import _errors, _magic
 from ._params import SOLVER_METHODS
 from .common import KilojouleDeprecationWarning
 from .display import Calculations
@@ -271,6 +272,16 @@ _ARGUMENTS = [
             "kilojoule.rubric.set_rubric_display(), else match the cell's own display"
         ),
     ),
+    argument(
+        "--traceback",
+        default=False,
+        action="store_true",
+        help=(
+            "Show an error with its full traceback: every call it came through, in kiloJoule and the "
+            "libraries it uses too. Without it, an error shows the line of the cell that raised it and "
+            "the lines of the notebook's own functions"
+        ),
+    ),
 ]
 
 
@@ -354,8 +365,8 @@ class KilojouleMagics(Magics):
         As a line magic (``%kilojoule <code>``), it shows `<code>`. As a
         cell magic (``%%kilojoule [flags]``), `line` holds the flags
         ``-p``/``-P``, ``-v``/``-V``, ``--strict``,
-        ``--solve``/``--no-solve`` and ``--rubric``, and the cell's code is
-        shown accordingly. A string in the cell is shown as Markdown text;
+        ``--solve``/``--no-solve``, ``--rubric`` and ``--traceback``, and
+        the cell's code is shown accordingly. A string in the cell is shown as Markdown text;
         comments aren't shown.
 
         A marker comment changes how one line of the cell is shown:
@@ -410,7 +421,8 @@ class KilojouleMagics(Magics):
     def _run(self, name, line, cell, local_ns):
         """Show a line's or a cell's calculations, for the magic `name`"""
         if cell is None:
-            Calculations(execute=True, namespace=local_ns, input_string=line)
+            with self._errors(name, line, None):
+                Calculations(execute=True, namespace=local_ns, input_string=line)
         else:
             _refuse_repeat_flags(line, name)
             args = parse_argstring(getattr(self, name), line)
@@ -419,7 +431,23 @@ class KilojouleMagics(Magics):
             shown = {stage: options.pop(f"{stage}_stage") for stage in ("symbolic", "numeric", "result")}
             options["shown"] = {stage: word for stage, word in shown.items() if word is not None}
             options["comments"] = bool(args.comments)
-            Calculations(namespace=local_ns, input_string=cell, **options)
+            with self._errors(name, line, cell, full=options.pop("traceback")):
+                Calculations(namespace=local_ns, input_string=cell, **options)
+
+    @contextlib.contextmanager
+    def _errors(self, name, line, cell, full=False):
+        """An error raised in this block is shown as the notebook's own
+        lines (:mod:`kilojoule._errors`), or with `full` as Python's
+        traceback"""
+        try:
+            yield
+        except (UsageError, SystemExit):
+            raise  # IPython writes these in a line
+        except BaseException as error:
+            shown = _errors.prepare(error, self.shell, name, line, cell, full)
+            if shown is not error:
+                raise shown from None
+            raise
 
 
 #: the class's name until kiloJoule 0.7.0, which older notebooks import to

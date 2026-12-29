@@ -10,6 +10,7 @@ from collections.abc import Callable
 from typing import Any, TYPE_CHECKING
 
 from .. import display as _package  # its settings are read where they're used, so a new value takes effect
+from .._errors import source_note
 from .._showcalc import Evaluator, Rendered, Renderer, assemble_equation, debug_logging
 from .._showcalc import cancels as _cancels
 from .._showcalc import conversions as _conversions
@@ -96,10 +97,7 @@ def _source_note(node, source):
     """Exception note pointing at a failing statement, numbered as cell
     lines (the ``%%kilojoule`` line is line 1)"""
     source = getattr(node, "kilojoule_source", source)  # with its canceled terms
-    numbered = "\n".join(
-        f"{node.lineno + i + 1}\t{line}" for i, line in enumerate(source.split("\n"))
-    )
-    return f"in this %%kilojoule statement:\n{numbered}"
+    return source_note("statement", node.lineno + 1, source, node.col_offset)
 
 
 def _typed_value(evaluator, node):

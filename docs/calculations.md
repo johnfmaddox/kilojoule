@@ -197,9 +197,13 @@ Wdot_c = mdot*c_p*(T_3 - T_1)
 > $$
 >
 > ```text
+> Traceback, your own code only: %%kilojoule --strict --traceback shows all of it
+>
+> Cell In[9], line 2
+> ----> 2 Wdot_c = mdot*c_p*(T_3 - T_1)
+>                            ^^^
+>
 > NameError: name 'T_3' is not defined
-> in this %%kilojoule statement:
-> 2	Wdot_c = mdot*c_p*(T_3 - T_1)
 > ```
 <!-- kj:end -->
 
@@ -243,6 +247,46 @@ for n in [1, 2, 3]:
 - `#[passes=8]` on the loop's line shows that many, and `#[passes=all]` shows every one. The `display.loop_passes` setting changes the 5.
 - A loop inside a loop is shown with it, and each is shortened on its own.
 
+## When a line fails
+
+A cell stops at the first line that raises an error, after showing the lines before it. The error shows that line, with the part that failed underlined, and ends with what went wrong. If the line called a function of your own, the line that failed inside it is shown as well.
+
+<!-- kj:raises -->
+```python
+%%kilojoule
+def per_pass(Q, passes):
+    return Q/passes
+
+Q_pass = per_pass(Quantity(12, "kJ"), 0)
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu Q_{\mathrm{pass}}}}} &=  \mathrm{ \verb!per_pass! }\left( 12\ \mathrm{kJ}, 0 \right)  = ?? 
+> \end{aligned}
+> $$
+>
+> ```text
+> Traceback, your own code only: %%kilojoule --traceback shows all of it
+>
+> Cell In[11], line 5
+> ----> 5 Q_pass = per_pass(Quantity(12, "kJ"), 0)
+>                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> Cell In[11], line 3, in per_pass
+> ----> 3     return Q/passes
+>                    ^^^^^^^^
+>
+> ZeroDivisionError: division by zero
+> ```
+<!-- kj:end -->
+
+What's left out are the calls inside kiloJoule and the libraries it uses, about a hundred lines. To see them, add `--traceback` to the cell's first line, as the top of the error says, and run the cell again. Running `%tb` in the next cell shows them too, without running the cell again.
+
+A cell with a syntax error, such as a parenthesis that's never closed, doesn't run at all. The error names the line the same way.
+
 ## Flags
 
 Flags go after the magic's name and apply to the whole cell.
@@ -263,6 +307,7 @@ Flags go after the magic's name and apply to the whole cell.
 | `--symbolic steps`, `--numeric values`, `--result hide` | what this cell shows of one stage, in words ([In words](#in-words)) |
 | `-p`, `--progression` | show every stage (the default) |
 | `--rubric sr` | how this cell's marked lines appear in the rubric ([Grading rubrics](rubrics.md#equations)) |
+| `--traceback` | show an error with its full traceback ([When a line fails](#when-a-line-fails)) |
 | `-v`, `--verbose` | show kiloJoule's debugging messages for this cell |
 
 ```python

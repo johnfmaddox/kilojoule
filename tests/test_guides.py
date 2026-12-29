@@ -150,6 +150,17 @@ def test_an_error_is_shown_with_its_notes():
     assert guides.error(output) == "ZeroDivisionError: division by zero\nin this %%kilojoule statement:\n2\tx = 1/0"
 
 
+def test_an_error_in_a_kilojoule_cell_is_shown_whole():
+    from kilojoule._errors import HEADING
+
+    output = SimpleNamespace(output_type="error", ename="ZeroDivisionError", evalue="division by zero", traceback=[
+        f"{HEADING}: ...\n",
+        "\x1b[36mCell\x1b[39m \x1b[32mIn[1]\x1b[39m, line 2\n----> 2 x = 1/0\n            ^^^\n",
+        "\x1b[31mZeroDivisionError\x1b[39m: division by zero"])
+    assert guides.error(output) == (
+        f"{HEADING}: ...\n\nCell In[1], line 2\n----> 2 x = 1/0\n            ^^^\n\nZeroDivisionError: division by zero")
+
+
 def test_a_cell_that_gives_nothing_cant_have_an_output():
     with pytest.raises(SystemExit, match="gives nothing to show"):
         guides.written("page", 1, [], "x", {})

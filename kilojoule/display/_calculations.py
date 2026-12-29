@@ -13,6 +13,7 @@ from IPython.display import Markdown
 from typing import Any, TYPE_CHECKING
 
 from .. import display as _package  # its settings are read where they're used, so a new value takes effect
+from .._errors import has_source, source_note
 from .._showcalc import (
     CommentBlock, EquationPart, Evaluator, Rendered, Renderer, Statement, debug_logging, parse_cell,
 )
@@ -428,6 +429,11 @@ class Calculations:
                         self._mark_lines(start, part.line.row + 1, part.line.last_row + 1)
                     case CommentBlock(text=text) if self.comments:
                         self._add_markdown(_labels.references(text, self._labels))
+        except KeyboardInterrupt as error:
+            # stopped by the user: at which statement
+            if isinstance(part, Statement) and not has_source(error):
+                error.add_note(_source_note(part.node, part.source))
+            raise
         except Exception:
             # the output so far, ending with what the failing statement
             # showed (an equation's stages up to the error)
@@ -1287,7 +1293,7 @@ class Calculations:
                 equation = Equation._of_line(line.sides, self.namespace,
                                              factors=_factors_option(options, self._line_details(options)))
         except Exception as e:
-            e.add_note(f"in this %%kilojoule line:\n{row}\t#= {_rubric_markers.equation_text(line.sides)}")
+            e.add_note(source_note("line", row, f"#= {_rubric_markers.equation_text(line.sides)}"))
             raise
         return self._show_equation(equation, options, row)
 
@@ -2275,8 +2281,7 @@ class Calculations:
         try:
             exec(compile(module, _infer.cell_filename(), "exec"), self.namespace)
         except Exception as e:
-            notes = getattr(e, "__notes__", [])
-            if not any(note.startswith("in this %%kilojoule statement") for note in notes):
+            if not has_source(e):
                 e.add_note(_source_note(node, source_code))
             if hooks.interrupted:
                 e.add_note(hooks.interrupted)

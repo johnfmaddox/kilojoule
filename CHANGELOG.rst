@@ -271,6 +271,11 @@ makes them with ``--write`` (docs/migrating.md).
   parentheses.
 - How unknowns, results and emphasized lines look is set in one place
   (docs/styles.md).
+- An error shows the line of the cell that failed, with the part that
+  failed underlined, any function of the notebook's own it came through,
+  and the message, in place of a traceback of about a hundred lines.
+  ``--traceback`` shows the full one. A syntax error gives the cell's own
+  line number, not one less.
 
 **Tables, properties and formulas**
 

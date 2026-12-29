@@ -110,6 +110,13 @@ def is_cell(name: str) -> bool:
     return name.startswith("<kilojoule")
 
 
+def source_lines(name: str) -> list[str] | None:
+    """The lines of the code kiloJoule compiled with the filename `name`
+    (:func:`filename`), or ``None``: for another filename, or once there
+    have been many since"""
+    return _SOURCES.get(name)
+
+
 def _own(name):
     """Whether code in the file `name` is the notebook's: not kiloJoule's,
     pint's or numpy's"""
