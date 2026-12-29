@@ -201,6 +201,57 @@ def resolve_cell_attachments(nb: dict[str, Any]) -> int:
     return n_fixed
 
 
+_OUTPUT_TABLE_RE = re.compile(r"<table\b.*?</table>", re.S | re.I)
+_QUOTE_OR_LIST_RE = re.compile(r"\s*(?:>|[-*+]\s|\d+[.)]\s|\|)")
+
+
+def _tables_apart(text):
+    """Markdown with a blank line before and after each HTML table in it"""
+    done, at = "", 0
+    for found in _OUTPUT_TABLE_RE.finditer(text):
+        done += text[at:found.start()]
+        at = found.end()
+        if _QUOTE_OR_LIST_RE.match(done.rpartition("\n")[2]):
+            done += found.group(0)  # a blank line would end the quote or the list
+            continue
+        said, rest = done.rstrip(), text[at:]
+        if said and done[len(said):].count("\n") < 2:
+            done = said + "\n\n"
+        done += found.group(0)
+        space = rest[:len(rest) - len(rest.lstrip())]
+        if rest.strip() and space.count("\n") < 2:
+            done += "\n\n"
+            at += len(space)
+    return done + text[at:]
+
+
+def separate_tables(nb: dict[str, Any]) -> int:
+    """Put a blank line before and after each HTML table in a cell's
+    Markdown output (mutates `nb` in place).
+
+    A table that starts on a line of text, as the row that ``fix()``
+    reports does, is part of that line's paragraph in Markdown. Jupyter
+    draws it, but nbconvert's web page closes the table where it opens and
+    leaves its entries as text.
+
+    :param nb: parsed notebook dict, as from `json.load()` on an `.ipynb` file
+    :returns: number of outputs changed
+    """
+    n_fixed = 0
+    for cell in nb.get("cells", []):
+        for output in cell.get("outputs", []) or []:
+            data = output.get("data") or {}
+            source = data.get("text/markdown")
+            text = "".join(source) if isinstance(source, list) else source
+            if not isinstance(text, str) or "<table" not in text:
+                continue
+            new_text = _tables_apart(text)
+            if new_text != text:
+                data["text/markdown"] = new_text.splitlines(keepends=True) if isinstance(source, list) else new_text
+                n_fixed += 1
+    return n_fixed
+
+
 def sanitize_notebook(in_path: str | Path, out_path: str | Path) -> int:
     """Read the notebook at `in_path`, repair it via
     :func:`sanitize_notebook_outputs`, and write the result to `out_path`.
@@ -447,6 +498,7 @@ def export_html(
         nb = json.load(f)
     n_fixed = sanitize_notebook_outputs(nb)
     n_attachments_fixed = resolve_cell_attachments(nb)
+    n_separated = separate_tables(nb)
     style = _style.chosen(nb, style, here=filename is None)
     n_restyled = _style.restyle_notebook(nb, style)
     sanitized_ipynb = f"{stem}.export-sanitized.ipynb"
@@ -461,7 +513,7 @@ def export_html(
     from . import _footnotes, _pdf
 
     n_noted = _footnotes.write_footnotes(nb, _pdf.footnote_marks(nb, params["display.note_marks"]))
-    use_copy = bool(n_fixed or n_attachments_fixed or n_restyled or n_noted or handwork is not None)
+    use_copy = bool(n_fixed or n_attachments_fixed or n_separated or n_restyled or n_noted or handwork is not None)
     if use_copy:
         with open(sanitized_ipynb, "w", encoding="utf-8") as f:
             json.dump(nb, f)

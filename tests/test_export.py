@@ -8,6 +8,8 @@ import subprocess
 import warnings
 from pathlib import Path
 
+import pytest
+
 import kilojoule.export as export_mod
 from kilojoule.export import _pdf as pdfx
 from kilojoule.export import (
@@ -466,3 +468,39 @@ def test_export_pdf_failed_compile_restores_folder_and_keeps_old_output(
         raise AssertionError("expected the compile error to propagate")
     assert Path.cwd() == tmp_path
     assert old_output.read_text(encoding="utf-8") == "previous export"
+
+
+# ---------------------------------------------------------- tables in text
+
+_TABLE = '<table border="1">\n  <caption>State Properties</caption>\n  <tr><td>573.2</td></tr>\n</table>'
+
+
+@pytest.mark.parametrize("text, says", [
+    (f"Fixing state $1$ {_TABLE}\n", f"Fixing state $1$\n\n{_TABLE}\n"),
+    (f"**Fixing**\n{_TABLE}\nNot found", f"**Fixing**\n\n{_TABLE}\n\nNot found"),
+    (f"a {_TABLE} b {_TABLE}", f"a\n\n{_TABLE}\n\nb\n\n{_TABLE}"),
+    (f"a\n\n{_TABLE}\n\nb", None),
+    (_TABLE, None),
+    (f"> a {_TABLE}", None),
+    (f"- a {_TABLE}", None),
+    ("no table", None),
+])
+def test_a_table_in_text_has_blank_lines_around_it(text, says):
+    nb = {"cells": [{"outputs": [{"data": {"text/markdown": text}}, {"data": {"text/markdown": [text]}}]},
+                    {"cell_type": "markdown", "source": text}]}
+    assert export_mod.separate_tables(nb) == (0 if says is None else 2)
+    one, lines = (output["data"]["text/markdown"] for output in nb["cells"][0]["outputs"])
+    assert one == "".join(lines) == (says or text) and nb["cells"][1]["source"] == text
+
+
+def test_the_row_fix_reports_is_a_table_in_a_web_page(tmp_path):
+    import nbformat
+
+    path = tmp_path / "a.ipynb"
+    output = nbformat.v4.new_output("display_data", data={"text/markdown": f"Fixing state $1$ {_TABLE}\n"})
+    nbformat.write(nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell("pass", outputs=[output])]), path)
+    before = path.read_bytes()
+    export_mod.export_html(filename=str(path))
+    page = path.with_suffix(".html").read_text(encoding="utf-8")
+    body = page[page.index("Fixing state"):]
+    assert "573.2" in body[body.index("<table"):body.index("</table>")] and path.read_bytes() == before
