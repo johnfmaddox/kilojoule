@@ -13,7 +13,7 @@ print(f"slope {slope:.4g} ${4:mV} per ${5:°C}, intercept {intercept:.4g} ${4:mV
 
 x_fit = np.linspace(${1:T_meas}.magnitude.min(), ${1:T_meas}.magnitude.max(), 50)
 fig, ax = plt.subplots(figsize=(6, 3.5))
-ax.plot(${1:T_meas}.to('${2:degC}').magnitude, ${3:V_out}.to('${4:mV}').magnitude, 'o', label='${6:measured}')
+ax.plot(${1:T_meas}.to('${2:degC}'), ${3:V_out}.to('${4:mV}'), 'o', label='${6:measured}')
 ax.plot(x_fit, slope*x_fit + intercept, label='fit')
 ax.set_xlabel('${7:Temperature} (${5:°C})')
 ax.set_ylabel('${8:Output} (${4:mV})')

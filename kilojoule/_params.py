@@ -417,6 +417,24 @@ def _default_style(role):
     return default
 
 
+def _default_bar_style():
+    from kilojoule import _error_bars
+
+    return dict(_error_bars.BAR_STYLE)
+
+
+@_takes(type="object", additionalProperties=False, properties={
+    "color": {"type": "string"}, "linewidth": {"type": "number", "minimum": 0}, "linestyle": {"type": "string"},
+    "alpha": {"type": "number", "minimum": 0, "maximum": 1}})
+def _bar_style(value):
+    from kilojoule import _error_bars
+
+    try:
+        return _error_bars.styled(value, _error_bars.BAR_STYLE)
+    except (TypeError, ValueError) as error:
+        raise ParameterError(str(error)) from None
+
+
 def _choice(*choices):
     @_takes(enum=list(choices))
     def check(value):
@@ -702,6 +720,18 @@ def _parameters():
             "where uncertainties are shown, the u and U of display.show in words: 'hide', or any of "
             "'terms' (the values substituted), 'result' (and a value printed or typed in) and 'details' "
             "(how the result's is calculated), as in 'result,details'", _show_word("uncertainty")),
+        "display.error_bars": _Parameter(
+            "leaning", _choice("leaning", "cross", "ellipse", "hide"),
+            "how a plot shows the uncertainty of its points: 'leaning' bars, which lean where one value of a "
+            "point follows the other (along the saturation line, for a saturated state), a 'cross' of a level "
+            "and an upright bar, an 'ellipse', or 'hide', which leaves out a curve's band too; "
+            "error_bars= says otherwise for one plot",
+            _attribute("kilojoule._error_bars", "style")),
+        "display.error_bar_style": _Parameter(
+            _default_bar_style, _bar_style,
+            "how a plot's error bars look, as Matplotlib keywords: color, linewidth, linestyle and alpha; the "
+            "color 'match' is the points' own; error_bar_style= says otherwise for one plot",
+            _attribute("kilojoule._error_bars", "bar_style"), mapping=True),
         "display.unknown_show": _Parameter(
             "s", _rubric_letters,
             "how a %%kilojoule line that uses an unknown is shown (s, n, r letters), unless its "

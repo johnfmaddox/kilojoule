@@ -16,6 +16,7 @@ from .common import (
 )
 from .units import ureg, Quantity, units_text
 from ._lazy import pyplot as plt, call_after_import
+from . import _error_bars
 from ._logging import verbose_logging
 from .references import _sources
 from IPython.display import display as mpldisplay
@@ -63,6 +64,8 @@ def _configure_matplotlib(matplotlib):
 
 
 call_after_import("matplotlib", _configure_matplotlib)
+# plotted quantities with an uncertainty get error bars
+call_after_import("matplotlib.axes", _error_bars.install)
 
 n_points_default = 100
 
@@ -183,6 +186,13 @@ class PropertyPlot:
         is also the picture's description for a screen reader (default:
         the two properties and the fluid, such as "Temperature-Specific
         Entropy Diagram for Water")
+    :param error_bars: how the uncertainty of the points on it is drawn:
+        ``"leaning"``, ``"cross"``, ``"ellipse"`` or ``"hide"``, or
+        ``False`` for none (default: the setting ``display.error_bars``)
+    :param error_bar_style: how the bars look, as Matplotlib keywords:
+        ``{"color": "red", "linewidth": 2}``, with the color ``"match"``
+        for the points' own (default: the setting
+        ``display.error_bar_style``, gray)
     :param **kwargs: not used
     """
 
@@ -200,8 +210,14 @@ class PropertyPlot:
         log_x: bool = False,
         log_y: bool = False,
         caption: str | None = None,
+        error_bars: str | bool | None = None,
+        error_bar_style: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
+        # says so now if one of them can't be used
+        _error_bars.asked(error_bars), _error_bars.styled(error_bar_style)
+        self.error_bars = error_bars
+        self.error_bar_style = error_bar_style
         self.props = property_table
         self.fluid = self.props.fluid
         self.unit_system = unit_system or self.props.unit_system
@@ -440,9 +456,12 @@ class PropertyPlot:
 
         :param *args: the x values, the y values and a format, as
             ``Axes.plot`` takes them
-        :param **kwargs: passed on to ``Axes.plot``
+        :param **kwargs: passed on to ``Axes.plot``; ``error_bars=`` and
+            ``error_bar_style=`` as :meth:`plot_point` takes them
         :returns: the lines Matplotlib drew
         """
+        kwargs.setdefault("error_bars", self.error_bars)
+        kwargs["error_bar_style"] = self._bars_look(kwargs.get("error_bar_style"))
         return self.ax.plot(*args, **kwargs)
 
     def annotate(self, *args: Any, **kwargs: Any) -> Annotation:
@@ -466,7 +485,11 @@ class PropertyPlot:
         """Current y-axis limits, as returned by `Axes.get_ylim`"""
         return self.ax.get_ylim()
 
-    @_without_uncertainty
+    def _bars_look(self, error_bar_style):
+        """How the error bars of one plot look: its own style, over the
+        diagram's, over the setting's"""
+        return _error_bars.styled(error_bar_style, _error_bars.styled(self.error_bar_style))
+
     def plot_point(
         self,
         x: Quantity,
@@ -483,10 +506,16 @@ class PropertyPlot:
         xgridline: bool = False,
         ygridline: bool = False,
         gridlineprops: dict = {},
+        error_bars: str | bool | None = None,
+        error_bar_style: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> Annotation:
         """Mark a point on the diagram, with a label and with lines to the
         axes if you ask for them
+
+        A point whose values have an uncertainty gets error bars. They
+        lean where one value follows the other: a saturated state's lie
+        along the saturation line.
 
         :param x: where it goes across, as a quantity
         :param y: where it goes up, as a quantity
@@ -508,15 +537,25 @@ class PropertyPlot:
             the y axis
         :param gridlineprops: how those lines are drawn, as Matplotlib
             keywords
+        :param error_bars: how the point's uncertainty is drawn:
+            ``"leaning"`` for bars along the ways the point can move,
+            ``"cross"`` for a level and an upright bar, ``"ellipse"``, or
+            ``"hide"`` or ``False`` for none (default: the diagram's)
+        :param error_bar_style: how the bars look, as Matplotlib keywords:
+            ``color``, ``linewidth``, ``linestyle`` and ``alpha``; the
+            color ``"match"`` is the point's own (default: the diagram's)
         :param **kwargs: passed on to ``Axes.plot``, for the mark
         :returns: the label Matplotlib made
         """
+        how = _error_bars.asked(self.error_bars if error_bars is None else error_bars)
+        look = self._bars_look(error_bar_style)
         pointprops = {**pointprops_default, **pointprops}
         labelprops = {**labelprops_default, **labelprops}
         gridlineprops = {**gridlineprops_default, **gridlineprops}
-        x = x.to(self.x_units).magnitude
-        y = y.to(self.y_units).magnitude
-        self.ax.plot(x, y, *args, marker=marker, color=color, **kwargs)
+        x_value, y_value = x.to(self.x_units), y.to(self.y_units)
+        x, y = x_value.magnitude, y_value.magnitude
+        mark, *_ = self.ax.plot(x, y, *args, marker=marker, color=color, **kwargs)
+        _error_bars.of_point(self.ax, x_value, y_value, mark, how, look)
         ha = "center"
         va = "center"
         xytext = [0, 0]
@@ -563,7 +602,9 @@ class PropertyPlot:
         :param *args: passed on to :meth:`plot_point`
         :param pointprops: how the mark is drawn, as Matplotlib keywords
         :param **kwargs: passed on to :meth:`plot_point`: ``label=`` for
-            another label, ``label_loc=`` for where it goes
+            another label, ``label_loc=`` for where it goes,
+            ``error_bars=`` and ``error_bar_style=`` for how its
+            uncertainty is drawn
         """
         pointprops = {**pointprops, **pointprops_default}
         x = state_dict[self.x_symb]

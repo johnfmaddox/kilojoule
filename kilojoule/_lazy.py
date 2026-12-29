@@ -66,12 +66,12 @@ _after_import = {}  # module name -> callbacks waiting for its first import
 
 
 def call_after_import(name: str, callback: Callable) -> None:
-    """Run ``callback(module)`` once the top-level package `name` has been
-    imported: right away if it already has been, otherwise as soon as
-    anything imports it. A callback that raises only produces a warning, so
-    it can never break the import itself.
+    """Run ``callback(module)`` once the module `name` has been imported:
+    right away if it already has been, otherwise as soon as anything
+    imports it. A callback that raises only produces a warning, so it can
+    never break the import itself.
 
-    :param name: top-level package name, e.g. ``"matplotlib"``
+    :param name: full module name, e.g. ``"matplotlib"``
     :param callback: function taking the imported module
     """
     if name in sys.modules:

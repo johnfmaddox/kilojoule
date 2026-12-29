@@ -274,7 +274,7 @@ def _range(thing, name, typed, units):
 def _curve(typed, figure):
     item, model, name, T, y, more, _ = _curve_data(typed)
     ax = figure.add_subplot(1, 1, 1)
-    ax.plot(T.magnitude, getattr(y, "magnitude", y), "k-")
+    ax.plot(T, y, "k-")
     ax.set_xlabel(f"Temperature ({finder._plain_units(T.units)})")
     ax.set_ylabel(_axis(name, y))
     ax.set_title(item.name + (f" at {finder._text(more['pressure'])}" if more else ""), fontsize="medium")
@@ -351,7 +351,7 @@ def _curve_code(typed, kj, cells, have):
         call += ", pressure=p_plot"
     lines += [
         "fig, ax = plt.subplots(figsize=(6, 3.5))",
-        f"ax.plot(T_plot.magnitude, ${{1:{variable}}}.${{2:{name}}}({call}).magnitude)",
+        f"ax.plot(T_plot, ${{1:{variable}}}.${{2:{name}}}({call}))",
         f'ax.set_xlabel("Temperature (${{8:{_escape(finder._plain_units(T.units))}}})")',
         f'ax.set_ylabel("${{9:{_escape(_axis(name, y))}}}")',
         "plt.show()$0",

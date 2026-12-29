@@ -66,6 +66,14 @@ hand or in results:
 - ``display={"no_color": True}`` puts a notebook's output, plots and
   figures in black and grays, with underlines, marks and dashes where
   colors told things apart (docs/styles.md).
+- Error bars on plotted points and bands on plotted curves, for quantities
+  with an uncertainty, on property diagrams and with Matplotlib's ``plot``
+  and ``scatter``. The bars lean where one value of a point follows the
+  other, so a saturated state's lie along the saturation line.
+  ``display.error_bars``, or ``error_bars=`` for one diagram, point or
+  plot, draws them as a ``"cross"`` or an ``"ellipse"``, or hides them.
+  They're gray; ``display.error_bar_style`` or ``error_bar_style=`` takes
+  Matplotlib's keywords for another look.
 - Matrices and vectors with units, index notation, and gradient,
   divergence, curl and Laplacian (docs/matrices.md).
 - Loops, ``if`` statements, limits and unit conversions shown as they'd be

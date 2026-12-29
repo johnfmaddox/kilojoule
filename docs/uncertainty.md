@@ -87,7 +87,7 @@ A = L*W
 >
 > $$
 > \begin{aligned}
->   A &=   L  \cdot  W  \\
+>   A &=   L  \cdot  W \\
 >     &=  2.5{\color{gray}{0}}\ \mathrm{m}  \cdot  0{\color{gray}{.5}}\ \mathrm{m} \\
 >     &= \left(1{\color{gray}{.25}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.25}}}\right)\ \mathrm{m}^{2}
 > \end{aligned}
@@ -114,7 +114,7 @@ theta = exp(-m*Quantity(0.100, "m"))
 > $$
 > \begin{aligned}
 >   \theta &=  \mathrm{ exp }\left(  -m  \cdot  0.10{\color{gray}{0}}\ \mathrm{m}  \right) \\
->     &= \mathrm{ exp }\left(  -\left( 7{\color{gray}{.45}}\ \frac{1}{\mathrm{m}} \right)  \cdot  0.10{\color{gray}{0}}\ \mathrm{m}  \right)\\
+>     &= \mathrm{ exp }\left(  -\left( 7{\color{gray}{.45}}\ \frac{1}{\mathrm{m}} \right)  \cdot  0.10{\color{gray}{0}}\ \mathrm{m}  \right) \\
 >     &= 0.4{\color{gray}{75}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.019}}}
 > \end{aligned}
 > $$
@@ -312,7 +312,7 @@ hbar = Nubar_D*k_air/D  #[uncertainty=hide]
 >
 > $$
 > \begin{aligned}
->   \overline{Nu}_{D} &=    0.023  \cdot  {Re_{D}}^{\frac{ 4 }{ 5 }}   \cdot  {Pr}^{0.4}  \\
+>   \overline{Nu}_{D} &=    0.023  \cdot  {Re_{D}}^{\frac{ 4 }{ 5 }}   \cdot  {Pr}^{0.4} \\
 >     &=   0.023  \cdot  {\left(5.0{\color{gray}{0}}\times 10^{4} \right)}^{\frac{ 4 }{ 5 }}   \cdot  {0.70{\color{gray}{5}}}^{0.4} \\
 >     &= 1{\color{#CC5F14}{14}}{\color{gray}{.86}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.19}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 29_{\mathrm{corr}}}}}
 > \end{aligned}
@@ -323,7 +323,7 @@ hbar = Nubar_D*k_air/D  #[uncertainty=hide]
 > $$
 > \begin{aligned}
 >   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  k_{\mathrm{air}}  }{ D } \\
->     &= \frac{  1{\color{#CC5F14}{14}}{\color{gray}{.86}}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} }\\
+>     &= \frac{  1{\color{#CC5F14}{14}}{\color{gray}{.86}}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} } \\
 >     &= 1{\color{#CC5F14}{51}}{\color{gray}{.04}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
@@ -369,14 +369,14 @@ hbar_2 = 2*hbar  #[digit_style=plain]
 > $$
 > \begin{aligned}
 >   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  k_{\mathrm{air}}  }{ D } \\
->     &= \frac{  1\underline{14}.86  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} }\\
+>     &= \frac{  1\underline{14}.86  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} } \\
 >     &= 1\underline{51}.04\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \overline{h}_{2} &=   2  \cdot  \overline{h}  \\
+>   \overline{h}_{2} &=   2  \cdot  \overline{h} \\
 >     &=  2  \cdot  151.04\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} \\
 >     &= 302.1\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
@@ -436,14 +436,14 @@ q_b = k_b*(T_hot - T_cold)/L_b   #[show=snruU]
 > $$
 > \begin{aligned}
 >   q_{b} &=  \frac{  k_{b}  \cdot  \left(  T_{\mathrm{hot}} - T_{\mathrm{cold}}  \right)  }{ L_{b} } \\
->     &= \frac{  0.7{\color{gray}{2}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22{\color{gray}{.5}}\ \mathrm{{}^{\circ}C} - 4{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right)  }{ 0.25{\color{gray}{0}}\ \mathrm{m} }\\
->     &= \left(53{\color{gray}{.28}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.87}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\\
+>     &= \frac{  0.7{\color{gray}{2}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22{\color{gray}{.5}}\ \mathrm{{}^{\circ}C} - 4{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right)  }{ 0.25{\color{gray}{0}}\ \mathrm{m} } \\
+>     &= \left(53{\color{gray}{.28}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.87}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}} \\
 >   u_{q_{b}} &= \Big[ \left( \frac{\partial q_{b}}{\partial k_{b}}\thinspace u_{k_{b}} \right)^{2} + \left( \frac{\partial q_{b}}{\partial T_{\mathrm{hot}}}\thinspace u_{T_{\mathrm{hot}}} \right)^{2} + \left( \frac{\partial q_{b}}{\partial T_{\mathrm{cold}}}\thinspace u_{T_{\mathrm{cold}}} \right)^{2} \\
->     &\qquad + \left( \frac{\partial q_{b}}{\partial L_{b}}\thinspace u_{L_{b}} \right)^{2} \Big]^{1/2}\\
+>     &\qquad + \left( \frac{\partial q_{b}}{\partial L_{b}}\thinspace u_{L_{b}} \right)^{2} \Big]^{1/2} \\
 >     &= \Big[ \left( \frac{T_{\mathrm{hot}} - T_{\mathrm{cold}}}{L_{b}} \cdot u_{k_{b}} \right)^{2} + \left( \frac{k_{b}}{L_{b}} \cdot u_{T_{\mathrm{hot}}} \right)^{2} + \left( - \frac{k_{b}}{L_{b}} \cdot u_{T_{\mathrm{cold}}} \right)^{2} \\
->     &\qquad + \left( - \frac{k_{b} \cdot \left(T_{\mathrm{hot}} - T_{\mathrm{cold}}\right)}{L_{b}^{2}} \cdot u_{L_{b}} \right)^{2} \Big]^{1/2}\\
+>     &\qquad + \left( - \frac{k_{b} \cdot \left(T_{\mathrm{hot}} - T_{\mathrm{cold}}\right)}{L_{b}^{2}} \cdot u_{L_{b}} \right)^{2} \Big]^{1/2} \\
 >     &= \Big[ \left( 74\ \frac{\mathrm{K}}{\mathrm{m}} \cdot 0.01\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)} \right)^{2} + \left( 2.88\ \frac{\mathrm{W}}{\left(\mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}^{2}\right)} \cdot 0.1\ \mathrm{\Delta {}^{\circ}C} \right)^{2} \\
->     &\qquad + \left( -2.88\ \frac{\mathrm{W}}{\left(\mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}^{2}\right)} \cdot 0.1\ \mathrm{\Delta {}^{\circ}C} \right)^{2} + \left( -213\ \frac{\mathrm{W}}{\mathrm{m}^{3}} \cdot 0.001\ \mathrm{m} \right)^{2} \Big]^{1/2}\\
+>     &\qquad + \left( -2.88\ \frac{\mathrm{W}}{\left(\mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}^{2}\right)} \cdot 0.1\ \mathrm{\Delta {}^{\circ}C} \right)^{2} + \left( -213\ \frac{\mathrm{W}}{\mathrm{m}^{3}} \cdot 0.001\ \mathrm{m} \right)^{2} \Big]^{1/2} \\
 >     &= 0.87\ \frac{\mathrm{W}}{\mathrm{m}^{2}}
 > \end{aligned}
 > $$
@@ -495,10 +495,10 @@ h_evap = h_vapor - h_liquid   #[show=sruU]
 > $$
 > \begin{aligned}
 >   h_{\mathrm{evap}} &=   h_{\mathrm{vapor}} - h_{\mathrm{liquid}}   = \left(2.20{\color{gray}{15}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0044}}}\right)\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \\
->   u_{h_{\mathrm{evap}}} &= \Big[ \left( \frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{vapor}}}\thinspace u_{h_{\mathrm{vapor}}} \right)^{2} + \left( \frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{liquid}}}\thinspace u_{h_{\mathrm{liquid}}} \right)^{2} + 2\thinspace\frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{vapor}}}\thinspace\frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{liquid}}}\thinspace u\left( h_{\mathrm{vapor}},\thinspace h_{\mathrm{liquid}} \right) \Big]^{1/2}\\
->     &= \Big[ \left( u_{h_{\mathrm{vapor}}} \right)^{2} + \left( -u_{h_{\mathrm{liquid}}} \right)^{2} - 2 \cdot u\left( h_{\mathrm{vapor}},\thinspace h_{\mathrm{liquid}} \right) \Big]^{1/2}\\
+>   u_{h_{\mathrm{evap}}} &= \Big[ \left( \frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{vapor}}}\thinspace u_{h_{\mathrm{vapor}}} \right)^{2} + \left( \frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{liquid}}}\thinspace u_{h_{\mathrm{liquid}}} \right)^{2} + 2\thinspace\frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{vapor}}}\thinspace\frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{liquid}}}\thinspace u\left( h_{\mathrm{vapor}},\thinspace h_{\mathrm{liquid}} \right) \Big]^{1/2} \\
+>     &= \Big[ \left( u_{h_{\mathrm{vapor}}} \right)^{2} + \left( -u_{h_{\mathrm{liquid}}} \right)^{2} - 2 \cdot u\left( h_{\mathrm{vapor}},\thinspace h_{\mathrm{liquid}} \right) \Big]^{1/2} \\
 >     &= \Big[ \left( 5400\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \right)^{2} + \left( -1 \cdot 1000\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \right)^{2} \\
->     &\qquad + 2 \cdot 1 \cdot \left( -1 \right) \cdot 5.5\times 10^{6}\ \frac{\mathrm{J}^{2}}{\mathrm{kg}_{\mathrm{w}}^{2}} \Big]^{1/2}\\
+>     &\qquad + 2 \cdot 1 \cdot \left( -1 \right) \cdot 5.5\times 10^{6}\ \frac{\mathrm{J}^{2}}{\mathrm{kg}_{\mathrm{w}}^{2}} \Big]^{1/2} \\
 >     &= 4400\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
@@ -611,6 +611,11 @@ What goes into a property's uncertainty:
 >
 > These have an arbitrary zero, so a source states no uncertainty for them. kiloJoule takes theirs as the source's figure for heat capacity (the middle of the figures it states), of the value measured from the zero: CoolProp's own reference state for a real fluid, and 25 °C for an ideal gas, which leaves an enthalpy of formation out. A difference of two is then uncertain by that fraction of itself, wherever the zero is. One enthalpy's own uncertainty still depends on its zero, as the enthalpy does.
 
+> [!note] Saturated states
+>
+> - A quality typed as `0.0` or `1.0` is exact: it names saturated liquid or saturated vapor, and isn't a measurement. Any other quality is uncertain as it's typed, and so is one given an `uncertainty=`.
+> - Near saturation a temperature and a pressure depend on each other, so the two don't fix the state. If a lookup's temperature and pressure are within their uncertainty of saturation, kiloJoule warns that the state could be liquid or vapor, and gives the uncertainty of the phase that the two values are in. For a saturated state, give one of them and the quality.
+
 [Uncertainty data](uncertainty-data.md) lists every figure: for each source, where it was read (the source itself, its abstract, or another publication quoting it), and each figure with the property, phase and range it's stated for, then kiloJoule's own estimates. The figures were collected in one pass and spot-checked, so check one against its source before a result depends on it. They're in the package, in `kilojoule/_uncertainty/data/reported.json`.
 
 Not covered: the critical region, where sources say only that uncertainties are much larger; `kj.Mixture` and the humid-air and ideal-gas models' own error (an ideal gas isn't uncertain in how ideal it is); and the molar masses and the constants, which are exact here. How accurate a correlation of the formula library is has a [section of its own](#correlations).
@@ -709,7 +714,7 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 >
 > $$
 > \begin{aligned}
->   \overline{Nu}_{D} &=    0.023  \cdot  {Re_{D}}^{\frac{ 4 }{ 5 }}   \cdot  {Pr}^{0.4}  \\
+>   \overline{Nu}_{D} &=    0.023  \cdot  {Re_{D}}^{\frac{ 4 }{ 5 }}   \cdot  {Pr}^{0.4} \\
 >     &=   0.023  \cdot  {\left(5.0{\color{gray}{0}}\times 10^{4} \right)}^{\frac{ 4 }{ 5 }}   \cdot  {0.70{\color{gray}{5}}}^{0.4} \\
 >     &= 1{\color{#CC5F14}{14}}{\color{gray}{.86}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.19}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 29_{\mathrm{corr}}}}}
 > \end{aligned}
@@ -720,7 +725,7 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 > $$
 > \begin{aligned}
 >   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} } \\
->     &= \frac{  1{\color{#CC5F14}{14}}{\color{gray}{.86}}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} }\\
+>     &= \frac{  1{\color{#CC5F14}{14}}{\color{gray}{.86}}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} } \\
 >     &= \left(1{\color{#CC5F14}{51}}{\color{gray}{.04}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.98}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 38_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
@@ -812,7 +817,7 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 > $$
 > \begin{aligned}
 >   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} } \\
->     &= \frac{  1{\color{gray}{15}}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} }\\
+>     &= \frac{  1{\color{gray}{15}}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} } \\
 >     &= \left(1{\color{gray}{51}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 38}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
@@ -865,7 +870,7 @@ area = kj.Integral(T - T_inf, (x, 0*L, L))
 >
 > $$
 > \begin{aligned}
->   T &=  T_{\infty} +  \left(  T_{b} - T_{\infty}  \right)  \cdot  \mathrm{ exp }\left(  -m_{\mathrm{fin}}  \cdot  x  \right)  \\
+>   T &=  T_{\infty} +  \left(  T_{b} - T_{\infty}  \right)  \cdot  \mathrm{ exp }\left(  -m_{\mathrm{fin}}  \cdot  x  \right) \\
 >     &= 20{\color{gray}{.0}}\ \mathrm{{}^{\circ}C} +  \left(  100{\color{gray}{.0}}\ \mathrm{{}^{\circ}C} - 20{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right)  \cdot  \mathrm{ exp }\left(  -\left( 2.5{\color{gray}{0}}\ \frac{1}{\mathrm{m}} \right)  \cdot  x  \right) \\
 >     &= \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
@@ -880,7 +885,7 @@ area = kj.Integral(T - T_inf, (x, 0*L, L))
 > $$
 > \begin{aligned}
 >   \mathrm{slope} &=  \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = L } \\
->     &= \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = 0.20{\color{gray}{0}}\ \mathrm{m} }\\
+>     &= \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = 0.20{\color{gray}{0}}\ \mathrm{m} } \\
 >     &= \left(-121{\color{gray}{.31}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.44}}}\right)\ \frac{\mathrm{K}}{\mathrm{m}}
 > \end{aligned}
 > $$
@@ -888,7 +893,7 @@ area = kj.Integral(T - T_inf, (x, 0*L, L))
 > $$
 > \begin{aligned}
 >   \mathrm{area} &=  \int_{  0  \cdot  L  }^{ L } \left(  T - T_{\infty}  \right) \thinspace\mathrm{d} x \\
->     &= \int_{  0  \cdot  0.20{\color{gray}{0}}\ \mathrm{m}  }^{ 0.20{\color{gray}{0}}\ \mathrm{m} } \left(  \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} - 20{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right) \thinspace\mathrm{d} x\\
+>     &= \int_{  0  \cdot  0.20{\color{gray}{0}}\ \mathrm{m}  }^{ 0.20{\color{gray}{0}}\ \mathrm{m} } \left(  \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} - 20{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right) \thinspace\mathrm{d} x \\
 >     &= \left(12.5{\color{gray}{91}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.055}}}\right)\ \mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}
 > \end{aligned}
 > $$
@@ -1042,7 +1047,7 @@ K @ d == F
 >   K &=  \begin{pmatrix}k_{1} + k_{2} & -k_{2} \\
 > -k_{2} & k_{2}\end{pmatrix} \\
 >     &= \begin{pmatrix}3{\color{gray}{.00}} & -1{\color{gray}{.00}}\\ 
-> -1{\color{gray}{.00}} & 1{\color{gray}{.00}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}\\
+> -1{\color{gray}{.00}} & 1{\color{gray}{.00}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \\
 >     &= \begin{pmatrix}3{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}} & -1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\\ 
 > -1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}} & 1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}
 > \end{aligned}
@@ -1141,7 +1146,7 @@ Delta_T = T_hot - T_cold
 >
 > $$
 > \begin{aligned}
->   \Delta{}T &=   T_{\mathrm{hot}} - T_{\mathrm{cold}}  \\
+>   \Delta{}T &=   T_{\mathrm{hot}} - T_{\mathrm{cold}} \\
 >     &=  80{\color{gray}{.00}}\ \mathrm{{}^{\circ}C} - 20{\color{gray}{.00}}\ \mathrm{{}^{\circ}C} \\
 >     &= \left(60{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.3}}}\right)\ \mathrm{\Delta {}^{\circ}C}
 > \end{aligned}
@@ -1189,6 +1194,72 @@ print(f"scatter of the points about the line: {correction.scatter:.4f} °C")
 <!-- kj:end -->
 
 The covariance comes from how far the points scatter about the fit, whatever digits the data were typed with. `sigma=` gives each reference value's uncertainty instead, as a number or one for each point, or `sigma="own"` uses the uncertainties the reference values have. `repeatability="scatter"` gives each later reading the points' scatter as an uncertainty of its own. A function of your own needs `start=[...]`, a first guess of its coefficients.
+
+## On a plot
+
+Plot quantities, not their magnitudes, and the uncertainty is drawn: error bars on points, and a band along a curve. It works with Matplotlib's own `plot` and `scatter`, and on kiloJoule's [property diagrams](property-diagrams.md#error-bars).
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+mdot = Quantity(0.50, "kg/s", uncertainty=0.03)
+rho = Quantity(998, "kg/m^3")
+
+def pressure_drop(D):
+    """Pressure drop in 30 m of pipe with a friction factor of 0.02"""
+    return (0.02*Quantity(30, "m")/D*8*mdot**2/(np.pi**2*rho*D**4)).to("kPa")
+
+D_range = Quantity(np.linspace(20, 40, 101), "mm")
+D_test = Quantity([22, 26, 30, 36], "mm", uncertainty=0.3)
+dp_test = Quantity([25, 9.6, 5.1, 1.9], "kPa", uncertainty=[2.5, 1, 0.6, 0.4])
+
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(D_range, pressure_drop(D_range), label="calculated")
+ax.plot(D_test, dp_test, "o", label="measured")
+ax.set_xlabel("Inside diameter (mm)")
+ax.set_ylabel("Pressure drop (kPa)")
+ax.legend();
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/uncertainty-27.png)
+<!-- kj:end -->
+
+- **A line with markers** is a set of points. Each gets error bars, one uncertainty long each way.
+- **A line without markers** is a curve. Its points aren't uncertain one by one: the flow rate above moves the whole curve up or down, and the band is how far. An error that moves a point *along* the curve doesn't widen it.
+- **Both are the whole uncertainty.** Where a value came through a [correlation](#correlations), its bar or band includes the correlation's own, unless that's off.
+- **Bars lean** where one value of a point follows the other. A point calculated from its own x value, such as `ax.plot(D_1, pressure_drop(D_1), "o")`, has a bar along the curve, for the diameter's part, and an upright one for the rest.
+
+How they're drawn is the setting `display.error_bars`, for a notebook (`kj.setup(..., display={"error_bars": "cross"})`), or `error_bars=` in one call to `plot` or `scatter`:
+
+| `error_bars` | What's drawn |
+| --- | --- |
+| `"leaning"` | bars along the ways a point can move (the default). Where its two values have nothing in common, that's a level bar and an upright one |
+| `"cross"` | always a level bar and an upright one, each the whole uncertainty of its value |
+| `"ellipse"` | an ellipse around the point |
+| `"hide"` | no error bars, and no bands. In a call, `False` does the same |
+
+The bars are gray, so the points stand out. The setting `display.error_bar_style`, or `error_bar_style=` in one call, changes how they look with Matplotlib's keywords `color`, `linewidth`, `linestyle` and `alpha`. A keyword that isn't given stays as it was:
+
+```python
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(D_test, dp_test, "o", error_bar_style={"color": "match", "linewidth": 2})
+ax.set_xlabel("Inside diameter (mm)")
+ax.set_ylabel("Pressure drop (kPa)");
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/uncertainty-28.png)
+<!-- kj:end -->
+
+`"match"` is the points' own color. A band always has its curve's color, lighter, so that it's clear whose it is.
+
+An exact value has none, and neither has a plain number: `x.magnitude` leaves the uncertainty out. Bar charts and plots in three dimensions don't show it. [How uncertainty is calculated](uncertainty-theory.md#11-whats-reported) has the equations.
 
 ## Reading it
 
@@ -1255,7 +1326,7 @@ A_wall = L_wall*W_wall
 >
 > $$
 > \begin{aligned}
->   A_{\mathrm{wall}} &=   L_{\mathrm{wall}}  \cdot  W_{\mathrm{wall}}  \\
+>   A_{\mathrm{wall}} &=   L_{\mathrm{wall}}  \cdot  W_{\mathrm{wall}} \\
 >     &=  2.5{\color{gray}{0}}\ \mathrm{m}  \cdot  0.5\ \mathrm{m} \\
 >     &= \left(1.25{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.005}}}\right)\ \mathrm{m}^{2}
 > \end{aligned}

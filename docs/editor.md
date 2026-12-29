@@ -194,7 +194,7 @@ Open **Settings** at the bottom of the side bar. It shows which profile the note
 |---|---|
 | **What calculations show** | the [stages of a calculation](calculations.md): the symbolic equation, the numbers substituted and the result; significant figures; how vectors are written |
 | **Solver and optimizer** | whether [the solver](solver.md) works in every cell, its method and its time limit, where the solution is written, and how [the optimizer](optimizer.md) searches |
-| **Uncertainty** | where [uncertainties](uncertainty.md) are shown, how they're written and how uncertain digits are colored, and which values have one: typed numbers, property values, correlations, a differential equation's solution |
+| **Uncertainty** | where [uncertainties](uncertainty.md) are shown, how they're written and drawn on a plot, how uncertain digits are colored, and which values have one: typed numbers, property values, correlations, a differential equation's solution |
 
 Beside each is its value now and what gives it: `setup()`, the profile, or your own file. What you pick is written into the notebook's `setup()` line, and it applies when that cell runs again, which the message offers to do. `setup()` empties the states and processes tables, so run the cells below it again too. The list also has **Take it out of setup()**, for a setting written there, and a way to the file and line, for one that's from a file.
 

@@ -1358,7 +1358,7 @@ class Properties(PropertyNames, SubstanceUnits):
             units (default: this object's)
         :param **kwargs: passed on to
             :class:`~kilojoule.plotting.PropertyPlot`: ``log_x=``,
-            ``caption=``
+            ``caption=``, ``error_bars=``, ``error_bar_style=``
         :returns: the diagram
         """
         unit_system = unit_system or self.unit_system

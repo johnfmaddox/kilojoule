@@ -117,7 +117,7 @@ def test_finding_them():
 
 def test_a_snippet_shows_its_code_and_example():
     shown = kj.snippets.get("line_plot")._repr_markdown_()
-    assert "ax.plot(x.to('mm').magnitude" in shown and "${" not in shown
+    assert "ax.plot(x.to('mm'), T_fin.to('degC'))" in shown and "${" not in shown
     assert "To try it, run this first:" in shown
 
 

@@ -250,6 +250,8 @@ display(Markdown("\n".join(_rows)))
 | `display.numeric` | what a calculation shows of the numbers substituted, the n of display.show in words: 'hide', 'values' or 'factors' (with unit conversions as factors) | `'factors'` |
 | `display.result` | whether a calculation shows its result, the r of display.show in words: 'hide' or 'show' | `'show'` |
 | `display.uncertainty` | where uncertainties are shown, the u and U of display.show in words: 'hide', or any of 'terms' (the values substituted), 'result' (and a value printed or typed in) and 'details' (how the result's is calculated), as in 'result,details' | `'hide'` |
+| `display.error_bars` | how a plot shows the uncertainty of its points: 'leaning' bars, which lean where one value of a point follows the other (along the saturation line, for a saturated state), a 'cross' of a level and an upright bar, an 'ellipse', or 'hide', which leaves out a curve's band too; error_bars= says otherwise for one plot | `'leaning'` |
+| `display.error_bar_style` | how a plot's error bars look, as Matplotlib keywords: color, linewidth, linestyle and alpha; the color 'match' is the points' own; error_bar_style= says otherwise for one plot | `{'color': 'gray', 'linewidth': 1.25}` |
 | `display.unknown_show` | how a `%%kilojoule` line that uses an unknown is shown (s, n, r letters), unless its #[show=...] says otherwise; None shows it as the cell's other lines | `'s'` |
 | `display.equation_show` | how a shown equation (a `%%kilojoule` #= line, or Equation(...)) is shown (s, n letters), unless its #[show=...] or show= says otherwise | `'s'` |
 | `display.differential` | how the d of a differential on a `%%kilojoule` #= line (d(T)) is set: 'upright' (ISO 80000-2) or 'italic' | `'upright'` |

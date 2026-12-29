@@ -1114,6 +1114,8 @@ _OWN = """\
 # uncertainty = "result"         # show uncertainties: "hide", or any of "terms,result,details"
 # uncertainty_form = "relative"  # as a percentage: "absolute" or "relative"
 # uncertainty_digits = 2         # digits an uncertainty is rounded to: 1 or 2
+# error_bars = "cross"           # on plotted points: "leaning", "cross", "ellipse" or "hide"
+# error_bar_style = { color = "match" }  # the points' own color; also linewidth, linestyle, alpha
 
 [styles]
 # result = { color = "purple" }

@@ -24,6 +24,14 @@
     arbitrary zero: theirs is taken as the heat capacity's, of the value
     measured from that zero.
 
+    Two things are particular to a saturated state. A quality typed as 0
+    or 1 names saturated liquid or saturated vapor, and isn't a
+    measurement, so it's exact (:func:`naming_a_phase`). And a temperature
+    and a pressure within their uncertainty of saturation could be either
+    side of it, where the properties jump: what's found is how far the
+    value may be off in the phase it's in (:func:`_in_one_phase`), with a
+    warning that the two don't fix the state.
+
     A value found backwards, from a property the equation calculates
     (``T(p=p_2, s=s_1)``, ``h(p=p_2, s=s_1)``), has the uncertainty of
     that property too: the lookup is evaluated with it shifted by its
@@ -41,7 +49,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
+import warnings
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, NamedTuple, TYPE_CHECKING
@@ -709,6 +719,117 @@ def clear_notes() -> None:
     _NOTES.clear()
 
 
+# --------------------------------------------------------------- saturated states
+
+
+def naming_a_phase(quality: Any) -> Any:
+    """`quality` with no uncertainty where it's 0 or 1 and its only
+    uncertainty is its last digit's: written so, it names saturated liquid
+    or saturated vapor. One given with ``uncertainty=`` keeps it."""
+    spread = _core.spread_of(quality)
+    if spread is None or any(cause.kind != "typed" for cause in spread.causes()):
+        return quality
+    try:
+        value = quality.to("")._magnitude
+    except Exception:  # not a quality
+        return quality
+    named = (value == 0) | (value == 1)
+    if not np.any(named):
+        return quality
+    if np.ndim(value) == 0:
+        return _core.without(quality)
+    kept = Spread({cause: np.where(named, 0.0, change) for cause, change in spread.shared.items()},
+                  tuple((cause, index, np.where(named, 0.0, change)) for cause, index, change in spread.own))
+    return _core.attach(_core.without(quality), kept if np.any(kept.size()) else None)
+
+
+def _with_phases_named(args, kwargs):
+    """A lookup's arguments, with a quality of 0 or 1 naming a phase"""
+    from ..aliases import keywords
+
+    def is_quality(key, value):
+        return _core.spread_of(value) is not None and next(iter(keywords({key: value}))) == "x"
+
+    return (tuple(naming_a_phase(a) if getattr(a, "property_symbol", None) == "x" else a for a in args),
+            {k: naming_a_phase(v) if is_quality(k, v) else v for k, v in kwargs.items()})
+
+
+@lru_cache(maxsize=512)
+def _saturation_pressure(fluid: str, T: float, quality: int) -> float:
+    """The pressure of saturated liquid (0) or vapor (1) at `T` in K, in
+    Pa; ``nan`` where there's none"""
+    from ..realfluid import _CP
+
+    try:
+        return float(_CP.PropsSI("P", "T", T, "Q", quality, fluid))
+    except Exception:
+        return float("nan")
+
+
+def _side(fluid, T, p):
+    """Which side of saturation each temperature (K) and pressure (Pa) is
+    on: 1 for liquid, -1 for vapor, 0 for neither, as above the critical
+    temperature"""
+    T, p = np.broadcast_arrays(np.asarray(T, dtype=float), np.asarray(p, dtype=float))
+    bubble, dew = (np.reshape([_saturation_pressure(fluid, float(t), q) for t in T.flat], T.shape) for q in (0, 1))
+    return np.where(p >= bubble, 1, np.where(p <= dew, -1, 0))
+
+
+def _in_one_phase(obj, call, args, kwargs) -> tuple[Callable, str | None]:
+    """`call`, a real fluid's lookup, for finding its uncertainty at a
+    temperature and pressure: where raising or lowering one of them by its
+    uncertainty takes the state across saturation, it gives ``nan`` there,
+    so that only the change on the state's own side counts
+
+    Returned with what to warn about, ``None`` for a state that's far
+    enough from saturation, whose lookup is `call` itself."""
+    fluid = obj._coolprop
+    given = obj._update_kwargs(args, kwargs)
+    T, p = given.get("T"), given.get("p")
+    if not isinstance(fluid, str) or not (_core.is_quantity(T) and _core.is_quantity(p)):
+        return call, None
+
+    def side(T, p):
+        return _side(fluid, T.to("K")._magnitude, p.to("Pa")._magnitude)
+
+    here = side(T, p)
+    crossing = np.zeros(np.shape(here), dtype=bool)
+    for value, other, order in ((T, p, 1), (p, T, -1)):
+        spread = _core.spread_of(value)
+        for sign in (1.0, -1.0) if spread is not None else ():
+            there = side(*(_core.shifted(value, sign*spread.size()), other)[::order])
+            crossing = crossing | ((here != 0) & (there == -here))
+    if not np.any(crossing):
+        return call, None
+
+    def kept(*args, **kwargs):
+        value = call(*args, **kwargs)
+        given = obj._update_kwargs(args, kwargs)
+        crossed = side(given["T"], given["p"]) == -here
+        if not np.any(crossed & (here != 0)):
+            return value
+        return value.__class__(np.where(crossed & (here != 0), np.nan, value._magnitude)[()], value._units)
+
+    return kept, _near_saturation(obj, T, p, here, crossing)
+
+
+def _near_saturation(obj, T, p, here, crossing) -> str:
+    """Says that a temperature and a pressure don't fix the state, for the
+    first state they don't"""
+    first = np.unravel_index(int(np.argmax(crossing)), np.shape(crossing))
+    at = " and ".join(f"{np.broadcast_to(v._magnitude, np.shape(crossing))[first]:.6g} {v.units:~P}" for v in (T, p))
+    phase, other = ("liquid", "vapor") if here[first] > 0 else ("vapor", "liquid")
+    return (
+        f"{_subject(obj)} at {at} is within the uncertainty of those values "
+        f"of being saturated, so it could be {phase} or {other}: near saturation a temperature and a pressure depend "
+        f"on each other and don't fix the state. The uncertainty of its properties is that of {phase}. For a "
+        "saturated state, give one of the two and the quality: 0 for saturated liquid, 1 for saturated vapor.")
+
+
+#: kiloJoule's folder: a warning points at the notebook's line, not at one in it
+_KILOJOULE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
 def of_lookup(obj: Any, name: str, call: Callable, args: tuple, kwargs: dict,
               result: Quantity | str | dict[str, float]) -> Quantity | str | dict[str, float]:
     """`result`, the value of property `name` that ``call(*args,
@@ -717,8 +838,20 @@ def of_lookup(obj: Any, name: str, call: Callable, args: tuple, kwargs: dict,
     if not _core.is_quantity(result) or not _core.is_numeric(result._magnitude):
         return result
     spread = None
+    try:
+        args, kwargs = _with_phases_named(args, kwargs)
+    except Exception as error:  # an uncertainty never stops a calculation
+        logger.debug("a lookup's quality couldn't be read: %s", error, exc_info=True)
     if _core.tracked_in(*args, *kwargs.values()):
-        new = _core.through(call, args, kwargs, result, _package.dimensionless, elementwise=True,
+        perturb, message = call, None
+        if _model(obj) == "equation of state":
+            try:
+                perturb, message = _in_one_phase(obj, call, args, kwargs)
+            except Exception as error:
+                logger.debug("which side of saturation a lookup is on couldn't be found: %s", error, exc_info=True)
+        if message is not None:
+            warnings.warn(message, _core.UncertaintyWarning, skip_file_prefixes=(_KILOJOULE,))
+        new = _core.through(perturb, args, kwargs, result, _package.dimensionless, elementwise=True,
                             what=f"{_subject(obj)}'s {name.replace('_', ' ')}")
         spread = _core.spread_of(new)
     if _package.properties:

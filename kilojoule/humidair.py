@@ -962,7 +962,7 @@ class Properties(PropertyNames):
             units (default: this object's)
         :param **kwargs: passed on to
             :class:`~kilojoule.plotting.PropertyPlot`: ``log_x=``,
-            ``caption=``
+            ``caption=``, ``error_bars=``, ``error_bar_style=``
         :returns: the diagram
         """
         unit_system = unit_system or self.unit_system
@@ -1114,6 +1114,8 @@ class Properties(PropertyNames):
 
         if redraw or not cache:
             self.cached_psychrometric_chart.cache_clear()
+        if kwargs.get("error_bar_style"):  # what the chart is kept by has to be hashable
+            kwargs["error_bar_style"] = tuple(dict(kwargs["error_bar_style"]).items())
 
         psych = self.cached_psychrometric_chart(
             Tmin,

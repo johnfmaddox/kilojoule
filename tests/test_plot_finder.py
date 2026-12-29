@@ -124,12 +124,12 @@ def test_a_curves_code_runs_and_draws_what_the_view_drew():
     names = {"kj": kilojoule, "Quantity": Quantity}
     exec(code.replace("plt.show()", ""), names)
     line = names["ax"].lines[0]
-    assert len(line.get_xdata()) == 101 and f"{line.get_ydata()[0]:.0f}" == f"{kilojoule.solid.Properties('copper').k(T=Quantity(100, 'K')).magnitude:.0f}"
+    assert len(line.get_xdata()) == 101 and f"{line.get_ydata(orig=False)[0]:.0f}" == f"{kilojoule.solid.Properties('copper').k(T=Quantity(100, 'K')).magnitude:.0f}"
     plt.close("all")
     # with what the notebook has left out, and a fluid's pressure
     have = ["import numpy as np\nimport matplotlib.pyplot as plt\nwater = kj.realfluid.Properties('water')"]
     fluid = text_of(plots.code(curve, {"substance": "water", "property": "k", "from": "300", "to": "600"}, "kj", have, {"np", "plt", "kj"}))
     assert fluid.startswith('T_plot = Quantity(np.linspace(300, 600, 101), "K")\np_plot = Quantity(1, "atm")\n')
-    assert "water.thermal_conductivity(temperature=T_plot, pressure=p_plot).magnitude" in fluid
+    assert "ax.plot(T_plot, water.thermal_conductivity(temperature=T_plot, pressure=p_plot))" in fluid
     exec(fluid.replace("plt.show()", ""), {**names, "np": __import__("numpy"), "plt": plt, "water": kilojoule.realfluid.Properties("water")})
     plt.close("all")

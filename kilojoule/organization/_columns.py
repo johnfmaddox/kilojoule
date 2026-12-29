@@ -16,6 +16,7 @@ from ..units import (
 )
 from ..common import preferred_units_from_symbol, display_temperature
 from .._showcalc import unknowns as _unknowns
+from .._uncertainty._properties import naming_a_phase
 from ..references import _sources
 from . import logger
 
@@ -170,6 +171,8 @@ class Column:
         enthalpy in kJ/kg_water and air's in kJ/kg_a."""
         if isinstance(value, Quantity):
             result = to_keeping_substance(value, self.units)
+            if self.property_symbol == "x":  # a quality of 0 or 1 names saturated liquid or vapor: it's exact
+                result = naming_a_phase(result)
         else:
             # a plain number is in the units the column is shown in
             result = Quantity(value, self.shown_units).to(self.units)

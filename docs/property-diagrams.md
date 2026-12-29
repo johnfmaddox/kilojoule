@@ -1,6 +1,6 @@
 ---
 title: Property diagrams
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # Property diagrams
@@ -87,6 +87,56 @@ pv.plot_process(kj.states[4], kj.states[1], path="isobaric");
 - **A real fluid** (`kj.realfluid`) draws its saturation dome. `saturation=False` leaves it out.
 - **An ideal gas** (`kj.idealgas`) has the same diagrams, with no dome.
 - **Units of your own:** `water.property_diagram(x="s", y="T", y_units="K")`.
+
+## Error bars
+
+A state whose values have an [uncertainty](uncertainty.md) gets error bars. Most are shorter than the mark for the state, so these pressures and temperatures are more uncertain than usual:
+
+```python
+Ts = water.Ts_diagram()
+p_sat = Quantity(400, "kPa", uncertainty=120)
+for x, name in [(0, "saturated liquid"), (1, "saturated vapor")]:
+    Ts.plot_point(water.s(p=p_sat, x=x), water.T(p=p_sat, x=x), label=name, label_loc="east")
+T_in, p_in = Quantity(420, "degC", uncertainty=30), Quantity(3, "MPa", uncertainty=0.5)
+Ts.plot_point(water.s(T=T_in, p=p_in), T_in, label="superheated", label_loc="east");
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![Temperature-Specific Entropy Diagram for water](_static/guides/property-diagrams-3.png)
+>
+> *Temperature-Specific Entropy Diagram for water*
+<!-- kj:end -->
+
+The bars lean where one value of a point follows the other. The temperature and the entropy of the saturated states both come from the pressure, so an error in the pressure moves them along the saturation line, and that's where their bars lie. The superheated state's leaning bar is how far it moves with its temperature, and its level bar is what's uncertain in its entropy at a fixed temperature: the pressure's part, and the equation of state's.
+
+`error_bars=` draws them another way, for a whole diagram or for one point:
+
+| `error_bars=` | What's drawn |
+| --- | --- |
+| `"leaning"` | the bars above (the default) |
+| `"cross"` | a level bar and an upright bar, each the whole uncertainty of its value, whatever the two have in common |
+| `"ellipse"` | the ellipse that the leaning bars are two diameters of |
+| `"hide"` or `False` | nothing |
+
+```python
+Ts = water.Ts_diagram(error_bars="ellipse")
+Ts.plot_point(water.s(T=T_in, p=p_in), T_in, label="3")
+Ts.plot_point(water.s(p=p_sat, x=1), water.T(p=p_sat, x=1), label="4", error_bars="cross");
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![Temperature-Specific Entropy Diagram for water](_static/guides/property-diagrams-4.png)
+>
+> *Temperature-Specific Entropy Diagram for water*
+<!-- kj:end -->
+
+The bars are gray. `error_bar_style=` gives them another look, as Matplotlib keywords: `error_bar_style={"color": "red", "linewidth": 2}`, or `{"color": "match"}` for the color of the point.
+
+`plot_state`, `plot_states` and `plot` take both too, and `kj.params["display.error_bars"] = "cross"` or `kj.params["display.error_bar_style"] = {"color": "match"}` sets one for a notebook. Other plots have the same bars: see [Uncertainty](uncertainty.md#on-a-plot).
 
 ## The path of a process
 

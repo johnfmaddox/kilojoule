@@ -126,6 +126,7 @@ What a color told apart is then told apart some other way:
 | a style of yours with a mark or a decoration too | both | the mark or the decoration |
 | `shaded` | its color | light gray |
 | the lines of a plot | colors | grays with different dashes |
+| [error bars](uncertainty.md#on-a-plot) you set a color for | that color | gray |
 | a temperature map ([Conduction on a grid](conduction.md)) | a color map | from black to white |
 | the parts of the [figure style](figures.md) | colors | grays: arrows differ by shape, materials by pattern |
 

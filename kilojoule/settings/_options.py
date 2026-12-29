@@ -127,6 +127,11 @@ GROUPS = (
             Choice("fade", "lighter the less certain they are"),
             Choice("underline", "underlined where only a correlation's"),
             Choice("plain", "plain", "Each ± is gray"))),
+        Option("display.error_bars", "On a plot", (
+            Choice("leaning", "leaning bars", "They lean where one value of a point follows the other; a curve has a band"),
+            Choice("cross", "upright and level bars", "A curve has a band"),
+            Choice("ellipse", "an ellipse", "A curve has a band"),
+            Choice("hide", "hidden", "A curve's band too"))),
         Option("uncertainty.typed", "A number typed with a decimal point", (
             Choice("last digit", "± 1 in its last digit", "2.5 is ± 0.1"),
             Choice("half digit", "± half of its last digit", "2.5 is ± 0.05"),

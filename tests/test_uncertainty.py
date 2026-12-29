@@ -604,6 +604,52 @@ def test_a_lookups_inputs_are_perturbed():
     assert float(u(water.h(T=T, p=p))) > float(u(h))  # with the source's too
 
 
+def test_a_quality_of_0_or_1_names_a_phase():
+    water = kj.realfluid.Properties("Water", unit_system="kSI")
+    T = Quantity(45, "degC")
+    named = water.v(T=T, x=Quantity(1, ""))
+    assert float(u(water.v(T=T, x=Quantity(1.0, "")))) == pytest.approx(float(u(named)))
+    assert float(u(water.v(T=T, quality=Quantity(0.0, "")))) == pytest.approx(float(u(water.v(T=T, x=Quantity(0, "")))))
+    # any other, and one said to be uncertain, still is
+    assert float(u(water.v(T=T, x=Quantity(0.9, "")))) > 1
+    assert float(u(water.v(T=T, x=Quantity(1.0, "", uncertainty=0.01)))) > 5*float(u(named))
+    # each element of an array on its own
+    several = u(water.v(T=T, x=Quantity([0.0, 0.5, 1.0], "")))
+    assert several[0] < 1e-5 and several[1] > 1 and several[2] < 0.01
+    # in a table of states too, and only for a quality
+    states = kj.QuantityTable()
+    states[1, "x"], states[2, "x"], states[1, "v"] = Quantity(1.0, ""), Quantity(0.9, ""), Quantity(1.0, "m^3/kg")
+    assert states[1, "x"].is_exact and float(u(states[2, "x"])) == pytest.approx(0.1)
+    assert float(u(states[1, "v"])) == pytest.approx(0.1)
+
+
+def test_a_temperature_and_pressure_at_saturation_do_not_fix_the_state():
+    water = kj.realfluid.Properties("Water", unit_system="kSI")
+    p = Quantity(10.0, "kPa")  # saturated at 45.8 °C
+
+    def entropy(T, **uncertainty):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            s = water.s(T=Quantity(T, "degC", **uncertainty), p=p)
+        return s, [str(w.message) for w in caught if issubclass(w.category, kj.UncertaintyWarning)]
+
+    # the uncertainty is that of the phase it's in, not of a jump to the other
+    vapor, said = entropy(45.9, uncertainty=0.1)
+    assert float(u(vapor)) < 0.03 and vapor.magnitude > 8
+    assert "45.9 °C and 10 kPa" in said[0] and "could be vapor or liquid" in said[0] and "the quality" in said[0]
+    liquid, said = entropy(45.7, uncertainty=0.1)
+    assert float(u(liquid)) < 0.005 and "could be liquid or vapor" in said[0]
+    # away from saturation nothing changes, and nothing is said
+    for T in (44, 47):
+        assert entropy(T, uncertainty=0.1)[1] == []
+    several, said = entropy([44, 45.9, 47], uncertainty=0.1)
+    assert len(said) == 1 and max(u(several)) < 0.03
+    # above the critical temperature there's no saturation
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert float(u(water.s(T=Quantity(400, "degC", uncertainty=1), p=Quantity(25, "MPa", uncertainty=0.1)))) > 0
+
+
 def test_an_estimate_is_noted_as_one():
     kj.setup("thermo", quiet=True)
     air = kj.idealgas.Properties("Air")

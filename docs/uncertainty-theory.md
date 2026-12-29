@@ -7,7 +7,7 @@ updated: 2026-12-29
 
 This page states the method behind [Uncertainty](uncertainty.md): the equations, the algorithms and their constants as kiloJoule implements them, the published methods they follow, where they depart from those, and how they were checked. It's written to be checked. Each rule has its equation, each equation has its source or a short derivation, and the examples are run when the page is built, so the numbers in them are kiloJoule's own.
 
-It describes kiloJoule 0.7. The code is in `kilojoule/_uncertainty`, and its tests are in `tests/test_uncertainty.py`. Numbers in square brackets are the [references](#references) at the end.
+It describes kiloJoule 0.7. The code is in `kilojoule/_uncertainty`, and its tests are in `tests/test_uncertainty.py`. What draws it on plots is `kilojoule/_error_bars.py`. Numbers in square brackets are the [references](#references) at the end.
 
 > [!note] In brief
 >
@@ -362,6 +362,11 @@ All three are the 0.2 % that the source states for heat capacity.
 
 **A state found from a calculated property.** A lookup such as $T(p, s)$ or $h(p, s)$ takes as an input a property the equation calculates. The equation's uncertainty in that property is an uncertainty in the state found from it. kiloJoule evaluates the lookup again with that input shifted by its own source uncertainty (Equation (13) or (14)), and the change is the result's signed change in that cause. For a saturated state given by a quality, the vapor pressure's stated uncertainty is carried the same way.
 
+**At saturation.** Properties jump between liquid and vapor, which first-order propagation can't describe. Two rules keep a jump out of a result:
+
+- A quality typed as 0 or 1 names a phase, so its last digit isn't taken as an uncertainty.
+- For a real fluid at a temperature and a pressure, each perturbed evaluation is compared with the saturation pressure at its temperature. If it's on the other side of saturation from the state itself, it's treated as a side that fails (Section 5), and the change on the state's own side is used alone. A warning says that the two values don't fix the state.
+
 **Estimates.** Where a source states no figure for a kind, kiloJoule's estimate is used: a round figure typical of the sources of that kind that do state one, such as 0.5 % for a density and 5 % for a viscosity from an equation of state. [Uncertainty data](uncertainty-data.md#kilojoules-estimates) lists them.
 
 ### What the model assumes
@@ -574,9 +579,29 @@ and each part propagates by the same law with the same sensitivities, whatever t
 
 **The budget.** `x.uncertainty_budget()` lists, for each cause, $\lvert \delta_l x \rvert$ and its share of the variance, $(\delta_l x)^2 / u^2(x)$. These are the terms $u_i^2(y)$ of the GUM's Equation (11a). For an array, each cause's part is the root of the sum of its squares over the elements.
 
+### On a plot
+
+**A point.** The uncertainties of a plotted point $(x, y)$ and the covariance $u(x, y)$ of Equation (5) define an ellipse. Each is the whole uncertainty, with both parts of Equation (22). Its conjugate diameters are the pairs of bars that describe it completely: with the bars $b_1$ and $b_2$ as vectors from the point, $b_1 b_1^{\top} + b_2 b_2^{\top}$ is the covariance matrix of $x$ and $y$. Of these pairs, kiloJoule draws the one in which a bar follows one of the two values:
+
+$$
+b_1 = \left( u(x), \ \frac{u(x, y)}{u(x)} \right), \qquad b_2 = \left( 0, \ \sqrt{u^2(y) - \frac{u^2(x, y)}{u^2(x)}} \right) \tag{23}
+$$
+
+The first is how far the point moves when $x$ changes by its uncertainty and $y$ follows, and the second is what's left in $y$ at a fixed $x$. With no covariance they're the usual level and upright bars. When $y$ depends on nothing but $x$, the second is zero. For a point whose $x$ follows $y$, the two are exchanged. The value with fewer causes is the one that's followed, since a value calculated from another has the other's causes and its own. With as many causes each, $x$ follows $y$.
+
+The ellipse, where it's asked for, is the points $b_1 \sin\theta + b_2 \cos\theta$ from the plotted one. It reaches one uncertainty each way in $x$ and in $y$. No probability is stated for what's inside it, as none is for a ± (Section 12).
+
+**A curve.** The band is the change of the curve at a fixed $x$. A cause that moves a point by $(\delta_l x, \delta_l y)$ moves the curve there by $\delta_l y - y'(x) \ \delta_l x$, so the band's half-width is
+
+$$
+w(x) = \sqrt{\sum_l \left( \delta_l y - y'(x) \ \delta_l x \right)^2} \tag{24}
+$$
+
+with $y'$ found from the plotted points by central differences. If $x$ doesn't increase or decrease all along the curve and $y$ does, the two are exchanged. If neither does, no band is drawn.
+
 ## 12. Assumptions and limits
 
-1. **First order.** Every result is a first-order estimate. It's exact for linear calculations and good when each function is nearly linear across its inputs' uncertainties ([2], 5.7 and 5.8). It's poor when a relative uncertainty is large (a number typed as `0.1` is 0.1 ± 0.1), near a maximum or minimum, where the first derivative vanishes and the reported uncertainty goes to zero, and across a discontinuity, such as a phase boundary in a property lookup or a correlation that changes form at a transition. Equation (9) across a jump reports half the jump. The Monte Carlo method of [2] is the remedy, and the GUM recommends comparing with it where there's doubt ([2], 8.1).
+1. **First order.** Every result is a first-order estimate. It's exact for linear calculations and good when each function is nearly linear across its inputs' uncertainties ([2], 5.7 and 5.8). It's poor when a relative uncertainty is large (a number typed as `0.1` is 0.1 ± 0.1), near a maximum or minimum, where the first derivative vanishes and the reported uncertainty goes to zero, and across a discontinuity, such as a phase boundary in a property lookup or a correlation that changes form at a transition. Equation (9) across a jump reports half the jump, except at saturation, where Section 6 says what's done. The Monte Carlo method of [2] is the remedy, and the GUM recommends comparing with it where there's doubt ([2], 8.1).
 2. **No shift of the value.** A curved function's mean differs from its value at the inputs' means. kiloJoule reports the value at the inputs, as the GUM's framework does.
 3. **No distributions.** No probability distribution is assigned to any value. There are no degrees of freedom, no Welch-Satterthwaite formula and no coverage factor ([1], Annex G), and the ± is not a coverage interval of a stated probability (Section 3).
 4. **No distinction of random and systematic uncertainties.** Engineering standards carry the two separately through a test [23, 24]. kiloJoule carries one uncertainty for each cause. What it keeps of the distinction is correlation: a cause shared by two values acts on both in the same sense, as a systematic error does.
@@ -601,6 +626,8 @@ The test suite (`tests/test_uncertainty.py`) checks the implementation against i
 | `@`, `kj.inv`, `kj.det`, index notation, a matrix equation | hand formulas and perturbation of numpy's functions | $10^{-6}$ to 2 % |
 | `kj.at`, `kj.d`, `kj.grad`, `kj.Integral` | the closed forms, by the rules of Section 4 | $10^{-4}$ |
 | differential equations, symbolic and numeric, with an unknown found along with the function | the closed-form solution | 2 % |
+| error bars of a point | the point's covariance matrix, by the sum in Section 11 (`tests/test_error_bars.py`) | $10^{-6}$ |
+| the leaning bar of a saturated state | the slope of the saturation line there | 1 % |
 | values given with a covariance | the law of propagation with that covariance, Equation (2) | $10^{-6}$ |
 | a line fitted to calibration data | the GUM's example H.3: intercept, slope, scatter, and the correction at 30 °C with its uncertainty | every figure the GUM gives |
 
