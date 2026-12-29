@@ -835,6 +835,20 @@ test("a notebook's footnotes have the marks its setup() asks for", async () => {
   }
 });
 
+test("the math in a table is found, and a price isn't", async () => {
+  const uri = (/** @type {string} */ name) => vscode.Uri.file(path.join(__dirname, "..", "media", name));
+  const source = fs.readFileSync(uri("tables.js").fsPath);
+  const { parts } = await import(`data:text/javascript;base64,${source.toString("base64")}`);
+  assert.deepStrictEqual(parts("$c_{v}$ [kJ/kg/K]"), ["", "c_{v}", " [kJ/kg/K]"]);
+  assert.deepStrictEqual(parts("$T$ and $\\dot{Q}$"), ["", "T", " and ", "\\dot{Q}", ""]);
+  for (const text of ["from $5 to $6", "$5", "$5-$6", "a \\$5 and \\$6$", "$$", "$ T $"]) assert.deepStrictEqual(parts(text), [text]);
+  // both of VS Code's own renderers are added to: a table comes as Markdown or as HTML
+  const { notebookRenderer } = vscode.extensions.getExtension("johnfmaddox.kilojoule").packageJSON.contributes;
+  const added = Object.fromEntries(notebookRenderer.map((r) => [r.entrypoint.path, r.entrypoint.extends]));
+  assert.strictEqual(added["./media/tables.js"], "vscode.markdown-it-renderer");
+  assert.strictEqual(added["./media/tables-html.js"], "vscode.builtin-renderer");
+});
+
 test("kiloJoule stops while the software is replaced, and what's asked waits", async () => {
   const { kilojoule } = api;
   const { backend } = kilojoule;

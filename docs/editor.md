@@ -234,6 +234,10 @@ The wall is thin.[^bi]
 - A note starts on a line of its own, after a blank line or another note, in the same cell as its mark. To give it more than one paragraph, indent the others by four spaces.
 - A note with no mark in its cell is shown where it is, as it's written, so you can see that it's left over. The PDF leaves it out. A mark with no note is shown as it's written in both.
 
+## Tables
+
+The headings of kiloJoule's tables have their symbols as math, such as `$T$ [K]` in the [states table](tables.md). JupyterLab sets them, and VS Code alone shows them as they're written. With the extension, VS Code sets the math in a table's headings, cells and caption too, in any output or Markdown cell. There's nothing to turn on. A price, such as `$5`, stays as it is.
+
 ## Building and publishing
 
 A second extension, **kiloJoule for Instructors**, builds what students and graders get, publishes it, and helps [grade what comes back](#grading). It has its own icon in the activity bar, so students never see its buttons. Install it after the first one, from its own `.vsix`.

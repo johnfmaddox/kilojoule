@@ -520,6 +520,22 @@
           "extends": "vscode.markdown-it-renderer",
           "path": "./media/footnotes.js"
         }
+      },
+      {
+        "id": "kilojoule.table-math",
+        "displayName": "kiloJoule table headings",
+        "entrypoint": {
+          "extends": "vscode.markdown-it-renderer",
+          "path": "./media/tables.js"
+        }
+      },
+      {
+        "id": "kilojoule.table-math-html",
+        "displayName": "kiloJoule table headings (HTML outputs)",
+        "entrypoint": {
+          "extends": "vscode.builtin-renderer",
+          "path": "./media/tables-html.js"
+        }
       }
     ],
     "taskDefinitions": [
