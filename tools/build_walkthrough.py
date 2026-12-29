@@ -1091,7 +1091,8 @@ def stills(path, count, program):
             subprocess.run(
                 [program, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={folder}/profile",
                  f"--force-device-scale-factor={SCALE}", f"--window-size={STILL_WIDTH},3000",
-                 "--virtual-time-budget=15000", f"--screenshot={shot}", f"{path.resolve().as_uri()}?still={STILL_TALLEST}#{number}"],
+                 "--virtual-time-budget=15000", f"--screenshot={shot}",
+                 f"{path.resolve().as_uri()}?still&tall={STILL_TALLEST}#{number}"],
                 check=True, capture_output=True, timeout=300)
             picture = Image.open(shot).convert("RGB")
         box = ImageChops.difference(picture, Image.new("RGB", picture.size, "white")).getbbox()

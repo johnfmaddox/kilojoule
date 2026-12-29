@@ -9,7 +9,7 @@ Air at 20.0 °C and 1 atm blows along a flat plate 0.500 m long, at a speed meas
 ```python setup
 import kilojoule as kj
 from kilojoule.symbols import *
-kj.setup("heat transfer", T="degC", display={"significant_figures": 5})
+kj.setup("heat transfer", T="degC")
 
 air = kj.realfluid.Properties("air")
 L = Quantity(0.500, "m")      # along the flow

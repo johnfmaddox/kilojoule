@@ -500,7 +500,7 @@ def test_the_page_says_what_its_marks_mean_where_it_has_them(tool):
     assert "\\class{kj-chg}{3}" in steps[1] and steps[1].count('class="kj-part new"') == 1
     assert key(steps[2]) == [] and "kj-part" not in steps[2] and "kj-chg" not in steps[2]
     # MathJax is asked for the package \class is in
-    assert '"[tex]/html"' in page and 'packages: { "[+]": ["html"] }' in page
+    assert '"[tex]/html"' in page and 'packages: { "[+]": ["html", "color"] }' in page
 
 
 def test_a_number_with_digits_set_back_is_one_number(tool):
@@ -537,11 +537,11 @@ def test_in_a_window_of_its_own_a_step_opens_at_what_it_adds(tool):
 
     player = tool.PLAYER.read_text(encoding="utf-8")
     assert 'if (window.parent === window && !asked.has("still") && !asked.has("print")) root.classList.add("fit");' in player
-    assert ".still .kj-out-box, .still .kj-code > pre { position: relative; overflow-y: auto; }" in player
+    assert ".capped .kj-out-box, .capped .kj-code > pre { position: relative; overflow-y: auto; }" in player
     assert '[step.querySelector(".kj-code > pre"), ".ln.new"]' in player
-    assert 'const foot = root.classList.contains("fit") ? window.innerHeight : tallest;' in player
+    assert 'const foot = root.classList.contains("fit") ? window.innerHeight : cap;' in player
     assert 'if (!foot) { box.style.maxHeight = ""; continue; }' in player
-    assert "?still={STILL_TALLEST}#{number}" in inspect.getsource(tool.stills)
+    assert "?still&tall={STILL_TALLEST}#{number}" in inspect.getsource(tool.stills)
     # and a tour's picture is no taller than the window has room for; a deck's page sizes its own slides
     assert 'const alone = step.querySelector(".kj-work.only-pic .kj-pic");' in player
     assert "if (alone && !root.dataset.kjSlides) {" in player

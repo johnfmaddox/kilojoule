@@ -356,7 +356,7 @@ A step taller than a page runs on to the next, and the build says so. The last s
 
 To put a walkthrough in a page of your own, use a frame: `<iframe class="kj-walkthrough" src="…/NAME.html">`. For the frame to fit each step's height, the page also needs the few lines of [walkthrough-frame.js](https://github.com/johnfmaddox/kilojoule/blob/devel/docs/_static/walkthrough-frame.js), which these docs load on every page. The front page has the same walkthrough.
 
-`NAME.html?play` starts playing when it's opened. `NAME.html?play&loop`, which the front page uses, plays over and over while it's in view, and stops for good when a reader presses a button. Its frame keeps the tallest step's height, so the page around it stays still. It doesn't start by itself on a computer set to reduce motion.
+`NAME.html?play` starts playing when it's opened. `NAME.html?play&loop` plays over and over while it's in view, and stops for good when a reader presses a button, as on the front page. Its frame keeps the tallest step's height, so the page around it stays still. When one step is much longer than the rest, `&tall=1480` limits the height, in pixels: in a step past it, the panels are scrolled to what the step adds, and a reader can scroll them. It doesn't start by itself on a computer set to reduce motion.
 
 ## Not here yet
 
