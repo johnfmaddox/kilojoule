@@ -867,9 +867,11 @@ A function solved with `quick` is exact, and so are its values. `%%kilojoule --u
 
 | Setting | What it does |
 | --- | --- |
-| `uncertainty.typed` | `"last digit"` (default): 2.5 is ±0.1. `"half digit"`: ±0.05. `"exact"`: a typed number has none |
+| `uncertainty.typed` | `"last digit"` (default): 2.5 is ±0.1. `"half digit"`: ±0.05. `"GUM"`: ±0.029, the standard uncertainty the GUM gives a rounded number. `"exact"`: a typed number has none |
 | `uncertainty.properties` | `False`: a property value has only its inputs' uncertainty |
 | `uncertainty.track` | `False`: nothing is followed, and every value is exact |
 | `uncertainty.slow` | `False`: the uncertainties that take solving again aren't found |
+
+With `"GUM"`, a typed number is taken to be rounded, so its true value is equally likely to be anywhere within half of its last digit either way. The standard uncertainty of that is the digit divided by √12, or 0.29 of it. It's a standard uncertainty (one standard deviation), about a third of the default's, so give your other uncertainties as standard uncertainties too. A property source's figure is used as the source states it, which is usually about twice a standard uncertainty. A value is still rounded where its uncertainty is, so `2.5` is shown as 2.50 ± 0.03.
 
 These change what a result's uncertainty is, so they go in a notebook's `kj.setup(uncertainty={...})` or in a profile, where a reader can see them, and not in your own `kilojoule.toml`. For five figures on every value, as in kiloJoule 0.6, set `display.significant_figures = 5`.

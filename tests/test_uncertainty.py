@@ -134,6 +134,11 @@ def test_the_uncertainties_packages_numbers_are_taken():
 def test_typed_is_a_setting():
     with params.context(uncertainty={"typed": "half digit"}):
         assert u(Quantity(2.5, "m")) == pytest.approx(0.05)
+    with params.context(uncertainty={"typed": "GUM"}):  # JCGM 100:2008, F.2.2.1: 0.29 of the last digit
+        assert u(Quantity(2.5, "m")) == pytest.approx(0.1/math.sqrt(12))
+        assert u(Quantity("300. K")) == pytest.approx(1/math.sqrt(12))
+        assert u(Quantity([1.0, 2.25], "m")) == pytest.approx([0.1/math.sqrt(12), 0.01/math.sqrt(12)])
+        assert Quantity(300, "K").is_exact and u(Quantity(2.5, "m", uncertainty=0.1)) == pytest.approx(0.1)
     with params.context(uncertainty={"typed": "exact"}):
         assert Quantity(2.5, "m").is_exact
         assert u(Quantity(2.5, "m", uncertainty=0.1)) == pytest.approx(0.1)  # one given still counts

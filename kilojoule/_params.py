@@ -470,9 +470,10 @@ def _parameters():
             "whether values carry an uncertainty through calculations; off, every value is exact",
             _attribute("kilojoule._uncertainty", "track")),
         "uncertainty.typed": _Parameter(
-            "last digit", _choice("last digit", "half digit", "exact"),
+            "last digit", _choice("last digit", "half digit", "GUM", "exact"),
             "the uncertainty of a number typed with a decimal point in Quantity(...) and no uncertainty "
-            "given: 'last digit' (2.5 is ±0.1), 'half digit' (±0.05) or 'exact' (none); a number typed "
+            "given: 'last digit' (2.5 is ±0.1), 'half digit' (±0.05), 'GUM' (±0.029, the "
+            "standard uncertainty of a rounded number: a digit over √12) or 'exact' (none); a number typed "
             "without a decimal point is always exact",
             _attribute("kilojoule._uncertainty", "typed")),
         "uncertainty.properties": _Parameter(

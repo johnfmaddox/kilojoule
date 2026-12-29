@@ -51,7 +51,8 @@ hand or in results:
   such as a differential equation's. ``kj.correlated`` takes values
   with their covariance, and ``kj.Calibration`` is an instrument's
   calibration, given or fitted to data, whose offset and scale are shared
-  by every reading.
+  by every reading. ``uncertainty.typed = "GUM"`` gives a typed number
+  the standard uncertainty of a rounded one, 0.29 of its last digit.
 - Matrices and vectors with units, index notation, and gradient,
   divergence, curl and Laplacian (docs/matrices.md).
 - Loops, ``if`` statements, limits and unit conversions shown as they'd be

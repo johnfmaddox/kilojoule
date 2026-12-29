@@ -272,7 +272,7 @@ def typed(value: str | float | list[list[float] | float] | np.ndarray, depth: in
     :param value: what the call was given: a number, or a list or an
         array of them
     """
-    unit = {"last digit": 1.0, "half digit": 0.5}.get(_package.typed)
+    unit = _package.TYPED.get(_package.typed)
     if unit is None:
         return None
     try:
@@ -325,7 +325,7 @@ def typed(value: str | float | list[list[float] | float] | np.ndarray, depth: in
 def of_text(number: str) -> float | None:
     """The uncertainty of a number written in a string, ``"2.50"``, or
     ``None`` for an exact one"""
-    unit = {"last digit": 1.0, "half digit": 0.5}.get(_package.typed)
+    unit = _package.TYPED.get(_package.typed)
     found = place(number)
     if unit is None or found is None:
         return None

@@ -29,7 +29,7 @@ track = True
 
 #: the uncertainty of a number typed with a decimal point and no uncertainty
 #: given (``uncertainty.typed``): ``"last digit"`` (2.5 is ±0.1), ``"half
-#: digit"`` (±0.05) or ``"exact"``
+#: digit"`` (±0.05), ``"GUM"`` (±0.029) or ``"exact"``
 typed = "last digit"
 
 #: whether a property value has its source's uncertainty (``uncertainty.properties``)
@@ -39,7 +39,10 @@ properties = True
 #: differential equation's solution, and of a function a formula gives
 slow = True
 
-TYPED = ("last digit", "half digit", "exact")
+#: each way of reading a typed number -> its uncertainty, in units of its last digit. The GUM's is the
+#: standard uncertainty of a value anywhere within half a unit either way, a rectangular distribution
+#: of width 1 (JCGM 100:2008, F.2.2.1)
+TYPED = {"last digit": 1.0, "half digit": 0.5, "GUM": 12**-0.5, "exact": None}
 
 #: how far uncertainties are followed in a cell or on a line (``--uncertainty``, ``#[uncertainty=...]``):
 #: all of them, all but the slow ones, or none
