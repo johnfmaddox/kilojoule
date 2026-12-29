@@ -3,16 +3,15 @@
 \end{align*}
 
 \begin{align*}
-  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{c}}}} &=  {?}\left( t \right)\ \mathrm{{}^{\circ}C} 
+  T_{c} &=  {?}\left( t \right)\ \mathrm{{}^{\circ}C} 
 \end{align*}
 
 \begin{align*}
-   \tau  \cdot  \frac{ \mathrm{d} {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{c}}}} }{ \mathrm{d} t }  &= -\left(  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{c}}}} - T_{\mathrm{room}}  \right)
+   \tau  \cdot  \frac{ \mathrm{d} T_{c} }{ \mathrm{d} t }  &= -\left(  T_{c} - T_{\mathrm{room}}  \right)
 \end{align*}
 
 \begin{align*}
-  T_{c}\left( 0\ \mathrm{min} \right) &= 88\ \mathrm{{}^{\circ}C} \\
-  88.0\ \mathrm{{}^{\circ}C} &= 88\ \mathrm{{}^{\circ}C} \quad \checkmark
+  T_{c}\left( 0\ \mathrm{min} \right) &= 88\ \mathrm{{}^{\circ}C}
 \end{align*}
 
 **Solved** lines 4 and 5 for $T_{c}$, symbolically:
@@ -25,6 +24,11 @@
   C_{1} &= 361.15 - T_{\mathrm{room}} \\
   T_{c}\left( t \right) &= \left(361.15 - T_{\mathrm{room}}\right) \cdot e^{- \frac{t}{\tau}} + T_{\mathrm{room}} \\
   T_{c}\left( t \right) &= \left( 22.0 + 66.0 e^{- 0.028571 t} \right)\ \mathrm{{}^{\circ}C}\quad \left( t\ \text{in}\ \mathrm{min} \right)
+\end{align*}
+
+\begin{align*}
+  T_{c}\left( 0\ \mathrm{min} \right) &= 88\ \mathrm{{}^{\circ}C} \\
+  88.0\ \mathrm{{}^{\circ}C} &= 88\ \mathrm{{}^{\circ}C} \quad \checkmark
 \end{align*}
 
 \begin{align*}

@@ -12,6 +12,6 @@
 
 \begin{align*}
   \eta_{\mathrm{th}} &=  \frac{ w_{\mathrm{net}} }{ q_{\mathrm{in}} } \\
-    &= \frac{ 880\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} }{ 3037\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} } \cdot \left( \frac{ 100\ \mathrm{\%} }{ 1 } \right)\\
-    &= 28.9723\ \mathrm{\%}
+    &= \frac{ 8.8\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} }{ 3.04\times 10^{3}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} } \cdot \left( \frac{ 100\ \mathrm{\%} }{ 1 } \right)\\
+    &= 29.0\ \mathrm{\%}
 \end{align*}

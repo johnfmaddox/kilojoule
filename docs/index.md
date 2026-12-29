@@ -41,7 +41,7 @@ A calculation that someone else has to check, grade or build on needs more than 
 - **Digits mean something.** Each value carries its uncertainty, so a result is shown to the figures that are known and no further, and it can say where its uncertainty comes from ([Uncertainty](#uncertainty-carried-through)).
 - **Every value has a source.** Properties and formulas come from published references, and the notebook lists the ones it used ([Sources](#sources-cited)).
 - **Formulas stay in their range.** A correlation used outside the conditions it was fitted for gives a warning, and so does a property outside what its data covers ([Formulas](#formulas-with-their-ranges-and-sources)).
-- **Results are checked.** A solution is put back into its equations, and each one shows both sides agreeing, or the difference when they don't ([Solving equations](#equations-solved-as-written)).
+- **Results are checked.** The solver tests its answer against your equations. Where it solves them numerically, it shows each one with the numbers in and both sides agreeing, and an equation that should hold and doesn't shows the difference ([Solving equations](#equations-solved-as-written)).
 - **The report comes from the calculation.** One line turns the notebook into a PDF or a web page, with the code left out for a clean report or included so a reader can check it. The report is made from the code that ran, so it can't disagree with the numbers ([Exporting](exporting.md)).
 
 ## Watch a solution develop

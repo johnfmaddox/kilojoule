@@ -18,7 +18,7 @@ kj.states.display();
 %%kilojoule
 w_net = (specific_enthalpy[3] - specific_enthalpy[4]) - (specific_enthalpy[2] - specific_enthalpy[1])
 q_in = specific_enthalpy[3] - specific_enthalpy[2]
-eta_th = (w_net/q_in).to("percent")
+eta_th = (w_net/q_in).to("percent")  #[sigfigs=3]
 # %% show: cycle-diagram
 Ts = water.Ts_diagram()
 for state in [1, 2, 3, 4]:

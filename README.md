@@ -52,7 +52,7 @@ A calculation that someone else has to check, grade or build on needs more than 
 - **Digits mean something.** Each value carries its uncertainty, so a result is shown to the figures that are known and no further, and it can say where its uncertainty comes from.
 - **Every value has a source.** Properties and formulas come from published references, and the notebook lists the ones it used.
 - **Formulas stay in their range.** A correlation used outside the conditions it was fitted for gives a warning, and so does a property outside what its data covers.
-- **Results are checked.** A solution is put back into its equations, and each one shows both sides agreeing, or the difference when they don't.
+- **Results are checked.** The solver tests its answer against your equations. Where it solves them numerically, it shows each one with the numbers in and both sides agreeing, and an equation that should hold and doesn't shows the difference.
 - **The report comes from the calculation.** One line turns the notebook into a PDF or a web page, with the code left out for a clean report or included so a reader can check it. The report is made from the code that ran, so it can't disagree with the numbers.
 
 ## Watch a solution develop
@@ -78,7 +78,7 @@ q_rad = epsilon*sigma*(T_s.to("K")**4 - T_sky.to("K")**4)
 q_sun == h*(T_s - T_air) + q_rad
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/solve.png" width="510" alt="What the cell shows: the two equations with the unknown surface temperature marked, then with their numbers, a check that both sides are 800 W/m², and the solution: a radiative flux of 382.42 W/m² and a surface temperature of 59.798 °C">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/solve.png" width="510" alt="What the cell shows: the two equations in symbols, the solution, a radiative flux of 382.42 W/m² and a surface temperature of 59.798 °C, then each equation with its numbers and a check that both sides are 800 W/m²">
 
 Matrix equations and vector calculus are written the same way.
 
@@ -95,7 +95,7 @@ T_c(t=Quantity(0, "min")) == Quantity(88, "degC")
 T_30 = T_c(Quantity(30, "min")).to("degC")
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/ode.png" width="436" alt="What the cell shows: the differential equation with the unknown function marked, its initial condition checked, then the steps of the solution: separating the variables, integrating, the general solution, the constant from the initial condition, and the temperature as a function of time, 22.0 + 66.0 e^(-0.028571 t) °C. The temperature at 30 minutes is 50.009 °C">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/ode.png" width="436" alt="What the cell shows: the differential equation and its initial condition, then the steps of the solution: separating the variables, integrating, the general solution, the constant from the initial condition, and the temperature as a function of time, 22.0 + 66.0 e^(-0.028571 t) °C. The initial condition is checked, and the temperature at 30 minutes is 50.009 °C">
 
 ### Knows the formulas, their ranges and their sources
 
@@ -108,7 +108,7 @@ Pr = air.prandtl_number(temperature=T_f, pressure=p_atm)
 Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/formulas.png" width="769" alt="What the cell shows: the Reynolds number, 7.9 × 10³, and the Prandtl number of air from its properties, then the Churchill-Bernstein correlation as an equation, with its numbers, and its result, a Nusselt number of 47, with a line naming Churchill and Bernstein (1977)">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/formulas.png" width="770" alt="What the cell shows: the Reynolds number, 7.9 × 10³, and the Prandtl number of air from its properties, then the Churchill-Bernstein correlation as an equation, with its numbers, and its result, a Nusselt number of 47, with a line naming Churchill and Bernstein (1977)">
 
 ### Carries the uncertainty
 
