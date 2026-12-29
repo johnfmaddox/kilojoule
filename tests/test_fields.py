@@ -32,6 +32,9 @@ UNIFORM = {
 }
 
 
+pytestmark = pytest.mark.usefixtures("every_line_numbered")
+
+
 @pytest.fixture(autouse=True)
 def _fresh():
     params.reset(user_file=False)

@@ -33,6 +33,7 @@ import math
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from . import labels as _labels
 from . import solver as _solver
 
 if TYPE_CHECKING:
@@ -624,7 +625,7 @@ def derivation_markdown(search: Search, best: Point, objective: str, numeric_to_
             of = (f"\\frac{{{d_} {objective}}}{{{d_} {names[x]}}}" if simple
                   else f"\\frac{{{d_}}}{{{d_} {names[x]}}}\\left( {objective} \\right)")
             rows.append(f"  {of} &= {tex(sympy.diff(formula, x))} = 0")
-    text = "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}"
+    text = _labels.numbered("\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
 
     def at(values):
         return ", ".join(f"{names[d.variable.symbol]} = {numeric_to_string(d.variable.quantity(values[d.variable.symbol])).strip()}"

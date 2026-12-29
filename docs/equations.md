@@ -238,9 +238,28 @@ Qdot_in = mdot*c_p*(T_2 - T_1)                #[eq:energy box]
 - A label goes on a calculation, a `#=` line (in an `if`'s body too), a `==` statement or a `kj.Equation(…)` statement; `kj.Equation("…", label="eq:first-law")` labels one from any cell. On anything else, or in a loop's body, where the equation is shown more than once, it isn't numbered, and kilojoule warns. A label used twice in a cell numbers only the first.
 - In the notebook kilojoule numbers labels itself, in the order it first sees them, and shows the number at the end of the equation's last line, `(2)`. A cell's labels are numbered before it runs, so text can refer to an equation further down the cell. Running a cell again keeps its numbers, and `kj.setup()` starts again from 1, so running the notebook from the top numbers its equations in order. Run out of order, they're numbered in the order they ran.
 - [kiloJoule's VS Code extension](editor.md#equation-numbers) numbers a labeled equation by its place in the notebook instead, in one sequence with the equations that have no label.
-- In the PDF, LaTeX numbers the equation by its place in the document, as it numbers every other line, and references find it. The number can differ from the notebook's.
+- In the PDF, LaTeX numbers the equation by its place in the document, in one sequence with those that have no label, and references find it. The number can differ from the notebook's.
 - The solver's and the optimizer's reports name a labeled equation by its number, and one without a label, or with `hide`, by its line. An equation they show again with its values keeps its number.
 - A reference is `\eqref{eq:first-law}`, "(2)", or `\ref{eq:first-law}`, "2". In text a `%%kilojoule` cell shows (a string) kilojoule writes the number in its place, outside `$…$` only. In a Markdown cell a reference works in the PDF, and in VS Code with the extension. Without it, VS Code shows the reference as written, because its math renderer, KaTeX, knows no references; inside `$…$` it's an error either way.
+
+## Equation numbers
+
+VS Code and the PDF number equations with no label too (JupyterLab numbers only those with one). A calculation has one number, on its last line, however many lines it's shown on, and so does a block of equations shown together, such as a loop's lines or a solver's solution. The `display.equation_numbers` setting changes that:
+
+| `display.equation_numbers` | What has a number |
+|---|---|
+| `"calculation"` (default) | each calculation, on its last line |
+| `"line"` | every line of it |
+| `"labeled"` | only an equation with a [label](#equation-labels) |
+
+<!-- kj:skip -->
+```python
+kj.setup("thermo", display={"equation_numbers": "labeled"})
+```
+
+A setting applies to what's shown after it, so run the notebook again to number the calculations already in it the new way. Equations you write yourself in LaTeX, in a Markdown cell or in a cell's text, are numbered as you write them: add `\notag` to a line that should have no number.
+
+In VS Code each block starts again from (1) unless [kiloJoule's extension](editor.md#equation-numbers) is installed, which numbers them through the notebook.
 
 ## Footnotes
 

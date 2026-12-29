@@ -14,6 +14,7 @@ from .._showcalc import Evaluator, Rendered, Renderer, assemble_equation, debug_
 from .._showcalc import cancels as _cancels
 from .._showcalc import conversions as _conversions
 from .._showcalc import indices as _indices
+from .._showcalc import labels as _labels
 from .._showcalc import nabla as _nabla
 from .._showcalc import calculus as _calculus
 from .._showcalc import solver as _solver
@@ -856,7 +857,7 @@ def _expansion(sides, names, namespace, lenient, evaluator, line) -> list:
 def _with_rows(markdown, rows) -> str:
     """Math block `markdown` with `rows` added at its end"""
     end = markdown.rfind("\n\\end{")
-    return markdown if end < 0 or not rows else (
+    return markdown if end < 0 or not rows else _labels.numbered(
         markdown[:end] + "".join(f"\\\\\n  {row}" for row in rows) + markdown[end:])
 
 

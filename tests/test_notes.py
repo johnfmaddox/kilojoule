@@ -278,7 +278,7 @@ def test_a_rows_own_space_stays_with_it():
     new, n = _pdf.convert_long_rows_to_multiline(text, {}, None)
     assert n == 1
     assert [line.strip() for line in new.split("\n")] == [
-        "\\begin{align}", "a &= b \\\\", "&= c \\\\[8pt]", "d &= e \\\\*", "f &= g", "\\end{align}"]
+        "\\begin{align}", "a &= b \\notag \\\\", "&= c \\\\[8pt]", "d &= e \\\\*", "f &= g", "\\end{align}"]
 
 
 def test_a_rows_space_stays_when_columns_are_wrapped():

@@ -57,6 +57,19 @@ def plain_digits():
 
 
 @pytest.fixture
+def every_line_numbered():
+    """Equations written without the ``\\notag`` that leaves a line with no
+    number, so a test of something else reads a line as it's written. Like
+    `plain_digits`, it has to run after a fixture that resets the settings."""
+    from kilojoule import params
+
+    before = params["display.equation_numbers"]
+    params["display.equation_numbers"] = "line"
+    yield
+    params["display.equation_numbers"] = before
+
+
+@pytest.fixture
 def restore_formula_library():
     """A function that puts the formula library back as the built-in
     files give it, for a fixture to call once it has undone a test's

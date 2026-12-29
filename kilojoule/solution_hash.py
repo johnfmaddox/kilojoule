@@ -25,6 +25,7 @@ import sys
 import shutil
 import os
 
+from ._showcalc import labels as _labels
 from ._showcalc.unknowns import contains_unknown
 from sigfig import round
 import warnings
@@ -294,7 +295,7 @@ def check_solutions(sol_list: str | Sequence | ColumnRange, n_col: int = 3, name
     # use regex to remove empty line from end of align environment if it exists
     result_str += r" \end{align}"
     result_str = re.sub(r"\\\\\s*{\s*}\s*\\end{align}", r"\n\\end{align}", result_str)
-    display(Latex(result_str))
+    display(Latex(_labels.numbered(result_str)))
     if legend and used_kinds and used_kinds != {"correct"}:
         # No legend at all when everything's correct -- nothing to
         # decode. Once anything is partial/incorrect, though, always

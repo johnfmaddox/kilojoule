@@ -17,6 +17,9 @@ from kilojoule.rubric._markers import canonical_show, parse_marker, parse_show
 from kilojoule.units import Quantity
 
 
+pytestmark = pytest.mark.usefixtures("every_line_numbered")
+
+
 @pytest.fixture(autouse=True)
 def _fresh():
     params.reset(user_file=False)
@@ -440,7 +443,9 @@ def test_the_settings_in_words_and_in_letters_are_one():
     # together, whichever is first
     params.update(display={"uncertainty": "result", "show": "snr"})
     assert params["display.show"] == "snru"
-    assert params.changed() == {"display.show": "snru"}
+    changed = params.changed()
+    del changed["display.equation_numbers"]  # the file's fixture sets it
+    assert changed == {"display.show": "snru"}
     # both hidden before the third is shown again: only what they come to counts
     params["display.show"] = "s"
     params.update(display={"symbolic": "hide", "result": "show"})

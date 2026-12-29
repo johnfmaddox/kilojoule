@@ -377,6 +377,12 @@ def _install_stubs():
     import kilojoule.solution_hash
     import kilojoule.rubric
 
+    # which lines have an equation number is a matter of style (display.equation_numbers), tested by itself:
+    # the recordings have the equations alone
+    from kilojoule._showcalc import labels
+
+    labels.numbered = lambda markdown: markdown
+
     stubs = {name: _stub(name) for name in STUBBED}
     originals = {}
     for module in (kilojoule.export, kilojoule.solution_hash, kilojoule.rubric):

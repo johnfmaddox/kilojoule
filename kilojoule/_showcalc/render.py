@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
-from . import calculus, indices, nabla, unknowns
+from . import calculus, indices, labels, nabla, unknowns
 from .._tensors import _fields, _index, _matrix
 from .. import styles
 
@@ -2037,7 +2037,7 @@ def loop_blocks(header: list, passes: list) -> list:
             text += line
             if j < len(rows) - 1:
                 text += f" \\\\[{space}]\n  " if space else " \\\\\n  "
-        markdown = (
+        markdown = labels.numbered(
             f"{display.math_delim_begin}\\begin{{{environment}}}\n  {text}\n"
             f"\\end{{{environment}}}{display.math_delim_end}\n"
         )
@@ -2102,4 +2102,4 @@ def assemble_equation(lhs_symbolic: str, mid_symbolic: str, rhs: Rendered, lhs_n
         result += f" = {rest[0]} "
     if tex.get("after"):
         result += f" {tex['after']}"
-    return result + f"\n\\end{{{environment}}}{display.math_delim_end}\n"
+    return labels.numbered(result + f"\n\\end{{{environment}}}{display.math_delim_end}\n")

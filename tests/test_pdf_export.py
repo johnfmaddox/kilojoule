@@ -405,8 +405,8 @@ def test_convert_long_rows_keeps_quantities_block_columns():
     }
     text = Quantities(list(ns), n_col=3, namespace=ns).latex_string
     block = pdfx._ALIGN_ENV_RE.search(text).group(1)
-    rows_before = [r.strip() for r in block.split("\\\\") if r.strip()]
-    assert len(rows_before) == 2
+    rows_before = [r.replace("\\notag", "").strip() for r in block.split("\\\\") if r.strip()]
+    assert len(rows_before) == 2 and block.count("\\notag") == 1  # one number, on the last row
 
     nb = {"cells": [{"cell_type": "markdown", "source": text}]}
     requests = pdfx.collect_width_measurement_requests(nb)
@@ -427,11 +427,28 @@ def test_convert_long_rows_keeps_quantities_block_columns():
     # too wide for 3 columns: 2 + 1 per row, every "symbol = value" kept whole
     new_text, n_split = pdfx.convert_long_rows_to_multiline(text, widths, row_width=350.0)
     rows_after = rows_of(new_text)
+    assert [r.endswith("\\notag") for r in rows_after] == [True, True, True, False]
+    rows_after = [r.removesuffix("\\notag").strip() for r in rows_after]
     assert rows_after == pdfx._grid_rows(rows_before, 2)
     assert n_split == 2
     assert [pdfx._pair_count(r) for r in rows_after] == [2, 1, 2, 1]
     assert rows_after[1].startswith(r"{ \mathrm{LHV}") and rows_after[1].count("&") == 1
     assert "\\begin{align}" in new_text and "\\end{align}" in new_text
+
+
+def test_a_row_split_into_several_keeps_the_number_it_has():
+    """However many lines the page needs for it, it's one line of the notebook"""
+    def rows(*written, env="align"):
+        body = "\n".join(written)
+        new, _ = pdfx.convert_long_rows_to_multiline(f"\\begin{{{env}}}\n{body}\n\\end{{{env}}}", {}, None)
+        return [r.strip() for r in pdfx._ALIGN_ENV_RE.search(new).group(1).split("\\\\")]
+
+    assert rows("Q &= a b = 2 = 5") == ["Q &= a b \\notag", "&= 2 \\notag", "&= 5"]
+    # one that has no number still has none, and a block with a number on each line keeps them
+    assert rows("Q &= a = 2 \\notag \\\\", "&= 5") == ["Q &= a \\notag", "&= 2 \\notag", "&= 5"]
+    assert rows("Q &= a = 2 \\\\", "&= 5 \\nonumber") == ["Q &= a \\notag", "&= 2", "&= 5 \\notag"]
+    assert rows("Q &= a = 2 \\label{eq:q}") == ["Q &= a \\notag", "&= 2 \\label{eq:q}"]
+    assert rows("Q &= a = 2", env="align*") == ["Q &= a", "&= 2"]
 
 
 def test_top_level_term_positions_binary_minus_after_right_paren():

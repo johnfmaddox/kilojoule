@@ -602,6 +602,8 @@ def _alignment_cells(row):
 
 # what ends a row: \\, \\* or \\[8pt] (the space asked for after it)
 _ROW_END_RE = re.compile(r"\\\\\*?(?:\[[^\[\]]*\])?")
+# what leaves a row without a number
+_NOTAG_RE = re.compile(r"[ \t]*\\(?:notag|nonumber)(?![A-Za-z])[ \t]*")
 
 
 def _split_rows(body: str) -> tuple[list[str], list[str]]:
@@ -616,6 +618,21 @@ def _split_rows(body: str) -> tuple[list[str], list[str]]:
     ends.append("\\\\")
     kept = [(row, end) for row, end in zip(rows, ends) if row.strip()]
     return [row for row, _ in kept], [end for _, end in kept]
+
+
+def _split_notags(rows: list[str]) -> tuple[list[str], list[bool]]:
+    """`rows` without ``\\notag``, and whether each has a number"""
+    bare = [_NOTAG_RE.sub("", row) for row in rows]
+    return bare, [row == was for row, was in zip(bare, rows)]
+
+
+def _one_number(pieces: list[str], numbered: bool, env: str) -> list[str]:
+    """The `pieces` one row was split into, with the number it has, if
+    it's `numbered`, on the last: it's still one line of the notebook"""
+    if env == "align*":
+        return pieces
+    last = pieces[-1] if numbered else f"{pieces[-1]} \\notag"
+    return [f"{piece} \\notag" for piece in pieces[:-1]] + [last]
 
 
 def _joined_rows(rows: list[str], ends: list[str]) -> str:
@@ -913,7 +930,7 @@ def _iter_align_blocks(nb):
         for source in texts:
             text = "".join(source) if isinstance(source, list) else source
             for m in _ALIGN_ENV_RE.finditer(text):
-                raw_rows, _ = _split_rows(m.group(1))
+                raw_rows, _ = _split_notags(_split_rows(m.group(1))[0])
                 if raw_rows:
                     yield _block_lhs(raw_rows), raw_rows
 
@@ -1265,6 +1282,7 @@ def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_widt
         raw_rows, ends = _split_rows(m.group(1))
         if not raw_rows:
             return m.group(0)
+        raw_rows, numbered = _split_notags(raw_rows)
         env = "align*" if "*}" in m.group(0)[:14] else "align"
         if _is_multicolumn_block(raw_rows):
             out_rows = wrap_multicolumn_block(raw_rows, widths, row_width, numbered=env == "align")
@@ -1272,9 +1290,11 @@ def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_widt
                 return m.group(0)  # fits as written
             n_split += len(out_rows) - len(raw_rows)
             cols = next(cols for cols, rows in _grid_candidates(raw_rows) if rows == out_rows)
-            out_ends = []
-            for raw_row, row_end in zip(raw_rows, ends):
-                out_ends += ["\\\\"] * (len(_grid_rows([raw_row], cols)) - 1) + [row_end]
+            out_rows, out_ends = [], []
+            for raw_row, row_end, has_number in zip(raw_rows, ends, numbered):
+                pieces = _grid_rows([raw_row], cols)
+                out_rows += _one_number(pieces, has_number, env)
+                out_ends += ["\\\\"] * (len(pieces) - 1) + [row_end]
             return f"\\begin{{{env}}}\n{_joined_rows(out_rows, out_ends)}\n\\end{{{env}}}"
         # Every row in this block -- even a continuation row with nothing
         # of its own before "&" -- loses this same amount of width to the
@@ -1287,7 +1307,8 @@ def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_widt
 
         out_rows, out_ends = [], []
         is_first_piece = True
-        for raw_row, row_end in zip(raw_rows, ends):
+        for raw_row, row_end, has_number in zip(raw_rows, ends, numbered):
+            pieces = []
             split_rows = split_progression_row(raw_row)
             if len(split_rows) > 1:
                 n_split += 1
@@ -1301,7 +1322,8 @@ def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_widt
                 wrapped_rows = wrap_row_using_widths(sr, widths, effective_width)
                 if len(wrapped_rows) > 1:
                     n_split += 1
-                out_rows.extend(wrapped_rows)
+                pieces.extend(wrapped_rows)
+            out_rows += _one_number(pieces, has_number, env)
             # the space asked for after a row goes after its last line
             out_ends += ["\\\\"] * (len(out_rows) - len(out_ends) - 1) + [row_end]
         return f"\\begin{{{env}}}\n{_joined_rows(out_rows, out_ends)}\n\\end{{{env}}}"

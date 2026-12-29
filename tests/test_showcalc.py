@@ -15,7 +15,7 @@ from kilojoule.display import Calculations, Summary
 from kilojoule.units import Quantity, ureg
 
 # (tests/test_digit_style.py has the tests of the digits' colors)
-pytestmark = pytest.mark.usefixtures("plain_digits")
+pytestmark = pytest.mark.usefixtures("plain_digits", "every_line_numbered")
 
 
 def _calc(source, namespace, **kwargs):

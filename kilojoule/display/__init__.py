@@ -239,6 +239,11 @@ unknown_stages = "s"
 #: as a symbol); see :mod:`kilojoule._showcalc.equations`
 equation_stages = "s"
 
+#: what has an equation number in VS Code and in a PDF: ``"calculation"``
+#: (one for each block of lines, on its last), ``"line"`` or ``"labeled"``
+#: (only an equation with a label); see :mod:`kilojoule._showcalc.labels`
+equation_numbers = "calculation"
+
 #: the marks of footnotes: ``"symbols"`` († ‡ § …), ``"letters"`` or
 #: ``"numbers"``; see :mod:`kilojoule._showcalc.notes`
 note_marks = "symbols"
@@ -279,7 +284,7 @@ from ._summary import QuantityTables, Quantities, Summary
 __all__ = [
     "adjust_italics", "array_latex", "Calculations", "check_tolerance", "DEFAULT_NAME_LATEX",
     "DEFAULT_PASSES", "differential", "dimensionless_group_names", "element_subscript", "enable_mathjax_colab",
-    "Equation", "equation_stages", "escape_multi_subscript_names", "FormatCalculation", "index_start",
+    "Equation", "equation_numbers", "equation_stages", "escape_multi_subscript_names", "FormatCalculation", "index_start",
     "index_to_latex", "italic_multichar_exceptions", "math_delim_begin", "math_delim_end", "math_latex_environment",
     "matrix_symbol", "multiplication_symbol", "name_latex", "name_to_latex", "note_marks", "numeric_to_string", "over_to_latex",
     "post_latex_substitutions", "post_sympy_latex_substitutions", "pre_latex_substitutions",

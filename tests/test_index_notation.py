@@ -19,6 +19,9 @@ i, j, k, l, p = kj.Index("i j k l p")
 delta, epsilon = kj.kronecker, kj.levi_civita
 
 
+pytestmark = pytest.mark.usefixtures("every_line_numbered")
+
+
 @pytest.fixture(autouse=True)
 def _fresh():
     params.reset(user_file=False)

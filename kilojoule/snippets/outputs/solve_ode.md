@@ -17,18 +17,18 @@
 **Solved** lines 4 and 5 for $T_{c}$, symbolically:
 
 \begin{align}
-  \int \frac{ \mathrm{d} T_{c} }{ T_{c} - T_{\infty} } &= - \int \frac{ \mathrm{d} t }{ \tau } \qquad \text{(separating the variables)} \\
-  \ln{\left(T_{c} - T_{\infty} \right)} &= - \frac{t}{\tau} + C \qquad \text{(integrating)} \\
-  T_{c}\left( t \right) &= C_{1} \cdot e^{- \frac{t}{\tau}} + T_{\infty} \qquad \text{(general solution)} \\
-  C_{1} + T_{\infty} &= T_{i} \qquad \text{(line 5)} \\
-  C_{1} &= T_{i} - T_{\infty} \\
-  T_{c}\left( t \right) &= \left(T_{i} - T_{\infty}\right) \cdot e^{- \frac{t}{\tau}} + T_{\infty} \\
+  \int \frac{ \mathrm{d} T_{c} }{ T_{c} - T_{\infty} } &= - \int \frac{ \mathrm{d} t }{ \tau } \qquad \text{(separating the variables)} \notag \\
+  \ln{\left(T_{c} - T_{\infty} \right)} &= - \frac{t}{\tau} + C \qquad \text{(integrating)} \notag \\
+  T_{c}\left( t \right) &= C_{1} \cdot e^{- \frac{t}{\tau}} + T_{\infty} \qquad \text{(general solution)} \notag \\
+  C_{1} + T_{\infty} &= T_{i} \qquad \text{(line 5)} \notag \\
+  C_{1} &= T_{i} - T_{\infty} \notag \\
+  T_{c}\left( t \right) &= \left(T_{i} - T_{\infty}\right) \cdot e^{- \frac{t}{\tau}} + T_{\infty} \notag \\
   T_{c}\left( t \right) &= \left( 22.0 + 66.0 e^{- 0.028571 t} \right)\ \mathrm{{}^{\circ}C}\quad \left( t\ \text{in}\ \mathrm{min} \right)
 \end{align}
 
 \begin{align}
-  T_{c}\left( t_{0} \right) &= T_{i} \\
-  T_{c}\left( 0\ \mathrm{min} \right) &= 88\ \mathrm{{}^{\circ}C} \\
+  T_{c}\left( t_{0} \right) &= T_{i} \notag \\
+  T_{c}\left( 0\ \mathrm{min} \right) &= 88\ \mathrm{{}^{\circ}C} \notag \\
   88.0\ \mathrm{{}^{\circ}C} &= 88\ \mathrm{{}^{\circ}C} \quad \checkmark
 \end{align}
 

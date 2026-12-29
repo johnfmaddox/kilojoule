@@ -14,6 +14,7 @@ from ..organization import ProcessTable, QuantityTable
 from ..units import Quantity, Measurement
 from . import IN_COLAB, _in_calculations, enable_mathjax_colab
 from ._latex import to_latex, to_numeric
+from .._showcalc import labels as _labels
 from .._showcalc import unknowns as _unknowns
 
 if TYPE_CHECKING:
@@ -115,6 +116,7 @@ class Quantities:
             r"\\end{" + _package.math_latex_environment + r"}",
             self.latex_string,
         )
+        self.latex_string = _labels.numbered(self.latex_string)
         self.latex = Latex(self.latex_string)
         if show:
             if IN_COLAB:

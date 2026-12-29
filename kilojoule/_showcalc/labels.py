@@ -28,6 +28,12 @@ optimizer's reports name a labeled equation by its number too, and
 These numbers count the labels only. In VS Code, kiloJoule's extension
 (``vscode/media/equations.js``) reads the same comments and numbers a
 labeled equation by its place in the notebook, among the others.
+
+VS Code and LaTeX number every line of an ``align`` block that has no
+``\\notag``. :func:`numbered` puts one on the lines the
+``display.equation_numbers`` setting leaves without a number: by default
+all but the last, so a calculation has one number, however many lines it's
+shown on.
 """
 
 from __future__ import annotations
@@ -75,13 +81,71 @@ def reset() -> None:
     _REGISTRIES.clear()
 
 
+# where an align block's rows end, and what can hold a \\ of its own: a comment, an environment or a group
+_BLOCK_RE = re.compile(r"\\begin\{align\}(.*?)\\end\{align\}", re.S)
+_ROW_RE = re.compile(r"%[^\n]*|\\(?P<edge>begin|end)\{[^{}]*\}|(?P<row>\\\\)\*?(?:\[[^\[\]]*\])?|\\.|[{}]", re.S)
+_UNNUMBERED_RE = re.compile(r"\\(?:notag|nonumber)(?![A-Za-z])")
+
+
+def _row_spans(body: str) -> list[tuple[int, int, int]]:
+    """The rows of an ``align`` block's `body`, ``(start, end, start of the next)``"""
+    spans, start, depth = [], 0, 0
+    for match in _ROW_RE.finditer(body):
+        if match["row"]:
+            if depth == 0:
+                spans.append((start, match.start(), match.end()))
+                start = match.end()
+        elif match["edge"] == "begin" or match[0] == "{":
+            depth += 1
+        elif match["edge"] == "end" or match[0] == "}":
+            depth -= 1
+    return [*spans, (start, len(body), len(body))]
+
+
+def numbered(markdown: str) -> str:
+    """`markdown`, equations kilojoule wrote, with ``\\notag`` on each line
+    the ``display.equation_numbers`` setting gives no number: all but a
+    block's last (``"calculation"``), none (``"line"``), or all, so that only
+    a label numbers an equation (``"labeled"``). Lines that have one already
+    are left as they are, so it can be done again when lines are added."""
+    from .. import display
+
+    if display.equation_numbers == "line":
+        return markdown
+
+    def block(match):
+        body = match[1]
+        spans = _row_spans(body)
+        if len(spans) > 1 and not body[spans[-1][0]:].strip():
+            spans.pop()  # nothing after the last \\: it isn't a line, but LaTeX would number it
+            body = body[:spans[-1][1]].rstrip() + "\n"
+        text, at = [], 0
+        for i, (start, end, following) in enumerate(spans):
+            row = body[start:end]
+            last = i == len(spans) - 1
+            if (last and display.equation_numbers != "labeled") or _UNNUMBERED_RE.search(row) or not row.strip():
+                continue
+            shown = start + len(row.rstrip())
+            # (what's just before a \\ isn't in a comment; the end of the block can be)
+            comment = "\n " if last and "%" in body[start:shown].rpartition("\n")[2].replace("\\%", "") else ""
+            place = shown if last else end
+            space = "" if body[place - 1:place].isspace() else " "
+            text += [body[at:place], comment, space, "\\notag", "" if last else " "]
+            at = place
+        return "\\begin{align}" + "".join(text) + body[at:] + "\\end{align}"
+
+    return _BLOCK_RE.sub(block, markdown)
+
+
 def tag(markdown: str, number: int, label: str) -> str:
     """`markdown`, a math block, with ``\\tag{number}`` and the label's
     comment at the end of its last line"""
     end = markdown.rfind("\n\\end{")
     if end < 0:
         return markdown
-    return markdown[:end] + f" \\tag{{{number}}} {TAG_COMMENT}{{{label}}}" + markdown[end:]
+    # its label numbers it (a note's placeholder can come after the \\notag: notes.marked)
+    line = re.sub(r"\s*\\notag(?=\s*(?:\x02\d+\x02)?\Z)", "", markdown[:end])
+    return line + f" \\tag{{{number}}} {TAG_COMMENT}{{{label}}}" + markdown[end:]
 
 
 _REFERENCE_RE = re.compile(r"\\(?P<kind>eqref|ref)\{(?P<label>eq:[^{}\s]+)\}")

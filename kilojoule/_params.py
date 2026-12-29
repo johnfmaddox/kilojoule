@@ -686,6 +686,12 @@ def _parameters():
             "how the d of a differential on a %%kilojoule #= line (d(T)) is set: 'upright' (ISO 80000-2) "
             "or 'italic'",
             _attribute("kilojoule.display", "differential")),
+        "display.equation_numbers": _Parameter(
+            "calculation", _choice("calculation", "line", "labeled"),
+            "what has an equation number, in VS Code and in a PDF: 'calculation' (one for each calculation, "
+            "on its last line, however many lines it's shown on), 'line' (every line) or 'labeled' (only "
+            "an equation with a label, #[eq:name])",
+            _attribute("kilojoule.display", "equation_numbers")),
         "display.note_marks": _Parameter(
             "symbols", _choice("symbols", "letters", "numbers"),
             "the marks of footnotes, a line's (#[note=...]) and those in text: 'symbols' († ‡ § ¶ ‖ †† "

@@ -77,6 +77,10 @@ GROUPS = (
             Choice("values", "values only"),
             Choice("hide", "hidden"))),
         Option("display.result", "Result", (Choice("show", "shown"), Choice("hide", "hidden"))),
+        Option("display.equation_numbers", "Equation numbers", (
+            Choice("calculation", "one for each calculation", "On its last line, however many lines it's shown on"),
+            Choice("line", "on every line"),
+            Choice("labeled", "only with a label", "An equation marked #[eq:name]"))),
         Option("display.significant_figures", "Significant figures", (
             Choice("auto", "as its uncertainty allows", "Rounded where the uncertainty is; an exact value has 5"), *_numbers(3, 4, 5, 6))),
         Option("display.table_significant_figures", "Significant figures in tables", _numbers(3, 4, 5, 6)),

@@ -9,20 +9,20 @@
 **Minimized** $\mathrm{cost}$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} \in \left[ 20.0\ \mathrm{mm},\ 300.0\ \mathrm{mm} \right]$: symbolically, where its derivative is zero and at the ends of the range; 3 points evaluated, and 19 more for the plot.
 
 \begin{align}
-  \mathrm{cost} &= \frac{0.4 {{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}}^{2} + 8415}{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}} \\
+  \mathrm{cost} &= \frac{0.4 {{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}}^{2} + 8415}{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}} \notag \\
   \frac{d \mathrm{cost}}{d {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}} &= 0.8 - \frac{0.4 {{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}}^{2} + 8415}{{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}}^{2}} = 0
 \end{align}
 
 It's zero at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 145.05\ \mathrm{mm}$. The formula has $\mathrm{cost}$ in USD/m² and ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}$ in mm. Compared with the ends of the range, where $\mathrm{cost} = 428.77\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}$ at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 20.0\ \mathrm{mm}$ and $\mathrm{cost} = 148.05\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}$ at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 300.0\ \mathrm{mm}$, it's the smallest.
 
 \begin{align}
-  \mathrm{cost} &= 116.04\ \frac{\mathrm{USD}}{\mathrm{m}^{2}} \\
+  \mathrm{cost} &= 116.04\ \frac{\mathrm{USD}}{\mathrm{m}^{2}} \notag \\
   L_{\mathrm{ins}} &= 145.05\ \mathrm{mm}
 \end{align}
 
 \begin{align}
-  \mathrm{cost} &=   \mathrm{price}_{\mathrm{ins}}  \cdot  L_{\mathrm{ins}}  + \frac{    \mathrm{price}_{\mathrm{heat}}  \cdot  t_{\mathrm{life}}   \cdot  k_{\mathrm{ins}}   \cdot  \Delta{}T  }{ L_{\mathrm{ins}} } \\
-    &= 400\ \frac{\mathrm{USD}}{\mathrm{m}^{3}}  \cdot  145.05\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) + \frac{    0.0{\color{gray}{6}}\ \frac{\mathrm{USD}}{\mathrm{kWh}}  \cdot  10\ \mathrm{a}   \cdot  0.0{\color{gray}{4}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}   \cdot  40\ \mathrm{\Delta {}^{\circ}C}  }{ 145.05\ \mathrm{mm} } \cdot \left( \frac{ 8766\ \mathrm{kWh} \cdot \mathrm{mm} }{ 1\ \mathrm{m} \cdot \mathrm{W} \cdot \mathrm{a} } \right)\\
+  \mathrm{cost} &=   \mathrm{price}_{\mathrm{ins}}  \cdot  L_{\mathrm{ins}}  + \frac{    \mathrm{price}_{\mathrm{heat}}  \cdot  t_{\mathrm{life}}   \cdot  k_{\mathrm{ins}}   \cdot  \Delta{}T  }{ L_{\mathrm{ins}} } \notag \\
+    &= 400\ \frac{\mathrm{USD}}{\mathrm{m}^{3}}  \cdot  145.05\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) + \frac{    0.0{\color{gray}{6}}\ \frac{\mathrm{USD}}{\mathrm{kWh}}  \cdot  10\ \mathrm{a}   \cdot  0.0{\color{gray}{4}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}   \cdot  40\ \mathrm{\Delta {}^{\circ}C}  }{ 145.05\ \mathrm{mm} } \cdot \left( \frac{ 8766\ \mathrm{kWh} \cdot \mathrm{mm} }{ 1\ \mathrm{m} \cdot \mathrm{W} \cdot \mathrm{a} } \right) \notag \\
     &= 1{\color{gray}{16}}\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}
 \end{align}
 

@@ -1060,7 +1060,8 @@ class Calculations:
                     rows.append(f"  {shown} &= " + " \\\\\n    &= ".join(stages))
                 else:
                     rows.append(f"  {shown} &= {numeric_to_string(value)}")
-            parts.append(text + ":\n\n\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
+            parts.append(text + ":\n\n" + _labels.numbered(
+                "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}"))
         return "\n\n".join(parts)
 
     def _step_rows(self, derivation) -> list:
@@ -2065,7 +2066,7 @@ class Calculations:
         text = (f"**{verb}** {head}: {result.method}; {result.evaluations} "
                 f"point{'' if result.evaluations == 1 else 's'} evaluated{extra}.\n\n"
                 + (derivation + "\n\n" if derivation else "")
-                + "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}")
+                + _labels.numbered("\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}"))
         if request.kind == "target" and not met:
             text += "\n\n" + self._target_miss(search, best, objective)
         notes = search.notes(result) + view_notes

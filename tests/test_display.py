@@ -13,7 +13,7 @@ import pytest
 from kilojoule.display import FormatCalculation
 
 # (tests/test_digit_style.py has the tests of the digits' colors)
-pytestmark = pytest.mark.usefixtures("plain_digits")
+pytestmark = pytest.mark.usefixtures("plain_digits", "every_line_numbered")
 
 
 class _Dummy:

@@ -40,7 +40,7 @@ import numpy as np
 from collections.abc import Callable, Sequence
 from typing import Any, TYPE_CHECKING
 
-from . import unknowns
+from . import labels, unknowns
 from .. import styles
 from .._tensors import _index, _matrix
 from .evaluate import Evaluator, Outcome
@@ -448,7 +448,8 @@ def block(rows_shown: list[str], box: bool = False, tex: dict[str, str] | None =
     shown = decorate(shown, tex)
     environment = display.math_latex_environment
     body = " \\\\\n  ".join(shown)
-    return f"{display.math_delim_begin}\\begin{{{environment}}}\n  {body}\n\\end{{{environment}}}{display.math_delim_end}\n"
+    return labels.numbered(
+        f"{display.math_delim_begin}\\begin{{{environment}}}\n  {body}\n\\end{{{environment}}}{display.math_delim_end}\n")
 
 
 # ------------------------------------------------- lhs == rhs statements

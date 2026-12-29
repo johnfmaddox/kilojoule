@@ -2,11 +2,14 @@
 lines in %%kilojoule, and ``Equation("...")`` from any cell."""
 
 import logging
+import re
 
 import pytest
 
 import kilojoule.display as display
-from kilojoule._showcalc import parse_cell, unknowns
+from kilojoule._params import params
+from kilojoule._showcalc import labels, parse_cell, unknowns
+from kilojoule._showcalc.unknowns import Unknown
 from kilojoule._showcalc.parse import CommentBlock, EquationPart, Statement
 from kilojoule.display import Calculations
 from kilojoule.organization import Column
@@ -14,7 +17,7 @@ from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
 # (tests/test_digit_style.py has the tests of the digits' colors)
-pytestmark = pytest.mark.usefixtures("plain_digits")
+pytestmark = pytest.mark.usefixtures("plain_digits", "every_line_numbered")
 
 UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu "
 
@@ -691,6 +694,65 @@ def test_the_pdf_export_restores_labels_and_references(_labels_fresh):
     assert restore_equation_labels(nb) == 2
     restored = nb["cells"][0]["outputs"][0]["data"]["text/markdown"]
     assert r"See \eqref{eq:x}." in restored and r"\label{eq:x}" in restored and r"\tag" not in restored
+
+
+# ------------------------------------------------------ equation numbers
+
+HEAT = "Q = m*c*(T_2 - T_1)\n"
+
+
+def _heat(equation_numbers="calculation"):
+    params["display.equation_numbers"] = equation_numbers
+    return {"m": Quantity(2, "kg"), "c": Quantity(4, "kJ/kg/K"), "T_1": Quantity(20, "degC"),
+            "T_2": Quantity(50, "degC"), "Quantity": Quantity, "Unknown": Unknown}
+
+
+def _unnumbered(output):
+    """For each block of equations, whether each of its rows is left without a number"""
+    return [[bool(re.search(r"\\notag\s*\Z", row)) for row in re.split(r"\\\\(?:\[\w+\])?", block)]
+            for block in re.findall(r"\\begin\{align\}(.*?)\\end\{align\}", output, re.S)]
+
+
+def test_a_calculation_has_one_number_on_its_last_line():
+    source = HEAT + "#= Q = m*c*(T_2 - T_1)  #[show=sn]\nfor i in [1, 2]:\n    a = i*m\n    b = a*2\n"
+    assert _unnumbered(_calc(source, _heat()).cell_output) == [[True, True, False], [True, False], [True]*5 + [False]]
+    assert _unnumbered(_calc(source, _heat(equation_numbers="line")).cell_output) == [[False]*3, [False]*2, [False]*6]
+    assert _unnumbered(_calc(source, _heat(equation_numbers="labeled")).cell_output) == [[True]*3, [True]*2, [True]*6]
+
+
+def test_the_solvers_report_and_a_list_of_quantities_have_one_number():
+    source = 'T_x = Unknown("degC")\nQ == m*c*(T_x - T_1)\n'
+    output = _calc(source, _heat() | {"Q": Quantity(240, "kJ")}, solve=True).cell_output
+    report = _unnumbered(output[output.index("**Solved**"):])[0]
+    assert len(report) == 3 and report == [True, True, False]
+    listed = str(display.Quantities(["m", "T_1", "T_2"], namespace=_heat(), n_col=1, show=False))
+    assert _unnumbered(listed) == [[True, True, False]]
+
+
+@pytest.mark.parametrize("numbers", ["calculation", "line", "labeled"])
+def test_a_label_numbers_its_equation_whatever_the_setting(numbers):
+    output = _calc('Q = m*c*(T_2 - T_1)  #[eq:q note="a note"]\n', _heat(equation_numbers=numbers)).cell_output
+    last = output[:output.index("\\end{align}")].rpartition("\\\\")[2]
+    assert "\\tag{1} %kilojoule-label{eq:q}" in last and "\\notag" not in last and "kilojoule-note{1}" in last
+
+
+def test_an_equation_in_text_is_numbered_as_its_written():
+    text = "\\begin{align} x &= 1 \\\\ y &= 2 \\end{align}"
+    output = _calc(f'r"""{text}"""\nQ = m*c*(T_2 - T_1)\n', _heat(equation_numbers="labeled")).cell_output
+    assert text in output
+
+
+def test_only_a_blocks_own_lines_are_numbered():
+    matrix = "\\begin{pmatrix}1 & 2\\\\ 3 & 4\\end{pmatrix}"
+    block = f"\\begin{{align}}\n  K &= {matrix} \\\\\n  y &= \\substack{{a \\\\ b}} % 5 \\\\ 6\n\\\\ z &= 2 \\nonumber\\\\[1ex]\n  w &= 3\n\\end{{align}}"
+    params["display.equation_numbers"] = "calculation"
+    once = labels.numbered(block)
+    assert once.count("\\notag") == 2 and f"{matrix} \\notag \\\\" in once and "% 5 \\\\ 6\n\\notag \\\\" in once
+    assert labels.numbered(once) == once
+    # nothing after the last \\ isn't a line
+    assert labels.numbered("\\begin{align} a \\\\ b \\\\ \\end{align}") == "\\begin{align} a \\notag \\\\ b\n\\end{align}"
+    with pytest.raises(ValueError):
+        params["display.equation_numbers"] = "all"
 
 
 # ------------------------------------------------------- tex. options

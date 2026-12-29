@@ -76,7 +76,9 @@ def _math(latex: str) -> str:
             return ""  # $$ is the equation
         return "\\" + m.group(1) + "{" + ("aligned" if env.startswith("align") else "gathered") + "}"
 
-    return f"$$\n{_ALIGN_RE.sub(inner, text).strip()}\n$$"
+    # (what $$ holds has no equation numbers, and ``aligned`` takes no \\notag)
+    text = re.sub(r"[ \t]*\\(?:notag|nonumber)(?![A-Za-z])", "", _ALIGN_RE.sub(inner, text))
+    return f"$$\n{text.strip()}\n$$"
 
 
 _WRAPPED_RE = re.compile(r"\$\$\s*(\\begin\{(align\*?|equation\*?|gather\*?)\}.*?\\end\{\2\})\s*\$\$", re.S)

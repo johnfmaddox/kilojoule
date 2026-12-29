@@ -83,6 +83,8 @@ _SHARED_NAMES = [
     "fix_double_subscripts",
     "restore_equation_labels",
     "_split_rows",
+    "_split_notags",
+    "_one_number",
     "_joined_rows",
     "footnotes_to_latex",
     "restore_footnotes",

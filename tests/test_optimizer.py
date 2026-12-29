@@ -19,6 +19,9 @@ from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
 
+pytestmark = pytest.mark.usefixtures("every_line_numbered")
+
+
 @pytest.fixture(autouse=True)
 def _fresh():
     """No unknowns, the default settings, and kj.states as it was"""
