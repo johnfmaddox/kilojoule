@@ -635,6 +635,11 @@ def _parameters():
             6, _int_between(0, 15),
             "most decimal places in a table column before it switches to scientific notation",
             _attribute("kilojoule.organization", "table_max_decimals")),
+        "display.table_uncertainty": _Parameter(
+            False, _boolean,
+            "whether each value in a table of states or processes has its ± after it, written as "
+            "display.uncertainty_form says; a table's own display(uncertainty=...) says otherwise",
+            _attribute("kilojoule.organization", "table_uncertainty")),
         "display.table_caption": _Parameter(
             organization.default_table_caption, _text,
             "caption above a displayed states table",

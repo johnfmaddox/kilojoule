@@ -155,19 +155,49 @@ def escape_latex_outside_math(text: str) -> str:
     )
 
 
-#: part of a table's entry in a color: its uncertain digits
-#: (kilojoule.organization, the ``uncertain_digits`` and ``correlation_digits`` styles)
-_COLORED_RE = re.compile(r'<span style="color: (#[0-9A-Fa-f]{6}|[a-z]+)">([^<]*)</span>')
+#: part of a table's entry with a style of its own: its uncertain digits, or its ±
+#: (kilojoule.organization, the styles kilojoule.styles.css writes)
+_STYLED_RE = re.compile(r'<span style="([^"<>]*)">((?:(?!</?span\b).)*)</span>', re.S)
+#: a property of such a style: the LaTeX before and after what has it
+_STYLED_LATEX = {
+    "text-decoration: underline": (r"\underline{", "}"),
+    "text-decoration: underline double": (r"\underline{\underline{", "}}"),
+    "border: 1px solid": (r"{\setlength{\fboxsep}{1pt}\fbox{", "}}"),
+    "font-weight: bold": (r"\textbf{", "}"),
+    "font-size: 75%": (r"{\scriptsize ", "}"),
+    "font-size: 60%": (r"{\tiny ", "}"),
+}
+_SUBSCRIPT_RE = re.compile(r"<sub>([^<]*)</sub>")
+
+
+def _entry_text(text):
+    """Text of a table's entry as LaTeX: a ± and what's written under
+    it too"""
+    text = "~".join(escape_latex(part) for part in text.split("\xa0"))
+    return _SUBSCRIPT_RE.sub(r"\\textsubscript{\1}", text).replace("±", r"$\pm$")
 
 
 def _entry_latex(text):
-    """A table entry's text as LaTeX, with a part that has a color in it"""
+    """A table entry's text as LaTeX, with the parts that have a style"""
     from ..styles import for_latex
 
-    parts = _COLORED_RE.split(text)  # text, color, colored, text, color, colored, ...
-    done = escape_latex(parts[0])
-    for color, colored, after in zip(parts[1::3], parts[2::3], parts[3::3]):
-        done += for_latex(f"{{\\color{{{color}}}{escape_latex(colored)}}}") + escape_latex(after)
+    parts = _STYLED_RE.split(text)  # text, style, styled, text, style, styled, ...
+    done = _entry_text(parts[0])
+    for style, styled, after in zip(parts[1::3], parts[2::3], parts[3::3]):
+        styled = _entry_text(styled)
+        color = None
+        for each in filter(None, (p.strip() for p in style.split(";"))):
+            name, _, value = (p.strip() for p in each.partition(":"))
+            if name == "background-color":
+                styled = f"{{\\setlength{{\\fboxsep}}{{1pt}}\\colorbox{{{value}}}{{{styled}}}}}"
+            elif name == "color":
+                color = value
+            elif each in _STYLED_LATEX:
+                before, end = _STYLED_LATEX[each]
+                styled = f"{before}{styled}{end}"
+        if color is not None and "background-color" not in style:
+            styled = for_latex(f"{{\\color{{{color}}}{styled}}}")
+        done += styled + _entry_text(after)
     return done
 
 

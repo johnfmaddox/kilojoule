@@ -112,7 +112,7 @@ mole_fraction['P', 'N2']*molar_enthalpy['P', 'N2']   # kJ/kmol_P
 
 ## Showing a table
 
-`kj.states.display()` shows the table, `kj.Summary()` shows it with the notebook's other values, and `kj.states.to_pandas()` gives a DataFrame of numbers. Each column gets one number of decimal places; `kj.states.display(decimals={"T": 1})` or `T.decimals = 1` changes it.
+`kj.states.display()` shows the table, `kj.Summary()` shows it with the notebook's other values, and `kj.states.to_pandas()` gives a DataFrame of numbers. Each column gets one number of decimal places; `kj.states.display(decimals={"T": 1})` or `T.decimals = 1` changes it. `kj.states.display(uncertainty=True)` puts each value's ± after it, and the `display.table_uncertainty` setting does in every table ([In tables](uncertainty.md#in-tables)).
 
 ## Processes
 

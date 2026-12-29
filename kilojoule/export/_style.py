@@ -88,7 +88,10 @@ _COLOR_RE = re.compile(r"\\(?:text)?color(?:\[\w+\])?\{[^{}]*\}[ \t]*")
 _SHADE_RE = re.compile(r"\\colorbox(?:\[\w+\])?\{[^{}]*\}")
 #: a color in an HTML tag's ``style``, not a ``background-color``
 _CSS_COLOR_RE = re.compile(r"""(<[A-Za-z][^<>]*\bstyle=(["'])(?:(?!\2)[^<>])*?)(?<![\w-])color\s*:\s*(?:(?!\2)[^;<>])*;?\s*""")
-_EMPTY_STYLE_RE = re.compile(r"""<span style=(["'])\s*\1>([^<]*)</span>""")
+_EMPTY_STYLE_RE = re.compile(r"""<span style=(["'])\s*\1>((?:(?!</?span\b).)*)</span>""", re.S)
+#: in a table: a value's uncertain digits, and what's before the size of a ± set small
+_DIGITS_SPAN_RE = re.compile(r'<span style="[^"<>]*">([\d.]+)</span>')
+_PM_SIZE_RE = re.compile(r'(<span style="[^"<>]*?)(?:;\s*)?font-size: \d+%(?=[^"<>]*">±)')
 _SMALL = re.compile(r"\\script(?:script)?style (?=\\pm)")
 #: a ± in a group of its own, and the spaces written around it, which a group or a smaller size needs
 _PM_GROUP = re.compile(r"(?P<before>\\,|\\:|\\ |)(?P<open>\{+)\\pm(?:\\,|\\:|\s)")
@@ -194,9 +197,9 @@ def restyled(text: str, made: frozenset) -> str:
     if "black" in made:
         text = _UNDERLINED_DIGITS_RE.sub(r"\1", _COLORED_DIGITS_RE.sub(r"\1", text))
         text = _SHADE_RE.sub(lambda m: r"\colorbox{lightgray}", _COLOR_RE.sub(_no_color, text))
-        text = _black_tags(text)
+        text = _black_tags(_DIGITS_SPAN_RE.sub(r"\1", text))
     if "full-size" in made:
-        text = _full_size(text)
+        text = _EMPTY_STYLE_RE.sub(r"\2", _PM_SIZE_RE.sub(r"\1", _full_size(text)))
     return text
 
 

@@ -31,6 +31,10 @@ column whose smallest nonzero value would need more (e.g. a viscosity of
 1.8e-05) is shown in scientific notation with `table_sig_figs` significant
 figures instead."""
 
+table_uncertainty = False
+"""Whether each value in a displayed :class:`QuantityTable` has its ± after
+it."""
+
 default_property_dict = {
     "T": "degC",  # Temperature: unit options ('K','degC','degF','degR')
     "p": "kPa",  # pressure: unit options ('kPa','bar','psi','atm',etc.)
@@ -77,5 +81,5 @@ __all__ = [
     "FRACTION_COLUMNS", "has_difference", "PATH", "PathColumn", "process_id", "process_states", "process_symbols",
     "ProcessColumn", "ProcessRow", "ProcessTable", "QuantityTable", "SPECIES_FILLED", "species_key",
     "species_label", "species_latex", "species_sum", "species_terms", "SpeciesKey", "SUBSTANCE", "SubstanceColumn",
-    "table_max_decimals", "table_sig_figs", "weighted",
+    "table_max_decimals", "table_sig_figs", "table_uncertainty", "weighted",
 ]

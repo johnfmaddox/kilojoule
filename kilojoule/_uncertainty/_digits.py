@@ -114,6 +114,17 @@ def _at(value, place):
     return _fixed(value, place), None
 
 
+def at_place(value: float, place: int, scientific: bool = False) -> tuple[str, int | None]:
+    """A value rounded at the power of ten `place` as text, and the power
+    of ten to multiply it by: ``None`` unless `scientific`, however large or
+    small it is, as the numbers in a column are written"""
+    if not scientific:
+        return _fixed(value, place), None
+    shown = _decimal(value, place)
+    top = place if shown == 0 else max(shown.adjusted(), place)
+    return f"{shown.scaleb(-top):.{top - place}f}", top
+
+
 def figures_of(value: float, figures: int) -> tuple[str, int | None]:
     """A value to so many significant figures, and the power of ten to
     multiply it by"""

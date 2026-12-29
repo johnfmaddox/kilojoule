@@ -82,6 +82,7 @@ The last four roles in the table go together, so one setting styles them all: `d
 > - An export has the notebook's styles unless you ask for a plainer one: `export_pdf(style="report")` is in black ([A plainer look](exporting.md#a-plainer-look)).
 > - Printed in grayscale, or read by someone who can't tell red from green, a color alone is lost. Pair a color with a mark or a decoration. `purple` and `lime` are also different colors in a PDF than on screen, and purple and blue are hard to read on a dark theme.
 > - `shaded` isn't drawn in an HTML page that nbconvert exports, where the math is drawn by MathJax 2: the symbol shows as red `\colorbox` text. It's drawn in VS Code, JupyterLab and a PDF.
+> - In a table of states or processes, the digits and the ± have their styles too, decorations included. A mark isn't drawn there.
 > - Bold is available but isn't a default, because a bold symbol usually means a vector.
 
 ## Setting styles

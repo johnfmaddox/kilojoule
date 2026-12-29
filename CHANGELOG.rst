@@ -59,8 +59,10 @@ hand or in results:
   ``#[correlations=combined]``). The digits an uncertainty reaches are
   gray, and those only a correlation's reaches orange, as each ± is;
   ``display.digit_style``, ``--digit-style`` and ``#[digit_style=plain]``
-  choose another look. ``uncertainty.typed = "GUM"`` gives a typed number
-  the standard uncertainty of a rounded one, 0.29 of its last digit.
+  choose another look, in the tables of states and processes too.
+  ``display.table_uncertainty`` puts each value's ± in those.
+  ``uncertainty.typed = "GUM"`` gives a typed number the standard
+  uncertainty of a rounded one, 0.29 of its last digit.
 - Matrices and vectors with units, index notation, and gradient,
   divergence, curl and Laplacian (docs/matrices.md).
 - Loops, ``if`` statements, limits and unit conversions shown as they'd be

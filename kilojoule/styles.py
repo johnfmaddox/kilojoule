@@ -490,6 +490,27 @@ def style(role: str) -> Style:
     return found
 
 
+#: decoration: its CSS, for text in a table
+_CSS_DECORATIONS = {
+    "underline": "text-decoration: underline",
+    "double underline": "text-decoration: underline double",
+    "boxed": "border: 1px solid",
+    "bold": "font-weight: bold",
+}
+#: size: its CSS, about what LaTeX's sizes are to the text around them
+_CSS_SIZES = {"small": "font-size: 75%", "smaller": "font-size: 60%"}
+
+
+def css(style: Style) -> str:
+    """A style as CSS, for part of an entry in a table, which is HTML and
+    not math; ``""`` for no highlight. A mark isn't drawn there."""
+    if style.decoration == "shaded":
+        found = [f"background-color: {style.color or 'lightgray'}", "color: black"]
+    else:
+        found = [f"color: {style.color}" if style.color else "", _CSS_DECORATIONS.get(style.decoration, "")]
+    return "; ".join(filter(None, [*found, _CSS_SIZES.get(style.size, "")]))
+
+
 def apply(role: str, latex: str) -> str:
     """`latex` in the style of `role`"""
     return style(role).apply(latex)

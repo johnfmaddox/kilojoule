@@ -114,6 +114,9 @@ GROUPS = (
             Choice("terms,result", "on results and the values substituted"),
             Choice("result,details", "on results, and how it's calculated"),
             Choice("terms,result,details", "everywhere, and how it's calculated"))),
+        Option("display.table_uncertainty", "Shown in tables", (
+            Choice(False, "no"),
+            Choice(True, "after each value", "In the tables of states and of processes"))),
         Option("display.uncertainty_form", "Written as", (
             Choice("absolute", "an amount", "(2.50 ± 0.01) m"), Choice("relative", "a percentage", "2.50 m ± 0.4 %"))),
         Option("display.uncertainty_digits", "Digits", _numbers(1, 2)),

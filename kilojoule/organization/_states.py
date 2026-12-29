@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import pint
 from IPython.display import display, HTML
+import contextlib
 import re
 import html
+import math
 import numbers
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 from .. import organization as _package  # its settings are read where they're used, so a new value takes effect
-from ..units import Quantity, units_text, substances_of, with_substance, without_substance, lookup_substance
+from ..units import (
+    ABSOLUTE_UNITS, Quantity, units_text, substances_of, with_substance, without_substance, lookup_substance,
+)
 from ..common import get_caller_namespace, AmbiguousUnitsError
 from .._showcalc import unknowns as _unknowns
 from .._logging import verbose_logging
@@ -20,7 +24,7 @@ from ..references import _sources
 from . import logger, pd
 from ._columns import (
     Column, FRACTION_COLUMNS, SUBSTANCE, SpeciesKey, SubstanceColumn, _basis, _check_fits, _column_name,
-    _format_number, _fraction, _header_units, _id_range, _index_text, _parts, _rows_define, _species_gas,
+    _format_number, _fraction, _header_units, _id_range, _index_text, _is_number, _parts, _rows_define, _species_gas,
     _species_row_label, column_decimals, species_label,
 )
 
@@ -163,19 +167,28 @@ def _certain_decimals(places, column, state):
 
 def _entry_parts(column, state):
     """An entry's uncertainty (:class:`~kilojoule._uncertainty._digits.Parts`),
-    or ``None`` for an exact one"""
+    or ``None`` for an exact one
+
+    :param state: a state, or a species' row as text
+    """
     from .._uncertainty import _core
 
     try:
-        spread = _core.spread_of(column.dict.get(state))
+        value = column.dict.get(state)
+        if value is None:
+            value = next((v for key, v in column.species.items() if str(key) == state), None)
+        spread = _core.spread_of(value)
         return None if spread is None else _core.written_parts(spread)[()]
     except Exception:
         return None
 
 
-#: around the digits of an entry that only a correlation's uncertainty reaches, and those its own
-#: does, until the table's HTML is written: characters pandas doesn't escape or drop
-_ZONES = {"correlation_digits": ("\ue002", "\ue003"), "uncertain_digits": ("\ue000", "\ue001")}
+#: around each part of an entry that has a style of its own, until the table's HTML is written:
+#: characters pandas doesn't escape or drop
+_ZONES = {"correlation_digits": ("\ue002", "\ue003"), "uncertain_digits": ("\ue000", "\ue001"),
+          "uncertainty": ("\ue004", "\ue005"), "correlation_uncertainty": ("\ue006", "\ue007")}
+#: around what's written under a correlation's ±
+_UNDER = ("\ue008", "\ue009")
 
 
 def _mark_zones(text, parts):
@@ -188,17 +201,63 @@ def _mark_zones(text, parts):
         return text
     number, e, power = text.partition("e")
     exponent = int(power) if e else None
-    certain, *rest = _digits.write(0.0, parts, display.uncertainty_digits, (number, exponent)).zones
+    return _marked(_digits.write(0.0, parts, display.uncertainty_digits, (number, exponent)).zones) + e + power
+
+
+def _marked(zones):
+    """A number's three zones, the uncertain ones between the characters
+    of :data:`_ZONES`"""
+    certain, *rest = zones
     return certain + "".join(f"{start}{piece}{end}" if piece else "" for piece, (start, end) in
-                             zip(rest, _ZONES.values())) + e + power
+                             zip(rest, (_ZONES["correlation_digits"], _ZONES["uncertain_digits"])))
 
 
-def _zone_colors():
-    """The color of each kind of uncertain digits in a table, for those
-    whose style has one"""
+def _with_uncertainty(value, parts, text, given, relative, mark):
+    """An entry with its ±
+
+    :param value: the number, in the units shown
+    :param parts: its uncertainty (:func:`_entry_parts`)
+    :param text: the number as the table has it without the ±: a power of
+        ten in it is kept
+    :param given: whether `text` has the digits it was asked to have; else
+        the number is rounded where its ± is, as it is outside a table
+    :param relative: whether the ± can be a percentage
+    :param mark: whether to put the characters of :data:`_ZONES` around
+        the parts that have a style
+    """
+    from .. import display
+    from .._uncertainty import _digits
+
+    number, e, power = text.partition("e")
+    exponent = int(power) if e else None
+    digits = display.uncertainty_digits
+    place = _digits.last_place(parts.inputs, _digits.digits_of(parts.inputs, digits, parts.entered))
+    if not given and place is not None:
+        number, exponent = _digits.at_place(value, place, scientific=bool(e))
+    shown = _digits.write(value, parts, digits, (number, exponent))
+    relative = relative and display.uncertainty_form == "relative" and value != 0
+    space = "\xa0" if mark else " "
+    after = ""
+    for role, size, error, label in (("uncertainty", parts.inputs, shown.inputs, ""),
+                                     ("correlation_uncertainty", parts.correlation, shown.correlation,
+                                      display.correlation_label)):
+        if error:
+            error = f"{_digits.percent(value, size, digits)}{space}%" if relative else error
+            if label:
+                error += f"{_UNDER[0]}{label}{_UNDER[1]}" if mark else f"_{label}"
+            start, end = _ZONES[role] if mark else ("", "")
+            after += f"{space}{start}±{space}{error}{end}"
+    number = _marked(shown.zones) if mark else shown.number
+    power = "" if exponent is None else f"e{exponent:+03d}"
+    return f"({number}{after}){power}" if power and not relative else number + power + after
+
+
+def _zone_styles():
+    """The CSS of each part of an entry that has a style of its own, for
+    those whose style has any"""
     from .. import styles
 
-    return {role: color for role in _ZONES if (color := styles.style(role).color)}
+    return {role: css for role in _ZONES if (css := styles.css(styles.style(role)))}
 
 
 class QuantityTable:
@@ -653,6 +712,7 @@ class QuantityTable:
         transpose: bool = False,
         caption: str | bool | None = None,
         decimals: int | dict[str, int] | None = None,
+        uncertainty: bool | None = None,
         **kwargs: Any,
     ) -> str:
         """Show the table, or one state's row
@@ -669,16 +729,22 @@ class QuantityTable:
             dict for some, such as ``{"T": 1}`` (default: each column's
             own ``decimals``, or chosen from its values). A single row is
             formatted as it is in the whole table
+        :param uncertainty: whether each value has its ± after it
+            (default: the ``display.table_uncertainty`` setting)
         :param **kwargs: passed on to :meth:`to_pandas`, and to pandas'
             ``DataFrame.to_html``
         :returns: the table as HTML
         """
+        if uncertainty is None:
+            uncertainty = _package.table_uncertainty
+        zones = _zone_styles()
         df = self.to_pandas(
             *args,
             dropna=dropna,
             formatted=True,
             decimals=decimals,
-            mark_zones=bool(colors := _zone_colors()),
+            uncertainty=uncertainty,
+            mark_zones=bool(zones or uncertainty),
             **kwargs,
         )
 
@@ -688,11 +754,14 @@ class QuantityTable:
         if transpose:
             df = df.transpose(**kwargs)
 
-        result = df.to_html(**kwargs).replace("NaN", "-")
-        for role, (start, end) in _ZONES.items() if colors else ():
-            color = colors.get(role)
-            result = result.replace(start, f'<span style="color: {color}">' if color else "")
-            result = result.replace(end, "</span>" if color else "")
+        # pandas shortens a long entry, which one with its ± can be
+        with pd.option_context("display.max_colwidth", None) if uncertainty else contextlib.nullcontext():
+            result = df.to_html(**kwargs).replace("NaN", "-")
+        for role, (start, end) in _ZONES.items():
+            css = zones.get(role)
+            result = result.replace(start, f'<span style="{css}">' if css else "")
+            result = result.replace(end, "</span>" if css else "")
+        result = result.replace(_UNDER[0], "<sub>").replace(_UNDER[1], "</sub>")
         if caption is None:
             caption = self.caption
         if caption:
@@ -730,6 +799,7 @@ class QuantityTable:
         plainstr: bool = False,
         formatted: bool = False,
         decimals: int | dict[str, int] | None = None,
+        uncertainty: bool | None = None,
         **kwargs: Any,
     ) -> pd.DataFrame:
         """The table as a pandas DataFrame of numbers, with each column's
@@ -744,6 +814,8 @@ class QuantityTable:
             missing value
         :param decimals: with `formatted`, the decimal places, as
             :meth:`display` takes them
+        :param uncertainty: with `formatted`, whether each value has its ±
+            after it (default: the ``display.table_uncertainty`` setting)
         :param **kwargs: not used
         :returns: the DataFrame, its rows in the states' order
         """
@@ -778,7 +850,8 @@ class QuantityTable:
             df = df.dropna(axis="columns", how="all")
         # df.fillna("-", inplace=True) # <- removed to avoid incompatible type warning in newer versions of pandas
         if formatted:
-            df = self._format_columns(df, decimals, mark_zones=kwargs.get("mark_zones", False))
+            df = self._format_columns(df, decimals, mark_zones=kwargs.get("mark_zones", False),
+                                      uncertainty=_package.table_uncertainty if uncertainty is None else uncertainty)
         df.index = df.index.map(str)
         headers = {}
         for prop in df.keys():
@@ -811,7 +884,7 @@ class QuantityTable:
                         if text in species_keys else text for text in df.index]
         return df
 
-    def _format_columns(self, df, decimals=None, mark_zones=False):
+    def _format_columns(self, df, decimals=None, mark_zones=False, uncertainty=False):
         """Turn each column of a magnitudes-only DataFrame (keyed by property
         symbol, as built inside :meth:`to_pandas`) into display strings with
         a fixed number of decimal places per column
@@ -819,9 +892,12 @@ class QuantityTable:
         :param df: DataFrame of magnitudes, one column per property
         :param decimals: an int for every column, a dict of per-column ints,
             or `None` (see :meth:`display`)
-        :param mark_zones: mark each entry's uncertain digits, to be colored
+        :param mark_zones: mark the parts of each entry that have a style
+        :param uncertainty: write each entry with its ±
         :returns: a new DataFrame of strings
         """
+        from .. import display
+
         formatted = {}
         for prop in df.columns:
             values = df[prop].tolist()
@@ -831,15 +907,23 @@ class QuantityTable:
                 places = decimals
             else:
                 places = self.dict[prop].decimals
+            given = places is not None or not display.auto_figures
             if places is None:
                 places = column_decimals(values)
             formatted[prop] = [
                 _format_number(v, _certain_decimals(places, self.dict[prop], state), _package.table_sig_figs)
                 for state, v in zip(df.index, values)
             ]
-            if mark_zones:
-                formatted[prop] = [_mark_zones(text, _entry_parts(self.dict[prop], state))
-                                   for state, text in zip(df.index, formatted[prop])]
+            if not (mark_zones or uncertainty):
+                continue
+            relative = uncertainty and str(self.dict[prop].shown_units) not in ABSOLUTE_UNITS
+            for i, (state, value, text) in enumerate(zip(df.index, values, formatted[prop])):
+                parts = _entry_parts(self.dict[prop], state)
+                if (uncertainty and parts is not None and (parts.inputs > 0 or parts.correlation > 0)
+                        and _is_number(value) and math.isfinite(value)):
+                    formatted[prop][i] = _with_uncertainty(float(value), parts, text, given, relative, mark_zones)
+                elif mark_zones:
+                    formatted[prop][i] = _mark_zones(text, parts)
         return pd.DataFrame(formatted, index=df.index, dtype=object)
 
     def _identify_symbol(self, quant, property_source):

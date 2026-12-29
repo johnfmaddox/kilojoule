@@ -259,7 +259,32 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 > $$
 <!-- kj:end -->
 
-Printing a value follows the same settings (`print(L)`), and a format of your own is used as it is (`f"{L:.4f~P}"`). The states table rounds each entry the same way, and never shows more decimals than the column has.
+Printing a value follows the same settings (`print(L)`), and a format of your own is used as it is (`f"{L:.4f~P}"`).
+
+### In tables
+
+The tables of states and processes round each entry where its uncertainty is, with no more decimals than its column has, and [color its digits](#coloring-the-digits). They leave the ± out, since a wide table is easier to read without it. To show it, for a course or a notebook:
+
+<!-- kj:skip -->
+```python
+kj.setup("thermo", display={"table_uncertainty": True})
+```
+
+or in one table, whatever the setting:
+
+<!-- kj:skip -->
+```python
+kj.states.display(uncertainty=True)
+```
+
+|   | $T$ [K] | $p$ [kPa] | $h$ [kJ/kg] |
+| --- | --- | --- | --- |
+| 1 | 573 ± 2 | 2000 ± 50 | 3024.2 ± 7.8 |
+| 2 | 318.2 ± 0.1 | 9.595 ± 0.049 | 2462.7 ± 5.5 |
+
+An entry with its ± is rounded where the ± is, so entries in a column can have different decimals. Decimals you ask for (`decimals=`, or a column's own) are kept. `display.uncertainty_form` makes each ± a percentage here too, except in °C and °F, and a correlation's own is marked, as in 345 ± 13 ± 86<sub>corr</sub>. An exact entry has none.
+
+`display.uncertainty`, `--uncertainty` and `#[uncertainty=...]` are for calculations, and don't change a table.
 
 ### Coloring the digits
 
@@ -586,7 +611,7 @@ What goes into a property's uncertainty:
 
 [Uncertainty data](uncertainty-data.md) lists every figure: for each source, where it was read (the source itself, its abstract, or another publication quoting it), and each figure with the property, phase and range it's stated for, then kiloJoule's own estimates. The figures were collected in one pass and spot-checked, so check one against its source before a result depends on it. They're in the package, in `kilojoule/_uncertainty/data/reported.json`.
 
-Not covered: the critical region, where sources say only that uncertainties are much larger; `kj.Mixture` and the humid-air and ideal-gas models' own error (an ideal gas isn't uncertain in how ideal it is); the molar masses and the constants, which are exact here; and the correlations of the formula library, which have an accuracy of their own that isn't followed yet.
+Not covered: the critical region, where sources say only that uncertainties are much larger; `kj.Mixture` and the humid-air and ideal-gas models' own error (an ideal gas isn't uncertain in how ideal it is); and the molar masses and the constants, which are exact here. How accurate a correlation of the formula library is has a [section of its own](#correlations).
 
 ## The solver, formulas and tables
 
