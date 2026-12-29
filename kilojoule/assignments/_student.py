@@ -1093,6 +1093,12 @@ def student_notebook(nb: dict, name: str = "notebook", checks: str | None = None
             new["outputs"] = []
         produced[index] = dict(sorted(new.items()))  # in the order Jupyter writes them
 
+    # a footnote in a cell that's left out goes with its mark
+    from ..export._pdf import share_footnotes
+
+    share_footnotes({"cells": [produced.get(i, {**cell, "outputs": []}) for i, cell in enumerate(nb.get("cells", []))]},
+                    kept=produced)
+
     # scaffolds for the parts' answers, in place of a removed cell or
     # after a kept one
     solution_cells = nb.get("cells", [])

@@ -12,7 +12,9 @@ clicks of a person:
 - ``homework``: the Homework view checks a notebook, sees it change, makes
   the files to turn in, and takes hand work;
 - ``settings``: the Settings view lists the notebook's settings and its
-  settings files, opens one at a line, and makes a new one.
+  settings files, opens one at a line, and makes a new one;
+- ``footnotes``: a Markdown cell's footnotes are drawn, with a note in
+  another cell, and drawn again when that note or the marks' kind changes.
 
 ``--jupyter`` is the ``jupyter`` of a Python with JupyterLab 4 (and
 Jupyter Notebook 7, for ``--app notebooks``), ipykernel, nbconvert and what
@@ -43,11 +45,25 @@ FOLDER = "share/jupyter/labextensions/"
 SETUP = "import kilojoule as kj\nfrom kilojoule.symbols import *\nkj.setup(profile='test')"
 
 def notebook(cells):
+    """A notebook's JSON, of code cells given as text and others as they are"""
     return json.dumps({"nbformat": 4, "nbformat_minor": 5,
                        "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
                                     "language_info": {"name": "python"}},
-                       "cells": [{"cell_type": "code", "id": f"c{i}", "metadata": {}, "execution_count": None, "outputs": [],
-                                  "source": source} for i, source in enumerate(cells)]})
+                       "cells": [cell if isinstance(cell, dict) else
+                                 {"cell_type": "code", "id": f"c{i}", "metadata": {}, "execution_count": None, "outputs": [],
+                                  "source": cell} for i, cell in enumerate(cells)]})
+
+
+#: the footnotes' notebook: two notes, one of them in the last cell, which a calculation's saved output refers to also
+NOTED = [
+    {"cell_type": "markdown", "id": "a", "metadata": {},
+     "source": "The wall is thin.[^bi] Its loss is small.[^loss]\n\n[^loss]: Below **2 %**."},
+    "import kilojoule as kj\nkj.setup('thermo', display={'note_marks': 'letters'})",
+    {"cell_type": "code", "id": "b", "metadata": {}, "execution_count": 1, "source": "%%kilojoule\n'Checked.[^bi]'",
+     "outputs": [{"output_type": "display_data", "metadata": {},
+                  "data": {"text/markdown": "Checked.[^bi]\n\n", "text/plain": "<IPython.core.display.Markdown object>"}}]},
+    {"cell_type": "markdown", "id": "c", "metadata": {}, "source": "[^bi]: Its Biot number, $Bi = hL/k$, is below 0.1."},
+]
 
 
 def extension(folder):
@@ -70,6 +86,7 @@ def files(work):
     homework.mkdir(parents=True)
     (work / "try.ipynb").write_text(notebook(["import kilojoule as kj\nfrom kilojoule.symbols import *\nkj.setup('heat transfer')", ""]),
                                     encoding="utf-8")
+    (work / "notes.ipynb").write_text(notebook(NOTED), encoding="utf-8")
     (homework / "hw.ipynb").write_text(notebook([SETUP, "Q = 5.0\nm = 3.0"]), encoding="utf-8")
     (homework / "kilojoule.toml").write_text('# the course\'s\n\n[profiles.test]\npreset = "heat transfer"\ntextbook = "bergman7"\n',
                                              encoding="utf-8")
@@ -308,13 +325,54 @@ def settings_problems(page, folder, lab):
     return look.found
 
 
+def footnote_problems(page):
+    """Try the footnotes of the notebook open in `page` (:data:`NOTED`); what's wrong, as lines of text"""
+    found = []
+
+    def until(what, wanted, seconds=60):
+        """Wait for each cell's text to be as `wanted` (math as ~); an empty one isn't looked at"""
+        seen = []
+        for _ in range(seconds * 4):
+            seen = page.evaluate("""() => (window.kjLab.session.tracker.currentWidget?.content.widgets ?? []).map((cell) => {
+              const shown = cell.node.querySelector(cell.model.type === "markdown" ? ".jp-MarkdownOutput" : ".jp-OutputArea-output");
+              if (!shown) return "";
+              const copy = shown.cloneNode(true);
+              copy.querySelectorAll("mjx-container").forEach((math) => math.replaceWith("~"));
+              copy.querySelectorAll(".jp-InternalAnchorLink").forEach((link) => link.remove());
+              return copy.textContent.replace(/\\s+/g, " ").trim();
+            })""")
+            if len(seen) == len(wanted) and all(not want or want == text for want, text in zip(wanted, seen)):
+                return
+            if any("Traceback" in text for text in seen):
+                break
+            page.wait_for_timeout(250)
+        found.append(f"{what}: {seen}")
+
+    note = "Its Biot number, ~, is below 0.1."
+    until("a note in another cell isn't drawn", [
+        f"The wall is thin.† Its loss is small.‡ † {note} ‡ Below 2 %.", "", f"Checked.† † {note}", f"[^bi]: {note}"], 120)
+    if page.evaluate("document.querySelectorAll('.jp-MarkdownOutput small strong').length") != 1:
+        found.append("a note's Markdown isn't drawn")
+    page.evaluate("""() => window.kjLab.session.tracker.currentWidget.content.widgets[3].model.sharedModel.setSource("[^bi]: Changed.")""")
+    until("a changed note isn't drawn where its marks are", [
+        "The wall is thin.† Its loss is small.‡ † Changed. ‡ Below 2 %.", "", "Checked.† † Changed.", "[^bi]: Changed."])
+    page.evaluate("""async () => {
+      const { app, tracker } = window.kjLab.session;
+      tracker.currentWidget.content.activeCellIndex = 1;
+      await app.commands.execute("notebook:run-cell");
+    }""")
+    until("the marks aren't the kind that setup() asks for", [
+        "The wall is thin.a Its loss is small.b a Changed. b Below 2 %.", "", "Checked.a a Changed.", "[^bi]: Changed."], 180)
+    return found
+
+
 def main():
     from playwright.sync_api import sync_playwright
 
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--jupyter", type=Path, required=True, help="the jupyter of a Python with JupyterLab")
     parser.add_argument("--app", action="append", choices=("lab", "notebooks"), help="the interface to try (default: lab)")
-    parser.add_argument("--only", default="", help="views, homework or settings")
+    parser.add_argument("--only", default="", help="views, homework, settings or footnotes")
     parser.add_argument("--browser", default="chromium")
     parser.add_argument("--keep", type=Path, help="a folder for a picture of each, and the server's files")
     args = parser.parse_args()
@@ -331,6 +389,7 @@ def main():
                           + test_lite.property_problems(page, fluid=True) + test_lite.plot_problems(page, fluid=True)),
                 "homework": ("course/hw/hw.ipynb", lambda page: homework_problems(page, homework, app == "lab")),
                 "settings": ("course/hw/hw.ipynb", lambda page: settings_problems(page, folder, app == "lab")),
+                "footnotes": ("notes.ipynb", footnote_problems),
             }
             try:
                 for name, (file, problems) in tries.items():

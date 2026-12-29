@@ -5,6 +5,9 @@ import json
 import logging
 import re
 import shutil
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 
@@ -12,7 +15,7 @@ import kilojoule.display as display
 from kilojoule import params
 from kilojoule._showcalc import labels, notes, unknowns
 from kilojoule.display import Calculations
-from kilojoule.export import _pdf
+from kilojoule.export import _footnotes, _pdf, export_html
 from kilojoule.rubric import _markers
 
 
@@ -117,7 +120,6 @@ def test_a_cell_without_notes_is_unchanged():
 
 
 @pytest.mark.parametrize("source, says", [
-    ('"Text.[^a]"\n', "has no note"),
     ('"[^a]: note"\n', "nothing in the cell's text refers"),
     ('"Text.[^a]"\n"[^a]: one"\n"[^a]: two"\n', "written twice"),
     ('for i in range(2):  #[note="n"]\n    y = i\n', "applies only to"),
@@ -128,6 +130,12 @@ def test_a_note_that_cant_be_shown_warns(source, says, caplog):
     with caplog.at_level(logging.WARNING, logger="kilojoule.display"):
         output = _output(source)
     assert says in caplog.text and "\x02" not in output and "\x03" not in output
+
+
+def test_a_mark_with_no_note_in_the_cell_is_left_for_the_notebooks_other_cells(caplog):
+    with caplog.at_level(logging.WARNING, logger="kilojoule.display"):
+        output = _output('"One.[^a] Two.[^b]"\n"[^b]: note"\n')
+    assert "One.[^a] Two.<sup" in output and not caplog.text
 
 
 def test_a_note_in_an_if_body_is_shown():
@@ -233,6 +241,84 @@ def test_an_output_with_no_notes_is_left_alone():
     assert _pdf.restore_footnotes(nb) == 0 and json.dumps(nb) == before
 
 
+# tests/footnotes.json has cells of a notebook, and what each shows: in the
+# editors (vscode/test/suite.js draws the same ones), and in an export where
+# that differs
+CASES = json.loads((Path(__file__).parent / "footnotes.json").read_text(encoding="utf-8"))
+
+
+def _markdown(*sources):
+    return {"cells": [{"cell_type": "markdown", "metadata": {}, "source": source} for source in sources]}
+
+
+@pytest.mark.parametrize("case", CASES, ids=[case["what"] for case in CASES])
+def test_a_markdown_cells_footnotes_in_the_web_page(case):
+    nb = _markdown(*case["cells"])
+    _footnotes.write_footnotes(nb)
+    assert [c["source"] for c in nb["cells"]] == [text for text in case.get("exported", case["shown"]) if text]
+
+
+def _pandocs_notes(part, found):
+    """The notes in a part of pandoc's document, as their letters and digits, a list's marks left out"""
+    if isinstance(part, dict) and part.get("t") == "Note":
+        found.append("".join(re.findall(r'"t": "(?:Str|Math)", "c": (?:\[[^\]]*\}, )?"([^"]*)"', json.dumps(part))))
+    else:
+        for inner in part.values() if isinstance(part, dict) else part if isinstance(part, list) else ():
+            _pandocs_notes(inner, found)
+    return found
+
+
+@pytest.mark.skipif(not shutil.which("pandoc"), reason="needs pandoc")
+def test_what_is_a_note_is_what_is_one_to_pandoc():
+    cells, wanted = [], []
+    for case in CASES:
+        nb = _markdown(*case["cells"])
+        written = _pdf.written_notes(nb)
+        for i, text in enumerate(case["cells"]):
+            marks = [m["name"] for kind, _, part in _pdf.markdown_pieces(text) if kind == "text"
+                     for m in _pdf._NOTE_MARK_RE.finditer(part) if m["name"]]
+            wanted.append([found[1] for found in (_pdf.nearest_note(written, i, name) for name in marks) if found])
+        _pdf.share_footnotes(nb)
+        cells += [c["source"] for c in nb["cells"]]
+
+    def notes(text):
+        done = subprocess.run(["pandoc", "-f", "markdown+lists_without_preceding_blankline", "-t", "json"],
+                              input=text, capture_output=True, text=True, encoding="utf-8", check=True)
+        return _pandocs_notes(json.loads(done.stdout)["blocks"], [])
+
+    with ThreadPoolExecutor(4) as pool:
+        found = list(pool.map(notes, cells))
+    words = lambda text: re.sub(r"\W", "", re.sub(r"^\s*- ", "", text, flags=re.M))  # noqa: E731
+    for text, ours, pandocs in zip(cells, wanted, found):
+        assert [words(note) for note in ours] == [words(note) for note in pandocs], text
+
+
+def test_a_note_goes_to_every_cell_and_output_that_refers_to_it():
+    nb = _markdown("A[^n]", "- B[^n]\n", "No marks", "[^n]: one\n\n    two\n\n[^m]: other")
+    nb["cells"].append({"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": ["C[^n]\n", "D[^zz]"]}}]})
+    assert _pdf.share_footnotes(nb) == 3
+    note = "\n\n[^n]: one\n\n    two\n"
+    assert [c["source"] for c in nb["cells"][:3]] == ["A[^n]" + note, "- B[^n]" + note, "No marks"]
+    assert "".join(nb["cells"][4]["outputs"][0]["data"]["text/markdown"]) == "C[^n]\nD[^zz]" + note
+
+
+def test_the_web_page_has_a_note_from_another_cell(tmp_path):
+    with params.context(display={"note_marks": "letters"}):
+        checked = _output('"Checked.[^k] Again.[^bi]"\n"[^k]: Its own."\n')
+    cells = [{"cell_type": "markdown", "id": "a", "metadata": {}, "source": "The wall is thin.[^bi]"},
+             {"cell_type": "code", "id": "b", "metadata": {}, "execution_count": 1, "source": "", "outputs": [
+                 {"output_type": "display_data", "metadata": {},
+                  "data": {"text/markdown": checked}}]},
+             {"cell_type": "markdown", "id": "c", "metadata": {}, "source": "[^bi]: The *Biot* number."}]
+    path = tmp_path / "notes.ipynb"
+    path.write_text(json.dumps({"cells": cells, "metadata": {}, "nbformat": 4, "nbformat_minor": 5}), encoding="utf-8")
+    export_html(filename=path)
+    page = (tmp_path / "notes.html").read_text(encoding="utf-8")
+    assert "The wall is thin.<sup>a</sup>" in page  # the marks of the notebook's calculations
+    assert "Again.<sup>b</sup>" in page and page.count("The <em>Biot</em> number.</small>") == 2
+    assert "[^bi]" not in page and json.loads(path.read_text(encoding="utf-8"))["cells"] == cells
+
+
 def test_only_a_document_with_footnotes_gets_their_marks(tmp_path):
     tex = tmp_path / "a.tex"
     head = "\\usepackage{hyperref}\n\\begin{document}\n"
@@ -252,10 +338,11 @@ def test_the_notes_are_at_the_bottom_of_their_page(tmp_path):
 
     from kilojoule.export import export_pdf
 
-    page = "\n\n".join(["Filler."] * 40)
-    sources = ['x = 1  #[note="Alpha note."]\n"Text.[^a]"\n"[^a]: Beta note."\n', page, 'y = 2  #[note="Gamma note."]\n']
+    page = "\n\n".join(["Filler.", "Marked.[^d]", *["Filler."] * 39])
+    sources = ['x = 1  #[note="Alpha note."]\n"Text.[^a]"\n"[^a]: Beta note."\n', page, 'y = 2  #[note="Gamma note."]\n',
+               "[^d]: Delta note."]
     cells = [
-        {"cell_type": "markdown", "id": f"c{i}", "metadata": {}, "source": source} if source is page else
+        {"cell_type": "markdown", "id": f"c{i}", "metadata": {}, "source": source} if i % 2 else
         {"cell_type": "code", "id": f"c{i}", "metadata": {}, "execution_count": 1, "source": source, "outputs": [
             {"output_type": "display_data", "metadata": {}, "data": {"text/markdown": _output(source)}}]}
         for i, source in enumerate(sources)
@@ -265,12 +352,30 @@ def test_the_notes_are_at_the_bottom_of_their_page(tmp_path):
     export_pdf(path, output=tmp_path / "notes.pdf")
     pages = [p.extract_text() for p in PdfReader(tmp_path / "notes.pdf").pages]
     first, last = pages[0], pages[-1]
-    assert first.index("Filler.") < first.index("Alpha note.") < first.index("Beta note.")
+    assert first.index("Filler.") < first.index("Alpha note.") < first.index("Beta note.") < first.index("Delta note.")
+    assert "[^d]" not in "".join(pages) and "".join(pages).count("Delta note.") == 1
     assert "Gamma note." in last and "Gamma note." not in first
     assert "†" in last and "‡" not in last  # the symbols start again
 
 
 # ------------------------------------------------------------ the space after a row
+
+
+@pytest.mark.skipif(not (shutil.which("pandoc") and shutil.which("xelatex")), reason="needs pandoc and xelatex")
+@pytest.mark.parametrize("marks, first, second", [("symbols", "†", "‡"), ("numbers", "1", "2")])
+def test_a_tables_footnotes_keep_their_marks(tmp_path, marks, first, second):
+    from pypdf import PdfReader
+
+    from kilojoule.export import export_pdf
+
+    table = "| Side | T |\n|---|---|\n| left[^a] | 300 K[^b] |\n\n[^a]: Alpha.\n[^b]: Beta."
+    path = tmp_path / "table.ipynb"
+    path.write_text(json.dumps({"cells": [{"cell_type": "markdown", "id": "a", "metadata": {}, "source": table}],
+                                "metadata": {}, "nbformat": 4, "nbformat_minor": 5}), encoding="utf-8")
+    with params.context(display={"note_marks": marks}):
+        export_pdf(path, engine="xelatex")
+    text = PdfReader(tmp_path / "table.pdf").pages[0].extract_text()
+    assert re.search(f"left{first}\\s+300 K{second}", text) and re.search(f"{first}\\s*Alpha.\\s+{second}\\s*Beta.", text)
 
 
 def test_a_rows_own_space_stays_with_it():

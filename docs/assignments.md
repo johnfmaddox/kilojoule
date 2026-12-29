@@ -65,6 +65,7 @@ kj.set_latex({'Rprime': r"R'"})            # not marked: removed
 
 - A [walkthrough's](walkthroughs.md#from-a-notebook) markers and the text marked `script` are removed, from every notebook made from the source and not only the student's.
 - Rubric items (`#[3]`, `#[-]`, `#[+]`), `student` markers and `find` markers are removed. A marker that also sets display options keeps them: `#[3 box]` becomes `#[box]`. A rubric item on a kept line is reported, since it may give part of the answer away.
+- A [footnote](equations.md#in-markdown-cells) that a kept cell refers to is kept, copied to that cell if the one it's written in is removed.
 - Markdown comments are removed, hidden points (`<!--[20]-->`) and grader notes included. A comment inside a code fence stays.
 - Outputs and execution counts are cleared. Cell metadata is dropped, except tags and the locks.
 - An image a kept Markdown cell shows from outside the solution's folder (`../attachments/schematic.jpg`) is embedded in the student version's cell as an attachment, so the student version needs no other folder. Files inside the solution's folder are copied beside it.

@@ -296,8 +296,28 @@ Qdot_loss = 0.02*mdot*c_p*(T_2 - T_1)   #[note="Losses to the room are taken as 
 - The marks are † ‡ § ¶ ‖ †† ‡‡ §§ ¶¶, and after those a, b, c. `kj.setup(display={"note_marks": "letters"})` uses letters throughout, and `"numbers"` uses numbers, which can be read as an exponent after a unit.
 - A note is Markdown, with `$…$` math and `\eqref{eq:…}` references. In a marker it's taken literally, with no escapes; one holding a `"` goes in single quotes, `note='…'`.
 - The same `[^name]` can be used more than once in a cell. The PDF repeats the note for each.
-- A `[^name]` with no note stays as written, and a note nothing refers to isn't shown. kiloJoule warns about both, and about a `note=` on a line that can't have one, such as a loop.
-- In a Markdown cell, `[^name]` is a footnote in the PDF, and in VS Code with [the kiloJoule extension](editor.md#footnotes). VS Code alone shows it as written, or as a broken link if the note's first line is one word. The note goes in the same cell as its mark, after a blank line.
+- A `[^name]` with no note stays as written. A note nothing in its cell refers to isn't shown, and kiloJoule warns about it, as it does about a `note=` on a line that can't have one, such as a loop.
+
+### In Markdown cells
+
+Footnotes are written the same way in a Markdown cell, and a note in a Markdown cell is there for the whole notebook: its marks can be in other Markdown cells, and in the text of a `%%kilojoule` cell. So the notes can go together in one cell:
+
+```markdown
+The wall is thin.[^bi]
+```
+
+```markdown
+[^bi]: The Biot number is below 0.1, $Bi = hL/k$.
+
+[^k]: At the average temperature.
+```
+
+- Each note is listed at the end of every cell with its mark, and in the PDF at the bottom of the page.
+- A mark uses the note in its own cell. If that has none by the name, it uses the next one below, or else the nearest one above. So `[^1]` can be used again in each section.
+- A note starts on a line of its own, after a blank line or another note. To give it more than one paragraph, indent the others by four spaces.
+- [`export_html()` and `export_pdf()`](exporting.md) leave out a note that nothing refers to, and a cell with only notes in it. A heading over the notes is still shown.
+- In the notebook, they're drawn by kiloJoule's extension for [VS Code](editor.md#footnotes), or the one for [JupyterLab and Jupyter Notebook](jupyterlab.md#footnotes) that comes with kiloJoule. Without it, `[^name]` is shown as written, or as a broken link if the note's first line is one word. The exports don't need an extension.
+- A note in a `%%kilojoule` cell is for that cell alone.
 
 ## Raw LaTeX
 

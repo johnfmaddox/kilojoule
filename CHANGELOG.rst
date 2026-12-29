@@ -80,7 +80,9 @@ hand or in results:
   written on paper, and terms struck through with ``cancel(x)``.
 - Footnotes, on a line (``#[note="..."]``) or in text (``[^name]``), listed
   at the end of a cell's output and at the bottom of the page in the PDF
-  (docs/equations.md).
+  (docs/equations.md). A note in a Markdown cell can be referred to from
+  any cell, in VS Code and JupyterLab with kiloJoule's extensions, and in
+  both exports.
 - Styles for an export: ``style="report"`` is in black, and
   ``"publication"`` has no boxes either, in ``export_html()``,
   ``export_pdf()``, ``display.export_style`` and ``--export-style``

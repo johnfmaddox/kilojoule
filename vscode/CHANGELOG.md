@@ -14,4 +14,4 @@ The first release. It needs kiloJoule 0.7.
 - Symbols in a table's headings are set as math, as JupyterLab shows them. VS Code alone leaves `$T$` as it's written in an HTML table, such as the states table.
 - `kilojoule.toml`, `bank.toml`, `problem.toml` and `grading.toml` are checked as they're edited, with the sections, settings and values that can go at the cursor, what each is for, and colors.
 - Equation numbers run through the notebook, in its Markdown cells and its outputs. VS Code alone starts each block of equations again from (1). An equation with a label is numbered with the others, and `\eqref{eq:name}` shows its number, in a Markdown cell too.
-- Footnotes in Markdown cells: `[^name]` is a mark, and its note is listed at the end of the cell, with the symbols, letters or numbers that the notebook's `display.note_marks` asks for. VS Code alone has no footnotes.
+- Footnotes in Markdown cells: `[^name]` is a mark, and its note is listed at the end of the cell, with the symbols, letters or numbers that the notebook's `display.note_marks` asks for. The note can be in another Markdown cell. VS Code alone has no footnotes.

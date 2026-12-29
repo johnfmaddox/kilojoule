@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import copy
 import functools
 import hashlib
 import json
@@ -269,6 +270,28 @@ def _without_first_heading(text: str) -> str:
     return "\n".join(lines).strip("\n")
 
 
+def _joined(pieces) -> str:
+    """The Markdown of several cells and outputs as one text. The footnotes of
+    each get names of their own, since two cells can both have a ``[^1]``"""
+    from ..export._pdf import _NOTE_MARK_RE, markdown_pieces
+
+    texts = []
+    for n, text in enumerate(pieces):
+        if "[^" in text:
+            parts = markdown_pieces(text)
+            own = {name for kind, name, _ in parts if kind == "note"}
+
+            def renamed(match, n=n, own=own):
+                return f"[^{match.group('name')}-{n}]" if match.group("name") in own else match.group(0)
+
+            text = "\n".join(
+                f"[^{name}-{n}]: " + re.sub(r"\n(?=[^\n])", "\n    ", part) + "\n" if kind == "note"
+                else _NOTE_MARK_RE.sub(renamed, part) if kind == "text" else part
+                for kind, name, part in parts)
+        texts.append(text)
+    return "\n\n".join(texts)
+
+
 def _output_markdown(cell) -> str:
     """A kept Given cell's outputs, as Markdown for pandoc: LaTeX and
     Markdown as they are, HTML tables and figures as raw LaTeX, images as
@@ -419,6 +442,10 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name: str = "notebook",
         title as text, the Given and Find as LaTeX, a :class:`WorkPart`
         for each part, warnings and the figures written
     """
+    from ..export._pdf import share_footnotes
+
+    nb = copy.deepcopy(nb)
+    share_footnotes(nb)  # a note can be in a cell the worksheet doesn't have
     cells = nb.get("cells", [])
     version = student_notebook(nb, name)
     warnings = [w for w in version.warnings if "find" in w or "no units saved" in w]
@@ -471,7 +498,7 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name: str = "notebook",
             if not problem:
                 warnings.append("the notebook has no Given section or question cells, so the worksheet's "
                                 "statement is only its title")
-        given = _pandoc_latex("\n\n".join(p for p in pieces if p.strip()))
+        given = _pandoc_latex(_joined(p for p in pieces if p.strip()))
         if not given_cells and pieces:
             given = PROBLEM_TEXT + given
 
@@ -519,7 +546,7 @@ def worksheet_content(nb: dict, folder: Path, stem: str, name: str = "notebook",
 
     # the Find
     if find_cells:
-        text = "\n\n".join(_clean_markdown(_source(cells[i])) for i in find_cells)
+        text = _joined(_clean_markdown(_source(cells[i])) for i in find_cells)
         find = _pandoc_latex(figures.markdown(_without_first_heading(text), {}))
     else:
         items = "\n".join(f"\\item[({p.label})] {p.question}" for p in parts if p.label is not None)
@@ -734,11 +761,13 @@ def _footnote_marks() -> List[str]:
 def problem_latex(title: str, given: str, find: str, parts: list[WorkPart], prefix: str = "") -> List[str]:
     """A problem's statement and work pages, as LaTeX lines; `prefix` goes
     before each page label (``P1 `` in an assignment)"""
+    from ..export._pdf import FOOTNOTE_RE
+
     questions = max((p.number for p in parts), default=1)
     name = "Problem" if given.startswith(PROBLEM_TEXT) else "Given"
     lines = [f"\\kjpagelabel{{{prefix}Statement}}", f"\\kjgivenname{{{name}}}",
              f"\\kjstatement{{{_inline_latex(title)}}}{{%\n{given}\n}}{{{_braced(find)}}}", ""]
-    if "\\footnote" in given:
+    if FOOTNOTE_RE.search(given + find):
         lines[:0] = _footnote_marks()
     for group in page_groups(parts):
         if len(group) > 1:

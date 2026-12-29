@@ -231,8 +231,8 @@ The wall is thin.[^bi]
 ```
 
 - The mark is a symbol, † for a cell's first note, and the notes are listed at the end of the cell. The marks are letters or numbers in a notebook whose `setup()`, profile or settings file sets `display.note_marks`.
-- A note starts on a line of its own, after a blank line or another note, in the same cell as its mark. To give it more than one paragraph, indent the others by four spaces.
-- A note with no mark in its cell is shown where it is, as it's written, so you can see that it's left over. The PDF leaves it out. A mark with no note is shown as it's written in both.
+- The note can be [in another Markdown cell](equations.md#in-markdown-cells), and a `%%kilojoule` cell's text can refer to it too. Change the note, and every cell that has its mark follows.
+- A note with no mark in its own cell is also shown where it is, small and as it's written, so you can find it to edit it. The exports leave it out there. A mark with no note is shown as it's written.
 
 ## Tables
 

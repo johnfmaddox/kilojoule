@@ -445,7 +445,11 @@ def export_html(
         for w in placement.warnings:
             warnings.warn(f"export_html(handwork=...): {w}", stacklevel=2)
         nb = _handwork.html_cells(nb, placement)
-    use_copy = bool(n_fixed or n_attachments_fixed or n_restyled or handwork is not None)
+    from .. import params
+    from . import _footnotes, _pdf
+
+    n_noted = _footnotes.write_footnotes(nb, _pdf.footnote_marks(nb, params["display.note_marks"]))
+    use_copy = bool(n_fixed or n_attachments_fixed or n_restyled or n_noted or handwork is not None)
     if use_copy:
         with open(sanitized_ipynb, "w", encoding="utf-8") as f:
             json.dump(nb, f)

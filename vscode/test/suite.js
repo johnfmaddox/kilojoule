@@ -740,95 +740,116 @@ test("equations are numbered through the notebook, whatever has been drawn", asy
     `c &= 4 \\qquad \\text{${span}}<annotation>c &= 4 \\qquad \\text{(2)}</annotation>`);
 });
 
-/** VS Code's own Markdown parser, from its renderer, with kiloJoule's footnotes
- * @param {() => string} marks */
-async function footnoted(marks) {
-  const load = async (/** @type {string} */ file) => {
-    const source = fs.readFileSync(file);
-    return import(`data:text/javascript;base64,${source.toString("base64")}`);
-  };
+/** A file of media/, or of VS Code's own, that a notebook's page loads @param {string} file */
+const pages = async (file) => import(`data:text/javascript;base64,${fs.readFileSync(file).toString("base64")}`);
+const FOOTNOTES = path.join(__dirname, "..", "media", "footnotes.js");
+
+test("a cell's footnotes are marked, and listed at its end", async () => {
+  const { draw, mark, nearest, written } = await pages(FOOTNOTES);
+  // the exports have the same cases (tests/test_notes.py)
+  const cases = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "tests", "footnotes.json"), "utf8"));
+  for (const { what, cells, shown } of cases) {
+    const places = cells.map((/** @type {string} */ text) => ({ text, notes: written(text) }));
+    const drawn = cells.map((/** @type {string} */ text, /** @type {number} */ i) => draw(text, "symbols", (name) => nearest(places, i, name)));
+    assert.deepStrictEqual(drawn, shown, what);
+  }
+  // the marks are kiloJoule's (kilojoule/_showcalc/notes.py)
+  const some = (/** @type {any} */ kind) => [1, 5, 6, 9, 10, 35, 36].map((n) => mark(n, kind)).join(" ");
+  assert.deepStrictEqual(["symbols", "letters", "numbers"].map(some),
+    ["† ‖ †† ¶¶ a z aa", "a e f i j ai aj", "1 5 6 9 10 35 36"]);
+});
+
+test("VS Code's Markdown renderer draws footnotes, with notes from other cells", async () => {
   const languages = vscode.extensions.getExtension("vscode.markdown-language-features").extensionPath;
-  const { activate } = await load(path.join(languages, "notebook-out", "index.js"));
-  const { extend, mark } = await load(path.join(__dirname, "..", "media", "footnotes.js"));
+  const { activate } = await pages(path.join(languages, "notebook-out", "index.js"));
   const node = () => ({ classList: { add: () => {} }, append: () => {}, appendChild: () => {}, content: { append: () => {}, appendChild: () => {} } });
   const page = /** @type {any} */ (globalThis);
   const had = page.document;
   // it only adds its styles to the page
   page.document = { createElement: node, head: node(), documentElement: { style: { getPropertyValue: () => "" } } };
-  let md;
+  let renderer, md, tell;
   try {
-    const renderer = await activate({ workspace: { isTrusted: true }, settings: {} });
-    renderer.extendMarkdownIt((/** @type {any} */ it) => extend((md = it), marks));
+    renderer = await activate({ workspace: { isTrusted: true }, settings: {} });
   } finally {
     page.document = had;
   }
-  const outputItem = { id: "", mime: "text/markdown", metadata: {}, text: () => "" };
-  return { mark, draw: (/** @type {string} */ text) => md.render(text, { outputItem }).replace(/ (data-line|dir|class)="[^"]*"/g, "") };
-}
+  /** @type {any[]} */
+  const again = []; // what's drawn a second time
+  renderer.renderOutputItem = (/** @type {any} */ item) => void again.push(item.id);
+  const sent = [];
+  await (await pages(FOOTNOTES)).activate({ getRenderer: async () => renderer, onDidReceiveMessage: (/** @type {any} */ f) => (tell = f),
+    postMessage: (/** @type {any} */ m) => sent.push(m) });
+  assert.deepStrictEqual(sent, [{ type: "ready" }]);
+  renderer.extendMarkdownIt((/** @type {any} */ it) => (md = it));
+  const item = (/** @type {string} */ id, /** @type {string} */ text) => ({ id, mime: "text/markdown", metadata: {}, text: () => text });
+  const draw = (/** @type {string} */ text, id = "x") => md.render(text, { outputItem: item(id, text) }).replace(/ (data-line|dir|class)="[^"]*"/g, "");
 
-test("a Markdown cell's footnotes are marked, and listed at its end", async () => {
-  let marks = "symbols";
-  const { mark, draw } = await footnoted(() => marks);
-  const RULE = '<hr width="25%" align="left">\n';
-  const small = (/** @type {string[]} */ ...notes) => `${RULE}<p>${notes.map((n) => `<small>${n}</small>`).join("<br>\n")}</p>\n`;
-  assert.strictEqual(draw("One.[^a] Two.[^b] Again.[^a]\n\n[^b]: **second**\n[^a]: first\nline"),
-    `<p>One.<sup>†</sup> Two.<sup>‡</sup> Again.<sup>†</sup></p>\n${small("<sup>†</sup> first\nline", "<sup>‡</sup> <strong>second</strong>")}`);
-  // what's after a note stays, and a note of one word isn't a link's address
-  assert.strictEqual(draw("T[^a]\n\n[^a]: Given\n\nAfter"), `<p>T<sup>†</sup></p>\n<p>After</p>\n${small("<sup>†</sup> Given")}`);
-  // a note of two paragraphs, and one of a list, between notes of a line
-  const long = draw("[^a] [^b] [^c]\n\n[^a]: one\n\n[^b]: two\n\n    more\n\n[^c]: - x\n    - y");
-  assert.ok(long.includes(`${RULE}<p><small><sup>†</sup> one</small></p>\n<small><p><sup>‡</sup> two</p>\n<p>more</p>\n</small>`), long);
-  assert.match(long, /<small><sup>§<\/sup> <ul>\n<li>x<\/li>\n<li>y<\/li>\n<\/ul>\n<\/small>\n$/);
-  // in a list, a table and a heading, whose address has no mark in it
-  assert.match(draw("- T[^a]\n\n    [^a]: note"), /<li>\s*<p>T<sup>†<\/sup><\/p>\s*<\/li>\n<\/ul>\n<hr/);
+  const listed = (/** @type {string} */ m, /** @type {string} */ note) => `<hr width="25%" align="left">\n<p><small><sup>${m}</sup> ${note}</small></p>\n`;
+  assert.strictEqual(draw("T[^a]\n\n[^a]: *Given*"), `<p>T<sup>†</sup></p>\n${listed("†", "<em>Given</em>")}`);
   assert.match(draw("| T |\n|---|\n| 300[^a] |\n\n[^a]: note"), /<td>300<sup>†<\/sup><\/td>/);
-  assert.match(draw("# Given[^a]\n\n[^a]: note"), /<h1 id="given">Given<sup>†<\/sup><\/h1>/);
-  // twice: the PDF has the second
-  assert.ok(draw("T[^a]\n\n[^a]: first\n\n[^a]: second").endsWith(small("<sup>†</sup> second")));
+  assert.match(draw("[^c]\n\n[^c]: - x\n    - y"), /<ul>\n<li>x<\/li>\n<li>y<\/li>\n<\/ul>\s*<\/small>/);
+  assert.match(draw("# Given[^a]\n\n[^a]: note"), /<h1 id="given">Given<sup>†<\/sup><\/h1>/); // a link to it has no mark in its address
+  assert.strictEqual(draw("T\n\n[^a]: Given & *so*"), "<p>T</p>\n<p><small>[^a]: Given &amp; <em>so</em></small></p>\n");
 
-  // code, a mark with no note, a note in a note, and a line of text are left as they're written
-  for (const text of ["`[^a]`", "\\[^a]", "T[^zz]"]) assert.ok(!draw(`${text}\n\n[^a]: note`).includes("<sup>"), text);
-  assert.ok(draw("```\n[^a]: note\n```\n\nT[^a]").includes("T[^a]"));
-  assert.strictEqual(draw("T[^a]\n[^a]: note"), "<p>T[^a]\n[^a]: note</p>\n");
-  assert.ok(draw("T[^a]\n\n[^a]: see[^b]\n\n[^b]: other").includes("<small><sup>†</sup> see[^b]</small>"));
-  // and so is a note with no mark, which the PDF leaves out
-  assert.strictEqual(draw("T\n\n[^a]: Given & *so*"), "<p>T</p>\n<p>[^a]: Given &amp; <em>so</em></p>\n");
-  // text with no notes is drawn as VS Code does, links and all
-  assert.strictEqual(draw("[a] and [^b](c)\n\n[a]: d"), '<p><a href="d">a</a> and <a href="c">^b</a></p>\n');
-
-  // the marks are kiloJoule's (kilojoule/_showcalc/notes.py)
-  const some = (/** @type {any} */ kind) => [1, 5, 6, 9, 10, 35, 36].map((n) => mark(n, kind)).join(" ");
-  assert.deepStrictEqual(["symbols", "letters", "numbers"].map(some),
-    ["† ‖ †† ¶¶ a z aa", "a e f i j ai aj", "1 5 6 9 10 35 36"]);
-  marks = "letters";
-  assert.ok(draw("T[^a]\n\n[^a]: note").includes("T<sup>a</sup>"));
+  // told of the other cells, what has a mark is drawn again, and nothing else is
+  const shown = [item("m1", "M[^n]"), item("o1", "O[^n]"), item("m2", "[^n]: note"), item("m3", "none")];
+  for (const one of shown) renderer.renderOutputItem(one, { isConnected: true });
+  assert.strictEqual(draw("M[^n]", "m1"), "<p>M[^n]</p>\n");
+  again.length = 0;
+  const places = [{ text: "[^n]: above" }, { text: "M[^n]" }, { text: "[^n]: note" }, { id: "o1" }];
+  tell({ marks: "symbols", places });
+  assert.deepStrictEqual(again, ["m1", "o1"]);
+  assert.strictEqual(draw("M[^n]", "m1"), `<p>M<sup>†</sup></p>\n${listed("†", "note")}`);
+  tell({ marks: "symbols", places });
+  assert.strictEqual(again.length, 2);
+  tell({ marks: "letters", places });
+  assert.strictEqual(draw("O[^n]", "o1"), `<p>O<sup>a</sup></p>\n${listed("a", "note")}`);
 });
 
-test("a notebook's footnotes have the marks its setup() asks for", async () => {
+test("a notebook's page is told of its notes, and of the marks its setup() asks for", async () => {
   const { footnotes, kilojoule } = api;
+  /** @type {{ marks: string, places: any[] }[]} */
   const told = [];
   const { messaging } = footnotes;
-  footnotes.messaging = { postMessage: (/** @type {any} */ message) => (told.push(message.marks), Promise.resolve(true)) };
+  footnotes.messaging = { postMessage: (/** @type {any} */ message) => (told.push(message), Promise.resolve(true)) };
   const use = kilojoule.use;
   let asked = 0;
   kilojoule.use = (/** @type {any[]} */ ...of) => (asked++, use.apply(kilojoule, of));
+  const kinds = () => told.map(({ marks }) => marks);
+  const markup = (/** @type {string} */ text) => new vscode.NotebookCellData(vscode.NotebookCellKind.Markup, text, "markdown");
   try {
     const editor = await open("notes.ipynb", [`${SETUP.slice(0, -1)}, display={"note_marks": "letters"})`, "%%kilojoule\n'T[^a]'\n'[^a]: note'"]);
     await sleep(500);
     asked = 0;
     await footnotes.refresh();
-    assert.strictEqual(asked, 0); // a %%kilojoule cell draws its own
-    const edit = new vscode.WorkspaceEdit();
-    edit.set(editor.notebook.uri, [vscode.NotebookEdit.insertCells(0, [new vscode.NotebookCellData(vscode.NotebookCellKind.Markup, "T[^a]\n\n[^a]: note", "markdown")])]);
-    await vscode.workspace.applyEdit(edit);
+    assert.strictEqual(asked, 0); // a %%kilojoule cell lists its own
+    const change = async (/** @type {vscode.NotebookEdit} */ made) => {
+      const edit = new vscode.WorkspaceEdit();
+      edit.set(editor.notebook.uri, [made]);
+      await vscode.workspace.applyEdit(edit);
+    };
+    await change(vscode.NotebookEdit.insertCells(0, [markup("T[^a]"), markup("none"), markup("[^a]: note")]));
+    const texts = () => told.at(-1)?.places.map(({ text }) => text);
+    await until(() => JSON.stringify(texts()) === '["T[^a]","[^a]: note"]', "the page to be told of the notes", 10);
+    // a note rewritten, and an output with a mark
+    const output = new vscode.NotebookCellOutput([vscode.NotebookCellOutputItem.text("U[^a]", "text/markdown")]);
+    const [setup, last] = [3, 2].map((i) => editor.notebook.cellAt(i));
+    await change(vscode.NotebookEdit.replaceCells(new vscode.NotebookRange(3, 4), [Object.assign(
+      new vscode.NotebookCellData(setup.kind, setup.document.getText(), "python"), { outputs: [output] })]));
+    await until(() => typeof told.at(-1)?.places[2]?.id === "string", "the page to be told of an output", 10);
+    const words = new vscode.WorkspaceEdit();
+    words.insert(last.document.uri, new vscode.Position(0, 6), "new ");
+    await vscode.workspace.applyEdit(words);
+    await until(() => texts()?.[1] === "[^a]: new note", "the page to be told of the change", 10);
+
     await footnotes.refresh();
-    assert.strictEqual(told.at(-1), "letters");
+    assert.strictEqual(kinds().at(-1), "letters");
     // the page opens: with what's known, and then with what kiloJoule says
     footnotes.marks.delete(editor.notebook);
     told.length = 0;
     await footnotes.opened(editor);
     await footnotes.opened(editor);
-    assert.deepStrictEqual(told, ["symbols", "letters", "letters"]);
+    assert.deepStrictEqual(kinds(), ["symbols", "letters", "letters"]);
   } finally {
     footnotes.messaging = messaging;
     kilojoule.use = use;

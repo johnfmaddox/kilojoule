@@ -53,8 +53,8 @@ def test_jupyterlab_finds_the_extension_where_its_package_says(shipped, script):
 
 def test_the_wheel_has_every_file_the_extension_loads(shipped, script):
     static = {Path(path).name for path in shipped[f"{FOLDER}/static"]}
-    asked = set(re.findall(r'\b(?:script|text)\("([^"]+)"\)', script))
-    assert asked == {"skeleton.js", "page.js", "stops.js", "groups.js", "views.js", "page.css", "lab.css", "kj.svg"}
+    asked = set(re.findall(r'\b(?:script|text|beside)\("([^"]+)"\)', script))
+    assert asked == {"skeleton.js", "page.js", "stops.js", "groups.js", "views.js", "page.css", "lab.css", "kj.svg", "footnotes.js"}
     # and each page's own script, named by its id in skeleton.js
     skeleton = (ROOT / "vscode" / "media" / "skeleton.js").read_text(encoding="utf-8")
     pages = set(re.findall(r'^      id: "(\w+)",$', skeleton, re.MULTILINE))

@@ -5,8 +5,12 @@ Two things make a footnote in a ``%%kilojoule`` cell:
 - ``#[note="Losses to the room are neglected."]`` on a calculation, an
   equation or a string: its mark goes at the end of the line it's on;
 - ``[^name]`` in text the cell shows, with ``[^name]: the note`` on a line
-  of its own in text of the same cell, as Markdown writes footnotes. (The
-  Markdown renderers of VS Code and JupyterLab don't know them.)
+  of its own in text of the same cell, as Markdown writes footnotes.
+
+A ``[^name]`` with no note in the cell is left as it's written. Its note can
+be in one of the notebook's Markdown cells, which a running cell can't see:
+kiloJoule's extensions for VS Code and JupyterLab find it there, and so do
+the exports (:func:`kilojoule.export._pdf.share_footnotes`).
 
 In the notebook the notes are listed under a short rule at the end of the
 cell's output, their marks in the order they appear there. Marks start
@@ -138,9 +142,8 @@ def write(text: str, given: dict[int, str], marks: str = "symbols") -> tuple[str
     :param text: the output's Markdown
     :param given: the notes given by markers, by their row
     :param marks: the kind of marks (:func:`mark`)
-    :returns: the Markdown, and what's wrong with the ``[^name]`` notes: a
-        name with no note, which is left as written, or a note nothing
-        refers to, which isn't shown
+    :returns: the Markdown, and what's wrong with the ``[^name]`` notes,
+        such as one nothing refers to, which isn't shown
     """
     if "\x02" not in text and "[^" not in text:
         return text, []
@@ -184,9 +187,6 @@ def write(text: str, given: dict[int, str], marks: str = "symbols") -> tuple[str
         else:
             name = match["name"]
             if not named.get(name):
-                if name not in named and re.fullmatch(r"[\w.:-]+", name):
-                    problems.append(f"`[^{name}]` has no note: write it on a line of its own in the same cell, "
-                                    f"`[^{name}]: ...`")
                 return match.group(0)
             n = number(name, named[name])
         return f'<sup data-kilojoule-note="{n}">{mark(n, marks)[0]}</sup>'

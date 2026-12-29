@@ -5,6 +5,9 @@
 // kilojoule.editor answers, so it shows that kernel's kiloJoule, a
 // course's formulas among them, and needs nothing on the server.
 //
+// It also draws the footnotes in a notebook's Markdown, which JupyterLab
+// hasn't (footnotes.js, the VS Code extension's too).
+//
 // Plain JavaScript with no build step. This file is the container
 // JupyterLab loads an extension from (webpack's module federation: init()
 // is given the modules JupyterLab shares, get() gives a module of ours).
@@ -28,6 +31,9 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
   };
   /** Run in the kernel, unseen, before the comm is opened. A function, so no name is left in the notebook's */
   const LISTEN = "def _kilojoule_listen():\n    import kilojoule.editor\n    kilojoule.editor.listen()\n_kilojoule_listen()\ndel _kilojoule_listen";
+
+  /** The marks a kernel's footnotes have: asked of kiloJoule if the notebook has imported it, and an error if not */
+  const MARKS = '__import__("sys").modules["kilojoule"].params["display.note_marks"]';
 
   // ---------------------------------------------------- JupyterLab's modules
 
@@ -85,6 +91,114 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
     made.id = "kilojoule-styles";
     made.textContent = `.kj-page {\n${page.replaceAll("@media", "@container kj-page")}\n}\n${lab}`;
     document.head.append(made);
+  }
+
+  // ------------------------------------------------- footnotes in Markdown
+
+  /** Draws the footnotes in the notebooks' Markdown cells, and in the Markdown their cells show */
+  class Footnotes {
+    constructor(tracker, rendermime, executed) {
+      this.tracker = tracker;
+      /** what's drawn that has a footnote: renderer -> {model: what it was given, as: what it drew} */
+      this.drawn = new Map();
+      this.marks = new WeakMap(); // notebook -> the kind of marks its kernel says
+      this.waiting = undefined;
+      this.writer = import(beside("footnotes.js")).catch((error) => console.warn("kiloJoule: no footnotes:", error));
+      // (a notebook has a copy of the renderers as they are when it's opened)
+      const factory = rendermime.getFactory("text/markdown");
+      if (!factory) return;
+      const createRenderer = (options) => this.extend(factory.createRenderer(options));
+      rendermime.addFactory({ ...factory, createRenderer }, rendermime.getRank("text/markdown"));
+      const watch = (panel) => {
+        panel.context.model.contentChanged.connect(() => this.soon());
+        panel.sessionContext.ready.then(() => this.ask(panel)).catch(() => {});
+      };
+      tracker.forEach(watch);
+      tracker.widgetAdded.connect((_, panel) => watch(panel));
+      executed.connect((_, { notebook }) => {
+        const panel = tracker.find((panel) => panel.content === notebook);
+        if (panel) this.ask(panel);
+      });
+    }
+
+    extend(renderer) {
+      const { render, onAfterAttach } = renderer;
+      renderer.render = async (model) => {
+        const text = model.data["text/markdown"];
+        if (typeof text !== "string" || !text.includes("[^") || !(await this.writer)) {
+          this.drawn.delete(renderer);
+          return render.call(renderer, model);
+        }
+        const as = await this.write(renderer, text);
+        this.drawn.set(renderer, { model, as });
+        const { metadata, trusted } = model;
+        return render.call(renderer, { data: { ...model.data, "text/markdown": as }, metadata, trusted, setData: () => {} });
+      };
+      // which notebook and cell it's in is known for sure once it's there
+      renderer.onAfterAttach = (message) => {
+        onAfterAttach.call(renderer, message);
+        if (this.drawn.has(renderer)) this.soon(0);
+      };
+      return renderer;
+    }
+
+    /** The notebook a renderer is in, and the index of its cell. Before it's in the page, a Markdown cell is known by its text */
+    place(renderer, text) {
+      const { node } = renderer;
+      const inside = node.isConnected ? this.tracker.find((panel) => panel.node.contains(node)) : undefined;
+      if (inside) return { panel: inside, at: inside.content.widgets.findIndex((cell) => cell.node.contains(node)) };
+      const index = (panel) => panel.content.widgets.findIndex((cell) => cell.model.type === "markdown" && cell.model.sharedModel.getSource() === text);
+      const { currentWidget } = this.tracker;
+      const panel = currentWidget && index(currentWidget) >= 0 ? currentWidget : this.tracker.find((panel) => index(panel) >= 0);
+      return { panel, at: panel ? index(panel) : -1 };
+    }
+
+    async write(renderer, text) {
+      const { draw, nearest, written } = await this.writer;
+      const { panel, at } = this.place(renderer, text);
+      if (!panel) return text; // an output that isn't in its cell yet, or no notebook's
+      const places = panel.content.widgets.map(({ model }) => (model.type === "markdown" ? { notes: written(model.sharedModel.getSource()) } : {}));
+      return draw(text, this.marks.get(panel) ?? this.saved(panel) ?? "symbols", (name) => nearest(places, at, name));
+    }
+
+    /** The kind of marks in what the notebook's cells already show, if they have footnotes */
+    saved(panel) {
+      for (const { model } of panel.content.widgets) {
+        for (let i = 0; i < (model.outputs?.length ?? 0); i++) {
+          const shown = /<small data-kilojoule-note="1"><sup>([^<]+)</.exec(String(model.outputs.get(i).data["text/markdown"] ?? ""));
+          if (shown) return /^\d/.test(shown[1]) ? "numbers" : /^[a-z]/.test(shown[1]) ? "letters" : "symbols";
+        }
+      }
+      return undefined;
+    }
+
+    /** Ask a notebook's kernel which marks it uses, if the notebook has a footnote drawn here */
+    async ask(panel) {
+      const kernel = panel.sessionContext.session?.kernel;
+      if (!kernel || ![...this.drawn.keys()].some(({ node }) => panel.node.contains(node))) return;
+      try {
+        if ((await kernel.info).language_info?.name !== "python") return;
+        const asked = { code: "", silent: true, store_history: false, stop_on_error: false, user_expressions: { marks: MARKS } };
+        const { status, data } = (await kernel.requestExecute(asked, true).done).content.user_expressions?.marks ?? {};
+        if (status !== "ok") return;
+        this.marks.set(panel, data["text/plain"].replace(/['"]/g, ""));
+        this.soon(0);
+      } catch {
+        // restarted or closed meanwhile
+      }
+    }
+
+    /** Draw again what has changed, its own text or a note elsewhere, once a run of changes is over */
+    soon(wait = 300) {
+      if (!this.drawn.size) return;
+      clearTimeout(this.waiting);
+      this.waiting = setTimeout(async () => {
+        for (const [renderer, { model, as }] of [...this.drawn]) {
+          if (renderer.isDisposed) this.drawn.delete(renderer);
+          else if ((await this.write(renderer, model.data["text/markdown"])) !== as) await renderer.renderModel(model);
+        }
+      }, wait);
+    }
   }
 
   // ------------------------------------------------------------ the kernel
@@ -632,6 +746,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
       requires: [INotebookTracker, IRenderMimeRegistry],
       optional: [ICommandPalette, IDocumentManager, IStateDB].filter(Boolean),
       activate: async (app, tracker, rendermime, ...optional) => {
+        const footnotes = new Footnotes(tracker, rendermime, NotebookActions.executed); // first: before a notebook is opened
         // (a token JupyterLab doesn't share isn't asked for, so what's given is counted from the ones that are)
         const [palette, documents, kept] = [ICommandPalette, IDocumentManager, IStateDB].map((token) => (token ? optional.shift() : undefined));
         const [svgstr] = await Promise.all([text("kj.svg"), styles(), script("skeleton.js"), script("page.js"), script("stops.js"),
@@ -710,7 +825,7 @@ var _JUPYTERLAB = typeof _JUPYTERLAB === "undefined" ? {} : _JUPYTERLAB;
         app.shell.add(panel, "right", { rank: 900, type: "kiloJoule" });
         // for a test to see, and to ask through
         // @ts-ignore
-        window.kjLab = { version: VERSION, session };
+        window.kjLab = { version: VERSION, session, footnotes };
       },
     };
     return [plugin];

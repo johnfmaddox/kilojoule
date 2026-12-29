@@ -1,0 +1,166 @@
+[
+ {
+  "what": "marks are in the order they're seen",
+  "cells": [
+   "One.[^a] Two.[^b] Again.[^a]\n\n[^b]: **second**\n[^a]: first\nline"
+  ],
+  "shown": [
+   "One.<sup>†</sup> Two.<sup>‡</sup> Again.<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> first\nline</small><br>\n<small><sup>‡</sup> **second**</small>\n"
+  ]
+ },
+ {
+  "what": "what's after a note stays",
+  "cells": [
+   "T[^a]\n\n[^a]: Given\n\nAfter"
+  ],
+  "shown": [
+   "T<sup>†</sup>\n\n\nAfter\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> Given</small>\n"
+  ]
+ },
+ {
+  "what": "a note of two paragraphs, and one of a list",
+  "cells": [
+   "[^a] [^b] [^c]\n\n[^a]: one\n\n[^b]: two\n\n    more\n\n[^c]: - x\n    - y"
+  ],
+  "shown": [
+   "<sup>†</sup> <sup>‡</sup> <sup>§</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> one</small>\n\n<small>\n\n<sup>‡</sup> two\n\nmore\n\n</small>\n\n<small>\n\n<sup>§</sup> \n\n- x\n- y\n\n</small>\n"
+  ]
+ },
+ {
+  "what": "in a list, a table, a heading and a quote",
+  "cells": [
+   "- T[^a]\n\n    [^a]: note",
+   "| T |\n|---|\n| 300[^a] |\n\n[^a]: note",
+   "# Given[^a]\n[^a]: note",
+   "> T[^a]\n>\n> [^a]: note\n> on"
+  ],
+  "shown": [
+   "- T<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> note</small>\n",
+   "| T |\n|---|\n| 300<sup>†</sup> |\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> note</small>\n",
+   "# Given<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> note</small>\n",
+   "> T<sup>†</sup>\n>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> note\non</small>\n"
+  ]
+ },
+ {
+  "what": "two notes with one name: the second",
+  "cells": [
+   "T[^a]\n\n[^a]: first\n\n[^a]: second"
+  ],
+  "shown": [
+   "T<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> second</small>\n"
+  ]
+ },
+ {
+  "what": "code and an escaped mark have no footnotes",
+  "cells": [
+   "`[^a]` and \\[^a] and T[^a]\n\n```\n[^a]: code\n```\n\n    [^a]: code\n\n[^a]: note"
+  ],
+  "shown": [
+   "`[^a]` and \\[^a] and T<sup>†</sup>\n\n```\n[^a]: code\n```\n\n    [^a]: code\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> note</small>\n"
+  ]
+ },
+ {
+  "what": "a price isn't math",
+  "cells": [
+   "From $5[^a] to $6, and $x[^a]$.\n\n[^a]: note"
+  ],
+  "shown": [
+   "From $5<sup>†</sup> to $6, and $x[^a]$.\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> note</small>\n"
+  ]
+ },
+ {
+  "what": "a note doesn't start in a paragraph",
+  "cells": [
+   "T[^a]\n[^a]: note"
+  ],
+  "shown": [
+   "T[^a]\n[^a]: note"
+  ]
+ },
+ {
+  "what": "a note has no notes of its own",
+  "cells": [
+   "T[^a]\n\n[^a]: see[^b]\n\n[^b]: other"
+  ],
+  "shown": [
+   "T<sup>†</sup>\n\n\n<small>\\[^b]: other</small>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> see[^b]</small>\n"
+  ],
+  "exported": [
+   "T<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> see[^b]</small>\n"
+  ]
+ },
+ {
+  "what": "text with no footnotes is left alone",
+  "cells": [
+   "[a] and [^b](c)\n\n[a]: d",
+   "No notes\r\n"
+  ],
+  "shown": [
+   "[a] and [^b](c)\n\n[a]: d",
+   "No notes\r\n"
+  ]
+ },
+ {
+  "what": "a note in another cell",
+  "cells": [
+   "T[^a] and U[^b].\n\n[^b]: own",
+   "Between.",
+   "[^a]: Given & *so*"
+  ],
+  "shown": [
+   "T<sup>†</sup> and U<sup>‡</sup>.\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> Given & *so*</small><br>\n<small><sup>‡</sup> own</small>\n",
+   "Between.",
+   "<small>\\[^a]: Given & *so*</small>"
+  ],
+  "exported": [
+   "T<sup>†</sup> and U<sup>‡</sup>.\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> Given & *so*</small><br>\n<small><sup>‡</sup> own</small>\n",
+   "Between.",
+   ""
+  ]
+ },
+ {
+  "what": "the next note below, or else the nearest above",
+  "cells": [
+   "[^1]: zero",
+   "A[^1]",
+   "[^1]: one",
+   "B[^1]",
+   "C[^1]\n\n[^1]: own",
+   "[^1]: two",
+   "D[^1]"
+  ],
+  "shown": [
+   "<small>\\[^1]: zero</small>",
+   "A<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> one</small>\n",
+   "<small>\\[^1]: one</small>",
+   "B<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> own</small>\n",
+   "C<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> own</small>\n",
+   "<small>\\[^1]: two</small>",
+   "D<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> two</small>\n"
+  ],
+  "exported": [
+   "",
+   "A<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> one</small>\n",
+   "",
+   "B<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> own</small>\n",
+   "C<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> own</small>\n",
+   "",
+   "D<sup>†</sup>\n\n<hr width=\"25%\" align=\"left\">\n\n<small><sup>†</sup> two</small>\n"
+  ]
+ },
+ {
+  "what": "a calculation's output goes on with its own marks",
+  "cells": [
+   "x<sup data-kilojoule-note=\"1\">†</sup> T[^b]\n\n<hr data-kilojoule-notes width=\"25%\" align=\"left\">\n\n<small data-kilojoule-note=\"1\"><sup>†</sup> one</small>\n\n",
+   "[^b]: two"
+  ],
+  "shown": [
+   "x<sup data-kilojoule-note=\"1\">†</sup> T<sup>‡</sup>\n\n<hr data-kilojoule-notes width=\"25%\" align=\"left\">\n\n<small data-kilojoule-note=\"1\"><sup>†</sup> one</small><br>\n<small><sup>‡</sup> two</small>\n",
+   "<small>\\[^b]: two</small>"
+  ],
+  "exported": [
+   "x<sup data-kilojoule-note=\"1\">†</sup> T<sup>‡</sup>\n\n<hr data-kilojoule-notes width=\"25%\" align=\"left\">\n\n<small data-kilojoule-note=\"1\"><sup>†</sup> one</small><br>\n<small><sup>‡</sup> two</small>\n",
+   ""
+  ]
+ }
+]

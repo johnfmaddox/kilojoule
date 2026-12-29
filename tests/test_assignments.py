@@ -166,6 +166,14 @@ def test_a_kept_line_loses_its_rubric_item_but_keeps_display_options():
     assert len(warnings) == 3 and all("rubric item" in w for w in warnings)
 
 
+def test_a_note_in_a_removed_cell_goes_with_its_mark():
+    out = student(md("# Wall"), md("## Given\nThin.[^bi] Steady.[^s]\n\n[^s]: Given."), md("## Solution"),
+                  md("Its answer is 3.[^k]\n\n[^bi]: The Biot number is small.\n\n[^k]: From the table."))[0]
+    text = "\n".join(sources(out))
+    assert "[^bi]: The Biot number is small." in text and text.count("[^s]: Given.") == 1
+    assert "[^k]" not in text and "Its answer" not in text
+
+
 def test_markdown_comments_are_removed_from_kept_cells():
     out, _, _, _, _, _ = student(md("# T <!--[90]-->"), md("## (a) Power [10 points] <!--[10] Turbine-->\n"
                                                      "<!--\n[3] uses the first law\n-->\nFind it."),

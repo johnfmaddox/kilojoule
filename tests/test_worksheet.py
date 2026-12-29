@@ -2,6 +2,7 @@
 lines, and the page map"""
 
 import json
+import re
 import shutil
 
 import pytest
@@ -141,6 +142,26 @@ def test_the_givens_footnotes_are_latex_footnotes(tmp_path):
 
 
 @needs_pandoc
+def test_each_cells_notes_are_its_own_and_one_can_be_in_a_cell_thats_left_out(tmp_path):
+    from kilojoule.display import Calculations
+
+    def noted(text):
+        source = f'"{text}.[^a] And.[^1]"\n"[^a]: Of {text}."\n'
+        output = Calculations(namespace={}, input_string=source).cell_output
+        return code("#[student]\n%%kilojoule\n" + source,
+                    outputs=[{"output_type": "display_data", "metadata": {}, "data": {"text/markdown": output}}])
+
+    nb = notebook(md("# Pipe"), md("## Given\nA pipe.[^1] Hot.[^t]\n\n[^1]: Steel."), noted("One"), noted("Two"),
+                  md("## Find\nThe area.[^t]"), md("## Solution"), md("[^t]: At the inlet.\n\n[^1]: Last."))
+    before = json.dumps(nb)
+    _, given, find, *_ = worksheet_content(nb, tmp_path, "T-Worksheet")
+    notes = lambda latex: re.findall(r"(\w+)\.\\footnote\{([^}]*)\}", latex)  # noqa: E731
+    assert notes(given) == [("pipe", "Steel."), ("Hot", "At the inlet."), ("One", "Of One."), ("And", "Last."),
+                            ("Two", "Of Two."), ("And", "Last.")]
+    assert notes(find) == [("area", "At the inlet.")] and json.dumps(nb) == before
+
+
+@needs_pandoc
 def test_a_markdown_tables_rules_are_above_and_below_its_rows():
     from kilojoule.assignments._worksheet import _pandoc_latex
 
@@ -149,6 +170,15 @@ def test_a_markdown_tables_rules_are_above_and_below_its_rows():
     lines = [line.replace("\\noalign{}", "") for line in latex.splitlines() if "rule" in line or "&" in line]
     assert lines == ["\\toprule", "a & b \\\\", "\\midrule", "1 & 2 \\\\", "3 & 4 \\\\", "\\bottomrule"] * 2
     assert "\\end" + "head" not in latex and "longtable" not in latex
+
+
+def test_a_footnote_in_the_find_alone_has_the_notebooks_marks():
+    from kilojoule.assignments._worksheet import problem_latex
+
+    lines = lambda given, find: "\n".join(problem_latex("Pipe", given, find, []))  # noqa: E731
+    assert "\\thefootnote" not in lines("A pipe.", "The area.")
+    for find in ("The area.\\footnote{Outside.}", "a\\pandocfootnotemark{1}"):
+        assert "\\renewcommand*{\\thefootnote}" in lines("A pipe.", find) and "{\\pandocfootnotetext}" in lines("A pipe.", find)
 
 
 @needs_pandoc

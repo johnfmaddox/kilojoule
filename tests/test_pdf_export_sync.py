@@ -87,6 +87,10 @@ _SHARED_NAMES = [
     "_one_number",
     "_joined_rows",
     "footnotes_to_latex",
+    "markdown_pieces",
+    "written_notes",
+    "nearest_note",
+    "share_footnotes",
     "restore_footnotes",
     "footnote_marks",
     "footnote_preamble",
@@ -237,6 +241,15 @@ def test_footnotes_match(standalone):
     assert nb_a == nb_b and "kilojoule-note" not in json.dumps(nb_a)
     for marks in ("symbols", "letters", "numbers"):
         assert module_impl.footnote_preamble(marks) == standalone.footnote_preamble(marks)
+
+
+def test_shared_footnotes_match(standalone):
+    cases = json.loads((Path(__file__).parent / "footnotes.json").read_text(encoding="utf-8"))
+    for case in cases:
+        nb_a = {"cells": [{"cell_type": "markdown", "source": source} for source in case["cells"]]}
+        nb_b = json.loads(json.dumps(nb_a))
+        assert module_impl.share_footnotes(nb_a) == standalone.share_footnotes(nb_b)
+        assert nb_a == nb_b
 
 
 def test_a_rows_own_space_matches(standalone):

@@ -42,6 +42,8 @@
     9. A cell's footnotes would be listed at the end of its output, as in
        the notebook, not at the bottom of the page. See
        :func:`footnotes_to_latex`.
+    10. A Markdown cell's ``[^name]`` prints as it's written when its note
+        is in another cell. See :func:`share_footnotes`.
 
     Full details for each of the above are in
     :func:`~kilojoule.export.export_pdf`'s docstring, which this module's
@@ -76,6 +78,7 @@ from pathlib import Path
 # parameter name for raw HTML text (matching export._ATTACHMENT_IMG_RE's
 # convention), which would shadow a plain `import html`.
 import html as _html_stdlib
+from collections.abc import Container
 from typing import Any
 
 from . import sanitize_notebook_outputs
@@ -1590,6 +1593,149 @@ def restore_footnotes(nb: dict[str, Any]) -> int:
     return count
 
 
+# ---------------------------------------------------------------------------
+# Footnotes in Markdown: [^name] where the mark goes, [^name]: the note, and
+# the note can be in another of the notebook's Markdown cells
+# ---------------------------------------------------------------------------
+# What's a note is what's one to pandoc, which reads each cell by itself.
+# vscode/media/footnotes.js has the same rules, for VS Code and JupyterLab.
+_NOTE_START_RE = re.compile(r"[ \t]*\[\^([^\]\[\s^]+)\]:[ \t]*(.*)")
+_QUOTE_RE = re.compile(r"(?: {0,3}> ?)+")
+_FENCE_RE = re.compile(r"[ \t]*(`{3,}(?=[^`]*$)|~{3,})")
+_HEADING_RE = re.compile(r" {0,3}#{1,6}(?:\s|$)")
+# a mark, or code or math, which has none
+_NOTE_MARK_RE = re.compile(
+    r"(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n).)*?(?<!`)(?P=ticks)(?!`)"
+    r"|\$\$.*?\$\$|(?<![\\$])\$(?![\s$])(?:\\.|(?!\n[ \t]*\n)[^\\$])+?(?<!\s)\$(?![\d$])"
+    r"|\\begin\{(?P<env>[a-z]+\*?)\}.*?\\end\{(?P=env)\}"
+    r"|(?<!\\)\[\^(?P<name>[^\]\[\s^]+)\]", re.S)
+
+
+def _indent(line: str) -> int:
+    """The columns `line` is indented by"""
+    return len(line[:len(line) - len(line.lstrip(" \t"))].expandtabs(4))
+
+
+def markdown_pieces(text: str) -> list[tuple[str, str, str]]:
+    """The Markdown of a cell in pieces, each some whole lines of it:
+    ``("text", "", text)``, ``("code", "", text)`` and, for a footnote,
+    ``("note", name, note)``
+
+    A note starts where a paragraph can. It goes on to a blank line, and
+    past one while the lines are indented by four more spaces.
+    """
+    lines = text.split("\n")
+    bare = [_QUOTE_RE.sub("", line, count=1) if _QUOTE_RE.match(line) else line for line in lines]
+    pieces: list[tuple[str, str, str]] = []
+    fence, item, free, n = "", False, True, 0  # free: whether a paragraph can start on this line
+    while n < len(lines):
+        line = bare[n]
+        blank, indent, kind, ended = not line.strip(), _indent(line), "text", False
+        start = _NOTE_START_RE.fullmatch(line) if free and not fence and (indent < 4 or item) else None
+        if start:
+            end, gap = n + 1, False
+            for k in range(n + 1, len(lines)):
+                if not bare[k].strip():
+                    gap = True
+                elif _indent(bare[k]) < indent + 4 and (gap or _NOTE_START_RE.match(bare[k])):
+                    break
+                else:
+                    end, gap = k + 1, False
+            rest = [" " * max(_indent(more) - indent - 4, 0) + more.lstrip(" \t") for more in bare[n + 1:end]]
+            note = "\n".join([start.group(2), *rest]).strip()
+            if note:
+                pieces.append(("note", start.group(1), note))
+                n = end
+                continue
+        if fence:
+            kind = "code"
+            if line.strip().startswith(fence) and not line.strip().strip(fence[0]):
+                fence, ended = "", True
+        elif free and not blank and indent >= 4 and not item:
+            kind, ended = "code", True
+        elif _FENCE_RE.match(line):
+            kind, fence = "code", _FENCE_RE.match(line).group(1)
+        elif _LIST_ITEM_RE.match(line):
+            item = True
+        elif free and not blank and indent < 2:
+            item = False
+        free = blank or ended or bool(_HEADING_RE.match(line))
+        if pieces and pieces[-1][0] == kind:
+            pieces[-1] = (kind, "", f"{pieces[-1][2]}\n{lines[n]}")
+        else:
+            pieces.append((kind, "", lines[n]))
+        n += 1
+    return pieces
+
+
+def written_notes(nb: dict[str, Any]) -> list[dict[str, str]]:
+    """The footnotes written in each of `nb`'s cells, by name: a Markdown
+    cell's (of two with one name, the second)"""
+    return [
+        {name: note for kind, name, note in markdown_pieces("".join(cell.get("source", ""))) if kind == "note"}
+        if cell.get("cell_type") == "markdown" else {}
+        for cell in nb.get("cells", [])
+    ]
+
+
+def nearest_note(written: list[dict[str, str]], cell: int, name: str) -> tuple[int, str] | None:
+    """The note for a mark in the cell at index `cell`, and the index of the
+    cell it's in: the cell's own, or else the next one below, or else the
+    nearest one above
+
+    :param written: :func:`written_notes`
+    """
+    for i in [*range(cell, len(written)), *range(cell - 1, -1, -1)]:
+        if name in written[i]:
+            return i, written[i][name]
+    return None
+
+
+def share_footnotes(nb: dict[str, Any], kept: Container[int] | None = None) -> int:
+    """Copy each footnote whose mark is in another cell to the end of that
+    cell, or of that output, for pandoc, which reads each by itself (mutates
+    `nb` in place)
+
+    :param kept: copy only the notes of cells that aren't among these
+        indices (Default value = None: every note)
+    :returns: number of notes copied
+    """
+    written = written_notes(nb)
+    if not any(written):
+        return 0
+    count = 0
+
+    def with_notes(src, cell):
+        nonlocal count
+        text = "".join(src)
+        if "[^" not in text:
+            return src
+        pieces = markdown_pieces(text)
+        own = {name for kind, name, _ in pieces if kind == "note"}
+        lent = {}
+        for kind, _, part in pieces:
+            for m in _NOTE_MARK_RE.finditer(part) if kind == "text" else ():
+                name = m.group("name")
+                found = nearest_note(written, cell, name) if name and name not in own else None
+                if found and (kept is None or found[0] not in kept):
+                    lent[name] = found[1]
+        if not lent:
+            return src
+        count += len(lent)
+        text = text.rstrip() + "".join(
+            f"\n\n[^{name}]: " + re.sub(r"\n(?=[^\n])", "\n    ", note) for name, note in lent.items()) + "\n"
+        return text.splitlines(keepends=True) if isinstance(src, list) else text
+
+    for i, cell in enumerate(nb.get("cells", [])):
+        if cell.get("cell_type") == "markdown":
+            cell["source"] = with_notes(cell.get("source", ""), i)
+        for out in cell.get("outputs", []) or []:
+            data = out.get("data") or {}
+            if data.get("text/markdown") is not None:
+                data["text/markdown"] = with_notes(data["text/markdown"], i)
+    return count
+
+
 def footnote_marks(nb: dict[str, Any], default: str = "symbols") -> str:
     """The kind of marks `nb`'s footnotes have as it was run:
     ``"symbols"``, ``"letters"`` or ``"numbers"``; `default` if kilojoule
@@ -1616,15 +1762,29 @@ _FOOTNOTE_MARKS = r"""\makeatletter
 """
 
 
+# pandoc 3 writes a table's footnotes with these commands, which its own
+# template defines but nbconvert's doesn't: the mark in the table, and its
+# text, which has to get the same mark (and link), after it
+_TABLE_FOOTNOTES = r"""\makeatletter
+\providecommand*{\pandocfootnotemark}[1]{\footnotemark{}\expandafter\protected@xdef\csname kjnote#1\endcsname{\@thefnmark}%
+  \expandafter\global\expandafter\let\csname kjnotelink#1\endcsname\Hy@footnote@currentHref}
+\providecommand{\pandocfootnotetext}[2]{{\expandafter\let\expandafter\@thefnmark\csname kjnote#1\endcsname
+  \expandafter\let\expandafter\Hy@footnote@currentHref\csname kjnotelink#1\endcsname\@footnotetext{#2}}}
+\makeatother
+"""
+# a footnote in LaTeX, as pandoc or kilojoule writes it
+FOOTNOTE_RE = re.compile(r"\\(?:pandoc)?footnote")
+
+
 def footnote_preamble(marks: str) -> str:
     """LaTeX for a document's preamble, before ``hyperref``, that gives its
     footnotes `marks`: symbols, which start again on each page (if the
     ``footmisc`` package is installed), letters or numbers"""
     if marks == "numbers":
-        return ""
+        return _TABLE_FOOTNOTES
     if marks == "letters":
-        return _FOOTNOTE_MARKS + r"\renewcommand*{\thefootnote}{\kjletters{\value{footnote}}}" + "\n"
-    return (r"\IfFileExists{footmisc.sty}{\usepackage[perpage]{footmisc}}{}" + "\n" + _FOOTNOTE_MARKS
+        return _TABLE_FOOTNOTES + _FOOTNOTE_MARKS + r"\renewcommand*{\thefootnote}{\kjletters{\value{footnote}}}" + "\n"
+    return (r"\IfFileExists{footmisc.sty}{\usepackage[perpage]{footmisc}}{}" + "\n" + _TABLE_FOOTNOTES + _FOOTNOTE_MARKS
             + r"\renewcommand*{\thefootnote}{\kjsymbols{\value{footnote}}}" + "\n")
 
 
@@ -1633,7 +1793,7 @@ def patch_footnotes(tex_path: Path, marks: str = "symbols") -> None:
     `marks` (:func:`footnote_preamble`)"""
     content = tex_path.read_text(encoding="utf-8")
     anchor = r"\usepackage{hyperref}"
-    if r"\footnote" not in content.partition(r"\begin{document}")[2]:
+    if not FOOTNOTE_RE.search(content.partition(r"\begin{document}")[2]):
         return
     if anchor not in content:
         warnings.warn(
@@ -1784,6 +1944,7 @@ def fix_notebook_tables(in_path: str | Path, out_path: str | Path, split_long_ro
     # Before width measurement, which compiles these same equations.
     # kilojoule's \tag numbers back to \label, so LaTeX numbers equations
     restore_footnotes(nb)  # first: a mark can come before a \tag
+    share_footnotes(nb)
     restore_equation_labels(nb)
     fix_double_subscripts(nb)
     if split_long_rows:

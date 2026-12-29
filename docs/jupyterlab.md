@@ -87,6 +87,12 @@ Between them are the settings to pick a value for: **What calculations show**, *
 
 Your own settings file is outside the folder JupyterLab shows, unless JupyterLab was started in your home folder. The view says where it is, to open in another editor.
 
+## Footnotes
+
+JupyterLab has no footnotes: a Markdown cell with `[^name]` in it shows that, as it's written. With the extension, it has a mark, and its note is listed at the end of the cell, as [a `%%kilojoule` cell's is](equations.md#footnotes). The note can be [in another Markdown cell](equations.md#in-markdown-cells). There's nothing to turn on, and the side bar needn't be open.
+
+The marks are the ones `display.note_marks` names, once the notebook's `setup()` cell has run. Until then they're the same as in the outputs saved with the notebook, or symbols if it has none with footnotes.
+
 ## What's different from VS Code
 
 - **The kernel answers.** While a cell runs, the views wait for it. The first time a notebook's views are used, kiloJoule is imported in its kernel, if the notebook hasn't done so yet. Nothing is added to the notebook's names, and its `setup()`, tables and folder are left as they are.
@@ -112,7 +118,9 @@ The extension runs `kilojoule.editor.listen()` in the kernel, then opens a comm 
 
 The kernel names files by their paths on its computer, and JupyterLab by their paths from the folder it shows. The kernel says where the notebook is (`notebook.place`), and the extension turns one name into the other from that.
 
-To try the two in a JupyterLab server: `python tools/test_lab.py --jupyter PATH/TO/jupyter`, with the `jupyter` of a Python that has JupyterLab. It starts a server with this checkout's extension and kiloJoule, checks a homework notebook, makes its files and opens its settings.
+`vscode/media/footnotes.js` writes the footnotes, for this extension and VS Code's: it's given a cell's Markdown and the notes of the others, and gives back Markdown with the marks and the list. JupyterLab gives each notebook a copy of its renderers, so the extension puts its own in place of the Markdown one as JupyterLab starts. `tests/footnotes.json` has cells and what each shows, which the exports' tests use too.
+
+To try these in a JupyterLab server: `python tools/test_lab.py --jupyter PATH/TO/jupyter`, with the `jupyter` of a Python that has JupyterLab. It starts a server with this checkout's extension and kiloJoule, checks a homework notebook, makes its files, opens its settings and draws a notebook's footnotes.
 
 The pictures on this page are taken by `python tools/lab_pictures.py --jupyter PATH/TO/jupyter`, and the VS Code extension's by `python tools/vscode_pictures.py --code PATH/TO/Code.exe`: take them again when a view's look changes.
 
