@@ -1,0 +1,14 @@
+/* Navy, with sky blue marks and code in a dark panel */
+:root {
+  --accent: #22335c;
+  --mark: #3d8fd1;
+  --new: #dcedfb;
+  --changed: #e6e4f6;
+  --code-paper: #161c2d;
+  --code-ink: #e8edf7;
+  --code-quiet: #98a5bf;
+  --code-new: #21406b;
+  --code-flash: #33639f;
+  --term-paper: #161c2d;
+  --syntax: github-dark;
+}

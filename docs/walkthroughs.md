@@ -1,14 +1,14 @@
 ---
 title: Walkthroughs
 status: draft
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # Walkthroughs
 
 A walkthrough shows a solution being developed. The solving cell grows a step at a time, in the order the problem is thought through, and each step has what kiloJoule shows for the cell so far and a few sentences on why the step is taken. Unknowns are marked until the last pieces go in.
 
-Step through this one with the buttons, the dots or the arrow keys, or press **Play**:
+Step through this one with the buttons, the dots or the arrow keys, press **Play**, or open **Contents** to go to a step:
 
 <iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html" title="Walkthrough: heat lost from a warm plate, in six steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
 
@@ -76,6 +76,8 @@ The solving cell starts with `%%kilojoule --solve`. For another first line, put 
 cell: "%%kilojoule"
 ---
 ```
+
+The front matter can also have a `theme:`, a `language:` and `typing: off`; [Colors](#colors), [Other languages](#other-languages) and [The page](#the-page) say what they do.
 
 Write names that are unknown at a step as `Unknown(...)`, or leave them undefined. A name the preset already has, such as `h` or `k` in `"heat transfer"`, is a column of the states table and isn't taken as unknown; `h_bar` and `k_air` are free.
 
@@ -218,6 +220,105 @@ In convection, …
 
 The animated picture and the PDF have the pictures too.
 
+## Colors
+
+A walkthrough has kiloJoule's colors unless its front matter names a theme:
+
+```yaml
+---
+theme: forest
+---
+```
+
+![The same small walkthrough in the default colors and in each theme](_static/walkthrough-themes.webp)
+
+These come with the tool, and `python tools/build_walkthrough.py --list-themes` lists them:
+
+| Theme | Colors |
+| --- | --- |
+| `cobalt` | Bright blue, with black titles |
+| `copper` | Burnt orange, with steel blue marks |
+| `crimson` | Deep red, with slate blue marks |
+| `forest` | Dark green, with ochre marks |
+| `gold` | Black, with gold marks |
+| `graphite` | Grays alone, for paper printed in black and white |
+| `indigo` | Indigo, with coral marks |
+| `midnight` | Navy, with sky blue marks and code in a dark panel |
+| `plum` | Purple, with amber marks |
+| `rose` | Rose, with blue-green marks |
+| `sage` | Soft green, with sand for what changes |
+| `slate` | Blue-gray, with orange marks: quiet, near the default |
+| `teal` | Teal |
+| `terminal` | Green, with code in a dark panel, as in a terminal |
+| `walnut` | Brown, with sea green marks |
+
+`--theme NAME` on the command line is used in place of the file's own, which is a quick way to try one.
+
+### A theme of your own
+
+A course that also teaches other programs can give each program's walkthroughs a look of their own, so a reader knows at a glance which one a page is about. A theme is a small CSS file. `theme: lab` is the file `themes/lab.css`, in a `themes` folder beside the walkthrough or in any folder above it, so one folder at the top of a course serves all of it. One with the name of a theme above is used in its place. Two colors are enough:
+
+```css
+:root {
+  --accent: #0b6e6e;       /* the title, the buttons, the dots, a band across the top */
+  --mark: #d9822b;         /* the bars beside new lines and beside what they show */
+  --badge: "Lab software"; /* words after the title: color alone doesn't tell everyone */
+}
+```
+
+The tints that mark what's new and what changed are worked out from those two. Any of them can be set instead:
+
+| Set | For |
+| --- | --- |
+| `--on-accent` | the words on a filled button, white unless it says |
+| `--new`, `--changed` | behind what a step adds, and behind what changes with it. Keep both pale: words are read on them. |
+| `--code-paper`, `--code-ink`, `--code-quiet`, `--code-new`, `--code-flash` | the code's panel: its paper, its plain words, its quiet ones, a new line, and a new line as it arrives. A dark panel needs all five. |
+| `--syntax` | the code's colors: the name of a [Pygments style](https://pygments.org/styles/), such as `github-dark` for a dark panel |
+
+It's CSS, so a theme can go on to change anything else on the page, though two colors and a badge are usually all it takes to tell two programs apart. Give `--accent` a contrast of 4.5 to 1 with white, which the buttons' words need.
+
+When there's no theme of the name given, the page is built with kiloJoule's colors and the build says so; nothing about it is in the page. After changing a theme, build its pages again: each page has its colors inside it.
+
+## Other languages
+
+Code is colored by its language. In a step's text or the statement, a code block says which it is, as in any Markdown:
+
+````text
+```bash
+grep -c processor /proc/cpuinfo
+```
+````
+
+A walkthrough can also develop code that isn't Python. Its front matter says the language, its code blocks have that word in place of `python`, with the same `setup`, `above`, `below` and `replace`, and a step shows what its author writes in an `output` block:
+
+````text
+---
+language: cpp
+theme: lab
+---
+# A blinking light
+
+## Set the pin
+
+```cpp
+void setup() { pinMode(LED_BUILTIN, OUTPUT); }
+```
+
+## Print to the monitor
+
+```cpp below void setup
+void loop() { Serial.println(millis()); }
+```
+```output
+1000
+2000
+```
+````
+
+**That code isn't run**, so what the page says it shows is only as right as the file. A step with no `output` gives its code the page's width.
+
+The names are [Pygments'](https://pygments.org/languages/), which has several hundred languages. For one it hasn't, put `languages/NAME.py` beside the walkthrough or above it, as with themes, with a [Pygments lexer](https://pygments.org/docs/lexerdevelopment/) in it called `CustomLexer`. The file is Python and the build runs it, so use only files you trust. A language that isn't found leaves its code uncolored, and the build says so.
+
 ## Building
 
 ```bash
@@ -242,6 +343,9 @@ A step taller than a page runs on to the next, and the build says so. The steps 
 ## The page
 
 - **Back**, **Next**, the dots and the left and right arrow keys move between steps; Home and End go to the first and the last. **Play** moves on by itself, giving each step time to be read, or to be heard when it has a recording.
+- **Contents** lists the steps, each with a small picture of itself, and goes to the one picked. Escape closes it.
+- **While it plays, what a step changes is typed.** The new characters are typed into the cell, only the part of a line that differs when a line is replaced, and then the result arrives. It takes about a second at most, however much there is. A step reached with a button is there at once. `typing: off` in the front matter leaves the typing out, and a computer set to reduce motion doesn't show it.
+- A line that a step replaces is struck through above the one that takes its place, in that step alone.
 - The lines a step adds are marked in the cell. A screen reader is told "added" before each.
 - What those lines show is marked the same way in what kiloJoule shows, so the two can be matched by eye.
 - What else isn't as it was a step earlier is marked in a second color: a line that has its numbers now, a name that joined the list of unknowns, what the solver found. When a step replaces a value, the numbers that follow from it are marked, each by itself. The label above the panel says which color is which, for the marks the step has. Nothing has to be written for either mark: the build sets each step's output beside the one before.
@@ -251,6 +355,8 @@ A step taller than a page runs on to the next, and the build says so. The steps 
 - Without JavaScript the page is all the steps in order.
 
 To put a walkthrough in a page of your own, use a frame: `<iframe class="kj-walkthrough" src="…/NAME.html">`. For the frame to fit each step's height, the page also needs the few lines of [walkthrough-frame.js](https://github.com/johnfmaddox/kilojoule/blob/devel/docs/_static/walkthrough-frame.js), which these docs load on every page. The front page has the same walkthrough.
+
+`NAME.html?play` starts playing when it's opened. `NAME.html?play&loop`, which the front page uses, plays over and over while it's in view, and stops for good when a reader presses a button. Its frame keeps the tallest step's height, so the page around it stays still. It doesn't start by itself on a computer set to reduce motion.
 
 ## Not here yet
 

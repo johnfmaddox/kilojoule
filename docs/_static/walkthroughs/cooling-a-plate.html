@@ -6,19 +6,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="kj-walkthrough-source" content="ba812ec2d91a1fa15f53cb824201c1022fd55afc150b1d2ea9c3d05c6665b6d6">
+<meta name="kj-walkthrough-source" content="7114d33253089d27d9211fa2a1bd240c60a96362d7b660b9ee9bfc0b0c466edc">
 <title>Heat lost from a warm plate</title>
 <style>
+/* The colors, kiloJoule's own. A theme (themes/NAME.css, which the build puts
+   after these rules) sets --accent and --mark, and any of the others it wants
+   to be other than what the build works out from those two. */
 :root {
-  --navy: #1f4e79; --orange: #e07a2f; --line: #d9dee4; --panel: #f6f8fa;
-  --ink: #1f2328; --quiet: #5b6673; --new: #fff3d6; --changed: #d6e9fb;
+  --accent: #1f4e79; --on-accent: #fff;          /* titles, buttons, dots */
+  --mark: #e07a2f;                               /* the bars beside new lines and what they show */
+  --new: #fff3d6; --new-flash: #ffd27a;          /* what a step adds, and its color as it arrives */
+  --changed: #d6e9fb; --changed-flash: #8fc1f2;  /* what changes with it */
+  --seen-dot: #b9cce0; --line: #d9dee4; --panel: #f6f8fa; --ink: #1f2328; --quiet: #5b6673;
+  --code-paper: var(--panel); --code-ink: var(--ink); --code-quiet: var(--quiet); --code-new: var(--new);
+  --code-flash: var(--new-flash);
+  --term-paper: #1f2328; --term-ink: #f6f8fa; --term-prompt: #9ecbff;  /* a terminal's panel */
+  --badge: none;                                 /* words after the title, "in quotes" */
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: #fff; color: var(--ink); }
 body { font: 1rem/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
 #kj-app { max-width: 1180px; margin: 0 auto; padding: 14px 16px 18px; }
 
-.kj-head h1 { margin: 0 0 4px; font-size: 1.3rem; line-height: 1.25; color: var(--navy); }
+.kj-head h1 { margin: 0 0 4px; font-size: 1.3rem; line-height: 1.25; color: var(--accent); }
+.kj-head h1::after { content: var(--badge); display: inline-block; margin-left: 0.7em; padding: 1px 10px;
+                     border-radius: 999px; background: var(--accent); color: var(--on-accent);
+                     font-size: 0.78rem; line-height: 1.6; letter-spacing: 0.02em; vertical-align: 0.14em; }
 .kj-statement { color: var(--ink); font-size: 0.95rem; }
 .kj-statement p { margin: 0 0 8px; }
 
@@ -28,17 +41,17 @@ body { font: 1rem/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
           margin: 6px 0 12px; padding: 8px 0; border-top: 1px solid var(--line);
           border-bottom: 1px solid var(--line); }
 .kj-bar button { font: inherit; font-weight: 600; cursor: pointer; }
-.kj-move { padding: 5px 12px; border: 1px solid var(--navy); border-radius: 6px;
-           background: #fff; color: var(--navy); }
-#kj-next { background: var(--navy); color: #fff; }
+.kj-move { padding: 5px 12px; border: 1px solid var(--accent); border-radius: 6px;
+           background: #fff; color: var(--accent); }
+#kj-next { background: var(--accent); color: var(--on-accent); }
 .kj-move:disabled { opacity: 0.35; cursor: default; }
-.kj-move:focus-visible, .kj-dot:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.kj-move:focus-visible, .kj-dot:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 #kj-counter { min-width: 6.2em; font-weight: 600; color: var(--quiet); font-variant-numeric: tabular-nums; }
 .kj-dots { display: flex; gap: 6px; align-items: center; flex: 1 1 auto; }
 .kj-dot { width: 14px; height: 14px; padding: 0; border-radius: 50%;
-          border: 2px solid var(--navy); background: #fff; }
-.kj-dot.seen { background: #b9cce0; }
-.kj-dot.on { background: var(--navy); }
+          border: 2px solid var(--accent); background: #fff; }
+.kj-dot.seen { background: var(--seen-dot); }
+.kj-dot.on { background: var(--accent); }
 
 /* A step: what's said, then the cell beside what kiloJoule shows for it */
 .kj-say h2 { margin: 0 0 4px; font-size: 1.12rem; line-height: 1.3; }
@@ -46,13 +59,13 @@ body { font: 1rem/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
 /* A step that has a recording: a button to hear it. While it plays, the text
    it reads, which is its captions, has a bar beside it. */
 .kj-hear { display: flex; align-items: center; gap: 10px; }
-.kj-listen { padding: 2px 10px; border: 1px solid var(--navy); border-radius: 999px; background: #fff;
-             color: var(--navy); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-.kj-listen:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.kj-listen { padding: 2px 10px; border: 1px solid var(--accent); border-radius: 999px; background: #fff;
+             color: var(--accent); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.kj-listen:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 .kj-voice { height: 32px; max-width: 100%; }
 .js .kj-voice { display: none; }             /* the script's buttons play it */
 html:not(.js) .kj-listen { display: none; }  /* without the script, the browser's own player does */
-.kj-step.speaking .kj-say { padding-left: 10px; border-left: 4px solid var(--orange); }
+.kj-step.speaking .kj-say { padding-left: 10px; border-left: 4px solid var(--mark); }
 .kj-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 8px; }
 @media (min-width: 860px) { .kj-work { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; } }
 /* A step's picture: work done by hand, or a view of a program. It is in the
@@ -75,20 +88,62 @@ html:not(.js) .kj-listen { display: none; }  /* without the script, the browser'
 }
 .kj-statement img, .kj-say img { max-width: 100%; height: auto; }
 .kj-statement img { max-height: 240px; }
+/* A picture that is a paragraph of its own in the statement, a sketch of the
+   problem, is beside the statement's text where there's the width for both,
+   so the steps under them start higher up. */
+.kj-statement::after { content: ""; display: block; clear: both; }
+@media (min-width: 860px) {
+  .kj-statement p:has(> img:only-child) { float: right; max-width: 40%; margin: 0 0 6px 18px; }
+}
+.print .kj-statement p:has(> img:only-child), .still .kj-statement p:has(> img:only-child) {
+  float: right; max-width: 40%; margin: 0 0 6px 18px; }
+.kj-statement p:has(> img:only-child) img { max-height: 300px; }
+.kj-statement ul, .kj-statement ol { margin: 0 0 8px; padding-left: 1.4em; }
+/* A long statement, or one with a picture, can be folded away under the
+   title, so the steps have the window. */
+.kj-problem > summary { cursor: pointer; color: var(--accent); font-size: 0.9rem; font-weight: 600; margin: 2px 0 4px; }
+.kj-problem > summary:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+.print .kj-problem > summary, .still .kj-problem > summary { display: none; }
+/* In a window of its own (and in the recorder's frame), the cell and what
+   kiloJoule shows end at the window's foot and scroll inside themselves, and
+   a step opens at what it adds: in a long cell, the new lines and their
+   results are then in view with the text that's said about them. The script
+   sets the heights. */
+.fit .kj-out-box, .fit .kj-code > pre { position: relative; overflow-y: auto; }
 .kj-label { margin: 0 0 4px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em;
             text-transform: uppercase; color: var(--quiet); }
-.kj-code pre { margin: 0; padding: 8px 0; overflow-x: auto; background: var(--panel);
+.kj-code pre { margin: 0; padding: 8px 0; overflow-x: auto; background: var(--code-paper); color: var(--code-ink);
                border: 1px solid var(--line); border-radius: 6px;
                font: 0.8125rem/1.55 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
 .kj-code .ln { display: block; padding: 0 10px 0 calc(8px + 4ch); text-indent: -4ch;
                 border-left: 4px solid transparent; white-space: pre-wrap; overflow-wrap: anywhere; }
-.kj-code .ln.magic { color: var(--quiet); }
-.kj-code .ln.new { background: var(--new); border-left-color: var(--orange); }
+.kj-code .ln.magic, .kj-code .ln.gap { color: var(--code-quiet); }
+.kj-code .ln.new { background: var(--code-new); border-left-color: var(--mark); }
+/* a line a step takes out: struck through in that step, and gone from the next */
+.kj-code .ln.old, .kj-code .ln.old span { color: var(--code-quiet); text-decoration: line-through; }
+.kj-code pre + pre, .kj-code pre + .kj-file { margin-top: 10px; }
+.kj-file { font: 600 0.82rem/1.4 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; color: var(--accent); margin: 0 0 2px; }
+/* what's typed in a terminal */
+.kj-code pre.kj-term { background: var(--term-paper); color: var(--term-ink); }
+/* all of it is typed in this step, so nothing is marked */
+.kj-code pre.kj-term .ln.new { background: none; border-left-color: transparent; animation: none; }
+.kj-term .kj-prompt { color: var(--term-prompt); user-select: none; }
+/* code in the text */
+.kj-snippet { margin: 0 0 8px; padding: 8px 10px; max-width: 62em; overflow-x: auto; background: var(--code-paper);
+              color: var(--code-ink); border: 1px solid var(--line); border-radius: 6px;
+              font: 0.8125rem/1.55 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
+/* a line being typed, while the walkthrough plays: what isn't typed yet keeps its place */
+.kj-untyped { visibility: hidden; }
+.kj-caret { border-right: 2px solid var(--mark); margin-right: -2px; }
+.kj-out { position: relative; }
+.kj-out .kj-out-box.kj-before { position: absolute; overflow: hidden; pointer-events: none; }
+.typing .kj-out-box:not(.kj-before) { visibility: hidden; }
+.js .typing .kj-out-box { animation: none !important; }
 .kj-given { margin: 0 0 8px; font-size: 0.9rem; }
-.kj-given summary { cursor: pointer; color: var(--navy); font-weight: 600; }
+.kj-given summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .kj-given pre { margin-top: 6px; }
 .kj-out-box { padding: 4px 12px 8px; overflow-x: auto; font-size: 0.9rem; border: 1px solid var(--line);
-              border-left: 4px solid var(--orange); border-radius: 0 6px 6px 0; min-height: 3em; }
+              border-left: 4px solid var(--mark); border-radius: 0 6px 6px 0; min-height: 3em; }
 .kj-out-box p, .kj-out-box ul { margin: 0.5em 0; }
 .kj-out-box mjx-container[display="true"] { margin: 0.5em 0 !important; }
 .kj-out-box img { max-width: 100%; height: auto; }
@@ -113,6 +168,27 @@ span.kj-chg code { background: rgba(255, 255, 255, 0.6); }
                   vertical-align: -0.1em; border-radius: 2px; background: var(--new);
                   border: 1px solid rgba(0, 0, 0, 0.18); }
 .kj-key.changed::before { background: var(--changed); }
+/* The contents: every step's title beside a small picture of it, under the bar.
+   The script makes it, the pictures from the steps themselves. */
+.kj-bar { position: relative; }
+.kj-contents { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; max-height: min(70vh, 560px); overflow-y: auto;
+               margin: 0; padding: 8px; list-style: none; display: grid; gap: 6px;
+               grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+               background: #fff; border: 1px solid var(--accent); border-radius: 0 0 8px 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22); }
+.kj-contents[hidden] { display: none; }
+.kj-contents button { display: flex; gap: 10px; align-items: center; width: 100%; height: 100%; padding: 5px; text-align: left;
+                      font-weight: 400; font-size: 0.92rem; line-height: 1.3; color: var(--ink); background: #fff;
+                      border: 2px solid transparent; border-radius: 6px; }
+.kj-contents button:hover { background: var(--panel); }
+.kj-contents button:focus-visible { outline: 3px solid var(--mark); outline-offset: -1px; }
+.kj-contents button.on { border-color: var(--accent); font-weight: 600; }
+.kj-thumb { flex: none; position: relative; width: 144px; height: 90px; overflow: hidden; background: #fff;
+            border: 1px solid var(--line); border-radius: 4px; }
+.kj-thumb > div { position: absolute; top: 0; left: 0; width: 758px; height: 474px; overflow: hidden; padding: 10px;
+                  transform: scale(0.19); transform-origin: 0 0; pointer-events: none; }
+.kj-thumb .kj-label, .kj-thumb .kj-given { display: none; }
+.kj-thumb .kj-work { margin: 0; }
+.kj-thumb .kj-code > pre, .kj-thumb .kj-out-box { position: relative; max-height: 452px !important; overflow: hidden; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* With the script running, one step shows at a time. Without it, the page
@@ -122,12 +198,14 @@ html:not(.js) .kj-bar { display: none; }
 html:not(.js) .kj-step { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 @media (prefers-reduced-motion: no-preference) {
   .kj-step.enter .kj-out-box { animation: kj-in 0.4s ease-out; }
-  .kj-step.enter .ln.new, .kj-step.enter .kj-part.new { animation: kj-flash 1.4s ease-out; }
+  .kj-step.enter .ln.new { animation: kj-line 1.4s ease-out; }
+  .kj-step.enter .kj-part.new { animation: kj-flash 1.4s ease-out; }
   .kj-step.enter .kj-chg, .kj-step.enter .kj-part.changed { animation: kj-turn 1.8s ease-out; }
 }
 @keyframes kj-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes kj-flash { from { background: #ffd27a; } to { background: var(--new); } }
-@keyframes kj-turn { from { background: #8fc1f2; box-shadow: 0 0 0 2px #8fc1f2; }
+@keyframes kj-line { from { background: var(--code-flash); } to { background: var(--code-new); } }
+@keyframes kj-flash { from { background: var(--new-flash); } to { background: var(--new); } }
+@keyframes kj-turn { from { background: var(--changed-flash); box-shadow: 0 0 0 2px var(--changed-flash); }
                      to { background: var(--changed); box-shadow: 0 0 0 2px var(--changed); } }
 
 /* Pages (?print, or ?print=a4): every step, each on a page of its own, for
@@ -146,12 +224,14 @@ html.print.a4 { font-size: 11.6px; }
                    padding-bottom: 4px; border-bottom: 1px solid var(--line);
                    color: var(--quiet); font-size: 0.85rem; font-weight: 600; }
 .print .kj-step:first-of-type .kj-where-title { visibility: hidden; }  /* it's above, on the first page */
-.print .kj-work { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; }
+.print .kj-work, .kj-thumb .kj-work { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; }
 .print .kj-work.with-pic { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr;
                            align-items: start; }
 .print .kj-work.with-pic .kj-hand { grid-column: 1; grid-row: 1; }
 .print .kj-work.with-pic .kj-code { grid-column: 1; grid-row: 2; }
 .print .kj-work.with-pic .kj-out { grid-column: 2; grid-row: 1 / span 2; }
+/* code that shows nothing has the width */
+.kj-work.only-code, .print .kj-work.only-code, .kj-thumb .kj-work.only-code, .kj-thumb .kj-work.only-pic,
 .print .kj-work.only-pic { grid-template-columns: minmax(0, 1fr); }
 .print .kj-code pre, .print .kj-out-box { overflow: visible; }
 .print .kj-step.enter .kj-out-box, .print .kj-step.enter .ln.new, .print .kj-step.enter .kj-part,
@@ -231,6 +311,153 @@ html.print.a4 { font-size: 11.6px; }
 .kj-code .vi { color: #19177C } /* Name.Variable.Instance */
 .kj-code .vm { color: #19177C } /* Name.Variable.Magic */
 .kj-code .il { color: #666 } /* Literal.Number.Integer.Long */
+.kj-snippet .c { color: #3D7B7B; font-style: italic } /* Comment */
+.kj-snippet .err { border: 1px solid #F00 } /* Error */
+.kj-snippet .k { color: #008000; font-weight: bold } /* Keyword */
+.kj-snippet .o { color: #666 } /* Operator */
+.kj-snippet .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.kj-snippet .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.kj-snippet .cp { color: #9C6500 } /* Comment.Preproc */
+.kj-snippet .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.kj-snippet .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.kj-snippet .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.kj-snippet .gd { color: #A00000 } /* Generic.Deleted */
+.kj-snippet .ge { font-style: italic } /* Generic.Emph */
+.kj-snippet .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.kj-snippet .gr { color: #E40000 } /* Generic.Error */
+.kj-snippet .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.kj-snippet .gi { color: #008400 } /* Generic.Inserted */
+.kj-snippet .go { color: #717171 } /* Generic.Output */
+.kj-snippet .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.kj-snippet .gs { font-weight: bold } /* Generic.Strong */
+.kj-snippet .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.kj-snippet .gt { color: #04D } /* Generic.Traceback */
+.kj-snippet .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.kj-snippet .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.kj-snippet .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.kj-snippet .kp { color: #008000 } /* Keyword.Pseudo */
+.kj-snippet .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.kj-snippet .kt { color: #B00040 } /* Keyword.Type */
+.kj-snippet .m { color: #666 } /* Literal.Number */
+.kj-snippet .s { color: #BA2121 } /* Literal.String */
+.kj-snippet .na { color: #687822 } /* Name.Attribute */
+.kj-snippet .nb { color: #008000 } /* Name.Builtin */
+.kj-snippet .nc { color: #00F; font-weight: bold } /* Name.Class */
+.kj-snippet .no { color: #800 } /* Name.Constant */
+.kj-snippet .nd { color: #A2F } /* Name.Decorator */
+.kj-snippet .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.kj-snippet .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.kj-snippet .nf { color: #00F } /* Name.Function */
+.kj-snippet .nl { color: #767600 } /* Name.Label */
+.kj-snippet .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.kj-snippet .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.kj-snippet .nv { color: #19177C } /* Name.Variable */
+.kj-snippet .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.kj-snippet .w { color: #BBB } /* Text.Whitespace */
+.kj-snippet .mb { color: #666 } /* Literal.Number.Bin */
+.kj-snippet .mf { color: #666 } /* Literal.Number.Float */
+.kj-snippet .mh { color: #666 } /* Literal.Number.Hex */
+.kj-snippet .mi { color: #666 } /* Literal.Number.Integer */
+.kj-snippet .mo { color: #666 } /* Literal.Number.Oct */
+.kj-snippet .sa { color: #BA2121 } /* Literal.String.Affix */
+.kj-snippet .sb { color: #BA2121 } /* Literal.String.Backtick */
+.kj-snippet .sc { color: #BA2121 } /* Literal.String.Char */
+.kj-snippet .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.kj-snippet .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.kj-snippet .s2 { color: #BA2121 } /* Literal.String.Double */
+.kj-snippet .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.kj-snippet .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.kj-snippet .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.kj-snippet .sx { color: #008000 } /* Literal.String.Other */
+.kj-snippet .sr { color: #A45A77 } /* Literal.String.Regex */
+.kj-snippet .s1 { color: #BA2121 } /* Literal.String.Single */
+.kj-snippet .ss { color: #19177C } /* Literal.String.Symbol */
+.kj-snippet .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.kj-snippet .fm { color: #00F } /* Name.Function.Magic */
+.kj-snippet .vc { color: #19177C } /* Name.Variable.Class */
+.kj-snippet .vg { color: #19177C } /* Name.Variable.Global */
+.kj-snippet .vi { color: #19177C } /* Name.Variable.Instance */
+.kj-snippet .vm { color: #19177C } /* Name.Variable.Magic */
+.kj-snippet .il { color: #666 } /* Literal.Number.Integer.Long */
+.kj-code .kj-term .c { color: #8B949E; font-style: italic } /* Comment */
+.kj-code .kj-term .err { color: #F85149 } /* Error */
+.kj-code .kj-term .esc { color: #E6EDF3 } /* Escape */
+.kj-code .kj-term .g { color: #E6EDF3 } /* Generic */
+.kj-code .kj-term .k { color: #FF7B72 } /* Keyword */
+.kj-code .kj-term .l { color: #A5D6FF } /* Literal */
+.kj-code .kj-term .n { color: #E6EDF3 } /* Name */
+.kj-code .kj-term .o { color: #FF7B72; font-weight: bold } /* Operator */
+.kj-code .kj-term .x { color: #E6EDF3 } /* Other */
+.kj-code .kj-term .p { color: #E6EDF3 } /* Punctuation */
+.kj-code .kj-term .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+.kj-code .kj-term .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+.kj-code .kj-term .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+.kj-code .kj-term .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+.kj-code .kj-term .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+.kj-code .kj-term .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+.kj-code .kj-term .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+.kj-code .kj-term .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+.kj-code .kj-term .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.kj-code .kj-term .gr { color: #FFA198 } /* Generic.Error */
+.kj-code .kj-term .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+.kj-code .kj-term .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+.kj-code .kj-term .go { color: #8B949E } /* Generic.Output */
+.kj-code .kj-term .gp { color: #8B949E } /* Generic.Prompt */
+.kj-code .kj-term .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+.kj-code .kj-term .gu { color: #79C0FF } /* Generic.Subheading */
+.kj-code .kj-term .gt { color: #FF7B72 } /* Generic.Traceback */
+.kj-code .kj-term .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+.kj-code .kj-term .kc { color: #79C0FF } /* Keyword.Constant */
+.kj-code .kj-term .kd { color: #FF7B72 } /* Keyword.Declaration */
+.kj-code .kj-term .kn { color: #FF7B72 } /* Keyword.Namespace */
+.kj-code .kj-term .kp { color: #79C0FF } /* Keyword.Pseudo */
+.kj-code .kj-term .kr { color: #FF7B72 } /* Keyword.Reserved */
+.kj-code .kj-term .kt { color: #FF7B72 } /* Keyword.Type */
+.kj-code .kj-term .ld { color: #79C0FF } /* Literal.Date */
+.kj-code .kj-term .m { color: #A5D6FF } /* Literal.Number */
+.kj-code .kj-term .s { color: #A5D6FF } /* Literal.String */
+.kj-code .kj-term .na { color: #E6EDF3 } /* Name.Attribute */
+.kj-code .kj-term .nb { color: #E6EDF3 } /* Name.Builtin */
+.kj-code .kj-term .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+.kj-code .kj-term .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+.kj-code .kj-term .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+.kj-code .kj-term .ni { color: #FFA657 } /* Name.Entity */
+.kj-code .kj-term .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+.kj-code .kj-term .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+.kj-code .kj-term .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+.kj-code .kj-term .nn { color: #FF7B72 } /* Name.Namespace */
+.kj-code .kj-term .nx { color: #E6EDF3 } /* Name.Other */
+.kj-code .kj-term .py { color: #79C0FF } /* Name.Property */
+.kj-code .kj-term .nt { color: #7EE787 } /* Name.Tag */
+.kj-code .kj-term .nv { color: #79C0FF } /* Name.Variable */
+.kj-code .kj-term .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+.kj-code .kj-term .pm { color: #E6EDF3 } /* Punctuation.Marker */
+.kj-code .kj-term .w { color: #6E7681 } /* Text.Whitespace */
+.kj-code .kj-term .mb { color: #A5D6FF } /* Literal.Number.Bin */
+.kj-code .kj-term .mf { color: #A5D6FF } /* Literal.Number.Float */
+.kj-code .kj-term .mh { color: #A5D6FF } /* Literal.Number.Hex */
+.kj-code .kj-term .mi { color: #A5D6FF } /* Literal.Number.Integer */
+.kj-code .kj-term .mo { color: #A5D6FF } /* Literal.Number.Oct */
+.kj-code .kj-term .sa { color: #79C0FF } /* Literal.String.Affix */
+.kj-code .kj-term .sb { color: #A5D6FF } /* Literal.String.Backtick */
+.kj-code .kj-term .sc { color: #A5D6FF } /* Literal.String.Char */
+.kj-code .kj-term .dl { color: #79C0FF } /* Literal.String.Delimiter */
+.kj-code .kj-term .sd { color: #A5D6FF } /* Literal.String.Doc */
+.kj-code .kj-term .s2 { color: #A5D6FF } /* Literal.String.Double */
+.kj-code .kj-term .se { color: #79C0FF } /* Literal.String.Escape */
+.kj-code .kj-term .sh { color: #79C0FF } /* Literal.String.Heredoc */
+.kj-code .kj-term .si { color: #A5D6FF } /* Literal.String.Interpol */
+.kj-code .kj-term .sx { color: #A5D6FF } /* Literal.String.Other */
+.kj-code .kj-term .sr { color: #79C0FF } /* Literal.String.Regex */
+.kj-code .kj-term .s1 { color: #A5D6FF } /* Literal.String.Single */
+.kj-code .kj-term .ss { color: #A5D6FF } /* Literal.String.Symbol */
+.kj-code .kj-term .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+.kj-code .kj-term .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+.kj-code .kj-term .vc { color: #79C0FF } /* Name.Variable.Class */
+.kj-code .kj-term .vg { color: #79C0FF } /* Name.Variable.Global */
+.kj-code .kj-term .vi { color: #79C0FF } /* Name.Variable.Instance */
+.kj-code .kj-term .vm { color: #79C0FF } /* Name.Variable.Magic */
+.kj-code .kj-term .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
 </style>
 <script>
 window.MathJax = {
@@ -251,7 +478,7 @@ window.MathJax = {
 </div></header>
 <nav class="kj-bar" aria-label="Steps"><button type="button" class="kj-move" id="kj-back">◀ Back</button><span id="kj-counter" aria-live="polite">Step 1 of 6</span><span class="kj-dots"><button type="button" class="kj-dot" aria-label="Step 1: Start from what&#x27;s asked" title="1. Start from what&#x27;s asked"></button><button type="button" class="kj-dot" aria-label="Step 2: Get the coefficient from a Nusselt number" title="2. Get the coefficient from a Nusselt number"></button><button type="button" class="kj-dot" aria-label="Step 3: Choose a correlation" title="3. Choose a correlation"></button><button type="button" class="kj-dot" aria-label="Step 4: Work out the Reynolds number" title="4. Work out the Reynolds number"></button><button type="button" class="kj-dot" aria-label="Step 5: Look up the air&#x27;s properties" title="5. Look up the air&#x27;s properties"></button><button type="button" class="kj-dot" aria-label="Step 6: Check the choice" title="6. Check the choice"></button></span><button type="button" class="kj-move" id="kj-play" aria-pressed="false">▶ Play</button><button type="button" class="kj-move" id="kj-next">Next ▶</button></nav>
 <section class="kj-step" data-seconds="14" aria-label="Step 1 of 6: Start from what&#x27;s asked"><p class="kj-where"><span class="kj-where-title">Heat lost from a warm plate</span><span>Step 1 of 6</span></p><div class="kj-say"><h2>1. Start from what&#x27;s asked</h2><p>The heat rate is Newton's law of cooling. Everything in it is given except the heat transfer coefficient, so say that \(\overline{h}\) is unknown and write the law anyway. kiloJoule shows each name that has no value yet in gray, with an orange dot ahead of it.</p>
-</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln new"><span class="vh">added: </span><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows<span class="kj-key new">from the added lines</span></p><div class="kj-out-box"><div class="kj-part new"><span class="vh">from the added lines: </span><div class="kj-math">\begin{align}
+</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="p">{</span><span class="s2">"significant_figures"</span><span class="p">:</span> <span class="mi">5</span><span class="p">})</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln new"><span class="vh">added: </span><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows<span class="kj-key new">from the added lines</span></p><div class="kj-out-box"><div class="kj-part new"><span class="vh">from the added lines: </span><div class="kj-math">\begin{align}
   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \overline{h}}}} &amp;=  {?}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
 \end{align}</div>
 <div class="kj-math">\begin{align}
@@ -265,7 +492,7 @@ window.MathJax = {
 </ul>
 </div></div></div></section>
 <section class="kj-step" data-seconds="14" aria-label="Step 2 of 6: Get the coefficient from a Nusselt number"><p class="kj-where"><span class="kj-where-title">Heat lost from a warm plate</span><span>Step 2 of 6</span></p><div class="kj-say"><h2>2. Get the coefficient from a Nusselt number</h2><p>In convection, \(\overline{h}\) comes out of a Nusselt number, by its definition. It has to be known before the law can use it, so the definition goes above the law. Two more names are now unknown: the Nusselt number and the air's conductivity.</p>
-</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln"><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">Nu_L</span> <span class="o">==</span> <span class="n">h_bar</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">k_air</span></span><span class="ln"><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows<span class="kj-key new">from the added lines</span><span class="kj-key changed">changed by them</span></p><div class="kj-out-box"><div class="kj-math">\begin{align}
+</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="p">{</span><span class="s2">"significant_figures"</span><span class="p">:</span> <span class="mi">5</span><span class="p">})</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln"><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">Nu_L</span> <span class="o">==</span> <span class="n">h_bar</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">k_air</span></span><span class="ln"><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows<span class="kj-key new">from the added lines</span><span class="kj-key changed">changed by them</span></p><div class="kj-out-box"><div class="kj-math">\begin{align}
   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \overline{h}}}} &amp;=  {?}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
 \end{align}</div>
 
@@ -285,7 +512,7 @@ window.MathJax = {
 </ul>
 </div></div></div></section>
 <section class="kj-step" data-seconds="14" aria-label="Step 3 of 6: Choose a correlation"><p class="kj-where"><span class="kj-where-title">Heat lost from a warm plate</span><span>Step 3 of 6</span></p><div class="kj-say"><h2>3. Choose a correlation</h2><p>A Nusselt number comes from a correlation for the geometry, here flow along a flat plate. Take the one for laminar flow, and check that choice once the Reynolds number is known. The formula library has it, and it asks for a Reynolds number and a Prandtl number.</p>
-</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln"><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">Nu_L</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">formulas</span><span class="o">.</span><span class="n">flat_plate_laminar_average</span><span class="p">(</span><wbr><span class="n">Re_L</span><span class="o">=</span><span class="n">Re_L</span><span class="p">,</span> <span class="n">Pr</span><span class="o">=</span><span class="n">Pr_air</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">==</span> <span class="n">h_bar</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">k_air</span></span><span class="ln"><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows<span class="kj-key new">from the added lines</span><span class="kj-key changed">changed by them</span></p><div class="kj-out-box"><div class="kj-math">\begin{align}
+</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="p">{</span><span class="s2">"significant_figures"</span><span class="p">:</span> <span class="mi">5</span><span class="p">})</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln"><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">Nu_L</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">formulas</span><span class="o">.</span><span class="n">flat_plate_laminar_average</span><span class="p">(</span><wbr><span class="n">Re_L</span><span class="o">=</span><span class="n">Re_L</span><span class="p">,</span> <span class="n">Pr</span><span class="o">=</span><span class="n">Pr_air</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">==</span> <span class="n">h_bar</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">k_air</span></span><span class="ln"><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows<span class="kj-key new">from the added lines</span><span class="kj-key changed">changed by them</span></p><div class="kj-out-box"><div class="kj-math">\begin{align}
   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \overline{h}}}} &amp;=  {?}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
 \end{align}</div>
 
@@ -311,7 +538,7 @@ window.MathJax = {
 </ul>
 </div></div></div></section>
 <section class="kj-step" data-seconds="12" aria-label="Step 4 of 6: Work out the Reynolds number"><p class="kj-where"><span class="kj-where-title">Heat lost from a warm plate</span><span>Step 4 of 6</span></p><div class="kj-say"><h2>4. Work out the Reynolds number</h2><p>The Reynolds number needs the air's speed, the plate's length and the air's kinematic viscosity. The first two are given. The viscosity joins the list of properties to look up.</p>
-</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln"><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">Re_L</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">V</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">nu_air</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">""</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">formulas</span><span class="o">.</span><span class="n">flat_plate_laminar_average</span><span class="p">(</span><wbr><span class="n">Re_L</span><span class="o">=</span><span class="n">Re_L</span><span class="p">,</span> <span class="n">Pr</span><span class="o">=</span><span class="n">Pr_air</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">==</span> <span class="n">h_bar</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">k_air</span></span><span class="ln"><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows<span class="kj-key new">from the added lines</span><span class="kj-key changed">changed by them</span></p><div class="kj-out-box"><div class="kj-math">\begin{align}
+</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="p">{</span><span class="s2">"significant_figures"</span><span class="p">:</span> <span class="mi">5</span><span class="p">})</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln"><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">Re_L</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">V</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">nu_air</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">""</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">formulas</span><span class="o">.</span><span class="n">flat_plate_laminar_average</span><span class="p">(</span><wbr><span class="n">Re_L</span><span class="o">=</span><span class="n">Re_L</span><span class="p">,</span> <span class="n">Pr</span><span class="o">=</span><span class="n">Pr_air</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">==</span> <span class="n">h_bar</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">k_air</span></span><span class="ln"><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows<span class="kj-key new">from the added lines</span><span class="kj-key changed">changed by them</span></p><div class="kj-out-box"><div class="kj-math">\begin{align}
   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \overline{h}}}} &amp;=  {?}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
 \end{align}</div>
 
@@ -341,8 +568,8 @@ window.MathJax = {
 </ul>
 </div></div></div></section>
 <section class="kj-step" data-seconds="14" aria-label="Step 5 of 6: Look up the air&#x27;s properties"><p class="kj-where"><span class="kj-where-title">Heat lost from a warm plate</span><span>Step 5 of 6</span></p><div class="kj-say"><h2>5. Look up the air&#x27;s properties</h2><p>Three properties of air are missing. The correlation says to take them at the film temperature, halfway between the plate's and the air's. With those lines in place nothing is unknown: kiloJoule works down the cell, solves the Nusselt number's definition for \(\overline{h}\), and gives the heat rate.</p>
-</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln"><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">T_f</span> <span class="o">=</span> <span class="n">T_inf</span> <span class="o">+</span> <span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">)</span><span class="o">/</span><span class="mi">2</span></span><span class="ln new"><span class="vh">added: </span><span class="n">k_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">k</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">Pr_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">Pr</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">nu_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">nu</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln"><span class="n">Re_L</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">V</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">nu_air</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">""</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">formulas</span><span class="o">.</span><span class="n">flat_plate_laminar_average</span><span class="p">(</span><wbr><span class="n">Re_L</span><span class="o">=</span><span class="n">Re_L</span><span class="p">,</span> <span class="n">Pr</span><span class="o">=</span><span class="n">Pr_air</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">==</span> <span class="n">h_bar</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">k_air</span></span><span class="ln"><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows<span class="kj-key new">from the added lines</span><span class="kj-key changed">changed by them</span></p><div class="kj-out-box"><div class="kj-math">\begin{align}
-  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \overline{h}}}} &amp;=  {?}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
+</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="p">{</span><span class="s2">"significant_figures"</span><span class="p">:</span> <span class="mi">5</span><span class="p">})</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln"><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">T_f</span> <span class="o">=</span> <span class="n">T_inf</span> <span class="o">+</span> <span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">)</span><span class="o">/</span><span class="mi">2</span></span><span class="ln new"><span class="vh">added: </span><span class="n">k_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">k</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">Pr_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">Pr</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln new"><span class="vh">added: </span><span class="n">nu_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">nu</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln"><span class="n">Re_L</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">V</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">nu_air</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">""</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">formulas</span><span class="o">.</span><span class="n">flat_plate_laminar_average</span><span class="p">(</span><wbr><span class="n">Re_L</span><span class="o">=</span><span class="n">Re_L</span><span class="p">,</span> <span class="n">Pr</span><span class="o">=</span><span class="n">Pr_air</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">==</span> <span class="n">h_bar</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">k_air</span></span><span class="ln"><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows<span class="kj-key new">from the added lines</span><span class="kj-key changed">changed by them</span></p><div class="kj-out-box"><div class="kj-math">\begin{align}
+  \overline{h} &amp;=  {?}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
 \end{align}</div>
 
 <div class="kj-part new"><span class="vh">from the added lines: </span><div class="kj-math">\begin{align}
@@ -351,13 +578,13 @@ window.MathJax = {
     &amp;= 50.0\ \mathrm{{}^{\circ}C}
 \end{align}</div>
 <div class="kj-math">\begin{align}
-  k_{\mathrm{air}} &amp;=  \mathrm{ \underset{ air }{ k } }\left( \mathrm{ T } = T_{f}, \mathrm{ p } = p_{\mathrm{atm}} \right)  = \mathrm{ \underset{ air }{ k } }\left( \mathrm{ T } = 50.0\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 1\ \mathrm{atm} \right) = 0.028083\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
+  k_{\mathrm{air}} &amp;=  \underset{ \mathrm{air} }{ k }\left( T = T_{f}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{air} }{ k }\left( T = 50.0\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 0.028083\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
 \end{align}</div>
 <div class="kj-math">\begin{align}
-  Pr_{\mathrm{air}} &amp;=  \mathrm{ \underset{ air }{ Pr } }\left( \mathrm{ T } = T_{f}, \mathrm{ p } = p_{\mathrm{atm}} \right)  = \mathrm{ \underset{ air }{ Pr } }\left( \mathrm{ T } = 50.0\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 1\ \mathrm{atm} \right) = 0.70439
+  Pr_{\mathrm{air}} &amp;=  \underset{ \mathrm{air} }{ Pr }\left( T = T_{f}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{air} }{ Pr }\left( T = 50.0\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 0.70439
 \end{align}</div>
 <div class="kj-math">\begin{align}
-  \nu_{\mathrm{air}} &amp;=  \mathrm{ \underset{ air }{ nu } }\left( \mathrm{ T } = T_{f}, \mathrm{ p } = p_{\mathrm{atm}} \right)  = \mathrm{ \underset{ air }{ nu } }\left( \mathrm{ T } = 50.0\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 1\ \mathrm{atm} \right) = 1.7973\times 10^{-5}\ \frac{\mathrm{m}^{2}}{\mathrm{s}}
+  \nu_{\mathrm{air}} &amp;=  \underset{ \mathrm{air} }{ \nu }\left( T = T_{f}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{air} }{ \nu }\left( T = 50.0\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 1.7973\times 10^{-5}\ \frac{\mathrm{m}^{2}}{\mathrm{s}}
 \end{align}</div>
 </div>
 <div class="kj-math">\begin{align}
@@ -370,20 +597,21 @@ window.MathJax = {
     &amp;= \class{kj-chg}{139.36} \end{align}</div>
 <p>Flat plate, laminar, average, from Pohlhausen (1921). Properties at the film temperature, T_f = (T_s + T_inf)/2.</p>
 <div class="kj-math">\begin{align}
-  Nu_{L} &amp;= \frac{  \overline{h}  \cdot  L  }{ k_{\mathrm{air}} } \\
-  \class{kj-chg}{139.36} &amp;= \class{kj-chg}{\frac{  7.8271\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.5\ \mathrm{m}  }{ 0.028083\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)} }} \\
-  \class{kj-chg}{139.36} &amp;= \class{kj-chg}{139.36 \quad \checkmark} \end{align}</div>
+  Nu_{L} &amp;= \frac{  \overline{h}  \cdot  L  }{ k_{\mathrm{air}} }
+\end{align}</div>
 <p><span class="kj-chg"><span class="vh">changed: </span><strong>Solved</strong> line 9 for \(\overline{h}\), symbolically:</span></p>
 <div class="kj-math">\begin{align}
-  \class{kj-chg}{\overline{h}} &amp;= \class{kj-chg}{7.8271\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}} \end{align}</div>
+  \class{kj-chg}{\overline{h}} &amp;= \class{kj-chg}{\frac{Nu_{L} \cdot k_{\mathrm{air}}}{L}} \\
+    &amp;= \class{kj-chg}{\frac{139.36 \cdot 0.028083\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}}{0.5\ \mathrm{m}}} \\
+    &amp;= \class{kj-chg}{7.8271\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}} \end{align}</div>
 <div class="kj-math">\begin{align}
   \dot{Q}_{\mathrm{conv}} &amp;=    \overline{h}  \cdot  A_{s}   \cdot  \left(  T_{s} - T_{\infty}  \right)  \\
     &amp;=   \class{kj-chg}{7.8271\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.5\ \mathrm{m}^{2}   \cdot  \left(  80\ \mathrm{{}^{\circ}C} - 20\ \mathrm{{}^{\circ}C}  \right)} \\
     &amp;= \class{kj-chg}{234.81\ \mathrm{W}} \end{align}</div>
 </div></div></div></section>
 <section class="kj-step" data-seconds="10" aria-label="Step 6 of 6: Check the choice"><p class="kj-where"><span class="kj-where-title">Heat lost from a warm plate</span><span>Step 6 of 6</span></p><div class="kj-say"><h2>6. Check the choice</h2><p>The Reynolds number is 5.6 × 10⁴. Flow along a plate turns turbulent near 5 × 10⁵, so the laminar correlation was the right one. The plate loses about 235 W.</p>
-</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln"><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln"><span class="n">T_f</span> <span class="o">=</span> <span class="n">T_inf</span> <span class="o">+</span> <span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">)</span><span class="o">/</span><span class="mi">2</span></span><span class="ln"><span class="n">k_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">k</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln"><span class="n">Pr_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">Pr</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln"><span class="n">nu_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">nu</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln"><span class="n">Re_L</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">V</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">nu_air</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">""</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">formulas</span><span class="o">.</span><span class="n">flat_plate_laminar_average</span><span class="p">(</span><wbr><span class="n">Re_L</span><span class="o">=</span><span class="n">Re_L</span><span class="p">,</span> <span class="n">Pr</span><span class="o">=</span><span class="n">Pr_air</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">==</span> <span class="n">h_bar</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">k_air</span></span><span class="ln"><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows</p><div class="kj-out-box"><div class="kj-math">\begin{align}
-  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \overline{h}}}} &amp;=  {?}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
+</div><div class="kj-work"><div class="kj-code"><p class="kj-label">The cell so far</p><details class="kj-given"><summary>The cell before it: the givens (11 lines)</summary><pre aria-label="The first cell"><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">kilojoule</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kj</span></span><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">kilojoule.symbols</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span></span><span class="ln"><span class="n">kj</span><span class="o">.</span><span class="n">setup</span><span class="p">(</span><wbr><span class="s2">"heat transfer"</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="s2">"degC"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="p">{</span><span class="s2">"significant_figures"</span><span class="p">:</span> <span class="mi">5</span><span class="p">})</span></span><span class="ln"> </span><span class="ln"><span class="n">air</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">realfluid</span><span class="o">.</span><span class="n">Properties</span><span class="p">(</span><wbr><span class="s2">"air"</span><span class="p">)</span></span><span class="ln"><span class="n">L</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>        <span class="c1"># along the flow</span></span><span class="ln"><span class="n">A_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mf">0.5</span><span class="p">,</span> <span class="s2">"m^2"</span><span class="p">)</span>    <span class="c1"># facing the air</span></span><span class="ln"><span class="n">T_s</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">80</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">T_inf</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">)</span></span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">2</span><span class="p">,</span> <span class="s2">"m/s"</span><span class="p">)</span></span><span class="ln"><span class="n">p_atm</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><wbr><span class="mi">1</span><span class="p">,</span> <span class="s2">"atm"</span><span class="p">)</span></span></pre></details><pre aria-label="The solving cell at this step"><span class="ln magic"><span class="o">%%</span><span class="n">kilojoule</span> <span class="o">--</span><span class="n">solve</span></span><span class="ln"><span class="n">h_bar</span> <span class="o">=</span> <span class="n">Unknown</span><span class="p">(</span><wbr><span class="s2">"W/m^2/K"</span><span class="p">)</span></span><span class="ln"><span class="n">T_f</span> <span class="o">=</span> <span class="n">T_inf</span> <span class="o">+</span> <span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">)</span><span class="o">/</span><span class="mi">2</span></span><span class="ln"><span class="n">k_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">k</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln"><span class="n">Pr_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">Pr</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln"><span class="n">nu_air</span> <span class="o">=</span> <span class="n">air</span><span class="o">.</span><span class="n">nu</span><span class="p">(</span><wbr><span class="n">T</span><span class="o">=</span><span class="n">T_f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p_atm</span><span class="p">)</span></span><span class="ln"><span class="n">Re_L</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">V</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">nu_air</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">""</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">=</span> <span class="n">kj</span><span class="o">.</span><span class="n">formulas</span><span class="o">.</span><span class="n">flat_plate_laminar_average</span><span class="p">(</span><wbr><span class="n">Re_L</span><span class="o">=</span><span class="n">Re_L</span><span class="p">,</span> <span class="n">Pr</span><span class="o">=</span><span class="n">Pr_air</span><span class="p">)</span></span><span class="ln"><span class="n">Nu_L</span> <span class="o">==</span> <span class="n">h_bar</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">k_air</span></span><span class="ln"><span class="n">Qdot_conv</span> <span class="o">=</span> <span class="p">(</span><wbr><span class="n">h_bar</span><span class="o">*</span><span class="n">A_s</span><span class="o">*</span><span class="p">(</span><wbr><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><wbr><span class="s2">"W"</span><span class="p">)</span></span></pre></div><div class="kj-out"><p class="kj-label">kiloJoule shows</p><div class="kj-out-box"><div class="kj-math">\begin{align}
+  \overline{h} &amp;=  {?}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
 \end{align}</div>
 <div class="kj-math">\begin{align}
   T_{f} &amp;=  T_{\infty} + \frac{  T_{s} - T_{\infty}  }{ 2 } \\
@@ -391,13 +619,13 @@ window.MathJax = {
     &amp;= 50.0\ \mathrm{{}^{\circ}C}
 \end{align}</div>
 <div class="kj-math">\begin{align}
-  k_{\mathrm{air}} &amp;=  \mathrm{ \underset{ air }{ k } }\left( \mathrm{ T } = T_{f}, \mathrm{ p } = p_{\mathrm{atm}} \right)  = \mathrm{ \underset{ air }{ k } }\left( \mathrm{ T } = 50.0\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 1\ \mathrm{atm} \right) = 0.028083\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
+  k_{\mathrm{air}} &amp;=  \underset{ \mathrm{air} }{ k }\left( T = T_{f}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{air} }{ k }\left( T = 50.0\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 0.028083\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}
 \end{align}</div>
 <div class="kj-math">\begin{align}
-  Pr_{\mathrm{air}} &amp;=  \mathrm{ \underset{ air }{ Pr } }\left( \mathrm{ T } = T_{f}, \mathrm{ p } = p_{\mathrm{atm}} \right)  = \mathrm{ \underset{ air }{ Pr } }\left( \mathrm{ T } = 50.0\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 1\ \mathrm{atm} \right) = 0.70439
+  Pr_{\mathrm{air}} &amp;=  \underset{ \mathrm{air} }{ Pr }\left( T = T_{f}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{air} }{ Pr }\left( T = 50.0\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 0.70439
 \end{align}</div>
 <div class="kj-math">\begin{align}
-  \nu_{\mathrm{air}} &amp;=  \mathrm{ \underset{ air }{ nu } }\left( \mathrm{ T } = T_{f}, \mathrm{ p } = p_{\mathrm{atm}} \right)  = \mathrm{ \underset{ air }{ nu } }\left( \mathrm{ T } = 50.0\ \mathrm{{}^{\circ}C}, \mathrm{ p } = 1\ \mathrm{atm} \right) = 1.7973\times 10^{-5}\ \frac{\mathrm{m}^{2}}{\mathrm{s}}
+  \nu_{\mathrm{air}} &amp;=  \underset{ \mathrm{air} }{ \nu }\left( T = T_{f}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{air} }{ \nu }\left( T = 50.0\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 1.7973\times 10^{-5}\ \frac{\mathrm{m}^{2}}{\mathrm{s}}
 \end{align}</div>
 <div class="kj-math">\begin{align}
   Re_{L} &amp;=  \frac{  V  \cdot  L  }{ \nu_{\mathrm{air}} } \\
@@ -411,13 +639,13 @@ window.MathJax = {
 \end{align}</div>
 <p>Flat plate, laminar, average, from Pohlhausen (1921). Properties at the film temperature, T_f = (T_s + T_inf)/2.</p>
 <div class="kj-math">\begin{align}
-  Nu_{L} &amp;= \frac{  \overline{h}  \cdot  L  }{ k_{\mathrm{air}} } \\
-  139.36 &amp;= \frac{  7.8271\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.5\ \mathrm{m}  }{ 0.028083\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)} } \\
-  139.36 &amp;= 139.36 \quad \checkmark
+  Nu_{L} &amp;= \frac{  \overline{h}  \cdot  L  }{ k_{\mathrm{air}} }
 \end{align}</div>
 <p><strong>Solved</strong> line 9 for \(\overline{h}\), symbolically:</p>
 <div class="kj-math">\begin{align}
-  \overline{h} &amp;= 7.8271\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+  \overline{h} &amp;= \frac{Nu_{L} \cdot k_{\mathrm{air}}}{L} \\
+    &amp;= \frac{139.36 \cdot 0.028083\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}}{0.5\ \mathrm{m}} \\
+    &amp;= 7.8271\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 \end{align}</div>
 <div class="kj-math">\begin{align}
   \dot{Q}_{\mathrm{conv}} &amp;=    \overline{h}  \cdot  A_{s}   \cdot  \left(  T_{s} - T_{\infty}  \right)  \\
@@ -438,9 +666,19 @@ window.MathJax = {
   const play = document.getElementById("kj-play");
   const typeset = new Set();
   const voice = (step) => step.querySelector("audio.kj-voice");
-  let at = -1, playing = false, timer = null, waiting = null, started = false;
+  let at = -1, playing = false, timer = null, waiting = null, started = false, typed = null;
 
-  if (new URLSearchParams(location.search).has("still")) root.classList.add("still");
+  const asked = new URLSearchParams(location.search);
+  if (asked.has("still")) root.classList.add("still");
+  // a window of its own: not a frame that sizes itself to this page, nor a picture or a print of it
+  if (window.parent === window && !asked.has("still") && !asked.has("print")) root.classList.add("fit");
+  const head = document.querySelector(".kj-head");
+  const problem = document.querySelector("details.kj-problem");
+  // "typing: off" in the walkthrough's file leaves the typing out
+  const typing = !head || head.dataset.typing !== "off";
+
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const looping = asked.has("play") && asked.has("loop") && !still.matches && "IntersectionObserver" in window;
 
   // an embedding page sizes its frame to this (docs/walkthroughs.md has the listener)
   function report() {
@@ -475,6 +713,37 @@ window.MathJax = {
     }
   }
 
+  // With `fit`, what kiloJoule shows reaches the window's foot, no further, and
+  // is scrolled to the first thing the step adds or changes.
+  function frame(step, keep) {
+    const panels = [[step.querySelector(".kj-out-box"), ".kj-part.new, .kj-chg, .kj-part.changed"],
+                    [step.querySelector(".kj-code > pre"), ".ln.new"]];
+    for (const [box, added] of panels) {
+      if (!box) continue;
+      if (!root.classList.contains("fit")) { box.style.maxHeight = ""; continue; }
+      const top = box.getBoundingClientRect().top + window.scrollY;
+      box.style.maxHeight = Math.max(300, window.innerHeight - top - 14) + "px";
+      if (keep) continue;
+      const first = box.querySelector(added);
+      box.scrollTop = first
+        ? Math.max(0, box.scrollTop + first.getBoundingClientRect().top - box.getBoundingClientRect().top - 44) : 0;
+    }
+    // A step that is its picture alone, in a tour: the picture is seen whole, no taller than the
+    // window has room for. A deck's page sizes its slides itself (it says so on the root).
+    const alone = step.querySelector(".kj-work.only-pic .kj-pic");
+    if (alone && !root.dataset.kjSlides) {
+      alone.style.width = "";
+      if (root.classList.contains("fit")) {
+        const size = alone.getBoundingClientRect();
+        const room = Math.max(320, window.innerHeight - (size.top + window.scrollY) - 14);
+        if (size.height > room) {
+          alone.style.width = Math.floor(size.width * room / size.height) + "px";
+          alone.style.margin = "0 auto";
+        }
+      }
+    }
+  }
+
   // Recordings: one for a step, of its text, so the text is its captions.
   // Listen plays the step's; Play plays each step's and moves on when it ends.
   function mark() {
@@ -496,10 +765,94 @@ window.MathJax = {
     mark();
   }
 
+  // Typing: while the walkthrough plays, what a step changes in its code is typed
+  // out, and then what the code shows arrives. It takes about a second however
+  // much there is, so nobody waits for it, and any button ends it at once.
+  const PACE = 30, LONGEST = 1100;  // characters a second for a short change; milliseconds for a long one
+
+  function type(step, before) {
+    const lines = [...step.querySelectorAll(".kj-code .ln.new")];
+    const parts = [];
+    for (const line of lines) {
+      // data-typed says which of the line's characters aren't in the line it replaces
+      const [from, to] = (line.dataset.typed || "0 1e9").split(" ").map(Number);
+      const walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, {
+        acceptNode: (node) => node.parentElement.closest(".vh, .kj-prompt") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+      const nodes = [];
+      while (walk.nextNode()) nodes.push(walk.currentNode);
+      let along = 0;
+      for (const node of nodes) {
+        const text = node.data, a = Math.max(0, from - along), b = Math.min(text.length, to - along);
+        along += text.length;
+        if (a < b) parts.push({ node, text, a, b });
+      }
+    }
+    const count = parts.reduce((sum, part) => sum + part.b - part.a, 0);
+    if (!count) return;
+    for (const part of parts) {
+      part.rest = document.createElement("span");
+      part.rest.className = "kj-untyped";
+      part.shown = document.createElement("span");
+      part.end = document.createTextNode(part.text.slice(part.b));
+      part.node.data = part.text.slice(0, part.a);
+      part.node.after(part.shown, part.rest, part.end);
+    }
+    // until it's typed, the panel shows what the code gave a step earlier
+    const box = step.querySelector(".kj-out-box"), last = before && before.querySelector(".kj-out-box");
+    let earlier = null;
+    if (box && last && last.innerHTML === box.innerHTML) earlier = undefined;   // the same: nothing to wait for
+    else if (box) {
+      earlier = (last || box).cloneNode(Boolean(last));
+      earlier.classList.add("kj-before");
+      earlier.setAttribute("aria-hidden", "true");
+      box.after(earlier);
+      step.classList.add("typing");
+    }
+    const place = () => {
+      if (!earlier) return;
+      Object.assign(earlier.style, { top: box.offsetTop + "px", left: box.offsetLeft + "px", width: box.offsetWidth + "px",
+                                     height: box.offsetHeight + "px", maxHeight: "none" });
+    };
+    const long = Math.min(LONGEST, 1000 * count / PACE), start = performance.now();
+    let frameAsked = 0;
+    const draw = (upto) => {
+      let left = upto;
+      for (const part of parts) {
+        const size = part.b - part.a, n = Math.max(0, Math.min(size, left));
+        part.shown.textContent = part.text.slice(part.a, part.a + n);
+        part.rest.textContent = part.text.slice(part.a + n, part.b);
+        part.shown.classList.toggle("kj-caret", left > 0 && left <= size && upto < count);
+        left -= size;
+      }
+    };
+    const tock = (now) => {
+      const upto = Math.floor(count * (now - start) / long);
+      if (upto >= count) { typed(); return; }
+      draw(Math.max(0, upto));
+      place();
+      frameAsked = requestAnimationFrame(tock);
+    };
+    typed = () => {
+      typed = null;
+      cancelAnimationFrame(frameAsked);
+      for (const part of parts) {
+        part.node.data = part.text;
+        for (const extra of [part.shown, part.rest, part.end]) extra.remove();
+      }
+      if (earlier) earlier.remove();
+      step.classList.remove("typing");
+    };
+    draw(0);
+    place();
+    frameAsked = requestAnimationFrame(tock);
+  }
+
   function show(index) {
     const i = Math.max(0, Math.min(steps.length - 1, index));
     if (i === at) return;
+    if (typed) typed();
     hush();
+    const before = i === at + 1 ? steps[at] : null;
     steps.forEach((step, n) => { step.hidden = n !== i; });
     steps[i].classList.remove("enter");
     void steps[i].offsetWidth;            // so the entrance plays again
@@ -514,11 +867,19 @@ window.MathJax = {
     back.disabled = i === 0;
     next.disabled = i === steps.length - 1;
     try { history.replaceState(null, "", "#" + (i + 1)); } catch (error) { /* a file: page in a frame */ }
-    math(steps[i]).then(() => { fit(steps[i]); report(); root.dataset.ready = String(i + 1); });
+    here();
+    math(steps[i]).then(() => {
+      fit(steps[i]);
+      frame(steps[i]);
+      report();
+      root.dataset.ready = String(i + 1);
+    });
+    if (playing && typing && !still.matches) type(steps[i], before);
   }
 
   function stop() {
     playing = false;
+    if (typed) typed();
     clearTimeout(timer);
     timer = null;
     if (waiting) waiting();
@@ -534,8 +895,8 @@ window.MathJax = {
     const step = steps[at], sound = voice(step);
     const onward = () => {
       if (!playing) return;
-      if (at >= steps.length - 1) { stop(); return; }
-      show(at + 1);
+      if (at >= steps.length - 1 && !(looping && steps.length > 1)) { stop(); return; }
+      show(at >= steps.length - 1 ? 0 : at + 1);
       tick();
     };
     const read = () => { timer = setTimeout(onward, 1000 * Number(step.dataset.seconds || 6)); };
@@ -545,6 +906,85 @@ window.MathJax = {
     sound.addEventListener("ended", ended);
     sound.play().catch(() => { if (waiting) waiting(); if (playing) read(); });
   }
+
+  // The contents: a button that opens a list of the steps. Each one's picture is the
+  // step itself, copied small the first time the list opens, so it's what the step is
+  // now and adds nothing to the file.
+  const contents = document.createElement("button"), list = document.createElement("ol");
+  let drawn = false;
+
+  function here() {
+    [...list.children].forEach((item, n) => {
+      const button = item.firstElementChild;
+      button.classList.toggle("on", n === at);
+      if (n === at) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
+    });
+  }
+
+  function open(yes) {
+    if (yes && !drawn) { drawn = true; draw(); }
+    list.hidden = !yes;
+    contents.setAttribute("aria-expanded", String(yes));
+    // in a frame that fits the page, room for the list too
+    app.style.minHeight = yes ? list.getBoundingClientRect().bottom - app.getBoundingClientRect().top + 14 + "px" : "";
+    if (yes && list.children[at]) list.scrollTop = list.children[at].offsetTop - 60;
+    report();
+  }
+
+  async function draw() {
+    for (const [n, step] of steps.entries()) {
+      const page = list.children[n].querySelector(".kj-thumb > div");
+      const what = step.querySelector(".kj-work") || step.querySelector(".kj-say");
+      if (!what) continue;
+      const copy = what.cloneNode(true);
+      for (const extra of copy.querySelectorAll("audio, .kj-before")) extra.remove();
+      for (const alone of copy.querySelectorAll(".kj-pic")) { alone.style.width = ""; alone.style.margin = ""; }
+      copy.classList.remove("typing");
+      page.append(copy);
+      if (window.MathJax && MathJax.typesetPromise) await MathJax.typesetPromise([copy]).catch(() => {});
+      for (const [where, added] of [[".kj-out-box", ".kj-part.new, .kj-chg, .kj-part.changed"], [".kj-code > pre", ".ln.new"]]) {
+        const box = copy.querySelector(where), first = box && box.querySelector(added);
+        if (first) box.scrollTop += (first.getBoundingClientRect().top - box.getBoundingClientRect().top) / 0.19 - 60;
+      }
+    }
+  }
+
+  function index() {
+    contents.type = "button";
+    contents.className = "kj-move";
+    contents.id = "kj-contents";
+    contents.textContent = "Contents \u25BE";
+    contents.setAttribute("aria-expanded", "false");
+    contents.setAttribute("aria-controls", "kj-list");
+    list.id = "kj-list";
+    list.className = "kj-contents";
+    list.hidden = true;
+    steps.forEach((step, n) => {
+      const item = document.createElement("li"), button = document.createElement("button");
+      const thumb = document.createElement("span"), page = document.createElement("div"), title = document.createElement("span");
+      const heading = step.querySelector(".kj-say h2");
+      button.type = "button";
+      thumb.className = "kj-thumb";
+      thumb.setAttribute("aria-hidden", "true");
+      thumb.inert = true;
+      thumb.append(page);
+      title.textContent = heading ? heading.textContent : `Step ${n + 1}`;
+      button.append(thumb, title);
+      button.addEventListener("click", () => { stop(); open(false); show(n); contents.focus({ preventScroll: true }); });
+      item.append(button);
+      list.append(item);
+    });
+    counter.after(contents);
+    counter.parentElement.append(list);
+    contents.addEventListener("click", () => { stop(); open(list.hidden); });
+    document.addEventListener("click", (event) => {
+      if (!list.hidden && !list.contains(event.target) && event.target !== contents) open(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !list.hidden) { open(false); contents.focus(); }
+    });
+  }
+  if (steps.length > 1) index();
 
   back.addEventListener("click", () => { stop(); show(at - 1); });
   next.addEventListener("click", () => { stop(); show(at + 1); });
@@ -557,7 +997,37 @@ window.MathJax = {
     play.setAttribute("aria-pressed", "true");
     tick();
   }
-  play.addEventListener("click", () => { if (playing) stop(); else begin(); });
+  play.addEventListener("click", () => { asleep = true; if (playing) stop(); else begin(); });
+
+  // ?play&loop, for a front page: it plays over and over while it's in view, until
+  // someone takes it over. The page is as tall as its tallest step throughout, so
+  // what's under its frame stays where it is.
+  let asleep = false;
+  async function tallest() {
+    let height = 0;
+    for (const step of steps) {
+      const hidden = step.hidden;
+      step.hidden = false;
+      Object.assign(step.style, { position: "absolute", visibility: "hidden", width: app.clientWidth - 32 + "px" });
+      await math(step);
+      fit(step);
+      height = Math.max(height, step.offsetHeight);
+      step.removeAttribute("style");
+      step.hidden = hidden;
+    }
+    for (const step of steps) step.style.minHeight = height + "px";
+    report();
+  }
+
+  function loop() {
+    for (const kind of ["pointerdown", "keydown"]) {
+      document.addEventListener(kind, (event) => { if (event.target !== play) asleep = true; }, { capture: true });
+    }
+    new IntersectionObserver(([seen]) => {
+      if (asleep) return;
+      if (seen.isIntersecting && !playing) begin(); else if (!seen.isIntersecting && playing) stop();
+    }, { threshold: 0.35 }).observe(app);
+  }
   for (const step of steps) {
     const sound = voice(step), button = step.querySelector(".kj-listen");
     if (!sound || !button) continue;
@@ -590,8 +1060,9 @@ window.MathJax = {
     steps.forEach((step) => { step.hidden = false; });
     const given = steps[0] && steps[0].querySelector("details.kj-given");
     if (given) given.open = true;
-    const all = (window.MathJax && MathJax.typesetPromise) ? MathJax.typesetPromise(steps).catch(() => {})
-                                                           : Promise.resolve();
+    if (problem) problem.open = true;
+    const all = (window.MathJax && MathJax.typesetPromise)
+      ? MathJax.typesetPromise(head ? [head, ...steps] : steps).catch(() => {}) : Promise.resolve();
     all.then(() => { steps.forEach(fit); root.dataset.ready = "print"; });
   }
 
@@ -599,17 +1070,31 @@ window.MathJax = {
     if (started) return;
     started = true;
     root.classList.add("js");
-    const asked = new URLSearchParams(location.search);
     if (asked.has("print")) { pages(asked.get("print")); return; }
+    // the statement's math; the steps' is set as each is shown
+    const stated = (head && window.MathJax && MathJax.typesetPromise)
+      ? MathJax.typesetPromise([head]).catch(() => {}) : Promise.resolve();
+    stated.then(() => { if (at >= 0) { frame(steps[at], true); report(); } });
     show((parseInt(location.hash.slice(1), 10) || 1) - 1);
-    if (new URLSearchParams(location.search).has("play")) begin();
+    if (looping) tallest().then(loop); else if (asked.has("play") && !(asked.has("loop") && still.matches)) begin();
     let width = app.clientWidth;
     if ("ResizeObserver" in window) {
       new ResizeObserver(() => {
-        if (app.clientWidth !== width && at >= 0) { width = app.clientWidth; fit(steps[at]); }
+        if (app.clientWidth !== width && at >= 0) {
+          width = app.clientWidth;
+          if (looping) { for (const step of steps) step.style.minHeight = ""; tallest(); }
+          fit(steps[at]);
+        }
         report();
       }).observe(app);
     }
+    // the panel's height follows the window's, the statement's when it's folded,
+    // and `fit` itself, which the recorder sets on the page in its frame
+    const again = () => { if (at >= 0) frame(steps[at], true); };
+    window.addEventListener("resize", again);
+    if (problem) problem.addEventListener("toggle", () => { again(); report(); });
+    new MutationObserver(() => { if (at >= 0) frame(steps[at]); })
+      .observe(root, { attributes: true, attributeFilter: ["class"] });
   };
   // MathJax calls kjStart when it's ready. If it can't be fetched, start
   // without it: the steps still work, with their equations as TeX.

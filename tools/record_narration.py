@@ -239,7 +239,7 @@ FIT = """<style>
 .kj-work { order: 1; margin-top: 4px; }
 .kj-say > :not(h2):not(.kj-hear) { order: 2; width: 100%%; max-width: 64em; margin: 10px auto 0; font-size: 1.06rem; }
 .kj-step.speaking .kj-say { border-left: 0; padding-left: 0; }
-.kj-step.speaking .kj-say > :not(h2):not(.kj-hear) { padding-left: 10px; border-left: 4px solid var(--orange); }
+.kj-step.speaking .kj-say > :not(h2):not(.kj-hear) { padding-left: 10px; border-left: 4px solid var(--mark); }
 </style>
 <script>document.documentElement.dataset.kjSlides = "1";</script>
 </head>"""

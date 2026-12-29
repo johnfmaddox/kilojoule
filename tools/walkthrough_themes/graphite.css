@@ -1,0 +1,8 @@
+/* Grays alone, for paper printed in black and white */
+:root {
+  --accent: #333333;
+  --mark: #777777;
+  --new: #ebebeb;
+  --changed: #d9d9d9;
+  --syntax: bw;
+}

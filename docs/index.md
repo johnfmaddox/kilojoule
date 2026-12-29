@@ -34,9 +34,9 @@ The cell is the solution. Nothing is typed twice, so the numbers on the page are
 
 ## Watch a solution develop
 
-A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in. Step through it with the buttons or the arrow keys, or press **Play**:
+A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in. It plays by itself while it's in view. Press any of its buttons to take over, or **Contents** to go to a step:
 
-<iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html" title="Walkthrough: heat lost from a warm plate, in six steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
+<iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html?play&loop" title="Walkthrough: heat lost from a warm plate, in six steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
 
 Every step was run: the frame shows what kiloJoule gave for the cell at that step. [Walkthroughs](walkthroughs.md) says how one is written.
 

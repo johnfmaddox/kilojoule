@@ -100,7 +100,8 @@ hand or in results:
   ``kilojoule course update`` (docs/course-files.md).
 
 **Docs.** An install page, a first notebook, guides to the core of
-kiloJoule, walkthroughs, and a reference written by hand.
+kiloJoule, walkthroughs with themes and highlighted code for any
+language, and a reference written by hand.
 
 The lists below give the details, by what they change for a notebook
 written for 0.6: what to change, what looks or calculates differently,

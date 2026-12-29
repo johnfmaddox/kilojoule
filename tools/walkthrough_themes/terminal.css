@@ -1,0 +1,15 @@
+/* Green, with code in a dark panel, as in a terminal */
+:root {
+  --accent: #2f7412;
+  --mark: #4eaa25;
+  --new: #e2f4da;
+  --changed: #fdf1c4;
+  --code-paper: #1c211d;
+  --code-ink: #eef3ec;
+  --code-quiet: #9fb09a;
+  --code-new: #2c4a20;
+  --code-flash: #47762f;
+  --term-paper: #1c211d;
+  --term-prompt: #fcc624;
+  --syntax: github-dark;
+}

@@ -1,0 +1,8 @@
+/* Bright blue, with black titles */
+:root {
+  --accent: #1746e0;
+  --mark: #1746e0;
+  --new: #dfe7ff;
+  --changed: #e8e2f4;
+}
+.kj-head h1, .kj-file { color: #111; }

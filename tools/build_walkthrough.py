@@ -2,7 +2,8 @@
 step through and as an animated picture
 
     python tools/build_walkthrough.py [FILE ...] [-o FOLDER] [--no-gif] [--no-pdf]
-                                      [--paper letter|a4] [--browser PATH]
+                                      [--paper letter|a4] [--theme NAME] [--browser PATH]
+    python tools/build_walkthrough.py --list-themes
 
 A walkthrough is written as a Markdown file (``docs/walkthroughs/*.md``,
 which this builds when no file is named) that also reads as a lesson:
@@ -23,6 +24,12 @@ which this builds when no file is named) that also reads as a lesson:
   ``page.png#to-40`` shows the picture's top 40%, so one page of hand work
   can be uncovered a part at a time. A walkthrough whose steps have
   pictures and no code is a tour: a guide to an interface.
+
+Its front matter can name a ``theme``: one of those that come with this
+(``--list-themes``), or the colors in ``themes/NAME.css`` beside the file or
+in a folder above it; the ``language`` its code is in,
+when it isn't Python; and ``typing: off``. Code in another language isn't
+run: what a step shows is written in the step, in an ``output`` block.
 
 Each step's cell is run in a kernel of its own, as a notebook beside the
 walkthrough's file, run from the top, would give it, and what kiloJoule
@@ -65,7 +72,27 @@ BUILT = ROOT / "docs" / "_static" / "walkthroughs"
 PLAYER = Path(__file__).with_name("walkthrough_player.html")
 MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"
 
-FENCE = re.compile(r"^```+\s*python\b[ \t]*(.*)$")
+FENCE = re.compile(r"^```")  # a code block's first line, in whatever language, and its last
+#: the first line of a block whose lines the step adds: the walkthrough's language goes in it
+CODE = r"^```+\s*{}(?![\w+-])[ \t]*(.*)$"
+#: where a theme's and a language's files are: these folders, beside the walkthrough's file or above it
+THEMES, LANGUAGES = "themes", "languages"
+#: the themes that come with this. A course's own of the same name is used in place of one
+COLORS = Path(__file__).with_name("walkthrough_themes")
+#: the theme that is kiloJoule's own look, by the names that mean it
+DEFAULT_THEMES = ("", "default", "kilojoule")
+#: the Pygments styles code is colored with, in a light panel and in a terminal's
+SYNTAX, TERM_SYNTAX = "default", "github-dark"
+#: what a theme's colors give when it doesn't say: tints of its two, in place of the default theme's
+TINTS = """:root {
+  --new: color-mix(in srgb, var(--mark) 17%, #fff); --new-flash: color-mix(in srgb, var(--mark) 45%, #fff);
+  --changed: color-mix(in srgb, var(--accent) 15%, #fff); --changed-flash: color-mix(in srgb, var(--accent) 38%, #fff);
+  --seen-dot: color-mix(in srgb, var(--accent) 32%, #fff);
+}
+#kj-app { border-top: 6px solid var(--accent); }
+.print #kj-app { border-top: 0; }
+.print .kj-where { border-bottom: 3px solid var(--accent); }
+"""
 #: a LaTeX environment, or \[ \], that is the whole of a paragraph
 ALONE = re.compile(r"<p>(\\begin\{([a-z]+\*?)\}.*?\\end\{\2\}|\\\[.*?\\\])</p>", re.S)
 PLACES = ("setup", "top", "end", "above", "below", "replace")
@@ -122,6 +149,7 @@ class Step:
     adds: list = field(default_factory=list)  # (place, anchor, code)
     voice: str = ""  # its recording, as the file names it (a path from the file's folder)
     picture: tuple = ()  # (what it is, its file as named, the percent of its height shown)
+    output: str = ""  # what its code shows, for code that isn't run here
 
 
 @dataclass
@@ -139,6 +167,13 @@ class Walkthrough:
     # the folder its cells run in, as a notebook's would: the walkthrough's own, so the kilojoule.toml files
     # above it apply (a course's profile) and a file a cell names is found. Without one, an empty folder
     folder: str = ""
+    theme: str = ""  # its theme's name; "" is kiloJoule's own look
+    language: str = "python"  # its code's. Only Python's is run
+    typing: bool = True  # whether what a step adds is typed out while the page plays
+
+    @property
+    def runs(self):
+        return self.language in ("python", "py", "python3", "ipython")
 
 
 def parse(text, name="walkthrough"):
@@ -155,13 +190,18 @@ def parse(text, name="walkthrough"):
             if colon and key.strip() and not key.startswith((" ", "#")):
                 settings[key.strip()] = value.strip().strip("\"'")
         lines = lines[close + 1:]
+    language = settings.get("language", "python").lower()
+    opens = re.compile(CODE.format(re.escape(language)), re.I)
+    typing = settings.get("typing", "on").lower()
+    if typing not in ("on", "off", "yes", "no", "true", "false"):
+        raise WalkthroughError(f"{name}: typing is {typing!r}; it can be on or off")
 
     title, statement, setup, steps = settings.get("title", ""), [], [], []
     here = statement  # where plain text goes: the statement, then each step's text
     number = 0
     while number < len(lines):
         line = lines[number]
-        fence = FENCE.match(line)
+        fence = opens.match(line)
         if fence:
             place, _, anchor = fence.group(1).strip().partition(" ")
             place = place or "end"
@@ -180,9 +220,25 @@ def parse(text, name="walkthrough"):
                 setup.append(code)
             elif not steps:
                 raise WalkthroughError(f"{name}: a code block comes before the first step's '## ' heading; "
-                                       "mark it 'python setup' if it's the first cell")
+                                       f"mark it '{language} setup' if it's the first cell")
             else:
                 steps[-1].adds.append((place, anchor.strip(), code))
+            number = close + 1
+            continue
+        if steps and language != "python" and re.match(r"^```+\s*output\s*$", line):
+            close = next((n for n in range(number + 1, len(lines)) if lines[n].startswith("```")), None)
+            if close is None:
+                raise WalkthroughError(f"{name}: the output block in step {len(steps)} isn't closed")
+            steps[-1].output += "\n".join(lines[number + 1:close]).rstrip() + "\n"
+            number = close + 1
+            continue
+        if FENCE.match(line):
+            # any other block is part of the text, a "## " in it too
+            close = next((n for n in range(number + 1, len(lines)) if lines[n].startswith("```")), number)
+            if here is not None:
+                here += lines[number:close + 1]
+            else:
+                steps[-1].text += "\n".join(lines[number:close + 1]) + "\n"
             number = close + 1
             continue
         if line.startswith("## "):
@@ -222,7 +278,8 @@ def parse(text, name="walkthrough"):
             step.text = PICTURE.sub("", step.text)
         step.text = re.sub(r"\n{3,}", "\n\n", step.text).strip("\n")
     return Walkthrough(name, title, "\n".join(statement).strip("\n"), "\n\n".join(setup),
-                       settings.get("cell", "%%kilojoule --solve"), steps, text)
+                       settings.get("cell", "%%kilojoule --solve" if language == "python" else ""), steps, text,
+                       theme=settings.get("theme", ""), language=language, typing=typing in ("on", "yes", "true"))
 
 
 def stages(walkthrough):
@@ -236,9 +293,15 @@ def tracked(walkthrough):
     A line keeps its number from the step that adds it on, wherever later
     steps move it to, so what it shows at one step can be set beside what
     it showed a step earlier. A line a step replaces is a new line."""
+    return [cell for cell, _ in _grown(walkthrough)]
+
+
+def _grown(walkthrough):
+    """What `tracked` gives, each step's with the lines it takes out: {the number of the line that takes a line's
+    place: the line that was there}"""
     cell, found, count = [], [], 0
     for number, step in enumerate(walkthrough.steps, 1):
-        cell = [(text, False, name) for text, _, name in cell]
+        cell, gone = [(text, False, name) for text, _, name in cell], {}
         for place, anchor, code in step.adds:
             new = [(text, True, count + n) for n, text in enumerate(code.split("\n"), 1)]
             count += len(new)
@@ -253,9 +316,169 @@ def tracked(walkthrough):
                         f"{walkthrough.name}, step {number} ({step.title}): '{place} {anchor}' means "
                         + ("no line of the cell" if not at else f"{len(at)} lines of the cell; give more of the line"))
                 start = at[0] + (place == "below")
+                if place == "replace":
+                    # a line that takes the place of one from this same step takes over what that one replaced
+                    text, new_too, name = cell[start]
+                    old = gone.pop(name, None) if new_too else text
+                    if old is not None:
+                        gone[new[0][2]] = old
                 cell[start:start + (place == "replace")] = new
-        found.append(list(cell))
+        found.append((list(cell), gone))
     return found
+
+
+def beside(folder, *names):
+    """A file by the first of these names that is in the folder or in one above it, or None"""
+    if folder:
+        here = Path(folder).resolve()
+        for place in (here, *here.parents):
+            for name in names:
+                if (place / name).is_file():
+                    return place / name
+    return None
+
+
+def themes():
+    """The themes that come with this: {name: what it looks like, from the comment its file starts with}"""
+    return {file.stem: file.read_text(encoding="utf-8").split("*/")[0].removeprefix("/*").strip()
+            for file in sorted(COLORS.glob("*.css"))}
+
+
+class Look:
+    """How a page looks: its theme's colors, and its code colored by the language it's in
+
+    :param theme: a theme's name: ``themes/NAME.css`` in `folder` or a folder
+        above it, or one of `themes`. One that's neither is said to `log`,
+        and the page has kiloJoule's own look
+    :param log: what notes for whoever builds the page are given to. Nothing
+        of them is in the page
+    """
+
+    def __init__(self, theme="", folder=None, log=None):
+        from pygments.util import ClassNotFound
+
+        self.folder, self.log = folder, log or (lambda note: None)
+        self.lexers, self.colors = {}, ""
+        self.theme = theme.strip()
+        if self.theme.lower() not in DEFAULT_THEMES:
+            file = beside(folder, f"{THEMES}/{self.theme}.css") if re.fullmatch(r"[\w. -]+", self.theme) else None
+            if not file and self.theme.lower() in themes():
+                file = COLORS / f"{self.theme.lower()}.css"
+            if file:
+                self.colors = file.read_text(encoding="utf-8")
+                if "</style" in self.colors.lower():
+                    raise WalkthroughError(f"{file}: a theme is CSS alone; it can't have </style> in it")
+            else:
+                self.log(f"There's no theme {self.theme!r}: {THEMES}/{self.theme}.css isn't in {folder or 'a folder'} "
+                         "or in one above it. The page has the default colors. "
+                         f"The themes that come with this are {', '.join(themes())}.")
+        self.themed = bool(self.colors)
+        self.formats = {}
+        for name, start in (("syntax", SYNTAX), ("term-syntax", TERM_SYNTAX)):
+            asked = re.search(rf"--{name}\s*:\s*([\w-]+)", re.sub(r"/\*.*?\*/", "", self.colors, flags=re.S))
+            try:
+                self.formats[name] = self._formatter(asked.group(1) if asked else start)
+            except ClassNotFound:
+                self.log(f"Theme {self.theme!r}: Pygments has no style {asked.group(1)!r} for --{name}. "
+                         f"The code has {start!r}.")
+                self.formats[name] = self._formatter(start)
+
+    @staticmethod
+    def _formatter(style):
+        from pygments.formatters import HtmlFormatter
+
+        return HtmlFormatter(nowrap=True, style=style)
+
+    def lexer(self, language):
+        """What colors a language's code: a ``languages/NAME.py`` with a ``CustomLexer`` in it, beside the
+        walkthrough's file or above it, or else Pygments' own of that name. Plain text when there's neither"""
+        from pygments.lexers import get_lexer_by_name, load_lexer_from_file
+        from pygments.util import ClassNotFound
+
+        language = language.lower()
+        if language not in self.lexers:
+            options = {"stripnl": False}
+            own = beside(self.folder, f"{LANGUAGES}/{language}.py") if re.fullmatch(r"[\w+-]+", language) else None
+            try:
+                self.lexers[language] = (load_lexer_from_file(str(own), **options) if own
+                                         else get_lexer_by_name(language, **options))
+            except ClassNotFound as error:
+                self.log(f"{own}: {error}. Its code isn't colored." if own else
+                         f"Pygments has no language {language!r}, and {LANGUAGES}/{language}.py isn't in "
+                         f"{self.folder or 'a folder'} or in one above it. Its code isn't colored.")
+                self.lexers[language] = get_lexer_by_name("text", **options)
+        return self.lexers[language]
+
+    def lines(self, code, language="python"):
+        """Code as HTML, a line each. It's read whole, so a string or a comment of several lines is one"""
+        from pygments import highlight
+
+        marked = highlight(code, self.lexer(language), self.formats["syntax"]).split("\n")
+        marked += [""] * (len(code.split("\n")) - len(marked))
+        # a line too long for its panel wraps after an opening parenthesis, not inside a name
+        return [re.sub(r'(<span class="p">\(</span>)', r"\1<wbr>", line) for line in marked[:len(code.split("\n"))]]
+
+    def css(self):
+        """The rules this look adds to the player's: the code's colors, then the theme"""
+        rules = []
+        for name, places in (("syntax", (".kj-code", ".kj-snippet")), ("term-syntax", (".kj-term",))):
+            for place in places:
+                # a terminal's rules come later and are as specific, so in its panel they win
+                scope = f".kj-code {place}" if place == ".kj-term" else place
+                rules += [rule for rule in self.formats[name].get_style_defs(scope).split("\n")
+                          if rule.startswith(f"{scope} .") and not rule.startswith(f"{scope} .hll")]
+        # after a theme's colors, only what follows from them and isn't its own to say
+        return "\n".join(rules + ([TINTS, self.colors] if self.themed else []))
+
+
+def row(marked, kind="", typed=None):
+    """A line of code in its panel, from its HTML
+
+    :param kind: ``"new"``, ``"old"`` for one taken out, ``"magic"``,
+        ``"gap"`` where lines are left out, or nothing
+    :param typed: which of a new line's characters to type out, as
+        `retyped` gives them; all of them without it
+    """
+    said = {"new": "added: ", "old": "removed: "}.get(kind)
+    return (f'<span class="ln{" " + kind if kind else ""}"' + (f' data-typed="{typed[0]} {typed[1]}"' if typed else "") + ">"
+            + (f'<span class="vh">{said}</span>' if said else "") + f"{marked or ' '}</span>")
+
+
+def retyped(old, new):
+    """Where a line that takes another's place differs from it, as (first, last + 1) of its characters
+
+    Lines with little in common are typed whole."""
+    first = len(os.path.commonprefix([old, new]))
+    last = len(os.path.commonprefix([old[first:][::-1], new[first:][::-1]]))
+    start, end = first, len(new) - last
+    if first + last < 0.3 * len(new) or start == end:
+        return 0, len(new)
+    return start, end
+
+
+def bar(titles):
+    """The bar of buttons over the steps with these titles"""
+    dots = "".join(f'<button type="button" class="kj-dot" aria-label="Step {n}: {html.escape(title)}" '
+                   f'title="{n}. {html.escape(title)}"></button>' for n, title in enumerate(titles, 1))
+    return ('<nav class="kj-bar" aria-label="Steps">'
+            '<button type="button" class="kj-move" id="kj-back">\u25C0 Back</button>'
+            f'<span id="kj-counter" aria-live="polite">Step 1 of {len(titles)}</span>'
+            f'<span class="kj-dots">{dots}</span>'
+            '<button type="button" class="kj-move" id="kj-play" aria-pressed="false">\u25B6 Play</button>'
+            '<button type="button" class="kj-move" id="kj-next">Next \u25B6</button>'
+            "</nav>")
+
+
+def document(title, app, source_name, digest, look, folder=None):
+    """A page around what's in it: the player's styles and script, and a look's
+
+    :param app: the page's HTML: its header, `bar`, and a section for each step
+    :param digest: what says which source the page was built from
+    :param folder: where pictures named in the page are, to be put inside it
+    """
+    values = {"SOURCE": html.escape(source_name), "HASH": digest, "TITLE": html.escape(title),
+              "PYGMENTS": look.css(), "MATHJAX": MATHJAX, "APP": app if folder is None else inline(app, folder, title)}
+    return re.sub(r"%%(\w+)%%", lambda match: values[match.group(1)], PLAYER.read_text(encoding="utf-8"))
 
 
 def run(walkthrough, cell):
@@ -294,8 +517,8 @@ def run(walkthrough, cell):
     return notebook.cells[2].outputs
 
 
-def markdown():
-    """Markdown to HTML, with its math left as TeX between MathJax's delimiters
+def markdown(look=None):
+    """Markdown to HTML, with its math left as TeX between MathJax's delimiters, and its code colored by `look`
 
     The renderer is the one nbconvert turns a notebook's Markdown cells into
     HTML with. kiloJoule requires nbconvert, so a walkthrough needs nothing
@@ -310,6 +533,12 @@ def markdown():
 
         def block_math(self, body):
             return f"\\[{self.escape_html(body)}\\]"
+
+        def block_code(self, code, info=None):
+            language = (info or "").strip().split(" ")[0]
+            code = code.rstrip("\n")
+            marked = (look or Look()).lines(code, language) if language else [html.escape(code)]
+            return '<pre class="kj-snippet">' + "\n".join(marked) + "</pre>\n"
 
     convert = MarkdownWithMath(renderer=Renderer(escape=False, exclude_anchor_links=True))
 
@@ -732,58 +961,43 @@ def seconds(step):
     return round(min(max(2 + words / 4, 5), 14))
 
 
-def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None, folder=None):
+def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None, folder=None, look=None):
     """The page: every step, with the player's styles and script around them
 
     ``recordings`` is what ``voices`` gives and ``shown_pictures`` what
     ``pictures`` gives: the page holds them itself, so it stays one file.
     With ``folder``, the walkthrough's own, pictures named in the text are
-    put inside it too."""
+    put inside it too. ``look`` is its theme and its code's colors."""
     import base64
 
-    from pygments import highlight
-    from pygments.formatters import HtmlFormatter
-    from pygments.lexers import PythonLexer
+    look = look or Look(walkthrough.theme, folder or walkthrough.folder)
+    render = markdown(look)
 
-    render = markdown()
-    formatter = HtmlFormatter(nowrap=True, style="default")
-    lexer = PythonLexer()
-
-    def code(text):
-        # a line too long for its panel wraps after an opening parenthesis, not inside a name
-        marked = highlight(text, lexer, formatter).rstrip("\n")
-        return re.sub(r'(<span class="p">\(</span>)', r"\1<wbr>", marked) or " "
-
-    def listing(lines, label):
-        rows = "".join(
-            f'<span class="ln{" new" if new else ""}">'
-            + ('<span class="vh">added: </span>' if new else "") + f"{code(text)}</span>"
-            for text, new in lines)
-        return f'<pre aria-label="{html.escape(label)}">{rows}</pre>'
+    def listing(lines, label, gone=None):
+        rows = [row(look.lines(walkthrough.cell)[0], "magic")] if walkthrough.cell and gone is not None else []
+        marked = look.lines("\n".join(text for text, _, _ in lines), walkthrough.language) if lines else []
+        for (text, new, name), line in zip(lines, marked):
+            old = (gone or {}).get(name)
+            if old is not None:
+                rows.append(row(look.lines(old, walkthrough.language)[0], "old"))
+            rows.append(row(line, "new" if new else "", retyped(old, text) if old is not None else None))
+        return f'<pre aria-label="{html.escape(label)}">{"".join(rows)}</pre>'
 
     total = len(walkthrough.steps)
     given = ""
     if walkthrough.setup:
         count = len(walkthrough.setup.split("\n"))
-        given = (f'<details class="kj-given"><summary>The cell before it: the givens ({count} lines)</summary>'
-                 + listing([(text, False) for text in walkthrough.setup.split("\n")], "The first cell") + "</details>")
-    dots = "".join(
-        f'<button type="button" class="kj-dot" aria-label="Step {n}: {html.escape(step.title)}" '
-        f'title="{n}. {html.escape(step.title)}"></button>'
-        for n, step in enumerate(walkthrough.steps, 1))
+        said = "The cell before it: the givens" if walkthrough.runs else "What comes before it"
+        given = (f'<details class="kj-given"><summary>{said} ({count} lines)</summary>'
+                 + listing([(text, False, 0) for text in walkthrough.setup.split("\n")], "The first cell") + "</details>")
     stated = f'<div class="kj-statement">{render(walkthrough.statement)}</div>'
     if "<img" in stated or len(walkthrough.statement.split()) > LONG:
         # a statement that takes much of a window can be folded away, so the steps have the room
         stated = f'<details class="kj-problem" open><summary>The problem</summary>{stated}</details>'
     parts = [
-        f'<header class="kj-head"><h1>{html.escape(walkthrough.title)}</h1>{stated}</header>',
-        '<nav class="kj-bar" aria-label="Steps">'
-        '<button type="button" class="kj-move" id="kj-back">\u25C0 Back</button>'
-        f'<span id="kj-counter" aria-live="polite">Step 1 of {total}</span>'
-        f'<span class="kj-dots">{dots}</span>'
-        '<button type="button" class="kj-move" id="kj-play" aria-pressed="false">\u25B6 Play</button>'
-        '<button type="button" class="kj-move" id="kj-next">Next \u25B6</button>'
-        "</nav>",
+        f'<header class="kj-head"{"" if walkthrough.typing else ' data-typing="off"'}>'
+        f'<h1>{html.escape(walkthrough.title)}</h1>{stated}</header>',
+        bar([step.title for step in walkthrough.steps]),
     ]
     recordings = recordings or [None] * total
     shown_pictures = shown_pictures or {}
@@ -797,9 +1011,8 @@ def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None
         parts.insert(0, f"<style>\n{rules}\n</style>")
     seen = {}  # how far down each picture the steps so far have shown
     before = None  # what the last step with a cell showed, and its cell
-    for number, (step, lines, output, recording) in enumerate(
-            zip(walkthrough.steps, tracked(walkthrough), outputs, recordings), 1):
-        cell = [(text, new) for text, new, _ in lines]
+    for number, (step, (lines, gone), output, recording) in enumerate(
+            zip(walkthrough.steps, _grown(walkthrough), outputs, recordings), 1):
         voice = ""
         if recording:
             # without the script, the browser's own player; with it, the Listen button and Play
@@ -808,8 +1021,7 @@ def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None
                      f'<audio class="kj-voice" controls preload="metadata" '
                      f'src="data:{recording[0]};base64,{base64.b64encode(recording[1]).decode("ascii")}">'
                      "</audio></p>")
-        rows = listing([(walkthrough.cell, False), *cell], "The solving cell at this step").replace(
-            '<span class="ln">', '<span class="ln magic">', 1)
+        rows = listing(lines, f"The {'solving cell' if walkthrough.runs else 'code'} at this step", gone)
         out = shown(output, render, lines, before, walkthrough.styles or None) if output else ""
         if output:
             before = (output, lines)
@@ -817,10 +1029,17 @@ def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None
         key = "".join(f'<span class="kj-key {kind}">{says}</span>' for kind, there, says in (
             ("new", ('class="kj-part new"',), "from the added lines"),
             ("changed", ("kj-chg", 'class="kj-part changed"'), "changed by them")) if any(t in out for t in there))
-        work = (f'<div class="kj-code"><p class="kj-label">The cell so far</p>{given}{rows}</div>'
+        if not walkthrough.runs:
+            out = f"<pre>{html.escape(step.output.rstrip())}</pre>" if step.output else ""
+        work = (f'<div class="kj-code"><p class="kj-label">The {"cell" if walkthrough.runs else "code"} so far</p>'
+                f'{given}{rows}</div>'
                 f'<div class="kj-out"><p class="kj-label">kiloJoule shows{key}</p>'
                 f'<div class="kj-out-box">{out or "<p class=kj-nothing>Nothing yet: the cell is empty.</p>"}</div></div>')
         picture = layout = ""
+        if not walkthrough.runs:
+            work = work.replace("kiloJoule shows", "What it shows")
+            if not out:  # the code has the width, or the width the picture leaves it
+                work, layout = work[:work.index('<div class="kj-out">')], " only-code"
         if step.picture and step.picture[1] in shown_pictures:
             what, file, upto = step.picture
             _, _, width, height = shown_pictures[file]
@@ -836,8 +1055,8 @@ def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None
                        f'style="aspect-ratio: {width:g} / {height * upto / 100:g}; '
                        f'--seen: {100 * paler / upto:.4g}%"></div></div>')
             # a step with a picture and no cell yet is the picture alone: a view of a program, or a first sketch
-            layout = " with-pic" if cell else " only-pic"
-            if not cell:
+            layout = " with-pic" if lines else " only-pic"
+            if not lines:
                 work = ""
         parts.append(
             f'<section class="kj-step" data-seconds="{seconds(step)}" '
@@ -846,18 +1065,8 @@ def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None
             f"<span>Step {number} of {total}</span></p>"
             f'<div class="kj-say"><h2>{number}. {html.escape(step.title)}</h2>{voice}{render(step.text)}</div>'
             f'<div class="kj-work{layout}">{picture}{work}</div></section>')
-    values = {
-        "SOURCE": html.escape(source_name),
-        "HASH": hashlib.sha256(walkthrough.source.replace("\r\n", "\n").encode("utf-8")).hexdigest(),
-        "TITLE": html.escape(walkthrough.title),
-        "PYGMENTS": "\n".join(rule for rule in formatter.get_style_defs(".kj-code").split("\n")
-                              if rule.startswith(".kj-code .") and not rule.startswith(".kj-code .hll")),
-        "MATHJAX": MATHJAX,
-        "APP": "\n".join(parts),
-    }
-    if folder is not None:
-        values["APP"] = inline(values["APP"], folder, walkthrough.name)
-    return re.sub(r"%%(\w+)%%", lambda match: values[match.group(1)], PLAYER.read_text(encoding="utf-8"))
+    digest = hashlib.sha256(walkthrough.source.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+    return document(walkthrough.title, "\n".join(parts), source_name, digest, look, folder)
 
 
 def stills(path, count, program):
@@ -927,16 +1136,18 @@ def animate(frames, times, path):
     path.write_bytes(buffer.getvalue())
 
 
-def build(source, folder, program=None, gif=True, pdf=True, paper="letter", log=print):
+def build(source, folder, program=None, gif=True, pdf=True, paper="letter", log=print, theme=None):
     """Build one walkthrough's page and, when there's a browser for them, its picture and its PDF"""
     from concurrent.futures import ThreadPoolExecutor
 
     walkthrough = parse(source.read_text(encoding="utf-8"), source.stem)
     walkthrough.folder = str(source.resolve().parent)
+    look = Look(walkthrough.theme if theme is None else theme, walkthrough.folder,
+                lambda note: log(f"{source.stem}: {note}"))
     cells = stages(walkthrough)
     # each different cell is run once, in a kernel of its own, a few at a time;
     # a step that adds nothing shows what the one before it does
-    distinct = {tuple(line for line, _ in cell): cell for cell in cells if cell}
+    distinct = {tuple(line for line, _ in cell): cell for cell in cells if cell and walkthrough.runs}
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         ran = dict(zip(distinct, pool.map(lambda cell: run(walkthrough, cell), distinct.values())))
     outputs = [ran.get(tuple(line for line, _ in cell)) for cell in cells]
@@ -950,7 +1161,7 @@ def build(source, folder, program=None, gif=True, pdf=True, paper="letter", log=
     built = folder / f"{source.stem}.html"
     recordings = voices(walkthrough, source.parent)
     shown_pictures = pictures(walkthrough, source.parent)
-    built.write_text(page(walkthrough, outputs, shown_name, recordings, shown_pictures, source.parent),
+    built.write_text(page(walkthrough, outputs, shown_name, recordings, shown_pictures, source.parent, look),
                      encoding="utf-8", newline="\n")
     weight = sum(len(recording[1]) for recording in recordings if recording)
     if weight > HEAVY:
@@ -983,8 +1194,14 @@ def main():
     parser.add_argument("--no-gif", action="store_true", help="leave out the animated picture")
     parser.add_argument("--no-pdf", action="store_true", help="leave out the PDF")
     parser.add_argument("--paper", choices=sorted(PAPERS), default="letter", help="the PDF's paper (default: letter)")
+    parser.add_argument("--theme", help="the page's colors, in place of what the file's front matter names")
+    parser.add_argument("--list-themes", action="store_true", help="say which themes come with this")
     parser.add_argument("--browser", help="Edge, Chrome or Chromium, for the animated picture and the PDF")
     args = parser.parse_args()
+    if args.list_themes:
+        for name, words in themes().items():
+            print(f"{name:10} {words}")
+        return 0
 
     wanted = not (args.no_gif and args.no_pdf)
     program = browser(args.browser) if wanted else None
@@ -993,7 +1210,7 @@ def main():
     try:
         for source in args.files or sorted(SOURCES.glob("*.md")):
             for made in build(source, args.output or BUILT, program, gif=not args.no_gif,
-                              pdf=not args.no_pdf, paper=args.paper):
+                              pdf=not args.no_pdf, paper=args.paper, theme=args.theme):
                 print(f"{made}  ({made.stat().st_size / 1024:.0f} kB)")
     except WalkthroughError as error:
         print(error)

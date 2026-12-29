@@ -572,3 +572,198 @@ def test_what_a_cell_shows_is_compared_across_a_step_with_a_picture(tool, tmp_pa
     page = tool.page(walkthrough, [first, rest, rest], "small.md", None, tool.pictures(walkthrough, tmp_path), tmp_path)
     steps = [part.split("</section>")[0] for part in page.split('<section class="kj-step"')[1:]]
     assert 'class="kj-pic kj-pic-1"' in steps[0] and "\\class{kj-chg}{3}" in steps[1]
+
+
+# ------------------------------------------------- themes, languages, replaced lines and typing
+
+
+SKETCH = """---
+theme: lab
+language: cpp
+---
+# A blinking light
+
+Its text can have code in it:
+
+```bash
+## a comment, not a step
+echo "hello"
+```
+
+## Set the pin
+
+```cpp
+int pin = 13;
+void setup() { pinMode(pin, OUTPUT); }
+```
+
+## Move it
+
+```cpp replace int pin
+int pin = 12;
+```
+```output
+moved < 1
+```
+"""
+
+
+def _look(tool, walkthrough, folder):
+    notes = []
+    return tool.Look(walkthrough.theme, folder, notes.append), notes
+
+
+def test_a_theme_is_found_above_the_file_and_comes_after_the_default_colors(tool, tmp_path):
+    (tmp_path / "themes").mkdir()
+    (tmp_path / "themes" / "lab.css").write_text(':root { --accent: #0b6e6e; --syntax: vs; --badge: "Lab"; }', encoding="utf-8")
+    inside = tmp_path / "module" / "walkthroughs"
+    inside.mkdir(parents=True)
+    walkthrough = tool.parse(SKETCH, "test")
+    look, notes = _look(tool, walkthrough, inside)
+    made = tool.page(walkthrough, [None, None], "t.md", look=look)
+    assert notes == [] and "--accent: #0b6e6e" in made
+    # the page's own colors, what is worked out from a theme's, then the theme's own, so the last one wins
+    assert made.index("--accent: #1f4e79") < made.index("color-mix(in srgb, var(--mark)") < made.index("--accent: #0b6e6e")
+    assert look.formats["syntax"].style.__name__ == "VisualStudioStyle"
+
+
+def test_a_theme_that_isnt_there_is_said_to_the_builder_and_not_in_the_page(tool, tmp_path):
+    walkthrough = tool.parse(SKETCH.replace("lab", "nowhere"), "test")
+    look, notes = _look(tool, walkthrough, tmp_path)
+    made = tool.page(walkthrough, [None, None], "t.md", look=look)
+    assert len(notes) == 1 and "themes/nowhere.css" in notes[0]
+    assert "nowhere" not in made and "color-mix" not in made
+    plain = tool.parse(SKETCH.replace("theme: lab\n", ""), "test")
+    same = tool.page(plain, [None, None], "t.md")
+    assert re.sub("[0-9a-f]{64}", "", made) == re.sub("[0-9a-f]{64}", "", same)
+
+
+@pytest.mark.parametrize("name", ["", "default", "kiloJoule"])
+def test_the_default_theme_needs_no_file(tool, tmp_path, name):
+    notes = []
+    assert not tool.Look(name, tmp_path, notes.append).themed and notes == []
+
+
+def test_a_theme_cant_close_the_pages_styles(tool, tmp_path):
+    (tmp_path / "themes").mkdir()
+    (tmp_path / "themes" / "lab.css").write_text("</style><script>", encoding="utf-8")
+    with pytest.raises(tool.WalkthroughError, match="CSS alone"):
+        tool.Look("lab", tmp_path)
+
+
+def test_a_syntax_style_pygments_doesnt_have_is_said(tool, tmp_path):
+    (tmp_path / "themes").mkdir()
+    (tmp_path / "themes" / "lab.css").write_text(":root { --syntax: nosuch; }", encoding="utf-8")
+    notes = []
+    tool.Look("lab", tmp_path, notes.append)
+    assert len(notes) == 1 and "nosuch" in notes[0]
+
+
+def test_code_in_another_language_is_colored_and_not_run(tool):
+    walkthrough = tool.parse(SKETCH, "test")
+    assert walkthrough.language == "cpp" and not walkthrough.runs and walkthrough.cell == ""
+    assert [step.title for step in walkthrough.steps] == ["Set the pin", "Move it"]
+    made = tool.page(walkthrough, [None, None], "t.md")
+    first, second = made.split('<section class="kj-step"')[1:]
+    assert '<span class="kt">int</span>' in first and "%%kilojoule" not in made.split("<body>")[1]
+    assert "only-code" in first and "kj-out-box" not in first  # nothing to show: the code has the width
+    assert "moved &lt; 1" in second and "What it shows" in second
+    assert '<pre class="kj-snippet"><span class="c1">## a comment, not a step</span>' in made
+
+
+def test_python_is_still_the_language_without_a_word(tool):
+    walkthrough = tool.parse("# T\n## One\n```python\na = 1\n```\n```output\nnot taken\n```\n", "test")
+    assert walkthrough.runs and walkthrough.steps[0].output == "" and "not taken" in walkthrough.steps[0].text
+
+
+def test_a_course_can_bring_a_language_of_its_own(tool, tmp_path):
+    (tmp_path / "languages").mkdir()
+    (tmp_path / "languages" / "toy.py").write_text(
+        "from pygments.lexer import RegexLexer\nfrom pygments.token import Keyword, Text\n"
+        "class CustomLexer(RegexLexer):\n    tokens = {'root': [(r'go', Keyword), (r'[^g]+|g', Text)]}\n", encoding="utf-8")
+    notes = []
+    look = tool.Look("", tmp_path, notes.append)
+    assert look.lines("go on", "toy") == ['<span class="k">go</span> on'] and notes == []
+    assert look.lines("a < b", "unheard-of") == ["a &lt; b"]
+    assert len(notes) == 1 and "languages/unheard-of.py" in notes[0]
+    look.lines("again", "unheard-of")
+    assert len(notes) == 1  # said once
+
+
+def test_code_of_several_lines_is_read_whole(tool):
+    look = tool.Look()
+    lines = look.lines('a = """one\n\ntwo"""\n\nb = 1\n', "python")
+    assert len(lines) == 6 and 'class="s2">two' in lines[2]
+    assert "err" not in "".join(look.lines("x = 0  % the last line, a comment", "latex"))
+
+
+def test_a_replaced_line_is_struck_in_its_step_alone(tool):
+    text = SMALL.replace("Nothing is added.", "```python replace y = 2\ny = 25\n```\n\n## Fourth\n\nNothing is added.")
+    walkthrough = tool.parse(text, "test")
+    made = tool.page(walkthrough, [None] * 4, "t.md").split('<section class="kj-step"')[1:]
+    assert ["ln old" in step for step in made] == [False, False, True, False]
+    assert made[2].index("removed: ") < made[2].index("added: ")
+    assert 'class="ln new" data-typed="5 6"' in made[2]  # only the 5 is typed
+
+
+@pytest.mark.parametrize("old, new, typed", [
+    ("nu  0.01;", "nu  0.001;", (7, 8)), ("(20 20 1)", "(40 40 1)", (1, 5)),
+    ("f = 0.316*Re^(-1/4)", "g(x)", (0, 4)), ("a = 1  # b", "a = 1", (0, 5))])
+def test_only_what_differs_in_a_line_is_typed(tool, old, new, typed):
+    assert tool.retyped(old, new) == typed
+
+
+def test_typing_can_be_left_out(tool):
+    def made(front):
+        return tool.page(tool.parse(f"---\n{front}\n---\n# T\n## One\nWords.\n", "test"), [None], "t.md")
+
+    assert 'data-typing="off"' in made("typing: off") and 'data-typing="off"' not in made("typing: on")
+    with pytest.raises(tool.WalkthroughError, match="on or off"):
+        made("typing: slowly")
+
+
+def test_a_page_built_by_another_tool_can_use_the_player(tool):
+    """What a course's own builder calls: Look, bar, row and document"""
+    look = tool.Look()
+    made = tool.document("Title & more", tool.bar(["One", "Two <b>"]) + tool.row("x", "old"), "s.md", "0" * 64, look)
+    assert "Title &amp; more" in made and made.count('class="kj-dot"') == 2 and "Two &lt;b&gt;" in made
+    assert "%%" not in made.split("<style>")[1]
+
+
+def _luminance(color):
+    parts = [int(color[at:at + 2], 16) / 255 for at in (1, 3, 5)]
+    red, green, blue = (part / 12.92 if part <= 0.04045 else ((part + 0.055) / 1.055) ** 2.4 for part in parts)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def _contrast(one, other):
+    light, dark = sorted((_luminance(one), _luminance(other)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+@pytest.mark.parametrize("file", sorted((TOOL.parent / "walkthrough_themes").glob("*.css")), ids=lambda file: file.stem)
+def test_words_can_be_read_in_every_theme_that_comes_with_the_tool(tool, file):
+    notes = []
+    look = tool.Look(file.stem, None, notes.append)
+    assert notes == [] and look.themed and tool.themes()[file.stem]
+    colors = dict(re.findall(r"--([\w-]+):\s*(#[0-9a-f]{6});", look.colors))
+    assert _contrast(colors["accent"], "#ffffff") >= 4.5  # a title on the page, and the words on a button
+    assert min(_contrast("#1f2328", colors[name]) for name in ("new", "changed")) >= 7
+    assert _contrast(colors["mark"], "#ffffff") >= 1.7 and colors["new"] != colors["changed"]
+    if "code-paper" in colors:  # a dark panel says all of its colors
+        assert {"code-ink", "code-quiet", "code-new", "code-flash"} <= set(colors) and "--syntax" in look.colors
+        assert min(_contrast(colors[ink], colors[paper]) for ink in ("code-ink", "code-quiet")
+                   for paper in ("code-paper", "code-new")) >= 3.5
+
+
+def test_a_course_theme_comes_before_one_of_the_same_name(tool, tmp_path):
+    assert "#1f5c3a" in tool.Look("Forest", tmp_path).colors  # as it comes, however it's capitalized
+    (tmp_path / "themes").mkdir()
+    (tmp_path / "themes" / "forest.css").write_text(":root { --accent: #004400; }", encoding="utf-8")
+    assert tool.Look("forest", tmp_path).colors == ":root { --accent: #004400; }"
+
+
+def test_the_guide_lists_the_themes_there_are(tool):
+    guide = (tool.ROOT / "docs" / "walkthroughs.md").read_text(encoding="utf-8")
+    for name, words in tool.themes().items():
+        assert f"| `{name}` | {words} |" in guide
