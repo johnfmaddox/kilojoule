@@ -298,11 +298,16 @@ class Uncertain:
         parts = {cause: float(np.sqrt(np.sum(np.square(part)))) for cause, part in spread.causes().items()}
         total = sum(part * part for part in parts.values()) or 1.0
         rows = []
+        together = {}  # values given with their covariance: their causes are one row
         for cause, part in sorted(parts.items(), key=lambda item: -item[1]):
+            if cause.kind == "correlated":
+                together[cause.label] = (together.get(cause.label, (0.0, ""))[0] + part * part, cause.basis)
+                continue
             label = cause.label if cause.kind == "property" else names.get(cause) or cause.label or {
                 "typed": "a typed value", "given": "a given value"}.get(cause.kind, cause.kind)
             rows.append((label, part, part * part / total, cause.basis))
-        return Budget(rows, units)
+        rows += [(label, math.sqrt(square), square / total, basis) for label, (square, basis) in together.items()]
+        return Budget(sorted(rows, key=lambda row: -row[1]), units)
 
     def __str__(self) -> str:
         # as a notebook shows it: to its last certain digit, with the ± where the display settings say

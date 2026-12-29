@@ -676,6 +676,108 @@ K @ d == F
 
 An array made from a list of numbers, `Quantity([[3.0, -1.0], [-1.0, 1.0]], "kN/mm")`, has an uncertainty for each number on its own. The same functions work on it, with larger results where the elements really are the same quantity.
 
+## Values that are uncertain together
+
+Two values calculated from the same number share its uncertainty, and kiloJoule follows that by itself. Some values come with their correlation already worked out instead: the intercept and slope of a fitted line, or two results from a report that gives their covariance. `kj.correlated` takes the values with a covariance matrix, or with their uncertainties and a correlation matrix, and gives them back as quantities that carry it:
+
+```python
+intercept, slope = kj.correlated([1.02, 0.498], uncertainties=[0.02, 0.001], correlation=[[1, -0.75], [-0.75, 1]])
+apart = kj.correlated([1.02, 0.498], uncertainties=[0.02, 0.001])
+print("together:", (intercept + slope*20).uncertainty, "| as if independent:", (apart[0] + apart[1]*20).uncertainty)
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> together: 0.014142 | as if independent: 0.028284
+> ```
+<!-- kj:end -->
+
+The covariance is in the values' units, as numbers. Give `units="m"`, or a list of units, for values that have them.
+
+## Calibrations
+
+An instrument's calibration turns its reading into the value the reading stands for, and the calibration is itself uncertain: an offset known to so much, and a scale known to so many percent. `kj.Calibration` holds the two and applies them. Every value it gives depends on the same offset and scale, so what two readings of one instrument share is known:
+
+```python
+thermometer = kj.Calibration("linear", [0.0, 1.000], uncertainties=[0.2, 0.005],
+                             reading_units="degC", units="degC", name="thermometer")
+```
+
+```python
+%%kilojoule
+T_hot = thermometer(Quantity(80, "degC"))
+T_cold = thermometer(Quantity(20, "degC"))
+Delta_T = T_hot - T_cold
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   T_{\mathrm{hot}} &=  \mathrm{ thermometer }\left( 80\ \mathrm{{}^{\circ}C} \right)  = \left(80.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.4}}}\right)\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{\mathrm{cold}} &=  \mathrm{ thermometer }\left( 20\ \mathrm{{}^{\circ}C} \right)  = \left(20.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \Delta{}T &=   T_{\mathrm{hot}} - T_{\mathrm{cold}}  \\
+>     &=  80.0\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C} \\
+>     &= \left(60.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.3}}}\right)\ \mathrm{\Delta {}^{\circ}C}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+The offset's ±0.2 is in both temperatures and cancels in their difference. What's left is the scale's 0.5 % of the difference. Two thermometers, each with a calibration of its own, would give the difference the uncertainties of both.
+
+The coefficients are listed lowest order first: for a line, the offset and then the scale. They are numbers for a reading in `reading_units` and a value in `units`, so a reading in °C is used as its number of degrees. A reading in other units is converted first.
+
+| Form | The value for a reading $x$ |
+| --- | --- |
+| `"linear"` | offset + scale · $x$ |
+| `"quadratic"`, `"cubic"`, or a polynomial's order, `4` | $c_0 + c_1 x + c_2 x^2 + \ldots$ |
+| `"log"` | offset + scale · $\ln x$ |
+| a function `f(x, *coefficients)` | whatever it calculates, written with arithmetic and numpy's functions |
+
+The coefficients' uncertainty is given one of three ways: `uncertainties=[...]`, one for each, for coefficients that are independent; `covariance=...` or `uncertainties=` with `correlation=`, for those that aren't; or as quantities that already have an uncertainty, which they keep.
+
+`repeatability=` adds an uncertainty that each reading has on its own, which doesn't cancel between two readings: a number in the value's units, or `"0.1 %"` of the value.
+
+### From calibration data
+
+`kj.Calibration.fit` fits a form to readings and their reference values by least squares. The coefficients have the covariance of the fit, so a value has the uncertainty of the fitted curve where it's read: least in the middle of the calibration points, and growing outside them. These are the eleven points of the thermometer calibration in the *Guide to the expression of uncertainty in measurement* (H.3), whose corrections at 20 °C and 30 °C are −0.1712 ± 0.0029 °C and −0.1494 ± 0.0041 °C:
+
+```python
+readings = Quantity([21.521, 22.012, 22.512, 23.003, 23.507, 23.999, 24.513, 25.002, 25.503, 26.010, 26.511], "degC")
+corrections = Quantity([-0.171, -0.169, -0.166, -0.159, -0.164, -0.165, -0.156, -0.157, -0.159, -0.161, -0.160], "delta_degC")
+correction = kj.Calibration.fit("linear", readings, corrections, name="thermometer")
+for T_read in (Quantity(20, "degC"), Quantity(24, "degC"), Quantity(30, "degC")):
+    found = correction(T_read)
+    print(f"{found.magnitude:.4f} ± {found.uncertainty.magnitude:.4f} °C")
+print(f"scatter of the points about the line: {correction.scatter:.4f} °C")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> -0.1712 ± 0.0029 °C
+> -0.1625 ± 0.0011 °C
+> -0.1494 ± 0.0041 °C
+> scatter of the points about the line: 0.0035 °C
+> ```
+<!-- kj:end -->
+
+The covariance comes from how far the points scatter about the fit, whatever digits the data were typed with. `sigma=` gives each reference value's uncertainty instead, as a number or one for each point, or `sigma="own"` uses the uncertainties the reference values have. `repeatability="scatter"` gives each later reading the points' scatter as an uncertainty of its own. A function of your own needs `start=[...]`, a first guess of its coefficients.
+
 ## Reading it
 
 ```python

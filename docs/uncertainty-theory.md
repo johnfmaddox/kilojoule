@@ -62,6 +62,7 @@ kiloJoule doesn't store $u(x)$ with a value. It stores how the value changes wit
 - a number typed with so many digits, or given with an uncertainty: one cause for each such number;
 - each element of an array made from a list of numbers: one cause for each element;
 - one kind of property of one substance, such as the viscosity of water: one cause for every value of it ([Section 6](#6-property-values)).
+- values given with their covariance: as many causes as the covariance has independent parts ([Section 3](#3-where-an-inputs-uncertainty-comes-from)).
 
 For a value $x$ and a cause $q_l$, the *signed change* is
 
@@ -147,6 +148,18 @@ $$
 where $p$ is the decimal place of its last digit as typed: 0.01 for `2.50`, 1 for `300.`, 100 for `1.5e3`. A number written without a decimal point is exact. The digits are read from the source text of the call, since `2.50` and `2.5` are the same floating-point number. Where the text isn't available, the digits are those Python writes the number with, which has no trailing zeros.
 
 This is a convention and not an evaluation of uncertainty. For comparison, a value known only to have been rounded to its last digit lies within half a unit of that digit, and the GUM's rectangular distribution for that case gives a standard uncertainty of 0.29 units ([1], F.2.2.1). kiloJoule's default is about 3.5 times that. It reads the last digit typed as uncertain by one unit, a cautious reading, since it can't know how a number was obtained. The setting `uncertainty.typed` changes the convention to half a unit of the last digit (`"half digit"`), or turns it off (`"exact"`). A result that depends on the convention should be given its uncertainties explicitly.
+
+### Given with a covariance
+
+`kj.correlated` takes values with their covariance matrix $U$, such as the coefficients of a fit. It gives them signed changes that reproduce it. With $R$ the correlation matrix and $D$ the diagonal matrix of the uncertainties, $U = D R D$, and the eigendecomposition $R = V \Lambda V^{\top}$ gives
+
+$$
+S = D V \Lambda^{1/2}, \qquad S S^{\top} = U \tag{7a}
+$$
+
+Each column of $S$ is a new independent cause, and row $i$ holds the signed changes of value $i$ (Equation (3)). By Equation (5) the values then have exactly the covariance $U$, and everything calculated from them carries it. A matrix with a negative eigenvalue is refused: no set of values has it. Columns whose eigenvalue is zero are dropped, so values that are perfectly correlated share one cause.
+
+A `kj.Calibration` is a function $y = g(x; c)$ of a reading $x$ and coefficients $c$ whose signed changes are given this way, or one by one. Every value it gives is calculated from the same $c$ by the rules of Sections 4 and 5, so two values share the coefficients' causes, with their signs. A fitted calibration takes the coefficients' covariance from the least-squares fit ([16], chapter 15): from the points' scatter about the fit, $s^2 (A^{\top} A)^{-1}$ for a model that is linear in the coefficients, with $A$ the design matrix and $s^2$ the sum of squared residuals over the degrees of freedom; or, when each point's uncertainty $\sigma_k$ is given, $(A^{\top} W A)^{-1}$ with $W$ the diagonal matrix of $1/\sigma_k^2$. For a function of the user's own, $A$ is the Jacobian at the solution. The GUM's example H.3 is such a fit, and kiloJoule reproduces its results ([Section 13](#13-verification)).
 
 ### Property sources
 
@@ -553,6 +566,8 @@ The test suite (`tests/test_uncertainty.py`) checks the implementation against i
 | `@`, `kj.inv`, `kj.det`, index notation, a matrix equation | hand formulas and perturbation of numpy's functions | $10^{-6}$ to 2 % |
 | `kj.at`, `kj.d`, `kj.grad`, `kj.Integral` | the closed forms, by the rules of Section 4 | $10^{-4}$ |
 | differential equations, symbolic and numeric, with an unknown found along with the function | the closed-form solution | 2 % |
+| values given with a covariance | the law of propagation with that covariance, Equation (2) | $10^{-6}$ |
+| a line fitted to calibration data | the GUM's example H.3: intercept, slope, scatter, and the correction at 30 °C with its uncertainty | every figure the GUM gives |
 
 The examples on this page add: the GUM's correlated-resistors example (Section 2); a Monte Carlo evaluation of a case where first order fails (Section 5); the implicit-model expressions of [3], covariance included (Section 7); the analytic sensitivities of a differential equation's solution (Section 9); and the analytic differential of a matrix inverse (Section 10).
 

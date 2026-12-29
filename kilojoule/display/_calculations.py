@@ -253,13 +253,13 @@ class Calculations:
         self._body_equations = {}  # row -> EquationPart, #= lines in bodies
         self._display_options = {}
 
-        token = _in_calculations.set(True)
-        lines = _infer.cell_lines.set(self.input_lines)  # where a typed number's digits are read
         if isinstance(uncertainty, bool):
             uncertainty = "on" if uncertainty else "off"
         if uncertainty is not None and uncertainty not in UNCERTAINTY_LEVELS:
             raise TypeError(f"uncertainty must be None or one of {', '.join(map(repr, UNCERTAINTY_LEVELS))}, "
                             f"not {uncertainty!r}")
+        token = _in_calculations.set(True)
+        lines = _infer.cell_lines.set(self.input_lines)  # where a typed number's digits are read
         try:
             with debug_logging(verbose), _following(uncertainty):
                 self.process_body()

@@ -933,3 +933,113 @@ def test_the_slow_ones_can_be_left_out(how):
             assert formula(**given)(Quantity(600, "s")).is_exact
             _, n = _latex(source, {"Unknown": Unknown}, solve=True, uncertainty="on")  # a cell says otherwise
             assert not n["T_1"].is_exact
+
+
+# ------------------------------------------- correlated values, calibrations
+
+#: the GUM's thermometer calibration (JCGM 100:2008, H.3, Table H.6): readings in °C, corrections in Δ°C
+_GUM_T = [21.521, 22.012, 22.512, 23.003, 23.507, 23.999, 24.513, 25.002, 25.503, 26.010, 26.511]
+_GUM_B = [-0.171, -0.169, -0.166, -0.159, -0.164, -0.165, -0.156, -0.157, -0.159, -0.161, -0.160]
+
+
+def test_values_given_with_their_covariance():
+    covariance = [[0.04, -0.015], [-0.015, 0.01]]
+    a, b = kj.correlated([1.0, 2.0], covariance)
+    assert (float(a.magnitude), float(b.magnitude)) == (1.0, 2.0)
+    for x in (0.0, 1.5, 3.0):
+        assert float(u(a + b*x)) == pytest.approx(math.sqrt(0.04 - 2*x*0.015 + x*x*0.01))
+    rows = (a + b*1.5).uncertainty_budget()
+    assert len(rows) == 1 and rows[0][2] == pytest.approx(1.0)  # their causes are one row
+    # with uncertainties and a correlation, and units; fully correlated values need one cause
+    p, q = kj.correlated([Quantity(5, "m"), Quantity(2, "s")], uncertainties=[0.1, 0.05], correlation=[[1, 1], [1, 1]])
+    assert float(u(p/q)) == pytest.approx(2.5*abs(0.1/5 - 0.05/2))
+    x, y = kj.correlated([1.0, 2.0], uncertainties=[0.3, 0.4], units="m")
+    assert float(u(x + y)) == pytest.approx(0.5) and f"{x.units:~}" == "m"
+    with pytest.raises(ValueError, match="positive semidefinite"):
+        kj.correlated([1, 2], [[1, 2], [2, 1]])
+    with pytest.raises(ValueError, match="symmetric"):
+        kj.correlated([1, 2], [[1, 0.5], [0.2, 1]])
+    with pytest.raises(TypeError):
+        kj.correlated([1, 2], covariance, uncertainties=[1, 1])
+    with _core.untracked():
+        assert all(value.is_exact for value in kj.correlated([1.0, 2.0], covariance))
+
+
+def test_a_calibration_is_shared_by_its_readings():
+    thermometer = kj.Calibration("linear", [0.0, 1.000], uncertainties=[0.2, 0.005], reading_units="degC",
+                                 units="degC", name="thermometer")
+    T_1, T_2 = thermometer(Quantity(80, "degC")), thermometer(Quantity(20, "degC"))
+    assert float(T_1.to("degC").magnitude) == pytest.approx(80.0)
+    assert float(u(T_1)) == pytest.approx(math.hypot(0.2, 0.4)) and float(u(T_2)) == pytest.approx(math.hypot(0.2, 0.1))
+    assert float(u(T_1 - T_2)) == pytest.approx(0.3)  # the offset cancels: the scale's part of the difference
+    assert [row[0] for row in T_1.uncertainty_budget()] == ["thermometer's scale", "thermometer's offset"]
+    # a reading in other units, a plain number, an array, and a reading with an uncertainty of its own
+    assert float(u(thermometer(Quantity(353.15, "K", exact=True)))) == pytest.approx(float(u(T_1)))
+    assert u(thermometer([20, 80])) == pytest.approx([float(u(T_2)), float(u(T_1))])
+    read = Quantity(80, "degC").plus_minus(0.3)
+    assert float(u(thermometer(read))) == pytest.approx(math.sqrt(0.2**2 + 0.4**2 + 0.3**2))
+    with pytest.raises(TypeError, match="reading in degC"):
+        thermometer(Quantity(2, "m"))
+
+
+def test_the_forms_of_a_calibration():
+    c = [0.10, 2.00, 0.050]
+    sizes = [0.02, 0.01, 0.005]
+    quadratic = kj.Calibration("quadratic", c, uncertainties=sizes)
+    assert float(quadratic(3.0).magnitude) == pytest.approx(0.10 + 6.0 + 0.45)
+    assert float(u(quadratic(3.0))) == pytest.approx(math.sqrt(0.02**2 + 0.03**2 + 0.045**2))
+    assert float(u(kj.Calibration(2, c, uncertainties=sizes)(3.0))) == pytest.approx(float(u(quadratic(3.0))))
+    log = kj.Calibration("log", c[:2], uncertainties=sizes[:2])
+    assert float(u(log(3.0))) == pytest.approx(math.hypot(0.02, 0.01*math.log(3)))
+    power = kj.Calibration(lambda x, a, n: a*x**n, [2.0, 0.5], uncertainties=[0.1, 0.01])
+    assert float(power(4.0).magnitude) == pytest.approx(4.0)
+    assert float(u(power(4.0))) == pytest.approx(math.hypot(0.1*2, 0.01*4*math.log(4)), rel=1e-3)
+    # coefficients with units, with the uncertainty they have
+    couple = kj.Calibration("linear", [Quantity(0.2, "degC", uncertainty=0.1), Quantity(25.0, "K/mV", uncertainty=0.1)],
+                            reading_units="mV", units="degC")
+    assert float(couple(Quantity(2000, "uV")).to("degC").magnitude) == pytest.approx(50.2)
+    assert float(u(couple(Quantity(2000, "uV")))) == pytest.approx(math.hypot(0.1, 0.2))
+    with pytest.raises(ValueError, match="2 coefficients"):
+        kj.Calibration("linear", [1.0, 2.0, 3.0])
+    with pytest.raises(ValueError, match="form"):
+        kj.Calibration("exponential", [1.0, 2.0])
+
+
+def test_a_fitted_calibration_is_the_gums():
+    readings, corrections = Quantity(_GUM_T, "degC"), Quantity(_GUM_B, "delta_degC")
+    calibration = kj.Calibration.fit("linear", readings, corrections, name="thermometer")
+    at_20, at_30 = calibration(Quantity(20, "degC")), calibration(Quantity(30, "degC"))
+    # H.3.3 and H.3.4: the intercept at 20 °C, the scatter, the slope, and the correction at 30 °C
+    assert (round(float(at_20.magnitude), 4), round(float(u(at_20)), 4)) == (-0.1712, 0.0029)
+    assert round(calibration.scatter, 4) == 0.0035 and calibration.points == 11
+    assert round(float(calibration.coefficients[1].magnitude), 5) == 0.00218
+    assert round(math.sqrt(calibration.covariance[1, 1]), 5) == 0.00067
+    assert (round(float(at_30.magnitude), 4), round(float(u(at_30)), 4)) == (-0.1494, 0.0041)
+    assert at_30.units == Quantity(1, "delta_degC").units
+    assert [row[0] for row in at_30.uncertainty_budget()] == ["thermometer's calibration"]
+    # two corrections share the fit; each reading's own scatter is its own
+    assert float(u(at_30 - at_20)) == pytest.approx(10*0.00067, rel=1e-2)
+    noisy = kj.Calibration.fit("linear", readings, corrections, repeatability="scatter")
+    pair = noisy(Quantity([30, 30], "degC"))
+    assert float(u(pair[0] - pair[1])) == pytest.approx(math.sqrt(2)*calibration.scatter)
+
+
+def test_fits_of_other_forms_and_with_given_uncertainties():
+    x = np.linspace(1, 10, 12)
+    noise = np.random.default_rng(3).normal(0, 0.02, x.size)
+    for form, true, start in ((2, lambda x: 0.5 + 2*x + 0.1*x**2, None), ("log", lambda x: 1 + 3*np.log(x), None),
+                              (lambda x, a, n: a*x**n, lambda x: 2*x**0.5, [1, 1])):
+        calibration = kj.Calibration.fit(form, x, true(x) + noise, start=start)
+        value = calibration(5.0)
+        assert abs(float(value.magnitude) - true(5.0)) < 4*float(u(value)) < 0.1
+    # each point's uncertainty given: the mean of three points of ±0.05
+    points = Quantity([1.1, 2.0, 2.9], "V", uncertainty=0.05)
+    for sigma in ("own", 0.05, Quantity(50, "mV")):
+        assert float(u(kj.Calibration.fit(1, [1, 2, 3], points, sigma=sigma)(2.0))) == pytest.approx(0.05/math.sqrt(3))
+    # without it the scatter says, whatever uncertainty the points were typed with
+    assert float(u(kj.Calibration.fit(1, [1, 2, 3], points)(2.0))) == pytest.approx(
+        float(u(kj.Calibration.fit(1, [1, 2, 3], [1.1, 2.0, 2.9])(2.0))))
+    with pytest.warns(kj.UncertaintyWarning, match="goes through them all"):
+        assert kj.Calibration.fit(1, [1, 2], [1.1, 2.0])(2.5).is_exact
+    with pytest.raises(ValueError, match="at least 2"):
+        kj.Calibration.fit(1, [1], [1.1])

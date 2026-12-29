@@ -48,7 +48,10 @@ hand or in results:
   cell (``--no-uncertainty``) or a line (``#[uncertainty=off]``), and
   ``uncertainty.slow``, ``--uncertainty quick`` and
   ``#[uncertainty=quick]`` leave out the ones that take solving again,
-  such as a differential equation's.
+  such as a differential equation's. ``kj.correlated`` takes values
+  with their covariance, and ``kj.Calibration`` is an instrument's
+  calibration, given or fitted to data, whose offset and scale are shared
+  by every reading.
 - Matrices and vectors with units, index notation, and gradient,
   divergence, curl and Laplacian (docs/matrices.md).
 - Loops, ``if`` statements, limits and unit conversions shown as they'd be

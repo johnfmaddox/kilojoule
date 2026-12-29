@@ -63,6 +63,8 @@ from kilojoule._setup import setup
 from kilojoule.units import ureg, Quantity, qty
 # a function's results with the uncertainty of its arguments
 from kilojoule._uncertainty._core import UncertaintyWarning, propagate
+# values given with their covariance, and an instrument's calibration
+from kilojoule._uncertainty._calibration import Calibration, correlated
 # registers the cell magics; `import kilojoule.magics` would also bind the
 # package to its own name here, as kj.kilojoule
 from kilojoule import magics as _magics

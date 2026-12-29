@@ -14,6 +14,8 @@ Values with units, the constants, and the functions written inside a calculation
 | `Quantity`, `qty` | a value with its units, and with its uncertainty: `Quantity(25.0, "degC")` | [Writing a quantity](../units.md#writing-a-quantity), [Uncertainty](../uncertainty.md) |
 | `kj.ureg` | kiloJoule's unit registry, from [Pint](https://pint.readthedocs.io) | [Units and quantities](../units.md) |
 | `kj.propagate` | a function of your own, with the uncertainty of its arguments carried to its results | [How it's carried](../uncertainty.md#how-its-carried) |
+| `kj.correlated` | values that are uncertain together, given with their covariance | [Values that are uncertain together](../uncertainty.md#values-that-are-uncertain-together) |
+| `kj.Calibration` | an instrument's calibration: from a reading to its value, with the calibration's uncertainty | [Calibrations](../uncertainty.md#calibrations) |
 | `kj.UncertaintyWarning` | the warning for an uncertainty that couldn't be worked out | [Uncertainty](../uncertainty.md) |
 
 ```{eval-rst}
@@ -30,6 +32,11 @@ Values with units, the constants, and the functions written inside a calculation
 .. autoexception:: kilojoule.units.AmbiguousTemperatureError
 
 .. autofunction:: kilojoule.propagate
+
+.. autofunction:: kilojoule.correlated
+
+.. autoclass:: kilojoule.Calibration
+   :members: fit, covariance, __call__
 
 .. autoexception:: kilojoule.UncertaintyWarning
 ```
