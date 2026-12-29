@@ -45,9 +45,13 @@ logger = logging.getLogger(__name__)
 #: the attribute of a quantity that holds its Spread; absent for an exact value
 ATTRIBUTE = "_spread"
 
-#: below this part of the terms it's the sum of, a term is rounding: (x + y) - x has none of x's. A term
-#: found by moving a value a little and solving again is good to about 1e-11, so this is above that
+#: a change below this part of the numbers it's the difference of is rounding: a solution found again
+#: with a value moved a little is good to about 1e-11, so this is above that
 _ROUNDING = 1e-9
+
+#: a cause's changes that add up to less than this part of them cancel: (x + y) - x has none of x's. It's
+#: looser, since some of them can have cancelled before, in a term of the sum, and left its rounding
+_CANCELLED = 1e-7
 
 #: an array function is evaluated once for each value with an uncertainty of its own, up to this many;
 #: past it, so many times with all of them raised or lowered at random
@@ -312,16 +316,22 @@ def _add(shared, cause, change):
         return
     total = before + change
     if isinstance(total, float):
-        if abs(total) <= _ROUNDING * max(abs(before), abs(change)):
+        if abs(total) <= _CANCELLED * max(abs(before), abs(change)):
             del shared[cause]
         else:
             shared[cause] = total
         return
-    total = np.where(np.abs(total) <= _ROUNDING * np.maximum(np.abs(before), np.abs(change)), 0.0, total)
+    total = settled(total, np.maximum(np.abs(before), np.abs(change)), _CANCELLED)
     if np.any(total):
         shared[cause] = total
     else:
         del shared[cause]
+
+
+def settled(change: Any, size: Any, part: float = _ROUNDING) -> Any:
+    """`change`, a number or an array, with 0 where it's no more than
+    `part` of `size`, that of the numbers it's the difference of"""
+    return _plain(np.where(np.abs(change) <= part * np.asarray(size), 0.0, change))
 
 
 def _spread(shared, own):
@@ -349,8 +359,7 @@ def combined(parts: list[tuple[Any, Spread]], shape: tuple | None = None) -> Spr
             for i, (other, there, its) in enumerate(own):
                 if other == cause and (there is index or np.array_equal(there, index)):
                     total = its + change
-                    noise = np.abs(total) <= _ROUNDING * np.maximum(np.abs(its), np.abs(change))
-                    own[i] = (cause, index, np.where(noise, 0.0, total))
+                    own[i] = (cause, index, settled(total, np.maximum(np.abs(its), np.abs(change)), _CANCELLED))
                     break
             else:
                 own.append((cause, index, change))

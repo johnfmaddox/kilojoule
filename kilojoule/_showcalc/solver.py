@@ -722,10 +722,10 @@ def _follow_functions(block, namespace, registry, known):
                     above = above if above.units == value.units else above.to(value.units)
                     below = below if below.units == value.units else below.to(value.units)
                 found[name][cause] = _calculus.half_difference(above, below).expression
-            elif hasattr(value, "units"):
-                found[name][cause] = float((above.to(value.units).magnitude - below.to(value.units).magnitude)/2)
             else:
-                found[name][cause] = float((getattr(above, "magnitude", above) - getattr(below, "magnitude", below))/2)
+                high, low = (float(getattr(side.to(value.units) if hasattr(value, "units") else side, "magnitude", side))
+                             for side in (above, below))
+                found[name][cause] = _uncertainty.settled((high - low)/2, max(abs(high), abs(low)))
     from ..units import Quantity
 
     for name, value in list(block.values.items()):
@@ -802,11 +802,14 @@ def _follow_uncertainty(block, namespace, registry, known):
         if not np.all(np.isfinite(jacobian)):
             return
         found = [{} for _ in x]
+        weights = np.abs(np.linalg.pinv(jacobian))
         for cause, by_relation in changes.items():
             dF = np.zeros(int(starts[-1]))
             for i, change in by_relation.items():
                 dF[starts[i]:starts[i + 1]] = change
             dx = np.linalg.lstsq(jacobian, -dF, rcond=None)[0]
+            # an unknown that this one's changes to the equations cancel in
+            dx = np.atleast_1d(_uncertainty.settled(dx, weights @ np.abs(dF), _uncertainty._CANCELLED))
             for j, change in enumerate(dx):
                 if np.isfinite(change) and change != 0:
                     found[j][cause] = float(change)

@@ -1012,6 +1012,7 @@ class SolvedFunction:
         self._lambda = None
         self._changes = changes
         self._change_lambdas = {}
+        self._terms = None
 
     @property
     def changes(self) -> dict:
@@ -1040,16 +1041,19 @@ class SolvedFunction:
                 if function is None:
                     function = self._change_lambdas[cause] = self._lambdified(change)
                 number = np.broadcast_to(np.asarray(function(x), dtype=float), np.shape(x))
-                number = float(number) if number.ndim == 0 else np.array(number)
                 if np.all(np.isfinite(number)) and np.any(number):
-                    shared[cause] = number
+                    # one it can't change with there, as where it's given, has only rounding
+                    number = _uncertainty.settled(number, self._size(x))
+                    if np.any(number):
+                        shared[cause] = number
             from ..units import Quantity
 
             spread = _uncertainty.spread_of(at) if isinstance(at, Quantity) else None
             if spread is not None and not spread.own:
                 units = getattr(self.variable, "units", None)
                 moved = _uncertainty.spread_of(at.to(units if units is not None else ""))
-                slope = self.derivative()._numbers(x)
+                derivative = self.derivative()
+                slope = _uncertainty.settled(derivative._numbers(x), derivative._size(x))
                 for cause, change in moved.shared.items():
                     total = shared.get(cause, 0.0) + slope*change
                     if np.any(total):
@@ -1111,6 +1115,19 @@ class SolvedFunction:
             sizes = np.abs(np.atleast_1d(self._numbers(np.linspace(start, x, 51))))
         return self._quantity(float(max(sizes, default=0.0)))
 
+    def _size(self, x):
+        """The size of what its numbers at `x` are worked out from: the
+        largest term of its expression there, or for a numeric solution
+        its largest value"""
+        import numpy as np
+        import sympy
+
+        if self._terms is None:
+            self._terms = self._lambdified(list(sympy.Add.make_args(sympy.expand(self.expression))))
+        with np.errstate(all="ignore"):
+            terms = [np.broadcast_to(np.abs(term), np.shape(x)) for term in self._terms(np.asarray(x, dtype=float))]
+        return np.maximum(np.max(terms, axis=0), self.largest())
+
     def _numbers(self, point):
         import numpy as np
 
@@ -1130,6 +1147,11 @@ class SolvedFunction:
     def quantity(self) -> Quantity:
         """It as a quantity whose magnitude is its expression"""
         return _symbolic.attach(self._quantity(self.expression), self.changes)
+
+    def largest(self) -> float:
+        """The largest size of a numeric solution where it's been
+        integrated so far; 0 for any other function"""
+        return 0.0 if self.integrated is None else self.integrated.largest(self._state)
 
     @property
     def integrated(self) -> _Integrated:
@@ -1284,12 +1306,18 @@ def half_difference(above: SolvedFunction, below: SolvedFunction) -> SolvedFunct
     """Half of ``above - below``, two solutions of the same equations with
     a value raised and lowered by its uncertainty: how the solution
     changes with that value. In closed form if both are; else one numeric
-    function, with its derivatives, under a name of its own."""
+    function, with its derivatives, under a name of its own. That one is 0
+    where the two differ by rounding only, as at a boundary where the
+    solution is given."""
+    import numpy as np
+
     if above.symbolic and below.symbolic:
         return SolvedFunction("change", above.variable, above.units, expression=(above.expression - below.expression)/2)
 
     def evaluate(x):
-        return (above._numbers(x) - below._numbers(x))/2
+        up, down = above._numbers(x), below._numbers(x)
+        size = np.maximum(np.maximum(np.abs(up), np.abs(down)), max(above.largest(), below.largest()))
+        return _uncertainty.settled((up - down)/2, size)
 
     def derivative(order):
         return half_difference(above.derivative(order), below.derivative(order))
@@ -1346,9 +1374,10 @@ def ode_function(name: str, variable: Quantity, units: pint.Unit, display: str |
                             f"equation is of order {n}")
         return ode_function(name, variable, units, display, integrated, order + more, offset, n)
 
-    if order < n:
+    state = offset + order if order < n else None
+    if state is not None:
         def evaluate(x):
-            return integrated.value(x, offset + order)
+            return integrated.value(x, state)
     else:
         def evaluate(x):
             return integrated.value(x, offset + n - 1, slope=True)
@@ -1356,7 +1385,7 @@ def ode_function(name: str, variable: Quantity, units: pint.Unit, display: str |
     found = SolvedFunction(name if not order else f"d{order}{name}", variable, derivative_units,
                            display if not order else None, evaluate=evaluate, derivative=derivative,
                            start=integrated.x0)
-    found._integrated = integrated
+    found._integrated, found._state = integrated, state
     return found
 
 
@@ -1378,9 +1407,12 @@ class _Integrated:
         self.pieces = {1: [], -1: []}
         """each way, ``(start, end, dense solution)``, away from `x0`"""
         self.edges = {1: (self.x0, self.y0), -1: (self.x0, self.y0)}
+        self.sizes = np.abs(self.y0)
+        """the largest size of each state, over the steps taken"""
         self.atol = 1e-12 * max(1.0, float(np.max(np.abs(self.y0))) if n else 1.0)
 
     def _cover(self, low, high):
+        import numpy as np
         from scipy.integrate import solve_ivp
 
         for way, target in ((1, high), (-1, low)):
@@ -1395,9 +1427,15 @@ class _Integrated:
             if result.t.size > 1:
                 self.pieces[way].append((edge, end, result.sol))
                 self.edges[way] = (end, result.y[:, -1])
+                self.sizes = np.maximum(self.sizes, np.max(np.abs(result.y), axis=1))
             if (target - end) * way > 0:
                 raise ValueError(f"the differential equation couldn't be integrated past {end:g} "
                                  f"({result.message})")
+
+    def largest(self, k):
+        """The largest size of state `k` so far; 0 for ``None``, a slope
+        worked out from the equations"""
+        return 0.0 if k is None else float(self.sizes[k])
 
     def value(self, x, k=0, slope=False):
         """State `k` of the solution at `x`, an array: for a single

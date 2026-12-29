@@ -7,6 +7,7 @@ settings.
 """
 
 import math
+import re
 import warnings
 
 import numpy as np
@@ -410,6 +411,35 @@ def test_what_solving_leaves_of_a_cancelled_term_isnt_an_uncertainty():
     _, namespace = _latex("q = c_p*(T_2 - T_1)\nq == Quantity(50, 'kJ/kg')\nq_again = c_p*(T_2 - T_1)", namespace, solve=True)
     assert namespace["T_2"].uncertainty.magnitude > 0.04
     assert namespace["q_again"].is_exact
+
+
+@pytest.mark.parametrize("marker", ["", "  #[solve=numeric]"])
+def test_a_balance_of_several_terms_is_exact_when_its_total_is(marker):
+    from kilojoule._showcalc.unknowns import Unknown
+
+    # most of A's change cancels in the first term, and the rest with the second
+    source = ('T_s = Unknown("K")\n'
+              f'Q == h*A*(T_s - T_inf) + eps*sigma*A*(T_s**4 - T_inf**4){marker}\n'
+              'Q_again = h*A*(T_s - T_inf) + eps*sigma*A*(T_s**4 - T_inf**4)\n')
+    namespace = {"Unknown": Unknown, "Q": Quantity(500, "W"), "h": Quantity(10.0, "W/m^2/K"),
+                 "A": Quantity(1.0, "m^2"), "T_inf": Quantity(300.0, "K"), "eps": Quantity(0.80, ""),
+                 "sigma": Quantity(5.67e-8, "W/m^2/K^4")}
+    output, n = _latex(source, namespace, solve=True)
+    assert float(u(n["T_s"])) > 3
+    assert n["Q_again"].is_exact
+    assert "500.00" not in output
+
+
+def test_an_unknown_of_two_equations_has_none_of_what_cancels_in_it():
+    from kilojoule._showcalc.unknowns import Unknown
+
+    source = ("Q_1 = Unknown('W')\nT_x = Unknown('degC')\n"
+              "Q_1 + UA*(T_x - T_inf) == Quantity(800, 'W')\nQ_1 - UA*(T_x - T_inf) == Quantity(200, 'W')\n")
+    namespace = {"UA": Quantity(10.5, "W/K"), "T_inf": Quantity(21.0, "degC"), "Unknown": Unknown}
+    _, n = _latex(source, namespace, solve=True)
+    assert float(n["Q_1"].magnitude) == pytest.approx(500)
+    assert n["Q_1"].is_exact  # half of 800 + 200, whatever UA and T_inf are
+    assert n["T_x"].uncertainty.magnitude > 0.1
 
 
 def test_a_table_colors_the_same_digits():
@@ -889,6 +919,29 @@ def test_a_solved_function_has_the_uncertainty_of_its_equations(marker):
     assert float(u(n["rate"].to("K/min"))) == pytest.approx(float(u(rate)), rel=2e-2)
     heat = (M*c_p*(T_i - closed)).to("kJ")
     assert float(u(n["Q"].to("kJ"))) == pytest.approx(float(u(heat)), rel=2e-2)
+
+
+@pytest.mark.parametrize("marker", ["", "  #[solve=numeric]"])
+def test_a_function_is_exact_where_an_exact_value_is_given(marker):
+    from kilojoule._showcalc.unknowns import Unknown
+
+    # solved again with k and qdot moved, it's the same there but for rounding
+    source = ('k = Quantity(43.1, "W/m/K")\nqdot = Quantity(2.5e5, "W/m^3")\nL = Quantity(15, "cm")\n'
+              'x_0 = Quantity(0, "m")\nx = kj.Variable("m")\nT = Unknown("degC", of=x)\n'
+              f'k*kj.d(kj.d(T)/kj.d(x))/kj.d(x) == -qdot{marker}\n'
+              'T(x_0) == Quantity(95, "degC")\nkj.at(kj.d(T)/kj.d(x), x=L) == Quantity(0, "K/m")\n'
+              'T_0 = T(x_0)\ns_L = kj.at(kj.d(T)/kj.d(x), x=L)\nT_L = T(L)\n'
+              'T_x = T(np.array([0, 15])*Quantity(1, "cm"))\n')
+    with params.context(display={"significant_figures": "auto"}):
+        output, n = _latex(source, {"Unknown": Unknown}, solve=True)
+    assert n["T"].symbolic is (not marker), output
+    assert n["T_0"].is_exact and n["s_L"].is_exact
+    assert float(u(n["T_L"])) > 1
+    sizes = u(n["T_x"])
+    assert sizes[0] == 0 and sizes[1] == pytest.approx(float(u(n["T_L"])), rel=1e-6)
+    rows = [row for row in output.splitlines() if "checkmark" in row]
+    assert len(rows) == 2
+    assert not any("0000" in re.sub(r"\{\\color\{gray\}\{([\d.]*)\}\}", r"\1", row) for row in rows), rows
 
 
 def test_an_unknown_found_with_a_function():

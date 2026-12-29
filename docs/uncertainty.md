@@ -998,7 +998,7 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 > $$
 <!-- kj:end -->
 
-This is by sequential perturbation: the equations are solved again, numerically, with each uncertain value raised and then lowered, and half the difference of the two solutions is that value's part. It's the same whether the solution itself is in closed form or numeric. An unknown found along with the function (a time constant, a heat rate) gets its uncertainty the same way. A cell that solves a differential equation takes a little longer for it: about a tenth of a second for each uncertain value.
+This is by sequential perturbation: the equations are solved again, numerically, with each uncertain value raised and then lowered, and half the difference of the two solutions is that value's part. It's the same whether the solution itself is in closed form or numeric. Where the solution can't change with a value, as at a boundary whose temperature is given exactly, the two differ by rounding only, and that isn't counted. An unknown found along with the function (a time constant, a heat rate) gets its uncertainty the same way. A cell that solves a differential equation takes a little longer for it: about a tenth of a second for each uncertain value.
 
 ## Matrices and vectors
 

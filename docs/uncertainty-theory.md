@@ -481,6 +481,7 @@ As implemented:
 - Each equation keeps the signed changes of its residual, $\delta_l R$, as expressions (Equation (16)). The perturbed problems are $R \pm \delta_l R = 0$. That is the equation with cause $l$ moved by its uncertainty, to first order in the uncertainty, and exactly when the equation is linear in the uncertain value.
 - A condition is evaluated with each value it reads by name moved by that value's signed change in cause $l$, and a number typed in the condition itself is moved by its own.
 - The perturbed problems are solved numerically, whichever way the solution itself was found: integrated with LSODA [18, 19] to a relative tolerance of $10^{-10}$, with a boundary-value problem solved by shooting. Each cause takes two solutions. If that fails for a problem whose solution was found in closed form, the perturbed problems are solved in closed form too.
+- A difference below $10^{-9}$ of the solution's own size is rounding, and is taken as zero.
 - $\delta_l y(t)$ is kept as a function of $t$, so Section 8 applies to the solution: its value at an uncertain time, its derivative and its integral have their uncertainty.
 - An unknown number found along with the function (a time constant, a heat rate) gets half the difference of its two values.
 - With the setting `uncertainty.slow` off, or `quick` asked for in a cell or on a line, none of this is done, and the solution is exact. The same switch leaves out the uncertainty of a function that a formula gives (Section 8).

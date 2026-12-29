@@ -807,13 +807,13 @@ def _zeros(values, relations):
 
 
 def _zero_of(zero, value) -> bool:
-    """Whether `zero` is exactly 0 and `value`, which isn't, can be shown as 0
-    too: `zero` is bare, or in `value`'s units, or both are in units with no
-    offset (0 K/m is 0 K/mm; 0 °C isn't 0 K)"""
+    """Whether `zero` is exactly 0 and `value`, whatever is left over in it,
+    can be shown as 0 too: `zero` is bare, or in `value`'s units, or both are
+    in units with no offset (0 K/m is 0 K/mm; 0 °C isn't 0 K)"""
     try:
         if np.ndim(getattr(zero, "magnitude", zero)) or np.ndim(getattr(value, "magnitude", value)):
             return False
-        if float(getattr(zero, "magnitude", zero)) != 0 or float(getattr(value, "magnitude", value)) == 0:
+        if float(getattr(zero, "magnitude", zero)) != 0:
             return False
     except Exception:
         return False
