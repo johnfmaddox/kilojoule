@@ -66,7 +66,7 @@ PICTURES = {
     "formulas": {
         "notebook": "Rod in crossflow.ipynb", "preset": "heat transfer", "wide": 2.05,
         "cells": ['air = kj.realfluid.Properties("air")\nD = Quantity(25, "mm")\nV = Quantity(6, "m/s")\nT_f = Quantity(60, "degC")\np_atm = Quantity(1, "atm")',
-                  '%%kilojoule\nRe_D = (V*D/air.nu(T=T_f, p=p_atm)).to("")\nPr = air.Pr(T=T_f, p=p_atm)'],
+                  '%%kilojoule\nRe_D = (V*D/air.kinematic_viscosity(temperature=T_f, pressure=p_atm)).to("")\nPr = air.prandtl_number(temperature=T_f, pressure=p_atm)'],
         "use": """async () => {
           type($("words"), "cylinder cross flow");
           await wait("the search", () => $("results").children.length < 14 && $("results").children.length > 1, 30);
@@ -85,8 +85,8 @@ PICTURES = {
           type($("words"), "water");
           await wait("water", () => $("about").textContent.includes("7732-18-5") && $("rows").querySelector("input"), 30);
           const inputs = () => [...$("rows").querySelectorAll("input")];
-          choose($("rows").querySelectorAll("select")[0], "p");
-          choose($("rows").querySelectorAll("select")[1], "T");
+          choose($("rows").querySelectorAll("select")[0], "pressure");
+          choose($("rows").querySelectorAll("select")[1], "temperature");
           type(inputs()[0], "3000");
           type(inputs()[2], "400");
           $("state").requestSubmit();
@@ -103,10 +103,10 @@ PICTURES = {
     },
     "plots": {
         "notebook": "Rankine cycle.ipynb", "preset": "thermo", "wide": 1.75,
-        "cells": ["water = kj.realfluid.Properties('Water')\np[1], x[1] = Quantity(10, 'kPa'), 0\nkj.states.fix(1, water)\n"
-                  "p[2], s[2] = Quantity(3000, 'kPa'), s[1]\nkj.states.fix(2, water)\n"
-                  "p[3], T[3] = p[2], Quantity(400, 'degC')\nkj.states.fix(3, water)\n"
-                  "p[4], s[4] = p[1], s[3]\nkj.states.fix(4, water)\nkj.states.display()"],
+        "cells": ["water = kj.realfluid.Properties('Water')\npressure[1], quality[1] = Quantity(10, 'kPa'), 0\nkj.states.fix(1, water)\n"
+                  "pressure[2], specific_entropy[2] = Quantity(3000, 'kPa'), specific_entropy[1]\nkj.states.fix(2, water)\n"
+                  "pressure[3], temperature[3] = pressure[2], Quantity(400, 'degC')\nkj.states.fix(3, water)\n"
+                  "pressure[4], specific_entropy[4] = pressure[1], specific_entropy[3]\nkj.states.fix(4, water)\nkj.states.display()"],
         "before": "runAll",
         "use": """async () => {
           await wait("the T-s diagram", () => $("options").querySelector('[data-field="states"]'), 30);

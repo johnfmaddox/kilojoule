@@ -91,14 +91,23 @@ button:focus-visible { outline-offset: 1px; }
 .pick { gap: 6px; min-width: 0; }
 .pick select { min-width: 0; max-width: 100%; }
 #state { margin-top: 10px; }
-#rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 6px; } /* (in a narrow side bar the boxes shrink) */
-#rows select { flex: 0 0 6em; font-family: var(--vscode-editor-font-family); }
+#rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 8px; } /* (in a narrow side bar the boxes shrink) */
+/* a property's full name, with its value and units under it where there isn't room beside it */
+#rows .line { flex-wrap: wrap; }
+#rows select { flex: 1 1 100%; }
 #rows input { flex: 1 1 0; }
+#rows select, #find { font-family: var(--vscode-editor-font-family); }
+@media (min-width: 440px) {
+  #rows { gap: 6px; }
+  #rows .line { flex-wrap: nowrap; }
+  #rows select { flex: 0 0 17.5em; }
+}
 #values table { width: 100%; border-collapse: collapse; margin: 8px 0 0; user-select: text; }
 #values th, #values td { padding: 2px 10px 2px 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
-#values th { font-weight: 600; font-family: var(--vscode-editor-font-family); white-space: nowrap; }
+#values th { font-weight: 600; font-family: var(--vscode-editor-font-family); }
 #values td { white-space: nowrap; }
-#values td.words { width: 100%; white-space: normal; font-size: .92em; color: var(--vscode-descriptionForeground); }
+#values td.symbol { font-family: var(--vscode-editor-font-family); color: var(--vscode-descriptionForeground); }
+#values td.value { width: 100%; }
 #values tr.given th, #values tr.given td { color: var(--vscode-descriptionForeground); font-weight: normal; }
 #values .sources { margin-top: 8px; font-size: .92em; color: var(--vscode-descriptionForeground); overflow-wrap: anywhere; }
 #values .sources ul { margin: 0; padding-left: 18px; }

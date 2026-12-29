@@ -8,12 +8,12 @@ code = '''
 ${1:water} = kj.realfluid.Properties('${2:Water}')   #[hide]
 
 "#### State ${3:1}: ${4:superheated vapor into the turbine}"
-p[${3:1}] = Quantity(${5:3000}, '${6:kPa}')
-T[${3:1}] = Quantity(${7:400}, '${8:degC}')
+pressure[${3:1}] = Quantity(${5:3000}, '${6:kPa}')
+temperature[${3:1}] = Quantity(${7:400}, '${8:degC}')
 kj.states.fix(${3:1}, ${1:water})
 
 "#### State ${9:2}: ${10:wet mixture out}"
-p[${9:2}] = Quantity(${11:10}, '${12:kPa}')
-x[${9:2}] = ${13:0.9}
+pressure[${9:2}] = Quantity(${11:10}, '${12:kPa}')
+quality[${9:2}] = ${13:0.9}
 kj.states.fix(${9:2}, ${1:water})$0
 '''

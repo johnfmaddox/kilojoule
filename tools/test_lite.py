@@ -190,7 +190,7 @@ PROPERTIES = """async (fluid) => {
   const cells = () => notebook.widgets.map(c => c.model.sharedModel.getSource());
   const type = (input, text) => { input.value = text; input.dispatchEvent(new Event("input")); };
   const choose = (select, value) => { select.value = value; select.dispatchEvent(new Event("change")); };
-  const values = () => Object.fromEntries([...$("values").querySelectorAll("tr")].map(r => [r.cells[0].textContent, r.cells[1].textContent]));
+  const values = () => Object.fromEntries([...$("values").querySelectorAll("tr")].map(r => [r.cells[0].textContent, r.querySelector(".value").textContent]));
   const seen = {};
 
   await app.commands.execute("kilojoule:properties");
@@ -206,6 +206,7 @@ PROPERTIES = """async (fluid) => {
   $("state").requestSubmit();
   await wait("copper's properties", () => $("values").querySelector("table"), 60);
   seen.copper = values();
+  seen.symbols = [...$("values").querySelectorAll(".symbol")].map(c => c.textContent);
   seen.sources = $("values").querySelector(".sources")?.textContent.includes("NSRDS") ?? false;
   const before = cells().length;
   choose($("what"), "load");
@@ -213,7 +214,7 @@ PROPERTIES = """async (fluid) => {
   await wait("the cell that loads it", () => cells().length === before + 1, 30);
   seen.load = cells()[notebook.activeCellIndex];
   choose($("what"), "lookup");
-  choose($("find"), "k");
+  choose($("find"), "thermal_conductivity");
   $("magic").checked || $("magic").click();
   $("insert").click();
   await wait("the cell that looks it up", () => cells().length === before + 2, 30);
@@ -229,7 +230,7 @@ PROPERTIES = """async (fluid) => {
     await wait("water", () => $("about").textContent.includes("7732-18-5") && view.node.querySelector("#model"), 30);
     seen.models = [...view.node.querySelector("#model").options].map(o => o.textContent);
     type($("rows").querySelectorAll("input")[0], "100");
-    choose($("rows").querySelectorAll("select")[1], "x");
+    choose($("rows").querySelectorAll("select")[1], "quality");
     type($("rows").querySelectorAll("input")[2], "1");
     $("state").requestSubmit();
     await wait("the steam's properties", () => $("values").querySelector("table"), 120);
@@ -244,15 +245,15 @@ PROPERTIES = """async (fluid) => {
     type(fields()[4], "25");
     type(fields()[7], "0.5");
     $("state").requestSubmit();
-    await wait("humid air's properties", () => values().omega, 120);
+    await wait("humid air's properties", () => values().humidity_ratio, 120);
     seen.atOneAtm = values();
     type(fields()[1], "80");
     type(fields()[2], "kPa");
     $("state").requestSubmit();
-    await wait("humid air at another pressure", () => values().p === "80 kPa", 60);
+    await wait("humid air at another pressure", () => values().pressure === "80 kPa", 60);
     seen.at80kPa = values();
     choose($("what"), "lookup");
-    choose($("find"), "omega");
+    choose($("find"), "humidity_ratio");
     $("insert").click();
     await wait("humid air's lookup", () => cells().length === before + 3, 30);
     seen.humidLookup = cells()[notebook.activeCellIndex];
@@ -278,22 +279,23 @@ def property_problems(page, fluid=False):
     check("the kinds to keep the list to", seen["kinds"] == ["any", "Fluids", "Humid air", "Liquids", "Solids", "Surfaces", "Ideal gases"], seen["kinds"])
     check("what a search for copper lists", seen["found"][:2] == ["Solids", "coppermetal"] and "Surfaces" in seen["found"], seen["found"])
     check("copper's example code", seen["example"], seen["example"])
-    check("copper's properties at 300 K", seen["copper"].get("T") == "300 K" and seen["copper"].get("k", "").startswith("398 W")
-          and "rho" in seen["copper"] and seen["sources"], [seen["copper"], seen["sources"]])
+    check("copper's properties at 300 K", seen["copper"].get("temperature") == "300 K" and seen["copper"].get("thermal_conductivity", "").startswith("398 W")
+          and "density" in seen["copper"] and seen["symbols"][:2] == ["T", "k"] and seen["sources"], [seen["copper"], seen["symbols"], seen["sources"]])
     check("the cell that loads it", seen["load"] == 'copper = kj.solid.Properties("copper")', seen["load"])
-    check("the cell that looks a property up", seen["lookup"] == '%%kilojoule\nT_1 = Quantity(300, "K")\nk_1 = copper.k(T=T_1)' and seen["stops"],
+    check("the cell that looks a property up", seen["lookup"] == '%%kilojoule\nT_1 = Quantity(300, "K")\nk_1 = copper.thermal_conductivity(temperature=T_1)' and seen["stops"],
           [seen["lookup"], seen["stops"]])
     check("what's said of a state that can't be", "aren't units of temperature" in seen["wrong"], seen["wrong"])
     if fluid:
         check("water's two models", seen["models"] == ["real fluid", "ideal gas"], seen["models"])
-        check("steam's properties", seen["steam"].get("p", "").startswith("101.42") and seen["steam"].get("phase") == "two-phase", seen["steam"])
-        check("the ideal gas's form", seen["gasForm"] == ["T", "p"], seen["gasForm"])
-        check("humid air's form: a pressure, then two of its own", seen["humidForm"][:4] == ["fixed p", "1", "atm", "T"]
-              and seen["humidForm"][6] == "rel_hum", seen["humidForm"])
-        check("humid air at 1 atm", seen["atOneAtm"].get("omega") == "0.0099257 kg/kg" and seen["atOneAtm"].get("p") == "1 atm", seen["atOneAtm"])
-        check("humid air at 80 kPa", seen["at80kPa"].get("omega") == "0.012617 kg/kg", seen["at80kPa"])
+        check("steam's properties", seen["steam"].get("pressure", "").startswith("101.42") and seen["steam"].get("phase") == "two-phase", seen["steam"])
+        check("the ideal gas's form", seen["gasForm"] == ["temperature", "pressure"], seen["gasForm"])
+        check("humid air's form: a pressure, then two of its own", seen["humidForm"][:4] == ["fixed pressure", "1", "atm", "temperature"]
+              and seen["humidForm"][6] == "relative_humidity", seen["humidForm"])
+        check("humid air at 1 atm", seen["atOneAtm"].get("humidity_ratio") == "0.0099257 kg/kg" and seen["atOneAtm"].get("pressure") == "1 atm", seen["atOneAtm"])
+        check("humid air at 80 kPa", seen["at80kPa"].get("humidity_ratio") == "0.012617 kg/kg", seen["at80kPa"])
         check("humid air's lookup, with its pressure", seen["humidLookup"] == (
-            '%%kilojoule\np_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\nomega_1 = humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)'),
+            '%%kilojoule\np_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\n'
+            "omega_1 = humid_air.humidity_ratio(temperature=T_1, relative_humidity=phi_1, pressure=p_1)"),
             seen["humidLookup"])
     return found
 
@@ -329,11 +331,11 @@ PLOTS = """async (fluid) => {
   await wait("copper's conductivity", drawn, 120);
   await wait("its picture", () => $("picture").querySelector("img")?.naturalWidth, 30).catch(() => {});
   seen.curve = [$("picture").querySelector("img")?.naturalWidth ?? 0, $("picture").textContent];
-  type(field("property"), "x");
+  type(field("property"), "quality");
   $("draw").click();
   await wait("what's wrong with it", () => $("picture").querySelector(".error"), 60);
   seen.wrong = $("picture").textContent;
-  type(field("property"), "k");
+  type(field("property"), "k"); // its symbol does too
   const before = cells().length;
   $("insert").click();
   await wait("the plot's cell", () => cells().length === before + 1, 30);
@@ -373,14 +375,14 @@ def plot_problems(page, fluid=False):
 
     check("the count of plots", seen["count"].endswith(" plots") and " of " not in seen["count"], seen["count"])
     check("the kinds of plot", seen["groups"] == ["Property diagrams", "Properties", "Diagrams", "Plots"], seen["groups"])
-    check("what a property's plot asks for", seen["fields"][:3] == ["substance=copper", "property=k", "from="], seen["fields"])
+    check("what a property's plot asks for", seen["fields"][:3] == ["substance=copper", "property=thermal_conductivity", "from="], seen["fields"])
     check("copper's conductivity, drawn", seen["curve"][0] > 300 and seen["curve"][1] == "", seen["curve"])
-    check("what's said of a property it doesn't have", "copper has no property 'x'" in seen["wrong"], seen["wrong"])
+    check("what's said of a property it doesn't have", "copper has no property 'quality'" in seen["wrong"], seen["wrong"])
     check("the cell that plots it", 'T_plot = Quantity(np.linspace(100, 1300, 101), "K")' in seen["cell"]
-          and "copper.k(T=T_plot).magnitude" in seen["cell"] and seen["stops"], [seen["cell"], seen["stops"]])
+          and "copper.thermal_conductivity(temperature=T_plot).magnitude" in seen["cell"] and seen["stops"], [seen["cell"], seen["stops"]])
     if fluid:
         check("R134a's diagram, with the state the notebook doesn't have named", seen["diagram"][0] > 300
-              and seen["diagram"][1] == "The states table has no s and T for 1 yet.", seen["diagram"])
+              and seen["diagram"][1] == "The states table has no specific entropy and temperature for 1 yet.", seen["diagram"])
         check("the diagram's cell", seen["diagramCell"] == ('r134a = kj.realfluid.Properties("R134a")\nTs = r134a.Ts_diagram()\n'
                                                            "for i in [1]:\n    Ts.plot_state(kj.states[i])"), seen["diagramCell"])
     check("a snippet's plot: its picture, nothing to type", seen["snippet"] == [True, False, 0], seen["snippet"])

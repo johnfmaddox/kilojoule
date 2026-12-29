@@ -130,28 +130,34 @@ def read_cells(cells: list[str]) -> tuple[str | None, tuple[tuple, dict] | None]
         kwargs)`` of the last ``setup()`` call whose arguments are all
         written out, or ``None``
     """
-    prefix = setup = None
+    return _read_cells(cells)[:2]
+
+
+def _read_cells(cells):
+    """:func:`read_cells`, and where that call is: ``(cell, node)``, the
+    cell by its number, or ``None``"""
+    prefix = setup = at = None
     modules, functions = set(), set()  # what kilojoule and its setup() are called
-    for tree in _parsed(cells):
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for name in node.names:
-                    if name.name == "kilojoule":
-                        modules.add(name.asname or "kilojoule")
-                        prefix = f"{name.asname or 'kilojoule'}.formulas"
-            elif isinstance(node, ast.ImportFrom) and node.module == "kilojoule" and not node.level:
-                for name in node.names:
-                    if name.name in ("*", "setup"):
-                        functions.add(name.asname or "setup")
-                    if name.name in ("*", "formulas") and prefix is None:
-                        prefix = name.asname or "formulas"
-            elif isinstance(node, ast.Call) and _is_setup(node.func, modules, functions):
-                try:
-                    setup = (tuple(ast.literal_eval(a) for a in node.args),
-                             {k.arg: ast.literal_eval(k.value) for k in node.keywords if k.arg})
-                except ValueError:  # worked out when the notebook runs
-                    continue
-    return prefix, setup
+    for number, node in ((n, node) for n, text in enumerate(cells) for tree in _parsed([text]) for node in ast.walk(tree)):
+        if isinstance(node, ast.Import):
+            for name in node.names:
+                if name.name == "kilojoule":
+                    modules.add(name.asname or "kilojoule")
+                    prefix = f"{name.asname or 'kilojoule'}.formulas"
+        elif isinstance(node, ast.ImportFrom) and node.module == "kilojoule" and not node.level:
+            for name in node.names:
+                if name.name in ("*", "setup"):
+                    functions.add(name.asname or "setup")
+                if name.name in ("*", "formulas") and prefix is None:
+                    prefix = name.asname or "formulas"
+        elif isinstance(node, ast.Call) and _is_setup(node.func, modules, functions):
+            try:
+                setup = (tuple(ast.literal_eval(a) for a in node.args),
+                         {k.arg: ast.literal_eval(k.value) for k in node.keywords if k.arg})
+            except ValueError:  # worked out when the notebook runs
+                continue
+            at = (number, node)
+    return prefix, setup, at
 
 
 def _is_setup(function, modules, functions):
@@ -908,12 +914,13 @@ def _name_copy(session, path, copy, name):
 @_method("settings.show")
 def _settings(session, folder=None):
     """The settings files that apply to the notebook in use, or to
-    `folder`, and what the notebook's ``setup()`` made of them"""
+    `folder`, what the notebook's ``setup()`` made of them, and the
+    settings to pick a value for (``settings.put`` writes it)"""
     from kilojoule import settings
     from kilojoule._params import CONFIG_FILE, config_dir
 
     folder = folder or session.folder
-    notebook = None
+    notebook, options = None, []
     if session.setup is not None:
         args, kwargs = session.setup
         name = kwargs.get("profile")
@@ -927,14 +934,44 @@ def _settings(session, folder=None):
                          "at": {"file": a.at[0], "line": a.at[1]} if a.at else None}
                         for a in settings.applied(args, kwargs)],
         }
+        options = settings.options(args, kwargs)
     return {
         "notebook": notebook,
+        "options": options,
         "own": str(config_dir() / CONFIG_FILE),
         "files": [{"path": str(f.path), "own": f.own,
                    "sections": [{"name": s.name, "path": list(s.path), "text": s.text, "line": s.line,
                                  "applies": s.applies} for s in f.sections],
                    "findings": [_finding(x) for x in f.findings]} for f in settings.files(folder)],
     }
+
+
+@_method("settings.put")
+def _put_setting(session, cells, key, value=None):
+    """Write a setting into the notebook's ``setup()`` call, or take it
+    out if `value` is ``None``: the number of the cell the call is in,
+    and that cell's new text. Nothing changes until the cell runs"""
+    from kilojoule import params
+    from kilojoule.settings import _setup_call
+
+    section, _, name = key.partition(".")
+    if section not in _setup_call.SECTIONS or key not in params._parameters:
+        raise ValueError(f"setup() takes no {key!r}")
+    if value is not None:
+        params._checked(key, params._parameters[key].check, value)
+    _, setup, at = _read_cells(cells)
+    if at is None:
+        raise ValueError("The notebook has no setup() line with its settings written out: change this one where they're worked out.")
+    number, call = at
+    text = _setup_call.put(cells[number], call, key, value)
+    # read again: the setting is the one thing that changed
+    (args, kwargs), now = setup, _read_cells([*cells[:number], text, *cells[number + 1:]])[1]
+    wanted = {**(kwargs.get(section) or {}), name: value}
+    if value is None:
+        wanted.pop(name, None)
+    if now is None or now[0] != args or {**now[1], section: now[1].get(section) or {}} != {**kwargs, section: wanted}:
+        raise ValueError("The setup() line is written in a way this can't change: change it in the cell.")
+    return {"cell": number, "text": text}
 
 
 def _finding(finding):

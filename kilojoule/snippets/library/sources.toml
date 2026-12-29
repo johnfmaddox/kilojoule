@@ -4,7 +4,7 @@ order = 3
 description = "The references for every property and formula the notebook has used so far. Put it last."
 before = '''
 water = kj.realfluid.Properties('Water')
-k_w = water.k(T=Quantity(50, 'degC'), x=0)
+k_w = water.thermal_conductivity(temperature=Quantity(50, 'degC'), quality=0)
 '''
 code = '''
 kj.Sources()$0

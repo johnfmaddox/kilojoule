@@ -54,6 +54,7 @@ def test_the_list_has_the_diagrams_a_propertys_curve_and_the_snippets_that_plot(
     ("curve", {"substance": "air", "property": "c_p", "from": "300", "to": "1500"}),
     ("curve", {"substance": "water", "property": "k", "from": "300", "to": "600"}),
     ("curve", {"substance": "black paint, Parsons", "property": "emissivity"}),
+    ("curve", {"substance": "copper", "property": "isobaric specific heat"}),
 ])
 def test_a_plot_is_drawn_from_whats_typed_and_leaves_no_figure_open(id, values):
     import matplotlib.pyplot as plt
@@ -87,7 +88,7 @@ def test_the_notebooks_states_are_marked_where_its_table_is(monkeypatch):
     assert marked["message"] == "" and picture(marked) != plain
     # one the table doesn't have yet is said, and the rest are drawn
     told = plots.draw(plots.get("Ts"), {"states": "1, 7"}, live=True)
-    assert told["message"] == "The states table has no s and T for 7 yet." and picture(told)
+    assert told["message"] == "The states table has no specific entropy and temperature for 7 yet." and picture(told)
     # an editor's own Python has no table: said, not tried
     away = plots.draw(plots.get("Ts"), {"states": "1"})
     assert away["message"] == "The states are marked when the notebook draws it." and picture(away) == plain
@@ -105,7 +106,7 @@ def test_a_diagrams_code_loads_the_fluid_unless_the_notebook_has():
     chart = plots.get("psychrometric")
     assert text_of(plots.code(chart)) == "humid_air = kj.humidair.Properties()\nchart = humid_air.psychrometric_chart()"
     assert text_of(plots.code(chart, {"pressure": "85 kPa", "states": "a b"})) == (
-        'humid_air = kj.humidair.Properties(p=Quantity(85, "kPa"))\nchart = humid_air.psychrometric_chart()\n'
+        'humid_air = kj.humidair.Properties(pressure=Quantity(85, "kPa"))\nchart = humid_air.psychrometric_chart()\n'
         'for i in ["a", "b"]:\n    chart.plot_state(kj.states[i])')
     with pytest.raises(ValueError, match="no fluid named"):
         plots.code(ts, {"fluid": "unobtainium"})
@@ -118,7 +119,8 @@ def test_a_curves_code_runs_and_draws_what_the_view_drew():
     code = text_of(plots.code(curve))
     assert code.startswith('import numpy as np\nimport matplotlib.pyplot as plt\n\ncopper = kj.solid.Properties("copper")\n'
                            'T_plot = Quantity(np.linspace(100, 1300, 101), "K")\n')
-    assert 'ax.set_ylabel("Thermal conductivity (W/K/m)")' in code
+    assert 'ax.set_ylabel("Thermal conductivity (W/K/m)")' in code and "copper.thermal_conductivity(temperature=T_plot)" in code
+    assert code == text_of(plots.code(curve, {"property": "k"})) == text_of(plots.code(curve, {"property": "Thermal conductivity".lower()}))
     names = {"kj": kilojoule, "Quantity": Quantity}
     exec(code.replace("plt.show()", ""), names)
     line = names["ax"].lines[0]
@@ -128,6 +130,6 @@ def test_a_curves_code_runs_and_draws_what_the_view_drew():
     have = ["import numpy as np\nimport matplotlib.pyplot as plt\nwater = kj.realfluid.Properties('water')"]
     fluid = text_of(plots.code(curve, {"substance": "water", "property": "k", "from": "300", "to": "600"}, "kj", have, {"np", "plt", "kj"}))
     assert fluid.startswith('T_plot = Quantity(np.linspace(300, 600, 101), "K")\np_plot = Quantity(1, "atm")\n')
-    assert "water.k(T=T_plot, p=p_plot).magnitude" in fluid
+    assert "water.thermal_conductivity(temperature=T_plot, pressure=p_plot).magnitude" in fluid
     exec(fluid.replace("plt.show()", ""), {**names, "np": __import__("numpy"), "plt": plt, "water": kilojoule.realfluid.Properties("water")})
     plt.close("all")

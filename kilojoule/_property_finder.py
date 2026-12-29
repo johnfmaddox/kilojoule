@@ -42,33 +42,46 @@ _MODELS = {
 
 #: for each model: the properties that fix a state (how many are needed, which
 #: ones, and the ones the form starts with), and the ones it gives, the
-#: first being what a lookup finds unless another is chosen
+#: first being what a lookup finds unless another is chosen. All by their full
+#: names, which are what's shown and what's written in a notebook.
 _STATES = {
-    "realfluid": (2, ("T", "p", "x", "v", "h", "s", "u", "rho"), ("T", "p"),
-                  ("h", "T", "p", "v", "rho", "u", "s", "x", "phase", "c_p", "c_v", "gamma", "mu", "k", "Pr")),
-    "idealgas": (2, ("T", "p", "v", "h", "s", "u"), ("T", "p"),
-                 ("h", "T", "p", "v", "rho", "u", "s", "c_p", "c_v", "gamma")),
-    "liquid": (1, ("T",), ("T",), ("rho", "c_p", "k", "mu", "nu", "alpha", "Pr", "beta")),
-    "humidair": (2, ("T", "rel_hum", "omega", "T_wb", "T_dp", "h"), ("T", "rel_hum"),
-                 ("omega", "T", "rel_hum", "T_wb", "T_dp", "h", "v", "s")),
-    "solid": (1, ("T",), ("T",), ("k", "c_p", "rho", "alpha", "emissivity")),
-    "surface": (1, ("T",), ("T",), ("emissivity", "solar_absorptivity")),
+    "realfluid": (2, ("temperature", "pressure", "quality", "specific_volume", "specific_enthalpy", "specific_entropy",
+                      "specific_internal_energy", "density"),
+                  ("temperature", "pressure"),
+                  ("specific_enthalpy", "temperature", "pressure", "specific_volume", "density", "specific_internal_energy",
+                   "specific_entropy", "quality", "phase", "isobaric_specific_heat", "isochoric_specific_heat",
+                   "heat_capacity_ratio", "dynamic_viscosity", "thermal_conductivity", "prandtl_number")),
+    "idealgas": (2, ("temperature", "pressure", "specific_volume", "specific_enthalpy", "specific_entropy",
+                     "specific_internal_energy"),
+                 ("temperature", "pressure"),
+                 ("specific_enthalpy", "temperature", "pressure", "specific_volume", "density", "specific_internal_energy",
+                  "specific_entropy", "isobaric_specific_heat", "isochoric_specific_heat", "heat_capacity_ratio")),
+    "liquid": (1, ("temperature",), ("temperature",),
+               ("density", "isobaric_specific_heat", "thermal_conductivity", "dynamic_viscosity", "kinematic_viscosity",
+                "thermal_diffusivity", "prandtl_number", "isobaric_expansion_coefficient")),
+    "humidair": (2, ("temperature", "relative_humidity", "humidity_ratio", "wet_bulb_temperature", "dew_point_temperature",
+                     "specific_enthalpy"),
+                 ("temperature", "relative_humidity"),
+                 ("humidity_ratio", "temperature", "relative_humidity", "wet_bulb_temperature", "dew_point_temperature",
+                  "specific_enthalpy", "specific_volume", "specific_entropy")),
+    "solid": (1, ("temperature",), ("temperature",),
+              ("thermal_conductivity", "isobaric_specific_heat", "density", "thermal_diffusivity",
+               "total_hemispherical_emissivity")),
+    "surface": (1, ("temperature",), ("temperature",), ("total_normal_emissivity", "solar_absorptivity")),
 }
 #: what a model's state takes besides, always in the form and starting at a value: (name, value, units).
 #: Humid air's state is two of its properties at a pressure.
-_ALSO = {"humidair": (("p", "1", "atm"),)}
-#: the words for a property the names' own table doesn't have
-_WORDS = {"rel_hum": "relative humidity", "omega": "humidity ratio", "T_wb": "wet-bulb temperature",
-          "T_dp": "dew-point temperature", "phase": "phase", "Pr": "Prandtl number"}
+_ALSO = {"humidair": (("pressure", "1", "atm"),)}
+#: the words for a property whose name with spaces isn't quite how it's written
+_WORDS = {"wet_bulb_temperature": "wet-bulb temperature", "dew_point_temperature": "dew-point temperature",
+          "prandtl_number": "Prandtl number"}
 #: the units a value is typed in, by system: SI, then English
 _UNITS = {
-    "T": ("degC", "degF"), "T_wb": ("degC", "degF"), "T_dp": ("degC", "degF"), "p": ("kPa", "psi"),
-    "v": ("m^3/kg", "ft^3/lb"), "rho": ("kg/m^3", "lb/ft^3"), "h": ("kJ/kg", "Btu/lb"), "u": ("kJ/kg", "Btu/lb"),
-    "s": ("kJ/kg/K", "Btu/lb/degR"), "x": ("", ""), "rel_hum": ("", ""), "omega": ("", ""),
+    "temperature": ("degC", "degF"), "wet_bulb_temperature": ("degC", "degF"), "dew_point_temperature": ("degC", "degF"),
+    "pressure": ("kPa", "psi"), "specific_volume": ("m^3/kg", "ft^3/lb"), "density": ("kg/m^3", "lb/ft^3"),
+    "specific_enthalpy": ("kJ/kg", "Btu/lb"), "specific_internal_energy": ("kJ/kg", "Btu/lb"),
+    "specific_entropy": ("kJ/kg/K", "Btu/lb/degR"),
 }
-#: the name a looked-up value is given in the code, where the property's own isn't one
-_SYMBOLS = {"emissivity": "epsilon", "solar_absorptivity": "alpha_s", "rel_hum": "phi"}
-
 
 @dataclass(frozen=True)
 class Item:
@@ -200,16 +213,32 @@ def _name(item):
     return json.dumps(item.name, ensure_ascii=False)
 
 
-def words(name: str) -> str:
-    """A property's name in words"""
+def full_name(name: str, thing: Any = None) -> str:
+    """A property's full name, from that or from any shorter one a notebook
+    may write (``h``, ``cp``, a course's own symbol); the name itself if
+    it's no property's
+
+    :param thing: the properties object it's looked up from, which has a
+        say in what a shorter name means (a surface's ``emissivity``)
+    """
     from kilojoule import aliases
 
-    if name in _WORDS:
-        return _WORDS[name]
-    try:
-        return aliases.canonical(name).replace("_", " ")
-    except Exception:
-        return name.replace("_", " ")
+    if thing is None:
+        return aliases.canonical(name) or name
+    return aliases.canonical(name, getattr(thing, "_aliases", None), aliases._has(type(thing))) or name
+
+
+def symbol(name: str) -> str:
+    """The symbol the notebook's nomenclature gives a full name, for a
+    variable that holds the value: ``h`` for ``specific_enthalpy``"""
+    from kilojoule import nomenclature
+
+    return nomenclature.symbol(name) or name
+
+
+def words(name: str) -> str:
+    """A property's name in words"""
+    return _WORDS.get(name) or name.replace("_", " ")
 
 
 def _system():
@@ -223,7 +252,8 @@ def form(model: str) -> dict[str, Any]:
     """What the page's state form needs for a model: how many properties fix
     a state, the ones to choose from with the units each is typed in, the
     ones it starts with, the ones a lookup can find, and what it takes
-    besides (``fixed``: humid air's pressure), each starting at a value"""
+    besides (``fixed``: humid air's pressure), each starting at a value.
+    Each property goes by its full name."""
     count, given, start, finds = _STATES[model]
     system = _system()
     return {
@@ -274,13 +304,21 @@ def about(item: Item, kj: str = "kj") -> tuple[str, str]:
     tail += more
     tail.append("### In a notebook\n\n" + "\n\n".join(f"```python\n{code}\n```" for code in examples(item, kj)))
     if source:
-        tail.append("### Sources\n\n" + _sources(source))
+        tail.append("### Sources\n\n" + _sources(source, thing))
     return "\n\n".join(head), "\n\n".join(tail)
 
 
-def _sources(source):
-    """A properties object's `source` text, a line for each property"""
-    return "\n".join(f"- {line.strip()}" for line in str(source).splitlines() if line.strip())
+def _in_words(name, thing):
+    """A property's name in words, from any name it goes by; anything else as it is"""
+    full = full_name(name, thing)
+    return words(full) if full != name or hasattr(thing, name) else name
+
+
+def _sources(source, thing):
+    """A properties object's `source` text, a line for each property, by its name in words"""
+    lines = (re.sub(r"^(\w+)(?=: )", lambda found: _in_words(found[0], thing), line.strip())
+             for line in str(source).splitlines())
+    return "\n".join(f"- {line}" for line in lines if line)
 
 
 def _text(value):
@@ -324,36 +362,50 @@ def examples(item: Item, kj: str = "kj") -> list[str]:
         loads = f"{v} = {_MODELS[model][1].format(kj=kj, name=_name(item))}"
         if model == "realfluid":
             made.append(f"{loads}\n"
-                        f"h_1 = {v}.h(T=T_1, p=p_1)        # two properties fix a state\n"
-                        f"T_2 = {v}.T(p=p_2, s=s_1)        # any two of T, p, v, u, h, s and x\n"
-                        f"h_g = {v}.h(p=p_2, x=1)          # saturated vapor; x=0 is saturated liquid\n"
-                        f"{kj}.states.fix(3, {v}, p=p_3, x=0)   # or a whole row of the states table\n"
-                        f"{v}.Ts_diagram()               # with pv_diagram, ph_diagram, hs_diagram")
+                        f"# two properties fix a state: any two of temperature, pressure, specific_volume, density,\n"
+                        f"# specific_internal_energy, specific_enthalpy, specific_entropy and quality\n"
+                        f"h_1 = {v}.specific_enthalpy(temperature=T_1, pressure=p_1)\n"
+                        f"T_2 = {v}.temperature(pressure=p_2, specific_entropy=s_1)\n"
+                        f"h_g = {v}.specific_enthalpy(pressure=p_2, quality=1)   # saturated vapor; 0 is saturated liquid\n"
+                        f"{kj}.states.fix(3, {v}, pressure=p_3, quality=0)   # or a whole row of the states table\n"
+                        f"{v}.Ts_diagram()   # with pv_diagram, ph_diagram, hs_diagram")
         elif model == "idealgas":
             name = v if len(item.models) == 1 else f"{v}_gas"
             made.append(f"{name} = {_MODELS[model][1].format(kj=kj, name=_name(item))}\n"
-                        f"h_1 = {name}.h(T=T_1)             # u, h and c_p depend on temperature only\n"
-                        f"s_1 = {name}.s(T=T_1, p=p_1)      # entropy and volume need the pressure too\n"
-                        f"T_2 = {name}.T(s=s_1, p=p_2)      # an isentropic process's end\n"
-                        f"{name}.c_p(T=T_1), {name}.gamma(T=T_1), {name}.R, {name}.M")
+                        f"# energy, enthalpy and specific heats depend on temperature only\n"
+                        f"h_1 = {name}.specific_enthalpy(temperature=T_1)\n"
+                        f"c_p = {name}.isobaric_specific_heat(temperature=T_1)\n"
+                        f"gamma = {name}.heat_capacity_ratio(temperature=T_1)\n"
+                        f"# entropy and volume need the pressure too\n"
+                        f"s_1 = {name}.specific_entropy(temperature=T_1, pressure=p_1)\n"
+                        f"T_2 = {name}.temperature(specific_entropy=s_1, pressure=p_2)   # an isentropic process's end\n"
+                        f"{name}.specific_gas_constant, {name}.molar_mass")
         elif model == "liquid":
             made.append(f"{loads}\n"
-                        f"rho = {v}.rho(T=T_1)             # each at a temperature\n"
-                        f"{v}.c_p(T=T_1), {v}.k(T=T_1), {v}.mu(T=T_1), {v}.nu(T=T_1), {v}.Pr(T=T_1)")
+                        f"# each at a temperature\n"
+                        f"rho = {v}.density(temperature=T_1)\n"
+                        f"c_p = {v}.isobaric_specific_heat(temperature=T_1)\n"
+                        f"k = {v}.thermal_conductivity(temperature=T_1)\n"
+                        f"mu = {v}.dynamic_viscosity(temperature=T_1)\n"
+                        f"Pr = {v}.prandtl_number(temperature=T_1)")
         elif model == "humidair":
-            made.append(f"humid_air = {kj}.humidair.Properties()    # at 1 atm; Properties(p=p_1) for another pressure\n"
-                        f"omega_1 = humid_air.omega(T=T_1, rel_hum=phi_1)   # two properties fix a state, at that pressure\n"
-                        f"h_1 = humid_air.h(T=T_1, rel_hum=phi_1, p=p_1)  # or at one given with them; per mass of dry air\n"
-                        f"T_wb = humid_air.T_wb(T=T_1, omega=omega_1)\n"
+            made.append(f"humid_air = {kj}.humidair.Properties()   # at 1 atm; Properties(pressure=p_1) for another\n"
+                        f"# two properties fix a state, at that pressure or at one given with them; per mass of dry air\n"
+                        f"omega_1 = humid_air.humidity_ratio(temperature=T_1, relative_humidity=phi_1)\n"
+                        f"h_1 = humid_air.specific_enthalpy(temperature=T_1, relative_humidity=phi_1, pressure=p_1)\n"
+                        f"T_wb = humid_air.wet_bulb_temperature(temperature=T_1, humidity_ratio=omega_1)\n"
                         f"humid_air.psychrometric_chart()")
         elif model == "solid":
             made.append(f"{loads}\n"
-                        f"k = {v}.k(T=T_1)                 # each at a temperature\n"
-                        f"{v}.c_p(T=T_1), {v}.rho(), {v}.alpha(T=T_1)")
+                        f"# each at a temperature\n"
+                        f"k = {v}.thermal_conductivity(temperature=T_1)\n"
+                        f"c_p = {v}.isobaric_specific_heat(temperature=T_1)\n"
+                        f"alpha = {v}.thermal_diffusivity(temperature=T_1)\n"
+                        f"rho = {v}.density()")
         elif model == "surface":
             made.append(f"{loads}\n"
-                        f"epsilon = {v}.emissivity(T=T_s)          # of its own radiation, at its temperature\n"
-                        f"alpha_s = {v}.solar_absorptivity()        # of sunlight")
+                        f"epsilon = {v}.total_normal_emissivity(temperature=T_s)   # of its own radiation, at its temperature\n"
+                        f"alpha_s = {v}.solar_absorptivity()   # of sunlight")
     return made
 
 
@@ -361,12 +413,12 @@ def examples(item: Item, kj: str = "kj") -> list[str]:
 
 
 def _given(given):
-    """The form's rows as keyword arguments: values with their units"""
+    """The form's rows as keyword arguments, by full name: values with their units"""
     from kilojoule.units import Quantity
 
     known = {}
     for row in given:
-        name, text, units = row["name"], str(row.get("value", "")).strip(), (row.get("units") or "").strip()
+        name, text, units = full_name(row["name"]), str(row.get("value", "")).strip(), (row.get("units") or "").strip()
         if not text:
             continue
         try:
@@ -387,9 +439,10 @@ def _given(given):
 
 
 def state(item: Item, model: str | None = None, given: list[dict[str, str]] = ()) -> dict[str, Any]:
-    """Its properties at a state: ``rows``, each a property with its
-    words and its value as text, the ones given first; ``source``, where
-    they're from; and ``message``, why there are none"""
+    """Its properties at a state: ``rows``, each a property by its full
+    ``name``, with its ``symbol`` and its value as text, the ones given
+    first; ``source``, where they're from; and ``message``, why there are
+    none"""
     model = model or item.models[0]
     count, _, _, finds = _STATES[model]
     try:
@@ -397,9 +450,9 @@ def state(item: Item, model: str | None = None, given: list[dict[str, str]] = ()
     except ValueError as error:
         return {"rows": [], "source": "", "message": str(error)}
     also = [name for name, *_ in _ALSO.get(model, ())]
-    if len([name for name in known if name not in also]) < count and not (model == "idealgas" and "T" in known) and model != "surface":
+    if len([name for name in known if name not in also]) < count and not (model == "idealgas" and "temperature" in known) and model != "surface":
         need = "a value" if count == 1 else f"{count} values"
-        with_it = f", besides {' and '.join(also)}," if also else ""
+        with_it = f", besides the {' and '.join(map(words, also))}," if also else ""
         return {"rows": [], "source": "", "message": f"Give {need}{with_it} to look the others up."}
     thing = load(item, model)
     rows, first = [], None
@@ -409,10 +462,11 @@ def state(item: Item, model: str | None = None, given: list[dict[str, str]] = ()
         except Exception as error:  # this one isn't to be had at this state
             first = first or error
             continue
-        rows.append({"name": name, "words": words(name), "text": _text(value), "given": name in known})
+        rows.append({"name": name, "words": words(name), "symbol": symbol(name) if name != "phase" else "",
+                     "text": _text(value), "given": name in known})
     if not any(not row["given"] for row in rows):
         return {"rows": [], "source": "", "message": str(first) if first else "Nothing could be looked up at this state."}
-    return {"rows": rows, "source": _sources(getattr(thing, "source", "") or ""), "message": ""}
+    return {"rows": rows, "source": _sources(getattr(thing, "source", "") or "", thing), "message": ""}
 
 
 def _look_up(thing, name, known):
@@ -441,7 +495,9 @@ def code(item: Item, model: str | None = None, kj: str = "kj", what: str = "load
     names; the state's number is typed once)
 
     :param what: ``"load"``, the line that makes its properties object, or
-        ``"lookup"``: the values given, then the property `find` at that state
+        ``"lookup"``: the values given, then the property `find` at that
+        state, by their full names (``water.specific_enthalpy(temperature=T_1,
+        ...)``), each value in a variable named by its symbol
     """
     model = model or item.models[0]
     variable = item.variable if model != "idealgas" or len(item.models) == 1 else f"{item.variable}_gas"
@@ -451,24 +507,23 @@ def code(item: Item, model: str | None = None, kj: str = "kj", what: str = "load
     if what == "load":
         return f"${{1:{variable}}} = {_escape(loads)}$0"
     count, choices, _, finds = _STATES[model]
-    find = find or finds[0]
+    find = full_name(find) if find else finds[0]
     if find not in finds:
         raise ValueError(f"{_MODELS[model][0]} properties have no {find!r}")
     lines, arguments, last = [], [], []
     also = [name for name, *_ in _ALSO.get(model, ())]
     for row in given:
-        name, text, units = row["name"], str(row.get("value", "")).strip(), (row.get("units") or "").strip()
+        name, text, units = full_name(row["name"]), str(row.get("value", "")).strip(), (row.get("units") or "").strip()
         if name not in (*choices, *also) or name in [a.split("=")[0] for a in arguments + last]:
             continue
         if name in also and not text:
             continue  # left to the properties object: its own pressure
-        symbol = _SYMBOLS.get(name, name)
+        held = f"{symbol(name)}_$1"
         value = _escape(text) if text else "..."
-        lines.append(f"{symbol}_$1 = " + (f'Quantity({value}, "{_escape(units)}")' if units else value))
-        (last if name in also else arguments).append(f"{name}={symbol}_$1")
+        lines.append(f"{held} = " + (f'Quantity({value}, "{_escape(units)}")' if units else value))
+        (last if name in also else arguments).append(f"{name}={held}")
     arguments += last  # the state's own properties first, then what it's at
-    symbol = _SYMBOLS.get(find, find)
-    lines.append(f"{symbol}_$1 = ${{2:{variable}}}.{find}({', '.join(arguments)})$0")
+    lines.append(f"{symbol(find)}_$1 = ${{2:{variable}}}.{find}({', '.join(arguments)})$0")
     # the state's number, typed once
     lines[0] = lines[0].replace("_$1", "_${1:1}", 1)
     return (f"{_magic.CELL}\n" if magic else "") + "\n".join(lines)

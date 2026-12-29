@@ -85,7 +85,8 @@ def _built():
                      "One property of a substance or a material over a range of temperatures: a metal's conductivity, an oil's "
                      "viscosity, a gas's specific heat.",
                      (Field("substance", "substance", "copper", "A name or formula, as the Properties view lists them: a solid, a surface, a liquid or a fluid"),
-                      Field("property", "property", "k", "Its short name: k, c_p, rho, mu, nu, alpha, Pr, emissivity, h, ..."),
+                      Field("property", "property", "thermal_conductivity",
+                            "Its name, as the Properties view lists it, or its symbol: density, dynamic_viscosity, c_p, ..."),
                       Field("from", "from", "", "The lowest temperature; blank for where its values start"),
                       Field("to", "to", "", "The highest temperature; blank for where its values end"),
                       Field("units", "units", "K", "The temperatures' units", ("K", "degC", "degF", "degR")),
@@ -187,7 +188,7 @@ def _figure(plot, typed, live):
 
         from kilojoule import humidair
 
-        chart = humidair.Properties(p=_quantity(typed["pressure"], "pressure")).psychrometric_chart()
+        chart = humidair.Properties(pressure=_quantity(typed["pressure"], "pressure")).psychrometric_chart()
         plt.close(chart.fig)  # (it makes pyplot's; closed, it's still drawn from)
         chart.fig.set_size_inches(*_SIZE)
     else:
@@ -212,13 +213,14 @@ def _mark(chart, ids, live):
         except Exception:
             missing.append(str(id))
     if missing:
-        return f"The states table has no {chart.x_symb} and {chart.y_symb} for {', '.join(missing)} yet."
+        x, y = (finder.words(finder.full_name(name)) for name in (chart.x_symb, chart.y_symb))
+        return f"The states table has no {x} and {y} for {', '.join(missing)} yet."
     return ""
 
 
 def _curve_data(typed):
-    """What a property-against-temperature plot draws: the item, its model, the temperatures, the values,
-    the keyword arguments besides the temperature, and the range used"""
+    """What a property-against-temperature plot draws: the item, its model, the property's full name, the
+    temperatures, the values, the keyword arguments besides the temperature, and the range used"""
     import numpy as np
 
     from kilojoule.units import Quantity
@@ -227,22 +229,21 @@ def _curve_data(typed):
     if model == "humidair":
         raise ValueError("Humid air's properties depend on its humidity too: the psychrometric chart shows them.")
     thing = finder.load(item, model)
-    name, units = typed["property"], typed["units"]
-    if not hasattr(thing, name):
-        raise ValueError(f"{item.name} has no property {name!r}. The Properties view lists what it has.")
+    name, units = finder.full_name(re.sub(r"\s+", "_", typed["property"]), thing), typed["units"]
+    if not name or not hasattr(thing, name):
+        raise ValueError(f"{item.name} has no property {typed['property']!r}. The Properties view lists what it has.")
     low, high = _range(thing, name, typed, units)
-    more = {"p": _quantity(typed["pressure"], "pressure")} if model in ("realfluid", "idealgas") else {}
+    more = {"pressure": _quantity(typed["pressure"], "pressure")} if model in ("realfluid", "idealgas") else {}
     T = Quantity(np.linspace(low, high, 101), units)
     try:
-        y = getattr(thing, name)(T=T, **more)
+        y = getattr(thing, name)(temperature=T, **more)
     except TypeError:  # (an ideal gas's that depends on temperature alone)
-        y, more = getattr(thing, name)(T=T), {}
-    return item, model, T, y, more, (low, high)
+        y, more = getattr(thing, name)(temperature=T), {}
+    return item, model, name, T, y, more, (low, high)
 
 
 def _range(thing, name, typed, units):
     """The temperatures to plot over, in `units`: what's typed, or else where the property's values start and end"""
-    from kilojoule import aliases
     from kilojoule.units import Quantity
 
     ends = []
@@ -254,15 +255,9 @@ def _range(thing, name, typed, units):
                 raise ValueError(f"{which}: {typed[which]!r} isn't a number") from None
             continue
         known = getattr(thing, attribute, None)
-        correlations = getattr(thing, "correlations", None)
-        if isinstance(correlations, dict):
-            try:
-                full = aliases.canonical(name)
-            except Exception:
-                full = name
-            for key in (name, full):
-                if key in correlations and getattr(correlations[key], attribute, None) is not None:
-                    known = Quantity(getattr(correlations[key], attribute), "K")
+        for key, correlation in (getattr(thing, "correlations", None) or {}).items():
+            if finder.full_name(key, thing) == name and getattr(correlation, attribute, None) is not None:
+                known = Quantity(getattr(correlation, attribute), "K")
         if known is None or not float(getattr(known, "magnitude", known)) == float(getattr(known, "magnitude", known)):
             raise ValueError(f"Give the temperature the plot goes {which}.")
         if not hasattr(known, "to"):
@@ -277,13 +272,12 @@ def _range(thing, name, typed, units):
 
 
 def _curve(typed, figure):
-    item, model, T, y, more, _ = _curve_data(typed)
-    name = typed["property"]
+    item, model, name, T, y, more, _ = _curve_data(typed)
     ax = figure.add_subplot(1, 1, 1)
     ax.plot(T.magnitude, getattr(y, "magnitude", y), "k-")
     ax.set_xlabel(f"Temperature ({finder._plain_units(T.units)})")
     ax.set_ylabel(_axis(name, y))
-    ax.set_title(item.name + (f" at {finder._text(more['p'])}" if more else ""), fontsize="medium")
+    ax.set_title(item.name + (f" at {finder._text(more['pressure'])}" if more else ""), fontsize="medium")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     return figure, ""
@@ -326,7 +320,7 @@ def code(plot: Plot, values: dict[str, str] | None = None, kj: str = "kj", cells
         variable, name, drawn = "humid_air", "chart", "psychrometric_chart()"
         pressure = _quantity(typed["pressure"], "pressure")
         at_one = abs(pressure.to("atm").magnitude - 1) < 1e-9
-        loads = f"{kj}.humidair.Properties(" + ("" if at_one else f'p=Quantity({pressure.magnitude:g}, "{_escape(str(pressure.units))}")') + ")"
+        loads = f"{kj}.humidair.Properties(" + ("" if at_one else f'pressure=Quantity({pressure.magnitude:g}, "{_escape(str(pressure.units))}")') + ")"
     else:
         item, model = _substance(typed["fluid"], ("realfluid", "idealgas"), "fluid")
         variable, name, drawn = item.variable, plot.id, f"{plot.id}_diagram()"
@@ -341,8 +335,8 @@ def code(plot: Plot, values: dict[str, str] | None = None, kj: str = "kj", cells
 
 
 def _curve_code(typed, kj, cells, have):
-    item, model, T, y, more, (low, high) = _curve_data(typed)
-    name, units = typed["property"], typed["units"]
+    item, model, name, T, y, more, (low, high) = _curve_data(typed)
+    units = typed["units"]
     variable = item.variable
     lines = [line for line, short in (("import numpy as np", "np"), ("import matplotlib.pyplot as plt", "plt")) if short not in have]
     if lines:
@@ -350,11 +344,11 @@ def _curve_code(typed, kj, cells, have):
     if not _assigned(variable, cells):
         lines.append(f"${{1:{variable}}} = {_escape(finder._MODELS[model][1].format(kj=kj, name=finder._name(item)))}")
     lines.append(f'T_plot = Quantity(np.linspace(${{3:{low:g}}}, ${{4:{high:g}}}, 101), "${{5:{units}}}")')
-    call = "T=T_plot"
+    call = "temperature=T_plot"
     if more:
-        pressure = more["p"]
+        pressure = more["pressure"]
         lines.append(f'p_plot = Quantity(${{6:{pressure.magnitude:g}}}, "${{7:{_escape(str(pressure.units))}}}")')
-        call += ", p=p_plot"
+        call += ", pressure=p_plot"
     lines += [
         "fig, ax = plt.subplots(figsize=(6, 3.5))",
         f"ax.plot(T_plot.magnitude, ${{1:{variable}}}.${{2:{name}}}({call}).magnitude)",

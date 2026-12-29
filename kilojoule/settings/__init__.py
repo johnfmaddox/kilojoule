@@ -670,6 +670,59 @@ def applied(arguments: tuple[str, ...], options: dict[str, str]) -> List[Applied
     :param arguments: the call's positional arguments
     :param options: its keyword arguments
     """
+    from .._params import _SECTIONS
+
+    sources = _sources(arguments, options)
+    result = []
+    for key, value in params.changed().items():
+        source, at = _source_of(key, sources)
+        section = key.partition(".")[0]
+        doc = params._parameters[key].doc if key in params._parameters else _SECTIONS[section].doc
+        result.append(Applied(key, toml_text(value), doc, source, at))
+    return result
+
+
+def options(arguments: tuple[str, ...], given: dict[str, Any]) -> List[dict]:
+    """The settings an editor offers to change, in groups, each with its
+    value now, where that's from, and the values to pick from; for
+    :mod:`kilojoule.editor`
+
+    :param arguments: the positional arguments of the notebook's ``setup()``
+    :param given: its keyword arguments
+    :returns: the groups, each a dict with its ``options``. In one of
+        them ``written`` says ``setup()`` itself gives the setting, and
+        ``waiting`` is the value it gives, in words, if that isn't the
+        value now: the cell has changed since it ran
+    """
+    from ._options import GROUPS
+
+    sources = _sources(arguments, given)
+
+    def about(option):
+        value = params[option.key]
+        source, at = _source_of(option.key, sources)
+        section, _, name = option.key.partition(".")
+        own = given.get(section) or {}
+        waiting = None
+        if name in own:
+            try:
+                wanted = params._parameters[option.key].check(own[name])
+                waiting = option.text(wanted) if wanted != value else None
+            except ParameterError:  # setup() stops at it, and says so
+                pass
+        return {"key": option.key, "label": option.label, "doc": params._parameters[option.key].doc,
+                "value": value, "text": option.text(value), "source": source,
+                "at": {"file": at[0], "line": at[1]} if at else None, "written": name in own, "waiting": waiting,
+                "default": option.text(params._default(option.key)),
+                "choices": [{"value": c.value, "label": c.label, "detail": c.detail} for c in option.choices]}
+
+    return [{"id": id, "label": label, "options": [about(option) for option in of]} for id, label, of in GROUPS]
+
+
+def _sources(arguments, options):
+    """What gives a notebook its settings, the one that counts first:
+    ``(name, keys, file, above)``, the file and the table there it's in,
+    if it's a file"""
     from .. import _setup
     from .._params import _SECTIONS, user_config_file, user_display_settings
 
@@ -715,17 +768,19 @@ def applied(arguments: tuple[str, ...], options: dict[str, str]) -> List[Applied
             sources.append(("your own file", names(user_display_settings(own)), own, ()))
         except ParameterError:
             pass
+    return sources
 
-    result = []
-    for key, value in params.changed().items():
-        # what calculations show can be set in words too: display.uncertainty = "result"
-        spellings = (key, *_show_keys()) if key == "display.show" else (key,)
-        source, file, above, written = next(((s, f, a, k) for s, keys, f, a in sources for k in spellings if k in keys),
-                                            ("", None, (), key))
-        section = key.partition(".")[0]
-        doc = params._parameters[key].doc if key in params._parameters else _SECTIONS[section].doc
-        result.append(Applied(key, toml_text(value), doc, source, _line_of(file, above, written) if file else None))
-    return result
+
+def _source_of(key, sources):
+    """Which of `sources` gives a setting its value, and ``(file, line)``
+    if it's in a file; ``("", None)`` if none does"""
+    # what calculations show is set in letters (display.show) or in words (display.uncertainty)
+    spellings = (key, *_show_keys()) if key == "display.show" else (key, "display.show") if key in _show_keys() else (key,)
+    for source, keys, file, above in sources:
+        for spelling in spellings:
+            if spelling in keys:
+                return source, _line_of(file, above, spelling) if file else None
+    return "", None
 
 
 #: a profile's own names for what are settings elsewhere
@@ -1036,9 +1091,11 @@ _OWN = """\
 [display]
 # significant_figures = 4        # of values in %%kilojoule cells; "auto": each rounded where its uncertainty is
 # table_significant_figures = 4  # of the tables of states
+# symbolic = "steps"             # the equation: "hide", "line" (as written) or "steps" (with an integral's steps)
+# numeric = "factors"            # the numbers substituted: "hide", "values" or "factors" (with conversion factors)
 # uncertainty = "result"         # show uncertainties: "hide", or any of "terms,result,details"
-# show = "SNr"                   # the stages of a calculation, in letters (docs/calculations.md)
 # uncertainty_form = "relative"  # as a percentage: "absolute" or "relative"
+# uncertainty_digits = 2         # digits an uncertainty is rounded to: 1 or 2
 
 [styles]
 # result = { color = "purple" }
@@ -1060,8 +1117,27 @@ _COURSE = """\
 units = { system = "kSI", T = "degC" }
 # textbook = "bergman7"          # formulas cite its equation numbers
 
+# What calculations show.
 # [profiles.course.display]
-# significant_figures = 4
+# significant_figures = 4        # "auto": each value rounded where its uncertainty is
+# symbolic = "steps"             # the equation: "hide", "line" (as written) or "steps" (with an integral's steps)
+# numeric = "factors"            # the numbers substituted: "hide", "values" or "factors" (with conversion factors)
+# uncertainty = "result"         # where uncertainties are shown: "hide", or any of "terms,result,details"
+
+# The solver, and the optimizer behind maximize() and minimize().
+# [profiles.course.solver]
+# enabled = true                 # solve every %%kilojoule cell's equations for its unknowns
+# method = "auto"                # "symbolic", "numeric", or "auto": numeric only where there's no symbolic solution
+# time_limit = 5                 # seconds to try for a symbolic solution
+# [profiles.course.optimize]
+# method = "auto"
+
+# Where uncertainty comes from. These change the uncertainties, not the values.
+# [profiles.course.uncertainty]
+# typed = "last digit"           # a number typed with a decimal point: "last digit", "half digit", "GUM" or "exact"
+# properties = true              # a property value has the uncertainty its source reports
+# correlations = "separate"      # a correlation's own: "separate" (a ± of its own), "combined" or "off"
+# track = true                   # false: every value is exact
 
 # What homework is turned in as: "html", "pdf" (needs LaTeX) or "both".
 # [homework]

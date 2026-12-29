@@ -5,13 +5,15 @@ description = "States from the states table and the processes between them, on a
 preset = "thermo"
 before = '''
 water = kj.realfluid.Properties('Water')
-p[1], x[1] = Quantity(10, 'kPa'), 0
+pressure[1], quality[1] = Quantity(10, 'kPa'), 0
 kj.states.fix(1, water)
-p[2], s[2] = Quantity(3000, 'kPa'), s[1]
+pressure[2], specific_entropy[2] = Quantity(3000, 'kPa'), specific_entropy[1]
 kj.states.fix(2, water)
-p[3], T[3] = p[2], Quantity(400, 'degC')
+pressure[3], temperature[3] = pressure[2], Quantity(400, 'degC')
 kj.states.fix(3, water)
-p[4], h[4] = p[1], h[3] - 0.85*(h[3] - water.h(p=p[1], s=s[3]))
+h_4s = water.specific_enthalpy(pressure=pressure[1], specific_entropy=specific_entropy[3])
+pressure[4] = pressure[1]
+specific_enthalpy[4] = specific_enthalpy[3] - 0.85*(specific_enthalpy[3] - h_4s)
 kj.states.fix(4, water)
 '''
 code = '''

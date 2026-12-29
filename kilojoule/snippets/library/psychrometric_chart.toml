@@ -5,10 +5,10 @@ description = "Moist-air states and the processes between them on a psychrometri
 preset = "humid air"
 before = '''
 humid_air = kj.humidair.Properties()
-p[1] = p[2] = Quantity(1, 'atm')
-T[1], rel_hum[1] = Quantity(32, 'degC'), 0.6
+pressure[1] = pressure[2] = Quantity(1, 'atm')
+temperature[1], relative_humidity[1] = Quantity(32, 'degC'), 0.6
 kj.states.fix(1, humid_air)
-T[2], rel_hum[2] = Quantity(14, 'degC'), 0.95
+temperature[2], relative_humidity[2] = Quantity(14, 'degC'), 0.95
 kj.states.fix(2, humid_air)
 '''
 code = '''

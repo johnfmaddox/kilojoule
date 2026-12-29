@@ -465,6 +465,32 @@
             await this.open(act.file);
             break;
           }
+          case "choose": {
+            const labels = act.items.map((item) => (item.detail ? `${item.label}: ${item.detail}` : item.label));
+            const current = act.items.findIndex((item) => item.current);
+            const { button, value } = await apputils.InputDialog.getItem({ title: act.title, label: `Now: ${act.now}`, items: labels, current: Math.max(current, 0), okLabel: "Choose" });
+            const picked = button.accept && act.items[labels.indexOf(value)];
+            if (picked && !picked.current) await this.act(picked.act);
+            break;
+          }
+          case "put": {
+            if (!notebook) return;
+            const cells = notebook.widgets.filter((cell) => cell.model.type === "code");
+            const { cell, text } = await kilojoule.ask("settings.put", { cells: cells.map((c) => c.model.sharedModel.getSource()), key: act.key, value: act.value });
+            const changed = cells[cell];
+            if (text === changed.model.sharedModel.getSource()) return;
+            changed.model.sharedModel.setSource(text);
+            this.say("It's in the notebook's setup() line now, and applies when that cell runs again.", "Run the cell", async () => {
+              this.say("");
+              const at = notebook.widgets.indexOf(changed);
+              if (at < 0) return;
+              app.shell.activateById(session.panel.id);
+              notebook.deselectAll();
+              notebook.activeCellIndex = at;
+              await app.commands.execute("notebook:run-cell");
+            });
+            break;
+          }
           default:
             await super.act(act);
         }

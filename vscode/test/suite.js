@@ -75,7 +75,7 @@ test("a formula's math and figures are drawn, citing the profile's textbook", as
 test("a formula's Docs link opens in the browser, or beside the notebook if asked", async () => {
   const p = page(api.formulas);
   await p.ask({ type: "show", asked: 1, id: "heat_transfer.hilpert" });
-  assert.match(p.last("shown").item.docs, /^https?:.*\/formulas\/heat_transfer\.html#formula-heat-transfer-hilpert$/);
+  assert.match(p.last("shown").item.docs, /^https?:.*\/formulas\/heat_transfer-external-convection\.html#formula-heat-transfer-hilpert$/);
   // a page nothing answers for, so the test reaches nothing outside
   const docs = "http://localhost:9/formulas/heat_transfer.html";
   const config = vscode.workspace.getConfiguration("kilojoule");
@@ -331,14 +331,14 @@ test("a substance is found, its page drawn, and a state of it looked up in the v
   assert.match(shown.head, /<h2[^>]*>water/);
   assert.match(shown.tail, /kj\.realfluid\.Properties/);
   assert.deepStrictEqual(shown.models.map((m) => m.id), ["realfluid", "idealgas"]);
-  const given = [{ name: "T", value: "100", units: "degC" }, { name: "x", value: "1", units: "" }];
+  const given = [{ name: "temperature", value: "100", units: "degC" }, { name: "quality", value: "1", units: "" }];
   await p.ask({ type: "ask", what: "state", asked: 7, id: water, model: "realfluid", given });
   const answered = p.last("answered");
   assert.strictEqual(answered.asked, 7);
-  assert.strictEqual(answered.result.rows.find((r) => r.name === "h").text, "2.6756e+06 J/kg"); // in the profile's units
+  assert.strictEqual(answered.result.rows.find((r) => r.name === "specific_enthalpy").text, "2.6756e+06 J/kg"); // in the profile's units
   assert.match(answered.result.source, /<li[ >]/); // its sources, drawn
   // a state that can't be: said where it was asked, not as a failure of the view
-  await p.ask({ type: "ask", what: "state", asked: 8, id: water, model: "realfluid", given: [{ name: "T", value: "100", units: "kPa" }, given[1]] });
+  await p.ask({ type: "ask", what: "state", asked: 8, id: water, model: "realfluid", given: [{ name: "temperature", value: "100", units: "kPa" }, given[1]] });
   assert.match(p.last("answered").result.message, /aren't units of temperature/);
   assert.strictEqual(p.last("failed"), undefined);
 });
@@ -349,21 +349,21 @@ test("its properties are loaded in a new cell, and a lookup goes in with the sta
   const p = page(api.properties);
   await p.ask({ type: "find", asked: 1, state: { text: "R134a", kind: "" } });
   const id = p.last("found").properties[0].id;
-  await p.ask({ type: "insert", where: "cell", id, model: "realfluid", what: "load", given: [], find: "h", magic: true });
+  await p.ask({ type: "insert", where: "cell", id, model: "realfluid", what: "load", given: [], find: "specific_enthalpy", magic: true });
   assert.strictEqual(textOf(editor, 1), 'r134a = kj.realfluid.Properties("R134a")');
-  const given = [{ name: "T", value: "-10", units: "degC" }, { name: "x", value: "1", units: "" }];
-  await p.ask({ type: "insert", where: "cell", id, model: "realfluid", what: "lookup", given, find: "h", magic: true });
-  assert.strictEqual(textOf(editor, 2), '%%kilojoule\nT_1 = Quantity(-10, "degC")\nx_1 = 1\nh_1 = r134a.h(T=T_1, x=x_1)');
-  assert.strictEqual(await api.properties.copy({ id, model: "realfluid", what: "lookup", given, find: "s", magic: true }),
-    'T_1 = Quantity(-10, "degC")\nx_1 = 1\ns_1 = r134a.s(T=T_1, x=x_1)');
+  const given = [{ name: "temperature", value: "-10", units: "degC" }, { name: "quality", value: "1", units: "" }];
+  await p.ask({ type: "insert", where: "cell", id, model: "realfluid", what: "lookup", given, find: "specific_enthalpy", magic: true });
+  assert.strictEqual(textOf(editor, 2), '%%kilojoule\nT_1 = Quantity(-10, "degC")\nx_1 = 1\nh_1 = r134a.specific_enthalpy(temperature=T_1, quality=x_1)');
+  assert.strictEqual(await api.properties.copy({ id, model: "realfluid", what: "lookup", given, find: "specific_entropy", magic: true }),
+    'T_1 = Quantity(-10, "degC")\nx_1 = 1\ns_1 = r134a.specific_entropy(temperature=T_1, quality=x_1)');
   // humid air: two of its properties at a pressure, which the lookup gives with them
   await p.ask({ type: "show", asked: 2, id: "humidair" });
-  assert.deepStrictEqual(p.last("shown").item.forms.humidair.fixed, [{ name: "p", words: "pressure", value: "1", units: "atm" }]);
-  const humid = [{ name: "p", value: "80", units: "kPa" }, { name: "T", value: "25", units: "degC" }, { name: "rel_hum", value: "0.5", units: "" }];
+  assert.deepStrictEqual(p.last("shown").item.forms.humidair.fixed, [{ name: "pressure", words: "pressure", value: "1", units: "atm" }]);
+  const humid = [{ name: "pressure", value: "80", units: "kPa" }, { name: "temperature", value: "25", units: "degC" }, { name: "relative_humidity", value: "0.5", units: "" }];
   await p.ask({ type: "ask", what: "state", asked: 9, id: "humidair", model: "humidair", given: humid });
-  assert.match(p.last("answered").result.rows.find((r) => r.name === "omega").text, /^0\.012617 /);
-  assert.strictEqual(await api.properties.copy({ id: "humidair", model: "humidair", what: "lookup", given: humid, find: "omega", magic: true }),
-    'p_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\nomega_1 = humid_air.omega(T=T_1, rel_hum=phi_1, p=p_1)');
+  assert.match(p.last("answered").result.rows.find((r) => r.name === "humidity_ratio").text, /^0\.012617 /);
+  assert.strictEqual(await api.properties.copy({ id: "humidair", model: "humidair", what: "lookup", given: humid, find: "humidity_ratio", magic: true }),
+    'p_1 = Quantity(80, "kPa")\nT_1 = Quantity(25, "degC")\nphi_1 = 0.5\nomega_1 = humid_air.humidity_ratio(temperature=T_1, relative_humidity=phi_1, pressure=p_1)');
   await hold("properties");
 });
 
@@ -383,7 +383,7 @@ test("a plot is listed, drawn in the view from what's typed, and written into th
   const shown = p.last("shown").item;
   assert.deepStrictEqual(shown.fields.map((f) => f.name), ["fluid", "states"]);
   assert.ok(shown.draws && /<h2[^>]*>T-s diagram/.test(shown.head) && /Ts_diagram/.test(shown.tail));
-  await p.ask({ type: "ask", what: "draw", asked: 4, id: "curve", values: { substance: "copper", property: "k" } });
+  await p.ask({ type: "ask", what: "draw", asked: 4, id: "curve", values: { substance: "copper", property: "thermal_conductivity" } });
   assert.match(p.last("answered").result.picture, /^data:image\/png;base64,/);
   // states: this Python has no states table to mark them from, and says so
   await p.ask({ type: "ask", what: "draw", asked: 5, id: "Ts", values: { fluid: "water", states: "1, 2" } });
@@ -566,12 +566,12 @@ test("the Settings view shows what a notebook uses and which file it's from", as
   await open("set.ipynb", [SETUP]);
   const groups = await settingsOf("set");
   const file = path.join(folder, "kilojoule.toml");
-  assert.deepStrictEqual(groups.map((g) => g.label), ["This notebook", "work/kilojoule.toml", "No file yet"]);
+  assert.deepStrictEqual(groups.map((g) => g.label), ["This notebook", "What calculations show", "Solver and optimizer", "Uncertainty", "work/kilojoule.toml", "No file yet"]);
   const [profile, ...applied] = groups[0].steps;
   assert.deepStrictEqual([profile.label, profile.note], ["Profile test", "from work/kilojoule.toml"]);
   const textbook = applied.find((s) => s.label === "formulas.textbooks");
   assert.match(textbook.note, /bergman7/);
-  assert.deepStrictEqual(groups[1].steps.map((s) => s.label), ["Profile test"]);
+  assert.deepStrictEqual(groups[4].steps.map((s) => s.label), ["Profile test"]);
   await vscode.commands.executeCommand("kilojoule.settings.run", textbook);
   const editor = await showing((d) => d.uri.fsPath.toLowerCase() === file.toLowerCase());
   assert.match(editor.document.lineAt(editor.selection.active.line).text, /^textbook/);
@@ -628,16 +628,45 @@ test("saving a settings file updates the view", async () => {
   try {
     await editor.edit((e) => e.insert(new vscode.Position(editor.document.lineCount, 0), "\n[profiles.test.display]\nsignificant_figures = 3\n\n[display]\n"));
     await editor.document.save();
-    const step = await until(() => view.step("set:display.significant_figures"), "the setting");
-    assert.strictEqual(step.note, "3");
-    assert.ok(view.groups[1].steps.some((s) => s.state === "look" && /does nothing here/.test(s.note)));
-    assert.ok(view.groups[1].steps.some((s) => s.label === "[display]" && s.note === "does nothing here"));
+    const step = await until(() => /profile/.test(view.step("option:display.significant_figures")?.note) && view.step("option:display.significant_figures"), "the setting");
+    assert.strictEqual(step.note, "3 · profile test");
+    assert.ok(view.groups[4].steps.some((s) => s.state === "look" && /does nothing here/.test(s.note)));
+    assert.ok(view.groups[4].steps.some((s) => s.label === "[display]" && s.note === "does nothing here"));
     await hold("settings");
   } finally {
     await editor.edit((e) => e.replace(new vscode.Range(0, 0, editor.document.lineCount, 0), before));
     await editor.document.save();
   }
-  await until(() => !view.step("set:display.significant_figures"), "the setting to go");
+  await until(() => view.step("option:display.significant_figures").note === "as its uncertainty allows", "the setting to go");
+});
+
+test("a setting is picked from a list and written into the setup() line", async () => {
+  const editor = await open("set3.ipynb", ["# first", `${SETUP}  # the course's`]);
+  await settingsOf("set3");
+  const { settings } = api;
+  const step = settings.view.step("option:display.uncertainty");
+  assert.strictEqual(step.note, "nowhere");
+  // a click asks which: the one picked, in place of asking
+  const { showQuickPick } = vscode.window;
+  let offered;
+  vscode.window.showQuickPick = async (items) => (offered = items).find((i) => i.label === "On results");
+  try {
+    await settings.view.run(step);
+  } finally {
+    vscode.window.showQuickPick = showQuickPick;
+  }
+  assert.deepStrictEqual([offered[0].label, offered[0].description, offered.length], ["Nowhere", "now", 5]);
+  assert.strictEqual(textOf(editor, 1), `${SETUP.slice(0, -1)}, display={"uncertainty": "result"})  # the course's`);
+  await until(() => settings.view.step("option:display.uncertainty").note === "on results · setup()", "the pick to be listed");
+  // another in the same section, then both out: the line is as it was
+  const { document } = settings.target;
+  await settings.act({ do: "put", key: "display.numeric", value: "values" }, document);
+  assert.match(textOf(editor, 1), /display=\{"uncertainty": "result", "numeric": "values"\}\)/);
+  await hold("options");
+  for (const key of ["display.uncertainty", "display.numeric"]) await settings.act({ do: "put", key, value: null }, document);
+  assert.strictEqual(textOf(editor, 1), `${SETUP}  # the course's`);
+  await settings.view.refresh(true);
+  await until(() => settings.view.step("option:display.uncertainty").note === "nowhere", "the setting to go");
 });
 
 test("your own settings file is made, and never written over", async () => {

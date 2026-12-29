@@ -217,6 +217,29 @@ def homework_problems(page, homework, lab):
     return look.found
 
 
+def pick_problems(page, look):
+    """Pick a setting's value from its list: it's written in the setup() line, and applies once that cell runs"""
+    source = "window.kjLab.session.panel.content.widgets[0].model.sharedModel.getSource()"
+    row = "option:display.uncertainty"
+
+    def pick(label):
+        look.click(row)
+        page.select_option(".jp-Dialog select", label=label, timeout=30_000)
+        page.click(".jp-Dialog button.jp-mod-accept")
+
+    look.check("uncertainty isn't shown as it stands", look.step(row) == ["act", "nowhere"])
+    pick("On results")
+    look.until("the pick to be listed", lambda seen: look.step(row) == ["stale", "on results, once setup() runs again"], 60)
+    look.check("the setup() line doesn't have the pick", page.evaluate(source).endswith(
+        "kj.setup(profile='test', display={\"uncertainty\": \"result\"})"))
+    page.click("#kilojoule-settings .kj-said button")  # Run the cell
+    look.until("the pick to apply", lambda seen: look.step(row) == ["act", "on results · setup()"], 240)
+    pick("Take it out of setup(): What the profile, your own settings or kiloJoule gives applies again")
+    page.wait_for_function(f"{source}.endsWith(\"kj.setup(profile='test')\")", timeout=30_000)
+    page.click("#kilojoule-settings .kj-said button")
+    look.until("it to be as it was", lambda seen: look.step(row) == ["act", "nowhere"], 120)
+
+
 def settings_problems(page, folder, lab):
     """Try the Settings view on the notebook open in `page`; what's wrong, as lines of text"""
     look = Looking(page, "settings")
@@ -227,9 +250,12 @@ def settings_problems(page, folder, lab):
     groups = look.see()["groups"]
     look.check("the notebook's profile isn't shown with its file",
                groups[0][1] == "hw" and groups[0][2][0] == ["profile", "act", "Profile test", "from hw/kilojoule.toml"])
+    look.check("the settings to pick from aren't listed",
+               [g[0] for g in groups[1:4]] == ["What calculations show", "Solver and optimizer", "Uncertainty"])
     look.check("the settings file isn't listed with its profile",
-               groups[1][:2] == ["hw/kilojoule.toml", ""] and groups[1][2][0][2] == "Profile test")
+               groups[4][:2] == ["hw/kilojoule.toml", ""] and groups[4][2][0][2] == "Profile test")
     look.check("making your own isn't offered", groups[-1][0] == "No file yet" and [s[2] for s in groups[-1][2]] == ["Make my own…"])
+    pick_problems(page, look)
     own = folder / "config" / "kilojoule.toml"
     look.click("new-own")
     look.until("your own settings file to be listed", lambda seen: "My own settings" in [g[0] for g in seen["groups"]], 30)
@@ -251,7 +277,7 @@ def settings_problems(page, folder, lab):
           shown.content.model.sharedModel.setSource('[profiles.test]\\npreset = "heat transfer"\\nunit = "kSI"\\n');
           await shown.context.save();
         }""")
-        look.until("what's wrong with the file", lambda seen: seen["groups"][1][1] == "1 to look at" and seen["groups"][1][2][0][2] == "Line 3", 30)
+        look.until("what's wrong with the file", lambda seen: seen["groups"][4][1] == "1 to look at" and seen["groups"][4][2][0][2] == "Line 3", 30)
         look.click("profile")  # its profile is on another line now
         try:
             page.wait_for_function("window.kjLab.session.app.shell.currentWidget.content.editor.getCursorPosition().line === 0", timeout=30_000)

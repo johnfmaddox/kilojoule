@@ -261,6 +261,74 @@ def test_the_settings_show_what_applies_and_where_it_is(session, tmp_path):
     assert applied["display.significant_figures"] == "3"
 
 
+def options(session):
+    return {o["key"]: o for group in ask(session, "settings.show")["options"] for o in group["options"]}
+
+
+def test_the_settings_to_pick_from_say_their_value_and_where_its_from(session, tmp_path):
+    file = tmp_path / "kilojoule.toml"
+    file.write_text('[profiles.mine]\n\n[profiles.mine.display]\nshow = "SnruU"\nindex_start = 1\n\n[profiles.mine.solver]\nenabled = true\n')
+    ask(session, "context", folder=str(tmp_path), cells=[])
+    assert ask(session, "settings.show")["options"] == []  # there's no setup() to write one into
+    cells = ["import kilojoule as kj\nkj.setup('thermo', profile='mine', display={'numeric': 'hide'}, uncertainty={'typed': 'exact'})"]
+    ask(session, "context", folder=str(tmp_path), cells=cells)
+    assert [g["id"] for g in ask(session, "settings.show")["options"]] == ["show", "solver", "uncertainty"]
+    offered = options(session)
+
+    def about(key):
+        return [offered[key][k] for k in ("value", "text", "source", "written")]
+
+    assert about("solver.enabled") == [True, "in every cell", "profile", False]
+    assert offered["solver.enabled"]["at"] == {"file": str(file), "line": 7}
+    # what a calculation shows in letters is said in words, by the line the letters are on
+    assert about("display.uncertainty") == ["result,details", "on results, and how it's calculated", "profile", False]
+    assert offered["display.uncertainty"]["at"]["line"] == 3
+    assert about("display.numeric") == ["hide", "hidden", "setup()", True]
+    assert about("uncertainty.typed") == ["exact", "exact", "setup()", True]
+    assert about("solver.time_limit") == [5.0, "5 s", "", False] and offered["solver.time_limit"]["default"] == "5 s"
+    assert not any(o["waiting"] for o in offered.values())
+
+
+def test_a_setting_picked_is_written_into_the_setup_line(session, tmp_path):
+    cells = ["x = 1", "import kilojoule as kj\nkj.setup('thermo',\n         T='degC')  # as the course has it"]
+    put = ask(session, "settings.put", cells=cells, key="display.uncertainty", value="result")
+    assert put == {"cell": 1, "text": "import kilojoule as kj\nkj.setup('thermo',\n         T='degC',\n         "
+                                      'display={"uncertainty": "result"})  # as the course has it'}
+    cells[1] = put["text"]
+    ask(session, "context", folder=str(tmp_path), cells=cells)
+    assert options(session)["display.uncertainty"]["value"] == "result"
+    cells[1] = ask(session, "settings.put", cells=cells, key="solver.enabled", value=True)["text"]
+    cells[1] = ask(session, "settings.put", cells=cells, key="display.uncertainty", value="hide")["text"]
+    assert 'display={"uncertainty": "hide"},\n         solver={"enabled": True})  # as' in cells[1]
+    for key in ("display.uncertainty", "solver.enabled"):  # out again, with nothing left behind
+        cells[1] = ask(session, "settings.put", cells=cells, key=key)["text"]
+    assert cells[1] == "import kilojoule as kj\nkj.setup('thermo',\n         T='degC')  # as the course has it"
+
+    def refused(cell, key="display.uncertainty", value="result"):
+        return editor.respond(session, {"id": 1, "method": "settings.put", "params": {"cells": [cell], "key": key, "value": value}})["error"]
+
+    assert "has no setup() line" in refused("x = 1") and "has no setup() line" in refused("import kilojoule as kj\nkj.setup(units=mine)")
+    assert "from a variable (**)" in refused("import kilojoule as kj\nkj.setup(**mine)")
+    assert "must be 'hide', or any of" in refused(cells[1], value="loud")
+    assert "takes no 'units.system'" in refused(cells[1], key="units.system", value="SI")
+    assert "takes no 'display.nothing'" in refused(cells[1], key="display.nothing")
+
+
+def test_in_a_kernel_a_setting_waits_for_the_setup_cell_to_run_again(kernel_comm):
+    saved = params._snapshot()
+    try:
+        kilojoule.setup("thermo", quiet=True)
+        cells = ["import kilojoule as kj\nkj.setup('thermo', display={'uncertainty': 'result'}, solver={'enabled': False})"]
+        kernel_comm.ask("context", cells=cells)
+        offered = {o["key"]: o for g in kernel_comm.ask("settings.show")["options"] for o in g["options"]}
+        assert offered["display.uncertainty"]["text"] == "nowhere" and offered["display.uncertainty"]["waiting"] == "on results"
+        assert offered["solver.enabled"]["waiting"] is None  # it's what the kernel has
+        kernel_comm.ask("settings.put", cells=cells, key="display.uncertainty", value="hide")
+        assert params["display.uncertainty"] == "hide"  # writing it runs nothing
+    finally:
+        params._restore(saved)
+
+
 def test_a_settings_file_is_checked_completed_and_explained_as_it_is_written(session, tmp_path):
     path = str(tmp_path / "kilojoule.toml")
     found = ask(session, "settings.check", path=path, text="[homework]\nformat = 'word'\n")["findings"]
@@ -490,16 +558,17 @@ def test_a_substances_properties_are_found_shown_looked_up_and_written(kernel_co
         water = found["properties"][0]["id"]
         shown = kernel_comm.ask("properties.show", id=water)
         assert [m["id"] for m in shown["models"]] == ["realfluid", "idealgas"] and shown["head"].startswith("## water")
-        assert shown["forms"]["realfluid"]["count"] == 2 and shown["forms"]["realfluid"]["start"] == ["T", "p"]
+        assert shown["forms"]["realfluid"]["count"] == 2 and shown["forms"]["realfluid"]["start"] == ["temperature", "pressure"]
         assert 'kj.realfluid.Properties("water")' in shown["tail"]
         given = [{"name": "T", "value": "100", "units": "degC"}, {"name": "x", "value": "1", "units": ""}]
         state = kernel_comm.ask("properties.state", id=water, model="realfluid", given=given)
-        assert {"h": "2675.6 kJ/kg"}.items() <= {row["name"]: row["text"] for row in state["rows"]}.items()
+        assert {"specific_enthalpy": "2675.6 kJ/kg"}.items() <= {row["name"]: row["text"] for row in state["rows"]}.items()
         # in the notebook's own name for kiloJoule
         cells = ["import kilojoule as kilo"]
         assert kernel_comm.ask("properties.code", id=water, cells=cells)["text"] == 'water = kilo.realfluid.Properties("water")'
         code = kernel_comm.ask("properties.code", id=water, what="lookup", given=given, find="h", magic=True)
-        assert code["text"].startswith("%%kilojoule\nT_1 = Quantity(100") and code["snippet"].count("${1:1}") == 1
+        assert code["text"].startswith("%%kilojoule\nT_1 = Quantity(100") and code["text"].endswith("h_1 = water.specific_enthalpy(temperature=T_1, quality=x_1)")
+        assert code["snippet"].count("${1:1}") == 1
         kernel_comm.receive({"content": {"data": {"id": 3, "method": "properties.show", "params": {"id": "substance:none"}}}})
         assert "no properties for" in kernel_comm.sent[-1]["error"]
     finally:
@@ -522,7 +591,7 @@ def test_a_plot_is_found_shown_drawn_and_written(kernel_comm):
         assert not snippet["draws"] and snippet["fields"] == [] and snippet["example"] and snippet["picture"].startswith("data:image")
         # in a kernel the notebook's states are read: one it doesn't have is named
         drawn = kernel_comm.ask("plots.draw", id="Ts", values={"states": "9"})
-        assert drawn["picture"].startswith("data:image/png;base64,") and drawn["message"] == "The states table has no s and T for 9 yet."
+        assert drawn["picture"].startswith("data:image/png;base64,") and drawn["message"] == "The states table has no specific entropy and temperature for 9 yet."
         assert "no fluid named" in kernel_comm.ask("plots.draw", id="Ts", values={"fluid": "unobtainium"})["message"]
         cells = ["import kilojoule as kilo\nwater = kilo.realfluid.Properties('Water')"]
         code = kernel_comm.ask("plots.code", id="hs", values={"states": "1, 2"}, cells=cells)["cells"]

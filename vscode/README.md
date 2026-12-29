@@ -25,7 +25,7 @@ Search [kiloJoule](https://github.com/johnfmaddox/kilojoule)'s formulas, snippet
 ![The Homework view beside a notebook: the course's files are up to date, 3 of 3 answers are right, and the files to turn in are made](images/homework.png)
 
 - **Turn in homework:** the **Homework** view gets a course's software and latest files, checks a notebook's answers, and makes the files to turn in, your hand work among them. Each step is a command that runs in the terminal, with a mark that says whether it's done or out of date, and **Run all** does the ones that aren't.
-- **See and edit the settings:** the **Settings** view shows the profile a notebook uses, each setting that isn't at its default, and the `kilojoule.toml` file and line it comes from. As you edit one of these files, mistakes are underlined, and Ctrl+Space lists what can go there.
+- **See and edit the settings:** the **Settings** view shows the profile a notebook uses and the `kilojoule.toml` files it reads. Pick what calculations show, how the solver works and where uncertainty is shown from lists, and the choice is written into the notebook's `setup()` line. As you edit one of these files, mistakes are underlined, and Ctrl+Space lists what can go there.
 - **Keep it in view:** drag the kiloJoule icon to the secondary side bar or the bottom panel, or use **Open Formulas in a Window** (or the same for the snippets, figures, properties or plots) for a floating window that stays on top.
 
 ## What it needs

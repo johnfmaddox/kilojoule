@@ -70,16 +70,16 @@ ul.kj-choices li[aria-selected="true"] { color: var(--jp-ui-inverse-font-color1)
 .kj-steps ul { list-style: none; margin: 0; padding: 0; }
 .kj-steps li { display: flex; align-items: center; }
 .kj-steps li:hover { background: var(--jp-layout-color2); }
-.kj-steps button.kj-step { flex: 1 1 auto; min-width: 0; height: auto; min-height: 26px; padding: 2px 12px 2px 20px;
-  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; text-align: left; white-space: nowrap;
+.kj-steps button.kj-step { flex: 1 1 auto; min-width: 0; height: auto; min-height: 26px; padding: 2px 12px 2px calc(28px + 1.1em);
+  position: relative; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; text-align: left; white-space: nowrap;
   color: inherit; background: none; border-color: transparent; border-radius: 0; }
-/* a note that doesn't fit beside its step goes under it, whole */
+/* a note that doesn't fit beside its step goes under it, whole, in line with its name */
 .kj-steps .kj-step .kj-note { flex: 1 1 9em; white-space: normal; overflow-wrap: anywhere; }
 .kj-steps button.kj-step:hover { background: none; }
 .kj-steps .kj-step .kj-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .kj-steps .kj-clear { margin-right: 6px; }
 /* how a step stands: a mark before its name */
-.kj-steps .kj-state { flex: none; width: 1.1em; text-align: center; font-weight: 600; }
+.kj-steps .kj-state { position: absolute; left: 20px; width: 1.1em; text-align: center; font-weight: 600; }
 .kj-steps .kj-state::before { content: "\203A"; color: var(--jp-ui-font-color2); }
 .kj-steps [data-state="done"] .kj-state::before { content: "\2713"; color: var(--jp-success-color1); }
 .kj-steps [data-state="look"] .kj-state::before { content: "!"; color: var(--jp-warn-color1); }

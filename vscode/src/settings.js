@@ -71,9 +71,42 @@ class Settings {
       case "setup-line": return document && showSetup(document);
       case "insert-setup": return this.session.insertSetup();
       case "make": return this.make(act.file, act.own);
+      case "choose": return this.choose(act, document);
+      case "put": return document && this.put(act, document);
       case "choose-python": return vscode.commands.executeCommand("kilojoule.choosePython");
     }
     return undefined;
+  }
+
+  /**
+   * Pick a setting's value from a list, and do what the pick says
+   * @param {{title?: string, now?: string, items?: {label: string, detail: string, current: boolean, act: {do: string}}[]}} act
+   * @param {vscode.NotebookDocument | undefined} document
+   */
+  async choose({ title, now, items = [] }, document) {
+    const picked = await vscode.window.showQuickPick(
+      items.map((item) => ({ label: item.label, description: item.current ? "now" : "", detail: item.detail, item })),
+      { title, placeHolder: `Now: ${now}` });
+    if (picked && !picked.item.current) await this.act(picked.item.act, document);
+  }
+
+  /** Write a setting into the notebook's setup() line @param {{key?: string, value?: any}} act @param {vscode.NotebookDocument} document */
+  async put({ key, value }, document) {
+    const cells = document.getCells().filter((c) => c.kind === vscode.NotebookCellKind.Code);
+    try {
+      const { cell, text } = await this.kilojoule.ask("settings.put", { cells: cells.map((c) => c.document.getText()), key, value });
+      const changed = cells[cell];
+      if (text === changed.document.getText()) return;
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(changed.document.uri, new vscode.Range(0, 0, changed.document.lineCount, 0), text);
+      if (!(await vscode.workspace.applyEdit(edit))) throw new Error("The notebook can't be edited.");
+      // (not waited for: the list is drawn again meanwhile)
+      vscode.window.showInformationMessage("It's in the notebook's setup() line now, and applies when that cell runs again.", "Run the Cell")
+        .then((yes) => yes && vscode.commands.executeCommand("notebook.cell.execute",
+          { ranges: [{ start: changed.index, end: changed.index + 1 }], document: document.uri }));
+    } catch (error) {
+      vscode.window.showErrorMessage(`The setting couldn't be changed: ${error?.message ?? error}`);
+    }
   }
 
   /** Write a new settings file and open it @param {string} file @param {boolean} own */

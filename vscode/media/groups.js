@@ -254,7 +254,8 @@
    */
   function settingsGroups(now, { notebook, folder }) {
     const groups = now.files.map(fileGroup);
-    if (notebook) groups.unshift(setupGroup(notebook, now.notebook));
+    const offered = (notebook && now.options) || []; // (an older kiloJoule has none to offer)
+    if (notebook) groups.unshift(setupGroup(notebook, now.notebook, offered), ...offered.map((group) => optionGroup(group, now.notebook)));
     /** @type {Step[]} */
     const missing = [];
     if (folder && !now.files.some((f) => !f.own))
@@ -268,8 +269,45 @@
     return groups;
   }
 
-  /** What the notebook's setup() line gives it @param {string} file the notebook's @param {any} now @returns {Group} */
-  function setupGroup(file, now) {
+  /** Where a setting is from @param {string} source @param {any} now the notebook's setup() */
+  const from = (source, now) => (source === "profile" ? `the profile \`${now.profile}\`` : source === "preset" ? `the preset \`${now.preset}\``
+    : source === "setup()" ? "the notebook's `setup()`" : source || "kiloJoule");
+
+  /**
+   * Settings to pick a value for, from a list: what's picked is written into the notebook's setup() line
+   * @param {any} group one of settings.show's options @param {any} now the notebook's setup() @returns {Group}
+   */
+  function optionGroup(group, now) {
+    return { id: `options:${group.id}`, label: group.label, steps: group.options.map((o) => {
+      const short = { profile: `profile ${now.profile}`, preset: `preset ${now.preset}` }[o.source] ?? o.source;
+      /** @type {{label: string, detail: string, current: boolean, act: Act}[]} */
+      const items = o.choices.map((c) => ({ label: capital(c.label), detail: c.detail,
+        current: o.waiting ? c.label === o.waiting : c.value === o.value, act: { do: "put", key: o.key, value: c.value } }));
+      if (o.written) items.push({ label: "Take it out of setup()", detail: "What the profile, your own settings or kiloJoule gives applies again", current: false,
+        act: { do: "put", key: o.key, value: null } });
+      if (o.at) items.push({ label: `Go to ${base(o.at.file)}`, detail: `Where ${plain(from(o.source, now))} sets it`, current: false,
+        act: { do: "show", file: o.at.file, line: o.at.line } });
+      return {
+        id: `option:${o.key}`, label: o.label, icon: o.source ? "symbol-property" : "circle-small",
+        ...(o.waiting ? { state: "stale", note: `${o.waiting}, once setup() runs again` } : { note: short ? `${o.text} · ${short}` : o.text }),
+        tooltip: `${escaped(capital(o.doc))}\n\nFrom ${from(o.source, now)}${o.source ? `; kiloJoule's own is: ${escaped(o.default)}` : ""}. Click to change it for this notebook.\n\n\`${o.key}\``,
+        act: { do: "choose", title: o.label, now: o.waiting ?? o.text, items },
+      };
+    }) };
+  }
+
+  /** @param {string} text */
+  const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+  /** @param {string} text */
+  const plain = (text) => text.replaceAll("`", "");
+
+  /**
+   * What the notebook's setup() line gives it
+   * @param {string} file the notebook's @param {any} now @param {any[]} offered the groups of settings listed after it @returns {Group}
+   */
+  function setupGroup(file, now, offered) {
+    const listed = new Set(offered.flatMap((group) => group.options.map((o) => o.key)));
+    if (listed.size) listed.add("display.show"); // the same thing in letters
     /** @type {Step[]} */
     const steps = [];
     /** @type {Act} */
@@ -287,10 +325,9 @@
           : { id: "profile", label: `Profile ${now.profile}`, state: "look", note: "no settings file here defines it",
             tooltip: "`setup()` warns, and goes on with the preset's defaults. Click to see the line.", act: setup });
       for (const { key, value, doc, source, at } of now.applied)
-        steps.push({ id: `set:${key}`, label: key, icon: "symbol-property", note: value,
-          tooltip: `${doc}\n\nFrom ${source === "profile" ? `the profile \`${now.profile}\`` : source === "preset" ? `the preset \`${now.preset}\``
-            : source === "setup()" ? "the notebook's `setup()`" : source || "kiloJoule"}.`,
-          act: at ? show(at) : setup });
+        if (!listed.has(key)) steps.push({ id: `set:${key}`, label: key, icon: "symbol-property", note: value,
+          tooltip: `${doc}\n\nFrom ${from(source, now)}.`, act: at ? show(at) : setup });
+      if (!steps.length) steps.push({ id: "setup", label: "setup()", icon: "symbol-property", note: "nothing else changed", act: setup });
     }
     return { id: "notebook", label: "This notebook", note: base(file, ".ipynb"), tooltip: file, steps };
   }

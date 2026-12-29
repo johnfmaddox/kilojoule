@@ -54,7 +54,7 @@ PICTURES = {
     "formulas": {
         "notebook": "Rod in crossflow.ipynb", "preset": "heat transfer", "show": 2, "wider": 9,
         "cells": ['air = kj.realfluid.Properties("air")\nD = Quantity(25, "mm")\nV = Quantity(6, "m/s")\nT_f = Quantity(60, "degC")\np_atm = Quantity(1, "atm")',
-                  '%%kilojoule\nRe_D = (V*D/air.nu(T=T_f, p=p_atm)).to("")\nPr = air.Pr(T=T_f, p=p_atm)',
+                  '%%kilojoule\nRe_D = (V*D/air.kinematic_viscosity(temperature=T_f, pressure=p_atm)).to("")\nPr = air.prandtl_number(temperature=T_f, pressure=p_atm)',
                   "%%kilojoule\n# Churchill–Bernstein, from Churchill and Bernstein (1977)\nNubar_D = kj.formulas.churchill_bernstein(\n"
                   "    Re_D=Re_D,  # Reynolds number\n    Pr=Pr,      # Prandtl number\n)"],
         "use": """
@@ -67,12 +67,12 @@ PICTURES = {
     "properties": {
         "notebook": "Steam turbine.ipynb", "preset": "thermo", "show": 1, "wider": 9,
         "cells": ['water = kj.realfluid.Properties("water")',
-                  '%%kilojoule\np_1 = Quantity(3000, "kPa")\nT_1 = Quantity(400, "degC")\nh_1 = water.h(p=p_1, T=T_1)'],
+                  '%%kilojoule\np_1 = Quantity(3000, "kPa")\nT_1 = Quantity(400, "degC")\nh_1 = water.specific_enthalpy(pressure=p_1, temperature=T_1)'],
         "use": """
           type($("words"), "water");
           await wait("water", () => $("about").textContent.includes("7732-18-5") && $("rows").querySelector("input"));
-          choose($("rows").querySelectorAll("select")[0], "p");
-          choose($("rows").querySelectorAll("select")[1], "T");
+          choose($("rows").querySelectorAll("select")[0], "pressure");
+          choose($("rows").querySelectorAll("select")[1], "temperature");
           type($("rows").querySelectorAll("input")[0], "3000");
           type($("rows").querySelectorAll("input")[2], "400");
           choose($("what"), "lookup");
@@ -82,10 +82,10 @@ PICTURES = {
     },
     "plots": {
         "notebook": "Rankine cycle.ipynb", "preset": "thermo", "show": 2, "wider": 9,
-        "cells": ["water = kj.realfluid.Properties('Water')\np[1], x[1] = Quantity(10, 'kPa'), 0\nkj.states.fix(1, water)\n"
-                  "p[2], s[2] = Quantity(3000, 'kPa'), s[1]\nkj.states.fix(2, water)\n"
-                  "p[3], T[3] = p[2], Quantity(400, 'degC')\nkj.states.fix(3, water)\n"
-                  "p[4], s[4] = p[1], s[3]\nkj.states.fix(4, water)\nkj.states.display()",
+        "cells": ["water = kj.realfluid.Properties('Water')\npressure[1], quality[1] = Quantity(10, 'kPa'), 0\nkj.states.fix(1, water)\n"
+                  "pressure[2], specific_entropy[2] = Quantity(3000, 'kPa'), specific_entropy[1]\nkj.states.fix(2, water)\n"
+                  "pressure[3], temperature[3] = pressure[2], Quantity(400, 'degC')\nkj.states.fix(3, water)\n"
+                  "pressure[4], specific_entropy[4] = pressure[1], specific_entropy[3]\nkj.states.fix(4, water)\nkj.states.display()",
                   "Ts = water.Ts_diagram()\nfor i in [1, 2, 3, 4]:\n    Ts.plot_state(kj.states[i])"],
         "use": """
           await wait("the T-s diagram", () => $("options").querySelector('[data-field="states"]'));
@@ -96,10 +96,11 @@ PICTURES = {
     },
     "snippets": {
         "notebook": "Rankine cycle, drawn.ipynb", "preset": "thermo", "show": 2, "wider": 9,
-        "cells": ["water = kj.realfluid.Properties('Water')\np[1], x[1] = Quantity(10, 'kPa'), 0\nkj.states.fix(1, water)\n"
-                  "p[2], s[2] = Quantity(3000, 'kPa'), s[1]\nkj.states.fix(2, water)\n"
-                  "p[3], T[3] = p[2], Quantity(400, 'degC')\nkj.states.fix(3, water)\n"
-                  "p[4], h[4] = p[1], h[3] - 0.85*(h[3] - water.h(p=p[1], s=s[3]))\nkj.states.fix(4, water)\nkj.states.display()",
+        "cells": ["water = kj.realfluid.Properties('Water')\npressure[1], quality[1] = Quantity(10, 'kPa'), 0\nkj.states.fix(1, water)\n"
+                  "pressure[2], specific_entropy[2] = Quantity(3000, 'kPa'), specific_entropy[1]\nkj.states.fix(2, water)\n"
+                  "pressure[3], temperature[3] = pressure[2], Quantity(400, 'degC')\nkj.states.fix(3, water)\n"
+                  "h_4s = water.specific_enthalpy(pressure=pressure[1], specific_entropy=specific_entropy[3])\n"
+                  "pressure[4], specific_enthalpy[4] = pressure[1], specific_enthalpy[3] - 0.85*(specific_enthalpy[3] - h_4s)\nkj.states.fix(4, water)\nkj.states.display()",
                   "Ts = water.Ts_diagram()\nfor i in [1, 2, 3, 4]:\n    Ts.plot_state(kj.states[i])\n"
                   "Ts.plot_process(kj.states[1], kj.states[2], path='isentropic')\n"
                   "Ts.plot_process(kj.states[2], kj.states[3], path='isobaric')\n"

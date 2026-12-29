@@ -49,6 +49,9 @@
   });
   const { state, $, el, drawn, find, save } = page;
 
+  /** A property's full name, which can break after an underscore where there's little room */
+  const long = (name) => name.split(/(?<=_)/).flatMap((part, i) => (i ? [el("wbr"), part] : [part]));
+
   /** The model whose properties are shown: the one chosen for this substance, or its first */
   const model = () => (item.models.some((m) => m.id === state.models[item.id]) ? state.models[item.id] : item.models[0].id);
   const form = () => item.forms[model()];
@@ -112,7 +115,7 @@
     $("values").replaceChildren(
       ...(message ? [el("p", { class: "error" }, message)] : []),
       ...(found.length ? [el("table", {}, ...found.map((r) => el("tr", { class: r.given ? "given" : "" },
-        el("th", { scope: "row", title: r.words }, r.name), el("td", {}, r.text), el("td", { class: "words" }, r.words))))] : []),
+        el("th", { scope: "row", title: r.words }, ...long(r.name)), el("td", { class: "symbol" }, r.symbol ?? ""), el("td", { class: "value" }, r.text))))] : []),
       ...(source ? [drawn(source, { class: "sources" })] : []));
   }
 

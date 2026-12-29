@@ -112,7 +112,7 @@ Type a name, a formula or a CAS number (`water`, `R134a`, `CO2`, `7732-18-5`), o
 
 The one you pick shows what it is, code that uses it, and where its values come from. For a substance with both, **as** chooses between the real fluid and the ideal gas.
 
-**To look up a state in the view**, choose the properties you know, type their values and units, and press **Look up** (or Enter). A fluid takes two of `T`, `p`, `x`, `v`, `h`, `s`, `u` and `rho`. An ideal gas takes a temperature, and a pressure for what depends on it. A liquid, a solid or a surface takes a temperature. Humid air takes three: its pressure `p`, which starts at 1 atm, and two of `T`, `rel_hum`, `omega`, `T_wb`, `T_dp` and `h`. The table under it lists each property at that state, in the notebook's units. A state that can't be, or units that don't fit, are said there.
+**To look up a state in the view**, choose the properties you know, type their values and units, and press **Look up** (or Enter). A fluid takes two of `temperature`, `pressure`, `quality`, `density` and the specific volume, enthalpy, entropy and internal energy. An ideal gas takes a temperature, and a pressure for what depends on it. A liquid, a solid or a surface takes a temperature. Humid air takes three: its `pressure`, which starts at 1 atm, and two of its others, such as `temperature` and `relative_humidity`. The table under it lists each property at that state by its full name, its [symbol](nomenclature.md) in the course, and its value in the notebook's units. A state that can't be, or units that don't fit, are said there.
 
 **insert** chooses what the buttons put in the notebook:
 
@@ -120,6 +120,8 @@ The one you pick shows what it is, code that uses it, and where its values come 
 |---|---|
 | **the line that loads its properties** | `water = kj.realfluid.Properties("water")`, with the name a part to change |
 | **a property at the state below** | the values you typed, each on a line, then the property under **find** looked up from them: `h_1 = water.specific_enthalpy(temperature=T_1, quality=x_1)` |
+
+The lookup has each property's full name. The variables that hold the values are named by the course's symbols.
 
 Humid air's lookup gives the pressure with the state, `humid_air.humidity_ratio(temperature=T_1, relative_humidity=phi_1, pressure=p_1)`. Clear the pressure's value to leave it out, and the lookup is at the pressure the properties were loaded with.
 
@@ -142,7 +144,7 @@ For the first two, type what to draw in the boxes above the buttons, and press *
 | **fluid**, **substance** | a name or formula, as the [Properties](#finding-a-substances-properties) view lists them. A gas only NASA has is drawn as an ideal gas |
 | **states** | the IDs of states in the notebook's states table to mark: `1, 2, 3` |
 | **pressure** | a value with its units, `85 kPa`: the psychrometric chart's, or the pressure a fluid's property is plotted at |
-| **property** | a property's short name: `k`, `c_p`, `mu`, `emissivity` |
+| **property** | a property's name, `thermal_conductivity`, or its symbol, `k`. The code has the full name |
 | **from**, **to**, **units** | the temperatures to plot over. Left blank, the plot covers where the property's values start and end |
 
 What can't be drawn is said under the button: a fluid kiloJoule doesn't have, a property the material doesn't have, a range that runs backward.
@@ -184,7 +186,21 @@ To get a course's files the first time, choose **Clone the Course's Files** in t
 
 ## Settings files
 
-Open **Settings** at the bottom of the side bar. It shows which profile the notebook uses, each setting that isn't at its default, and what each `kilojoule.toml` above it sets. Click a line to go to it in its file.
+Open **Settings** at the bottom of the side bar. It shows which profile the notebook uses, the settings to pick a value for, and what each `kilojoule.toml` above the notebook sets.
+
+**To change a setting for this notebook**, click it and pick from the list. The groups are:
+
+| Group | What's in it |
+|---|---|
+| **What calculations show** | the [stages of a calculation](calculations.md): the symbolic equation, the numbers substituted and the result; significant figures; how vectors are written |
+| **Solver and optimizer** | whether [the solver](solver.md) works in every cell, its method and its time limit, where the solution is written, and how [the optimizer](optimizer.md) searches |
+| **Uncertainty** | where [uncertainties](uncertainty.md) are shown, how they're written and how uncertain digits are colored, and which values have one: typed numbers, property values, correlations, a differential equation's solution |
+
+Beside each is its value now and what gives it: `setup()`, the profile, or your own file. What you pick is written into the notebook's `setup()` line, and it applies when that cell runs again, which the message offers to do. `setup()` empties the states and processes tables, so run the cells below it again too. The list also has **Take it out of setup()**, for a setting written there, and a way to the file and line, for one that's from a file.
+
+A `setup()` line whose arguments are worked out as the notebook runs, such as `kj.setup(**mine)`, has to be changed by hand.
+
+**This notebook** lists the profile and any other setting that isn't at its default. Click a line there, or under a file, to go to it.
 
 A line with a yellow triangle or a red cross has something wrong with it, and pointing at it says what. **Make my own…** starts a settings file of your own, for how results look in every notebook, and **Open My Settings File** in the command palette opens it.
 

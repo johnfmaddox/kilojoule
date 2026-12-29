@@ -1,0 +1,141 @@
+"""The settings an editor's Settings view offers, in words
+
+Everything :data:`kilojoule.params` holds can be set in a settings file or
+in ``setup()``. These are the ones a notebook changes most: what a
+calculation shows, how the solver works and how uncertainty is followed,
+each with the choices to pick from.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass(frozen=True)
+class Choice:
+    """A value an option can have
+
+    :ivar value: the value, as ``setup()`` takes it
+    :ivar label: it in words, short enough to go beside the option's name
+    :ivar detail: more of what it does, if the label doesn't say it all
+    """
+
+    value: Any
+    label: str
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class Option:
+    """A setting the view offers
+
+    :ivar key: its name in :data:`kilojoule.params`
+    :ivar label: what it's called in the view
+    :ivar choices: the values to pick from. A setting that takes a number
+        can have another, from a settings file
+    :ivar units: what follows a number that isn't one of the choices
+    """
+
+    key: str
+    label: str
+    choices: tuple[Choice, ...]
+    units: str = ""
+
+    def text(self, value: Any) -> str:
+        """A value in words
+
+        :param value: the setting's value
+        :returns: its choice's label, or the value itself
+        """
+        from . import toml_text
+
+        found = next((c.label for c in self.choices if type(c.value) is type(value) and c.value == value), None)
+        if found is not None:
+            return found
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return f"{value:g}{self.units}"
+        return toml_text(value)
+
+
+def _numbers(*values, units=""):
+    return tuple(Choice(v, f"{v:g}{units}") for v in values)
+
+
+_METHODS = (Choice("auto", "symbolic, then numeric", "Numerically only where there's no symbolic solution"),
+            Choice("symbolic", "symbolic only"), Choice("numeric", "numeric only"))
+
+#: the view's groups: an id, a heading, and the options under it
+GROUPS = (
+    ("show", "What calculations show", (
+        Option("display.symbolic", "Symbolic equation", (
+            Choice("steps", "with its steps", "As written, with the steps of an integral or of a differential equation's solution"),
+            Choice("line", "as written"),
+            Choice("hide", "hidden"))),
+        Option("display.numeric", "Numbers substituted", (
+            Choice("factors", "with conversion factors", "Unit conversions are written as factors equal to one"),
+            Choice("values", "values only"),
+            Choice("hide", "hidden"))),
+        Option("display.result", "Result", (Choice("show", "shown"), Choice("hide", "hidden"))),
+        Option("display.significant_figures", "Significant figures", (
+            Choice("auto", "as its uncertainty allows", "Rounded where the uncertainty is; an exact value has 5"), *_numbers(3, 4, 5, 6))),
+        Option("display.table_significant_figures", "Significant figures in tables", _numbers(3, 4, 5, 6)),
+        Option("display.vectors", "Vectors and matrices", (
+            Choice("plain", "plain"), Choice("bold", "bold"),
+            Choice("arrow", "with an arrow", "An arrow over a vector, and a matrix in bold"))),
+        Option("display.index_start", "First index of an array", (
+            Choice(0, "0, as in the code"), Choice(1, "1, as in most textbooks", "Only what's shown changes, not the code"))),
+    )),
+    ("solver", "Solver and optimizer", (
+        Option("solver.enabled", "Solve for unknowns", (
+            Choice(False, "only where a cell asks", "In cells that start with %%kilojoule --solve"),
+            Choice(True, "in every cell", "A cell that starts with %%kilojoule --no-solve is left as it is"))),
+        Option("solver.method", "Solver's method", _METHODS),
+        Option("solver.solved_lines", "Solution", (
+            Choice("in report", "after the solver's report", "The equations stay in symbols where they are"),
+            Choice("in place", "in the equations", "Each is drawn again where it is, with the values, in an earlier cell's output too"))),
+        Option("solver.time_limit", "Time for a symbolic solution", _numbers(2.0, 5.0, 15.0, 60.0, units=" s"), " s"),
+        Option("styles.mark_resolved", "Values found", (
+            Choice(False, "not marked"),
+            Choice(True, "marked", "A check under what the solver found, a diamond under what the optimizer picked"))),
+        Option("optimize.method", "Optimizer's method", (
+            Choice("auto", "symbolic, or numeric", "Symbolically where the objective is a formula in the design variables"),
+            *_METHODS[1:])),
+        Option("optimize.grid_points", "Optimizer's first search", _numbers(21, 41, 81, units=" points"), " points"),
+    )),
+    ("uncertainty", "Uncertainty", (
+        Option("display.uncertainty", "Shown", (
+            Choice("hide", "nowhere"),
+            Choice("result", "on results"),
+            Choice("terms,result", "on results and the values substituted"),
+            Choice("result,details", "on results, and how it's calculated"),
+            Choice("terms,result,details", "everywhere, and how it's calculated"))),
+        Option("display.uncertainty_form", "Written as", (
+            Choice("absolute", "an amount", "(2.50 ± 0.01) m"), Choice("relative", "a percentage", "2.50 m ± 0.4 %"))),
+        Option("display.uncertainty_digits", "Digits", _numbers(1, 2)),
+        Option("display.digit_style", "Uncertain digits", (
+            Choice("matched", "in the color of their ±", "Gray for the inputs' uncertainty, orange for a correlation's own"),
+            Choice("correlation", "in color where only a correlation's", "The other uncertain digits are plain, and their ± gray"),
+            Choice("plus-minus", "plain, with each ± in color"),
+            Choice("fade", "lighter the less certain they are"),
+            Choice("underline", "underlined where only a correlation's"),
+            Choice("plain", "plain", "Each ± is gray"))),
+        Option("uncertainty.typed", "A number typed with a decimal point", (
+            Choice("last digit", "± 1 in its last digit", "2.5 is ± 0.1"),
+            Choice("half digit", "± half of its last digit", "2.5 is ± 0.05"),
+            Choice("GUM", "its rounding's standard uncertainty", "2.5 is ± 0.029: a digit over √12"),
+            Choice("exact", "exact"))),
+        Option("uncertainty.properties", "A property value", (
+            Choice(True, "as its source reports", "kiloJoule's estimate where the source gives none"),
+            Choice(False, "exact"))),
+        Option("uncertainty.correlations", "A correlation's own", (
+            Choice("separate", "a ± of its own", "After that of the values put in it, which alone rounds the result"),
+            Choice("combined", "in one ± with the rest"),
+            Choice("off", "left out", "A correlation's result is uncertain only as its inputs are"))),
+        Option("uncertainty.slow", "A differential equation's solution", (
+            Choice(True, "found by solving again", "And that of a function a formula gives"),
+            Choice(False, "exact, which is faster", "And a function a formula gives"))),
+        Option("uncertainty.track", "Carried through calculations", (
+            Choice(True, "yes"), Choice(False, "no, every value is exact"))),
+    )),
+)

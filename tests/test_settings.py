@@ -87,6 +87,50 @@ def test_a_convention_a_file_above_defines_is_known(course):
     assert found(inner, "[profiles.a]\nconvention = 'mine'\n") == []
 
 
+def test_the_settings_to_pick_from_are_ones_kilojoule_has():
+    from kilojoule import params
+    from kilojoule.settings._options import GROUPS
+
+    options = [option for *_, listed in GROUPS for option in listed]
+    assert len({o.key for o in options}) == len(options)
+    for option in options:
+        parameter, default = params._parameters[option.key], params._default(option.key)
+        assert any(type(c.value) is type(default) and c.value == default for c in option.choices), option.key
+        assert len({c.label for c in option.choices}) == len(option.choices), option.key
+        for choice in option.choices:
+            assert parameter.check(choice.value) == choice.value and option.text(choice.value) == choice.label
+
+
+@pytest.mark.parametrize("call, added, removed", [
+    ("setup()", 'setup(display={"vectors": "bold"})', "setup()"),
+    ("setup('thermo')", "setup('thermo', display={\"vectors\": \"bold\"})", "setup('thermo')"),
+    ("setup('thermo', display=None)", "setup('thermo', display={\"vectors\": \"bold\"})", "setup('thermo', display=None)"),
+    ("setup(display={'vectors': 'arrow'}, T='K')", "setup(display={'vectors': \"bold\"}, T='K')", "setup(T='K')"),
+    ("setup(display={'show': 'SNr', 'vectors': 'arrow',})", "setup(display={'show': 'SNr', 'vectors': \"bold\",})", "setup(display={'show': 'SNr',})"),
+    # a comment stays with what it's about, and a line that's no longer needed goes
+    ("setup(\n    'thermo',  # é, ±\n)", "setup(\n    'thermo',  # é, ±\n    display={\"vectors\": \"bold\"},\n)", "setup(\n    'thermo',  # é, ±\n)"),
+    ("setup(\n    'thermo'  # no, comma\n)", "setup(\n    'thermo',  # no, comma\n    display={\"vectors\": \"bold\"}\n)", "setup(\n    'thermo'  # no, comma\n)"),
+    ("setup(display={\n    'show': 'SNr',  # é\n    'vectors': 'arrow',  # mine\n})", "setup(display={\n    'show': 'SNr',  # é\n    'vectors': \"bold\",  # mine\n})",
+     "setup(display={\n    'show': 'SNr',  # é\n})"),
+    ("setup(display={'show': 'SNr',\n    'vectors': 'arrow'})", "setup(display={'show': 'SNr',\n    'vectors': \"bold\"})", "setup(display={'show': 'SNr'})"),
+    ("setup(display={'show': 'SNr',  # é\n    'vectors': 'arrow'})", "setup(display={'show': 'SNr',  # é\n    'vectors': \"bold\"})",
+     "setup(display={'show': 'SNr',  # é\n    })"),
+    ("setup(\r\n    'thermo',\r\n)", "setup(\r\n    'thermo',\r\n    display={\"vectors\": \"bold\"},\r\n)", "setup(\r\n    'thermo',\r\n)"),
+])
+def test_a_setting_goes_into_a_setup_call_and_comes_out_of_it(call, added, removed):
+    import ast
+
+    from kilojoule.settings import _setup_call
+
+    def put(value):
+        text = f"µ = 1; {call}  # after"
+        return _setup_call.put(text, ast.parse(text).body[1].value, "display.vectors", value)
+
+    assert put("bold") == f"µ = 1; {added}  # after"
+    assert put(None) == f"µ = 1; {removed}  # after"
+    ast.parse(added), ast.parse(removed)
+
+
 def test_the_templates_have_nothing_wrong(course, own):
     assert found(course, settings.template()) == []
     assert found(own, settings.template(own=True)) == []

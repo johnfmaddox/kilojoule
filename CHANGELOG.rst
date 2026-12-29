@@ -312,7 +312,10 @@ makes them with ``--write`` (docs/migrating.md).
   ``kilojoule[widgets]``.
 - Extensions for VS Code, one for everyone and one for instructors, and
   for JupyterLab, with views for formulas, snippets, properties, plots,
-  figures, homework and settings.
+  figures, homework and settings. The Properties and Plots views insert
+  properties' full names. What calculations show, the solver and
+  uncertainty are picked from lists in the Settings view, which writes
+  them into ``setup()``.
 - ``export_pdf()`` and ``export_html()`` can add pages of hand work, and
   ``export_pdf()`` headers and footers. ``export_html(embed_images=True)``
   makes one file to send. A PDF is built beside the notebook and replaces

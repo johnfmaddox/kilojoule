@@ -79,7 +79,11 @@ The steps run with the Python of the notebook's kernel, so they check with the k
 
 ## Settings files
 
-**Settings** shows which profile the notebook's `setup()` line names and the file it's from, each setting that isn't at its default, and what each `kilojoule.toml` above the notebook sets, with what's wrong in one listed first. Click a line to open its file there. **Make one for this folder…** and **Make my own…** write a file to start from, never over one that's there. See [Settings files](settings.md).
+**Settings** shows which profile the notebook's `setup()` line names and the file it's from, and what each `kilojoule.toml` above the notebook sets, with what's wrong in one listed first. Click a line to open its file there.
+
+Between them are the settings to pick a value for: **What calculations show**, **Solver and optimizer** and **Uncertainty**, as [in VS Code](editor.md#settings-files). Click one and pick from the list. What you pick is written into the `setup()` line, and the setting says so until that cell runs again. **Run the cell**, in the message above the list, does that.
+
+**Make one for this folder…** and **Make my own…** write a file to start from, never over one that's there. See [Settings files](settings.md).
 
 Your own settings file is outside the folder JupyterLab shows, unless JupyterLab was started in your home folder. The view says where it is, to open in another editor.
 
@@ -89,7 +93,7 @@ Your own settings file is outside the folder JupyterLab shows, unless JupyterLab
 - **A list to pick from changes the code as you go.** VS Code shows the list and writes the choice when you accept one. Here the arrow keys write each choice in turn.
 - **A step's output is under the list**, not in a terminal: JupyterLab may have none (a hub can turn them off), and the kernel has the right Python.
 - **No Set up the software step.** JupyterLab is running in the course's software already. To update it, stop JupyterLab, run `uv sync` in the course folder, and start it again (`uv run jupyter lab` does both).
-- **The settings shown are the kernel's.** **This notebook** lists what the notebook's `setup()` changed once that cell has run. Before that, it shows the profile the line names and nothing set. VS Code works them out from the line itself.
+- **The settings shown are the kernel's.** A setting's value is the one the kernel has now, and one written in `setup()` since that cell ran is marked as waiting. Before the cell has run at all, settings are at their defaults. VS Code works them out from the line itself.
 - **A settings file isn't checked as you type.** What's wrong with it is listed in **Settings** when you save it. Completion and hovering in the file aren't here.
 - **Files to turn in are what the course takes** (`[homework] format`). There's no setting of your own for it here.
 - **A restarted kernel** is asked again by itself. **Try again**, in a view's message, asks again by hand.

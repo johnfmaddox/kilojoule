@@ -11,7 +11,8 @@ A notebook reads every `kilojoule.toml` above it, the nearest first and your own
 
 [kiloJoule's extension](editor.md) has a **Settings** view, which shows:
 
-- **This notebook:** the profile it names, and each setting that isn't at its default. Click one to go to the line that sets it.
+- **This notebook:** the profile it names, and other settings that aren't at their defaults. Click one to go to the line that sets it.
+- **What calculations show**, **Solver and optimizer** and **Uncertainty:** the settings to change most often, each with its value and what gives it. Click one to pick another value, which is written into the notebook's `setup()` line ([more](editor.md#settings-files)).
 - **Each file that applies**, with what it sets. A yellow triangle or a red cross marks a line with something wrong, and a crossed circle a section that does nothing where it is.
 - **Make one for this folder…** and **Make my own…**, when there's no such file yet. The new file has the usual settings in it, explained, with `#` in front of those to turn on.
 
@@ -86,6 +87,6 @@ significant_figures = 4
 > [!warning]
 > In a course's file these sections do nothing at the top level, other than `[nomenclature]`, which `kj.setup()` reads from a course's file as it finds the course's formulas. Put the others in a profile, as `[profiles.me325.display]`.
 
-Settings that can change a result (`units`, `properties`, `solver`, `optimize`) go in a profile, in either kind of file, so the notebook says it uses them.
+Settings that can change a result (`units`, `properties`, `solver`, `optimize`), or its uncertainty (`uncertainty`), go in a profile, in either kind of file, so the notebook says it uses them.
 
 A matplotlib setting's name goes in quotes, because it has a dot in it. `kj.params.describe()` lists every setting with its value now.
