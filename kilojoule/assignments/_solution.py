@@ -5,7 +5,8 @@ source: the same cells with their outputs, less what's only for grading.
 
 - **Markers** come out of code: rubric items, ``find`` and ``student``
   (a marker that also sets display options keeps them, ``#[3 box]`` ->
-  ``#[box]``), and rubric-only lines such as ``#[+] Accept 600-605 K``.
+  ``#[box]``), rubric-only lines such as ``#[+] Accept 600-605 K``, and a
+  walkthrough's, with the text that is its script.
 - **Markdown comments** come out of Markdown cells, which is where hidden
   points and grader notes are; marker comments come out of raw cells.
 - **Instructor's cells** go: code that writes the answers or the
@@ -29,6 +30,7 @@ from pathlib import Path
 from typing import Any, List
 
 from ..rubric._markers import parse_marker, strip_given
+from ..walkthrough._marks import strip_code
 from ._layout import GENERATED_FOLDERS
 from ._student import _clean_code, _clean_markdown, _files_shown, _first_row, _source
 
@@ -80,6 +82,7 @@ def _clean_raw(text: str) -> str:
 
 def _clean_cell_code(source: str) -> str:
     """A code cell's source without its markers"""
+    source = strip_code(source)
     lines = source.split("\n")
     first = _first_row(lines)
     if first is None:
@@ -118,8 +121,8 @@ def solution_notebook(nb: dict) -> tuple[dict[str, Any], int]:
                         out["metadata"].pop("kilojoule")
         else:
             cleaned = text
-        if text.strip() and not cleaned.strip() and not new.get("outputs"):
-            removed += 1  # nothing but markers or grader notes
+        if text.strip() and not cleaned.strip() and (not new.get("outputs") or kind == "code"):
+            removed += 1  # nothing but markers, grader notes or what's said in a walkthrough
             continue
         if cleaned != text:
             _set(new, cleaned)

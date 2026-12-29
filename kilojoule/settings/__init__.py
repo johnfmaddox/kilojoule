@@ -482,7 +482,25 @@ def _check_grading(values, path, own, note):
             note('close is a share or a percentage, as in 0.02 or "2%"', "grading", "close")
 
 
-_TOOLS = {"homework": _check_homework, "problems": _check_problems, "grading": _check_grading}
+def _check_walkthrough(values, path, own, note):
+    from ..walkthrough import DEFAULT_THEMES, find_theme, themes
+
+    if own:
+        note("[walkthrough] is read from a course's kilojoule.toml, not from your own settings file.", "walkthrough",
+             part="key", severity="warning")
+    _unknown_keys("walkthrough", values, ("theme", "typing"), note)
+    theme = values.get("theme", "")
+    if not isinstance(theme, str):
+        note(f"theme is a theme's name, not {theme!r}.", "walkthrough", "theme")
+    elif theme.strip().lower() not in DEFAULT_THEMES and not find_theme(theme, path.parent):
+        note(f"There's no theme {theme!r}: themes/{theme}.css isn't in {path.parent} or a folder above it, and those that "
+             f"come with kiloJoule are {', '.join(themes())}.", "walkthrough", "theme", severity="warning")
+    if "typing" in values and not isinstance(values["typing"], bool):
+        note(f"typing is true or false, not {values['typing']!r}.", "walkthrough", "typing")
+
+
+_TOOLS = {"homework": _check_homework, "problems": _check_problems, "grading": _check_grading,
+          "walkthrough": _check_walkthrough}
 
 
 def _check_bank(data, path, note):
@@ -1145,6 +1163,11 @@ units = { system = "kSI", T = "degC" }
 # crop = true                    # show only the parts of the hand work's pages with writing on them
 # remove_background = true       # leave out the worksheet's grid, where it was written on as a PDF
 # turn_in = "https://canvas.example.edu/courses/123/assignments"   # where it's turned in
+
+# How walkthroughs look (kilojoule walkthrough --list-themes).
+# [walkthrough]
+# theme = "forest"               # one that comes with kiloJoule, or themes/NAME.css beside this file
+# typing = false                 # what a step adds appears at once, and isn't typed out
 """
 
 

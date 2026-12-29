@@ -103,9 +103,9 @@ came from: an HTML comment, ``<!--kilojoule-line{4}-->`` or
 ``<!--kilojoule-line{4-6}-->``, before what a statement showed and
 ``<!--/kilojoule-line-->`` after it. Nothing of them shows in a notebook.
 It's for a tool that puts a cell's output beside its source and has to
-match the two (tools/build_walkthrough.py, which sets it in the kernel it
-runs a step in); it isn't a setting, and nothing in kiloJoule reads the
-marks."""
+match the two (:mod:`kilojoule.walkthrough`, which sets it in the kernel it
+runs a step in); it isn't a setting, and nothing else in kiloJoule reads
+the marks. With it, text marked ``script`` is shown too."""
 
 
 def _symbolic_only(options):
@@ -1405,7 +1405,8 @@ class Calculations:
             for anything else
         """
         source_code = get_node_source(node, self.input_lines)
-        hide = options is not None and options.hide
+        # what's said with a walkthrough's step isn't shown, but for the tool that builds it
+        hide = options is not None and (options.hide or (options.script and not _line_marks))
         displayed = options is not None and (options.box or options.emph or options.show or options.words)
         if displayed and not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
             # an expression's waits for its value: Equation(...) takes them

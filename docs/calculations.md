@@ -404,7 +404,7 @@ They go in the same three places:
 - **`uncertainty=` also says how and whether:** `relative` or `absolute`, and `on`, `quick` or `off` ([Uncertainty](uncertainty.md#showing-it)), in the same list or in one of its own: `#[uncertainty=result,relative]`.
 - **A line shows one stage at least.** `#[hide]` shows nothing of it.
 
-The same brackets carry what a course needs: a number makes the line a rubric item, `#[3] Compressor work` ([Grading rubrics](rubrics.md)), and `#[student]` and `#[find]` say what the student version keeps and asks for ([Student versions](assignments.md)). They combine with the markers above: `#[3 show=r box] Compressor work`.
+The same brackets carry what a course needs: a number makes the line a rubric item, `#[3] Compressor work` ([Grading rubrics](rubrics.md)), `#[student]` and `#[find]` say what the student version keeps and asks for ([Student versions](assignments.md)), and `#[walkthrough=2]` says which step of the solution's [walkthrough](walkthroughs.md#from-a-notebook) the line comes in. They combine with the markers above: `#[3 show=r box] Compressor work`.
 
 ## Settings for the whole notebook
 

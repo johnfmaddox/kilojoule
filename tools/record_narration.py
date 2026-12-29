@@ -3,8 +3,8 @@ in a browser and record each step, or slide, while it's on the screen
 
     python tools/record_narration.py FILE [-o FOLDER] [--port N] [--no-browser]
 
-FILE is a walkthrough's Markdown file (docs/walkthroughs.md) or a deck of
-slides as a PDF, whatever made it. It opens a page in the browser with the
+FILE is a walkthrough's Markdown file or its notebook (docs/walkthroughs.md),
+or a deck of slides as a PDF, whatever made it. It opens a page in the browser with the
 walkthrough or the slides and, above, a recorder: Record, Pause, Stop,
 Play, Start over, and a timeline of the take. The take is for the step or
 slide that's showing. Every take is saved when it's stopped and cleaned at
@@ -17,6 +17,10 @@ shows the part kept; its ends can be dragged when the cut isn't right.
 
 - for a walkthrough ``NAME.md``: puts the clips in ``NAME/``, names each in
   its step, ``![narration](NAME/its-key.mp3)``, and builds the page again;
+- for a walkthrough in a notebook ``NAME.ipynb``: puts the clips in
+  ``NAME-narration/``, each named for its step's title, and builds the page
+  again. Nothing is written to the notebook. The text to read is what the
+  step's markers give as its ``script``, in the page's notes;
 - for a deck ``NAME.pdf``: puts the clips in ``NAME.narration/``, with a
   list of which slide each belongs to (``narration.json``), and builds
   ``NAME - narrated.html``: the slides as a page that plays, one file.
@@ -34,6 +38,9 @@ deck can change in between:
 - a step's recording is the one its ``![narration](...)`` line names, so it
   goes where the step goes, whatever is added, removed or moved around it,
   and however its heading and text are edited;
+- a notebook step's recording has the step's title for its name, so it goes
+  where the step goes. When the title changes, the recording has lost its
+  place (below);
 - a slide's recording is found again by the slide's words (or, for a slide
   with none, its picture): the slide most like the one that was recorded,
   wherever it now is. An edited slide keeps its recording; a new slide has
@@ -327,6 +334,79 @@ class Lesson:
         return "a minute or two"
 
 
+class Notebook:
+    """A notebook whose markers make it a walkthrough, as what's recorded: its steps
+
+    What's read aloud is each step's script, and with none, its text."""
+
+    noun = "step"
+
+    def __init__(self, path, output=None):
+        from kilojoule import walkthrough
+        from kilojoule.walkthrough import _notebook
+
+        self.reader = _notebook
+        self.path = Path(path).resolve()
+        self.name = self.path.stem
+        self.base = self.path.parent
+        self.folder = _notebook.clips_folder(self.path)
+        self.page = walkthrough.output_path(self.path, output)
+        self.output = self.page.parent
+        self.lesson = None
+
+    def load(self):
+        lesson = self.lesson = self.reader.read(self.path)
+        for words in lesson.texts:  # one with values in it is told apart by how it's written: nothing is run for it
+            if words.words is None:
+                words.words = words.source
+        self.reader.finish(lesson)
+        self.title = lesson.title
+        return [Item(key, step.title,
+                     "\n".join([step.title, *(stage.script or stage.text for stage in step.stages)]), self._clip(key))
+                for key, step in zip(self.reader.clip_names(lesson.steps), lesson.steps)]
+
+    def _clip(self, key):
+        found = next((path for kind in builder.SOUNDS if (path := self.folder / f"{key}.{kind}").is_file()), None)
+        return found.relative_to(self.base).as_posix() if found else ""
+
+    def clip_name(self, number, key, kind):
+        return f"{self.folder.name}/{key}.{kind}"
+
+    def keep(self, number, item):
+        pass  # a step's take and its clip are found by its title
+
+    def record(self, clips, items=None):
+        """Take away an earlier recording of a step in another format: the new one is in its place"""
+        for name in clips.values():
+            path = self.base / name
+            for kind in builder.SOUNDS:
+                if path.with_suffix(f".{kind}") != path:
+                    path.with_suffix(f".{kind}").unlink(missing_ok=True)
+
+    def lost(self):
+        """Recordings that no step has the title of now: [(key, title)]"""
+        here = set(self.reader.clip_names(self.lesson.steps))
+        return [(path.stem, "") for path in sorted(self.folder.glob("*"))
+                if path.suffix[1:].lower() in builder.SOUNDS and path.stem not in here]
+
+    def give(self, number, key):
+        """A recording that lost its step is this step's from now on"""
+        path = next(path for path in self.folder.glob(f"{key}.*") if path.suffix[1:].lower() in builder.SOUNDS)
+        path.replace(path.with_stem(self.reader.clip_names(self.lesson.steps)[number - 1]))
+
+    def built(self):
+        """The built page, if it's of the notebook as it is now"""
+        if self.page.is_file() and f'content="{builder.digest(self.lesson.source)}"' in self.page.read_text(encoding="utf-8")[:2000]:
+            return self.page
+        return None
+
+    def build(self, folder):
+        return self.reader.build(self.path, Path(folder), None, pdf=False, log=lambda _: None, name=self.page.stem)[0]
+
+    def wait(self):
+        return "a minute or two"
+
+
 class Deck:
     """A deck of slides, as a PDF, as what's recorded: its pages
 
@@ -504,7 +584,9 @@ def source(path, output=None):
         return Deck(path, output)
     if path.suffix.lower() in (".md", ".markdown"):
         return Lesson(path, output)
-    raise RecorderError(f"{path.name}: a walkthrough's .md file or a deck's .pdf is what's recorded")
+    if path.suffix.lower() == ".ipynb":
+        return Notebook(path, output)
+    raise RecorderError(f"{path.name}: a walkthrough's .md or .ipynb file, or a deck's .pdf, is what's recorded")
 
 
 class Session:
@@ -659,9 +741,11 @@ class Session:
             if isinstance(self.source, Deck) and key in dict(self.source.lost()):
                 self.source.give(number, key)  # the slide takes the recording's key, and so its take and clip
                 now = key
-            else:  # a take alone: it's filed under the step's key
-                self.takes.mkdir(parents=True, exist_ok=True)
-                self._raw(key).replace(self._raw(item.key))
+            else:  # a take, or a clip named for its step: it's filed under the step's key
+                if key in dict(self.source.lost()):
+                    self.source.give(number, key)
+                if self._raw(key).is_file():
+                    self._raw(key).replace(self._raw(item.key))
                 for name in ("keep", "written"):
                     if key in self.memory[name]:
                         self.memory[name][item.key] = self.memory[name].pop(key)
@@ -863,7 +947,7 @@ def serve(session, port=PORT):
 
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("file", type=Path, help="a walkthrough's Markdown file, or a deck of slides as a PDF")
+    parser.add_argument("file", type=Path, help="a walkthrough's Markdown file or notebook, or a deck of slides as a PDF")
     parser.add_argument("-o", "--output", type=Path,
                         help="where the built page goes (default: beside the file; for the docs' own "
                              "walkthroughs, docs/_static/walkthroughs)")

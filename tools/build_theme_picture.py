@@ -1,5 +1,5 @@
 """Build docs/_static/walkthrough-themes.webp: a small walkthrough in each of
-the themes that come with tools/build_walkthrough.py, side by side
+the themes that come with ``kilojoule walkthrough``, side by side
 
     python tools/build_theme_picture.py [--browser PATH]
 
@@ -8,7 +8,6 @@ internet for MathJax.
 """
 
 import argparse
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -81,9 +80,9 @@ def main():
                          f"width: {size[0] - GAP}px; }} iframe {{ border: 0; background: #fff; float: left; "
                          f"margin: 0 {GAP}px {GAP}px 0; }}</style>{frames}", encoding="utf-8")
         # a taller window than the picture, as the window's own edges take some of it
-        subprocess.run([program, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={folder}/profile",
-                        f"--window-size={size[0]},{size[1] + 200}", "--virtual-time-budget=20000",
-                        f"--screenshot={shot}", sheet.as_uri()], check=True, capture_output=True, timeout=250)
+        builder.browse(program, ["--hide-scrollbars", f"--window-size={size[0]},{size[1] + 200}",
+                                 "--virtual-time-budget=20000", f"--screenshot={shot}"],
+                       sheet.as_uri(), shot, lambda data: b"IEND" in data[-16:])
         picture = Image.open(shot).convert("RGB").crop((0, 0, *size))
     # in full color: a palette of a few hundred turns some of the themes into each other
     picture.resize((size[0] // 2, size[1] // 2), Image.Resampling.LANCZOS).save(PICTURE, quality=88, method=6)

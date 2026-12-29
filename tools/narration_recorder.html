@@ -160,6 +160,9 @@ dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
     // its own Play and Listen would sound over a take; the recorder's Play is the one to use
     sheet.textContent = "#kj-play, .kj-hear { display: none !important; }";
     inside.head.appendChild(sheet);
+    // what's read aloud, where it isn't the step's text: a notebook's script is in the page's notes
+    const notes = inside.getElementById("kj-notes");
+    if (notes && !inside.documentElement.classList.contains("notes")) notes.click();
     const counter = inside.getElementById("kj-counter");
     const read = () => {
       const found = /Step (\d+) of/.exec(counter.textContent);

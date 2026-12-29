@@ -63,7 +63,7 @@ DEFINITION_SECTIONS = ("profiles", "conventions")
 # problem banks (kilojoule.problems); [grading] has close, how far off
 # a value may be and be listed as close when scoring (kilojoule.rubric);
 # [homework] has format, what the course takes (kilojoule.homework)
-TOOL_SECTIONS = ("problems", "grading", "homework")
+TOOL_SECTIONS = ("problems", "grading", "homework", "walkthrough")
 
 
 class ParameterError(ValueError):

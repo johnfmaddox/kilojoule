@@ -12,11 +12,111 @@ Step through this one with the buttons, the dots or the arrow keys, press **Play
 
 <iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html" title="Walkthrough: heat lost from a warm plate, in eight steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
 
-Every step is run: the page shows what kiloJoule gave for that cell, not a drawing of it. The same steps are also [a PDF, a page each](_static/walkthroughs/cooling-a-plate.pdf), to print or to read on a tablet. This is a first version, made by a tool in the repository, [tools/build_walkthrough.py](https://github.com/johnfmaddox/kilojoule/blob/devel/tools/build_walkthrough.py), and not yet a part of the package.
+Every step is run: the page shows what kiloJoule gave for that cell, not a drawing of it. The same steps are also [a PDF, a page each](_static/walkthroughs/cooling-a-plate.pdf), to print or to read on a tablet.
 
-## Writing one
+There are two ways to write one, and one command builds both:
 
-A walkthrough is a Markdown file, which also reads as a lesson wherever Markdown is shown. The one above is [docs/walkthroughs/cooling-a-plate.md](https://github.com/johnfmaddox/kilojoule/blob/devel/docs/walkthroughs/cooling-a-plate.md):
+```bash
+kilojoule walkthrough "Air Compressor.ipynb"
+kilojoule walkthrough lesson.md
+```
+
+- **[From a notebook](#from-a-notebook)**, for a solution worked in kiloJoule or Python. Markers in the notebook say which step each line belongs to, so the solution and its walkthrough are one file.
+- **[From a Markdown file](#from-a-markdown-file)**, for code in another language, a tour of a program, hand work alone, or a cell whose lines are replaced as it develops.
+
+## From a notebook
+
+This walkthrough is made from a notebook, [air-compressor.ipynb](https://github.com/johnfmaddox/kilojoule/blob/devel/docs/walkthroughs/air-compressor.ipynb). Press **Play** to see its substeps come in one at a time, with what's said in the strip at the bottom:
+
+<iframe class="kj-walkthrough" src="_static/walkthroughs/air-compressor-Walkthrough.html" title="Walkthrough: the power to run an air compressor, in four steps, from a notebook" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
+
+A `walkthrough=` marker gives the step, in the same brackets as kiloJoule's other [markers](calculations.md#markers):
+
+```python
+%%kilojoule --solve
+#[walkthrough=2] The air coming in
+"Its temperature and pressure are given, so the rest can be looked up."
+specific_enthalpy[1] = air.specific_enthalpy(temperature=temperature[1])
+"One of the two enthalpies is known now." #[script]
+#[walkthrough=2.1] Its entropy, which the ideal compressor keeps
+specific_entropy[1] = air.specific_entropy(temperature=temperature[1], pressure=pressure[1])
+
+#[walkthrough=1]
+Wdot_in = (mdot*(specific_enthalpy[2] - specific_enthalpy[1])).to("kW")  #[box]
+```
+
+Each step is like a slide: a title, a few sentences, the cells it works on and what they show. **A step's lines can be anywhere in the notebook.** Here the last line of the cell is step 1's, because the energy balance is what the solution starts from. With `--solve`, the names it needs are shown as unknown until the steps that find them.
+
+### Where a marker goes
+
+| Written | Marks |
+| --- | --- |
+| `x = 2*y  #[walkthrough=3]` | that statement, on however many lines it is |
+| `#[walkthrough=3]` on a line of its own | everything below it in the cell, down to the next one |
+| `#[box walkthrough=3]` on a line of its own | the statement below, as `box` does |
+| `<!--[walkthrough=3]-->` on a line of its own in a Markdown cell | everything below it in the cell, down to the next one |
+| `<!--[walkthrough=3]-->` at the end of a paragraph, a list item or a heading | that paragraph, item or heading |
+
+It combines with other markers in one bracket: `#[3 find walkthrough=2.1] Compressor power`. The number can be:
+
+| Number | Is |
+| --- | --- |
+| `walkthrough=3` | step 3 |
+| `walkthrough=3.1`, `walkthrough=3.b` | a substep of step 3. A step's substeps have numbers or letters, not both. |
+| `walkthrough=0` | there from the beginning. In Markdown it's the problem's statement, shown above every step. |
+| `walkthrough=off` | not in the walkthrough at all |
+
+- **Code with no marker is there from the beginning**: the imports, `kj.setup(...)` and the givens need none. The page has it folded away above the step's cells.
+- **Markdown with no marker isn't shown**, except the problem's statement. That's the title and the cells under it that a student version keeps, unless something is marked `walkthrough=0`.
+- **Cells that write or check answers, or export the notebook,** aren't run. The build says which it left out.
+- **Steps are numbered in order from 1.** When a number is skipped, the ones after it move up and the build says so, so a step can be taken out without renumbering the rest.
+
+### Text and titles
+
+What's written for a step goes above its cells:
+
+- **A string on a line of its own**, marked for a step, is the step's text. It isn't shown again with the code or its output. `t"..."` strings show [live values](equations.md#text-with-live-values), as they do in the notebook.
+- **A string marked for a substep** is an item in a list below that text.
+- **Words after the bracket** are the step's title, `#[walkthrough=2] The air coming in`, or a substep's item in the list, `#[walkthrough=2.1] Its entropy`. When the marker is also a rubric item, they're the item's label, and not in the walkthrough.
+- **Markdown** marked for a step or a substep goes to the same places. A heading at the start of a step's Markdown is the step's title.
+- A step with no title is "Step 2".
+
+### What's said
+
+Text marked `script` isn't on the page with the rest. It's what a presenter says: the step's notes, and the captions while the walkthrough plays.
+
+```python
+"The entropy isn't in the energy balance." #[walkthrough=2.1 script]
+"So why look it up?"                       #[script]
+```
+
+```markdown
+<!--[walkthrough=1 script] Write down what the question asks for,
+before looking anything up. -->
+```
+
+- `script` by itself keeps the step it's under.
+- **Captions** come a sentence or so at a time, in time to be read, and a step's or a substep's captions finish before the next comes.
+- **Notes**, a button beside the steps, shows them all under the step, for whoever is presenting.
+- **A recording** can take the place of reading it: [the recorder](#recording-it) opens a notebook too, and shows each step's script to read from.
+
+### How it plays
+
+**Play** goes through a step's substeps in turn. Each brings its item in the list, its lines in the cells and what they show. What came with a substep stays marked until the next step, with the newest standing out.
+
+**Next**, **Back** and the arrow keys go from step to step, with each step shown whole. Page Down and Page Up, the keys of a presenter's remote, go a substep at a time. **Listen**, beside a step's title, plays that step alone.
+
+At every step and substep the notebook is run from the top as it is there, in a kernel of its own, so what's shown is what that much of the notebook gives. A line can't use what a later step brings in, except in a `%%kilojoule --solve` cell, where a name with no value yet is an unknown. When a cell fails, the build stops and names the cell, the step and the error.
+
+### The files handed out
+
+The markers are taken out of every notebook kiloJoule makes from this one, and so is the text marked `script`: the [student version](assignments.md), the solution, the instructor's copy, the worksheet and the exports. Running the notebook shows neither. Text that isn't `script` stays, so a sentence written for a step is in the solution too, where it's written.
+
+In a [problem folder](assignments.md#problem-folders), the walkthrough goes into `Solution/`. Anywhere else it's beside the notebook, as `<name>-Walkthrough.html` and `.pdf`.
+
+## From a Markdown file
+
+A walkthrough can also be a Markdown file, which reads as a lesson wherever Markdown is shown. The one at the top of this page is [docs/walkthroughs/cooling-a-plate.md](https://github.com/johnfmaddox/kilojoule/blob/devel/docs/walkthroughs/cooling-a-plate.md):
 
 ````text
 # Heat lost from a warm plate
@@ -94,13 +194,14 @@ The heat rate is Newton's law of cooling. …
 ```
 
 - **Play** then plays each step's clip and moves on a moment after it ends. A step with no clip stays up long enough to read. **Listen**, beside a step's heading, plays that step alone.
-- **The step's text is the captions.** It's on the page while its clip plays, with a bar beside it, so read the text as it's written, or change the text to what was said.
+- **The step's text is the captions.** It's on the page while its clip plays, with a bar beside it, so read the text as it's written, or change the text to what was said. In a notebook the captions are the text marked `script`.
+- **In a notebook** nothing names the clips: they're in the folder `<name>-narration` beside it, each named for its step's title.
 - **A clip for each step**, not one long recording, so a step can be recorded again, moved or dropped without the rest.
 - **MP3, M4A, Ogg and WAV** files are taken. A phone's voice recorder gives M4A. Speech keeps well at 32 to 48 kbit/s, about 0.3 MB a minute; an uncompressed WAV is ten times that.
 - **The clips go inside the page**, so it's still one file, larger by their size. The build says so when they pass 2 MB.
 - A path with a space in it is written with `%20`, as in any Markdown link.
 
-The animated picture has no sound: it keeps its reading pace. Adding `?play` to a page's address starts it playing when it opens, though a browser may hold the sound back until the first click.
+The GIF has no sound: it keeps its reading pace. Adding `?play` to a page's address starts it playing when it opens, though a browser may hold the sound back until the first click.
 
 ### Recording it
 
@@ -108,7 +209,10 @@ A recorder steps through the walkthrough with you and records each step while it
 
 ```bash
 python tools/record_narration.py docs/walkthroughs/cooling-a-plate.md
+python tools/record_narration.py "Air Compressor.ipynb"
 ```
+
+The recorder is a program in kiloJoule's repository, and not in the package: run it from a copy of the repository.
 
 It opens a page in the browser: the walkthrough, and above it the recorder. The browser asks once to use the microphone. Nothing leaves the computer; the page talks only to the program that opened it.
 
@@ -217,12 +321,13 @@ In convection, …
 - **Beside the cell.** The picture and the cell have the left half, and what kiloJoule shows has the right, so the hand work and the typed work can be read against each other.
 - **A tour.** [The tour of the VS Code extension](vscode-tour.md) is one. A walkthrough whose steps have pictures and no code is a guide to an interface, or an answer that is reasoned out on a figure: each step is its picture, with its text above. The picture has the full width, or less when that would make it taller than the window has room for. So is a step that comes before the cell has any lines.
 - **PNG, JPEG, GIF, SVG and WebP** pictures are taken. A picture is inside the page once, however many steps show it. One 1600 pixels wide is enough for a panel, and the build says so when the pictures pass 2 MB.
+- **In a notebook**, a picture on a line of its own in a step's Markdown cell does the same, whether it's a file or attached to the cell.
 
-The animated picture and the PDF have the pictures too.
+The GIF and the PDF have the pictures too.
 
 ## Colors
 
-A walkthrough has kiloJoule's colors unless its front matter names a theme:
+A walkthrough has kiloJoule's colors unless it names a theme. A Markdown file names one in its front matter:
 
 ```yaml
 ---
@@ -230,9 +335,17 @@ theme: forest
 ---
 ```
 
+A course names one for all of its walkthroughs, notebooks' and Markdown files', in its [`kilojoule.toml`](settings.md):
+
+```toml
+[walkthrough]
+theme = "forest"
+typing = true     # false: what a step changes is there at once, not typed
+```
+
 ![The same small walkthrough in the default colors and in each theme](_static/walkthrough-themes.webp)
 
-These come with the tool, and `python tools/build_walkthrough.py --list-themes` lists them:
+These come with kiloJoule, and `kilojoule walkthrough --list-themes` lists them:
 
 | Theme | Colors |
 | --- | --- |
@@ -252,7 +365,7 @@ These come with the tool, and `python tools/build_walkthrough.py --list-themes` 
 | `terminal` | Green, with code in a dark panel, as in a terminal |
 | `walnut` | Brown, with sea green marks |
 
-`--theme NAME` on the command line is used in place of the file's own, which is a quick way to try one.
+`--theme NAME` on the command line is used in place of the file's own and the course's, which is a quick way to try one.
 
 ### A theme of your own
 
@@ -289,7 +402,7 @@ grep -c processor /proc/cpuinfo
 ```
 ````
 
-A walkthrough can also develop code that isn't Python. Its front matter says the language, its code blocks have that word in place of `python`, with the same `setup`, `above`, `below` and `replace`, and a step shows what its author writes in an `output` block:
+A walkthrough written as a Markdown file can also develop code that isn't Python. Its front matter says the language, its code blocks have that word in place of `python`, with the same `setup`, `above`, `below` and `replace`, and a step shows what its author writes in an `output` block:
 
 ````text
 ---
@@ -322,29 +435,31 @@ The names are [Pygments'](https://pygments.org/languages/), which has several hu
 ## Building
 
 ```bash
-python tools/build_walkthrough.py                    # every docs/walkthroughs/*.md
-python tools/build_walkthrough.py lesson.md -o out   # one file, to a folder
+kilojoule walkthrough "Air Compressor.ipynb"      # beside it, or in its problem folder's Solution
+kilojoule walkthrough lesson.md -o out --gif      # to a folder, with a GIF too
 ```
 
-The cell at each step is run in a kernel of its own, as a notebook beside the walkthrough's file, run from the top, would give it. So a `kilojoule.toml` above the file applies to it, and a course's walkthroughs can name the course's profile in `kj.setup(...)`. A step that raises an error or warns stops the build and shows the cell. Eight steps take a minute or two.
+From Python, it's `kilojoule.walkthrough.build("lesson.md", "out", gif=True)`.
 
-It writes three files for each walkthrough, into `docs/_static/walkthroughs` unless `-o` says where:
+The cell at each step is run in a kernel of its own, as a notebook beside the walkthrough's file, run from the top, would give it. So a `kilojoule.toml` above the file applies to it, and a course's walkthroughs can name the course's profile in `kj.setup(...)`. A step that raises an error or warns stops the build and shows the cell. In a notebook a warning is said and the build goes on, and so is the error of a cell tagged `raises-exception`. Eight steps take a minute or two.
+
+It writes, beside the walkthrough's file unless `-o` says where:
 
 | File | Is | Use it |
 | --- | --- | --- |
-| `NAME.html` | the page above: every step, its styles and its script in one file of about 60 kB. Only MathJax is fetched when it's opened. | from a disk, on any web server, or in a frame, as this page does. `NAME.html#4` opens at step 4. |
-| `NAME.gif` | the steps as an animated picture, each up long enough to read (about 0.5 MB). In a step too tall for the picture, the panels are scrolled to what it adds. `--no-gif` leaves it out. | where a script can't run: a README, a slide, an email |
+| `NAME.html` | the page above: every step, its styles and its script in one file of about 100 kB. Only MathJax is fetched when it's opened. | from a disk, on any web server, or in a frame, as this page does. `NAME.html#4` opens at step 4. |
+| `NAME.gif` | with `--gif`, the steps as a GIF, each up long enough to read (about 0.5 MB), with a frame for each substep. In a step too tall for the picture, the panels are scrolled to what it adds. | where a script can't run: a README, a slide, an email |
 | `NAME.pdf` | the steps a page each, with the givens on the first page and the walkthrough's name and the step's number on every one (about 0.3 MB). Its text is text, so it can be searched and copied. `--paper a4` makes it A4 in place of US Letter; `--no-pdf` leaves it out. | to print, to hand out, or to read and write on with a tablet |
 
-The animated picture and the PDF are made by Edge or Chrome, from the page, so one of them has to be on the computer that builds. `--browser PATH` names one that isn't found.
+The GIF and the PDF are made by Edge or Chrome, from the page, so one of them has to be on the computer that builds. `--browser PATH` names one that isn't found.
 
-A step taller than a page runs on to the next, and the build says so. The last step above does, with its list of sources; the others fit.
+A step taller than a page runs on to the next, and the build says so. The last step of the walkthrough at the top does, with its list of sources; the others fit.
 
 ## The page
 
-- **Back**, **Next**, the dots and the left and right arrow keys move between steps; Home and End go to the first and the last. **Play** moves on by itself, giving each step time to be read, or to be heard when it has a recording.
+- **Back**, **Next**, the dots and the left and right arrow keys move between steps; Home and End go to the first and the last. **Play** moves on by itself, giving each step time to be read, or to be heard when it has a recording. Pressed again it holds its place, and goes on from there.
 - **Contents** lists the steps, each with a small picture of itself, and goes to the one picked. Escape closes it.
-- **While it plays, what a step changes is typed.** The new characters are typed into the cell, only the part of a line that differs when a line is replaced, and then the result arrives. It takes about a second at most, however much there is. A step reached with a button is there at once. `typing: off` in the front matter leaves the typing out, and a computer set to reduce motion doesn't show it.
+- **While it plays, what a step changes is typed.** The new characters are typed into the cell, only the part of a line that differs when a line is replaced, and then the result arrives. It takes about a second at most, however much there is. A step reached with a button is there at once. `typing: off` in the front matter, or `typing = false` in the course's settings, leaves the typing out, and a computer set to reduce motion doesn't show it.
 - A line that a step replaces is struck through above the one that takes its place, in that step alone.
 - The lines a step adds are marked in the cell. A screen reader is told "added" before each.
 - What those lines show is marked the same way in what kiloJoule shows, so the two can be matched by eye.
@@ -363,5 +478,6 @@ To put a walkthrough in a page of your own, use a frame: `<iframe class="kj-walk
 - A recording to show how narration sounds: the walkthrough above has none. A video of a narrated walkthrough, for where neither a page nor a silent picture will do; it needs ffmpeg.
 - A recording of hand work as it's written, such as a tablet's screen recording, played with its step.
 - A walkthrough with hand work to show it.
-- The same steps as a notebook, and as pages shaped for a slide: the PDF's are a sheet of paper's.
+- Pages shaped for a slide: the PDF's are a sheet of paper's.
+- Substeps and a script in a walkthrough written as a Markdown file, and lines that take the place of others in one made from a notebook.
 - A tour of the JupyterLab extension, like the one of the VS Code extension.

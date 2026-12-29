@@ -63,6 +63,7 @@ kj.set_latex({'Rprime': r"R'"})            # not marked: removed
 
 ### What's cleaned from kept cells
 
+- A [walkthrough's](walkthroughs.md#from-a-notebook) markers and the text marked `script` are removed, from every notebook made from the source and not only the student's.
 - Rubric items (`#[3]`, `#[-]`, `#[+]`), `student` markers and `find` markers are removed. A marker that also sets display options keeps them: `#[3 box]` becomes `#[box]`. A rubric item on a kept line is reported, since it may give part of the answer away.
 - Markdown comments are removed, hidden points (`<!--[20]-->`) and grader notes included. A comment inside a code fence stays.
 - Outputs and execution counts are cleared. Cell metadata is dropped, except tags and the locks.
@@ -432,7 +433,7 @@ build_problem("Cylinder in Crossflow")
 It writes:
 
 - **`Student/`**: the student version with the files it shows or reads, the worksheet's PDF, and the `find` answers' [hash file](#the-answers-and-their-hashes) (left out with `--checks none`, and for a problem that's only for exams).
-- **`Solution/`**: the solution handed out. It's the source with its outputs, less what's only for grading: rubric, `find` and `student` markers (display options such as `#[box]` stay), rubric-only lines such as `#[+] Accept 600-605 K`, Markdown comments (hidden points and grader notes), cells that write answers or build (`store_solutions()`, `export_rubric()`, ...), and the rubric's record in the outputs' metadata. Beside it: its PDF and HTML, the worksheet's PDF, the hash file, and the files it shows, includes or names in code (`Figures/`, `Tables/`, ...).
+- **`Solution/`**: the solution handed out. It's the source with its outputs, less what's only for grading or for a [walkthrough](walkthroughs.md#from-a-notebook): rubric, `find` and `student` markers (display options such as `#[box]` stay), rubric-only lines such as `#[+] Accept 600-605 K`, Markdown comments (hidden points and grader notes), cells that write answers or build (`store_solutions()`, `export_rubric()`, ...), and the rubric's record in the outputs' metadata. Beside it: its PDF and HTML, the worksheet's PDF, the hash file, and the files it shows, includes or names in code (`Figures/`, `Tables/`, ...).
 - **`Instructor/`**: the [answers](#the-answers-and-their-hashes), and in `Rubric/` the rubric (if the notebook has rubric markers) and the worksheet's LaTeX and page map.
 - **Markdown** of each notebook, beside it: `Student/<name>.md`, `Solution/<name>-Solution.md` and `Instructor/<name>.md`, the last with every marker, to read without Jupyter. Outputs come out as display math, HTML and images (in `Markdown_files/` beside each, short, so a long title doesn't make the paths long); raw LaTeX cells are left out.
 

@@ -1,6 +1,6 @@
 """A cell's output can say which of the cell's lines each part of it came
 from (``kilojoule.display._calculations._line_marks``), for a tool that
-shows the output beside the source: tools/build_walkthrough.py"""
+shows the output beside the source: kilojoule.walkthrough"""
 
 import re
 

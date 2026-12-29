@@ -66,6 +66,8 @@ COMMANDS = {
         Command("grading", "kilojoule.grading.__main__",
                 "Grade an assignment from a folder, step by step",
                 ("new", "status", "sort", "check", "sheet", "score", "combine", "packets", "fill", "return", "link")),
+        Command("walkthrough", "kilojoule.walkthrough.__main__",
+                "Make a page that plays a solution, a step at a time"),
     ),
     "Notebooks and formulas": (
         Command("migrate", "kilojoule.migrate",

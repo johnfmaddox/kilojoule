@@ -114,12 +114,13 @@ hand or in results:
   (docs/questions.md).
 - Grading from one folder, with rubrics, score sheets and automatic
   scoring of correct answers (docs/grading.md).
+- Walkthroughs, which play a solution a step at a time, from markers in its
+  notebook or from a Markdown file (docs/walkthroughs.md).
 - Course files handed out with git, and updated by students with
   ``kilojoule course update`` (docs/course-files.md).
 
 **Docs.** An install page, a first notebook, guides to the core of
-kiloJoule, walkthroughs with themes and highlighted code for any
-language, and a reference written by hand.
+kiloJoule, and a reference written by hand.
 
 The lists below give the details, by what they change for a notebook
 written for 0.6: what to change, what looks or calculates differently,

@@ -136,6 +136,21 @@ See [Grading rubrics](../rubrics.md) and [Grading from a folder](../grading.md).
 .. autofunction:: kilojoule.grading.status
 ```
 
+## Walkthroughs
+
+See [Walkthroughs](../walkthroughs.md).
+
+| Name | What it does |
+| --- | --- |
+| `kilojoule.walkthrough.build()` | makes the page that plays a solution, from a marked notebook or a Markdown file |
+| `kilojoule.walkthrough.themes()` | the colors it can have, by name |
+
+```{eval-rst}
+.. autofunction:: kilojoule.walkthrough.build
+
+.. autofunction:: kilojoule.walkthrough.themes
+```
+
 ## Problem banks
 
 See [Problem banks](../problems.md).

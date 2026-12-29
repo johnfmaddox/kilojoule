@@ -73,6 +73,7 @@ include = ["kilojoule*"]
 "kilojoule.snippets" = ["library/*.toml", "outputs/*"]  # code to start from, and what each gives (tools/build_snippet_outputs.py)
 "kilojoule._uncertainty" = ["data/*.json"]  # what the property sources report as their uncertainty (docs/uncertainty-data.md)
 "kilojoule.gallery" = ["parts.toml", "pictures/*"]  # the parts of a figure (tools/build_gallery.py)
+"kilojoule.walkthrough" = ["player.html", "_themes/*.css"]  # a walkthrough's page, and the themes that come with it
 "kilojoule" = ["nomenclature.toml", "solid_data/*.json", "gas_data/*.csv", "substance_data/*.json", "substance_data/*.csv", "font_data/*"]  # built by tools/build_solid_tables.py, tools/build_gas_transport.py and tools/build_substances.py; font_data: the bundled Latin Modern fonts (kilojoule.fonts)
 
 # The JupyterLab extension (jupyterlab/), where JupyterLab, Jupyter Notebook and

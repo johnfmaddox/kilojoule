@@ -56,6 +56,7 @@ format = "pdf"
 | `[homework]` | [the format homework is turned in as, and the web pages it's turned in on](homework.md#what-a-course-takes) |
 | `[problems]` | [the folders of problem banks](problems.md) |
 | `[grading]` | [how close an answer counts as close](rubrics.md) |
+| `[walkthrough]` | [the colors of a course's walkthroughs](walkthroughs.md#colors), and whether they type what changes |
 
 A profile can set:
 

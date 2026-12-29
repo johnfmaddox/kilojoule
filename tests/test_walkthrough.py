@@ -1,14 +1,16 @@
-"""Walkthroughs (tools/build_walkthrough.py): the file, the cell at each step, and the page"""
+"""Walkthroughs written in Markdown (kilojoule/walkthrough/_page.py): the file, the cell at each step, and the page"""
 
 import hashlib
-import importlib.util
 import re
 from pathlib import Path
 
 import nbformat
 import pytest
 
-TOOL = Path(__file__).resolve().parent.parent / "tools" / "build_walkthrough.py"
+from kilojoule.walkthrough import _page
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCES, BUILT = ROOT / "docs" / "walkthroughs", ROOT / "docs" / "_static" / "walkthroughs"
 
 
 SMALL = """---
@@ -48,10 +50,7 @@ Nothing is added.
 
 @pytest.fixture(scope="module")
 def tool():
-    spec = importlib.util.spec_from_file_location("build_walkthrough", TOOL)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return _page
 
 
 def _cells(tool, text):
@@ -142,7 +141,7 @@ def test_math_is_left_for_mathjax_and_a_dollar_can_be_a_dollar(tool):
 
 def test_a_page_needs_nothing_that_kilojoule_doesnt(tool):
     """The renderer is nbconvert's, which kiloJoule requires; markdown-it comes only with the docs' requirements"""
-    source = TOOL.read_text(encoding="utf-8")
+    source = Path(tool.__file__).read_text(encoding="utf-8")
     assert "markdown_it" not in source and "mdit_py_plugins" not in source
 
 
@@ -350,13 +349,26 @@ def test_an_empty_cell_is_said_to_be_empty(tool):
 
 def test_the_built_pages_are_their_files(tool):
     """Each docs/walkthroughs/*.md has its page, built from the file as it is now"""
-    sources = sorted(tool.SOURCES.glob("*.md"))
+    sources = sorted(SOURCES.glob("*.md"))
     assert sources
     for source in sources:
-        built = tool.BUILT / f"{source.stem}.html"
+        built = BUILT / f"{source.stem}.html"
         assert built.exists(), f"{source.name} isn't built: run tools/build_walkthrough.py"
         text = source.read_text(encoding="utf-8").replace("\r\n", "\n")
         assert hashlib.sha256(text.encode("utf-8")).hexdigest() in built.read_text(encoding="utf-8"), (
+            f"{source.name} changed after its page was built: run tools/build_walkthrough.py")
+
+
+def test_the_built_pages_of_notebooks_are_their_cells(tool):
+    """And each docs/walkthroughs/*.ipynb, whose outputs aren't part of what the page is made from"""
+    from kilojoule.walkthrough import _notebook
+
+    sources = sorted(SOURCES.glob("*.ipynb"))
+    assert sources
+    for source in sources:
+        built = BUILT / f"{source.stem}-Walkthrough.html"
+        assert built.exists(), f"{source.name} isn't built: run tools/build_walkthrough.py"
+        assert tool.digest(_notebook.read(source).source) in built.read_text(encoding="utf-8"), (
             f"{source.name} changed after its page was built: run tools/build_walkthrough.py")
 
 
@@ -467,7 +479,7 @@ def test_a_name_that_only_lost_its_style_hasnt_changed(tool):
     assert [missing for _, _, missing in theirs] == [True, False]
     row = "{\\color{gray}{{{}^{{\\color{#E07A2F}{\\bullet}}}\\mkern-1mu T_{2}}}} &= {\\color{teal}{x}} + 300"
     assert tool._unmarked(row, theirs) == ("T_{2} &= x + 300", 1)
-    assert [row[a:b] for a, b in tool._numbers(row)] == ["2", "300"]
+    assert [row[a:b] for a, b in tool._numbers(row)] == ["300"]
 
 
 def test_an_output_that_isnt_markdown_is_marked_when_it_changes(tool):
@@ -532,18 +544,18 @@ def test_a_long_statement_or_one_with_a_picture_can_be_folded_away(tool, tmp_pat
 def test_in_a_window_of_its_own_a_step_opens_at_what_it_adds(tool):
     """The cell and what kiloJoule shows end at the window's foot and are scrolled to what's new; not in a
     frame that sizes itself to the page, nor in a print of it. A picture of a step does it at the height the
-    animation allows, so one long step doesn't leave the others mostly blank."""
+    GIF allows, so one long step doesn't leave the others mostly blank."""
     import inspect
 
     player = tool.PLAYER.read_text(encoding="utf-8")
     assert 'if (window.parent === window && !asked.has("still") && !asked.has("print")) root.classList.add("fit");' in player
-    assert ".capped .kj-out-box, .capped .kj-code > pre { position: relative; overflow-y: auto; }" in player
-    assert '[step.querySelector(".kj-code > pre"), ".ln.new"]' in player
+    assert ".capped .kj-out-box, .capped .kj-code > pre, .capped .kj-cells { position: relative; overflow-y: auto; }" in player
+    assert '[view.querySelector(".kj-code > .kj-cells, .kj-code > pre"), fresh[1], ".ln.new"]' in player
     assert 'const foot = root.classList.contains("fit") ? window.innerHeight : cap;' in player
     assert 'if (!foot) { box.style.maxHeight = ""; continue; }' in player
-    assert "?still&tall={STILL_TALLEST}#{number}" in inspect.getsource(tool.stills)
+    assert "?still&tall={STILL_TALLEST}" in inspect.getsource(tool.stills)
     # and a tour's picture is no taller than the window has room for; a deck's page sizes its own slides
-    assert 'const alone = step.querySelector(".kj-work.only-pic .kj-pic");' in player
+    assert 'const alone = view.matches(".only-pic") && view.querySelector(".kj-pic");' in player
     assert "if (alone && !root.dataset.kjSlides) {" in player
 
 
@@ -552,7 +564,7 @@ def test_the_cells_run_beside_the_walkthroughs_file(tool):
     import inspect
 
     assert tool.parse(SMALL, "small").folder == ""  # a walkthrough that isn't a file's runs in an empty folder
-    assert '"path": walkthrough.folder or folder' in inspect.getsource(tool.run)
+    assert "kernel(notebook, walkthrough.folder or folder)" in inspect.getsource(tool.run)
     assert "walkthrough.folder = str(source.resolve().parent)" in inspect.getsource(tool.build)
 
 
@@ -746,7 +758,7 @@ def _contrast(one, other):
     return (light + 0.05) / (dark + 0.05)
 
 
-@pytest.mark.parametrize("file", sorted((TOOL.parent / "walkthrough_themes").glob("*.css")), ids=lambda file: file.stem)
+@pytest.mark.parametrize("file", sorted((_page.COLORS).glob("*.css")), ids=lambda file: file.stem)
 def test_words_can_be_read_in_every_theme_that_comes_with_the_tool(tool, file):
     notes = []
     look = tool.Look(file.stem, None, notes.append)
@@ -769,6 +781,17 @@ def test_a_course_theme_comes_before_one_of_the_same_name(tool, tmp_path):
 
 
 def test_the_guide_lists_the_themes_there_are(tool):
-    guide = (tool.ROOT / "docs" / "walkthroughs.md").read_text(encoding="utf-8")
+    guide = (ROOT / "docs" / "walkthroughs.md").read_text(encoding="utf-8")
     for name, words in tool.themes().items():
         assert f"| `{name}` | {words} |" in guide
+
+
+def test_a_subscript_is_part_of_a_name_and_not_a_number(tool):
+    row = r"h_{2} &= h_{1} + \frac{h_{2s} - h_{1}}{0.82} = 290.8 \times 10^{3}"
+    assert [row[a:b] for a, b in tool._numbers(row)] == ["0.82", r"290.8 \times 10^{3}"]
+    # so in a list of unknowns, the second one's line isn't taken for the first's when the first is found
+    item = "- $h_{%d}$ isn't in the table; used on line %d"
+    before = [tool.Piece("item", item % (1, 2)), tool.Piece("item", item % (2, 2))]
+    after = [tool.Piece("item", item % (2, 4))]
+    tool._compare(before, after, [])
+    assert after[0].mark == ""

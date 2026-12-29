@@ -24,6 +24,7 @@ A marker is a bracket at the start of a comment.
 | `[5 find]`, `[find]` | the line calculates one of its part's answers: the student version asks for it ([Student versions](assignments.md#answers-and-scaffolds)) |
 | `[15 pages=2]` | on a part heading: the part gets 2 work pages on the worksheet ([The worksheet](assignments.md#the-worksheet)) |
 | `[3 manual]` | never scored automatically: its points are for the method, which a value can't show |
+| `[3 walkthrough=2]`, `[walkthrough=2.1 script]` | the line, or its text, belongs to a step of the solution's [walkthrough](walkthroughs.md#from-a-notebook) |
 | `[3 tol=5%]` | a value within 5% of the solution's counts as correct when scoring automatically, for one read from a chart |
 
 Options combine, e.g. `[2 r @c]`. Text after the bracket is the item's label, or a note.

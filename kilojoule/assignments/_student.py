@@ -44,6 +44,7 @@ from typing import Any, List, NamedTuple, Optional, Sequence
 from urllib.parse import quote, unquote
 
 from .. import _magic
+from ..walkthrough._marks import strip_code, strip_markdown
 from ..rubric._markers import (
     EquationRef,
     Marker,
@@ -325,7 +326,8 @@ def _markdown_keep_marker(source) -> Optional[Marker]:
 
 def _clean_markdown(source) -> str:
     """A kept Markdown cell without its HTML comments (outside code
-    fences); a line left blank by removing one is dropped"""
+    fences) or what's said in a walkthrough; a line left blank by removing one is dropped"""
+    source = strip_markdown(source)
     out, in_fence = [], False
     pieces = re.split(r"(<!--.*?-->)", source, flags=re.S)
     text = ""
@@ -402,8 +404,14 @@ def _comments(source):
 
 
 def _clean_code(body, where, warnings) -> str:
-    """Kept code without rubric items, ``student`` markers and ``vary=``; a marker that also sets display options keeps them
-    (``#[3 box]`` -> ``#[box]``)"""
+    """Kept code (without a walkthrough's syntax: `strip_code`) without rubric items, ``student`` markers and
+    ``vary=``; a marker that also sets display options keeps them (``#[3 box]`` -> ``#[box]``)"""
+    return "\n".join(line for _, line in clean_rows(body, where, warnings))
+
+
+def clean_rows(body: str, where: str = "", warnings: list[str] | None = None) -> list[tuple[int, str]]:
+    """The lines `_clean_code` leaves, each with the row it was on, from 1"""
+    warnings = [] if warnings is None else warnings
     lines = body.split("\n")
     drop = set()
 
@@ -446,7 +454,7 @@ def _clean_code(body, where, warnings) -> str:
         if mk is None or (mk.kind is None and not mk.student and not mk.find and mk.vary is None):
             continue
         replace(row, col, own_line, mk, text)
-    return "\n".join(line for i, line in enumerate(lines, 1) if i not in drop)
+    return [(i, line) for i, line in enumerate(lines, 1) if i not in drop]
 
 
 def _code_keep(source, where, warnings):
@@ -461,6 +469,7 @@ def _code_keep(source, where, warnings):
 def _keep_code(source, where, warnings):
     """``(text, reason, locked)`` for a code cell: what the student version
     gets of it (``None`` if nothing), why, and whether it's locked"""
+    source = strip_code(source)
     lines = source.split("\n")
     first = _first_row(lines)
     if first is None:
@@ -1045,7 +1054,7 @@ def student_notebook(nb: dict, name: str = "notebook", checks: str | None = None
         if kind == "markdown":
             reason = statement.get(index, "")
             locked = bool(reason)
-            mk = _markdown_keep_marker(source)
+            mk = _markdown_keep_marker(strip_markdown(source))
             if mk is not None and not reason:
                 reason, locked = "marked", mk.locked
             if reason:

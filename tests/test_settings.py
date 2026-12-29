@@ -46,6 +46,8 @@ def found(path, text):
     ("[homework]\nturn_in = 'canvas'\n", 1, "web address"),
     ("[homework]\ncrop = 'yes'\n", 1, "true or false"),
     ("[homework.pages]\n'HW 1' = 'file:///x'\n", 1, "page is a web address"),
+    ("[walkthrough]\ntheme = 'nothere'\n", 1, "no theme 'nothere'"),
+    ("[walkthrough]\ntyping = 'slow'\n", 1, "true or false"),
     ("[grading]\nclose = 'near'\n", 1, "percentage"),
     ("[problems]\nbanks = ['nowhere']\n", 1, "no folder"),
     ("[profiles.a]\nverbose = True\n", 1, "TOML writes true and false"),

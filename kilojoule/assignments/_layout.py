@@ -18,7 +18,7 @@ and ``build`` writes three folders from it, one for each reader::
             Cylinder in Crossflow-Worksheet.pdf
             .solution_hashes, Figures/, Tables/ ...
         Instructor/                                only the instructor's (generated)
-            Cylinder in Crossflow.md               the source as Markdown, markers and all
+            Cylinder in Crossflow.md               the source as Markdown, with its rubric markers
             Cylinder in Crossflow-Answers.toml     every rubric item's answers, in plain text
             Rubric/
                 Cylinder in Crossflow-Rubric.md, -Worksheet.tex, -Worksheet.json

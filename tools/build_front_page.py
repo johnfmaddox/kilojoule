@@ -223,6 +223,7 @@ def photograph(text, path, program, scale=2):
         subprocess.run(
             [program, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={folder}/profile",
              f"--force-device-scale-factor={scale}", "--window-size=1400,5000", "--virtual-time-budget=15000",
+             "--edge-skip-compat-layer-relaunch",  # or Edge starts itself again, and ends before the picture is there
              f"--screenshot={shot}", source.as_uri()],
             check=True, capture_output=True, timeout=180)
         image = Image.open(shot).convert("RGB")

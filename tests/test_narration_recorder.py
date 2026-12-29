@@ -681,3 +681,84 @@ def test_only_this_computers_page_changes_anything(recorder, session, served):
     assert served("api/state", headers={"Host": "elsewhere.example"})[0] == 403
     assert served("api/take?step=1", _wav(recorder), headers={"Host": "elsewhere.example"})[0] == 403
     assert session.state()["steps"][0]["take"] is None
+
+
+# ------------------------------------------------------------- a notebook
+
+def _notebook(path, *cells):
+    import nbformat
+
+    made = [nbformat.v4.new_markdown_cell("# A small one\n\nWhat is asked.")]
+    made += [nbformat.v4.new_code_cell(cell, id=f"cell-{n}") for n, cell in enumerate(cells)]
+    nbformat.write(nbformat.v4.new_notebook(cells=made), path)
+
+
+@pytest.fixture
+def notebook(recorder, tmp_path, monkeypatch):
+    source = tmp_path / "Small one.ipynb"
+    _notebook(source, '#[walkthrough=1] First thing\'s first\nx = 1\n"Say this first." #[script]\n'
+                      't"Then {x=}."  #[walkthrough=1.1 script]\ny = x  #[walkthrough=1.1]',
+              '#[walkthrough=2] The second\n"Read, for want of a script."\nz = 2')
+    from kilojoule.walkthrough import _notebook as reader
+
+    built = []
+
+    def build(path, folder, program=None, gif=True, pdf=True, paper="letter", log=print, theme=None, name=None):
+        page = Path(folder) / f"{name or path.stem}.html"
+        page.write_text(f'<meta name="kj-walkthrough-source" content="{recorder.builder.digest(reader.read(path).source)}">',
+                        encoding="utf-8")
+        built.append((page, pdf))
+        return [page]
+
+    monkeypatch.setattr(reader, "build", build)
+    made = recorder.Session(source, log=lambda _: None)
+    made.file, made.built = source, built
+    made.again = lambda: recorder.Session(source, log=lambda _: None)
+    yield made
+    made.close()
+
+
+def test_a_notebooks_steps_are_what_is_recorded(recorder, notebook):
+    before = notebook.file.read_bytes()
+    state = notebook.state()
+    assert state["noun"] == "step" and [step["name"] for step in state["steps"]] == ["first-things-first", "the-second"]
+    assert [step["title"] for step in state["steps"]] == ["First thing's first", "The second"]
+    notebook.take(1, _wav(recorder))
+    done = notebook.finish()
+    kind = recorder.voice_cleanup.kinds()[0]
+    clip = f"Small one-narration/first-things-first.{kind}"
+    assert [one["file"] for one in done["written"]] == [clip] and (notebook.file.parent / clip).stat().st_size > 1000
+    assert done["silent"] == [2] and notebook.file.read_bytes() == before  # nothing is written in the notebook
+    page, pdf = notebook.built[-1]
+    assert page == notebook.file.parent / "Small one-Walkthrough.html" and not pdf and notebook.show() == page
+    later = notebook.again()
+    assert [bool(step["take"] and step["take"]["written"]) for step in later.state()["steps"]] == [True, False]
+    assert later.show() == page and len(notebook.built) == 1  # the page is of the notebook as it is
+
+
+def test_a_notebooks_recording_is_its_steps_by_its_title(recorder, notebook):
+    notebook.take(1, _wav(recorder))
+    notebook.finish()
+    # another script, the same title: it says so, and keeps the recording
+    _notebook(notebook.file, '#[walkthrough=1] First thing\'s first\nx = 1\n"Say this instead." #[script]',
+              '#[walkthrough=2] The second\nz = 2')
+    later = notebook.again()
+    first = later.state()["steps"][0]
+    assert first["changed"] and first["take"]["written"] and later.state()["lost"] == []
+    # another title: the recording has lost its step, and is given to it
+    _notebook(notebook.file, '#[walkthrough=1] A first\nx = 1\n"Say this instead." #[script]',
+              '#[walkthrough=2] The second\nz = 2')
+    later = notebook.again()
+    assert [one["name"] for one in later.state()["lost"]] == ["first-things-first"] and not later.state()["steps"][0]["take"]
+    state = later.give(1, "first-things-first")
+    assert state["lost"] == [] and state["steps"][0]["take"]
+    kind = recorder.voice_cleanup.kinds()[0]
+    folder = notebook.file.with_name("Small one-narration")
+    assert (folder / f"a-first.{kind}").is_file() and not (folder / f"first-things-first.{kind}").exists()
+
+
+def test_what_isnt_a_walkthrough_is_said(recorder, tmp_path):
+    path = tmp_path / "Plain.ipynb"
+    _notebook(path, "x = 1")
+    with pytest.raises((recorder.RecorderError, recorder.builder.WalkthroughError), match="nothing in it is marked"):
+        recorder.Session(path, log=lambda _: None)

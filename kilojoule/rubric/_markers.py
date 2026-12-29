@@ -7,7 +7,8 @@ A marker is a bracket at the start of a comment -- ``#[3] label`` in code,
 ``#[show=sr]``, ``#[note="a footnote"]``, ``#[tex.after="\\quad"]``), or both (``#[3 box]``), or
 keeps a cell or statement in the student version (``#[student]``,
 ``#[student locked]``, :mod:`kilojoule.assignments`), or marks the line
-that calculates one of a part's answers (``#[5 find]``, ``#[find]``). See ``docs/rubrics.md`` for the
+that calculates one of a part's answers (``#[5 find]``, ``#[find]``), or says which step of a
+walkthrough a line belongs to (``#[walkthrough=3]``, :mod:`kilojoule.walkthrough`). See ``docs/rubrics.md`` for the
 full syntax; this module only knows how to read markers, not what to do
 with them.
 
@@ -77,6 +78,14 @@ _MANUAL = "manual"
 # tol=5%: how far a value may be from the solution's and still be correct,
 # for one read from a chart
 _TOL_RE = re.compile(r"^tol=(?P<share>.*)$", re.I)
+# walkthrough=3, walkthrough=3.1, walkthrough=3.b, walkthrough=off: the step of
+# the walkthrough what's marked belongs to. Not a display option: %%kilojoule
+# and the rubric ignore it.
+_WALKTHROUGH_RE = re.compile(r"^walkthrough=(?P<place>.*)$", re.I)
+_WALKTHROUGH_PLACE_RE = re.compile(r"^(?:off|\d+(?:\.(?:\d+|[a-z]))?)$")
+#: The word that makes text part of what's said with a walkthrough's step,
+#: its presenter's notes and captions, and not of what's shown
+_SCRIPT = "script"
 # vary=20..40, vary=5,10,15, vary=Air,Nitrogen (with step=5 for a range): the
 # values a given takes in a problem's versions. Not a
 # display option: %%kilojoule and the rubric ignore it.
@@ -334,6 +343,11 @@ class Marker:
     :ivar vary: ``vary=20..40``, ``vary=5,10,15`` or ``vary=Air,Nitrogen``,
         on a given's line: the values it takes in the problem's versions, as written, or ``None``
     :ivar step: ``step=5``, with a ``vary=`` range: its step, as written
+    :ivar walkthrough: ``walkthrough=3.1``: the walkthrough's step what's
+        marked belongs to, ``"3"``, ``"3.1"``, ``"3.b"`` or ``"off"``, or
+        ``None`` (:mod:`kilojoule.walkthrough`)
+    :ivar script: ``script``: the text marked is said with its
+        walkthrough's step, and not shown
     """
 
     kind: Optional[str]
@@ -371,6 +385,8 @@ class Marker:
     tol: Optional[float] = None
     vary: Optional[str] = None
     step: Optional[str] = None
+    walkthrough: Optional[str] = None
+    script: bool = False
 
     @property
     def has_options(self) -> bool:
@@ -645,7 +661,8 @@ def _parse(text):
         marker = Marker("points", points=float(first))
     elif (_is_option(first) or first.lower() in _KEEP_WORDS or first.lower() == _FIND
           or _PAGES_RE.match(first) is not None or _SPACE_RE.match(first) is not None
-          or _VARY_RE.match(first) is not None):
+          or _VARY_RE.match(first) is not None or _WALKTHROUGH_RE.match(first) is not None
+          or first.lower() == _SCRIPT):
         marker, rest = Marker(None), tokens
     else:
         return None, None
@@ -675,6 +692,21 @@ def _parse(text):
             marker.tol = parse_tol(tol.group("share"))
             if marker.tol is None:
                 return None, f"`{tok}` needs a percentage more than 0 and less than 100, as in `tol=5%`"
+            continue
+        if low == _SCRIPT:
+            if marker.script:
+                return None, f"`{tok}` appears twice"
+            marker.script = True
+            continue
+        walkthrough = _WALKTHROUGH_RE.match(tok)
+        if walkthrough:
+            if marker.walkthrough is not None:
+                return None, f"`{tok}` repeats `walkthrough=`, which can appear once"
+            place = walkthrough.group("place").lower()
+            if not _WALKTHROUGH_PLACE_RE.match(place):
+                return None, (f"`{tok}` needs a step, as in `walkthrough=3`, `walkthrough=3.1` or `walkthrough=3.b`, "
+                              "or `walkthrough=off`")
+            marker.walkthrough = place
             continue
         vary = _VARY_RE.match(tok)
         if vary:
@@ -848,7 +880,8 @@ def _starts_marker(token):
         token in ("-", "+") or _NUMBER_RE.match(token) is not None or _is_option(token)
         or token.lower() in _KEEP_WORDS or token.lower() == _FIND
         or _PAGES_RE.match(token) is not None or _SPACE_RE.match(token) is not None
-        or _VARY_RE.match(token) is not None
+        or _VARY_RE.match(token) is not None or _WALKTHROUGH_RE.match(token) is not None
+        or token.lower() == _SCRIPT
     )
 
 
@@ -1592,6 +1625,9 @@ class DisplayOptions:
     """the row of the marker that gave the note"""
     find: bool = False
     """``find``: the statement calculates one of its part's answers"""
+    script: bool = False
+    """text that is said with a walkthrough's step (``script``): a
+    notebook doesn't show it"""
     find_rows: tuple = ()
     """the rows of its ``find`` markers: in a loop's or an ``if``'s body,
     they say which assignment calculates the answer
@@ -1778,6 +1814,13 @@ def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
             if current.tex.get(key_, value) != value:
                 problems.append((row, f"`tex.{key_}=` replaces the one from an earlier marker"))
             current.tex[key_] = value
+    from ..walkthrough import _marks as walkthrough
+
+    marks = walkthrough.read_code(source)
+    problems += marks.problems
+    for text in marks.texts:
+        if text.script and text.statement is not None:
+            options.setdefault(text.statement, DisplayOptions()).script = True
     seen = {}
     for key, current in sorted(
         ((k, o) for k, o in options.items() if o.label is not None), key=lambda item: item[1].label_row

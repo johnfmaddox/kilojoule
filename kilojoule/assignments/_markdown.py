@@ -12,6 +12,9 @@ in Obsidian, VS Code or on GitHub. :func:`notebook_markdown` makes it:
   as ``aligned`` inside ``$$``, images saved in ``<name>_files/``, HTML as
   it is, text in plain fences.
 
+A walkthrough's markers, and the text that is its script, are left out
+(:mod:`kilojoule.walkthrough`).
+
 Links in Markdown cells that point to a file beside the notebook are
 rewritten to reach it from where the Markdown goes.
 """
@@ -28,6 +31,8 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.parse import quote, unquote
 from collections.abc import Collection
+
+from ..walkthrough._marks import strip_cell
 
 GENERATED_BY = "kilojoule.assignments.markdown"
 
@@ -162,7 +167,10 @@ def notebook_markdown(nb: dict, name: str, files_dir: Optional[str] = None, sour
     out = ["\n".join(blocks)]
     for index, cell in enumerate(nb.get("cells", [])):
         kind = cell.get("cell_type")
-        text = _text(cell.get("source"))
+        written = _text(cell.get("source"))
+        text = strip_cell(kind, written)
+        if kind == "code" and written.strip() and not text.strip():
+            continue  # it was all for the walkthrough, and so is what it shows
         if kind == "markdown":
             if source_dir is not None and out_dir is not None:
                 text = relink(text, Path(source_dir), Path(out_dir))  # before the attachments' links are made

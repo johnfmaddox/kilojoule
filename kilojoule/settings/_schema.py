@@ -193,6 +193,7 @@ def settings_schema(folder: Path | None = None) -> dict[str, Any]:
     :param folder: where it is, for the course's own textbooks
     """
     from ..homework import FORMATS
+    from ..walkthrough import themes
 
     parameters = _parameters()
     sections = {
@@ -223,6 +224,13 @@ def settings_schema(folder: Path | None = None) -> dict[str, Any]:
             "properties": {"close": {
                 "type": ["string", "number"], "default": "2%", "examples": ["2%", "5%"],
                 "description": "how far off a value can be and be listed as close, for a person to look at"}}},
+        "walkthrough": {
+            "type": "object", "additionalProperties": False, "description": "how the course's walkthroughs look",
+            "properties": {
+                "theme": {"type": "string", "examples": list(themes()),
+                          "description": "the pages' colors: a theme that comes with kiloJoule, or themes/NAME.css beside this file"},
+                "typing": {"type": "boolean", "default": True,
+                           "description": "type out what a step adds while the page plays"}}},
     }
     for name in AUTO_SECTIONS:
         sections[name] = {**_section(name, parameters), "x-where": "own"}

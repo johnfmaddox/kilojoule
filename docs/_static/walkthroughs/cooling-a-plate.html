@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- A walkthrough: a solution developed a step at a time. Written by
-     tools/build_walkthrough.py from docs/walkthroughs/cooling-a-plate.md; edit that, not this page.
+     kiloJoule (kilojoule walkthrough) from docs/walkthroughs/cooling-a-plate.md; edit that, not this page.
      One file: its styles and script are here, and only MathJax is fetched. -->
 <html lang="en">
 <head>
@@ -66,7 +66,38 @@ body { font: 1rem/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
 .js .kj-voice { display: none; }             /* the script's buttons play it */
 html:not(.js) .kj-listen { display: none; }  /* without the script, the browser's own player does */
 .kj-step.speaking .kj-say { padding-left: 10px; border-left: 4px solid var(--mark); }
+/* The list a step's substeps make under its text. While the walkthrough plays,
+   an item that isn't there yet keeps its place, so nothing under it moves. */
+.kj-subs { list-style: none; margin: 4px 0 8px; padding: 0; max-width: 62em; }
+.kj-subs > li { display: grid; grid-template-columns: 2.7em minmax(0, 1fr); padding: 2px 0; }
+.kj-subs > li p:last-child { margin-bottom: 0; }
+.kj-sub { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.kj-subs > .later { visibility: hidden; }
+.kj-subs > .now > .kj-sub { justify-self: start; margin-left: -5px; padding: 0 5px; border-radius: 4px;
+                            background: var(--new); box-shadow: 0 0 0 1px var(--mark); align-self: start; }
+/* What's said with a step. The Notes button opens it, for whoever presents;
+   while the walkthrough plays, it's the captions, a sentence at a time. */
+.kj-notes { margin: 4px 0 8px; padding: 8px 12px; max-width: 62em; font-size: 0.95rem; background: var(--panel);
+            border-left: 4px solid var(--accent); border-radius: 0 6px 6px 0; }
+.kj-notes p { margin: 0 0 6px; }
+.kj-notes p:last-child { margin: 0; }
+.kj-notes summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.js .kj-notes { display: none; }
+.js.notes .kj-notes { display: block; }
+.js .kj-notes summary { display: none; }
+.kj-cue.on { background: var(--new); box-shadow: 0 0 0 2px var(--new); border-radius: 2px; }
+.kj-caption { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: center;
+              min-height: 3.9em; margin: 10px -16px -18px; padding: 8px 16px; text-align: center; text-wrap: balance;
+              font-size: 1.06rem; line-height: 1.4; color: var(--on-accent); background: var(--accent); }
+/* in a window of its own, it's at the window's foot, and the page has room for it (the script gives it) */
+.fit .kj-caption { position: fixed; left: 0; right: 0; margin: 0; }
+.kj-caption > span { max-width: 58em; }
+.kj-caption code { font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; font-size: 0.92em; }
+.kj-caption[hidden] { display: none; }
+.kj-caption.empty { visibility: hidden; }
 .kj-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 8px; }
+/* a step's cells as they are at one of its substeps: one of these shows at a time */
+.kj-work[hidden] { display: none !important; }
 @media (min-width: 860px) { .kj-work { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; } }
 /* A step's picture: work done by hand, or a view of a program. It is in the
    page once, as its class's background, and each step shows it as far down
@@ -85,6 +116,7 @@ html:not(.js) .kj-listen { display: none; }  /* without the script, the browser'
   .kj-work.with-pic .kj-hand { grid-column: 1; grid-row: 1; }
   .kj-work.with-pic .kj-code { grid-column: 1; grid-row: 2; }
   .kj-work.with-pic .kj-out { grid-column: 2; grid-row: 1 / span 2; }
+  .kj-work.with-pic.no-out .kj-code { grid-column: 2; grid-row: 1; }
 }
 .kj-statement img, .kj-say img { max-width: 100%; height: auto; }
 .kj-statement img { max-height: 240px; }
@@ -110,8 +142,11 @@ html:not(.js) .kj-listen { display: none; }  /* without the script, the browser'
    results are then in view with the text that's said about them. The script
    sets the heights. ?tall=1200 does the same at that height, for a frame or a
    picture that one long step would make too tall. */
-.fit .kj-out-box, .fit .kj-code > pre,
-.capped .kj-out-box, .capped .kj-code > pre { position: relative; overflow-y: auto; }
+.fit .kj-out-box, .fit .kj-code > pre, .fit .kj-cells,
+.capped .kj-out-box, .capped .kj-code > pre, .capped .kj-cells { position: relative; overflow-y: auto; }
+/* a step with several cells: they scroll together, as what they show does */
+.kj-cells pre + pre { margin-top: 10px; }
+.kj-cell-out + .kj-cell-out { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--line); }
 .kj-label { margin: 0 0 4px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em;
             text-transform: uppercase; color: var(--quiet); }
 .kj-code pre { margin: 0; padding: 8px 0; overflow-x: auto; background: var(--code-paper); color: var(--code-ink);
@@ -140,7 +175,7 @@ html:not(.js) .kj-listen { display: none; }  /* without the script, the browser'
 .kj-out { position: relative; }
 .kj-out .kj-out-box.kj-before { position: absolute; overflow: hidden; pointer-events: none; }
 .typing .kj-out-box:not(.kj-before) { visibility: hidden; }
-.js .typing .kj-out-box { animation: none !important; }
+.js .typing .kj-out-box, .kj-out-box.kj-before * { animation: none !important; }
 .kj-given { margin: 0 0 8px; font-size: 0.9rem; }
 .kj-given summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .kj-given pre { margin-top: 6px; }
@@ -190,7 +225,7 @@ span.kj-chg code { background: rgba(255, 255, 255, 0.6); }
                   transform: scale(0.19); transform-origin: 0 0; pointer-events: none; }
 .kj-thumb .kj-label, .kj-thumb .kj-given { display: none; }
 .kj-thumb .kj-work { margin: 0; }
-.kj-thumb .kj-code > pre, .kj-thumb .kj-out-box { position: relative; max-height: 452px !important; overflow: hidden; }
+.kj-thumb .kj-code > pre, .kj-thumb .kj-cells, .kj-thumb .kj-out-box { position: relative; max-height: 452px !important; overflow: hidden; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* With the script running, one step shows at a time. Without it, the page
@@ -200,9 +235,10 @@ html:not(.js) .kj-bar { display: none; }
 html:not(.js) .kj-step { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 @media (prefers-reduced-motion: no-preference) {
   .kj-step.enter .kj-out-box { animation: kj-in 0.4s ease-out; }
-  .kj-step.enter .ln.new { animation: kj-line 1.4s ease-out; }
-  .kj-step.enter .kj-part.new { animation: kj-flash 1.4s ease-out; }
-  .kj-step.enter .kj-chg, .kj-step.enter .kj-part.changed { animation: kj-turn 1.8s ease-out; }
+  /* what came with an earlier substep is still marked, and doesn't arrive again */
+  .kj-step.enter .ln.new:not(.kept) { animation: kj-line 1.4s ease-out; }
+  .kj-step.enter .kj-part.new:not(.kept) { animation: kj-flash 1.4s ease-out; }
+  .kj-step.enter .kj-chg:not(.kept), .kj-step.enter .kj-part.changed:not(.kept) { animation: kj-turn 1.8s ease-out; }
 }
 @keyframes kj-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes kj-line { from { background: var(--code-flash); } to { background: var(--code-new); } }
@@ -219,7 +255,7 @@ html.print { font-size: 12px; }
 html.print.a4 { font-size: 11.6px; }
 .print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .print #kj-app { max-width: none; padding: 0; }
-.print .kj-bar, .print .kj-hear, .print .kj-given:not([open]) { display: none; }
+.print .kj-bar, .print .kj-hear, .print .kj-given:not([open]), .print .kj-notes { display: none; }
 .print .kj-step { break-after: page; break-inside: avoid; }
 .print .kj-step:last-of-type { break-after: auto; }
 .print .kj-where { display: flex; justify-content: space-between; gap: 1em; margin: 0 0 8px;
@@ -232,18 +268,19 @@ html.print.a4 { font-size: 11.6px; }
 .print .kj-work.with-pic .kj-hand { grid-column: 1; grid-row: 1; }
 .print .kj-work.with-pic .kj-code { grid-column: 1; grid-row: 2; }
 .print .kj-work.with-pic .kj-out { grid-column: 2; grid-row: 1 / span 2; }
+.print .kj-work.with-pic.no-out .kj-code { grid-column: 2; grid-row: 1; }
 /* code that shows nothing has the width */
 .kj-work.only-code, .print .kj-work.only-code, .kj-thumb .kj-work.only-code, .kj-thumb .kj-work.only-pic,
 .print .kj-work.only-pic { grid-template-columns: minmax(0, 1fr); }
 .print .kj-code pre, .print .kj-out-box { overflow: visible; }
-.print .kj-step.enter .kj-out-box, .print .kj-step.enter .ln.new, .print .kj-step.enter .kj-part,
-.print .kj-step.enter .kj-chg { animation: none; }
+.print .kj-step .kj-out-box, .print .kj-step .ln.new, .print .kj-step .kj-part, .print .kj-step .kj-chg {
+  animation: none !important; }
 
 /* A still, for a picture of one step (?still): no buttons, a set width */
 .still #kj-app { width: 960px; max-width: none; margin: 0; }
-.still .kj-move, .still .kj-given, .still .kj-hear { display: none; }
-.still .kj-step.enter .kj-out-box, .still .kj-step.enter .ln.new, .still .kj-step.enter .kj-part,
-.still .kj-step.enter .kj-chg { animation: none; }
+.still .kj-move, .still .kj-given, .still .kj-hear, .still .kj-notes { display: none; }
+.still .kj-step .kj-out-box, .still .kj-step .ln.new, .still .kj-step .kj-part, .still .kj-step .kj-chg {
+  animation: none !important; }
 
 .kj-code .c { color: #3D7B7B; font-style: italic } /* Comment */
 .kj-code .err { border: 1px solid #F00 } /* Error */
@@ -774,9 +811,18 @@ window.MathJax = {
   const back = document.getElementById("kj-back");
   const next = document.getElementById("kj-next");
   const play = document.getElementById("kj-play");
-  const typeset = new Set();
+  const typeset = new WeakSet();
   const voice = (step) => step.querySelector("audio.kj-voice");
-  let at = -1, playing = false, timer = null, waiting = null, started = false, typed = null;
+  // `at` is the step that shows and `stage` how much of it: a step with substeps has a stage
+  // for its own text and one for each of them, and shows whole at its last
+  let at = -1, stage = 0, playing = false, solo = false, timer = null, started = false, typed = null;
+
+  // A step's stages: how long each is up, in seconds. Its panels are a .kj-work, or one for each stage
+  // that changes them (data-stage), and the page is written with the last of them showing.
+  const times = (step) => (step.dataset.times || step.dataset.seconds || "6").split(" ").map(Number);
+  const last = (step) => times(step).length - 1;
+  const views = (step) => [...step.children].filter((child) => child.matches(".kj-work"));
+  const viewAt = (step, k) => views(step).filter((view) => Number(view.dataset.stage || 0) <= k).pop() || null;
 
   const asked = new URLSearchParams(location.search);
   if (asked.has("still")) root.classList.add("still");
@@ -800,16 +846,48 @@ window.MathJax = {
     }
   }
 
-  function math(step) {
-    if (typeset.has(step) || !window.MathJax || !MathJax.typesetPromise) return Promise.resolve();
-    typeset.add(step);
-    return MathJax.typesetPromise([step]).catch(() => {});
+  // MathJax sets one thing at a time, in the order they're asked for. It measures the text around
+  // an equation, so what's set has to be laid out: a panel that isn't showing is, out of sight, meanwhile.
+  let queue = Promise.resolve();
+
+  function set(parts) {
+    const left = parts.filter((part) => part && !typeset.has(part));
+    if (!left.length || !window.MathJax || !MathJax.typesetPromise) return queue;
+    left.forEach((part) => typeset.add(part));
+    queue = queue.then(() => MathJax.typesetPromise(left)).catch(() => {});
+    return queue;
+  }
+
+  // what a step says, and the panels of its stage `k`. Its notes are set when they're opened
+  function math(step, k = last(step)) {
+    const said = [...step.children].filter((child) => !child.matches(".kj-work"))
+      .flatMap((child) => child.matches(".kj-say") ? [...child.children].filter((part) => !part.matches(".kj-notes")) : [child]);
+    return set([...said, viewAt(step, k)]);
+  }
+
+  // the panels a step's later stages have, made ready while this one is up
+  async function ahead(step) {
+    for (const view of views(step)) {
+      if (typeset.has(view) || !view.hidden) continue;
+      aside(view, step);
+      await set([view]);
+      fit(view);
+      view.removeAttribute("style");
+      view.hidden = view !== viewAt(step, step === steps[at] ? stage : last(step));
+    }
+    await queue;   // another call may have been at the last of them
+  }
+
+  function aside(part, step) {
+    Object.assign(part.style, { position: "absolute", visibility: "hidden", width: step.clientWidth + "px" });
+    part.hidden = false;
   }
 
   // An equation wider than its panel is drawn smaller, down to 60%, so it's
   // all in view; past that the panel scrolls sideways.
-  function fit(step) {
-    for (const box of step.querySelectorAll(".kj-out-box")) {
+  function fit(part) {
+    for (const box of part.querySelectorAll(".kj-out-box")) {
+      if (!box.clientWidth) continue;
       const style = getComputedStyle(box);
       const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       for (const equation of box.querySelectorAll('mjx-container[display="true"]')) {
@@ -829,22 +907,27 @@ window.MathJax = {
   // is scrolled to the first thing the step adds or changes. With `tall`, the
   // same at that height.
   function frame(step, keep) {
-    const panels = [[step.querySelector(".kj-out-box"), ".kj-part.new, .kj-chg, .kj-part.changed"],
-                    [step.querySelector(".kj-code > pre"), ".ln.new"]];
-    for (const [box, added] of panels) {
+    const view = viewAt(step, step === steps[at] ? stage : last(step));
+    if (!view) return;
+    const fresh = [".kj-part.new:not(.kept), .kj-chg:not(.kept), .kj-part.changed:not(.kept)", ".ln.new:not(.kept)"];
+    const panels = [[view.querySelector(".kj-out-box"), fresh[0], ".kj-part.new, .kj-chg, .kj-part.changed"],
+                    [view.querySelector(".kj-code > .kj-cells, .kj-code > pre"), fresh[1], ".ln.new"]];
+    // while there are captions, they have the foot of the window
+    const under = caption && !caption.hidden ? caption.offsetHeight : 0;
+    for (const [box, arrived, added] of panels) {
       if (!box) continue;
       const foot = root.classList.contains("fit") ? window.innerHeight : cap;
       if (!foot) { box.style.maxHeight = ""; continue; }
       const top = box.getBoundingClientRect().top + window.scrollY;
-      box.style.maxHeight = Math.max(300, foot - top - 14) + "px";
+      box.style.maxHeight = Math.max(300, foot - top - under - 14) + "px";
       if (keep) continue;
-      const first = box.querySelector(added);
+      const first = box.querySelector(arrived) || box.querySelector(added);
       box.scrollTop = first
         ? Math.max(0, box.scrollTop + first.getBoundingClientRect().top - box.getBoundingClientRect().top - 44) : 0;
     }
     // A step that is its picture alone, in a tour: the picture is seen whole, no taller than the
     // window has room for. A deck's page sizes its slides itself (it says so on the root).
-    const alone = step.querySelector(".kj-work.only-pic .kj-pic");
+    const alone = view.matches(".only-pic") && view.querySelector(".kj-pic");
     if (alone && !root.dataset.kjSlides) {
       alone.style.width = "";
       if (root.classList.contains("fit")) {
@@ -884,8 +967,9 @@ window.MathJax = {
   // much there is, so nobody waits for it, and any button ends it at once.
   const PACE = 30, LONGEST = 1100;  // characters a second for a short change; milliseconds for a long one
 
-  function type(step, before) {
-    const lines = [...step.querySelectorAll(".kj-code .ln.new")];
+  // `view` is the panels it's typed in, and `before` the ones that were there
+  function type(step, view, before) {
+    const lines = view ? [...view.querySelectorAll(".kj-code .ln.new:not(.kept)")] : [];
     const parts = [];
     for (const line of lines) {
       // data-typed says which of the line's characters aren't in the line it replaces
@@ -912,11 +996,11 @@ window.MathJax = {
       part.node.after(part.shown, part.rest, part.end);
     }
     // until it's typed, the panel shows what the code gave a step earlier
-    const box = step.querySelector(".kj-out-box"), last = before && before.querySelector(".kj-out-box");
+    const box = view.querySelector(".kj-out-box"), was = before && before.querySelector(".kj-out-box");
     let earlier = null;
-    if (box && last && last.innerHTML === box.innerHTML) earlier = undefined;   // the same: nothing to wait for
+    if (box && was && was.innerHTML === box.innerHTML) earlier = undefined;   // the same: nothing to wait for
     else if (box) {
-      earlier = (last || box).cloneNode(Boolean(last));
+      earlier = (was || box).cloneNode(Boolean(was));
       earlier.classList.add("kj-before");
       earlier.setAttribute("aria-hidden", "true");
       box.after(earlier);
@@ -961,17 +1045,43 @@ window.MathJax = {
     frameAsked = requestAnimationFrame(tock);
   }
 
-  function show(index) {
+  // Put a step's stage `k` in view: its panels, and the items of its list up to it
+  function reveal(k) {
+    const step = steps[at], whole = k >= last(step), before = viewAt(step, stage);
+    stage = Math.max(0, Math.min(last(step), k));
+    const view = viewAt(step, stage);
+    for (const other of views(step)) if (!other.style.position) other.hidden = other !== view;   // (one `aside` has its own)
+    if (view && before && before !== view) {   // the cells before stay open, or folded, as they were
+      const was = before.querySelector(".kj-given"), given = view.querySelector(".kj-given");
+      if (was && given) given.open = was.open;
+    }
+    for (const item of step.querySelectorAll(".kj-subs > [data-stage]")) {
+      item.classList.toggle("later", Number(item.dataset.stage) > stage);
+      item.classList.toggle("now", Number(item.dataset.stage) === stage && !(whole && !playing));
+    }
+    next.disabled = at === steps.length - 1 && whole;
+    if (last(step)) root.dataset.stage = String(stage); else delete root.dataset.stage;
+    return view;
+  }
+
+  // Show a step: whole, or (`first`) as it is before its substeps
+  function show(index, first) {
     const i = Math.max(0, Math.min(steps.length - 1, index));
-    if (i === at) return;
+    const to = first ? 0 : last(steps[i]);
+    if (i === at) {
+      if (stage !== to) { hush(); turn(to); }
+      return;
+    }
     if (typed) typed();
     hush();
-    const before = i === at + 1 ? steps[at] : null;
+    const before = i === at + 1 && at >= 0 ? viewAt(steps[at], stage) : null;
     steps.forEach((step, n) => { step.hidden = n !== i; });
     steps[i].classList.remove("enter");
     void steps[i].offsetWidth;            // so the entrance plays again
     steps[i].classList.add("enter");
     at = i;
+    stage = to;
+    const view = reveal(to);
     counter.textContent = `Step ${i + 1} of ${steps.length}`;
     dots.forEach((dot, n) => {
       dot.classList.toggle("on", n === i);
@@ -979,46 +1089,155 @@ window.MathJax = {
       if (n === i) dot.setAttribute("aria-current", "step"); else dot.removeAttribute("aria-current");
     });
     back.disabled = i === 0;
-    next.disabled = i === steps.length - 1;
     try { history.replaceState(null, "", "#" + (i + 1)); } catch (error) { /* a file: page in a frame */ }
     here();
-    math(steps[i]).then(() => {
+    math(steps[i], to).then(() => {
+      if (at !== i) return;
       fit(steps[i]);
       frame(steps[i]);
       report();
       root.dataset.ready = String(i + 1);
+      ahead(steps[i]);
     });
-    if (playing && typing && !still.matches) type(steps[i], before);
+    if (root.classList.contains("notes")) openNotes();
+    if (playing && typing && !still.matches) type(steps[i], view, before);
   }
 
+  // Go to a stage of the step that's up, once its equations are set
+  function turn(k) {
+    const i = at, step = steps[i], before = viewAt(step, stage), wanted = viewAt(step, k);
+    const now = () => {
+      if (at !== i) return;
+      if (typed) typed();
+      const view = reveal(k);
+      if (view && view !== before) {
+        fit(view);
+        frame(step);
+        if (playing && typing && !still.matches) type(step, view, before);
+      }
+      report();
+    };
+    if (!wanted || typeset.has(wanted) && !wanted.style.position) { now(); return; }
+    ahead(step).then(now);
+  }
+
+  // Captions: what's said with a step, a sentence at a time, at the foot of the page while it plays
+  const cues = new Map([...document.querySelectorAll(".kj-cue")].map((cue) => [cue, cue.innerHTML]));
+  const caption = cues.size ? document.createElement("p") : null;
+  if (caption) {
+    caption.className = "kj-caption";
+    caption.setAttribute("aria-live", "polite");
+    caption.hidden = true;
+    caption.append(document.createElement("span"));
+    app.append(caption);
+  }
+
+  // whoever has the notes open has the words there. A page that plays over and over keeps the captions' place
+  function strip() {
+    if (!caption) return;
+    caption.hidden = root.classList.contains("notes") || !(playing || looping);
+    app.style.paddingBottom = !caption.hidden && root.classList.contains("fit") ? caption.offsetHeight + 14 + "px" : "";
+  }
+
+  function say(cue) {
+    for (const other of cues.keys()) other.classList.toggle("on", other === cue);
+    if (!caption) return;
+    const words = caption.firstElementChild, written = cue ? cues.get(cue) : "";
+    strip();
+    caption.classList.toggle("empty", !cue);
+    if (caption.dataset.written === written) return;
+    caption.dataset.written = written;
+    words.innerHTML = written;
+    if (written.includes("\\(") && window.MathJax && MathJax.typesetPromise) {
+      words.style.visibility = "hidden";
+      queue = queue.then(() => MathJax.typesetPromise([words])).catch(() => {}).then(() => { words.style.visibility = ""; });
+    }
+  }
+
+  function openNotes() {
+    const notes = steps[at] && steps[at].querySelector(".kj-notes");
+    if (notes) { notes.open = true; set([notes]).then(() => { if (at >= 0) frame(steps[at], true); report(); }); }
+  }
+
+  // What happens while a step is up, by the second: its stages in turn, and what's said with each
+  function plan(step) {
+    const found = [];
+    let start = 0;
+    times(step).forEach((time, k) => {
+      const said = [...cues.keys()].filter((cue) => step.contains(cue) && Number(cue.parentElement.dataset.stage) === k);
+      const all = said.reduce((sum, cue) => sum + Number(cue.dataset.seconds), 0);
+      if (!said.length) found.push({ from: start, stage: k, cue: null });
+      let along = start;
+      for (const cue of said) {
+        found.push({ from: along, stage: k, cue });
+        along += time * Number(cue.dataset.seconds) / all;
+      }
+      start += time;
+    });
+    return { parts: found, total: start };
+  }
+
+  // where playing stopped in a step, in its seconds, for Play to go on from; -1 when it isn't in one
+  let held = -1, position = null;
+
   function stop() {
-    playing = false;
+    held = playing && position ? position() : -1;
+    playing = solo = false;
+    position = null;
     if (typed) typed();
     clearTimeout(timer);
     timer = null;
-    if (waiting) waiting();
     hush();
+    say(null);
     play.textContent = "\u25B6 Play";
     play.setAttribute("aria-pressed", "false");
+    if (at >= 0) frame(steps[at], true);
+  }
+
+  // Once the first step has played, a statement that leaves the steps less than half of the window is folded
+  // away, so they can be seen. One that somebody opens stays open.
+  let folded = false;
+  function clear() {
+    if (!problem || !problem.open || folded || !root.classList.contains("fit")) return;
+    const top = steps[at].getBoundingClientRect().top + window.scrollY;
+    if (top > window.innerHeight / 2) { folded = true; problem.open = false; }
   }
 
   // Playing: a step with a recording stays up while it's read, and a moment
-  // more; one without stays up long enough to read. A browser that won't
-  // start the sound (it wasn't asked by a click) gets the reading time too.
-  function tick() {
-    const step = steps[at], sound = voice(step);
+  // more, its stages and its captions spread over the reading; one without
+  // stays up long enough to read. A browser that won't start the sound (it
+  // wasn't asked by a click) gets the reading time too.
+  function tick(from = 0) {
+    const step = steps[at], sound = voice(step), { parts, total } = plan(step);
+    let begun = performance.now() - 1000 * from, heard = Boolean(sound), part = null, over = 0;
+    const mine = position = () => heard && sound.duration ? total * sound.currentTime / sound.duration
+                                                          : heard ? 0 : (performance.now() - begun) / 1000;
     const onward = () => {
-      if (!playing) return;
-      if (at >= steps.length - 1 && !(looping && steps.length > 1)) { stop(); return; }
-      show(at >= steps.length - 1 ? 0 : at + 1);
+      if (solo || at >= steps.length - 1 && !(looping && steps.length > 1)) { position = null; stop(); return; }
+      if (at === 0) clear();
+      show(at >= steps.length - 1 ? 0 : at + 1, true);
       tick();
     };
-    const read = () => { timer = setTimeout(onward, 1000 * Number(step.dataset.seconds || 6)); };
-    if (!sound) { read(); return; }
-    const ended = () => { waiting(); timer = setTimeout(onward, 900); };
-    waiting = () => { sound.removeEventListener("ended", ended); waiting = null; };
-    sound.addEventListener("ended", ended);
-    sound.play().catch(() => { if (waiting) waiting(); if (playing) read(); });
+    const look = () => {
+      if (!playing || position !== mine) return;
+      const now = mine();
+      const due = parts.filter((each) => each.from <= now + 0.02).pop() || parts[0];
+      if (due !== part) {
+        part = due;
+        if (part.stage !== stage) turn(part.stage);
+        say(part.cue);
+      }
+      if (heard ? sound.ended : now >= total) {
+        over = over || performance.now() + (heard ? 900 : 0);
+        if (performance.now() >= over) { onward(); return; }
+      }
+      timer = setTimeout(look, 60);
+    };
+    if (sound) {
+      if (from && sound.duration) sound.currentTime = from / total * sound.duration;
+      sound.play().catch(() => { if (playing && position === mine) { heard = false; begun = performance.now() - 1000 * from; } });
+    }
+    look();
   }
 
   // The contents: a button that opens a list of the steps. Each one's picture is the
@@ -1048,15 +1267,18 @@ window.MathJax = {
   async function draw() {
     for (const [n, step] of steps.entries()) {
       const page = list.children[n].querySelector(".kj-thumb > div");
-      const what = step.querySelector(".kj-work") || step.querySelector(".kj-say");
+      const what = viewAt(step, last(step)) || step.querySelector(".kj-say");
       if (!what) continue;
       const copy = what.cloneNode(true);
+      copy.hidden = false;
+      copy.removeAttribute("style");
       for (const extra of copy.querySelectorAll("audio, .kj-before")) extra.remove();
       for (const alone of copy.querySelectorAll(".kj-pic")) { alone.style.width = ""; alone.style.margin = ""; }
       copy.classList.remove("typing");
       page.append(copy);
-      if (window.MathJax && MathJax.typesetPromise) await MathJax.typesetPromise([copy]).catch(() => {});
-      for (const [where, added] of [[".kj-out-box", ".kj-part.new, .kj-chg, .kj-part.changed"], [".kj-code > pre", ".ln.new"]]) {
+      await set([copy]);
+      for (const [where, added] of [[".kj-out-box", ".kj-part.new, .kj-chg, .kj-part.changed"],
+                                    [".kj-code > .kj-cells, .kj-code > pre", ".ln.new"]]) {
         const box = copy.querySelector(where), first = box && box.querySelector(added);
         if (first) box.scrollTop += (first.getBoundingClientRect().top - box.getBoundingClientRect().top) / 0.19 - 60;
       }
@@ -1084,7 +1306,7 @@ window.MathJax = {
       thumb.append(page);
       title.textContent = heading ? heading.textContent : `Step ${n + 1}`;
       button.append(thumb, title);
-      button.addEventListener("click", () => { stop(); open(false); show(n); contents.focus({ preventScroll: true }); });
+      button.addEventListener("click", () => { stop(); held = -1; open(false); show(n); contents.focus({ preventScroll: true }); });
       item.append(button);
       list.append(item);
     });
@@ -1100,18 +1322,60 @@ window.MathJax = {
   }
   if (steps.length > 1) index();
 
-  back.addEventListener("click", () => { stop(); show(at - 1); });
-  next.addEventListener("click", () => { stop(); show(at + 1); });
-  dots.forEach((dot, n) => dot.addEventListener("click", () => { stop(); show(n); }));
-  function begin() {
-    if (at >= steps.length - 1) show(0);
+  // Next and Back go by whole steps. In a step that's partly shown, because playing stopped there, Next
+  // goes on with what's left of it. `finer` goes by substeps throughout: a presenter's remote control
+  function go(way, finer) {
+    stop();
+    held = -1;
+    if (way > 0 && stage < last(steps[at])) turn(stage + 1);
+    else if (way < 0 && finer && stage > 0) turn(stage - 1);
+    else show(at + way, finer && way > 0);
+  }
+  back.addEventListener("click", () => go(-1));
+  next.addEventListener("click", () => go(1));
+  dots.forEach((dot, n) => dot.addEventListener("click", () => { stop(); held = -1; show(n); }));
+  // Play goes on from where it stopped, or else starts the step that's up from its first stage. `one` plays that step alone
+  function begin(one) {
+    const from = held > 0 ? held : 0;
+    held = -1;
+    if (!one && !from && at >= steps.length - 1) show(0);
     hush();
     playing = true;
-    play.textContent = "\u275A\u275A Pause";
-    play.setAttribute("aria-pressed", "true");
-    tick();
+    solo = Boolean(one);
+    if (!from && stage) turn(0);
+    if (!solo) {
+      play.textContent = "\u275A\u275A Pause";
+      play.setAttribute("aria-pressed", "true");
+    }
+    strip();
+    if (caption) frame(steps[at], true);
+    tick(from);
   }
-  play.addEventListener("click", () => { asleep = true; if (playing) stop(); else begin(); });
+  play.addEventListener("click", () => {
+    asleep = true;
+    const paused = playing && !solo;   // a step that's played alone, by its Listen button, goes on with the rest
+    if (playing) stop();
+    if (!paused) begin();
+  });
+
+  // The notes, for whoever presents: a button that shows what's said with each step, under its text
+  if (document.querySelector(".kj-notes")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "kj-move";
+    button.id = "kj-notes";
+    button.textContent = "Notes";
+    button.setAttribute("aria-pressed", "false");
+    play.before(button);
+    button.addEventListener("click", () => {
+      const on = root.classList.toggle("notes");
+      button.setAttribute("aria-pressed", String(on));
+      strip();
+      if (on) openNotes();
+      if (at >= 0) frame(steps[at], true);
+      report();
+    });
+  }
 
   // ?play&loop, for a front page: it plays over and over while it's in view, until
   // someone takes it over. The page is as tall as its tallest step throughout, so
@@ -1124,13 +1388,21 @@ window.MathJax = {
       step.hidden = false;
       Object.assign(step.style, { position: "absolute", visibility: "hidden", width: app.clientWidth - 32 + "px" });
       await math(step);
-      fit(step);
-      frame(step, true);
-      height = Math.max(height, step.offsetHeight);
+      await ahead(step);
+      // its text with each of its panels in turn
+      const all = views(step), was = all.map((view) => view.hidden);
+      for (const view of all.length ? all : [null]) {
+        all.forEach((other) => { other.hidden = other !== view; });
+        fit(step);
+        frame(step, true);
+        height = Math.max(height, step.offsetHeight);
+      }
+      all.forEach((view, n) => { view.hidden = was[n]; });
       step.removeAttribute("style");
       step.hidden = hidden;
     }
     for (const step of steps) step.style.minHeight = height + "px";
+    strip();
     report();
   }
 
@@ -1150,16 +1422,23 @@ window.MathJax = {
     button.addEventListener("click", () => {
       const on = !sound.paused && !sound.ended;
       stop();
-      if (!on) sound.play().catch(() => {});
+      held = -1;
+      if (!on) begin(true);
     });
   }
   document.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
-    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: steps.length - 1 }[event.key];
-    if (to === undefined) return;
+    // Page Down and Page Up are what a presenter's remote control sends. In a frame, and in a window
+    // the step doesn't fit, they're for scrolling
+    const paged = root.classList.contains("fit") && root.scrollHeight <= window.innerHeight + 2;
+    const way = { ArrowRight: 1, ArrowLeft: -1, PageDown: paged ? 1 : 0, PageUp: paged ? -1 : 0 }[event.key];
+    const to = { Home: 0, End: steps.length - 1 }[event.key];
+    if (!way && to === undefined) return;
     event.preventDefault();
+    if (way) { go(way, event.key.startsWith("Page")); return; }
     stop();
+    held = -1;
     show(to);
   });
 
@@ -1172,7 +1451,7 @@ window.MathJax = {
     document.head.appendChild(sheet);
     root.classList.add("print");
     if (paper === "a4") root.classList.add("a4");
-    steps.forEach((step) => { step.hidden = false; });
+    steps.forEach((step) => { step.hidden = false; views(step).filter((view) => view.hidden).forEach((view) => view.remove()); });
     const given = steps[0] && steps[0].querySelector("details.kj-given");
     if (given) given.open = true;
     if (problem) problem.open = true;
@@ -1191,6 +1470,7 @@ window.MathJax = {
       ? MathJax.typesetPromise([head]).catch(() => {}) : Promise.resolve();
     stated.then(() => { if (at >= 0) { frame(steps[at], true); report(); } });
     show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+    if (asked.has("stage")) turn(Number(asked.get("stage")) || 0);
     if (looping) tallest().then(loop); else if (asked.has("play") && !(asked.has("loop") && still.matches)) begin();
     let width = app.clientWidth;
     if ("ResizeObserver" in window) {

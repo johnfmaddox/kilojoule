@@ -29,6 +29,7 @@ For its instructor:
 | [`kilojoule problems`](problems.md) | Finds, numbers and checks the problems in a bank | `list`, `search`, `show`, `new`, `used`, `validate`, `banks`, `check`, `salt` |
 | [`kilojoule questions`](questions.md) | Checks, hands out and scores conceptual questions | `new`, `check`, `student`, `key`, `responses`, `score` |
 | [`kilojoule rubric`](rubrics.md) | Writes, combines and renders grading rubrics | `export`, `render`, `combine`, `sheet`, `fill`, `link`, `check`, `score` |
+| [`kilojoule walkthrough`](walkthroughs.md) | Makes a page that plays a solution, a step at a time | none: it takes the notebooks or Markdown files |
 | [`kilojoule grading`](grading.md) | Grades an assignment from a folder, step by step | `new`, `status`, `sort`, `check`, `sheet`, `score`, `combine`, `packets`, `fill`, `return`, `link` |
 
 For anyone's notebooks and formulas:
