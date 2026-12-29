@@ -14,6 +14,11 @@
     converted to outlines, so the files don't depend on the font being
     installed where they are shown.
 
+    A banner is the logo with the tagline, "Calculations that show their
+    work", its last three words underlined in orange. The strip has the
+    two on one line with a rule between them; the centred one has the
+    tagline under the logo.
+
     Usage::
 
         uv run tools/build_logo.py [--font SpaceGrotesk.ttf] [--out DIR]
@@ -27,6 +32,10 @@
       backgrounds (white wordmark, a light edge on the tile).
     - ``kilojoule-logo-mono.svg``: one colour, for grayscale print.
     - ``kilojoule-icon.svg``, ``kilojoule-icon-512.png``: the tile alone.
+    - ``kilojoule-banner.svg``, ``.png``: the strip, for light backgrounds;
+      ``kilojoule-banner-dark`` for dark ones.
+    - ``kilojoule-banner-centered.svg``, ``.png`` and
+      ``kilojoule-banner-centered-dark``: the centred banner.
     - ``favicon.ico``: 16, 32 and 48 px, each drawn for its size.
 
     The tile drops detail as it shrinks: the name under ``kJ`` only at
@@ -75,6 +84,18 @@ TILES = {
 
 # Lockup, in px at its drawn size: tile, gap, wordmark size, tracking (em).
 TILE, GAP, WORD, TRACK = 112, 28, 88, -0.01
+
+# Banners, in px at the lockup's drawn size: the tagline's size, the gap
+# either side of the rule, and the rule's (width, height). A tagline has no
+# full stop: it isn't a sentence.
+TAGLINE, UNDERLINED = "Calculations that show their work", "show their work"
+BANNERS = {
+    "strip": dict(tag=35, gap=52, rule=(2.5, 88)),
+    "centered": dict(tag=30, gap=26, rule=(78, 2.5)),
+}
+# The line under the tagline's last words, in em of the tagline: how far
+# below the baseline it starts, and its thickness.
+UNDER_DROP, UNDER_LINE = 0.28, 0.13
 
 
 @dataclass
@@ -206,20 +227,70 @@ def wordmark(font, colour=PRIMARY, j=ACCENT, size=WORD):
     return glyphs, font.bounds(glyphs)
 
 
-def lockup(font, dark=False, mono=False):
-    """The tile and wordmark side by side, the wordmark's ink centred on
-    the tile. Returns (width, height, elements) in px."""
+def lockup(font, dark=False, mono=False, x=0.0):
+    """The tile and wordmark side by side from ``x``, the wordmark's ink
+    centred on the tile. Returns (width, height, elements) in px."""
     if mono:
-        parts = tile(font, "mid", size=TILE, fill=INK, j=WHITE, exp_opacity=1)
+        parts = tile(font, "mid", x=x, size=TILE, fill=INK, j=WHITE,
+                     exp_opacity=1)
         glyphs, (left, top, right, bottom) = wordmark(font, INK, INK)
     else:
-        parts = tile(font, "mid", size=TILE, edge=dark)
+        parts = tile(font, "mid", x=x, size=TILE, edge=dark)
         glyphs, (left, top, right, bottom) = wordmark(
             font, WHITE if dark else PRIMARY)
-    dx = TILE + GAP - left
+    dx = x + TILE + GAP - left
     dy = TILE / 2 - (top + bottom) / 2
     parts += font.paths(glyphs, dx, dy)
     return TILE + GAP + (right - left), TILE, parts
+
+
+def tagline(font, colour, size):
+    """The tagline's glyphs on a baseline at y = 0, their ink bounds, and
+    the left and right ink edges of the words that are underlined."""
+    head = TAGLINE[:-len(UNDERLINED)]
+    glyphs, x = font.set([(head, 400, colour, 1.0)], size)
+    words, _ = font.set([(UNDERLINED, 400, colour, 1.0)], size, x=x)
+    left, _, right, _ = font.bounds(words)
+    return glyphs + words, font.bounds(glyphs + words), (left, right)
+
+
+def banner(font, layout="strip", dark=False):
+    """The lockup with the tagline: after a rule on the same line
+    (``"strip"``) or centred under the lockup (``"centered"``). Returns
+    (width, height, elements) in px."""
+    spec = BANNERS[layout]
+    size, gap, (rule_w, rule_h) = spec["tag"], spec["gap"], spec["rule"]
+    colour = WHITE if dark else PRIMARY
+    glyphs, (left, top, right, bottom), (u_left, u_right) = tagline(
+        font, colour, size)
+    lock_w, lock_h, _ = lockup(font, dark)
+    drop, line = UNDER_DROP * size, UNDER_LINE * size
+    if layout == "strip":
+        lock_x = 0.0
+        rule_x, rule_y = lock_w + gap, (lock_h - rule_h) / 2
+        dx = rule_x + rule_w + gap - left
+        dy = lock_h / 2 - (top + bottom) / 2    # ink centred on the tile
+        width, height = dx + right, lock_h
+    else:
+        width = max(lock_w, right - left)
+        lock_x = (width - lock_w) / 2
+        rule_x, rule_y = (width - rule_w) / 2, lock_h + gap
+        dx = (width - (right - left)) / 2 - left
+        dy = rule_y + rule_h + gap - top
+        height = dy + drop + line
+    _, _, parts = lockup(font, dark, x=lock_x)
+    parts.append(
+        f'<rect x="{_num(rule_x)}" y="{_num(rule_y)}" width="{_num(rule_w)}" '
+        f'height="{_num(rule_h)}" fill="{colour}" '
+        f'fill-opacity="{0.4 if dark else 0.3}"/>'
+    )
+    parts += font.paths(glyphs, dx, dy)
+    parts.append(
+        f'<rect x="{_num(dx + u_left)}" y="{_num(dy + drop)}" '
+        f'width="{_num(u_right - u_left)}" height="{_num(line)}" '
+        f'fill="{ACCENT}"/>'
+    )
+    return width, height, parts
 
 
 def svg(width, height, parts, scale=1.0, label="kiloJoule"):
@@ -258,6 +329,19 @@ def build(font, out):
         write(name + ".svg", text)
         if name != "kilojoule-logo-mono":
             write(name + ".png", png(text, 168))
+
+    # Banners: the strip is shown at 0.6 of its drawn size (about 700 px
+    # wide) and the centred one at 0.75 (about 380 px); the PNGs are twice
+    # that, for the README.
+    label = "kiloJoule: " + TAGLINE[0].lower() + TAGLINE[1:]
+    for layout, stem, scale in [("strip", "kilojoule-banner", 0.6),
+                                ("centered", "kilojoule-banner-centered", 0.75)]:
+        for dark in (False, True):
+            w, h, parts = banner(font, layout, dark)
+            text = svg(w, h, parts, scale=scale, label=label)
+            name = stem + ("-dark" if dark else "")
+            write(name + ".svg", text)
+            write(name + ".png", png(text, round(2 * scale * h)))
 
     icon = svg(100, 100, tile(font, "full"), scale=1.28)
     write("kilojoule-icon.svg", icon)

@@ -1,11 +1,9 @@
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/logo/kilojoule-logo-dark.png">
-    <img alt="kiloJoule" src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/logo/kilojoule-logo.png" width="300">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/logo/kilojoule-banner-centered-dark.png">
+    <img alt="kiloJoule: calculations that show their work" src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/logo/kilojoule-banner-centered.png" width="375">
   </picture>
 </h1>
-
-**Calculations that show their work.**
 
 kiloJoule is a Python package for engineering and science calculations in Jupyter notebooks. You write each step as ordinary Python. kiloJoule keeps the units, looks up the property data, and typesets the step with its numbers in it, the way you'd write it out by hand. The result is a calculation someone else can check: every number has its units, its significant figures and its source.
 

@@ -1,5 +1,5 @@
 /* The docs' own styles, over the theme's (Furo): pictures in the dark scheme,
-   then the front page, docs/index.md: its lead, its links, the list of
+   then the front page, docs/index.md: its banner, lead and links, the list of
    topics, and the panel under each example that holds what the example gives.
    A color the theme has for both schemes is used with the light one as the
    fallback, so the page still reads under a theme without them. */
@@ -18,14 +18,28 @@ article img {
   background-color: #fff;
 }
 
-/* The lead: the tagline, then a sentence or two */
-.kj-lead p:first-child {
-  font-size: 2em;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--color-brand-primary, var(--kj-navy));
-  margin: 0.3em 0 0.45em;
+/* The banner that opens the front page: the logo with the tagline under it,
+   one picture for each scheme, so it takes no white behind it. It stands in
+   for the page's heading, which stays in the page for its title and for a
+   screen reader but isn't shown. */
+.kj-banner {
+  margin: 1.4em 0 1.8em;
 }
+.kj-banner img {
+  width: min(24em, 100%);
+  margin-inline: auto;
+  background-color: transparent;
+}
+section:has(> .kj-banner) > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The lead: a sentence or two on what kiloJoule is */
 .kj-lead p {
   font-size: 1.15em;
   line-height: 1.55;

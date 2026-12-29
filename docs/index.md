@@ -1,8 +1,17 @@
 # kiloJoule
 
-:::{container} kj-lead
-**Calculations that show their work.**
+::::{container} kj-banner
+```{image} _static/logo/kilojoule-banner-centered.svg
+:alt: "kiloJoule: calculations that show their work"
+:class: only-light
+```
+```{image} _static/logo/kilojoule-banner-centered-dark.svg
+:alt: "kiloJoule: calculations that show their work"
+:class: only-dark
+```
+::::
 
+:::{container} kj-lead
 kiloJoule is a Python package for engineering and science calculations in Jupyter notebooks. You write each step as ordinary Python. kiloJoule keeps the units, looks up the property data, and typesets the step with its numbers in it, the way you'd write it out by hand. The result is a calculation someone else can check: every number has its units, its significant figures and its source.
 :::
 
