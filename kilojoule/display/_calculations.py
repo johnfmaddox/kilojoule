@@ -1660,6 +1660,10 @@ class Calculations:
             if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
                 # \eqref{eq:...} in it: the label's number
                 return _labels.references(inspect.cleandoc(result), self._labels), result
+            formatted = getattr(type(result), "_repr_markdown_", None)
+            if formatted is not None:
+                # an object with a formatted view, such as kj.Sources(): as a cell of its own shows it
+                return formatted(result) or str(result), result
             return str(result), result
         match node:
             case ast.Assign() if _indices.names_index(node.value, self.namespace):

@@ -343,3 +343,17 @@ def test_from_notebook():
     assert _sources.from_notebook(1)  # this test file is the notebook's code
     code = compile("_sources.from_notebook(1)", "<kilojoule>", "eval")
     assert eval(code, {"_sources": _sources})
+
+
+def test_in_a_kilojoule_cell_the_list_is_formatted_as_in_a_cell_of_its_own():
+    from kilojoule.display import Calculations
+
+    kj.realfluid.Properties("water").h(T=Quantity(100, "degC"), x=0)
+    shown = []
+
+    class Report(Calculations):
+        def _add_markdown(self, markdown):
+            shown.append(markdown)
+
+    Report(namespace={"kj": kj}, input_string="kj.Sources(software=None)\n")
+    assert "**Properties**" in "".join(shown) and "\n- " in "".join(shown)

@@ -1381,7 +1381,8 @@ def test_a_set_searches_and_narrows():
 
 def test_a_search_in_a_showcalc_cell_shows_the_table(notebook):
     output = _cell('kj.formulas.search("Nusselt").where(flow="external")\n', notebook)
-    assert "| Formula | Gives |" in output and "Hilpert" in output
+    # the table a cell of its own shows, with the formulas' figures
+    assert "| Formula | Figure | Gives |" in output and "Hilpert" in output
 
 
 # --------------------------------------------------- generated docs
