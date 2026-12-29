@@ -23,7 +23,7 @@ humid_air = kj.humidair.Properties()
 <!-- kj:end -->
 
 - The preset's units are kSI with temperatures in °C. `kj.setup("humid air", units="USCS")` gives psi, Btu and °F.
-- The pressure is 1 atm unless you give another: `kj.humidair.Properties(p=Quantity(85, "kPa"))`, or `p=` in one lookup. A plain number is read in the unit system's units: `T=25` is 25 °C in a °C system.
+- The pressure is 1 atm unless you give another: `kj.humidair.Properties(pressure=Quantity(85, "kPa"))`, or `pressure=` in one lookup. A plain number is read in the unit system's units: `T=25` is 25 °C in a °C system.
 
 ## Looking up a property
 

@@ -403,7 +403,7 @@ class Properties(PropertyNames):
     state. A value per unit mass is per kg of dry air unless its name says
     otherwise (``humid_air_specific_enthalpy``, or ``h_ha``).
 
-    :param p: the pressure the air is at (default: 1 atm)
+    :param pressure: the pressure the air is at (default: 1 atm)
     :param unit_system: the unit system its values come in, by name:
         ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (default: the
         notebook's, from ``kj.setup()``; kSI in °C if that hasn't run)
@@ -413,13 +413,23 @@ class Properties(PropertyNames):
         ``"standard"``, ``"formation"``, ``"legacy"`` or one a
         ``kilojoule.toml`` defines (default: the notebook's, or
         ``"standard"``)
+    :param names: the pressure by a short name, as in a lookup: ``p``, or
+        the course's symbol for it
     """
 
     _label = "humidair.Properties"
 
-    def __init__(self, p: Quantity | None = None, unit_system: str | None = None,
+    def __init__(self, pressure: Quantity | None = None, unit_system: str | None = None,
                  aliases: dict[str, str | None] | None = None,
-                 convention: str | conventions.Convention | None = None) -> None:
+                 convention: str | conventions.Convention | None = None,
+                 **names: Quantity | None) -> None:
+        for name, value in names.items():
+            if list(keywords({name: None})) != ["p"]:
+                raise TypeError(f"{self._label}() takes no {name!r}: it takes pressure, unit_system, "
+                                "aliases and convention")
+            if pressure is not None:
+                raise TypeError(f"{name} and pressure are the same property; give one of them")
+            pressure = value
         self._set_aliases(aliases)
         self.substance = substances.get("humid air")
         self._convention = conventions.get(convention)
@@ -427,10 +437,7 @@ class Properties(PropertyNames):
         self._shift = offsets if any(offsets) else None
         unit_system = session_unit_system("kSI_C") if unit_system is None else unit_system
         self.fluid = "humidair"
-        if p is None:
-            self.__p = Quantity(1.0, "atm")
-        else:
-            self.__p = p
+        self.__p = Quantity(1.0, "atm") if pressure is None else pressure
         self.unit_system = unit_system
         self.water = rfprop("water", unit_system=unit_system, convention=self._convention)
 
@@ -1072,7 +1079,7 @@ class Properties(PropertyNames):
             chart.plot_state(kj.states[1])
 
         The chart is kept once it's drawn, so asking for the same one
-        again is quick.
+        again is quick. Another pressure has a chart of its own.
 
         :param Tmin: the lowest temperature on the chart (default: 30 °F)
         :param Tmax: the highest temperature (default: 50 °C)
@@ -1122,7 +1129,8 @@ class Properties(PropertyNames):
             v_isoline_style,
             rel_hum_isoline_style,
             Twb_isoline_style,
-            unit_system,
+            unit_system or self.unit_system,
+            self.__p,
             **kwargs,
         )
 
@@ -1147,6 +1155,7 @@ class Properties(PropertyNames):
         rel_hum_isoline_style: dict[str, Any] | None = None,
         Twb_isoline_style: dict[str, Any] | None = None,
         unit_system: str | None = None,
+        pressure: Quantity | None = None,
         **kwargs: Any,
     ) -> PropertyPlot:
         """Draw the full ASHRAE-style psychrometric chart; does the actual work
@@ -1171,6 +1180,8 @@ class Properties(PropertyNames):
         :param rel_hum_isoline_style: line/label style dict for constant-relative-humidity isolines (Default value = None)
         :param Twb_isoline_style: line/label style dict for constant-wet-bulb isolines (Default value = None)
         :param unit_system: unit system for axis units (Default value = None, uses `self.unit_system`)
+        :param pressure: the object's pressure, which the chart is drawn at: here so that a chart
+            drawn at another pressure isn't returned (Default value = None)
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
@@ -1614,7 +1625,7 @@ def LegacyPropertyPlot(
     **kwargs: Any,
 ) -> PropertyPlot:
     """Deprecated: builds a `Properties` instance and its `PropertyPlot` in one
-    call, instead of `Properties(p=...).property_diagram(...)`
+    call, instead of `Properties(pressure=...).property_diagram(...)`
 
     :param x: property symbol for the x-axis, e.g. 'T' (Default value = None)
     :param y: property symbol for the y-axis, e.g. 'w' (Default value = None)
@@ -1623,7 +1634,7 @@ def LegacyPropertyPlot(
     :param plot_type: currently unused (Default value = None)
     :param fluid: currently unused -- accepted for signature compatibility
         with the `realfluid`/`idealgas` versions of this function, but humid
-        air has no fluid to select; pass `p=...` (via `**kwargs`) instead (Default value = None)
+        air has no fluid to select; pass `pressure=...` (via `**kwargs`) instead (Default value = None)
     :param saturation: plot the saturation dome (Default value = False)
     :param unit_system: unit system for return values and default axis units (Default value = "SI_C")
     :param **kwargs: passed through to both `Properties` and `PropertyPlot`

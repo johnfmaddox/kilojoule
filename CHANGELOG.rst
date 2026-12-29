@@ -266,6 +266,8 @@ makes them with ``--write`` (docs/migrating.md).
   (``water.specific_enthalpy(temperature=T1)``) beside its symbol, and a
   course can set its own symbols and aliases (docs/nomenclature.md,
   docs/property-names.md).
+- ``humidair.Properties(pressure=...)`` sets humid air's pressure by its
+  full name. ``p=`` still works.
 - Any name, formula or CAS number opens a substance, from a registry of
   1,466 (docs/substances.md).
 - ``kj.solid``: 158 metals, alloys, plastics, woods, and building and
@@ -357,6 +359,8 @@ makes them with ``--write`` (docs/migrating.md).
   the lines before it.
 - An ideal gas's temperature from entropy, enthalpy or internal energy
   failed with PYroMat 3.
+- A psychrometric chart drawn before humid air's pressure was changed was
+  shown again after it, at the old pressure.
 - ``humidair`` read a relative humidity in percent as 60, not 0.6; its
   ``kinematic_viscosity`` had the wrong units, as did ``realfluid``'s
   ``thermal_diffusivity``; and its ``cv``, ``cp_ha`` and ``cv_ha`` failed.
