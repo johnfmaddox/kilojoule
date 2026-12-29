@@ -29,6 +29,9 @@ k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex 
 k_w = { quantity = "thermal conductivity of the wick's solid", units = "W/m/K", latex = "k_w", positive = true }
 epsilon = { quantity = "porosity of the wick", latex = "\\varepsilon", positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { k_l = "0.679 W/m/K", k_w = "400 W/m/K", epsilon = 0.67, wick = "screen" }
 expect = { k_eff = 1.34449 }

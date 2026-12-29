@@ -23,6 +23,9 @@ rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', pos
 epsilon = { quantity = "void fraction of the bed", latex = '\varepsilon', positive = true }
 d_p = { quantity = "diameter of the particles", units = "m", latex = 'd_p', positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { L = "1 m", mu = "1.8e-5 Pa*s", V = "0.5 m/s", rho = "1.2 kg/m^3", epsilon = 0.4, d_p = "2 mm" }
 expect = { Delta_p = 4359.37 }

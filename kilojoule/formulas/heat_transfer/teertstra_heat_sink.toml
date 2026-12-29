@@ -29,6 +29,11 @@ Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
 b = { quantity = "spacing between the fins", units = "m", positive = true }
 L = { quantity = "length of the fins in the flow direction", units = "m", positive = true }
 
+[[uncertainty]]
+rms = 2.1
+source = "Teertstra1999"
+where = "abstract"
+
 [[examples]]
 given = { Re_b = 800, Pr = 0.71, b = "2 mm", L = "50 mm" }
 expect = { Nu_b = 4.22319 }

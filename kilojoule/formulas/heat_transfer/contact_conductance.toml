@@ -34,6 +34,12 @@ P = { quantity = "contact pressure", units = "Pa", positive = true }
 H_c = { quantity = "microhardness of the softer surface", units = "Pa", latex = 'H_c', positive = true }
 E_c = { quantity = "effective elastic modulus of the pair", units = "Pa", latex = "E'", positive = true }
 
+[[uncertainty]]
+rms = 16
+source = "Milanez2003"
+where = "Fig. 1"
+note = "For stainless steel in vacuum, with the microhardness estimated rather than measured"
+
 [[examples]]
 given = { k_s = "150 W/m/K", m_s = 0.1, sigma_s = "2 um", P = "1 MPa", H_c = "1.5 GPa", deformation = "plastic" }
 expect = { h_c = 9009.17 }

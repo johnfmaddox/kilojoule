@@ -57,3 +57,9 @@ file = "figures/flow_boiling_tube.svg"
 symbols = ["m_flux", "X", "q_flux", "D"]
 caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+mean = 19
+source = "LienhardLienhard2024"
+where = "p. 518"
+note = "For refrigerants; 16 % for water"

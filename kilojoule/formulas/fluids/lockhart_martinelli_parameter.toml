@@ -35,6 +35,9 @@ equation = "C = 5"
 [symbols]
 C = { quantity = "Chisholm's parameter, the interaction of the phases", positive = true }
 
+[[uncertainty]]
+none = "counted in the pressure gradient it's used in (two_phase_friction_gradient)"
+
 [[examples]]
 given = { regimes = "liquid laminar, vapor turbulent" }
 expect = { C = 12 }

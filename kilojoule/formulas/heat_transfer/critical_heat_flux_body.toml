@@ -53,6 +53,12 @@ R_b = { quantity = "radius of the cylinder or sphere", units = "m", latex = 'R',
 R_p = { quantity = "radius over the length scale sqrt(sigma/(g (rho_l - rho_v)))", latex = "R'", positive = true }
 g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
 
+[[uncertainty]]
+within = 20
+source = "LienhardLienhard2024"
+where = "p. 497"
+note = "Close to the scatter of the data themselves"
+
 [[examples]]
 given = { h_fg = "2202 kJ/kg", rho_v = "1.13 kg/m^3", rho_l = "943 kg/m^3", sigma = "0.055 N/m", geometry = "large flat plate" }
 expect = { q_max = 1.65832e+06 }

@@ -27,3 +27,6 @@ file = "figures/wicks.svg"
 symbols = ["N", "d", "epsilon"]
 caption = "Two wicks: a wire screen and sintered spheres"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "the geometry of the screen"

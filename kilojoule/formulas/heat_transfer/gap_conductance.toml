@@ -22,6 +22,9 @@ P = { quantity = "contact pressure", units = "Pa", positive = true }
 H_c = { quantity = "microhardness of the softer surface", units = "Pa", latex = 'H_c', positive = true }
 M_g = { quantity = "gas parameter, the temperature-jump distances of the two surfaces", units = "m", latex = 'M', default = "0 m" }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { k_g = "0.028 W/m/K", sigma_s = "2 um", P = "1 MPa", H_c = "1.5 GPa", M_g = "0.3 um" }
 expect = { h_g = 4294.37 }

@@ -45,3 +45,6 @@ file = "figures/helical_coil.svg"
 symbols = ["D", "C"]
 caption = "A tube wound into a helical coil: the tube's diameter D, the coil's diameter C between tube centers, and the secondary flow that the bend drives"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

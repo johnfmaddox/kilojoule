@@ -30,3 +30,9 @@ file = "figures/two_phase_tube.svg"
 symbols = ["X"]
 caption = "Annular two-phase flow in a tube: along it and across it"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 30
+source = "LienhardLienhard2024"
+where = "p. 520"
+note = "The best to expect of two-phase friction correlations; in channels under 6.2 mm its mean absolute deviation is 30 % (Kim and Mudawar 2012)"

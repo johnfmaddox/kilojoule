@@ -27,6 +27,9 @@ phi = { quantity = "volume fraction of the particles", latex = "\\phi" }
 psi = { quantity = "sphericity of the particles", latex = "\\psi", positive = true, default = "1" }
 n = { quantity = "shape factor, 3/psi", positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { k_f = "0.6 W/m/K", k_p = "400 W/m/K", phi = 0.05, psi = 0.5 }
 expect = { k_eff = 0.787693 }

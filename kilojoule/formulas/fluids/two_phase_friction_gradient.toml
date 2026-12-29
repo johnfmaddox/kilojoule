@@ -22,6 +22,12 @@ dp_dz_l = { quantity = "frictional pressure gradient of the liquid flowing alone
 dp_dz_v = { quantity = "frictional pressure gradient of the vapor flowing alone", units = "Pa/m", latex = '\left(dp/dz\right)_v', positive = true }
 C = { quantity = "Chisholm's parameter, the interaction of the phases" }
 
+[[uncertainty]]
+within = 30
+source = "LienhardLienhard2024"
+where = "p. 520"
+note = "The best to expect of two-phase friction correlations. With kim_mudawar_chisholm_parameter, in channels under 6.2 mm, the mean absolute deviation is 23 %, and 94 % of the data are within 50 % (Kim and Mudawar 2012); with lockhart_martinelli_parameter there, 81 %"
+
 [[examples]]
 given = { dp_dz_l = "1 kPa/m", dp_dz_v = "4 kPa/m", C = 10 }
 expect = { dp_dz = 25000.0 }

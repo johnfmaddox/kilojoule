@@ -25,6 +25,16 @@ e_D = { quantity = "relative roughness, the roughness height over the diameter",
 A_c = { quantity = "Churchill's turbulent term", latex = 'A' }
 B_c = { quantity = "Churchill's transition term", latex = 'B' }
 
+[[uncertainty]]
+none = "in laminar flow, the exact 64/Re_D"
+when = "Re_D <= 2300"
+
+[[uncertainty]]
+within = 15
+source = "White2016"
+where = "Sec. 6.6"
+note = "Of the Moody chart as a whole"
+
 [[examples]]
 given = { Re_D = 100000, e_D = 0.001 }
 expect = { f = 0.0223432 }

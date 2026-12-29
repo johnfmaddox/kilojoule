@@ -30,3 +30,9 @@ file = "figures/tube_flow.svg"
 symbols = ["Re_D"]
 caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 15
+source = "White2016"
+where = "Sec. 6.6"
+note = "Of the Moody chart as a whole, whose smooth-pipe line this is; for smooth pipes alone it's probably less"

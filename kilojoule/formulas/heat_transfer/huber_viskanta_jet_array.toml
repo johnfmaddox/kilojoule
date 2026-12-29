@@ -25,6 +25,9 @@ H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
 S = { quantity = "distance between neighboring nozzles, center to center", units = "m", positive = true }
 D = { quantity = "nozzle diameter", units = "m", positive = true }
 
+[[uncertainty]]
+unstated = "Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one"
+
 [[examples]]
 given = { Re_D = 1e4, Pr = 0.7, H = "20 mm", S = "50 mm", D = "10 mm" }
 expect = { Nubar_D = 50.1126 }

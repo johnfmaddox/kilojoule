@@ -33,3 +33,9 @@ file = "figures/tube_roughness.svg"
 symbols = ["D", "epsilon", "Re_D"]
 caption = "A circular tube of diameter D with flow at mean velocity V (Re_D = V D/nu); the wall's roughness height is epsilon (ε)"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 15
+source = "White2016"
+where = "Sec. 6.6"
+note = "Of the Moody chart as a whole; Swamee and Jain's equation is within 1 % of Colebrook's"

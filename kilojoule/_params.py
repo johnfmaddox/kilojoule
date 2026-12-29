@@ -549,6 +549,12 @@ def _parameters():
             "whether a property value has the uncertainty its source reports, or kiloJoule's estimate "
             "where the source gives none",
             _attribute("kilojoule._uncertainty", "properties")),
+        "uncertainty.correlations": _Parameter(
+            "separate", _choice("separate", "combined", "off"),
+            "the uncertainty of a correlation of the formula library, how far its source says it is from "
+            "measurements: 'separate' (a second ±, after that of the values put in it), 'combined' (one ± for "
+            "both) or 'off' (what a correlation gives is uncertain only as its inputs are)",
+            _attribute("kilojoule._uncertainty", "correlations")),
         "uncertainty.slow": _Parameter(
             True, _boolean,
             "whether the uncertainties that take solving again are found: those of a differential "

@@ -111,6 +111,9 @@ L_c = { quantity = "length scale: L, r_o, or (A_s/(4 pi))^(1/2) for an object in
 T_s = { quantity = "surface temperature (at time t, for a constant flux)", units = "K" }
 T_i = { quantity = "initial temperature of the solid (or of the medium)", units = "K" }
 
+[[uncertainty]]
+none = "a solution, or an approximation of one to within a few percent"
+
 [[examples]]
 given = { k = 1, alpha = 1e-6, t = 10, L_c = 0.01, T_s = 350, T_i = 300, surface = "constant temperature", geometry = "plane wall" }
 expect = { q_s = 8920.62 }

@@ -91,3 +91,6 @@ file = "figures/annulus.svg"
 symbols = ["D_i", "D_o", "q_i", "q_o"]
 caption = "Flow in the annulus between two concentric tubes, with a heat flux at the inner surface and at the outer"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a solution for fully developed laminar flow"

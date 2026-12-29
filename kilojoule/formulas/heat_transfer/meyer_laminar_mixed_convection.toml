@@ -45,6 +45,9 @@ symbols = ["D", "L", "Re_D", "Nu_D"]
 caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
 credit = "Drawn for kiloJoule, MIT license"
 
+[[uncertainty]]
+unstated = "the paper gives a figure only for the equation that joins it to turbulent flow (meyer_tube)"
+
 [[examples]]
 given = { Re_D = 1000, Pr = 6.0, Gr_D = 20000.0, D = "10 mm", L = "4 m" }
 expect = { Nu_D = 9.98491 }

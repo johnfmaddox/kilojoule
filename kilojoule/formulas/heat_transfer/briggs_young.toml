@@ -25,6 +25,9 @@ s = { quantity = "gap between neighboring fins", units = "m", positive = true }
 l = { quantity = "height of a fin, from the tube to its tip", units = "m", positive = true }
 t = { quantity = "fin thickness", units = "m", positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { Re_D = 8000, Pr = 0.7, s = "2.3 mm", l = "16 mm", t = "0.4 mm" }
 expect = { Nu_D = 44.7861 }

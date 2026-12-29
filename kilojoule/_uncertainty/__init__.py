@@ -35,6 +35,10 @@ typed = "last digit"
 #: whether a property value has its source's uncertainty (``uncertainty.properties``)
 properties = True
 
+#: what a correlation of the formula library adds to the uncertainty of its inputs (``uncertainty.correlations``):
+#: ``"separate"``, its own scatter, written as a second ±; ``"combined"``, in one ± with the rest; ``"off"``, nothing
+correlations = "separate"
+
 #: whether the uncertainties that take solving again are found (``uncertainty.slow``): those of a
 #: differential equation's solution, and of a function a formula gives
 slow = True

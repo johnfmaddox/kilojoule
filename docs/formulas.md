@@ -1,7 +1,7 @@
 ---
 title: Formulas
 status: draft
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # Formulas
@@ -223,6 +223,7 @@ In TOML, keys written after a `[table]` header belong to that table, so put `cas
 | `equation` | yes, unless `display` | `"lhs = rhs"`, Python on each side: names, numbers, arithmetic, and `log`, `ln`, `log10`, `exp`, `sqrt`, the trig and hyperbolic functions, `abs`, `pi`, the modified Bessel functions `I_0`, `I_1`, `I_2`, `K_0`, `K_1`, the Bessel functions `J_0`, `J_1`, `Y_0`, `Y_1`, the error functions `erf`, `erfc`, `erfinv`, `ierfc` and `erfcx` (exp(x²) erfc(x), finite where exp(x²) overflows), the gamma function `Gamma`, the exponential integral `exp1`, `blackbody_fraction(lambda*T)`, the fraction of a blackbody's emission below a wavelength, and the exact series of transient conduction: `plane_wall_theta(Bi, Fo, x/L)`, `cylinder_theta(Bi, Fo, r/r_o)` and `sphere_theta(Bi, Fo, r/r_o)`, each (T - T_inf)/(T_i - T_inf), and `plane_wall_Q_ratio(Bi, Fo)`, `cylinder_Q_ratio` and `sphere_Q_ratio`, each Q/Q_o (`Bi` can be `inf`); the series of thermal spreading resistance, `rectangle_spreading(c/a, d/a, b/a, x_c/a, y_c/a, h*a/k_1, t_1/a, k_2/k_1, t_2/a)`, k_1 a R_s of a rectangular source on a plate, `rectangle_spreading_at(..., x/a, y/a)`, the same at a point of its surface, and `disk_spreading(r_s/r_o, h*r_o/k_1, t_1/r_o, k_2/k_1, t_2/r_o)`, 4 k_1 r_s R_s of a circular one on a disk; the complete elliptic integrals `ellipk(m)` and `ellipe(m)`, of the parameter m = k²; and the view factors between rectangles of any size and offset, `parallel_rectangles(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2, z)` and `perpendicular_rectangles(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2)`, of lengths over any one length. The series, `erfcx`, the elliptic integrals and the rectangles' view factors are for formula files only: `from kilojoule.symbols import *` doesn't give them |
 | `intermediates` | no | name = expression: groups worked out from other symbols before the equation, unless a call gives them (`m = "sqrt(h*P/(k*A_c))"`). Each is declared under `[symbols]` too, for its units. A case can have its own, `intermediates = { … }` in its table |
 | `function_of` | no | the symbol, a position such as `x`, that leaving out of a call makes the output a function of |
+| `uncertainty` | correlations | how far the measurements are from it: see [A correlation's uncertainty](#a-correlations-uncertainty) |
 | `charts` | no | charts worked out from the equation, each a `[[charts]]` table: see "Intermediates, positions and charts" below |
 | `output` | no | the symbol it's usually used for; without one, use `evaluate("symbol", …)` |
 | `symbols` | yes | every symbol: `quantity`, `description`, `units` (none means dimensionless), `latex`, `positive` (lets rearranging drop negative roots), `default` (its value when a call leaves it out: a number in its units, or a string with units) |
@@ -291,6 +292,39 @@ SVG keeps lines sharp at any size. Give it a white background, since a notebook 
 A search table's thumbnail holds the whole file, once for each formula that shows it, which is nothing for a hand-written SVG of a few kilobytes. For a larger file, put a small PNG of the same name in a `thumbnails` folder beside it (`figures/thumbnails/cylinder_crossflow.png`, 144 pixels high for the 72 it's shown at), and the table shows that in its place. The figure itself is still what `f.figures` and the docs show.
 
 The library's own figures are all drawn with [`kj.figures`](figures.md), the course figure style, by `tools/build_formula_figures.py` in the repository: one function per figure, whose docstring is the caption. It writes each figure's SVG, with lettering as outlines so that it looks the same on any computer, and its small copy. `python tools/build_formula_figures.py nozzle` redraws one, and without a name all of them.
+
+### A correlation's uncertainty
+
+A correlation's `uncertainty` says how closely the measurements it was fitted to follow it, in the source's own terms. Each statement is an `[[uncertainty]]` table, with one of these:
+
+| Field | What it states |
+| --- | --- |
+| `within` | the data are within this percentage; with `covers`, only that percentage of them are |
+| `mean` | the mean absolute deviation, percent |
+| `rms` | the standard deviation, percent |
+| `unstated` | why there's no figure, in words: none was found, and nothing is added |
+| `none` | why it adds none, in words: it's an exact solution there, or part of another correlation that counts it |
+
+and any of these:
+
+| Field | What it is |
+| --- | --- |
+| `when` | where it's stated for, written as a case's `when` is; without it, everywhere. The first that holds is used |
+| `source`, `where` | who states it, a reference's key, and the place in it |
+| `note` | what else to know about it |
+
+```toml
+[[uncertainty]]
+none = "in laminar flow, the exact 64/Re_D"
+when = "Re_D <= 2300"
+
+[[uncertainty]]
+within = 20
+covers = 90
+source = "Gnielinski1975"
+```
+
+`uncertainty = 15`, above the first `[...]` header, is short for one statement of ±15 % everywhere. What a statement adds to a result, and how `mean`, `rms` and `covers` are brought to one level, are in [Uncertainty](uncertainty.md#correlations) and its [theory](uncertainty-theory.md#correlations). A law or a definition is exact and can't have the field.
 
 ### Intermediates, positions and charts
 

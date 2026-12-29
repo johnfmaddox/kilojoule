@@ -76,3 +76,6 @@ file = "figures/noncircular_cylinders.svg"
 symbols = ["shape", "Re_D", "Nubar_D"]
 caption = "Cylinders that are not round in a cross flow: the Reynolds and Nusselt numbers use the height D across the flow"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

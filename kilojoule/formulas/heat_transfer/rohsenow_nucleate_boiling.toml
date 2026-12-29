@@ -37,3 +37,9 @@ file = "figures/boiling_curve.svg"
 symbols = ["q_s", "Delta_T_e"]
 caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 100
+source = "LienhardLienhard2024"
+where = "p. 483"
+note = "Typical errors; the wall superheat found from a heat flux is within about 25 %"

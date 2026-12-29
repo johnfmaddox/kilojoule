@@ -115,3 +115,6 @@ file = "figures/tube_bank.svg"
 symbols = ["arrangement"]
 caption = "A bank of tubes in cross flow, with the rows aligned and staggered, and the pitches between the tubes' centers"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a factor of zukauskas_tube_bank, part of that correlation"

@@ -36,3 +36,13 @@ file = "figures/flow_boiling_tube.svg"
 symbols = ["m_flux", "X", "D"]
 caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+mean = 30.8
+when = "D <= 6.22e-3"
+source = "KimMudawar2013a"
+where = "p. 247"
+note = "In small channels, which it wasn't fitted to; 76 % of the data are within 50 %"
+
+[[uncertainty]]
+unstated = "its figure for ordinary tubes wasn't found"

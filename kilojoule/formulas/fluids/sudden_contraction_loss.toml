@@ -18,6 +18,9 @@ K_L = { quantity = "loss coefficient, on the downstream velocity", latex = 'K_L'
 d = { quantity = "diameter of the smaller pipe", units = "m", positive = true }
 D = { quantity = "diameter of the larger pipe", units = "m", positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { d = "0.05 m", D = "0.1 m" }
 expect = { K_L = 0.315 }

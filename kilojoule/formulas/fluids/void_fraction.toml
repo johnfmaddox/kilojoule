@@ -44,6 +44,9 @@ rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v',
 mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
 mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { X = 0.2, rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", model = "homogeneous" }
 expect = { alpha_v = 0.99523 }

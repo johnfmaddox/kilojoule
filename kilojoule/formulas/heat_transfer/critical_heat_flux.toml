@@ -44,3 +44,9 @@ file = "figures/boiling_curve.svg"
 symbols = ["q_max"]
 caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 20
+source = "LienhardLienhard2024"
+where = "p. 497"
+note = "Close to the scatter of the data themselves"

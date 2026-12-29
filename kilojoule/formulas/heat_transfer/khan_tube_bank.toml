@@ -37,6 +37,9 @@ S_L = { quantity = "longitudinal pitch", units = "m", latex = 'S_L', positive = 
 D = { quantity = "outer diameter of the tubes", units = "m", positive = true }
 C_1 = { quantity = "coefficient of the arrangement and the pitches", latex = 'C_1', positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { Re_D_max = 10000.0, Pr = 0.71, S_T = "24 mm", S_L = "20 mm", D = "10 mm", arrangement = "aligned" }
 expect = { Nubar_D = 77.2984 }

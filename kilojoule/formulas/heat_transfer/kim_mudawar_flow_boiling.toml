@@ -48,6 +48,12 @@ h_0 = { quantity = "coefficient of the liquid alone (Dittus-Boelter)", units = "
 h_nb = { quantity = "nucleate boiling part", units = "W/m^2/K", latex = 'h_{\mathrm{nb}}', positive = true }
 h_cb = { quantity = "convective boiling part", units = "W/m^2/K", latex = 'h_{\mathrm{cb}}', positive = true }
 
+[[uncertainty]]
+within = 50
+covers = 95.5
+source = "KimMudawar2013d"
+note = "The mean absolute deviation is 20.3 %"
+
 [[examples]]
 given = { m_flux = "300 kg/s/m^2", X = 0.3, D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m", k_l = "0.081 W/m/K", Pr_l = 3.4, q_flux = "30 kW/m^2", h_fg = "178 kJ/kg", p_r = 0.164, P_ratio = 1 }
 expect = { h = 6804.35 }

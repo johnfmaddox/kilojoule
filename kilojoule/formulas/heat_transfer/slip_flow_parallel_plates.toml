@@ -38,3 +38,6 @@ file = "figures/slip_flow.svg"
 symbols = ["lambda_mfp"]
 caption = "A gas at a wall when its mean free path is not small beside the passage: the velocity slips and the temperature jumps"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a solution for fully developed laminar flow, with slip at the wall"

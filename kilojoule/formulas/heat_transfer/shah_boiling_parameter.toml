@@ -41,6 +41,9 @@ m_flux = { quantity = "mass flux, mass flow rate per unit cross-sectional area",
 D = { quantity = "tube diameter", units = "m", positive = true }
 g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
 
+[[uncertainty]]
+none = "part of shah_flow_boiling, counted there"
+
 [[examples]]
 given = { X = 0.2, rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", orientation = "vertical" }
 expect = { N = 0.104938 }

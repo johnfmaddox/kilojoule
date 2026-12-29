@@ -398,9 +398,12 @@ def _uncertain(value, size, relative=True):
         in parentheses; and what goes after the units, a ± in percent
     """
     whole = isinstance(value, int | np.integer)
+    parts = getattr(size, "parts", None)
     value, size = float(value), float(size)
     shown = shows_uncertainty()
     digits = _package.uncertainty_digits
+    if parts is not None and shown and math.isfinite(value) and size > 0:
+        return _in_parts(value, size, parts, relative and _package.uncertainty_form == "relative" and value != 0)
     if _package.auto_figures:
         number, error, exponent = _digits.rounded(value, size, digits)
     else:
@@ -421,6 +424,31 @@ def _uncertain(value, size, relative=True):
     if power:
         return f"\\left({inside}\\right){power}", False, ""
     return inside, True, ""
+
+
+def _in_parts(value, size, parts, relative):
+    """:func:`_uncertain` for a value a correlation went into, whose own
+    uncertainty is a ± of its own, after that of everything else:
+    ``110 ± 3 ± 30`` with ``corr`` under the 30"""
+    digits = _package.uncertainty_digits
+    number, errors, exponent = _digits.separate(value, size, parts, digits)
+    if not _package.auto_figures:
+        text = f"{value:.{_package.significant_figures}}"
+        match = _EXPONENT.fullmatch(text)
+        number, exponent = (match[1], int(match[2] + match[3])) if match else (text, None)
+        errors = [_digits.written(part, digits, exponent) for part in parts]
+        number = _set_back(number, _digits.last_place(size, digits), exponent)
+    power = "" if exponent is None else f"\\times 10^{{{exponent}}}"
+    if relative:
+        errors = [f"{_digits.percent(value, part, digits)}\\,\\%" if part > 0 else "" for part in parts]
+    labels = ("", "_{\\mathrm{corr}}")
+    after = "".join(_plus_minus((f"{{{error}}}" if relative and label else error) + label, after_units=relative)
+                    for error, label in zip(errors, labels) if error)
+    if relative:
+        return number + power, False, after
+    if power:
+        return f"\\left({number}{after}\\right){power}", False, ""
+    return number + after, True, ""
 
 
 def _set_back(number, place, exponent=None):
@@ -449,13 +477,36 @@ def _plus_minus(text, after_units=False):
     return ("\\ " if after_units else space) + style.apply(f"\\pm{space}{text}")
 
 
+class _Size(float):
+    """An uncertainty written in two parts: `parts`, that of the inputs
+    and that of the correlations the value came through"""
+
+    __slots__ = ("parts",)
+
+    def __new__(cls, size, parts):
+        new = super().__new__(cls, size)
+        new.parts = parts
+        return new
+
+
 def _sizes(numeric):
     """The uncertainty of each element of `numeric`, an array in the units
-    it's shown in, or ``None`` if it's exact or isn't followed"""
-    if _uncertainty.spread_of(numeric) is None or not (
+    it's shown in (of :class:`_Size` where a correlation's is written
+    apart), or ``None`` if it's exact or isn't followed"""
+    spread = _uncertainty.spread_of(numeric)
+    if spread is None or not (
             _package.auto_figures or shows_uncertainty() or _styles.style("uncertain_digits")):
         return None
-    return np.broadcast_to(numeric.uncertainty.magnitude, np.shape(numeric.magnitude))
+    shape = np.shape(numeric.magnitude)
+    sizes = np.broadcast_to(numeric.uncertainty.magnitude, shape)
+    if not shows_uncertainty() or (parts := _uncertainty.separate_parts(spread)) is None:
+        return sizes
+    own, rest = (np.broadcast_to(part, shape) for part in parts)
+    found = np.empty(shape, dtype=object)
+    for index in np.ndindex(shape):
+        size = float(sizes[index])
+        found[index] = _Size(size, (float(rest[index]), float(own[index]))) if own[index] > 0 else size
+    return found
 
 
 def _number_latex(number, size=None, relative=True):
@@ -565,7 +616,7 @@ def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
         return f"{text}\\ {units}" if units else text
     if (isinstance(numeric, Quantity) and isinstance(magnitude, (float, int, np.floating, np.integer))
             and (sizes := _sizes(numeric)) is not None and float(sizes) > 0):
-        text, grouped, after = _uncertain(magnitude, sizes, relative=not is_offset_temperature(numeric))
+        text, grouped, after = _uncertain(magnitude, sizes[()], relative=not is_offset_temperature(numeric))
         units = f"{numeric.units:~L}"
         if not units:
             return f"{text}{after}"

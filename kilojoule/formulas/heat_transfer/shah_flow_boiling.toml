@@ -68,6 +68,15 @@ Bo = { quantity = "boiling number, q''/(m'' h_fg)", latex = '\mathrm{Bo}', posit
 E = { quantity = "nucleate boiling multiplier", positive = true }
 S = { quantity = "convective boiling multiplier", positive = true }
 
+[[uncertainty]]
+mean = 34.2
+when = "D <= 6.5e-3"
+source = "KimMudawar2013d"
+note = "In small channels, where convection dominates; 31 % where nucleate boiling does"
+
+[[uncertainty]]
+unstated = "its figure for ordinary tubes wasn't found"
+
 [[examples]]
 given = { N = 0.104938, m_flux = "300 kg/s/m^2", X = 0.2, D = "0.015 m", mu_l = "2.32e-4 Pa*s", k_l = "0.683 W/m/K", Pr_l = 1.44, q_flux = "2e5 W/m^2", h_fg = "2202 kJ/kg" }
 expect = { h = 29825 }

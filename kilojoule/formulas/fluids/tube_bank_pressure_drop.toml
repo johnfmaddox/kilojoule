@@ -30,3 +30,6 @@ f = { quantity = "friction factor", positive = true }
 file = "figures/tube_bank.svg"
 caption = "A bank of tubes in cross flow, with the rows aligned and staggered, and the pitches between the tubes' centers"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

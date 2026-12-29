@@ -24,3 +24,6 @@ C = { quantity = "coefficient of the heat transfer correlation", positive = true
 n = { quantity = "exponent of the heat transfer correlation", positive = true }
 Gr_L = { quantity = "Grashof number", latex = '\mathrm{Gr}_L', positive = true }
 Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

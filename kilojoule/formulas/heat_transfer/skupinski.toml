@@ -35,3 +35,10 @@ file = "figures/tube_flow.svg"
 symbols = ["Nu_D", "Re_D", "Pe_D"]
 caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 20
+covers = 68
+source = "LienhardLienhard2024"
+where = "p. 379"
+note = "Of the data Pacio and others accepted in 2015, who found it the best of those they compared"

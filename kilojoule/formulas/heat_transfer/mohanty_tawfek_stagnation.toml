@@ -55,6 +55,9 @@ symbols = ["D", "H", "Re_D"]
 caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
 credit = "Drawn for kiloJoule, MIT license"
 
+[[uncertainty]]
+unstated = "Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one"
+
 [[examples]]
 given = { Re_D = 1e4, H = "120 mm", D = "10 mm", tests = "H/D from 10 to 16.7" }
 expect = { Nu_0 = 51.3211 }

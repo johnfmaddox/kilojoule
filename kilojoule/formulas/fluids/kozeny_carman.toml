@@ -17,6 +17,9 @@ K = { quantity = "permeability", units = "m^2", positive = true }
 epsilon = { quantity = "void fraction of the bed", latex = '\varepsilon', positive = true }
 d_p = { quantity = "diameter of the particles", units = "m", latex = 'd_p', positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { epsilon = 0.4, d_p = "2 mm" }
 expect = { K = 3.95062e-09 }

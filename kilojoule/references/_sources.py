@@ -111,8 +111,10 @@ def clear() -> None:
     _SOFTWARE.clear()
     _TABLE.clear()
     from .._uncertainty import _properties
+    from ..formulas import _accuracy
 
     _properties.clear_notes()
+    _accuracy.clear_notes()
 
 
 def record(reference: Reference, subject: str, detail: str = "", kind: str = PROPERTY) -> None:
@@ -570,10 +572,13 @@ class Sources:
                 entry.add(subject, detail, table=True)
         self.software = _software(software, table_software)
         from .._uncertainty import _properties
+        from ..formulas import _accuracy
 
         #: the uncertainties kiloJoule estimated, where a source states none: (substance, kind of
         #: property) -> the note
         self.estimates = _properties.notes()
+        #: the correlations used that no uncertainty was found for: name -> why
+        self.unstated = _accuracy.notes()
         self.sections = {}
         for kind, heading in _SECTIONS.items():
             uses = [u for u in entries.values() if u.kind == kind and (u.uses or u.table)]
@@ -605,7 +610,7 @@ class Sources:
         :returns: the Markdown
         """
         lines = [f"### {heading}", ""] if heading else []
-        if not self.sections and not self.software and not self.estimates:
+        if not self.sections and not self.software and not self.estimates and not self.unstated:
             return "\n".join(lines + ["No sources used since `kj.setup()`."])
         for title, uses in self.sections.items():
             lines += [f"**{title}**", ""]
@@ -623,6 +628,10 @@ class Sources:
             lines += [f"**{ESTIMATES}**", "", ESTIMATES_NOTE, ""]
             lines += [f"- {_escape(subject)}, {_escape(kind)}: {_escape(note)}"
                       for (subject, kind), note in self.estimates.items()]
+            lines.append("")
+        if self.unstated:
+            lines += [f"**{UNSTATED}**", "", UNSTATED_NOTE, ""]
+            lines += [f"- {_escape(name)}: {_escape(note)}" for name, note in self.unstated.items()]
             lines.append("")
         return "\n".join(lines).rstrip() + "\n"
 
@@ -645,6 +654,10 @@ class Sources:
         if self.estimates:
             lines += [ESTIMATES, f"  {ESTIMATES_NOTE}"]
             lines += [f"  {subject}, {kind}: {note}" for (subject, kind), note in self.estimates.items()]
+            lines.append("")
+        if self.unstated:
+            lines += [UNSTATED, f"  {UNSTATED_NOTE}"]
+            lines += [f"  {name}: {note}" for name, note in self.unstated.items()]
         return "\n".join(lines).rstrip()
 
     def __repr__(self):
@@ -671,6 +684,11 @@ def _used_for(uses, markdown=True, label="Used for"):
 ESTIMATES = "Estimated uncertainties"
 ESTIMATES_NOTE = ("These sources state no uncertainty for the property, so the values looked up carry "
                   "kiloJoule's own estimate:")
+
+#: the heading over the correlations no uncertainty was found for
+UNSTATED = "Correlations with no uncertainty stated"
+UNSTATED_NOTE = ("No published figure was found for how far these are from measurements, so what they give is "
+                 "uncertain only as the values put in them are, which is less than it should be:")
 
 #: the label for values only in the states table
 TABLE_ONLY = "States table only"

@@ -25,6 +25,9 @@ S = { quantity = "distance between neighboring nozzles, center to center", units
 x = { quantity = "distance from the row, along the surface", units = "m" }
 D = { quantity = "nozzle diameter", units = "m", positive = true }
 
+[[uncertainty]]
+unstated = "Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one"
+
 [[examples]]
 given = { Re_D = 2e4, H = "40 mm", S = "50 mm", x = "20 mm", D = "10 mm" }
 expect = { Nu_D = 71.4653 }

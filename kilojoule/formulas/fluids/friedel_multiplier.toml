@@ -44,6 +44,12 @@ E = { quantity = "Friedel's E", positive = true }
 F = { quantity = "Friedel's F", positive = true }
 H = { quantity = "Friedel's H", positive = true }
 
+[[uncertainty]]
+within = 30
+source = "LienhardLienhard2024"
+where = "p. 520"
+note = "The best to expect of two-phase friction correlations. In channels under 6.2 mm its mean absolute deviation is 182 % (Kim and Mudawar 2012): use theirs there"
+
 [[examples]]
 given = { X = 0.2, m_flux = "300 kg/s/m^2", D = "0.015 m", rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", mu_l = "2.32e-4 Pa*s", mu_v = "1.28e-5 Pa*s", sigma = "0.055 N/m", f_lo = 0.0058, f_vo = 0.0031 }
 expect = { phi_lo2 = 124.533 }

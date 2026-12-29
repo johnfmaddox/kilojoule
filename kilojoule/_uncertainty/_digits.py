@@ -65,6 +65,35 @@ def rounded(value: float, size: float, digits: int = 1) -> tuple[str, str, int |
     return _fixed(value, place), _fixed(size, place), None
 
 
+def separate(value: float, size: float, parts: tuple, digits: int = 1) -> tuple[str, list, int | None]:
+    """A value whose uncertainty is written in parts, ``110 ± 3 ± 30``:
+    the value to the place `size`, the whole uncertainty, gives, and each
+    part to its own digits
+
+    :returns: ``(value, parts, exponent)``, a part that's zero as ``""``.
+        A number of up to five digits is written without a power of ten:
+        the last ± says which of its digits are certain.
+    """
+    number, _, exponent = rounded(value, size, digits)
+    place = last_place(size, digits)
+    if exponent is not None and place is not None and 0 <= exponent < 5:
+        number, exponent = _fixed(value, place), None
+    return number, [written(part, digits, exponent) for part in parts], exponent
+
+
+def written(size: float, digits: int = 1, exponent: int | None = None) -> str:
+    """An uncertainty by itself, to its own digits; ``""`` for zero
+
+    :param exponent: the power of ten that's written after it
+    """
+    place = last_place(size, digits)
+    if place is None:
+        return ""
+    if exponent is None:
+        return _fixed(size, place)
+    return f"{_decimal(size, place).scaleb(-exponent):.{max(exponent - place, 0)}f}"
+
+
 def split(number: str, place: int) -> tuple[str, str]:
     """A number written without an exponent, as ``"442.46"``, cut after
     its digit at the power of ten `place`: ``("4", "42.46")`` at 2,

@@ -44,6 +44,18 @@ m = { quantity = "exponent of the Reynolds number" }
 B = { quantity = "coefficient of the cross flow" }
 n = { quantity = "exponent of the cross flow" }
 
+[[uncertainty]]
+within = 11
+covers = 95
+when = { arrangement = "in-line" }
+source = "Florschuetz1981"
+
+[[uncertainty]]
+within = 12
+covers = 95
+when = { arrangement = "staggered" }
+source = "Florschuetz1981"
+
 [[examples]]
 given = { Re_D = 1e4, Pr = 0.7, H = "20 mm", S_x = "50 mm", S_y = "50 mm", D = "10 mm", G_c = "10 kg/m^2/s", G_j = "50 kg/m^2/s", arrangement = "in-line" }
 expect = { Nu_D = 45.1982 }

@@ -49,6 +49,9 @@ Re_l = { quantity = "Reynolds number of the liquid alone", latex = '\mathrm{Re}_
 We_lo = { quantity = "Weber number with all the flow liquid", latex = '\mathrm{We}_{lo}', positive = true }
 Bo = { quantity = "boiling number", latex = '\mathrm{Bo}', positive = true }
 
+[[uncertainty]]
+none = "counted in the pressure gradient it's used in (two_phase_friction_gradient)"
+
 [[examples]]
 given = { C = 10, m_flux = "300 kg/s/m^2", X = 0.2, D_h = "1 mm", rho_l = "1206.7 kg/m^3", mu_l = "195 uPa*s", sigma = "8.03 mN/m", q_flux = "30 kW/m^2", h_fg = "178 kJ/kg" }
 expect = { C_boil = 14.8377 }

@@ -33,9 +33,10 @@ from pathlib import Path
 import numpy as np
 from collections.abc import Iterator
 
-from . import _charts, _figures
+from . import _accuracy, _charts, _figures
 from .. import _broadcast, _math
-from .._uncertainty import _core as _uncertainty
+from .. import _uncertainty as _package
+from .._uncertainty import _core as _uncertainty, _symbolic as _expressions
 from ..references import _sources
 from . import _spreading, _transient, _view_factors
 from typing import TYPE_CHECKING, Any, Sequence
@@ -179,7 +180,7 @@ FIELDS = (
     "schema", "name", "kind", "description", "equation", "output", "display", "note",
     "instructions", "assumptions", "range", "references", "applies_to", "symbols", "constants",
     "intermediates", "options", "cases", "function_of", "examples", "aliases", "see_also", "figures",
-    "charts",
+    "charts", "uncertainty",
 )
 _SYMBOL_FIELDS = ("quantity", "description", "units", "latex", "positive", "default")
 _REFERENCE_FIELDS = ("key", "where")
@@ -423,9 +424,15 @@ class Condition:
         declared units), or ``None`` if a name isn't given"""
         if not self.names <= magnitudes.keys():
             return None
+        return bool(np.all(self.mask(magnitudes)))
+
+    def mask(self, magnitudes: dict[str, np.ndarray | float]) -> Any:
+        """Whether it holds, for each element where `magnitudes` has
+        arrays, or ``None`` if a name isn't given"""
+        if not self.names <= magnitudes.keys():
+            return None
         namespace = {**_NUMPY, **{n: magnitudes[n] for n in self.names}}
-        result = eval(_elementwise_code(self.text, self.node), {"__builtins__": {}, "_np": np}, namespace)
-        return bool(np.all(result))
+        return eval(_elementwise_code(self.text, self.node), {"__builtins__": {}, "_np": np}, namespace)
 
     def bounds(self, name: str, known: dict[str, float] | None = None) -> tuple[float | None, float | None]:
         """``(low, high)`` this condition gives `name` when it's a chain
@@ -768,6 +775,13 @@ class Formula:
         ``alt`` and ``credit``
     :param charts: charts of it worked out from the equation, as a
         textbook plots one: tables with ``caption``, ``x`` and ``sweep``
+    :param uncertainty: for a correlation, how far its output is from the
+        measurements, which every value it gives is uncertain by: a
+        percentage (``"20 %"``), or tables with ``within``, ``mean`` (the
+        mean absolute deviation) or ``rms``, and optionally ``covers``
+        (the percentage of the data within it), ``when``, ``source``,
+        ``where`` and ``note``; ``{"unstated": "why"}`` when none is
+        known, ``{"none": "why"}`` when it adds none
     :param schema: the version of the fields' layout it's written in
     :param set: the name of the set it belongs to
     :param source: the file it comes from, if it comes from one
@@ -783,7 +797,8 @@ class Formula:
                  intermediates: dict | None = None, options: dict | None = None, cases: Sequence[dict] = (),
                  function_of: str | None = None, examples: Sequence[dict] = (), aliases: Sequence[str] = (),
                  see_also: Sequence[str] = (), figures: Sequence[dict] = (), charts: Sequence[dict] = (),
-                 schema: int = SCHEMA, set: str = "session", source: str | Path | None = None) -> None:
+                 uncertainty: str | float | dict | Sequence[dict] = (), schema: int = SCHEMA,
+                 set: str = "session", source: str | Path | None = None) -> None:
         set_name, set = set, builtins.set  # the argument, then the builtin again
         where = str(source) if source else f"formula {id!r}"
         self.source_file = source
@@ -927,6 +942,23 @@ class Formula:
                 if case.sides and output not in self._symbols_of(case):
                     raise FormulaError(f"{where}, case {i}: its equation doesn't have the output {output!r}")
         self.output = output
+        try:
+            #: what its sources state of its accuracy, :class:`._accuracy.Accuracy` rows
+            self.uncertainty = _accuracy.parse(uncertainty, kind, self.options, Condition.parse, where)
+        except _accuracy.AccuracyError as error:
+            raise FormulaError(str(error)) from None
+        for row in self.uncertainty:
+            if row.condition is not None:
+                bad = sorted(row.condition.names - self.symbols.keys())
+                if bad:
+                    raise FormulaError(f"{where}: its uncertainty's condition uses {', '.join(bad)}, "
+                                       "which isn't a symbol")
+            if row.value is not None and output is None:
+                raise FormulaError(f"{where}: an uncertainty is the output's, and it has no output")
+        #: the symbol its uncertainty is of, and its name as a cause: one solved for another symbol
+        #: keeps the original's
+        self._uncertain = output
+        self._accuracy_name = (f"{set_name}.{id}", self.name)
         if function_of is not None:
             if function_of not in self.equation_symbols or function_of == output \
                     or function_of in self.all_intermediates:
@@ -973,18 +1005,23 @@ class Formula:
                                 for s, f, refs in self._annotations if textbook_of(s) is not None])
 
     def _citations(self, groups):
-        from .. import references as _refs
-
         found = []
         for added_by, entries, own in groups:
             for key, where in entries:
-                ref = own.get(key) or self._set_references.get(key)
-                if ref is None:
-                    try:
-                        ref = _refs.get(key)
-                    except KeyError:
-                        ref = None
-                found.append(Citation(key, where, added_by, ref))
+                found.append(Citation(key, where, added_by, own.get(key) or self._reference(key)))
+        return found
+
+    def _reference(self, key):
+        """The source `key` names, from its set or kiloJoule's own list, or
+        ``None``"""
+        from .. import references as _refs
+
+        found = self._set_references.get(key)
+        if found is None:
+            try:
+                found = _refs.get(key)
+            except KeyError:
+                return None
         return found
 
     @property
@@ -1301,8 +1338,8 @@ class Formula:
         t/L_c^2 < 0.2"""
         magnitudes = self._magnitudes(values)
         if not self.intermediates or not any(
-                case.condition is not None and case.condition.names & self.intermediates.keys()
-                for case in self.cases):
+                each.condition is not None and each.condition.names & self.intermediates.keys()
+                for each in (*self.cases, *self.uncertainty)):
             return magnitudes
         try:
             namespace = self._namespace(values, None)
@@ -1463,9 +1500,74 @@ class Formula:
             # uncertainty is found by evaluating it with each value raised and lowered by its own
             with _uncertainty.untracked():
                 value = self._evaluated(target, bounds, given)
-            return _uncertainty.through(lambda **values: self._evaluated(target, bounds, values), (), given, value,
-                                        _quantity, elementwise=True, what=self.name)
-        return self._evaluated(target, bounds, given)
+            value = _uncertainty.through(lambda **values: self._evaluated(target, bounds, values), (), given, value,
+                                         _quantity, elementwise=True, what=self.name)
+        else:
+            value = self._evaluated(target, bounds, given)
+        return self._with_accuracy(target, bounds, given, value)
+
+    def _with_accuracy(self, target, bounds, given, value):
+        """`value`, what :meth:`evaluate` found, with the correlation's own
+        uncertainty added to its inputs'
+
+        The uncertainty is the output's. For another symbol, found from a
+        value of the output, it's how much that symbol moves when the
+        output does.
+        """
+        if not _accuracy.following() or not _is_quantity(value) or not _uncertainty.is_numeric(value.magnitude):
+            return value
+        values, options = self._split(given, target)
+        plain = _uncertainty.without(value)
+        applying = self._accuracy_of({**values, target: plain}, options)
+        if not applying:
+            return value
+        magnitude = np.asarray(plain.magnitude, dtype=float)
+        slope = magnitude
+        if target != self._uncertain:
+            if self._uncertain not in values:
+                return value
+            output, step = _uncertainty.without(values[self._uncertain]), 0.01
+            # the output given is the correlation's value and its error: a value too high by the error
+            # is what the correlation gives for the output less it
+            with _uncertainty.untracked(), _uncertainty.quietly():
+                moved = _uncertainty._change(
+                    lambda sign: self._evaluated(target, bounds, {
+                        **given, self._uncertain: _uncertainty.shifted(output, -sign*step*output.magnitude)}),
+                    [plain], self.name)
+            if moved is None:
+                return value
+            slope = moved[0]/step
+        parts = [(1.0, spread) for spread in (
+            _uncertainty.spread_of(value),
+            *(_uncertainty.single(cause, slope*fraction) for cause, fraction in applying)) if spread is not None]
+        return _uncertainty.attach(plain, _uncertainty.combined(parts, magnitude.shape or None) if parts else None)
+
+    def _accuracy_of(self, values, options):
+        """``(cause, fraction of the output)`` for each part of its own
+        uncertainty that applies to `values`, name -> quantity (one that's
+        an unknown isn't known)"""
+        if self.kind != "correlation" and not self.uncertainty:
+            return []
+        known = {name: value for name, value in values.items() if _uncertainty.is_numeric(value.magnitude)}
+        return list(_accuracy.applying(self, self._implied_options(known, options), self._condition_magnitudes(known)))
+
+    def _accuracy_rows(self, values, options):
+        """The rows of its ``uncertainty`` that are for `values`, as
+        :meth:`_accuracy_of` takes them"""
+        known = {name: value for name, value in values.items() if _uncertainty.is_numeric(value.magnitude)}
+        found = _accuracy.chosen(self.uncertainty, self._implied_options(known, options),
+                                 self._condition_magnitudes(known))
+        return tuple(self.uncertainty[number] for number, _ in found)
+
+    def _accuracy_factor(self, **given):
+        """1, with the correlation's own uncertainty: what its equation
+        written out is multiplied by where the solver works with that
+        rather than with a call"""
+        if not _accuracy.following():
+            return 1
+        values, options = self._split(given, self._uncertain)
+        shared = dict(self._accuracy_of(values, options))
+        return _uncertainty.attach(_quantity(1, ""), _uncertainty.Spread(shared) if shared else None)
 
     def _evaluated(self, target, bounds, given):
         """:meth:`evaluate`, for values as it takes them, without their
@@ -1572,12 +1674,39 @@ class Formula:
                         return build({name: _core._replaced(value, new) for name, value in given.items()})
 
                     found[cause] = calculus.half_difference(moved(1), moved(-1)).expression
+                for cause, change in self._function_accuracy(target, of, given, function, build).items():
+                    found[cause] = found.get(cause, 0) + change
             return found
 
-        found = build(given)
+        found = function = build(given)
         if _uncertainty.slow():  # each uncertain value given takes making the function twice more
             found._changes = changes
         return found
+
+    def _function_accuracy(self, target, of, given, function, build):
+        """How `function`, ``target(of)``, changes with the correlation's
+        own uncertainty, ``{cause: expression}``
+
+        :param build: makes the function again from other values given
+        """
+        from .._showcalc import calculus
+
+        if _package.correlations == "off":
+            return {}
+        values, options = self._split(given, target)
+        values.pop(of, None)
+        applying = self._accuracy_of(values, options)
+        if target == self._uncertain:
+            return {cause: function.expression*fraction for cause, fraction in applying}
+        if self._uncertain == of:  # the output is the variable: the function's slope times its own error
+            return {cause: -function.derivative().expression*function.symbol*fraction for cause, fraction in applying}
+        if self._uncertain not in values:
+            return {}
+        output, step = _uncertainty.without(values[self._uncertain]), 0.01
+        above, below = (build({**given, self._uncertain: _uncertainty.shifted(output, -sign*step*output.magnitude)})
+                        for sign in (1, -1))
+        change = calculus.half_difference(above, below).expression
+        return {cause: change*(fraction/step) for cause, fraction in applying}
 
     def _symbolic(self, target, given):
         """`target` as an expression of the unknowns (``Unknown(...)``)
@@ -1636,7 +1765,11 @@ class Formula:
             raise TypeError(f"{self.name}: {', '.join(map(str, left))} left in {target}")
         units = self.symbols[target].units
         base = _quantity(1, units).to_base_units().units
-        return _quantity(expression, base).to(units)
+        found = _quantity(expression, base).to(units)
+        if _accuracy.following() and target == self._uncertain:
+            changes = {cause: found.magnitude*fraction for cause, fraction in self._accuracy_of(values, options)}
+            _expressions.attach(found, {**(_expressions.changes_of(found) or {}), **changes})
+        return found
 
     def _closed_form(self, target, of, variable, values, case):
         """`target` in `case` as a sympy expression of `variable`'s
@@ -2049,6 +2182,8 @@ class Formula:
         formula = Formula(f"{self.id}_for_{target}", set=self.set, source=self.source_file, **fields)
         formula._annotations = list(self._annotations)
         formula._set_references = self._set_references
+        formula._uncertain = self._uncertain
+        formula._accuracy_name = self._accuracy_name
         return formula
 
     def _fields(self):
@@ -2069,6 +2204,7 @@ class Formula:
             see_also=self.see_also,
             figures=[_figures.field(f) for f in self._figures],
             charts=[_charts.field(c) for c in self._charts],
+            uncertainty=[row.field() for row in self.uncertainty],
         )
 
     # --------------------------------------------------------------- showing
@@ -2198,7 +2334,7 @@ class Formula:
             return ",\\ ".join(condition + [_text_latex(o) for o in options])
         return ", ".join([f"${c}$" for c in condition] + options)
 
-    def _note_line(self, case=None, given=None, mapping=None, where=True):
+    def _note_line(self, case=None, given=None, mapping=None, where=True, accuracy=None):
         """The line under it: its name and source, the case used (with the
         defaults it used, when `given`, the names given, leaves them
         out), what its intermediates are (unless not `where`: shown
@@ -2206,6 +2342,8 @@ class Formula:
         table under that
 
         :param mapping: symbol -> the notebook's expression for it
+        :param accuracy: the rows of its ``uncertainty`` that apply, if
+            that's known
         """
         parts = [f"{self.name}" + (f", from {self.source}" if self.citations else "")]
         if case is not None:
@@ -2216,6 +2354,11 @@ class Formula:
             if shown:
                 parts.append(shown)
         parts += self.notes
+        if _accuracy.following():
+            said = _accuracy.summary(self.uncertainty if accuracy is None else accuracy, self.kind,
+                                     case.options if case is not None else {})
+            if said:
+                parts.append(said)
         line = _markdown_text(". ".join(p.rstrip(".") for p in parts) + ".")
         if case is None and self._has_cases_table:
             line += "\n\n" + self._cases_table()
@@ -2345,6 +2488,7 @@ class Formula:
         head, lines = "\n".join(lines).rstrip() + "\n\n", []
         if self.range:
             lines += ["**Range:** " + "; ".join(f"${c.latex(latex_names)}$" for c in self.range), ""]
+        lines += self._accuracy_markdown(latex_names)
         if self.assumptions:
             lines += ["**Assumes:** " + _markdown_text("; ".join(self.assumptions)), ""]
         rows = []
@@ -2379,6 +2523,37 @@ class Formula:
         if hints:
             lines += [" · ".join(hints), ""]
         return head, "\n".join(lines).rstrip() + "\n"
+
+    def _accuracy_markdown(self, latex_names):
+        """What's known of its accuracy: a line for each row of its
+        ``uncertainty``"""
+        rows = []
+        for row in self.uncertainty:
+            if row.measure == "unstated":
+                text = f"no published figure was found: {row.why}"
+            elif row.measure == "none":
+                text = f"none of its own: {row.why}"
+            else:
+                same = row.measure == "within" and row.covers is None
+                text = row.size if same else f"{row.size}, from {row.describe()}"
+            where = [f"`{name} = {value!r}`" for name, value in row.options]
+            if row.condition is not None:
+                where.append(f"${row.condition.latex(latex_names)}$")
+            text = _markdown_text(text.rstrip("."))
+            if where:
+                text = f"for {' and '.join(where)}, {text}"
+            if row.source:
+                reference = self._reference(row.source)
+                cited = row.source if reference is None else reference.short
+                text += f" ({_markdown_text(', '.join(filter(None, [cited, row.where])))})"
+            if row.note:
+                text += f". {_markdown_text(row.note)}"
+            rows.append(text.rstrip("."))
+        if not rows:
+            return []
+        if len(rows) == 1:
+            return [f"**Uncertainty:** {rows[0]}.", ""]
+        return ["**Uncertainty:**", "", *(f"- {row}." for row in rows), ""]
 
     def _repr_markdown_(self):
         return self.markdown()

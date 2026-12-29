@@ -24,6 +24,9 @@ rho_p = { quantity = "density of the particles", units = "kg/m^3", latex = '\rho
 g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
 Ar = { quantity = "Archimedes number", latex = '\mathrm{Ar}', positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { mu = "1.8e-5 Pa*s", rho = "1.2 kg/m^3", d_p = "0.5 mm", rho_p = "2500 kg/m^3" }
 expect = { V_mf = 0.18846 }

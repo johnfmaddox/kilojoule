@@ -1,11 +1,11 @@
 ---
 title: Uncertainty data
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Uncertainty data
 
-The uncertainties [property values carry](uncertainty.md#properties): what each source reports, where the figure was read, and kiloJoule's own estimates for the sources that state none. This page is written from the data in the package (`tools/build_uncertainty_docs.py`), so it shows what kiloJoule uses.
+The uncertainties [property values carry](uncertainty.md#properties) and [correlations add](#correlations): what each source reports, where the figure was read, and kiloJoule's own estimates for the sources that state none. This page is written from the data in the package (`tools/build_uncertainty_docs.py`), so it shows what kiloJoule uses.
 
 205 sources and 1041 figures: 74 sources read in full, 67 from the abstract, 27 as quoted by another publication (mostly NIST's WebBook), and 37 that state no uncertainty.
 
@@ -3226,3 +3226,139 @@ Read from: nothing found. Used for: R23.
 Abstract states good agreement over 153-570 K to 60 MPa but no uncertainty figure. Only a qualitative agreement statement (170-433 K, to 60 MPa).
 
 Seen at: <https://iifiir.org/en/fridoc/a-generalized-model-for-viscosity-and-thermal-conductivity-of-18758>
+
+## Correlations
+
+What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 192, 50 have a published figure, for 97 none was found, and 45 add none.
+
+**Used** is the interval that holds about 95 % of the data, worked out from what's **stated** ([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a textbook or a review and not the paper the correlation comes from.
+
+| Correlation | For | Used | Stated | Source | Note |
+| --- | --- | --- | --- | --- | --- |
+| Azevedo–Sparrow, inclined parallel-plate channel (`heat_transfer.azevedo_sparrow`) | all of it | ±10 % | within 10 % | Azevedo and Sparrow (1985) | For water |
+| Churchill, sphere, free convection (`heat_transfer.churchill_sphere_free_convection`) | `Pr <= 1` | ±5 % | within 5 % | Lienhard V and Lienhard IV (2024), p. 433 | For air |
+| Churchill, sphere, free convection (`heat_transfer.churchill_sphere_free_convection`) | `Pr > 1` | ±20 % | standard deviation 10 % | Lienhard V and Lienhard IV (2024), p. 433 |  |
+| Churchill–Bernstein (`heat_transfer.churchill_bernstein`) | `4e4 < Re_D < 4e5` | ±20 % | within 20 % | Lienhard V and Lienhard IV (2024), p. 391 | It gives values too low by about this much for most of the data there |
+| Churchill–Bernstein (`heat_transfer.churchill_bernstein`) | `Re_D <= 4e4` | ±10 % | within 10 % | Lienhard V and Lienhard IV (2024), p. 392 | The scatter for Re_D of a few hundred; the agreement is called quite good at other Reynolds numbers |
+| Condensation in a tube (Shah) (`heat_transfer.shah_condensation`) | `D <= 6.22e-3` | ±76 % | mean absolute deviation 30.8 % | Kim and Mudawar (2013a), p. 247 | In small channels, which it wasn't fitted to; 76 % of the data are within 50 % |
+| Critical heat flux on a finite body (Lienhard and Dhir) (`heat_transfer.critical_heat_flux_body`) | all of it | ±20 % | within 20 % | Lienhard V and Lienhard IV (2024), p. 497 | Close to the scatter of the data themselves |
+| Critical heat flux, pool boiling (`heat_transfer.critical_heat_flux`) | all of it | ±20 % | within 20 % | Lienhard V and Lienhard IV (2024), p. 497 | Close to the scatter of the data themselves |
+| Dittus–Boelter (`heat_transfer.dittus_boelter`) | all of it | ±25 % | within 25 % | Lienhard V and Lienhard IV (2024), p. 369 | The largest errors of the early power laws, from +25 % to -40 % for 0.67 < Pr < 100; usually they are much closer |
+| Dobson-Chato, annular condensation in a horizontal tube (`heat_transfer.dobson_chato`) | `D <= 6.22e-3` | ±83 % | mean absolute deviation 33.6 % | Kim and Mudawar (2013a) | In small channels |
+| Flat plate, mixed boundary layer, average friction coefficient (`fluids.flat_plate_mixed_friction_average`) | all of it | ±15 % | within 15 % | Schlichting and Gersten (2000) | Stated for the local coefficient it integrates |
+| Flat plate, turbulent, local friction coefficient (`fluids.flat_plate_turbulent_friction_local`) | all of it | ±15 % | within 15 % | Schlichting and Gersten (2000) |  |
+| Florschuetz et al., array of round jets with cross flow (`heat_transfer.florschuetz_jet_array`) | arrangement = in-line | ±11 % | 95 % of the data within 11 % | Florschuetz et al. (1981) |  |
+| Florschuetz et al., array of round jets with cross flow (`heat_transfer.florschuetz_jet_array`) | arrangement = staggered | ±12 % | 95 % of the data within 12 % | Florschuetz et al. (1981) |  |
+| Flow boiling in a tube (Chen) (`heat_transfer.chen_flow_boiling`) | all of it | ±30 % | within 30 % | Lienhard V and Lienhard IV (2024), p. 515 | For water; it does less well with most other fluids |
+| Flow boiling in a tube (Gungor and Winterton) (`heat_transfer.gungor_winterton`) | `D <= 6.5e-3` | ±100 % | mean absolute deviation 58.9 % | Kim and Mudawar (2013d) | In small channels, where nucleate boiling dominates; 46 % where convection does |
+| Flow boiling in a tube (Liu and Winterton) (`heat_transfer.liu_winterton`) | `D <= 6.5e-3` | ±79 % | mean absolute deviation 32 % | Kim and Mudawar (2013d) | In small channels, where convection dominates; 27 % where nucleate boiling does |
+| Flow boiling in a tube (Shah) (`heat_transfer.shah_flow_boiling`) | `D <= 6.5e-3` | ±84 % | mean absolute deviation 34.2 % | Kim and Mudawar (2013d) | In small channels, where convection dominates; 31 % where nucleate boiling does |
+| Friction factor for all regimes (Churchill) (`fluids.churchill_friction_factor`) | all of it | ±15 % | within 15 % | White (2016), Sec. 6.6 | Of the Moody chart as a whole |
+| Gnielinski (`heat_transfer.gnielinski`) | all of it | ±24 % | 90 % of the data within 20 % | Lienhard V and Lienhard IV (2024), p. 369 | For liquids; it's closer for gases |
+| Haaland (`fluids.haaland`) | all of it | ±15 % | within 15 % | White (2016), Sec. 6.6 | Of the Moody chart as a whole; Haaland's equation is within 2 % of Colebrook's |
+| Kandlikar, saturated flow boiling in a tube (`heat_transfer.kandlikar_flow_boiling`) | all of it | ±47 % | mean absolute deviation 19 % | Lienhard V and Lienhard IV (2024), p. 518 | For refrigerants; 16 % for water |
+| Kim and Mudawar, condensation in small channels (`heat_transfer.kim_mudawar_condensation`) | all of it | ±39 % | mean absolute deviation 16 % | Kim and Mudawar (2013a) |  |
+| Kim and Mudawar, dryout quality in small channels (`heat_transfer.kim_mudawar_dryout_quality`) | all of it | ±32 % | 93.6 % of the data within 30 % | Kim and Mudawar (2013c) | The mean absolute deviation is 12.5 % |
+| Kim and Mudawar, flow boiling in small channels (`heat_transfer.kim_mudawar_flow_boiling`) | all of it | ±49 % | 95.5 % of the data within 50 % | Kim and Mudawar (2013d) | The mean absolute deviation is 20.3 % |
+| Laminar film condensation on a sphere or horizontal tube (`heat_transfer.radial_film_condensation`) | geometry = sphere | ±10 % | within 10 % | Lienhard V and Lienhard IV (2024), p. 442 |  |
+| Lienhard, flat plate from laminar to turbulent, average for gases (`heat_transfer.lienhard_flat_plate_average`) | all of it | ±11 % | 95 % of the data within 11 % | Lienhard V (2020), abstract |  |
+| Lienhard, flat plate from laminar to turbulent, local (`heat_transfer.lienhard_flat_plate_local`) | `Pr <= 1` | ±11 % | 95 % of the data within 11 % | Lienhard V (2020), abstract | For the turbulent part, in air |
+| Lienhard, flat plate from laminar to turbulent, local (`heat_transfer.lienhard_flat_plate_local`) | `Pr > 1` | ±15 % | within 15 % | Lienhard V and Lienhard IV (2024), p. 327 | For the turbulent part, in liquids |
+| Lienhard-Eichhorn, critical heat flux on a cylinder in cross flow (`heat_transfer.lienhard_eichhorn`) | all of it | ±20 % | within 20 % | Lienhard and Eichhorn (1976) | About the normal scatter of the data |
+| Lockhart–Martinelli, two-phase friction (`fluids.two_phase_friction_gradient`) | all of it | ±30 % | within 30 % | Lienhard V and Lienhard IV (2024), p. 520 | The best to expect of two-phase friction correlations. With kim_mudawar_chisholm_parameter, in channels under 6.2 mm, the mean absolute deviation is 23 %, and 94 % of the data are within 50 % (Kim and Mudawar 2012); with lockhart_martinelli_parameter there, 81 % |
+| Louvered fin, Colburn factor (Chang and Wang) (`heat_transfer.louvered_fin_colburn`) | all of it | ±18 % | 89 % of the data within 15 % | Chang and Wang (1997) |  |
+| Martin, friction in a chevron plate heat exchanger (`fluids.martin_chevron_friction`) | all of it | ±100 % | within 100 % | Martin (1996) | The measurements of different plates are from half to twice the formula |
+| Martin, heat transfer in a chevron plate heat exchanger (`heat_transfer.martin_chevron`) | all of it | ±20 % | within 20 % | Martin (1996) |  |
+| Meyer et al., smooth tube from laminar to turbulent (`heat_transfer.meyer_tube`) | all of it | ±31 % | 79 % of the data within 20 % | Meyer et al. (2019) | The average deviation is 18 % |
+| Meyer et al., transitional flow in a smooth tube (`heat_transfer.meyer_transitional`) | all of it | ±38 % | 70 % of the data within 20 % | Meyer et al. (2019) | The average deviation is 15 % |
+| Meyer et al., turbulent flow in a smooth tube (`heat_transfer.meyer_turbulent`) | all of it | ±10 % | 95 % of the data within 10 % | Meyer et al. (2019) | Of the authors' own data; 76 % of others' are within 20 % |
+| Minimum heat flux, film pool boiling (`heat_transfer.minimum_heat_flux`) | all of it | ±50 % | within 50 % | Berenson (1961) | For most fluids at moderate pressures; more at high pressures |
+| Moody friction factor (`fluids.moody_friction_factor`) | all of it | ±15 % | within 15 % | White (2016), Sec. 6.6 | Of the Moody chart as a whole |
+| Muzychka and Yovanovich, laminar flow in a duct of any shape (`heat_transfer.muzychka_yovanovich_duct`) | all of it | ±15 % | within 15 % | Muzychka and Yovanovich (2004), abstract |  |
+| Muzychka and Yovanovich, laminar friction in a duct of any shape (`fluids.muzychka_yovanovich_friction`) | flow = fully developed | ±10 % | within 10 % | Muzychka and Yovanovich (2009), abstract |  |
+| Muzychka and Yovanovich, laminar friction in a duct of any shape (`fluids.muzychka_yovanovich_friction`) | flow = developing | ±12 % | within 12 % | Muzychka and Yovanovich (2009), abstract of the 1998 paper it extends |  |
+| Offset strip fin, Colburn factor (Manglik and Bergles) (`heat_transfer.offset_strip_fin_colburn`) | all of it | ±20 % | within 20 % | Manglik and Bergles (1995) |  |
+| Offset strip fin, friction factor (Manglik and Bergles) (`fluids.offset_strip_fin_friction`) | all of it | ±20 % | within 20 % | Manglik and Bergles (1995) |  |
+| Petukhov friction factor (`fluids.petukhov_friction_factor`) | all of it | ±15 % | within 15 % | White (2016), Sec. 6.6 | Of the Moody chart as a whole, whose smooth-pipe line this is; for smooth pipes alone it's probably less |
+| Plate-fin heat sink, forced convection (Teertstra et al.) (`heat_transfer.teertstra_heat_sink`) | all of it | ±4.1 % | standard deviation 2.1 % | Teertstra et al. (1999), abstract |  |
+| Raithby–Hollands, concentric cylinders and spheres (`heat_transfer.raithby_hollands_concentric`) | all of it | ±10 % | within 10 % | Raithby and Hollands (1975), as course notes of the University of Waterloo quote it |  |
+| Rohsenow, nucleate pool boiling (`heat_transfer.rohsenow_nucleate_boiling`) | all of it | ±100 % | within 100 % | Lienhard V and Lienhard IV (2024), p. 483 | Typical errors; the wall superheat found from a heat flux is within about 25 % |
+| Sieder–Tate, turbulent (`heat_transfer.sieder_tate_turbulent`) | all of it | ±25 % | within 25 % | Lienhard V and Lienhard IV (2024), p. 369 | The largest errors of the early power laws, from +25 % to -40 % for 0.67 < Pr < 100; usually they are much closer |
+| Skupinski, liquid metal, uniform heat flux (`heat_transfer.skupinski`) | all of it | ±39 % | 68 % of the data within 20 % | Lienhard V and Lienhard IV (2024), p. 379 | Of the data Pacio and others accepted in 2015, who found it the best of those they compared |
+| Swamee–Jain (`fluids.swamee_jain`) | all of it | ±15 % | within 15 % | White (2016), Sec. 6.6 | Of the Moody chart as a whole; Swamee and Jain's equation is within 1 % of Colebrook's |
+| Thermal contact conductance of rough surfaces (`heat_transfer.contact_conductance`) | all of it | ±31 % | standard deviation 16 % | Milanez et al. (2003), Fig. 1 | For stainless steel in vacuum, with the microhardness estimated rather than measured |
+| Tube flow, fully developed, Sherwood number (`mass_transfer.tube_flow_sherwood`) | `Re_D >= 1e4` | ±25 % | within 25 % | Lienhard V and Lienhard IV (2024), p. 369 | Stated for heat transfer, of the same form |
+| Two-phase friction multiplier (Friedel) (`fluids.friedel_multiplier`) | all of it | ±30 % | within 30 % | Lienhard V and Lienhard IV (2024), p. 520 | The best to expect of two-phase friction correlations. In channels under 6.2 mm its mean absolute deviation is 182 % (Kim and Mudawar 2012): use theirs there |
+| Two-phase frictional pressure gradient (Müller-Steinhagen and Heck) (`fluids.muller_steinhagen_heck`) | all of it | ±30 % | within 30 % | Lienhard V and Lienhard IV (2024), p. 520 | The best to expect of two-phase friction correlations; in channels under 6.2 mm its mean absolute deviation is 30 % (Kim and Mudawar 2012) |
+
+### No figure found
+
+These add nothing, and say so where they're used.
+
+**None is given in the texts searched; the original paper may state one:** Bar-Cohen–Rohsenow, optimum plate spacing (`heat_transfer.bar_cohen_rohsenow_spacing`); Bar-Cohen–Rohsenow, vertical parallel-plate channel (`heat_transfer.bar_cohen_rohsenow`); Catton, vertical cavity (`heat_transfer.catton_vertical_cavity`); Churchill–Chu, horizontal cylinder (`heat_transfer.churchill_chu_horizontal_cylinder`); Churchill–Chu, vertical plate (`heat_transfer.churchill_chu_vertical_plate`); Churchill–Chu, vertical plate, laminar (`heat_transfer.churchill_chu_vertical_plate_laminar`); Drag coefficient of a circular cylinder (`fluids.cylinder_drag_coefficient`); Drag coefficient of a sphere (`fluids.sphere_drag_coefficient`); Drag coefficients of bluff bodies (`fluids.bluff_body_drag_coefficient`); Dropwise condensation of steam on copper (`heat_transfer.dropwise_condensation`); Effective sky temperature (`heat_transfer.sky_temperature`); Effective thermal conductivity, geometric mean (`heat_transfer.geometric_mean_conductivity`); Elenbaas, vertical parallel-plate channel (`heat_transfer.elenbaas`); Ergun equation (`fluids.ergun`); Film boiling with radiation (`heat_transfer.film_boiling_radiation`); Film condensation on a vertical plate, from the parameter P (`heat_transfer.vertical_plate_condensation_p`); Film condensation on a vertical plate, laminar to turbulent (`heat_transfer.vertical_plate_condensation`); Film condensation on a vertical tier of horizontal tubes (`heat_transfer.tube_tier_condensation`); Film pool boiling, cylinder or sphere (`heat_transfer.film_boiling`); Finned tube bank (Briggs and Young) (`heat_transfer.briggs_young`); Flat plate, turbulent, boundary layer thickness (`fluids.flat_plate_turbulent_boundary_layer`); Flow rate over a weir (`fluids.weir_flow_rate`); Flow rate under a sluice gate (`fluids.sluice_gate_flow_rate`); Free convection, Sherwood number (`mass_transfer.free_convection_sherwood`); Friction on a fully rough flat plate (`fluids.rough_plate_friction`); Globe–Dropkin, horizontal cavity heated from below (`heat_transfer.globe_dropkin`); Hamilton and Crosser's effective thermal conductivity (`heat_transfer.hamilton_crosser`); Hazen-Williams head loss (`fluids.hazen_williams`); Helical coil, critical Reynolds number (`fluids.helical_coil_critical_reynolds`); Helical coil, laminar friction factor (`fluids.helical_coil_friction`); Helical coil, laminar, uniform surface temperature (`heat_transfer.helical_coil_laminar`); Hilpert (`heat_transfer.hilpert`); Hollands, inclined cavity (`heat_transfer.hollands_inclined_cavity`); Horizontal plate, free convection (`heat_transfer.horizontal_plate_free_convection`); Inclined cavity, from the horizontal and vertical values (`heat_transfer.inclined_cavity`); Khan et al., drag of an elliptical cylinder (`fluids.khan_elliptical_cylinder_drag`); Khan et al., elliptical cylinder in cross flow (`heat_transfer.khan_elliptical_cylinder`); Khan et al., tube bank (`heat_transfer.khan_tube_bank`); Kozeny-Carman permeability (`fluids.kozeny_carman`); Laminar tube flow, viscosity correction (`heat_transfer.laminar_viscosity_correction`); Loss coefficient of a sudden contraction (`fluids.sudden_contraction_loss`); MacGregor–Emery, tall vertical cavity, laminar (`heat_transfer.macgregor_emery_tall_cavity`); MacGregor–Emery, vertical cavity, high Rayleigh number (`heat_transfer.macgregor_emery_cavity`); Manning's equation (`fluids.manning`); Mean asperity slope from the roughness (`heat_transfer.asperity_slope`); Minimum fluidization velocity (Wen and Yu) (`fluids.minimum_fluidization_velocity`); Mixed (combined free and forced) convection (`heat_transfer.mixed_convection`); Morgan (`heat_transfer.morgan`); Noncircular cylinder in cross flow (`heat_transfer.noncircular_cylinder`); Packed bed of spheres (`heat_transfer.packed_bed`); Packed bed of spheres, mass transfer (`mass_transfer.packed_bed_mass_transfer`); Ranz–Marshall (`heat_transfer.ranz_marshall`); Ranz–Marshall, Sherwood number (`mass_transfer.ranz_marshall_sherwood`); Rose, minimum enhancement of condensation on a finned tube (`heat_transfer.finned_tube_condensation_enhancement`); Sieder–Tate, laminar entry (`heat_transfer.sieder_tate_laminar`); Thermal gap conductance of a joint (`heat_transfer.gap_conductance`); Tube bank, pressure drop (`fluids.tube_bank_pressure_drop`); Turbulent tube flow, short-tube correction (`heat_transfer.turbulent_entry_region`); Unheated starting length, average (`heat_transfer.unheated_starting_length_average`); Unheated starting length, local (`heat_transfer.unheated_starting_length_local`); Vertical plate, free convection, power law (`heat_transfer.vertical_plate_free_convection`); Void fraction of a two-phase flow (`fluids.void_fraction`); Vortex shedding frequency of a cylinder (`fluids.cylinder_vortex_shedding`); Whitaker, sphere (`heat_transfer.whitaker_sphere`); Wick permeability (`heat_transfer.wick_permeability`); Wick, effective pore radius (`heat_transfer.wick_pore_radius`); Wick, effective thermal conductivity (`heat_transfer.wick_effective_conductivity`); Zukauskas (`heat_transfer.zukauskas`); Zukauskas, tube bank (`heat_transfer.zukauskas_tube_bank`).
+
+**Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one:** Chan et al., slot jet on a convex surface, average (`heat_transfer.chan_slot_convex_average`); Chan et al., slot jet on a convex surface, stagnation line (`heat_transfer.chan_slot_convex_stagnation`); Goldstein and Behbahani, single round orifice jet (`heat_transfer.goldstein_behbahani_jet`); Goldstein and Seol, row of round jets (`heat_transfer.goldstein_seol_jet_row`); Goldstein, Behbahani and Heppelmann, single round orifice jet (`heat_transfer.goldstein_heppelmann_jet`); Gori and Bossi, slot jet on a cylinder (`heat_transfer.gori_bossi_slot_cylinder`); Huang and El-Genk, single round pipe jet (`heat_transfer.huang_el_genk_jet`); Huber and Viskanta, square array of round jets (`heat_transfer.huber_viskanta_jet_array`); Lytle and Webb, close round jet, average (`heat_transfer.lytle_webb_average`); Lytle and Webb, close round jet, stagnation point (`heat_transfer.lytle_webb_stagnation`); Lytle and Webb, radius of the second peak (`heat_transfer.lytle_webb_peak_radius`); Martin, array of round nozzles (`heat_transfer.martin_round_nozzle_array`); Martin, array of slot nozzles (`heat_transfer.martin_slot_nozzle_array`); Martin, single round nozzle (`heat_transfer.martin_round_nozzle`); Martin, single slot nozzle (`heat_transfer.martin_slot_nozzle`); Mohanty and Tawfek, stagnation point of a round jet (`heat_transfer.mohanty_tawfek_stagnation`); San and Lai, stagnation point in a staggered array of jets (`heat_transfer.san_lai_jet_array`); Tawfek, single round jet (`heat_transfer.tawfek_jet`); Wen and Jang, single round pipe jet (`heat_transfer.wen_jang_jet`).
+
+**No figure was found for this form:** Flat plate, mixed boundary layer, average Sherwood number (`mass_transfer.flat_plate_mixed_average_sherwood`); Flat plate, turbulent, local Sherwood number (`mass_transfer.flat_plate_turbulent_local_sherwood`).
+
+**No figure was found; it's for low and moderate pressures only:** Compressibility factor from the second virial coefficient (Pitzer) (`thermo.pitzer_virial`).
+
+**Only a comparison with boiling liquid hydrogen was found, a mean absolute deviation of 37 %:** Cooper, nucleate pool boiling (`heat_transfer.cooper_pool_boiling`).
+
+**Miller's handbook wasn't read; the US Bureau of Reclamation takes such meters as within about 1 % when properly installed:** Discharge coefficient of an orifice, flow nozzle or venturi (`fluids.discharge_coefficient`).
+
+**No figure was found for this form; lienhard_flat_plate_average has one, 11 % in air:** Flat plate, mixed boundary layer, average (`heat_transfer.flat_plate_mixed_average`).
+
+**No figure was found for this form; lienhard_flat_plate_local has one, 11 % in air and 15 % in liquids:** Flat plate, turbulent, local (`heat_transfer.flat_plate_turbulent_local`).
+
+**The paper gives a figure only for the equation that joins it to turbulent flow (meyer_tube):** Meyer et al., laminar flow in a horizontal tube with free convection (`heat_transfer.meyer_laminar_mixed_convection`).
+
+**From a turbulence model; the data for a uniform surface temperature are sparse:** Seban–Shimazaki, liquid metal, uniform surface temperature (`heat_transfer.seban_shimazaki`).
+
+### None to add
+
+These aren't fits to measurements, or are counted in another correlation.
+
+**A solution of the boundary-layer equations:** Circular cylinder, forward stagnation point (`heat_transfer.cylinder_stagnation_point`); Flat plate, laminar, average (`heat_transfer.flat_plate_laminar_average`); Flat plate, laminar, average friction coefficient (`fluids.flat_plate_laminar_friction_average`); Flat plate, laminar, boundary layer thickness (`fluids.flat_plate_laminar_boundary_layer`); Flat plate, laminar, liquid metal, local (`heat_transfer.flat_plate_liquid_metal_local`); Flat plate, laminar, local (`heat_transfer.flat_plate_laminar_local`); Flat plate, laminar, local friction coefficient (`fluids.flat_plate_laminar_friction_local`); Flat plate, laminar, Sherwood number (`mass_transfer.flat_plate_laminar_sherwood`); Flat plate, laminar, thermal boundary layer thickness (`heat_transfer.flat_plate_laminar_thermal_boundary_layer`); Flat plate, uniform heat flux, average surface temperature (`heat_transfer.flat_plate_isoflux_average_temperature`); Vertical plate, uniform heat flux, surface temperature (`heat_transfer.isoflux_vertical_plate_temperature`).
+
+**A solution for fully developed laminar flow:** Annulus, laminar, one surface isothermal (`heat_transfer.annulus_laminar_isothermal`); Annulus, laminar, uniform heat flux on both surfaces (`heat_transfer.annulus_laminar_isoflux`); Noncircular duct, laminar friction factor (`fluids.noncircular_duct_laminar_friction`); Noncircular duct, laminar, fully developed (`heat_transfer.noncircular_duct_laminar`); Rectangular duct, laminar friction factor (`fluids.rectangular_duct_laminar_friction`); Rectangular duct, laminar, fully developed (`heat_transfer.rectangular_duct_laminar`).
+
+**Counted in the pressure gradient it's used in (two_phase_friction_gradient):** Chisholm's parameter for the Lockhart-Martinelli method (`fluids.lockhart_martinelli_parameter`); Friction of one phase flowing alone (`fluids.single_phase_friction_gradient`); Homogeneous viscosity of a two-phase mixture (McAdams) (`fluids.mcadams_viscosity`); Kim and Mudawar, two-phase friction in small channels (`fluids.kim_mudawar_chisholm_parameter`); Kim and Mudawar, two-phase friction with boiling in small channels (`fluids.kim_mudawar_boiling_chisholm`).
+
+**A fit to the Earth's orbit:** Equation of time (`heat_transfer.equation_of_time`); Extraterrestrial solar irradiance (`heat_transfer.extraterrestrial_irradiance`); Solar declination (`heat_transfer.solar_declination`).
+
+**A fit to the solution for developing laminar flow:** Baehr–Stephan, combined entry (`heat_transfer.baehr_stephan`); Hausen (`heat_transfer.hausen`).
+
+**An approximation of a solution:** Effectiveness, cross flow, both fluids unmixed (`heat_transfer.cross_flow_unmixed_effectiveness`); Fin efficiency of plate and annular fins on tubes (Schmidt) (`heat_transfer.schmidt_fin_efficiency`).
+
+**A solution for developing laminar flow, to within 5 % of fully developed:** Laminar hydrodynamic entry length (`fluids.laminar_hydrodynamic_entry_length`); Laminar thermal entry length (`heat_transfer.laminar_thermal_entry_length`).
+
+**A solution for fully developed laminar flow, with slip at the wall:** Microscale gas flow between parallel plates, uniform heat flux (`heat_transfer.slip_flow_parallel_plates`); Microscale gas flow in a tube, uniform heat flux (`heat_transfer.slip_flow_tube`).
+
+**A fit to the solution of the boundary-layer equations, to about 1 %:** Churchill–Ozoe, flat plate (`heat_transfer.churchill_ozoe_flat_plate`).
+
+**An approximation of a solution, to 1.5 %:** Fin efficiency of plate and annular fins on tubes (Schmidt) (`heat_transfer.schmidt_fin_efficiency`).
+
+**An approximation of a solution, to 4 %:** Fin efficiency of plate and annular fins on tubes (Schmidt) (`heat_transfer.schmidt_fin_efficiency`).
+
+**Where one of inclined_cavity's equations gives way to the other:** Inclined cavity, critical tilt angle (`heat_transfer.inclined_cavity_critical_angle`).
+
+**A constant of kandlikar_flow_boiling, counted there:** Kandlikar surface-fluid parameter (`heat_transfer.kandlikar_surface_fluid_parameter`).
+
+**A solution of the film's energy balance:** Modified latent heat of condensation (`heat_transfer.condensation_modified_latent_heat`).
+
+**A fit to solutions for developing laminar flow:** Muzychka and Yovanovich, entry length of a duct of any shape (`fluids.duct_hydrodynamic_entry_length`).
+
+**A solution for a smooth laminar film; ripples raise the coefficient above it once Re_delta passes 30:** Nusselt, laminar film condensation on a vertical plate (`heat_transfer.nusselt_film_condensation`).
+
+**A fit to solutions:** Regenerator effectiveness (`heat_transfer.regenerator_effectiveness`).
+
+**A constant of rohsenow_nucleate_boiling, counted there:** Rohsenow surface-fluid coefficient (`heat_transfer.rohsenow_surface_fluid_coefficient`).
+
+**The geometry of the screen:** Screen wick, porosity (`heat_transfer.screen_wick_porosity`).
+
+**Part of shah_flow_boiling, counted there:** Shah's flow boiling parameter N (`heat_transfer.shah_boiling_parameter`).
+
+**A solution, or an approximation of one to within a few percent:** Transient conduction, constant surface temperature or heat flux (`heat_transfer.transient_surface_heat_flux`).
+
+**A factor of zukauskas_tube_bank, part of that correlation:** Tube bank, row correction factor (`heat_transfer.tube_bank_row_correction`).

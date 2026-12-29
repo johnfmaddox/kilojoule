@@ -27,6 +27,9 @@ K = { quantity = "permeability", units = "m^2", positive = true }
 d = { quantity = "wire diameter of the screen, or diameter of the spheres", units = "m", positive = true }
 epsilon = { quantity = "porosity of the wick", latex = "\\varepsilon", positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { d = "6.35e-5 m", epsilon = 0.793833, wick = "screen" }
 expect = { K = 3.88989e-10 }

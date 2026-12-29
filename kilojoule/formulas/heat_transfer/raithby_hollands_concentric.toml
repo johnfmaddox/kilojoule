@@ -43,3 +43,8 @@ file = "figures/concentric_gap.svg"
 symbols = ["k_eff"]
 caption = "Free convection in the gap between concentric cylinders, or spheres, at two temperatures"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 10
+source = "Raithby1975"
+where = "as course notes of the University of Waterloo quote it"

@@ -58,6 +58,9 @@ equation = "C_D = 0.38"
 [symbols]
 C_D = { quantity = "drag coefficient, on the frontal area", latex = 'C_D', positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { shape = "disk normal to the flow" }
 expect = { C_D = 1.17 }

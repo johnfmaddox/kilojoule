@@ -43,3 +43,6 @@ equation = "G_sf = 1.00"
 [[cases]]
 when = { tube = "stainless steel, any fluid" }
 equation = "G_sf = 1"
+
+[[uncertainty]]
+none = "a constant of kandlikar_flow_boiling, counted there"

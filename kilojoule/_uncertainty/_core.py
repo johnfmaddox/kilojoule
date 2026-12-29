@@ -137,7 +137,8 @@ class Cause:
 
     :param key: what makes it the same cause as another; by default, it's
         a cause of its own
-    :param kind: ``"typed"``, ``"given"``, ``"property"`` or ``"constant"``
+    :param kind: ``"typed"``, ``"given"``, ``"property"``, ``"constant"`` or
+        ``"correlation"``
     :param label: its name in an uncertainty budget
     :param basis: where the size of the uncertainty comes from
     :param estimated: whether that's kiloJoule's estimate, its source
@@ -216,6 +217,15 @@ class Spread:
                 if other == cause:  # x[1:] - x[:-1]: some elements depend on the same one
                     total = total + 2.0 * change * its * ((index == there) & (index >= 0))
         return np.sqrt(np.maximum(total, 0.0))
+
+    def parts(self, kind: str) -> tuple[Any, Any]:
+        """The uncertainty in two: that of the causes of `kind`, and that of
+        the rest (each as :meth:`size` gives it, 0 for none)"""
+        shared = [{}, {}]
+        for cause, change in self.shared.items():
+            shared[cause.kind != kind][cause] = change
+        own = tuple(tuple(e for e in self.own if (e[0].kind != kind) == rest) for rest in (False, True))
+        return tuple(Spread(changes, each).size() if changes or each else 0.0 for changes, each in zip(shared, own))
 
     def scaled(self, factor: Any) -> Spread | None:
         """The spread of `factor` times the value"""
@@ -437,6 +447,17 @@ def shifted(quantity: Any, change: Any) -> Any:
         if not name.startswith("_"):
             new.__dict__[name] = attribute
     return new
+
+
+def separate_parts(spread: Spread) -> tuple[Any, Any] | None:
+    """The uncertainty of the correlations a value came through, and that
+    of everything else, where the two are written apart
+    (``uncertainty.correlations``); ``None`` where they aren't, or there's
+    none of a correlation"""
+    if _package.correlations != "separate" or not any(
+            cause.kind == "correlation" for cause in (*spread.shared, *(entry[0] for entry in spread.own))):
+        return None
+    return spread.parts("correlation")
 
 
 def is_numeric(magnitude: Any) -> bool:

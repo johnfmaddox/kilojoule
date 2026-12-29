@@ -57,6 +57,9 @@ if TYPE_CHECKING:
 #: names a formula's constants are bound to while a line is shown
 HIDDEN = "__kj_formula_"
 
+#: the attribute of a correlation's equation, a node, that holds the call that gives its uncertainty
+FACTOR = "kilojoule_accuracy"
+
 _UNDECIDED = object()
 _MISSING = object()
 
@@ -100,6 +103,8 @@ class Use:
     #: the names the call gives, so the line underneath can say which
     #: defaults it used
     given: frozenset = frozenset()
+    #: what's stated of its accuracy for the values the call gives, or ``None`` for all that's stated
+    accuracy: tuple | None = None
 
 
 class Expansion:
@@ -169,7 +174,8 @@ class Expansion:
         seen, notes = set(), []
         for use in self.uses:
             # an expanded call has its intermediates written out
-            note = use.formula._note_line(use.case, given=use.given, where=not use.expanded)
+            note = use.formula._note_line(use.case, given=use.given, where=not use.expanded,
+                                          accuracy=use.accuracy)
             if note not in seen:
                 seen.add(note)
                 notes.append(note)
@@ -181,6 +187,14 @@ class Expansion:
         bindings = self.bindings
 
         class Written(ast.NodeTransformer):
+            def visit(self, part):
+                factor = getattr(part, FACTOR, None)
+                part = super().visit(part)
+                if factor is None:
+                    return part
+                # a correlation's equation times 1 with the correlation's own uncertainty
+                return ast.BinOp(part, ast.Mult(), super().visit(copy.deepcopy(factor)))
+
             def visit_Name(self, name):
                 if name.id in bindings:
                     value = bindings[name.id]
@@ -234,23 +248,40 @@ class Expansion:
         without cases, or ``_UNDECIDED``"""
         if not formula.cases:
             return None
+        read = self._read(formula, given)
+        if read is None:
+            return _UNDECIDED
+        values, options = read
+        try:
+            found = formula._candidates(formula.with_defaults(values), options)
+        except (TypeError, ValueError):
+            return _UNDECIDED
+        return found[0] if len(found) == 1 else _UNDECIDED
+
+    def accuracy(self, formula: Formula, given: dict[str, ast.expr]) -> tuple | None:
+        """The rows of the formula's ``uncertainty`` that are for the values
+        the arguments `given` have, or ``None`` if they can't be read"""
+        read = self._read(formula, given) if len(formula.uncertainty) > 1 else None
+        if read is None:
+            return None
+        return formula._accuracy_rows(formula.with_defaults(read[0]), read[1])
+
+    def _read(self, formula, given):
+        """``(values, options)`` of the arguments `given`, those whose values
+        are known; ``None`` if an option isn't"""
         values, options = {}, {}
         for name, node in given.items():
             value = _value(node, self.namespace)
             if name in formula.options:
                 if value is _MISSING or value not in formula.options[name]:
-                    return _UNDECIDED
+                    return None
                 options[name] = value
             elif value is not _MISSING:
                 try:
                     values[name] = formula._convert(name, value)
                 except TypeError:
                     pass  # an unknown, or a value the call will refuse
-        try:
-            found = formula._candidates(formula.with_defaults(values), options)
-        except (TypeError, ValueError):
-            return _UNDECIDED
-        return found[0] if len(found) == 1 else _UNDECIDED
+        return values, options
 
     def _functions(self, formula, case=None):
         """Whether each function the equation `case` uses calls (and
@@ -357,6 +388,7 @@ class Expansion:
         given = {name: expander.visit(copy.deepcopy(node)) for name, node in given.items()}
         left, right = (self.side(formula, i, given, case) for i in (0, 1))
         use.case, use.expanded = case, True
+        use.accuracy = self.accuracy(formula, given)
         return ast.copy_location(ast.Compare(left=left, ops=[ast.Eq()], comparators=[right]), call)
 
 
@@ -392,12 +424,18 @@ class _Expander(ast.NodeTransformer):
                 case = expansion.case(formula, given)
                 use.case = None if case is _UNDECIDED else case
                 use.given = frozenset(given)
+                use.accuracy = expansion.accuracy(formula, given)
             return node
         side, given, case = plan
         given = {k.arg: k.value for k in node.keywords}  # expanded
         use.given = frozenset(given)
         use.case, use.expanded = case, True
-        return expansion.side(formula, 1 - side, given, case)
+        use.accuracy = expansion.accuracy(formula, given)
+        found = expansion.side(formula, 1 - side, given, case)
+        if any(row.percent is not None for row in formula.uncertainty):
+            call = ast.Call(ast.Attribute(node.func, "_accuracy_factor", ast.Load()), [], node.keywords)
+            setattr(found, FACTOR, call)
+        return found
 
 
 def _calls_formula(node, namespace):

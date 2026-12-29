@@ -23,6 +23,9 @@ n = { quantity = "Manning's roughness coefficient", positive = true }
 R_h = { quantity = "hydraulic radius", units = "m", latex = 'R_h', positive = true }
 S_0 = { quantity = "slope of the channel bed, the drop per length", latex = 'S_0', positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { n = 0.013, R_h = "0.5 m", S_0 = 0.001 }
 expect = { V = 1.53239 }

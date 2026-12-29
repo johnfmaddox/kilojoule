@@ -31,3 +31,6 @@ Delta_T_L2 = { quantity = "surface temperature minus fluid temperature at mid-he
 file = "figures/vertical_plate_free_convection.svg"
 caption = "Free convection from a vertical plate of height L at T_s in still fluid at T_inf (a hot plate shown): the boundary layer thickens as it rises, and Ra_L uses the height L"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a solution of the boundary-layer equations"

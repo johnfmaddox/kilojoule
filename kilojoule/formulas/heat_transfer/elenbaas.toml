@@ -32,3 +32,6 @@ file = "figures/plate_channel.svg"
 symbols = ["S", "L", "Ra_S", "Nubar_S"]
 caption = "Free convection between parallel plates: a vertical channel and a tilted one"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

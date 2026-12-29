@@ -41,6 +41,9 @@ C_lam = { quantity = "Darcy friction factor times Reynolds number in laminar flo
 Re_k = { quantity = "Reynolds number of that phase alone", latex = '\mathrm{Re}_k', positive = true }
 f = { quantity = "Darcy friction factor", positive = true }
 
+[[uncertainty]]
+none = "counted in the pressure gradient it's used in (two_phase_friction_gradient)"
+
 [[examples]]
 given = { m_flux_k = "200 kg/s/m^2", D_h = "1 mm", rho = "1206.7 kg/m^3", mu = "195 uPa*s" }
 expect = { dp_dz = 1034.23 }

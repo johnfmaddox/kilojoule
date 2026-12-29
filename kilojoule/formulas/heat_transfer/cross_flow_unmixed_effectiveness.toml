@@ -27,6 +27,9 @@ equation = "epsilon = 1 - exp(1/C_r*NTU**0.22*(exp(-C_r*NTU**0.78) - 1))"
 when = "C_r <= 0"
 equation = "epsilon = 1 - exp(-NTU)"
 
+[[uncertainty]]
+none = "an approximation of a solution"
+
 [[examples]]
 given = { NTU = 2, C_r = 0.5 }
 expect = { epsilon = 0.738758 }

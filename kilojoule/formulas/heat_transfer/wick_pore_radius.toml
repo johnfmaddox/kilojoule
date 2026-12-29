@@ -27,6 +27,9 @@ r_eff = { quantity = "effective pore radius", units = "m", latex = "r_{eff}", po
 N = { quantity = "mesh number of the screen, the wires per length", units = "1/m", positive = true }
 d = { quantity = "diameter of the spheres", units = "m", positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { N = "3937 1/m", wick = "screen" }
 expect = { r_eff = 0.000127 }

@@ -31,3 +31,21 @@ file = "figures/cylinder_crossflow.svg"
 symbols = ["Re_D", "Nubar_D"]
 caption = "A circular cylinder of diameter D at surface temperature T_s in a cross flow of velocity V and temperature T_inf (Re_D = V D/nu)"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 20
+when = "4e4 < Re_D < 4e5"
+source = "LienhardLienhard2024"
+where = "p. 391"
+note = "It gives values too low by about this much for most of the data there"
+
+[[uncertainty]]
+within = 10
+when = "Re_D <= 4e4"
+source = "LienhardLienhard2024"
+where = "p. 392"
+note = "The scatter for Re_D of a few hundred; the agreement is called quite good at other Reynolds numbers"
+
+[[uncertainty]]
+unstated = "called quite good above Re_D = 4e5, with no figure"
+when = "Re_D >= 4e5"

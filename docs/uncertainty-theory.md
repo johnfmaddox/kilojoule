@@ -1,6 +1,6 @@
 ---
 title: How uncertainty is calculated
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # How uncertainty is calculated
@@ -164,6 +164,31 @@ A `kj.Calibration` is a function $y = g(x; c)$ of a reading $x$ and coefficients
 ### Property sources
 
 A value from a property object has the uncertainty its source states for that property at that state. Where the source states none, kiloJoule uses an estimate of its own, and marks it as an estimate in the value's budget and in `kj.Sources()`. [Section 6](#6-property-values) gives the model, and [Uncertainty data](uncertainty-data.md) lists every figure and where it was read.
+
+### Correlations
+
+A correlation in the formula library is a fit to measurements. A value $y = f(x)$ it gives has the uncertainty of its arguments, by Sections 4 and 5, and a cause of its own:
+
+$$
+\delta_f y = r_f(x) \ y \tag{7b}
+$$
+
+where $r_f$ is the relative scatter of the data about the fit that a source states for the range $x$ is in. Laws, definitions, and exact solutions and fits to them have no such cause. The cause is one for the formula, shared by every value it gives, for the reason and with the limits that [Section 6](#what-the-model-assumes) gives for a property source: the ratio of two values of one correlation has none of it.
+
+If the formula is asked for one of its arguments, $x$ from a known $y$, the same cause gives $x$ the change that the implicit function needs to keep $y$: $\delta_f x = -r_f \ y / (\partial f / \partial x)$. So a Reynolds number from a Nusselt number with $\mathrm{Nu} \propto \mathrm{Re}^{0.8}$ has $r_f / 0.8$. The solver's unknowns get theirs the same way (Section 7).
+
+**One level.** Sources state the scatter in different ways. kiloJoule brings each to an interval that holds about 95 % of the data by taking the deviations as normal with zero mean, for which the mean absolute deviation is $\sqrt{2/\pi}$ of the standard deviation:
+
+| Stated | $r_f$ |
+| --- | --- |
+| within $a$ | $a$, as it is |
+| a fraction $P$ of the data within $a$ | $1.96 \ a / z_P$, with $z_P$ the normal quantile at $(1 + P)/2$ |
+| standard deviation $s$ | $1.96 \ s$ |
+| mean absolute deviation $m$ | $1.96 \sqrt{\pi/2} \ m = 2.46 \ m$ |
+
+No $r_f$ is taken larger than 100 %. A "within" is usually a maximum or a judgment and not a quantile, so it's at least as wide as 95 % where the source means it literally.
+
+**None stated.** Where no published figure was found, no cause is added and no estimate is made. The formula says so where it's used, and `kj.Sources()` lists it. The result's ± is then too small by an unknown amount. This differs from property sources, where an estimate is used: correlations differ too much in quality for a typical figure to mean anything.
 
 ### What the ± then means
 
@@ -549,9 +574,10 @@ A matrix equation that the solver solves, `K @ d == F`, is Section 7 with the el
 5. **Independence of what's entered separately.** Two numbers entered separately are independent causes (Section 2).
 6. **The typed-digit convention** (Section 3) is not an evaluation of uncertainty.
 7. **Property sources** are taken as perfectly correlated within one kind of property of one substance, at the size the source states, which is usually an expanded uncertainty (Section 6).
-8. **What has no uncertainty.** The accuracy of the formula library's correlations themselves; molar masses and physical constants; mixtures and the legacy property tables, whose values have only their inputs' uncertainty; a design the optimizer picks, which is a choice; and a number with no decimal point.
-9. **What isn't followed.** A calculation that takes the number out of a value (`x.magnitude`, `float(x)`) or passes it to another library, unless it's wrapped in `kj.propagate`. A block of the solver's equations with an array of independent element causes in it. In a differential equation solved numerically, a condition where a typed number multiplies the unknown function. A value in these cases is shown as exact, with no warning.
-10. **Estimates in large arrays.** A function that isn't element by element, of more than 1000 independently uncertain elements, has an uncertainty estimated to within about 5 %, and loses what it shared with those elements (Section 5).
+8. **Correlations** carry the scatter their sources state, as one cause for each formula, so the ratio of two of its values has none of it (Section 3). Most of the figures come from textbooks and reviews and not from the original papers, and some are stated for part of a correlation's range or for a group of correlations. Outside a correlation's range the figure doesn't hold, and kiloJoule uses it with its usual range warning. A correlation with another inside it, such as a friction factor in a Nusselt number, was fitted with that one in place, so counting both, as kiloJoule does when each has a figure, is a little too large. A correlation with no published figure adds nothing.
+9. **What has no uncertainty.** Molar masses and physical constants; mixtures and the legacy property tables, whose values have only their inputs' uncertainty; a design the optimizer picks, which is a choice; and a number with no decimal point.
+10. **What isn't followed.** A calculation that takes the number out of a value (`x.magnitude`, `float(x)`) or passes it to another library, unless it's wrapped in `kj.propagate`. A block of the solver's equations with an array of independent element causes in it. In a differential equation solved numerically, a condition where a typed number multiplies the unknown function. A value in these cases is shown as exact, with no warning.
+11. **Estimates in large arrays.** A function that isn't element by element, of more than 1000 independently uncertain elements, has an uncertainty estimated to within about 5 %, and loses what it shared with those elements (Section 5).
 
 ## 13. Verification
 

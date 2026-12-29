@@ -41,3 +41,6 @@ file = "figures/film_condensation.svg"
 symbols = ["T_sat", "T_s"]
 caption = "Film condensation on a vertical plate: the condensate film thickens as it runs down"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a solution of the film's energy balance"

@@ -24,3 +24,16 @@ surface = "isothermal"
 Nubar_D = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_D', positive = true }
 Ra_D = { quantity = "Rayleigh number", latex = '\mathrm{Ra}_D', positive = true }
 Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+
+[[uncertainty]]
+within = 5
+when = "Pr <= 1"
+source = "LienhardLienhard2024"
+where = "p. 433"
+note = "For air"
+
+[[uncertainty]]
+rms = 10
+when = "Pr > 1"
+source = "LienhardLienhard2024"
+where = "p. 433"

@@ -31,3 +31,6 @@ Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }
 file = "figures/wet_plate.svg"
 caption = "A gas stream over a wet surface: the vapor's boundary layer, the evaporation, and the heat it draws to the surface"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "no figure was found for this form"

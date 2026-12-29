@@ -47,6 +47,15 @@ h_lo = { quantity = "coefficient of all the flow as liquid (Dittus-Boelter)", un
 E = { quantity = "convection enhancement factor", positive = true }
 S = { quantity = "nucleate boiling suppression factor", positive = true }
 
+[[uncertainty]]
+mean = 32
+when = "D <= 6.5e-3"
+source = "KimMudawar2013d"
+note = "In small channels, where convection dominates; 27 % where nucleate boiling does"
+
+[[uncertainty]]
+unstated = "its figure for ordinary tubes wasn't found"
+
 [[examples]]
 given = { m_flux = "300 kg/s/m^2", X = 0.2, D = "0.015 m", rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", mu_l = "2.32e-4 Pa*s", k_l = "0.683 W/m/K", Pr_l = 1.44, q_flux = "2e5 W/m^2", p_r = 0.0092, M = "18.015 kg/kmol" }
 expect = { h = 25992.8 }

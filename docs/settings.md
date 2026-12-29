@@ -68,7 +68,7 @@ A profile can set:
 | `nomenclature` | [symbols](nomenclature.md) to change from the course's |
 | `aliases`, `properties` | [property names](property-names.md) |
 | `solver`, `optimize` | how [the solver](solver.md) and [the optimizer](optimizer.md) search |
-| `uncertainty` | which values carry an [uncertainty](uncertainty.md#turning-it-off): typed numbers, property values, or none |
+| `uncertainty` | which values carry an [uncertainty](uncertainty.md#turning-it-off): typed numbers, property values, correlations, or none |
 | `worksheet` | a printed [worksheet's](assignments.md) style |
 
 ## What goes in your own

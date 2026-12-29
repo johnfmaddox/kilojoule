@@ -27,6 +27,13 @@ f = { quantity = "Darcy friction factor", positive = true }
 L = { quantity = "tube length", units = "m", positive = true }
 D = { quantity = "tube diameter", units = "m", positive = true }
 
+[[uncertainty]]
+within = 20
+covers = 90
+source = "LienhardLienhard2024"
+where = "p. 369"
+note = "For liquids; it's closer for gases"
+
 [[examples]]
 given = { Re_D = 1e4, Pr = 0.7, f = 0.031480 }
 expect = { Nu_D = 29.817 }

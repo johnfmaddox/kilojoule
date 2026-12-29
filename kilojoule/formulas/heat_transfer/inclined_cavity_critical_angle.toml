@@ -51,3 +51,6 @@ file = "figures/enclosures.svg"
 symbols = ["H", "L"]
 caption = "Free convection in a cavity between a hot wall and a cold one: heated from below, vertical, and tilted"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "where one of inclined_cavity's equations gives way to the other"

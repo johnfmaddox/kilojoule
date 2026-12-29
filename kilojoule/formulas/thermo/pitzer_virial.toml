@@ -19,6 +19,9 @@ T_r = { quantity = "reduced temperature, T/T_c", latex = 'T_r', positive = true 
 p_r = { quantity = "reduced pressure, p/p_c", latex = 'p_r', positive = true }
 omega = { quantity = "acentric factor", latex = '\omega' }
 
+[[uncertainty]]
+unstated = "no figure was found; it's for low and moderate pressures only"
+
 [[examples]]
 given = { T_r = 1.2, p_r = 0.5, omega = 0.1 }
 expect = { Z = 0.905698 }

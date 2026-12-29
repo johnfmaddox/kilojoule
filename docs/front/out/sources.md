@@ -4,6 +4,8 @@
 
 - S. W. Churchill and M. Bernstein (1977). A Correlating Equation for Forced Convection From Gases and Liquids to a Circular Cylinder in Crossflow. *J. Heat Transfer* 99, 300-306. <https://doi.org/10.1115/1.3450685>\
   *Used for: Churchill–Bernstein.*
+- J. H. Lienhard V and J. H. Lienhard IV (2024). A Heat Transfer Textbook, 6th ed. Phlogiston Press, Cambridge, MA. <https://ahtt.mit.edu>\
+  *Used for: Churchill–Bernstein (uncertainty).*
 
 **Properties**
 

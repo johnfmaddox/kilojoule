@@ -127,7 +127,8 @@ def test_realfluid_references_include_the_fluids_papers():
 
 def test_a_formula_called_cites_its_sources():
     kj.formulas.dittus_boelter(Re_D=1e4, Pr=0.7, process="heating")
-    assert set(_keys()) == {"Dittus1930", "Winterton1998"}
+    # its own, and the text its accuracy was read from
+    assert set(_keys()) == {"Dittus1930", "Winterton1998", "LienhardLienhard2024"}
     assert _sources._USED["Dittus1930"].kind == _sources.FORMULA
     assert list(_uses("Dittus1930")) == [kj.formulas.dittus_boelter.name]
 

@@ -41,6 +41,18 @@ L = { quantity = "half its larger dimension", units = "m", positive = true }
 R_r = { quantity = "equivalent outer radius over the tube's radius", latex = 'R_{eq}/r', positive = true }
 phi = { quantity = "(R_r - 1)(1 + 0.35 ln R_r)", latex = '\phi', positive = true }
 
+[[uncertainty]]
+none = "an approximation of a solution, to 1.5 %"
+when = { fin = "annular" }
+
+[[uncertainty]]
+none = "an approximation of a solution, to 4 %"
+when = { fin = "rectangular, tubes in line" }
+
+[[uncertainty]]
+none = "an approximation of a solution"
+when = { fin = "hexagonal, tubes staggered" }
+
 [[examples]]
 given = { m = "50 1/m", r = "0.01 m", r_2 = "0.02 m", fin = "annular" }
 expect = { eta_f = 0.888512 }

@@ -116,6 +116,17 @@ def read(text):
     return lines, cells
 
 
+def joined(outputs):
+    """A cell's outputs, with printed text the kernel happened to send in pieces as one"""
+    whole = []
+    for output in outputs:
+        if whole and output.output_type == whole[-1].output_type == "stream" and output.name == whole[-1].name:
+            whole[-1].text += output.text
+        else:
+            whole.append(output)
+    return whole
+
+
 def run(name, cells):
     """Run a page's cells in a kernel of its own: each cell's outputs, and the kernel's kiloJoule version"""
     import nbformat
@@ -144,7 +155,7 @@ def run(name, cells):
             raise SystemExit(f"{what} warned: {noise.strip()[:800]}")
         if cell.mark == "warns" and not noise.strip():
             raise SystemExit(f"{what} is marked `warns` and didn't")
-        results.append(ran.outputs)
+        results.append(joined(ran.outputs))
     return results, version
 
 

@@ -37,6 +37,9 @@ theta = { quantity = "angle of the V-notch", units = "deg", latex = '\theta', de
 C_d = { quantity = "discharge coefficient of the V-notch", latex = 'C_d', positive = true, default = "0.58" }
 g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { H = "0.3 m", b = "2 m", P_w = "1 m", weir = "sharp-crested rectangular" }
 expect = { Vdot = 0.606336 }

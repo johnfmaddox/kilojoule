@@ -42,3 +42,6 @@ file = "figures/impinging_jets.svg"
 symbols = ["A_r", "D", "H", "Nubar_D", "Re_D"]
 caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one"

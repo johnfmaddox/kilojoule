@@ -42,6 +42,12 @@ symbols = ["D", "L", "Re_D", "Nu_D"]
 caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
 credit = "Drawn for kiloJoule, MIT license"
 
+[[uncertainty]]
+within = 10
+covers = 95
+source = "Meyer2019"
+note = "Of the authors' own data; 76 % of others' are within 20 %"
+
 [[examples]]
 given = { Re_D = 10000.0, Pr = 6.0, Pr_s = 5.0, tube = "long" }
 expect = { Nu_D = 70.3024 }

@@ -1,6 +1,6 @@
 ---
 title: Uncertainty
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Uncertainty
@@ -569,6 +569,139 @@ q == h_bar*A_s*(T_surface - T_inf)
 
 A [formula](formulas.md) carries it whichever symbol it's asked for, a root found numerically included. A design the [optimizer](optimizer.md) picks is exact: it's a choice, not a measurement.
 
+## Correlations
+
+A correlation is a fit to measurements, and the measurements scatter about it. A Nusselt number from one is uncertain by 10 to 40 % however well the Reynolds number is known, and that's often most of a result's uncertainty. So a formula of the library that's a correlation adds the scatter its source states. A law, a definition or an exact solution adds nothing: its result has the uncertainty of the values put in it.
+
+The correlations' part is shown by itself, as a second ± labelled *corr*, after the part that comes from everything else:
+
+```python
+%%kilojoule
+#[uncertainty=result]
+Re_D = Quantity(5.00e4, "")
+Pr = Quantity(0.705, "")
+Nubar_D = kj.formulas.dittus_boelter(Re_D=Re_D, Pr=Pr, process="heating")
+hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   Re_{D} &=  \left(5.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\times 10^{4} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   Pr &=  0.705\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.001}}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \overline{Nu}_{D} &=    0.023  \cdot  {Re_{D}}^{\frac{ 4 }{ 5 }}   \cdot  {Pr}^{0.4}  \\
+>     &=   0.023  \cdot  {\left(5.00\times 10^{4} \right)}^{\frac{ 4 }{ 5 }}   \cdot  {0.705}^{0.4} \\
+>     &= 110\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 30_{\mathrm{corr}}}}}
+> \end{aligned}
+> $$
+>
+> Dittus–Boelter, from Dittus and Boelter (1930); Winterton (1998). process = heating: $n = 0.4$. Properties at the mean temperature T\_m. Uncertainty: ±25 %.
+>
+> $$
+> \begin{aligned}
+>   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} } \\
+>     &= \frac{  1.1\times 10^{2}  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} }\\
+>     &= \left(150\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 40_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+The first ± says what better measurements could improve. The second says what the correlation costs, and only a better correlation, or a measurement in its place, improves that. The two add as the root of the sum of their squares, and `x.uncertainty` is that total. The digits a value is shown to follow the total too, whether or not the ± is shown.
+
+The budget names the correlation and what its source states:
+
+```python
+hbar.uncertainty_budget()
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> | Cause | Uncertainty | Share | From |
+> |:--|--:|--:|:--|
+> | Dittus–Boelter | 38 W/K/m² | 99.9% | within 25 % (Lienhard V and Lienhard IV (2024)) |
+> | a typed value | 0.76 W/K/m² | 0.0% | the last digit typed |
+> | a typed value | 0.57 W/K/m² | 0.0% | the last digit typed |
+> | Re_D | 0.24 W/K/m² | 0.0% | the last digit typed |
+> | Pr | 0.086 W/K/m² | 0.0% | the last digit typed |
+<!-- kj:end -->
+
+Two values from one correlation are off by the same fraction in the same direction, so a ratio of them loses that part: an increase of a coefficient by a factor of 2.3 is known better than either coefficient.
+
+### How accurate each one is
+
+A formula shown on its own, `kj.formulas.dittus_boelter`, says what's known of its accuracy, and under a calculation the note line says it in short. [Uncertainty data](uncertainty-data.md#correlations) lists every correlation in the library. Sources state a figure in different ways ("90 % of the data within 20 %", a mean deviation, a standard deviation), and kiloJoule brings each to the interval that would hold about 95 % of the data.
+
+For about half of the correlations no published figure was found. Those add nothing, and say so: the note line reads *Uncertainty: none published was found*, and [`kj.Sources()`](sources.md) lists the ones a notebook used. A result calculated with one is less certain than its ± says.
+
+To give a figure of your own, multiply by an uncertain 1:
+
+```python
+scatter = Quantity(1, "", uncertainty="20 %")
+Nubar_mine = scatter*kj.formulas.hilpert(Re_D=2.0e4, Pr=0.700)
+print(Nubar_mine.relative_uncertainty)
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> 0.2
+> ```
+<!-- kj:end -->
+
+In a formula file of your own, the [`uncertainty` field](formulas.md#a-correlations-uncertainty) states it.
+
+### Showing them together, or leaving them out
+
+`uncertainty.correlations` has three choices:
+
+| Choice | What it does |
+| --- | --- |
+| `"separate"` (default) | calculated, and shown as a ± of its own |
+| `"combined"` | calculated, and shown in one ± with everything else |
+| `"off"` | not calculated: a correlation is taken as exact, and results have the digits their inputs support |
+
+```python
+kj.params["uncertainty.correlations"] = "combined"
+```
+
+```python
+%%kilojoule
+#[uncertainty=result]
+hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} } \\
+>     &= \frac{  1.1\times 10^{2}  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} }\\
+>     &= \left(1.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.4}}}\right)\times 10^{2}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+```python
+kj.params["uncertainty.correlations"] = "separate"
+```
+
+For a course, put `correlations = "off"` in the `[uncertainty]` section of its profile.
+
 ## Functions, derivatives and integrals
 
 A value that's a function of a [variable](solver.md#differential-equations) keeps, for each uncertain number in it, how it changes with that number. So its value at a point, its derivative and its integral have their uncertainty too. The point's own uncertainty, and a limit's, are counted with it:
@@ -1032,6 +1165,7 @@ A function solved with `quick` is exact, and so are its values. `%%kilojoule --u
 | --- | --- |
 | `uncertainty.typed` | `"last digit"` (default): 2.5 is ±0.1. `"half digit"`: ±0.05. `"GUM"`: ±0.029, the standard uncertainty the GUM gives a rounded number. `"exact"`: a typed number has none |
 | `uncertainty.properties` | `False`: a property value has only its inputs' uncertainty |
+| `uncertainty.correlations` | `"off"`: a [correlation](#correlations) adds none of its own. `"combined"`: it does, and it's shown in one ± with the rest |
 | `uncertainty.track` | `False`: nothing is followed, and every value is exact |
 | `uncertainty.slow` | `False`: the uncertainties that take solving again aren't found |
 

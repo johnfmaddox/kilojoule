@@ -40,3 +40,14 @@ file = "figures/wet_tube.svg"
 symbols = ["Sh_D", "Re_D"]
 caption = "Flow through a tube with a wet or subliming wall: the mean vapor density rises along it toward the density at the wall"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a solution for fully developed laminar flow"
+when = "Re_D < 2300"
+
+[[uncertainty]]
+within = 25
+when = "Re_D >= 1e4"
+source = "LienhardLienhard2024"
+where = "p. 369"
+note = "Stated for heat transfer, of the same form"

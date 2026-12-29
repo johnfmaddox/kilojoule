@@ -40,6 +40,10 @@ symbols = ["s", "b", "t", "l"]
 caption = "Offset strip fins between two plates: passages of width s and height b, fins of thickness t, in strips of length l that are offset by half a fin spacing"
 credit = "Drawn for kiloJoule, MIT license"
 
+[[uncertainty]]
+within = 20
+source = "ManglikBergles1995"
+
 [[examples]]
 given = { Re_Dh = 1000, s = "1.5 mm", b = "5 mm", t = "0.15 mm", l = "3 mm" }
 expect = { j_H = 0.0149292 }

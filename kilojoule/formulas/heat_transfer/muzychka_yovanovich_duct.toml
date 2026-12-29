@@ -122,6 +122,11 @@ L_star = { quantity = "dimensionless distance from the entrance", latex = 'L^*',
 f_Pr = { quantity = "function of the Prandtl number", latex = 'f(\mathrm{Pr})', positive = true }
 m = { quantity = "blending exponent", positive = true }
 
+[[uncertainty]]
+within = 15
+source = "MuzychkaYovanovich2004"
+where = "abstract"
+
 [[examples]]
 given = { Re_A = 500, Pr = 0.7, epsilon = 0.5, L = "2 m", A = "25 cm^2", surface = "isothermal", value = "average", shape = "rectangle or ellipse" }
 expect = { Nu_A = 4.12891 }

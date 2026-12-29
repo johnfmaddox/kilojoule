@@ -33,6 +33,9 @@ C_d = { quantity = "discharge coefficient", latex = 'C_d', positive = true }
 beta = { quantity = "diameter ratio, throat over pipe", latex = '\beta', positive = true }
 Re_D = { quantity = "Reynolds number of the flow in the pipe", latex = '\mathrm{Re}_D', positive = true, default = "1e6" }
 
+[[uncertainty]]
+unstated = "Miller's handbook wasn't read; the US Bureau of Reclamation takes such meters as within about 1 % when properly installed"
+
 [[examples]]
 given = { beta = 0.5, Re_D = 100000, meter = "orifice" }
 expect = { C_d = 0.605342 }

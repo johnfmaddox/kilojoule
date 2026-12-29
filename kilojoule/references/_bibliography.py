@@ -512,6 +512,13 @@ REFERENCES = (
         url="https://ahtt.mit.edu", access="free to read",
     ),
     Reference(
+        key="Milanez2003", authors=("F. H. Milanez", "M. M. Yovanovich", "J. R. Culham"), year=2003,
+        title="Comparisons Between Plastic Contact Hardness Models and Experiments",
+        publication="American Institute of Aeronautics and Astronautics", volume="AIAA paper",
+        url="https://lepten.ufsc.br/publicacoes/tucal/eventos/2003/AIAA/milanez_yovanovich_culham.pdf",
+        access="free to read",
+    ),
+    Reference(
         key="Meyer2019",
         authors=("J. P. Meyer", "M. Everts", "N. Coetzee", "K. Grote", "M. Steyn"), year=2019,
         title="Heat Transfer Coefficients of Laminar, Transitional, Quasi-Turbulent and "

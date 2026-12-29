@@ -1130,7 +1130,9 @@ def test_an_unknown_keeps_the_expanded_formula(notebook):
     output = _cell("Nu = kj.formulas.dittus_boelter(Re_D=Re_x, Pr=0.7, process='heating')\n", notebook)
     assert r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu Re_{x}}}}" in output and "0.023" in output
     source = unknowns.registry(notebook).entries["Nu"].source
-    assert "0.023" in source and "Re_x" in source and "formulas" not in source
+    # written out, times the 1 that carries the correlation's own uncertainty
+    assert source.startswith("0.023 * Re_x ** (4 / 5)") and source.count("formulas") == 1
+    assert "dittus_boelter._accuracy_factor(" in source
 
 
 def test_a_case_an_unknown_decides_isnt_expanded(notebook):

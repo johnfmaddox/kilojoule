@@ -28,3 +28,6 @@ file = "figures/contact_joint.svg"
 symbols = ["sigma_s", "m_s"]
 caption = "Two rough surfaces pressed together: solid spots and gaps"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

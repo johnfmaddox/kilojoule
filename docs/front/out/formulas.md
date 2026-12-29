@@ -14,4 +14,4 @@
     &= 47
 \end{align*}
 
-Churchill–Bernstein, from Churchill and Bernstein (1977). Properties at the film temperature, T\_f = (T\_s + T\_inf)/2.
+Churchill–Bernstein, from Churchill and Bernstein (1977). Properties at the film temperature, T\_f = (T\_s + T\_inf)/2. Uncertainty: ±10 %.

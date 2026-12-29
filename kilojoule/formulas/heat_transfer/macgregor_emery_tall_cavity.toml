@@ -35,3 +35,6 @@ file = "figures/enclosures.svg"
 symbols = ["H", "L", "Ra_L", "Nubar_L"]
 caption = "Free convection in a cavity between a hot wall and a cold one: heated from below, vertical, and tilted"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

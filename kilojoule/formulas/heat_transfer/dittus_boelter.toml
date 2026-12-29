@@ -37,6 +37,12 @@ n = 0.4
 when = { process = "cooling" }
 n = 0.3
 
+[[uncertainty]]
+within = 25
+source = "LienhardLienhard2024"
+where = "p. 369"
+note = "The largest errors of the early power laws, from +25 % to -40 % for 0.67 < Pr < 100; usually they are much closer"
+
 [[examples]]
 given = { Re_D = 5e4, Pr = 0.7, process = "heating" }
 expect = { Nu_D = 114.54 }

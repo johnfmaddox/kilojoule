@@ -27,6 +27,9 @@ symbols = ["a", "b"]
 caption = "A cylinder of elliptical cross section, half-axes a along the flow and b across it, in a free stream of velocity V and temperature T_inf"
 credit = "Drawn for kiloJoule, MIT license"
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { Re_D = 1000.0, a = "20 mm", b = "10 mm" }
 expect = { C_D = 0.695017 }

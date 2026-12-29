@@ -38,6 +38,11 @@ symbols = ["phi"]
 caption = "A chevron plate: corrugations at the angle phi to the main flow, and their section, of amplitude a_hat and wavelength Lambda"
 credit = "Drawn for kiloJoule, MIT license"
 
+[[uncertainty]]
+within = 100
+source = "Martin1996"
+note = "The measurements of different plates are from half to twice the formula"
+
 [[examples]]
 given = { Re = 1000, phi = "60 deg" }
 expect = { f = 2.05016 }

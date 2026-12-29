@@ -623,6 +623,7 @@ def test_the_page_that_lists_the_data_is_current():
 
 
 def test_a_formula_carries_it_and_so_does_a_root():
+    params["uncertainty.correlations"] = "off"  # its inputs' only; tests/test_correlation_uncertainty.py has its own
     formula = kj.formulas.get("heat_transfer.dittus_boelter")
     Re, Pr = Quantity(5.0e4, ""), Quantity(0.70, "")
     Nu = formula(Re_D=Re, Pr=Pr, process="heating")

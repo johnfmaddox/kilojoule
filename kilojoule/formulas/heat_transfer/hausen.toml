@@ -34,3 +34,6 @@ file = "figures/tube_flow.svg"
 symbols = ["Gz_D", "Nubar_D"]
 caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a fit to the solution for developing laminar flow"

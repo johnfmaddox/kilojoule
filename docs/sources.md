@@ -1,7 +1,7 @@
 ---
 title: Sources
 status: draft
-updated: 2026-12-23
+updated: 2026-12-29
 ---
 
 # Sources
@@ -59,6 +59,10 @@ kiloJoule's own entry comes from `CITATION.cff` at the root of its repository, t
 ## Estimated uncertainties
 
 A property value carries the [uncertainty](uncertainty.md#properties) its source reports. Where a source states none for a property, the value carries kiloJoule's own estimate instead, and the list ends with a section, **Estimated uncertainties**, that names each one: the substance, the kind of property, the estimate, and the source that states none. So a notebook's last cell says which of its numbers rest on a figure that isn't the source's. `kj.Sources().estimates` has the same as a dictionary.
+
+## Correlations' uncertainties
+
+A correlation adds the [scatter its source states](uncertainty.md#correlations) to a result, and that source is listed too, marked *(uncertainty)*. Where no published figure was found nothing is added, and a last section, **Correlations with no uncertainty stated**, names each one the notebook used. `kj.Sources().unstated` has the same as a dictionary.
 
 ## Other forms
 

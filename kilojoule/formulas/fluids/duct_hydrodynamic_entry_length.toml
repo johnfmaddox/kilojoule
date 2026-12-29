@@ -23,6 +23,9 @@ Re_A = { quantity = "Reynolds number based on the square root of the area, u_m*s
 epsilon = { quantity = "aspect ratio of the duct, short side over long side", latex = '\epsilon', positive = true }
 A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = true }
 
+[[uncertainty]]
+none = "a fit to solutions for developing laminar flow"
+
 [[examples]]
 given = { Re_A = 500, epsilon = 0.5, A = "25 cm^2" }
 expect = { L_h = 1.09261 }

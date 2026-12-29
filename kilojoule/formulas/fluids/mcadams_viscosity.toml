@@ -28,3 +28,6 @@ file = "figures/two_phase_tube.svg"
 symbols = ["X"]
 caption = "Annular two-phase flow in a tube: along it and across it"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "counted in the pressure gradient it's used in (two_phase_friction_gradient)"

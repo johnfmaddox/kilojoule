@@ -30,6 +30,9 @@ c_f = { quantity = "skin friction coefficient: local at x, or averaged over the 
 x = { quantity = "distance from the leading edge (the plate's length for the average)", units = "m", positive = true }
 epsilon = { quantity = "roughness height (equivalent sand grain)", units = "m", latex = '\varepsilon', positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { x = "2 m", epsilon = "0.5 mm", value = "local" }
 expect = { c_f = 0.0046629 }

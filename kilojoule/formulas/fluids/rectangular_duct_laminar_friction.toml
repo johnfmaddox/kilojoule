@@ -57,3 +57,6 @@ file = "figures/duct_sections.svg"
 symbols = ["a", "b"]
 caption = "Ducts that are not round: the hydraulic diameter is four times the flow area over the wetted perimeter"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a solution for fully developed laminar flow"

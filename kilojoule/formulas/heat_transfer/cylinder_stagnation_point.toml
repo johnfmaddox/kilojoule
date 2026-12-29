@@ -32,3 +32,6 @@ file = "figures/cylinder_crossflow.svg"
 symbols = ["Re_D", "Nu_D"]
 caption = "A circular cylinder of diameter D at surface temperature T_s in a cross flow of velocity V and temperature T_inf (Re_D = V D/nu)"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a solution of the boundary-layer equations"

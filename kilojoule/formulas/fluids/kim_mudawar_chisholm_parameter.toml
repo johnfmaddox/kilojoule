@@ -65,6 +65,9 @@ Re_v = { quantity = "Reynolds number of the vapor alone", latex = '\mathrm{Re}_v
 Re_lo = { quantity = "Reynolds number with all the flow liquid", latex = '\mathrm{Re}_{lo}', positive = true }
 Su_vo = { quantity = "Suratman number", latex = '\mathrm{Su}_{vo}', positive = true }
 
+[[uncertainty]]
+none = "counted in the pressure gradient it's used in (two_phase_friction_gradient)"
+
 [[examples]]
 given = { m_flux = "1000 kg/s/m^2", X = 0.3, D_h = "2 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m" }
 expect = { C = 8.3066 }

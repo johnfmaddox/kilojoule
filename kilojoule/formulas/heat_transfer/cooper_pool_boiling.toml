@@ -38,6 +38,9 @@ p_r = { quantity = "reduced pressure, the saturation pressure over the critical 
 M = { quantity = "molar mass of the fluid", units = "kg/kmol", positive = true }
 R_p = { quantity = "roughness of the surface (the largest peak height, DIN 4762)", units = "um", latex = 'R_p', positive = true, default = "1 um" }
 
+[[uncertainty]]
+unstated = "only a comparison with boiling liquid hydrogen was found, a mean absolute deviation of 37 %"
+
 [[examples]]
 given = { q_s = "50 kW/m^2", p_r = 0.1, M = "102.03 kg/kmol", R_p = "1 um", heater = "general" }
 expect = { h = 5811.77 }

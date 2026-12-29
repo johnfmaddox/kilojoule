@@ -38,6 +38,18 @@ L = { quantity = "length of the duct from its entrance", units = "m", positive =
 A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = true }
 fRe = { quantity = "Fanning friction factor times the Reynolds number, fully developed", latex = '\left(f\,\mathrm{Re}\right)_{\sqrt{A}}', positive = true }
 
+[[uncertainty]]
+within = 10
+when = { flow = "fully developed" }
+source = "MuzychkaYovanovich2009"
+where = "abstract"
+
+[[uncertainty]]
+within = 12
+when = { flow = "developing" }
+source = "MuzychkaYovanovich2009"
+where = "abstract of the 1998 paper it extends"
+
 [[examples]]
 given = { Re_A = 500, epsilon = 1.0, flow = "fully developed" }
 expect = { f = 0.113056 }

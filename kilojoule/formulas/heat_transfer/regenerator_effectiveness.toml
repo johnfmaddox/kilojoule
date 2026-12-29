@@ -28,3 +28,6 @@ C_r = { quantity = "matrix capacity rate over the smaller stream's capacity rate
 file = "figures/regenerator_wheel.svg"
 caption = "A rotary regenerator: a matrix wheel turning between a hot and a cold stream"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a fit to solutions"

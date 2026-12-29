@@ -38,3 +38,12 @@ file = "figures/in_tube_condensation.svg"
 symbols = ["D"]
 caption = "Condensation inside a horizontal tube: an annular film at a high mass flux, a pool along the bottom at a low one"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+mean = 33.6
+when = "D <= 6.22e-3"
+source = "KimMudawar2013a"
+note = "In small channels"
+
+[[uncertainty]]
+unstated = "its figure for ordinary tubes wasn't found"

@@ -48,3 +48,6 @@ file = "figures/packed_bed.svg"
 symbols = ["Re_D", "phi"]
 caption = "A fluid flowing through a packed bed of particles, which it cools or heats, or takes a species from"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

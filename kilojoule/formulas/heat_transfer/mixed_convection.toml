@@ -43,3 +43,6 @@ file = "figures/mixed_convection.svg"
 symbols = ["flow"]
 caption = "Forced flow together with free convection at a hot surface: assisting, opposing and transverse"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

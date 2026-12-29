@@ -56,3 +56,17 @@ file = "figures/condensation_tubes.svg"
 symbols = ["D", "T_sat", "T_s"]
 caption = "Film condensation on a horizontal tube, on a tier of tubes, and on a tube with fins"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 10
+when = { geometry = "sphere" }
+source = "LienhardLienhard2024"
+where = "p. 442"
+
+[[uncertainty]]
+unstated = "the data found are for spheres, within 10 %"
+when = { geometry = "horizontal tube" }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+when = { geometry = "inside a horizontal tube, low vapor velocity" }

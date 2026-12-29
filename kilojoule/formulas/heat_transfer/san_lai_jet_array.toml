@@ -40,6 +40,9 @@ D = { quantity = "nozzle diameter", units = "m", positive = true }
 a_1 = { quantity = "coefficient of the distance" }
 a_2 = { quantity = "coefficient of the spacing" }
 
+[[uncertainty]]
+unstated = "Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one"
+
 [[examples]]
 given = { Re_D = 2e4, H = "20 mm", S = "80 mm", D = "10 mm" }
 expect = { Nu_0 = 65.992 }

@@ -48,3 +48,10 @@ file = "figures/film_condensation.svg"
 symbols = ["g"]
 caption = "Film condensation on a vertical plate: the condensate film thickens as it runs down"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a solution for a smooth laminar film"
+when = "Re_delta <= 30"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

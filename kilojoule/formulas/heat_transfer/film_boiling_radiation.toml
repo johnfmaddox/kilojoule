@@ -27,3 +27,6 @@ h_rad = { quantity = "radiation coefficient", units = "W/m^2/K", latex = 'h_{\ma
 file = "figures/boiling_curve.svg"
 caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

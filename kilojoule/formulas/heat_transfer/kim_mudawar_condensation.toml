@@ -61,6 +61,10 @@ Su_vo = { quantity = "Suratman number", latex = '\mathrm{Su}_{vo}', positive = t
 We_star = { quantity = "modified Weber number, liquid Reynolds number up to 1250", latex = '\mathrm{We}^*', positive = true }
 We_star_t = { quantity = "modified Weber number, liquid Reynolds number above 1250", latex = '\mathrm{We}^*_t', positive = true }
 
+[[uncertainty]]
+mean = 16
+source = "KimMudawar2013a"
+
 [[examples]]
 given = { m_flux = "200 kg/s/m^2", X = 0.7, D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m", k_l = "0.081 W/m/K", Pr_l = 3.4, dp_dz = "40.0 kPa/m", dp_dz_v = "25.0 kPa/m" }
 expect = { h = 3838.37 }

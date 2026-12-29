@@ -1,6 +1,6 @@
 ---
 title: Setting up a notebook
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # Setting up a notebook
@@ -232,6 +232,7 @@ display(Markdown("\n".join(_rows)))
 | `uncertainty.track` | whether values carry an uncertainty through calculations; off, every value is exact | `True` |
 | `uncertainty.typed` | the uncertainty of a number typed with a decimal point in Quantity(...) and no uncertainty given: 'last digit' (2.5 is ±0.1), 'half digit' (±0.05), 'GUM' (±0.029, the standard uncertainty of a rounded number: a digit over √12) or 'exact' (none); a number typed without a decimal point is always exact | `'last digit'` |
 | `uncertainty.properties` | whether a property value has the uncertainty its source reports, or kiloJoule's estimate where the source gives none | `True` |
+| `uncertainty.correlations` | the uncertainty of a correlation of the formula library, how far its source says it is from measurements: 'separate' (a second ±, after that of the values put in it), 'combined' (one ± for both) or 'off' (what a correlation gives is uncertain only as its inputs are) | `'separate'` |
 | `uncertainty.slow` | whether the uncertainties that take solving again are found: those of a differential equation's solution, and of a function a formula gives; off, those are exact | `True` |
 | `display.significant_figures` | significant figures of values in `%%kilojoule` output and Summary: 'auto' shows a value with an uncertainty to its last certain digit, whether or not the uncertainty is shown, and an exact one with 5; a number, 1 to 15, shows every value with that many; a line's #[sigfigs=...] says otherwise | `'auto'` |
 | `display.uncertainty_form` | how an uncertainty is written: 'absolute', (2.50 ± 0.01) m, or 'relative', 2.50 m ± 0.4 %; a temperature in °C or °F and a value of zero are always absolute | `'absolute'` |

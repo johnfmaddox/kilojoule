@@ -24,6 +24,9 @@ y_1 = { quantity = "depth upstream of the gate", units = "m", latex = 'y_1', pos
 g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
 C_d = { quantity = "discharge coefficient", latex = 'C_d', positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { b = "3 m", a = "0.2 m", y_1 = "2 m" }
 expect = { Vdot = 2.22543 }

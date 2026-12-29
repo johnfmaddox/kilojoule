@@ -33,3 +33,8 @@ file = "figures/plate_channel.svg"
 symbols = ["S", "L", "theta", "Ra_S", "Nubar_S"]
 caption = "Free convection between parallel plates: a vertical channel and a tilted one"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 10
+source = "Azevedo1985"
+note = "For water"

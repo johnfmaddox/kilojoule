@@ -276,7 +276,7 @@ class Uncertain:
         uncertainty and its share of the whole, the largest first
 
         A cause is a value given or typed with an uncertainty, named by
-        the variable that holds it, or a property's source. For an array,
+        the variable that holds it, a property's source, or a correlation. For an array,
         the budget is of its uncertainties taken together.
 
         :param namespace: where to look for the variables' names (default:
@@ -303,7 +303,7 @@ class Uncertain:
             if cause.kind == "correlated":
                 together[cause.label] = (together.get(cause.label, (0.0, ""))[0] + part * part, cause.basis)
                 continue
-            label = cause.label if cause.kind == "property" else names.get(cause) or cause.label or {
+            label = cause.label if cause.kind in ("property", "correlation") else names.get(cause) or cause.label or {
                 "typed": "a typed value", "given": "a given value"}.get(cause.kind, cause.kind)
             rows.append((label, part, part * part / total, cause.basis))
         rows += [(label, math.sqrt(square), square / total, basis) for label, (square, basis) in together.items()]
@@ -333,7 +333,22 @@ class Uncertain:
         units = f"{self.units:~P}"
         relative = (display.uncertainty_form == "relative" and value != 0
                     and self._difference_units(self._units) == self._units)
-        if not shown or not error:
+        parts = _core.separate_parts(spread) if shown else None
+        if parts is not None:
+            own, rest = (float(part) for part in parts)
+            if display.auto_figures:
+                number, errors, exponent = _digits.separate(value, size, (rest, own), display.uncertainty_digits)
+            else:
+                errors = [_digits.written(part, display.uncertainty_digits) for part in (rest, own)]
+            power = "" if exponent is None else f"e{exponent:+03d}"
+            if relative:
+                errors = [f"{_digits.percent(value, part, display.uncertainty_digits)} %" if part else ""
+                          for part in (rest, own)]
+            terms = "".join(f" ± {error}{label}" for error, label in zip(errors, ("", "_corr")) if error)
+            if relative:
+                return f"{number}{power} {units}".strip() + terms
+            text = f"({number}{terms}){power}" if units or power else number + terms
+        elif not shown or not error:
             text = number + power
         elif relative:
             return f"{number}{power} {units}".strip() + f" ± {_digits.percent(value, size, display.uncertainty_digits)} %"

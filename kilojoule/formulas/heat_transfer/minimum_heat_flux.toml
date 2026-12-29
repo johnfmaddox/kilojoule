@@ -35,3 +35,8 @@ file = "figures/boiling_curve.svg"
 symbols = ["q_min"]
 caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 50
+source = "Berenson1961"
+note = "For most fluids at moderate pressures; more at high pressures"

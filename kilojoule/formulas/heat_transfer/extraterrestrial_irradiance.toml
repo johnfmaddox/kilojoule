@@ -28,3 +28,6 @@ file = "figures/sun_through_the_year.svg"
 symbols = ["n"]
 caption = "The sun's declination and the equation of time through the year"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a fit to the Earth's orbit"

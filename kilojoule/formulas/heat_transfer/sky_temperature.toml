@@ -38,6 +38,9 @@ T_a = { quantity = "air temperature near the ground", units = "K", latex = 'T_a'
 T_dp = { quantity = "dew point temperature", units = "K", latex = 'T_{dp}', positive = true }
 tau = { quantity = "dew point in hundreds of degrees Celsius", latex = '\tau' }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { T_a = "288.15 K", model = "Swinbank" }
 expect = { T_sky = 270.002 }

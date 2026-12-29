@@ -23,6 +23,9 @@ Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
 C_HW = { quantity = "Hazen-Williams coefficient of the pipe", latex = 'C', positive = true }
 D = { quantity = "pipe diameter", units = "m", positive = true }
 
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
 [[examples]]
 given = { L = "100 m", Vdot = "0.01 m^3/s", C_HW = 130, D = "0.1 m" }
 expect = { h_L = 1.90345 }

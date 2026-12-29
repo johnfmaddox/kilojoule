@@ -35,3 +35,6 @@ file = "figures/condensation_tubes.svg"
 symbols = ["t", "S", "r_1", "r_2"]
 caption = "Film condensation on a horizontal tube, on a tier of tubes, and on a tube with fins"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

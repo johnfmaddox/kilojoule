@@ -44,3 +44,11 @@ file = "figures/unheated_start.svg"
 symbols = ["xi", "x"]
 caption = "A flat plate with an unheated starting length: the thermal boundary layer starts where the heating does"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a solution of the boundary-layer equations"
+when = { regime = "laminar" }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+when = { regime = "turbulent" }

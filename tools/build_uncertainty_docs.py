@@ -11,7 +11,9 @@
     (``kilojoule/_uncertainty/data/reported.json``) with where the figure
     was read, the fluids or materials it's used for, and the estimates
     kiloJoule uses where a source states none
-    (``kilojoule._uncertainty._properties.ESTIMATES``). It's for checking
+    (``kilojoule._uncertainty._properties.ESTIMATES``), and what's stated
+    of each correlation in the formula library (the ``uncertainty`` of its
+    formula file). It's for checking
     the figures against their sources: run this after changing either.
 """
 
@@ -103,6 +105,49 @@ def _figure(row):
     return f"{row['value']:g}{unit}"
 
 
+def _correlations():
+    """The lines on the formula library's correlations: those with a figure, those none was found for, and those
+    that add none"""
+    from kilojoule import formulas
+
+    found = sorted((f for part in formulas.sets().values() for f in part if f.kind == "correlation"),
+                   key=lambda f: f.name.lower())
+    stated, silent, exact = [], {}, {}
+    for f in found:
+        rows = [row for row in f.uncertainty if row.percent is not None]
+        link = f"{f.name} (`{f.qualified_id}`)"
+        for row in rows:
+            where = [f"{name} = {value}" for name, value in row.options]
+            if row.condition is not None:
+                where.append(f"`{row.condition.text}`")
+            reference = f._reference(row.source)
+            source = ", ".join(filter(None, [reference.short if reference else row.source, row.where]))
+            stated.append(f"| {link} | {', '.join(where) or 'all of it'} | {row.size} | {row.describe()} | "
+                          f"{source} | {row.note} |")
+        if not rows:
+            unstated = [row.why for row in f.uncertainty if row.measure == "unstated"]
+            for why in dict.fromkeys(unstated or [row.why for row in f.uncertainty]):
+                (silent if unstated else exact).setdefault(why, []).append(link)
+    figures = len({line.split(" | ")[0] for line in stated})
+    lines = [
+        "## Correlations", "",
+        "What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it "
+        f"gives. Of {len(found)}, {figures} have a published figure, for {len(set().union(*silent.values()))} none was "
+        f"found, and {len(set().union(*exact.values()))} add none.", "",
+        "**Used** is the interval that holds about 95 % of the data, worked out from what's **stated** "
+        "([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a "
+        "textbook or a review and not the paper the correlation comes from.", "",
+        "| Correlation | For | Used | Stated | Source | Note |", "| --- | --- | --- | --- | --- | --- |",
+        *stated, ""]
+    for title, about, groups in (
+            ("### No figure found", "These add nothing, and say so where they're used.", silent),
+            ("### None to add", "These aren't fits to measurements, or are counted in another correlation.", exact)):
+        lines += [title, "", about, ""]
+        for why, names in sorted(groups.items(), key=lambda item: -len(item[1])):
+            lines += [f"**{why[0].upper()}{why[1:].rstrip('.')}:** " + "; ".join(names) + ".", ""]
+    return lines
+
+
 def build() -> str:
     from kilojoule._uncertainty import _properties
 
@@ -110,9 +155,9 @@ def build() -> str:
     users = _users()
     counts = {kind: sum(1 for entry in data.values() if entry["found"] == kind) for kind in _READ}
     lines = [
-        "---", "title: Uncertainty data", "updated: 2026-12-28", "---", "",
+        "---", "title: Uncertainty data", "updated: 2026-12-29", "---", "",
         "# Uncertainty data", "",
-        "The uncertainties [property values carry](uncertainty.md#properties): what each source reports, where the "
+        "The uncertainties [property values carry](uncertainty.md#properties) and [correlations add](#correlations): what each source reports, where the "
         "figure was read, and kiloJoule's own estimates for the sources that state none. This page is written from the "
         "data in the package (`tools/build_uncertainty_docs.py`), so it shows what kiloJoule uses.", "",
         f"{len(data)} sources and {sum(len(e['rows']) for e in data.values())} figures: {counts['paper']} sources read "
@@ -164,6 +209,7 @@ def build() -> str:
         if entry["url"]:
             lines += ["", "Seen at: " + ", ".join(f"<{url.strip()}>" for url in entry["url"].split(";") if url.strip())]
         lines.append("")
+    lines += _correlations()
     return "\n".join(lines).rstrip() + "\n"
 
 
