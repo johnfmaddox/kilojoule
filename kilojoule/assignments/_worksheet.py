@@ -175,6 +175,10 @@ def _no_longtables(latex: str) -> str:
     statement is one on engineering paper)"""
     if "longtable" not in latex:
         return latex
+    # a longtable's foot is written before its rows, and its head twice if it has a caption
+    rows = r"((?:(?!\\end\{longtable\}).)*?)"
+    latex = re.sub(rf"^\\endfirsthead\n{rows}^\\endhead\n", r"\\endhead\n", latex, flags=re.M | re.S)
+    latex = re.sub(rf"^\\endhead\n{rows}^\\endlastfoot\n{rows}(?=^\\end\{{longtable\}})", r"\2\1", latex, flags=re.M | re.S)
     latex = re.sub(r"\\begin\{longtable\}\[\]", r"\\begin{center}\\begin{tabular}", latex)
     latex = latex.replace(r"\end{longtable}", r"\end{tabular}\end{center}")
     latex = re.sub(r"^\\end(firsthead|head|foot|lastfoot)\s*$\n?", "", latex, flags=re.M)

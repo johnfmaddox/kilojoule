@@ -141,6 +141,17 @@ def test_the_givens_footnotes_are_latex_footnotes(tmp_path):
 
 
 @needs_pandoc
+def test_a_markdown_tables_rules_are_above_and_below_its_rows():
+    from kilojoule.assignments._worksheet import _pandoc_latex
+
+    table = "| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |"
+    latex = _pandoc_latex(f"{table}\n\nText.\n\n{table}")
+    lines = [line.replace("\\noalign{}", "") for line in latex.splitlines() if "rule" in line or "&" in line]
+    assert lines == ["\\toprule", "a & b \\\\", "\\midrule", "1 & 2 \\\\", "3 & 4 \\\\", "\\bottomrule"] * 2
+    assert "\\end" + "head" not in latex and "longtable" not in latex
+
+
+@needs_pandoc
 def test_a_given_cell_that_wasnt_run_is_reported(tmp_path):
     unrun = {**code("#[student]\nplt.plot([1, 2])"), "execution_count": None}
     nb = notebook(md("# T"), md("## Given\nA pipe."), unrun, md("## Solution"), code("#[student]\nx = 1"))
