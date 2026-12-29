@@ -37,6 +37,11 @@ found so that the conditions hold. A solved function is a
 :class:`~kilojoule._showcalc.calculus.SolvedFunction`, a function of its
 variable.
 
+A function of two variables, ``T(t, x)``, is solved from a partial
+differential equation, always numerically (:mod:`.pde`). Its conditions
+give it for every value of one variable, at a value of the other
+(``T(t=t_0, x=x) == T_i``).
+
 Nothing here runs unless the solver is on: ``solver.enabled``, or
 ``%%kilojoule --solve``.
 """
@@ -58,6 +63,7 @@ from .. import _complex
 from .._tensors import _index, _matrix
 from .._uncertainty import _core as _uncertainty, _symbolic as _expressions
 from . import calculus as _calculus
+from . import pde as _pde
 from . import unknowns as _unknowns
 
 if TYPE_CHECKING:
@@ -642,10 +648,11 @@ def _residual_changes(lhs, rhs):
 
 
 #: while a block of unknown functions is solved again for its uncertainty,
-#: ``(cause, part, held)``: its equations and the values they use are taken with
-#: that cause raised (1) or lowered (-1) by its uncertainty, or by a part of it.
+#: ``(cause, part, held, places)``: its equations and the values they use are taken
+#: with that cause raised (1) or lowered (-1) by its uncertainty, or by a part of it.
 #: `held` has what each condition changes by with each cause, by its ``id``
-#: (:func:`_condition_changes`)
+#: (:func:`_condition_changes`), and `places` where a partial differential
+#: equation's uncertain ones are (:func:`_places_and_changes`)
 _MOVED = contextvars.ContextVar("kilojoule_solver_moved", default=None)
 
 
@@ -664,7 +671,7 @@ def _typed_change(rel, namespace, known) -> float:
     equation itself (``T(t_0) == Quantity(90.0, "degC")``): a value the
     equation reads by name is moved where it's read
     (:func:`evaluate_codes`)"""
-    cause, part, held = _MOVED.get()
+    cause, part, held, _ = _MOVED.get()
     changes = held.get(id(rel), rel.changes or {})
     if cause not in changes or cause in _named_causes(rel, namespace, known):
         return 0.0
@@ -701,6 +708,22 @@ def _condition_changes(rel, block, namespace, registry, known):
         return None
 
 
+def _places_and_changes(rel, block, namespace, registry, known):
+    """``(places, changes)`` of a partial differential equation's
+    condition: the uncertain places it's at (:func:`.calculus.uncertain_places`),
+    which can be moved, and what the rest of it changes by with each cause
+    of its uncertainty, an expression in its unknown function. ``None`` if
+    they can't be found"""
+    functions = {name: registry.entries[name].value for name in block.variables}
+    try:
+        with _uncertainty.quietly(), _calculus.uncertain_places() as places:
+            sides = _evaluate(rel, namespace, registry, known, functions)
+            return places, _residual_changes(*sides) or {}
+    except Exception as error:
+        logger.debug("%s wasn't worked out again: %s", rel.source, error, exc_info=True)
+        return None
+
+
 #: the part of its uncertainty that a cause which moves a condition's place is moved by. The solution at that
 #: place has to stay what the condition says, and it does as far as the change is in proportion to the move
 _PLACE_STEP = 0.01
@@ -715,10 +738,17 @@ def _follow_functions(block, namespace, registry, known):
     causes = {}
     places = {}
     held = {}
+    moving = {}
     conditions = {id(rel) for rel in block.relations} - {id(rel) for group in block.group for rel in group.odes}
     for rel in block.relations:
         changes = rel.changes or {}
-        if id(rel) in conditions:
+        if id(rel) in conditions and block.group[0].partial:
+            if (found := _places_and_changes(rel, block, namespace, registry, known)) is not None:
+                moving[id(rel)], held[id(rel)] = found
+                changes = found[1]
+                places.update(dict.fromkeys(cause for _, _, by in found[0] for cause in by))
+                causes.update(places)
+        elif id(rel) in conditions:
             # a value only its place comes from isn't in its difference, T(r_i) - T_1
             named = _named_causes(rel, namespace, known)
             causes.update(named)
@@ -747,9 +777,11 @@ def _follow_functions(block, namespace, registry, known):
 
     def solved(cause, part):
         nonlocal numerically
-        token = _MOVED.set((cause, part, held))
+        token = _MOVED.set((cause, part, held, moving))
         try:
             with _uncertainty.untracked(), _uncertainty.quietly():
+                if block.group[0].partial:
+                    return _march(block, variables, namespace, registry, known, again=True)[0]
                 values = None
                 if numerically:  # which is quick, whichever way the solution itself was found
                     values, _ = _shoot(block, variables, namespace, registry, known)
@@ -1279,6 +1311,12 @@ class _Group:
     """each function's order: its highest derivative in them"""
     scalars: list
     """the equations' other unknowns: a condition determines them too"""
+    partial: tuple = ()
+    """for functions of two variables, whose equations are partial
+    differential equations: the names of the variable they're solved along
+    and of the one they're solved across. The function that's solved for is
+    of order 3 here, for its three conditions, and any it gives (a heat
+    flux) of 0"""
 
     @property
     def constants(self) -> list:
@@ -1317,6 +1355,22 @@ def called_only(tree: ast.AST, name: str, variable: str | tuple[str, ...] | None
         return all(visit(child, inside_at) for child in ast.iter_child_nodes(node))
 
     return visit(tree, False)
+
+
+def at_values(tree: ast.AST, name: str, variables: tuple[str, ...]) -> bool:
+    """Whether code `tree` takes function `name` of several `variables` at a
+    value of each, ``T(t=t_1, x=L)``, rather than for every value of one"""
+    given = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        points = [(kw.arg, kw.value) for kw in node.keywords]
+        if isinstance(node.func, ast.Name) and node.func.id == name:
+            points += zip(variables, node.args)
+        elif not (isinstance(node.func, ast.Attribute) and node.func.attr == "at"):
+            continue
+        given.update(v for v, value in points if not (isinstance(value, ast.Name) and value.id == v))
+    return set(variables) <= given
 
 
 def _itself(call, variable) -> bool:
@@ -1391,24 +1445,35 @@ def _function_groups(relations, registry):
         listed = _join([f"${name_latex(n)}$" for n in names])
         others = [v for rel in equations for v in dict.fromkeys(rel.variables) if is_open(v, registry) and v not in names]
         others = list(dict.fromkeys(others))
-        note = None
-        several = [n for n in names if len(_calculus.function_variables(registry.entries[n].value)) > 1]
-        if several:
-            which = _join([f"${name_latex(n)}$" for n in several])
-            note = (f"{which} {'is a function' if len(several) == 1 else 'are functions'} of more than one "
-                    f"variable: a partial differential equation ({references(equations)}) isn't solved yet")
-        elif len(equations) > len(names):
+        note, along = None, ()
+        of = {tuple(_unknowns._magnitude(v) for v in _calculus.function_variables(registry.entries[n].value))
+              for n in names}
+        partial = any(len(symbols) > 1 for symbols in of)
+        if not partial and any(is_function_variable(v, registry)
+                               and len(_calculus.function_variables(registry.entries[v].value)) > 1 for v in others):
+            waiting.update(mine)  # q_s = h*(T(t, x=0) - T_inf): after T
+            continue
+        if len(equations) > len(names):
             note = (f"{references(equations)} are more differential equations than unknown functions ({listed}): "
                     "one is needed for each")
         elif any(is_function_variable(v, registry) for v in others):
             note = (f"{references(equations)} use another unknown function's value at a point, which a "
                     "system isn't solved with yet")
-        elif len({_unknowns._magnitude(_calculus.function_variable(registry.entries[n].value)) for n in names}) > 1:
+        elif len(of) > 1:
             note = f"{listed} are functions of different variables, which a system isn't solved with yet"
         elif (bad := next((rel for rel in equations if rel.residual is None), None)) is not None:
             note = f"{bad.reference()} can't be worked out with symbols (a function call, or units that don't match)"
         elif (held := {rel: found for rel in equations if (found := _held_in_integrals(rel, names))}):
             note = _integral_note(held, names)
+        elif partial:
+            try:
+                orders, along = _partial_orders(names, equations)
+            except _pde.NotSolved as why:
+                note = str(why)
+            # an unknown in a condition, such as h, is found with them
+            others += [v for rel in mine if rel not in equations and not _at_points_only(rel, names)
+                       for v in rel.variables if v not in names and v not in others and is_open(v, registry)
+                       and not is_function_variable(v, registry)]
         else:
             orders = {n: max((_order(rel, n) for rel in equations if n in rel.symbols), default=0) for n in names}
             # equations with no derivative give the functions with none
@@ -1434,7 +1499,7 @@ def _function_groups(relations, registry):
             unsolvable.append(block)
             waiting.update(mine)
             continue
-        group = _Group(list(names), equations, orders, others)
+        group = _Group(list(names), equations, orders, others, along)
         for name in names:
             groups[name] = group
     return groups, waiting, unsolvable
@@ -1481,6 +1546,56 @@ def _integral_note(held, names) -> str:
                 f"`I = kj.Integral(...)` on a line before, and use the name in {where}")
     return (f"{note}. The integrals' limits are fixed, so each is a single value: give each a name of its own first, "
             f"`I = kj.Integral(...)` on a line before, and use the names in {where}")
+
+
+def _partial_orders(names, equations) -> tuple[dict, tuple]:
+    """``(orders, along)``: how many conditions each of functions `names`
+    of two variables needs, from their partial differential equations:
+    three for the one that's solved for, and none for one given in terms
+    of it; and the names of the variables it's solved along and across
+
+    :raises pde.NotSolved: if the equations aren't of a kind that's solved
+    """
+    calls = {rel.symbols[n][0]: n for rel in equations for n in names if n in rel.symbols}
+    call, equation, _ = _pde.reduced([(rel.residual, rel.reference()) for rel in equations], list(calls))
+    places = _pde.orders(equation, call, references(equations))
+    return {n: 3 if n == calls[call] else 0 for n in names}, tuple(str(call.args[i]) for i in places)
+
+
+def _short_of_conditions(groups, relations, registry) -> set:
+    """The relations that wait for a partial differential equation's
+    conditions: those that take its function at a point, while there are
+    fewer than three that determine it. The registry says what it still
+    needs."""
+    waiting = set()
+    for group in {id(g): g for g in groups.values() if g.partial}.values():
+        mine = [rel for rel in relations if rel not in group.odes and any(v in group.names for v in rel.variables)]
+        points = [rel for rel in mine if _at_points_only(rel, group.names)]
+        have = len(mine) - len(points)
+        if have >= (count := len(group.constants)):
+            continue
+        waiting.update(points)
+        name = group.constants[0].function
+        f, t, x = (f"${name_latex(n)}$" for n in (name, *group.partial))
+        registry.needs[name] = (
+            f"its partial differential equation needs {count} conditions and has {have or 'none'}: {f} at the start "
+            f"of {t}, for every {x}, and one at each end of {x}, for every {t}")
+        if any(all(v in group.names or not is_open(v, registry) for v in rel.variables) for rel in points):
+            registry.needs[name] += f". One that gives {f} at a single point isn't one of them"
+    return waiting
+
+
+def _at_points_only(rel, names) -> bool:
+    """Whether `rel` takes one of functions `names` of two variables, and at
+    values of both (``T(t=t_1, x=0*m) == T_1``): it isn't one of the
+    conditions that determine the function"""
+    names = [n for n in rel.symbols if n in names]
+    if not names or rel.residual is None:
+        return bool(names)
+    import sympy
+
+    symbols = {s for n in names for s in rel.symbols[n][0].args}
+    return not sympy.sympify(rel.residual).free_symbols & symbols
 
 
 def _has_derivative(rel) -> bool:
@@ -1710,11 +1825,16 @@ def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", c
         as an assignment would, and gives it, or ``None``
     """
     relations = [part for rel in active(registry, namespace) for part in expand(rel, namespace)]
+    registry.needs = {}
     if not relations:
         return []
     groups, waiting, unsolvable = _function_groups(relations, registry)
     odes = {rel for group in groups.values() for rel in group.odes}
+    waiting |= _short_of_conditions(groups, relations, registry)
     relations = [rel for rel in relations if rel not in waiting and rel not in odes]
+    # the matching takes the conditions first, and a value at a point only for what they leave
+    partial = {name for name, group in groups.items() if group.partial}
+    relations.sort(key=lambda rel: _at_points_only(rel, partial))
     adjacency = {rel: _expanded(rel, registry, groups) for rel in relations}
     over, square, checks = decomposed(relations, registry, adjacency)
     for block in over + square:
@@ -1893,6 +2013,14 @@ def _solve_block(block, namespace, registry, known, method):
                           + " together, whose differential equations are apart, which the solver doesn't do yet")
             return
         symbolic, numeric = _dsolve, _shoot
+        if block.group[0].partial:
+            if method == "symbolic":
+                block.note = "a partial differential equation is solved numerically only: `solve=numeric`"
+                return
+            values, block.note = _march(block, variables, namespace, registry, known)
+            if values is not None:
+                block.values, block.method = values, "numeric"
+            return
     reasons = []
     if method in ("auto", "symbolic"):
         values, reason = symbolic(block, variables, namespace, registry, known)
@@ -1907,7 +2035,7 @@ def _solve_block(block, namespace, registry, known, method):
             return
     values, reason = numeric(block, variables, namespace, registry, known)
     if values is not None:
-        block.values, block.method = values, "numeric"
+        block.values, block.method, block.note = values, "numeric", reason
         _add_steps(block, namespace, registry, known)
         return
     if isinstance(reason, _Exact) or not reasons or reasons[0] is None:
@@ -2137,17 +2265,24 @@ def _substituted(rel, names, namespace, known):
         if value is _MISSING:
             return None, f"{name} has no value"
         if isinstance(value, _calculus.SolvedFunction):
-            if not value.symbolic:
+            if not value.symbolic and len(value.symbols) == 1:
                 return None, f"${name_latex(name)}$ was solved numerically"
             closed = value
             form = closed.expression + _moved_by(closed.changes) if moving else closed.expression
-            expression = _points(expression.replace(
-                symbol.func, lambda *args, closed=closed, form=form: form.subs(closed.symbol, args[0]))).doit()
+            expression = expression.replace(
+                symbol.func, lambda *args, closed=closed, form=form: form.subs(
+                    dict(zip(closed.symbols, args)), simultaneous=True))
+            if not value.symbolic:
+                expression = _calculus.with_derivatives(expression.doit())
+            expression = _points(expression).doit()
             continue
         substitutions[symbol] = _magnitude_in(value, units)
         if moving and hasattr(value, "units"):
             substitutions[symbol] += _moved_by(_expressions.changes_of(value if units is None else value.to(units)))
-    return expression.subs(substitutions), None
+    expression = expression.subs(substitutions)
+    if _MOVED.get() is not None and (places := _MOVED.get()[3].get(id(rel))):
+        expression = _calculus.moved(expression, [(symbol, at, _moved_by(by)) for symbol, at, by in places])
+    return expression, None
 
 
 class _NotReal(str):
@@ -2576,6 +2711,83 @@ def _shoot(block, variables, namespace, registry, known):
                     relations=block.relations[len(group.odes):], trials=trials)
 
 
+def _march(block, variables, namespace, registry, known, again=False):
+    """``(values, note)``: the block's unknown functions of two variables
+    solved numerically (:mod:`.pde`), and what to know about the grid; or
+    ``(None, why not)``
+
+    :param again: whether it's solved again for its uncertainty: then the
+        grid isn't checked
+    """
+    from ..units import Quantity, display_units
+
+    group = block.group[0]
+    scalars = [v.name for v in variables if v.name not in group.names]
+    if scalars:
+        listed = _join([f"${name_latex(n)}$" for n in scalars])
+        return None, (f"{listed} {'is' if len(scalars) == 1 else 'are'} unknown too, which isn't found from a partial "
+                      "differential equation's conditions yet")
+    residuals = []
+    for rel in block.relations:
+        expression, reason = _substituted(rel, block.variables, namespace, known)
+        if expression is None:
+            return None, reason
+        residuals.append((expression, rel.reference()))
+    count = len(group.odes)
+    calls = {_calculus.applied(registry.entries[n].value): n for n in group.names}
+    try:
+        call, equation, forms = _pde.reduced(residuals[:count], list(calls))
+        problem = _pde.read(call, equation, forms, references(group.odes), residuals[count:])
+    except _pde.NotSolved as why:
+        return None, str(why)
+    name = calls[call]
+    value = registry.entries[name].value
+    of = _calculus.function_variable(value)
+    units = [getattr(v, "units", None) for v in of]
+    texts = tuple("" if u is None else f" {Quantity(1, u).units:~P}" for u in units)
+    solution = _pde.Solution(problem, name, tuple(str(s) for s in call.args), texts, compared=not again)
+    found = {name: _calculus.pde_function(name, of, getattr(value, "units", None), display_units(value) or None, solution)}
+    for other, form in forms.items():
+        found[calls[other]] = _solved_function(calls[other], registry, expression=_in_solution(form, call, found[name]))
+    return found, None if again else _grid_note(solution, found[name], units)
+
+
+def _in_solution(form, call, solved):
+    """`form`, an expression in the unknown function `call` and its
+    derivatives, with the solution `solved` in its place"""
+    import sympy
+
+    put = {}
+    for derivative in form.atoms(sympy.Derivative):
+        counts = dict(derivative.variable_count)
+        part = solved._derivative(tuple(int(counts.get(s, 0)) for s in call.args))
+        put[derivative] = part.expression
+    return form.xreplace(put).xreplace({call: solved.expression})
+
+
+def _grid_note(solution, function, units) -> str:
+    """How the range across was divided, and how good that is, for the
+    report"""
+    from ..units import Quantity
+
+    along = solution.problem.along
+    x, t = (f"${name_latex(solution.names[i])}$" for i in (1 - along, along))
+    text = f"with {solution.intervals} intervals of {x}, closest together at its ends"
+    try:
+        apart, first, last = solution.checked()
+    except ValueError as error:
+        logger.debug("a partial differential equation's grid couldn't be checked: %s", error)
+        return text + f"; the solution grows without limit before {t} = {_pde.described(solution.span())}{solution.units[along]}"
+
+    def shown(value, unit):
+        return _pde.described(value) + ("" if unit is None else f" {Quantity(1, unit).units:~P}")
+
+    return (f"{text}; half as many change ${name_latex(solution.name)}$ by "
+            f"{'less than ' if apart == 0 else 'at most '}{_pde.described(max(apart, 1e-12), 2)}"
+            f"{'' if function.units is None else f' {Quantity(1, function.units).units:~P}'} "
+            f"from {t} = {shown(first, units[along])} to {shown(last, units[along])}")
+
+
 class _Exact(str):
     """Why a block has no solution, found exactly: there's no point
     looking numerically"""
@@ -2714,7 +2926,15 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
         return out
 
     last_error = None
-    for start in map(packed, _starts(variables)):
+    starts, nowhere, several = _starts(variables), None, None
+    if len(variables) == 1 and n == 1 and not variables[0].guessed and not variables[0].complex:
+        crossings, nowhere = _crossings(relations[0], variables[0], namespace, known, sides)
+        starts = [*(np.array([x]) for x in crossings[:1]), *starts]
+        if len(crossings) > 1:
+            several = (f"the first of {len(crossings)} found; the next is near "
+                       f"{_magnitude_text(variables[0], crossings[1])}. Give a guess for another, as "
+                       "Unknown(..., guess=...)")
+    for start in map(packed, starts):
         try:
             tried = sides(start)
             scales = [s if s > 0 else 1.0 for _, s in tried]
@@ -2754,10 +2974,71 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
         terms = np.max((np.abs(result.jac) @ np.abs(result.x)).reshape(n, 1 + both), axis=1) * scales
         if all(abs(d) <= max(display.check_tolerance * size, 1e-10 * term, 1e-300) or abs(d) < 1e-12
                for (d, size), term in zip(final, terms)):
-            return trials(values_at(result.x)), None
+            return trials(values_at(result.x)), several
+    if nowhere is not None:
+        return None, _Exact(nowhere)
     if last_error is not None:
         return None, f"no numeric solution found ({type(last_error).__name__}: {last_error})"
     return None, "no numeric solution found from the guesses tried: give a guess, as Unknown(..., guess=...)"
+
+
+def _magnitude_text(variable, value) -> str:
+    """`value` of a :class:`Variable` as text, in the units it's shown in"""
+    if variable.units is None:
+        return f"{value:.4g}"
+    shown = variable.quantity(value)
+    shown = shown.to(variable.display) if variable.display else shown
+    return f"{float(shown.magnitude):.4g} {shown.units:~P}"
+
+
+def _crossings(rel, variable, namespace, known, sides):
+    """``(values, why not)``: for an equation of a partial differential
+    equation's solution, ``T(t=t_x, x=0*m) == T_1``, the values of unknown
+    `variable`, a time or a place, near which it holds, the first one
+    first. How fast the solution changes differs so much along it that a
+    search from one guess can miss them all, so it's looked at all along;
+    ``([], None)`` for any other equation"""
+    import numpy as np
+
+    from ..units import Quantity
+
+    names = {name for code in rel.codes() if code is not None for name in code.co_names}
+    found = [rel.bindings.get(n, known.get(n, namespace.get(n))) for n in sorted(names)]
+    found = [f for f in found if isinstance(f, _calculus.SolvedFunction)]
+    grids = {id(s): (s, of) for f in found for s, of in _calculus.solutions_in(f)}
+    if len(grids) != 1 or variable.units is None:
+        return [], None
+    (solution, of), = grids.values()
+    problem = solution.problem
+    times = problem.start + solution.span()*np.concatenate(([0.0], np.logspace(-4, 2, 73)))
+    # as far along as a change takes to cross, and farther only if it doesn't hold by then
+    stages = times[:50], times[49:62], times[61:]
+    ways = [(problem.along, stage) for stage in stages]
+    ways.append((1 - problem.along, np.linspace(problem.low.at, problem.high.at, 41)))
+    looked = []
+    for place, points in ways:
+        units = getattr(of[place], "units", None)
+        if units is None or not Quantity(1, units).check(Quantity(1, variable.units).dimensionality):
+            continue
+        points = np.array(Quantity(points, units).to(variable.units).magnitude, dtype=float)
+        differences = []
+        for x in points:
+            try:
+                differences.append(float(sides(np.array([x]))[0][0]))
+            except Exception:
+                differences.append(np.nan)
+        differences = np.array(differences)
+        change = np.sign(differences[:-1])*np.sign(differences[1:]) < 0
+        inside = (points[:-1] >= variable.low) & (points[1:] <= variable.high)
+        if (at := np.flatnonzero(change & inside)).size:
+            # where a straight line between the two would cross
+            part = differences[at]/(differences[at] - differences[at + 1])
+            return [float(v) for v in points[at] + part*(points[at + 1] - points[at])], None
+        if np.any(np.isfinite(differences)):
+            looked += [_magnitude_text(variable, points[0]), _magnitude_text(variable, points[-1])]
+    if not looked:
+        return [], None
+    return [], f"it doesn't hold anywhere from ${name_latex(variable.name)}$ = {looked[0]} to {looked[-1]}"
 
 
 def _starts(variables):

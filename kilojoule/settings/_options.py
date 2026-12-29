@@ -105,6 +105,7 @@ GROUPS = (
             Choice("in report", "after the solver's report", "The equations stay in symbols where they are"),
             Choice("in place", "in the equations", "Each is drawn again where it is, with the values, in an earlier cell's output too"))),
         Option("solver.time_limit", "Time for a symbolic solution", _numbers(2.0, 5.0, 15.0, 60.0, units=" s"), " s"),
+        Option("solver.intervals", "Intervals for a partial differential equation", _numbers(50, 100, 200, 400)),
         Option("styles.mark_resolved", "Values found", (
             Choice(False, "not marked"),
             Choice(True, "marked", "A check under what the solver found, a diamond under what the optimizer picked"))),

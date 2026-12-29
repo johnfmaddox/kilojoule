@@ -868,7 +868,7 @@ T(t, x=0) == T_s
 """
 
 
-def test_a_function_of_two_variables_is_made_and_not_solved_yet():
+def test_a_function_of_two_variables_waits_for_its_conditions():
     namespace = _columns(alpha=Quantity(1e-5, "m^2/s"), T_i=Quantity(20, "degC"), T_s=Quantity(100, "degC"))
     output = Calculations(namespace=namespace, input_string=HEAT, solve=True).cell_output
     T = unknowns.registry(namespace).entries["T"].value
@@ -878,9 +878,10 @@ def test_a_function_of_two_variables_is_made_and_not_solved_yet():
     assert r"{\partial x}^{2}" in output
     assert UNKNOWN + r"T}}}\left( 0, x \right) &= T_{i}" in output
     assert UNKNOWN + r"T}}}\left( t, 0 \right) &= T_{s}" in output
-    assert ("**Not solved:** line 2 for $T$: $T$ is a function of more than one variable: a partial "
-            "differential equation (line 2) isn't solved yet") in output
-    assert "is an unknown function of $t$ and $x$" in output
+    assert "olved:**" not in output
+    assert ("is an unknown function of $t$ and $x$; used on lines 2, 3 and 4; units K from its name; its partial "
+            "differential equation needs 3 conditions and has 2: $T$ at the start of $t$, for every $x$, and one at each "
+            "end of $x$, for every $t$") in output
 
 
 def test_a_function_of_two_variables_in_plain_python():

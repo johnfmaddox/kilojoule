@@ -114,7 +114,7 @@ def _text(value) -> str:
     from ._showcalc.optimizer_views import _value_text
 
     if isinstance(value, SolvedFunction):
-        return f"a function of {value.symbol}"
+        return "a function of " + " and ".join(str(s) for s in value.symbols)
     try:
         return _value_text(value)
     except (TypeError, ValueError):
@@ -554,6 +554,9 @@ class _Call(_display.Calculations):
             if v in registry.entries))
         for name in left:
             if name in unsolved:
+                continue
+            if name in registry.needs:
+                unsolved[name] = _plain_text(registry.needs[name])
                 continue
             using = [r for r in usable if name in r.variables]
             tied = _solver._join(sorted({str(v) for r in using for v in r.variables if v in registry.entries}))

@@ -609,7 +609,7 @@ class Renderer:
             return Rendered(symbolic, symbolic)  # t, the independent variable
         if outcome.ok and isinstance(outcome.value, calculus.SolvedFunction):
             # T, a function of t: T(t) with the values
-            variable = self._display.name_to_latex(str(outcome.value.symbol))
+            variable = ", ".join(self._display.name_to_latex(str(s)) for s in outcome.value.symbols)
             return Rendered(symbolic, f"{symbolic}\\left( {variable} \\right)")
         return Rendered(symbolic, self.numeric_text(outcome, code, node))
 
@@ -1503,8 +1503,10 @@ class Renderer:
             given.update((kw.arg, kw.value) for kw in node.keywords)
             if not set(given) <= set(names):
                 return None
-            points = [given.get(n, ast.Name(id=n, ctx=ast.Load())) for n in names]
-        rendered = [self.render(p) for p in points]
+            points = [given.get(n) for n in names]
+        # a variable it isn't given a value of is its symbol
+        rendered = [self.render(p) if p is not None else Rendered(*[self._display.name_to_latex(n)]*2)
+                    for p, n in zip(points, names)]
         symbol = self._render_name(node.func).symbolic
         return Rendered(f"{symbol}\\left( {', '.join(r.symbolic for r in rendered)} \\right)",
                         f"{symbol}\\left( {', '.join(r.numeric for r in rendered)} \\right)")

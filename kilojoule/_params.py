@@ -883,6 +883,12 @@ def _parameters():
             "how long, in seconds, the solver tries for a symbolic solution of a group of "
             "equations before it solves them numerically ('auto') or gives up ('symbolic')",
             _attribute("kilojoule._showcalc.solver", "time_limit")),
+        "solver.intervals": _Parameter(
+            100, _whole(10),
+            "how many intervals the solver divides the range across into for a partial differential "
+            "equation (x, in T(t, x)): twice as many take about twice as long, and leave a quarter of "
+            "the difference from the exact solution",
+            _attribute("kilojoule._showcalc.pde", "intervals")),
         # -- the optimizer
         "optimize.grid_points": _Parameter(
             21, _whole(3),

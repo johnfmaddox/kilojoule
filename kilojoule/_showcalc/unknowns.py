@@ -921,6 +921,9 @@ class Registry:
         self.failed = {}
         """blocks tried and not solved, so they aren't tried again until
         their relations change: key -> why not"""
+        self.needs = {}
+        """unknown function -> what its equation still needs to be solved,
+        as Markdown, for one with too few conditions"""
         self.outputs = []
         """the shown outputs of cells with lines the solver can draw
         again (:class:`~kilojoule.display.Calculations`, each with its
@@ -2149,6 +2152,8 @@ class Session:
                 if entry.depends:
                     text += ", depends on " + joined(symbol(d) for d in entry.depends)
                 text += f"; used on {lines(used_on)}"
+            if name in self.registry.needs:
+                text += "; " + self.registry.needs[name]
             rows.append(text)
         for name in self.made:
             entry = entries.get(name)
@@ -2183,6 +2188,8 @@ class Session:
                 else:
                     text += " isn't defined before the line"
                 text += "; " + _units_note(entry)
+            if name in self.registry.needs:
+                text += "; " + self.registry.needs[name]
             if name in self.removed and isinstance(name, Cell):
                 text += f". The table held {self.removed[name]} for it before this run; that's removed"
             elif name in self.removed:
@@ -2362,12 +2369,13 @@ def _converted(source) -> bool:
 
 def only_calculates(node: ast.expr, namespace: dict[str, Any]) -> bool:
     """Whether every call in `node` is one that only calculates:
-    builtins such as ``sum`` and ``abs``, ``Quantity``, numpy's and math's
-    functions, and unit conversions; and an unknown function's value at a
-    point, ``T(t_0)``, its derivative, ``kj.d(T)/kj.d(t)``, ``kj.at`` and
-    ``kj.Integral``"""
+    builtins such as ``sum`` and ``abs``, ``Quantity``, numpy's, math's and
+    kiloJoule's math functions, and unit conversions; and an unknown
+    function's value at a point, ``T(t_0)``, its derivative,
+    ``kj.d(T)/kj.d(t)``, ``kj.at`` and ``kj.Integral``"""
     import math
 
+    from .. import _math
     from . import calculus
 
     for child in ast.walk(node):
@@ -2379,14 +2387,16 @@ def only_calculates(node: ast.expr, namespace: dict[str, Any]) -> bool:
             case ast.Name(id=name) if name in _PURE_FUNCTIONS:
                 continue
             case ast.Attribute(value=ast.Name(id=module), attr=attr) if (
-                    attr in ("d", "at", "Integral") and calculus.is_kilojoule(namespace.get(module))):
+                    (attr in ("d", "at", "Integral") or attr in _math.__all__)
+                    and calculus.is_kilojoule(namespace.get(module))):
                 continue
             case ast.Name(id=name) if calculus.is_callable(_function_value(name, namespace)):
                 continue
             case ast.Name(id=name):
                 function = namespace.get(name)
                 module = getattr(function, "__module__", None) or ""
-                if module.split(".")[0] in ("numpy", "math") or function in vars(math).values():
+                if module.split(".")[0] in ("numpy", "math") or function in vars(math).values() or (
+                        module == _math.__name__):
                     continue
                 if getattr(function, "kilojoule_calculates", False):
                     continue  # a formula's math function taking unknowns (formulas.Expansion.bound)

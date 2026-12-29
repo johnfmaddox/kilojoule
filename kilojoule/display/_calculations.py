@@ -767,9 +767,15 @@ class Calculations:
         elif not (isinstance(result, _CheckedEquation) and getattr(result, "unknown", False)):
             return False
         registry = self.lenient.registry
-        return not any(_solver.is_function_variable(name, registry)
-                       and not _solver.called_only(node, name, _solver.function_variable_name(name, registry))
-                       for name in self.lenient.missing(_reads(node)))
+        for name in self.lenient.missing(_reads(node)):
+            if not _solver.is_function_variable(name, registry):
+                continue
+            of = _solver.function_variable_name(name, registry)
+            if not _solver.called_only(node, name, of):
+                return False
+            if isinstance(of, tuple) and isinstance(result, _CheckedEquation) and not _solver.at_values(node, name, of):
+                return False  # T(t=t_0, x=x) == T_i, for every x: a condition the solution was made to meet
+        return True
 
     def _unmark(self) -> bool:
         """Show the unknowns that have been solved without the mark of an
@@ -1091,7 +1097,7 @@ class Calculations:
                 shown = styles.apply('solved', matrix_symbol(_solver.name_latex(name), value))
                 if isinstance(value, _calculus.SolvedFunction):
                     # T(t) = its closed form, or how it was solved
-                    variable = _solver.name_latex(str(value.symbol))
+                    variable = ", ".join(_solver.name_latex(str(s)) for s in value.symbols)
                     rows.append(f"  {shown}\\left( {variable} \\right) &= {value.describe_latex(_package.significant_figures)}")
                 elif written is not None and name in written.rows:
                     # T_2 = T_1 + h/c_p, then with the values, then its value

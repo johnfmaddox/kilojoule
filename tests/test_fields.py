@@ -312,4 +312,5 @@ def test_a_field_of_one_coordinate_is_solved():
 
 def test_an_undefined_field_is_a_function_of_the_coordinates():
     output, _ = _shown("kj.laplacian(T_1, xy) == 0\n")
-    assert "is an unknown function of $x$ and $y$" in output and "isn't solved yet" in output
+    assert "is an unknown function of $x$ and $y$" in output
+    assert "a steady field in two directions and a wave aren't solved yet" in output

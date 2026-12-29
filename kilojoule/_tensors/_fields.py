@@ -336,7 +336,7 @@ def _field(value, what):
     if isinstance(value, calculus.SolvedFunction):
         if not value.symbolic:
             raise TypeError(f"kj.{what}(...): {value.name} was solved numerically, so it has no expression: use "
-                            f"kj.d({value.name})/kj.d({value.symbol})")
+                            f"kj.d({value.name})/kj.d({value.symbols[-1]})")
         return value.quantity()
     if isinstance(value, (list, tuple, str)) or value is None:
         raise TypeError(f"kj.{what}(...) takes a field, not {value!r}")

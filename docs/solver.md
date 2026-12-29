@@ -341,11 +341,108 @@ A function takes the units its name gives (T in K, shown in °C, as `temperature
 
 `from kilojoule.symbols import *` makes T, x, q and other short names table columns. A call form makes the name a function or a variable instead, as `T = Unknown("degC", of=t)` would. The cell's list says so, and `temperature[2]` then gives an error that explains it. To keep the column, use another name for the function, such as `T_w(t)`.
 
-A function of more than one variable is made the same way: `T(t, x)`, or `Unknown(units, of=(t, x))`. Its derivatives are partial, $\partial T/\partial t$. `T(t=0, x=x)` and `T(t, x=0)` are its values at a point, shown as $T(0, x)$ and $T(t, 0)$. The solver keeps its equations and reports that a partial differential equation isn't solved yet.
+A function of two variables is made the same way: `T(t, x)`. `T(t=0, x=x)` and `T(t, x=0)` are its values where one of them is given, shown as $T(0, x)$ and $T(t, 0)$. See [Partial differential equations](#partial-differential-equations).
 
 > [!note] Not solved yet
 >
-> Conditions that tie two separate systems together, an equation with no derivative that SymPy can't rearrange (solving it numerically at each step is planned), an equation with no derivative between functions that have derivatives, a system whose equation uses another function's value at a point, a partial differential equation (a function of more than one variable), and an integral equation, where an equation for the unknown function has it inside an integral ([below](#integral-equations)).
+> Conditions that tie two separate systems together, an equation with no derivative that SymPy can't rearrange (solving it numerically at each step is planned), an equation with no derivative between functions that have derivatives, a system whose equation uses another function's value at a point, and an integral equation, where an equation for the unknown function has it inside an integral ([below](#integral-equations)).
+
+### Partial differential equations
+
+A function of two variables, `T(t, x)`, has partial derivatives, $\partial T/\partial t$. The solver finds it when its equation is of first order in one variable and of second order in the other: conduction that changes with time, diffusion, or heating along a pipe, where the distance down the pipe takes the place of time. It's solved numerically.
+
+A concrete wall 10 cm thick, at 200 °C and insulated on one side, cools in air:
+
+```python
+%%kilojoule --solve
+k = Quantity(1.4, 'W/m/K')
+rho = Quantity(2300, 'kg/m^3')
+c_p = Quantity(880, 'J/kg/K')
+h = Quantity(25, 'W/m^2/K')
+L = Quantity(10, 'cm')
+T_i = Quantity(200, 'degC')
+T_inf = Quantity(20, 'degC')
+t_0 = Quantity(0, 's')
+t_1 = Quantity(2, 'hr')
+x_0 = Quantity(0, 'm')
+
+rho*c_p*kj.d(T(t, x))/kj.d(t) == k*kj.d(T, 2)/kj.d(x)**2
+T(t=t_0, x=x) == T_i
+kj.at(kj.d(T)/kj.d(x), x=x_0) == 0
+kj.at(-k*kj.d(T)/kj.d(x), x=L) == h*(T(t, x=L) - T_inf)
+
+T_c = T(t=t_1, x=x_0)
+```
+
+The center is at 142.4 °C after 2 hours. The calls make T, t and x here. They can be declared too, with `T = Unknown("degC", of=(t, x))`.
+
+The equation needs three conditions:
+
+- **The start:** the function where the first variable starts, for every value of the second. `x=x` means every x. The right side can depend on x: `T(t=t_0, x=x) == T_i + a*x`.
+- **One at each end** of the second variable, for every value of the first: the function there, `T(t, x=L) == T_s`, or its slope. A slope can depend on the function there, as for convection above or for radiation. Either can change with time: `T(t, x=x_0) == T_m + dT*kj.sin(2*np.pi*t/tau)`.
+
+The conditions also say where the range starts and ends. While there are fewer than three, the **Unknowns** list says what's missing.
+
+The equation's terms can depend on the function, on time and on place:
+
+| For | Write |
+| --- | --- |
+| a conductivity that changes with temperature | `kj.d(k*(1 + b*(T - T_o))*kj.d(T)/kj.d(x))/kj.d(x)` |
+| a cylinder | `k*kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)/r` |
+| a sphere | `k*kj.d(r**2*kj.d(T)/kj.d(r))/kj.d(r)/r**2` |
+| heat generated inside | `... + qdot` |
+| the heat flux as a function of its own | `q = -k*kj.d(T)/kj.d(x)`, then `-kj.d(q)/kj.d(x)` in the equation |
+
+At the center of a cylinder or a sphere the slope is 0: `kj.at(kj.d(T)/kj.d(r), r=r_0) == 0`, or `kj.at(r*kj.d(T)/kj.d(r), r=r_0) == 0`.
+
+#### Results from the solution
+
+| Write | It gives |
+| --- | --- |
+| `T(t=t_1, x=x_0)` | a value |
+| `T(t=t_1)` | the profile then, a function of x |
+| `T(x=L)` | the history there, a function of t |
+| `T(t=t_1, x=places)` | an array of values, for an array of places or times |
+| `q = -k*kj.d(T)/kj.d(x)` | the heat flux, a function of both: `q(t=t_1, x=L)` is 1545 W/m² |
+| `kj.Integral(q(x=L), (t, t_0, t_1))` | the heat that crosses the surface in that time, 15.90 MJ/m² |
+| `kj.Integral(T(t=t_1), (x, x_0, L))/L` | the average temperature then, 121.5 °C |
+
+An unknown time or place is found from the solution. The center is at 100 °C after 3.57 hours:
+
+```python
+t_x = Unknown('hr')
+T(t=t_x, x=x_0) == Quantity(100, 'degC')
+```
+
+When it holds at more than one time, the first is given, and the report says how many others it found. A guess, `Unknown('hr', guess=Quantity(5, 'hr'))`, picks another.
+
+Profiles are plotted as any arrays are:
+
+```python
+places = Quantity(np.linspace(0, 10, 101), 'cm')
+for time in Quantity([0, 15, 60, 120], 'min'):
+    plt.plot(places, T(t=time, x=places).to('degC'), label=f'{time:~P}')
+```
+
+#### How good the solution is
+
+The range of the second variable is divided into 100 intervals, closest together at the ends, where a sudden change starts. The equation at each point between them is then an ordinary differential equation, and they're integrated together as far as the solution is used. The solver does it again with half as many intervals and reports how much that changes the solution:
+
+> **Solved** lines 13, 14, 15 and 16 for $T$, numerically (with 100 intervals of $x$, closest together at its ends; half as many change $T$ by at most 0.037 K from $t$ = 145 s to $1.45\times 10^{4}$ s)
+
+Twice as many intervals leave a quarter of the error, so the error with 100 is about a third of the change reported. The times are from a hundredth of $L^2/\alpha$, how long a change at one side takes to reach the other, to all of it.
+
+Just after a sudden change, a layer thinner than an interval holds all of it, and the grid is too coarse. A value, a slope or an integral there that half as many intervals change by more than 1% comes with a warning. `solver.intervals` sets how many there are: `kj.setup(..., solver={"intervals": 400})`.
+
+With uncertainties on, the equation is solved again for each uncertain value it uses, such as `h` or the thickness `L`, so a result has the uncertainty they give it, and a plot has a band. That's the uncertainty from the inputs, not the grid's error.
+
+> [!note] Partial differential equations that aren't solved yet
+>
+> - A steady field in two directions, and a wave. [`kj.conduction.Grid`](conduction.md) solves conduction in a rectangle, steady or changing with time.
+> - Flow with no conduction or diffusion: an equation with no second derivative.
+> - More than two variables, or two partial differential equations that hold each other.
+> - An unknown value in the equation or its conditions, such as `h` from a measured temperature.
+> - An end at infinity. Give the condition at a depth the change doesn't reach.
 
 ## Integrals
 
@@ -549,4 +646,4 @@ kj.solve()
 
 ## What isn't solved yet
 
-- Integral equations, partial differential equations, and equations with no derivative that SymPy can't rearrange.
+- Integral equations, some [partial differential equations](#partial-differential-equations), and equations with no derivative that SymPy can't rearrange.

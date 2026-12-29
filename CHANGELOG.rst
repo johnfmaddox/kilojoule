@@ -38,12 +38,13 @@ hand or in results:
 **Calculations**
 
 - A solver, which finds the unknowns in one equation or several at once,
-  and solves differential equations and integrals. The equations stay in
-  symbols, and the solution is written out after a note of which lines it
-  combined (docs/solver.md). ``Unknown(..., complex=True)`` and
-  ``kj.Variable(..., complex=True)`` keep a complex solution, for a
-  potential flow, a vibration or an AC circuit; an unknown is real
-  otherwise.
+  and solves differential equations and integrals, and partial
+  differential equations in time and one direction, such as conduction in
+  a wall that cools. The equations stay in symbols, and the solution is
+  written out after a note of which lines it combined (docs/solver.md).
+  ``Unknown(..., complex=True)`` and ``kj.Variable(..., complex=True)``
+  keep a complex solution, for a potential flow, a vibration or an AC
+  circuit; an unknown is real otherwise.
 - An optimizer, which picks the best values for a design, with targets and
   trade-offs (docs/optimizer.md). Both work in plain Python too.
 - Uncertainty carried through a calculation, from the digits a value is

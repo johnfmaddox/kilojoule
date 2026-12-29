@@ -1,12 +1,14 @@
 ---
 title: Conduction on a grid
 status: draft
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # Conduction on a grid
 
 `kj.conduction.Grid` solves two-dimensional conduction by finite differences, steady or transient. You describe the shape, the material and the boundaries; the grid writes every node's energy balance, solves them, and gives the temperatures and the heat rate through each boundary, all with units.
+
+Where the temperature changes with time and in one direction only, as in a wall, a long cylinder or a sphere, the solver takes the heat equation as it's written: see [Partial differential equations](solver.md#partial-differential-equations).
 
 ```python
 import kilojoule as kj
