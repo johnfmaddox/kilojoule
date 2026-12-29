@@ -1407,6 +1407,8 @@ def _function_groups(relations, registry):
             note = f"{listed} are functions of different variables, which a system isn't solved with yet"
         elif (bad := next((rel for rel in equations if rel.residual is None), None)) is not None:
             note = f"{bad.reference()} can't be worked out with symbols (a function call, or units that don't match)"
+        elif (held := {rel: found for rel in equations if (found := _held_in_integrals(rel, names))}):
+            note = _integral_note(held, names)
         else:
             orders = {n: max((_order(rel, n) for rel in equations if n in rel.symbols), default=0) for n in names}
             # equations with no derivative give the functions with none
@@ -1436,6 +1438,49 @@ def _function_groups(relations, registry):
         for name in names:
             groups[name] = group
     return groups, waiting, unsolvable
+
+
+def _held_in_integrals(rel, names) -> list:
+    """The integrals in `rel`'s residual that hold one of the unknown
+    functions `names`, ``kj.Integral(T(s), (s, t_0, t))``: with one,
+    `rel` is an integral equation
+
+    sympy doesn't say it can't solve one. ``dsolve`` takes an integral of
+    T from a to b for ``T*(b - a)``, and ``solve`` gives ``y(t)`` as an
+    expression with ``y`` still in its integral.
+    """
+    import sympy
+
+    def held(expression):
+        return [i for i in expression.atoms(sympy.Integral)
+                if any(f.func.__name__ in names for f in _unknowns._unknown_functions(i))]
+
+    residual = sympy.sympify(rel.residual)
+    # the derivative of an integral up to t is the function itself, with no integral left
+    return held(residual) and held(residual.doit())
+
+
+def _integral_note(held, names) -> str:
+    """Why a system with integral equations isn't solved, and how to write
+    it so that it is, when each integral is one value
+
+    :param held: each integral equation, and its integrals that hold the
+        system's functions `names`
+    """
+    integrals = [i for found in held.values() for i in found]
+    inside = {f.func.__name__: f for i in integrals for f in _unknowns._unknown_functions(i)}
+    functions = _join([f"${name_latex(n)}$" for n in names if n in inside])
+    where = references(list(held))
+    note = (f"{where} {'has' if len(held) == 1 else 'have'} {functions} inside an integral: an integral equation "
+            "isn't solved yet")
+    variables = {_unknowns._magnitude(v) for f in inside.values() for v in _calculus._variables_of(f.func)}
+    if any(i.free_symbols & variables for i in integrals):
+        return note  # up to t, or with t in what's integrated: a function of t
+    if len(set(integrals)) == 1:
+        return (f"{note}. The integral's limits are fixed, so it's a single value: give it a name of its own first, "
+                f"`I = kj.Integral(...)` on a line before, and use the name in {where}")
+    return (f"{note}. The integrals' limits are fixed, so each is a single value: give each a name of its own first, "
+            f"`I = kj.Integral(...)` on a line before, and use the names in {where}")
 
 
 def _has_derivative(rel) -> bool:

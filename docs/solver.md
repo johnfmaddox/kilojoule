@@ -345,7 +345,7 @@ A function of more than one variable is made the same way: `T(t, x)`, or `Unknow
 
 > [!note] Not solved yet
 >
-> Conditions that tie two separate systems together, an equation with no derivative that SymPy can't rearrange (solving it numerically at each step is planned), an equation with no derivative between functions that have derivatives, a system whose equation uses another function's value at a point, a partial differential equation (a function of more than one variable), and an integral equation, where the unknown function is inside an integral with no differential equation for it.
+> Conditions that tie two separate systems together, an equation with no derivative that SymPy can't rearrange (solving it numerically at each step is planned), an equation with no derivative between functions that have derivatives, a system whose equation uses another function's value at a point, a partial differential equation (a function of more than one variable), and an integral equation, where an equation for the unknown function has it inside an integral ([below](#integral-equations)).
 
 ## Integrals
 
@@ -359,6 +359,27 @@ Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
 - When everything in it is known, it's a value, worked out numerically. When the integral is the whole right side of a line and SymPy finds its antiderivative, the line also shows how it's worked out in symbols ([below](#an-integrals-steps)).
 - When it has an unknown, it's an equation for the solver. The unknown can be a limit (`Q == kj.Integral(q, (t, t_0, t_x))` gives `t_x`), a value in the integrand, or an unknown function. The line above can come before T is solved: it's solved after T. As a condition, `Q_lost == kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` can give an unknown in T's differential equation.
 - `kj.Integral(f, t)`, with no limits, is the antiderivative: a function of t that is 0 at t = 0, called like a solved function. It's in closed form when SymPy finds one in time, else worked out numerically. Its integrand can't have an unknown in it yet.
+
+### Integral equations
+
+An equation that gives an unknown function by an integral of the same function isn't solved yet, and the report says so:
+
+```python
+y == y_0 - k*kj.Integral(y(s), (s, t_0, t))
+```
+
+When the integral's limits are fixed, it's a single value. Give it a name on a line before, and the solver finds that value along with the function:
+
+```python
+%%kilojoule
+t = kj.Variable("s")
+T = Unknown("K", of=t)
+T_m = kj.Integral(T, (t, t_0, t_1))/(t_1 - t_0)
+kj.d(T)/kj.d(t) == -k*T_m
+T(t_0) == T_0
+```
+
+Here `T_m`, T's average from `t_0` to `t_1`, is solved with T. What's integrated can hold other factors, as long as none of them has the variable of the equation it's used in: write `x*kj.Integral(s*J(s), (s, x_0, L))` rather than `kj.Integral(x*s*J(s), (s, x_0, L))`, and name the integral.
 
 ### An integral's steps
 

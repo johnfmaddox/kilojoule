@@ -441,6 +441,108 @@ Q_lost == kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
     assert namespace["UA"].to("W/K").magnitude == pytest.approx(1.2, rel=1e-6)
 
 
+def _decay(**more):
+    """The values of the integral equations below"""
+    return {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "k": Quantity(0.1, "1/s"),
+            "t_0": Quantity(0, "s"), "t_1": Quantity(10, "s"), "T_0": Quantity(300, "K"), **more}
+
+
+DECAY = """t = kj.Variable("s")
+s = kj.Variable("s")
+T = Unknown("K", of=t)
+"""
+
+# dT/dt = -k*(T's average over 0 to t_1): a line, T_0*(1 - t/15) with k = 0.1 1/s and t_1 = 10 s
+AVERAGE = DECAY + """kj.d(T)/kj.d(t) == -k*kj.Integral(T, (t, t_0, t_1))/t_1
+T(t_0) == T_0
+"""
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_an_integral_of_the_function_over_fixed_limits_is_reported(method):
+    namespace = _decay()
+    output = Calculations(namespace=namespace, input_string=AVERAGE, solve=method).cell_output
+    assert ("**Not solved:** line 5 for $T$: line 5 has $T$ inside an integral: an integral equation isn't solved "
+            "yet. The integral's limits are fixed, so it's a single value: give it a name of its own first, "
+            "`I = kj.Integral(...)` on a line before, and use the name in line 5") in output
+    assert "**Solved**" not in output and "T" not in namespace
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_an_integral_given_a_name_is_solved_with_the_function(method):
+    # what the report above says to do
+    namespace = _decay()
+    source = AVERAGE.replace("kj.d(T)/kj.d(t) == -k*kj.Integral(T, (t, t_0, t_1))/t_1",
+                             "I = kj.Integral(T, (t, t_0, t_1))\nkj.d(T)/kj.d(t) == -k*I/t_1")
+    Calculations(namespace=namespace, input_string=source, solve=method)
+    assert namespace["I"].to("K*s").magnitude == pytest.approx(2000, rel=1e-7)
+    for time in (0, 4, 10):
+        assert namespace["T"](Quantity(time, "s")).to("K").magnitude == pytest.approx(300 * (1 - time / 15), rel=1e-7)
+
+
+def test_two_integrals_over_fixed_limits_each_need_a_name():
+    namespace = _decay()
+    source = AVERAGE.replace("/t_1\n", "/t_1 + k*kj.Integral(t*T, (t, t_0, t_1))/t_1**2\n")
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "The integrals' limits are fixed, so each is a single value" in output
+    assert "T" not in namespace
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+@pytest.mark.parametrize("equations", [
+    "T == T_0 - k*kj.Integral(T(s), (s, t_0, t))",
+    "T == T_0 - k**2*kj.Integral((t - s)*T(s), (s, t_0, t_1))",  # fixed limits, but t is in what's integrated
+    "kj.d(T)/kj.d(t) == -k**2*kj.Integral(T(s), (s, t_0, t))\nT(t_0) == T_0",
+])
+def test_an_integral_that_changes_with_the_variable_is_reported(equations, method):
+    namespace = _decay()
+    output = Calculations(namespace=namespace, input_string=DECAY + equations, solve=method).cell_output
+    assert "line 5 has $T$ inside an integral: an integral equation isn't solved yet" in output
+    assert "limits are fixed" not in output
+    assert "**Solved**" not in output and "T" not in namespace
+
+
+def test_a_system_with_an_integral_equation_is_reported():
+    namespace = _decay()
+    source = DECAY + """y = Unknown("K", of=t)
+T == T_0 - k*y*t_1
+y == kj.Integral(T(s), (s, t_0, t))/t_1
+"""
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "line 7 has $T$ inside an integral: an integral equation isn't solved yet" in output
+    assert "**Solved**" not in output and "T" not in namespace and "y" not in namespace
+
+
+def test_an_integral_equation_in_plain_python_gives_a_warning():
+    t, s = kj.Variable("s"), kj.Variable("s")
+    T = kj.Unknown("K", of=t)  # noqa: F841 (the equations' names)
+    k, t_0, T_0 = Quantity(0.1, "1/s"), Quantity(0, "s"), Quantity(300, "K")  # noqa: F841
+    with pytest.warns(UserWarning, match="has T inside an integral"):
+        found = kj.solve("T = T_0 - k*kj.Integral(T(s), (s, t_0, t))")
+    with pytest.raises(KeyError, match="an integral equation isn't solved yet"):
+        found["T"]
+
+
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_the_derivative_of_an_integral_up_to_the_variable_is_solved(method):
+    # d/dt of T's integral from t_0 to t is T: no integral is left
+    namespace = _decay()
+    source = DECAY + """kj.d(T)/kj.d(t) == -k*kj.d(kj.Integral(T(s), (s, t_0, t)))/kj.d(t)
+T(t_0) == T_0
+"""
+    Calculations(namespace=namespace, input_string=source, solve=method)
+    assert namespace["T"](Quantity(5, "s")).to("K").magnitude == pytest.approx(300 * math.exp(-0.5), rel=1e-6)
+
+
+def test_an_integral_of_a_solved_function_gives_another_function():
+    namespace = _decay()
+    source = DECAY + "kj.d(T)/kj.d(t) == -k*T\nT(t_0) == T_0\n"
+    Calculations(namespace=namespace, input_string=source, solve=True)
+    source = 'y = Unknown("K", of=t)\ny == T_0 - k*kj.Integral(T(s), (s, t_0, t))\n'
+    Calculations(namespace=namespace, input_string=source, solve=True)
+    assert namespace["y"](Quantity(5, "s")).to("K").magnitude == pytest.approx(300 * math.exp(-0.5), rel=1e-7)
+
+
 @pytest.mark.parametrize("method", ["auto", "numeric"])
 def test_an_unknown_limit_is_solved(method):
     namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown, "Q": Quantity(150, "J"),
