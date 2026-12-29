@@ -58,6 +58,8 @@ from ..rubric._markers import (
     scan_code,
     scan_options,
     strip_given,
+    uncertainty_text,
+    written_show,
 )
 from ._layout import in_layout, student_path, worksheet_folder
 
@@ -355,12 +357,17 @@ def _options_text(mk: Marker) -> str:
     (``box show=sr``), or ``""``"""
     tokens = [flag for flag in ("hide", "box", "emph", "plot", "table", "expand") if getattr(mk, flag)]
     if mk.show:
-        tokens.append(f"show={mk.show}")
+        tokens.append(f"show={written_show(mk.show, mk.details, mk.uncertainty)}")
+    tokens += [f"{stage}={word}" for stage, word in mk.words.items() if stage != "uncertainty"]
+    # one uncertainty=: where it's shown, how it's written and whether it's calculated
+    words = [uncertainty_text(mk.words["uncertainty"])] if "uncertainty" in mk.words else []
+    words += [word for word in (mk.uncertainty_form, mk.uncertainty_level) if word is not None]
+    if words:
+        tokens.append(f"uncertainty={','.join(words)}")
     if mk.passes is not None:
         tokens.append(f"passes={mk.passes}")
     if mk.factors is not None:
         tokens.append(f"factors={'on' if mk.factors else 'off'}")
-    tokens += [f"uncertainty={choice}" for choice in (mk.uncertainty, mk.uncertainty_form) if choice is not None]
     if mk.sigfigs is not None:
         tokens.append(f"sigfigs={mk.sigfigs}")
     if mk.label:

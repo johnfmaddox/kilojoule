@@ -255,7 +255,10 @@ Flags go after the magic's name and apply to the whole cell.
 | `--strict` | stop at the first undefined name, as Python does |
 | `--no-uncertainty` | don't calculate uncertainties in this cell: what it calculates is exact ([Turning it off](uncertainty.md#turning-it-off)) |
 | `--uncertainty`, `--uncertainty quick` | calculate them, whatever the `uncertainty.track` setting says; with `quick`, all but the slow ones, such as a differential equation's |
+| `--uncertainty result,details` | where this cell's uncertainties are shown ([In words](#in-words)) |
 | `-P`, `--no-progression` | show each calculation as *symbols = result*, without the stage with values |
+| `--show SNru` | the stages this cell's calculations show, and what of each ([Stages in detail](#stages-in-detail)) |
+| `--symbolic steps`, `--numeric values`, `--result hide` | what this cell shows of one stage, in words ([In words](#in-words)) |
 | `-p`, `--progression` | show every stage (the default) |
 | `--rubric sr` | how this cell's marked lines appear in the rubric ([Grading rubrics](rubrics.md#equations)) |
 | `-v`, `--verbose` | show kiloJoule's debugging messages for this cell |
@@ -289,13 +292,14 @@ A marker is a comment that starts with a bracket, `#[...]`. It changes how one l
 | Marker | What it does |
 | --- | --- |
 | `#[hide]` | run the line and don't show it |
-| `#[show=sr]` | the stages shown: `s` symbols, `n` numbers, `r` result |
+| `#[show=sr]` | the stages shown: `s` symbols, `n` numbers, `r` result; capitals and `u` show more of a stage ([Stages in detail](#stages-in-detail)), as in `#[show=SNruU]` |
 | `#[box]` | box the last stage |
 | `#[emph]` | put the last stage in the emphasis style ([Styles by role](styles.md)) |
 | `#[passes=8]`, `#[passes=all]` | on a `for` or `while` line: how many passes are shown |
-| `#[factors=off]` | show this line's unit conversions as converted values, not factors (`factors=on` where the setting is off) |
-| `#[uncertainty=results]`, `#[uncertainty=all]`, `#[uncertainty=none]` | where this line's values have their ±: the result, every number, or none ([Uncertainty](uncertainty.md#showing-it)) |
-| `#[uncertainty=relative]`, `#[uncertainty=absolute]` | the ± as a percentage, or in the value's units; with the one above, `#[uncertainty=all uncertainty=relative]` |
+| `#[symbolic=steps]`, `#[numeric=values]`, `#[result=hide]` | what's shown of one stage, in words, leaving the others as they are ([In words](#in-words)) |
+| `#[factors=off]`, `#[factors=on]` | whether this line's unit conversions are shown as factors, whatever else it says |
+| `#[uncertainty=hide]`, `#[uncertainty=result,details]` | where this line's uncertainties are shown: nowhere, or any of `terms`, `result` and `details` ([In words](#in-words)) |
+| `#[uncertainty=relative]`, `#[uncertainty=absolute]` | the ± as a percentage, or in the value's units ([Uncertainty](uncertainty.md#showing-it)) |
 | `#[uncertainty=off]`, `#[uncertainty=quick]`, `#[uncertainty=on]` | whether this line's uncertainties are calculated: none of them, all but the slow ones, or all ([Turning it off](uncertainty.md#turning-it-off)) |
 | `#[sigfigs=4]`, `#[sigfigs=auto]` | the significant figures of this line's values: a number, or each value's own from its uncertainty |
 | `#[eq:first-law]` | label the equation, which numbers it ([Equation labels](equations.md#equation-labels)) |
@@ -339,8 +343,61 @@ Qdot_kW = Qdot.to("kW")           #[factors=off emph]
 - **Markers combine** in one bracket, separated by spaces: `#[show=sr box]`.
 - **On a line of its own**, a marker applies to the statement below it, unless a blank line comes first.
 - **`hide` works on any statement.** `box`, `emph`, `show=` and `tex.` work on calculations and equations, and `passes=` on a loop. kiloJoule warns when a marker can't apply, and when it's in a cell without `%%kilojoule`.
-- **`show=` replaces the cell's display for its line,** with or without `--no-progression`.
+- **`show=` replaces the cell's display for its line,** with or without `--no-progression` or `--show`.
 - **A unit in brackets isn't a marker.** `# [kPa]` and `# [1/s]` are ordinary comments. A bracket with a word kiloJoule doesn't know, such as `#[bxo]`, is an ordinary comment too, with a warning.
+
+### Stages in detail
+
+The show letters say which stages a calculation shows, and how much of each.
+
+| Letters | What's shown |
+| --- | --- |
+| `s` | the symbolic line as written |
+| `S` | the symbolic steps behind a result that has them: a differential equation's solution in the solver's report ([The steps](solver.md#the-steps)), an integral's antiderivative between its limits ([An integral's steps](solver.md#an-integrals-steps)) |
+| `n` | the numbers substituted, each value shown converted to the units it's used in |
+| `N` | the numbers with each unit conversion as a factor equal to one, $\left(\frac{1\ \mathrm{kJ}}{1\ \mathrm{kPa \cdot m^3}}\right)$ ([Units](units.md)) |
+| `nu`, `Nu` | the numbers, each with its uncertainty ([Uncertainty](uncertainty.md#showing-it)) |
+| `r` | the result |
+| `ru` | the result with its uncertainty |
+| `U` | after the result, how its uncertainty is calculated from the uncertainties of the values on its line ([How it's propagated](uncertainty.md#how-its-propagated)) |
+
+A capital is a stage with what's behind it. A `u` goes right after the stage whose values it marks, so `SNuruU` reads: steps, numbers with factors and uncertainties, result with its uncertainty, then the uncertainty's calculation.
+
+The letters come from three places. The nearest one decides:
+
+1. a line's marker, `#[show=snru]`;
+2. its cell's flag, `%%kilojoule --show SNru`;
+3. the `display.show` setting, `SNr` unless you change it: `kj.setup(..., display={"show": "SNru"})`, or `show = "SNru"` in the `[display]` section of a `kilojoule.toml`.
+
+- **A line's letters replace the cell's and the setting's whole,** so `#[show=sr]` in a notebook set to `SNru` shows a result with no ±: write `#[show=sru]`.
+- **A differential equation's steps are in the solver's report,** not on a line. A lowercase `s` on the equation's line, or on one of its conditions' lines, leaves them out of the report, and a capital `S` on one puts them in where the cell or the setting leaves them out.
+- **`#[factors=off]` and `#[factors=on]`** decide a line's conversions whatever its letters or its `numeric=` say.
+- **Where there's nothing more to show,** a capital shows what the lowercase letter does, and a `u` or `U` adds nothing: an exact result has no uncertainty, and most lines have no symbolic steps.
+- **The setting's `ru` also shows the ±** on a value typed in and on one printed with `print`.
+
+#### In words
+
+Four keywords say the same things in words, one for each thing the letters control:
+
+| Keyword | Its words | The letters |
+| --- | --- | --- |
+| `symbolic` | `hide`, `line`, `steps` | no `s`, `s`, `S` |
+| `numeric` | `hide`, `values`, `factors` | no `n`, `n`, `N` |
+| `result` | `hide`, `show` | no `r`, `r` |
+| `uncertainty` | `hide`, or any of `terms`, `result` and `details`, separated by commas | no `u` or `U`; `nu`, `ru`, `U` |
+
+`#[show=SNruU]` and `#[symbolic=steps numeric=factors result=show uncertainty=result,details]` are the same.
+
+The difference is what's left unsaid. Letters say everything the line shows. A keyword says one thing and leaves the rest as the cell or the setting has it, so `#[uncertainty=hide]` takes the ± off one line and changes nothing else of it.
+
+They go in the same three places:
+
+1. a line's marker, `#[uncertainty=result]`. With letters on the same line, the keyword decides its own part: `#[show=sr uncertainty=result]` is `#[show=sru]`;
+2. its cell's flag, `%%kilojoule --numeric values --uncertainty result,details`;
+3. a setting, `display.symbolic`, `display.numeric`, `display.result` or `display.uncertainty`: `kj.setup(..., display={"uncertainty": "result"})`. These and `display.show` are one setting written two ways: changing either changes the other, and the last one set counts.
+
+- **`uncertainty=` also says how and whether:** `relative` or `absolute`, and `on`, `quick` or `off` ([Uncertainty](uncertainty.md#showing-it)), in the same list or in one of its own: `#[uncertainty=result,relative]`.
+- **A line shows one stage at least.** `#[hide]` shows nothing of it.
 
 The same brackets carry what a course needs: a number makes the line a rubric item, `#[3] Compressor work` ([Grading rubrics](rubrics.md)), and `#[student]` and `#[find]` say what the student version keeps and asks for ([Student versions](assignments.md)). They combine with the markers above: `#[3 show=r box] Compressor work`.
 
@@ -351,7 +408,7 @@ The same brackets carry what a course needs: a number makes the line a rubric it
 | Setting | What it changes | Default |
 | --- | --- | --- |
 | `display.significant_figures` | significant figures of the values shown | 5 |
-| `display.conversion_factors` | show unit conversions as factors equal to one | on |
+| `display.show` | the stages a calculation shows, and what of each ([Stages in detail](#stages-in-detail)) | `SNr` |
 | `display.loop_passes` | passes of a `for` loop shown | 5 |
 | `display.unknown_show` | stages of a line that has an unknown | `s` |
 | `display.multiplication_symbol` | what's written between the factors of a product | a centered dot |

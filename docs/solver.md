@@ -260,11 +260,16 @@ How to read them:
 
 The steps are worked out again from the equations as written, apart from the solve itself, and checked against the solver's solution with the values put in. When they can't be written, or don't give that solution, the report has the closed form alone, as it had before. That happens for a numeric solution, an equation with a property lookup or a library formula in it, a notebook name that reads as one of the steps' own (`C`, `C1`, `lambda`), and steps that take longer than `solver.time_limit`.
 
-`solver.steps` turns them off:
+The steps are the symbolic stage shown in detail, the `S` of the show letters ([Stages in detail](calculations.md#stages-in-detail)), which the `display.show` setting has as a capital. A lowercase `s` leaves them out and the report then gives the closed form alone:
 
 ```python
-kj.setup("thermo", solver={"enabled": True, "steps": False})
+%%kilojoule --solve
+m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)   #[show=s]
+T(t_0) == T_0
 ```
+
+- On one line, as above, it leaves out the steps of the equations solved with that line.
+- `%%kilojoule --show sNr` leaves them out for a cell, and `kj.setup(..., display={"show": "sNr"})` for a notebook. A line's `#[show=S]` then puts its own back.
 
 ### Systems
 
@@ -369,7 +374,7 @@ Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
 - A solved function in the integrand is written out with the notebook's names, from its [steps](#the-steps): `kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` after the cell above has $\left[ m\thinspace c_p \left(T_\infty - T_0\right) e^{-UA\thinspace t/(m\thinspace c_p)} \right]_ {t_0}^{t_1}$.
 - A limit that is 0 is written as 0 once it's put in, as `t_0` is above.
 - In an equation the solver solves, such as `Q == kj.Integral(q, (t, t_0, t_x))` for `t_x`, the report has each integral's rows and then, where SymPy can solve what they come to and gets the solver's value, the unknown's expression: $t_x = \tau \left(\ln\left(q_0\thinspace\tau\right) - \ln\left(q_0\thinspace\tau - Q\right)\right)$. The report's first line still says how the solver itself found the value.
-- An integral that is part of a longer right side, or one SymPy finds no antiderivative for, is shown as before. `solver.steps` turns these rows off too.
+- An integral that is part of a longer right side, or one SymPy finds no antiderivative for, is shown as the integral with its values. So is one whose line shows its symbolic stage with a lowercase `s`, `#[show=snr]` ([Stages in detail](calculations.md#stages-in-detail)).
 
 ## In plain Python
 

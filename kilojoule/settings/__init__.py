@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
 from . import _toml
-from .._params import (AUTO_SECTIONS, CONFIG_FILE, DEFINITION_SECTIONS, PROFILE_ONLY_SECTIONS, TOOL_SECTIONS,
+from .._params import (_show_keys, AUTO_SECTIONS, CONFIG_FILE, DEFINITION_SECTIONS, PROFILE_ONLY_SECTIONS, TOOL_SECTIONS,
                       ParameterError, config_dir, definition_files, params)
 
 __all__ = ["files", "check", "schema", "complete", "hover", "template", "SettingsFile", "Finding", "FILES"]
@@ -718,10 +718,13 @@ def applied(arguments: tuple[str, ...], options: dict[str, str]) -> List[Applied
 
     result = []
     for key, value in params.changed().items():
-        source, file, above = next(((s, f, a) for s, keys, f, a in sources if key in keys), ("", None, ()))
+        # what calculations show can be set in words too: display.uncertainty = "result"
+        spellings = (key, *_show_keys()) if key == "display.show" else (key,)
+        source, file, above, written = next(((s, f, a, k) for s, keys, f, a in sources for k in spellings if k in keys),
+                                            ("", None, (), key))
         section = key.partition(".")[0]
         doc = params._parameters[key].doc if key in params._parameters else _SECTIONS[section].doc
-        result.append(Applied(key, toml_text(value), doc, source, _line_of(file, above, key) if file else None))
+        result.append(Applied(key, toml_text(value), doc, source, _line_of(file, above, written) if file else None))
     return result
 
 
@@ -1033,7 +1036,8 @@ _OWN = """\
 [display]
 # significant_figures = 4        # of values in %%kilojoule cells; "auto": each to its last certain digit
 # table_significant_figures = 4  # of the tables of states
-# uncertainty = "results"        # show each result's uncertainty: "none", "results" or "all"
+# uncertainty = "result"         # show uncertainties: "hide", or any of "terms,result,details"
+# show = "SNr"                   # the stages of a calculation, in letters (docs/calculations.md)
 # uncertainty_form = "relative"  # as a percentage: "absolute" or "relative"
 
 [styles]

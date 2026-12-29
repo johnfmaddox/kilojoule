@@ -222,18 +222,25 @@ def text_sides(text: str) -> tuple:
 
 
 def letters(show: str) -> str:
-    """`show` (``s`` and ``n``, any order), checked, in stage order
+    """`show` (``s`` and ``n``, any order), checked, in stage order. A
+    capital N (unit conversions as factors) and a u after the n (the
+    values with their uncertainty) are read as the n they go with.
 
     :raises ValueError: for anything else, ``r`` included: an equation
         has no result
     """
-    low = str(show).strip().lower()
-    if not low or not set(low) <= set(LETTERS):
+    from ..rubric._markers import parse_show
+
+    try:
+        stages, details, _ = parse_show(show)
+    except ValueError:
+        stages, details = "r", ""
+    if "r" in stages or "u" in details:
         raise ValueError(
             f"show={show!r}: an equation is shown with the letters s (symbolic) and n "
             "(known values substituted), e.g. 'sn'; it has no result (r)"
         )
-    return "".join(c for c in LETTERS if c in low)
+    return stages
 
 
 def parse_sides(sides: Sequence[str]) -> tuple:

@@ -445,7 +445,7 @@ class Renderer:
             return unknowns.value_latex(outcome.value, display.significant_figures)
         try:
             # a value substituted into the line, unless it's the line's own (its target, or a value
-            # that is the whole right side): display.uncertainty = "results" shows only those with a ±
+            # that is the whole right side): the show letters' nu puts a ± on it, and ru on the line's own
             with display.as_operand(not (self._not_known or self.as_result)):
                 text = display.numeric_to_string(outcome.value, absolute=not shown)
         except (NameError, SyntaxError):
@@ -2071,7 +2071,7 @@ def assemble_equation(lhs_symbolic: str, mid_symbolic: str, rhs: Rendered, lhs_n
     from .. import display
 
     if not stages:
-        stages = "snr" if progression else "sr"
+        stages = display.default_stages(progression)
     forms, previous = [], None
     for letter, text in (("s", rhs.symbolic), ("n", rhs.numeric), ("r", lhs_numeric)):
         squeezed = text.replace(" ", "")

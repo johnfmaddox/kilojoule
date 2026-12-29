@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     from .solver import Block, Relation
     from .unknowns import Registry
 
-__all__ = ["Derivation", "Form", "NotWritten", "equation_steps", "function_steps", "integral_stages", "integral_steps",
+__all__ = ["Derivation", "Form", "NotWritten", "equation_steps", "expressions_latex", "function_steps", "integral_stages", "integral_steps",
            "latex_rows"]
 
 
@@ -96,10 +96,43 @@ class Derivation:
 # ---------------------------------------------------------------- reading
 
 
+def _in_base(value):
+    """`value`, a quantity, in base SI units, a substance's mass in its
+    kilograms: the registry's base unit for it is the gram (``g_water``),
+    which would put a factor of 1000 into what's read with symbols"""
+    from ..units import ureg
+
+    base = value.to_base_units()
+    units = base.units
+    for name, power in dict(units._units).items():
+        if name.startswith("gram_"):
+            units = units*(ureg.Unit("kilo" + name)/ureg.Unit(name))**power
+    return base if units == base.units else base.to(units)
+
+
 def _base_units(units):
     from ..units import Quantity
 
-    return Quantity(1, units).to_base_units().units
+    return _in_base(Quantity(1, units)).units
+
+
+def _sides_in_base(lhs, rhs) -> tuple:
+    """The magnitudes of an equation's sides in the same units, the left
+    side's in base units (:func:`_in_base`); a bare 0 has the other side's"""
+    from ..units import Quantity
+    from . import solver
+
+    lhs = lhs.quantity() if isinstance(lhs, _calculus.SolvedFunction) else lhs
+    rhs = rhs.quantity() if isinstance(rhs, _calculus.SolvedFunction) else rhs
+    if not hasattr(lhs, "units") and not hasattr(rhs, "units"):
+        return lhs, rhs
+    if solver._is_zero(rhs):
+        return _in_base(lhs).magnitude, 0
+    if solver._is_zero(lhs):
+        return 0, _in_base(rhs).magnitude
+    a = _in_base(lhs) if hasattr(lhs, "units") else Quantity(lhs, "")
+    b = rhs if hasattr(rhs, "units") else Quantity(rhs, "")
+    return a.magnitude, b.to(a.units).magnitude
 
 
 def _real(value):
@@ -179,7 +212,7 @@ class _Reading:
             number = _real(value.magnitude)
             if number is None:
                 return value
-            base = value.to_base_units()
+            base = _in_base(value)
             return Quantity(self.symbol(name, float(base.magnitude)), base.units)
         if isinstance(value, (bool, numbers.Integral)):
             return value
@@ -231,7 +264,7 @@ class _Reading:
             raise NotWritten("not an equation of two sides")
         bindings, trials = self.bound(rel)
         lhs, rhs = solver.evaluate_codes(rel.codes(), bindings, self.namespace, self.known, trials, rel.vectors)
-        a, b = solver._magnitudes(lhs, rhs)
+        a, b = _sides_in_base(lhs, rhs)
         return _clean(sympy.sympify(a)), _clean(sympy.sympify(b))
 
     @contextlib.contextmanager
@@ -641,12 +674,12 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
     solved = {name: values[name] for name, _, _ in parts}
     variable = solved[parts[0][0]].variable
     variable_units = getattr(variable, "units", None)
-    unit = float(Quantity(1, variable_units).to_base_units().magnitude) if variable_units is not None else 1.0
+    unit = float(_in_base(Quantity(1, variable_units)).magnitude) if variable_units is not None else 1.0
 
     def value_at(name, point):
         at = point/unit
         found = solved[name](Quantity(at, variable_units) if variable_units is not None else at)
-        return float(found.to_base_units().magnitude) if hasattr(found, "to_base_units") else float(found)
+        return float(_in_base(found).magnitude) if hasattr(found, "to_base_units") else float(found)
 
     def work():
         rows = []
@@ -731,7 +764,7 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
                     continue
                 try:
                     if not all(_close(numbers[s],
-                                      float(values[reading.unknowns[s]].to_base_units().magnitude))
+                                      float(_in_base(values[reading.unknowns[s]]).magnitude))
                                for s in scalars):
                         continue
                     compared = 0
@@ -847,7 +880,7 @@ def integral_steps(node: ast.Call, namespace: dict[str, Any], value: Quantity | 
         raise NotWritten(f"it couldn't be read with symbols: {error}") from None
     if not integrand.free_symbols - {x} and not (a.free_symbols | b.free_symbols):
         raise NotWritten("nothing in it has a name")
-    wanted = float(value.to_base_units().magnitude) if hasattr(value, "to_base_units") else float(value)
+    wanted = float(_in_base(value).magnitude) if hasattr(value, "to_base_units") else float(value)
 
     def work():
         antiderivative = sympy.integrate(integrand, x)
@@ -875,7 +908,7 @@ def integral_steps(node: ast.Call, namespace: dict[str, Any], value: Quantity | 
 def _base_magnitude(value):
     if isinstance(value, _calculus.SolvedFunction):
         value = value.quantity()
-    return value.to_base_units().magnitude if hasattr(value, "to_base_units") else value
+    return _in_base(value).magnitude if hasattr(value, "to_base_units") else value
 
 
 # ---------------------------------------------------------------- writing
@@ -1043,6 +1076,20 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
         lines.append(line)
         lines.extend(f"    &= {text(more)}" for more in row.chain)
     return lines
+
+
+def expressions_latex(expressions: list, names: dict, name_latex: Callable, mul_symbol: str = "dot",
+                      d: str = "\\mathrm{d}", significant_figures: int = 5) -> list:
+    """Each of `expressions` as LaTeX, written as a step's side is
+
+    :param names: symbol -> the name it stands for
+    :param name_latex: a name's LaTeX, in its style
+    """
+    import sympy
+
+    rows = latex_rows(Derivation([Row(sympy.Integer(0), expression) for expression in expressions], names),
+                      name_latex, mul_symbol, d, significant_figures)
+    return [row.split("&= ", 1)[1] for row in rows]
 
 
 def _zero_limits(values, others, limits) -> dict:

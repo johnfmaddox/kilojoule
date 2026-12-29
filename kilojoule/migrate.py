@@ -252,7 +252,8 @@ def repeat_to_for(source: str) -> Optional[str]:
 #: the cell magic's long flags, which it also takes shortened (``--comm``)
 MAGIC_LONG_FLAGS = (
     "--comments", "--no-comments", "--progression", "--no-progression", "--verbose", "--not-verbose",
-    "--passes", "--strict", "--solve", "--no-solve", "--rubric", "--uncertainty", "--no-uncertainty",
+    "--passes", "--strict", "--solve", "--no-solve", "--rubric", "--show", "--symbolic", "--numeric", "--result",
+    "--uncertainty", "--no-uncertainty",
 )
 #: its short flags, which take no value and can be written together (``-cP``)
 MAGIC_SHORT_FLAGS = "cCpPvV"
@@ -299,7 +300,7 @@ def deprecated_flags(magic_line: str) -> tuple:
                 k += 1
                 value = words[k]
             passes = value
-        elif flag == "--rubric" and value is None and k + 1 < len(words):
+        elif flag in ("--rubric", "--show") and value is None and k + 1 < len(words):
             others += [word, words[k + 1]]  # its value is a word of its own
             k += 1
         elif flag is None and _SHORT_FLAGS.fullmatch(word):

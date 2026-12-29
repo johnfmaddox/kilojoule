@@ -60,7 +60,7 @@ Arithmetic carries the uncertainty by the usual first-order rules, the ones Pint
 The examples on this page show each result's uncertainty, which one setting turns on ([Showing it](#showing-it)):
 
 ```python
-kj.params["display.uncertainty"] = "results"
+kj.params["display.show"] = "SNru"
 ```
 
 ```python
@@ -154,25 +154,39 @@ print(J_2(Quantity(1.50, "")).uncertainty)
 
 ## Showing it
 
-Three settings say what's shown. They're display settings, so they go in `kj.setup(display={...})`, `kj.params`, a profile, or the `[display]` section of your own `kilojoule.toml`.
+Where the ± is shown is in the show letters ([Stages in detail](calculations.md#stages-in-detail)), with a `u` after the stage whose values have it:
+
+| Letters | What's shown |
+| --- | --- |
+| `SNr` (the default) | no uncertainty |
+| `SNru` | the ± on each result: a calculation's, and a value typed in or printed |
+| `SNuru` | the ± on the values substituted into a calculation too |
+| `SNruU` | the ± on each result, then how it's calculated from the uncertainties of the values on its line ([How it's propagated](#how-its-propagated)) |
+
+The three are separate: `nu`, `ru` and `U` can each be there or not. The letters are a line's `#[show=snru]`, a cell's `%%kilojoule --show SNru`, or the `display.show` setting, in `kj.setup(display={"show": "SNru"})`, `kj.params`, a profile, or the `[display]` section of your own `kilojoule.toml`. The nearest one decides, so a line with letters of its own and no `u` shows no ±.
+
+The keyword `uncertainty` says the same in words, and leaves the rest of what a line shows as it is ([In words](calculations.md#in-words)): `hide`, or any of `terms` (`nu`), `result` (`ru`) and `details` (`U`), separated by commas.
+
+| Where | In letters | In words |
+| --- | --- | --- |
+| a line | `#[show=SNruU]` | `#[uncertainty=result,details]` |
+| a cell | `%%kilojoule --show SNruU` | `%%kilojoule --uncertainty result,details` |
+| a notebook | `display={"show": "SNruU"}` | `display={"uncertainty": "result,details"}` |
+
+Three more display settings say how it's written:
 
 | Setting | Values | What it does |
 | --- | --- | --- |
-| `display.uncertainty` | `"none"` (default), `"results"`, `"all"` | where the ± is shown: nowhere; on a value typed in and on a calculation's result; or on every number, the ones substituted into a calculation too |
 | `display.uncertainty_form` | `"absolute"` (default), `"relative"` | (2.50 ± 0.01) m, or 2.50 m ± 0.40 % |
 | `display.uncertainty_digits` | `1` (default), `2` | significant digits of the uncertainty; the value is rounded to the same place |
 | `display.significant_figures` | `"auto"` (default), or 1 to 15 | `"auto"` shows a value to its last certain digit, whether or not the ± is shown, and an exact value with 5 figures; a number shows every value with that many |
 
-One cell with each setting, and last with the uncertainty set as the value is ([The style](#the-style)):
-
-![The same three lines shown with no uncertainty, with each result's, with every number's, as percentages, and without the gray, small style](_static/guides/uncertainty-shown.png)
-
-A line's [marker](calculations.md#markers) says otherwise for that line: `#[uncertainty=none]`, `#[uncertainty=results]`, `#[uncertainty=all]`, `#[uncertainty=absolute]`, `#[uncertainty=relative]` (one of each kind can go together), and `#[sigfigs=4]` or `#[sigfigs=auto]`.
+A line's [marker](calculations.md#markers) says how its own values are written: `#[uncertainty=relative]` or `#[uncertainty=absolute]`, and `#[sigfigs=4]` or `#[sigfigs=auto]`. `#[uncertainty=relative]` on a line that shows no ± shows its result's.
 
 With nothing set, a calculation shows each value to its last certain digit and no more:
 
 ```python
-kj.params["display.uncertainty"] = "none"       # the default
+kj.params["display.show"] = "SNr"       # the default
 ```
 
 ```python
@@ -190,11 +204,28 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 > $$
 <!-- kj:end -->
 
+With the ± on the result:
+
+```python
+%%kilojoule
+q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC"))/Quantity(0.250, "m")  #[show=snru]
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }  = \left(53.3\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.9}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
 With every number's uncertainty, in percent:
 
 ```python
 %%kilojoule
-q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC"))/Quantity(0.250, "m")  #[uncertainty=all uncertainty=relative]
+q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC"))/Quantity(0.250, "m")  #[show=snuru uncertainty=relative]
 ```
 
 <!-- kj:output -->
@@ -253,12 +284,130 @@ kj.setup("heat transfer", display={"significant_figures": 5}, styles={"uncertain
 
 A heat rate of 442.46 W ± 100 W is then $4{\color{gray}{42.46}}\ \mathrm{W}$, and an exact value is unchanged. The tables of states do the same. The style is none by default, and with `"auto"` figures there are no such digits to style.
 
+### How it's propagated
+
+A capital `U` in a line's show letters ([Stages in detail](calculations.md#stages-in-detail)) writes out, after the result, how its uncertainty is calculated from the uncertainties of the values on its line:
+
+```python
+%%kilojoule
+k_b = Quantity(0.72, "W/m/K")
+L_b = Quantity(0.250, "m")
+T_hot = Quantity(22.5, "degC")
+T_cold = Quantity(4.0, "degC")
+q_b = k_b*(T_hot - T_cold)/L_b   #[show=snruU]
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   k_{b} &=  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   L_{b} &=  0.250\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{\mathrm{hot}} &=  22.5\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{\mathrm{cold}} &=  4.0\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   q_{b} &=  \frac{  k_{b}  \cdot  \left(  T_{\mathrm{hot}} - T_{\mathrm{cold}}  \right)  }{ L_{b} } \\
+>     &= \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }\\
+>     &= \left(53.3\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.9}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\\
+>   u_{q_{b}} &= \Big[ \left( \frac{\partial q_{b}}{\partial k_{b}}\thinspace u_{k_{b}} \right)^{2} + \left( \frac{\partial q_{b}}{\partial T_{\mathrm{hot}}}\thinspace u_{T_{\mathrm{hot}}} \right)^{2} + \left( \frac{\partial q_{b}}{\partial T_{\mathrm{cold}}}\thinspace u_{T_{\mathrm{cold}}} \right)^{2} \\
+>     &\qquad + \left( \frac{\partial q_{b}}{\partial L_{b}}\thinspace u_{L_{b}} \right)^{2} \Big]^{1/2}\\
+>     &= \Big[ \left( \frac{T_{\mathrm{hot}} - T_{\mathrm{cold}}}{L_{b}} \cdot u_{k_{b}} \right)^{2} + \left( \frac{k_{b}}{L_{b}} \cdot u_{T_{\mathrm{hot}}} \right)^{2} + \left( - \frac{k_{b}}{L_{b}} \cdot u_{T_{\mathrm{cold}}} \right)^{2} \\
+>     &\qquad + \left( - \frac{k_{b} \cdot \left(T_{\mathrm{hot}} - T_{\mathrm{cold}}\right)}{L_{b}^{2}} \cdot u_{L_{b}} \right)^{2} \Big]^{1/2}\\
+>     &= \Big[ \left( 74\ \frac{\mathrm{K}}{\mathrm{m}} \cdot 0.01\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)} \right)^{2} + \left( 2.88\ \frac{\mathrm{W}}{\left(\mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}^{2}\right)} \cdot 0.1\ \mathrm{\Delta {}^{\circ}C} \right)^{2} \\
+>     &\qquad + \left( -2.88\ \frac{\mathrm{W}}{\left(\mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}^{2}\right)} \cdot 0.1\ \mathrm{\Delta {}^{\circ}C} \right)^{2} + \left( -213\ \frac{\mathrm{W}}{\mathrm{m}^{3}} \cdot 0.001\ \mathrm{m} \right)^{2} \Big]^{1/2}\\
+>     &= 0.9\ \frac{\mathrm{W}}{\mathrm{m}^{2}}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+After the result come four forms of one formula:
+
+1. **The formula,** with each partial derivative named. $u_k$ is the uncertainty of $k$.
+2. **The partial derivatives written out,** in the line's own names.
+3. **The numbers:** each derivative's value, with its units, times the uncertainty of its input.
+4. **The uncertainty,** as the ± writes it.
+
+What goes into it:
+
+- **The inputs are the names and table entries the line reads** that have an uncertainty, each with the uncertainty it has by then, whatever that came from. The formula is for one line: `uncertainty_budget()` follows a value's uncertainty back through every line to its causes.
+- **Something uncertain on the line itself has a term of its own:** a number typed in the line, or the source of a property looked up on it, as in $u_{\mu,\thinspace\text{viscosity of water}}$.
+- **Two inputs that share a cause have their covariance,** $2\thinspace\frac{\partial f}{\partial a}\frac{\partial f}{\partial b}\thinspace u(a, b)$. Two enthalpies from one equation of state are off the same way, so their difference is better known than the two uncertainties added in quadrature say:
+
+```python
+%%kilojoule
+water = kj.realfluid.Properties("Water")   #[hide]
+p_sat = Quantity(200, "kPa")
+h_vapor = water.h(p=p_sat, x=1)   #[show=sr]
+h_liquid = water.h(p=p_sat, x=0)   #[show=sr]
+h_evap = h_vapor - h_liquid   #[show=sruU]
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   p_{\mathrm{sat}} &=  200\ \mathrm{kPa} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{\mathrm{vapor}} &=  \underset{ \mathrm{water} }{ h }\left( p = p_{\mathrm{sat}}, x = 1 \right)  = 2.706\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{\mathrm{liquid}} &=  \underset{ \mathrm{water} }{ h }\left( p = p_{\mathrm{sat}}, x = 0 \right)  = 5.05\times 10^{5}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{\mathrm{evap}} &=   h_{\mathrm{vapor}} - h_{\mathrm{liquid}}   = \left(2.202\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.004}}}\right)\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \\
+>   u_{h_{\mathrm{evap}}} &= \Big[ \left( \frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{vapor}}}\thinspace u_{h_{\mathrm{vapor}}} \right)^{2} + \left( \frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{liquid}}}\thinspace u_{h_{\mathrm{liquid}}} \right)^{2} + 2\thinspace\frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{vapor}}}\thinspace\frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{liquid}}}\thinspace u\left( h_{\mathrm{vapor}},\thinspace h_{\mathrm{liquid}} \right) \Big]^{1/2}\\
+>     &= \Big[ \left( u_{h_{\mathrm{vapor}}} \right)^{2} + \left( -u_{h_{\mathrm{liquid}}} \right)^{2} - 2 \cdot u\left( h_{\mathrm{vapor}},\thinspace h_{\mathrm{liquid}} \right) \Big]^{1/2}\\
+>     &= \Big[ \left( 5400\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \right)^{2} + \left( -1 \cdot 1000\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \right)^{2} \\
+>     &\qquad + 2 \cdot 1 \cdot \left( -1 \right) \cdot 5.5\times 10^{6}\ \frac{\mathrm{J}^{2}}{\mathrm{kg}_{\mathrm{w}}^{2}} \Big]^{1/2}\\
+>     &= 4\times 10^{3}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **The derivatives are written out where the line can be read with a symbol for each name:** arithmetic and the functions kiloJoule knows. A property lookup, or a formula from the library, leaves that form out and keeps the other three.
+- **Each number is found the way every calculation's uncertainty is** ([How it's carried](#how-its-carried)), so the terms add up to the uncertainty the result already has.
+- **Up to three terms are under a root sign.** More are in brackets raised to the one-half, over as many lines as they need.
+- **An exact result, an array, and a value typed in** have nothing written out. Neither does a value the solver finds, nor an `==` line.
+
+`%%kilojoule --show SNruU` writes it out for every line of a cell, and `kj.setup(..., display={"show": "SNruU"})` for a notebook. With no `u` after the `r`, as in `#[show=snrU]`, the calculation follows a result shown without its ±.
+
 ## Properties
 
 A value from a property object has the uncertainty its source reports: the paper behind the equation of state, the correlation or the table. Where the source states none, kiloJoule uses an estimate of its own and says so.
 
 ```python
-kj.params.update(display={"uncertainty": "results", "uncertainty_form": "relative"})
+kj.params.update(display={"show": "SNru", "uncertainty_form": "relative"})
 ```
 
 ```python
@@ -801,6 +950,8 @@ print(A.uncertainty, "|", A.relative_uncertainty, "|", A.is_exact, "|", A.magnit
 | `x.exact()` | the same value with none |
 | `x.plus_minus(u)` | the same value with the uncertainty `u`, in place of any it had |
 | `x.uncertainty_budget()` | what it comes from |
+| `#[show=snru]` | on a line of a `%%kilojoule` cell: its result with the ± |
+| `#[show=snruU]` | and then how the result's uncertainty is calculated from its inputs' |
 | `x.magnitude` | the number, as always: a plain `float` |
 
 ## Turning it off
@@ -818,7 +969,7 @@ Each level can be turned back on inside one that's off: `%%kilojoule --uncertain
 
 ```python
 %%kilojoule
-#[uncertainty=results]
+#[uncertainty=result]
 L_wall = Quantity(2.50, "m")
 W_wall = Quantity(0.5, "m")  #[uncertainty=off]
 A_wall = L_wall*W_wall
@@ -848,7 +999,7 @@ A_wall = L_wall*W_wall
 > $$
 <!-- kj:end -->
 
-`#[uncertainty=off]` is not `#[uncertainty=none]`: `none` hides the ± of a line whose uncertainty is still calculated and carried on, and `off` doesn't calculate it.
+`#[uncertainty=off]` is not `#[uncertainty=hide]`: `hide` takes the ± off a line whose uncertainty is still calculated and carried on, and `off` doesn't calculate it.
 
 ### The ones that take time
 

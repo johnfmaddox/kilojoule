@@ -193,6 +193,37 @@ def _words(value):
     return frozenset(words)
 
 
+@_takes(type="string", examples=["SNr", "SNru", "SNuru", "SNruU", "snr", "sr"])
+def _show_letters(value):
+    """Show letters, written in stage order"""
+    from kilojoule.rubric._markers import canonical_show
+
+    try:
+        return canonical_show(value)
+    except ValueError as error:
+        raise ParameterError(str(error).partition(": ")[2]) from None
+
+
+@_takes(type=["string", "array"], items={"enum": ["terms", "result", "details"]},
+        examples=["hide", "result", "result,details", "terms,result,details"])
+def _uncertainty_places(value):
+    """Where uncertainties are shown: words separated by commas, or a list
+    of them"""
+    from kilojoule.rubric._markers import parse_uncertainty, uncertainty_text
+
+    try:
+        places, form, level = parse_uncertainty(value if isinstance(value, str) else ",".join(value))
+    except (TypeError, ValueError):
+        places = form = level = None
+    if form or level:
+        raise ParameterError(f"is where uncertainties are shown, not {value!r}: how they're written is "
+                             "display.uncertainty_form, and whether they're calculated uncertainty.track")
+    if places is None:
+        raise ParameterError(f"must be 'hide', or any of 'terms', 'result' and 'details' separated by commas, "
+                             f"not {value!r}")
+    return uncertainty_text(places)
+
+
 @_takes(type="string", examples=["s", "n", "r", "sn", "sr", "snr"])
 def _rubric_letters(value):
     if value is None:
@@ -273,8 +304,6 @@ def _shortcuts(value):
     return {shortcut: name for shortcut, name in checked.items() if name is not None}
 
 
-#: ``display.uncertainty``'s values
-UNCERTAINTY_SHOWN = ("none", "results", "all")
 #: ``display.uncertainty_form``'s values
 UNCERTAINTY_FORMS = ("absolute", "relative")
 
@@ -379,6 +408,45 @@ def _not_one_of(value, choices):
 
 
 # ---------------------------------------------------- where values live
+
+
+def _show_keys():
+    """The settings that say in words what ``display.show`` says in
+    letters, by the stage each is about"""
+    from kilojoule.rubric._markers import SHOW_WORDS
+
+    return {f"display.{stage}": stage for stage in (*SHOW_WORDS, "uncertainty")}
+
+
+def _show_with(letters, words):
+    """Show `letters` with what `words` (stage: word) say in place of what
+    they say of it"""
+    from kilojoule.rubric._markers import parse_show, parse_uncertainty, with_words, written_show
+
+    if "uncertainty" in words:
+        words = {**words, "uncertainty": parse_uncertainty(words["uncertainty"])[0]}
+    shown = with_words(parse_show(letters), words)
+    if not shown.stages:
+        raise ParameterError("display.symbolic, display.numeric and display.result can't all be 'hide': a "
+                             "calculation shows one of them at least (#[hide] on a line shows nothing of it)")
+    return written_show(*shown)
+
+
+def _show_word(stage):
+    """read and write functions for one stage of ``display.show``, in
+    words: the letters are where it's kept, so the two always agree"""
+    def read():
+        from kilojoule import display
+        from kilojoule.rubric._markers import parse_show, show_words
+
+        return show_words(parse_show(display.show_letters))[stage]
+
+    def write(value):
+        from kilojoule import display
+
+        display.show_letters = _show_with(display.show_letters, {stage: value})
+
+    return read, write
 
 
 def _attribute(module, name, in_place=False):
@@ -494,12 +562,6 @@ def _parameters():
             "exact one with 5; a number, 1 to 15, shows every value with that many; a line's "
             "#[sigfigs=...] says otherwise",
             _figures_store()),
-        "display.uncertainty": _Parameter(
-            "none", _choice(*UNCERTAINTY_SHOWN),
-            "where a value is shown with its uncertainty: 'none', 'results' (a value typed in and a "
-            "calculation's result, not the values substituted into it) or 'all'; a line's "
-            "#[uncertainty=...] says otherwise",
-            _attribute("kilojoule.display", "uncertainty")),
         "display.uncertainty_form": _Parameter(
             "absolute", _choice(*UNCERTAINTY_FORMS),
             "how an uncertainty is written: 'absolute', (2.50 ± 0.01) m, or 'relative', 2.50 m ± 0.4 %; "
@@ -525,6 +587,34 @@ def _parameters():
             5, _int_between(1, 10_000),
             "passes of a for loop %%kilojoule shows, unless the cell or loop says otherwise",
             _attribute("kilojoule.display", "DEFAULT_PASSES")),
+        "display.show": _Parameter(
+            "SNr", _show_letters,
+            "the stages a %%kilojoule calculation shows: s (symbolic), n (numbers substituted), r (result); "
+            "a capital S shows the symbolic steps of a differential equation's solution or an integral, and "
+            "a capital N unit conversions as factors equal to one, (1 kJ / 1 kPa*m^3); a u after n or r "
+            "shows that stage's values with their uncertainty (nu: the values substituted, ru: the result, "
+            "and a value printed or typed in), and U how the result's uncertainty is calculated from its "
+            "inputs', as in 'SNruU'; a cell's --show or a line's #[show=...] says otherwise, and a line's "
+            "#[factors=off] or #[factors=on] for its conversions",
+            _attribute("kilojoule.display", "show_letters")),
+        "display.symbolic": _Parameter(
+            "steps", _choice("hide", "line", "steps"),
+            "what a calculation shows of its symbolic stage, the s of display.show in words: 'hide', "
+            "'line' (as written) or 'steps' (with the steps of a differential equation's solution or an "
+            "integral)", _show_word("symbolic")),
+        "display.numeric": _Parameter(
+            "factors", _choice("hide", "values", "factors"),
+            "what a calculation shows of the numbers substituted, the n of display.show in words: 'hide', "
+            "'values' or 'factors' (with unit conversions as factors)", _show_word("numeric")),
+        "display.result": _Parameter(
+            "show", _choice("hide", "show"),
+            "whether a calculation shows its result, the r of display.show in words: 'hide' or 'show'",
+            _show_word("result")),
+        "display.uncertainty": _Parameter(
+            "hide", _uncertainty_places,
+            "where uncertainties are shown, the u and U of display.show in words: 'hide', or any of "
+            "'terms' (the values substituted), 'result' (and a value printed or typed in) and 'details' "
+            "(how the result's is calculated), as in 'result,details'", _show_word("uncertainty")),
         "display.unknown_show": _Parameter(
             "s", _rubric_letters,
             "how a %%kilojoule line that uses an unknown is shown (s, n, r letters), unless its "
@@ -555,11 +645,6 @@ def _parameters():
             "how closely the sides of a %%kilojoule `lhs == rhs` statement must agree to be checked: "
             "the largest fraction of the largest term on any side they may differ by",
             _attribute("kilojoule.display", "check_tolerance")),
-        "display.conversion_factors": _Parameter(
-            True, _boolean,
-            "show unit conversions in a calculation's substituted form as factors equal to one, "
-            "(1 kJ / 1 kPa*m^3), unless its #[factors=off] or #[factors=on] says otherwise",
-            _attribute("kilojoule.display", "conversion_factors")),
         "display.rubric": _Parameter(
             None, _rubric_letters,
             "how marked calculations appear in the rubric (s, n, r letters), or None to match each cell",
@@ -622,13 +707,6 @@ def _parameters():
             "them values: 'in place' draws it again where it is, in an earlier cell's output too; "
             "'in report' leaves it as first shown and draws it, with the values, after the report "
             "of what was solved"),
-        "solver.steps": _Parameter(
-            True, _boolean,
-            "whether a differential equation solved symbolically, or an integral, is shown with the "
-            "steps of its solution in symbols: the integrations or the separated variables, the general "
-            "solution, each condition with it, the constants, and an integral's antiderivative between "
-            "its limits",
-            _attribute("kilojoule._showcalc.solver", "show_steps")),
         "solver.variables": _Parameter(
             lambda: dict(DEFAULT_VARIABLE_UNITS), _variable_units,
             "the units of an independent variable a %%kilojoule call form makes (T(t), q(r=R_o)) "
@@ -952,11 +1030,14 @@ class Parameters:
     def changed(self) -> dict[str, Any]:
         """The settings that differ from kiloJoule's own values
 
-        :returns: each changed setting's value, by name. The entries of a
+        :returns: each changed setting's value, by name, what calculations
+            show as ``display.show`` only. The entries of a
             section that takes your own are listed one by one, and an
             entry removed from kiloJoule's own is ``None``
         """
-        result = {key: self[key] for key in self._parameters if self[key] != self._default(key)}
+        # (what display.show says in letters isn't listed in words too)
+        result = {key: self[key] for key in self._parameters
+                  if key not in _show_keys() and self[key] != self._default(key)}
         for name, section in _SECTIONS.items():
             entries, defaults = self._entries(name), section.defaults()
             result.update({f"{name}.{k}": v for k, v in entries.items() if defaults.get(k) != v})
@@ -980,8 +1061,21 @@ class Parameters:
         # check everything before changing anything
         for key in flat:
             self._locate(key)
-        for key, value in flat.items():
+        for key, value in self._with_show(flat).items():
             self._write(key, value, merge=True)
+
+    def _with_show(self, flat):
+        """`flat` settings with those that say in words what
+        ``display.show`` says in letters put into its letters: together
+        they're one setting, whichever comes first"""
+        words = {stage: self._checked(key, self._parameters[key].check, flat[key])
+                 for key, stage in _show_keys().items() if key in flat}
+        if not words:
+            return flat
+        letters = flat.get("display.show", self["display.show"])
+        letters = self._checked("display.show", self._parameters["display.show"].check, letters)
+        rest = {key: value for key, value in flat.items() if key not in _show_keys()}
+        return {**rest, "display.show": _show_with(letters, words)}
 
     def reset(self, user_file: bool = True) -> Path | None:
         """Put every setting back to kiloJoule's own value, then apply the

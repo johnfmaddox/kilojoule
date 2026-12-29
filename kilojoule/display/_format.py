@@ -144,6 +144,9 @@ class FormatCalculation:
         source_code: str | None = None,
         input_lines: list[str] | None = None,
         show: str | None = None,
+        unknown_show: str | None = None,
+        stages: str | None = None,
+        details: str | None = None,
         box: bool = False,
         emph: bool = False,
         expand: bool = False,
@@ -170,6 +173,17 @@ class FormatCalculation:
             (symbolic), n (numbers substituted) and r (result), from a
             ``#[show=sr]`` marker; overrides `progression` (Default value =
             None)
+        :param unknown_show: the stages to show if the line uses an
+            unknown (Default value = None: `show`, or else the
+            ``display.unknown_show`` setting's)
+        :param stages: the stages the cell's calculations show, from its
+            ``--show``, for a line with no `show` of its own (Default value
+            = None: the ``display.show`` setting's)
+        :param details: what's shown in detail, as lowercase letters: ``s``
+            the symbolic steps of an integral, ``n`` unit conversions as
+            factors, ``u`` how the result's uncertainty is calculated from
+            its inputs' (Default value = None: the ``display.show``
+            setting's capitals)
         :param box: box the last stage shown, from a ``#[box]`` marker
             (Default value = False)
         :param emph: put the last stage shown in the ``emphasis`` style
@@ -181,7 +195,7 @@ class FormatCalculation:
             `rubric_parts` (Default value = None)
         :param factors: show unit conversions in the substituted form as
             factors, from a ``#[factors=on]`` or ``#[factors=off]`` marker,
-            or ``None`` for `conversion_factors` (Default value = None)
+            or ``None`` for what `details` says (Default value = None)
         :param raise_errors: if running the statement raises, display the
             equation so far and raise the error; with ``False``, keep it in
             `self.error` for the caller (Default value = True)
@@ -216,11 +230,15 @@ class FormatCalculation:
         self.source = source_code
         self.input_lines = input_lines
         self.show = show
+        self.unknown_show = unknown_show or show or _package.unknown_stages
+        self.stages = stages
+        self.details = _package.default_details() if details is None else details
         self.box = box
         self.emph = emph
         self.expand = expand
         self.tex = dict(tex or {})
-        self.factors = _package.conversion_factors if factors is None else factors
+        # as factors where the line says so; else where its numbers are shown in detail (N)
+        self.factors = _package.shows_factors(self.details) if factors is None else factors
         self.solver_source = solver_source or ast.unparse
         self.raise_errors = raise_errors
         self.error = None
@@ -253,7 +271,7 @@ class FormatCalculation:
         if typed is not None and _same_temperature(typed, value):
             return rhs.numeric
         shown = numeric_to_string(value)
-        stages = self.show or ("snr" if self.progression else "sr")
+        stages = self.show or self._default_stages()
         if not (self._shows_absolute and "n" in stages) or np.ndim(value.magnitude):
             # an array isn't repeated in K
             return shown
@@ -367,7 +385,7 @@ class FormatCalculation:
             lhs = Renderer(Evaluator(self.namespace), self.input_lines).target(node.targets[0])
             self.output_string = assemble_equation(
                 _unknowns.style(lhs.symbolic), "", rhs, "", self.progression, renderer.iscomplex,
-                stages=self.show, box=self.box, tex=self.tex, emph=self.emph)
+                stages=self.show or self._default_stages(), box=self.box, tex=self.tex, emph=self.emph)
             self.rubric_parts = {"lhs": lhs.symbolic, "mid": "", "symbolic": rhs.symbolic,
                                  "numeric": rhs.numeric, "result": "", "complex": bool(renderer.iscomplex),
                                  **self._tex_parts()}
@@ -405,13 +423,17 @@ class FormatCalculation:
             lhs_numeric,
             self.progression,
             self.iscomplex,
-            stages=self.show,
+            stages=self.show or self._default_stages(),
             box=self.box,
             tex=self.tex,
             emph=self.emph,
         )
         if self.expand and not error:
             self.output_string = _with_rows(self.output_string, self._expanded(evaluator, node.value, lhs.symbolic))
+        if "u" in self.details and not error:
+            # how the result's uncertainty comes from its inputs'
+            self.output_string = _with_rows(self.output_string, self._propagation(
+                evaluator, node.value, evaluator.outcome(node.targets[0]).value, lhs.symbolic))
         # each stage separately, so a rubric can show any subset of them
         # (see kilojoule.rubric)
         self.rubric_parts = {
@@ -432,6 +454,35 @@ class FormatCalculation:
                 _package.display(Markdown(self.output_string))
                 raise error
 
+    def _propagation(self, evaluator, value_node, result, target) -> list:
+        """The rows the show letters' U adds: how the uncertainty of
+        `result`, the value of `value_node`, comes from those of the
+        values the line reads (:mod:`kilojoule._showcalc.propagation`);
+        none for an exact result, an array, or a line with nothing
+        uncertain read by name"""
+        from .._showcalc import propagation
+
+        def value_of(part):
+            outcome = evaluator.outcome(part)
+            return outcome.value if outcome.ok else None
+
+        symbol = {"\\cdot": "dot", "\\times": "times"}.get(_package.multiplication_symbol.strip())
+        try:
+            found = propagation.propagation(value_node, self.namespace, result, value_of, _solver._timed)
+            return propagation.latex_rows(found, target.strip(), _solver.name_latex, symbol,
+                                          result_figures=_package.uncertainty_digits)
+        except propagation.NotShown as why:
+            logger.debug("the uncertainty of %s isn't written out: %s", ast.unparse(value_node), why)
+        except Exception:
+            # a fault in writing it out: the line is shown without it, and the cell goes on
+            logger.debug("the uncertainty of %s couldn't be written out", ast.unparse(value_node), exc_info=True)
+        return []
+
+    def _default_stages(self) -> str:
+        """The stages shown with no ``show=`` on the line: the cell's, else
+        the ``display.show`` setting's"""
+        return self.stages or _package.default_stages(self.progression)
+
     def _integral_steps(self, evaluator, value_node, rhs):
         """`rhs`, the rendered ``kj.Integral(f, (t, a, b))`` that
         `value_node` is, with the steps of working it out in symbols
@@ -439,7 +490,7 @@ class FormatCalculation:
         between the limits and what that comes to after the integral, and
         that with the values in place of the integral with them. ``None``
         if `value_node` isn't one, or the steps can't be written."""
-        if not _solver.show_steps or not isinstance(value_node, ast.Call):
+        if "s" not in self.details or not isinstance(value_node, ast.Call):
             return None
         function = evaluator.outcome(value_node.func)
         value = evaluator.outcome(value_node)
@@ -478,7 +529,7 @@ class FormatCalculation:
             names = _indices.order(self.indexed, self.namespace)
             target = self.namespace.get(self.indexed.value.id)
         rows = []
-        stages = self.show or ("snr" if self.progression else "sr")
+        stages = self.show or self._default_stages()
         for index, (symbolic, numeric) in _expansion(
                 [value_node], names, self.namespace, self.lenient, evaluator, self.input_node.lineno + 1):
             left, result = symbol, None
@@ -531,7 +582,7 @@ class FormatCalculation:
         lhs = renderer.target(node.targets[0]).symbolic
         self.output_string = assemble_equation(
             lhs, "", Rendered(text, text), "", self.progression, False,
-            stages=self.show or _package.unknown_stages, box=self.box, tex=self.tex, emph=self.emph)
+            stages=self.unknown_show, box=self.box, tex=self.tex, emph=self.emph)
         self.rubric_parts = {"lhs": lhs, "mid": "", "symbolic": text, "numeric": text, "result": "",
                              "complex": False, **self._tex_parts()}
 
@@ -599,7 +650,7 @@ class FormatCalculation:
             result,
             self.progression,
             self.iscomplex,
-            stages=self.show or _package.unknown_stages,
+            stages=self.unknown_show,
             box=self.box,
             tex=self.tex,
             emph=self.emph,
@@ -650,7 +701,7 @@ class FormatCalculation:
         self.declaration = True  # nothing to draw again once solved
         self.output_string = assemble_equation(
             targets[0], mid_symbolic, rhs, "", self.progression, False,
-            stages=self.show or _package.unknown_stages, box=self.box, tex=self.tex, emph=self.emph)
+            stages=self.unknown_show, box=self.box, tex=self.tex, emph=self.emph)
         self.rubric_parts = {"lhs": targets[0], "mid": mid_symbolic, "symbolic": rhs.symbolic,
                              "numeric": rhs.numeric, "result": "", "complex": False, **self._tex_parts()}
         return True
@@ -822,10 +873,11 @@ def _units_text(value):
     return text
 
 
-def _factors_option(options) -> bool:
+def _factors_option(options, details=None) -> bool:
     """Whether a statement with markers' `options` shows its unit
-    conversions as factors: its ``factors=`` marker, else
-    `conversion_factors`"""
+    conversions as factors: its ``factors=`` marker, else whether its
+    numbers are shown in detail, by `details` (the stages it shows in
+    detail) or else the ``display.show`` setting"""
     if options is not None and options.factors is not None:
         return options.factors
-    return _package.conversion_factors
+    return _package.shows_factors(details)

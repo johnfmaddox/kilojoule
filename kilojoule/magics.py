@@ -67,11 +67,13 @@ def _solve(text):
 
 
 def _uncertainty(text):
-    """``--uncertainty LEVEL``: on, quick or off"""
-    from ._uncertainty import LEVELS
+    """``--uncertainty WORDS``: ``result,details``, ``off``, ``quick,relative``"""
+    from .rubric._markers import parse_uncertainty
 
-    if text not in LEVELS:
-        raise ArgumentTypeError(f"--uncertainty takes no value, or one of {', '.join(LEVELS)}, not {text!r}")
+    try:
+        parse_uncertainty(text)
+    except ValueError as error:
+        raise ArgumentTypeError(str(error).replace("uncertainty= ", "--uncertainty ", 1)) from None
     return text
 
 
@@ -174,11 +176,13 @@ _ARGUMENTS = [
         nargs="?",
         const="on",
         type=_uncertainty,
-        metavar="LEVEL",
+        metavar="WORDS",
         help=(
-            "Calculate this cell's uncertainties, whatever the uncertainty.track setting says; "
-            "with a LEVEL: on (all of them), quick (all but the slow ones, such as a differential "
-            "equation's) or off"
+            "Calculate this cell's uncertainties, whatever the uncertainty.track setting says; or, with "
+            "WORDS separated by commas, any of: where they're shown, hide or some of terms (the values "
+            "substituted), result and details (how the result's is calculated); how they're written, "
+            "absolute or relative; and whether they're calculated, on (all of them), quick (all but the "
+            "slow ones, such as a differential equation's) or off. e.g. '--uncertainty result,details'"
         ),
     ),
     argument(
@@ -188,6 +192,43 @@ _ARGUMENTS = [
         action="store_const",
         const="off",
         help="Don't calculate uncertainties in this cell: what it calculates is exact",
+    ),
+    argument(
+        "--show",
+        dest="show",
+        default=None,
+        metavar="LETTERS",
+        help=(
+            "The stages this cell's calculations show, whatever the display.show setting says: "
+            "any of s (symbolic), n (numbers substituted), r (result). A capital S shows the "
+            "symbolic steps of a differential equation's solution or an integral, and a capital N "
+            "unit conversions as factors. A u after n or r shows that stage's values with their "
+            "uncertainty, and U how the result's uncertainty is calculated from its inputs', "
+            "e.g. '--show SNruU'. A line's #[show=...] still says otherwise for that line"
+        ),
+    ),
+    argument(
+        "--symbolic",
+        dest="symbolic_stage",
+        default=None,
+        choices=("hide", "line", "steps"),
+        help="What this cell shows of the symbolic stage, in place of the letters' s: nothing, the line as "
+             "written, or the steps of a differential equation's solution or an integral",
+    ),
+    argument(
+        "--numeric",
+        dest="numeric_stage",
+        default=None,
+        choices=("hide", "values", "factors"),
+        help="What this cell shows of the numbers substituted, in place of the letters' n: nothing, the "
+             "values, or the values with unit conversions as factors",
+    ),
+    argument(
+        "--result",
+        dest="result_stage",
+        default=None,
+        choices=("hide", "show"),
+        help="Whether this cell shows results, in place of the letters' r",
     ),
     argument(
         "--rubric",
@@ -291,7 +332,8 @@ class KilojouleMagics(Magics):
         A marker comment changes how one line of the cell is shown:
         ``#[hide]`` runs it without showing it, ``#[box]`` boxes the
         result, and ``#[show=sr]`` picks the stages shown (s symbolic, n
-        numbers substituted, r result), whatever ``-p``/``-P`` says. They
+        numbers substituted, r result), whatever ``-p``/``-P`` says. A
+        keyword changes one stage alone: ``#[uncertainty=result]``. They
         go at the end of the line or on the line above, and combine with a
         rubric marker: ``#[3 show=r box] Compressor power``. On a ``for``
         or ``while`` line, ``#[passes=8]`` or ``#[passes=all]`` sets how
@@ -345,6 +387,8 @@ class KilojouleMagics(Magics):
             args = parse_argstring(getattr(self, name), line)
             _warn_deprecated_flags(args, name)
             options = vars(args)
+            shown = {stage: options.pop(f"{stage}_stage") for stage in ("symbolic", "numeric", "result")}
+            options["shown"] = {stage: word for stage, word in shown.items() if word is not None}
             options["comments"] = bool(args.comments)
             Calculations(namespace=local_ns, input_string=cell, **options)
 

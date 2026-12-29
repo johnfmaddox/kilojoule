@@ -211,10 +211,22 @@ makes them with ``--write`` (docs/migrating.md).
   comparisons and conditional expressions are shown. They showed nothing,
   or their code.
 - Each unit conversion is a factor equal to one in the substituted form,
-  as on paper. ``#[factors=off]`` leaves them out of a line, and
-  ``display.conversion_factors`` out of a notebook.
+  as on paper. ``#[factors=off]`` leaves them out of a line, and a
+  lowercase n in the ``display.show`` setting (``"Snr"``) out of a
+  notebook.
 - Markers at the end of a line change how it's shown: ``#[hide]``,
   ``#[box]``, ``#[emph]``, ``#[show=sr]``.
+- The show letters say how much of each stage is shown. A capital ``S``
+  shows the symbolic steps of a differential equation's solution or of an
+  integral, and a capital ``N`` unit conversions as factors. A ``u`` after
+  ``n`` or ``r`` shows that stage's values with their uncertainty, and
+  ``U`` how the result's uncertainty is calculated from the uncertainties
+  of the values on its line: a formula with its partial derivatives,
+  written out and with numbers. The letters are a line's
+  ``#[show=SNruU]``, a cell's ``%%kilojoule --show``, or the
+  ``display.show`` setting, ``SNr`` to start with. Keywords say the same
+  in words, one stage at a time: ``symbolic=steps``, ``numeric=factors``,
+  ``result=hide``, ``uncertainty=result,details`` (docs/calculations.md).
 - ``t"The exit temperature {T[2]=} …"`` is text with live values, and
   ``kj.Text`` shows it from any cell.
 - Matrices, vectors, index notation and vector calculus

@@ -188,7 +188,7 @@ def test_the_solved_function_keeps_its_form_in_symbols():
 
 
 def test_the_setting_turns_the_steps_off():
-    params["solver.steps"] = False
+    params["display.show"] = "snr"
     namespace = _namespace()
     rows = _report(_run(MUG, namespace))
     assert len(rows) == 1 and rows[0].startswith(r"T\left( t \right) &= \left( 20.0 + 65.0")
@@ -241,7 +241,7 @@ def test_an_integral_of_a_solved_function_uses_its_form_in_symbols():
 
 
 def test_an_integral_with_no_steps_is_shown_as_before():
-    params["solver.steps"] = False
+    params["display.show"] = "snr"
     source = '''t = kj.Variable("min")
 Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
 '''

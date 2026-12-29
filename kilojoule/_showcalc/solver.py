@@ -184,6 +184,10 @@ class Relation:
     method: str | None = None
     """its line's ``#[solve=…]`` marker: how the equations solved with it
     are solved, rather than the cell's method"""
+    details: str | None = None
+    """the stages its line, or its cell, asks to show in detail (the
+    capitals of ``#[show=Snr]``, as lowercase letters); ``None`` if
+    neither says, and the ``display.show`` setting does"""
     op: str | None = None
     """for a limit, ``lhs op rhs``: ``"<"``,
     ``"<="``, ``">"`` or ``">="``; ``None`` for an equation"""
@@ -1665,9 +1669,15 @@ def _solve_block(block, namespace, registry, known, method):
         block.note = f"{reasons[0]}; {reason}"
 
 
-#: whether a differential equation's or an integral's solution is shown
-#: with its symbolic steps (``solver.steps``)
-show_steps = True
+def _wants_steps(block) -> bool:
+    """Whether solved `block`'s symbolic steps are worked out: one of its
+    equations' lines shows its symbolic stage in detail (``#[show=S]``), or
+    the ``display.show`` setting does. With the setting, they're worked out
+    for a line that says otherwise too: the report leaves them out, and a
+    later integral of the solved function can still be written in symbols."""
+    from .. import display
+
+    return "s" in display.default_details() or any("s" in (rel.details or "") for rel in block.relations)
 
 
 def _add_steps(block, namespace, registry, known):
@@ -1675,7 +1685,7 @@ def _add_steps(block, namespace, registry, known):
     if it has calculus in it and they can be written: a differential
     equation solved symbolically, whose solved functions get their forms
     in symbols too, or equations with an integral"""
-    if not show_steps:
+    if not _wants_steps(block):
         return
     if block.group is not None:
         if block.method != "symbolic":

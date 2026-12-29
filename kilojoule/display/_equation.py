@@ -15,6 +15,7 @@ from .._showcalc import labels as _labels
 from .._showcalc import text as _text
 from ..rubric import _markers as _rubric_markers
 from . import IN_COLAB, _in_calculations, enable_mathjax_colab
+from ._latex import shown_as
 from ._format import _with_rows
 
 if TYPE_CHECKING:
@@ -125,6 +126,10 @@ class Equation:
         if formula is None:
             sides = _equations.text_sides(text)
         stages = _equations.letters(show) if show is not None else None
+        # a capital N shows unit conversions as factors, and a lowercase n doesn't; a u after
+        # the n shows the values with their uncertainty
+        _, details, uncertainty = _rubric_markers.parse_show(show) if show is not None else ("", "", None)
+        factors = "n" in details if show is not None else None
         if label is not None:
             _rubric_markers.check_label(label)
         tex = _tex_arguments(before=tex_before, after=tex_after, symbolic=tex_symbolic)
@@ -135,9 +140,11 @@ class Equation:
             finally:
                 del frame
         if formula is not None:
-            text = self._render_formula(formula, symbols, namespace, stages, box, hide, note)
+            with shown_as(uncertainty):
+                text = self._render_formula(formula, symbols, namespace, stages, box, hide, note, factors=factors)
         else:
-            self._render(sides, namespace, stages, box, hide)
+            with shown_as(uncertainty):
+                self._render(sides, namespace, stages, box, hide, factors=factors)
         self.text = text
         self.emph = bool(emph)
         self.tex = tex
@@ -204,12 +211,12 @@ class Equation:
     def _render(self, sides, namespace, stages, box, hide, transform=None, factors=None):
         """Render `sides`; `factors` shows unit conversions in the
         substituted form as factors, by default as
-        ``display.conversion_factors`` says"""
+        the ``display.show`` setting says (its N)"""
         #: the relation between each side and the next: ``=``, or ``~=``
         #: for ≈
         self.relations = _rubric_markers.relations_of(sides)
         self.sides = tuple(sides)
-        factors = _package.conversion_factors if factors is None else factors
+        factors = _package.shows_factors() if factors is None else factors
         self.symbolic, self.numeric, self.known = _equations.render(self.sides, namespace, transform, factors)
         #: the stages shown, ``s`` and ``n`` letters
         self.stages = _equations.stages_shown(stages)

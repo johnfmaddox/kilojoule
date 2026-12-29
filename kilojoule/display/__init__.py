@@ -77,10 +77,11 @@ EXACT_FIGURES = 5
 significant_figures = EXACT_FIGURES
 auto_figures = True
 
-# where a value is shown with its uncertainty, how, and to how many digits
-# (kilojoule.params["display.uncertainty"], ["display.uncertainty_form"],
-# ["display.uncertainty_digits"])
-uncertainty = "none"
+# where a value is shown with its uncertainty while a line or a cell that says so is shown
+# (a tuple of "terms" and "result", empty for nowhere); None: where `show_letters` says, a u after n or r
+uncertainty = None
+# how an uncertainty is written, and to how many digits
+# (kilojoule.params["display.uncertainty_form"], ["display.uncertainty_digits"])
 uncertainty_form = "absolute"
 uncertainty_digits = 1
 
@@ -177,6 +178,54 @@ dimensionless_group_names = {
 }
 
 
+#: the stages a calculation shows, unless its ``#[show=...]`` marker or
+#: its cell's ``--show`` says otherwise: s (symbolic), n (numbers
+#: substituted), r (result). A capital shows the stage in detail: S with
+#: the symbolic steps behind it (a differential equation's solution, an
+#: integral's antiderivative), N with unit conversions as factors equal
+#: to one, (1 kJ / 1 kPa·m³) (see :mod:`kilojoule._showcalc.conversions`).
+#: A u after n or r shows that stage's values with their uncertainty, and
+#: U how the result's uncertainty is calculated from its inputs'
+#: (:func:`kilojoule.rubric._markers.parse_show`).
+show_letters = "SNr"
+
+
+def default_stages(progression: bool = True) -> str:
+    """The stages a calculation shows by default, as lowercase letters:
+    `show_letters`', without the substituted numbers if not `progression`"""
+    letters = _show()[0]
+    if not progression:
+        letters = letters.replace("n", "") or letters
+    return letters
+
+
+def default_details() -> str:
+    """What's shown in detail by default, of ``s`` (symbolic steps), ``n``
+    (conversions as factors) and ``u`` (the uncertainty's calculation):
+    `show_letters`' capitals"""
+    return _show()[1]
+
+
+def default_uncertainty() -> tuple:
+    """Where a value is shown with its uncertainty by default, a tuple of
+    ``"terms"`` (the values substituted) and ``"result"``, by
+    `show_letters`' u"""
+    return _show()[2]
+
+
+def _show() -> tuple:
+    from ..rubric._markers import parse_show
+
+    return parse_show(show_letters)
+
+
+def shows_factors(details: str | None = None) -> bool:
+    """Whether unit conversions are shown as factors: where the numbers
+    are shown in detail, by `details` (a line's or a cell's, as lowercase
+    letters) or else by `show_letters`"""
+    return "n" in (default_details() if details is None else details)
+
+
 #: the stages a line whose right side uses an unknown shows, unless its
 #: ``#[show=...]`` marker says otherwise: s (symbolic), n (numbers
 #: substituted, unknowns as symbols), r (the result, with unknowns as
@@ -206,12 +255,6 @@ index_start = 0
 #: any side they may differ by (see :mod:`kilojoule._showcalc.equations`)
 check_tolerance = 1e-6
 
-#: show unit conversions in a calculation's substituted form as factors
-#: equal to one, (1 kJ / 1 kPa·m³); a ``#[factors=off]`` or
-#: ``#[factors=on]`` marker decides for one statement (see :mod:`kilojoule._showcalc.conversions`)
-conversion_factors = True
-
-
 # how many passes of a for loop %%kilojoule shows, unless told otherwise
 DEFAULT_PASSES = 5
 
@@ -228,7 +271,7 @@ from ._equation import Equation, Text, _frame_namespace
 from ._summary import QuantityTables, Quantities, Summary
 
 __all__ = [
-    "adjust_italics", "array_latex", "Calculations", "check_tolerance", "conversion_factors", "DEFAULT_NAME_LATEX",
+    "adjust_italics", "array_latex", "Calculations", "check_tolerance", "DEFAULT_NAME_LATEX",
     "DEFAULT_PASSES", "differential", "dimensionless_group_names", "element_subscript", "enable_mathjax_colab",
     "Equation", "equation_stages", "escape_multi_subscript_names", "FormatCalculation", "index_start",
     "index_to_latex", "italic_multichar_exceptions", "math_delim_begin", "math_delim_end", "math_latex_environment",

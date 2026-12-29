@@ -108,7 +108,7 @@ def test_markers_with_display_options(text, kind, points, options, label):
     [
         ("[3 bxo]", "`bxo` isn't a marker option"),
         ("[3 kPa]", "`kPa` isn't a marker option"),
-        ("[show=x]", "needs the letters s, n and r"),
+        ("[show=x]", "show letters are s (symbolic), n (numbers substituted) and r (result)"),
         ("[3 show=r show=s]", "repeats `show=`"),
         ("[passes=0]", "needs a number of passes"),
         ("[passes=x]", "needs a number of passes"),
@@ -173,10 +173,10 @@ def test_display_options_attach_to_their_statements():
     options, problems = scan_options(OPTIONS_SOURCE)
     assert options == {
         0: DisplayOptions(box=True),
-        1: DisplayOptions(show="sr"),
+        1: DisplayOptions(show="sr", details="", uncertainty=()),
         2: DisplayOptions(hide=True),  # through a plain comment line
-        4: DisplayOptions(show="r"),  # from a rubric marker
-        5: DisplayOptions(show="sr"),  # the later marker wins, with a warning
+        4: DisplayOptions(show="r", details="", uncertainty=()),  # from a rubric marker
+        5: DisplayOptions(show="sr", details="", uncertainty=()),  # the later marker wins, with a warning
     }
     assert problems == [
         (8, "`#[box]`: its display options apply to no statement"),  # a blank line follows

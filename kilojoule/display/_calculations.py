@@ -31,7 +31,7 @@ from .._showcalc import unknowns as _unknowns
 from .._showcalc.flow import HOOK, instrument
 from .._showcalc.parse import get_node_source
 from .._showcalc.render import as_assignment
-from .._uncertainty import LEVELS as UNCERTAINTY_LEVELS, _infer
+from .._uncertainty import _infer
 from .._uncertainty._core import following as _following
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
@@ -108,8 +108,8 @@ def _symbolic_only(options):
     from dataclasses import replace
 
     if options is None:
-        return _rubric_markers.DisplayOptions(show="s")
-    return replace(options, show="s", box=False, emph=False)
+        return _rubric_markers.DisplayOptions(show="s", details="")
+    return replace(options, show="s", details="", words={}, box=False, emph=False)
 
 
 def _reads(node):
@@ -145,17 +145,35 @@ class Calculations:
         strict: bool = False,
         solve: str | bool | None = None,
         solved_lines: str | None = None,
+        show: str | None = None,
+        shown: dict[str, str] | None = None,
         uncertainty: str | bool | None = None,
         **kwargs: Any,
     ) -> None:
         """
-        :param uncertainty: whether the cell's uncertainties are calculated,
-            whatever the settings say: ``"on"`` (or True), ``"quick"`` (all
-            but the slow ones, such as a differential equation's), ``"off"``
-            (or False: what the cell calculates is exact), or ``None`` for
-            the settings'. The cell magic's ``--uncertainty`` and
-            ``--no-uncertainty``. A line's ``#[uncertainty=...]`` says
-            otherwise for that line
+        :param uncertainty: words separated by commas: where the cell's
+            uncertainties are shown (``"hide"``, or any of ``"terms"``,
+            ``"result"`` and ``"details"``), how they're written
+            (``"absolute"`` or ``"relative"``), and whether they're
+            calculated: ``"on"`` (or True), ``"quick"`` (all but the slow
+            ones, such as a differential equation's) or ``"off"`` (or
+            False: what the cell calculates is exact). ``None``, or what
+            the words don't say, is as the settings say. The cell magic's
+            ``--uncertainty`` and ``--no-uncertainty``. A line's
+            ``#[uncertainty=...]`` says otherwise for that line
+        :param shown: what the cell shows of a stage, in words, in place of
+            what `show` or the settings say of it: ``{"symbolic": "steps",
+            "numeric": "factors", "result": "show"}``, each or ``"hide"``.
+            The cell magic's ``--symbolic``, ``--numeric`` and
+            ``--result``
+        :param show: the stages the cell's calculations show, as letters:
+            s (symbolic), n (numbers substituted), r (result); a capital S
+            for the symbolic steps and a capital N for unit conversions as
+            factors; a u after n or r for that stage's values with their
+            uncertainty, and U for how the result's is calculated
+            (``"SNruU"``). A statement's ``#[show=...]`` still wins.
+            (Default value = None: the ``display.show`` setting, without
+            the n if not `progression`)
         :param namespace: namespace to execute/evaluate statements in (Default value = None, uses the caller's namespace)
         :param input_string: source to process (Default value = None, uses the current cell's input history)
         :param comments: re-display `#`-prefixed lines as Markdown instead of code (Default value = True).
@@ -214,6 +232,26 @@ class Calculations:
         self.input_lines = self.cell_string.split("\n")
         self.output = ""
         self.progression = progression
+        if isinstance(uncertainty, bool):
+            uncertainty = "on" if uncertainty else "off"
+        # what the cell shows: its letters, or None, and its words for a stage
+        self._letters, self._words = None, {}
+        for stage, choice in (shown or {}).items():
+            choices = _rubric_markers.SHOW_WORDS.get(stage)
+            if choices is None or choice not in choices:
+                raise TypeError(f"shown takes {', '.join(_rubric_markers.SHOW_WORDS)}, each one of its words"
+                                + (f" ({', '.join(choices)})" if choices else "") + f"; not {stage!r}: {choice!r}")
+            self._words[stage] = choice
+        self._uncertainty_form = level = None
+        try:
+            if show is not None:
+                self._letters = _rubric_markers.parse_show(show)
+            if uncertainty is not None:
+                places, self._uncertainty_form, level = _rubric_markers.parse_uncertainty(uncertainty)
+                if places is not None:
+                    self._words["uncertainty"] = places
+        except ValueError as error:
+            raise TypeError(str(error)) from None
         self.comments = comments
         self.verbose = verbose
         self.kwargs = kwargs
@@ -253,15 +291,10 @@ class Calculations:
         self._body_equations = {}  # row -> EquationPart, #= lines in bodies
         self._display_options = {}
 
-        if isinstance(uncertainty, bool):
-            uncertainty = "on" if uncertainty else "off"
-        if uncertainty is not None and uncertainty not in UNCERTAINTY_LEVELS:
-            raise TypeError(f"uncertainty must be None or one of {', '.join(map(repr, UNCERTAINTY_LEVELS))}, "
-                            f"not {uncertainty!r}")
         token = _in_calculations.set(True)
         lines = _infer.cell_lines.set(self.input_lines)  # where a typed number's digits are read
         try:
-            with debug_logging(verbose), _following(uncertainty):
+            with debug_logging(verbose), _following(level):
                 self.process_body()
         finally:
             _infer.cell_lines.reset(lines)
@@ -592,6 +625,7 @@ class Calculations:
                 kept.relations = list(lenient.pending)
             for rel in lenient.pending:
                 rel.cell, rel.label, rel.method = self._cell, number, method
+                rel.details = self._asked_details(options)
                 if rel.op is not None:
                     registry.limits.append(rel)  # a limit, for the optimizer
                 elif rel.given is not None:
@@ -834,6 +868,63 @@ class Calculations:
             output = output.replace(token, redraw.markdown)
         return output
 
+    def _cell_shown(self) -> _rubric_markers.Shown:
+        """What the cell's calculations show: by its ``--show``, else the
+        ``display.show`` setting, with its words for a stage"""
+        shown = self._letters or _rubric_markers.Shown(
+            _package.default_stages(self.progression), _package.default_details(), _package.default_uncertainty())
+        worded = _rubric_markers.with_words(shown, self._words)
+        return worded if worded.stages else worded._replace(stages=shown.stages)
+
+    def _line_shown(self, options) -> _rubric_markers.Shown:
+        """What a statement with display `options` shows: by its letters,
+        else the cell's (:meth:`_cell_shown`), with its words for a stage"""
+        shown = self._cell_shown()
+        if options is None:
+            return shown
+        if options.show is not None:
+            shown = _rubric_markers.Shown(options.show, options.details or "", options.uncertainty or ())
+        return _rubric_markers.with_words(shown, options.words)
+
+    def _default_stages(self) -> str:
+        """The stages a calculation of the cell shows with nothing said on
+        its line"""
+        return self._cell_shown().stages
+
+    def _asked_details(self, options):
+        """What a statement with display `options` shows in detail, if its
+        line or its cell says anything of the symbolic stage; else
+        ``None``"""
+        line = options is not None and (options.show is not None or "symbolic" in options.words)
+        if not line and self._letters is None and "symbolic" not in self._words:
+            return None
+        return self._line_details(options)
+
+    def _line_details(self, options) -> str:
+        """What a statement with display `options` shows in detail"""
+        return self._line_shown(options).details
+
+    def _line_stages(self, options, default):
+        """The stages a statement with display `options` shows, `default`
+        with nothing said on its line; ``None`` if it's `default`'s and
+        that is ``None``. A line shows a stage at least: ``hide`` for
+        every one leaves `default`."""
+        if options is None or not (options.show or options.words):
+            return default
+        given = options.show or default
+        if given is None:
+            given = self._default_stages()
+        return _rubric_markers.with_words(_rubric_markers.Shown(given, "", ()), options.words).stages or given
+
+    def _block_details(self, block) -> str:
+        """The stages solved `block`'s report shows in detail: a stage any
+        of its equations' lines asks for; if none says, the cell's or the
+        setting's"""
+        asked = [rel.details for rel in block.relations if rel.details is not None]
+        if asked:
+            return "".join(letter for letter in "snu" if any(letter in details for details in asked))
+        return self._line_details(None)
+
     def _solver_report(self, blocks) -> str:
         """What the solver did after a statement, as Markdown: for each
         block, the equations and the values, or why not"""
@@ -851,7 +942,8 @@ class Calculations:
             text = f"**Solved** {refs} for {names}, {how}"
             if block.note:
                 text += f" ({block.note})"
-            rows = self._step_rows(block.steps) if block.steps is not None else []
+            rows = self._step_rows(block.steps) if (
+                block.steps is not None and "s" in self._block_details(block)) else []
             # (the steps of equations with an integral end in the unknowns' solution)
             written = self._written(block) if self._in_report and not rows else None
             for name, value in block.values.items():
@@ -1007,8 +1099,7 @@ class Calculations:
         items = []
         for cm in rubric_markers:
             mk = cm.marker
-            shown = getattr(options.get(cm.stmt), "show", None)
-            cell_display = shown or ("snr" if self.progression else "sr")
+            cell_display = self._line_stages(options.get(cm.stmt), self._default_stages())
             item = {
                 "kind": mk.kind,
                 "points": mk.points,
@@ -1084,7 +1175,9 @@ class Calculations:
         if options is not None and options.passes:
             logger.warning("%%%%kilojoule cell, line %d: `passes=` applies only to a loop (`for` or `while`)", row)
         try:
-            equation = Equation._of_line(line.sides, self.namespace, factors=_factors_option(options))
+            with self._written_as(options):
+                equation = Equation._of_line(line.sides, self.namespace,
+                                             factors=_factors_option(options, self._line_details(options)))
         except Exception as e:
             e.add_note(f"in this %%kilojoule line:\n{row}\t#= {_rubric_markers.equation_text(line.sides)}")
             raise
@@ -1124,6 +1217,11 @@ class Calculations:
                         "so `show=n` shows it as written", row
                     )
                 equation.stages = equation._stages_for(options.show)
+            if options.words:
+                # (an equation has no result to show or hide)
+                words = {name: word for name, word in options.words.items() if name != "result" or "r" in equation.LETTERS}
+                equation.stages = _rubric_markers.with_words(
+                    _rubric_markers.Shown(equation.stages, "", ()), words).stages or equation.stages
             if options.box:
                 equation.box = True
             if options.emph:
@@ -1136,16 +1234,24 @@ class Calculations:
 
     def process_node(self, node: ast.stmt, options: DisplayOptions | None = None) -> Any:
         """:meth:`_process_node`, with the statement's values written as
-        its ``#[uncertainty=...]`` and ``#[sigfigs=...]`` markers say"""
-        if options is None or (options.uncertainty is None and options.uncertainty_form is None
-                               and options.sigfigs is None and options.uncertainty_level is None):
+        its line (or else its cell) says: where the ± is, how it's
+        written, to how many figures, and whether it's calculated"""
+        with self._written_as(options), _following(options.uncertainty_level if options is not None else None):
             return self._process_node(node, options)
-        from .._uncertainty import _core
+
+    def _written_as(self, options):
+        """A ``with`` that writes values as a statement with display
+        `options` shows them"""
         from ._latex import shown_as
 
-        with shown_as(options.uncertainty, options.uncertainty_form, options.sigfigs), \
-                _core.following(options.uncertainty_level):
-            return self._process_node(node, options)
+        said = options is not None and (options.show is not None or "uncertainty" in options.words)
+        form = options.uncertainty_form if options is not None else None
+        # (None: the settings', which the cell can change as it runs)
+        uncertainty = self._line_shown(options).uncertainty if (
+            said or self._letters is not None or "uncertainty" in self._words) else None
+        if form is not None and not said and not uncertainty and uncertainty is not None:
+            uncertainty = ("result",)  # uncertainty=relative on a line that shows no ± shows its result's
+        return shown_as(uncertainty, form or self._uncertainty_form, options.sigfigs if options is not None else None)
 
     def _process_node(self, node, options=None):
         """Process a single top-level statement, adding its output to
@@ -1175,7 +1281,7 @@ class Calculations:
         """
         source_code = get_node_source(node, self.input_lines)
         hide = options is not None and options.hide
-        displayed = options is not None and (options.box or options.emph or options.show)
+        displayed = options is not None and (options.box or options.emph or options.show or options.words)
         if displayed and not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
             # an expression's waits for its value: Equation(...) takes them
             self._warn_box_show(node)
@@ -1489,7 +1595,10 @@ class Calculations:
             source_code=source_code,
             input_lines=self.input_lines if expansion is None else expansion.lines,
             solver_source=None if expansion is None or not expansion.expanded else expansion.source,
-            show=options.show if options is not None else None,
+            show=self._line_stages(options, None),
+            unknown_show=self._line_stages(options, _package.unknown_stages),
+            stages=self._default_stages(),
+            details=self._line_details(options),
             box=options is not None and options.box,
             emph=options is not None and options.emph,
             expand=options is not None and options.expand,
@@ -1537,7 +1646,7 @@ class Calculations:
             for name in sorted(missing):
                 lenient.supply(name)
             unknown = bool(missing)
-        if _factors_option(options):
+        if _factors_option(options, self._line_details(options)):
             # each side's conversions as factors, in its own units
             renderer.plan = _conversions.plan(evaluator, self.namespace)
             for side in shown:
@@ -1618,9 +1727,8 @@ class Calculations:
             else:
                 relations = [_equations.compare(a, b, size, _package.check_tolerance) for a, b in zip(values, values[1:])]
                 check = _equations.check_row(values, relations, numeric_to_string)
-        stages = options.show if options is not None and options.show else None
-        default = (_package.unknown_stages or ("snr" if self.progression else "sr")) if unknown else (
-            "snr" if self.progression else "sr")
+        default = (_package.unknown_stages or self._default_stages()) if unknown else self._default_stages()
+        stages = self._line_stages(options, default)
         equation = _CheckedEquation(
             ast.unparse(node.value),
             [r.symbolic for r in rendered],
@@ -1673,8 +1781,8 @@ class Calculations:
                 outcome.error.add_note(_source_note(node, source_code))
                 raise outcome.error
         equation = Equation._of_formula(formula, symbols, self.namespace, note=False)
-        if options is not None and options.show:
-            equation.stages = equation._stages_for(options.show)
+        if options is not None and (options.show or options.words):
+            equation.stages = equation._stages_for(self._line_stages(options, equation.stages))
         return ("" if equation.hide else equation.markdown()), equation
 
     def _optimization_call(self, node):
@@ -2007,7 +2115,8 @@ class Calculations:
             if inner is node or not isinstance(inner, (ast.For, ast.While)):
                 continue
             inner_options = self._display_options.get(_rubric_markers.LoopRef(inner.lineno))
-            if inner_options is not None and (inner_options.box or inner_options.emph or inner_options.show):
+            if inner_options is not None and (
+                    inner_options.box or inner_options.emph or inner_options.show or inner_options.words):
                 self._warn_box_show(inner)
             if inner_options is not None and inner_options.label:
                 self._warn_label(inner.lineno + 1)

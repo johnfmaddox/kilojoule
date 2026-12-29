@@ -183,7 +183,7 @@ def test_a_value_converted_inside_an_expression_is_shown_converted(source, shown
     """`.to()` converts the shown value whatever it's called on, and takes
     the units from the argument's value, not its code (with conversion
     factors off: with them on, it is shown with a factor)"""
-    monkeypatch.setattr(display, "conversion_factors", False)
+    monkeypatch.setattr(display, "show_letters", "Snr")
     substituted = _substituted(source)
     assert shown in substituted and not_shown not in substituted
 
@@ -452,7 +452,7 @@ def test_a_value_with_an_uncertainty_is_shown_as_latex():
     assert "V &=  \\left( 20.0 \\pm 2.5 \\right)\\ \\mathrm{mph}  = 20\\ \\mathrm{mph} \n\\end{align}" in output
     assert r"&= 40\ \mathrm{mph}" in output
     assert "+/-" not in output and "mile_per_hour" not in output
-    with params.context(display={"uncertainty": "results"}, styles={"uncertainty": None}):
+    with params.context(display={"show": "SNru"}, styles={"uncertainty": None}):
         output = _calc("V = Quantity(20.0, 'mph').plus_minus(2.5)\nW = 2*V", _syntax_namespace()).cell_output
     assert r"&= \left(40 \pm 5\right)\ \mathrm{mph}" in output
 
@@ -1521,38 +1521,42 @@ _KE_FACTOR = f"\\left( \\frac{{ 1\\ {_unit('kJ')}/{_unit('kg')} }}{{ 1000\\ {_un
 
 
 def test_an_equation_line_shows_its_conversions():
-    output = _calc("#= h_2 = dh + Vel**2/2  #[show=sn]\n", _factor_namespace()).cell_output
+    output = _calc("#= h_2 = dh + Vel**2/2  #[show=sN]\n", _factor_namespace()).cell_output
     assert _KE_FACTOR in output
 
 
 def test_an_equation_side_with_a_symbol_converts_toward_its_known_terms():
     # h_e has no value and no units: the sum is shown in dh's units
-    output = _calc("#= q = h_e - dh + Vel**2/2  #[show=sn]\n", _factor_namespace()).cell_output
+    output = _calc("#= q = h_e - dh + Vel**2/2  #[show=sN]\n", _factor_namespace()).cell_output
     assert _KE_FACTOR in output
 
 
 def test_a_sum_that_fails_with_its_units_known_has_no_factors():
     # per kg of two substances don't add: no units to convert toward
     namespace = {**_factor_namespace(), "h_a": Quantity(300, "kJ/kg_air"), "h_v": Quantity(2.5e6, "J/kg_water")}
-    output = _calc("#= q = h_a + h_v  #[show=sn]\n", namespace).cell_output
+    output = _calc("#= q = h_a + h_v  #[show=sN]\n", namespace).cell_output
     assert "left( \\frac" not in output
 
 
 def test_an_equation_line_takes_the_factors_marker_and_setting(monkeypatch):
     marked = _calc("#= h_2 = dh + Vel**2/2  #[show=sn, factors=off]\n", _factor_namespace()).cell_output
     assert "left( \\frac" not in marked
-    monkeypatch.setattr(display, "conversion_factors", False)
     equation = display.Equation("h_2 = dh + Vel**2/2", show="sn", hide=True, namespace=_factor_namespace())
     assert "left( \\frac" not in " ".join(equation.rows())
+    equation = display.Equation("h_2 = dh + Vel**2/2", show="sN", hide=True, namespace=_factor_namespace())
+    assert _KE_FACTOR in " ".join(equation.rows())
+    monkeypatch.setattr(display, "show_letters", "Snr")
+    equation = display.Equation("h_2 = dh + Vel**2/2", hide=True, namespace=_factor_namespace())
+    assert "left( \\frac" not in " ".join(equation.rows("sn"))
     marked = _calc("#= h_2 = dh + Vel**2/2  #[show=sn, factors=on]\n", _factor_namespace()).cell_output
     assert _KE_FACTOR in marked
 
 
 def test_a_line_with_an_unknown_shows_its_conversions():
     # the unknown h_x keeps its symbol; the known term and the product convert
-    output = _calc("q_x = h_x + Vel**2/2  #[show=snr]\n", _factor_namespace()).cell_output
+    output = _calc("q_x = h_x + Vel**2/2  #[show=sNr]\n", _factor_namespace()).cell_output
     assert _KE_FACTOR in output
-    output = _calc("w_x = v*(p_2 - p_x)  #[show=snr]\n", _factor_namespace()).cell_output
+    output = _calc("w_x = v*(p_2 - p_x)  #[show=sNr]\n", _factor_namespace()).cell_output
     # p_x is in kPa by its name, shown in the sum's MPa
     assert f"\\left( \\frac{{ 1\\ {_unit('MPa')} }}{{ 1000\\ {_unit('kPa')} }} \\right)" in output
 
@@ -1563,28 +1567,28 @@ def test_a_line_with_an_unknown_shows_factors_only_with_its_substituted_form():
 
 
 def test_a_check_with_an_unknown_shows_its_conversions():
-    output = _calc("dh == h_x + Vel**2/2  #[show=sn]\n", _factor_namespace()).cell_output
+    output = _calc("dh == h_x + Vel**2/2  #[show=sN]\n", _factor_namespace()).cell_output
     assert _KE_FACTOR in output
 
 
 def test_factors_off_by_marker_or_setting(monkeypatch):
     marked = _calc("w = (v*(p_2 - p_1)).to('kJ/kg')  #[factors=off]\n", _factor_namespace()).cell_output
     assert "left( \\frac" not in marked
-    monkeypatch.setattr(display, "conversion_factors", False)
+    monkeypatch.setattr(display, "show_letters", "Snr")
     assert "left( \\frac" not in _factored("w = (v*(p_2 - p_1)).to('kJ/kg')")
     marked = _calc("w = (v*(p_2 - p_1)).to('kJ/kg')  #[factors=on]\n", _factor_namespace()).cell_output
     assert "left( \\frac" in marked
 
 
-def test_factors_parameter_sets_the_display_setting():
+def test_the_show_settings_n_sets_whether_conversions_are_factors():
     import kilojoule
 
     try:
-        kilojoule.params["display.conversion_factors"] = False
-        assert display.conversion_factors is False
+        kilojoule.params["display.show"] = "Snr"
+        assert display.shows_factors() is False
     finally:
         kilojoule.params.reset()
-    assert display.conversion_factors is True
+    assert display.shows_factors() is True
 
 
 def test_factors_marker_option_is_parsed():

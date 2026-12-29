@@ -26,7 +26,7 @@ import re
 import tokenize
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
-from typing import List, Optional, Tuple
+from typing import List, NamedTuple, Optional, Tuple
 
 #: Letters accepted in a marker's (or ``%%kilojoule --rubric``'s) display
 #: option, in the order the stages appear in a calculation: s = symbolic,
@@ -90,10 +90,18 @@ _SPACE_RE = re.compile(r"^space=(?P<share>.*)$", re.I)
 # factors=off, factors=on: show unit conversions as factors
 _FACTORS_RE = re.compile(r"^factors=(?P<choice>.*)$", re.I)
 _FACTOR_CHOICES = {"on": True, "off": False}
-# uncertainty=results, uncertainty=relative: where and how values are shown
-# with their uncertainty; one of each can be given
+# symbolic=steps, numeric=factors, result=hide: what a line shows of one stage, in words
+_WORD_RE = re.compile(r"^(?P<stage>symbolic|numeric|result)=(?P<choice>.*)$", re.I)
+#: the words for each stage: what the show letters say with no letter, a
+#: lowercase one and a capital
+SHOW_WORDS = {"symbolic": ("hide", "line", "steps"), "numeric": ("hide", "values", "factors"),
+              "result": ("hide", "show")}
+# uncertainty=result,details, uncertainty=relative, uncertainty=off: where the line's
+# uncertainties are shown, how they're written, and whether they're calculated
 _UNCERTAINTY_RE = re.compile(r"^uncertainty=(?P<choices>.*)$", re.I)
-UNCERTAINTY_SHOWN = ("none", "results", "all")
+#: where: on the values substituted (the letters' ``nu``), on the result
+#: (``ru``), and how the result's is calculated (``U``); or nowhere
+UNCERTAINTY_PLACES = ("terms", "result", "details")
 UNCERTAINTY_FORMS = ("absolute", "relative")
 # uncertainty=off, uncertainty=quick, uncertainty=on: whether the line's
 # uncertainties are calculated at all
@@ -126,11 +134,17 @@ def _is_option(token):
         or _PASSES_RE.match(low) is not None
         or _FACTORS_RE.match(low) is not None
         or _UNCERTAINTY_RE.match(low) is not None
+        or _WORD_RE.match(low) is not None
         or _SIGFIGS_RE.match(low) is not None
         or _SOLVE_RE.match(low) is not None
         or _LABEL_START_RE.match(low) is not None
         or _TEX_START_RE.match(low) is not None
     )
+
+
+_UNCERTAINTY_WORDS = "|".join(("hide", *UNCERTAINTY_PLACES, *UNCERTAINTY_FORMS, *UNCERTAINTY_LEVELS))
+#: ``uncertainty=`` and the words that go with it, separated by commas
+_UNCERTAINTY_LIST_RE = re.compile(rf"uncertainty=[^\s,\[\]]*(?:,(?:{_UNCERTAINTY_WORDS})(?=[\s,\]]))*", re.I)
 
 
 def _ends_token(c):
@@ -180,9 +194,12 @@ def _tokens(text):
         if c == "[":
             return None
         j = i
-        # vary=5,10,15 keeps its commas: they separate its values
+        # vary=5,10,15 keeps its commas: they separate its values; so does uncertainty=result,details,
+        # up to a word that isn't one of its own (a comma separates options too)
         vary = text[i : i + 5].lower() == "vary="
-        while j < n and not (_ends_token(text[j]) and not (vary and text[j] == ",")):
+        listed = _UNCERTAINTY_LIST_RE.match(text, i)
+        while j < n and not (_ends_token(text[j]) and not (
+                text[j] == "," and (vary or (listed is not None and j < listed.end())))):
             if text[j] in _QUOTES and text[i:j].endswith("="):
                 break
             j += 1
@@ -258,13 +275,16 @@ class Marker:
         evaluated
     :ivar show: ``show=sr``: the stages the calculation shows, as display
         letters, or ``None`` for the cell's
+    :ivar words: ``symbolic=steps``, ``numeric=factors``, ``result=hide``,
+        ``uncertainty=result,details``: what's shown of one stage, by
+        keyword (:func:`with_words`)
     :ivar passes: ``passes=8`` or ``passes=all``: how many passes of a
         loop are shown, or ``None`` for the cell's
     :ivar label: ``eq:first-law``: the equation's label, which numbers
         it, or ``None``
     :ivar factors: ``factors=on`` or ``factors=off``: show unit
         conversions in the substituted form as factors, or ``None`` for
-        the notebook's setting (``display.conversion_factors``)
+        the notebook's setting (the N of ``display.show``)
     :ivar solve: ``solve=numeric`` (or ``symbolic``, ``auto``): how the
         solver solves the equations solved with this line's, or ``None``
         for the cell's method
@@ -303,10 +323,12 @@ class Marker:
     table: bool = False
     expand: bool = False
     show: Optional[str] = None
+    details: Optional[str] = None
+    words: dict = field(default_factory=dict)
     passes: Optional[int | str] = None
     label: Optional[str] = None
     factors: Optional[bool] = None
-    uncertainty: Optional[str] = None
+    uncertainty: Optional[tuple] = None
     uncertainty_form: Optional[str] = None
     uncertainty_level: Optional[str] = None
     sigfigs: Optional[int | str] = None
@@ -329,10 +351,178 @@ class Marker:
             self.hide or self.box or self.emph or self.plot or self.table or self.expand
             or self.show is not None
             or self.passes is not None or self.factors is not None or self.solve is not None
-            or self.uncertainty is not None or self.uncertainty_form is not None or self.sigfigs is not None
+            or bool(self.words) or self.uncertainty_form is not None or self.sigfigs is not None
             or self.uncertainty_level is not None
             or self.label is not None or bool(self.tex)
         )
+
+
+class Shown(NamedTuple):
+    """What a calculation shows: its stages, and how much of each"""
+
+    stages: str
+    """the stages, as lowercase letters in stage order (``"snr"``)"""
+    details: str
+    """what's shown in detail, of ``s`` (the symbolic steps), ``n`` (unit
+    conversions as factors) and ``u`` (how the result's uncertainty is
+    calculated)"""
+    uncertainty: tuple
+    """where the ± is: ``"terms"`` (the values substituted) and
+    ``"result"``, either, both or neither"""
+
+
+_SHOW_HELP = ("show letters are s (symbolic), n (numbers substituted) and r (result), e.g. 'sr'; a capital S "
+              "shows the symbolic steps and a capital N unit conversions as factors; a u after n or r puts "
+              "the uncertainty on that stage's values, and U shows how the result's uncertainty is "
+              "calculated, as in 'SNruU'")
+
+
+def parse_show(letters: str) -> Shown:
+    """Read show letters, the stages a calculation shows and what of each
+
+    - ``s``, ``n``, ``r``: the symbolic stage, the numbers substituted,
+      the result.
+    - A capital shows a stage with what's behind it: ``S`` the symbolic
+      steps (a differential equation's solution, an integral's
+      antiderivative), ``N`` each unit conversion as a factor.
+    - ``u`` after ``n`` or ``r`` shows that stage's values with their
+      uncertainty: ``nu`` the values substituted, ``ru`` the result.
+    - ``U`` shows how the result's uncertainty is calculated from the
+      uncertainties of the values on its line.
+
+    :param letters: the letters, as in ``"SNruU"``
+    :returns: the stages, what's in detail and where the ± is
+    :raises ValueError: for anything else
+    """
+    text = str(letters).strip()
+    stages, details, marked, previous = set(), set(), set(), None
+    for letter in text:
+        low = letter.lower()
+        if letter == "u":
+            if previous not in ("n", "r"):
+                raise ValueError(f"show={letters!r}: a u follows the stage whose values it marks, nu or ru; "
+                                 + _SHOW_HELP)
+            marked.add(previous)
+            previous = None
+            continue
+        if letter == "R":
+            raise ValueError(f"show={letters!r}: write ru for the result with its uncertainty, and U for how "
+                             "it's calculated; " + _SHOW_HELP)
+        if low not in "snru" or (letter == "U" and "u" in details) or (low != "u" and low in stages):
+            raise ValueError(f"show={letters!r}: {_SHOW_HELP}")
+        if letter == "U":
+            details.add("u")
+            previous = None
+            continue
+        stages.add(low)
+        if letter.isupper():
+            details.add(low)
+        previous = low
+    if not stages:
+        raise ValueError(f"show={letters!r}: {_SHOW_HELP}")
+    return Shown("".join(c for c in DISPLAY_LETTERS if c in stages), "".join(c for c in "snu" if c in details),
+                 tuple(place for c, place in (("n", "terms"), ("r", "result")) if c in marked))
+
+
+def with_words(shown: Shown, words: dict) -> Shown:
+    """`shown` with what `words` say of a stage in place of what it says
+
+    The words are the letters' longer spelling, one keyword for each thing
+    they control: ``symbolic``, ``numeric`` and ``result``
+    (:data:`SHOW_WORDS`), and ``uncertainty``, a tuple of
+    :data:`UNCERTAINTY_PLACES` (empty for ``hide``). A keyword that isn't
+    given leaves its part as it is.
+
+    :returns: what's shown. With every stage hidden, `stages` is empty
+    """
+    stages, details, uncertainty = set(shown.stages), set(shown.details), shown.uncertainty
+    for stage, letter in (("symbolic", "s"), ("numeric", "n"), ("result", "r")):
+        choice = words.get(stage)
+        if choice is None:
+            continue
+        stages.discard(letter)
+        details.discard(letter)
+        if choice != "hide":
+            stages.add(letter)
+        if choice in ("steps", "factors"):
+            details.add(letter)
+    places = words.get("uncertainty")
+    if places is not None:
+        uncertainty = tuple(place for place in ("terms", "result") if place in places)
+        details.discard("u")
+        if "details" in places:
+            details.add("u")
+    return Shown("".join(c for c in DISPLAY_LETTERS if c in stages), "".join(c for c in "snu" if c in details),
+                 uncertainty)
+
+
+def show_words(shown: Shown) -> dict:
+    """What `shown` is in words: ``{"symbolic": "steps", ...}``, with
+    ``uncertainty`` as text (``"result,details"``, ``"hide"``)"""
+    words = {}
+    for (stage, choices), letter in zip(SHOW_WORDS.items(), DISPLAY_LETTERS):
+        words[stage] = "hide" if letter not in shown.stages else choices[2 if letter in shown.details else 1]
+    words["uncertainty"] = uncertainty_text((*shown.uncertainty, *(["details"] if "u" in shown.details else [])))
+    return words
+
+
+def uncertainty_text(places: tuple) -> str:
+    """Where uncertainties are shown, as ``uncertainty=`` takes it"""
+    return ",".join(place for place in UNCERTAINTY_PLACES if place in places) or "hide"
+
+
+def parse_uncertainty(text: str) -> tuple[tuple | None, str | None, str | None]:
+    """Read ``uncertainty=``'s value: words separated by commas
+
+    - where uncertainties are shown: ``terms``, ``result`` and
+      ``details``, any of them, or ``hide``;
+    - how they're written: ``absolute`` or ``relative``;
+    - whether they're calculated: ``on``, ``quick`` or ``off``.
+
+    :returns: ``(places, form, level)``, ``None`` for each it doesn't say
+    :raises ValueError: for another word, or two that contradict
+    """
+    words = [word.strip().lower() for word in str(text).split(",")]
+    if not all(words) or not set(words) <= {"hide", *UNCERTAINTY_PLACES, *UNCERTAINTY_FORMS, *UNCERTAINTY_LEVELS}:
+        raise ValueError("uncertainty= takes hide, or any of terms, result and details (where it's shown), absolute "
+                         "or relative (how it's written), and on, quick or off (whether it's calculated), as in "
+                         "`uncertainty=result,details` or `uncertainty=off`")
+    places = tuple(place for place in UNCERTAINTY_PLACES if place in words)
+    forms = [word for word in words if word in UNCERTAINTY_FORMS]
+    levels = [word for word in words if word in UNCERTAINTY_LEVELS]
+    if len(words) != len(set(words)) or len(forms) > 1 or len(levels) > 1 or ("hide" in words and places):
+        raise ValueError("uncertainty= has words that repeat or contradict each other: hide goes with none of terms, "
+                         "result and details, and only one of absolute and relative, and of on, quick and off, "
+                         "can be given")
+    return (places if places or "hide" in words else None, forms[0] if forms else None,
+            levels[0] if levels else None)
+
+
+def canonical_show(letters: str) -> str:
+    """Show letters as they're written out, in stage order: ``"ruNS"``
+    isn't valid, ``"rSN"`` is ``"SNr"``
+
+    :raises ValueError: if they aren't show letters (:func:`parse_show`)
+    """
+    return written_show(*parse_show(letters))
+
+
+def written_show(stages: str, details: str | None = "", uncertainty: tuple | None = ()) -> str:
+    """The show letters for what :func:`parse_show` gives: ``("snr", "sn",
+    ("result",))`` -> ``"SNru"``"""
+    details = details or ""
+    text = ""
+    for stage in stages:
+        text += stage.upper() if stage in details else stage
+        if {"n": "terms", "r": "result"}.get(stage) in (uncertainty or ()):
+            text += "u"
+    return text + ("U" if "u" in details else "")
+
+
+def display_details(letters: str) -> str:
+    """What show letters ask to show in detail (:func:`parse_show`):
+    ``"SnrU"`` -> ``"su"``"""
+    return parse_show(letters)[1]
 
 
 def normalize_display(letters: str) -> str:
@@ -480,9 +670,9 @@ def _parse(text):
             if marker.show is not None:
                 return None, f"`{tok}` repeats `show=`, which can appear once"
             try:
-                marker.show = normalize_display(show.group("letters"))
-            except ValueError:
-                return None, f"`{tok}` needs the letters s, n and r, as in `show=sr`"
+                marker.show, marker.details, marker.uncertainty = parse_show(show.group("letters"))
+            except ValueError as error:
+                return None, f"`{tok}`: {str(error).partition(': ')[2]}"
             continue
         if _LABEL_START_RE.match(tok):
             if marker.label is not None:
@@ -530,19 +720,32 @@ def _parse(text):
                 return None, f"`{tok}` needs on or off, as in `factors=off`"
             marker.factors = _FACTOR_CHOICES[choice]
             continue
+        word = _WORD_RE.match(tok)
+        if word:
+            stage, choice = word.group("stage").lower(), word.group("choice").lower()
+            if stage in marker.words:
+                return None, f"`{tok}` repeats `{stage}=`, which can appear once"
+            if choice not in SHOW_WORDS[stage]:
+                *most, last = SHOW_WORDS[stage]
+                return None, f"`{tok}` needs {', '.join(most)} or {last}, as in `{stage}={last}`"
+            marker.words[stage] = choice
+            continue
         uncertainty = _UNCERTAINTY_RE.match(tok)
         if uncertainty:
-            # where (none, results, all) and how (absolute, relative): one option for each
-            choice = uncertainty.group("choices").lower()
-            name = ("uncertainty" if choice in UNCERTAINTY_SHOWN else
-                    "uncertainty_level" if choice in UNCERTAINTY_LEVELS else "uncertainty_form")
-            if choice not in UNCERTAINTY_SHOWN + UNCERTAINTY_FORMS + UNCERTAINTY_LEVELS:
-                return None, (f"`{tok}` needs none, results or all (where it's shown), absolute or relative "
-                              "(how), or on, quick or off (whether it's calculated), as in "
-                              "`uncertainty=results` or `uncertainty=off`")
-            if getattr(marker, name) is not None:
-                return None, f"`{tok}` repeats `uncertainty={getattr(marker, name)}`"
-            setattr(marker, name, choice)
+            try:
+                places, form, level = parse_uncertainty(uncertainty.group("choices"))
+            except ValueError as error:
+                return None, f"`{tok}`: {error}"
+            if places is not None:
+                if "uncertainty" in marker.words:
+                    return None, (f"`{tok}` repeats `uncertainty={uncertainty_text(marker.words['uncertainty'])}`: "
+                                  "join the words with commas, as in `uncertainty=result,details`")
+                marker.words["uncertainty"] = places
+            for name, value in (("uncertainty_form", form), ("uncertainty_level", level)):
+                if value is not None:
+                    if getattr(marker, name) is not None:
+                        return None, f"`{tok}` repeats `uncertainty={getattr(marker, name)}`"
+                    setattr(marker, name, value)
             continue
         sigfigs = _SIGFIGS_RE.match(tok)
         if sigfigs:
@@ -1290,15 +1493,22 @@ class DisplayOptions:
     table: bool = False
     expand: bool = False
     show: Optional[str] = None
+    details: Optional[str] = None
+    """what of `show` is in detail (its capitals), or None with no
+    ``show=``"""
+    words: dict = field(default_factory=dict)
+    """what the statement's keywords say of a stage, whatever its letters
+    or its cell's say (:func:`with_words`): ``{"symbolic": "steps",
+    "uncertainty": ("result",)}``"""
     passes: Optional[int | str] = None
     label: Optional[str] = None
     label_row: Optional[int] = None
     """the row of the marker that gave the label"""
     factors: Optional[bool] = None
     """show unit conversions as factors, or None for the notebook's setting"""
-    uncertainty: Optional[str] = None
-    """where the statement's values have their uncertainty (``none``,
-    ``results``, ``all``), or None for the notebook's setting"""
+    uncertainty: Optional[tuple] = None
+    """where `show`'s letters put the ± (:class:`Shown`), or None with no
+    ``show=``"""
     uncertainty_form: Optional[str] = None
     """``absolute`` or ``relative``, or None for the notebook's setting"""
     uncertainty_level: Optional[str] = None
@@ -1451,8 +1661,16 @@ def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
         current.expand = current.expand or marker.expand
         if marker.show is not None:
             if current.show is not None and current.show != marker.show:
-                problems.append((row, f"`show={marker.show}` replaces `show={current.show}` from an earlier marker"))
-            current.show = marker.show
+                problems.append((row, f"`show={written_show(marker.show, marker.details, marker.uncertainty)}` replaces "
+                                      f"`show={written_show(current.show, current.details, current.uncertainty)}` "
+                                      "from an earlier marker"))
+            current.show, current.details, current.uncertainty = marker.show, marker.details, marker.uncertainty
+        for name, value in marker.words.items():
+            if current.words.get(name, value) != value:
+                new, old = ((uncertainty_text(v) if name == "uncertainty" else v)
+                            for v in (value, current.words[name]))
+                problems.append((row, f"`{name}={new}` replaces `{name}={old}` from an earlier marker"))
+            current.words[name] = value
         if marker.passes is not None:
             if current.passes is not None and current.passes != marker.passes:
                 problems.append(
@@ -1464,7 +1682,7 @@ def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
                 old, new = ("on" if v else "off" for v in (current.factors, marker.factors))
                 problems.append((row, f"`factors={new}` replaces `factors={old}` from an earlier marker"))
             current.factors = marker.factors
-        for name in ("uncertainty", "uncertainty_form", "uncertainty_level", "sigfigs"):
+        for name in ("uncertainty_form", "uncertainty_level", "sigfigs"):
             new = getattr(marker, name)
             if new is not None:
                 old = getattr(current, name)

@@ -168,7 +168,7 @@ eta = (Quantity(3.2, "kW")/Quantity(4.1, "kW")).to("percent")
 > $$
 <!-- kj:end -->
 
-- **`display.conversion_factors`** turns the factors off for a notebook, and `#[factors=off]` for one line ([Markers](calculations.md#markers)). The value is then shown converted, with no factor.
+- **A lowercase `n` in the show letters** turns the factors off: `display={"show": "Snr"}` for a notebook, `%%kilojoule --show Snr` for a cell, and `#[show=snr]` or `#[factors=off]` for one line ([Stages in detail](calculations.md#stages-in-detail)). The value is then shown converted, with no factor.
 - **A quantity's number alone** is `x.magnitude`, in the units it has, or `x.to("kPa").magnitude` in units you name. A pure number is `float(x)`. Use them where something outside kiloJoule needs a plain number, such as a plotting call.
 - **Comparisons convert too:** `Quantity(5, "ft") > Quantity(1, "m")` is `True`.
 

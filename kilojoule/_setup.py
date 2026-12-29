@@ -862,8 +862,8 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
     :param uncertainty: how uncertainty is followed: ``{"typed": "exact"}``
         gives a typed number none, ``{"properties": False}`` a property
         value none, and ``{"track": False}`` turns it all off. Whether
-        and how it's shown is a display setting:
-        ``display={"uncertainty": "results"}``
+        it's shown is in the display's show letters:
+        ``display={"show": "SNru"}``
     :param quiet: ``True`` leaves out the line it prints
     :raises ParameterError: for a preset, a unit, a profile or a setting
         kiloJoule doesn't know. Nothing is changed then

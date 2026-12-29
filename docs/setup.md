@@ -157,7 +157,7 @@ kj.setup("thermo", display={"sig_figs": 4})
 > [!example] Output
 >
 > ```text
-> UnknownParameterError: kiloJoule has no setting 'display.sig_figs'. Did you mean 'display.significant_figures' or 'display.table_significant_figures' or 'display.index_start'?
+> UnknownParameterError: kiloJoule has no setting 'display.sig_figs'. Did you mean 'display.significant_figures' or 'display.table_significant_figures' or 'display.show'?
 > ```
 <!-- kj:end -->
 
@@ -234,20 +234,23 @@ display(Markdown("\n".join(_rows)))
 | `uncertainty.properties` | whether a property value has the uncertainty its source reports, or kiloJoule's estimate where the source gives none | `True` |
 | `uncertainty.slow` | whether the uncertainties that take solving again are found: those of a differential equation's solution, and of a function a formula gives; off, those are exact | `True` |
 | `display.significant_figures` | significant figures of values in `%%kilojoule` output and Summary: 'auto' shows a value with an uncertainty to its last certain digit, whether or not the uncertainty is shown, and an exact one with 5; a number, 1 to 15, shows every value with that many; a line's #[sigfigs=...] says otherwise | `'auto'` |
-| `display.uncertainty` | where a value is shown with its uncertainty: 'none', 'results' (a value typed in and a calculation's result, not the values substituted into it) or 'all'; a line's #[uncertainty=...] says otherwise | `'none'` |
 | `display.uncertainty_form` | how an uncertainty is written: 'absolute', (2.50 ± 0.01) m, or 'relative', 2.50 m ± 0.4 %; a temperature in °C or °F and a value of zero are always absolute | `'absolute'` |
 | `display.uncertainty_digits` | significant digits an uncertainty is rounded to, 1 or 2; the value is rounded to the same place | `1` |
 | `display.table_significant_figures` | significant figures of the smallest value in each column of a states table | `4` |
 | `display.table_max_decimals` | most decimal places in a table column before it switches to scientific notation | `6` |
 | `display.table_caption` | caption above a displayed states table | `'State Properties'` |
 | `display.loop_passes` | passes of a for loop `%%kilojoule` shows, unless the cell or loop says otherwise | `5` |
+| `display.show` | the stages a `%%kilojoule` calculation shows: s (symbolic), n (numbers substituted), r (result); a capital S shows the symbolic steps of a differential equation's solution or an integral, and a capital N unit conversions as factors equal to one, (1 kJ / 1 kPa*m^3); a u after n or r shows that stage's values with their uncertainty (nu: the values substituted, ru: the result, and a value printed or typed in), and U how the result's uncertainty is calculated from its inputs', as in 'SNruU'; a cell's --show or a line's #[show=...] says otherwise, and a line's #[factors=off] or #[factors=on] for its conversions | `'SNr'` |
+| `display.symbolic` | what a calculation shows of its symbolic stage, the s of display.show in words: 'hide', 'line' (as written) or 'steps' (with the steps of a differential equation's solution or an integral) | `'steps'` |
+| `display.numeric` | what a calculation shows of the numbers substituted, the n of display.show in words: 'hide', 'values' or 'factors' (with unit conversions as factors) | `'factors'` |
+| `display.result` | whether a calculation shows its result, the r of display.show in words: 'hide' or 'show' | `'show'` |
+| `display.uncertainty` | where uncertainties are shown, the u and U of display.show in words: 'hide', or any of 'terms' (the values substituted), 'result' (and a value printed or typed in) and 'details' (how the result's is calculated), as in 'result,details' | `'hide'` |
 | `display.unknown_show` | how a `%%kilojoule` line that uses an unknown is shown (s, n, r letters), unless its #[show=...] says otherwise; None shows it as the cell's other lines | `'s'` |
 | `display.equation_show` | how a shown equation (a `%%kilojoule` #= line, or Equation(...)) is shown (s, n letters), unless its #[show=...] or show= says otherwise | `'s'` |
 | `display.differential` | how the d of a differential on a `%%kilojoule` #= line (d(T)) is set: 'upright' (ISO 80000-2) or 'italic' | `'upright'` |
 | `display.vectors` | how the symbol of a vector or a matrix is written: 'plain', 'bold', or 'arrow' (an arrow over a vector, a matrix in bold) | `'plain'` |
 | `display.index_start` | the first index shown for an element of an array: 0, as in the code (d[0]), or 1, as most textbooks have it. Only the display changes | `0` |
 | `display.check_tolerance` | how closely the sides of a `%%kilojoule` `lhs == rhs` statement must agree to be checked: the largest fraction of the largest term on any side they may differ by | `1e-06` |
-| `display.conversion_factors` | show unit conversions in a calculation's substituted form as factors equal to one, (1 kJ / 1 kPa*m^3), unless its #[factors=off] or #[factors=on] says otherwise | `True` |
 | `display.rubric` | how marked calculations appear in the rubric (s, n, r letters), or None to match each cell | none |
 | `display.multiplication_symbol` | LaTeX between the factors of a product | `' \\cdot '` |
 | `display.upright_multichar_names` | set words in names upright (`c_{p,\mathrm{air}}`) | `True` |
@@ -262,7 +265,6 @@ display(Markdown("\n".join(_rows)))
 | `solver.enabled` | solve the equations of `%%kilojoule` cells for their unknowns, unless a cell's --solve or --no-solve says otherwise | `False` |
 | `solver.method` | how the solver works: 'auto' tries a symbolic solution first and solves numerically if there isn't one, 'symbolic' only symbolically, 'numeric' only numerically; `%%kilojoule` --solve METHOD says otherwise for one cell, a #[solve=METHOD] marker for the equations solved with its line | `'auto'` |
 | `solver.solved_lines` | where a line shown with unknowns is drawn once the solver, or the optimizer, has given them values: 'in place' draws it again where it is, in an earlier cell's output too; 'in report' leaves it as first shown and draws it, with the values, after the report of what was solved | `'in place'` |
-| `solver.steps` | whether a differential equation solved symbolically, or an integral, is shown with the steps of its solution in symbols: the integrations or the separated variables, the general solution, each condition with it, the constants, and an integral's antiderivative between its limits | `True` |
 | `solver.variables` | the units of an independent variable a `%%kilojoule` call form makes (T(t), q(r=R_o)) when the cell takes it at no value with units, name: units; t in s and x, y, z, r in m by default | 5 entries |
 | `solver.time_limit` | how long, in seconds, the solver tries for a symbolic solution of a group of equations before it solves them numerically ('auto') or gives up ('symbolic') | `5.0` |
 | `optimize.grid_points` | how many points across a design variable's range the optimizer evaluates before it refines the best: this many for one variable, fewer each for more | `21` |

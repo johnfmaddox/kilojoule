@@ -324,15 +324,15 @@ def test_digits_follow_the_uncertainty_shown_or_not():
     output, _ = _latex(source)
     assert r"L &=  2.50\ \mathrm{m}" in output and r"&= 1.3\ \mathrm{m}^{2}" in output
     assert r"&= 0.42\ \mathrm{m}^{2}" in output and r"\pm" not in output
-    with params.context(display={"uncertainty": "results"}, styles={"uncertainty": None}):
+    with params.context(display={"show": "SNru"}, styles={"uncertainty": None}):
         output, _ = _latex(source)
     assert r"L &=  \left(2.50 \pm 0.01\right)\ \mathrm{m}" in output
     assert r"&=  2.50\ \mathrm{m}  \cdot  0.5\ \mathrm{m}" in output  # substituted values: no ±
     assert r"&= \left(1.3 \pm 0.3\right)\ \mathrm{m}^{2}" in output
-    with params.context(display={"uncertainty": "all"}, styles={"uncertainty": None}):
+    with params.context(display={"show": "SNuru"}, styles={"uncertainty": None}):
         output, _ = _latex(source)
     assert r"\left(2.50 \pm 0.01\right)\ \mathrm{m}  \cdot  \left(0.5 \pm 0.1\right)\ \mathrm{m}" in output
-    with params.context(display={"uncertainty": "results", "uncertainty_form": "relative"}, styles={"uncertainty": None}):
+    with params.context(display={"show": "SNru", "uncertainty_form": "relative"}, styles={"uncertainty": None}):
         output, _ = _latex(source)
     assert r"L &=  2.50\ \mathrm{m} \pm 0.40\,\%" in output and r"&= 1.3\ \mathrm{m}^{2} \pm 20\,\%" in output
 
@@ -392,9 +392,9 @@ def test_a_table_sets_the_same_digits_back():
 
 
 def test_a_marker_says_for_one_line():
-    source = ('L = Quantity(2.50, "m") #[uncertainty=results]\n'
+    source = ('L = Quantity(2.50, "m") #[show=snru]\n'
               'W = Quantity(0.5, "m") #[uncertainty=relative]\n'
-              'A = L*W #[uncertainty=all uncertainty=relative]\n'
+              'A = L*W #[show=snuru uncertainty=relative]\n'
               'B = 2*A\n')
     with params.context(styles={"uncertainty": None}):
         output, _ = _latex(source)
@@ -402,26 +402,42 @@ def test_a_marker_says_for_one_line():
     assert r"W &=  0.5\ \mathrm{m} \pm 20\,\%" in output
     assert r"2.50\ \mathrm{m} \pm 0.40\,\%  \cdot  0.5\ \mathrm{m} \pm 20\,\%" in output
     assert r"&= 2.5\ \mathrm{m}^{2}" in output and output.count(r"\pm") == 5
-    with params.context(display={"uncertainty": "all"}):
-        output, _ = _latex('L = Quantity(2.50, "m") #[uncertainty=none]')
+    with params.context(display={"show": "SNuru"}):
+        output, _ = _latex('L = Quantity(2.50, "m") #[show=snr]')
     assert r"\pm" not in output
+
+
+def test_the_letters_put_the_uncertainty_on_the_terms_the_result_or_both():
+    source = 'L = Quantity(2.50, "m") #[show=sr]\nW = Quantity(0.5, "m") #[show=sr]\nA = L*W #[show={}]\n'
+    with params.context(styles={"uncertainty": None}):
+        terms = _latex(source.format("snur"))[0]
+        result = _latex(source.format("snru"))[0]
+        both = _latex(source.format("snuru"))[0]
+        neither = _latex(source.format("snr"))[0]
+    substituted = r"\left(2.50 \pm 0.01\right)\ \mathrm{m}  \cdot  \left(0.5 \pm 0.1\right)\ \mathrm{m}"
+    assert substituted in terms and r"&= 1.3\ \mathrm{m}^{2}" in terms
+    assert substituted not in result and r"\left(1.3 \pm 0.3\right)\ \mathrm{m}^{2}" in result
+    assert substituted in both and r"\left(1.3 \pm 0.3\right)\ \mathrm{m}^{2}" in both
+    assert r"\pm" not in neither
 
 
 def test_a_marker_kilojoule_cant_read_says_so():
     from kilojoule.rubric._markers import marker_problem, parse_marker
 
     assert parse_marker("[uncertainty=sometimes]") is None
-    assert "needs none, results or all" in marker_problem("[uncertainty=sometimes]")
-    marker = parse_marker("[uncertainty=all uncertainty=relative sigfigs=4]")
-    assert (marker.uncertainty, marker.uncertainty_form, marker.sigfigs) == ("all", "relative", 4)
-    assert "repeats" in marker_problem("[uncertainty=all uncertainty=none]")
+    assert "takes hide, or any of terms, result and details" in marker_problem("[uncertainty=sometimes]")
+    assert "takes hide, or any of terms, result and details" in marker_problem("[uncertainty=none]")
+    assert "contradict" in marker_problem("[uncertainty=hide,result]")
+    marker = parse_marker("[show=snuru uncertainty=relative sigfigs=4]")
+    assert (marker.uncertainty, marker.uncertainty_form, marker.sigfigs) == (("terms", "result"), "relative", 4)
+    assert "repeats" in marker_problem("[uncertainty=relative uncertainty=absolute]")
     assert "1 to 15 or auto" in marker_problem("[sigfigs=0]") and parse_marker("[sigfigs=auto]").sigfigs == "auto"
 
 
 def test_the_uncertainty_has_a_style_of_its_own():
     assert styles.style("uncertainty") == styles.Style(color="gray", size="small")
     L = Quantity(2.50, "m")
-    with params.context(display={"uncertainty": "results"}):
+    with params.context(display={"show": "SNru"}):
         # a styled ± has its spaces written: TeX leaves them out in a smaller size, and at a group's start
         assert display.numeric_to_string(L) == r"\left(2.50\,{\color{gray}{{\scriptstyle \pm\,0.01}}}\right)\ \mathrm{m}"
         params["styles.uncertainty"] = None  # as the value is set
@@ -437,7 +453,7 @@ def test_the_uncertainty_has_a_style_of_its_own():
 
 
 def test_powers_of_ten_temperatures_and_arrays():
-    with params.context(display={"uncertainty": "results"}, styles={"uncertainty": None}):
+    with params.context(display={"show": "SNru"}, styles={"uncertainty": None}):
         assert display.numeric_to_string(Quantity(101325.0, "Pa", uncertainty=300)) == (
             r"\left(1.013 \pm 0.003\right)\times 10^{5}\ \mathrm{Pa}")
         assert display.numeric_to_string(Quantity(0.250, "")) == r"0.250 \pm 0.001"
@@ -454,9 +470,9 @@ def test_printing_follows_the_settings():
     L = Quantity(2.50, "m")
     assert str(L) == "2.50 m" and str(2*L) == "5.00 m" and str(L.exact()/3) == "0.83333 m"
     assert f"{L:.4f~P}" == "2.5000 m"  # a format of one's own is used as it is
-    with params.context(display={"uncertainty": "results"}):
+    with params.context(display={"show": "SNru"}):
         assert str(L) == "(2.50 ± 0.01) m" and str(Quantity(25.0, "degC")) == "(25.0 ± 0.1) °C"
-    with params.context(display={"uncertainty": "results", "uncertainty_form": "relative"}):
+    with params.context(display={"show": "SNru", "uncertainty_form": "relative"}):
         assert str(L) == "2.50 m ± 0.40 %"
 
 
@@ -898,8 +914,8 @@ def test_a_line_or_a_cell_can_turn_it_off():
         _latex(_WALL.format(marker=""), uncertainty="some")
 
 
-def test_off_is_not_none():
-    shown, n = _latex(_WALL.format(marker="  #[uncertainty=none]"), namespace=None)
+def test_off_is_not_hide():
+    shown, n = _latex(_WALL.format(marker="  #[uncertainty=hide]"), namespace=None)
     assert u(n["W"]) == pytest.approx(0.1)  # hidden, and still there
     _, n = _latex('L = Quantity(2.50, "m")  #[uncertainty=sometimes]\n')
     assert u(n["L"]) == pytest.approx(0.01)  # a marker that can't be read changes nothing

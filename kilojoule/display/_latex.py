@@ -330,7 +330,7 @@ def times_ten(text: str) -> str:
 
 
 #: whether the value being written is one substituted into a calculation,
-#: which ``display.uncertainty = "results"`` shows without its uncertainty
+#: which is shown with its uncertainty only where the show letters have ``nu``
 _operand = contextvars.ContextVar("kilojoule_operand", default=False)
 
 
@@ -348,11 +348,13 @@ def as_operand(operand: bool = True) -> Iterator[None]:
 @contextlib.contextmanager
 def shown_as(uncertainty: str | None = None, form: str | None = None,
              figures: int | str | None = None) -> Iterator[None]:
-    """Write the values inside a ``with`` as a line's ``#[uncertainty=...]``
-    and ``#[sigfigs=...]`` markers say, whatever the notebook's settings
+    """Write the values inside a ``with`` as a line's show letters and its
+    ``#[uncertainty=...]`` and ``#[sigfigs=...]`` markers say, whatever
+    the notebook's settings
 
-    :param uncertainty: ``"none"``, ``"results"`` or ``"all"``; a `form`
-        alone shows a result's
+    :param uncertainty: where the ± is, a tuple of ``"terms"`` (the values
+        substituted) and ``"result"``, empty for nowhere; a `form` alone
+        shows a result's
     :param form: ``"absolute"`` or ``"relative"``
     :param figures: a number of significant figures, or ``"auto"``
     """
@@ -361,8 +363,8 @@ def shown_as(uncertainty: str | None = None, form: str | None = None,
     try:
         if uncertainty is not None:
             _package.uncertainty = uncertainty
-        elif form is not None and _package.uncertainty == "none":
-            _package.uncertainty = "results"
+        elif form is not None and not uncertainty_shown():
+            _package.uncertainty = ("result",)
         if form is not None:
             _package.uncertainty_form = form
         if figures is not None:
@@ -374,10 +376,16 @@ def shown_as(uncertainty: str | None = None, form: str | None = None,
             setattr(_package, name, value)
 
 
+def uncertainty_shown() -> tuple:
+    """Where values are shown with their uncertainty now, a tuple of
+    ``"terms"`` and ``"result"``: by the line or cell being shown, else the
+    ``display.show`` setting"""
+    return _package.default_uncertainty() if _package.uncertainty is None else _package.uncertainty
+
+
 def shows_uncertainty() -> bool:
     """Whether a value written now is shown with its uncertainty"""
-    shown = _package.uncertainty
-    return shown == "all" or (shown == "results" and not _operand.get())
+    return ("terms" if _operand.get() else "result") in uncertainty_shown()
 
 
 def _uncertain(value, size, relative=True):
@@ -477,7 +485,7 @@ def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
 
     A value with an uncertainty is shown to its last certain digit
     (``display.significant_figures`` is ``"auto"``), and with the
-    uncertainty where ``display.uncertainty`` says: ``(2.50 ± 0.01) m``,
+    uncertainty where the show letters say (``ru``, ``nu``): ``(2.50 ± 0.01) m``,
     or ``2.50 m ± 0.4 %`` in the relative form, the ± in the
     ``uncertainty`` style. With a set number of figures, the digits past
     the last certain one are in the ``uncertain_digits`` style. ``True``, ``False`` and
