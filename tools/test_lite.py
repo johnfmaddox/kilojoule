@@ -379,7 +379,7 @@ def plot_problems(page, fluid=False):
     check("copper's conductivity, drawn", seen["curve"][0] > 300 and seen["curve"][1] == "", seen["curve"])
     check("what's said of a property it doesn't have", "copper has no property 'quality'" in seen["wrong"], seen["wrong"])
     check("the cell that plots it", 'T_plot = Quantity(np.linspace(100, 1300, 101), "K")' in seen["cell"]
-          and "copper.thermal_conductivity(temperature=T_plot).magnitude" in seen["cell"] and seen["stops"], [seen["cell"], seen["stops"]])
+          and "copper.thermal_conductivity(temperature=T_plot))" in seen["cell"] and seen["stops"], [seen["cell"], seen["stops"]])
     if fluid:
         check("R134a's diagram, with the state the notebook doesn't have named", seen["diagram"][0] > 300
               and seen["diagram"][1] == "The states table has no specific entropy and temperature for 1 yet.", seen["diagram"])
