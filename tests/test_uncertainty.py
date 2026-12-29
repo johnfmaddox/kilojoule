@@ -400,7 +400,7 @@ def test_the_uncertain_digits_can_have_a_style():
         with params.context(styles={"uncertain_digits": {"color": "gray"}}):
             assert shown(q) == r"4{\color{gray}{42.46}}\ \mathrm{W}"
             assert shown(Quantity(101325.0, "Pa", uncertainty=300)) == (
-                r"1.01{\color{gray}{32}}\times 10^{5}\ \mathrm{Pa}")
+                r"1.01{\color{gray}{33}}\times 10^{5}\ \mathrm{Pa}")
             assert shown(Quantity([1.0, 2.2512], "m", uncertainty=0.1)) == (
                 r"\begin{pmatrix}1{\color{gray}{.0}} & 2{\color{gray}{.2512}}\end{pmatrix}\ \mathrm{m}")
 

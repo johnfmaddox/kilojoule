@@ -21,7 +21,9 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
-from typing import NamedTuple
+from typing import Any, NamedTuple
+
+import numpy as np
 
 #: the most significant figures a value is shown with
 MAX_FIGURES = 15
@@ -65,6 +67,23 @@ def _decimal(number, place):
     """`number` rounded at `place`, half away from zero, as it's written:
     1.25 at -1 is 1.3, where the float's own rounding gives 1.2"""
     return Decimal(repr(float(number))).quantize(Decimal(1).scaleb(place), rounding=ROUND_HALF_UP)
+
+
+def half_up(value: Any, figures: int | None = None, place: int | None = None) -> Any:
+    """A number rounded to so many significant `figures`, or at the power
+    of ten `place`, as it's done by hand: 318.15 to four figures is 318.2.
+    Python's own formats round the binary number nearest it, which is a
+    little less, to 318.1. A value that isn't a decimal number is returned
+    as it is.
+    """
+    if not isinstance(value, float | np.floating) or not math.isfinite(value) or value == 0:
+        return value
+    number = Decimal(repr(float(value)))
+    if place is None:
+        place = number.adjusted() - figures + 1
+    if number.as_tuple().exponent >= place:
+        return value  # it has no digits past there
+    return float(number.quantize(Decimal(1).scaleb(place), rounding=ROUND_HALF_UP))
 
 
 def last_place(size: float, digits: int = 2) -> int | None:
@@ -128,7 +147,7 @@ def at_place(value: float, place: int, scientific: bool = False) -> tuple[str, i
 def figures_of(value: float, figures: int) -> tuple[str, int | None]:
     """A value to so many significant figures, and the power of ten to
     multiply it by"""
-    number, e, power = f"{value:.{figures}}".partition("e")
+    number, e, power = f"{half_up(value, figures):.{figures}}".partition("e")
     return number, int(power) if e else None
 
 

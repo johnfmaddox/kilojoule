@@ -462,7 +462,7 @@ The same brackets carry what a course needs: a number makes the line a rubric it
 
 | Setting | What it changes | Default |
 | --- | --- | --- |
-| `display.significant_figures` | significant figures of the values shown | 5 |
+| `display.significant_figures` | significant figures of the values shown: a number, or each value's own from its uncertainty | `"auto"` |
 | `display.show` | the stages a calculation shows, and what of each ([Stages in detail](#stages-in-detail)) | `SNr` |
 | `display.loop_passes` | passes of a `for` loop shown | 5 |
 | `display.unknown_show` | stages of a line that has an unknown | `s` |

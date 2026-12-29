@@ -225,6 +225,9 @@ makes them with ``--write`` (docs/migrating.md).
   figures: ``Quantity(2.5, "m")*Quantity(1.25, "m")`` shows 3.13 m². The
   value itself is unchanged. ``kj.setup(..., display={"significant_figures": 5})`` shows
   five for all of them (docs/uncertainty.md).
+- A five is rounded up, as by hand, in calculations and tables: 318.15 K
+  to four figures is 318.2 K. It was 318.1, since Python rounds the binary
+  number nearest it.
 - A property lookup that can't be answered is an error that says why: an
   ideal gas whose properties don't fix its state (it gave ``nan``), and a
   value whose units match no property (it was ignored). A real fluid above

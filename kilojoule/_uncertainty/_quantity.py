@@ -358,7 +358,8 @@ class Uncertain:
         if not (parts.inputs > 0 or parts.correlation > 0):
             return super().__str__()
         digits = display.uncertainty_digits
-        number = None if display.auto_figures else (f"{value:.{display.significant_figures}g}", None)
+        number = None if display.auto_figures else (
+            f"{_digits.half_up(value, display.significant_figures):.{display.significant_figures}g}", None)
         text = _digits.write(value, parts, digits, number, display.EXACT_FIGURES, shown)
         power = "" if text.exponent is None else f"e{text.exponent:+03d}"
         units = f"{self.units:~P}"

@@ -16,6 +16,7 @@ from ..units import (
 )
 from ..common import preferred_units_from_symbol, display_temperature
 from .._showcalc import unknowns as _unknowns
+from .._uncertainty._digits import half_up
 from .._uncertainty._properties import naming_a_phase
 from ..references import _sources
 from . import logger
@@ -65,9 +66,9 @@ def _format_number(value, decimals, sig_figs):
     if not _is_number(value):
         return value
     if decimals is None:
-        text = f"{value:.{max(sig_figs - 1, 0)}e}"
+        text = f"{half_up(value, max(sig_figs, 1)):.{max(sig_figs - 1, 0)}e}"
     else:
-        text = f"{value:.{decimals}f}"
+        text = f"{half_up(value, place=-decimals):.{decimals}f}"
     if text.startswith("-") and float(text) == 0:
         text = text[1:]  # no "-0.000" for values that round to zero
     return text

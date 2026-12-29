@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import copy
 import math
 import numbers
 import re
@@ -473,7 +474,7 @@ def _number_latex(number, size=None, relative=True):
     if _complex.is_complex(number):
         return complex_latex(number, grouped=False)
     try:
-        text = f"{number:.{_package.significant_figures}}"
+        text = f"{_digits.half_up(number, _package.significant_figures):.{_package.significant_figures}}"
     except (ValueError, TypeError):
         text = f"{number}"
     return times_ten(text)
@@ -485,7 +486,8 @@ def complex_latex(value: complex, grouped: bool = True) -> str:
 
     :param grouped: whether a sum of two parts has parentheses around it
     """
-    return _complex.latex(value, lambda part: times_ten(f"{part:.{_package.significant_figures}g}"), grouped)
+    figures = _package.significant_figures
+    return _complex.latex(value, lambda part: times_ten(f"{_digits.half_up(part, figures):.{figures}g}"), grouped)
 
 
 def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
@@ -594,7 +596,9 @@ def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
         return f"{text}\\ {units}" if units else f" {text} "
     if isinstance(numeric, Quantity):
         try:
-            numeric = f"{numeric:.{_package.significant_figures}~L}"
+            rounded = copy.copy(numeric)
+            rounded._magnitude = _digits.half_up(magnitude, _package.significant_figures)
+            numeric = f"{rounded:.{_package.significant_figures}~L}"
         except (ValueError, TypeError):
             # an int: `.5` is for floats; pint warns about a spec without
             # a magnitude format
@@ -609,7 +613,8 @@ def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
         numeric = re.sub(r"\\\s*$", "", numeric)
     else:
         try:
-            numeric = f" {times_ten(f'{numeric:.{_package.significant_figures}}')} "
+            rounded = _digits.half_up(numeric, _package.significant_figures)
+            numeric = f" {times_ten(f'{rounded:.{_package.significant_figures}}')} "
         except (ValueError, TypeError):
             numeric = f" {numeric} "
     return numeric

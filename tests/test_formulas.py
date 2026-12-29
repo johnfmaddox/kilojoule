@@ -1173,7 +1173,7 @@ def test_a_bare_call_giving_every_symbol_is_an_equation(notebook):
     output = _cell(STEADY_FLOW + "kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=h_1, h_e=h_2, "
                    "Vel_i=V, Vel_e=V, z_i=z, z_e=z)\n", notebook)
     block = output.split(r"\dot{Q} - \dot{W}")[1]
-    assert "g" in block and "9.8066" in block  # the constant, as a symbol then its value
+    assert "g" in block and "9.8067" in block  # the constant, as a symbol then its value
     assert r"-1000\ \mathrm{kW} &= -1000" in block and r"\mathrm{kW} \quad \checkmark" in block
     assert "First law, steady flow" in output
 

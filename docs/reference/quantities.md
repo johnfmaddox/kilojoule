@@ -47,7 +47,7 @@ Values with units, the constants, and the functions written inside a calculation
 
 | Name | Value |
 | --- | --- |
-| `gravity` | 9.8066 m/s² |
+| `gravity` | 9.8067 m/s² |
 | `gravity_english` | 32.174 ft/s² |
 | `stefan_boltzmann` | 5.6704×10⁻⁸ W/(m²·K⁴) |
 | `universal_gas_constant` | 8.3145 kJ/(kmol·K) |
