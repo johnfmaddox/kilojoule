@@ -634,6 +634,8 @@ def export_pdf(
     build_name = "kj-pdf-" + hashlib.sha1(stem.encode("utf-8")).hexdigest()[:8]
     fixed_ipynb = f"{stem}.pdf-export-fixed.ipynb"
 
+    if style is not None:
+        style = _style.export_style(style)  # a misspelled one is said even with no LaTeX here
     engine = _pdf.pick_latex_engine(engine)
     if handwork is not None:
         handwork = Path(handwork).absolute()

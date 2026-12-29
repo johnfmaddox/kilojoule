@@ -181,7 +181,8 @@ def test_a_style_that_isnt_one_is_an_error(wrong):
         params["display.export_style"] = wrong
 
 
-def test_a_misspelled_style_is_said_before_anything_is_exported(tmp_path):
+def test_a_misspelled_style_is_said_before_anything_is_exported(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", "")  # no LaTeX: the style's name is still what is said first
     path = tmp_path / "a.ipynb"
     nbformat.write(_notebook("x"), path)
     for export in (export_mod.export_html, export_mod.export_pdf):
