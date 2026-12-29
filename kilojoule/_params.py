@@ -344,6 +344,26 @@ def _figures_store():
     return read, write
 
 
+def _no_color_store():
+    """``display.no_color``: kept where the styles read it; plots and the
+    figure style change with it"""
+    def read():
+        from kilojoule import styles
+
+        return styles.no_color
+
+    def write(value):
+        from kilojoule import styles
+
+        styles.no_color = value
+        recolor = getattr(sys.modules.get("kilojoule.figures"), "_recolor", None)
+        if recolor is not None:
+            recolor(value)
+        _apply_matplotlib()
+
+    return read, write
+
+
 def _style_parts():
     from kilojoule.styles import COLORS, DECORATIONS, HEX_PATTERN, MARK_POSITIONS, MARKS, SIZES
 
@@ -627,6 +647,12 @@ def _parameters():
             "'underline' or 'plain'; two colors after it, the inputs' then a correlation's, replace gray and "
             "orange, as in 'matched,blue,#CC5F14'; a cell's --digit-style and a line's #[digit_style=...] say "
             "otherwise"),
+        "display.no_color": _Parameter(
+            False, _boolean,
+            "whether everything kiloJoule draws is in black and grays, for a reader who can't tell colors apart "
+            "or a grayscale print: what a color alone told apart is underlined instead, and the lines of a plot "
+            "differ by their dashes. A color your own code gives a plot stays",
+            _no_color_store()),
         "display.table_significant_figures": _Parameter(
             4, _int_between(1, 15),
             "significant figures of the smallest value in each column of a states table",
@@ -1264,15 +1290,34 @@ _mpl_baseline = {}  # rcParams values before params changed them
 _mpl_applied = set()  # keys params has set
 
 
+#: (gray, dashes) of a plot's lines in turn without color. The grays
+#: repeat after four, with other dashes, so bars and fills, which have no
+#: dashes, are told apart up to four
+NO_COLOR_LINES = (("0.0", "-"), ("0.55", "--"), ("0.3", "-."), ("0.65", ":"),
+                  ("0.0", "--"), ("0.55", "-"), ("0.3", ":"), ("0.65", "-."))
+
+
+def _no_color_rc():
+    """The rcParams of ``params["display.no_color"]``: none when it's off"""
+    from kilojoule import styles
+
+    if not styles.no_color:
+        return {}
+    from cycler import cycler
+
+    grays, dashes = zip(*NO_COLOR_LINES)
+    return {"axes.prop_cycle": cycler(color=grays, linestyle=dashes), "image.cmap": "gray"}
+
+
 def _apply_matplotlib(matplotlib=None):
-    """Set matplotlib's rcParams from params["matplotlib"], if matplotlib
-    is loaded (it's also called when matplotlib is first imported)"""
+    """Set matplotlib's rcParams from params["matplotlib"], under them
+    those of params["display.no_color"], if matplotlib is loaded (it's also called when matplotlib is first imported)"""
     if matplotlib is None:
         matplotlib = sys.modules.get("matplotlib")
         if matplotlib is None or not hasattr(matplotlib, "rcParams"):
             return
     rc = matplotlib.rcParams
-    wanted = params._entries("matplotlib")
+    wanted = {**_no_color_rc(), **params._entries("matplotlib")}
     for key in _mpl_applied - set(wanted):
         if key in _mpl_baseline:
             rc[key] = _mpl_baseline.pop(key)

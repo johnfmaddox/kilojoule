@@ -350,6 +350,9 @@ def _draw(search, result, axis, objective_latex, math) -> bytes:
     import matplotlib  # kilojoule's defaults, through its import hook
     from matplotlib.figure import Figure
 
+    from .. import styles
+    from .._params import NO_COLOR_LINES
+
     del matplotlib
     points = _points(search)
     best = result.best
@@ -389,7 +392,12 @@ def _draw(search, result, axis, objective_latex, math) -> bytes:
     single = len(combinations) == 1
     continuous = axis.variable is not None
     shaded = set()
-    for combination, color in zip(combinations, colors):
+    for n, (combination, color) in enumerate(zip(combinations, colors)):
+        # without color, a curve is told by its dashes, and listed points by their shape
+        dashes, dot = "-", "o"
+        if styles.no_color:
+            dashes = NO_COLOR_LINES[n % len(NO_COLOR_LINES)][1]
+            dot = "osD^vPX<"[n % 8]
         fixed = {d.name: _solver_key(v) for d, v in zip(others, combination)}
         curve = [p for p in points if all(_solver_key(p.designs.get(n)) == k for n, k in fixed.items())]
         curve.sort(key=lambda p: x_of(p))
@@ -401,7 +409,7 @@ def _draw(search, result, axis, objective_latex, math) -> bytes:
                      for d, v in zip(others, combination)]
             name = ", ".join(parts)
         if continuous:
-            ax.plot(xs, [float("nan") if y is None else y for y in ys], "-", color=color, label=name)
+            ax.plot(xs, [float("nan") if y is None else y for y in ys], linestyle=dashes, color=color, label=name)
         good = [(x, y) for p, x, y in zip(curve, xs, ys)
                 if y is not None and p.feasible(search.tolerance) and (p.grid or not continuous)]
         missed = [(x, y) for p, x, y in zip(curve, xs, ys)
@@ -409,9 +417,9 @@ def _draw(search, result, axis, objective_latex, math) -> bytes:
         failed = [x for p, x in zip(curve, xs) if p.score is None]
         marker_label = ("grid points" if continuous else "points") if single else (None if continuous else name)
         if good:
-            ax.plot(*zip(*good), "o", color=color, markersize=5, label=marker_label)
+            ax.plot(*zip(*good), dot, color=color, markersize=5, label=marker_label)
         if missed:
-            ax.plot(*zip(*missed), "o", markerfacecolor="white", markeredgecolor=color, markersize=6,
+            ax.plot(*zip(*missed), dot, markerfacecolor="white", markeredgecolor=color, markersize=6,
                     label="outside the limits" if single and not continuous else None)
         if failed and not (single and continuous):
             ax.plot(failed, [0.0] * len(failed), "x", color=color, markersize=8, clip_on=False,
@@ -426,7 +434,10 @@ def _draw(search, result, axis, objective_latex, math) -> bytes:
                 low = xs[i] if i == 0 else (xs[i - 1] + xs[i]) / 2
                 high = xs[i] if i == len(xs) - 1 else (xs[i] + xs[i + 1]) / 2
                 text = {"failed": "not evaluated", "missed": "outside the limits"}[kind]
-                ax.axvspan(low, high, color="0.5" if kind == "failed" else "C3", alpha=0.15, linewidth=0,
+                look = {"color": "0.5" if kind == "failed" else "C3", "alpha": 0.15}
+                if styles.no_color and kind == "missed":
+                    look = {"facecolor": "none", "edgecolor": "0.6", "hatch": "//"}
+                ax.axvspan(low, high, **look, linewidth=0,
                            label=None if kind in shaded else text)
                 shaded.add(kind)
     if not single and any(p.score is not None and not p.feasible(search.tolerance) for p in points):

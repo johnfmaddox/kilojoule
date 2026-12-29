@@ -84,7 +84,9 @@
     on it: use ``export_pdf``, or a named color. The marks are the ones
     all of them draw (:data:`MARKS`). Printed in grayscale, or read by
     someone who can't tell the colors apart, a color alone is lost, so
-    pair a color with a mark or a decoration.
+    pair a color with a mark or a decoration, or turn colors off:
+    ``params["display.no_color"] = True`` has every style in black and
+    grays, and what only a color told apart underlined.
     Bold is offered, but isn't a default: a bold symbol usually means a
     vector.
 """
@@ -95,7 +97,7 @@ import contextlib
 import contextvars
 import difflib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, Iterator, Optional
 
 __all__ = ["Style", "ROLES", "COLORS", "ORANGE", "BLUE", "SHADES", "DECORATIONS", "MARKS", "MARK_POSITIONS", "SIZES",
@@ -203,6 +205,17 @@ _AHEAD = {
 _AHEAD_DEFAULT = ("", "-3mu")
 
 
+#: the setting ``display.no_color``: nothing kiloJoule draws has a hue
+no_color = False
+_GRAYS = ("black", "gray", "white", "darkgray", "lightgray")
+
+
+def _is_gray(color) -> bool:
+    """Whether `color` is black, white or a gray (or ``None``)"""
+    return color is None or color in _GRAYS or (color[0] == "#" and color[1:3].lower() == color[3:5].lower()
+                                                == color[5:7].lower())
+
+
 def _not_one_of(what, value, choices):
     close = difflib.get_close_matches(str(value), choices, n=1)
     hint = f" Did you mean {close[0]!r}?" if close else ""
@@ -292,6 +305,19 @@ class Style:
     def __bool__(self):
         return (self.color is not None or self.decoration is not None or self.mark is not None
                 or self.size is not None)
+
+    def without_color(self) -> "Style":
+        """This style in black and grays: its marks, decoration, size and
+        grays as they are, and a symbol that only a color told apart
+        underlined"""
+        color, mark_color, decoration = self.color, self.mark_color, self.decoration
+        if not _is_gray(color):
+            color = None
+            if decoration is None and self.mark is None:
+                decoration = "underline"
+        if not _is_gray(mark_color):
+            mark_color = None
+        return replace(self, color=color, mark_color=mark_color, decoration=decoration)
 
     def _marked(self) -> tuple:
         """(LaTeX before, LaTeX after) what the mark goes with. The
@@ -477,7 +503,19 @@ def style(role: str) -> Style:
     :data:`RESOLVED` when ``params["styles.mark_resolved"]`` is on. A role
     of an uncertain value's (:data:`DIGIT_ROLES`) is as the line's or the
     cell's digit style has it, else as its own setting does, else as
-    ``params["display.digit_style"]`` does"""
+    ``params["display.digit_style"]`` does. With
+    ``params["display.no_color"]``, it's that style without its colors"""
+    found = _style_set(role)
+    if not no_color:
+        return found
+    if role in DIGIT_ROLES and role != "correlation_digits" and not _is_gray(found.color):
+        # the digits only a correlation reaches are the ones underlined, and a ± is told by its sign
+        return replace(found, color="gray").without_color()
+    return found.without_color()
+
+
+def _style_set(role):
+    """The style the settings give `role`, in its colors"""
     from ._params import params
 
     if role in DIGIT_ROLES and (asked := _digit_style.get()) is not None:

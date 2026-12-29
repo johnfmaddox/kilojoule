@@ -329,7 +329,7 @@ hbar = Nubar_D*k_air/D  #[uncertainty=hide]
 > $$
 <!-- kj:end -->
 
-A digit is colored from the place of the uncertainty's first digit on: the 0.19 starts in the tenths, so the tenths and everything after them are its digits. An exact value has none. With a set number of figures, as in `display={"significant_figures": 5}`, the digits after those two are colored too, so 442.46 W ± 11 W is $4{\color{gray}{42.46}}\ \mathrm{W}$. The tables of states show the same colors.
+A digit is colored from the place of the uncertainty's first digit on: the 0.19 starts in the tenths, so the tenths and everything after them are its digits. An exact value has none. With a set number of figures, as in `display={"significant_figures": 5}`, the digits after those two are colored too, so 442.46 W ± 11 W is $4{\color{gray}{42.46}}\ \mathrm{W}$. The tables of states show the same colors, and the same underlines.
 
 This is the digit style `matched`, one of six:
 
@@ -341,6 +341,8 @@ This is the digit style `matched`, one of six:
 | `fade` | lighter the less certain they are, in two grays | gray |
 | `underline` | underlined where only a correlation's ± reaches them | gray |
 | `plain` | plain | gray |
+
+The gray and the orange are equally light, so they look the same in a grayscale print. `underline` tells the digits apart with no color at all, and [`display.no_color`](styles.md#without-color) takes the colors out of the whole notebook.
 
 Two colors after the name replace its own, the inputs' and then the correlation's: `matched,blue,#CC5F14`. A color is one that a [style](styles.md#a-style) takes. For `fade` they're the digits' colors, and for `underline` and `plain` those of the ±.
 

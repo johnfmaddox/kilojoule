@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import styles
 from .units import Quantity
 from typing import Any, Callable, Sequence
 
@@ -602,7 +603,7 @@ class Grid:
     # -------------------------------------------------------------- showing
 
     def plot(self, ax: Any = None, levels: int | Sequence[float] | None = None, nodes: bool = True,
-             cmap: str = "inferno", label: str = "Temperature") -> Any:
+             cmap: str | None = None, label: str = "Temperature") -> Any:
         """Plot the latest temperatures as filled contours, with the nodes as
         dots
 
@@ -610,7 +611,9 @@ class Grid:
         :param levels: how many contour levels, or the levels themselves, as
             Matplotlib's ``contourf`` takes them
         :param nodes: ``False`` leaves the dots out
-        :param cmap: the colors, a Matplotlib color map's name
+        :param cmap: the colors, a Matplotlib color map's name (default:
+            ``"inferno"``, or ``"gray"`` with the ``display.no_color``
+            setting)
         :param label: the label on the color bar
         :returns: the Matplotlib axes
         """
@@ -620,6 +623,8 @@ class Grid:
             _, ax = plt.subplots(figsize=(4.8, 4))
         T = self.T
         x, y = self.x.magnitude, self.y.magnitude
+        if cmap is None:
+            cmap = "gray" if styles.no_color else "inferno"
         filled = ax.contourf(x, y, T.magnitude, levels=levels, cmap=cmap)
         if nodes:
             X, Y = np.meshgrid(x, y)

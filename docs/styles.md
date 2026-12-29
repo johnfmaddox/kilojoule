@@ -80,7 +80,7 @@ The last four roles in the table go together, so one setting styles them all: `d
 > - A mark below its symbol adds depth under it. Parentheses around the symbol grow to match, up as well as down, so a line with one sits 60 to 100% further from the next, depending on the renderer. A mark ahead of its symbol adds nothing.
 > - A `"#RRGGBB"` color is written into the notebook as MathJax and KaTeX read it, `\color{#E07A2F}`. LaTeX can't read that, so kiloJoule's own PDF routes ([`export_pdf()`](exporting.md), worksheets, answer keys and rubrics) rewrite it as `\color[HTML]{E07A2F}` before they compile. Plain `jupyter nbconvert --to pdf` doesn't, and stops with an error at the first one. The defaults for `unknown`, `design` and a correlation's digits use such colors, so use `export_pdf()`, or give those roles named colors and set `display.digit_style` to `matched,gray,orange`.
 > - An export has the notebook's styles unless you ask for a plainer one: `export_pdf(style="report")` is in black ([A plainer look](exporting.md#a-plainer-look)).
-> - Printed in grayscale, or read by someone who can't tell red from green, a color alone is lost. Pair a color with a mark or a decoration. `purple` and `lime` are also different colors in a PDF than on screen, and purple and blue are hard to read on a dark theme.
+> - Printed in grayscale, or read by someone who can't tell red from green, a color alone is lost. Pair a color with a mark or a decoration, or [turn colors off](#without-color). `purple` and `lime` are also different colors in a PDF than on screen, and purple and blue are hard to read on a dark theme.
 > - `shaded` isn't drawn in an HTML page that nbconvert exports, where the math is drawn by MathJax 2: the symbol shows as red `\colorbox` text. It's drawn in VS Code, JupyterLab and a PDF.
 > - In a table of states or processes, the digits and the ± have their styles too, decorations included. A mark isn't drawn there.
 > - Bold is available but isn't a default, because a bold symbol usually means a vector.
@@ -107,6 +107,36 @@ emphasis = { color = "blue", decoration = "double underline" }
 ```
 
 `kj.setup()` starts from the defaults and your own file each time, so deleting an argument and running the cell again takes effect.
+
+## Without color
+
+`display.no_color` puts a whole notebook in black and grays, for a reader who can't tell some colors apart or for a grayscale print:
+
+```python
+kj.setup("thermo", display={"no_color": True})
+```
+
+What a color told apart is then told apart some other way:
+
+| What | In color | Without |
+| --- | --- | --- |
+| an unknown, a design variable | an orange dot, a blue diamond | a gray dot, a gray diamond |
+| digits only a correlation's uncertainty reaches | orange | underlined |
+| a style of yours that is only a color | that color | underlined |
+| a style of yours with a mark or a decoration too | both | the mark or the decoration |
+| `shaded` | its color | light gray |
+| the lines of a plot | colors | grays with different dashes |
+| a temperature map ([Conduction on a grid](conduction.md)) | a color map | from black to white |
+| the parts of the [figure style](figures.md) | colors | grays: arrows differ by shape, materials by pattern |
+
+It applies over the other settings, so a cell's `--digit-style matched,blue,orange` has no color either. To have it in every notebook you open, put `no_color = true` in the `[display]` section of your own `kilojoule.toml` ([Settings files](settings.md)). Run the notebook again after changing it: outputs already in it keep their colors.
+
+> [!note] What it doesn't change
+>
+> - A color your own code gives a plot (`plt.plot(x, y, color="red")`), and Matplotlib settings you give kiloJoule yourself. In a plot of your own, leave the color out and Matplotlib takes the next gray and dashes.
+> - Lines drawn with `kj.figures.SERIES[0]`, `SERIES[1]` and so on have only four grays. Lines drawn one after another get different dashes too, but give each a `linestyle` if it has to be a certain one.
+> - The colors of the notebook's code, and pictures that come ready made, such as the formula library's.
+> - Two roles you give only a color are both underlined, so give one of them a mark.
 
 ## `#[emph]`
 

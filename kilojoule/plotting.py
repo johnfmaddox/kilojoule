@@ -67,6 +67,15 @@ call_after_import("matplotlib", _configure_matplotlib)
 n_points_default = 100
 
 
+def _solid(kwargs):
+    """`kwargs` for a line, solid if they give it a color and no line
+    style: Matplotlib would take its dashes, but not its color, from the
+    cycle of line styles that ``display.no_color`` sets"""
+    if {"color", "c"} & set(kwargs) and not {"linestyle", "ls"} & set(kwargs):
+        return {**kwargs, "linestyle": "-"}
+    return kwargs
+
+
 def _property_name(symb):
     """Human-readable name for a property symbol, e.g. ``"T"`` ->
     ``"Temperature"``, ``"s"`` -> ``"Specific Entropy"`` -- looked up from
@@ -405,7 +414,7 @@ class PropertyPlot:
         return self.ax.plot(
             [x1.to(self.x_units).magnitude, x2.to(self.x_units).magnitude],
             [y1.to(self.y_units).magnitude, y2.to(self.y_units).magnitude],
-            **kwargs,
+            **_solid(kwargs),
         )
 
     def text(self, x: float, y: float, s: str, axcoor: bool = False, **kwargs: Any) -> Text:
@@ -704,7 +713,7 @@ class PropertyPlot:
                     )
             else:
                 raise ValueError(f"alt_range must have two values, not {len(alt_range)}")
-        isoline = self.ax.plot(x, y, **kwargs)
+        isoline = self.ax.plot(x, y, **_solid(kwargs))
         if arrow:
             self.add_arrow(
                 line=isoline,
@@ -791,7 +800,7 @@ class PropertyPlot:
                 .to(self.y_units)
                 .magnitude,
             )
-        processline = self.ax.plot(x, y, color=color, **kwargs)
+        processline = self.ax.plot(x, y, **_solid({"color": color, **kwargs}))
         return processline
 
     @_without_uncertainty

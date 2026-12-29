@@ -43,7 +43,7 @@ from matplotlib.path import Path as MPath
 import schemdraw
 import schemdraw.elements as elm
 
-from kilojoule import fonts
+from kilojoule import fonts, styles
 from typing import TYPE_CHECKING, Any, Sequence
 
 if TYPE_CHECKING:
@@ -100,7 +100,8 @@ ROLE = {  # what a mark means; each also differs by shape (docs/figures.md)
 # for the same fluid at two temperatures
 FLUID = {"water": "#c8e8ee", "air": "none", "neutral": "#f2f2f2", "hot": "#fbe4df", "cold": "#e1ecf8"}
 
-# categorical plot series, fixed order (checked for color blindness)
+# categorical plot series, fixed order. The first four stay apart for a
+# reader who is color blind; with more, give the lines different dashes too
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600",
           "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 
@@ -117,6 +118,33 @@ MATERIALS = {
     "insulation": {"fill": "#fdf6de", "hatch": None, "symbol": "batt"},
     "glass": {"fill": "#edf6f6", "hatch": None},
 }
+
+# the same tokens for the display.no_color setting: an arrow is told by its
+# shape, a material by its pattern, and hot from cold by the darker gray
+_NO_COLOR = {
+    "ROLE": {"heat": "#4d4d4d", "flow": INK, "radiation": INK},
+    "FLUID": {"water": "#e4e4e4", "air": "none", "neutral": "#f2f2f2", "hot": "#d6d6d6", "cold": "#f0f0f0"},
+    "SERIES": ["#000000", "#8c8c8c", "#4d4d4d", "#b3b3b3"] * 2,
+    "MATERIALS": {"metal": "#e6e6e6", "masonry": "#e5e5e5", "board": "#f0f0f0", "wood": "#eaeaea",
+                  "insulation": "#f6f6f6", "glass": "#f4f4f4"},
+}
+_IN_COLOR = {"ROLE": dict(ROLE), "FLUID": dict(FLUID), "SERIES": list(SERIES),
+             "MATERIALS": {name: m["fill"] for name, m in MATERIALS.items()}}
+
+
+def _recolor(no_color: bool) -> None:
+    """Give the tokens their grays, or their colors back. They're changed in
+    place, so a figure's code that reads them needs nothing new"""
+    tokens = _NO_COLOR if no_color else _IN_COLOR
+    ROLE.update(tokens["ROLE"])
+    FLUID.update(tokens["FLUID"])
+    SERIES[:] = tokens["SERIES"]
+    for name, fill in tokens["MATERIALS"].items():
+        MATERIALS[name]["fill"] = fill
+
+
+if styles.no_color:
+    _recolor(True)
 
 # --------------------------------------------------------------------------
 # Setup and output
@@ -529,7 +557,7 @@ def batt(ax: Axes, x: float, y: float, w: float, h: float, clip: Any = None, zor
     u = across / 2 + d * np.cos(t)  # across the layer
     v = -d + b * t - d * np.sin(t)  # along it
     xs, ys = (x + u, y + v) if h >= w else (x + v, y + u)
-    (line,) = ax.plot(xs, ys, color=HATCH, lw=LW["hatch"] * 1.4, zorder=zorder)
+    (line,) = ax.plot(xs, ys, ls="-", color=HATCH, lw=LW["hatch"] * 1.4, zorder=zorder)
     if clip is not None:
         line.set_clip_path(clip)
     return line
@@ -616,7 +644,7 @@ def radiation_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, floa
     s = np.linspace(0, L - head, 300)
     taper = np.minimum(1, np.minimum(s, L - head - s) / 0.15)
     pts = p0 + np.outer(s, u) + np.outer(amp * taper * np.sin(2 * np.pi * waves * s / (L - head)), n)
-    ax.plot(pts[:, 0], pts[:, 1], color=ROLE["radiation"], lw=LW["radiation"], zorder=zorder)
+    ax.plot(pts[:, 0], pts[:, 1], ls="-", color=ROLE["radiation"], lw=LW["radiation"], zorder=zorder)
     a = FancyArrowPatch(tuple(p1 - head * 1.01 * u), tuple(p1), arrowstyle="-|>,head_length=0.28,head_width=0.16",
                         mutation_scale=72 * UNIT, color=ROLE["radiation"], lw=LW["radiation"],
                         zorder=zorder, shrinkA=0, shrinkB=0)
@@ -662,7 +690,7 @@ def dimension(ax: Axes, p1: tuple[float, float], p2: tuple[float, float], offset
     for p, q in ((p1, q1), (p2, q2)):
         if abs(offset) > gap:
             a, b = p + gap * sgn * n, q + extend * sgn * n
-            ax.plot([a[0], b[0]], [a[1], b[1]], color=INK2, lw=LW["thin"], zorder=6)
+            ax.plot([a[0], b[0]], [a[1], b[1]], ls="-", color=INK2, lw=LW["thin"], zorder=6)
     ax.add_patch(FancyArrowPatch(tuple(q1), tuple(q2), arrowstyle="<|-|>,head_length=0.2,head_width=0.07",
                                  mutation_scale=72 * UNIT, color=INK2, lw=LW["thin"],
                                  shrinkA=0, shrinkB=0, zorder=6))
@@ -684,8 +712,8 @@ def center_mark(ax: Axes, c: tuple[float, float], r: float, zorder: float = 6) -
     """
     x, y = c
     k = 0.45 * r
-    ax.plot([x - k, x + k], [y, y], color=INK2, lw=LW["thin"] * 0.8, zorder=zorder)
-    ax.plot([x, x], [y - k, y + k], color=INK2, lw=LW["thin"] * 0.8, zorder=zorder)
+    ax.plot([x - k, x + k], [y, y], ls="-", color=INK2, lw=LW["thin"] * 0.8, zorder=zorder)
+    ax.plot([x, x], [y - k, y + k], ls="-", color=INK2, lw=LW["thin"] * 0.8, zorder=zorder)
 
 
 def marker(ax: Axes, xy: tuple[float, float], text: str, r: float = 0.24, zorder: float = 8) -> None:
@@ -711,11 +739,11 @@ def sun(ax: Axes, c: tuple[float, float], r: float = 0.35, rays: int = 12, zorde
     :param rays: how many rays
     :param zorder: its place in the drawing order: a higher number is drawn on top
     """
-    ax.add_patch(Circle(c, r, facecolor="#fde8b3", edgecolor=ROLE["radiation"], lw=LW["radiation"], zorder=zorder))
+    ax.add_patch(Circle(c, r, facecolor="#ededed" if styles.no_color else "#fde8b3", edgecolor=ROLE["radiation"], lw=LW["radiation"], zorder=zorder))
     for a in np.linspace(0, 2 * np.pi, rays, endpoint=False):
         u = np.array([np.cos(a), np.sin(a)])
         p, q = np.asarray(c) + 1.35 * r * u, np.asarray(c) + 1.8 * r * u
-        ax.plot([p[0], q[0]], [p[1], q[1]], color=ROLE["radiation"], lw=LW["radiation"], zorder=zorder)
+        ax.plot([p[0], q[0]], [p[1], q[1]], ls="-", color=ROLE["radiation"], lw=LW["radiation"], zorder=zorder)
 
 
 def guide(ax: Axes, p1: tuple[float, float], p2: tuple[float, float]) -> None:
