@@ -628,8 +628,8 @@ test("saving a settings file updates the view", async () => {
   try {
     await editor.edit((e) => e.insert(new vscode.Position(editor.document.lineCount, 0), "\n[profiles.test.display]\nsignificant_figures = 3\n\n[display]\n"));
     await editor.document.save();
-    const step = await until(() => /profile/.test(view.step("option:display.significant_figures")?.note) && view.step("option:display.significant_figures"), "the setting");
-    assert.strictEqual(step.note, "3 · profile test");
+    // (a refresh under way as the file is saved can have the new file and the old value: the one after it has both)
+    await until(() => view.step("option:display.significant_figures")?.note === "3 · profile test", "the setting");
     assert.ok(view.groups[4].steps.some((s) => s.state === "look" && /does nothing here/.test(s.note)));
     assert.ok(view.groups[4].steps.some((s) => s.label === "[display]" && s.note === "does nothing here"));
     await hold("settings");
