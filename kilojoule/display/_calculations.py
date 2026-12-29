@@ -495,8 +495,9 @@ class Calculations:
         _package.update_display(Markdown(self.cell_output), display_id=self._display_id, **self._display_metadata())
 
     def _display_metadata(self) -> dict:
-        """The display's keyword arguments: the rubric items and the
-        Find section's quantities, if any"""
+        """The display's keyword arguments: the rubric items, the Find
+        section's quantities and the look the notebook's exports have, if
+        any"""
         if not self._complete:
             return {}
         saved = {}
@@ -506,6 +507,11 @@ class Calculations:
         if self._finds:
             self._refresh_finds()
             saved["find"] = self._finds
+        from .._params import params
+
+        if params["display.export_style"] != "current":
+            # for an export made from outside the notebook
+            saved["export_style"] = params["display.export_style"]
         return {"metadata": {"kilojoule": saved}} if saved else {}
 
     def _compose(self) -> str:

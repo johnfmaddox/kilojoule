@@ -19,6 +19,8 @@ import re
 import base64
 from pathlib import Path
 
+from . import _style
+
 # so a notebook can `from kilojoule.export import export_pdf, export_rubric`
 from ..rubric import export_rubric  # noqa: F401
 from typing import Any
@@ -349,6 +351,7 @@ def export_html(
     crop: bool = False,
     remove_background: bool = False,
     embed_images: bool = False,
+    style: str | None = None,
     **kwargs: Any,
 ) -> None:
     """Write the notebook as a web page, ``<notebook name>.html`` beside
@@ -384,6 +387,12 @@ def export_html(
         scans
     :param embed_images: ``True`` puts the pictures the notebook links to
         inside the file, so it's one file to send
+    :param style: how the export looks: ``"current"`` (as the notebook
+        does), ``"report"`` (in black, with each ± at its value's size) or
+        ``"publication"`` (a report with no boxes or double underlines
+        around results); or any of ``"black"``, ``"full-size"`` and
+        ``"unboxed"``, separated by commas. Pictures and plots keep their
+        colors. (default: the ``display.export_style`` setting)
     :param **kwargs: passed on to the conversion
     """
     import subprocess
@@ -405,7 +414,7 @@ def export_html(
                                filename=Path(nb_file_relative).name, verbose=verbose,
                                handwork=absolute(handwork), page_map=absolute(page_map), crop=crop,
                                remove_background=remove_background,
-                               embed_images=embed_images, **kwargs)
+                               embed_images=embed_images, style=style, **kwargs)
     nb_file = nb_file_relative.name
     stem = nb_file_relative.stem
     html_file = nb_file_relative.with_suffix(".html")
@@ -426,6 +435,8 @@ def export_html(
         nb = json.load(f)
     n_fixed = sanitize_notebook_outputs(nb)
     n_attachments_fixed = resolve_cell_attachments(nb)
+    style = _style.chosen(nb, style, here=filename is None)
+    n_restyled = _style.restyle_notebook(nb, style)
     sanitized_ipynb = f"{stem}.export-sanitized.ipynb"
     if handwork is not None:
         from ..assignments import _handwork
@@ -434,7 +445,7 @@ def export_html(
         for w in placement.warnings:
             warnings.warn(f"export_html(handwork=...): {w}", stacklevel=2)
         nb = _handwork.html_cells(nb, placement)
-    use_copy = bool(n_fixed or n_attachments_fixed or handwork is not None)
+    use_copy = bool(n_fixed or n_attachments_fixed or n_restyled or handwork is not None)
     if use_copy:
         with open(sanitized_ipynb, "w", encoding="utf-8") as f:
             json.dump(nb, f)
@@ -472,6 +483,7 @@ def export_html(
             capture_output=capture_output,
             **kwargs,
         )
+        _style.patch_html(html_file.name, style)
     finally:
         if use_copy:
             Path(sanitized_ipynb).unlink(missing_ok=True)
@@ -519,6 +531,7 @@ def export_pdf(
     page_map: str | Path | dict | None = None,
     crop: bool = False,
     remove_background: bool = False,
+    style: str | None = None,
     **kwargs: Any,
 ) -> None:
     """Write the notebook as a PDF typeset by LaTeX, ``<notebook
@@ -575,6 +588,12 @@ def export_pdf(
     :param remove_background: ``True`` shows the writing without the
         worksheet's grid and print, for pages written on in a PDF, not for
         scans
+    :param style: how the export looks: ``"current"`` (as the notebook
+        does), ``"report"`` (in black, with each ± at its value's size) or
+        ``"publication"`` (a report with no boxes or double underlines
+        around results); or any of ``"black"``, ``"full-size"`` and
+        ``"unboxed"``, separated by commas. Pictures and plots keep their
+        colors. (default: the ``display.export_style`` setting)
     :param **kwargs: passed on to the conversion
     :raises RuntimeError: if there's no LaTeX program, or LaTeX reports an
         error. The message has LaTeX's own, and says where its log is
@@ -638,6 +657,8 @@ def export_pdf(
         # cell so the hand work's cell positions still hold.
         from ..assignments._worksheet import statement_layout_cells
 
+        style = _style.chosen(nb, style, here=filename is None)
+        n_restyled = _style.restyle_notebook(nb, style)
         layout = statement_layout_cells(nb.get("cells", []))
         for i in layout:
             nb["cells"][i]["source"] = ""
@@ -649,7 +670,7 @@ def export_pdf(
                 warnings.warn(f"export_pdf(handwork=...): {w}", stacklevel=2)
             nb = _handwork.with_placeholders(nb, placement)
             shutil.copyfile(placement.pdf, handwork_pdf)  # as placed: shared pages cut into their parts
-        if layout or handwork is not None:
+        if layout or n_restyled or handwork is not None:
             with open(source_ipynb, "w", encoding="utf-8") as f:
                 json.dump(nb, f)
             source = source_ipynb
@@ -721,6 +742,7 @@ def export_pdf(
         if placement is not None:
             tex = tex_path.read_text(encoding="utf-8")
             tex_path.write_text(_handwork.latex_with_handwork(tex, placement, handwork_pdf), encoding="utf-8")
+        _style.patch_latex(tex_path, style)
         pdf_path = build_dir / _pdf.compile_latex(tex_path, engine=engine, passes=passes)
 
         if not keep_intermediate:

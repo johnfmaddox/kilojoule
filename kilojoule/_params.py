@@ -379,6 +379,16 @@ def _digit_style(value):
         raise ParameterError(str(error)) from None
 
 
+@_takes(type="string", examples=["current", "report", "publication", "black", "black,unboxed"])
+def _export_style(value):
+    from kilojoule.export._style import export_style
+
+    try:
+        return export_style(value)
+    except ValueError as error:
+        raise ParameterError(str(error)) from None
+
+
 def _default_style(role):
     def default():
         from kilojoule.styles import DEFAULTS
@@ -681,6 +691,12 @@ def _parameters():
             "the marks of footnotes, a line's (#[note=...]) and those in text: 'symbols' († ‡ § ¶ ‖ †† "
             "and on, then letters), 'letters' or 'numbers'",
             _attribute("kilojoule.display", "note_marks")),
+        "display.export_style": _Parameter(
+            "current", _export_style,
+            "how export_html() and export_pdf() make the notebook look: 'current' (as it is), 'report' (in "
+            "black, with each ± at its value's size) or 'publication' (a report with no boxes or double "
+            "underlines around results); or any of 'black', 'full-size' and 'unboxed', separated by commas; "
+            "their style= says otherwise"),
         "display.vectors": _Parameter(
             "plain", _choice("plain", "bold", "arrow"),
             "how the symbol of a vector or a matrix is written: 'plain', 'bold', or 'arrow' (an arrow over a "

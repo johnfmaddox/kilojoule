@@ -1,6 +1,6 @@
 ---
 title: Exporting a notebook
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # Exporting a notebook
@@ -34,6 +34,7 @@ export_pdf()
 | Argument | What it does |
 | --- | --- |
 | `show_code=True` | include each cell's code (left out by default) |
+| `style="report"` | how it looks, if not as the notebook does ([A plainer look](#a-plainer-look)) |
 | `embed_images=True` | put the pictures the notebook links to inside the file, so it's one file to send |
 | `filename="HW3.ipynb"` | export that notebook, not the one the call is in |
 | `handwork="HW3 pages.pdf"` | put the pages of hand work before the parts they belong to ([Hand work](assignments.md#hand-work)) |
@@ -48,6 +49,7 @@ It needs a LaTeX installation: [TeX Live](https://tug.org/texlive/) or [MiKTeX](
 | --- | --- |
 | `output="Submissions/HW3.pdf"` | where to write the PDF: a file, or a folder |
 | `show_code=True` | include each cell's code |
+| `style="report"` | how it looks, if not as the notebook does ([A plainer look](#a-plainer-look)) |
 | `title="Example 3.2: Turbine"` | the document's title |
 | `margin="1in"` | the page margin (0.75 in by default) |
 | `header_left=`, `header_center=`, `header_right=` | text at the top of every page |
@@ -69,13 +71,54 @@ export_pdf(header_left="ME 321", header_right="Homework 3", footer_center="Page 
 - **Footnotes** are at the bottom of their page, with symbols that start again on each page ([Footnotes](equations.md#footnotes)). That uses LaTeX's `footmisc` package; without it the marks go on from page to page.
 - **Pictures the notebook refers to** by a relative path are found, because the PDF is built in the notebook's folder.
 
+## A plainer look
+
+An export looks as the notebook does: uncertain digits in gray, an unknown's orange dot, a box around a result. That helps someone follow the work. A report or a paper usually wants plain black type, and `style=` gives it, without running the notebook again:
+
+<!-- kj:skip -->
+```python
+export_pdf(style="report")
+export_html(style="publication")
+```
+
+| `style=` | What the export looks like |
+| --- | --- |
+| `"current"` | as the notebook does (the default) |
+| `"report"` | all in black, with each ± at the size of its value; boxes and double underlines stay |
+| `"publication"` | a report with no boxes, double underlines or shading around results |
+
+A value shown in the notebook as $3{\color{gray}{75}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 24}}}\ \mathrm{W}$ is $375 \pm 24\ \mathrm{W}$ in a report.
+
+The two styles are made of three changes, and any of them can be asked for by itself or with others, as in `style="black,unboxed"`:
+
+| Change | What it does |
+| --- | --- |
+| `"black"` | takes the colors out of equations, tables and text, yours in Markdown cells too, and prints links and code in black or gray |
+| `"full-size"` | writes the ± of an uncertainty at the size of its value |
+| `"unboxed"` | takes the boxes, double underlines and shading off results |
+
+To have every export of a notebook or a course in one style, make it a setting. `style=` in an export goes before it:
+
+<!-- kj:skip -->
+```python
+kj.setup("thermo", display={"export_style": "report"})
+```
+
+From a terminal, `kilojoule homework export` and `kilojoule assignments build` take `--export-style report`. Without it they use the style the notebook sets.
+
+- **The notebook itself doesn't change.** It keeps its colors, and can be exported in another style next.
+- **The same digits and steps are shown.** To leave out steps, or the ± itself, change what the notebook shows ([What's shown](calculations.md)) and run it again.
+- **Pictures and plots keep their colors.** They're finished pictures by the time they're exported, so choose a plot's colors where you make it.
+- **An unknown's mark stays**, in black, because it says something the symbol alone doesn't.
+- **Boxes you write yourself** in a Markdown cell stay.
+
 ## Many notebooks at once
 
 `export_html()` and `export_pdf()` export a notebook as it was saved, without running it. To run notebooks from the top and export each, from a terminal or a build:
 
 - **A course's problems:** `kilojoule assignments build` runs each solution and writes its student version, worksheet, PDF and web page ([Student versions](assignments.md)).
 - **A student's homework:** `kilojoule homework export` checks the notebook and makes the files to turn in ([Checking and turning in homework](homework.md)).
-- **Any folder of notebooks:** `tools/pdf_export/export_notebook_to_pdf.py`, in kiloJoule's repository, runs a notebook and writes its PDF with nothing but the standard library, for a build server.
+- **Any folder of notebooks:** `tools/pdf_export/export_notebook_to_pdf.py`, in kiloJoule's repository, runs a notebook and writes its PDF with nothing but the standard library, for a build server. It has no styles: the PDF looks as the notebook does.
 
 ## In a browser
 

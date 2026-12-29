@@ -252,6 +252,7 @@ display(Markdown("\n".join(_rows)))
 | `display.equation_show` | how a shown equation (a `%%kilojoule` #= line, or Equation(...)) is shown (s, n letters), unless its #[show=...] or show= says otherwise | `'s'` |
 | `display.differential` | how the d of a differential on a `%%kilojoule` #= line (d(T)) is set: 'upright' (ISO 80000-2) or 'italic' | `'upright'` |
 | `display.note_marks` | the marks of footnotes, a line's (#[note=...]) and those in text: 'symbols' († ‡ § ¶ ‖ †† and on, then letters), 'letters' or 'numbers' | `'symbols'` |
+| `display.export_style` | how export_html() and export_pdf() make the notebook look: 'current' (as it is), 'report' (in black, with each ± at its value's size) or 'publication' (a report with no boxes or double underlines around results); or any of 'black', 'full-size' and 'unboxed', separated by commas; their style= says otherwise | `'current'` |
 | `display.vectors` | how the symbol of a vector or a matrix is written: 'plain', 'bold', or 'arrow' (an arrow over a vector, a matrix in bold) | `'plain'` |
 | `display.index_start` | the first index shown for an element of an array: 0, as in the code (d[0]), or 1, as most textbooks have it. Only the display changes | `0` |
 | `display.check_tolerance` | how closely the sides of a `%%kilojoule` `lhs == rhs` statement must agree to be checked: the largest fraction of the largest term on any side they may differ by | `1e-06` |

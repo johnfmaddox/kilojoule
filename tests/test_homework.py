@@ -112,6 +112,18 @@ def test_code_is_shown_when_asked_for(tmp_path):
     assert "12345" in (tmp_path / "Submission" / "A.html").read_text(encoding="utf-8")
 
 
+def test_the_page_has_the_style_the_notebook_sets_unless_another_is_asked_for(tmp_path):
+    path = write(tmp_path / "A.ipynb", [
+        SETUP.replace("quiet=True", "quiet=True, display={'export_style': 'publication'}"),
+        "%%kilojoule\nL = qty('2.0 m') #[box]"])
+    pages = {}
+    for style in (None, "current"):
+        homework.export(path, style=style, quiet=True)
+        pages[style] = (tmp_path / "Submission" / "A.html").read_text(encoding="utf-8")
+    assert r"2{\color{gray}{.0}}" in pages["current"] and r"\boxed{" in pages["current"]
+    assert r"2.0\ \mathrm{m}" in pages[None] and r"\boxed{" not in pages[None]
+
+
 def test_a_cell_tagged_to_be_skipped_is(tmp_path):
     path = write(tmp_path / "A.ipynb", ["1/0"])
     nb = nbformat.read(path, as_version=4)

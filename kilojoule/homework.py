@@ -529,7 +529,7 @@ def check(path: str | Path, *, timeout: float = 300, quiet: bool = False) -> lis
 
 def export(path: str | Path, *, handwork: str | Path | None = None, format: str | None = None,
            show_code: bool = False, timeout: float = 300, quiet: bool = False, crop: bool | None = None,
-           remove_background: bool | None = None) -> Exported:
+           remove_background: bool | None = None, style: str | None = None) -> Exported:
     """Run a copy of a notebook from the top, check its answers, and make
     the files to turn in
 
@@ -551,10 +551,21 @@ def export(path: str | Path, *, handwork: str | Path | None = None, format: str 
     :param remove_background: whether to leave out the worksheet's grid
         and print, from pages written on in a PDF (default: what the course
         says, or no)
+    :param style: how the web page and the PDF look: ``"current"``,
+        ``"report"``, ``"publication"`` or another style
+        :func:`~kilojoule.export.export_html` takes (default: what the
+        notebook's or the course's ``display.export_style`` setting says)
     :returns: the folder, and the files in it
-    :raises HomeworkError: when there's nothing to turn in, or a notebook
-        can't be read, run or exported
+    :raises HomeworkError: when there's nothing to turn in, `style` isn't
+        a style, or a notebook can't be read, run or exported
     """
+    if style is not None:
+        from .export._style import export_style
+
+        try:
+            style = export_style(style)
+        except ValueError as error:
+            raise HomeworkError(str(error)) from None
     if format is not None and format not in FORMATS:
         raise HomeworkError(f"format is one of {', '.join(FORMATS)}, not {format!r}.")
     folder, notebooks = _notebooks(path)
@@ -584,7 +595,7 @@ def export(path: str | Path, *, handwork: str | Path | None = None, format: str 
         sha = _source_sha(checked._nb)
         _keep_check(checked, sha)
         result.checked.append(checked)
-        files, messages = _write(checked, result.folder, handwork, format, show_code, shown)
+        files, messages = _write(checked, result.folder, handwork, format, show_code, shown, style)
         result.files += files
         result.messages += [f"{notebook.name}: {m}" for m in messages]
         _keep(notebook, export={"source": sha, "when": _now(), "folder": str(result.folder),
@@ -654,7 +665,7 @@ def _open_folder(folder):
         logger.debug("not opened: %s", error)
 
 
-def _write(checked, folder, handwork, format, show_code, shown):
+def _write(checked, folder, handwork, format, show_code, shown, style=None):
     """The files for one notebook, in `folder`: ``(files, messages)``"""
     import nbformat
 
@@ -666,7 +677,7 @@ def _write(checked, folder, handwork, format, show_code, shown):
     nbformat.write(checked._nb, files[0])
     # exported from beside the notebook, where its pictures are, under a name of its own
     copy = notebook.with_name(f"{notebook.stem}.kj-export.ipynb")
-    options = {"handwork": handwork, "show_code": show_code}
+    options = {"handwork": handwork, "show_code": show_code, "style": style}
     if handwork is not None:
         from .assignments._handwork import handwork_map
 
@@ -738,6 +749,9 @@ def main(argv: list[str] | None = None) -> int:
     exporting.add_argument("--format", choices=tuple(FORMATS),
                            help="what to make (default: what the course takes, or html; a PDF needs LaTeX)")
     exporting.add_argument("--code", action="store_true", help="show the cells' code")
+    exporting.add_argument("--export-style", metavar="STYLE",
+                           help="how it looks: current (as the notebook does), report (in black) or publication "
+                                "(in black, with no boxes) (default: what the notebook says)")
     turning = commands.add_parser("turn-in", help="open the Submission folder and the page to upload it to")
     turning.add_argument("path", metavar="NOTEBOOK", help="the notebook, or the assignment's folder")
     turning.add_argument("--no-open", action="store_true", help="only say where they are")
@@ -753,7 +767,7 @@ def main(argv: list[str] | None = None) -> int:
             check(args.path, timeout=args.timeout)
         else:
             export(args.path, handwork=args.handwork, format=args.format, show_code=args.code, timeout=args.timeout,
-                   crop=args.crop, remove_background=args.remove_background)
+                   crop=args.crop, remove_background=args.remove_background, style=args.export_style)
     except HomeworkError as error:
         print(error, file=sys.stderr)
         return 1

@@ -364,6 +364,8 @@ kj.params["styles.uncertainty"] = kj.Style(size="smaller")    # smaller still, i
 kj.params["styles.uncertainty"] = "auto"                      # as the digit style has it
 ```
 
+To keep the colors in the notebook and have the PDF or the web page in black, export it in another style: `export_pdf(style="report")` ([A plainer look](exporting.md#a-plainer-look)).
+
 ### How it's propagated
 
 A capital `U` in a line's show letters ([Stages in detail](calculations.md#stages-in-detail)) writes out, after the result, how its uncertainty is calculated from the uncertainties of the values on its line:

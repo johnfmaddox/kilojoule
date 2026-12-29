@@ -68,6 +68,10 @@ hand or in results:
 - Footnotes, on a line (``#[note="..."]``) or in text (``[^name]``), listed
   at the end of a cell's output and at the bottom of the page in the PDF
   (docs/equations.md).
+- Styles for an export: ``style="report"`` is in black, and
+  ``"publication"`` has no boxes either, in ``export_html()``,
+  ``export_pdf()``, ``display.export_style`` and ``--export-style``
+  (docs/exporting.md). An export looks as its notebook does by default.
 - Full names for every table column, with symbols and aliases a course can
   set (``kj.nomenclature``, docs/nomenclature.md).
 

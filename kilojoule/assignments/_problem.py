@@ -258,7 +258,7 @@ def build_problem(problem: str | Path, pdf: bool = True, exports: bool = True, r
                   run: bool = False, execute: bool = False, overwrite: bool = False, profile: str | None = None,
                   style: dict | None = None, preamble: str | None = None, engine: str | None = None,
                   codes: bool = True, extra: int = 0, checks: str | None = None,
-                  version: str | None = None) -> ProblemBuild:
+                  version: str | None = None, export_style: str | None = None) -> ProblemBuild:
     """Make a problem folder's ``Student``, ``Solution`` and ``Instructor``
     folders from its source notebook (see the module's description)
 
@@ -294,10 +294,19 @@ def build_problem(problem: str | Path, pdf: bool = True, exports: bool = True, r
     :param version: build this version of the problem (``"B"``): its varied
         givens drawn, written into a copy in ``Versions/B/``, run and checked,
         and that copy built
+    :param export_style: how the solution's PDF and HTML look: ``"current"``,
+        ``"report"``, ``"publication"`` or another style
+        :func:`~kilojoule.export.export_pdf` takes (default: what the
+        notebook's ``display.export_style`` setting says)
     :returns: a :class:`ProblemBuild`
-    :raises ValueError: if no draw of `version` passes its checks, or `checks`
-        isn't given and ``problem.toml`` can't be read
+    :raises ValueError: if no draw of `version` passes its checks, `checks`
+        isn't given and ``problem.toml`` can't be read, or `export_style`
+        isn't a style
     """
+    if export_style is not None:
+        from ..export._style import export_style as checked
+
+        export_style = checked(export_style)
     from ..rubric import write_rubric
     from ..rubric._answers import CHECKS, write_answers
     from ..rubric._notebook import build_rubric
@@ -368,7 +377,7 @@ def build_problem(problem: str | Path, pdf: bool = True, exports: bool = True, r
         for kind, export in (("PDF", export_pdf), ("HTML", export_html)):
             target = found.solution.with_suffix(f".{kind.lower()}")
             try:
-                export(filename=str(found.solution))
+                export(filename=str(found.solution), style=export_style)
             except Exception as e:  # nbconvert and LaTeX fail in many ways
                 result.warnings.append(f"solution {kind} not made: {e}")
                 continue

@@ -106,6 +106,9 @@ def main(argv: list[str] | None = None) -> int:
                        help="a problem: run its source first, in place, and save it")
     build.add_argument("--no-exports", action="store_true",
                        help="a problem: don't export the solution handed out to PDF and HTML")
+    build.add_argument("--export-style", metavar="STYLE",
+                       help="a problem: how the solution's PDF and HTML look: current (as the notebook does), report "
+                            "(in black) or publication (in black, with no boxes) (default: what the notebook says)")
     build.add_argument("--version", metavar="LETTER",
                        help="a problem: build version LETTER (B, C ...) of it, its varied givens drawn, in "
                             "Versions/LETTER/")
@@ -161,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
                                    run=args.run, execute=args.execute, overwrite=args.overwrite,
                                    profile=args.profile, style=args.style, engine=args.engine,
                                    codes=not args.no_codes, extra=args.extra or 0, checks=args.checks,
-                                   version=args.version)
+                                   version=args.version, export_style=args.export_style)
         except (NbgraderMetadataError, EditedByHandError, RuntimeError, ValueError, OSError) as e:
             print(f"{args.manifest}: not built: {e}")
             return 1

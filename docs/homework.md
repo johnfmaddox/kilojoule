@@ -47,6 +47,7 @@ A PDF needs LaTeX on your computer (MiKTeX on Windows, MacTeX on a Mac, TeX Live
 | `--remove-background` | leaves out the worksheet's grid and print, if you wrote on its PDF (not from a scan) |
 | `--format html`, `pdf` or `both` | makes that, whatever the course takes |
 | `--code` | shows the cells' code in the page |
+| `--export-style report` | prints it all in black, for a report ([A plainer look](exporting.md#a-plainer-look)) |
 | `--timeout 600` | lets a cell take longer than 300 seconds |
 
 ## A whole assignment
