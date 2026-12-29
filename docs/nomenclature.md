@@ -68,7 +68,7 @@ volumetric_flow_rate_in = mass_flow_rate_in/density[1]
 > $$
 > \begin{aligned}
 >   \dot{V}_{\mathrm{in}} &=  \frac{ \dot{m}_{\mathrm{in}} }{ {\rho}_{ 1 } } \\
->     &= \frac{ 2\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }\\
+>     &= \frac{ 2\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} } \\
 >     &= 0.00200359{\color{gray}{21}}\ \frac{\mathrm{m}^{3}}{\mathrm{s}}
 > \end{aligned}
 > $$

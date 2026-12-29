@@ -295,7 +295,7 @@ r_p = pressure[2]/pressure[1]
 > $$
 > \begin{aligned}
 >   r_{p} &=  \frac{ {p}_{ 2 } }{ {p}_{ 1 } } \\
->     &= \frac{ 800\ \mathrm{kPa} }{ 100\ \mathrm{kPa} }\\
+>     &= \frac{ 800\ \mathrm{kPa} }{ 100\ \mathrm{kPa} } \\
 >     &= 8.0
 > \end{aligned}
 > $$

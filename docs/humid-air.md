@@ -159,7 +159,7 @@ q_out = specific_enthalpy[1] - specific_enthalpy[2] - Delta_omega*h_f
 >
 > $$
 > \begin{aligned}
->   \Delta{}\omega &=   {\omega}_{ 1 } - {\omega}_{ 2 }  \\
+>   \Delta{}\omega &=   {\omega}_{ 1 } - {\omega}_{ 2 } \\
 >     &=  0.0181{\color{gray}{20}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.0095{\color{gray}{05}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \\
 >     &= 0.0086{\color{gray}{15}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
@@ -173,8 +173,8 @@ q_out = specific_enthalpy[1] - specific_enthalpy[2] - Delta_omega*h_f
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{out}} &=    {h}_{ 1 } - {h}_{ 2 }  -  \Delta{}\omega  \cdot  h_{f}   \\
->     &=   78{\color{gray}{.56}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 38{\color{gray}{.09}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  -  0.0086{\color{gray}{15}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \cdot  58{\color{gray}{.79}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}  \\
+>   q_{\mathrm{out}} &=    {h}_{ 1 } - {h}_{ 2 }  -  \Delta{}\omega  \cdot  h_{f} \\
+>     &=   78{\color{gray}{.56}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 38{\color{gray}{.09}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  -  0.0086{\color{gray}{15}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \cdot  58{\color{gray}{.79}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \\
 >     &= 39{\color{gray}{.97}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$

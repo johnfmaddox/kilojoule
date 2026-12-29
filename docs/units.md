@@ -70,7 +70,7 @@ m = Quantity(1.2, "kg/m^3")*A*Quantity(3, "m")
 > $$
 > \begin{aligned}
 >   L_{\mathrm{total}} &=  15\ \mathrm{cm} + 2\ \mathrm{in} \\
->     &= 15\ \mathrm{cm} + 2\ \mathrm{in} \cdot \left( \frac{ 2.54\ \mathrm{cm} }{ 1\ \mathrm{in} } \right)\\
+>     &= 15\ \mathrm{cm} + 2\ \mathrm{in} \cdot \left( \frac{ 2.54\ \mathrm{cm} }{ 1\ \mathrm{in} } \right) \\
 >     &= 20.08\ \mathrm{cm}
 > \end{aligned}
 > $$
@@ -83,7 +83,7 @@ m = Quantity(1.2, "kg/m^3")*A*Quantity(3, "m")
 >
 > $$
 > \begin{aligned}
->   m &=    1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  A   \cdot  3\ \mathrm{m}  \\
+>   m &=    1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  A   \cdot  3\ \mathrm{m} \\
 >     &=   1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  0.1{\color{gray}{00}}\ \mathrm{m}^{2}   \cdot  3\ \mathrm{m} \\
 >     &= 0.3{\color{gray}{60}}\ \mathrm{kg}
 > \end{aligned}
@@ -119,7 +119,7 @@ r_p = ln(Quantity(800, "kPa")/Quantity(100, "kPa"))
 > $$
 > \begin{aligned}
 >   D &=  \sqrt{\frac{  4  \cdot  A  }{ \pi }} \\
->     &= \sqrt{\frac{  4  \cdot  0.1{\color{gray}{00}}\ \mathrm{m}^{2}  }{  3.1416  }}\\
+>     &= \sqrt{\frac{  4  \cdot  0.1{\color{gray}{00}}\ \mathrm{m}^{2}  }{  3.1416  }} \\
 >     &= 0.3{\color{gray}{57}}\ \mathrm{m}
 > \end{aligned}
 > $$
@@ -148,7 +148,7 @@ eta = (Quantity(3.2, "kW")/Quantity(4.1, "kW")).to("percent")
 > $$
 > \begin{aligned}
 >   \mathrm{Vel} &=  \frac{ \dot{V} }{ A } \\
->     &= \frac{ 12\ \frac{\mathrm{ft}^{3}}{\mathrm{min}} }{ 0.1{\color{gray}{00}}\ \mathrm{m}^{2} } \cdot \left( \frac{ 1\ \mathrm{m}/\mathrm{s} }{ 2118.88\ \mathrm{ft}^{3}/\left(\mathrm{m}^{2} \cdot \mathrm{min}\right) } \right)\\
+>     &= \frac{ 12\ \frac{\mathrm{ft}^{3}}{\mathrm{min}} }{ 0.1{\color{gray}{00}}\ \mathrm{m}^{2} } \cdot \left( \frac{ 1\ \mathrm{m}/\mathrm{s} }{ 2118.88\ \mathrm{ft}^{3}/\left(\mathrm{m}^{2} \cdot \mathrm{min}\right) } \right) \\
 >     &= 0.0{\color{gray}{57}}\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
@@ -162,7 +162,7 @@ eta = (Quantity(3.2, "kW")/Quantity(4.1, "kW")).to("percent")
 > $$
 > \begin{aligned}
 >   \eta &=  \frac{ 3{\color{gray}{.2}}\ \mathrm{kW} }{ 4{\color{gray}{.1}}\ \mathrm{kW} } \\
->     &= \frac{ 3{\color{gray}{.2}}\ \mathrm{kW} }{ 4{\color{gray}{.1}}\ \mathrm{kW} } \cdot \left( \frac{ 100\ \verb!%! }{ 1 } \right)\\
+>     &= \frac{ 3{\color{gray}{.2}}\ \mathrm{kW} }{ 4{\color{gray}{.1}}\ \mathrm{kW} } \cdot \left( \frac{ 100\ \verb!%! }{ 1 } \right) \\
 >     &= 7{\color{gray}{8.0}}\ \verb!%!
 > \end{aligned}
 > $$
@@ -201,7 +201,7 @@ T_ratio = T_2.to("K")/T_1.to("K")
 >
 > $$
 > \begin{aligned}
->   \Delta{}T &=   T_{2} - T_{1}  \\
+>   \Delta{}T &=   T_{2} - T_{1} \\
 >     &=  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C} \\
 >     &= 155\ \mathrm{\Delta {}^{\circ}C}
 > \end{aligned}
@@ -209,7 +209,7 @@ T_ratio = T_2.to("K")/T_1.to("K")
 >
 > $$
 > \begin{aligned}
->   q &=   c_{p}  \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>   q &=   c_{p}  \cdot  \left(  T_{2} - T_{1}  \right) \\
 >     &=  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}  \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= 155{\color{gray}{.77}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}
 > \end{aligned}
@@ -218,7 +218,7 @@ T_ratio = T_2.to("K")/T_1.to("K")
 > $$
 > \begin{aligned}
 >   T_{3} &=  T_{2} + 10\ \mathrm{\Delta {}^{\circ}C} \\
->     &= 180\ \mathrm{{}^{\circ}C} + 10\ \mathrm{\Delta {}^{\circ}C}\\
+>     &= 180\ \mathrm{{}^{\circ}C} + 10\ \mathrm{\Delta {}^{\circ}C} \\
 >     &= 190\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
@@ -226,7 +226,7 @@ T_ratio = T_2.to("K")/T_1.to("K")
 > $$
 > \begin{aligned}
 >   T_{\mathrm{ratio}} &=  \frac{ T_{2} }{ T_{1} } \\
->     &= \frac{ 453.15\ \mathrm{K} }{ 298.15\ \mathrm{K} }\\
+>     &= \frac{ 453.15\ \mathrm{K} }{ 298.15\ \mathrm{K} } \\
 >     &= 1.5199
 > \end{aligned}
 > $$
@@ -248,7 +248,7 @@ T_ratio = T_2/T_1
 > $$
 > \begin{aligned}
 >   T_{\mathrm{ratio}} &=  \frac{ T_{2} }{ T_{1} } \\
->     &= \frac{ 180\ \mathrm{{}^{\circ}C} }{ 25\ \mathrm{{}^{\circ}C} }\\
+>     &= \frac{ 180\ \mathrm{{}^{\circ}C} }{ 25\ \mathrm{{}^{\circ}C} } \\
 >     &= ??
 > \end{aligned}
 > $$
@@ -303,7 +303,7 @@ F_x = Quantity(200, "N")*cos(theta)
 >
 > $$
 > \begin{aligned}
->   F_{x} &=   200\ \mathrm{N}  \cdot  \mathrm{ cos }\left( \theta \right)  \\
+>   F_{x} &=   200\ \mathrm{N}  \cdot  \mathrm{ cos }\left( \theta \right) \\
 >     &=  200\ \mathrm{N}  \cdot  \mathrm{ cos }\left( 30\ \mathrm{deg} \right) \\
 >     &= 173.21\ \mathrm{N}
 > \end{aligned}
@@ -338,7 +338,7 @@ q_flux = h*(T_s - Quantity(20, "degC"))
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{flux}} &=   h  \cdot  \left(  T_{s} - 20\ \mathrm{{}^{\circ}C}  \right)  \\
+>   q_{\mathrm{flux}} &=   h  \cdot  \left(  T_{s} - 20\ \mathrm{{}^{\circ}C}  \right) \\
 >     &=  25\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  \left(  \begin{pmatrix}40 & 60 & 80\end{pmatrix}\ \mathrm{{}^{\circ}C} - 20\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= \begin{pmatrix}500 & 1000 & 1500\end{pmatrix}\ \frac{\mathrm{W}}{\mathrm{m}^{2}}
 > \end{aligned}
@@ -366,7 +366,7 @@ rho_w = kj.constants.density_water
 >
 > $$
 > \begin{aligned}
->   g &=  \underset{ constants }{ gravity }  = 9.8066\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
+>   g &=  \underset{ constants }{ gravity }  = 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
 > \end{aligned}
 > $$
 >

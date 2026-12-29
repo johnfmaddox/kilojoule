@@ -107,15 +107,15 @@ Q = m_w*c_p*(T_2 - T_1)
 >
 > $$
 > \begin{aligned}
->   m_{w} &=   \rho  \cdot  V  \\
->     &= 998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  1{\color{gray}{.0}}\ \mathrm{l} \cdot \left( \frac{ 1\ \mathrm{m}^{3} }{ 1000\ \mathrm{l} } \right)\\
+>   m_{w} &=   \rho  \cdot  V \\
+>     &= 998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  1{\color{gray}{.0}}\ \mathrm{l} \cdot \left( \frac{ 1\ \mathrm{m}^{3} }{ 1000\ \mathrm{l} } \right) \\
 >     &= 1{\color{gray}{.00}}\ \mathrm{kg}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   Q &=    m_{w}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>   Q &=    m_{w}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
 >     &=   1{\color{gray}{.00}}\ \mathrm{kg}  \cdot  4.18{\color{gray}{41}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}   \cdot  \left(  100\ \mathrm{{}^{\circ}C} - 20\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= 3{\color{gray}{34}}\ \mathrm{kJ}
 > \end{aligned}
@@ -171,7 +171,7 @@ t = (Q/Wdot_e).to("min")
 > $$
 > \begin{aligned}
 >   t &=  \frac{ Q }{ \dot{W}_{e} } \\
->     &= \frac{ 3{\color{gray}{34}}\ \mathrm{kJ} }{ 1500\ \mathrm{W} } \cdot \left( \frac{ 1\ \mathrm{min} \cdot \mathrm{W} }{ 0.06\ \mathrm{kJ} } \right)\\
+>     &= \frac{ 3{\color{gray}{34}}\ \mathrm{kJ} }{ 1500\ \mathrm{W} } \cdot \left( \frac{ 1\ \mathrm{min} \cdot \mathrm{W} }{ 0.06\ \mathrm{kJ} } \right) \\
 >     &= 3{\color{gray}{.71}}\ \mathrm{min}
 > \end{aligned}
 > $$
@@ -202,8 +202,8 @@ t"Boiling the water takes {t:.2} and costs {cost:.2}."
 >
 > $$
 > \begin{aligned}
->   \mathrm{cost} &=   Q  \cdot  \mathrm{price}  \\
->     &= 3{\color{gray}{34}}\ \mathrm{kJ}  \cdot  0.1{\color{gray}{5}}\ \frac{\mathrm{USD}}{\mathrm{kWh}} \cdot \left( \frac{ 1\ \mathrm{kWh} }{ 3600\ \mathrm{kJ} } \right)\\
+>   \mathrm{cost} &=   Q  \cdot  \mathrm{price} \\
+>     &= 3{\color{gray}{34}}\ \mathrm{kJ}  \cdot  0.1{\color{gray}{5}}\ \frac{\mathrm{USD}}{\mathrm{kWh}} \cdot \left( \frac{ 1\ \mathrm{kWh} }{ 3600\ \mathrm{kJ} } \right) \\
 >     &= 0.01{\color{gray}{39}}\ \mathrm{USD}
 > \end{aligned}
 > $$
@@ -227,7 +227,7 @@ total = Q + m_w
 > $$
 > \begin{aligned}
 >   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \mathrm{total}}}} &=  Q + m_{w} \\
->     &= 3{\color{gray}{34}}\ \mathrm{kJ} + 1{\color{gray}{.00}}\ \mathrm{kg}\\
+>     &= 3{\color{gray}{34}}\ \mathrm{kJ} + 1{\color{gray}{.00}}\ \mathrm{kg} \\
 >     &= ??
 > \end{aligned}
 > $$
@@ -267,9 +267,9 @@ kj.Summary();
 > [!example] Output
 >
 > $$
-> \begin{aligned}{ Q }&={ 3{\color{gray}{34}}\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} }\\
-> { V }&={ 1{\color{gray}{.0}}\ \mathrm{l} }&{ \dot{W}_{e} }&={ 1500\ \mathrm{W} }&{ c_{p} }&={ 4.18{\color{gray}{41}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} }\\
-> { \mathrm{cost} }&={ 0.01{\color{gray}{39}}\ \mathrm{USD} }&{ m_{w} }&={ 1{\color{gray}{.00}}\ \mathrm{kg} }&{ p_{\mathrm{atm}} }&={ 1\ \mathrm{atm} }\\
+> \begin{aligned}{ Q }&={ 3{\color{gray}{34}}\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} } \\
+> { V }&={ 1{\color{gray}{.0}}\ \mathrm{l} }&{ \dot{W}_{e} }&={ 1500\ \mathrm{W} }&{ c_{p} }&={ 4.18{\color{gray}{41}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} } \\
+> { \mathrm{cost} }&={ 0.01{\color{gray}{39}}\ \mathrm{USD} }&{ m_{w} }&={ 1{\color{gray}{.00}}\ \mathrm{kg} }&{ p_{\mathrm{atm}} }&={ 1\ \mathrm{atm} } \\
 > { \mathrm{price} }&={ 0.1{\color{gray}{5}}\ \frac{\mathrm{USD}}{\mathrm{kWh}} }&{ \rho }&={ 998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }&{ t }&={ 3{\color{gray}{.71}}\ \mathrm{min} }\end{aligned}
 > $$
 <!-- kj:end -->

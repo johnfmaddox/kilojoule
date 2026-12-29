@@ -51,7 +51,7 @@ For example, with `mdot`, `c_p`, `T_1` and `T_2` known and `Wdot` not:
 >
 > $$
 > \begin{aligned}
->    \dot{Q} - \dot{W}  &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>    \dot{Q} - \dot{W}  &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
 >    3{\color{gray}{89}}\ \mathrm{kW} - {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}}}}  &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) 
 > \end{aligned}
 > $$
@@ -179,16 +179,16 @@ Qdot == mdot*c_p*(T_2 - Quantity(30, "degC"))
 >
 > $$
 > \begin{aligned}
->   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
->   3{\color{gray}{89}}\ \mathrm{kW} &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right)  \\
+>   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
+>   3{\color{gray}{89}}\ \mathrm{kW} &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
 >   3{\color{gray}{89}}\ \mathrm{kW} &= 3{\color{gray}{89}}\ \mathrm{kW} \quad \checkmark
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - 30\ \mathrm{{}^{\circ}C}  \right)  \\
->   3{\color{gray}{89}}\ \mathrm{kW} &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 30\ \mathrm{{}^{\circ}C}  \right)  \\
+>   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - 30\ \mathrm{{}^{\circ}C}  \right) \\
+>   3{\color{gray}{89}}\ \mathrm{kW} &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 30\ \mathrm{{}^{\circ}C}  \right) \\
 >   3{\color{gray}{89}}\ \mathrm{kW} &\neq 3{\color{gray}{77}}\ \mathrm{kW} \qquad \left( \text{residual } 12{\color{gray}{.56}}\ \mathrm{kW},\ 3.2\thinspace\verb!%! \right)
 > \end{aligned}
 > $$
@@ -228,7 +228,7 @@ Qdot_in = mdot*c_p*(T_2 - T_1)                #[eq:energy box]
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{in}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>   \dot{Q}_{\mathrm{in}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
 >     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= \boxed{ 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} } \qquad (1)
 > \end{aligned}
@@ -277,7 +277,7 @@ Qdot_loss = 0.02*mdot*c_p*(T_2 - T_1)   #[note="Losses to the room are taken as 
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{loss}} &=     0.02  \cdot  \dot{m}   \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>   \dot{Q}_{\mathrm{loss}} &=     0.02  \cdot  \dot{m}   \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
 >     &=    0.02  \cdot  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= 7{\color{gray}{.79}}\ \frac{\mathrm{kJ}}{\mathrm{s}} \thinspace {}^{\dagger}
 > \end{aligned}
