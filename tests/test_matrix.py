@@ -311,6 +311,7 @@ def test_a_check_that_fails():
 
 
 def test_an_earlier_cells_matrix_equation():
+    params["solver.solved_lines"] = "in place"
     namespace = _namespace()
     del namespace["F"]
     first = _calc("d = Unknown('mm', size=2)\nF = kj.vector([P, 0*kN])\nK @ d == F\n",

@@ -22,14 +22,14 @@ h = Quantity(100, 'kJ/kg')
 
 > [!example] Output
 >
-> $h = c_p\thinspace (T_2 - T_1) = 1.005\ \mathrm{kJ/kg\thinspace K}\thinspace (399.5\ \mathrm{K} - 300\ \mathrm{K}) = 100\ \mathrm{kJ/kg}$
+> $h = c_p\thinspace (T_2 - T_1)$
 >
 > $h = 100\ \mathrm{kJ/kg}$
 >
 > **Solved** lines 2 and 3 for $T_2$, symbolically:
-> $T_2 = 126.35\ \mathrm{^\circ C}$
+> $T_2 = \dfrac{h}{c_p} + T_1 = \dfrac{100\ \mathrm{kJ/kg}}{1.005\ \mathrm{kJ/kg\thinspace K}} + 300\ \mathrm{K} = 126.35\ \mathrm{^\circ C}$
 
-Line 2 was shown with $T_2$ as an unknown. Once line 3 gives the solver what it needs, line 2 is drawn again as a full calculation ([Earlier lines](#earlier-lines)). To keep it in symbolic form there and have the solution written out after the note, see [After the report](#after-the-report).
+Line 2 has $T_2$ as an unknown. Once line 3 gives the solver what it needs, the solution follows, after the note of which lines it combined ([Where the solution goes](#where-the-solution-goes)).
 
 ## Equations
 
@@ -97,32 +97,9 @@ Some unknowns have bounds by default, from their units and names: an absolute te
 
 A numeric solution starts from the guess, or a typical value for the unknown's kind (300 K, 1 atm), and tries a few other starting points if that fails. It finds one root, so give a guess where more than one is possible.
 
-## Earlier lines
+## Where the solution goes
 
-A line shown with unknowns is drawn again once the solver has given every one of them a value: as the cell would have shown it had they been known, with the values substituted and the result. An `==` statement is drawn again checked (✓). The report stays where the solve happened, so the cell still says which lines gave which values. A line whose unknowns aren't all solved is left as it was.
-
-A line in an earlier cell is drawn again too, in that cell's output, which is updated where it is. The earlier cell's list of unknowns leaves out the ones solved, and its output ends with a note saying which cell's solve drew it again:
-
-> **Drawn again** with values solved in cell [5]: line 2
-
-The later cell's report names the earlier line as well ("line 2 of cell [4]"). If the values are cleared again, because a cell whose equations gave them runs again, the earlier line goes back to showing its unknowns, and is drawn again once they're solved again. The output saved in the notebook is the updated one.
-
-A line is drawn with the values its other names had when it ran. If a later line gives `c_p` a new value, an earlier line that read `c_p` still shows the old one, which is also the one its equation was solved with.
-
-Drawing a line again doesn't run its assignment again: a solved value stays the one the solver found, with where it came from.
-
-### After the report
-
-`solver.solved_lines` chooses where a solved line is drawn:
-
-| Setting | What it does |
-| --- | --- |
-| `"in place"` (default) | The line is drawn again where it is, with the values, as described above. |
-| `"in report"` | The line keeps its symbolic form where it is, and the solution is written out after the note saying which lines were solved for what. |
-
-```python
-kj.setup("thermo", solver={"enabled": True, "solved_lines": "in report"})
-```
+The equations stay as you wrote them, in symbols, and the solution follows the note that says which lines gave it:
 
 ```python
 %%kilojoule
@@ -139,20 +116,49 @@ h = Quantity(100, 'kJ/kg')
 > **Solved** lines 2 and 3 for $T_2$, symbolically:
 > $T_2 = \dfrac{h}{c_p} + T_1 = \dfrac{100\ \mathrm{kJ/kg}}{1.005\ \mathrm{kJ/kg\thinspace K}} + 300\ \mathrm{K} = 126.35\ \mathrm{^\circ C}$
 
-The cell then reads as the equations as you wrote them, followed by their solution.
-
 **The solution.** An unknown solved symbolically is written alone on the left: equal to an expression of the names its equations use, then that expression with their values, then its value. The equations it came from aren't drawn again.
 
 - The expression is worked out from the equations as written, with every name a symbol, and it's written only if it gives the solver's value with the known values put in. Where an equation has more than one root, it's the root the solver chose.
-- Some solutions can't be written this way: unknowns solved numerically, a group of more than three unknowns, a cubic or higher equation with the unknown in more than one term (radiation with convection, a quartic in the temperature), a matrix equation, a differential equation (which has [its own steps](#the-steps) in either mode), or an equation with the unknown inside a property lookup or a formula from the library. The report then gives the values, as it does in place, followed by each of those equations drawn with the values.
+- Some solutions can't be written this way: unknowns solved numerically, a group of more than three unknowns, a cubic or higher equation with the unknown in more than one term (radiation with convection, a quartic in the temperature), a matrix equation, or an equation with the unknown inside a property lookup or a formula from the library. The report then gives the values, followed by each of those equations drawn with the values and checked (✓). A differential equation has [its own steps](#the-steps).
 - A value an equation gives outright, as in `q == Quantity(100, 'kJ/kg')`, is shown as its value alone.
 - When one statement lets the solver find several groups of unknowns, each group's solution follows its own note.
 
-**The lines in their places.** A line keeps its symbolic form. Once the solver has given its unknowns values, their marks change with them: by default a solved name has no mark, so the dot ahead of it goes and it's black like any other value; with `styles.mark_resolved` on, it has a check mark under it ([Styles by role](styles.md#marking-found-values)). A line whose unknowns aren't all solved keeps its marks.
+**The lines above it.** An unknown is gray with an orange dot while there's still a value to find. Once the solver finds it, it's black with no dot wherever the cell shows it: in the equations, in the line that declares it, and in the list of what's left. So a dot always means something still to solve. With `styles.mark_resolved` on, a found value has a check mark under it instead ([Styles by role](styles.md#marking-found-values)).
 
-- A line in an earlier cell loses its marks too, in that cell's output, which is updated where it is. Its list of unknowns leaves out the ones solved. If the values are cleared again, the marks come back.
-- The optimizer's lines follow its report the same way ([Optimizing a design](optimizer.md)): in their places they lose their marks, and after the report each is drawn with the optimum.
-- The values, the checks (✓) and what a rubric item shows are the same either way.
+- In a line where some unknowns are solved and others aren't, only the others keep their marks.
+- A line in an earlier cell loses its marks too, in that cell's output, which is updated where it is. If the values are cleared again, because a cell whose equations gave them runs again, the marks come back.
+- The later cell's report names an earlier cell's line ("line 2 of cell [4]").
+- The optimizer's lines follow its report the same way ([Optimizing a design](optimizer.md)). A design variable keeps its blue diamond where it's declared.
+
+A line drawn with values has the values its other names had when it ran. If a later line gives `c_p` a new value, an earlier line that read `c_p` is still drawn with the old one, which is also the one its equation was solved with. Drawing it doesn't run its assignment again: a solved value stays the one the solver found, with where it came from.
+
+### In place
+
+`solver.solved_lines` chooses where a solved line is drawn:
+
+| Setting | What it does |
+| --- | --- |
+| `"in report"` (default) | The line stays in symbols where it is, and the solution follows the note, as above. |
+| `"in place"` | The line is drawn again where it is, with the values, and the report gives the unknowns' values alone. |
+
+```python
+kj.setup("thermo", solver={"enabled": True, "solved_lines": "in place"})
+```
+
+> [!example] Output
+>
+> $h = c_p\thinspace (T_2 - T_1) = 1.005\ \mathrm{kJ/kg\thinspace K}\thinspace (399.5\ \mathrm{K} - 300\ \mathrm{K}) = 100\ \mathrm{kJ/kg}$
+>
+> $h = 100\ \mathrm{kJ/kg}$
+>
+> **Solved** lines 2 and 3 for $T_2$, symbolically:
+> $T_2 = 126.35\ \mathrm{^\circ C}$
+
+A line is drawn again once every one of its unknowns has a value, as the cell would have shown it had they been known. One with an unknown left stays as it was, marks and all, and so do a differential equation and the line that declares an unknown. A line in an earlier cell is drawn again in that cell's output, which ends with a note saying which cell's solve did it:
+
+> **Drawn again** with values solved in cell [5]: line 2
+
+The values, the checks (✓) and what a rubric item shows are the same either way.
 
 > [!note] Editors
 >
@@ -218,7 +224,7 @@ The solved function is an ordinary function in the namespace:
 - A numeric solution is integrated only as far as it's used, in either direction from its starting point, and the result is kept. Evaluating it further away extends it.
 - In arithmetic it's a function too: `q = UA*(T - T_inf)` is a function of t, shown in closed form, so a line reads the same before and after T is solved. A function built on a numeric solution is shown as "a function of t, from a numeric solution".
 
-The line with the differential equation keeps its unknowns after the solve, because the report gives its solution. A condition line is drawn again with the values.
+The differential equation and its conditions stay in symbols, and the report gives the solution, then each condition with the values, checked.
 
 ### The steps
 

@@ -524,7 +524,7 @@ class _Call(_display.Calculations):
         if blocks:
             self._add_markdown(self._solver_report(blocks))
         if any(block.solved for block in blocks):
-            self._redraw_ready()
+            self._add_markdown(self._show_solved_lines(others=False))
 
     def solution(self) -> Solution:
         """What was found, with a warning for what wasn't"""

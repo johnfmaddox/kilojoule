@@ -383,6 +383,7 @@ def _heating():
 
 
 def test_a_solved_value_looks_like_any_other_by_default():
+    params["solver.solved_lines"] = "in place"
     # a value that was found is an ordinary value
     output = _calc(SOLVING, _heating(), solve=True).cell_output
     assert "**Solved** lines 2 and 4 for $T_{2}$" in output and "  T_{2} &= 399.5" in output
@@ -391,6 +392,7 @@ def test_a_solved_value_looks_like_any_other_by_default():
 
 
 def test_mark_resolved_puts_a_check_under_a_solved_value():
+    params["solver.solved_lines"] = "in place"
     params["styles.mark_resolved"] = True
     output = _calc(SOLVING, _heating(), solve=True).cell_output
     assert r"  {\underset{\checkmark}{T_{2}}} &= 399.5" in output  # the report
@@ -399,6 +401,7 @@ def test_mark_resolved_puts_a_check_under_a_solved_value():
 
 
 def test_a_solved_values_own_style_is_used():
+    params["solver.solved_lines"] = "in place"
     params["styles.solved"] = Style("teal", mark="filled circle")
     output = _calc(SOLVING, _heating(), solve=True).cell_output
     assert r"{\color{teal}{{\underset{\bullet}{T_{2}}}}} &= 399.5" in output

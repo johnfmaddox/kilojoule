@@ -79,7 +79,7 @@ from __future__ import annotations
 import difflib
 import re
 from dataclasses import dataclass
-from typing import Optional
+from typing import Callable, Optional
 
 __all__ = ["Style", "ROLES", "COLORS", "ORANGE", "BLUE", "SHADES", "DECORATIONS", "MARKS", "MARK_POSITIONS", "SIZES",
            "RESOLVED", "style", "apply", "applied", "row", "for_latex"]
@@ -390,6 +390,36 @@ def apply(role: str, latex: str) -> str:
 def applied(role: str, latex: str) -> str:
     """`latex` in the style of `role`, unless it already is"""
     return style(role).applied(latex)
+
+
+def restyled(role: str, text: str, change: Callable[[str], str | None]) -> str:
+    """`text` with each symbol in it that's in the style of `role` given
+    another
+
+    :param change: called with a symbol's LaTeX, without its style;
+        returns what to write in place of the styled symbol, or ``None``
+        to leave it
+    """
+    before, _, after = apply(role, "\0").partition("\0")
+    if not before or not after:
+        return text  # no style to tell it by
+    parts, at = [], 0
+    while (start := text.find(before, at)) >= 0:
+        # up to the end of the style, outside any braces of the symbol's own
+        i, depth = start + len(before), 0
+        while i < len(text) and not (depth == 0 and text.startswith(after, i)):
+            depth += {"{": 1, "}": -1}.get(text[i], 0) if text[i - 1] != "\\" else 0
+            if depth < 0:
+                i = len(text)
+            i += 1
+        if i >= len(text):
+            parts.append(text[at:start + len(before)])
+            at = start + len(before)
+            continue
+        new = change(text[start + len(before):i])
+        parts += [text[at:start], text[start:i + len(after)] if new is None else new]
+        at = i + len(after)
+    return "".join(parts) + text[at:]
 
 
 def row(role: str, text: str) -> str:

@@ -58,6 +58,7 @@ REASSIGNED = "h = c_p*(T_2 - T_1)\nq = h*2\nh = Quantity(100, 'kJ/kg')\n"
 
 
 def test_reassigning_an_unknown_solves_with_both_lines():
+    params["solver.solved_lines"] = "in place"
     # line 2 and line 4 together give T_2; line 3 then gives q
     namespace = _heating()
     calc = _calc(REASSIGNED, namespace)
@@ -379,6 +380,7 @@ def test_an_editor_cell_id_recognizes_an_edited_cell():
 
 
 def test_another_cell_is_named_by_its_execution_count():
+    params["solver.solved_lines"] = "in place"
     # IPython 9 counts on to the next cell while one runs: the running
     # cell's In [n] is its result's
     from IPython.core.interactiveshell import InteractiveShell
@@ -412,6 +414,7 @@ def _before_report(output):
 
 
 def test_an_earlier_line_is_drawn_again_as_a_full_calculation():
+    params["solver.solved_lines"] = "in place"
     namespace = _heating()
     output = _calc(REASSIGNED, namespace).cell_output
     first = _before_report(output)
@@ -433,12 +436,14 @@ def test_drawing_again_keeps_where_solved_values_came_from():
 
 
 def test_an_equation_is_drawn_again_checked():
+    params["solver.solved_lines"] = "in place"
     namespace = _namespace()
     output = _calc("a + b == 10\na - b == 2\n", namespace).cell_output
     assert _before_report(output).count("\\checkmark") == 2
 
 
 def test_a_labeled_line_keeps_its_number():
+    params["solver.solved_lines"] = "in place"
     namespace = _heating()
     output = _calc("h = c_p*(T_2 - T_1)   #[eq:heating]\nh = Quantity(100, 'kJ/kg')\n", namespace).cell_output
     first = _before_report(output)
@@ -507,6 +512,7 @@ def _updates(shown, calc):
 
 
 def test_a_later_cells_solve_draws_an_earlier_cells_line_again(shown):
+    params["solver.solved_lines"] = "in place"
     namespace = _heating()
     earlier = _calc(EARLIER, namespace)
     kind, key, first, _ = shown[0]
@@ -524,6 +530,7 @@ def test_a_later_cells_solve_draws_an_earlier_cells_line_again(shown):
 
 
 def test_an_earlier_line_is_drawn_with_the_values_it_read(shown):
+    params["solver.solved_lines"] = "in place"
     # a later line gives c_p another value: the earlier line, and the
     # solve, still use the one it read
     namespace = _heating()
@@ -535,6 +542,7 @@ def test_an_earlier_line_is_drawn_with_the_values_it_read(shown):
 
 
 def test_an_earlier_line_shows_its_unknowns_again_when_the_values_are_cleared(shown):
+    params["solver.solved_lines"] = "in place"
     namespace = _heating()
     earlier = _calc(EARLIER, namespace)
     first = earlier.cell_output
@@ -551,6 +559,7 @@ def test_an_earlier_line_shows_its_unknowns_again_when_the_values_are_cleared(sh
 
 
 def test_a_later_cells_line_is_drawn_again_when_an_earlier_cell_re_solves(shown):
+    params["solver.solved_lines"] = "in place"
     namespace = _heating()
     _calc(EARLIER, namespace)
     _calc(LATER, namespace)
@@ -768,9 +777,13 @@ T_2_WRITTEN = ("T_{2} &= \\frac{h}{c_{p}} + T_{1} \\\\\n"
                "    &= 399.5\\ \\mathrm{K}")
 
 
-def test_solved_lines_are_drawn_in_place_by_default():
-    assert params["solver.solved_lines"] == "in place"
-    output = _calc(REASSIGNED, _heating()).cell_output
+def test_solutions_go_in_the_report_by_default():
+    assert params["solver.solved_lines"] == "in report"
+    assert _calc(REASSIGNED, _heating()).cell_output == _calc(REASSIGNED, _heating(), **IN_REPORT).cell_output
+
+
+def test_in_place_a_solved_line_is_drawn_again_where_it_was():
+    output = _calc(REASSIGNED, _heating(), solved_lines="in place").cell_output
     # the line with T_2, drawn again where it was, before the report, which gives the value alone
     before, _, after = output.partition("**Solved**")
     assert FULL in before and UNKNOWN not in output
@@ -811,14 +824,14 @@ def test_in_the_report_found_values_are_marked_when_thats_asked_for():
 
 
 def test_the_setting_chooses_where_solved_lines_go():
-    params["solver.solved_lines"] = "in report"
-    assert FULL not in _calc(REASSIGNED, _heating()).cell_output
+    params["solver.solved_lines"] = "in place"
+    assert FULL in _calc(REASSIGNED, _heating()).cell_output.partition("**Solved**")[0]
     unknowns.reset()
     # the cell's own argument wins
-    assert FULL in _calc(REASSIGNED, _heating(), solved_lines="in place").cell_output.partition("**Solved**")[0]
+    assert FULL not in _calc(REASSIGNED, _heating(), solved_lines="in report").cell_output
     with pytest.raises(ParameterError, match="Did you mean 'in report'"):
         params["solver.solved_lines"] = "in reprt"
-    with pytest.raises(TypeError, match="solved_lines must be one of 'in place', 'in report'"):
+    with pytest.raises(TypeError, match="solved_lines must be one of 'in report', 'in place'"):
         _calc("a = 1\n", _heating(), solved_lines="after")
 
 
@@ -873,7 +886,10 @@ def test_in_the_report_cleared_values_put_an_earlier_lines_marks_back(shown):
     again = _calc(LATER, namespace, **IN_REPORT)
     restored = _updates(shown, earlier)[-1]
     assert "T_2" not in namespace and "**Solved values cleared**" in again.cell_output
-    assert restored.split("**Unknowns**")[0] == first.split("**Unknowns**")[0] and UNKNOWN in restored
+    # T_2 is an unknown again; q isn't, as the later cell still gives it a value
+    marked = styles.apply("unknown", "q")
+    assert restored.split("**Unknowns**")[0] == first.split("**Unknowns**")[0].replace(marked, "q")
+    assert marked in first and UNKNOWN + "T_{2}}}}" in restored
 
 
 def test_in_the_report_a_rubric_item_still_gets_the_solved_line():
@@ -913,3 +929,43 @@ def test_in_the_report_a_fault_in_writing_a_solution_out_leaves_the_values(monke
     report = output.partition("**Solved**")[2]
     assert "T_{2} &= 399.5\\ \\mathrm{K}" in report and FULL in report
     assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 100 / 1.005)
+
+
+def test_in_the_report_only_what_is_still_to_find_keeps_its_mark():
+    # T_2 is solved, x and y aren't: the line that has them all marks x and y alone
+    output = _calc("h = c_p*(T_2 - T_1)\ny = x*(T_2 - T_1)\nh = Quantity(100, 'kJ/kg')\n", _heating()).cell_output
+    x, y = styles.apply("unknown", "x"), styles.apply("unknown", "y")
+    assert f"  {y} &=   {x}  \\cdot  \\left(  T_{{2}} - T_{{1}}  \\right)" in output
+    # in the list of what's left too
+    assert "**Unknowns**" in output and UNKNOWN + "T_{2}" not in output
+
+
+def test_in_the_report_the_line_that_declares_a_solved_unknown_loses_its_mark(shown):
+    namespace = _heating()
+    earlier = _calc("T_2 = Unknown('K')\n", namespace)
+    assert UNKNOWN + "T_{2}}}} &=" in earlier.cell_output
+    _calc("Quantity(100, 'kJ/kg') == c_p*(T_2 - T_1)\n", namespace)
+    (updated,) = _updates(shown, earlier)
+    assert "  T_{2} &=" in updated and UNKNOWN not in updated
+
+
+def test_in_the_report_a_table_entry_loses_its_mark():
+    import kilojoule as kj
+    from kilojoule import symbols
+
+    kj.setup("thermo", quiet=True)
+    try:
+        namespace = _namespace(c_p=Quantity(1.005, "kJ/kg/K"), T=symbols.T)
+        output = _calc("Quantity(100, 'kJ/kg') == c_p*(T[2] - Quantity(300, 'K'))\n", namespace).cell_output
+        assert "**Solved**" in output and UNKNOWN not in output
+    finally:
+        kj.setup("thermo", quiet=True)
+
+
+def test_kj_solve_writes_the_solution_after_the_equations_too():
+    import kilojoule as kj
+
+    c_p, T_1 = Quantity(1.005, "kJ/kg/K"), Quantity(300, "K")
+    text = kj.solve("Quantity(100, 'kJ/kg') == c_p*(T_2 - T_1)")._repr_markdown_()
+    first, _, report = text.partition("**Solved**")
+    assert UNKNOWN not in text and "399.5" not in first and "+ T_{1}" in report and "\\checkmark" not in text

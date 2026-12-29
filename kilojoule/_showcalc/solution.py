@@ -293,6 +293,18 @@ def _tidy(expression):
     return expression
 
 
+def _latex(expression, names, mul_symbol) -> str:
+    """`expression` as LaTeX, a sum's subtracted terms after its others:
+    ``T_i - Q/(h A)``, not ``-Q/(h A) + T_i``"""
+    from sympy.printing.latex import LatexPrinter
+
+    class Printer(LatexPrinter):
+        def _as_ordered_terms(self, expr, order=None):
+            return sorted(super()._as_ordered_terms(expr, order=order), key=lambda t: t.could_extract_minus_sign())
+
+    return Printer({"symbol_names": names, "mul_symbol": mul_symbol}).doprint(expression)
+
+
 def _root(exponent) -> bool:
     """Whether a power with `exponent` is drawn as a root, or under a
     fraction's bar: its base needs no parentheses"""
@@ -381,6 +393,8 @@ def written(block: Block, variables: list[Variable | None], namespace: dict[str,
     if chosen is None:
         raise NotWritten("no root gives the solver's values")
 
+    from ..display import as_operand
+
     names = {symbol: latex for symbol, (latex, _) in writer.known.items()}
     rows = {}
     for variable, symbol in zip(variables, symbols):
@@ -397,12 +411,13 @@ def written(block: Block, variables: list[Variable | None], namespace: dict[str,
         bases = {p.base for p in expression.atoms(sympy.Pow) if p.base.is_Symbol and not _root(p.exp)}
         shown = {}
         for known, (_, value) in writer.known.items():
-            text = numeric_to_string(value).strip()
-            if known in bases or values[known] < 0:
+            with as_operand():  # a value substituted: with its ± only where those have theirs
+                text = numeric_to_string(value).strip()
+            if known in bases or values[known] < 0 or text.startswith("-"):  # -5 °C, though 268 K
                 text = f"\\left( {text} \\right)"
             shown[known] = text
-        stages = [sympy.latex(expression, symbol_names=names, mul_symbol=mul_symbol),
-                  sympy.latex(expression, symbol_names=shown, mul_symbol=mul_symbol)]
+        stages = [_latex(expression, names, mul_symbol),
+                  _latex(expression, shown, mul_symbol)]
         # a value written in the equation (q == 100*kJ/kg) reads the same both ways
         rows[variable.name] = tuple(dict.fromkeys(stages))
     return Written(rows, relations)

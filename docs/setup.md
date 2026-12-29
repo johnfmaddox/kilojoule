@@ -19,6 +19,10 @@ kj.setup("thermo", units="kSI", T="degC")
 > ```text
 > kiloJoule set up for thermo: kSI units, T in °C, states and processes tables empty.
 > ```
+>
+> ```text
+>
+> ```
 <!-- kj:end -->
 
 - **`import kilojoule as kj`** brings in the package. Everything you call is reached through it: `kj.setup`, `kj.states`, `kj.realfluid`, `kj.formulas`.
@@ -264,7 +268,7 @@ display(Markdown("\n".join(_rows)))
 | `formulas.thumbnails` | show small copies of formulas' figures in a search result's table in a notebook (kilojoule.formulas) | `True` |
 | `solver.enabled` | solve the equations of `%%kilojoule` cells for their unknowns, unless a cell's --solve or --no-solve says otherwise | `False` |
 | `solver.method` | how the solver works: 'auto' tries a symbolic solution first and solves numerically if there isn't one, 'symbolic' only symbolically, 'numeric' only numerically; `%%kilojoule` --solve METHOD says otherwise for one cell, a #[solve=METHOD] marker for the equations solved with its line | `'auto'` |
-| `solver.solved_lines` | where a line shown with unknowns is drawn once the solver, or the optimizer, has given them values: 'in place' draws it again where it is, in an earlier cell's output too; 'in report' leaves it as first shown and draws it, with the values, after the report of what was solved | `'in place'` |
+| `solver.solved_lines` | where the solution goes once the solver, or the optimizer, has given a line's unknowns values: 'in report' writes it out after the note of which lines were solved, and leaves the line in symbols where it is, its unknowns no longer marked; 'in place' draws the line again where it is, with the values, in an earlier cell's output too | `'in report'` |
 | `solver.variables` | the units of an independent variable a `%%kilojoule` call form makes (T(t), q(r=R_o)) when the cell takes it at no value with units, name: units; t in s and x, y, z, r in m by default | 5 entries |
 | `solver.time_limit` | how long, in seconds, the solver tries for a symbolic solution of a group of equations before it solves them numerically ('auto') or gives up ('symbolic') | `5.0` |
 | `optimize.grid_points` | how many points across a design variable's range the optimizer evaluates before it refines the best: this many for one variable, fewer each for more | `21` |

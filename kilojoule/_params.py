@@ -142,7 +142,7 @@ def _boolean(value):
 #: default); symbolic only; numeric only
 SOLVER_METHODS = ("auto", "symbolic", "numeric")
 #: where a line's solved form is drawn (``solver.solved_lines``)
-SOLVED_LINES = ("in place", "in report")
+SOLVED_LINES = ("in report", "in place")
 
 def solver_warning(message: str) -> None:
     """Warn at the user's line (the optimizer isn't here yet)"""
@@ -702,11 +702,11 @@ def _parameters():
             "%%kilojoule --solve METHOD says otherwise for one cell, a #[solve=METHOD] marker "
             "for the equations solved with its line"),
         "solver.solved_lines": _Parameter(
-            "in place", _choice(*SOLVED_LINES),
-            "where a line shown with unknowns is drawn once the solver, or the optimizer, has given "
-            "them values: 'in place' draws it again where it is, in an earlier cell's output too; "
-            "'in report' leaves it as first shown and draws it, with the values, after the report "
-            "of what was solved"),
+            "in report", _choice(*SOLVED_LINES),
+            "where the solution goes once the solver, or the optimizer, has given a line's unknowns "
+            "values: 'in report' writes it out after the note of which lines were solved, and leaves "
+            "the line in symbols where it is, its unknowns no longer marked; 'in place' draws the line "
+            "again where it is, with the values, in an earlier cell's output too"),
         "solver.variables": _Parameter(
             lambda: dict(DEFAULT_VARIABLE_UNITS), _variable_units,
             "the units of an independent variable a %%kilojoule call form makes (T(t), q(r=R_o)) "

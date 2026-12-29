@@ -38,8 +38,10 @@ hand or in results:
 **Calculations**
 
 - A solver, which finds the unknowns in one equation or several at once,
-  and solves differential equations and integrals (docs/solver.md), and an
-  optimizer, which picks the best values for a design, with targets and
+  and solves differential equations and integrals. The equations stay in
+  symbols, and the solution is written out after a note of which lines it
+  combined (docs/solver.md).
+- An optimizer, which picks the best values for a design, with targets and
   trade-offs (docs/optimizer.md). Both work in plain Python too.
 - Uncertainty carried through a calculation, from the digits a value is
   typed with and from what property sources report (docs/uncertainty.md;

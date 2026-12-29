@@ -156,3 +156,30 @@ def test_written_refuses_what_it_cant_check():
     with pytest.raises(solution.NotWritten):
         solution.written(registry_block, [None], {}, str, numeric_to_string)
     assert solution.MOST == 3
+
+
+def test_a_subtracted_term_comes_last_and_a_negative_temperature_is_in_parentheses():
+    namespace = {"Quantity": Quantity, "Q": Quantity(500, "W"), "UA": Quantity(100, "W/K"),
+                 "T_i": Quantity(20, "degC"), "T_o": Quantity(-5, "degC"), "Unknown": Unknown}
+    output = Calculations(namespace=namespace, input_string="T_a = Unknown('degC')\nT_b = Unknown('degC')\n"
+                          "Q == UA*(T_i - T_a)\nQ == UA*(T_b - T_o)\n",
+                          solve=True).cell_output
+    assert "&= T_{i} - \\frac{Q}{\\mathrm{UA}} \\\\" in output
+    assert "+ \\left( -5\\ \\mathrm{{}^{\\circ}C} \\right)" in output
+
+
+def test_the_written_solution_follows_the_show_letters():
+    def report(show):
+        unknowns.reset()
+        namespace = {"Quantity": Quantity, "F": Quantity(500.0, "N"), "k_s": Quantity(100.0, "N/m"),
+                     "Unknown": Unknown}
+        output = Calculations(namespace=namespace, input_string="y = Unknown('m')\nF == k_s*y\n", solve=True, show=show).cell_output
+        return output[output.index("**Solved**"):]
+
+    # the \u00b1 on the result alone, on the values put in, and on neither
+    assert report("snru").count(r"\pm") == 1
+    assert report("snuru").count(r"\pm") == 3
+    assert r"\pm" not in report("snr")
+    # without the numbers substituted, or without the symbols
+    assert "k_{s}" in report("sr") and "500" not in report("sr") and "500" in report("snr")
+    assert r"\frac{F}" not in report("nr") and "500" in report("nr")

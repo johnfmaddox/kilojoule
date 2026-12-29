@@ -19,13 +19,15 @@ kj.maximize(rho)
 >
 > ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu T}}} = {??}\ \mathrm{^\circ C}$
 >
-> $\rho = \mathrm{density}(T = T,\ p = 1\ \mathrm{atm}) = \mathrm{density}(T = 3.9782\ \mathrm{^\circ C},\ p = 1\ \mathrm{atm}) = 999.97\ \mathrm{kg/m^3}$
+> $\rho = \mathrm{density}(T = T,\ p = 1\ \mathrm{atm})$
 >
 > **Maximized** $\rho$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu T}}} \in [0.01\ \mathrm{^\circ C},\ 10.0\ \mathrm{^\circ C}]$: a grid of 21 points, then Brent's method; 39 points evaluated.
 >
 > $\rho = 999.97\ \mathrm{kg/m^3}$, $T = 3.9782\ \mathrm{^\circ C}$
+>
+> $\rho = \mathrm{density}(T = T,\ p = 1\ \mathrm{atm}) = \mathrm{density}(T = 3.9782\ \mathrm{^\circ C},\ p = 1\ \mathrm{atm}) = 999.97\ \mathrm{kg/m^3}$
 
-The line for $\rho$ was shown first with $T$ as a design variable. Once the search gives $T$ a value, the line is drawn again as a full calculation, as the solver's lines are ([Solving equations](solver.md#earlier-lines)). With `solver.solved_lines` set to `"in report"`, the line keeps its symbolic form where it is, without its marks, and is drawn with the optimum after the report ([After the report](solver.md#after-the-report)).
+The line for $\rho$ stays in symbols where it is, and is drawn with the optimum after the report. With `solver.solved_lines` set to `"in place"`, it's drawn again where it is instead, as the solver's lines are ([Where the solution goes](solver.md#where-the-solution-goes)).
 
 ## Design variables
 

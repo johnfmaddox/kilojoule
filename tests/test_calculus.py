@@ -299,7 +299,14 @@ def test_a_differential_equation_is_not_drawn_again():
     namespace = _mug()
     output = Calculations(namespace=namespace, input_string=MUG, solve=True).cell_output
     unknown_T = styles.apply("unknown", "T")
-    # the equation keeps its unknown; the condition is drawn again with T(t_0)'s value
+    # the equation and T's declaration are as written, T no longer marked as an unknown
+    first, _, report = output.partition("**Solved**")
+    assert r"\frac{ \mathrm{d} T }{ \mathrm{d} t }" in first and unknown_T not in output
+    # the condition is drawn with T(t_0)'s value after the solution
+    assert r"T\left( 0\ \mathrm{min} \right) &= 85" not in first
+    # in place, the equation keeps its unknown
+    unknowns.reset()
+    output = Calculations(namespace=_mug(), input_string=MUG, solve=True, solved_lines="in place").cell_output
     assert r"\frac{ \mathrm{d} " + unknown_T + r" }{ \mathrm{d} t }" in output
     assert r"T\left( 0\ \mathrm{min} \right) &= 85\ \mathrm{{}^{\circ}C}" in output
 
@@ -410,7 +417,7 @@ def test_an_integral_of_an_unknown_function_is_solved_after_it(method):
     lost = 0.35 * 4.18 * (85 - _exact(namespace, 30))  # m c_p (T_0 - T_1), kJ
     assert namespace["Q_lost"].to("kJ").magnitude == pytest.approx(lost, rel=1e-7)
     unknown_T = styles.apply("unknown", "T")
-    assert r"\int_{ t_{0} }^{ t_{1} }" in output and unknown_T in output
+    assert r"\int_{ t_{0} }^{ t_{1} }" in output and unknown_T not in output
 
 
 @pytest.mark.parametrize("method", ["auto", "numeric"])

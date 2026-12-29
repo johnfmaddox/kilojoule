@@ -33,6 +33,7 @@ from .._showcalc.parse import get_node_source
 from .._showcalc.render import as_assignment
 from .._uncertainty import _infer
 from .._uncertainty._core import following as _following
+from .. import styles as _styles
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
 from ..rubric import _answers as _rubric_answers
@@ -82,6 +83,10 @@ class _Redraw:
     report and its place keeps its symbolic form"""
     relations: list = field(default_factory=list)
     """the equations and limits it made"""
+    marks_only: bool = False
+    """whether it's kept only to take the marks off its unknowns once
+    they're solved: a differential equation, the line that declares an
+    unknown, a loop"""
 
     @property
     def closed(self) -> bool:
@@ -490,7 +495,8 @@ class Calculations:
         saved, self.cell_output = self.cell_output, body
         try:
             if self.lenient is not None:
-                self._add_markdown(self.lenient.summary())
+                left = self.lenient.summary()
+                self._add_markdown(self._without_marks(left) if self._in_report else left)
             self._add_markdown(self._drawn_note())
             if self._cleared:
                 self._add_markdown(self._cleared_note())
@@ -652,7 +658,8 @@ class Calculations:
                                f"{type(error).__name__}: {error}")
             return
         if blocks:
-            self._add_markdown(self._solver_report(blocks))
+            with self._written_as(options):
+                self._add_markdown(self._solver_report(blocks))
         if any(block.solved for block in blocks):
             self._add_markdown(self._show_solved_lines())
 
@@ -662,20 +669,19 @@ class Calculations:
         """If the statement just shown has unknowns and the cell solves,
         put a placeholder where its output went, so that once the solver
         gives its unknowns values it can be drawn again as a full
-        calculation"""
+        calculation, or at least without their marks"""
         if not (self.solve or self._optimizing) or self.lenient is None or self._in_compound:
             return
-        if isinstance(result, FormatCalculation):
-            if not result.unknown or result.declaration or result.error:
-                return
-        elif not (isinstance(result, _CheckedEquation) and getattr(result, "unknown", False)):
-            return
-        registry = self.lenient.registry
-        if any(_solver.is_function_variable(name, registry)
-               and not _solver.called_only(node, name, _solver.function_variable_name(name, registry))
-               for name in self.lenient.missing(_reads(node))):
-            return  # a differential equation: its solution is in the report
         shown = self.cell_output[start:]
+        if not self._calculates(node, result):
+            marked = []
+            _styles.restyled("unknown", shown, marked.append)
+            if marked:
+                token = f"\x00redraw{len(self._redraws)}\x00"
+                self.cell_output = self.cell_output[:start] + token + "\n\n"
+                shown = shown.rstrip("\n")
+                self._redraws[token] = _Redraw(index, node, options, shown, first=shown, result=result, marks_only=True)
+            return
         token = f"\x00redraw{len(self._redraws)}\x00"
         self.cell_output = self.cell_output[:start] + (token + "\n\n" if shown else "")
         reads = _reads(node)
@@ -688,30 +694,82 @@ class Calculations:
             reads={n: self.namespace[n] for n in names if n in self.namespace},
             unknowns=frozenset(self.lenient.missing(reads)))
 
-    def _show_solved_lines(self, own=True) -> str:
+    def _calculates(self, node, result) -> bool:
+        """Whether statement `node`, whose showing gave `result`, is a line
+        with unknowns that can be drawn again as a full calculation: not a
+        differential equation, whose solution is in the report"""
+        if isinstance(result, FormatCalculation):
+            if not result.unknown or result.declaration or result.error:
+                return False
+        elif not (isinstance(result, _CheckedEquation) and getattr(result, "unknown", False)):
+            return False
+        registry = self.lenient.registry
+        return not any(_solver.is_function_variable(name, registry)
+                       and not _solver.called_only(node, name, _solver.function_variable_name(name, registry))
+                       for name in self.lenient.missing(_reads(node)))
+
+    def _unmark(self) -> bool:
+        """Show the unknowns that have been solved without the mark of an
+        unknown (in the style of a value found) in the lines that keep
+        their first form: a differential equation, a declaration, a line
+        another of whose unknowns isn't solved. One whose value has been
+        cleared has its mark again.
+
+        :returns: whether a line changed
+        """
+        changed = False
+        for redraw in self._redraws.values():
+            if redraw.done or redraw.closed:
+                continue
+            text = self._without_marks(redraw.first)
+            if text != redraw.markdown:
+                redraw.markdown, changed = text, True
+        return changed
+
+    def _without_marks(self, text) -> str:
+        """`text` with the unknowns that have been solved in the style of a
+        value found, not of an unknown"""
+        registry = _unknowns.registry(self.namespace)
+        found = {}
+        for name in (*registry.solved, *registry.given):
+            if _solver.sourced(name, registry, self.namespace):
+                role = _unknowns.known_role(self.namespace, _solver.current(name, self.namespace))
+                found["".join(_solver.name_latex(name).split())] = role
+
+        def restyled(symbol):
+            role = found.get("".join(symbol.split()))
+            return None if role is None else _styles.apply(role, symbol)
+
+        return _styles.restyled("unknown", text, restyled)
+
+    def _show_solved_lines(self, own=True, others=True) -> str:
         """Draw the lines that values just found complete: this cell's
         and earlier cells'. In place, each where it was shown,
         the earlier cells' outputs updated. In the report
-        (``solver.solved_lines``), each stays as first shown, and what's
+        (``solver.solved_lines``), each keeps its symbols where it is,
+        the solved ones no longer marked as unknowns, and what's
         returned is the lines drawn with the values, earlier cells' first,
         to go after the report of what was solved.
 
         :param own: whether this cell's own lines are drawn too
+        :param others: whether earlier cells' are
         :returns: the solved lines as Markdown, for the report; empty in
             place
         """
         solved = []
-        others = [o for o in _unknowns.registry(self.namespace).outputs if o is not self]
+        outputs = [o for o in _unknowns.registry(self.namespace).outputs if o is not self] if others else []
         written, self._written_relations = self._written_relations, []
-        for output in others + [self] * own:
+        for output in outputs + [self] * own:
             mine = output is self
             drawn = output._redraw_ready(by=None if mine else self._cell, in_report=self._in_report)
-            if drawn and not mine:
+            unmarked = self._in_report and output._unmark()
+            if (drawn or unmarked) and not mine:
                 self._touch(output)  # drawn again there, or its marks taken off
             # an equation whose solution the report wrote out isn't drawn again in it
             solved += [redraw.solved for redraw in drawn
                        if redraw.solved and not any(
-                           rel.line == redraw.node.lineno + 1 and output._cell.same(rel.cell, rel.statement)
+                           any(rel is its.whole for its in redraw.relations)
+                           or rel.line == redraw.node.lineno + 1 and output._cell.same(rel.cell, rel.statement)
                            for rel in written)]
         return "\n\n".join(solved)
 
@@ -733,7 +791,8 @@ class Calculations:
         lenient = self.lenient
         drew = []
         for token, redraw in self._redraws.items():
-            if redraw.closed or not self._ready(redraw) or (redraw.done and not self._stale(redraw)):
+            if redraw.marks_only or redraw.closed or not self._ready(redraw) or (
+                    redraw.done and not self._stale(redraw)):
                 continue
             redraw.done, redraw.by = True, by
             saved = self._targets(redraw.node)
@@ -794,6 +853,9 @@ class Calculations:
                 if redraw.index in self._captured:
                     self._captured[redraw.index] = redraw.result
                 changed = True
+        # a line that lost only the marks of some of its unknowns
+        if any(not redraw.done and redraw.markdown != redraw.first for redraw in self._redraws.values()):
+            changed = self._unmark() or changed
         return changed
 
     def _ready(self, redraw) -> bool:
@@ -954,7 +1016,11 @@ class Calculations:
                     rows.append(f"  {shown}\\left( {variable} \\right) &= {value.describe_latex(_package.significant_figures)}")
                 elif written is not None and name in written.rows:
                     # T_2 = T_1 + h/c_p, then with the values, then its value
-                    stages = [*written.rows[name], numeric_to_string(value).strip()]
+                    # (with both forms: only those the cell's calculations show)
+                    forms = written.rows[name]
+                    if len(forms) == 2:
+                        forms = [form for form, letter in zip(forms, "sn") if letter in self._default_stages()]
+                    stages = [*forms, numeric_to_string(value).strip()]
                     rows.append(f"  {shown} &= " + " \\\\\n    &= ".join(stages))
                 else:
                     rows.append(f"  {shown} &= {numeric_to_string(value)}")

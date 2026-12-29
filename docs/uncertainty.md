@@ -552,9 +552,7 @@ q == h_bar*A_s*(T_surface - T_inf)
 >
 > $$
 > \begin{aligned}
->   q &=   \overline{h}  \cdot  A_{s}   \cdot  \left(  T_{\mathrm{surface}} - T_{\infty}  \right)  \\
->   1500\ \mathrm{W} &=   25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  2.00\ \mathrm{m}^{2}   \cdot  \left(  50.0\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right)  \\
->   \left(1500\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\right)\ \mathrm{W} &= \left(1500\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\right)\ \mathrm{W} \quad \checkmark
+>   q &=   \overline{h}  \cdot  A_{s}   \cdot  \left(  T_{\mathrm{surface}} - T_{\infty}  \right) 
 > \end{aligned}
 > $$
 >
@@ -562,7 +560,9 @@ q == h_bar*A_s*(T_surface - T_inf)
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{surface}} &= \left(50.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{surface}} &= \frac{q}{\overline{h} \cdot A_{s}} + T_{\infty} \\
+>     &= \frac{1500\ \mathrm{W}}{25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} \cdot 2.00\ \mathrm{m}^{2}} + 20.0\ \mathrm{{}^{\circ}C} \\
+>     &= \left(50.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -698,21 +698,19 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 >
 > $$
 > \begin{aligned}
->   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{\mathrm{block}}}}} &=  {?}\left( t \right)\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{block}} &=  {?}\left( t \right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->     M  \cdot  c_{p}   \cdot  \frac{ \mathrm{d} {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{\mathrm{block}}}}} }{ \mathrm{d} t }  &=  -\mathrm{UA}  \cdot  \left(  {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu T_{\mathrm{block}}}}} - T_{\infty}  \right) 
+>     M  \cdot  c_{p}   \cdot  \frac{ \mathrm{d} T_{\mathrm{block}} }{ \mathrm{d} t }  &=  -\mathrm{UA}  \cdot  \left(  T_{\mathrm{block}} - T_{\infty}  \right) 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= T_{i} \\
->   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= 90.0\ \mathrm{{}^{\circ}C} \\
->   \left(90.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} &= \left(90.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} \quad \checkmark
+>   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= T_{i}
 > \end{aligned}
 > $$
 >
@@ -727,6 +725,14 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 >   C_{1} &= T_{i} - T_{\infty} \\
 >   T_{\mathrm{block}}\left( t \right) &= \left(T_{i} - T_{\infty}\right) \cdot e^{- \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}}} + T_{\infty} \\
 >   T_{\mathrm{block}}\left( t \right) &= \left( 20.0 + 70.0 e^{- 0.33333 t} \right)\ \mathrm{{}^{\circ}C}\quad \left( t\ \text{in}\ \mathrm{min} \right)
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= T_{i} \\
+>   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= 90.0\ \mathrm{{}^{\circ}C} \\
+>   \left(90.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} &= \left(90.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} \quad \checkmark
 > \end{aligned}
 > $$
 >
@@ -802,14 +808,7 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->    K \thinspace d  &= F \\
->    \begin{pmatrix}3.0 & -1.0\\ 
-> -1.0 & 1.0\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \thinspace\begin{pmatrix}1.50\\ 
-> 4.5\end{pmatrix}\ \mathrm{mm}  &= \begin{pmatrix}0.0\\ 
-> 3.0\end{pmatrix}\ \mathrm{kN} \\
->   \begin{pmatrix}-4.4409\times 10^{-16}\\ 
-> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} &= \begin{pmatrix}0.0\\ 
-> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} \quad \checkmark
+>    K \thinspace d  &= F
 > \end{aligned}
 > $$
 >
@@ -819,6 +818,19 @@ K @ d == F
 > \begin{aligned}
 >   d &= \begin{pmatrix}1.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.09}}}\\ 
 > 4.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.3}}}\end{pmatrix}\ \mathrm{mm}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>    K \thinspace d  &= F \\
+>    \begin{pmatrix}3.0 & -1.0\\ 
+> -1.0 & 1.0\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \thinspace\begin{pmatrix}1.50\\ 
+> 4.5\end{pmatrix}\ \mathrm{mm}  &= \begin{pmatrix}0.0\\ 
+> 3.0\end{pmatrix}\ \mathrm{kN} \\
+>   \begin{pmatrix}-4.4409\times 10^{-16}\\ 
+> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} &= \begin{pmatrix}0.0\\ 
+> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} \quad \checkmark
 > \end{aligned}
 > $$
 <!-- kj:end -->
