@@ -252,12 +252,13 @@ def equations(text):
         # a labeled equation's number, written where it goes: `aligned` takes no \\tag, and neither
         # does the `split` the docs put around an equation of several lines
         body = re.sub(r"\s*\\tag\{([^}]*)\}", lambda m: f" \\qquad ({m.group(1)})", body)
-        body = re.sub(r"[ \t]*%kilojoule-label\{[^}]*\}", "", body)
+        body = re.sub(r"[ \t]*%kilojoule-(?:label|note)\{[^}]*\}", "", body)
         return "$$\n\\begin{aligned}" + body + "\\end{aligned}\n$$"
 
     text = re.sub(r"\\begin\{align\*?\}(.*?)\\end\{align\*?\}", block, text, flags=re.S)
     # the comments kiloJoule puts around a reference's number, for its own later runs
     text = re.sub(r"<!--/?kilojoule-eqref(?:\{[^}]*\})?-->", "", text)
+    text = re.sub(r' data-kilojoule-note(?:s|="\d+")', "", text)  # and the attributes of a footnote's mark
     text = re.sub(r"^#{1,6} +(.*)$", r"**\1**", text, flags=re.M)
     return github_math(re.sub(r"\n{3,}", "\n\n", text).strip())
 

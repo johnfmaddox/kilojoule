@@ -718,6 +718,29 @@ def _alignment_cells(row):
     return cells
 
 
+# what ends a row: \\, \\* or \\[8pt] (the space asked for after it)
+_ROW_END_RE = re.compile(r"\\\\\*?(?:\[[^\[\]]*\])?")
+
+
+def _split_rows(body):
+    """The rows of an ``align`` block's `body`, and what ends each: ``\\\\``,
+    or ``\\\\[8pt]`` or ``\\\\*`` as written. Blank rows are left out."""
+    rows, ends, start = [], [], 0
+    for m in _ROW_END_RE.finditer(body):
+        rows.append(body[start:m.start()])
+        ends.append(m.group(0))
+        start = m.end()
+    rows.append(body[start:])
+    ends.append("\\\\")
+    kept = [(row, end) for row, end in zip(rows, ends) if row.strip()]
+    return [row for row, _ in kept], [end for _, end in kept]
+
+
+def _joined_rows(rows, ends):
+    """`rows` as an ``align`` block's body, each but the last with its end"""
+    return "  " + "".join(f"{row} {end}\n  " for row, end in zip(rows[:-1], ends)) + rows[-1]
+
+
 def _is_multicolumn_row(row):
     """True for an `align` row laid out as several side-by-side
     `symbol &= value` columns (e.g. kilojoule's `Quantities` with
@@ -1001,7 +1024,7 @@ def _iter_align_blocks(nb):
         for source in texts:
             text = "".join(source) if isinstance(source, list) else source
             for m in _ALIGN_ENV_RE.finditer(text):
-                raw_rows = [r for r in m.group(1).split("\\\\") if r.strip()]
+                raw_rows, _ = _split_rows(m.group(1))
                 if raw_rows:
                     yield _block_lhs(raw_rows), raw_rows
 
@@ -1331,7 +1354,7 @@ def convert_long_rows_to_multiline(text, widths, row_width):
 
     def _replace(m):
         nonlocal n_split
-        raw_rows = [r for r in m.group(1).split("\\\\") if r.strip()]
+        raw_rows, ends = _split_rows(m.group(1))
         if not raw_rows:
             return m.group(0)
         env = "align*" if "*}" in m.group(0)[:14] else "align"
@@ -1340,7 +1363,11 @@ def convert_long_rows_to_multiline(text, widths, row_width):
             if len(out_rows) == len(raw_rows):
                 return m.group(0)  # fits as written
             n_split += len(out_rows) - len(raw_rows)
-            return f"\\begin{{{env}}}\n  " + " \\\\\n  ".join(out_rows) + f"\n\\end{{{env}}}"
+            cols = next(cols for cols, rows in _grid_candidates(raw_rows) if rows == out_rows)
+            out_ends = []
+            for raw_row, row_end in zip(raw_rows, ends):
+                out_ends += ["\\\\"] * (len(_grid_rows([raw_row], cols)) - 1) + [row_end]
+            return f"\\begin{{{env}}}\n{_joined_rows(out_rows, out_ends)}\n\\end{{{env}}}"
         # Every row in this block -- even a continuation row with nothing
         # of its own before "&" -- loses this same amount of width to the
         # block's shared column-1 content once amsmath lays out the
@@ -1350,9 +1377,9 @@ def convert_long_rows_to_multiline(text, widths, row_width):
         if row_width is not None and lhs:
             continuation_width = row_width - widths.get(lhs, 0.0) - _INTERCOLUMN_GAP_PT
 
-        out_rows = []
+        out_rows, out_ends = [], []
         is_first_piece = True
-        for raw_row in raw_rows:
+        for raw_row, row_end in zip(raw_rows, ends):
             split_rows = split_progression_row(raw_row)
             if len(split_rows) > 1:
                 n_split += 1
@@ -1367,7 +1394,9 @@ def convert_long_rows_to_multiline(text, widths, row_width):
                 if len(wrapped_rows) > 1:
                     n_split += 1
                 out_rows.extend(wrapped_rows)
-        return f"\\begin{{{env}}}\n  " + " \\\\\n  ".join(out_rows) + f"\n\\end{{{env}}}"
+            # the space asked for after a row goes after its last line
+            out_ends += ["\\\\"] * (len(out_rows) - len(out_ends) - 1) + [row_end]
+        return f"\\begin{{{env}}}\n{_joined_rows(out_rows, out_ends)}\n\\end{{{env}}}"
 
     new_text = _ALIGN_ENV_RE.sub(_replace, text)
     return new_text, n_split
@@ -1517,6 +1546,127 @@ def restore_equation_labels(nb):
     return count
 
 
+# ---------------------------------------------------------------------------
+# Footnotes: the marks and the list kilojoule shows, as LaTeX footnotes
+# ---------------------------------------------------------------------------
+# kilojoule lists a cell's footnotes at the end of its output, and says
+# which mark and which note belong together: '<sup data-kilojoule-note="1">'
+# in text, "%kilojoule-note{1}" at the end of a line of math, and
+# '<small data-kilojoule-note="1">' in the list. These are the forms
+# kilojoule._showcalc.notes writes.
+_NOTE_RE = re.compile(r'<small data-kilojoule-note="(\d+)"><sup>([^<]*)</sup> (.*?)</small>', re.S)
+_NOTE_LIST_RE = re.compile(rf"\s*<hr data-kilojoule-notes[^>]*>\s*(?:{_NOTE_RE.pattern}(?:<br>)?\s*)+", re.S)
+_NOTE_TEXT_MARK_RE = re.compile(r'<sup data-kilojoule-note="(\d+)">[^<]*</sup>')
+_NOTE_MATH_MARK_RE = re.compile(
+    r"\\,\{\}\^\{(?:[^{}]|\{[^{}]*\})*\}(\s*\\tag\{[^{}]*\}\s*%kilojoule-label\{[^{}\s]+\})?"
+    r"[ \t]*%kilojoule-note\{(\d+)\}"
+)
+_NOTED_BLOCK_RE = re.compile(r"\\begin\{([a-z]+\*?)\}(?:(?!\\end\{\1\}).)*%kilojoule-note\{(\d+)\}.*?\\end\{\1\}"
+                             r"(?:[ \t]*\n?[ \t]*\$\$)?", re.S)
+
+
+def footnotes_to_latex(text):
+    r"""`text`, the Markdown of a cell's output, with the footnotes kilojoule
+    listed at its end as real ones, for pandoc
+
+    A mark in text becomes Markdown's own footnote (``[^kj1]``), which
+    pandoc makes a ``\footnote``. A ``\footnote`` inside ``align`` prints
+    its mark and loses its text, so there the mark is a ``\footnotemark``
+    and the text a ``\footnotetext`` right after the block, with no page
+    break between them.
+
+    :returns: `(text, number of footnotes)`
+    """
+    listed = _NOTE_LIST_RE.search(text)
+    if listed is None:
+        return text, 0
+    notes = {m.group(1): m.group(3) for m in _NOTE_RE.finditer(listed.group(0))}
+    text = text[:listed.start()] + "\n\n" + text[listed.end():]
+
+    def after_block(m):
+        block = _NOTE_MATH_MARK_RE.sub(lambda mark: r"\,\footnotemark{}" + (mark.group(1) or ""), m.group(0))
+        return (f"`\\postdisplaypenalty=10000 `{{=latex}}\n\n{block}\n\n"
+                f"`\\postdisplaypenalty=0\\footnotetext{{`{{=latex}}{notes[m.group(2)]}`}}`{{=latex}}")
+
+    text = _NOTED_BLOCK_RE.sub(after_block, text)
+    named = dict.fromkeys(m.group(1) for m in _NOTE_TEXT_MARK_RE.finditer(text))
+    text = _NOTE_TEXT_MARK_RE.sub(lambda m: f"[^kj{m.group(1)}]", text).rstrip()
+    text += "".join(f"\n\n[^kj{n}]: {notes[n]}" for n in named) + "\n"
+    return text, len(notes)
+
+
+def restore_footnotes(nb):
+    """Make LaTeX footnotes of those listed at the end of each code cell's
+    ``text/markdown`` outputs (mutates `nb` in place): see
+    :func:`footnotes_to_latex`
+
+    :returns: number of footnotes
+    """
+    count = 0
+    for cell in nb.get("cells", []):
+        for out in cell.get("outputs", []) or []:
+            data = out.get("data") or {}
+            src = data.get("text/markdown")
+            if src is None:
+                continue
+            new, n = footnotes_to_latex("".join(src) if isinstance(src, list) else src)
+            if n:
+                count += n
+                data["text/markdown"] = new.splitlines(keepends=True) if isinstance(src, list) else new
+    return count
+
+
+def footnote_marks(nb, default="symbols"):
+    """The kind of marks `nb`'s footnotes have as it was run:
+    ``"symbols"``, ``"letters"`` or ``"numbers"``; `default` if kilojoule
+    listed none"""
+    for cell in nb.get("cells", []):
+        for out in cell.get("outputs", []) or []:
+            src = (out.get("data") or {}).get("text/markdown") or ""
+            first = _NOTE_RE.search("".join(src) if isinstance(src, list) else src)
+            if first:
+                shown = first.group(2)
+                return "numbers" if shown.isdigit() else "letters" if shown.isascii() else "symbols"
+    return default
+
+
+# kilojoule._showcalc.notes has the same marks. \numexpr rounds a quotient,
+# so \kjletters divides by 26 only past z, where (n - 14)/26 rounds to the
+# number of times 26 goes into n - 1.
+_FOOTNOTE_MARKS = r"""\makeatletter
+\providecommand*{\kjletters}[1]{\ifnum#1>26 \kjletters{\numexpr(#1-14)/26\relax}\@alph{\numexpr#1-26*((#1-14)/26)\relax}\else\@alph{#1}\fi}
+\providecommand*{\kjsymbols}[1]{\ifcase#1\or\textdagger\or\textdaggerdbl\or\textsection\or\textparagraph\or\textbardbl
+  \or\textdagger\textdagger\or\textdaggerdbl\textdaggerdbl\or\textsection\textsection\or\textparagraph\textparagraph
+  \else\kjletters{\numexpr#1-9\relax}\fi}
+\makeatother
+"""
+
+
+def footnote_preamble(marks):
+    """LaTeX for a document's preamble, before ``hyperref``, that gives its
+    footnotes `marks`: symbols, which start again on each page (if the
+    ``footmisc`` package is installed), letters or numbers"""
+    if marks == "numbers":
+        return ""
+    if marks == "letters":
+        return _FOOTNOTE_MARKS + r"\renewcommand*{\thefootnote}{\kjletters{\value{footnote}}}" + "\n"
+    return (r"\IfFileExists{footmisc.sty}{\usepackage[perpage]{footmisc}}{}" + "\n" + _FOOTNOTE_MARKS
+            + r"\renewcommand*{\thefootnote}{\kjsymbols{\value{footnote}}}" + "\n")
+
+
+def patch_footnotes(tex_path, marks="symbols"):
+    """Give a generated `.tex` file's footnotes, if it has any, their
+    `marks` (:func:`footnote_preamble`)"""
+    content = tex_path.read_text(encoding="utf-8")
+    anchor = r"\usepackage{hyperref}"
+    if r"\footnote" not in content.partition(r"\begin{document}")[2]:
+        return
+    if anchor not in content:
+        return
+    tex_path.write_text(content.replace(anchor, footnote_preamble(marks) + anchor, 1), encoding="utf-8")
+
+
+
 # Math regions in Markdown/LaTeX text: $$...$$, $...$, \[...\], and
 # align/equation/gather/multline environments.
 _MATH_REGION_RE = re.compile(
@@ -1649,6 +1799,7 @@ def fix_notebook_tables(in_path, out_path, split_long_rows=False, engine=None, m
     attachment_paths = attachment_paths + figure_paths
     # Before width measurement, which compiles these same equations.
     # kilojoule's \tag numbers back to \label, so LaTeX numbers equations
+    restore_footnotes(nb)  # first: a mark can come before a \tag
     restore_equation_labels(nb)
     fix_double_subscripts(nb)
     if split_long_rows:
@@ -2097,6 +2248,8 @@ def main():
     patch_margins(tex_path, margin=args.margin)
     remove_title_block(tex_path)
     convert_lettered_lists(tex_path)
+    with open(executed_ipynb, encoding="utf-8") as f:
+        patch_footnotes(tex_path, footnote_marks(json.load(f)))
     if args.title:
         patch_title(tex_path, args.title)
 

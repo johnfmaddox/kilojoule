@@ -269,6 +269,8 @@ def _output_markdown(cell) -> str:
     """A kept Given cell's outputs, as Markdown for pandoc: LaTeX and
     Markdown as they are, HTML tables and figures as raw LaTeX, images as
     embedded ones"""
+    from ..export._pdf import footnotes_to_latex
+
     pieces = []
     for output in cell.get("outputs", []):
         data = output.get("data", {})
@@ -281,7 +283,7 @@ def _output_markdown(cell) -> str:
             pieces.append(f"```{{=latex}}\n{latex}\n```")
         elif "text/markdown" in joined:
             # a calculation's equations, unnumbered: they're given values
-            text = re.sub(r"\\(begin|end)\{align\}", r"\\\1{align*}", joined["text/markdown"])
+            text = re.sub(r"\\(begin|end)\{align\}", r"\\\1{align*}", footnotes_to_latex(joined["text/markdown"])[0])
             # and one block, not one for each statement
             pieces.append(re.sub(r"\\end\{align\*\}\s*\\begin\{align\*\}", r"\\\\", text))
         elif "text/html" in joined and ("<table" in joined["text/html"] or "<figure" in joined["text/html"]):
@@ -716,6 +718,15 @@ def _braced(latex: str) -> str:
     return f"%\n{latex}\n" if latex.strip() else ""
 
 
+def _footnote_marks() -> List[str]:
+    """LaTeX lines that give the footnotes after them the marks a notebook's have, from the first one on"""
+    from .. import params
+    from ..export._pdf import footnote_preamble
+
+    marks = [line for line in footnote_preamble(params["display.note_marks"]).splitlines() if "usepackage" not in line]
+    return [*marks, "\\setcounter{footnote}{0}"]
+
+
 def problem_latex(title: str, given: str, find: str, parts: list[WorkPart], prefix: str = "") -> List[str]:
     """A problem's statement and work pages, as LaTeX lines; `prefix` goes
     before each page label (``P1 `` in an assignment)"""
@@ -723,6 +734,8 @@ def problem_latex(title: str, given: str, find: str, parts: list[WorkPart], pref
     name = "Problem" if given.startswith(PROBLEM_TEXT) else "Given"
     lines = [f"\\kjpagelabel{{{prefix}Statement}}", f"\\kjgivenname{{{name}}}",
              f"\\kjstatement{{{_inline_latex(title)}}}{{%\n{given}\n}}{{{_braced(find)}}}", ""]
+    if "\\footnote" in given:
+        lines[:0] = _footnote_marks()
     for group in page_groups(parts):
         if len(group) > 1:
             lines.append(f"\\kjsharedpage{{{_shared_label(group, questions, prefix)}}}")

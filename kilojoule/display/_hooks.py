@@ -336,6 +336,10 @@ class _Hooks:
             if first:
                 calc._warn_label(row + 1)
             options = replace(options, label=None)
+        if loop is not None and options is not None and options.note is not None:
+            if first:
+                calc._warn_note(row + 1)
+            options = replace(options, note=None)
         transform = None
         if loop is not None:
             names = set(loop.outside_names if site.header else loop.all_names)
@@ -351,7 +355,7 @@ class _Hooks:
                 loop.root.header[index] = None
             return
         if loop is None or not site.header:
-            markdown = equation.markdown()
+            markdown = calc._noted(equation.markdown(), options)
             step = {"math": " \\\\ ".join(equation.rows())}
             if loop is None:
                 self._emit(site, markdown, step)

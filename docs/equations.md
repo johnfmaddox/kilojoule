@@ -240,6 +240,44 @@ Qdot_in = mdot*c_p*(T_2 - T_1)                #[eq:energy box]
 - In the PDF, LaTeX numbers the equation by its place in the document, as it numbers every other line (so the number can differ from the notebook's), and references find it.
 - A reference is `\eqref{eq:first-law}`, "(2)", or `\ref{eq:first-law}`, "2". In text a `%%kilojoule` cell shows (a string) kilojoule writes the number in its place, outside `$…$` only. In a Markdown cell a reference works only in the PDF: VS Code shows it as written (and as an error inside `$…$`), because its math renderer, KaTeX, knows no references.
 
+## Footnotes
+
+`#[note="..."]` puts a footnote on a line: a calculation, an equation or a string. In text, a footnote is written as Markdown writes one, `[^name]` where its mark goes and `[^name]: the note` in text of the same cell:
+
+```python
+%%kilojoule
+Qdot_loss = 0.02*mdot*c_p*(T_2 - T_1)   #[note="Losses to the room are taken as 2 % of the heat added."]
+"The specific heat is taken as constant.[^cp]"
+"[^cp]: At the average temperature, $(T_1 + T_2)/2$."
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \dot{Q}_{\mathrm{loss}} &=     0.02  \cdot  \dot{m}   \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>     &=    0.02  \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 7.8\ \frac{\mathrm{kJ}}{\mathrm{s}} \thinspace {}^{\dagger}
+> \end{aligned}
+> $$
+>
+> The specific heat is taken as constant.<sup>‡</sup>
+>
+> <hr width="25%" align="left">
+>
+> <small><sup>†</sup> Losses to the room are taken as 2 % of the heat added.</small><br>
+> <small><sup>‡</sup> At the average temperature, $(T_1 + T_2)/2$.</small>
+<!-- kj:end -->
+
+- In the notebook a cell's notes are listed at the end of its output, in the order their marks appear. The marks start again in each cell, so running a cell again never changes them.
+- In the PDF they're real footnotes, at the bottom of the page the mark is on. The symbols start again on each page, so a note's mark can differ from the notebook's.
+- The marks are † ‡ § ¶ ‖ †† ‡‡ §§ ¶¶, and after those a, b, c. `kj.setup(display={"note_marks": "letters"})` uses letters throughout, and `"numbers"` uses numbers, which can be read as an exponent after a unit.
+- A note is Markdown, with `$…$` math and `\eqref{eq:…}` references. In a marker it's taken literally, with no escapes; one holding a `"` goes in single quotes, `note='…'`.
+- The same `[^name]` can be used more than once in a cell. The PDF repeats the note for each.
+- A `[^name]` with no note stays as written, and a note nothing refers to isn't shown. kiloJoule warns about both, and about a `note=` on a line that can't have one, such as a loop.
+- In a Markdown cell, `[^name]` is a footnote only in the PDF: VS Code shows it as written.
+
 ## Raw LaTeX
 
 When the generated LaTeX isn't what you want, three options take LaTeX in quotes. They're rarely needed, so they're longer to write:
@@ -259,7 +297,7 @@ Q = m*c*(temperature[2] - temperature[1])                     #[3 tex.symbolic="
 | `tex.symbolic="…"` | replaces the symbolic form of the right side: everything after the first `=`                 |
 
 - The value is taken literally, in math mode: spaces, commas, brackets and backslashes included, with no escapes. One holding a `"` goes in single quotes, `tex.after='…'`. A value can't hold the quote it's written in.
-- Only `tex.` options take quoted values. Grammar errors make the comment an ordinary comment, with a warning: a quote left open, text right after the closing quote, a value with no quotes (`tex.after=\quad`), an empty value, an unknown key (`tex.middle="…"`), or a key given twice in one marker. `# [tex]` (a pint unit) stays an ordinary comment; only `tex.` with a dot starts a marker.
+- Only `tex.` options and `note=` take quoted values. Grammar errors make the comment an ordinary comment, with a warning: a quote left open, text right after the closing quote, a value with no quotes (`tex.after=\quad`), an empty value, an unknown key (`tex.middle="…"`), or a key given twice in one marker. `# [tex]` (a pint unit) stays an ordinary comment; only `tex.` with a dot starts a marker.
 - On a calculation, `tex.symbolic` replaces the `s` stage. The target, the numbers substituted and the result are still generated, so the `n` and `r` lines stay as they were. With `show=` leaving out `s`, it isn't shown.
 - On a `#=` line, a `==` statement or a `kj.Equation(…)` statement, `tex.symbolic` replaces every side after the first on the symbolic line (`#= eta = W/Q = 1 - Q_L/Q` with `tex.symbolic="1 - T_L/T_H"` shows `\eta = 1 - T_L/T_H`). The line with values substituted, and a `==` statement's check, are still generated. `kj.Equation("…", tex_before=…, tex_after=…, tex_symbolic=…)` takes them as arguments. A marker on a `kj.Equation(…)` statement replaces the argument with the same key and keeps the others.
 - Directly in a loop's body, a `#=` line's options apply to the form shown on the loop's first lines. With `show=n`, which has no such form, they apply to each pass's line instead. In an `if`'s body, they apply as at the top level.

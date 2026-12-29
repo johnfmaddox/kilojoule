@@ -303,6 +303,7 @@ A marker is a comment that starts with a bracket, `#[...]`. It changes how one l
 | `#[uncertainty=off]`, `#[uncertainty=quick]`, `#[uncertainty=on]` | whether this line's uncertainties are calculated: none of them, all but the slow ones, or all ([Turning it off](uncertainty.md#turning-it-off)) |
 | `#[sigfigs=4]`, `#[sigfigs=auto]` | the significant figures of this line's values: a number, or each value's own from its uncertainty |
 | `#[eq:first-law]` | label the equation, which numbers it ([Equation labels](equations.md#equation-labels)) |
+| `#[note="..."]` | a footnote to the line ([Footnotes](equations.md#footnotes)) |
 | `#[tex.before="..."]`, `#[tex.after="..."]`, `#[tex.symbolic="..."]` | LaTeX of your own in the equation ([Raw LaTeX](equations.md#raw-latex)) |
 | `#[solve=numeric]` | solve the equations solved with this line that way ([How it solves](solver.md#how-it-solves)) |
 | `#[expand]` | write out the elements of a line in index notation or vector calculus ([Matrices and vectors](matrices.md)) |

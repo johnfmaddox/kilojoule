@@ -59,6 +59,9 @@ hand or in results:
   divergence, curl and Laplacian (docs/matrices.md).
 - Loops, ``if`` statements, limits and unit conversions shown as they'd be
   written on paper, and terms struck through with ``cancel(x)``.
+- Footnotes, on a line (``#[note="..."]``) or in text (``[^name]``), listed
+  at the end of a cell's output and at the bottom of the page in the PDF
+  (docs/equations.md).
 - Full names for every table column, with symbols and aliases a course can
   set (``kj.nomenclature``, docs/nomenclature.md).
 

@@ -82,6 +82,14 @@ _SHARED_NAMES = [
     "ensure_blank_lines_before_lists",
     "fix_double_subscripts",
     "restore_equation_labels",
+    "_split_rows",
+    "_joined_rows",
+    "footnotes_to_latex",
+    "restore_footnotes",
+    "footnote_marks",
+    "footnote_preamble",
+    "patch_footnotes",
+    "_FOOTNOTE_MARKS",
     "patch_cancel_package",
     "patch_table_captions",
     "patch_margins",
@@ -213,6 +221,26 @@ def test_patch_cancel_package_matches(standalone, tmp_path):
     module_impl.patch_cancel_package(tex_a)
     standalone.patch_cancel_package(tex_b)
     assert tex_a.read_text(encoding="utf-8") == tex_b.read_text(encoding="utf-8")
+
+
+def test_footnotes_match(standalone):
+    text = ("\\begin{align}\n  a &= b \\,{}^{\\dagger} \\tag{2} %kilojoule-label{eq:a} %kilojoule-note{1}\n\\end{align}\n\n"
+            'Text.<sup data-kilojoule-note="2">‡</sup>\n\n<hr data-kilojoule-notes width="25%" align="left">\n\n'
+            '<small data-kilojoule-note="1"><sup>†</sup> one</small><br>\n'
+            '<small data-kilojoule-note="2"><sup>‡</sup> two</small>\n\n')
+    nb_a = {"cells": [{"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": text}}]}]}
+    nb_b = json.loads(json.dumps(nb_a))
+    assert module_impl.footnote_marks(nb_a) == standalone.footnote_marks(nb_b) == "symbols"
+    assert module_impl.restore_footnotes(nb_a) == standalone.restore_footnotes(nb_b) == 2
+    assert nb_a == nb_b and "kilojoule-note" not in json.dumps(nb_a)
+    for marks in ("symbols", "letters", "numbers"):
+        assert module_impl.footnote_preamble(marks) == standalone.footnote_preamble(marks)
+
+
+def test_a_rows_own_space_matches(standalone):
+    text = "\\begin{align}\n a &= b = c \\\\[8pt]\n d &= e\n\\end{align}"
+    assert (module_impl.convert_long_rows_to_multiline(text, {}, None)
+            == standalone.convert_long_rows_to_multiline(text, {}, None))
 
 
 def test_restore_equation_labels_matches(standalone):

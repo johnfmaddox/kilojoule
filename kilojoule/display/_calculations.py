@@ -24,6 +24,7 @@ from .. import _optimize
 from .._showcalc import indices as _indices
 from .._showcalc import nabla as _nabla
 from .._showcalc import labels as _labels
+from .._showcalc import notes as _notes
 from .._showcalc import text as _text
 from .._showcalc import calculus as _calculus
 from .._showcalc import solver as _solver
@@ -344,6 +345,7 @@ class Calculations:
         registry.outputs = [c for c in registry.outputs if not self._cell.reruns(c._cell)]
         self._cleared = []
         self._touched = []  # other cells' outputs to update
+        self._notes = {}  # the notes given by markers, by their row
         if registry.relations or registry.solved or registry.given or registry.limits:
             self._cleared = _solver.forget_cell(registry, self.namespace, self._cell, given=self.solve)
             # other cells' lines drawn with values just cleared show
@@ -456,6 +458,8 @@ class Calculations:
         in place. Then update the other cells' outputs this run
         changed."""
         self.cell_output = self._compose()
+        for problem in self._note_problems:
+            logger.warning("%%%%kilojoule cell: %s", problem)
         kwargs = self._display_metadata()
         if self._redraws:
             self._display_id = uuid.uuid4().hex
@@ -486,6 +490,11 @@ class Calculations:
         return {"metadata": {"kilojoule": saved}} if saved else {}
 
     def _compose(self) -> str:
+        """The cell's output, with its footnotes listed at its end"""
+        output, self._note_problems = _notes.write(self._whole(), self._notes, _package.note_marks)
+        return output
+
+    def _whole(self) -> str:
         """The cell's output: its lines, each kept for drawing again in
         its place, then (unless a statement raised) the unknowns left, the
         lines another cell's solve drew again and the values cleared"""
@@ -830,7 +839,7 @@ class Calculations:
                     _solver.restore(name, old, self.namespace)
                 redraw.drawn = self._values(redraw)  # not tried again with them
             if in_report:
-                redraw.solved = drawn.rstrip("\n")
+                redraw.solved = _notes.unmarked(drawn).rstrip("\n")  # a note is marked where its line is
                 redraw.markdown = redraw.first if symbolic is None else symbolic.rstrip("\n")
             else:
                 redraw.markdown, redraw.solved = drawn.rstrip("\n"), ""
@@ -1193,7 +1202,7 @@ class Calculations:
                 if isinstance(value, FormatCalculation):
                     item["latex"] = value.rubric_parts
                 elif isinstance(value, str):
-                    item["text"] = value
+                    item["text"] = _notes.without_notes(value)
                 elif isinstance(value, _Shown):
                     # an if statement: its "Since" line, then its branch's
                     # calculations and strings
@@ -1255,8 +1264,19 @@ class Calculations:
         (:meth:`_apply_options`)"""
         self._apply_options(equation, options, row)
         if not equation.hide:
-            self._add_markdown(equation.markdown())
+            self._add_markdown(self._noted(equation.markdown(), options))
         return equation
+
+    def _noted(self, markdown, options, math=True) -> str:
+        """`markdown`, what a line shows, with the mark of its note
+        (``#[note="..."]``), if its `options` have one
+
+        :param math: whether it's an equation, or else text
+        """
+        if options is None or options.note is None or not markdown.strip():
+            return markdown
+        self._notes[options.note_row] = _labels.references(options.note, self._labels)
+        return _notes.marked(markdown, options.note_row, math)
 
     def _apply_options(self, equation, options, row):
         """Apply a ``#=`` line's or an ``Equation(...)`` statement's
@@ -1357,6 +1377,9 @@ class Calculations:
         texed = options is not None and options.tex
         if texed and not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
             self._warn_tex(node.lineno + 1)
+        noted = options is not None and options.note is not None
+        if noted and not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)):
+            self._warn_note(node.lineno + 1)
         if options is not None and (options.plot or options.table) and self._optimization_call(node) is None:
             logger.warning(
                 "%%%%kilojoule cell, line %d: `plot` and `table` apply only to an optimizer's call "
@@ -1378,6 +1401,12 @@ class Calculations:
                     self._warn_box_show(node)
                 if texed and isinstance(node, ast.Expr):
                     self._warn_tex(node.lineno + 1)
+                if noted and isinstance(value, FormatCalculation):
+                    markdown = self._noted(markdown, options)
+                elif noted and isinstance(node, ast.Expr) and isinstance(value, str):
+                    markdown = self._noted(markdown, options, math=False)
+                elif noted:
+                    self._warn_note(node.lineno + 1)
                 if labeled and isinstance(value, FormatCalculation) and not value.error:
                     markdown = _labels.tag(markdown, self._labels.number(options.label), options.label)
                 elif labeled:
@@ -1422,6 +1451,14 @@ class Calculations:
         logger.warning(
             "%%%%kilojoule cell, line %d: a label (`eq:...`) applies only to a calculation (`x = ...`) "
             "or an equation (`#= ...`, `a == b`, `Equation(...)`), not in a loop",
+            row,
+        )
+
+    @staticmethod
+    def _warn_note(row):
+        logger.warning(
+            "%%%%kilojoule cell, line %d: a footnote (`note=`) applies only to a calculation (`x = ...`), "
+            "an equation (`#= ...`, `a == b`, `Equation(...)`) or text (a string), not in a loop",
             row,
         )
 

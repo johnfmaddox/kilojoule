@@ -233,8 +233,8 @@ def test_tex_options_take_quoted_latex(text, tex, kind, label):
         ('[tex.after="a"b]', "is followed by `b`"),
         ('[tex.after="a"[b]]', "is followed by `[`"),
         ('[tex.after="a" tex.after="b"]', "repeats `tex.after=`"),
-        ('[show="sr"]', "only `tex.` options take a value in quotes"),
-        ('[3 label="x"]', "only `tex.` options take a value in quotes"),
+        ('[show="sr"]', "only `note=` and the `tex.` options take a value in quotes"),
+        ('[3 label="x"]', "only `note=` and the `tex.` options take a value in quotes"),
     ],
 )
 def test_a_malformed_tex_option_makes_an_ordinary_comment_that_says_why(text, says):

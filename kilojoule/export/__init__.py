@@ -709,6 +709,9 @@ def export_pdf(
         _pdf.patch_margins(tex_path, margin=margin)
         _pdf.remove_title_block(tex_path)
         _pdf.convert_lettered_lists(tex_path)
+        from .. import params
+
+        _pdf.patch_footnotes(tex_path, _pdf.footnote_marks(nb, params["display.note_marks"]))
         if title:
             _pdf.patch_title(tex_path, title)
         header = (header_left, header_center, header_right)

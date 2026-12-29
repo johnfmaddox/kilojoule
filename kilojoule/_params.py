@@ -630,6 +630,11 @@ def _parameters():
             "how the d of a differential on a %%kilojoule #= line (d(T)) is set: 'upright' (ISO 80000-2) "
             "or 'italic'",
             _attribute("kilojoule.display", "differential")),
+        "display.note_marks": _Parameter(
+            "symbols", _choice("symbols", "letters", "numbers"),
+            "the marks of footnotes (#[note=...] on a line, or [^name] in text): 'symbols' († ‡ § ¶ ‖ †† "
+            "and on, then letters), 'letters' or 'numbers'",
+            _attribute("kilojoule.display", "note_marks")),
         "display.vectors": _Parameter(
             "plain", _choice("plain", "bold", "arrow"),
             "how the symbol of a vector or a matrix is written: 'plain', 'bold', or 'arrow' (an arrow over a "

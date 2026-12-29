@@ -66,6 +66,7 @@ export_pdf(header_left="ME 321", header_right="Homework 3", footer_center="Page 
 
 - **A failed export leaves the last PDF in place.** The error gives LaTeX's own message and where its log is.
 - **Math you write yourself** in a Markdown cell or a string has to work in LaTeX as well as in the notebook. `\boxed`, `\frac`, `\text` and `\underset` do. Commands that only one of them has don't.
+- **Footnotes** are at the bottom of their page, with symbols that start again on each page ([Footnotes](equations.md#footnotes)). That uses LaTeX's `footmisc` package; without it the marks go on from page to page.
 - **Pictures the notebook refers to** by a relative path are found, because the PDF is built in the notebook's folder.
 
 ## Many notebooks at once

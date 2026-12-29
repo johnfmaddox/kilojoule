@@ -118,6 +118,28 @@ def test_an_empty_table_is_left_out_and_given_values_are_unnumbered(tmp_path):
     assert "State Properties" not in given and "\\begin{align*}" in given
 
 
+def noted():
+    """A notebook whose Given has a cell with a footnote on a line and one in text"""
+    from kilojoule.display import Calculations
+
+    source = 'D = 25  #[note="Inside diameter."]\n"A steel pipe.[^k]"\n"[^k]: Its conductivity is constant."\n'
+    output = Calculations(namespace={}, input_string=source).cell_output
+    return notebook(
+        md("# Pipe"), md("## Given\nA pipe."),
+        code("#[student]\n%%kilojoule\n" + source,
+             outputs=[{"output_type": "display_data", "metadata": {}, "data": {"text/markdown": output}}]),
+        md("## Find\n(a) the area"), md("## Solution"), md("### (a) Area [5 points]"),
+        code("%%kilojoule\nA = 3*D**2/4  #[5 find]", find=[("A", "")]))
+
+
+@needs_pandoc
+def test_the_givens_footnotes_are_latex_footnotes(tmp_path):
+    _, given, _, _, _, _ = worksheet_content(noted(), tmp_path, "T-Worksheet")
+    assert "\\footnotemark{}" in given and "\\footnotetext{" in given and "Inside diameter." in given
+    assert "\\footnote{Its conductivity is constant.}" in " ".join(given.split())
+    assert "kilojoule-note" not in given and "<small" not in given
+
+
 @needs_pandoc
 def test_a_given_cell_that_wasnt_run_is_reported(tmp_path):
     unrun = {**code("#[student]\nplt.plot([1, 2])"), "execution_count": None}
@@ -304,6 +326,18 @@ def test_the_pdf_has_a_page_label_for_each_page(tmp_path):
     result = export_worksheet(path)
     assert result.pdf.exists() and not (tmp_path / "T-Worksheet.aux").exists()
     assert pypdf.PdfReader(result.pdf).page_labels == ["Statement", "(a)", "(b) 1/2", "(b) 2/2"]
+
+
+@needs_pandoc
+@pytest.mark.skipif(shutil.which("xelatex") is None and shutil.which("lualatex") is None
+                    and shutil.which("pdflatex") is None, reason="needs LaTeX")
+def test_the_givens_footnotes_are_on_the_statements_page(tmp_path):
+    pypdf = pytest.importorskip("pypdf")
+    path = tmp_path / "T.ipynb"
+    path.write_text(json.dumps(noted()), encoding="utf-8")
+    text = pypdf.PdfReader(export_worksheet(path).pdf).pages[0].extract_text()
+    assert text.index("the area") < text.index("Inside diameter.") < text.index("Its conductivity is constant.")
+    assert "†" in text and "‡" in text
 
 
 @needs_pandoc

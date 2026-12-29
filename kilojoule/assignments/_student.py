@@ -372,9 +372,12 @@ def _options_text(mk: Marker) -> str:
         tokens.append(f"sigfigs={mk.sigfigs}")
     if mk.label:
         tokens.append(mk.label)
-    for key, value in mk.tex.items():
+    quoted = {f"tex.{key}": value for key, value in mk.tex.items()}
+    if mk.note is not None:
+        quoted["note"] = mk.note
+    for key, value in quoted.items():
         quote = "'" if '"' in value else '"'
-        tokens.append(f"tex.{key}={quote}{value}{quote}")
+        tokens.append(f"{key}={quote}{value}{quote}")
     return " ".join(tokens)
 
 

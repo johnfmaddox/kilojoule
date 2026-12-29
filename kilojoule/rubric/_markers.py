@@ -4,7 +4,7 @@ and :func:`kilojoule.rubric.export_rubric`.
 A marker is a bracket at the start of a comment -- ``#[3] label`` in code,
 ``<!--[3] label-->`` in Markdown. It makes a rubric item, sets how a
 ``%%kilojoule`` statement is displayed (``#[hide]``, ``#[box]``, ``#[emph]``,
-``#[show=sr]``, ``#[tex.after="\\quad"]``), or both (``#[3 box]``), or
+``#[show=sr]``, ``#[note="a footnote"]``, ``#[tex.after="\\quad"]``), or both (``#[3 box]``), or
 keeps a cell or statement in the student version (``#[student]``,
 ``#[student locked]``, :mod:`kilojoule.assignments`), or marks the line
 that calculates one of a part's answers (``#[5 find]``, ``#[find]``). See ``docs/rubrics.md`` for the
@@ -123,6 +123,8 @@ _TEX_RE = re.compile(r"^tex\.(?P<key>[A-Za-z]+)=$", re.I)
 #: the ``tex.`` options: LaTeX added at the start of the equation's first
 #: line, at the end of its last, or in place of its symbolic form
 TEX_KEYS = ("before", "after", "symbolic")
+# note="Losses to the room are neglected.": a footnote to what the line shows, Markdown in quotes
+_NOTE_START_RE = re.compile(r"^note=", re.I)
 _QUOTES = "\"'"
 
 
@@ -139,6 +141,7 @@ def _is_option(token):
         or _SOLVE_RE.match(low) is not None
         or _LABEL_START_RE.match(low) is not None
         or _TEX_START_RE.match(low) is not None
+        or _NOTE_START_RE.match(low) is not None
     )
 
 
@@ -291,6 +294,8 @@ class Marker:
     :ivar tex: ``tex.before="…"``, ``tex.after="…"`` and
         ``tex.symbolic="…"``: raw LaTeX by key (:data:`TEX_KEYS`), as
         written
+    :ivar note: ``note="…"``: a footnote to what the line shows, as
+        Markdown, or ``None``
     :ivar student: ``student``: kept in the student version
         (:mod:`kilojoule.assignments`)
     :ivar locked: ``locked``, with ``student``: kept and read-only there
@@ -334,6 +339,7 @@ class Marker:
     sigfigs: Optional[int | str] = None
     solve: Optional[str] = None
     tex: dict = field(default_factory=dict)
+    note: Optional[str] = None
     student: bool = False
     locked: bool = False
     find: bool = False
@@ -353,7 +359,7 @@ class Marker:
             or self.passes is not None or self.factors is not None or self.solve is not None
             or bool(self.words) or self.uncertainty_form is not None or self.sigfigs is not None
             or self.uncertainty_level is not None
-            or self.label is not None or bool(self.tex)
+            or self.label is not None or bool(self.tex) or self.note is not None
         )
 
 
@@ -622,7 +628,7 @@ def _parse(text):
         return None, None
     for i, tok in enumerate(rest):
         if isinstance(tok, tuple):
-            problem = _tex_option(marker, *tok)
+            problem = _quoted_option(marker, *tok)
             if problem:
                 return None, problem
             continue
@@ -665,6 +671,8 @@ def _parse(text):
             return None, (
                 f"`{tok}` needs its LaTeX in quotes, as in `tex.after=\"\\quad\\text{{(cycle)}}\"`"
             )
+        if _NOTE_START_RE.match(tok):
+            return None, f"`{tok}` needs its text in quotes, as in `note=\"Losses are neglected.\"`"
         show = _SHOW_RE.match(tok)
         if show:
             if marker.show is not None:
@@ -829,13 +837,21 @@ def parse_space(text: str) -> Optional[Fraction]:
     return share.limit_denominator(12)
 
 
-def _tex_option(marker, name, value):
-    """Set ``tex.key="value"`` on `marker`; why it can't be, or ``None``"""
+def _quoted_option(marker, name, value):
+    """Set ``tex.key="value"`` or ``note="value"`` on `marker`; why it can't
+    be, or ``None``"""
     quote = "'" if '"' in value else '"'
     written = f"{name}{quote}{value}{quote}"
+    if name.lower() == "note=":
+        if marker.note is not None:
+            return f"`{written}` repeats `note=`, which can appear once"
+        if not value.strip():
+            return f"`{written}` has no text in its quotes"
+        marker.note = value.strip()
+        return None
     match = _TEX_RE.match(name)
     if match is None:
-        return f"`{written}`: only `tex.` options take a value in quotes"
+        return f"`{written}`: only `note=` and the `tex.` options take a value in quotes"
     key = match.group("key").lower()
     if key not in TEX_KEYS:
         return f"`{written}` isn't a marker option: the `tex.` options are " + ", ".join(
@@ -1483,8 +1499,8 @@ def scan_code(source: str) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
 class DisplayOptions:
     """How a ``%%kilojoule`` statement is displayed, from its markers'
     options (``#[hide]``, ``#[box]``, ``#[emph]``, ``#[show=sr]``,
-    ``#[passes=8]``, ``#[solve=numeric]``, ``#[eq:first-law]``, ``#[tex.after="…"]``, and on an
-    optimizer's call ``#[plot]`` and ``#[table]``)"""
+    ``#[passes=8]``, ``#[solve=numeric]``, ``#[eq:first-law]``, ``#[note="…"]``,
+    ``#[tex.after="…"]``, and on an optimizer's call ``#[plot]`` and ``#[table]``)"""
 
     hide: bool = False
     box: bool = False
@@ -1523,6 +1539,10 @@ class DisplayOptions:
     or None for the cell's method"""
     tex: dict = field(default_factory=dict)
     """raw LaTeX by key, ``before``, ``after`` and ``symbolic``"""
+    note: Optional[str] = None
+    """a footnote to what the statement shows (:mod:`kilojoule._showcalc.notes`)"""
+    note_row: Optional[int] = None
+    """the row of the marker that gave the note"""
     find: bool = False
     """``find``: the statement calculates one of its part's answers"""
     find_rows: tuple = ()
@@ -1703,6 +1723,10 @@ def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
             if current.label is not None and current.label != marker.label:
                 problems.append((row, f"`{marker.label}` replaces `{current.label}` from an earlier marker"))
             current.label, current.label_row = marker.label, row
+        if marker.note is not None:
+            if current.note is not None and current.note != marker.note:
+                problems.append((row, "`note=` replaces the one from an earlier marker"))
+            current.note, current.note_row = marker.note, row
         for key_, value in marker.tex.items():
             if current.tex.get(key_, value) != value:
                 problems.append((row, f"`tex.{key_}=` replaces the one from an earlier marker"))

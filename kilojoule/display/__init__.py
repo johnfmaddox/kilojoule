@@ -237,6 +237,10 @@ unknown_stages = "s"
 #: as a symbol); see :mod:`kilojoule._showcalc.equations`
 equation_stages = "s"
 
+#: the marks of footnotes: ``"symbols"`` († ‡ § …), ``"letters"`` or
+#: ``"numbers"``; see :mod:`kilojoule._showcalc.notes`
+note_marks = "symbols"
+
 #: the d of a differential on a ``#=`` line (``d(T)``): ``"upright"``
 #: (ISO 80000-2) or ``"italic"``; see :mod:`kilojoule._showcalc.forms`
 differential = "upright"
@@ -275,7 +279,7 @@ __all__ = [
     "DEFAULT_PASSES", "differential", "dimensionless_group_names", "element_subscript", "enable_mathjax_colab",
     "Equation", "equation_stages", "escape_multi_subscript_names", "FormatCalculation", "index_start",
     "index_to_latex", "italic_multichar_exceptions", "math_delim_begin", "math_delim_end", "math_latex_environment",
-    "matrix_symbol", "multiplication_symbol", "name_latex", "name_to_latex", "numeric_to_string", "over_to_latex",
+    "matrix_symbol", "multiplication_symbol", "name_latex", "name_to_latex", "note_marks", "numeric_to_string", "over_to_latex",
     "post_latex_substitutions", "post_sympy_latex_substitutions", "pre_latex_substitutions",
     "pre_sympy_latex_substitutions", "process_subscript", "Quantities", "QuantityTables", "set_latex",
     "significant_figures", "string_item_latex", "subscript_base", "Summary", "symbol_to_latex", "Text", "times_ten",
