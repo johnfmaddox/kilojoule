@@ -107,8 +107,30 @@ def serve(jupyter, folder):
             if server.poll() is not None:
                 break
             time.sleep(0.5)
-    server.kill()
+    stop(server)
     raise SystemExit(f"The server didn't start: see {folder / 'server.log'}")
+
+
+def stop(server):
+    """Stop a server :func:`serve` started, and its kernels"""
+    if sys.platform == "win32":
+        # there `jupyter lab` starts the server as a process of its own, which goes on without it, as do the kernels
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(server.pid)], capture_output=True)
+    else:
+        server.terminate()  # the server itself, which stops its kernels
+    try:
+        server.wait(20)
+    except subprocess.TimeoutExpired:
+        server.kill()
+
+
+def remove(folder):
+    """Remove the folder of a server that's been stopped"""
+    for _ in range(20):
+        shutil.rmtree(folder, ignore_errors=True)
+        if not folder.exists():
+            break
+        time.sleep(0.5)  # on Windows a file can't be removed until the last process that had it open is gone
 
 
 class Looking:
@@ -333,14 +355,10 @@ def main():
                         page.screenshot(path=args.keep / f"{name} in {app}.png")
                     page.context.close()
             finally:
-                server.terminate()
-                try:
-                    server.wait(20)
-                except subprocess.TimeoutExpired:
-                    server.kill()
+                stop(server)
             if args.keep:
                 shutil.copytree(folder, args.keep / f"server for {app}", dirs_exist_ok=True)
-            shutil.rmtree(folder, ignore_errors=True)
+            remove(folder)
         browser.close()
     return 1 if failed else 0
 

@@ -19,7 +19,6 @@ Pillow besides.
 
 import argparse
 import io
-import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -171,8 +170,8 @@ def main():
                 page.context.close()
             browser.close()
     finally:
-        server.terminate()
-        shutil.rmtree(folder, ignore_errors=True)
+        test_lab.stop(server)
+        test_lab.remove(folder)
     return 0
 
 
