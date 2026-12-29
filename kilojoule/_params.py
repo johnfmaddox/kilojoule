@@ -632,7 +632,7 @@ def _parameters():
             _attribute("kilojoule.display", "differential")),
         "display.note_marks": _Parameter(
             "symbols", _choice("symbols", "letters", "numbers"),
-            "the marks of footnotes (#[note=...] on a line, or [^name] in text): 'symbols' († ‡ § ¶ ‖ †† "
+            "the marks of footnotes, a line's (#[note=...]) and those in text: 'symbols' († ‡ § ¶ ‖ †† "
             "and on, then letters), 'letters' or 'numbers'",
             _attribute("kilojoule.display", "note_marks")),
         "display.vectors": _Parameter(
