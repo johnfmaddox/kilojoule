@@ -1403,12 +1403,15 @@ def ensure_blank_lines_before_lists(nb: dict[str, Any]) -> int:
 # kilojoule numbers a labeled equation itself in the notebook, as
 # "\tag{3} %kilojoule-label{eq:energy}" (KaTeX, VS Code's math renderer,
 # has no \label), and shows a reference in %%kilojoule text as
-# "<!--kilojoule-eqref{eq:energy}-->(3)<!--/kilojoule-eqref-->".
+# "<!--kilojoule-eqref{eq:energy}-->(3)<!--/kilojoule-eqref-->", and in
+# the math of the solver's steps as "\text{(3)}" after a line
+# "%kilojoule-eqref{eq:energy}".
 # These are the forms kilojoule._showcalc.labels writes.
 _KILOJOULE_TAG_RE = re.compile(r"\\tag\{[^{}]*\}\s*%kilojoule-label\{([^{}\s]+)\}")
 _KILOJOULE_REF_RE = re.compile(
     r"<!--kilojoule-(eqref|ref)\{([^{}\s]+)\}-->.*?<!--/kilojoule-\1-->", re.S
 )
+_KILOJOULE_STEP_REF_RE = re.compile(r"%kilojoule-eqref\{([^{}\s]+)\}\s*\\text\{\(\d+\)\}")
 
 
 def restore_equation_labels(nb: dict[str, Any]) -> int:
@@ -1423,10 +1426,15 @@ def restore_equation_labels(nb: dict[str, Any]) -> int:
     :returns: number of labels and references restored
     """
     count = 0
+    numbered = set()
 
     def label(m):
         nonlocal count
         count += 1
+        if m.group(1) in numbered:
+            # shown again, as a check with its values is: it keeps its number
+            return r"\tag{\ref{" + m.group(1) + "}}"
+        numbered.add(m.group(1))
         return r"\label{" + m.group(1) + "}"
 
     def reference(m):
@@ -1434,12 +1442,18 @@ def restore_equation_labels(nb: dict[str, Any]) -> int:
         count += 1
         return "\\" + m.group(1) + "{" + m.group(2) + "}"
 
+    def step_reference(m):
+        nonlocal count
+        count += 1
+        return r"\text{\eqref{" + m.group(1) + "}}"
+
     def fix_text(src):
         was_list = isinstance(src, list)
         text = "".join(src) if was_list else src
         if "kilojoule-" not in text:
             return src
         new = _KILOJOULE_REF_RE.sub(reference, _KILOJOULE_TAG_RE.sub(label, text))
+        new = _KILOJOULE_STEP_REF_RE.sub(step_reference, new)
         return new.splitlines(keepends=True) if was_list else new
 
     for cell in nb.get("cells", []):

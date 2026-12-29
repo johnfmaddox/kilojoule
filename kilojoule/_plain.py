@@ -177,7 +177,7 @@ def _read(item, number, call) -> _Given:
             raise TypeError(
                 f"{call}: an Equation of a formula only shows it. To solve with the formula, call it in an "
                 f"equation's text: \"y = kj.formulas.{item.formula.name}(...)\"")
-        label = item.number
+        label = None if item.hide else item.number
         sides, relations, text = item.sides, item.relations, item.text
     elif isinstance(item, str):
         sides = _equations.text_sides(item)
@@ -522,7 +522,7 @@ class _Call(_display.Calculations):
         blocks = _solver.solve(self.registry, self.namespace, self.solve_method, self._cell, add_column=add_column)
         self.blocks += blocks
         if blocks:
-            self._add_markdown(self._solver_report(blocks))
+            self._add_report(self._solver_report(blocks))
         if any(block.solved for block in blocks):
             self._add_markdown(self._show_solved_lines(others=False))
 

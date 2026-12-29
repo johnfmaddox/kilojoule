@@ -326,7 +326,14 @@ def test_a_length_with_no_declared_bounds_is_positive():
 def test_a_labeled_equation_is_named_by_its_number():
     namespace = _heating()
     calc = _calc("h = c_p*(T_2 - T_1)   #[eq:heating]\nh = Quantity(100, 'kJ/kg')\n", namespace)
-    assert "**Solved** (1) and line 3 for $T_{2}$" in calc.cell_output
+    reference = "<!--kilojoule-eqref{eq:heating}-->(1)<!--/kilojoule-eqref-->"
+    assert f"**Solved** {reference} and line 3 for $T_{{2}}$" in calc.cell_output
+
+
+def test_the_report_names_a_hidden_equation_by_its_line():
+    namespace = _heating(T_2=Unknown("K"))
+    calc = _calc("h = c_p*(T_2 - T_1)   #[eq:heating hide]\nh = Quantity(100, 'kJ/kg')\n", namespace)
+    assert "**Solved** lines 2 and 3 for $T_{2}$" in calc.cell_output and "kilojoule-" not in calc.cell_output
 
 
 def test_references():

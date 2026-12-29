@@ -681,6 +681,65 @@ test("your own settings file is made, and never written over", async () => {
   fs.rmSync(file);
 });
 
+test("equations are numbered through the notebook, whatever has been drawn", async () => {
+  const align = (...rows) => `\\begin{align}\n${rows.join(" \\\\\n")}\n\\end{align}`;
+  const shows = (/** @type {any[]} */ ...data) => ({ cell_type: "code", metadata: {}, execution_count: 1, source: "",
+    outputs: data.map((d) => ({ output_type: "display_data", metadata: {}, data: d })) });
+  const file = path.join(folder, "equations.ipynb");
+  fs.writeFileSync(file, JSON.stringify({ nbformat: 4, nbformat_minor: 5, metadata: { language_info: { name: "python" } }, cells: [
+    { cell_type: "markdown", metadata: {}, source: align("a &= b") },
+    shows({ "text/markdown": `${align("c &= 1", "&= 2")}\n\nand\n\n${align("d &= 3")}` }),
+    shows({ "text/markdown": "no equations" }, { "text/html": "<table></table>", "text/latex": align("e &= 4") }),
+    shows({ "text/latex": align("f &= 5") }, { "text/markdown": align("d &= 3") }),
+    { cell_type: "markdown", metadata: {}, source: align("a &= b") },
+  ].map((cell, i) => ({ id: `e${i}`, ...cell })) }));
+  const ready = new Promise((resolve) => api.equations.messaging.onDidReceiveMessage(({ message }) => resolve(message)));
+  const notebook = await vscode.workspace.openNotebookDocument(vscode.Uri.file(file));
+  await vscode.window.showNotebookDocument(notebook);
+  assert.deepStrictEqual(await Promise.race([ready, sleep(30000)]), { type: "ready" }); // the notebook's page has the renderer
+
+  // the table is shown, not its LaTeX, and has no numbers
+  const pieces = require("../src/equations").pieces(notebook);
+  assert.deepStrictEqual(pieces.map((p) => p.text.match(/[a-f](?= &)/g).join("")), ["a", "cd", "f", "d", "a"]);
+  assert.deepStrictEqual(pieces.map((p) => typeof p.id), ["undefined", "string", "string", "string", "undefined"]);
+
+  const source = fs.readFileSync(path.join(__dirname, "..", "media", "equations.js"));
+  const { numbering, labeled, extend } = await import(`data:text/javascript;base64,${source.toString("base64")}`);
+  const count = (text) => text.split("&=").length - 1;
+  const scan = (text) => ({ count: count(text), labels: labeled(text).map(({ label, end }) => ({ label, index: count(text.slice(0, end)) - 1 })) });
+  const starts = (shown) => numbering(pieces, shown, scan).elements.map((e) => e.start);
+  assert.deepStrictEqual(starts(pieces), [0, 1, 4, 5, 6]);
+  const [first, , , repeat, last] = pieces;
+  assert.deepStrictEqual(starts([first, last]), [0, 6]); // two alike, from the top down
+  assert.deepStrictEqual(starts([repeat]), [5]); // what's above it hasn't been scrolled to
+  const run = { id: "new", text: align("g &= 6") };
+  assert.deepStrictEqual(starts([first, run]), [0, 1]); // just run, and not in the list yet
+
+  // a labeled equation is counted with the others, and one shown again has the number it had
+  const tag = (/** @type {number} */ n, /** @type {string} */ name) => `\\tag{${n}} %kilojoule-label{eq:${name}}`;
+  const cell = `${align("a &= 1", `&= 2 ${tag(1, "a")} %kilojoule-note{1}`)}\n\n${align(`b &= 3 ${tag(2, "b")}`)}`;
+  const solved = `${align(`b &= 3 ${tag(2, "b")}`)}\n\n${align("c &= 4")}`;
+  const list = [{ text: align("z &= 0") }, { id: "1", text: cell }, { id: "2", text: solved }, { id: "3", text: align("d &= 5") }];
+  const { numbers, elements } = numbering(list, list, scan);
+  assert.deepStrictEqual([...numbers], [["eq:a", 3], ["eq:b", 4]]);
+  assert.deepStrictEqual(elements.map((e) => e.start), [0, 1, 4, 5]);
+  assert.deepStrictEqual(elements.map((e) => [...e.again]), [[], [], [[0, 4]], []]);
+  const starred = align(`e &= 1 ${tag(7, "e")}`).replaceAll("{align}", "{align*}");
+  assert.deepStrictEqual(labeled(starred), []); // no count to join: it keeps kiloJoule's number
+
+  // what the Markdown renderer is given, and gives back
+  const drawn = [];
+  const md = { inline: { ruler: { before: () => {} } }, utils: { escapeHtml: (/** @type {string} */ t) => t },
+    render: (/** @type {string} */ text) => (drawn.push(text), `${text}<annotation>${text}</annotation>`) };
+  extend(md);
+  assert.ok(!md.render(cell).includes("\\tag") && drawn[0].includes("&= 2  %kilojoule-note{1}"));
+  assert.ok(md.render(starred).includes("\\tag{7}") && md.render("\\tag{3}").includes("\\tag{3}"));
+  const span = '<span data-kilojoule-eqref="eq:b" data-written="(2)">(2)</span>';
+  assert.ok(md.render("From <!--kilojoule-eqref{eq:b}-->(2)<!--/kilojoule-eqref-->.").startsWith(`From ${span}.`));
+  assert.strictEqual(md.render("c &= 4 \\qquad %kilojoule-eqref{eq:b}\n    \\text{(2)}"),
+    `c &= 4 \\qquad \\text{${span}}<annotation>c &= 4 \\qquad \\text{(2)}</annotation>`);
+});
+
 test("kiloJoule stops while the software is replaced, and what's asked waits", async () => {
   const { kilojoule } = api;
   const { backend } = kilojoule;

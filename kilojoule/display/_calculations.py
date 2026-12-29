@@ -652,7 +652,8 @@ class Calculations:
             logger.warning("%%%%kilojoule cell, line %s: `solve=%s` applies to no equation the solver uses: "
                            "the line has no unknown", lenient.line, method)
         if lenient.pending:
-            label = options.label if options is not None else None
+            # the report names a hidden equation by its line: its number isn't shown
+            label = options.label if options is not None and not options.hide else None
             number = self._labels.get(label) if label else None
             kept = next(reversed(self._redraws.values()), None)
             if kept is not None and kept.node is lenient.node:
@@ -672,7 +673,7 @@ class Calculations:
         if not self.solve:
             return
         for rel in problems:
-            self._add_markdown(f"**Not used by the solver:** {rel.reference()}: {rel.problem}.")
+            self._add_report(f"**Not used by the solver:** {rel.reference()}: {rel.problem}.")
         try:
             # the line that completes the equations says how far their solution's uncertainty is followed
             with (_following(options.uncertainty_level if options is not None else None),
@@ -688,7 +689,7 @@ class Calculations:
             return
         if blocks:
             with self._written_as(options):
-                self._add_markdown(self._solver_report(blocks))
+                self._add_report(self._solver_report(blocks))
         if any(block.solved for block in blocks):
             self._add_markdown(self._show_solved_lines())
 
@@ -1159,6 +1160,11 @@ class Calculations:
             del lines[-1]
         if lines:
             self.cell_output += "\n".join(lines) + "\n\n"
+
+    def _add_report(self, text):
+        """Add `text`, the solver's report, with the labeled equations it
+        names as references to them"""
+        self._add_markdown(_labels.linked(text, self._labels))
 
     def _item_values(self, stmt):
         """The values a marked statement assigned, as its rubric item
@@ -1963,7 +1969,7 @@ class Calculations:
         value = outcome.value
         for request in requests:
             try:
-                shown.append(self._search(node, call, request, lenient, options))
+                shown.append(_labels.linked(self._search(node, call, request, lenient, options), self._labels))
             except Exception as error:
                 error.add_note(_source_note(node, source_code))
                 raise

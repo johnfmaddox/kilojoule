@@ -502,6 +502,17 @@
         "contents": "Open a notebook or a folder to see the settings files that apply to it."
       }
     ],
+    "notebookRenderer": [
+      {
+        "id": "kilojoule.equation-numbers",
+        "displayName": "kiloJoule equation numbers",
+        "requiresMessaging": "optional",
+        "entrypoint": {
+          "extends": "vscode.markdown-it-renderer",
+          "path": "./media/equations.js"
+        }
+      }
+    ],
     "taskDefinitions": [
       {
         "type": "kilojoule",

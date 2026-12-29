@@ -1074,3 +1074,16 @@ def test_a_display_form_in_a_loop_body():
     rows = _rows("for i in range(1, 3):\n    #= y[i] = cancel(a[i]) + b  #[show=sn]\n    pass\n",
                  {"Quantity": Quantity, "b": 5})
     assert any(r"\cancel" in row for row in rows) and any(row.endswith("=5") or "&=5" in row for row in rows)
+
+
+def test_a_report_refers_to_labels(_labels_fresh):
+    numbers = _labels_fresh.registry({})
+    for name in ("eq:a", "eq:b"):
+        numbers.number(name)
+    a, b = (f"<!--kilojoule-eqref{{eq:{name}}}-->({n})<!--/kilojoule-eqref-->" for name, n in (("a", 1), ("b", 2)))
+    report = "**Solved** (1), (2) and (3) for $f(1)$: `f(2)`, f(2), [text](1), <small>(1)</small>.\n\n"
+    steps = "\\begin{align}\n  C &= f(1) \\qquad \\text{(1)} \\\\\n  C &= 2 \\qquad \\text{(line 4)}\n\\end{align}\n"
+    assert _labels_fresh.linked(report + steps, numbers) == (
+        f"**Solved** {a}, {b} and (3) for $f(1)$: `f(2)`, f(2), [text](1), <small>{a}</small>.\n\n"
+        + steps.replace("\\text{(1)}", "%kilojoule-eqref{eq:a}\n    \\text{(1)}"))
+    assert _labels_fresh.linked("(1)", _labels_fresh.registry({"other": 1})) == "(1)"  # no labels: nothing to name

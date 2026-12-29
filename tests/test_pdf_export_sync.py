@@ -246,14 +246,20 @@ def test_a_rows_own_space_matches(standalone):
 def test_restore_equation_labels_matches(standalone):
     math = "\\begin{align}\n  a &= b \\tag{2} %kilojoule-label{eq:energy}\n\\end{align}\n"
     text = "From <!--kilojoule-eqref{eq:energy}-->(2)<!--/kilojoule-eqref-->, ..."
+    steps = "\\begin{align}\n  C &= T \\qquad %kilojoule-eqref{eq:energy}\n    \\text{(2)} \\\\\n  C &= 1\n\\end{align}\n"
     nb_a = {
         "cells": [
             {"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": [math, text]}}]},
+            {"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": steps}}, {"data": {"text/markdown": math}}]},
             {"cell_type": "markdown", "source": "See \\eqref{eq:energy}."},
         ]
     }
     nb_b = json.loads(json.dumps(nb_a))
-    assert module_impl.restore_equation_labels(nb_a) == standalone.restore_equation_labels(nb_b) == 2
+    assert module_impl.restore_equation_labels(nb_a) == standalone.restore_equation_labels(nb_b) == 4
     assert nb_a == nb_b
     restored = "".join(nb_a["cells"][0]["outputs"][0]["data"]["text/markdown"])
     assert "a &= b \\label{eq:energy}\n" in restored and "From \\eqref{eq:energy}, ..." in restored
+    steps, again = (out["data"]["text/markdown"] for out in nb_a["cells"][1]["outputs"])
+    assert "C &= T \\qquad \\text{\\eqref{eq:energy}} \\\\\n" in steps
+    # shown again, it keeps its number: a label can be given only once
+    assert "a &= b \\tag{\\ref{eq:energy}}\n" in "".join(again)

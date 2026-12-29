@@ -264,6 +264,7 @@ def equations(text):
         # does the `split` the docs put around an equation of several lines
         body = re.sub(r"\s*\\tag\{([^}]*)\}", lambda m: f" \\qquad ({m.group(1)})", body)
         body = re.sub(r"[ \t]*%kilojoule-(?:label|note)\{[^}]*\}", "", body)
+        body = re.sub(r"%kilojoule-eqref\{[^}]*\}\n\s*", "", body)  # before a reference in the solver's steps
         return "$$\n\\begin{aligned}" + body + "\\end{aligned}\n$$"
 
     text = re.sub(r"\\begin\{align\*?\}(.*?)\\end\{align\*?\}", block, text, flags=re.S)

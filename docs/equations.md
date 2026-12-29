@@ -237,8 +237,10 @@ Qdot_in = mdot*c_p*(T_2 - T_1)                #[eq:energy box]
 
 - A label goes on a calculation, a `#=` line (in an `if`'s body too), a `==` statement or a `kj.Equation(…)` statement; `kj.Equation("…", label="eq:first-law")` labels one from any cell. On anything else, or in a loop's body, where the equation is shown more than once, it isn't numbered, and kilojoule warns. A label used twice in a cell numbers only the first.
 - In the notebook kilojoule numbers labels itself, in the order it first sees them, and shows the number at the end of the equation's last line, `(2)`. A cell's labels are numbered before it runs, so text can refer to an equation further down the cell. Running a cell again keeps its numbers, and `kj.setup()` starts again from 1, so running the notebook from the top numbers its equations in order. Run out of order, they're numbered in the order they ran.
-- In the PDF, LaTeX numbers the equation by its place in the document, as it numbers every other line (so the number can differ from the notebook's), and references find it.
-- A reference is `\eqref{eq:first-law}`, "(2)", or `\ref{eq:first-law}`, "2". In text a `%%kilojoule` cell shows (a string) kilojoule writes the number in its place, outside `$…$` only. In a Markdown cell a reference works only in the PDF: VS Code shows it as written (and as an error inside `$…$`), because its math renderer, KaTeX, knows no references.
+- [kiloJoule's VS Code extension](editor.md#equation-numbers) numbers a labeled equation by its place in the notebook instead, in one sequence with the equations that have no label.
+- In the PDF, LaTeX numbers the equation by its place in the document, as it numbers every other line, and references find it. The number can differ from the notebook's.
+- The solver's and the optimizer's reports name a labeled equation by its number, and one without a label, or with `hide`, by its line. An equation they show again with its values keeps its number.
+- A reference is `\eqref{eq:first-law}`, "(2)", or `\ref{eq:first-law}`, "2". In text a `%%kilojoule` cell shows (a string) kilojoule writes the number in its place, outside `$…$` only. In a Markdown cell a reference works in the PDF, and in VS Code with the extension. Without it, VS Code shows the reference as written, because its math renderer, KaTeX, knows no references; inside `$…$` it's an error either way.
 
 ## Footnotes
 

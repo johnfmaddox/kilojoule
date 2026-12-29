@@ -21,7 +21,13 @@ document. (KaTeX, which draws a notebook's math in VS Code, knows
 A reference, ``\\eqref{eq:first-law}`` (or ``\\ref{...}``), written outside
 ``$…$`` in text that ``%%kilojoule`` shows (a string, or a comment with
 ``--comments``) is replaced by the label's number, "(3)", in an HTML
-comment the export turns back into the reference.
+comment the export turns back into the reference. The solver's and the
+optimizer's reports name a labeled equation by its number too, and
+:func:`linked` makes those references of the same kind.
+
+These numbers count the labels only. In VS Code, kiloJoule's extension
+(``vscode/media/equations.js``) reads the same comments and numbers a
+labeled equation by its place in the notebook, among the others.
 """
 
 from __future__ import annotations
@@ -31,6 +37,8 @@ from typing import Any
 
 #: the LaTeX comment after a tag that names its label
 TAG_COMMENT = "%kilojoule-label"
+#: the LaTeX comment on the line before a reference in math, that names its label
+REFERENCE_COMMENT = "%kilojoule-eqref"
 
 
 class Numbers:
@@ -85,6 +93,12 @@ _MATH_RE = re.compile(
 )
 
 
+def _marked(kind: str, label: str, number: int) -> str:
+    """`label`'s `number` as text shows it, inside HTML comments that name the label"""
+    shown = f"({number})" if kind == "eqref" else f"{number}"
+    return f"<!--kilojoule-{kind}{{{label}}}-->{shown}<!--/kilojoule-{kind}-->"
+
+
 def references(text: str, numbers: Numbers) -> str:
     """`text` with each reference to a numbered label outside math,
     ``\\eqref{eq:x}`` or ``\\ref{eq:x}``, replaced by its number, "(3)" or
@@ -95,9 +109,7 @@ def references(text: str, numbers: Numbers) -> str:
         number = numbers.get(match["label"])
         if number is None:
             return match.group(0)
-        kind, label = match["kind"], match["label"]
-        shown = f"({number})" if kind == "eqref" else f"{number}"
-        return f"<!--kilojoule-{kind}{{{label}}}-->{shown}<!--/kilojoule-{kind}-->"
+        return _marked(match["kind"], match["label"], number)
 
     if "\\" not in text or "{eq:" not in text:
         return text
@@ -108,3 +120,37 @@ def references(text: str, numbers: Numbers) -> str:
         start = math.end()
     pieces.append(_REFERENCE_RE.sub(replace, text[start:]))
     return "".join(pieces)
+
+
+# in a report: an equation's number, "(3)", or what isn't its words, where a
+# "(3)" is something else (math, code, pictures and links, HTML tags)
+_REPORT_RE = re.compile(
+    rf"(?P<other>{_MATH_RE.pattern}|`[^`]*`|!?\[[^\]]*\]\([^)]*\)|</?[a-zA-Z][^<>]*>)|(?<![\w)\]])\((?P<number>\d+)\)",
+    re.S,
+)
+# and in the math of its steps, which end with the equation they came from
+_STEP_RE = re.compile(r"\\text\{\((?P<number>\d+)\)\}")
+
+
+def linked(text: str, numbers: Numbers) -> str:
+    """A solver's or an optimizer's report, Markdown, with each labeled
+    equation it names by its number made a reference to the label: "(3)"
+    inside the HTML comments of :func:`references`, or, in the math of
+    the steps, after a line with a LaTeX comment that names it
+
+    The solver writes the plain number, because its messages use the same
+    words; this is for a report on its way to a cell's output.
+    """
+    labels = {number: label for label, number in numbers.numbers.items()}
+
+    def step(match):
+        label = labels.get(int(match["number"]))
+        return match[0] if label is None else f"{REFERENCE_COMMENT}{{{label}}}\n    {match[0]}"
+
+    def replace(match):
+        if match["number"] is None:
+            return _STEP_RE.sub(step, match[0]) if match[0].startswith("\\begin") else match[0]
+        label = labels.get(int(match["number"]))
+        return match[0] if label is None else _marked("eqref", label, int(match["number"]))
+
+    return _REPORT_RE.sub(replace, text) if labels else text
