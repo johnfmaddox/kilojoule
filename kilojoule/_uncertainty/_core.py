@@ -38,6 +38,7 @@ from typing import Any
 import numpy as np
 
 from .. import _uncertainty as _package
+from . import _digits
 
 logger = logging.getLogger(__name__)
 
@@ -458,6 +459,27 @@ def separate_parts(spread: Spread) -> tuple[Any, Any] | None:
             cause.kind == "correlation" for cause in (*spread.shared, *(entry[0] for entry in spread.own))):
         return None
     return spread.parts("correlation")
+
+
+def written_parts(spread: Spread, shape: tuple = ()) -> np.ndarray:
+    """What each number of a value of `shape` is rounded by and written
+    with: an array of :class:`._digits.Parts`"""
+    parts = separate_parts(spread)
+    own, rest = (0.0, spread.size()) if parts is None else parts
+    own, rest = np.broadcast_to(own, shape), np.broadcast_to(rest, shape)
+    causes = {*spread.shared, *(entry[0] for entry in spread.own)}
+    cause = next(iter(causes)) if len(causes) == 1 else None
+    entered = cause is not None and cause.kind in ("typed", "given")
+    unit = _package.TYPED.get(_package.typed) if entered and cause.kind == "typed" else None
+    found = np.empty(shape, dtype=object)
+    for index in np.ndindex(shape):
+        size, place = float(rest[index]), None
+        if unit and size > 0:  # one in the last digit typed, or a set fraction of that
+            power = math.log10(size/unit)
+            if abs(power - round(power)) < 1e-6:
+                place = round(power)
+        found[index] = _digits.Parts(size, float(own[index]), entered, place)
+    return found
 
 
 def is_numeric(magnitude: Any) -> bool:

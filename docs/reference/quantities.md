@@ -20,7 +20,7 @@ Values with units, the constants, and the functions written inside a calculation
 
 ```{eval-rst}
 .. autoclass:: kilojoule.Quantity
-   :members: uncertainty, relative_uncertainty, is_exact, exact, plus_minus, uncertainty_budget
+   :members: uncertainty, input_uncertainty, correlation_uncertainty, relative_uncertainty, is_exact, exact, plus_minus, uncertainty_budget
 
 .. py:data:: kilojoule.ureg
 

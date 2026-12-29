@@ -19,6 +19,10 @@
     of uncertainty, such as two enthalpies from one equation of state,
     don't vary apart, and the formula has their covariance too.
 
+    Where a correlation's uncertainty is written apart from that of
+    everything else (``uncertainty.correlations``), each has a formula of
+    its own. The two share no cause, so neither has a term in the other's.
+
     The partial derivatives in symbols come from the line read with a
     symbol for each name (:mod:`.steps`), and are left out when it can't be
     read that way (a property lookup) or they don't give the terms found.
@@ -144,8 +148,33 @@ def _replaced(node, names):
     return compile(ast.fix_missing_locations(tree), _infer.cell_filename(), "eval")
 
 
+#: the two uncertainties of a value written apart
+INPUTS, CORRELATION = "inputs", "correlation"
+
+
+def parts_of(result: Any) -> tuple:
+    """The uncertainties of `result` that each have a formula of their own:
+    :data:`INPUTS` and :data:`CORRELATION` where they're written apart, or
+    ``None`` for the whole"""
+    spread = _core.spread_of(result)
+    parts = None if spread is None or spread.own else _core.separate_parts(spread)
+    if parts is None:
+        return (None,)
+    return tuple(part for part, size in ((INPUTS, parts[1]), (CORRELATION, parts[0])) if size > 0)
+
+
+def _only(spread, part):
+    """The causes of `part` in a spread, each with its change"""
+    return {cause: change for cause, change in spread.shared.items()
+            if part is None or (cause.kind == "correlation") == (part == CORRELATION)}
+
+
+def _size(changes):
+    return math.sqrt(math.fsum(float(change)**2 for change in changes.values()))
+
+
 def propagation(node: ast.expr, namespace: dict[str, Any], result: Any, value_of: Callable,
-                timed: Callable | None = None) -> Propagation:
+                timed: Callable | None = None, part: str | None = None) -> Propagation:
     """How the uncertainty of `result`, the value of the expression `node`,
     comes from its inputs'
 
@@ -153,6 +182,7 @@ def propagation(node: ast.expr, namespace: dict[str, Any], result: Any, value_of
     :param value_of: gives the value of a part of `node`
     :param timed: ``timed(work)`` gives ``work()``'s result, a dict, or
         ``None`` past a time limit: for the partial derivatives in symbols
+    :param part: the uncertainty to follow, one of :func:`parts_of`
     :raises NotShown: if `result` has no uncertainty, isn't one number, or
         reads nothing uncertain by name
     """
@@ -161,21 +191,23 @@ def propagation(node: ast.expr, namespace: dict[str, Any], result: Any, value_of
     spread = _core.spread_of(result)
     if spread is None or np.ndim(result.magnitude) or spread.own:
         raise NotShown("no uncertainty, or an array's")
-    inputs = _inputs(node, value_of)
-    if not inputs:
+    inputs = [(source, its, value) for source, its, value in _inputs(node, value_of)
+              if _core.spread_of(value).own or _only(_core.spread_of(value), part)]
+    if not inputs and not any(cause.kind == "correlation" for cause in _only(spread, part)):
         raise NotShown("nothing uncertain is read by name")
     names = {source: f"_kj_input_{i}" for i, (source, _, _) in enumerate(inputs)}
     code = _replaced(node, names)
 
     # each input's uncertainty marked as its own, whatever it comes from
-    marks, marked = [], {}
+    marks, marked, sizes = [], {}, {}
     for source, _, value in inputs:
         its = _core.spread_of(value)
         if its.own:
             raise NotShown("an input whose elements each have an uncertainty")
         cause = _core.Cause(kind="given", label=source)
         marks.append(cause)
-        marked[names[source]] = _core.attach(_core.without(value), _core.single(cause, float(its.size())))
+        sizes[source] = _size(_only(its, part))
+        marked[names[source]] = _core.attach(_core.without(value), _core.single(cause, sizes[source]))
     try:
         with _core.quietly():
             again = eval(code, {**namespace, **marked})  # noqa: S307  (the cell's own expression)
@@ -184,20 +216,30 @@ def propagation(node: ast.expr, namespace: dict[str, Any], result: Any, value_of
         scale = float((1*again.uncertainty.units).to(result.uncertainty.units).magnitude)
     except Exception as error:
         raise NotShown(f"the line couldn't be worked out again: {error}") from None
-    if found is None or found.own:
-        raise NotShown("no uncertainty when worked out again")
+    if found is None:
+        found = _core.Spread({})
+    if found.own:
+        raise NotShown("an array's uncertainty when worked out again")
 
     terms = []
     for (source, _, value), cause in zip(inputs, marks):
         change = float(found.shared.get(cause, 0.0))*scale
         if change:
-            terms.append(Term(source, value=value, uncertainty=value.uncertainty, change=change,
-                              parts={c: float(d) for c, d in _core.spread_of(value).shared.items()}))
-    for cause, change in found.shared.items():
+            uncertainty = value.uncertainty.__class__(sizes[source], value.uncertainty.units)
+            terms.append(Term(source, value=value, uncertainty=uncertainty, change=change,
+                              parts={c: float(d) for c, d in _only(_core.spread_of(value), part).items()}))
+    for cause, change in _only(found, part).items():
         if cause not in marks and float(change):
             terms.append(Term(None, label=cause.label or _KINDS.get(cause.kind, cause.kind),
                               change=float(change)*scale, parts={cause: float(change)*scale}))
-    if not any(term.source is not None for term in terms):
+    # a correlation's own, where the line shows its equation, which is worked out again without it
+    known = {*found.shared, *(cause for _, _, value in inputs for cause in _core.spread_of(value).shared)}
+    for cause, change in _only(spread, part).items():
+        if cause.kind == "correlation" and cause not in known:
+            terms.append(Term(None, label=cause.label or "correlation", change=float(change),
+                              parts={cause: float(change)}))
+    if not any(term.source is not None for term in terms) and not (
+            terms and any(cause.kind == "correlation" for cause in _only(spread, part))):
         raise NotShown("no input changes the result")
 
     covariances = []
@@ -209,10 +251,10 @@ def propagation(node: ast.expr, namespace: dict[str, Any], result: Any, value_of
                 covariances.append((k, l, shared))
     total = math.fsum(term.change**2 for term in terms) + 2*math.fsum(
         terms[k].sensitivity*terms[l].sensitivity*value for k, l, value in covariances)
-    size = float(result.uncertainty.magnitude)
+    size = _size(_only(spread, part))
     if total < 0 or not math.isclose(math.sqrt(total), size, rel_tol=0.05, abs_tol=1e-12*abs(size)):
         raise NotShown("the terms don't give the result's uncertainty")
-    found = Propagation(terms, covariances, result.uncertainty)
+    found = Propagation(terms, covariances, result.uncertainty.__class__(size, result.uncertainty.units))
     _add_partials(found, node, namespace, inputs, names, code, again, timed)
     return found
 
@@ -346,7 +388,7 @@ def _root(terms, per_line, wrapped) -> str:
 
 
 def latex_rows(found: Propagation, target: str, name_latex: Callable, mul_symbol: str = "dot", figures: int = 3,
-               uncertainty_figures: int = 2, result_figures: int = 1) -> list:
+               uncertainty_figures: int = 2, result_figures: int = 2, label: str = "") -> list:
     """`found` as rows of a LaTeX ``align``: the formula with the partial
     derivatives named, with them written out (if they could be), with
     numbers, and the result's uncertainty
@@ -357,20 +399,24 @@ def latex_rows(found: Propagation, target: str, name_latex: Callable, mul_symbol
     :param figures: the significant figures of a sensitivity
     :param uncertainty_figures: those of an input's uncertainty
     :param result_figures: those of the result's, 1 or 2
+    :param label: what's written after each name in a subscript,
+        ``u_{h, corr}``, for a correlation's uncertainty written apart
     """
     import sympy
 
     times = {"dot": "\\cdot", "times": "\\times"}.get(mul_symbol, "\\,")
     inputs = [term for term in found.terms if term.source is not None]
 
+    label = f",\\,\\mathrm{{{label}}}" if label else ""
+
     def u(name):
-        return f"u_{{{name}}}"
+        return f"u_{{{name}{label}}}"
 
     def slope(term):
         return f"\\frac{{\\partial {target}}}{{\\partial {name_latex(term.source)}}}"
 
     def own(term):
-        return u(target + ",\\,\\text{" + term.label + "}")
+        return f"u_{{{target},\\,\\text{{{term.label}}}}}"
 
     def name_of(term):
         return name_latex(term.source) if term.source is not None else f"\\text{{{term.label}}}"
@@ -395,6 +441,18 @@ def latex_rows(found: Propagation, target: str, name_latex: Callable, mul_symbol
                 partials[term.source] = (None, int(term.partial))
             else:
                 partials[term.source] = (f"\\left( {text} \\right)" if term.partial.is_Add else text, 1)
+
+    # the result's uncertainty as the ± writes it
+    size = float(found.result.magnitude)
+    exponent = math.floor(math.log10(size))
+    exponent = exponent if not -5 < exponent < 5 else None
+    number = _digits.written(size, result_figures, exponent)
+    if exponent is not None:
+        number += f"\\times 10^{{{exponent}}}"
+    total = _with_units(number, found.result.units)
+    if len(found.terms) == 1 and found.terms[0].source is None:
+        # all of it arises on the line: a correlation's own
+        return [f"{u(target)} &= {own(found.terms[0])} = {total}"]
 
     named, symbolic, numeric = [], [], []
     for term in found.terms:
@@ -435,10 +493,5 @@ def latex_rows(found: Propagation, target: str, name_latex: Callable, mul_symbol
     wrapped = any(len(terms) > per_line for terms, per_line in forms)
     rows = [f"{u(target)} &= {_root(*forms[0], wrapped)}"]
     rows += [f"  &= {_root(terms, per_line, wrapped)}" for terms, per_line in forms[1:]]
-    # the result's uncertainty as the ± writes it
-    size = float(found.result.magnitude)
-    _, number, exponent = _digits.rounded(size, size, result_figures)
-    if exponent is not None:
-        number += f"\\times 10^{{{exponent}}}"
-    rows.append(f"  &= {_with_units(number or _number(size, result_figures), found.result.units)}")
+    rows.append(f"  &= {total}")
     return rows

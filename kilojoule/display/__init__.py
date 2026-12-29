@@ -71,7 +71,7 @@ name_latex = dict(DEFAULT_NAME_LATEX)
 
 # significant figures of values in %%kilojoule output and Summary
 # (kilojoule.params["display.significant_figures"]): a number, and whether
-# a value with an uncertainty is shown to its last certain digit instead
+# a value with an uncertainty is rounded where that is instead
 # ("auto")
 EXACT_FIGURES = 5
 significant_figures = EXACT_FIGURES
@@ -83,7 +83,9 @@ uncertainty = None
 # how an uncertainty is written, and to how many digits
 # (kilojoule.params["display.uncertainty_form"], ["display.uncertainty_digits"])
 uncertainty_form = "absolute"
-uncertainty_digits = 1
+uncertainty_digits = 2
+# what's written under a correlation's uncertainty where it's a ± of its own (["display.correlation_label"])
+correlation_label = "corr"
 
 # Exact names of functions and constants and their LaTeX, checked after
 # name_latex

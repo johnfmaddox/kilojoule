@@ -146,52 +146,59 @@ class _Columns(Mapping):
 
 def _certain_decimals(places, column, state):
     """`places`, the decimal places of a column, or fewer for an entry
-    whose uncertainty reaches further left: a value in a table is shown
-    to its last certain digit too"""
+    whose uncertainty reaches further left: a value in a table is rounded
+    where its uncertainty is too"""
     from .. import display
+    from .._uncertainty import _digits
 
     if places is None or not display.auto_figures:
         return places
-    last = _last_certain(column, state)
+    parts = _entry_parts(column, state)
+    if parts is None:
+        return places
+    digits = _digits.digits_of(parts.inputs, display.uncertainty_digits, parts.entered)
+    last = parts.typed if parts.typed is not None else _digits.last_place(parts.inputs, digits)
     return places if last is None else min(places, max(-last, 0))
 
 
-def _last_certain(column, state):
-    """The power of ten of an entry's last certain digit, or ``None`` for
-    an exact one"""
-    from .. import display
-    from .._uncertainty import _core, _digits
+def _entry_parts(column, state):
+    """An entry's uncertainty (:class:`~kilojoule._uncertainty._digits.Parts`),
+    or ``None`` for an exact one"""
+    from .._uncertainty import _core
 
     try:
         spread = _core.spread_of(column.dict.get(state))
-        return None if spread is None else _digits.last_place(float(spread.size()), display.uncertainty_digits)
+        return None if spread is None else _core.written_parts(spread)[()]
     except Exception:
         return None
 
 
-#: around the digits of an entry past its last certain one, until the
-#: table's HTML is written: characters pandas doesn't escape or drop
-_REST, _REST_END = "\ue000", "\ue001"
+#: around the digits of an entry that only a correlation's uncertainty reaches, and those its own
+#: does, until the table's HTML is written: characters pandas doesn't escape or drop
+_ZONES = {"correlation_digits": ("\ue002", "\ue003"), "uncertain_digits": ("\ue000", "\ue001")}
 
 
-def _mark_rest(text, last):
-    """A formatted entry with its digits past the power of ten `last`
-    between :data:`_REST` and :data:`_REST_END`"""
+def _mark_zones(text, parts):
+    """A formatted entry with its uncertain digits between the characters
+    of :data:`_ZONES`"""
+    from .. import display
     from .._uncertainty import _digits
 
-    if last is None or not isinstance(text, str) or not text.lstrip("-")[:1].isdigit():
+    if parts is None or not isinstance(text, str) or not text.lstrip("-")[:1].isdigit():
         return text
     number, e, power = text.partition("e")
-    certain, rest = _digits.split(number, last - (int(power) if e else 0))
-    return f"{certain}{_REST}{rest}{_REST_END}{e}{power}" if rest else text
+    exponent = int(power) if e else None
+    certain, *rest = _digits.write(0.0, parts, display.uncertainty_digits, (number, exponent)).zones
+    return certain + "".join(f"{start}{piece}{end}" if piece else "" for piece, (start, end) in
+                             zip(rest, _ZONES.values())) + e + power
 
 
-def _rest_color():
-    """The color of an entry's digits past its last certain one in a
-    table with a set number of figures, ``None`` for no other color"""
-    from .. import display, styles
+def _zone_colors():
+    """The color of each kind of uncertain digits in a table, for those
+    whose style has one"""
+    from .. import styles
 
-    return None if display.auto_figures else styles.style("uncertain_digits").color
+    return {role: color for role in _ZONES if (color := styles.style(role).color)}
 
 
 class QuantityTable:
@@ -671,7 +678,7 @@ class QuantityTable:
             dropna=dropna,
             formatted=True,
             decimals=decimals,
-            mark_rest=bool(rest_color := _rest_color()),
+            mark_zones=bool(colors := _zone_colors()),
             **kwargs,
         )
 
@@ -682,8 +689,10 @@ class QuantityTable:
             df = df.transpose(**kwargs)
 
         result = df.to_html(**kwargs).replace("NaN", "-")
-        if rest_color:
-            result = result.replace(_REST, f'<span style="color: {rest_color}">').replace(_REST_END, "</span>")
+        for role, (start, end) in _ZONES.items() if colors else ():
+            color = colors.get(role)
+            result = result.replace(start, f'<span style="color: {color}">' if color else "")
+            result = result.replace(end, "</span>" if color else "")
         if caption is None:
             caption = self.caption
         if caption:
@@ -769,7 +778,7 @@ class QuantityTable:
             df = df.dropna(axis="columns", how="all")
         # df.fillna("-", inplace=True) # <- removed to avoid incompatible type warning in newer versions of pandas
         if formatted:
-            df = self._format_columns(df, decimals, mark_rest=kwargs.get("mark_rest", False))
+            df = self._format_columns(df, decimals, mark_zones=kwargs.get("mark_zones", False))
         df.index = df.index.map(str)
         headers = {}
         for prop in df.keys():
@@ -802,7 +811,7 @@ class QuantityTable:
                         if text in species_keys else text for text in df.index]
         return df
 
-    def _format_columns(self, df, decimals=None, mark_rest=False):
+    def _format_columns(self, df, decimals=None, mark_zones=False):
         """Turn each column of a magnitudes-only DataFrame (keyed by property
         symbol, as built inside :meth:`to_pandas`) into display strings with
         a fixed number of decimal places per column
@@ -810,7 +819,7 @@ class QuantityTable:
         :param df: DataFrame of magnitudes, one column per property
         :param decimals: an int for every column, a dict of per-column ints,
             or `None` (see :meth:`display`)
-        :param mark_rest: mark each entry's digits past its last certain one
+        :param mark_zones: mark each entry's uncertain digits, to be colored
         :returns: a new DataFrame of strings
         """
         formatted = {}
@@ -828,8 +837,8 @@ class QuantityTable:
                 _format_number(v, _certain_decimals(places, self.dict[prop], state), _package.table_sig_figs)
                 for state, v in zip(df.index, values)
             ]
-            if mark_rest:
-                formatted[prop] = [_mark_rest(text, _last_certain(self.dict[prop], state))
+            if mark_zones:
+                formatted[prop] = [_mark_zones(text, _entry_parts(self.dict[prop], state))
                                    for state, text in zip(df.index, formatted[prop])]
         return pd.DataFrame(formatted, index=df.index, dtype=object)
 

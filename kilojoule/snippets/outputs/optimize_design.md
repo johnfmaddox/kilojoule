@@ -5,7 +5,7 @@
 \begin{align}
   \mathrm{cost} &=   \mathrm{price}_{\mathrm{ins}}  \cdot  L_{\mathrm{ins}}  + \frac{    \mathrm{price}_{\mathrm{heat}}  \cdot  t_{\mathrm{life}}   \cdot  k_{\mathrm{ins}}   \cdot  \Delta{}T  }{ L_{\mathrm{ins}} } \\
     &= 400\ \frac{\mathrm{USD}}{\mathrm{m}^{3}}  \cdot  145.05\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) + \frac{    0.06\ \frac{\mathrm{USD}}{\mathrm{kWh}}  \cdot  10\ \mathrm{a}   \cdot  0.04\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}   \cdot  40\ \mathrm{\Delta {}^{\circ}C}  }{ 145.05\ \mathrm{mm} } \cdot \left( \frac{ 8766\ \mathrm{kWh} \cdot \mathrm{mm} }{ 1\ \mathrm{m} \cdot \mathrm{W} \cdot \mathrm{a} } \right)\\
-    &= 116.04\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}
+    &= 116\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}
 \end{align}
 
 **Minimized** $\mathrm{cost}$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} \in \left[ 20.0\ \mathrm{mm},\ 300.0\ \mathrm{mm} \right]$: symbolically, where its derivative is zero and at the ends of the range; 3 points evaluated, and 19 more for the plot.

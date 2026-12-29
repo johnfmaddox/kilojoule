@@ -18,7 +18,9 @@ updated: 2026-12-27
 | `result`    | a calculation's result (the `r` stage), and each pass's result in a loop                              | none                           |
 | `emphasis`  | a line marked `#[emph]`, or `kj.Equation(..., emph=True)`: what `#[box]` would box                    | double underlined              |
 | `uncertainty` | the ± and what follows it, where a value is shown with its [uncertainty](uncertainty.md)            | gray and small                 |
-| `uncertain_digits` | the digits past a value's last certain one, where `display.significant_figures` is a number and so [shows them](uncertainty.md#more-figures-than-are-certain) | none |
+| `correlation_uncertainty` | the same for a [correlation's](uncertainty.md#correlations) own ± | gray and small |
+| `uncertain_digits` | a value's digits from the first one its [uncertainty reaches](uncertainty.md#coloring-the-digits) | none |
+| `correlation_digits` | the digits ahead of those that only a correlation's uncertainty reaches | none |
 
 What has no value yet is gray, with a small mark raised ahead of it; a result you emphasize has a black double rule:
 
@@ -81,7 +83,7 @@ A `size` is `"small"` (the size of an exponent) or `"smaller"`. It's what sets a
 
 ## Setting styles
 
-Styles are settings (`styles.unknown`, `styles.design`, `styles.solved`, `styles.optimized`, `styles.known`, `styles.result`, `styles.emphasis`, `styles.uncertainty`, `styles.uncertain_digits`, and the switch `styles.mark_resolved`), so they're set like any other:
+Styles are settings (`styles.unknown`, `styles.design`, `styles.solved`, `styles.optimized`, `styles.known`, `styles.result`, `styles.emphasis`, `styles.uncertainty`, `styles.correlation_uncertainty`, `styles.uncertain_digits`, `styles.correlation_digits`, and the switch `styles.mark_resolved`), so they're set like any other:
 
 ```python
 kj.setup("thermo", styles={"unknown": {"mark": "circle"}, "solved": {"mark": "filled circle"}})

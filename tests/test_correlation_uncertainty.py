@@ -201,13 +201,67 @@ def test_its_part_is_shown_by_itself():
     shown, space = run(SHOWN)
     assert r"\mathrm{corr}" in shown
     assert str(space["h"]).count("±") == 2 and "_corr" in str(space["h"])
-    # the digits follow the total, which is the uncertainty either way
+    # the value itself, by contrast, is rounded by the whole only where the two are written together
     total = space["h"].relative_uncertainty
     assert total == pytest.approx(math.hypot(0.25, 0.01, 0.016, 0.4*0.01/0.7), rel=1e-2)
     params["uncertainty.correlations"] = "combined"
     shown, space = run(SHOWN)
     assert r"\mathrm{corr}" not in shown and str(space["h"]).count("±") == 1
     assert space["h"].relative_uncertainty == pytest.approx(total)
+
+
+def test_the_value_is_rounded_by_its_inputs():
+    values = {}
+    for choice in ("separate", "off", "combined"):
+        params["uncertainty.correlations"] = choice
+        given = formulas.dittus_boelter(Re_D=Quantity(5.00e4, ""), Pr=Quantity(0.705, ""), process="heating")
+        exactly = formulas.dittus_boelter(Re_D=50000, Pr=exact(0.7), process="heating")
+        with params.context(display={"show": "SNru"}):
+            values[choice] = (str(given*1), str(exactly*1))
+        assert values[choice][0].startswith(str(given*1))  # the same digits with the ± hidden
+    assert values["separate"] == ("114.86 ± 0.19 ± 29_corr", "114.54 ± 29_corr")
+    assert values["off"] == ("114.86 ± 0.19", "114.54")
+    assert values["combined"] == ("115 ± 29", "115 ± 29")
+
+
+def test_the_two_parts_can_be_read():
+    Nu = formulas.dittus_boelter(Re_D=Quantity(5.00e4, ""), Pr=Quantity(0.705, ""), process="heating")
+    h = Nu*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
+    assert h.correlation_uncertainty.to("W/m^2/K").magnitude == pytest.approx(0.25*h.magnitude, rel=1e-9)
+    assert math.hypot(h.input_uncertainty.magnitude, h.correlation_uncertainty.magnitude) == pytest.approx(
+        h.uncertainty.magnitude)
+    assert Quantity(2.5, "m").correlation_uncertainty.magnitude == 0
+    assert Quantity(2.5, "m", exact=True).input_uncertainty.magnitude == 0
+    assert (Nu/Nu).correlation_uncertainty.magnitude == 0
+
+
+def test_each_part_has_colors_of_its_own():
+    params["display.show"] = "SNru"
+    for role, color in (("uncertain_digits", "blue"), ("uncertainty", "blue"), ("correlation_digits", "orange"),
+                        ("correlation_uncertainty", "orange")):
+        params[f"styles.{role}"] = {"color": color}
+    Nu = formulas.dittus_boelter(Re_D=Quantity(5.00e4, ""), Pr=Quantity(0.705, ""), process="heating")
+    from kilojoule.display import numeric_to_string
+
+    assert numeric_to_string(Nu*1) == (r"1{\color{orange}{14}}{\color{blue}{.86}}\:{\color{blue}{\pm\:0.19}}"
+                                       r"\:{\color{orange}{\pm\:29_{\mathrm{corr}}}}")
+    params["display.correlation_label"] = ""
+    assert "corr" not in numeric_to_string(Nu*1) and "corr" not in str(Nu*1)
+    with pytest.raises(ParameterError):
+        params["display.correlation_label"] = "$x$"
+
+
+def test_each_part_is_propagated_by_itself():
+    source = SHOWN.replace('process="heating")', 'process="heating")  #[show=ruU]').replace("[show=ru]", "[show=ruU]")
+    shown, _ = run(source)
+    first, second = r"u_{h} &=", r"u_{h,\,\mathrm{corr}} &="
+    assert first in shown and second in shown and shown.index(first) < shown.index(second)
+    assert r"u_{Nu,\,\text{Dittus–Boelter}}" in shown  # where it arises
+    # Nu's uncertainty from the correlation goes into the coefficient's and k's doesn't
+    assert r"u_{Nu,\,\mathrm{corr}}" in shown[shown.index(second):]
+    params["uncertainty.correlations"] = "combined"
+    shown, _ = run(source)
+    assert first in shown and r"\mathrm{corr}" not in shown
 
 
 def test_no_label_where_no_correlation_was_used():

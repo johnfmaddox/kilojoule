@@ -55,7 +55,8 @@ hand or in results:
   calibration, given or fitted to data, whose offset and scale are shared
   by every reading. A correlation of the formula library adds the
   scatter its source states, shown as a ± of its own, or says that none
-  was found (``uncertainty.correlations``). ``uncertainty.typed = "GUM"`` gives a typed number
+  was found (``uncertainty.correlations``). The digits each ± reaches can
+  be colored (``styles.uncertain_digits``, ``styles.correlation_digits``). ``uncertainty.typed = "GUM"`` gives a typed number
   the standard uncertainty of a rounded one, 0.29 of its last digit.
 - Matrices and vectors with units, index notation, and gradient,
   divergence, curl and Laplacian (docs/matrices.md).
@@ -187,10 +188,10 @@ makes them with ``--write`` (docs/migrating.md).
   kiloJoule knows it's a temperature; the error gives both readings and how
   to write each. It was read one way or the other without a word.
 - USCS tables have US units in every column.
-- Results are shown to the last digit that's certain, from the digits the
-  given values are typed with, not always to five figures:
-  ``Quantity(0.5, "m")*Quantity(2.50, "m")`` shows 1.3 m². The value itself
-  is unchanged. ``kj.setup(..., display={"significant_figures": 5})`` shows
+- Results are rounded where their uncertainty is, to two digits of it,
+  from the digits the given values are typed with, not always to five
+  figures: ``Quantity(2.5, "m")*Quantity(1.25, "m")`` shows 3.13 m². The
+  value itself is unchanged. ``kj.setup(..., display={"significant_figures": 5})`` shows
   five for all of them (docs/uncertainty.md).
 - A property lookup that can't be answered is an error that says why: an
   ideal gas whose properties don't fix its state (it gave ``nan``), and a

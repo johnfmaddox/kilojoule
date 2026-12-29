@@ -155,8 +155,8 @@ def escape_latex_outside_math(text: str) -> str:
     )
 
 
-#: part of a table's entry in a color: its digits past the last certain
-#: one (kilojoule.organization, the ``uncertain_digits`` style)
+#: part of a table's entry in a color: its uncertain digits
+#: (kilojoule.organization, the ``uncertain_digits`` and ``correlation_digits`` styles)
 _COLORED_RE = re.compile(r'<span style="color: (#[0-9A-Fa-f]{6}|[a-z]+)">([^<]*)</span>')
 
 

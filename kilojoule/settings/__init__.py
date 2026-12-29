@@ -1034,7 +1034,7 @@ _OWN = """\
 # What a course sets is in its own kilojoule.toml, which each notebook names.
 
 [display]
-# significant_figures = 4        # of values in %%kilojoule cells; "auto": each to its last certain digit
+# significant_figures = 4        # of values in %%kilojoule cells; "auto": each rounded where its uncertainty is
 # table_significant_figures = 4  # of the tables of states
 # uncertainty = "result"         # show uncertainties: "hide", or any of "terms,result,details"
 # show = "SNr"                   # the stages of a calculation, in letters (docs/calculations.md)

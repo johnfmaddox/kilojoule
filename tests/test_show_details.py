@@ -230,7 +230,7 @@ q = k*(T_1 - T_2)/L  #[show=snrU]
 
 def test_a_u_puts_the_uncertainty_on_its_stage_for_a_line_a_cell_or_the_notebook():
     plain = FLUX.replace("  #[show=snrU]", "")
-    result = r"\left(53.3\,{\color{gray}{{\scriptstyle \pm\,0.9}}}\right)"
+    result = r"\left(53.28\,{\color{gray}{{\scriptstyle \pm\,0.87}}}\right)"
     term = r"\left(22.5\,{\color{gray}{{\scriptstyle \pm\,0.1}}}\right)\ \mathrm{{}^{\circ}C} -"
     assert r"\pm" not in _run(plain)
     output = _run(plain.replace("/L\n", "/L  #[show=snru]\n"))
@@ -266,7 +266,7 @@ def test_a_capital_u_writes_out_how_the_uncertainty_is_calculated():
     # each sensitivity and uncertainty, with units
     assert formula[4].startswith(r"&= \Big[ \left( 74\ \frac{\mathrm{K}}{\mathrm{m}} \cdot 0.01\ \frac{\mathrm{W}}")
     assert r"\left( -213\ \frac{\mathrm{W}}{\mathrm{m}^{3}} \cdot 0.001\ \mathrm{m} \right)^{2} \Big]^{1/2}" in formula[5]
-    assert formula[6] == r"&= 0.9\ \frac{\mathrm{W}}{\mathrm{m}^{2}}"
+    assert formula[6] == r"&= 0.87\ \frac{\mathrm{W}}{\mathrm{m}^{2}}"
 
 
 def test_the_calculation_isnt_shown_unless_asked():
@@ -290,7 +290,7 @@ def test_few_terms_are_under_a_root_sign():
         r"&= \sqrt{ \left( u_{a} \right)^{2} + \left( u_{b} \right)^{2} }",
         r"&= \sqrt{ \left( 100\ \frac{\mathrm{cm}}{\mathrm{m}} \cdot 0.01\ \mathrm{m} \right)^{2} + "
         r"\left( 0.1\ \mathrm{cm} \right)^{2} }",
-        r"&= 1\ \mathrm{cm}",
+        r"&= 1.0\ \mathrm{cm}",
     ]
 
 
@@ -302,7 +302,7 @@ def test_a_function_has_its_derivative_and_a_number_typed_on_the_line_its_own_te
     assert r"\left( - 0.1 \cdot e^{- 0.1 \cdot m} \cdot u_{m} \right)^{2}" in rows[-3]
     # 0.100 m is typed to the millimeter: its part is exp(-0.75)*7.5/m*0.001 m
     assert rows[-2].endswith(r"+ \left( 0.0035 \right)^{2} }")
-    assert rows[-1] == "&= 0.006"
+    assert rows[-1] == "&= 0.0059"
 
 
 def test_inputs_that_share_a_cause_have_their_covariance():
@@ -334,7 +334,7 @@ mu = water.mu(T=T_w, p=p_w)  #[show=srU]
     assert r"u_{\mu,\,\text{viscosity of water}}^{2} \Big]^{1/2}" in rows[start]
     # the next row is the numbers: the lookup can't be read with symbols
     assert r"\mathrm{Pa} \cdot \mathrm{s}" in rows[start + 1]
-    assert rows[-1].startswith(r"&= 6\times 10^{-6}")
+    assert rows[-1].startswith(r"&= 5.7\times 10^{-6}")
 
 
 def test_an_exact_result_and_an_array_have_no_rows():
@@ -408,7 +408,7 @@ def test_the_uncertainty_keyword_takes_a_list_with_how_and_whether():
     assert (marker.uncertainty_form, marker.box, marker.show) == ("relative", True, "sr")
     assert parse_marker("[uncertainty=off]").words == {}
     output = _marked("uncertainty=result,relative")
-    assert r"53.3\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\ {\color{gray}" in output and r"\,\%" in output
+    assert r"53.28\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\ {\color{gray}" in output and r"\,\%" in output
 
 
 @pytest.mark.parametrize("text, why", [

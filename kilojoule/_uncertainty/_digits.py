@@ -2,10 +2,16 @@
     _digits
     ~~~~~~~
     The digits a value with an uncertainty is shown with: the uncertainty
-    rounded to one significant digit (or two), and the value to the same
-    decimal place, so that its last digit is the first uncertain one. A
-    number typed as 2.5 is ±0.1 and is shown as 2.5 again; 1.25 ± 0.25 is
-    1.2 ± 0.3.
+    rounded to two significant digits (or one), and the value to the same
+    decimal place. 1.25 ± 0.254 is 1.25 ± 0.25.
+
+    A number as it was entered keeps the digits it was entered with: one
+    typed as 2.5 is ±0.1, and is 2.5 again, not 2.50 ± 0.10.
+
+    Where a correlation's uncertainty is written apart from that of
+    everything else, the value is rounded by everything else's alone. The
+    correlation's is often a hundred times larger, and rounding by it would
+    drop the digits that say how the value follows from its inputs.
 
     The digits are the same whether or not the uncertainty is shown.
 """
@@ -13,10 +19,46 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
+from typing import NamedTuple
 
 #: the most significant figures a value is shown with
 MAX_FIGURES = 15
+
+
+class Parts(NamedTuple):
+    """The uncertainty of one number, as it's written"""
+
+    inputs: float
+    """that of the values it was calculated from; all of it, where a
+    correlation's isn't written apart"""
+    correlation: float = 0.0
+    """a correlation's own, where that's written apart"""
+    entered: bool = False
+    """whether the number is one that was entered, and not calculated"""
+    typed: int | None = None
+    """for a number typed with no uncertainty, the power of ten of its last
+    digit"""
+
+
+@dataclass
+class Written:
+    """A number and its uncertainty as text"""
+
+    zones: tuple
+    """the number in three pieces: the digits no uncertainty reaches, those
+    only the correlation's does, and those the inputs' does"""
+    inputs: str
+    """the inputs' uncertainty, ``""`` for none"""
+    correlation: str
+    """the correlation's, ``""`` for none"""
+    exponent: int | None
+    """the power of ten all of them are to be multiplied by"""
+
+    @property
+    def number(self) -> str:
+        return "".join(self.zones)
 
 
 def _decimal(number, place):
@@ -25,9 +67,9 @@ def _decimal(number, place):
     return Decimal(repr(float(number))).quantize(Decimal(1).scaleb(place), rounding=ROUND_HALF_UP)
 
 
-def last_place(size: float, digits: int = 1) -> int | None:
+def last_place(size: float, digits: int = 2) -> int | None:
     """The power of ten of the last digit shown for an uncertainty
-    `size`: -1 for 0.25 (0.3), -2 for 0.25 with two digits; ``None`` for
+    `size`: -1 for 0.25 to one digit (0.3), -2 to two; ``None`` for
     one that isn't a positive number"""
     if not size > 0 or not math.isfinite(size):
         return None
@@ -42,7 +84,7 @@ def _fixed(number, place):
     return f"{_decimal(number, place):.{max(-place, 0)}f}"
 
 
-def rounded(value: float, size: float, digits: int = 1) -> tuple[str, str, int | None]:
+def rounded(value: float, size: float, digits: int = 2) -> tuple[str, str, int | None]:
     """A value and its uncertainty as text, rounded to match
 
     :returns: ``(value, uncertainty, exponent)``: with an `exponent`, both
@@ -52,36 +94,44 @@ def rounded(value: float, size: float, digits: int = 1) -> tuple[str, str, int |
     place = last_place(size, digits)
     if place is None or not math.isfinite(value):
         return f"{value:.5g}", "", None
+    number, exponent = _at(value, place)
+    if exponent is None:
+        return number, _fixed(size, place), None
+    return number, f"{_decimal(size, place).scaleb(-exponent):.{len(number.partition('.')[2])}f}", exponent
+
+
+def _at(value, place):
+    """A value rounded at `place` as text, and the power of ten to multiply
+    it by, as Python's ``g`` format picks one: for a small number, and for
+    one with more digits before the point than are significant"""
     shown = _decimal(value, place)
     if shown == 0:
-        return _fixed(0.0, place), _fixed(size, place), None
+        return _fixed(0.0, place), None
     top = shown.adjusted()
-    figures = max(1, min(top - place + 1, MAX_FIGURES))
-    # as Python's g format picks: a power of ten for a small number, and
-    # for one with more digits before the point than are significant
     if top < -4 or place > 0:
-        decimals = figures - 1
-        return (f"{shown.scaleb(-top):.{decimals}f}", f"{_decimal(size, place).scaleb(-top):.{decimals}f}", top)
-    return _fixed(value, place), _fixed(size, place), None
+        figures = max(1, min(top - place + 1, MAX_FIGURES))
+        return f"{shown.scaleb(-top):.{figures - 1}f}", top
+    return _fixed(value, place), None
 
 
-def separate(value: float, size: float, parts: tuple, digits: int = 1) -> tuple[str, list, int | None]:
-    """A value whose uncertainty is written in parts, ``110 ± 3 ± 30``:
-    the value to the place `size`, the whole uncertainty, gives, and each
-    part to its own digits
-
-    :returns: ``(value, parts, exponent)``, a part that's zero as ``""``.
-        A number of up to five digits is written without a power of ten:
-        the last ± says which of its digits are certain.
-    """
-    number, _, exponent = rounded(value, size, digits)
-    place = last_place(size, digits)
-    if exponent is not None and place is not None and 0 <= exponent < 5:
-        number, exponent = _fixed(value, place), None
-    return number, [written(part, digits, exponent) for part in parts], exponent
+def figures_of(value: float, figures: int) -> tuple[str, int | None]:
+    """A value to so many significant figures, and the power of ten to
+    multiply it by"""
+    number, e, power = f"{value:.{figures}}".partition("e")
+    return number, int(power) if e else None
 
 
-def written(size: float, digits: int = 1, exponent: int | None = None) -> str:
+def digits_of(size: float, digits: int, entered: bool) -> int:
+    """How many digits an uncertainty is written with: one for the ±0.1 of
+    a number entered with it, or typed as 2.5; `digits` for any other"""
+    if entered and digits > 1 and size > 0 and math.isfinite(size):
+        lead = size/10.0**math.floor(math.log10(size) + 1e-9)
+        if abs(lead - round(lead)) < 1e-6:
+            return 1
+    return digits
+
+
+def written(size: float, digits: int = 2, exponent: int | None = None) -> str:
     """An uncertainty by itself, to its own digits; ``""`` for zero
 
     :param exponent: the power of ten that's written after it
@@ -92,6 +142,51 @@ def written(size: float, digits: int = 1, exponent: int | None = None) -> str:
     if exponent is None:
         return _fixed(size, place)
     return f"{_decimal(size, place).scaleb(-exponent):.{max(exponent - place, 0)}f}"
+
+
+def write(value: float, parts: Parts, digits: int = 2, number: tuple | None = None, exact: int = 5,
+          shown: bool = True) -> Written:
+    """A value and its uncertainty as text
+
+    :param digits: the significant digits of an uncertainty
+    :param number: the value as text with its power of ten
+        (:func:`figures_of`), to write it so whatever its uncertainty
+    :param exact: how many figures it has where the inputs are exact
+    :param shown: whether the ± is shown; a number typed with no
+        uncertainty and shown without one has the digits it was typed with
+    """
+    own = digits_of(parts.inputs, digits, parts.entered)
+    place = last_place(parts.inputs, own)
+    if number is not None:
+        text, exponent = number
+    elif place is None or not math.isfinite(value):
+        text, exponent = figures_of(value, exact)
+    else:
+        if parts.typed is not None and not shown:
+            place = parts.typed
+        text, exponent = _at(value, place)
+    lead = None if place is None else last_place(parts.inputs, own) + own - 1  # its first digit
+    far = last_place(parts.correlation, digits)
+    far = None if far is None else far + digits - 1
+    return Written(zones(text, lead, far, exponent or 0), written(parts.inputs, own, exponent),
+                   written(parts.correlation, digits, exponent), exponent)
+
+
+def zones(number: str, inputs: int | None, correlation: int | None, exponent: int = 0) -> tuple[str, str, str]:
+    """A number written without an exponent in three pieces, by how far up
+    its digits each uncertainty reaches: ``("1", "09", ".61")`` for 109.61
+    ± 0.22 ± 27
+
+    :param inputs: the power of ten of the first digit of the inputs'
+        uncertainty, ``None`` for none
+    :param correlation: that of the correlation's
+    :param exponent: the power of ten written after the number
+    """
+    if not number.lstrip("-")[:1].isdigit():
+        return number, "", ""
+    last = len(number) if inputs is None else len(split(number, inputs - exponent + 1)[0])
+    first = last if correlation is None else min(last, len(split(number, correlation - exponent + 1)[0]))
+    return number[:first], number[first:last], number[last:]
 
 
 def split(number: str, place: int) -> tuple[str, str]:
@@ -106,19 +201,7 @@ def split(number: str, place: int) -> tuple[str, str]:
     return number[:at], number[at:]
 
 
-def figures(value: float, size: float, digits: int = 1) -> int | None:
-    """How many significant figures `value` is shown with for an
-    uncertainty `size`, or ``None`` if the uncertainty doesn't say"""
-    place = last_place(size, digits)
-    if place is None or not math.isfinite(value):
-        return None
-    shown = _decimal(value, place)
-    if shown == 0:
-        return 1
-    return max(1, min(shown.adjusted() - place + 1, MAX_FIGURES))
-
-
-def percent(value: float, size: float, digits: int = 1) -> str:
+def percent(value: float, size: float, digits: int = 2) -> str:
     """An uncertainty as a percentage of the value, to two significant
     digits at least: ``"0.40"`` for 0.01 of 2.5"""
     if value == 0 or not math.isfinite(value) or not math.isfinite(size):

@@ -5,7 +5,7 @@
 \begin{align}
   \mathrm{Vel}_{\mathrm{pipe}} &=  \frac{ \dot{V}_{w} }{  \frac{ \pi }{ 4 }  \cdot  {D}^{2}  } \\
     &= \frac{ 0.8\ \frac{\mathrm{l}}{\mathrm{s}} }{  \frac{  3.1416  }{ 4 }  \cdot  {\left(25\ \mathrm{mm} \right)}^{2}  } \cdot \left( \frac{ 1000\ \mathrm{m} \cdot \mathrm{mm}^{2} }{ 1\ \mathrm{l} } \right)\\
-    &= 1.6297\ \frac{\mathrm{m}}{\mathrm{s}}
+    &= 1.63\ \frac{\mathrm{m}}{\mathrm{s}}
 \end{align}
 
 **Closest to the target** $\mathrm{Vel}_{\mathrm{pipe}} = 1.5\ \frac{\mathrm{m}}{\mathrm{s}}$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu D}}} \in \{ 15\ \mathrm{mm}, 20\ \mathrm{mm}, 25\ \mathrm{mm}, 32\ \mathrm{mm}, 40\ \mathrm{mm}, 50\ \mathrm{mm} \}$: each of the 6 values tried; 6 points evaluated.

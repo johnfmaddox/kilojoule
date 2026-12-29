@@ -559,9 +559,17 @@ A matrix equation that the solver solves, `K @ d == F`, is Section 7 with the el
 
 ## 11. What's reported
 
-**Rounding.** A value with an uncertainty is shown rounded to the decimal place of its uncertainty's first significant digit, and the uncertainty to that one digit: 1.25 ± 0.25 is shown as 1.3 ± 0.3. The setting `display.uncertainty_digits = 2` keeps two digits of the uncertainty. Halves round away from zero, in decimal arithmetic on the number as it's written. The GUM asks for at most two significant digits of an uncertainty, with the value rounded to match ([1], 7.2.6), and Taylor's text gives one digit as the rule ([14], section 2.2). Rounding is for display only: every value is kept and used in full double precision.
+**Rounding.** An uncertainty is shown rounded to two significant digits, and the value to the same decimal place: 3.125 ± 0.126 is shown as 3.13 ± 0.13. This follows the GUM, which asks for at most two significant digits of an uncertainty, with the value rounded to match ([1], 7.2.6). The setting `display.uncertainty_digits = 1` keeps one, the rule in Taylor's text ([14], section 2.2). A number that was entered keeps the digits it was entered with: 2.5, typed, is 2.5 ± 0.1, since the second digit of its uncertainty would say nothing. Halves round away from zero, in decimal arithmetic on the number as it's written. Rounding is for display only: every value is kept and used in full double precision.
 
-**The digits when the ± isn't shown.** By default the ± is not shown and the value is still rounded as above, so that its last digit shown is its first uncertain one. This is the convention of significant figures, applied from a calculated uncertainty instead of from counting digits.
+**The digits when the ± isn't shown.** By default the ± is not shown and the value is still rounded as above, so the last two digits of a calculated value are uncertain. This is one more digit than the convention of significant figures keeps.
+
+**Correlations.** The causes of a result's uncertainty fall in two groups with no cause in common: the correlations used, and everything else. So the variance is the sum of two parts, each found by Equation (4) from its own causes,
+
+$$
+u^2(y) = u_{\mathrm{in}}^2(y) + u_{\mathrm{corr}}^2(y) \tag{22}
+$$
+
+and each part propagates by the same law with the same sensitivities, whatever the calculation. They're reported as two terms, $y \pm u_{\mathrm{in}} \pm u_{\mathrm{corr}}$, and $y$ is rounded where $u_{\mathrm{in}}$ is. The rounding is a choice of display. It keeps digits that $u_{\mathrm{corr}}$ makes uncertain, because they're determined by the inputs through the correlation as published, and a reader who repeats the calculation should get them. The second term, and not the number of digits, then says how far the value may be from a measurement. Several correlations are one term, the root of the sum of the squares of their parts, and the budget has a row for each.
 
 **The budget.** `x.uncertainty_budget()` lists, for each cause, $\lvert \delta_l x \rvert$ and its share of the variance, $(\delta_l x)^2 / u^2(x)$. These are the terms $u_i^2(y)$ of the GUM's Equation (11a). For an array, each cause's part is the root of the sum of its squares over the elements.
 

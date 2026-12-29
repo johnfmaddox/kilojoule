@@ -76,13 +76,13 @@ c_p = water.isobaric_specific_heat(temperature=T_1, pressure=p_atm)
 >
 > $$
 > \begin{aligned}
->   \rho &=  \underset{ \mathrm{water} }{ \mathrm{density} }\left( T = T_{1}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
+>   \rho &=  \underset{ \mathrm{water} }{ \mathrm{density} }\left( T = T_{1}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 20\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 998.2072\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   c_{p} &=  \underset{ \mathrm{water} }{ \mathrm{isobaric\ specific\ heat} }\left( T = T_{1}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{water} }{ c_{p} }\left( T = 20\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 4.184\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
+>   c_{p} &=  \underset{ \mathrm{water} }{ \mathrm{isobaric\ specific\ heat} }\left( T = T_{1}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{water} }{ c_{p} }\left( T = 20\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 4.1841\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -108,16 +108,16 @@ Q = m_w*c_p*(T_2 - T_1)
 > $$
 > \begin{aligned}
 >   m_{w} &=   \rho  \cdot  V  \\
->     &= 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  1.0\ \mathrm{l} \cdot \left( \frac{ 1\ \mathrm{m}^{3} }{ 1000\ \mathrm{l} } \right)\\
->     &= 1.0\ \mathrm{kg}
+>     &= 998.2072\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  1.0\ \mathrm{l} \cdot \left( \frac{ 1\ \mathrm{m}^{3} }{ 1000\ \mathrm{l} } \right)\\
+>     &= 1.00\ \mathrm{kg}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   Q &=    m_{w}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
->     &=   1.0\ \mathrm{kg}  \cdot  4.184\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}   \cdot  \left(  100\ \mathrm{{}^{\circ}C} - 20\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 3.3\times 10^{2}\ \mathrm{kJ}
+>     &=   1.00\ \mathrm{kg}  \cdot  4.1841\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}   \cdot  \left(  100\ \mathrm{{}^{\circ}C} - 20\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 334\ \mathrm{kJ}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -171,8 +171,8 @@ t = (Q/Wdot_e).to("min")
 > $$
 > \begin{aligned}
 >   t &=  \frac{ Q }{ \dot{W}_{e} } \\
->     &= \frac{ 3.3\times 10^{2}\ \mathrm{kJ} }{ 1500\ \mathrm{W} } \cdot \left( \frac{ 1\ \mathrm{min} \cdot \mathrm{W} }{ 0.06\ \mathrm{kJ} } \right)\\
->     &= 3.7\ \mathrm{min}
+>     &= \frac{ 334\ \mathrm{kJ} }{ 1500\ \mathrm{W} } \cdot \left( \frac{ 1\ \mathrm{min} \cdot \mathrm{W} }{ 0.06\ \mathrm{kJ} } \right)\\
+>     &= 3.71\ \mathrm{min}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -203,8 +203,8 @@ t"Boiling the water takes {t:.2} and costs {cost:.2}."
 > $$
 > \begin{aligned}
 >   \mathrm{cost} &=   Q  \cdot  \mathrm{price}  \\
->     &= 3.3\times 10^{2}\ \mathrm{kJ}  \cdot  0.15\ \frac{\mathrm{USD}}{\mathrm{kWh}} \cdot \left( \frac{ 1\ \mathrm{kWh} }{ 3600\ \mathrm{kJ} } \right)\\
->     &= 0.014\ \mathrm{USD}
+>     &= 334\ \mathrm{kJ}  \cdot  0.15\ \frac{\mathrm{USD}}{\mathrm{kWh}} \cdot \left( \frac{ 1\ \mathrm{kWh} }{ 3600\ \mathrm{kJ} } \right)\\
+>     &= 0.0139\ \mathrm{USD}
 > \end{aligned}
 > $$
 >
@@ -227,7 +227,7 @@ total = Q + m_w
 > $$
 > \begin{aligned}
 >   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \mathrm{total}}}} &=  Q + m_{w} \\
->     &= 3.3\times 10^{2}\ \mathrm{kJ} + 1.0\ \mathrm{kg}\\
+>     &= 334\ \mathrm{kJ} + 1.00\ \mathrm{kg}\\
 >     &= ??
 > \end{aligned}
 > $$
@@ -263,10 +263,10 @@ kj.Summary();
 > [!example] Output
 >
 > $$
-> \begin{aligned}{ Q }&={ 3.3\times 10^{2}\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} }\\
-> { V }&={ 1.0\ \mathrm{l} }&{ \dot{W}_{e} }&={ 1500\ \mathrm{W} }&{ c_{p} }&={ 4.184\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} }\\
-> { \mathrm{cost} }&={ 0.014\ \mathrm{USD} }&{ m_{w} }&={ 1.0\ \mathrm{kg} }&{ p_{\mathrm{atm}} }&={ 1\ \mathrm{atm} }\\
-> { \mathrm{price} }&={ 0.15\ \frac{\mathrm{USD}}{\mathrm{kWh}} }&{ \rho }&={ 998.207\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }&{ t }&={ 3.7\ \mathrm{min} }\end{aligned}
+> \begin{aligned}{ Q }&={ 334\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} }\\
+> { V }&={ 1.0\ \mathrm{l} }&{ \dot{W}_{e} }&={ 1500\ \mathrm{W} }&{ c_{p} }&={ 4.1841\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} }\\
+> { \mathrm{cost} }&={ 0.0139\ \mathrm{USD} }&{ m_{w} }&={ 1.00\ \mathrm{kg} }&{ p_{\mathrm{atm}} }&={ 1\ \mathrm{atm} }\\
+> { \mathrm{price} }&={ 0.15\ \frac{\mathrm{USD}}{\mathrm{kWh}} }&{ \rho }&={ 998.2072\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }&{ t }&={ 3.71\ \mathrm{min} }\end{aligned}
 > $$
 <!-- kj:end -->
 

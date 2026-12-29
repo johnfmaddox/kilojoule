@@ -214,6 +214,31 @@ class Uncertain:
                 size = np.full(np.shape(self._magnitude), size)
         return super().__new__(self.__class__, size, self._difference_units(self._units))
 
+    def _uncertainty_part(self, which):
+        spread = _get(self)
+        size = 0.0 if spread is None else spread.parts("correlation")[which]
+        if np.ndim(self._magnitude):
+            size = np.broadcast_to(size, np.shape(self._magnitude)).copy()
+        return super().__new__(self.__class__, size, self._difference_units(self._units))
+
+    @property
+    def input_uncertainty(self) -> Quantity:
+        """The part of the uncertainty that comes from the values it was
+        calculated from: numbers entered and properties looked up, and not
+        the correlations used
+
+        ``x.uncertainty`` is the root of the sum of the squares of this and
+        ``x.correlation_uncertainty``.
+        """
+        return self._uncertainty_part(1)
+
+    @property
+    def correlation_uncertainty(self) -> Quantity:
+        """The part of the uncertainty that comes from the correlations of
+        the formula library it was calculated with: zero for none, or where
+        ``uncertainty.correlations`` is ``"off"``"""
+        return self._uncertainty_part(0)
+
     @property
     def relative_uncertainty(self) -> float | np.ndarray:
         """The uncertainty as a fraction of the value: 0.02 for 2 %
@@ -309,8 +334,12 @@ class Uncertain:
         rows += [(label, math.sqrt(square), square / total, basis) for label, (square, basis) in together.items()]
         return Budget(sorted(rows, key=lambda row: -row[1]), units)
 
+    def __format__(self, spec: str) -> str:
+        # f"{x}" is what print(x) writes; a format of one's own is of the value alone
+        return super().__format__(spec) if spec else str(self)
+
     def __str__(self) -> str:
-        # as a notebook shows it: to its last certain digit, with the ± where the display settings say
+        # as a notebook shows it: rounded where its uncertainty is, with the ± where the display settings say
         spread = _get(self)
         magnitude = self._magnitude
         if spread is None or not isinstance(magnitude, (float, int, np.floating, np.integer)):
@@ -321,42 +350,26 @@ class Uncertain:
         shown = display.shows_uncertainty()
         if not (display.auto_figures or shown):
             return super().__str__()
-        value, size = float(magnitude), float(spread.size())
-        if not size > 0:
+        value, parts = float(magnitude), _core.written_parts(spread)[()]
+        if not (parts.inputs > 0 or parts.correlation > 0):
             return super().__str__()
-        if display.auto_figures:
-            number, error, exponent = _digits.rounded(value, size, display.uncertainty_digits)
-        else:
-            number, exponent = f"{value:.{display.significant_figures}g}", None
-            error = _digits.rounded(size, size, display.uncertainty_digits)[0]
-        power = "" if exponent is None else f"e{exponent:+03d}"
+        digits = display.uncertainty_digits
+        number = None if display.auto_figures else (f"{value:.{display.significant_figures}g}", None)
+        text = _digits.write(value, parts, digits, number, display.EXACT_FIGURES, shown)
+        power = "" if text.exponent is None else f"e{text.exponent:+03d}"
         units = f"{self.units:~P}"
         relative = (display.uncertainty_form == "relative" and value != 0
                     and self._difference_units(self._units) == self._units)
-        parts = _core.separate_parts(spread) if shown else None
-        if parts is not None:
-            own, rest = (float(part) for part in parts)
-            if display.auto_figures:
-                number, errors, exponent = _digits.separate(value, size, (rest, own), display.uncertainty_digits)
-            else:
-                errors = [_digits.written(part, display.uncertainty_digits) for part in (rest, own)]
-            power = "" if exponent is None else f"e{exponent:+03d}"
-            if relative:
-                errors = [f"{_digits.percent(value, part, display.uncertainty_digits)} %" if part else ""
-                          for part in (rest, own)]
-            terms = "".join(f" ± {error}{label}" for error, label in zip(errors, ("", "_corr")) if error)
-            if relative:
-                return f"{number}{power} {units}".strip() + terms
-            text = f"({number}{terms}){power}" if units or power else number + terms
-        elif not shown or not error:
-            text = number + power
-        elif relative:
-            return f"{number}{power} {units}".strip() + f" ± {_digits.percent(value, size, display.uncertainty_digits)} %"
-        elif power:
-            text = f"({number} ± {error}){power}"
-        else:
-            text = f"({number} ± {error})" if units else f"{number} ± {error}"
-        return f"{text} {units}".strip()
+        after = ""
+        if shown and math.isfinite(value):
+            label = f"_{display.correlation_label}" if display.correlation_label else ""
+            for size, error, its in ((parts.inputs, text.inputs, ""), (parts.correlation, text.correlation, label)):
+                if error:
+                    after += f" ± {_digits.percent(value, size, digits)} %{its}" if relative else f" ± {error}{its}"
+        if relative or not after:
+            return f"{text.number}{power} {units}".strip() + after
+        together = f"({text.number}{after}){power}" if units or power else text.number + after
+        return f"{together} {units}".strip()
 
     # ------------------------------------------------------------ arithmetic
 

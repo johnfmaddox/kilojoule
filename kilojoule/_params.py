@@ -41,6 +41,7 @@ import copy
 import difflib
 import importlib
 import os
+import re
 import sys
 import tomllib
 from dataclasses import dataclass
@@ -156,6 +157,14 @@ def _text(value):
     if not isinstance(value, str):
         raise ParameterError(f"must be text, not {value!r}")
     return value
+
+
+@_takes(type="string", pattern=r"^[A-Za-z0-9 .,-]*$")
+def _label(value):
+    """A word or two for a subscript: what LaTeX sets as it's written"""
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9 .,-]*", value):
+        raise ParameterError(f"must be letters, digits, spaces and . , - only, not {value!r}")
+    return value.strip()
 
 
 @_takes(type=["string", "array"], items={"type": "string"})
@@ -552,8 +561,9 @@ def _parameters():
         "uncertainty.correlations": _Parameter(
             "separate", _choice("separate", "combined", "off"),
             "the uncertainty of a correlation of the formula library, how far its source says it is from "
-            "measurements: 'separate' (a second ±, after that of the values put in it), 'combined' (one ± for "
-            "both) or 'off' (what a correlation gives is uncertain only as its inputs are)",
+            "measurements: 'separate' (a second ±, after that of the values put in it, which alone rounds the "
+            "value), 'combined' (one ± for both) or 'off' (what a correlation gives is uncertain only as its "
+            "inputs are)",
             _attribute("kilojoule._uncertainty", "correlations")),
         "uncertainty.slow": _Parameter(
             True, _boolean,
@@ -563,8 +573,8 @@ def _parameters():
         # -- display
         "display.significant_figures": _Parameter(
             "auto", _figures,
-            "significant figures of values in %%kilojoule output and Summary: 'auto' shows a value with "
-            "an uncertainty to its last certain digit, whether or not the uncertainty is shown, and an "
+            "significant figures of values in %%kilojoule output and Summary: 'auto' rounds a value with "
+            "an uncertainty where that is rounded, whether or not the uncertainty is shown, and shows an "
             "exact one with 5; a number, 1 to 15, shows every value with that many; a line's "
             "#[sigfigs=...] says otherwise",
             _figures_store()),
@@ -574,9 +584,15 @@ def _parameters():
             "a temperature in °C or °F and a value of zero are always absolute",
             _attribute("kilojoule.display", "uncertainty_form")),
         "display.uncertainty_digits": _Parameter(
-            1, _int_between(1, 2),
-            "significant digits an uncertainty is rounded to, 1 or 2; the value is rounded to the same place",
+            2, _int_between(1, 2),
+            "significant digits an uncertainty is rounded to, 1 or 2; the value is rounded to the same place "
+            "(a number as it was typed keeps its digits)",
             _attribute("kilojoule.display", "uncertainty_digits")),
+        "display.correlation_label": _Parameter(
+            "corr", _label,
+            "what's written under a correlation's uncertainty where it's a ± of its own "
+            "(uncertainty.correlations = 'separate'): letters, digits, spaces and . , - ; '' for nothing",
+            _attribute("kilojoule.display", "correlation_label")),
         "display.table_significant_figures": _Parameter(
             4, _int_between(1, 15),
             "significant figures of the smallest value in each column of a states table",

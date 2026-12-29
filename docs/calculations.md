@@ -34,7 +34,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
 >     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 3.9\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>     &= 389\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -91,13 +91,13 @@ ratio = T_2.to("K")/T_1.to("K")
 >
 > $$
 > \begin{aligned}
->   h_{1} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ h }\left( T = 25\ \mathrm{{}^{\circ}C}, p = 200\ \mathrm{kPa} \right) = 105.0\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{1} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ h }\left( T = 25\ \mathrm{{}^{\circ}C}, p = 200\ \mathrm{kPa} \right) = 105.01\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{MW}} &=  \dot{Q}  = 3.9\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{MW} }{ 1000\ \mathrm{kJ}/\mathrm{s} } \right) = 0.39\ \mathrm{MW}
+>   \dot{Q}_{\mathrm{MW}} &=  \dot{Q}  = 389\ \frac{\mathrm{kJ}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{MW} }{ 1000\ \mathrm{kJ}/\mathrm{s} } \right) = 0.389\ \mathrm{MW}
 > \end{aligned}
 > $$
 >
@@ -146,7 +146,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
 >     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 3.9\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>     &= 389\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -231,9 +231,9 @@ for n in [1, 2, 3]:
 > $$
 > \begin{aligned}
 >   \dot{Q}_{n} &=    n  \cdot  \dot{m}   \cdot  c_{p,\mathrm{air}}   \cdot  \left(  T_{2} - T_{1}  \right)  \qquad n \in \left[ 1, 2, 3 \right] \\
->   \dot{Q}_{n} &= 1   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 4.0\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
->   \dot{Q}_{n} &= 2   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 7.9\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
->   \dot{Q}_{n} &= 3   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 1.19\times 10^{3}\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>   \dot{Q}_{n} &= 1   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 395\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
+>   \dot{Q}_{n} &= 2   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 791\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
+>   \dot{Q}_{n} &= 3   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 1186\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -274,13 +274,13 @@ h_2 = water.specific_enthalpy(temperature=T_2, pressure=p_1)
 >
 > $$
 > \begin{aligned}
->   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)   = 3.9\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{s}} 
+>   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)   = 389\ \frac{\mathrm{kJ}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{2} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{2}, p = p_{1} \right)  = 2830\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} 
+>   h_{2} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{2}, p = p_{1} \right)  = 2830.4\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -322,21 +322,21 @@ Qdot_kW = Qdot.to("kW")           #[factors=off emph]
 >
 > $$
 > \begin{aligned}
->   q &=   c_{p}  \cdot  \Delta{}T   = 155.8\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
+>   q &=   c_{p}  \cdot  \Delta{}T   = 155.77\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \dot{Q} &=   \dot{m}  \cdot  q  \\
->     &=  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  155.8\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
->     &= \boxed{ 3.9\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{s}} }
+>     &=  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  155.77\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
+>     &= \boxed{ 389\ \frac{\mathrm{kJ}}{\mathrm{s}} }
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{kW}} &=  \dot{Q}  = 3.9\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{s}} = \underline{\underline{3.9\times 10^{2}\ \mathrm{kW}}}
+>   \dot{Q}_{\mathrm{kW}} &=  \dot{Q}  = 389\ \frac{\mathrm{kJ}}{\mathrm{s}} = \underline{\underline{389\ \mathrm{kW}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->

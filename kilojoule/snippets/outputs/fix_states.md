@@ -77,7 +77,7 @@ Fixing state $2$ as Water from ${ p }_{ 2 }$ and ${ x }_{ 2 }$ <table border="1"
       <td>water</td>
       <td>319.0</td>
       <td>10.00</td>
-      <td>13.20322</td>
+      <td>13.2032</td>
       <td>2213</td>
       <td>2345</td>
       <td>7.399</td>

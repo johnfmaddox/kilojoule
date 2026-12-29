@@ -419,7 +419,7 @@ def test_an_earlier_line_is_drawn_again_as_a_full_calculation():
     output = _calc(REASSIGNED, namespace).cell_output
     first = _before_report(output)
     # line 2 now has T_2's value substituted and h's result, T_2 in the solved style
-    assert "399.5\\ \\mathrm{K} - 300\\ \\mathrm{K}" in first
+    assert "399.502\\ \\mathrm{K} - 300\\ \\mathrm{K}" in first
     assert styles.apply("solved", "T_{2}") in first
     assert UNKNOWN not in first
     # line 3 too, and the report still says what was solved from where
@@ -520,7 +520,7 @@ def test_a_later_cells_solve_draws_an_earlier_cells_line_again(shown):
     later = _calc(LATER, namespace)
     (updated,) = _updates(shown, earlier)
     # the full calculation, where the line was, and nothing left unknown
-    assert "349.75\\ \\mathrm{K} - 300\\ \\mathrm{K}" in updated
+    assert "349.751\\ \\mathrm{K} - 300\\ \\mathrm{K}" in updated
     assert styles.apply("solved", "T_{2}") in updated
     assert UNKNOWN not in updated and "**Unknowns**" not in updated
     assert "**Drawn again** with values solved in another cell: line 2" in updated
@@ -770,11 +770,11 @@ def test_a_find_answer_the_solver_finds_records_its_value(monkeypatch):
 # ----------------------- solved lines after the report
 
 IN_REPORT = {"solved_lines": "in report"}
-FULL = "399.5\\ \\mathrm{K} - 300\\ \\mathrm{K}"  # line 2 drawn with its values
+FULL = "399.502\\ \\mathrm{K} - 300\\ \\mathrm{K}"  # line 2 drawn with its values
 T_2_WRITTEN = ("T_{2} &= \\frac{h}{c_{p}} + T_{1} \\\\\n"
                "    &= \\frac{100\\ \\frac{\\mathrm{kJ}}{\\mathrm{kg}}}{1.005\\ \\frac{\\mathrm{kJ}}"
                "{\\left(\\mathrm{K} \\cdot \\mathrm{kg}\\right)}} + 300\\ \\mathrm{K} \\\\\n"
-               "    &= 399.5\\ \\mathrm{K}")
+               "    &= 399.502\\ \\mathrm{K}")
 
 
 def test_solutions_go_in_the_report_by_default():
@@ -787,7 +787,7 @@ def test_in_place_a_solved_line_is_drawn_again_where_it_was():
     # the line with T_2, drawn again where it was, before the report, which gives the value alone
     before, _, after = output.partition("**Solved**")
     assert FULL in before and UNKNOWN not in output
-    assert FULL not in after and "T_{2} &= 399.5\\ \\mathrm{K}" in after and "\\frac{h}{c_{p}}" not in output
+    assert FULL not in after and "T_{2} &= 399.502\\ \\mathrm{K}" in after and "\\frac{h}{c_{p}}" not in output
 
 
 def test_in_the_report_a_solved_line_keeps_its_symbolic_form_and_loses_its_marks():
@@ -841,7 +841,7 @@ def test_in_the_report_equations_solved_numerically_are_drawn_with_their_values(
                    **IN_REPORT).cell_output
     first, _, report = output.partition("**Solved**")
     assert "  h &=   c_{p}  \\cdot  \\left(  T_{2} - T_{1}  \\right)  \n\\end{align}" in first and FULL not in first
-    assert "numerically:\n\n\\begin{align}\n  T_{2} &= 399.5\\ \\mathrm{K}\n\\end{align}" in report
+    assert "numerically:\n\n\\begin{align}\n  T_{2} &= 399.502\\ \\mathrm{K}\n\\end{align}" in report
     assert report.index("T_{2} &= 399.5") < report.index(FULL)
     assert "\\frac{h}{c_{p}}" not in output
 
@@ -873,7 +873,7 @@ def test_in_the_report_an_earlier_cells_line_loses_its_marks_too(shown):
     first, _, report = later.cell_output.partition("**Solved**")
     assert "  q &= 50\\ \\frac{\\mathrm{kJ}}{\\mathrm{kg}}\n\\end{align}" in first and UNKNOWN not in later.cell_output
     assert "line 2 of another cell for $T_{2}$, symbolically:\n\n\\begin{align}\n  T_{2} &= \\frac{q}{c_{p}} + T_{1}" in report
-    assert "&= 349.75\\ \\mathrm{K}" in report and "349.75\\ \\mathrm{K} - 300" not in report
+    assert "&= 349.751\\ \\mathrm{K}" in report and "349.751\\ \\mathrm{K} - 300" not in report
     assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 50 / 1.005)
 
 
@@ -927,7 +927,7 @@ def test_in_the_report_a_fault_in_writing_a_solution_out_leaves_the_values(monke
     output = _calc(REASSIGNED, namespace, **IN_REPORT).cell_output
     # as when it can't be written: the value, then the equation with the values
     report = output.partition("**Solved**")[2]
-    assert "T_{2} &= 399.5\\ \\mathrm{K}" in report and FULL in report
+    assert "T_{2} &= 399.502\\ \\mathrm{K}" in report and FULL in report
     assert namespace["T_2"].to("K").magnitude == pytest.approx(300 + 100 / 1.005)
 
 

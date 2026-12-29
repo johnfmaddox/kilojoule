@@ -7,7 +7,7 @@ updated: 2026-12-29
 
 A value in a kiloJoule notebook has an uncertainty, unless it's exact: a length typed as `2.50` is known to about ±0.01, and a conductivity from a handbook to a few percent. kiloJoule carries those through every calculation, so a result knows how well it's known. The number itself doesn't change: each value is the plain number it always was, every calculation gives the same result, and the uncertainty travels beside it.
 
-By default the uncertainty isn't shown. What you see is each value to its last certain digit, which is what significant figures are for. One setting shows the ± as well.
+By default the uncertainty isn't shown. What you see is each value rounded where its uncertainty is, which is what significant figures are for. One setting shows the ± as well.
 
 <!-- kj:setup
 import kilojoule as kj
@@ -89,7 +89,7 @@ A = L*W
 > \begin{aligned}
 >   A &=   L  \cdot  W  \\
 >     &=  2.50\ \mathrm{m}  \cdot  0.5\ \mathrm{m} \\
->     &= \left(1.3\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.3}}}\right)\ \mathrm{m}^{2}
+>     &= \left(1.25\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.25}}}\right)\ \mathrm{m}^{2}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -107,15 +107,15 @@ theta = exp(-m*Quantity(0.100, "m"))
 >
 > $$
 > \begin{aligned}
->   m &=  \sqrt{\frac{  25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.040\ \mathrm{m}  }{  180\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  0.00010\ \mathrm{m}^{2}  }}  = \left(7.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.4}}}\right)\ \frac{1}{\mathrm{m}} 
+>   m &=  \sqrt{\frac{  25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.040\ \mathrm{m}  }{  180\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  0.00010\ \mathrm{m}^{2}  }}  = \left(7.45\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.39}}}\right)\ \frac{1}{\mathrm{m}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \theta &=  \mathrm{ exp }\left(  -m  \cdot  0.100\ \mathrm{m}  \right) \\
->     &= \mathrm{ exp }\left(  -\left( 7.5\ \frac{1}{\mathrm{m}} \right)  \cdot  0.100\ \mathrm{m}  \right)\\
->     &= 0.47\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.02}}}
+>     &= \mathrm{ exp }\left(  -\left( 7.45\ \frac{1}{\mathrm{m}} \right)  \cdot  0.100\ \mathrm{m}  \right)\\
+>     &= 0.475\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.019}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -173,17 +173,20 @@ The keyword `uncertainty` says the same in words, and leaves the rest of what a 
 | a cell | `%%kilojoule --show SNruU` | `%%kilojoule --uncertainty result,details` |
 | a notebook | `display={"show": "SNruU"}` | `display={"uncertainty": "result,details"}` |
 
-Three more display settings say how it's written:
+More display settings say how it's written:
 
 | Setting | Values | What it does |
 | --- | --- | --- |
 | `display.uncertainty_form` | `"absolute"` (default), `"relative"` | (2.50 ± 0.01) m, or 2.50 m ± 0.40 % |
-| `display.uncertainty_digits` | `1` (default), `2` | significant digits of the uncertainty; the value is rounded to the same place |
-| `display.significant_figures` | `"auto"` (default), or 1 to 15 | `"auto"` shows a value to its last certain digit, whether or not the ± is shown, and an exact value with 5 figures; a number shows every value with that many |
+| `display.uncertainty_digits` | `2` (default), `1` | significant digits of the uncertainty; the value is rounded to the same place |
+| `display.correlation_label` | `"corr"` (default), or a word of yours | what's under a [correlation's](#correlations) ±; `""` for nothing |
+| `display.significant_figures` | `"auto"` (default), or 1 to 15 | `"auto"` rounds a value where its uncertainty is rounded, whether or not the ± is shown, and shows an exact value with 5 figures; a number shows every value with that many |
 
 A line's [marker](calculations.md#markers) says how its own values are written: `#[uncertainty=relative]` or `#[uncertainty=absolute]`, and `#[sigfigs=4]` or `#[sigfigs=auto]`. `#[uncertainty=relative]` on a line that shows no ± shows its result's.
 
-With nothing set, a calculation shows each value to its last certain digit and no more:
+Two digits is what the GUM, the international guide to uncertainty, gives as the most to report (clause 7.2.6). So a calculated value ends with two digits that are uncertain, and those are enough to check a hand calculation against. A number as it was typed keeps its own digits: 22.5 is 22.5 ± 0.1, not 22.50 ± 0.10.
+
+With nothing set, a calculation shows each value to those digits and no more:
 
 ```python
 kj.params["display.show"] = "SNr"       # the default
@@ -199,7 +202,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }  = 53.3\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
+>   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }  = 53.28\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -216,7 +219,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }  = \left(53.3\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.9}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
+>   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }  = \left(53.28\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.87}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -233,7 +236,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\thinspace 1.4\thinspace\verb!%!}}}  \cdot  \left(  \left(22.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} - \left(4.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m}\ {\color{gray}{{\scriptstyle \pm\thinspace 0.40\thinspace\verb!%!}}} }  = 53.3\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\ {\color{gray}{{\scriptstyle \pm\thinspace 1.6\thinspace\verb!%!}}} 
+>   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\thinspace 1.4\thinspace\verb!%!}}}  \cdot  \left(  \left(22.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} - \left(4.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m}\ {\color{gray}{{\scriptstyle \pm\thinspace 0.40\thinspace\verb!%!}}} }  = 53.28\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\ {\color{gray}{{\scriptstyle \pm\thinspace 1.6\thinspace\verb!%!}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -255,7 +258,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 > $$
 <!-- kj:end -->
 
-Printing a value follows the same settings (`print(L)`), and a format of your own is used as it is (`f"{L:.4f~P}"`). The states table shows each entry to its last certain digit too, and never more decimals than the column has.
+Printing a value follows the same settings (`print(L)`), and a format of your own is used as it is (`f"{L:.4f~P}"`). The states table rounds each entry the same way, and never shows more decimals than the column has.
 
 ### The style
 
@@ -273,16 +276,65 @@ kj.params["styles.uncertainty"] = kj.Style(color="gray", size="small")
 
 A style's `size` is `"small"` (an exponent's size) or `"smaller"`; its color is any color a style takes.
 
-### More figures than are certain
+### Coloring the digits
 
-A set number of figures shows digits the uncertainty says nothing sure about. Give them a style, and they're there to read while the certain ones stand out:
+The digits of the value itself can have a style too, so which of them are uncertain shows even with the ± hidden. There are four styles, two for the digits and two for the ± terms:
 
-<!-- kj:skip -->
+| Style | What it's for | In 114.86 ± 0.19 ± 29 | Default |
+| --- | --- | --- | --- |
+| `uncertain_digits` | the digits from the first one that the inputs' uncertainty reaches | .86 | none |
+| `uncertainty` | the inputs' ±, or the only one | ± 0.19 | gray and small |
+| `correlation_digits` | the digits ahead of those, which only a [correlation's](#correlations) uncertainty reaches | 14 | none |
+| `correlation_uncertainty` | the correlation's ± | ± 29 | gray and small |
+
+Give a ± and its digits one color, and they're read together:
+
+<!-- kj:setup
+Re_D, Pr = Quantity(5.00e4, ""), Quantity(0.705, "")
+k_air, D = Quantity(0.0263, "W/m/K"), Quantity(0.0200, "m")
+-->
+
 ```python
-kj.setup("heat transfer", display={"significant_figures": 5}, styles={"uncertain_digits": {"color": "gray"}})
+kj.params["styles.uncertain_digits"] = {"color": "gray"}
+kj.params["styles.correlation_digits"] = {"color": "#CC5F14"}
+kj.params["styles.correlation_uncertainty"] = {"color": "#CC5F14", "size": "small"}
 ```
 
-A heat rate of 442.46 W ± 100 W is then $4{\color{gray}{42.46}}\ \mathrm{W}$, and an exact value is unchanged. The tables of states do the same. The style is none by default, and with `"auto"` figures there are no such digits to style.
+```python
+%%kilojoule --uncertainty result
+Nubar_D = kj.formulas.dittus_boelter(Re_D=Re_D, Pr=Pr, process="heating")
+hbar = Nubar_D*k_air/D
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \overline{Nu}_{D} &=    0.023  \cdot  {Re_{D}}^{\frac{ 4 }{ 5 }}   \cdot  {Pr}^{0.4}  \\
+>     &=   0.023  \cdot  {\left(5.0{\color{gray}{0}}\times 10^{4} \right)}^{\frac{ 4 }{ 5 }}   \cdot  {0.70{\color{gray}{5}}}^{0.4} \\
+>     &= 1{\color{#CC5F14}{14}}{\color{gray}{.86}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.19}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 29_{\mathrm{corr}}}}}
+> \end{aligned}
+> $$
+>
+> Dittus–Boelter, from Dittus and Boelter (1930); Winterton (1998). process = heating: $n = 0.4$. Properties at the mean temperature T\_m. Uncertainty: ±25 %.
+>
+> $$
+> \begin{aligned}
+>   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  k_{\mathrm{air}}  }{ D } \\
+>     &= \frac{  1{\color{#CC5F14}{14}}{\color{gray}{.86}}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} }\\
+>     &= \left(1{\color{#CC5F14}{51}}{\color{gray}{.04}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.98}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 38_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+<!-- kj:setup
+kj.params["styles.uncertain_digits"] = None
+kj.params["styles.correlation_digits"] = None
+kj.params["styles.correlation_uncertainty"] = kj.Style(color="gray", size="small")
+-->
+
+A digit is colored from the place of the uncertainty's first digit on: the 0.19 starts in the tenths, so the tenths and everything after them are its digits. An exact value has none. With a set number of figures, as in `display={"significant_figures": 5}`, the digits after those two are colored too, so 442.46 W ± 11 W is $4{\color{gray}{42.46}}\ \mathrm{W}$. The tables of states show the two digit styles' colors as well.
 
 ### How it's propagated
 
@@ -328,14 +380,14 @@ q_b = k_b*(T_hot - T_cold)/L_b   #[show=snruU]
 > \begin{aligned}
 >   q_{b} &=  \frac{  k_{b}  \cdot  \left(  T_{\mathrm{hot}} - T_{\mathrm{cold}}  \right)  }{ L_{b} } \\
 >     &= \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }\\
->     &= \left(53.3\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.9}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\\
+>     &= \left(53.28\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.87}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\\
 >   u_{q_{b}} &= \Big[ \left( \frac{\partial q_{b}}{\partial k_{b}}\thinspace u_{k_{b}} \right)^{2} + \left( \frac{\partial q_{b}}{\partial T_{\mathrm{hot}}}\thinspace u_{T_{\mathrm{hot}}} \right)^{2} + \left( \frac{\partial q_{b}}{\partial T_{\mathrm{cold}}}\thinspace u_{T_{\mathrm{cold}}} \right)^{2} \\
 >     &\qquad + \left( \frac{\partial q_{b}}{\partial L_{b}}\thinspace u_{L_{b}} \right)^{2} \Big]^{1/2}\\
 >     &= \Big[ \left( \frac{T_{\mathrm{hot}} - T_{\mathrm{cold}}}{L_{b}} \cdot u_{k_{b}} \right)^{2} + \left( \frac{k_{b}}{L_{b}} \cdot u_{T_{\mathrm{hot}}} \right)^{2} + \left( - \frac{k_{b}}{L_{b}} \cdot u_{T_{\mathrm{cold}}} \right)^{2} \\
 >     &\qquad + \left( - \frac{k_{b} \cdot \left(T_{\mathrm{hot}} - T_{\mathrm{cold}}\right)}{L_{b}^{2}} \cdot u_{L_{b}} \right)^{2} \Big]^{1/2}\\
 >     &= \Big[ \left( 74\ \frac{\mathrm{K}}{\mathrm{m}} \cdot 0.01\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)} \right)^{2} + \left( 2.88\ \frac{\mathrm{W}}{\left(\mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}^{2}\right)} \cdot 0.1\ \mathrm{\Delta {}^{\circ}C} \right)^{2} \\
 >     &\qquad + \left( -2.88\ \frac{\mathrm{W}}{\left(\mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}^{2}\right)} \cdot 0.1\ \mathrm{\Delta {}^{\circ}C} \right)^{2} + \left( -213\ \frac{\mathrm{W}}{\mathrm{m}^{3}} \cdot 0.001\ \mathrm{m} \right)^{2} \Big]^{1/2}\\
->     &= 0.9\ \frac{\mathrm{W}}{\mathrm{m}^{2}}
+>     &= 0.87\ \frac{\mathrm{W}}{\mathrm{m}^{2}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -373,24 +425,24 @@ h_evap = h_vapor - h_liquid   #[show=sruU]
 >
 > $$
 > \begin{aligned}
->   h_{\mathrm{vapor}} &=  \underset{ \mathrm{water} }{ h }\left( p = p_{\mathrm{sat}}, x = 1 \right)  = 2.706\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} 
+>   h_{\mathrm{vapor}} &=  \underset{ \mathrm{water} }{ h }\left( p = p_{\mathrm{sat}}, x = 1 \right)  = 2.7062\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{\mathrm{liquid}} &=  \underset{ \mathrm{water} }{ h }\left( p = p_{\mathrm{sat}}, x = 0 \right)  = 5.05\times 10^{5}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} 
+>   h_{\mathrm{liquid}} &=  \underset{ \mathrm{water} }{ h }\left( p = p_{\mathrm{sat}}, x = 0 \right)  = 5.047\times 10^{5}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{\mathrm{evap}} &=   h_{\mathrm{vapor}} - h_{\mathrm{liquid}}   = \left(2.202\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.004}}}\right)\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \\
+>   h_{\mathrm{evap}} &=   h_{\mathrm{vapor}} - h_{\mathrm{liquid}}   = \left(2.2015\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0044}}}\right)\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \\
 >   u_{h_{\mathrm{evap}}} &= \Big[ \left( \frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{vapor}}}\thinspace u_{h_{\mathrm{vapor}}} \right)^{2} + \left( \frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{liquid}}}\thinspace u_{h_{\mathrm{liquid}}} \right)^{2} + 2\thinspace\frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{vapor}}}\thinspace\frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{liquid}}}\thinspace u\left( h_{\mathrm{vapor}},\thinspace h_{\mathrm{liquid}} \right) \Big]^{1/2}\\
 >     &= \Big[ \left( u_{h_{\mathrm{vapor}}} \right)^{2} + \left( -u_{h_{\mathrm{liquid}}} \right)^{2} - 2 \cdot u\left( h_{\mathrm{vapor}},\thinspace h_{\mathrm{liquid}} \right) \Big]^{1/2}\\
 >     &= \Big[ \left( 5400\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \right)^{2} + \left( -1 \cdot 1000\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \right)^{2} \\
 >     &\qquad + 2 \cdot 1 \cdot \left( -1 \right) \cdot 5.5\times 10^{6}\ \frac{\mathrm{J}^{2}}{\mathrm{kg}_{\mathrm{w}}^{2}} \Big]^{1/2}\\
->     &= 4\times 10^{3}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}}
+>     &= 4400\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -443,19 +495,19 @@ k_Cu = kj.solid.Properties("copper").k(T=Quantity(300, "K"))
 >
 > $$
 > \begin{aligned}
->   \rho_{1} &=  \underset{ \mathrm{water} }{ \rho }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 3.876\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}\ {\color{gray}{{\scriptstyle \pm\thinspace 0.050\thinspace\verb!%!}}}
+>   \rho_{1} &=  \underset{ \mathrm{water} }{ \rho }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 3.8762\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}\ {\color{gray}{{\scriptstyle \pm\thinspace 0.050\thinspace\verb!%!}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mu_{1} &=  \underset{ \mathrm{water} }{ \mu }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \mu }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 2.02\times 10^{-5}\ \mathrm{Pa} \cdot \mathrm{s}\ {\color{gray}{{\scriptstyle \pm\thinspace 2.0\thinspace\verb!%!}}}
+>   \mu_{1} &=  \underset{ \mathrm{water} }{ \mu }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \mu }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 2.021\times 10^{-5}\ \mathrm{Pa} \cdot \mathrm{s}\ {\color{gray}{{\scriptstyle \pm\thinspace 2.0\thinspace\verb!%!}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   k_{\mathrm{Cu}} &=  \underset{ \mathrm{solid.Properties("copper")} }{ k }\left( T = 300\ \mathrm{K} \right)  = 4.0\times 10^{2}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\thinspace 3.0\thinspace\verb!%!}}} 
+>   k_{\mathrm{Cu}} &=  \underset{ \mathrm{solid.Properties("copper")} }{ k }\left( T = 300\ \mathrm{K} \right)  = 398\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\thinspace 3.0\thinspace\verb!%!}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -552,7 +604,9 @@ q == h_bar*A_s*(T_surface - T_inf)
 >
 > $$
 > \begin{aligned}
->   q &=   \overline{h}  \cdot  A_{s}   \cdot  \left(  T_{\mathrm{surface}} - T_{\infty}  \right) 
+>   q &=   \overline{h}  \cdot  A_{s}   \cdot  \left(  T_{\mathrm{surface}} - T_{\infty}  \right)  \\
+>   1500\ \mathrm{W} &=   25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  2.00\ \mathrm{m}^{2}   \cdot  \left(  50.00\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right)  \\
+>   \left(1500\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\right)\ \mathrm{W} &= \left(1500.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.0}}}\right)\ \mathrm{W} \quad \checkmark
 > \end{aligned}
 > $$
 >
@@ -560,9 +614,7 @@ q == h_bar*A_s*(T_surface - T_inf)
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{surface}} &= \frac{q}{\overline{h} \cdot A_{s}} + T_{\infty} \\
->     &= \frac{1500\ \mathrm{W}}{25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} \cdot 2.00\ \mathrm{m}^{2}} + 20.0\ \mathrm{{}^{\circ}C} \\
->     &= \left(50.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{surface}} &= \left(50.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.22}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -576,8 +628,7 @@ A correlation is a fit to measurements, and the measurements scatter about it. A
 The correlations' part is shown by itself, as a second ± labelled *corr*, after the part that comes from everything else:
 
 ```python
-%%kilojoule
-#[uncertainty=result]
+%%kilojoule --uncertainty result
 Re_D = Quantity(5.00e4, "")
 Pr = Quantity(0.705, "")
 Nubar_D = kj.formulas.dittus_boelter(Re_D=Re_D, Pr=Pr, process="heating")
@@ -603,7 +654,7 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 > \begin{aligned}
 >   \overline{Nu}_{D} &=    0.023  \cdot  {Re_{D}}^{\frac{ 4 }{ 5 }}   \cdot  {Pr}^{0.4}  \\
 >     &=   0.023  \cdot  {\left(5.00\times 10^{4} \right)}^{\frac{ 4 }{ 5 }}   \cdot  {0.705}^{0.4} \\
->     &= 110\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 30_{\mathrm{corr}}}}}
+>     &= 114.86\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.19}}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 29_{\mathrm{corr}}}}}
 > \end{aligned}
 > $$
 >
@@ -612,13 +663,23 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 > $$
 > \begin{aligned}
 >   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} } \\
->     &= \frac{  1.1\times 10^{2}  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} }\\
->     &= \left(150\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 40_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+>     &= \frac{  114.86  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} }\\
+>     &= \left(151.04\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.98}}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 38_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->
 
-The first ± says what better measurements could improve. The second says what the correlation costs, and only a better correlation, or a measurement in its place, improves that. The two add as the root of the sum of their squares, and `x.uncertainty` is that total. The digits a value is shown to follow the total too, whether or not the ± is shown.
+The first ± says what better measurements could improve. The second says what the correlation costs, and only a better correlation, or a measurement in its place, improves that. [Colors](#coloring-the-digits) can show which digits each one reaches.
+
+**The value is rounded by the first ± alone,** whether or not the ± is shown. The correlation's part is often a hundred times larger, and rounding by it would drop the digits that say how the result follows from its inputs. So a value has the same digits as with `"off"`, and with exact inputs it has five figures. The second ± has two digits of its own.
+
+**The two stay apart through a calculation.** Every later result has both, each carried by itself, and a result with no correlation behind it has one. Several correlations in one result, such as a friction factor and two Nusselt numbers, share the second ±, as the root of the sum of their squares, and the budget below has a row for each. With `U` in a line's show letters, each part has a formula of its own, $u_{h}$ and $u_{h,\thinspace\mathrm{corr}}$.
+
+| | |
+| --- | --- |
+| `x.input_uncertainty` | the first ± |
+| `x.correlation_uncertainty` | the second |
+| `x.uncertainty` | the whole: the root of the sum of their squares |
 
 The budget names the correlation and what its source states:
 
@@ -638,7 +699,7 @@ hbar.uncertainty_budget()
 > | Pr | 0.086 W/K/m² | 0.0% | the last digit typed |
 <!-- kj:end -->
 
-Two values from one correlation are off by the same fraction in the same direction, so a ratio of them loses that part: an increase of a coefficient by a factor of 2.3 is known better than either coefficient.
+Two values from one correlation are off by the same fraction in the same direction, so a ratio of them loses that part, and has no second ±: an increase of a coefficient by a factor of 2.3 is known better than either coefficient. That's right for two flows alike. For two at opposite ends of the correlation's range, whose errors may differ, the ratio is less certain than its ± says.
 
 ### How accurate each one is
 
@@ -670,8 +731,8 @@ In a formula file of your own, the [`uncertainty` field](formulas.md#a-correlati
 
 | Choice | What it does |
 | --- | --- |
-| `"separate"` (default) | calculated, and shown as a ± of its own |
-| `"combined"` | calculated, and shown in one ± with everything else |
+| `"separate"` (default) | calculated, and shown as a ± of its own; the value is rounded by the other one |
+| `"combined"` | calculated, and shown in one ± with everything else; the value is rounded by the whole |
 | `"off"` | not calculated: a correlation is taken as exact, and results have the digits their inputs support |
 
 ```python
@@ -679,8 +740,7 @@ kj.params["uncertainty.correlations"] = "combined"
 ```
 
 ```python
-%%kilojoule
-#[uncertainty=result]
+%%kilojoule --uncertainty result
 hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 ```
 
@@ -690,8 +750,8 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 > $$
 > \begin{aligned}
 >   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} } \\
->     &= \frac{  1.1\times 10^{2}  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} }\\
->     &= \left(1.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.4}}}\right)\times 10^{2}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+>     &= \frac{  115  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} }\\
+>     &= \left(151\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 38}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -755,7 +815,7 @@ area = kj.Integral(T - T_inf, (x, 0*L, L))
 >
 > $$
 > \begin{aligned}
->   T_{L} &=  \left. T \right|_{ x = L }  = \left. \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} \right|_{ x = 0.200\ \mathrm{m} } = \left(68.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\ \mathrm{{}^{\circ}C}
+>   T_{L} &=  \left. T \right|_{ x = L }  = \left. \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} \right|_{ x = 0.200\ \mathrm{m} } = \left(68.52\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.17}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
@@ -763,7 +823,7 @@ area = kj.Integral(T - T_inf, (x, 0*L, L))
 > \begin{aligned}
 >   \mathrm{slope} &=  \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = L } \\
 >     &= \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = 0.200\ \mathrm{m} }\\
->     &= \left(-121.3\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.4}}}\right)\ \frac{\mathrm{K}}{\mathrm{m}}
+>     &= \left(-121.31\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.44}}}\right)\ \frac{\mathrm{K}}{\mathrm{m}}
 > \end{aligned}
 > $$
 >
@@ -771,7 +831,7 @@ area = kj.Integral(T - T_inf, (x, 0*L, L))
 > \begin{aligned}
 >   \mathrm{area} &=  \int_{  0  \cdot  L  }^{ L } \left(  T - T_{\infty}  \right) \thinspace\mathrm{d} x \\
 >     &= \int_{  0  \cdot  0.200\ \mathrm{m}  }^{ 0.200\ \mathrm{m} } \left(  \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right) \thinspace\mathrm{d} x\\
->     &= \left(12.59\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.05}}}\right)\ \mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}
+>     &= \left(12.591\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.055}}}\right)\ \mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -863,21 +923,13 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= T_{i} \\
->   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= 90.0\ \mathrm{{}^{\circ}C} \\
->   \left(90.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} &= \left(90.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} \quad \checkmark
+>   T_{10} &=  T_{\mathrm{block}}\left( 10\ \mathrm{min} \right)  = \left(22.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.44}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{10} &=  T_{\mathrm{block}}\left( 10\ \mathrm{min} \right)  = \left(22.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.4}}}\right)\ \mathrm{{}^{\circ}C} 
-> \end{aligned}
-> $$
->
-> $$
-> \begin{aligned}
->   \mathrm{rate} &=  \left. \frac{ \mathrm{d} T_{\mathrm{block}} }{ \mathrm{d} t } \right|_{ t = 10\ \mathrm{min} }  = \left(-0.8\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{K}}{\mathrm{min}} 
+>   \mathrm{rate} &=  \left. \frac{ \mathrm{d} T_{\mathrm{block}} }{ \mathrm{d} t } \right|_{ t = 10\ \mathrm{min} }  = \left(-0.83\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\right)\ \frac{\mathrm{K}}{\mathrm{min}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -923,10 +975,10 @@ K @ d == F
 > \begin{aligned}
 >   K &=  \begin{pmatrix}k_{1} + k_{2} & -k_{2} \\
 > -k_{2} & k_{2}\end{pmatrix} \\
->     &= \begin{pmatrix}3.0 & -1.0\\ 
-> -1.0 & 1.0\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}\\
->     &= \begin{pmatrix}3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}} & -1.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\\ 
-> -1.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}} & 1.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}
+>     &= \begin{pmatrix}3.00 & -1.00\\ 
+> -1.00 & 1.00\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}\\
+>     &= \begin{pmatrix}3.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}} & -1.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\\ 
+> -1.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}} & 1.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}
 > \end{aligned}
 > $$
 >
@@ -941,7 +993,14 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->    K \thinspace d  &= F
+>    K \thinspace d  &= F \\
+>    \begin{pmatrix}3.00 & -1.00\\ 
+> -1.00 & 1.00\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \thinspace\begin{pmatrix}1.500\\ 
+> 4.50\end{pmatrix}\ \mathrm{mm}  &= \begin{pmatrix}0.0\\ 
+> 3.0\end{pmatrix}\ \mathrm{kN} \\
+>   \begin{pmatrix}-4.4409\times 10^{-16}\\ 
+> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} &= \begin{pmatrix}0.0\\ 
+> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} \quad \checkmark
 > \end{aligned}
 > $$
 >
@@ -949,8 +1008,8 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->   d &= \begin{pmatrix}1.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.09}}}\\ 
-> 4.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.3}}}\end{pmatrix}\ \mathrm{mm}
+>   d &= \begin{pmatrix}1.500\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.090}}}\\ 
+> 4.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.34}}}\end{pmatrix}\ \mathrm{mm}
 > \end{aligned}
 > $$
 >
@@ -1011,20 +1070,20 @@ Delta_T = T_hot - T_cold
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{hot}} &=  \mathrm{ thermometer }\left( 80\ \mathrm{{}^{\circ}C} \right)  = \left(80.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.4}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{hot}} &=  \mathrm{ thermometer }\left( 80\ \mathrm{{}^{\circ}C} \right)  = \left(80.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.45}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{cold}} &=  \mathrm{ thermometer }\left( 20\ \mathrm{{}^{\circ}C} \right)  = \left(20.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{cold}} &=  \mathrm{ thermometer }\left( 20\ \mathrm{{}^{\circ}C} \right)  = \left(20.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.22}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \Delta{}T &=   T_{\mathrm{hot}} - T_{\mathrm{cold}}  \\
->     &=  80.0\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C} \\
+>     &=  80.00\ \mathrm{{}^{\circ}C} - 20.00\ \mathrm{{}^{\circ}C} \\
 >     &= \left(60.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.3}}}\right)\ \mathrm{\Delta {}^{\circ}C}
 > \end{aligned}
 > $$
@@ -1091,6 +1150,7 @@ print(A.uncertainty, "|", A.relative_uncertainty, "|", A.is_exact, "|", A.magnit
 | --- | --- |
 | `x.uncertainty` | the uncertainty, a quantity in the value's units (zero for an exact value) |
 | `x.relative_uncertainty` | the same as a fraction of the value |
+| `x.input_uncertainty`, `x.correlation_uncertainty` | the parts of it from the inputs and from [correlations](#correlations) |
 | `x.is_exact` | whether it has none |
 | `x.exact()` | the same value with none |
 | `x.plus_minus(u)` | the same value with the uncertainty `u`, in place of any it had |
@@ -1113,8 +1173,7 @@ Uncertainty can be turned off for a course, a notebook, a cell or a line. What's
 Each level can be turned back on inside one that's off: `%%kilojoule --uncertainty` for a cell in a notebook that has it off, and `#[uncertainty=on]` for a line in a cell that has it off. A value keeps the uncertainty it was calculated with, so a later line that uses an exact value gets nothing from it, and a value that already has an uncertainty brings it to a line calculated with tracking on.
 
 ```python
-%%kilojoule
-#[uncertainty=result]
+%%kilojoule --uncertainty result
 L_wall = Quantity(2.50, "m")
 W_wall = Quantity(0.5, "m")  #[uncertainty=off]
 A_wall = L_wall*W_wall
@@ -1169,6 +1228,6 @@ A function solved with `quick` is exact, and so are its values. `%%kilojoule --u
 | `uncertainty.track` | `False`: nothing is followed, and every value is exact |
 | `uncertainty.slow` | `False`: the uncertainties that take solving again aren't found |
 
-With `"GUM"`, a typed number is taken to be rounded, so its true value is equally likely to be anywhere within half of its last digit either way. The standard uncertainty of that is the digit divided by √12, or 0.29 of it. It's a standard uncertainty (one standard deviation), about a third of the default's, so give your other uncertainties as standard uncertainties too. A property source's figure is used as the source states it, which is usually about twice a standard uncertainty. A value is still rounded where its uncertainty is, so `2.5` is shown as 2.50 ± 0.03.
+With `"GUM"`, a typed number is taken to be rounded, so its true value is equally likely to be anywhere within half of its last digit either way. The standard uncertainty of that is the digit divided by √12, or 0.29 of it. It's a standard uncertainty (one standard deviation), about a third of the default's, so give your other uncertainties as standard uncertainties too. A property source's figure is used as the source states it, which is usually about twice a standard uncertainty. Shown with its ±, `2.5` is then 2.500 ± 0.029, and without it 2.5, as typed.
 
 These change what a result's uncertainty is, so they go in a notebook's `kj.setup(uncertainty={...})` or in a profile, where a reader can see them, and not in your own `kilojoule.toml`. For five figures on every value, as in kiloJoule 0.6, set `display.significant_figures = 5`.

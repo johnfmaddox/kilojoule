@@ -49,16 +49,16 @@ def test_a_measurement_prints_with_the_default_format():
     """str() of x.plus_minus(u) raised ValueError: pint passed the whole
     default format, ~ included, to the uncertainties package"""
     measurement = Quantity(20.0, "mph").plus_minus(2.5)
-    # the value is a plain number with its uncertainty beside it, shown to its last
-    # certain digit, and with the uncertainty where the display settings say
-    assert str(measurement) == "20 mph"
+    # the value is a plain number with its uncertainty beside it,
+    # rounded where that is, and with the uncertainty where the display settings say
+    assert str(measurement) == "20.0 mph"
     assert f"{measurement}" == str(measurement)
     with params.context(display={"show": "SNru"}):
-        assert str(measurement) == "(20 ± 3) mph"
-    with params.context(display={"show": "SNru", "uncertainty_digits": 2}):
         assert str(measurement) == "(20.0 ± 2.5) mph"
+    with params.context(display={"show": "SNru", "uncertainty_digits": 1}):
+        assert str(measurement) == "(20 ± 3) mph"
     with params.context(display={"show": "SNru", "uncertainty_form": "relative"}):
-        assert str(measurement) == "20 mph ± 13 %"
+        assert str(measurement) == "20.0 mph ± 13 %"
     # a format of one's own is of the value alone, and the ~ still abbreviates the units
     assert f"{measurement:~P}" == "20.0 mph"
     assert f"{measurement:P}" == "20.0 mile_per_hour"

@@ -58,7 +58,7 @@ def test_an_unknown_is_written_alone_with_symbols_then_values_then_its_value():
         "  T_{g} &= \\frac{p \\cdot V}{m \\cdot R} \\\\",
         "    &= \\frac{100\\ \\mathrm{kPa} \\cdot 0.5\\ \\mathrm{m}^{3}}{0.6\\ \\mathrm{kg} \\cdot 0.287\\ "
         "\\frac{\\mathrm{kJ}}{\\left(\\mathrm{K} \\cdot \\mathrm{kg}\\right)}} \\\\",
-        "    &= 2.9\\times 10^{2}\\ \\mathrm{K}",  # to its last certain digit: 0.5 m^3 and 0.6 kg are ±0.1
+        "    &= 290\\ \\mathrm{K}",  # ±76 K: 0.5 m^3 and 0.6 kg are ±0.1
     ]
     # the units work out in the value, which is the solver's own
     assert namespace["T_g"].to("K").magnitude == pytest.approx(100e3*0.5/(0.6*287))
@@ -81,7 +81,7 @@ def test_a_value_under_an_exponent_is_in_parentheses():
     assert symbolic == ("  T_{s} &= \\sqrt[4]{\\frac{\\dot{Q}}{\\mathrm{eps} \\cdot \\sigma \\cdot A} "
                         "+ T_{\\mathrm{sur}}^{4}} \\\\")
     assert "+ \\left( 300\\ \\mathrm{K} \\right)^{4}}" in values and "\\left( 0.8 \\right)" not in values
-    assert value == "    &= 341.57\\ \\mathrm{K}"
+    assert value == "    &= 341.567\\ \\mathrm{K}"
 
 
 def test_a_minus_sign_goes_where_its_written_by_hand():
@@ -106,7 +106,7 @@ def test_a_table_entry_is_a_name_like_any_other():
     output, _ = _report("T[1] = Quantity(300, 'K')\nq_w = c_p*(T[2] - T[1])\nq_w == Quantity(100, 'kJ/kg')\n",
                         T=T, c_p=Quantity(1.005, "kJ/kg/K"))
     rows = _rows(output, "{ T }_{ 2 }")
-    assert rows[0] == "  { T }_{ 2 } &= \\frac{q_{w}}{c_{p}} + { T }_{ 1 } \\\\" and rows[-1] == "    &= 399.5\\ \\mathrm{K}"
+    assert rows[0] == "  { T }_{ 2 } &= \\frac{q_{w}}{c_{p}} + { T }_{ 1 } \\\\" and rows[-1] == "    &= 399.502\\ \\mathrm{K}"
 
 
 def test_two_unknowns_each_have_their_solution():

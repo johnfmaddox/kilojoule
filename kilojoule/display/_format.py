@@ -467,16 +467,19 @@ class FormatCalculation:
             return outcome.value if outcome.ok else None
 
         symbol = {"\\cdot": "dot", "\\times": "times"}.get(_package.multiplication_symbol.strip())
-        try:
-            found = propagation.propagation(value_node, self.namespace, result, value_of, _solver._timed)
-            return propagation.latex_rows(found, target.strip(), _solver.name_latex, symbol,
-                                          result_figures=_package.uncertainty_digits)
-        except propagation.NotShown as why:
-            logger.debug("the uncertainty of %s isn't written out: %s", ast.unparse(value_node), why)
-        except Exception:
-            # a fault in writing it out: the line is shown without it, and the cell goes on
-            logger.debug("the uncertainty of %s couldn't be written out", ast.unparse(value_node), exc_info=True)
-        return []
+        rows = []
+        for part in propagation.parts_of(result):
+            label = (_package.correlation_label or "corr") if part == propagation.CORRELATION else ""
+            try:
+                found = propagation.propagation(value_node, self.namespace, result, value_of, _solver._timed, part)
+                rows += propagation.latex_rows(found, target.strip(), _solver.name_latex, symbol,
+                                               result_figures=_package.uncertainty_digits, label=label)
+            except propagation.NotShown as why:
+                logger.debug("the uncertainty of %s isn't written out: %s", ast.unparse(value_node), why)
+            except Exception:
+                # a fault in writing it out: the line is shown without it, and the cell goes on
+                logger.debug("the uncertainty of %s couldn't be written out", ast.unparse(value_node), exc_info=True)
+        return rows
 
     def _default_stages(self) -> str:
         """The stages shown with no ``show=`` on the line: the cell's, else

@@ -322,19 +322,19 @@ def test_a_value_is_rounded_where_its_uncertainty_is(value, size, one, two):
 def test_digits_follow_the_uncertainty_shown_or_not():
     source = 'L = Quantity(2.50, "m")\nW = Quantity(0.5, "m")\nn = Quantity(3, "")\nA = L*W\nB = A/n'
     output, _ = _latex(source)
-    assert r"L &=  2.50\ \mathrm{m}" in output and r"&= 1.3\ \mathrm{m}^{2}" in output
-    assert r"&= 0.42\ \mathrm{m}^{2}" in output and r"\pm" not in output
+    assert r"L &=  2.50\ \mathrm{m}" in output and r"&= 1.25\ \mathrm{m}^{2}" in output
+    assert r"&= 0.417\ \mathrm{m}^{2}" in output and r"\pm" not in output
     with params.context(display={"show": "SNru"}, styles={"uncertainty": None}):
         output, _ = _latex(source)
     assert r"L &=  \left(2.50 \pm 0.01\right)\ \mathrm{m}" in output
     assert r"&=  2.50\ \mathrm{m}  \cdot  0.5\ \mathrm{m}" in output  # substituted values: no ±
-    assert r"&= \left(1.3 \pm 0.3\right)\ \mathrm{m}^{2}" in output
+    assert r"&= \left(1.25 \pm 0.25\right)\ \mathrm{m}^{2}" in output
     with params.context(display={"show": "SNuru"}, styles={"uncertainty": None}):
         output, _ = _latex(source)
     assert r"\left(2.50 \pm 0.01\right)\ \mathrm{m}  \cdot  \left(0.5 \pm 0.1\right)\ \mathrm{m}" in output
     with params.context(display={"show": "SNru", "uncertainty_form": "relative"}, styles={"uncertainty": None}):
         output, _ = _latex(source)
-    assert r"L &=  2.50\ \mathrm{m} \pm 0.40\,\%" in output and r"&= 1.3\ \mathrm{m}^{2} \pm 20\,\%" in output
+    assert r"L &=  2.50\ \mathrm{m} \pm 0.40\,\%" in output and r"&= 1.25\ \mathrm{m}^{2} \pm 20\,\%" in output
 
 
 def test_a_number_of_figures_overrides():
@@ -342,11 +342,11 @@ def test_a_number_of_figures_overrides():
     with params.context(display={"significant_figures": 4}):
         output, _ = _latex(source)
     assert r"&= 0.4167\ \mathrm{m}^{2}" in output
-    output, _ = _latex(source + " #[sigfigs=3]")
-    assert r"&= 0.417\ \mathrm{m}^{2}" in output and r"L &=  2.50\ \mathrm{m}" in output
+    output, _ = _latex(source + " #[sigfigs=2]")
+    assert r"&= 0.42\ \mathrm{m}^{2}" in output and r"L &=  2.50\ \mathrm{m}" in output
     with params.context(display={"significant_figures": 4}):
         output, _ = _latex(source + " #[sigfigs=auto]")
-    assert r"&= 0.42\ \mathrm{m}^{2}" in output
+    assert r"&= 0.417\ \mathrm{m}^{2}" in output
 
 
 @pytest.mark.parametrize("number, place, parts", [
@@ -357,36 +357,62 @@ def test_a_number_is_cut_after_its_last_certain_digit(number, place, parts):
     assert _digits.split(number, place) == parts
 
 
-def test_the_digits_past_the_last_certain_one_can_be_set_back():
-    """With a set number of figures and a style for them; without a style the number is written whole"""
-    q = Quantity(442.46, "W", uncertainty=110)
+def test_a_number_that_was_entered_keeps_its_digits():
+    """2.5 is ±0.1 by the way it's written: a second digit of that, 2.50 ± 0.10, says nothing"""
+    shown = {"show": "SNru"}
+    typed, given = Quantity(2.5, "m"), Quantity(300.0, "K", uncertainty=2)
+    assert str(typed) == "2.5 m" and str(given) == "300 K"
+    with params.context(display=shown):
+        assert str(typed) == "(2.5 ± 0.1) m" and str(given) == "(300 ± 2) K"
+        assert str(Quantity(2.5, "m", uncertainty=0.25)) == "(2.50 ± 0.25) m"
+        assert str(typed*Quantity(1.25, "m")) == "(3.13 ± 0.13) m²"
+    with params.context(uncertainty={"typed": "GUM"}):
+        typed = Quantity(2.5, "m")
+        assert str(typed) == "2.5 m"  # as typed, where nothing says how uncertain it is
+        with params.context(display=shown):
+            assert str(typed) == "(2.500 ± 0.029) m"
+
+
+@pytest.mark.parametrize("number, inputs, correlation, exponent, zones", [
+    ("114.86", -1, 1, 0, ("1", "14", ".86")), ("114.86", -1, None, 0, ("114", "", ".86")),
+    ("1.1486", -1, 1, 2, ("1", ".14", "86")), ("114.86", 1, -1, 0, ("1", "", "14.86")),
+    ("-114.86", -1, 1, 0, ("-1", "14", ".86")), ("287.70", None, 1, 0, ("2", "87.70", "")),
+    ("0.05", 0, None, 0, ("", "", "0.05")), ("nan", 0, None, 0, ("nan", "", "")),
+])
+def test_a_number_is_cut_where_each_uncertainty_starts(number, inputs, correlation, exponent, zones):
+    assert _digits.zones(number, inputs, correlation, exponent) == zones
+
+
+def test_the_uncertain_digits_can_have_a_style():
+    q = Quantity(442.46, "W", uncertainty=11)
     shown = display.numeric_to_string
+    assert shown(q) == r"442\ \mathrm{W}"
+    with params.context(styles={"uncertain_digits": {"color": "gray"}}):
+        assert shown(q) == r"4{\color{gray}{42}}\ \mathrm{W}"
+        # an exact value, and a whole number, have none
+        assert shown(Quantity(1/3, "m")) == r"0.33333\ \mathrm{m}" and shown(Quantity(80, "degC")).startswith("80\\")
     with params.context(display={"significant_figures": 5}):
         assert shown(q) == r"442.46\ \mathrm{W}"
         with params.context(styles={"uncertain_digits": {"color": "gray"}}):
             assert shown(q) == r"4{\color{gray}{42.46}}\ \mathrm{W}"
             assert shown(Quantity(101325.0, "Pa", uncertainty=300)) == (
-                r"1.013{\color{gray}{2}}\times 10^{5}\ \mathrm{Pa}")
+                r"1.01{\color{gray}{32}}\times 10^{5}\ \mathrm{Pa}")
             assert shown(Quantity([1.0, 2.2512], "m", uncertainty=0.1)) == (
-                r"\begin{pmatrix}1.0 & 2.2{\color{gray}{512}}\end{pmatrix}\ \mathrm{m}")
-            # an exact value, and a whole number, have none
-            assert shown(Quantity(1/3, "m")) == r"0.33333\ \mathrm{m}" and shown(Quantity(80, "degC")).startswith("80\\")
-    with params.context(styles={"uncertain_digits": {"color": "gray"}}):
-        assert "gray" not in shown(q)  # "auto" doesn't show those digits
+                r"\begin{pmatrix}1{\color{gray}{.0}} & 2{\color{gray}{.2512}}\end{pmatrix}\ \mathrm{m}")
 
 
-def test_a_table_sets_the_same_digits_back():
+def test_a_table_colors_the_same_digits():
     kj.setup("thermo", units="kSI", T="K", quiet=True)
-    kj.T[1] = Quantity(300.0, "K")
+    kj.T[1] = Quantity(300.0, "K", exact=True)
     kj.T[2] = Quantity(451.37, "K", uncertainty=3)
     with params.context(display={"significant_figures": 5}):
         assert "<td>451.4</td>" in kj.states.display(show=False)
         with params.context(styles={"uncertain_digits": {"color": "gray"}}):
             table = kj.states.display(show=False)
-            assert '<td>451<span style="color: gray">.4</span></td>' in table and "<td>300.0</td>" in table
+            assert '<td>45<span style="color: gray">1.4</span></td>' in table and "<td>300.0</td>" in table
             from kilojoule.export._pdf import html_table_to_latex
 
-            assert r"451{\color{gray}.4}" in html_table_to_latex(table)  # and in a PDF
+            assert r"45{\color{gray}1.4}" in html_table_to_latex(table)  # and in a PDF
             assert "451.4" in str(kj.states.to_pandas(formatted=True))
     kj.setup("thermo", quiet=True)
 
@@ -401,7 +427,7 @@ def test_a_marker_says_for_one_line():
     assert r"L &=  \left(2.50 \pm 0.01\right)\ \mathrm{m}" in output
     assert r"W &=  0.5\ \mathrm{m} \pm 20\,\%" in output
     assert r"2.50\ \mathrm{m} \pm 0.40\,\%  \cdot  0.5\ \mathrm{m} \pm 20\,\%" in output
-    assert r"&= 2.5\ \mathrm{m}^{2}" in output and output.count(r"\pm") == 5
+    assert r"&= 2.50\ \mathrm{m}^{2}" in output and output.count(r"\pm") == 5
     with params.context(display={"show": "SNuru"}):
         output, _ = _latex('L = Quantity(2.50, "m") #[show=snr]')
     assert r"\pm" not in output
@@ -415,9 +441,9 @@ def test_the_letters_put_the_uncertainty_on_the_terms_the_result_or_both():
         both = _latex(source.format("snuru"))[0]
         neither = _latex(source.format("snr"))[0]
     substituted = r"\left(2.50 \pm 0.01\right)\ \mathrm{m}  \cdot  \left(0.5 \pm 0.1\right)\ \mathrm{m}"
-    assert substituted in terms and r"&= 1.3\ \mathrm{m}^{2}" in terms
-    assert substituted not in result and r"\left(1.3 \pm 0.3\right)\ \mathrm{m}^{2}" in result
-    assert substituted in both and r"\left(1.3 \pm 0.3\right)\ \mathrm{m}^{2}" in both
+    assert substituted in terms and r"&= 1.25\ \mathrm{m}^{2}" in terms
+    assert substituted not in result and r"\left(1.25 \pm 0.25\right)\ \mathrm{m}^{2}" in result
+    assert substituted in both and r"\left(1.25 \pm 0.25\right)\ \mathrm{m}^{2}" in both
     assert r"\pm" not in neither
 
 

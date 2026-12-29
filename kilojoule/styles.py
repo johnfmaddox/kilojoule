@@ -40,6 +40,13 @@
     - ``uncertainty``: the ± and what follows it, where a value is shown
       with its uncertainty (gray and small, so the value is what's read
       first); ``Style()`` sets it as the value is set
+    - ``correlation_uncertainty``: the same for a correlation's own
+      uncertainty, where it's a second ± (gray and small)
+    - ``uncertain_digits``: a value's digits from the first one its
+      uncertainty reaches, ``.61`` of 109.61 ± 0.22 (no style)
+    - ``correlation_digits``: the digits ahead of those that only a
+      correlation's own uncertainty reaches, the ``09`` of
+      109.61 ± 0.22 ± 27 (no style)
 
     What has no value yet is gray, with a small mark raised ahead of
     it, where an exponent would sit on the other side: a line
@@ -94,7 +101,9 @@ ROLES = {
     "result": "a calculation's result (the r stage)",
     "emphasis": "a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box",
     "uncertainty": "the ± and the uncertainty after a value shown with one",
-    "uncertain_digits": "the digits past a value's last certain one, where a set number of figures shows them",
+    "correlation_uncertainty": "a correlation's own ±, where it's written apart",
+    "uncertain_digits": "the part of a value from the first digit its uncertainty reaches",
+    "correlation_digits": "the part of a value that only a correlation's own uncertainty reaches",
 }
 
 #: the color names LaTeX's xcolor (without options), MathJax and KaTeX
@@ -357,7 +366,9 @@ DEFAULTS = {
     "result": Style(),
     "emphasis": Style(decoration="double underline"),
     "uncertainty": Style(color="gray", size="small"),
+    "correlation_uncertainty": Style(color="gray", size="small"),
     "uncertain_digits": Style(),
+    "correlation_digits": Style(),
 }
 
 #: what ``params["styles.mark_resolved"]`` gives a value that was found,

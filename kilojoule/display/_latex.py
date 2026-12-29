@@ -388,9 +388,12 @@ def shows_uncertainty() -> bool:
     return ("terms" if _operand.get() else "result") in uncertainty_shown()
 
 
-def _uncertain(value, size, relative=True):
-    """A number with an uncertainty `size`, as LaTeX
+def _uncertain(value, parts, relative=True):
+    """A number with an uncertainty, as LaTeX
 
+    :param parts: its uncertainty (:class:`~kilojoule._uncertainty._digits.Parts`):
+        a correlation's own is a ± of its own, after that of everything
+        else, ``110 ± 3 ± 30`` with ``corr`` under the 30
     :param relative: whether it may be written as a percentage of the
         value
     :returns: ``(number, grouped, after)``: the number, with its ± if
@@ -398,123 +401,69 @@ def _uncertain(value, size, relative=True):
         in parentheses; and what goes after the units, a ± in percent
     """
     whole = isinstance(value, int | np.integer)
-    parts = getattr(size, "parts", None)
-    value, size = float(value), float(size)
-    shown = shows_uncertainty()
+    value = float(value)
+    shown = shows_uncertainty() and math.isfinite(value)
     digits = _package.uncertainty_digits
-    if parts is not None and shown and math.isfinite(value) and size > 0:
-        return _in_parts(value, size, parts, relative and _package.uncertainty_form == "relative" and value != 0)
-    if _package.auto_figures:
-        number, error, exponent = _digits.rounded(value, size, digits)
-    else:
-        number, exponent = f"{value:.0f}" if whole else f"{value:.{_package.significant_figures}}", None
-        if match := _EXPONENT.fullmatch(number):
-            number, exponent = match[1], int(match[2] + match[3])
-        scaled = size / 10.0**exponent if exponent is not None else size
-        its, _, power = _digits.rounded(scaled, scaled, digits)
-        error = its if power is None else f"{float(its) * 10.0**power:.{max(digits - 1 - power, 0)}f}"
-        number = _set_back(number, _digits.last_place(size, digits), exponent)
-    power = "" if exponent is None else f"\\times 10^{{{exponent}}}"
-    if not shown or not error or not math.isfinite(value):
-        return number + power, False, ""
-    if relative and _package.uncertainty_form == "relative" and value != 0:
-        percent = _digits.percent(value, size, digits)
-        return number + power, False, _plus_minus(f"{percent}\\,\\%", after_units=True)
-    inside = number + _plus_minus(error)
-    if power:
-        return f"\\left({inside}\\right){power}", False, ""
-    return inside, True, ""
-
-
-def _in_parts(value, size, parts, relative):
-    """:func:`_uncertain` for a value a correlation went into, whose own
-    uncertainty is a ± of its own, after that of everything else:
-    ``110 ± 3 ± 30`` with ``corr`` under the 30"""
-    digits = _package.uncertainty_digits
-    number, errors, exponent = _digits.separate(value, size, parts, digits)
+    number = None
     if not _package.auto_figures:
-        text = f"{value:.{_package.significant_figures}}"
-        match = _EXPONENT.fullmatch(text)
-        number, exponent = (match[1], int(match[2] + match[3])) if match else (text, None)
-        errors = [_digits.written(part, digits, exponent) for part in parts]
-        number = _set_back(number, _digits.last_place(size, digits), exponent)
-    power = "" if exponent is None else f"\\times 10^{{{exponent}}}"
-    if relative:
-        errors = [f"{_digits.percent(value, part, digits)}\\,\\%" if part > 0 else "" for part in parts]
-    labels = ("", "_{\\mathrm{corr}}")
-    after = "".join(_plus_minus((f"{{{error}}}" if relative and label else error) + label, after_units=relative)
-                    for error, label in zip(errors, labels) if error)
-    if relative:
+        number = (f"{value:.0f}", None) if whole else _digits.figures_of(value, _package.significant_figures)
+    text = _digits.write(value, parts, digits, number, _package.EXACT_FIGURES, shown)
+    number = "".join(_styles.apply(role, piece) if role else piece for role, piece in
+                     zip((None, "correlation_digits", "uncertain_digits"), text.zones))
+    power = "" if text.exponent is None else f"\\times 10^{{{text.exponent}}}"
+    if not shown:
+        return number + power, False, ""
+    relative = relative and _package.uncertainty_form == "relative" and value != 0
+    after = ""
+    for role, size, error, label in (("uncertainty", parts.inputs, text.inputs, ""),
+                                     ("correlation_uncertainty", parts.correlation, text.correlation,
+                                      _package.correlation_label)):
+        if error:
+            error = f"{_digits.percent(value, size, digits)}\\,\\%" if relative else error
+            if label:
+                error = f"{{{error}}}_{{\\mathrm{{{label}}}}}" if relative else f"{error}_{{\\mathrm{{{label}}}}}"
+            after += _plus_minus(error, role, after_units=relative)
+    if relative or not after:
         return number + power, False, after
     if power:
         return f"\\left({number}{after}\\right){power}", False, ""
     return number + after, True, ""
 
 
-def _set_back(number, place, exponent=None):
-    """`number` with its digits past the power of ten `place`, the last
-    one its uncertainty leaves certain, in the ``uncertain_digits`` style
-
-    :param exponent: the power of ten written after the number, if any
-    """
-    style = _styles.style("uncertain_digits")
-    if not style or place is None or not number.lstrip("-")[:1].isdigit():
-        return number
-    certain, rest = _digits.split(number, place - (exponent or 0))
-    return certain + style.apply(rest) if rest else number
-
-
-def _plus_minus(text, after_units=False):
-    """`` ± text`` in the ``uncertainty`` style, to follow a number (or its
+def _plus_minus(text, role="uncertainty", after_units=False):
+    """`` ± text`` in the style of `role`, to follow a number (or its
     units). A ± that starts a group has no number on its left for TeX to
     space it from, and in a smaller size TeX leaves the spaces around it
     out, so a styled one has its spaces written: an operator's in the
     value's size, and thin ones in a smaller size."""
-    style = _styles.style("uncertainty")
+    style = _styles.style(role)
     if not style:
         return f" \\pm {text}"
     space = "\\," if style.size else "\\:"
     return ("\\ " if after_units else space) + style.apply(f"\\pm{space}{text}")
 
 
-class _Size(float):
-    """An uncertainty written in two parts: `parts`, that of the inputs
-    and that of the correlations the value came through"""
-
-    __slots__ = ("parts",)
-
-    def __new__(cls, size, parts):
-        new = super().__new__(cls, size)
-        new.parts = parts
-        return new
-
-
 def _sizes(numeric):
-    """The uncertainty of each element of `numeric`, an array in the units
-    it's shown in (of :class:`_Size` where a correlation's is written
-    apart), or ``None`` if it's exact or isn't followed"""
+    """The uncertainty of each element of `numeric`, in the units it's shown
+    in, as it's written (:class:`~kilojoule._uncertainty._digits.Parts`),
+    or ``None`` if it's exact or isn't followed"""
     spread = _uncertainty.spread_of(numeric)
-    if spread is None or not (
-            _package.auto_figures or shows_uncertainty() or _styles.style("uncertain_digits")):
+    if spread is None or not (_package.auto_figures or shows_uncertainty()
+                              or any(_styles.style(role) for role in ("uncertain_digits", "correlation_digits"))):
         return None
-    shape = np.shape(numeric.magnitude)
-    sizes = np.broadcast_to(numeric.uncertainty.magnitude, shape)
-    if not shows_uncertainty() or (parts := _uncertainty.separate_parts(spread)) is None:
-        return sizes
-    own, rest = (np.broadcast_to(part, shape) for part in parts)
-    found = np.empty(shape, dtype=object)
-    for index in np.ndindex(shape):
-        size = float(sizes[index])
-        found[index] = _Size(size, (float(rest[index]), float(own[index]))) if own[index] > 0 else size
-    return found
+    return _uncertainty.written_parts(spread, np.shape(numeric.magnitude))
+
+
+def _is_uncertain(parts):
+    return parts is not None and (parts.inputs > 0 or parts.correlation > 0)
 
 
 def _number_latex(number, size=None, relative=True):
     """One number of an array, as a quantity's number is shown:
     `significant_figures` significant figures, ``\\times 10^{n}`` for a
-    power of ten, an integer whole; with an uncertainty `size`, to its
-    last certain digit, and with the ± where that's shown"""
-    if size is not None and size > 0:
+    power of ten, an integer whole; with an uncertainty `size`,
+    rounded where that is, and with the ± where that's shown"""
+    if _is_uncertain(size):
         text, _, after = _uncertain(number, size, relative)
         return text + after
     try:
@@ -534,12 +483,13 @@ def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
     unless `absolute`: a substituted step shows the value it calculates
     with.
 
-    A value with an uncertainty is shown to its last certain digit
+    A value with an uncertainty is rounded where that is
     (``display.significant_figures`` is ``"auto"``), and with the
     uncertainty where the show letters say (``ru``, ``nu``): ``(2.50 ± 0.01) m``,
     or ``2.50 m ± 0.4 %`` in the relative form, the ± in the
-    ``uncertainty`` style. With a set number of figures, the digits past
-    the last certain one are in the ``uncertain_digits`` style. ``True``, ``False`` and
+    ``uncertainty`` style. The digits the uncertainty reaches are in the
+    ``uncertain_digits`` style, and those only a correlation's does in the
+    ``correlation_digits`` style. ``True``, ``False`` and
     ``None`` are upright, and a string is shown whole. An unknown (see
     :mod:`kilojoule._showcalc.unknowns`) is its symbol, highlighted, or an
     expression of unknowns with its units.
@@ -606,7 +556,7 @@ def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
             sizes = " \\times ".join(str(size) for size in magnitude.shape)
             text = f"\\left[ {sizes}\\text{{ array}} \\right]"
         elif (sizes := _sizes(numeric)) is not None:
-            # each element to its own last certain digit, in the order pint writes them
+            # each element rounded by its own uncertainty, in the order pint writes them
             each = iter(sizes.flat)
             relative = not is_offset_temperature(numeric)
             text = ndarray_to_latex(magnitude, lambda number: _number_latex(number, next(each), relative))
@@ -615,7 +565,7 @@ def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
         units = f"{numeric.units:~L}" if isinstance(numeric, Quantity) else ""
         return f"{text}\\ {units}" if units else text
     if (isinstance(numeric, Quantity) and isinstance(magnitude, (float, int, np.floating, np.integer))
-            and (sizes := _sizes(numeric)) is not None and float(sizes) > 0):
+            and (sizes := _sizes(numeric)) is not None and _is_uncertain(sizes[()])):
         text, grouped, after = _uncertain(magnitude, sizes[()], relative=not is_offset_temperature(numeric))
         units = f"{numeric.units:~L}"
         if not units:

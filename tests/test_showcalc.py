@@ -449,7 +449,7 @@ def test_a_value_with_an_uncertainty_is_shown_as_latex():
     output = _calc("V = Quantity(20.0, 'mph').plus_minus(2.5)\nW = 2*V", namespace).cell_output
     # as written, then as the value is shown from there on: to its last certain digit, without the
     # uncertainty unless display.uncertainty says to show it
-    assert "V &=  \\left( 20.0 \\pm 2.5 \\right)\\ \\mathrm{mph}  = 20\\ \\mathrm{mph} \n\\end{align}" in output
+    assert "V &=  \\left( 20.0 \\pm 2.5 \\right)\\ \\mathrm{mph}  = 20.0\\ \\mathrm{mph} \n\\end{align}" in output
     assert r"&= 40\ \mathrm{mph}" in output
     assert "+/-" not in output and "mile_per_hour" not in output
     with params.context(display={"show": "SNru"}, styles={"uncertainty": None}):
@@ -480,7 +480,7 @@ def test_a_function_of_ones_own_named_plus_minus_is_a_call():
         ("methane", "methane"),
         ((1, 2), r"\left( 1, 2 \right)"),
         ({"a": 1}, r"\left\{ \mathtt{'a'}: 1 \right\}"),
-        (Quantity(20.0, "mph").plus_minus(2.5), r"20\ \mathrm{mph}"),
+        (Quantity(20.0, "mph").plus_minus(2.5), r"20.0\ \mathrm{mph}"),
     ],
 )
 def test_values_are_shown_as_latex(value, shown):
@@ -516,7 +516,7 @@ def test_hide_runs_a_statement_without_showing_it():
 
 def test_box_boxes_the_last_stage_shown():
     output = _equation("Q = m*c*dT  #[box]")
-    assert r"&=\boxed{80\mathrm{kJ}}" in output
+    assert r"&=\boxed{80.0\mathrm{kJ}}" in output
     assert output.count("boxed") == 1
 
 
@@ -534,7 +534,7 @@ def test_show_chooses_the_stages(letters, stages):
     forms = {
         "symbolic": r"m\cdotc\cdot\mathrm{dT}",
         "numbers": r"2.0\mathrm{kg}\cdot4.0",
-        "result": r"=80\mathrm{kJ}",
+        "result": r"=80.0\mathrm{kJ}",
     }
     output = _equation(f"#[show={letters}]\nQ = m*c*dT", progression=False)
     for stage, text in forms.items():
@@ -543,7 +543,7 @@ def test_show_chooses_the_stages(letters, stages):
 
 def test_show_and_box_combine_with_a_rubric_marker():
     output = _equation("Q = m*c*dT  #[3 show=r box] Heat")
-    assert r"Q&=\boxed{80\mathrm{kJ}}" in output
+    assert r"Q&=\boxed{80.0\mathrm{kJ}}" in output
 
 
 def test_a_stage_the_same_as_the_one_before_is_skipped():
@@ -598,7 +598,7 @@ def test_an_augmented_subscript_shows_the_old_and_new_values():
     namespace = {"T": {2: Quantity(300.0, "K")}, "dT": Quantity(10.0, "delta_degC")}
     output = _calc("T[2] += dT", namespace).cell_output.replace("\\ ", "").replace(" ", "")
     assert r"{T}_{2}&={T}_{2}+\mathrm{dT}" in output
-    assert r"=300.0\mathrm{K}+10.0" in output and r"=310.0\mathrm{K}" in output
+    assert r"=300.0\mathrm{K}+10.0" in output and r"=310.00\mathrm{K}" in output
 
 
 def test_an_augmented_assignment_takes_markers(caplog):
