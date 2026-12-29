@@ -39,7 +39,7 @@ h_2s = water.specific_enthalpy(pressure=p_2, specific_entropy=s_1)
 Wdot_t = (eta_t*mdot*(h_1 - h_2s)).to("MW")
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/turbine.png" width="644" alt="What the cell shows: the enthalpy and entropy of water at 400 °C and 3 MPa, the enthalpy after an ideal expansion to 10 kPa, and the turbine's power as an equation, then with its numbers and a conversion factor, then its result, 10.594 MW">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/turbine.png" width="708" alt="What the cell shows: the enthalpy and entropy of water at 400 °C and 3 MPa, the enthalpy after an ideal expansion to 10 kPa, and the turbine's power as an equation, then with its numbers and a conversion factor, then its result, 10.59 MW">
 
 The cell is the solution. Nothing is typed twice, so the numbers on the page are the numbers that were calculated: change a value, run the notebook again, and the write-up follows.
 
@@ -59,7 +59,7 @@ A calculation that someone else has to check, grade or build on needs more than 
 
 A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in.
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/walkthroughs/cooling-a-plate.gif" alt="An animation in six steps. The solving cell starts as Newton's law of cooling with the heat transfer coefficient unknown. Then the Nusselt number's definition, a correlation for a flat plate, the Reynolds number and the air's properties are added above it, each step marking what is still unknown. At the fifth step everything is known, the coefficient is solved for, and the heat rate is 234.81 W.">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/walkthroughs/cooling-a-plate.gif" alt="An animation in six steps. The solving cell starts as Newton's law of cooling with the heat transfer coefficient unknown. Then the Nusselt number's definition, a correlation for a flat plate, the Reynolds number and the air's properties are added above it, each step marking what is still unknown. At the fifth step everything is known, the coefficient is solved for, and the heat rate is 2.3 × 10² W.">
 
 The [documentation](https://kilojoule.readthedocs.io/en/latest/#watch-a-solution-develop) has this one to step through at your own pace.
 
@@ -108,7 +108,7 @@ Pr = air.prandtl_number(temperature=T_f, pressure=p_atm)
 Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/formulas.png" width="769" alt="What the cell shows: the Reynolds number, 7908, and the Prandtl number of air from its properties, then the Churchill-Bernstein correlation as an equation, with its numbers, and its result, a Nusselt number of 46.98, with a line naming Churchill and Bernstein (1977)">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/formulas.png" width="769" alt="What the cell shows: the Reynolds number, 7.9 × 10³, and the Prandtl number of air from its properties, then the Churchill-Bernstein correlation as an equation, with its numbers, and its result, a Nusselt number of 47, with a line naming Churchill and Bernstein (1977)">
 
 ### Carries the uncertainty
 

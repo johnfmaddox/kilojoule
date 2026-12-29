@@ -66,4 +66,4 @@ nu_air = air.nu(T=T_f, p=p_atm)
 
 ## Check the choice
 
-The Reynolds number is 5.6 × 10⁴. Flow along a plate turns turbulent near 5 × 10⁵, so the laminar correlation was the right one. The plate loses about 235 W.
+The Reynolds number is about 6 × 10⁴. Flow along a plate turns turbulent near 5 × 10⁵, so the laminar correlation was the right one. The plate loses about 230 W.
