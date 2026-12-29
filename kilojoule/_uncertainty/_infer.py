@@ -61,6 +61,8 @@ _OWN = {}
 #: the text of code kiloJoule compiled itself, by the filename it gave it
 _SOURCES = {}
 _MAX_SOURCES = 4096
+#: a statement's filename -> the filename of the cell it was last run in, and the line it starts on there
+_STARTS = {}
 
 _positions = {}
 
@@ -88,6 +90,7 @@ def filename(source: str | list[str], kind: str = "kilojoule") -> str:
         if len(_SOURCES) >= _MAX_SOURCES:
             for old in list(_SOURCES)[: _MAX_SOURCES // 2]:
                 del _SOURCES[old]
+                _STARTS.pop(old, None)
         _SOURCES[name] = lines
     return name
 
@@ -98,10 +101,27 @@ def cell_filename() -> str:
     return "<kilojoule>" if lines is None else filename(lines)
 
 
-def compiled(source: str, mode: str = "exec") -> types.CodeType:
+def compiled(source: str, mode: str = "exec", first: int | None = None) -> types.CodeType:
     """`source`, a statement's text, compiled so that the digits of its
-    numbers can be read"""
-    return compile(source, filename(source, "statement"), mode)
+    numbers can be read
+
+    :param first: the line of the cell being run that the statement starts
+        on, as its node counts it, for :func:`in_cell`
+    """
+    name = filename(source, "statement")
+    if first is not None:
+        _STARTS[name] = cell_filename(), first
+    return compile(source, name, mode)
+
+
+def in_cell(name: str, line: int) -> tuple[str, int]:
+    """Line `line` of the code compiled with the filename `name`, as a
+    cell's filename and the line there: a statement run from its own text
+    counts from its own first line. Any other code's is as it was."""
+    if name not in _STARTS:
+        return name, line
+    cell, first = _STARTS[name]
+    return cell, first + line - 1
 
 
 def is_cell(name: str) -> bool:

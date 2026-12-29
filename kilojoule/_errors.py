@@ -137,20 +137,20 @@ def prepare(error: BaseException, shell: Any, name: str, flags: str, source: str
     :returns: the error to raise: `error`, or for a syntax error in the
         cell the same one with the cell's line numbers
     """
-    label, line = _running_cell(shell)
+    label, line = running_cell(shell)
     if source is not None:
-        line = _magic_line(shell, source)
+        line = magic_line(shell, source)
     cell = _Cell(name, flags or "", source, label, line)
     if isinstance(error, SyntaxError):
         error = _syntax_error(cell) or error
     _keep_sources(error)
-    if full:
+    if full or shell is None:
         return error
     # the calls from here in: more are added as the error leaves the magic
     frames = list(_frames(error.__traceback__))
 
     def render() -> list[str]:
-        here, _ = _running_cell(shell)
+        here, _ = running_cell(shell)
         if here is None or here == cell.label:
             try:
                 return _Report(error, frames, shell, cell).blocks()
@@ -214,29 +214,57 @@ def _keep_sources(error):
             linecache.cache[code.co_filename] = (sum(map(len, text)), None, text, code.co_filename)
 
 
-def _magic_line(shell, source) -> int:
+def magic_line(shell: Any, source: str) -> int:
     """The line of its cell that a cell magic with the code `source` is on"""
-    history = getattr(shell.history_manager, "input_hist_raw", None) or [""]
+    history = _history(shell) or [""]
     start = history[-1].rfind(source.rstrip("\n"))
     return max(history[-1].count("\n", 0, max(start, 0)), 1)
 
 
-def _running_cell(shell) -> tuple[str | None, int]:
+def running_cell(shell: Any) -> tuple[str | None, int]:
     """IPython's name (``In[5]``) for the cell being run and the line it's
     on, or ``None`` and 1"""
     frame = sys._getframe(1)
     while frame is not None:
-        label = _cell_label(shell, frame.f_code.co_filename)
+        label = cell_label(shell, frame.f_code.co_filename)
         if label is not None:
             return label, frame.f_lineno
         frame = frame.f_back
     return None, 1
 
 
-def _cell_label(shell, filename) -> str | None:
-    """``In[2]`` for the file name IPython gave that cell's code"""
+def cell_label(shell: Any, filename: str) -> str | None:
+    """``In[2]`` for the file name IPython gave that cell's code, or
+    ``None`` for any other file, or with no shell"""
+    if shell is None:
+        return None
     named = shell.compile.format_code_name(filename)
     return None if named is None else named[1]
+
+
+def _history(shell):
+    """The text of each cell run so far, by its number; empty with no shell"""
+    return getattr(getattr(shell, "history_manager", None), "input_hist_raw", ())
+
+
+def cell_line(shell: Any, label: str, line: int) -> str | None:
+    """Line `line` of the cell `label` (``In[2]``), or ``None``"""
+    history = _history(shell)
+    index = int(label[3:-1])
+    lines = history[index].split("\n") if index < len(history) else []
+    return lines[line - 1] if 0 < line <= len(lines) else None
+
+
+def written_in(shell: Any, lines: list[str]) -> tuple[str | None, int | None]:
+    """The latest cell that has `lines`, ``In[2]``, and the number of the
+    first of them there; ``(None, None)`` if none does"""
+    wanted = "\n".join(lines).rstrip("\n")
+    history = _history(shell)
+    for index in range(len(history) - 1, 0, -1):
+        start = history[index].find(wanted)
+        if start >= 0:
+            return f"In[{index}]", history[index].count("\n", 0, start) + 1
+    return None, None
 
 
 def _frames(traceback) -> Iterator[tuple[types.CodeType, dict, int, tuple[int, int, int, int] | None]]:
@@ -361,11 +389,12 @@ class _Report:
             # a function written in a %%kilojoule cell
             if not inside or line > len(text):
                 return None
-            label, number = self._written_in(text, line)
+            label, first = written_in(self.shell, text)
+            number = None if first is None else first + line - 1
             title = "%%kilojoule cell" if label is None else self._cell_title(label, number)
             found = text[line - 1]
         else:
-            label = _cell_label(self.shell, filename)
+            label = cell_label(self.shell, filename)
             if label is None and (filename.startswith("<") or not _infer._own(filename)):
                 return None
             number, found = line, linecache.getline(filename, line, namespace).rstrip("\n")
@@ -373,18 +402,6 @@ class _Report:
                 return None
             title = self._cell_title(label, line) if label is not None else self._file_title(filename, line)
         return _Place(title + inside, {number: found}, number, _span(found, line, position))
-
-    def _written_in(self, text, line):
-        """The latest cell that has `text`, a statement's lines, and the
-        number of its line `line` there; ``(None, None)`` if none does"""
-        wanted = "\n".join(text).rstrip("\n")
-        history = getattr(self.shell.history_manager, "input_hist_raw", ())
-        for index in range(len(history) - 1, 0, -1):
-            start = history[index].find(wanted)
-            if start >= 0:
-                first = history[index].count("\n", 0, start) + 1
-                return f"In[{index}]", first + line - 1
-        return None, None
 
     # ----------------------------------------------------------- writing
 

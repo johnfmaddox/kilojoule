@@ -287,6 +287,8 @@ What's left out are the calls inside kiloJoule and the libraries it uses, about 
 
 A cell with a syntax error, such as a parenthesis that's never closed, doesn't run at all. The error names the line the same way.
 
+A warning names its line in the same way: `Cell In[5], line 3: OutOfRangeWarning`, for steam hotter than its properties cover. It's shown once, even though a line is worked out more than once to show it. The solver and the optimizer try many values on the way to an answer, and only the answer warns.
+
 ## Flags
 
 Flags go after the magic's name and apply to the whole cell.

@@ -2086,6 +2086,8 @@ class Formula:
                    f"{shown}")
         if mode == "error":
             raise FormulaRangeError(message)
+        if _uncertainty.trying():
+            return  # not the answer yet
         collected = _RANGE_NOTES.get()
         if collected is not None:
             # %%kilojoule puts it under the line (see range_notes)

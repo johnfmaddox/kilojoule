@@ -44,12 +44,14 @@ Nothing here runs unless the solver is on: ``solver.enabled``, or
 from __future__ import annotations
 
 import ast
+import contextlib
 import contextvars
 import logging
 import math
 import threading
+import warnings
 from dataclasses import dataclass, field, replace
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from typing import Any, TYPE_CHECKING
 
 from .._tensors import _index, _matrix
@@ -401,10 +403,12 @@ def expand(rel: Relation, namespace: dict[str, Any]) -> list:
 
 
 def _trial_sides(rel, namespace) -> list:
-    """The sides of `rel` with 1 for each unknown"""
+    """The sides of `rel` with 1 for each unknown: for their shape and
+    units, so a value outside a range isn't reported"""
     trials = {name: _unknowns._with_units(1.0, units) if units is not None else 1.0
               for name, (_, units) in {**rel.symbols, **_vector_elements(rel.vectors)}.items()}
-    return evaluate_codes(rel.codes(), rel.bindings, namespace, {}, trials, rel.vectors)
+    with _uncertainty.trials():
+        return evaluate_codes(rel.codes(), rel.bindings, namespace, {}, trials, rel.vectors)
 
 
 def _trial_indices(rel, namespace) -> list:
@@ -1540,9 +1544,14 @@ def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", c
             if key in registry.failed:
                 continue
             block.key = key
-            with _uncertainty.untracked():  # the values tried have no uncertainty: the solution's is found after
+            # the values tried have no uncertainty: the solution's is found after
+            with _uncertainty.untracked(), _uncertainty.trials():
                 _solve_block(block, namespace, registry, known, method)
             _follow_uncertainty(block, namespace, registry, known)
+            if block.values and block.group is None:
+                for rel in block.relations:
+                    with answer(rel.whole.cell, rel.line):
+                        _evaluate(rel, namespace, registry, known, block.values)
             tried.append(block)
             if block.solved:
                 known.update(block.values)
@@ -1567,6 +1576,47 @@ def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", c
         if block.solved:
             _write(block, namespace, registry, known, cell, add_column)
     return tried
+
+
+@contextlib.contextmanager
+def first_warnings() -> Iterator[None]:
+    """Give the first warning of each place that warns inside a ``with``:
+    a line can be worked out for several designs"""
+    with warnings.catch_warnings(record=True) as caught:
+        yield
+    places = {}
+    for given in caught:
+        places.setdefault((given.category, given.filename, given.lineno), given)
+    for given in places.values():
+        warnings.warn_explicit(given.message, given.category, given.filename, given.lineno)
+
+
+@contextlib.contextmanager
+def answer(cell: CellRef | None, line: int | None) -> Iterator[None]:
+    """Work out in a ``with`` what's on `line` of `cell` with the values
+    found, so that a formula or a property lookup outside its range there
+    says so: the values tried on the way didn't
+    (:func:`~kilojoule._uncertainty._core.trials`). An error is left for
+    the lines that show it.
+
+    The warning is at that line. A cell that shows a line with the values
+    says it there, and once (:mod:`kilojoule._warnings`).
+    """
+    import numpy as np
+
+    with warnings.catch_warnings(record=True) as caught, np.errstate(all="ignore"):
+        try:
+            yield
+        except Warning:
+            raise  # the notebook has warnings raised
+        except Exception as error:
+            logger.debug("line %s couldn't be worked out with what was found: %s", line, error)
+    in_cell = cell is not None and cell.noun == "line" and cell.count is not None and line is not None
+    for given in caught:
+        place = given.filename, given.lineno
+        if in_cell and place[0] in ("<solver>", "<optimizer>"):
+            place = f"Cell In[{cell.count}]", line
+        warnings.warn_explicit(given.message, given.category, *place)
 
 
 def _function_block(block, groups):
@@ -1610,7 +1660,8 @@ def _check(relations, namespace, registry, known):
         if any(is_open(v, registry) and v not in known for v in rel.variables):
             continue
         try:
-            lhs, rhs = _evaluate(rel, namespace, registry, known, {})
+            with _uncertainty.trials():
+                lhs, rhs = _evaluate(rel, namespace, registry, known, {})
             difference, size = _sized(lhs, rhs)
             difference = abs(difference)
         except Exception as error:

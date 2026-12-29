@@ -56,6 +56,7 @@ from typing import Any, TYPE_CHECKING
 
 from . import solver as _solver
 from . import unknowns as _unknowns
+from .._uncertainty import _core as _uncertainty
 
 if TYPE_CHECKING:
     import pint
@@ -1520,7 +1521,21 @@ class Search:
             registry.entries.pop(name, None)
             registry.solved[name] = _solver.Solved(name, stored, provenance, "optimized", cell, entry=entry)
             written.append(name)
+        self.report_ranges([best], cell)
         return written
+
+    def report_ranges(self, points: list[Point], cell: CellRef) -> None:
+        """Have a formula or a property lookup that's outside its range at
+        one of the `points` found say so, once for each line: the points
+        tried on the way didn't"""
+        relations = [rel for block in self.blocks for rel in block.relations] + list(self.limits)
+        with _solver.first_warnings():
+            for point in points:
+                for rel in relations:
+                    with _solver.answer(rel.whole.cell, rel.line):
+                        _solver.evaluate_codes(rel.codes(), rel.bindings, self.namespace, point.known)
+                with _solver.answer(cell, self.line):
+                    _solver.evaluate_codes([g.code for g in self.goals], self.bindings, self.namespace, point.known)
 
     def close(self) -> None:
         """Take the equations and limits the search used out of use, once
@@ -1707,7 +1722,8 @@ class _quiet:
     """numpy's and Python's warnings off while a trial point is worked
     out: a point where a square root goes negative is infeasible, and
     the report counts it, so ``RuntimeWarning: invalid value`` at each
-    such point says nothing more"""
+    such point says nothing more. A formula or a property lookup outside
+    its range isn't reported either: at the optimum, its line does."""
 
     def __enter__(self):
         import warnings
@@ -1716,12 +1732,15 @@ class _quiet:
 
         self._errors = np.errstate(all="ignore")
         self._warnings = warnings.catch_warnings()
+        self._trying = _uncertainty.trials()
         self._errors.__enter__()
         self._warnings.__enter__()
+        self._trying.__enter__()
         warnings.simplefilter("ignore", RuntimeWarning)
         return self
 
     def __exit__(self, *exc):
+        self._trying.__exit__(*exc)
         self._warnings.__exit__(*exc)
         self._errors.__exit__(*exc)
         return False

@@ -53,6 +53,7 @@ from ._backends._liquids import LiquidProperties, liquids
 from ._lazy import LazyModule
 from ._logging import verbose_logging
 from ._setup import session_unit_system
+from ._uncertainty import _core as _uncertainty
 import numpy as np
 
 if TYPE_CHECKING:
@@ -282,8 +283,11 @@ def _check_range(CP_desired, PropsSI_args, result):
 
     Only the upper limits are checked: CoolProp's ``T_min`` is often the
     triple point, and liquid water at 0 degC is just below its own.
-    Two-phase states lie below the critical point, so aren't checked.
+    Two-phase states lie below the critical point, so aren't checked. A
+    value only tried, by the solver say, isn't either.
     """
+    if _uncertainty.perturbing() or _uncertainty.trying():
+        return
     fluid = PropsSI_args[-1]
     inputs = dict(zip(PropsSI_args[1:-1:2], PropsSI_args[2:-1:2]))
     if len(inputs) != 2 or "Q" in inputs:

@@ -268,3 +268,12 @@ def test_migrate_knows_the_flag():
 def test_a_source_note_is_a_note():
     note = _errors.source_note("statement", 3, "y = 1/0\nz")
     assert isinstance(note, str) and note == "in this %%kilojoule statement:\n3\ty = 1/0\n4\tz"
+
+
+@pytest.mark.parametrize("code, kind", [("y = 1/0\n", ZeroDivisionError), ("y = (1\n", SyntaxError)])
+def test_the_magic_with_no_shell_raises_the_error_itself(code, kind):
+    from kilojoule import magics
+
+    with pytest.raises(kind) as raised:
+        magics.KilojouleMagics(shell=None)._run("kilojoule", "", code, {})
+    assert not hasattr(raised.value, "_render_traceback_")

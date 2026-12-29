@@ -373,7 +373,7 @@ class FormatCalculation:
             rhs = _written_out(renderer, value_node, rhs)
         self._shows_absolute = renderer.shows_absolute
         typed = _typed_value(evaluator, value_node)
-        error = evaluator.execute(run)
+        error = evaluator.execute(run, node.lineno)
         if error and lenient is not None and (lenient.supplied or lenient.families):
             # the target uses an undefined name that couldn't be a column
             # (no states table, a value that isn't a number)
@@ -576,7 +576,7 @@ class FormatCalculation:
         """``t = kj.Variable("min")``: an independent variable, named
         after its target, shown as *variable* in its units"""
         node = self.input_node
-        error = evaluator.execute(self.source)
+        error = evaluator.execute(self.source, node.lineno)
         if error:
             error.add_note(_source_note(node, self.source))
             raise error

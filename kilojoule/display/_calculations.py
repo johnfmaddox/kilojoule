@@ -21,7 +21,7 @@ from .._showcalc import cancels as _cancels
 from .._showcalc import conversions as _conversions
 from .._showcalc import equations as _equations
 from .._showcalc import formulas as _formulas
-from .. import _optimize
+from .. import _optimize, _warnings
 from .._showcalc import indices as _indices
 from .._showcalc import nabla as _nabla
 from .._showcalc import labels as _labels
@@ -845,6 +845,7 @@ class Calculations:
                 self.namespace[name] = redraw.reads[name]
             start = len(self.cell_output)
             self.lenient = None
+            lines = _infer.cell_lines.set(self.input_lines)  # its own: another cell's may be running
             quiet = logging.getLogger(__name__).level
             logging.getLogger(__name__).setLevel(logging.ERROR)  # its markers were warned about already
             symbolic = None
@@ -866,6 +867,7 @@ class Calculations:
                 continue
             finally:
                 logging.getLogger(__name__).setLevel(quiet)
+                _infer.cell_lines.reset(lines)
                 self.lenient = lenient
                 self.cell_output = self.cell_output[:start]
                 for name, old in saved + then:
@@ -1474,7 +1476,7 @@ class Calculations:
                     self._in_compound = False
             case _:
                 try:
-                    exec(_infer.compiled(source_code), self.namespace)
+                    exec(_infer.compiled(source_code, first=node.lineno), self.namespace)
                 except NameError as e:
                     e.add_note(_source_note(node, source_code))
                     self._skip_or_raise(node, e)
@@ -1604,6 +1606,8 @@ class Calculations:
         shown_with = isinstance(value, (FormatCalculation, Equation))
         notes = (expansion.notes() if expansion is not None and shown_with else [])
         notes += [note.markdown for note in outside]
+        for note in outside:
+            _warnings.said(note.message)
         if notes:
             markdown = self._with_notes(markdown, value, notes)
         if outside and (not markdown or (options is not None and options.hide)):
@@ -1683,7 +1687,7 @@ class Calculations:
                 result = outcome.value
             else:
                 try:
-                    result = eval(_infer.compiled(source_code, "eval"), self.namespace)
+                    result = eval(_infer.compiled(source_code, "eval", node.lineno), self.namespace)
                 except Exception as e:
                     e.add_note(_source_note(node, source_code))
                     raise
@@ -1716,7 +1720,7 @@ class Calculations:
                 # i, j = kj.Index("i j") and delta = kj.kronecker: names for
                 # the notation, with nothing to show
                 try:
-                    exec(_infer.compiled(source_code), self.namespace)
+                    exec(_infer.compiled(source_code, first=node.lineno), self.namespace)
                 except Exception as e:
                     e.add_note(_source_note(node, source_code))
                     raise
@@ -1724,7 +1728,7 @@ class Calculations:
             case ast.Assign(targets=[target]) if self._makes_equation(node.value):
                 # e = Equation("..."): shown as the equation, not a calculation
                 try:
-                    exec(_infer.compiled(source_code), self.namespace)
+                    exec(_infer.compiled(source_code, first=node.lineno), self.namespace)
                 except Exception as e:
                     e.add_note(_source_note(node, source_code))
                     raise
@@ -2125,6 +2129,7 @@ class Calculations:
         if not result.front:
             request.result = _optimize.Front([], [])
             return f"**No trade-off found:** {head}: {result.note}."
+        search.report_ranges(result.front, self._cell)
         count = len(result.front)
         caption = f"The trade-off between {texts} over {over}: the {count} design" + (
             "" if count == 1 else "s") + " on its front"
@@ -2304,9 +2309,9 @@ class Calculations:
             node, source_code = canceled.node, canceled.source
         try:
             if isinstance(node, ast.Expr):
-                eval(_infer.compiled(source_code, "eval"), self.namespace)
+                eval(_infer.compiled(source_code, "eval", node.lineno), self.namespace)
             else:
-                exec(_infer.compiled(source_code), self.namespace)
+                exec(_infer.compiled(source_code, first=node.lineno), self.namespace)
         except Exception as e:
             e.add_note(_source_note(node, source_code))
             raise

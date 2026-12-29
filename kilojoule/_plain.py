@@ -26,7 +26,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, Sequence
 
-from . import _optimize
+from . import _optimize, _warnings
 from . import display as _display
 from ._params import solver_warning
 from ._showcalc import equations as _equations
@@ -719,7 +719,8 @@ def _run(call, given, frame, **how) -> _Call:
                            "own, lhs == rhs")
     namespace = _display._frame_namespace(frame)
     try:
-        return _Call(call, given, namespace, **how)
+        with _warnings.at_call(frame):
+            return _Call(call, given, namespace, **how)
     finally:
         if namespace is not frame.f_globals:
             # a copy of a function's names: nothing uses its registry again

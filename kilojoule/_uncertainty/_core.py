@@ -67,6 +67,7 @@ _untracked = contextvars.ContextVar("kilojoule_untracked", default=False)
 _asked = contextvars.ContextVar("kilojoule_uncertainty_asked", default=(None, None))
 _correlations = contextvars.ContextVar("kilojoule_correlations", default=None)
 _perturbing = contextvars.ContextVar("kilojoule_perturbing", default=False)
+_trying = contextvars.ContextVar("kilojoule_trying", default=False)
 _numbers = itertools.count(1)
 
 
@@ -149,8 +150,8 @@ def untracked() -> Iterator[None]:
 def perturbing() -> bool:
     """Whether what's being evaluated now is only for an uncertainty: a
     function with an input raised or lowered by its own. Such an
-    evaluation says nothing of its own: a formula doesn't report that the
-    raised value is outside its range."""
+    evaluation says nothing of its own: a formula or a property lookup
+    doesn't report that the raised value is outside its range."""
     return _perturbing.get()
 
 
@@ -162,6 +163,24 @@ def quietly() -> Iterator[None]:
         yield
     finally:
         _perturbing.reset(token)
+
+
+def trying() -> bool:
+    """Whether what's being evaluated now is a value the solver or the
+    optimizer tries on the way to its answer. One outside a formula's or
+    a property's range isn't reported, as the answer may well be inside;
+    it's still an error where the notebook made it one."""
+    return _trying.get()
+
+
+@contextlib.contextmanager
+def trials() -> Iterator[None]:
+    """Evaluate inside a ``with`` only to try values (:func:`trying`)"""
+    token = _trying.set(True)
+    try:
+        yield
+    finally:
+        _trying.reset(token)
 
 
 class Cause:

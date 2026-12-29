@@ -70,8 +70,8 @@ class Evaluator:
             return eval(code, self.namespace)
         return self.lenient.run(lambda local: eval(code, self.namespace, local), code)
 
-    def _exec(self, source):
-        code = _infer.compiled(source)  # named so that a typed number's digits can be read
+    def _exec(self, source, first):
+        code = _infer.compiled(source, first=first)  # named so that a typed number's digits can be read
         if self.lenient is None:
             exec(code, self.namespace)
         else:
@@ -98,13 +98,14 @@ class Evaluator:
         self._outcomes[node] = result
         return result
 
-    def execute(self, source: str) -> BaseException | None:
+    def execute(self, source: str, first: int | None = None) -> BaseException | None:
         """Run a statement's source in the namespace
 
+        :param first: the line of the cell it starts on, as its node counts it
         :returns: the exception it raised, or ``None``
         """
         try:
-            self._exec(source)
+            self._exec(source, first)
         except Exception as error:
             logger.debug("execute %r -> %s: %s", source, type(error).__name__, error)
             return error

@@ -26,7 +26,7 @@ import warnings
 from argparse import SUPPRESS, ArgumentTypeError
 from typing import Any
 
-from . import _errors, _magic
+from . import _errors, _magic, _warnings
 from ._params import SOLVER_METHODS
 from .common import KilojouleDeprecationWarning
 from .display import Calculations
@@ -438,9 +438,11 @@ class KilojouleMagics(Magics):
     def _errors(self, name, line, cell, full=False):
         """An error raised in this block is shown as the notebook's own
         lines (:mod:`kilojoule._errors`), or with `full` as Python's
-        traceback"""
+        traceback, and a warning once, at its line
+        (:mod:`kilojoule._warnings`)"""
         try:
-            yield
+            with _warnings.shown_once(self.shell, cell):
+                yield
         except (UsageError, SystemExit):
             raise  # IPython writes these in a line
         except BaseException as error:

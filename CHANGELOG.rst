@@ -276,6 +276,7 @@ makes them with ``--write`` (docs/migrating.md).
   and the message, in place of a traceback of about a hundred lines.
   ``--traceback`` shows the full one. A syntax error gives the cell's own
   line number, not one less.
+- A warning is shown once, with the line of the cell it's about.
 
 **Tables, properties and formulas**
 
