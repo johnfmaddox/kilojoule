@@ -531,12 +531,17 @@ def test_a_long_statement_or_one_with_a_picture_can_be_folded_away(tool, tmp_pat
 
 def test_in_a_window_of_its_own_a_step_opens_at_what_it_adds(tool):
     """The cell and what kiloJoule shows end at the window's foot and are scrolled to what's new; not in a
-    frame that sizes itself to the page, nor in a picture or a print of it"""
+    frame that sizes itself to the page, nor in a print of it. A picture of a step does it at the height the
+    animation allows, so one long step doesn't leave the others mostly blank."""
+    import inspect
+
     player = tool.PLAYER.read_text(encoding="utf-8")
     assert 'if (window.parent === window && !asked.has("still") && !asked.has("print")) root.classList.add("fit");' in player
-    assert ".fit .kj-out-box, .fit .kj-code > pre { position: relative; overflow-y: auto; }" in player
+    assert ".still .kj-out-box, .still .kj-code > pre { position: relative; overflow-y: auto; }" in player
     assert '[step.querySelector(".kj-code > pre"), ".ln.new"]' in player
-    assert 'if (!root.classList.contains("fit")) { box.style.maxHeight = ""; continue; }' in player
+    assert 'const foot = root.classList.contains("fit") ? window.innerHeight : tallest;' in player
+    assert 'if (!foot) { box.style.maxHeight = ""; continue; }' in player
+    assert "?still={STILL_TALLEST}#{number}" in inspect.getsource(tool.stills)
     # and a tour's picture is no taller than the window has room for; a deck's page sizes its own slides
     assert 'const alone = step.querySelector(".kj-work.only-pic .kj-pic");' in player
     assert "if (alone && !root.dataset.kjSlides) {" in player

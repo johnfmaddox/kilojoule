@@ -10,7 +10,7 @@ A walkthrough shows a solution being developed. The solving cell grows a step at
 
 Step through this one with the buttons, the dots or the arrow keys, press **Play**, or open **Contents** to go to a step:
 
-<iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html" title="Walkthrough: heat lost from a warm plate, in six steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
+<iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html" title="Walkthrough: heat lost from a warm plate, in eight steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
 
 Every step is run: the page shows what kiloJoule gave for that cell, not a drawing of it. The same steps are also [a PDF, a page each](_static/walkthroughs/cooling-a-plate.pdf), to print or to read on a tablet. This is a first version, made by a tool in the repository, [tools/build_walkthrough.py](https://github.com/johnfmaddox/kilojoule/blob/devel/tools/build_walkthrough.py), and not yet a part of the package.
 
@@ -326,19 +326,19 @@ python tools/build_walkthrough.py                    # every docs/walkthroughs/*
 python tools/build_walkthrough.py lesson.md -o out   # one file, to a folder
 ```
 
-The cell at each step is run in a kernel of its own, as a notebook beside the walkthrough's file, run from the top, would give it. So a `kilojoule.toml` above the file applies to it, and a course's walkthroughs can name the course's profile in `kj.setup(...)`. A step that raises an error or warns stops the build and shows the cell. Six steps take a minute or two.
+The cell at each step is run in a kernel of its own, as a notebook beside the walkthrough's file, run from the top, would give it. So a `kilojoule.toml` above the file applies to it, and a course's walkthroughs can name the course's profile in `kj.setup(...)`. A step that raises an error or warns stops the build and shows the cell. Eight steps take a minute or two.
 
 It writes three files for each walkthrough, into `docs/_static/walkthroughs` unless `-o` says where:
 
 | File | Is | Use it |
 | --- | --- | --- |
 | `NAME.html` | the page above: every step, its styles and its script in one file of about 60 kB. Only MathJax is fetched when it's opened. | from a disk, on any web server, or in a frame, as this page does. `NAME.html#4` opens at step 4. |
-| `NAME.gif` | the steps as an animated picture, each up long enough to read (about 0.5 MB). `--no-gif` leaves it out. | where a script can't run: a README, a slide, an email |
+| `NAME.gif` | the steps as an animated picture, each up long enough to read (about 0.5 MB). In a step too tall for the picture, the panels are scrolled to what it adds. `--no-gif` leaves it out. | where a script can't run: a README, a slide, an email |
 | `NAME.pdf` | the steps a page each, with the givens on the first page and the walkthrough's name and the step's number on every one (about 0.3 MB). Its text is text, so it can be searched and copied. `--paper a4` makes it A4 in place of US Letter; `--no-pdf` leaves it out. | to print, to hand out, or to read and write on with a tablet |
 
 The animated picture and the PDF are made by Edge or Chrome, from the page, so one of them has to be on the computer that builds. `--browser PATH` names one that isn't found.
 
-A step taller than a page runs on to the next, and the build says so. The steps above fit with room to spare.
+A step taller than a page runs on to the next, and the build says so. The last step above does, with its list of sources; the others fit.
 
 ## The page
 

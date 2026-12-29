@@ -53,13 +53,13 @@ A calculation that someone else has to check, grade or build on needs more than 
 - **Every value has a source.** Properties and formulas come from published references, and the notebook lists the ones it used.
 - **Formulas stay in their range.** A correlation used outside the conditions it was fitted for gives a warning, and so does a property outside what its data covers.
 - **Results are checked.** A solution is put back into its equations, and each one shows both sides agreeing, or the difference when they don't.
-- **The record is the calculation.** The page you hand in is made from the code that ran, with the symbols your field uses, so the report can't disagree with the numbers. It goes out as a notebook, a web page or a PDF.
+- **The report comes from the calculation.** One line turns the notebook into a PDF or a web page, with the code left out for a clean report or included so a reader can check it. The report is made from the code that ran, so it can't disagree with the numbers.
 
 ## Watch a solution develop
 
-A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in.
+A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in. At the end it says how well the answer is known, and where its numbers came from.
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/walkthroughs/cooling-a-plate.gif" alt="An animation in six steps. The solving cell starts as Newton's law of cooling with the heat transfer coefficient unknown. Then the Nusselt number's definition, a correlation for a flat plate, the Reynolds number and the air's properties are added above it, each step marking what is still unknown. At the fifth step everything is known, the coefficient is solved for, and the heat rate is 2.3 × 10² W.">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/walkthroughs/cooling-a-plate.gif" alt="An animation in eight steps. The solving cell starts as Newton's law of cooling with the heat transfer coefficient unknown. Then the Nusselt number's definition, a correlation for a flat plate, the Reynolds number and the air's properties are added above it, each step marking what is still unknown. At the fifth step everything is known, the coefficient is solved for, and the heat rate is 2.3 × 10² W. The last steps check the choice of correlation, show the heat rate's uncertainty, (2.3 ± 0.1) × 10² W, and list the sources of the correlation, the air's properties and the software.">
 
 The [documentation](https://kilojoule.readthedocs.io/en/latest/#watch-a-solution-develop) has this one to step through at your own pace.
 
@@ -112,15 +112,14 @@ Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)
 
 ### Carries the uncertainty
 
-The digits you type say how well you know a number, or you state the uncertainty, and a property comes with the uncertainty its source reports. Every calculation carries those through, so each result is shown to its last certain digit. One setting shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
+The digits you type say how well you know a number, or you state the uncertainty, and a property comes with the uncertainty its source reports. Every calculation carries those through, so each result is shown to its last certain digit. `--uncertainty result` shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
 
 ```python
 steel = kj.solid.Properties("stainless steel 304")
-kj.params["display.uncertainty"] = "results"
 ```
 
 ```python
-%%kilojoule
+%%kilojoule --uncertainty result
 L = Quantity("3.00 ± 0.05 mm")
 T_i = Quantity(85.0, "degC")
 T_o = Quantity(82.5, "degC")

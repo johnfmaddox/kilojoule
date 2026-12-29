@@ -42,13 +42,13 @@ A calculation that someone else has to check, grade or build on needs more than 
 - **Every value has a source.** Properties and formulas come from published references, and the notebook lists the ones it used ([Sources](#sources-cited)).
 - **Formulas stay in their range.** A correlation used outside the conditions it was fitted for gives a warning, and so does a property outside what its data covers ([Formulas](#formulas-with-their-ranges-and-sources)).
 - **Results are checked.** A solution is put back into its equations, and each one shows both sides agreeing, or the difference when they don't ([Solving equations](#equations-solved-as-written)).
-- **The record is the calculation.** The page you hand in is made from the code that ran, with the symbols your field uses, so the report can't disagree with the numbers. It goes out as a notebook, a web page or a PDF ([Exporting](exporting.md)).
+- **The report comes from the calculation.** One line turns the notebook into a PDF or a web page, with the code left out for a clean report or included so a reader can check it. The report is made from the code that ran, so it can't disagree with the numbers ([Exporting](exporting.md)).
 
 ## Watch a solution develop
 
-A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in. It plays by itself while it's in view. Press any of its buttons to take over, or **Contents** to go to a step:
+A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in. At the end it says how well the answer is known, and where its numbers came from. It plays by itself while it's in view. Press any of its buttons to take over, or **Contents** to go to a step:
 
-<iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html?play&loop" title="Walkthrough: heat lost from a warm plate, in six steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
+<iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html?play&loop" title="Walkthrough: heat lost from a warm plate, in eight steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
 
 Every step was run: the frame shows what kiloJoule gave for the cell at that step. [Walkthroughs](walkthroughs.md) says how one is written.
 
@@ -234,7 +234,7 @@ See [Formulas](formulas.md), and [Formula sets](formulas/index.md) for the whole
 
 No measured value is exact, and a result is only as good as what went into it. A kiloJoule value carries its uncertainty: the digits you type say how well you know a number, or you state the uncertainty, and a property comes with the uncertainty its source reports. Every calculation carries those through, and the solver, the formulas and solved differential equations do too.
 
-By default you see the effect and not the uncertainty: each result is shown to its last certain digit. One setting shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
+By default you see the effect and not the uncertainty: each result is shown to its last certain digit. `--uncertainty result` shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
 
 ```{literalinclude} front/uncertainty.py
 :language: python

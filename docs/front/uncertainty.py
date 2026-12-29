@@ -4,9 +4,8 @@ from kilojoule.symbols import *
 kj.setup("heat transfer", T="degC", quiet=True)
 # %% show: setup-uncertainty
 steel = kj.solid.Properties("stainless steel 304")
-kj.params["display.uncertainty"] = "results"
 # %% show: uncertainty
-%%kilojoule
+%%kilojoule --uncertainty result
 L = Quantity("3.00 ± 0.05 mm")
 T_i = Quantity(85.0, "degC")
 T_o = Quantity(82.5, "degC")

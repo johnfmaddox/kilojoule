@@ -109,7 +109,8 @@ html:not(.js) .kj-listen { display: none; }  /* without the script, the browser'
    a step opens at what it adds: in a long cell, the new lines and their
    results are then in view with the text that's said about them. The script
    sets the heights. */
-.fit .kj-out-box, .fit .kj-code > pre { position: relative; overflow-y: auto; }
+.fit .kj-out-box, .fit .kj-code > pre,
+.still .kj-out-box, .still .kj-code > pre { position: relative; overflow-y: auto; }
 .kj-label { margin: 0 0 4px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em;
             text-transform: uppercase; color: var(--quiet); }
 .kj-code pre { margin: 0; padding: 8px 0; overflow-x: auto; background: var(--code-paper); color: var(--code-ink);
@@ -237,7 +238,8 @@ html.print.a4 { font-size: 11.6px; }
 .print .kj-step.enter .kj-out-box, .print .kj-step.enter .ln.new, .print .kj-step.enter .kj-part,
 .print .kj-step.enter .kj-chg { animation: none; }
 
-/* A still, for a picture of one step (?still): no buttons, a set width */
+/* A still, for a picture of one step (?still): no buttons, a set width.
+   ?still=1200 is no taller than that, as far as its panels can scroll. */
 .still #kj-app { width: 960px; max-width: none; margin: 0; }
 .still .kj-move, .still .kj-given, .still .kj-hear { display: none; }
 .still .kj-step.enter .kj-out-box, .still .kj-step.enter .ln.new, .still .kj-step.enter .kj-part,
@@ -278,6 +280,7 @@ window.MathJax = {
 
   const asked = new URLSearchParams(location.search);
   if (asked.has("still")) root.classList.add("still");
+  const tallest = Number(asked.get("still")) || 0;
   // a window of its own: not a frame that sizes itself to this page, nor a picture or a print of it
   if (window.parent === window && !asked.has("still") && !asked.has("print")) root.classList.add("fit");
   const head = document.querySelector(".kj-head");
@@ -322,15 +325,17 @@ window.MathJax = {
   }
 
   // With `fit`, what kiloJoule shows reaches the window's foot, no further, and
-  // is scrolled to the first thing the step adds or changes.
+  // is scrolled to the first thing the step adds or changes. A still with a
+  // height does the same at that height.
   function frame(step, keep) {
     const panels = [[step.querySelector(".kj-out-box"), ".kj-part.new, .kj-chg, .kj-part.changed"],
                     [step.querySelector(".kj-code > pre"), ".ln.new"]];
     for (const [box, added] of panels) {
       if (!box) continue;
-      if (!root.classList.contains("fit")) { box.style.maxHeight = ""; continue; }
+      const foot = root.classList.contains("fit") ? window.innerHeight : tallest;
+      if (!foot) { box.style.maxHeight = ""; continue; }
       const top = box.getBoundingClientRect().top + window.scrollY;
-      box.style.maxHeight = Math.max(300, window.innerHeight - top - 14) + "px";
+      box.style.maxHeight = Math.max(300, foot - top - 14) + "px";
       if (keep) continue;
       const first = box.querySelector(added);
       box.scrollTop = first

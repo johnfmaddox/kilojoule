@@ -4,7 +4,7 @@ title: Heat lost from a warm plate
 
 # Heat lost from a warm plate
 
-Air at 20 °C and 1 atm blows at 2 m/s along a flat plate 0.5 m long. The plate is held at 80 °C, and 0.5 m² of it faces the air. How fast does the plate lose heat?
+Air at 20.0 °C and 1 atm blows along a flat plate 0.500 m long, at a speed measured as 2.0 ± 0.1 m/s. The plate is held at 80.0 °C, and 0.500 m² of it faces the air. How fast does the plate lose heat, and how well is that known?
 
 ```python setup
 import kilojoule as kj
@@ -12,11 +12,11 @@ from kilojoule.symbols import *
 kj.setup("heat transfer", T="degC", display={"significant_figures": 5})
 
 air = kj.realfluid.Properties("air")
-L = Quantity(0.5, "m")        # along the flow
-A_s = Quantity(0.5, "m^2")    # facing the air
-T_s = Quantity(80, "degC")
-T_inf = Quantity(20, "degC")
-V = Quantity(2, "m/s")
+L = Quantity(0.500, "m")      # along the flow
+A_s = Quantity(0.500, "m^2")  # facing the air
+T_s = Quantity(80.0, "degC")
+T_inf = Quantity(20.0, "degC")
+V = Quantity("2.0 ± 0.1 m/s")
 p_atm = Quantity(1, "atm")
 ```
 
@@ -66,4 +66,20 @@ nu_air = air.nu(T=T_f, p=p_atm)
 
 ## Check the choice
 
-The Reynolds number is about 6 × 10⁴. Flow along a plate turns turbulent near 5 × 10⁵, so the laminar correlation was the right one. The plate loses about 230 W.
+The Reynolds number is 5.6 × 10⁴. Flow along a plate turns turbulent near 5 × 10⁵, so the laminar correlation was the right one.
+
+## Say how well it's known
+
+Every value here has had its uncertainty with it all along: the speed's was measured, a typed number is good to its last digit, and the air's properties have what their sources report. That is why each result stops at the digits it does. A marker above the last line shows it: the plate loses 230 ± 10 W.
+
+```python above Qdot_conv
+#[uncertainty=result]
+```
+
+## Cite the sources
+
+A solution someone else will check says where its numbers came from. One more line lists the correlation, the papers behind the air's properties, and the software.
+
+```python
+kj.Sources()
+```

@@ -97,7 +97,7 @@ TINTS = """:root {
 ALONE = re.compile(r"<p>(\\begin\{([a-z]+\*?)\}.*?\\end\{\2\}|\\\[.*?\\\])</p>", re.S)
 PLACES = ("setup", "top", "end", "above", "below", "replace")
 #: a still's width in the page's own pixels, and how many of the picture's go to one
-STILL_WIDTH, SCALE = 960, 1.5
+STILL_WIDTH, STILL_TALLEST, SCALE = 960, 1200, 1.5
 #: how many kernels, or browsers, work at once
 WORKERS = 4
 #: a step's recording: an image-style link to a sound file, on a line of its own or in the text
@@ -489,7 +489,7 @@ def run(walkthrough, cell):
 
     # kiloJoule says which line each part of what it shows is from (LINE_MARK)
     probe = ("import kilojoule as _kj\nfrom kilojoule.display import _calculations as _shown\n"
-             "_shown._line_marks = True\nprint(_kj.__file__)")
+             "_shown._line_marks = True\nprint(_kj.__file__)\nprint(_kj.__version__)")
     source = walkthrough.cell + "\n" + "\n".join(text for text, _ in cell)
     # and, after the setup, how it styles a name by its role
     styled = ("import json as _json\nprint(_json.dumps({_role: _kj.styles.apply(_role, 'KJNAME') "
@@ -504,7 +504,7 @@ def run(walkthrough, cell):
         except CellExecutionError as error:
             raise WalkthroughError(f"{walkthrough.name}: this cell doesn't run:\n\n{source}\n\n"
                                    f"{str(error)[-600:]}") from None
-    where = notebook.cells[0].outputs[0].text.strip()
+    where, version = notebook.cells[0].outputs[0].text.split("\n")[:2]
     if Path(where).resolve().parent.parent != ROOT:
         raise WalkthroughError(f"{walkthrough.name}: ran with the kiloJoule in {where}, not this checkout's")
     for ran in notebook.cells[1:]:
@@ -514,6 +514,12 @@ def run(walkthrough, cell):
     import json
 
     walkthrough.styles = name_styles(json.loads(notebook.cells[3].outputs[0].text))
+    # kiloJoule's version in an output, as kj.Sources() gives it, is the release's, not the working copy's
+    released = re.search(r'^version: "?([^"\n]+)', (ROOT / "CITATION.cff").read_text(encoding="utf-8"), re.M).group(1)
+    for output in notebook.cells[2].outputs:
+        for kind in ("text/markdown", "text/plain"):
+            if kind in output.get("data", {}):
+                output.data[kind] = output.data[kind].replace(f"kiloJoule {version}", f"kiloJoule {released}")
     return notebook.cells[2].outputs
 
 
@@ -1070,7 +1076,11 @@ def page(walkthrough, outputs, source_name, recordings=None, shown_pictures=None
 
 
 def stills(path, count, program):
-    """A picture of each step of a built page, all of one size"""
+    """A picture of each step of a built page, all of one size
+
+    Every frame of an animation is as tall as its tallest, so a step past `STILL_TALLEST` has its panels scrolled to
+    what it adds, as on the page.
+    """
     from PIL import Image, ImageChops
 
     from concurrent.futures import ThreadPoolExecutor
@@ -1081,7 +1091,7 @@ def stills(path, count, program):
             subprocess.run(
                 [program, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={folder}/profile",
                  f"--force-device-scale-factor={SCALE}", f"--window-size={STILL_WIDTH},3000",
-                 "--virtual-time-budget=15000", f"--screenshot={shot}", f"{path.resolve().as_uri()}?still#{number}"],
+                 "--virtual-time-budget=15000", f"--screenshot={shot}", f"{path.resolve().as_uri()}?still={STILL_TALLEST}#{number}"],
                 check=True, capture_output=True, timeout=300)
             picture = Image.open(shot).convert("RGB")
         box = ImageChops.difference(picture, Image.new("RGB", picture.size, "white")).getbbox()
