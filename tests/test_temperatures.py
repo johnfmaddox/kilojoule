@@ -21,6 +21,9 @@ from kilojoule.units import (
     mark_temperature,
 )
 
+# (tests/test_digit_style.py has the tests of the digits' colors)
+pytestmark = pytest.mark.usefixtures("plain_digits")
+
 
 @pytest.fixture(autouse=True)
 def clean(tmp_path, monkeypatch):
@@ -210,7 +213,7 @@ def test_specific_heats_are_per_kelvin_in_every_system():
 
 
 def test_table_column_stores_kelvin_shows_celsius():
-    setup("thermo", units="kSI", T="degC", quiet=True)
+    setup("thermo", units="kSI", T="degC", quiet=True, display={"digit_style": "plain"})
     T = kilojoule.T
     T[1] = Quantity(30, "degC")
     T[2] = 50  # a plain number is in the shown unit
@@ -248,7 +251,7 @@ DC = r"\mathrm{\Delta {}^{\circ}C}"
 
 @pytest.fixture
 def ns():
-    setup("thermo", units="kSI", T="degC", quiet=True)
+    setup("thermo", units="kSI", T="degC", quiet=True, display={"digit_style": "plain"})
     namespace = {}
     exec("import kilojoule as kj\nfrom kilojoule.symbols import *", namespace)
     namespace["air"] = idealgas.Properties("Air")

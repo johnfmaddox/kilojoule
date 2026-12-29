@@ -228,6 +228,7 @@ q = k*(T_1 - T_2)/L  #[show=snrU]
 '''
 
 
+@pytest.mark.usefixtures("plain_digits")
 def test_a_u_puts_the_uncertainty_on_its_stage_for_a_line_a_cell_or_the_notebook():
     plain = FLUX.replace("  #[show=snrU]", "")
     result = r"\left(53.28\,{\color{gray}{{\scriptstyle \pm\,0.87}}}\right)"
@@ -399,6 +400,7 @@ def test_a_keyword_changes_its_own_stage_and_leaves_the_rest():
     assert _marked("show=sr uncertainty=result") == _marked("uncertainty=result show=sr") == _marked("show=sru")
 
 
+@pytest.mark.usefixtures("plain_digits")
 def test_the_uncertainty_keyword_takes_a_list_with_how_and_whether():
     marker = parse_marker("[uncertainty=result,details,relative,quick, box]")
     assert marker.words == {"uncertainty": ("result", "details")}

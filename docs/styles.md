@@ -17,10 +17,10 @@ updated: 2026-12-27
 | `known`     | a name or table entry with a value, in a calculation's symbolic form                                  | none                           |
 | `result`    | a calculation's result (the `r` stage), and each pass's result in a loop                              | none                           |
 | `emphasis`  | a line marked `#[emph]`, or `kj.Equation(..., emph=True)`: what `#[box]` would box                    | double underlined              |
-| `uncertainty` | the ± and what follows it, where a value is shown with its [uncertainty](uncertainty.md)            | gray and small                 |
-| `correlation_uncertainty` | the same for a [correlation's](uncertainty.md#correlations) own ± | gray and small |
-| `uncertain_digits` | a value's digits from the first one its [uncertainty reaches](uncertainty.md#coloring-the-digits) | none |
-| `correlation_digits` | the digits ahead of those that only a correlation's uncertainty reaches | none |
+| `uncertainty` | the ± and what follows it, where a value is shown with its [uncertainty](uncertainty.md)            | gray and small, by the [digit style](uncertainty.md#coloring-the-digits) |
+| `correlation_uncertainty` | the same for a [correlation's](uncertainty.md#correlations) own ± | orange and small, by the digit style |
+| `uncertain_digits` | a value's digits from the first one its [uncertainty reaches](uncertainty.md) | gray, by the digit style |
+| `correlation_digits` | the digits ahead of those that only a correlation's uncertainty reaches | orange, by the digit style |
 
 What has no value yet is gray, with a small mark raised ahead of it; a result you emphasize has a black double rule:
 
@@ -65,6 +65,8 @@ kj.Style()                          # no highlight
 
 A `size` is `"small"` (the size of an exponent) or `"smaller"`. It's what sets an uncertainty back from its value: `kj.params["styles.uncertainty"] = None` writes the ± as the value is written, and `kj.Style(size="smaller")` smaller still, in the value's color.
 
+The last four roles in the table go together, so one setting styles them all: `display.digit_style`, for a course or a notebook, `--digit-style` for a cell and `#[digit_style=...]` for a line ([Coloring the digits](uncertainty.md#coloring-the-digits)). Their own settings are `"auto"`, which is as that one has them, until you give one a style.
+
 - Marks: `?`, `check`, `circle`, `filled circle`, `diamond`, `filled diamond`, `square`, `filled square`, `triangle`, `star`. These are the ones every renderer draws.
 - Mark positions (`mark_position`): `below`, under the symbol, which is what a style with a mark gets unless it says otherwise; or `ahead`, raised in front of the symbol. A mark below makes the line taller (see the note); a mark ahead doesn't.
 - Mark colors (`mark_color`): any color a style can have. Without one, the mark has the symbol's color.
@@ -76,7 +78,7 @@ A `size` is `"small"` (the size of an exponent) or `"smaller"`. It's what sets a
 > [!note] What to expect from a style
 >
 > - A mark below its symbol adds depth under it. Parentheses around the symbol grow to match, up as well as down, so a line with one sits 60 to 100% further from the next, depending on the renderer. A mark ahead of its symbol adds nothing.
-> - A `"#RRGGBB"` color is written into the notebook as MathJax and KaTeX read it, `\color{#E07A2F}`. LaTeX can't read that, so kiloJoule's own PDF routes ([`export_pdf()`](exporting.md), worksheets, answer keys and rubrics) rewrite it as `\color[HTML]{E07A2F}` before they compile. Plain `jupyter nbconvert --to pdf` doesn't, and stops with an error at the first one. The defaults for `unknown` and `design` use such colors, so use `export_pdf()`, or give those two roles named colors.
+> - A `"#RRGGBB"` color is written into the notebook as MathJax and KaTeX read it, `\color{#E07A2F}`. LaTeX can't read that, so kiloJoule's own PDF routes ([`export_pdf()`](exporting.md), worksheets, answer keys and rubrics) rewrite it as `\color[HTML]{E07A2F}` before they compile. Plain `jupyter nbconvert --to pdf` doesn't, and stops with an error at the first one. The defaults for `unknown`, `design` and a correlation's digits use such colors, so use `export_pdf()`, or give those roles named colors and set `display.digit_style` to `matched,gray,orange`.
 > - Printed in grayscale, or read by someone who can't tell red from green, a color alone is lost. Pair a color with a mark or a decoration. `purple` and `lime` are also different colors in a PDF than on screen, and purple and blue are hard to read on a dark theme.
 > - `shaded` isn't drawn in an HTML page that nbconvert exports, where the math is drawn by MathJax 2: the symbol shows as red `\colorbox` text. It's drawn in VS Code, JupyterLab and a PDF.
 > - Bold is available but isn't a default, because a bold symbol usually means a vector.

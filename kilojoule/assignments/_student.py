@@ -370,6 +370,10 @@ def _options_text(mk: Marker) -> str:
         tokens.append(f"factors={'on' if mk.factors else 'off'}")
     if mk.sigfigs is not None:
         tokens.append(f"sigfigs={mk.sigfigs}")
+    if mk.correlations is not None:
+        tokens.append(f"correlations={mk.correlations}")
+    if mk.digit_style is not None:
+        tokens.append(f"digit_style={mk.digit_style}")
     if mk.label:
         tokens.append(mk.label)
     quoted = {f"tex.{key}": value for key, value in mk.tex.items()}

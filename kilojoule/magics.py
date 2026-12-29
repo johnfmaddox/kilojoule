@@ -77,6 +77,17 @@ def _uncertainty(text):
     return text
 
 
+def _digit_style(text):
+    """``--digit-style STYLE``: one of :data:`kilojoule.styles.DIGIT_STYLES`,
+    and any colors after it"""
+    from .styles import digit_style
+
+    try:
+        return digit_style(text)
+    except ValueError as error:
+        raise ArgumentTypeError(str(error)) from None
+
+
 def _passes(text):
     """``--passes``: a positive number or ``all``"""
     try:
@@ -192,6 +203,24 @@ _ARGUMENTS = [
         action="store_const",
         const="off",
         help="Don't calculate uncertainties in this cell: what it calculates is exact",
+    ),
+    argument(
+        "--correlations",
+        dest="correlations",
+        default=None,
+        choices=("separate", "combined", "off"),
+        help="What a correlation's own uncertainty adds in this cell, whatever the uncertainty.correlations "
+             "setting says: a second ±, a share of the one ±, or nothing",
+    ),
+    argument(
+        "--digit-style",
+        dest="digit_style",
+        default=None,
+        type=_digit_style,
+        metavar="STYLE",
+        help="How this cell's uncertain digits and ± are styled, whatever the display.digit_style setting "
+             "says: matched, correlation, plus-minus, fade, underline or plain, and up to two colors after "
+             "commas, the inputs' then a correlation's, e.g. '--digit-style matched,gray,orange'",
     ),
     argument(
         "--show",

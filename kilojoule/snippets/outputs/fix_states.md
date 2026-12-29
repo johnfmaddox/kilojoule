@@ -31,13 +31,13 @@ Fixing state $1$ as Water from ${ T }_{ 1 }$ and ${ p }_{ 1 }$ <table border="1"
       <td>water</td>
       <td>673.1</td>
       <td>3000</td>
-      <td>0.09938</td>
-      <td>2934</td>
-      <td>3232</td>
-      <td>6.923</td>
-      <td>1.699</td>
-      <td>2.280</td>
-      <td>1.342</td>
+      <td>0.0993<span style="color: gray">8</span></td>
+      <td>293<span style="color: gray">4</span></td>
+      <td>323<span style="color: gray">2</span></td>
+      <td>6.9<span style="color: gray">23</span></td>
+      <td>1.69<span style="color: gray">9</span></td>
+      <td>2.28<span style="color: gray">0</span></td>
+      <td>1.34<span style="color: gray">2</span></td>
     </tr>
   </tbody>
 </table>
@@ -77,14 +77,14 @@ Fixing state $2$ as Water from ${ p }_{ 2 }$ and ${ x }_{ 2 }$ <table border="1"
       <td>water</td>
       <td>319.0</td>
       <td>10.00</td>
-      <td>13.2032</td>
-      <td>2213</td>
-      <td>2345</td>
-      <td>7.399</td>
+      <td>13.20<span style="color: gray">32</span></td>
+      <td>221<span style="color: gray">3</span></td>
+      <td>234<span style="color: gray">5</span></td>
+      <td>7.3<span style="color: gray">99</span></td>
       <td>0.9000</td>
-      <td>1.471</td>
-      <td>1.952</td>
-      <td>1.327</td>
+      <td>1.47<span style="color: gray">1</span></td>
+      <td>1.95<span style="color: gray">2</span></td>
+      <td>1.32<span style="color: gray">7</span></td>
     </tr>
   </tbody>
 </table>

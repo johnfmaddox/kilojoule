@@ -8,7 +8,12 @@ in the compiled PDF, instead of a subscript.
 
 import ast
 
+import pytest
+
 from kilojoule.display import FormatCalculation
+
+# (tests/test_digit_style.py has the tests of the digits' colors)
+pytestmark = pytest.mark.usefixtures("plain_digits")
 
 
 class _Dummy:

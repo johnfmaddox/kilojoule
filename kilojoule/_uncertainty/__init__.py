@@ -52,6 +52,9 @@ TYPED = {"last digit": 1.0, "half digit": 0.5, "GUM": 12**-0.5, "exact": None}
 #: all of them, all but the slow ones, or none
 LEVELS = ("on", "quick", "off")
 
+#: what :data:`correlations` can be
+CORRELATIONS = ("separate", "combined", "off")
+
 
 def dimensionless(value: float | np.ndarray) -> Quantity:
     """A dimensionless quantity of a number"""

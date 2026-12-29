@@ -33,6 +33,7 @@ from .._showcalc.flow import HOOK, instrument
 from .._showcalc.parse import get_node_source
 from .._showcalc.render import as_assignment
 from .._uncertainty import _infer
+from .._uncertainty._core import correlating as _correlating
 from .._uncertainty._core import following as _following
 from .. import styles as _styles
 from .._tensors import _index, _matrix
@@ -154,6 +155,8 @@ class Calculations:
         show: str | None = None,
         shown: dict[str, str] | None = None,
         uncertainty: str | bool | None = None,
+        correlations: str | None = None,
+        digit_style: str | None = None,
         **kwargs: Any,
     ) -> None:
         """
@@ -167,6 +170,17 @@ class Calculations:
             the words don't say, is as the settings say. The cell magic's
             ``--uncertainty`` and ``--no-uncertainty``. A line's
             ``#[uncertainty=...]`` says otherwise for that line
+        :param correlations: what a correlation's own uncertainty adds to
+            the cell's: ``"separate"`` (a second ±), ``"combined"`` (in one
+            ± with the rest) or ``"off"``; ``None`` is as the
+            ``uncertainty.correlations`` setting says. The cell magic's
+            ``--correlations``; a line's ``#[correlations=...]`` says
+            otherwise for that line
+        :param digit_style: how the cell's uncertain digits and ± are
+            styled, one of :data:`kilojoule.styles.DIGIT_STYLES` with any
+            colors after it; ``None`` is as the ``display.digit_style``
+            setting says. The cell magic's ``--digit-style``; a line's
+            ``#[digit_style=...]`` says otherwise for that line
         :param shown: what the cell shows of a stage, in words, in place of
             what `show` or the settings say of it: ``{"symbolic": "steps",
             "numeric": "factors", "result": "show"}``, each or ``"hide"``.
@@ -249,7 +263,12 @@ class Calculations:
                                 + (f" ({', '.join(choices)})" if choices else "") + f"; not {stage!r}: {choice!r}")
             self._words[stage] = choice
         self._uncertainty_form = level = None
+        if correlations is not None and correlations not in _rubric_markers.CORRELATION_CHOICES:
+            raise TypeError("correlations takes 'separate', 'combined' or 'off', "
+                            f"not {correlations!r}")
+        self._correlations = correlations
         try:
+            self._digit_style = None if digit_style is None else _styles.digit_style(digit_style)
             if show is not None:
                 self._letters = _rubric_markers.parse_show(show)
             if uncertainty is not None:
@@ -300,7 +319,7 @@ class Calculations:
         token = _in_calculations.set(True)
         lines = _infer.cell_lines.set(self.input_lines)  # where a typed number's digits are read
         try:
-            with debug_logging(verbose), _following(level):
+            with debug_logging(verbose), _following(level), _correlating(correlations):
                 self.process_body()
         finally:
             _infer.cell_lines.reset(lines)
@@ -656,7 +675,8 @@ class Calculations:
             self._add_markdown(f"**Not used by the solver:** {rel.reference()}: {rel.problem}.")
         try:
             # the line that completes the equations says how far their solution's uncertainty is followed
-            with _following(options.uncertainty_level if options is not None else None):
+            with (_following(options.uncertainty_level if options is not None else None),
+                  _correlating(options.correlations if options is not None else None)):
                 blocks = _solver.solve(registry, self.namespace, self.solve_method, self._cell,
                                        add_column=lambda base, value, index: lenient.add_column(
                                            base, value, f"{base}[{index!r}] (solved)", index))
@@ -1325,6 +1345,7 @@ class Calculations:
         with self._written_as(options), _following(options.uncertainty_level if options is not None else None):
             return self._process_node(node, options)
 
+    @contextlib.contextmanager
     def _written_as(self, options):
         """A ``with`` that writes values as a statement with display
         `options` shows them"""
@@ -1337,7 +1358,12 @@ class Calculations:
             said or self._letters is not None or "uncertainty" in self._words) else None
         if form is not None and not said and not uncertainty and uncertainty is not None:
             uncertainty = ("result",)  # uncertainty=relative on a line that shows no ± shows its result's
-        return shown_as(uncertainty, form or self._uncertainty_form, options.sigfigs if options is not None else None)
+        figures = correlations = digits = None
+        if options is not None:
+            figures, correlations, digits = options.sigfigs, options.correlations, options.digit_style
+        with (shown_as(uncertainty, form or self._uncertainty_form, figures),
+              _correlating(correlations or self._correlations), _styles.digits_as(digits or self._digit_style)):
+            yield
 
     def _process_node(self, node, options=None):
         """Process a single top-level statement, adding its output to

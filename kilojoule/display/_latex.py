@@ -358,18 +358,21 @@ def shown_as(uncertainty: str | None = None, form: str | None = None,
     :param form: ``"absolute"`` or ``"relative"``
     :param figures: a number of significant figures, or ``"auto"``
     """
-    names = ("uncertainty", "uncertainty_form", "auto_figures", "significant_figures")
-    saved = {name: getattr(_package, name) for name in names}
+    said = {}
+    if uncertainty is not None:
+        said["uncertainty"] = uncertainty
+    elif form is not None and not uncertainty_shown():
+        said["uncertainty"] = ("result",)
+    if form is not None:
+        said["uncertainty_form"] = form
+    if figures is not None:
+        said["auto_figures"] = figures == "auto"
+        said["significant_figures"] = _package.EXACT_FIGURES if figures == "auto" else figures
+    # (only these are put back: a line can change a setting that nothing here says otherwise of)
+    saved = {name: getattr(_package, name) for name in said}
     try:
-        if uncertainty is not None:
-            _package.uncertainty = uncertainty
-        elif form is not None and not uncertainty_shown():
-            _package.uncertainty = ("result",)
-        if form is not None:
-            _package.uncertainty_form = form
-        if figures is not None:
-            _package.auto_figures = figures == "auto"
-            _package.significant_figures = _package.EXACT_FIGURES if figures == "auto" else figures
+        for name, value in said.items():
+            setattr(_package, name, value)
         yield
     finally:
         for name, value in saved.items():

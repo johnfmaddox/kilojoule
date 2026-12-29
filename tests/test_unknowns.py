@@ -13,6 +13,9 @@ from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity, ureg
 
+# (tests/test_digit_style.py has the tests of the digits' colors)
+pytestmark = pytest.mark.usefixtures("plain_digits")
+
 
 @pytest.fixture(autouse=True)
 def _fresh():
@@ -489,7 +492,7 @@ def test_a_known_value_for_an_element_of_an_undefined_name_adds_a_column():
     assert column[3] == Quantity(4.18, "kJ/kg/K") and column.units == ureg.kJ / ureg.kg / ureg.K
     assert namespace["q"] == Quantity(8.36, "kJ/kg/K")
     output = calc.cell_output
-    assert "**New columns**" in output and "**Unknowns**" not in output and "\\color" not in output
+    assert "**New columns**" in output and "**Unknowns**" not in output and r"\bullet" not in output  # nothing in it is marked unknown
     assert "`cp` wasn't defined, so line 2 adds a column" in output and "from its value" in output
     # what plain Python needs instead
     assert "`cp = states.add_property('cp', units='kJ/K/kg')`" in output

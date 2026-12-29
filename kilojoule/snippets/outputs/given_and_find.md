@@ -13,7 +13,7 @@
 \end{align}
 
 \begin{align}
-  A_{s} &=  0.5\ \mathrm{m}^{2} 
+  A_{s} &=  0{\color{gray}{.5}}\ \mathrm{m}^{2} 
 \end{align}
 
 ### Find

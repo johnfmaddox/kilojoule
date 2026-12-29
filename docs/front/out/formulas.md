@@ -1,17 +1,17 @@
 \begin{align*}
   Re_{D} &=  \frac{  V  \cdot  D  }{ \underset{ \mathrm{air} }{ \mathrm{kinematic\ viscosity} }\left( T = T_{f}, p = p_{\mathrm{atm}} \right) } \\
     &= \frac{ 6\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  25\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) }{ \underset{ \mathrm{air} }{ \nu }\left( T = 60\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) }\\
-    &= 7.9\times 10^{3}
+    &= 7{\color{gray}{.91}}\times 10^{3}
 \end{align*}
 
 \begin{align*}
-  Pr &=  \underset{ \mathrm{air} }{ \mathrm{prandtl\ number} }\left( T = T_{f}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{air} }{ Pr }\left( T = 60\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 0.70
+  Pr &=  \underset{ \mathrm{air} }{ \mathrm{prandtl\ number} }\left( T = T_{f}, p = p_{\mathrm{atm}} \right)  = \underset{ \mathrm{air} }{ Pr }\left( T = 60\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) = 0.7{\color{gray}{03}}
 \end{align*}
 
 \begin{align*}
   Nu_{D} &=  0.3 +  \frac{   0.62  \cdot  {Re_{D}}^{\frac{ 1 }{ 2 }}   \cdot  {Pr}^{\frac{ 1 }{ 3 }}  }{ {\left(1 + {\left(\frac{ 0.4 }{ Pr }\right)}^{\frac{ 2 }{ 3 }}\right)}^{\frac{ 1 }{ 4 }} }  \cdot  {\left(1 + {\left(\frac{ Re_{D} }{ 282000 }\right)}^{\frac{ 5 }{ 8 }}\right)}^{\frac{ 4 }{ 5 }}  \\
-    &= 0.3 +  \frac{   0.62  \cdot  {\left(7.9\times 10^{3} \right)}^{\frac{ 1 }{ 2 }}   \cdot  {0.70}^{\frac{ 1 }{ 3 }}  }{ {\left(1 + {\left(\frac{ 0.4 }{ 0.70 }\right)}^{\frac{ 2 }{ 3 }}\right)}^{\frac{ 1 }{ 4 }} }  \cdot  {\left(1 + {\left(\frac{ 7.9\times 10^{3} }{ 282000 }\right)}^{\frac{ 5 }{ 8 }}\right)}^{\frac{ 4 }{ 5 }} \\
-    &= 47
+    &= 0.3 +  \frac{   0.62  \cdot  {\left(7{\color{gray}{.91}}\times 10^{3} \right)}^{\frac{ 1 }{ 2 }}   \cdot  {0.7{\color{gray}{03}}}^{\frac{ 1 }{ 3 }}  }{ {\left(1 + {\left(\frac{ 0.4 }{ 0.7{\color{gray}{03}} }\right)}^{\frac{ 2 }{ 3 }}\right)}^{\frac{ 1 }{ 4 }} }  \cdot  {\left(1 + {\left(\frac{ 7{\color{gray}{.91}}\times 10^{3} }{ 282000 }\right)}^{\frac{ 5 }{ 8 }}\right)}^{\frac{ 4 }{ 5 }} \\
+    &= 4{\color{gray}{7.0}}
 \end{align*}
 
 Churchill–Bernstein, from Churchill and Bernstein (1977). Properties at the film temperature, T\_f = (T\_s + T\_inf)/2. Uncertainty: ±10 %.

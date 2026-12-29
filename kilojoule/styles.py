@@ -38,15 +38,23 @@
     - ``emphasis``: a line marked ``#[emph]``, or ``Equation(...,
       emph=True)``: what ``#[box]`` would box (double underlined)
     - ``uncertainty``: the ± and what follows it, where a value is shown
-      with its uncertainty (gray and small, so the value is what's read
-      first); ``Style()`` sets it as the value is set
+      with its uncertainty
     - ``correlation_uncertainty``: the same for a correlation's own
-      uncertainty, where it's a second ± (gray and small)
+      uncertainty, where it's a second ±
     - ``uncertain_digits``: a value's digits from the first one its
-      uncertainty reaches, ``.61`` of 109.61 ± 0.22 (no style)
+      uncertainty reaches, ``.61`` of 109.61 ± 0.22
     - ``correlation_digits``: the digits ahead of those that only a
       correlation's own uncertainty reaches, the ``09`` of
-      109.61 ± 0.22 ± 27 (no style)
+      109.61 ± 0.22 ± 27
+
+    These last four are styled together, by the digit style
+    (:data:`DIGIT_STYLES`) that ``params["display.digit_style"]`` names:
+    as kiloJoule comes, ``"matched"``, each ± and the digits it reaches in
+    one color, gray for the inputs' and orange for a correlation's. A
+    cell's ``--digit-style`` and a line's ``#[digit_style=...]`` say
+    otherwise for that cell or line. ``styles.uncertainty`` and the other
+    three are ``"auto"``, as the digit style has them; a style given to one
+    of them is used in place of the digit style's, for that role alone.
 
     What has no value yet is gray, with a small mark raised ahead of
     it, where an exponent would sit on the other side: a line
@@ -83,13 +91,15 @@
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import difflib
 import re
 from dataclasses import dataclass
-from typing import Callable, Optional
+from typing import Callable, Iterator, Optional
 
 __all__ = ["Style", "ROLES", "COLORS", "ORANGE", "BLUE", "SHADES", "DECORATIONS", "MARKS", "MARK_POSITIONS", "SIZES",
-           "RESOLVED", "style", "apply", "applied", "row", "for_latex"]
+           "RESOLVED", "DIGIT_STYLES", "style", "apply", "applied", "row", "for_latex"]
 
 #: the roles a style can be set for, and what each highlights
 ROLES = {
@@ -365,11 +375,91 @@ DEFAULTS = {
     "optimized": Style(),
     "result": Style(),
     "emphasis": Style(decoration="double underline"),
-    "uncertainty": Style(color="gray", size="small"),
-    "correlation_uncertainty": Style(color="gray", size="small"),
-    "uncertain_digits": Style(),
-    "correlation_digits": Style(),
+    "uncertainty": "auto",
+    "correlation_uncertainty": "auto",
+    "uncertain_digits": "auto",
+    "correlation_digits": "auto",
 }
+
+#: the orange of a correlation's digits and ±, darker than the marks'
+#: :data:`ORANGE` so that small text in it reads on white
+DEEP_ORANGE = "#CC5F14"
+#: the roles a digit style styles
+DIGIT_ROLES = ("uncertainty", "correlation_uncertainty", "uncertain_digits", "correlation_digits")
+#: digit style: what it does, for ``display.digit_style``,
+#: ``--digit-style`` and ``#[digit_style=...]``
+DIGIT_STYLES = {
+    "matched": "each ± and the digits it reaches in one color",
+    "correlation": "a correlation's ± and the digits only it reaches in color, and the inputs' ± gray",
+    "plus-minus": "each ± in its color, and the digits plain",
+    "fade": "the digits lighter the less certain they are, and each ± gray",
+    "underline": "the digits only a correlation's ± reaches underlined, and each ± gray",
+    "plain": "the digits plain, and each ± gray",
+}
+#: digit style: (its color for the inputs' part, for a correlation's),
+#: where it isn't gray for both
+_DIGIT_COLORS = {
+    "matched": ("gray", DEEP_ORANGE),
+    "correlation": ("gray", DEEP_ORANGE),
+    "plus-minus": ("gray", DEEP_ORANGE),
+    "fade": ("#A6A6A6", "#6E6E6E"),
+}
+_digit_style = contextvars.ContextVar("kilojoule_digit_style", default=None)
+
+
+def digit_style(text: str) -> str:
+    """`text`, if it's a digit style as ``display.digit_style`` takes it:
+    one of :data:`DIGIT_STYLES`, or one and its colors after commas, the
+    inputs' then a correlation's (``"matched,blue,#CC5F14"``)
+
+    :raises ValueError: if it isn't
+    """
+    if not isinstance(text, str):
+        raise ValueError(f"must be a digit style, such as 'matched' or 'matched,gray,orange', not {text!r}")
+    name, *colors = (word.strip() for word in text.split(","))
+    name = name.lower()
+    if name not in DIGIT_STYLES:
+        raise ValueError(_not_one_of("digit style", name, tuple(DIGIT_STYLES)))
+    if len(colors) > 2:
+        raise ValueError(f"{text!r} has more than two colors: a digit style takes the inputs', then a correlation's, "
+                         "as in 'matched,gray,orange'")
+    for color in colors:
+        if not _is_color(color):
+            raise ValueError(_not_one_of("color", color, COLORS) + " Or give any color as '#RRGGBB'.")
+    return ",".join((name, *colors))
+
+
+def _digit_role(text, role):
+    """The style of `role` in the digit style `text`"""
+    name, *given = text.split(",")
+    inputs, correlation = (*given, *_DIGIT_COLORS.get(name, ("gray", "gray"))[len(given):])
+    color = correlation if role.startswith("correlation") else inputs
+    if role in ("uncertainty", "correlation_uncertainty"):
+        return Style(color="gray" if name == "fade" else color, size="small")
+    if name in ("matched", "fade") or (name == "correlation" and role == "correlation_digits"):
+        return Style(color=color)
+    if name == "underline" and role == "correlation_digits":
+        return Style(decoration="underline")
+    return Style()
+
+
+@contextlib.contextmanager
+def digits_as(text: str | None) -> Iterator[None]:
+    """Style the digits and the ± of the values written inside a ``with``
+    as a cell's ``--digit-style`` or a line's ``#[digit_style=...]`` says,
+    whatever the settings
+
+    :param text: a digit style (:func:`digit_style`), or ``None`` to leave
+        things as they are
+    """
+    if text is None:
+        yield
+        return
+    token = _digit_style.set(digit_style(text))
+    try:
+        yield
+    finally:
+        _digit_style.reset(token)
 
 #: what ``params["styles.mark_resolved"]`` gives a value that was found,
 #: where its role has no style of its own: a check for what the solver
@@ -384,10 +474,17 @@ RESOLVED = {
 def style(role: str) -> Style:
     """The style of `role` now: ``params["styles.<role>"]``, or for a
     value that was found and has no style there, its mark in
-    :data:`RESOLVED` when ``params["styles.mark_resolved"]`` is on"""
+    :data:`RESOLVED` when ``params["styles.mark_resolved"]`` is on. A role
+    of an uncertain value's (:data:`DIGIT_ROLES`) is as the line's or the
+    cell's digit style has it, else as its own setting does, else as
+    ``params["display.digit_style"]`` does"""
     from ._params import params
 
+    if role in DIGIT_ROLES and (asked := _digit_style.get()) is not None:
+        return _digit_role(asked, role)
     found = params[f"styles.{role}"]
+    if found == "auto":
+        return _digit_role(params["display.digit_style"], role)
     if not found and role in RESOLVED and params["styles.mark_resolved"]:
         return RESOLVED[role]
     return found

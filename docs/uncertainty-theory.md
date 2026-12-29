@@ -127,7 +127,7 @@ Two values share a cause only when one was calculated from the other, or both fr
 
 An array made from a list of numbers has an independent cause for each element. kiloJoule stores this as one array of changes with, for each element of a calculated array, the index of the element it depends on, so that `x[1:] - x[:-1]` knows which elements its neighbors share. A cause that all elements depend on (a scalar multiplied into the array) is stored as an array of signed changes, one for each element.
 
-Two limits keep this small. When a vector or a matrix is put together from more than 300 separately uncertain values, their causes are replaced by one array of independent element causes, and what those elements shared with the original values is no longer known. A cause's net change smaller than $10^{-12}$ of the terms it's the sum of is taken as rounding and dropped, so that `(x + y) - x` has none of the uncertainty of `x`.
+Two limits keep this small. When a vector or a matrix is put together from more than 300 separately uncertain values, their causes are replaced by one array of independent element causes, and what those elements shared with the original values is no longer known. A cause's net change smaller than $10^{-9}$ of the terms it's the sum of is taken as rounding and dropped, so that `(x + y) - x` has none of the uncertainty of `x`.
 
 ## 3. Where an input's uncertainty comes from
 
@@ -223,7 +223,7 @@ $$
 \delta_l (A B) = (\delta_l A) B + A (\delta_l B) \tag{8}
 $$
 
-which is the product rule with the sums over rows and columns kept. The same holds for a sum over repeated indices in index notation and for a trace, and kiloJoule evaluates each by applying the operation itself to the arrays of signed changes. A term that cancels to less than $10^{-12}$ of the sum of the absolute values of its terms is set to zero.
+which is the product rule with the sums over rows and columns kept. The same holds for a sum over repeated indices in index notation and for a trace, and kiloJoule evaluates each by applying the operation itself to the arrays of signed changes. A term that cancels to less than $10^{-9}$ of the sum of the absolute values of its terms is set to zero.
 
 For arrays whose elements are independent causes, Equation (8) would need a term for each element. Those go by perturbation instead ([Section 5](#5-sequential-perturbation)), an evaluation for each element.
 

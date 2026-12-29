@@ -39,7 +39,7 @@ h_2s = water.specific_enthalpy(pressure=p_2, specific_entropy=s_1)
 Wdot_t = (eta_t*mdot*(h_1 - h_2s)).to("MW")
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/turbine.png" width="708" alt="What the cell shows: the enthalpy and entropy of water at 400 °C and 3 MPa, the enthalpy after an ideal expansion to 10 kPa, and the turbine's power as an equation, then with its numbers and a conversion factor, then its result, 10.59 MW">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/turbine.png" width="708" alt="What the cell shows: the enthalpy and entropy of water at 400 °C and 3 MPa, the enthalpy after an ideal expansion to 10 kPa, and the turbine's power as an equation, then with its numbers and a conversion factor, then its result, 10.594 MW, its last two digits gray">
 
 The cell is the solution. Nothing is typed twice, so the numbers on the page are the numbers that were calculated: change a value, run the notebook again, and the write-up follows.
 
@@ -49,7 +49,7 @@ A calculation that someone else has to check, grade or build on needs more than 
 
 - **Every step shows its work.** The equation in symbols, then the numbers that went into it with their units, then the result: the layout a hand calculation is taught in and a reviewer expects.
 - **Units are checked.** Every number has its units, a conversion is shown as the factor it is, and units that don't agree stop the calculation on the line with the mistake.
-- **Digits mean something.** Each value carries its uncertainty, so a result is shown to the figures that are known and no further, and it can say where its uncertainty comes from.
+- **Digits mean something.** Each value carries its uncertainty, so a result is shown to the figures that mean something, with the uncertain ones in gray, and it can say where its uncertainty comes from.
 - **Every value has a source.** Properties and formulas come from published references, and the notebook lists the ones it used.
 - **Formulas stay in their range.** A correlation used outside the conditions it was fitted for gives a warning, and so does a property outside what its data covers.
 - **Results are checked.** The solver tests its answer against your equations. Where it solves them numerically, it shows each one with the numbers in and both sides agreeing, and an equation that should hold and doesn't shows the difference.
@@ -59,7 +59,7 @@ A calculation that someone else has to check, grade or build on needs more than 
 
 A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in. At the end it says how well the answer is known, and where its numbers came from.
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/walkthroughs/cooling-a-plate.gif" alt="An animation in eight steps. The solving cell starts as Newton's law of cooling with the heat transfer coefficient unknown. Then the Nusselt number's definition, a correlation for a flat plate, the Reynolds number and the air's properties are added above it, each step marking what is still unknown. At the fifth step everything is known, the coefficient is solved for, and the heat rate is 2.3 × 10² W. The last steps check the choice of correlation, show the heat rate's uncertainty, (2.3 ± 0.1) × 10² W, and list the sources of the correlation, the air's properties and the software.">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/walkthroughs/cooling-a-plate.gif" alt="An animation in eight steps. The solving cell starts as Newton's law of cooling with the heat transfer coefficient unknown. Then the Nusselt number's definition, a correlation for a flat plate, the Reynolds number and the air's properties are added above it, each step marking what is still unknown. At the fifth step everything is known, the coefficient is solved for, and the heat rate is 235 W. The last steps check the choice of correlation, show the heat rate's uncertainty, 235 ± 10 W, and list the sources of the correlation, the air's properties and the software.">
 
 The [documentation](https://kilojoule.readthedocs.io/en/latest/#watch-a-solution-develop) has this one to step through at your own pace.
 
@@ -108,11 +108,11 @@ Pr = air.prandtl_number(temperature=T_f, pressure=p_atm)
 Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/formulas.png" width="770" alt="What the cell shows: the Reynolds number, 7.9 × 10³, and the Prandtl number of air from its properties, then the Churchill-Bernstein correlation as an equation, with its numbers, and its result, a Nusselt number of 47, with a line naming Churchill and Bernstein (1977)">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/formulas.png" width="770" alt="What the cell shows: the Reynolds number, 7.91 × 10³, and the Prandtl number of air from its properties, then the Churchill-Bernstein correlation as an equation, with its numbers, and its result, a Nusselt number of 47.0, with a line naming Churchill and Bernstein (1977)">
 
 ### Carries the uncertainty
 
-The digits you type say how well you know a number, or you state the uncertainty, and a property comes with the uncertainty its source reports. Every calculation carries those through, so each result is shown to its last certain digit. `--uncertainty result` shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
+The digits you type say how well you know a number, or you state the uncertainty, and a property comes with the uncertainty its source reports. Every calculation carries those through, so each result stops at its second uncertain digit, and the uncertain ones are gray. `--uncertainty result` shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
 
 ```python
 steel = kj.solid.Properties("stainless steel 304")
@@ -127,7 +127,7 @@ k = steel.thermal_conductivity(temperature=T_i)
 q_flux = (k*(T_i - T_o)/L).to("kW/m^2")
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/uncertainty.png" width="588" alt="What the cell shows: the wall's thickness, 3.00 ± 0.05 mm, the two temperatures, 85.0 ± 0.1 °C and 82.5 ± 0.1 °C, the thermal conductivity of the steel from its properties, 16.3 ± 0.7 W/(K·m), and the heat flux as an equation, with its numbers and a conversion factor, and its result, 14 ± 1 kW/m²">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/uncertainty.png" width="588" alt="What the cell shows: the wall's thickness, 3.00 ± 0.05 mm, the two temperatures, 85.0 ± 0.1 °C and 82.5 ± 0.1 °C, the thermal conductivity of the steel from its properties, 16.33 ± 0.65 W/(K·m), and the heat flux as an equation, with its numbers and a conversion factor, and its result, 13.61 ± 0.97 kW/m², the digits each uncertainty reaches in gray">
 
 A result can say what its uncertainty comes from:
 

@@ -77,15 +77,15 @@ m = Quantity(1.2, "kg/m^3")*A*Quantity(3, "m")
 >
 > $$
 > \begin{aligned}
->   A &=   0.4\ \mathrm{m}  \cdot  0.25\ \mathrm{m}   = 0.100\ \mathrm{m}^{2} 
+>   A &=   0{\color{gray}{.4}}\ \mathrm{m}  \cdot  0.2{\color{gray}{5}}\ \mathrm{m}   = 0.1{\color{gray}{00}}\ \mathrm{m}^{2} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   m &=    1.2\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  A   \cdot  3\ \mathrm{m}  \\
->     &=   1.2\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  0.100\ \mathrm{m}^{2}   \cdot  3\ \mathrm{m} \\
->     &= 0.360\ \mathrm{kg}
+>   m &=    1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  A   \cdot  3\ \mathrm{m}  \\
+>     &=   1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  0.1{\color{gray}{00}}\ \mathrm{m}^{2}   \cdot  3\ \mathrm{m} \\
+>     &= 0.3{\color{gray}{60}}\ \mathrm{kg}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -119,8 +119,8 @@ r_p = ln(Quantity(800, "kPa")/Quantity(100, "kPa"))
 > $$
 > \begin{aligned}
 >   D &=  \sqrt{\frac{  4  \cdot  A  }{ \pi }} \\
->     &= \sqrt{\frac{  4  \cdot  0.100\ \mathrm{m}^{2}  }{  3.1416  }}\\
->     &= 0.357\ \mathrm{m}
+>     &= \sqrt{\frac{  4  \cdot  0.1{\color{gray}{00}}\ \mathrm{m}^{2}  }{  3.1416  }}\\
+>     &= 0.3{\color{gray}{57}}\ \mathrm{m}
 > \end{aligned}
 > $$
 >
@@ -148,22 +148,22 @@ eta = (Quantity(3.2, "kW")/Quantity(4.1, "kW")).to("percent")
 > $$
 > \begin{aligned}
 >   \mathrm{Vel} &=  \frac{ \dot{V} }{ A } \\
->     &= \frac{ 12\ \frac{\mathrm{ft}^{3}}{\mathrm{min}} }{ 0.100\ \mathrm{m}^{2} } \cdot \left( \frac{ 1\ \mathrm{m}/\mathrm{s} }{ 2118.88\ \mathrm{ft}^{3}/\left(\mathrm{m}^{2} \cdot \mathrm{min}\right) } \right)\\
->     &= 0.057\ \frac{\mathrm{m}}{\mathrm{s}}
+>     &= \frac{ 12\ \frac{\mathrm{ft}^{3}}{\mathrm{min}} }{ 0.1{\color{gray}{00}}\ \mathrm{m}^{2} } \cdot \left( \frac{ 1\ \mathrm{m}/\mathrm{s} }{ 2118.88\ \mathrm{ft}^{3}/\left(\mathrm{m}^{2} \cdot \mathrm{min}\right) } \right)\\
+>     &= 0.0{\color{gray}{57}}\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   A_{\mathrm{cm}} &=  A  = 0.100\ \mathrm{m}^{2} \cdot \left( \frac{ 10000\ \mathrm{cm}^{2} }{ 1\ \mathrm{m}^{2} } \right) = 1.00\times 10^{3}\ \mathrm{cm}^{2}
+>   A_{\mathrm{cm}} &=  A  = 0.1{\color{gray}{00}}\ \mathrm{m}^{2} \cdot \left( \frac{ 10000\ \mathrm{cm}^{2} }{ 1\ \mathrm{m}^{2} } \right) = 1{\color{gray}{.00}}\times 10^{3}\ \mathrm{cm}^{2}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \eta &=  \frac{ 3.2\ \mathrm{kW} }{ 4.1\ \mathrm{kW} } \\
->     &= \frac{ 3.2\ \mathrm{kW} }{ 4.1\ \mathrm{kW} } \cdot \left( \frac{ 100\ \verb!%! }{ 1 } \right)\\
->     &= 78.0\ \verb!%!
+>   \eta &=  \frac{ 3{\color{gray}{.2}}\ \mathrm{kW} }{ 4{\color{gray}{.1}}\ \mathrm{kW} } \\
+>     &= \frac{ 3{\color{gray}{.2}}\ \mathrm{kW} }{ 4{\color{gray}{.1}}\ \mathrm{kW} } \cdot \left( \frac{ 100\ \verb!%! }{ 1 } \right)\\
+>     &= 7{\color{gray}{8.0}}\ \verb!%!
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -210,8 +210,8 @@ T_ratio = T_2.to("K")/T_1.to("K")
 > $$
 > \begin{aligned}
 >   q &=   c_{p}  \cdot  \left(  T_{2} - T_{1}  \right)  \\
->     &=  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}  \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 155.77\ \frac{\mathrm{kJ}}{\mathrm{kg}}
+>     &=  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}  \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 155{\color{gray}{.77}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}
 > \end{aligned}
 > $$
 >
@@ -281,13 +281,13 @@ F_x = Quantity(200, "N")*cos(theta)
 >
 > $$
 > \begin{aligned}
->   x &=  \frac{ 1.2\ \mathrm{kg} }{ 4.8\ \mathrm{kg} }  = 0.250 
+>   x &=  \frac{ 1{\color{gray}{.2}}\ \mathrm{kg} }{ 4{\color{gray}{.8}}\ \mathrm{kg} }  = 0.2{\color{gray}{50}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   x_{\mathrm{percent}} &=  x  = 0.250 \cdot \left( \frac{ 100\ \verb!%! }{ 1 } \right) = 25.0\ \verb!%!
+>   x_{\mathrm{percent}} &=  x  = 0.2{\color{gray}{50}} \cdot \left( \frac{ 100\ \verb!%! }{ 1 } \right) = 2{\color{gray}{5.0}}\ \verb!%!
 > \end{aligned}
 > $$
 >

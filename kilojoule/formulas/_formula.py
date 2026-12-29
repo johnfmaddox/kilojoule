@@ -1691,7 +1691,7 @@ class Formula:
         """
         from .._showcalc import calculus
 
-        if _package.correlations == "off":
+        if _uncertainty.correlations() == "off":
             return {}
         values, options = self._split(given, target)
         values.pop(of, None)

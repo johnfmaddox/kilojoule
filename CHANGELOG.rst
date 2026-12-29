@@ -55,8 +55,11 @@ hand or in results:
   calibration, given or fitted to data, whose offset and scale are shared
   by every reading. A correlation of the formula library adds the
   scatter its source states, shown as a ± of its own, or says that none
-  was found (``uncertainty.correlations``). The digits each ± reaches can
-  be colored (``styles.uncertain_digits``, ``styles.correlation_digits``). ``uncertainty.typed = "GUM"`` gives a typed number
+  was found (``uncertainty.correlations``, ``--correlations``,
+  ``#[correlations=combined]``). The digits an uncertainty reaches are
+  gray, and those only a correlation's reaches orange, as each ± is;
+  ``display.digit_style``, ``--digit-style`` and ``#[digit_style=plain]``
+  choose another look. ``uncertainty.typed = "GUM"`` gives a typed number
   the standard uncertainty of a rounded one, 0.29 of its last digit.
 - Matrices and vectors with units, index notation, and gradient,
   divergence, curl and Laplacian (docs/matrices.md).

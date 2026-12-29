@@ -45,8 +45,9 @@ logger = logging.getLogger(__name__)
 #: the attribute of a quantity that holds its Spread; absent for an exact value
 ATTRIBUTE = "_spread"
 
-#: below this part of the terms it's the sum of, a term is rounding: (x + y) - x has none of x's
-_ROUNDING = 1e-12
+#: below this part of the terms it's the sum of, a term is rounding: (x + y) - x has none of x's. A term
+#: found by moving a value a little and solving again is good to about 1e-11, so this is above that
+_ROUNDING = 1e-9
 
 #: an array function is evaluated once for each value with an uncertainty of its own, up to this many;
 #: past it, so many times with all of them raised or lowered at random
@@ -60,6 +61,7 @@ _untracked = contextvars.ContextVar("kilojoule_untracked", default=False)
 #: what a cell or a line says of following uncertainties, over the settings: ``(track, slow)``,
 #: each ``None`` where it says nothing
 _asked = contextvars.ContextVar("kilojoule_uncertainty_asked", default=(None, None))
+_correlations = contextvars.ContextVar("kilojoule_correlations", default=None)
 _perturbing = contextvars.ContextVar("kilojoule_perturbing", default=False)
 _numbers = itertools.count(1)
 
@@ -101,6 +103,32 @@ def following(level: str | None) -> Iterator[None]:
         yield
     finally:
         _asked.reset(token)
+
+
+def correlations() -> str:
+    """What a correlation adds to an uncertainty now, one of
+    :data:`~kilojoule._uncertainty.CORRELATIONS`"""
+    asked = _correlations.get()
+    return _package.correlations if asked is None else asked
+
+
+@contextlib.contextmanager
+def correlating(choice: str | None) -> Iterator[None]:
+    """Take correlations' own uncertainty inside a ``with`` as a cell's
+    ``--correlations`` or a line's ``#[correlations=...]`` says, whatever
+    the settings
+
+    :param choice: one of :data:`~kilojoule._uncertainty.CORRELATIONS`, or
+        ``None`` to leave things as they are
+    """
+    if choice is None:
+        yield
+        return
+    token = _correlations.set(choice)
+    try:
+        yield
+    finally:
+        _correlations.reset(token)
 
 
 @contextlib.contextmanager
@@ -455,7 +483,7 @@ def separate_parts(spread: Spread) -> tuple[Any, Any] | None:
     of everything else, where the two are written apart
     (``uncertainty.correlations``); ``None`` where they aren't, or there's
     none of a correlation"""
-    if _package.correlations != "separate" or not any(
+    if correlations() != "separate" or not any(
             cause.kind == "correlation" for cause in (*spread.shared, *(entry[0] for entry in spread.own))):
         return None
     return spread.parts("correlation")

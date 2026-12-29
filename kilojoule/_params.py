@@ -362,6 +362,23 @@ def _style(value):
         raise ParameterError(str(error)) from None
 
 
+@_takes(type=["string", "object"], pattern="^auto$", properties=_style_parts, additionalProperties=False)
+def _digit_role_style(value):
+    """A style, or ``"auto"``: as ``display.digit_style`` has it"""
+    return value if isinstance(value, str) and value == "auto" else _style(value)
+
+
+@_takes(type="string", examples=["matched", "correlation", "plus-minus", "fade", "underline", "plain",
+                                 "matched,gray,orange"])
+def _digit_style(value):
+    from kilojoule.styles import digit_style
+
+    try:
+        return digit_style(value)
+    except ValueError as error:
+        raise ParameterError(str(error)) from None
+
+
 def _default_style(role):
     def default():
         from kilojoule.styles import DEFAULTS
@@ -563,7 +580,7 @@ def _parameters():
             "the uncertainty of a correlation of the formula library, how far its source says it is from "
             "measurements: 'separate' (a second ±, after that of the values put in it, which alone rounds the "
             "value), 'combined' (one ± for both) or 'off' (what a correlation gives is uncertain only as its "
-            "inputs are)",
+            "inputs are); a cell's --correlations and a line's #[correlations=...] say otherwise",
             _attribute("kilojoule._uncertainty", "correlations")),
         "uncertainty.slow": _Parameter(
             True, _boolean,
@@ -593,6 +610,13 @@ def _parameters():
             "what's written under a correlation's uncertainty where it's a ± of its own "
             "(uncertainty.correlations = 'separate'): letters, digits, spaces and . , - ; '' for nothing",
             _attribute("kilojoule.display", "correlation_label")),
+        "display.digit_style": _Parameter(
+            "matched", _digit_style,
+            "how a value's uncertain digits and its ± are styled: 'matched' (each ± and the digits it reaches in "
+            "one color), 'correlation' (a correlation's alone), 'plus-minus' (each ±, not the digits), 'fade', "
+            "'underline' or 'plain'; two colors after it, the inputs' then a correlation's, replace gray and "
+            "orange, as in 'matched,blue,#CC5F14'; a cell's --digit-style and a line's #[digit_style=...] say "
+            "otherwise"),
         "display.table_significant_figures": _Parameter(
             4, _int_between(1, 15),
             "significant figures of the smallest value in each column of a states table",
@@ -764,8 +788,11 @@ def _parameters():
             _attribute("kilojoule._showcalc.optimizer", "max_combinations")),
         # -- styles
         **{
-            f"styles.{role}": _Parameter(_default_style(role), _style, f"how {doc} is highlighted: "
-                                         "a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles)")
+            f"styles.{role}": _Parameter(
+                _default_style(role), _digit_role_style if role in styles.DIGIT_ROLES else _style,
+                f"how {doc} is highlighted: "
+                "a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles)"
+                + ("; 'auto', as display.digit_style has it" if role in styles.DIGIT_ROLES else ""))
             for role, doc in styles.ROLES.items()
         },
         "styles.mark_resolved": _Parameter(

@@ -20,6 +20,9 @@ from kilojoule._uncertainty import _core, _digits, _infer, _properties, _text
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity, qty
 
+# (tests/test_digit_style.py has the tests of the digits' colors)
+pytestmark = pytest.mark.usefixtures("plain_digits")
+
 
 @pytest.fixture(autouse=True)
 def _defaults():
@@ -401,8 +404,16 @@ def test_the_uncertain_digits_can_have_a_style():
                 r"\begin{pmatrix}1{\color{gray}{.0}} & 2{\color{gray}{.2512}}\end{pmatrix}\ \mathrm{m}")
 
 
+def test_what_solving_leaves_of_a_cancelled_term_isnt_an_uncertainty():
+    # T_2 depends on c_p as it was solved for, and c_p*(T_2 - T_1) doesn't, to about eleven digits
+    namespace = {"T_1": Quantity(300, "K"), "c_p": Quantity(1.005, "kJ/kg/K")}
+    _, namespace = _latex("q = c_p*(T_2 - T_1)\nq == Quantity(50, 'kJ/kg')\nq_again = c_p*(T_2 - T_1)", namespace, solve=True)
+    assert namespace["T_2"].uncertainty.magnitude > 0.04
+    assert namespace["q_again"].is_exact
+
+
 def test_a_table_colors_the_same_digits():
-    kj.setup("thermo", units="kSI", T="K", quiet=True)
+    kj.setup("thermo", units="kSI", T="K", quiet=True, display={"digit_style": "plain"})
     kj.T[1] = Quantity(300.0, "K", exact=True)
     kj.T[2] = Quantity(451.37, "K", uncertainty=3)
     with params.context(display={"significant_figures": 5}):

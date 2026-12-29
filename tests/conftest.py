@@ -43,6 +43,20 @@ def _restore_formula_library():
 
 
 @pytest.fixture
+def plain_digits():
+    """Values written with their digits in one color, so a test of
+    something else reads the number as it's written. It has to run after a
+    fixture that resets the settings: name it in the file's
+    ``pytestmark``."""
+    from kilojoule import params
+
+    before = params["display.digit_style"]
+    params["display.digit_style"] = "plain"
+    yield
+    params["display.digit_style"] = before
+
+
+@pytest.fixture
 def restore_formula_library():
     """A function that puts the formula library back as the built-in
     files give it, for a fixture to call once it has undone a test's

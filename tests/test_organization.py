@@ -11,6 +11,9 @@ import pytest
 from kilojoule.organization import QuantityTable, default_table_caption
 from kilojoule.units import Quantity
 
+# (tests/test_digit_style.py has the tests of the digits' colors)
+pytestmark = pytest.mark.usefixtures("plain_digits")
+
 
 def _table_with_one_value():
     t = QuantityTable()

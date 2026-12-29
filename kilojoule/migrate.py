@@ -253,7 +253,7 @@ def repeat_to_for(source: str) -> Optional[str]:
 MAGIC_LONG_FLAGS = (
     "--comments", "--no-comments", "--progression", "--no-progression", "--verbose", "--not-verbose",
     "--passes", "--strict", "--solve", "--no-solve", "--rubric", "--show", "--symbolic", "--numeric", "--result",
-    "--uncertainty", "--no-uncertainty",
+    "--uncertainty", "--no-uncertainty", "--correlations", "--digit-style",
 )
 #: its short flags, which take no value and can be written together (``-cP``)
 MAGIC_SHORT_FLAGS = "cCpPvV"

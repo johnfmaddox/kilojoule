@@ -28,6 +28,9 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from typing import List, NamedTuple, Optional, Tuple
 
+from .. import styles
+from ..styles import COLORS
+
 #: Letters accepted in a marker's (or ``%%kilojoule --rubric``'s) display
 #: option, in the order the stages appear in a calculation: s = symbolic,
 #: n = numbers substituted, r = result.
@@ -108,6 +111,11 @@ UNCERTAINTY_FORMS = ("absolute", "relative")
 UNCERTAINTY_LEVELS = ("on", "quick", "off")
 # sigfigs=4, sigfigs=auto: the significant figures of the line's values
 _SIGFIGS_RE = re.compile(r"^sigfigs=(?P<count>.*)$", re.I)
+# correlations=combined: what a correlation's own uncertainty adds to the line's
+_CORRELATIONS_RE = re.compile(r"^correlations=(?P<choice>.*)$", re.I)
+CORRELATION_CHOICES = ("separate", "combined", "off")
+# digit_style=matched, digit_style=matched,gray,#CC5F14: how the line's uncertain digits are styled
+_DIGIT_STYLE_RE = re.compile(r"^digit_style=(?P<style>.*)$", re.I)
 # solve=numeric: how the solver solves the equations solved with the line
 #; the same methods as the solver.method setting
 _SOLVE_RE = re.compile(r"^solve=(?P<method>.*)$", re.I)
@@ -138,6 +146,8 @@ def _is_option(token):
         or _UNCERTAINTY_RE.match(low) is not None
         or _WORD_RE.match(low) is not None
         or _SIGFIGS_RE.match(low) is not None
+        or _CORRELATIONS_RE.match(low) is not None
+        or _DIGIT_STYLE_RE.match(low) is not None
         or _SOLVE_RE.match(low) is not None
         or _LABEL_START_RE.match(low) is not None
         or _TEX_START_RE.match(low) is not None
@@ -148,6 +158,9 @@ def _is_option(token):
 _UNCERTAINTY_WORDS = "|".join(("hide", *UNCERTAINTY_PLACES, *UNCERTAINTY_FORMS, *UNCERTAINTY_LEVELS))
 #: ``uncertainty=`` and the words that go with it, separated by commas
 _UNCERTAINTY_LIST_RE = re.compile(rf"uncertainty=[^\s,\[\]]*(?:,(?:{_UNCERTAINTY_WORDS})(?=[\s,\]]))*", re.I)
+#: ``digit_style=`` and the colors that go with it, separated by commas
+_DIGIT_STYLE_LIST_RE = re.compile(
+    rf"digit_style=[^\s,\[\]]*(?:,(?:{'|'.join(COLORS)}|#[^\s,\[\]]*)(?=[\s,\]]))*", re.I)
 
 
 def _ends_token(c):
@@ -197,10 +210,11 @@ def _tokens(text):
         if c == "[":
             return None
         j = i
-        # vary=5,10,15 keeps its commas: they separate its values; so does uncertainty=result,details,
-        # up to a word that isn't one of its own (a comma separates options too)
+        # vary=5,10,15 keeps its commas: they separate its values; so do uncertainty=result,details
+        # and digit_style=matched,gray,orange, up to a word that isn't one of their own (a comma
+        # separates options too)
         vary = text[i : i + 5].lower() == "vary="
-        listed = _UNCERTAINTY_LIST_RE.match(text, i)
+        listed = _UNCERTAINTY_LIST_RE.match(text, i) or _DIGIT_STYLE_LIST_RE.match(text, i)
         while j < n and not (_ends_token(text[j]) and not (
                 text[j] == "," and (vary or (listed is not None and j < listed.end())))):
             if text[j] in _QUOTES and text[i:j].endswith("="):
@@ -281,6 +295,12 @@ class Marker:
     :ivar words: ``symbolic=steps``, ``numeric=factors``, ``result=hide``,
         ``uncertainty=result,details``: what's shown of one stage, by
         keyword (:func:`with_words`)
+    :ivar correlations: ``correlations=combined`` (or ``separate``,
+        ``off``): what a correlation's own uncertainty adds to the line's,
+        or ``None`` for the cell's
+    :ivar digit_style: ``digit_style=plain``: how the line's uncertain
+        digits and ± are styled (:data:`kilojoule.styles.DIGIT_STYLES`), or
+        ``None`` for the cell's
     :ivar passes: ``passes=8`` or ``passes=all``: how many passes of a
         loop are shown, or ``None`` for the cell's
     :ivar label: ``eq:first-law``: the equation's label, which numbers
@@ -337,6 +357,8 @@ class Marker:
     uncertainty_form: Optional[str] = None
     uncertainty_level: Optional[str] = None
     sigfigs: Optional[int | str] = None
+    correlations: Optional[str] = None
+    digit_style: Optional[str] = None
     solve: Optional[str] = None
     tex: dict = field(default_factory=dict)
     note: Optional[str] = None
@@ -359,6 +381,7 @@ class Marker:
             or self.passes is not None or self.factors is not None or self.solve is not None
             or bool(self.words) or self.uncertainty_form is not None or self.sigfigs is not None
             or self.uncertainty_level is not None
+            or self.correlations is not None or self.digit_style is not None
             or self.label is not None or bool(self.tex) or self.note is not None
         )
 
@@ -766,6 +789,24 @@ def _parse(text):
                 marker.sigfigs = int(count)
             else:
                 return None, f"`{tok}` needs a number from 1 to 15 or auto, as in `sigfigs=4`"
+            continue
+        correlations = _CORRELATIONS_RE.match(tok)
+        if correlations:
+            if marker.correlations is not None:
+                return None, f"`{tok}` repeats `correlations=`, which can appear once"
+            choice = correlations.group("choice").lower()
+            if choice not in CORRELATION_CHOICES:
+                return None, f"`{tok}` needs separate, combined or off, as in `correlations=combined`"
+            marker.correlations = choice
+            continue
+        digit_style = _DIGIT_STYLE_RE.match(tok)
+        if digit_style:
+            if marker.digit_style is not None:
+                return None, f"`{tok}` repeats `digit_style=`, which can appear once"
+            try:
+                marker.digit_style = styles.digit_style(digit_style.group("style"))
+            except ValueError as error:
+                return None, f"`{tok}`: {error}"
             continue
         solve = _SOLVE_RE.match(tok)
         if solve:
@@ -1534,6 +1575,12 @@ class DisplayOptions:
     sigfigs: Optional[int | str] = None
     """the significant figures of the statement's values, a number or
     ``auto``, or None for the notebook's setting"""
+    correlations: Optional[str] = None
+    """what a correlation's own uncertainty adds to the statement's:
+    ``separate``, ``combined`` or ``off``, or None for the cell's"""
+    digit_style: Optional[str] = None
+    """how the statement's uncertain digits are styled, or None for the
+    cell's"""
     solve: Optional[str] = None
     """how the solver solves the equations solved with the statement's,
     or None for the cell's method"""
@@ -1702,12 +1749,12 @@ def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
                 old, new = ("on" if v else "off" for v in (current.factors, marker.factors))
                 problems.append((row, f"`factors={new}` replaces `factors={old}` from an earlier marker"))
             current.factors = marker.factors
-        for name in ("uncertainty_form", "uncertainty_level", "sigfigs"):
+        for name in ("uncertainty_form", "uncertainty_level", "sigfigs", "correlations", "digit_style"):
             new = getattr(marker, name)
             if new is not None:
                 old = getattr(current, name)
                 if old is not None and old != new:
-                    option = "sigfigs" if name == "sigfigs" else "uncertainty"
+                    option = "uncertainty" if name.startswith("uncertainty_") else name
                     problems.append((row, f"`{option}={new}` replaces `{option}={old}` from an earlier marker"))
                 setattr(current, name, new)
         if marker.solve is not None:

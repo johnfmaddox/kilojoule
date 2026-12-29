@@ -13,6 +13,9 @@ from kilojoule.organization import Column
 from kilojoule.rubric import _markers
 from kilojoule.units import Quantity
 
+# (tests/test_digit_style.py has the tests of the digits' colors)
+pytestmark = pytest.mark.usefixtures("plain_digits")
+
 UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu "
 
 

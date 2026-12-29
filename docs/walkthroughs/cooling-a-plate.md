@@ -70,7 +70,7 @@ The Reynolds number is 5.6 × 10⁴. Flow along a plate turns turbulent near 5 �
 
 ## Say how well it's known
 
-Every value here has had its uncertainty with it all along: the speed's was measured, a typed number is good to its last digit, and the air's properties have what their sources report. That is why each result stops at the digits it does. A marker above the last line shows it: the plate loses 230 ± 10 W.
+Every value here has had its uncertainty with it all along: the speed's was measured, a typed number is good to its last digit, and the air's properties have what their sources report. That is why each result stops at the digits it does, and why the last ones are gray: they're the uncertain ones. A marker above the last line shows by how much: the plate loses 235 ± 10 W.
 
 ```python above Qdot_conv
 #[uncertainty=result]

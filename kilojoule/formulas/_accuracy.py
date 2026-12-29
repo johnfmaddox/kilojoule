@@ -232,7 +232,7 @@ def parse(entries: Any, kind: str, options: dict, condition: Any, where: str) ->
 
 def following() -> bool:
     """Whether correlations add their uncertainty now"""
-    return _package.correlations != "off" and _core.tracking()
+    return _core.correlations() != "off" and _core.tracking()
 
 
 def chosen(rows: tuple[Accuracy, ...], options: dict, magnitudes: dict) -> list[tuple[int, Any]]:

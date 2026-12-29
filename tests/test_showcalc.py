@@ -14,6 +14,9 @@ from kilojoule._showcalc import CommentBlock, Evaluator, Renderer, Statement, de
 from kilojoule.display import Calculations, Summary
 from kilojoule.units import Quantity, ureg
 
+# (tests/test_digit_style.py has the tests of the digits' colors)
+pytestmark = pytest.mark.usefixtures("plain_digits")
+
 
 def _calc(source, namespace, **kwargs):
     return Calculations(namespace=namespace, input_string=source, **kwargs)

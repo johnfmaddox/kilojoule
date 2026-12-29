@@ -157,7 +157,7 @@ kj.setup("thermo", display={"sig_figs": 4})
 > [!example] Output
 >
 > ```text
-> UnknownParameterError: kiloJoule has no setting 'display.sig_figs'. Did you mean 'display.significant_figures' or 'display.table_significant_figures' or 'display.show'?
+> UnknownParameterError: kiloJoule has no setting 'display.sig_figs'. Did you mean 'display.significant_figures' or 'display.digit_style' or 'display.table_significant_figures'?
 > ```
 <!-- kj:end -->
 
@@ -232,12 +232,13 @@ display(Markdown("\n".join(_rows)))
 | `uncertainty.track` | whether values carry an uncertainty through calculations; off, every value is exact | `True` |
 | `uncertainty.typed` | the uncertainty of a number typed with a decimal point in Quantity(...) and no uncertainty given: 'last digit' (2.5 is ±0.1), 'half digit' (±0.05), 'GUM' (±0.029, the standard uncertainty of a rounded number: a digit over √12) or 'exact' (none); a number typed without a decimal point is always exact | `'last digit'` |
 | `uncertainty.properties` | whether a property value has the uncertainty its source reports, or kiloJoule's estimate where the source gives none | `True` |
-| `uncertainty.correlations` | the uncertainty of a correlation of the formula library, how far its source says it is from measurements: 'separate' (a second ±, after that of the values put in it, which alone rounds the value), 'combined' (one ± for both) or 'off' (what a correlation gives is uncertain only as its inputs are) | `'separate'` |
+| `uncertainty.correlations` | the uncertainty of a correlation of the formula library, how far its source says it is from measurements: 'separate' (a second ±, after that of the values put in it, which alone rounds the value), 'combined' (one ± for both) or 'off' (what a correlation gives is uncertain only as its inputs are); a cell's --correlations and a line's #[correlations=...] say otherwise | `'separate'` |
 | `uncertainty.slow` | whether the uncertainties that take solving again are found: those of a differential equation's solution, and of a function a formula gives; off, those are exact | `True` |
 | `display.significant_figures` | significant figures of values in `%%kilojoule` output and Summary: 'auto' rounds a value with an uncertainty where that is rounded, whether or not the uncertainty is shown, and shows an exact one with 5; a number, 1 to 15, shows every value with that many; a line's #[sigfigs=...] says otherwise | `'auto'` |
 | `display.uncertainty_form` | how an uncertainty is written: 'absolute', (2.50 ± 0.01) m, or 'relative', 2.50 m ± 0.4 %; a temperature in °C or °F and a value of zero are always absolute | `'absolute'` |
 | `display.uncertainty_digits` | significant digits an uncertainty is rounded to, 1 or 2; the value is rounded to the same place (a number as it was typed keeps its digits) | `2` |
 | `display.correlation_label` | what's written under a correlation's uncertainty where it's a ± of its own (uncertainty.correlations = 'separate'): letters, digits, spaces and . , - ; '' for nothing | `'corr'` |
+| `display.digit_style` | how a value's uncertain digits and its ± are styled: 'matched' (each ± and the digits it reaches in one color), 'correlation' (a correlation's alone), 'plus-minus' (each ±, not the digits), 'fade', 'underline' or 'plain'; two colors after it, the inputs' then a correlation's, replace gray and orange, as in 'matched,blue,#CC5F14'; a cell's --digit-style and a line's #[digit_style=...] say otherwise | `'matched'` |
 | `display.table_significant_figures` | significant figures of the smallest value in each column of a states table | `4` |
 | `display.table_max_decimals` | most decimal places in a table column before it switches to scientific notation | `6` |
 | `display.table_caption` | caption above a displayed states table | `'State Properties'` |
@@ -280,10 +281,10 @@ display(Markdown("\n".join(_rows)))
 | `styles.optimized` | how a design variable the optimizer has picked a value for, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |
 | `styles.result` | how a calculation's result (the r stage) is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |
 | `styles.emphasis` | how a line marked #[emph] (or Equation(..., emph=True)): what #[box] would box is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | decoration double underline |
-| `styles.uncertainty` | how the ± and the uncertainty after a value shown with one is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | color gray |
-| `styles.correlation_uncertainty` | how a correlation's own ±, where it's written apart is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | color gray |
-| `styles.uncertain_digits` | how the part of a value from the first digit its uncertainty reaches is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |
-| `styles.correlation_digits` | how the part of a value that only a correlation's own uncertainty reaches is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |
+| `styles.uncertainty` | how the ± and the uncertainty after a value shown with one is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles); 'auto', as display.digit_style has it | `'auto'` |
+| `styles.correlation_uncertainty` | how a correlation's own ±, where it's written apart is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles); 'auto', as display.digit_style has it | `'auto'` |
+| `styles.uncertain_digits` | how the part of a value from the first digit its uncertainty reaches is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles); 'auto', as display.digit_style has it | `'auto'` |
+| `styles.correlation_digits` | how the part of a value that only a correlation's own uncertainty reaches is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles); 'auto', as display.digit_style has it | `'auto'` |
 | `styles.mark_resolved` | whether a value that was found is marked where styles.solved or styles.optimized gives it no style: a check under what the solver found, a filled diamond under what the optimizer picked | `False` |
 <!-- kj:end -->
 

@@ -33,8 +33,8 @@ Qdot = mdot*c_p*(T_2 - T_1)
 > $$
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
->     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 389\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -91,13 +91,13 @@ ratio = T_2.to("K")/T_1.to("K")
 >
 > $$
 > \begin{aligned}
->   h_{1} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ h }\left( T = 25\ \mathrm{{}^{\circ}C}, p = 200\ \mathrm{kPa} \right) = 105.01\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{1} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ h }\left( T = 25\ \mathrm{{}^{\circ}C}, p = 200\ \mathrm{kPa} \right) = 105{\color{gray}{.01}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{MW}} &=  \dot{Q}  = 389\ \frac{\mathrm{kJ}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{MW} }{ 1000\ \mathrm{kJ}/\mathrm{s} } \right) = 0.389\ \mathrm{MW}
+>   \dot{Q}_{\mathrm{MW}} &=  \dot{Q}  = 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{MW} }{ 1000\ \mathrm{kJ}/\mathrm{s} } \right) = 0.3{\color{gray}{89}}\ \mathrm{MW}
 > \end{aligned}
 > $$
 >
@@ -145,8 +145,8 @@ Qdot = mdot*c_p*(T_2 - T_1)
 > $$
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
->     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 389\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -191,7 +191,7 @@ Wdot_c = mdot*c_p*(T_3 - T_1)
 > $$
 > \begin{aligned}
 >   \dot{W}_{c} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{3} - T_{1}  \right)  \\
->     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  T_3 - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  T_3 - 25\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= ??
 > \end{aligned}
 > $$
@@ -224,16 +224,16 @@ for n in [1, 2, 3]:
 >
 > $$
 > \begin{aligned}
->   c_{p,\mathrm{air}} &=  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} 
+>   c_{p,\mathrm{air}} &=  1.0{\color{gray}{2}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \dot{Q}_{n} &=    n  \cdot  \dot{m}   \cdot  c_{p,\mathrm{air}}   \cdot  \left(  T_{2} - T_{1}  \right)  \qquad n \in \left[ 1, 2, 3 \right] \\
->   \dot{Q}_{n} &= 1   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 395\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
->   \dot{Q}_{n} &= 2   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 791\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
->   \dot{Q}_{n} &= 3   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 1186\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>   \dot{Q}_{n} &= 1   \cdot  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.0{\color{gray}{2}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 3{\color{gray}{95}}\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
+>   \dot{Q}_{n} &= 2   \cdot  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.0{\color{gray}{2}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 7{\color{gray}{91}}\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
+>   \dot{Q}_{n} &= 3   \cdot  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.0{\color{gray}{2}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 11{\color{gray}{86}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -256,6 +256,8 @@ Flags go after the magic's name and apply to the whole cell.
 | `--no-uncertainty` | don't calculate uncertainties in this cell: what it calculates is exact ([Turning it off](uncertainty.md#turning-it-off)) |
 | `--uncertainty`, `--uncertainty quick` | calculate them, whatever the `uncertainty.track` setting says; with `quick`, all but the slow ones, such as a differential equation's |
 | `--uncertainty result,details` | where this cell's uncertainties are shown ([In words](#in-words)) |
+| `--correlations combined` | what a correlation's own uncertainty adds in this cell: `separate`, `combined` or `off` ([Correlations](uncertainty.md#showing-them-together-or-leaving-them-out)) |
+| `--digit-style plain` | how this cell's uncertain digits and ± are colored ([Coloring the digits](uncertainty.md#coloring-the-digits)) |
 | `-P`, `--no-progression` | show each calculation as *symbols = result*, without the stage with values |
 | `--show SNru` | the stages this cell's calculations show, and what of each ([Stages in detail](#stages-in-detail)) |
 | `--symbolic steps`, `--numeric values`, `--result hide` | what this cell shows of one stage, in words ([In words](#in-words)) |
@@ -274,13 +276,13 @@ h_2 = water.specific_enthalpy(temperature=T_2, pressure=p_1)
 >
 > $$
 > \begin{aligned}
->   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)   = 389\ \frac{\mathrm{kJ}}{\mathrm{s}} 
+>   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)   = 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{2} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{2}, p = p_{1} \right)  = 2830.4\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} 
+>   h_{2} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{2}, p = p_{1} \right)  = 283{\color{gray}{0.4}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -302,6 +304,8 @@ A marker is a comment that starts with a bracket, `#[...]`. It changes how one l
 | `#[uncertainty=relative]`, `#[uncertainty=absolute]` | the ± as a percentage, or in the value's units ([Uncertainty](uncertainty.md#showing-it)) |
 | `#[uncertainty=off]`, `#[uncertainty=quick]`, `#[uncertainty=on]` | whether this line's uncertainties are calculated: none of them, all but the slow ones, or all ([Turning it off](uncertainty.md#turning-it-off)) |
 | `#[sigfigs=4]`, `#[sigfigs=auto]` | the significant figures of this line's values: a number, or each value's own from its uncertainty |
+| `#[correlations=combined]` | what a correlation's own uncertainty adds to this line's: `separate`, `combined` or `off` ([Correlations](uncertainty.md#showing-them-together-or-leaving-them-out)) |
+| `#[digit_style=plain]` | how this line's uncertain digits and ± are colored ([Coloring the digits](uncertainty.md#coloring-the-digits)) |
 | `#[eq:first-law]` | label the equation, which numbers it ([Equation labels](equations.md#equation-labels)) |
 | `#[note="..."]` | a footnote to the line ([Footnotes](equations.md#footnotes)) |
 | `#[tex.before="..."]`, `#[tex.after="..."]`, `#[tex.symbolic="..."]` | LaTeX of your own in the equation ([Raw LaTeX](equations.md#raw-latex)) |
@@ -322,21 +326,21 @@ Qdot_kW = Qdot.to("kW")           #[factors=off emph]
 >
 > $$
 > \begin{aligned}
->   q &=   c_{p}  \cdot  \Delta{}T   = 155.77\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
+>   q &=   c_{p}  \cdot  \Delta{}T   = 155{\color{gray}{.77}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \dot{Q} &=   \dot{m}  \cdot  q  \\
->     &=  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  155.77\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
->     &= \boxed{ 389\ \frac{\mathrm{kJ}}{\mathrm{s}} }
+>     &=  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  155{\color{gray}{.77}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
+>     &= \boxed{ 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} }
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{kW}} &=  \dot{Q}  = 389\ \frac{\mathrm{kJ}}{\mathrm{s}} = \underline{\underline{389\ \mathrm{kW}}}
+>   \dot{Q}_{\mathrm{kW}} &=  \dot{Q}  = 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} = \underline{\underline{3{\color{gray}{89}}\ \mathrm{kW}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -430,8 +434,8 @@ Qdot = mdot*c_p*(T_2 - T_1)
 > $$
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
->     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 389.4\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 3{\color{gray}{89.4}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->

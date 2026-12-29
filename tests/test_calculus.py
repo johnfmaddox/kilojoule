@@ -14,6 +14,9 @@ from kilojoule._showcalc import calculus, unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
+# (tests/test_digit_style.py has the tests of the digits' colors)
+pytestmark = pytest.mark.usefixtures("plain_digits")
+
 UNKNOWN = r"{\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu "
 
 

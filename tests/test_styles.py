@@ -228,18 +228,21 @@ def test_defaults_are_marks_ahead_and_rules():
         assert params[f"styles.{role}"] == Style(), role
     assert params["styles.mark_resolved"] is False
     for role in styles.ROLES:
-        assert params[f"styles.{role}"].color in (None, "gray"), role
-        assert params[f"styles.{role}"].decoration != "shaded", role  # MathJax 2 has no \\colorbox
+        assert (params[f"styles.{role}"] == "auto") is (role in styles.DIGIT_ROLES), role
+        assert styles.style(role).color in (None, "gray", styles.DEEP_ORANGE), role
+        assert styles.style(role).decoration != "shaded", role  # MathJax 2 has no \\colorbox
 
 
 def test_no_two_roles_look_alike():
     # with found values marked too, each highlighted role still reads differently, without a color
     params["styles.mark_resolved"] = True
-    shown = [styles.style(role) for role in styles.ROLES if "uncertainty" not in role]
+    shown = [styles.style(role) for role in styles.ROLES if role not in styles.DIGIT_ROLES]
     cues = [(style.mark, style.mark_position, style.decoration) for style in shown if style]
     assert len(cues) == 5 and len(cues) == len(set(cues))
-    # an uncertainty is set apart by its ± as well as its color and size, and a correlation's by its label
-    assert styles.style("uncertainty") == styles.style("correlation_uncertainty") == Style(color="gray", size="small")
+    # an uncertainty is set apart by its ± as well as its color and size, and a correlation's by its label; the
+    # digits each reaches are the ones its size says, whatever their color
+    assert styles.style("uncertainty") == Style(color="gray", size="small")
+    assert styles.style("correlation_uncertainty") == Style(color=styles.DEEP_ORANGE, size="small")
     # a design variable and the optimum picked for it: the same shape, ahead in gray and below in black
     assert styles.style("design").mark == styles.style("optimized").mark == "filled diamond"
     assert styles.style("design").mark_position == "ahead" and styles.style("optimized").mark_position == "below"

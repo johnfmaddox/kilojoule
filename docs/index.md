@@ -38,7 +38,7 @@ A calculation that someone else has to check, grade or build on needs more than 
 
 - **Every step shows its work.** The equation in symbols, then the numbers that went into it with their units, then the result: the layout a hand calculation is taught in and a reviewer expects ([Calculations](calculations.md)).
 - **Units are checked.** Every number has its units, a conversion is shown as the factor it is, and units that don't agree stop the calculation on the line with the mistake ([Units](#units-in-every-number)).
-- **Digits mean something.** Each value carries its uncertainty, so a result is shown to the figures that are known and no further, and it can say where its uncertainty comes from ([Uncertainty](#uncertainty-carried-through)).
+- **Digits mean something.** Each value carries its uncertainty, so a result is shown to the figures that mean something, with the uncertain ones in gray, and it can say where its uncertainty comes from ([Uncertainty](#uncertainty-carried-through)).
 - **Every value has a source.** Properties and formulas come from published references, and the notebook lists the ones it used ([Sources](#sources-cited)).
 - **Formulas stay in their range.** A correlation used outside the conditions it was fitted for gives a warning, and so does a property outside what its data covers ([Formulas](#formulas-with-their-ranges-and-sources)).
 - **Results are checked.** The solver tests its answer against your equations. Where it solves them numerically, it shows each one with the numbers in and both sides agreeing, and an equation that should hold and doesn't shows the difference ([Solving equations](#equations-solved-as-written)).
@@ -68,7 +68,7 @@ Every step was run: the frame shows what kiloJoule gave for the cell at that ste
 - [Formulas with their sources](#formulas-with-their-ranges-and-sources)
   More than 500 formulas that know their range and where they come from.
 - [Uncertainty carried through](#uncertainty-carried-through)
-  Each result knows how well it's known, and shows the digits that are.
+  Each result knows how well it's known, and which of its digits are certain.
 - [Designs optimized](#designs-optimized)
   Name a design variable and what to make smallest or largest.
 - [Sources cited](#sources-cited)
@@ -234,7 +234,7 @@ See [Formulas](formulas.md), and [Formula sets](formulas/index.md) for the whole
 
 No measured value is exact, and a result is only as good as what went into it. A kiloJoule value carries its uncertainty: the digits you type say how well you know a number, or you state the uncertainty, and a property comes with the uncertainty its source reports. Every calculation carries those through, and the solver, the formulas and solved differential equations do too.
 
-By default you see the effect and not the uncertainty: each result is shown to its last certain digit. `--uncertainty result` shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
+By default you see the effect and not the uncertainty: each result stops at its second uncertain digit, and the uncertain ones are gray. `--uncertainty result` shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
 
 ```{literalinclude} front/uncertainty.py
 :language: python

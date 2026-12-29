@@ -75,21 +75,21 @@ A = L*W
 >
 > $$
 > \begin{aligned}
->   L &=  \left(2.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \mathrm{m} 
+>   L &=  \left(2.5{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   W &=  \left(0.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{m} 
+>   W &=  \left(0{\color{gray}{.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   A &=   L  \cdot  W  \\
->     &=  2.50\ \mathrm{m}  \cdot  0.5\ \mathrm{m} \\
->     &= \left(1.25\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.25}}}\right)\ \mathrm{m}^{2}
+>     &=  2.5{\color{gray}{0}}\ \mathrm{m}  \cdot  0{\color{gray}{.5}}\ \mathrm{m} \\
+>     &= \left(1{\color{gray}{.25}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.25}}}\right)\ \mathrm{m}^{2}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -107,15 +107,15 @@ theta = exp(-m*Quantity(0.100, "m"))
 >
 > $$
 > \begin{aligned}
->   m &=  \sqrt{\frac{  25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.040\ \mathrm{m}  }{  180\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  0.00010\ \mathrm{m}^{2}  }}  = \left(7.45\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.39}}}\right)\ \frac{1}{\mathrm{m}} 
+>   m &=  \sqrt{\frac{  25{\color{gray}{.0}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.04{\color{gray}{0}}\ \mathrm{m}  }{  18{\color{gray}{0}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  0.0001{\color{gray}{0}}\ \mathrm{m}^{2}  }}  = \left(7{\color{gray}{.45}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.39}}}\right)\ \frac{1}{\mathrm{m}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \theta &=  \mathrm{ exp }\left(  -m  \cdot  0.100\ \mathrm{m}  \right) \\
->     &= \mathrm{ exp }\left(  -\left( 7.45\ \frac{1}{\mathrm{m}} \right)  \cdot  0.100\ \mathrm{m}  \right)\\
->     &= 0.475\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.019}}}
+>   \theta &=  \mathrm{ exp }\left(  -m  \cdot  0.10{\color{gray}{0}}\ \mathrm{m}  \right) \\
+>     &= \mathrm{ exp }\left(  -\left( 7{\color{gray}{.45}}\ \frac{1}{\mathrm{m}} \right)  \cdot  0.10{\color{gray}{0}}\ \mathrm{m}  \right)\\
+>     &= 0.4{\color{gray}{75}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.019}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -180,6 +180,7 @@ More display settings say how it's written:
 | `display.uncertainty_form` | `"absolute"` (default), `"relative"` | (2.50 ± 0.01) m, or 2.50 m ± 0.40 % |
 | `display.uncertainty_digits` | `2` (default), `1` | significant digits of the uncertainty; the value is rounded to the same place |
 | `display.correlation_label` | `"corr"` (default), or a word of yours | what's under a [correlation's](#correlations) ±; `""` for nothing |
+| `display.digit_style` | `"matched"` (default), or one of five others | how the uncertain digits and the ± are colored ([Coloring the digits](#coloring-the-digits)) |
 | `display.significant_figures` | `"auto"` (default), or 1 to 15 | `"auto"` rounds a value where its uncertainty is rounded, whether or not the ± is shown, and shows an exact value with 5 figures; a number shows every value with that many |
 
 A line's [marker](calculations.md#markers) says how its own values are written: `#[uncertainty=relative]` or `#[uncertainty=absolute]`, and `#[sigfigs=4]` or `#[sigfigs=auto]`. `#[uncertainty=relative]` on a line that shows no ± shows its result's.
@@ -202,7 +203,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }  = 53.28\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
+>   q_{\mathrm{flux}} &=  \frac{  0.7{\color{gray}{2}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22{\color{gray}{.5}}\ \mathrm{{}^{\circ}C} - 4{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right)  }{ 0.25{\color{gray}{0}}\ \mathrm{m} }  = 53{\color{gray}{.28}}\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -219,7 +220,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }  = \left(53.28\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.87}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
+>   q_{\mathrm{flux}} &=  \frac{  0.7{\color{gray}{2}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22{\color{gray}{.5}}\ \mathrm{{}^{\circ}C} - 4{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right)  }{ 0.25{\color{gray}{0}}\ \mathrm{m} }  = \left(53{\color{gray}{.28}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.87}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -236,7 +237,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\thinspace 1.4\thinspace\verb!%!}}}  \cdot  \left(  \left(22.5\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} - \left(4.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m}\ {\color{gray}{{\scriptstyle \pm\thinspace 0.40\thinspace\verb!%!}}} }  = 53.28\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\ {\color{gray}{{\scriptstyle \pm\thinspace 1.6\thinspace\verb!%!}}} 
+>   q_{\mathrm{flux}} &=  \frac{  0.7{\color{gray}{2}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\thinspace 1.4\thinspace\verb!%!}}}  \cdot  \left(  \left(22{\color{gray}{.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} - \left(4{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C}  \right)  }{ 0.25{\color{gray}{0}}\ \mathrm{m}\ {\color{gray}{{\scriptstyle \pm\thinspace 0.40\thinspace\verb!%!}}} }  = 53{\color{gray}{.28}}\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\ {\color{gray}{{\scriptstyle \pm\thinspace 1.6\thinspace\verb!%!}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -253,41 +254,22 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{flux}} &=  \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.25\ \mathrm{m} }  = 53.28\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
+>   q_{\mathrm{flux}} &=  \frac{  0.7{\color{gray}{2}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22{\color{gray}{.5}}\ \mathrm{{}^{\circ}C} - 4{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right)  }{ 0.25\ \mathrm{m} }  = 53{\color{gray}{.28}}\ \frac{\mathrm{W}}{\mathrm{m}^{2}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
 
 Printing a value follows the same settings (`print(L)`), and a format of your own is used as it is (`f"{L:.4f~P}"`). The states table rounds each entry the same way, and never shows more decimals than the column has.
 
-### The style
-
-The ± and what follows it are drawn in the `uncertainty` style, gray and small by default, so the value is what's read first. It's a [style](styles.md) like the others:
-
-```python
-kj.params["styles.uncertainty"] = None                                # as the value is set
-kj.params["styles.uncertainty"] = kj.Style(size="smaller")            # smaller, in the value's color
-kj.params["styles.uncertainty"] = {"color": "blue", "size": "small"}
-```
-
-<!-- kj:setup
-kj.params["styles.uncertainty"] = kj.Style(color="gray", size="small")
--->
-
-A style's `size` is `"small"` (an exponent's size) or `"smaller"`; its color is any color a style takes.
-
 ### Coloring the digits
 
-The digits of the value itself can have a style too, so which of them are uncertain shows even with the ± hidden. There are four styles, two for the digits and two for the ± terms:
+A value's last digits are the ones its uncertainty reaches, and they're drawn in gray, whether or not the ± is shown. Where a [correlation](#correlations) adds uncertainty of its own, the digits that only it reaches are orange, and so is its ±. So in 114.86 ± 0.19 ± 29:
 
-| Style | What it's for | In 114.86 ± 0.19 ± 29 | Default |
-| --- | --- | --- | --- |
-| `uncertain_digits` | the digits from the first one that the inputs' uncertainty reaches | .86 | none |
-| `uncertainty` | the inputs' ±, or the only one | ± 0.19 | gray and small |
-| `correlation_digits` | the digits ahead of those, which only a [correlation's](#correlations) uncertainty reaches | 14 | none |
-| `correlation_uncertainty` | the correlation's ± | ± 29 | gray and small |
-
-Give a ± and its digits one color, and they're read together:
+| Part | Color | Why |
+| --- | --- | --- |
+| 1 | black | nothing reaches it |
+| 14 | orange, like the ± 29 | only the correlation's uncertainty reaches these |
+| .86 | gray, like the ± 0.19 | the inputs' uncertainty reaches these |
 
 <!-- kj:setup
 Re_D, Pr = Quantity(5.00e4, ""), Quantity(0.705, "")
@@ -295,15 +277,9 @@ k_air, D = Quantity(0.0263, "W/m/K"), Quantity(0.0200, "m")
 -->
 
 ```python
-kj.params["styles.uncertain_digits"] = {"color": "gray"}
-kj.params["styles.correlation_digits"] = {"color": "#CC5F14"}
-kj.params["styles.correlation_uncertainty"] = {"color": "#CC5F14", "size": "small"}
-```
-
-```python
 %%kilojoule --uncertainty result
 Nubar_D = kj.formulas.dittus_boelter(Re_D=Re_D, Pr=Pr, process="heating")
-hbar = Nubar_D*k_air/D
+hbar = Nubar_D*k_air/D  #[uncertainty=hide]
 ```
 
 <!-- kj:output -->
@@ -323,18 +299,70 @@ hbar = Nubar_D*k_air/D
 > \begin{aligned}
 >   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  k_{\mathrm{air}}  }{ D } \\
 >     &= \frac{  1{\color{#CC5F14}{14}}{\color{gray}{.86}}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} }\\
->     &= \left(1{\color{#CC5F14}{51}}{\color{gray}{.04}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.98}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 38_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+>     &= 1{\color{#CC5F14}{51}}{\color{gray}{.04}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->
 
-<!-- kj:setup
-kj.params["styles.uncertain_digits"] = None
-kj.params["styles.correlation_digits"] = None
-kj.params["styles.correlation_uncertainty"] = kj.Style(color="gray", size="small")
--->
+A digit is colored from the place of the uncertainty's first digit on: the 0.19 starts in the tenths, so the tenths and everything after them are its digits. An exact value has none. With a set number of figures, as in `display={"significant_figures": 5}`, the digits after those two are colored too, so 442.46 W ± 11 W is $4{\color{gray}{42.46}}\ \mathrm{W}$. The tables of states show the same colors.
 
-A digit is colored from the place of the uncertainty's first digit on: the 0.19 starts in the tenths, so the tenths and everything after them are its digits. An exact value has none. With a set number of figures, as in `display={"significant_figures": 5}`, the digits after those two are colored too, so 442.46 W ± 11 W is $4{\color{gray}{42.46}}\ \mathrm{W}$. The tables of states show the two digit styles' colors as well.
+This is the digit style `matched`, one of six:
+
+| Digit style | The digits | Each ± |
+| --- | --- | --- |
+| `matched` (default) | the color of the ± that reaches them | the inputs' gray, a correlation's orange |
+| `correlation` | orange where only a correlation's ± reaches them | the inputs' gray, a correlation's orange |
+| `plus-minus` | plain | the inputs' gray, a correlation's orange |
+| `fade` | lighter the less certain they are, in two grays | gray |
+| `underline` | underlined where only a correlation's ± reaches them | gray |
+| `plain` | plain | gray |
+
+Two colors after the name replace its own, the inputs' and then the correlation's: `matched,blue,#CC5F14`. A color is one that a [style](styles.md#a-style) takes. For `fade` they're the digits' colors, and for `underline` and `plain` those of the ±.
+
+It's chosen for a course, a notebook, a cell or a line, and the nearest one decides:
+
+| Where | How |
+| --- | --- |
+| a course | `digit_style = "plain"` in the `[display]` section of the course's profile ([Settings files](settings.md)) |
+| a notebook | `kj.setup(..., display={"digit_style": "plain"})` |
+| a cell | `%%kilojoule --digit-style plain` |
+| a line | `#[digit_style=plain]` at its end, or on a line of its own above it |
+
+Your own `kilojoule.toml` can have it too, for every notebook you open. In one cell, the digits underlined, and on its last line plain:
+
+```python
+%%kilojoule --digit-style underline
+hbar = Nubar_D*k_air/D
+hbar_2 = 2*hbar  #[digit_style=plain]
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  k_{\mathrm{air}}  }{ D } \\
+>     &= \frac{  1\underline{14}.86  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} }\\
+>     &= 1\underline{51}.04\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \overline{h}_{2} &=   2  \cdot  \overline{h}  \\
+>     &=  2  \cdot  151.04\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} \\
+>     &= 302.1\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+For a look none of the six has, each part is a [style](styles.md) by role: `styles.uncertain_digits`, `styles.uncertainty` (the inputs' ±, or the only one), `styles.correlation_digits` and `styles.correlation_uncertainty`. They're `"auto"`, which is as the digit style has them. One you set is used in its place, for that part alone, unless a cell or a line names a digit style:
+
+```python
+kj.params["styles.uncertainty"] = None                        # the ± as the value is set
+kj.params["styles.uncertainty"] = kj.Style(size="smaller")    # smaller still, in the value's color
+kj.params["styles.uncertainty"] = "auto"                      # as the digit style has it
+```
 
 ### How it's propagated
 
@@ -354,33 +382,33 @@ q_b = k_b*(T_hot - T_cold)/L_b   #[show=snruU]
 >
 > $$
 > \begin{aligned}
->   k_{b} &=  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)} 
+>   k_{b} &=  0.7{\color{gray}{2}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   L_{b} &=  0.250\ \mathrm{m} 
+>   L_{b} &=  0.25{\color{gray}{0}}\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{hot}} &=  22.5\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{hot}} &=  22{\color{gray}{.5}}\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{cold}} &=  4.0\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{cold}} &=  4{\color{gray}{.0}}\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   q_{b} &=  \frac{  k_{b}  \cdot  \left(  T_{\mathrm{hot}} - T_{\mathrm{cold}}  \right)  }{ L_{b} } \\
->     &= \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} }\\
->     &= \left(53.28\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.87}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\\
+>     &= \frac{  0.7{\color{gray}{2}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22{\color{gray}{.5}}\ \mathrm{{}^{\circ}C} - 4{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right)  }{ 0.25{\color{gray}{0}}\ \mathrm{m} }\\
+>     &= \left(53{\color{gray}{.28}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.87}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\\
 >   u_{q_{b}} &= \Big[ \left( \frac{\partial q_{b}}{\partial k_{b}}\thinspace u_{k_{b}} \right)^{2} + \left( \frac{\partial q_{b}}{\partial T_{\mathrm{hot}}}\thinspace u_{T_{\mathrm{hot}}} \right)^{2} + \left( \frac{\partial q_{b}}{\partial T_{\mathrm{cold}}}\thinspace u_{T_{\mathrm{cold}}} \right)^{2} \\
 >     &\qquad + \left( \frac{\partial q_{b}}{\partial L_{b}}\thinspace u_{L_{b}} \right)^{2} \Big]^{1/2}\\
 >     &= \Big[ \left( \frac{T_{\mathrm{hot}} - T_{\mathrm{cold}}}{L_{b}} \cdot u_{k_{b}} \right)^{2} + \left( \frac{k_{b}}{L_{b}} \cdot u_{T_{\mathrm{hot}}} \right)^{2} + \left( - \frac{k_{b}}{L_{b}} \cdot u_{T_{\mathrm{cold}}} \right)^{2} \\
@@ -425,19 +453,19 @@ h_evap = h_vapor - h_liquid   #[show=sruU]
 >
 > $$
 > \begin{aligned}
->   h_{\mathrm{vapor}} &=  \underset{ \mathrm{water} }{ h }\left( p = p_{\mathrm{sat}}, x = 1 \right)  = 2.7062\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} 
+>   h_{\mathrm{vapor}} &=  \underset{ \mathrm{water} }{ h }\left( p = p_{\mathrm{sat}}, x = 1 \right)  = 2.70{\color{gray}{62}}\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{\mathrm{liquid}} &=  \underset{ \mathrm{water} }{ h }\left( p = p_{\mathrm{sat}}, x = 0 \right)  = 5.047\times 10^{5}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} 
+>   h_{\mathrm{liquid}} &=  \underset{ \mathrm{water} }{ h }\left( p = p_{\mathrm{sat}}, x = 0 \right)  = 5.0{\color{gray}{47}}\times 10^{5}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{\mathrm{evap}} &=   h_{\mathrm{vapor}} - h_{\mathrm{liquid}}   = \left(2.2015\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0044}}}\right)\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \\
+>   h_{\mathrm{evap}} &=   h_{\mathrm{vapor}} - h_{\mathrm{liquid}}   = \left(2.20{\color{gray}{15}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0044}}}\right)\times 10^{6}\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \\
 >   u_{h_{\mathrm{evap}}} &= \Big[ \left( \frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{vapor}}}\thinspace u_{h_{\mathrm{vapor}}} \right)^{2} + \left( \frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{liquid}}}\thinspace u_{h_{\mathrm{liquid}}} \right)^{2} + 2\thinspace\frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{vapor}}}\thinspace\frac{\partial h_{\mathrm{evap}}}{\partial h_{\mathrm{liquid}}}\thinspace u\left( h_{\mathrm{vapor}},\thinspace h_{\mathrm{liquid}} \right) \Big]^{1/2}\\
 >     &= \Big[ \left( u_{h_{\mathrm{vapor}}} \right)^{2} + \left( -u_{h_{\mathrm{liquid}}} \right)^{2} - 2 \cdot u\left( h_{\mathrm{vapor}},\thinspace h_{\mathrm{liquid}} \right) \Big]^{1/2}\\
 >     &= \Big[ \left( 5400\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \right)^{2} + \left( -1 \cdot 1000\ \frac{\mathrm{J}}{\mathrm{kg}_{\mathrm{w}}} \right)^{2} \\
@@ -495,19 +523,19 @@ k_Cu = kj.solid.Properties("copper").k(T=Quantity(300, "K"))
 >
 > $$
 > \begin{aligned}
->   \rho_{1} &=  \underset{ \mathrm{water} }{ \rho }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 3.8762\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}\ {\color{gray}{{\scriptstyle \pm\thinspace 0.050\thinspace\verb!%!}}}
+>   \rho_{1} &=  \underset{ \mathrm{water} }{ \rho }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 3.87{\color{gray}{62}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}\ {\color{gray}{{\scriptstyle \pm\thinspace 0.050\thinspace\verb!%!}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mu_{1} &=  \underset{ \mathrm{water} }{ \mu }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \mu }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 2.021\times 10^{-5}\ \mathrm{Pa} \cdot \mathrm{s}\ {\color{gray}{{\scriptstyle \pm\thinspace 2.0\thinspace\verb!%!}}}
+>   \mu_{1} &=  \underset{ \mathrm{water} }{ \mu }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ \mu }\left( T = 300\ \mathrm{{}^{\circ}C}, p = 1000\ \mathrm{kPa} \right) = 2.0{\color{gray}{21}}\times 10^{-5}\ \mathrm{Pa} \cdot \mathrm{s}\ {\color{gray}{{\scriptstyle \pm\thinspace 2.0\thinspace\verb!%!}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   k_{\mathrm{Cu}} &=  \underset{ \mathrm{solid.Properties("copper")} }{ k }\left( T = 300\ \mathrm{K} \right)  = 398\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\thinspace 3.0\thinspace\verb!%!}}} 
+>   k_{\mathrm{Cu}} &=  \underset{ \mathrm{solid.Properties("copper")} }{ k }\left( T = 300\ \mathrm{K} \right)  = 3{\color{gray}{98}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}\ {\color{gray}{{\scriptstyle \pm\thinspace 3.0\thinspace\verb!%!}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -580,33 +608,31 @@ q == h_bar*A_s*(T_surface - T_inf)
 >
 > $$
 > \begin{aligned}
->   \overline{h} &=  \left(25.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
+>   \overline{h} &=  \left(25{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   A_{s} &=  \left(2.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \mathrm{m}^{2} 
+>   A_{s} &=  \left(2.0{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \mathrm{m}^{2} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\infty} &=  \left(20.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{\infty} &=  \left(20{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   q &=  \left(1500\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\right)\ \mathrm{W} 
+>   q &=  \left(150{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\right)\ \mathrm{W} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   q &=   \overline{h}  \cdot  A_{s}   \cdot  \left(  T_{\mathrm{surface}} - T_{\infty}  \right)  \\
->   1500\ \mathrm{W} &=   25.0\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  2.00\ \mathrm{m}^{2}   \cdot  \left(  50.00\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right)  \\
->   \left(1500\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1}}}\right)\ \mathrm{W} &= \left(1500.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.0}}}\right)\ \mathrm{W} \quad \checkmark
+>   q &=   \overline{h}  \cdot  A_{s}   \cdot  \left(  T_{\mathrm{surface}} - T_{\infty}  \right) 
 > \end{aligned}
 > $$
 >
@@ -614,7 +640,9 @@ q == h_bar*A_s*(T_surface - T_inf)
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{surface}} &= \left(50.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.22}}}\right)\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{surface}} &= \frac{q}{\overline{h} \cdot A_{s}} + T_{\infty} \\
+>     &= \frac{150{\color{gray}{0}}\ \mathrm{W}}{25{\color{gray}{.0}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} \cdot 2.0{\color{gray}{0}}\ \mathrm{m}^{2}} + 20{\color{gray}{.0}}\ \mathrm{{}^{\circ}C} \\
+>     &= \left(50{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.22}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -640,21 +668,21 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 >
 > $$
 > \begin{aligned}
->   Re_{D} &=  \left(5.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\times 10^{4} 
+>   Re_{D} &=  \left(5.0{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\times 10^{4} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   Pr &=  0.705\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.001}}} 
+>   Pr &=  0.70{\color{gray}{5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.001}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \overline{Nu}_{D} &=    0.023  \cdot  {Re_{D}}^{\frac{ 4 }{ 5 }}   \cdot  {Pr}^{0.4}  \\
->     &=   0.023  \cdot  {\left(5.00\times 10^{4} \right)}^{\frac{ 4 }{ 5 }}   \cdot  {0.705}^{0.4} \\
->     &= 114.86\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.19}}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 29_{\mathrm{corr}}}}}
+>     &=   0.023  \cdot  {\left(5.0{\color{gray}{0}}\times 10^{4} \right)}^{\frac{ 4 }{ 5 }}   \cdot  {0.70{\color{gray}{5}}}^{0.4} \\
+>     &= 1{\color{#CC5F14}{14}}{\color{gray}{.86}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.19}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 29_{\mathrm{corr}}}}}
 > \end{aligned}
 > $$
 >
@@ -662,14 +690,14 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 >
 > $$
 > \begin{aligned}
->   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} } \\
->     &= \frac{  114.86  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} }\\
->     &= \left(151.04\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.98}}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 38_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+>   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} } \\
+>     &= \frac{  1{\color{#CC5F14}{14}}{\color{gray}{.86}}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} }\\
+>     &= \left(1{\color{#CC5F14}{51}}{\color{gray}{.04}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.98}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 38_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->
 
-The first ± says what better measurements could improve. The second says what the correlation costs, and only a better correlation, or a measurement in its place, improves that. [Colors](#coloring-the-digits) can show which digits each one reaches.
+The first ± says what better measurements could improve. The second says what the correlation costs, and only a better correlation, or a measurement in its place, improves that. The [colors](#coloring-the-digits) show which digits each one reaches: gray for the first, orange for those only the second does.
 
 **The value is rounded by the first ± alone,** whether or not the ± is shown. The correlation's part is often a hundred times larger, and rounding by it would drop the digits that say how the result follows from its inputs. So a value has the same digits as with `"off"`, and with exact inputs it has five figures. The second ± has two digits of its own.
 
@@ -735,12 +763,17 @@ In a formula file of your own, the [`uncertainty` field](formulas.md#a-correlati
 | `"combined"` | calculated, and shown in one ± with everything else; the value is rounded by the whole |
 | `"off"` | not calculated: a correlation is taken as exact, and results have the digits their inputs support |
 
-```python
-kj.params["uncertainty.correlations"] = "combined"
-```
+Like the digit style, it's chosen for a course, a notebook, a cell or a line, and the nearest one decides:
+
+| Where | How |
+| --- | --- |
+| a course | `correlations = "off"` in the `[uncertainty]` section of the course's profile |
+| a notebook | `kj.setup(..., uncertainty={"correlations": "off"})` |
+| a cell | `%%kilojoule --correlations off` |
+| a line | `#[correlations=off]` |
 
 ```python
-%%kilojoule --uncertainty result
+%%kilojoule --uncertainty result --correlations combined
 hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 ```
 
@@ -749,18 +782,14 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 >
 > $$
 > \begin{aligned}
->   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} } \\
->     &= \frac{  115  \cdot  0.0263\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.0200\ \mathrm{m} }\\
->     &= \left(151\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 38}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+>   \overline{h} &=  \frac{  \overline{Nu}_{D}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} } \\
+>     &= \frac{  1{\color{gray}{15}}  \cdot  0.026{\color{gray}{3}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  }{ 0.020{\color{gray}{0}}\ \mathrm{m} }\\
+>     &= \left(1{\color{gray}{51}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 38}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->
 
-```python
-kj.params["uncertainty.correlations"] = "separate"
-```
-
-For a course, put `correlations = "off"` in the `[uncertainty]` section of its profile.
+`"off"` is about what a line calculates: a Nusselt number found with it on keeps its correlation's part, and brings it to a later line that has it off. `"separate"` and `"combined"` are only how a value is written, so either can be chosen for any line.
 
 ## Functions, derivatives and integrals
 
@@ -789,49 +818,49 @@ area = kj.Integral(T - T_inf, (x, 0*L, L))
 >
 > $$
 > \begin{aligned}
->   T_{b} &=  \left(100.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{b} &=  \left(100{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   m_{\mathrm{fin}} &=  \left(2.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \frac{1}{\mathrm{m}} 
+>   m_{\mathrm{fin}} &=  \left(2.5{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \frac{1}{\mathrm{m}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   L &=  \left(0.200\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.001}}}\right)\ \mathrm{m} 
+>   L &=  \left(0.20{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.001}}}\right)\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   T &=  T_{\infty} +  \left(  T_{b} - T_{\infty}  \right)  \cdot  \mathrm{ exp }\left(  -m_{\mathrm{fin}}  \cdot  x  \right)  \\
->     &= 20.0\ \mathrm{{}^{\circ}C} +  \left(  100.0\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right)  \cdot  \mathrm{ exp }\left(  -\left( 2.50\ \frac{1}{\mathrm{m}} \right)  \cdot  x  \right) \\
+>     &= 20{\color{gray}{.0}}\ \mathrm{{}^{\circ}C} +  \left(  100{\color{gray}{.0}}\ \mathrm{{}^{\circ}C} - 20{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right)  \cdot  \mathrm{ exp }\left(  -\left( 2.5{\color{gray}{0}}\ \frac{1}{\mathrm{m}} \right)  \cdot  x  \right) \\
 >     &= \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{L} &=  \left. T \right|_{ x = L }  = \left. \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} \right|_{ x = 0.200\ \mathrm{m} } = \left(68.52\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.17}}}\right)\ \mathrm{{}^{\circ}C}
+>   T_{L} &=  \left. T \right|_{ x = L }  = \left. \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} \right|_{ x = 0.20{\color{gray}{0}}\ \mathrm{m} } = \left(68{\color{gray}{.52}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.17}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \mathrm{slope} &=  \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = L } \\
->     &= \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = 0.200\ \mathrm{m} }\\
->     &= \left(-121.31\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.44}}}\right)\ \frac{\mathrm{K}}{\mathrm{m}}
+>     &= \left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = 0.20{\color{gray}{0}}\ \mathrm{m} }\\
+>     &= \left(-121{\color{gray}{.31}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.44}}}\right)\ \frac{\mathrm{K}}{\mathrm{m}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \mathrm{area} &=  \int_{  0  \cdot  L  }^{ L } \left(  T - T_{\infty}  \right) \thinspace\mathrm{d} x \\
->     &= \int_{  0  \cdot  0.200\ \mathrm{m}  }^{ 0.200\ \mathrm{m} } \left(  \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} - 20.0\ \mathrm{{}^{\circ}C}  \right) \thinspace\mathrm{d} x\\
->     &= \left(12.591\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.055}}}\right)\ \mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}
+>     &= \int_{  0  \cdot  0.20{\color{gray}{0}}\ \mathrm{m}  }^{ 0.20{\color{gray}{0}}\ \mathrm{m} } \left(  \left( 20.0 + 80.0 e^{- 2.5 x} \right)\ \mathrm{{}^{\circ}C} - 20{\color{gray}{.0}}\ \mathrm{{}^{\circ}C}  \right) \thinspace\mathrm{d} x\\
+>     &= \left(12.5{\color{gray}{91}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.055}}}\right)\ \mathrm{\Delta {}^{\circ}C} \cdot \mathrm{m}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -861,25 +890,25 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 >
 > $$
 > \begin{aligned}
->   M &=  \left(2.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{kg} 
+>   M &=  \left(2{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{kg} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   c_{p} &=  \left(0.90\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} 
+>   c_{p} &=  \left(0.9{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mathrm{UA} &=  \left(10.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{W}}{\mathrm{K}} 
+>   \mathrm{UA} &=  \left(10{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{W}}{\mathrm{K}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{i} &=  \left(90.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{i} &=  \left(90{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
@@ -923,13 +952,21 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 >
 > $$
 > \begin{aligned}
->   T_{10} &=  T_{\mathrm{block}}\left( 10\ \mathrm{min} \right)  = \left(22.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.44}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= T_{i} \\
+>   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= 90{\color{gray}{.0}}\ \mathrm{{}^{\circ}C} \\
+>   \left(90{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} &= \left(90{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{{}^{\circ}C} \quad \checkmark
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mathrm{rate} &=  \left. \frac{ \mathrm{d} T_{\mathrm{block}} }{ \mathrm{d} t } \right|_{ t = 10\ \mathrm{min} }  = \left(-0.83\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\right)\ \frac{\mathrm{K}}{\mathrm{min}} 
+>   T_{10} &=  T_{\mathrm{block}}\left( 10\ \mathrm{min} \right)  = \left(22{\color{gray}{.50}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.44}}}\right)\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{rate} &=  \left. \frac{ \mathrm{d} T_{\mathrm{block}} }{ \mathrm{d} t } \right|_{ t = 10\ \mathrm{min} }  = \left(-0{\color{gray}{.83}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\right)\ \frac{\mathrm{K}}{\mathrm{min}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -955,19 +992,19 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->   k_{1} &=  \left(2.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{kN}}{\mathrm{mm}} 
+>   k_{1} &=  \left(2{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{kN}}{\mathrm{mm}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   k_{2} &=  \left(1.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{kN}}{\mathrm{mm}} 
+>   k_{2} &=  \left(1{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \frac{\mathrm{kN}}{\mathrm{mm}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   F_{2} &=  \left(3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{kN} 
+>   F_{2} &=  \left(3{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\right)\ \mathrm{kN} 
 > \end{aligned}
 > $$
 >
@@ -975,10 +1012,10 @@ K @ d == F
 > \begin{aligned}
 >   K &=  \begin{pmatrix}k_{1} + k_{2} & -k_{2} \\
 > -k_{2} & k_{2}\end{pmatrix} \\
->     &= \begin{pmatrix}3.00 & -1.00\\ 
-> -1.00 & 1.00\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}\\
->     &= \begin{pmatrix}3.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}} & -1.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\\ 
-> -1.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}} & 1.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}
+>     &= \begin{pmatrix}3{\color{gray}{.00}} & -1{\color{gray}{.00}}\\ 
+> -1{\color{gray}{.00}} & 1{\color{gray}{.00}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}\\
+>     &= \begin{pmatrix}3{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}} & -1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\\ 
+> -1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}} & 1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}}
 > \end{aligned}
 > $$
 >
@@ -986,21 +1023,14 @@ K @ d == F
 > \begin{aligned}
 >   F &=  \begin{pmatrix}0\ \mathrm{kN} \\
 > F_{2}\end{pmatrix}  = \begin{pmatrix}0.0\\ 
-> 3.0\end{pmatrix}\ \mathrm{kN} = \begin{pmatrix}0.0\\ 
-> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN}
+> 3{\color{gray}{.0}}\end{pmatrix}\ \mathrm{kN} = \begin{pmatrix}0.0\\ 
+> 3{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->    K \thinspace d  &= F \\
->    \begin{pmatrix}3.00 & -1.00\\ 
-> -1.00 & 1.00\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \thinspace\begin{pmatrix}1.500\\ 
-> 4.50\end{pmatrix}\ \mathrm{mm}  &= \begin{pmatrix}0.0\\ 
-> 3.0\end{pmatrix}\ \mathrm{kN} \\
->   \begin{pmatrix}-4.4409\times 10^{-16}\\ 
-> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} &= \begin{pmatrix}0.0\\ 
-> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} \quad \checkmark
+>    K \thinspace d  &= F
 > \end{aligned}
 > $$
 >
@@ -1008,21 +1038,21 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->   d &= \begin{pmatrix}1.500\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.090}}}\\ 
-> 4.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.34}}}\end{pmatrix}\ \mathrm{mm}
+>   d &= \begin{pmatrix}1.5{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.090}}}\\ 
+> 4{\color{gray}{.50}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.34}}}\end{pmatrix}\ \mathrm{mm}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >    K \thinspace d  &= F \\
->    \begin{pmatrix}3.0 & -1.0\\ 
-> -1.0 & 1.0\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \thinspace\begin{pmatrix}1.50\\ 
-> 4.5\end{pmatrix}\ \mathrm{mm}  &= \begin{pmatrix}0.0\\ 
-> 3.0\end{pmatrix}\ \mathrm{kN} \\
+>    \begin{pmatrix}3{\color{gray}{.00}} & -1{\color{gray}{.00}}\\ 
+> -1{\color{gray}{.00}} & 1{\color{gray}{.00}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \thinspace\begin{pmatrix}1.5{\color{gray}{00}}\\ 
+> 4{\color{gray}{.50}}\end{pmatrix}\ \mathrm{mm}  &= \begin{pmatrix}0.0\\ 
+> 3{\color{gray}{.0}}\end{pmatrix}\ \mathrm{kN} \\
 >   \begin{pmatrix}-4.4409\times 10^{-16}\\ 
-> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} &= \begin{pmatrix}0.0\\ 
-> 3.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} \quad \checkmark
+> 3{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} &= \begin{pmatrix}0.0\\ 
+> 3{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.1}}}\end{pmatrix}\ \mathrm{kN} \quad \checkmark
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -1070,21 +1100,21 @@ Delta_T = T_hot - T_cold
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{hot}} &=  \mathrm{ thermometer }\left( 80\ \mathrm{{}^{\circ}C} \right)  = \left(80.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.45}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{hot}} &=  \mathrm{ thermometer }\left( 80\ \mathrm{{}^{\circ}C} \right)  = \left(80{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.45}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{cold}} &=  \mathrm{ thermometer }\left( 20\ \mathrm{{}^{\circ}C} \right)  = \left(20.00\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.22}}}\right)\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{cold}} &=  \mathrm{ thermometer }\left( 20\ \mathrm{{}^{\circ}C} \right)  = \left(20{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.22}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \Delta{}T &=   T_{\mathrm{hot}} - T_{\mathrm{cold}}  \\
->     &=  80.00\ \mathrm{{}^{\circ}C} - 20.00\ \mathrm{{}^{\circ}C} \\
->     &= \left(60.0\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.3}}}\right)\ \mathrm{\Delta {}^{\circ}C}
+>     &=  80{\color{gray}{.00}}\ \mathrm{{}^{\circ}C} - 20{\color{gray}{.00}}\ \mathrm{{}^{\circ}C} \\
+>     &= \left(60{\color{gray}{.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.3}}}\right)\ \mathrm{\Delta {}^{\circ}C}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -1184,7 +1214,7 @@ A_wall = L_wall*W_wall
 >
 > $$
 > \begin{aligned}
->   L_{\mathrm{wall}} &=  \left(2.50\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \mathrm{m} 
+>   L_{\mathrm{wall}} &=  \left(2.5{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
@@ -1197,8 +1227,8 @@ A_wall = L_wall*W_wall
 > $$
 > \begin{aligned}
 >   A_{\mathrm{wall}} &=   L_{\mathrm{wall}}  \cdot  W_{\mathrm{wall}}  \\
->     &=  2.50\ \mathrm{m}  \cdot  0.5\ \mathrm{m} \\
->     &= \left(1.250\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.005}}}\right)\ \mathrm{m}^{2}
+>     &=  2.5{\color{gray}{0}}\ \mathrm{m}  \cdot  0.5\ \mathrm{m} \\
+>     &= \left(1.25{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.005}}}\right)\ \mathrm{m}^{2}
 > \end{aligned}
 > $$
 <!-- kj:end -->

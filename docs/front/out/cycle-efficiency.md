@@ -1,13 +1,13 @@
 \begin{align*}
   w_{\mathrm{net}} &=    {h}_{ 3 } - {h}_{ 4 }  -  \left(  {h}_{ 2 } - {h}_{ 1 }  \right)  \\
-    &=   3232\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 2349\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}  - \left(  194.8\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 191.8\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}  \right) \\
-    &= 880\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+    &=   323{\color{gray}{1.7}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 234{\color{gray}{8.8}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}  - \left(  194{\color{gray}{.82}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}  \right) \\
+    &= 87{\color{gray}{9.8}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 \end{align*}
 
 \begin{align*}
   q_{\mathrm{in}} &=   {h}_{ 3 } - {h}_{ 2 }  \\
-    &=  3232\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 194.8\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \\
-    &= 3037\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+    &=  323{\color{gray}{1.7}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 194{\color{gray}{.82}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \\
+    &= 303{\color{gray}{6.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 \end{align*}
 
 \begin{align*}
