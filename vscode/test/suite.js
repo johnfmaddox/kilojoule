@@ -740,6 +740,101 @@ test("equations are numbered through the notebook, whatever has been drawn", asy
     `c &= 4 \\qquad \\text{${span}}<annotation>c &= 4 \\qquad \\text{(2)}</annotation>`);
 });
 
+/** VS Code's own Markdown parser, from its renderer, with kiloJoule's footnotes
+ * @param {() => string} marks */
+async function footnoted(marks) {
+  const load = async (/** @type {string} */ file) => {
+    const source = fs.readFileSync(file);
+    return import(`data:text/javascript;base64,${source.toString("base64")}`);
+  };
+  const languages = vscode.extensions.getExtension("vscode.markdown-language-features").extensionPath;
+  const { activate } = await load(path.join(languages, "notebook-out", "index.js"));
+  const { extend, mark } = await load(path.join(__dirname, "..", "media", "footnotes.js"));
+  const node = () => ({ classList: { add: () => {} }, append: () => {}, appendChild: () => {}, content: { append: () => {}, appendChild: () => {} } });
+  const page = /** @type {any} */ (globalThis);
+  const had = page.document;
+  // it only adds its styles to the page
+  page.document = { createElement: node, head: node(), documentElement: { style: { getPropertyValue: () => "" } } };
+  let md;
+  try {
+    const renderer = await activate({ workspace: { isTrusted: true }, settings: {} });
+    renderer.extendMarkdownIt((/** @type {any} */ it) => extend((md = it), marks));
+  } finally {
+    page.document = had;
+  }
+  const outputItem = { id: "", mime: "text/markdown", metadata: {}, text: () => "" };
+  return { mark, draw: (/** @type {string} */ text) => md.render(text, { outputItem }).replace(/ (data-line|dir|class)="[^"]*"/g, "") };
+}
+
+test("a Markdown cell's footnotes are marked, and listed at its end", async () => {
+  let marks = "symbols";
+  const { mark, draw } = await footnoted(() => marks);
+  const RULE = '<hr width="25%" align="left">\n';
+  const small = (/** @type {string[]} */ ...notes) => `${RULE}<p>${notes.map((n) => `<small>${n}</small>`).join("<br>\n")}</p>\n`;
+  assert.strictEqual(draw("One.[^a] Two.[^b] Again.[^a]\n\n[^b]: **second**\n[^a]: first\nline"),
+    `<p>One.<sup>†</sup> Two.<sup>‡</sup> Again.<sup>†</sup></p>\n${small("<sup>†</sup> first\nline", "<sup>‡</sup> <strong>second</strong>")}`);
+  // what's after a note stays, and a note of one word isn't a link's address
+  assert.strictEqual(draw("T[^a]\n\n[^a]: Given\n\nAfter"), `<p>T<sup>†</sup></p>\n<p>After</p>\n${small("<sup>†</sup> Given")}`);
+  // a note of two paragraphs, and one of a list, between notes of a line
+  const long = draw("[^a] [^b] [^c]\n\n[^a]: one\n\n[^b]: two\n\n    more\n\n[^c]: - x\n    - y");
+  assert.ok(long.includes(`${RULE}<p><small><sup>†</sup> one</small></p>\n<small><p><sup>‡</sup> two</p>\n<p>more</p>\n</small>`), long);
+  assert.match(long, /<small><sup>§<\/sup> <ul>\n<li>x<\/li>\n<li>y<\/li>\n<\/ul>\n<\/small>\n$/);
+  // in a list, a table and a heading, whose address has no mark in it
+  assert.match(draw("- T[^a]\n\n    [^a]: note"), /<li>\s*<p>T<sup>†<\/sup><\/p>\s*<\/li>\n<\/ul>\n<hr/);
+  assert.match(draw("| T |\n|---|\n| 300[^a] |\n\n[^a]: note"), /<td>300<sup>†<\/sup><\/td>/);
+  assert.match(draw("# Given[^a]\n\n[^a]: note"), /<h1 id="given">Given<sup>†<\/sup><\/h1>/);
+  // twice: the PDF has the second
+  assert.ok(draw("T[^a]\n\n[^a]: first\n\n[^a]: second").endsWith(small("<sup>†</sup> second")));
+
+  // code, a mark with no note, a note in a note, and a line of text are left as they're written
+  for (const text of ["`[^a]`", "\\[^a]", "T[^zz]"]) assert.ok(!draw(`${text}\n\n[^a]: note`).includes("<sup>"), text);
+  assert.ok(draw("```\n[^a]: note\n```\n\nT[^a]").includes("T[^a]"));
+  assert.strictEqual(draw("T[^a]\n[^a]: note"), "<p>T[^a]\n[^a]: note</p>\n");
+  assert.ok(draw("T[^a]\n\n[^a]: see[^b]\n\n[^b]: other").includes("<small><sup>†</sup> see[^b]</small>"));
+  // and so is a note with no mark, which the PDF leaves out
+  assert.strictEqual(draw("T\n\n[^a]: Given & *so*"), "<p>T</p>\n<p>[^a]: Given &amp; <em>so</em></p>\n");
+  // text with no notes is drawn as VS Code does, links and all
+  assert.strictEqual(draw("[a] and [^b](c)\n\n[a]: d"), '<p><a href="d">a</a> and <a href="c">^b</a></p>\n');
+
+  // the marks are kiloJoule's (kilojoule/_showcalc/notes.py)
+  const some = (/** @type {any} */ kind) => [1, 5, 6, 9, 10, 35, 36].map((n) => mark(n, kind)).join(" ");
+  assert.deepStrictEqual(["symbols", "letters", "numbers"].map(some),
+    ["† ‖ †† ¶¶ a z aa", "a e f i j ai aj", "1 5 6 9 10 35 36"]);
+  marks = "letters";
+  assert.ok(draw("T[^a]\n\n[^a]: note").includes("T<sup>a</sup>"));
+});
+
+test("a notebook's footnotes have the marks its setup() asks for", async () => {
+  const { footnotes, kilojoule } = api;
+  const told = [];
+  const { messaging } = footnotes;
+  footnotes.messaging = { postMessage: (/** @type {any} */ message) => (told.push(message.marks), Promise.resolve(true)) };
+  const use = kilojoule.use;
+  let asked = 0;
+  kilojoule.use = (/** @type {any[]} */ ...of) => (asked++, use.apply(kilojoule, of));
+  try {
+    const editor = await open("notes.ipynb", [`${SETUP.slice(0, -1)}, display={"note_marks": "letters"})`, "%%kilojoule\n'T[^a]'\n'[^a]: note'"]);
+    await sleep(500);
+    asked = 0;
+    await footnotes.refresh();
+    assert.strictEqual(asked, 0); // a %%kilojoule cell draws its own
+    const edit = new vscode.WorkspaceEdit();
+    edit.set(editor.notebook.uri, [vscode.NotebookEdit.insertCells(0, [new vscode.NotebookCellData(vscode.NotebookCellKind.Markup, "T[^a]\n\n[^a]: note", "markdown")])]);
+    await vscode.workspace.applyEdit(edit);
+    await footnotes.refresh();
+    assert.strictEqual(told.at(-1), "letters");
+    // the page opens: with what's known, and then with what kiloJoule says
+    footnotes.marks.delete(editor.notebook);
+    told.length = 0;
+    await footnotes.opened(editor);
+    await footnotes.opened(editor);
+    assert.deepStrictEqual(told, ["symbols", "letters", "letters"]);
+  } finally {
+    footnotes.messaging = messaging;
+    kilojoule.use = use;
+  }
+});
+
 test("kiloJoule stops while the software is replaced, and what's asked waits", async () => {
   const { kilojoule } = api;
   const { backend } = kilojoule;

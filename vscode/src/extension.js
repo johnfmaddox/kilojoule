@@ -5,6 +5,7 @@ const vscode = require("vscode");
 const { Kilojoule, findPython } = require("./backend");
 const { Checker } = require("./checks");
 const { EquationNumbers } = require("./equations");
+const { Footnotes } = require("./footnotes");
 const { Figures } = require("./figures");
 const { Plots } = require("./plots");
 const { Properties } = require("./properties");
@@ -29,7 +30,11 @@ function activate(context) {
   const plots = new Plots(context, session);
   const homework = new Homework(context, session);
   const equations = new EquationNumbers();
-  const settings = new Settings(session, () => homework.view.refresh());
+  const footnotes = new Footnotes(session);
+  const settings = new Settings(session, () => {
+    homework.view.refresh();
+    footnotes.refresh();
+  });
 
   // the notebook's setup() line can change as it's written: look again a
   // moment after the last change
@@ -41,11 +46,12 @@ function activate(context) {
       session.refresh();
       homework.view.refresh();
       settings.view.refresh();
+      footnotes.refresh();
     }, wait);
   };
 
   context.subscriptions.push(
-    log, kilojoule, target, homework, settings, equations,
+    log, kilojoule, target, homework, settings, equations, footnotes,
     { dispose: () => clearTimeout(waiting) },
     ...[formulas, snippets, figures, properties, plots].flatMap((view) => {
       const id = `kilojoule.${view.page.id}`;
@@ -82,7 +88,7 @@ function activate(context) {
   return {
     // for the instructor's extension (vscode-instructor/), which asks for this number
     api: 1, StepsView, Checker, Kilojoule, findPython, ago, agreed, target,
-    formulas, snippets, figures, properties, plots, homework, settings, equations, session, kilojoule, // for the tests
+    formulas, snippets, figures, properties, plots, homework, settings, equations, footnotes, session, kilojoule, // for the tests
   };
 }
 

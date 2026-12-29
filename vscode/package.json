@@ -511,6 +511,15 @@
           "extends": "vscode.markdown-it-renderer",
           "path": "./media/equations.js"
         }
+      },
+      {
+        "id": "kilojoule.footnotes",
+        "displayName": "kiloJoule footnotes",
+        "requiresMessaging": "optional",
+        "entrypoint": {
+          "extends": "vscode.markdown-it-renderer",
+          "path": "./media/footnotes.js"
+        }
       }
     ],
     "taskDefinitions": [

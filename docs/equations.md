@@ -297,7 +297,7 @@ Qdot_loss = 0.02*mdot*c_p*(T_2 - T_1)   #[note="Losses to the room are taken as 
 - A note is Markdown, with `$…$` math and `\eqref{eq:…}` references. In a marker it's taken literally, with no escapes; one holding a `"` goes in single quotes, `note='…'`.
 - The same `[^name]` can be used more than once in a cell. The PDF repeats the note for each.
 - A `[^name]` with no note stays as written, and a note nothing refers to isn't shown. kiloJoule warns about both, and about a `note=` on a line that can't have one, such as a loop.
-- In a Markdown cell, `[^name]` is a footnote only in the PDF: VS Code shows it as written.
+- In a Markdown cell, `[^name]` is a footnote in the PDF, and in VS Code with [the kiloJoule extension](editor.md#footnotes). VS Code alone shows it as written, or as a broken link if the note's first line is one word. The note goes in the same cell as its mark, after a blank line.
 
 ## Raw LaTeX
 

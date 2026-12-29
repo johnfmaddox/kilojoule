@@ -220,6 +220,20 @@ An equation with [a label](equations.md#equation-labels) is numbered with the ot
 
 The numbers change as the notebook does, so refer to an equation by its label, not by typing its number.
 
+## Footnotes
+
+VS Code has no footnotes: a Markdown cell with `[^name]` in it shows that, as it's written. With the extension, a Markdown cell's footnotes look as [a `%%kilojoule` cell's do](equations.md#footnotes):
+
+```markdown
+The wall is thin.[^bi]
+
+[^bi]: The Biot number is below 0.1, $Bi = hL/k$.
+```
+
+- The mark is a symbol, † for a cell's first note, and the notes are listed at the end of the cell. The marks are letters or numbers in a notebook whose `setup()`, profile or settings file sets `display.note_marks`.
+- A note starts on a line of its own, after a blank line or another note, in the same cell as its mark. To give it more than one paragraph, indent the others by four spaces.
+- A note with no mark in its cell is shown where it is, as it's written, so you can see that it's left over. The PDF leaves it out. A mark with no note is shown as it's written in both.
+
 ## Building and publishing
 
 A second extension, **kiloJoule for Instructors**, builds what students and graders get, publishes it, and helps [grade what comes back](#grading). It has its own icon in the activity bar, so students never see its buttons. Install it after the first one, from its own `.vsix`.

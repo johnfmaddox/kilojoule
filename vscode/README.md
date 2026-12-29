@@ -27,6 +27,7 @@ Search [kiloJoule](https://github.com/johnfmaddox/kilojoule)'s formulas, snippet
 - **Turn in homework:** the **Homework** view gets a course's software and latest files, checks a notebook's answers, and makes the files to turn in, your hand work among them. Each step is a command that runs in the terminal, with a mark that says whether it's done or out of date, and **Run all** does the ones that aren't.
 - **See and edit the settings:** the **Settings** view shows the profile a notebook uses and the `kilojoule.toml` files it reads. Pick what calculations show, how the solver works and where uncertainty is shown from lists, and the choice is written into the notebook's `setup()` line. As you edit one of these files, mistakes are underlined, and Ctrl+Space lists what can go there.
 - **Read the equation numbers:** they run through the notebook, from its first equation to its last, where VS Code alone starts each block again from (1). A reference to a labeled equation, `\eqref{eq:first-law}`, shows its number, in a Markdown cell too. There's nothing to turn on.
+- **Write footnotes:** `[^name]` in a Markdown cell is a mark, and its note, `[^name]: ...`, is listed at the end of the cell, as in a `%%kilojoule` cell's output and the PDF. VS Code alone shows them as they're written.
 - **Keep it in view:** drag the kiloJoule icon to the secondary side bar or the bottom panel, or use **Open Formulas in a Window** (or the same for the snippets, figures, properties or plots) for a floating window that stays on top.
 
 ## What it needs

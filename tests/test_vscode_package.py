@@ -46,10 +46,20 @@ def test_the_files_package_json_names_are_there(package):
     contributes = json.loads(files["extension/package.json"])["contributes"]
     named = [x[key] for kind, key in (("grammars", "path"), ("languages", "configuration")) for x in contributes[kind]]
     named += [v["icon"] for v in contributes["views"]["kilojoule"]]
+    named += [r["entrypoint"]["path"] for r in contributes["notebookRenderer"]]
     for name in named:
         assert f"extension/{name.removeprefix('./')}" in files
         if name.endswith(".json"):
             json.loads(files[f"extension/{name.removeprefix('./')}"])
+
+
+def test_a_markdown_cells_footnotes_have_the_marks_a_calculations_have():
+    from kilojoule._showcalc import notes
+
+    source = (ROOT / "vscode" / "media" / "footnotes.js").read_text(encoding="utf-8")
+    single = re.search(r'const SINGLE = \[\.\.\."([^"]+)"\]', source).group(1)
+    repeated = int(re.search(r"SINGLE\.slice\(0, (\d+)\)", source).group(1))
+    assert [*single, *(2 * s for s in single[:repeated])] == [text for text, _ in notes.SYMBOLS]
 
 
 @pytest.fixture
