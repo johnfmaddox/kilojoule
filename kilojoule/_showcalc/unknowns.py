@@ -2523,7 +2523,7 @@ def is_declaration(value: Any) -> bool:
 def declaration_latex(value: Quantity | sympy.Basic) -> str:
     """``Unknown("degC")`` as LaTeX: a plain ``?`` with
     its units, as a value still to find (``? °C``, as a placeholder's is);
-    ``Unknown("degC", of=t)``, ``?(t) °C``; ``Design(...)``, ``?? mm``: two marks for a
+    ``Unknown("degC", of=t)``, ``f(t) °C``; ``Design(...)``, ``?? mm``: two marks for a
     value that's chosen, not found; ``kj.Variable("min")``,
     *variable*"""
     from ..display import name_to_latex
@@ -2537,7 +2537,7 @@ def declaration_latex(value: Quantity | sympy.Basic) -> str:
     elif calculus.is_function(value):
         # T = Unknown("degC", of=t), or of=(t, x)
         names = ",\\ ".join(name_to_latex(str(_magnitude(v))) for v in calculus.function_variables(value))
-        word = f"{{?}}\\left( {names} \\right)"
+        word = f"f\\left( {names} \\right)"
     else:
         return placeholder_latex(value)
     units = getattr(value, "units", None)

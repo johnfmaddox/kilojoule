@@ -922,7 +922,7 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{block}} &=  {?}\left( t \right)\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{block}} &=  f\left( t \right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >

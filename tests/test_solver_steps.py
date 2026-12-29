@@ -187,6 +187,33 @@ def test_the_solved_function_keeps_its_form_in_symbols():
         namespace["T"](Quantity(10, "min")).to("K").magnitude)
 
 
+
+def test_a_value_typed_in_an_equation_is_written_with_its_units():
+    source = MUG.replace("T(t_0) == T_0", 'T(Quantity(5, "min")) == Quantity("88.0 +/- 0.5 degC")')
+    namespace = _namespace()
+    rows = _report(_run(source, namespace))
+    degrees = r"88.0\ \mathrm{{}^{\circ}C}"
+    assert rows[3] == (r"C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot \left( 5\ \mathrm{min} \right)}{m \cdot c_{p}}}"
+                       rf" + T_{{\infty}} &= {degrees} \qquad \text{{(line 5)}}")
+    assert rf"\left({degrees} - T_{{\infty}}\right) \cdot" in rows[5] and "t - 5\\ \\mathrm{min}" in rows[5]
+    assert not any("361.15" in row for row in rows)
+    # and in what's calculated from the solution later
+    output = _run('Q = kj.Integral(UA*(T - T_inf), (t, Quantity(5, "min"), Quantity(30, "min")))', namespace)
+    assert degrees in output and "361.15" not in output and r"_{ 5\ \mathrm{min} }^{ 30\ \mathrm{min} }" in output
+
+
+def test_a_typed_value_below_zero_or_in_a_product_is_in_parentheses():
+    source = """t = kj.Variable("min")
+T = Unknown("degC", of=t)
+m*c_p*kj.d(T)/kj.d(t) == -kj.Quantity(1.2, "W/K")*(T - Quantity(-10, "degC"))
+T(Quantity(0, "min")) == T_0
+"""
+    rows = _report(_run(source, _namespace()))
+    below = r"\left( -10\ \mathrm{{}^{\circ}C} \right)"
+    assert rf"T - {below} }}" in rows[0]
+    assert r"\left( 1.2\ \frac{\mathrm{W}}{\mathrm{K}} \right) \cdot t" in rows[1]
+    assert rows[4] == rf"C_{{1}} &= T_{{0}} - {below}"  # 0 min is a 0
+
 # ---------------------------------------------------------------- when there are none
 
 

@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import copy
 import math
 import numbers
 from dataclasses import dataclass, field
@@ -149,6 +150,16 @@ def _real(value):
     return None
 
 
+class _Typed(str):
+    """What a value typed into an equation, ``Quantity(88, "degC")``, goes
+    by where a known name would be: it's written as the value with its
+    units, since its number in base units, 361.15, is nowhere in the
+    problem"""
+
+    latex = ""
+    """the value and its units, as LaTeX"""
+
+
 class _Reading:
     """Equations' sides as sympy expressions with a symbol for each known
     name"""
@@ -178,6 +189,55 @@ class _Reading:
             self.names[symbol] = name
             self.values[symbol] = value
         return self.symbols[name]
+
+    def typed(self, node, found):
+        """`node` with a name in place of each value typed in it,
+        ``Quantity(88, "degC")``, and those names' stand-ins, name ->
+        quantity. A value that is 0 in base units stays a number, so what
+        it's in reads as it's written by hand.
+
+        :param found: the values of the names `node` reads
+        """
+        from ..display import numeric_to_string
+        from ..units import Quantity
+
+        reading, stand_ins = self, {}
+
+        def is_quantity(function):
+            attributes = []
+            while isinstance(function, ast.Attribute):
+                attributes.append(function.attr)
+                function = function.value
+            value = found.get(function.id) if isinstance(function, ast.Name) else None
+            for name in reversed(attributes):
+                value = getattr(value, name, None)
+            return value is Quantity
+
+        class Typed(ast.NodeTransformer):
+            def visit_Call(self, call):
+                parts = [*call.args, *(k.value for k in call.keywords)]
+                if not parts or any(isinstance(n, (ast.Name, ast.Starred)) for p in parts for n in ast.walk(p)) or (
+                        not is_quantity(call.func)):
+                    return self.generic_visit(call)
+                value = eval(compile(ast.Expression(call), "<steps>", "eval"), dict(found))  # noqa: S307  (the cell's own)
+                if _real(value.magnitude) is None:
+                    return call
+                base = _in_base(value)
+                number = float(base.magnitude)
+                if number == 0:
+                    return call
+                known = _Typed(f"{value.magnitude!r} {value.units}")
+                known.latex = numeric_to_string(value.exact()).strip()
+                if known not in reading.symbols:
+                    # (a short name for the symbol: the length of what's written picks between forms)
+                    symbol = reading.symbol("".join(c for c in known if c.isalnum()), number)
+                    reading.symbols[known] = reading.symbols.pop(reading.names[symbol])
+                    reading.names[symbol] = known
+                name = f"_typed_{len(stand_ins)}"
+                stand_ins[name] = Quantity(reading.symbols[known], base.units)
+                return ast.copy_location(ast.Name(name, ast.Load()), call)
+
+        return Typed().visit(copy.deepcopy(node)), stand_ins
 
     def stand_in(self, name, value):
         """What known `name` is while a side is read: a symbol in base
@@ -251,8 +311,9 @@ class _Reading:
         from . import solver
 
         bindings, trials = self.bound(rel)
+        node, typed = self.typed(node, {**self.namespace, **rel.bindings})
         code = compile(ast.Expression(node), "<steps>", "eval")
-        return solver.evaluate_codes([code], bindings, self.namespace, self.known, trials, rel.vectors)[0]
+        return solver.evaluate_codes([code], {**bindings, **typed}, self.namespace, self.known, trials, rel.vectors)[0]
 
     def sides(self, rel):
         """``(lhs, rhs)`` of relation `rel`, in base units"""
@@ -263,7 +324,9 @@ class _Reading:
         if rel.index is not None or rel.lhs is None or rel.rhs is None:
             raise NotWritten("not an equation of two sides")
         bindings, trials = self.bound(rel)
-        lhs, rhs = solver.evaluate_codes(rel.codes(), bindings, self.namespace, self.known, trials, rel.vectors)
+        both, typed = self.typed(ast.Tuple([rel.lhs, rel.rhs], ast.Load()), {**self.namespace, **rel.bindings})
+        codes = [compile(ast.Expression(side), "<steps>", "eval") for side in both.elts]
+        lhs, rhs = solver.evaluate_codes(codes, {**bindings, **typed}, self.namespace, self.known, trials, rel.vectors)
         a, b = _sides_in_base(lhs, rhs)
         return _clean(sympy.sympify(a)), _clean(sympy.sympify(b))
 
@@ -868,8 +931,9 @@ def integral_steps(node: ast.Call, namespace: dict[str, Any], value: Quantity | 
         stand_ins[variable_node.id] = base
 
         def evaluated(part):
+            part, typed = reading.typed(part, {**namespace, **found})
             code = compile(ast.Expression(part), "<steps>", "eval")
-            return solver.evaluate_codes([code], stand_ins, namespace, {})[0]
+            return solver.evaluate_codes([code], {**stand_ins, **typed}, namespace, {})[0]
 
         f, low, high = (evaluated(part) for part in (node.args[0], *node.args[1].elts[1:]))
         integrand = _clean(sympy.sympify(_base_magnitude(f)))
@@ -920,13 +984,45 @@ def _printer(derivation, name_latex, mul_symbol, d):
     from sympy.printing.latex import LatexPrinter
 
     x = derivation.variable
-    names = {symbol: name_latex(name) for symbol, name in derivation.names.items()}
+    names = {symbol: name.latex if isinstance(name, _Typed) else name_latex(name)
+             for symbol, name in derivation.names.items()}
+    values = {symbol for symbol, name in derivation.names.items() if isinstance(name, _Typed)}
     if x is not None:
         names[x] = name_latex(str(x))
     functions = {function: name_latex(name) for function, name in derivation.functions.items()}
 
     class Printer(LatexPrinter):
         whole = False  # whether a function of its variable is written with it, T(t)
+        within = None  # what's being written: a "sum", a "product", or None for a part on its own
+
+        def _printed(self, within, printing, *args, **options):
+            before, self.within = self.within, within
+            try:
+                return printing(*args, **options)
+            finally:
+                self.within = before
+
+        def _print_Symbol(self, expr, **options):
+            text = super()._print_Symbol(expr, **options)
+            # a typed value with its units: 5 W, in a product (5 W), and T + (-10 °C)
+            if expr in values and (self.within == "product" or self.within == "sum" and text.startswith("-")):
+                return f"\\left( {text} \\right)"
+            return text
+
+        def _print_Add(self, expr, order=None):
+            return self._printed("sum", super()._print_Add, expr, order=order)
+
+        def _print_Mul(self, expr):
+            only_a_sign = expr.args[0] == -1 and len(expr.args) == 2 and expr.args[1] in values
+            text = self._printed("sum" if only_a_sign else "product", super()._print_Mul, expr)
+            for value in expr.atoms(sympy.Symbol) & values:  # the bar of a fraction is enough
+                alone, wrapped = names[value], f"\\left( {names[value]} \\right)"
+                text = text.replace(f"\\frac{{{wrapped}}}{{", f"\\frac{{{alone}}}{{")
+                text = text.replace(f"}}{{{wrapped}}}", f"}}{{{alone}}}")
+            return text
+
+        def _print_Pow(self, expr):
+            return self._printed("product", super()._print_Pow, expr)
 
         def _function_name(self, function):
             return functions.get(function) or name_latex(str(function))
@@ -936,7 +1032,7 @@ def _printer(derivation, name_latex, mul_symbol, d):
                 return super()._print_Function(expr, exp)
             text = self._function_name(expr.func)
             if expr.args != (x,) or self.whole:
-                text += "\\left( " + ", ".join(self._print(a) for a in expr.args) + " \\right)"
+                text += "\\left( " + ", ".join(self._printed(None, self._print, a) for a in expr.args) + " \\right)"
             return text if exp is None else f"{{{text}}}^{{{exp}}}"
 
         def _as_ordered_terms(self, expr, order=None):

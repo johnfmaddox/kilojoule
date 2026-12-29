@@ -3,7 +3,7 @@
 \end{align}
 
 \begin{align}
-  T_{c} &=  {?}\left( t \right)\ \mathrm{{}^{\circ}C} 
+  T_{c} &=  f\left( t \right)\ \mathrm{{}^{\circ}C} 
 \end{align}
 
 \begin{align}

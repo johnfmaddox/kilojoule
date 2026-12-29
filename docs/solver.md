@@ -264,6 +264,8 @@ How to read them:
 - The names are in the styles they have elsewhere in the cell.
 - A system gets each function's general solution, the conditions, the constants and each function's solution, with no rows on how the system is solved. A function with no derivative (`q = UA*(T - T_inf)`) is written out in the differential equation first, in a row marked "substituting", and its own solution follows T's.
 
+A value typed into an equation has no name, so the steps show it with its units: `T(Quantity(0, "min")) == Quantity(88, "degC")` gives $C_1 = 88\ \mathrm{{}^{\circ}C} - T_\infty$.
+
 The steps are worked out again from the equations as written, apart from the solve itself, and checked against the solver's solution with the values put in. When they can't be written, or don't give that solution, the report has the closed form alone, as it had before. That happens for a numeric solution, an equation with a property lookup or a library formula in it, a notebook name that reads as one of the steps' own (`C`, `C1`, `lambda`), and steps that take longer than `solver.time_limit`.
 
 The steps are the symbolic stage shown in detail, the `S` of the show letters ([Stages in detail](calculations.md#stages-in-detail)), which the `display.show` setting has as a capital. A lowercase `s` leaves them out and the report then gives the closed form alone:
