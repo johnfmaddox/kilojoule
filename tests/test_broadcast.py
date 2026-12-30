@@ -51,6 +51,31 @@ def test_realfluid_broadcasts():
     assert listed.to("kJ/kg").magnitude == pytest.approx(h[:, 0].to("kJ/kg").magnitude)
 
 
+def test_a_vectorized_lookup_gets_other_shapes_as_one_list():
+    calls = []
+
+    def lookup(a, b):
+        calls.append(np.shape(a.magnitude))
+        if np.any(a.magnitude > 5):
+            raise ValueError(f"no value at {np.max(a.magnitude):g} m")
+        return a * b
+
+    b = Q(3.0, "s")
+    result = elementwise(lookup, dict(a=Q([[1.0, 2.0], [3.0, 4.0]], "m"), b=b), vectorized=True)
+    assert result.magnitude.tolist() == [[3, 6], [9, 12]] and result.units == (Q(1, "m")*b).units
+    assert calls == [(4,)]
+    with pytest.raises(ValueError, match="no value at 6 m"):  # the first state without one, by itself
+        elementwise(lookup, dict(a=Q([[1.0, 6.0], [7.0, 4.0]], "m"), b=b), vectorized=True)
+
+
+def test_real_fluid_values_dont_depend_on_the_arrays_shape():
+    water = kj.realfluid.Properties("Water")
+    T, p = Q(np.linspace(300, 900, 12), "K"), Q(1, "atm")
+    line = water.rho(T=T, p=p)
+    grid = water.rho(T=Q(T.magnitude.reshape(3, 4), "K"), p=p)
+    assert grid.units == line.units and np.array_equal(grid.magnitude.ravel(), line.magnitude)
+
+
 def test_humid_air_takes_arrays():
     air = kj.humidair.Properties()
     w = air.omega(T=Q(300, "K"), rel_hum=np.array([0.2, 0.5, 0.8]), p=Q(1, "bar"))

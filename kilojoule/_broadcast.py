@@ -54,14 +54,36 @@ def _arrays(kwargs):
             if not isinstance(value, (str, bool)) and np.ndim(_magnitude(value)) > 0}
 
 
-def _element(value, shape, index):
+def _with_magnitude(value, magnitude):
+    """`magnitude`, in the units of `value` if it has any"""
     if not _is_quantity(value):
-        return np.broadcast_to(np.asarray(value), shape)[index].item()
-    element = type(value)(np.broadcast_to(value.magnitude, shape)[index].item(), value.units)
+        return magnitude
+    result = type(value)(magnitude, value.units)
     display = value.__dict__.get("display_units")
     if display is not None:
-        element.display_units = display
-    return element
+        result.display_units = display
+    return result
+
+
+def _element(value, shape, index):
+    return _with_magnitude(value, np.broadcast_to(np.asarray(_magnitude(value)), shape)[index].item())
+
+
+def _flat(value, shape):
+    return _with_magnitude(value, np.broadcast_to(np.asarray(_magnitude(value)), shape).ravel())
+
+
+def _all_at_once(lookup, kwargs, arrays, shape):
+    """The lookup's values from one call with one-dimensional arrays, or
+    ``None`` where a state has none: looked up by itself, it says why"""
+    try:
+        result = lookup(**{**kwargs, **{name: _flat(value, shape) for name, value in arrays.items()}})
+        magnitude = np.asarray(_magnitude(result), dtype=float)
+    except Exception:
+        return None
+    if magnitude.shape != (int(np.prod(shape)),) or not np.isfinite(magnitude).all():
+        return None
+    return _with_magnitude(result, magnitude.reshape(shape))
 
 
 def _stacked(results, shape):
@@ -84,7 +106,7 @@ def elementwise(lookup: Callable, kwargs: dict[str, Any], vectorized: bool = Fal
 
     :param vectorized: `lookup` takes one-dimensional arrays of the same
         length itself (CoolProp's PropsSI does), so those are passed to it
-        whole
+        whole, and arrays of other shapes as one-dimensional ones
     :raises ValueError: if the arrays' shapes don't broadcast together
     """
     kwargs = {name: as_array(value) for name, value in kwargs.items()}
@@ -101,6 +123,10 @@ def elementwise(lookup: Callable, kwargs: dict[str, Any], vectorized: bool = Fal
         return lookup(**kwargs)
     if 0 in shape:
         raise ValueError("an empty array has no values to look up")
+    if vectorized:
+        result = _all_at_once(lookup, kwargs, arrays, shape)
+        if result is not None:
+            return result
     results = [lookup(**{**kwargs, **{name: _element(value, shape, index) for name, value in arrays.items()}})
                for index in np.ndindex(shape)]
     return _stacked(results, shape)

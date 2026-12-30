@@ -739,8 +739,7 @@ class Properties(PropertyNames, SubstanceUnits):
                     value = Quantity(value, input_units_from_type(unit_type, self.unit_system))
                 kwargs[key] = value - shift[kind]
         try:
-            # arrays broadcast: PropsSI takes 1-D arrays of one length, and
-            # other shapes are looked up an element at a time
+            # arrays broadcast, for PropsSI as 1-D arrays of one length
             result = _broadcast.elementwise(
                 lambda **given: PropertyLookup(desired, fluid=self._coolprop, unit_system=self.unit_system,
                                                **given),
