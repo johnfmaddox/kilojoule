@@ -1077,6 +1077,24 @@ def test_where_a_slope_is_given():
     assert float(u(n["T_m"])) == pytest.approx(5000*(0.10 - 0.05)*0.004, rel=1e-3)
 
 
+@pytest.mark.parametrize("first", ["center", "edge"])
+def test_a_solid_cylinder(first):
+    from kilojoule._showcalc.unknowns import Unknown
+
+    # its equation divides by zero at the center, where one of its conditions is
+    conditions = ["kj.at(r*kj.d(T)/kj.d(r), r=Quantity(0, 'mm')) == Quantity(0, 'K')", "T(r=r_o) == T_s"]
+    if first == "edge":
+        conditions.reverse()
+    source = ('r = kj.Variable("mm")\nT = Unknown("K", of=r)\nr_o = Quantity(0.50, "mm", uncertainty=0.02)\n'
+              'k = Quantity(12, "W/m/K", uncertainty=0.6)\nqdot = Quantity(5e9, "W/m^3", uncertainty=0)\n'
+              'T_s = Quantity(400, "K", uncertainty=1)\nk/r*kj.d(r*kj.d(T)/kj.d(r))/kj.d(r) + qdot == 0\n'
+              + "\n".join(conditions) + '\nT_c = T(r=Quantity(0, "mm"))\n')
+    _, n = _latex(source, {"Unknown": Unknown}, solve=True)
+    rise = 5e9*0.5e-3**2/(4*12)
+    assert float(n["T_c"].magnitude) == pytest.approx(400 + rise)
+    assert float(u(n["T_c"])) == pytest.approx(math.hypot(1, rise*0.05, rise*2*0.04), rel=5e-3)
+
+
 @pytest.mark.parametrize("how", ["numeric", "symbolic"])
 def test_a_typed_number_that_multiplies_the_function(how):
     from kilojoule._showcalc.unknowns import Unknown

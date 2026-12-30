@@ -1419,13 +1419,21 @@ class _Integrated:
         import numpy as np
         from scipy.integrate import solve_ivp
 
+        def rhs(x, y):
+            with np.errstate(all="ignore"):
+                slopes = self.rhs(x, y)
+            if not np.all(np.isfinite(slopes)):  # the integrator would go on trying, without end
+                raise ValueError(f"the differential equation has no finite value at {float(x):g}, as where it "
+                                 "divides by zero")
+            return slopes
+
         for way, target in ((1, high), (-1, low)):
             edge, y = self.edges[way]
             if (target - edge) * way <= 0:
                 continue
             # a little past it, so a search nearby doesn't integrate again each step
             reach = target + way * 0.25 * abs(target - self.x0)
-            result = solve_ivp(self.rhs, (edge, reach), y, method="LSODA", dense_output=True, rtol=1e-10,
+            result = solve_ivp(rhs, (edge, reach), y, method="LSODA", dense_output=True, rtol=1e-10,
                                atol=self.atol)
             end = float(result.t[-1])
             if result.t.size > 1:

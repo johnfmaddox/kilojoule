@@ -743,14 +743,20 @@ def _follow_functions(block, namespace, registry, known):
     if not causes:
         return
     variables = block.unknowns
+    numerically = True
 
     def solved(cause, part):
+        nonlocal numerically
         token = _MOVED.set((cause, part, held))
         try:
             with _uncertainty.untracked(), _uncertainty.quietly():
-                # numerically, which is quick, whichever way the solution itself was found
-                values, _ = _shoot(block, variables, namespace, registry, known)
+                values = None
+                if numerically:  # which is quick, whichever way the solution itself was found
+                    values, _ = _shoot(block, variables, namespace, registry, known)
                 if values is None and block.method == "symbolic":
+                    # one that can't be integrated, dividing by zero at a cylinder's center, can't be with
+                    # another value moved either
+                    numerically = False
                     values, _ = _dsolve(block, variables, namespace, registry, known)
                 return values
         except Exception as error:
