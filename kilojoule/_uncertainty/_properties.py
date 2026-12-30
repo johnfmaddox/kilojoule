@@ -70,14 +70,18 @@ logger = logging.getLogger(__name__)
 
 DATA = Path(__file__).resolve().parent / "data" / "reported.json"
 
+#: what the data calls the units of a figure for a property that has none
+_NO_UNIT = ("emissivity units", "absorptance units")
+
 
 class Stated(NamedTuple):
     """An uncertainty of one kind of property at one state"""
 
-    size: float  #: a fraction of the value, or in the property's own units if `absolute`
+    size: float  #: a fraction of the value, or in `unit` if `absolute`
     basis: str  #: where it comes from, for a budget and the list of sources
     estimated: bool = False  #: whether it's kiloJoule's estimate, not the source's
     absolute: bool = False
+    unit: str = ""  #: of an `absolute` one; none is the property's own, as for an emissivity
 
 
 #: full property name -> the kinds of property it's uncertain in:
@@ -302,7 +306,8 @@ def _from_rows(key, kind, state, names=(), reference=None) -> Stated | None:
     read = _READ.get(entry["found"], "")
     if row["unit"] == "%":
         return Stated(row["value"] / 100.0, f"{row['value']:g} % for {words}, {who}{read}{outside}")
-    return Stated(row["value"], f"{row['value']:g} {row['unit']} for {words}, {who}{read}{outside}", absolute=True)
+    return Stated(row["value"], f"{row['value']:g} {row['unit']} for {words}, {who}{read}{outside}", absolute=True,
+                  unit="" if row["unit"] in _NO_UNIT else row["unit"])
 
 
 def _estimate(model, kind, reference=None) -> Stated | None:
@@ -316,7 +321,8 @@ def _estimate(model, kind, reference=None) -> Stated | None:
     if isinstance(figure, tuple):
         unit, size = figure
         shown = f"{size:g} K" if unit == "K" else f"{size:g}"
-        return Stated(size, f"kiloJoule's estimate, {shown} for {words}: {who} none", True, True)
+        return Stated(size, f"kiloJoule's estimate, {shown} for {words}: {who} none", True, True,
+                      "K" if unit == "K" else "")
     return Stated(figure / 100.0, f"kiloJoule's estimate, {figure:g} % for {words}: {who} none", True)
 
 
@@ -368,7 +374,8 @@ def _from_text(text, T, reference, kind) -> Stated | None:
     basis = f"{text.strip()} for {words}, {_short(reference)}"
     if "one standard deviation" in text:
         size, basis = 2 * size, f"twice {basis}"
-    return Stated(size / 100.0 if percent else size, basis, absolute=not percent)
+    return Stated(size / 100.0 if percent else size, basis, absolute=not percent,
+                  unit="kg/m^3" if not percent and "kg/m^3" in text else "")
 
 
 # ------------------------------------------------------------------ the models
@@ -603,6 +610,28 @@ def _subject(obj) -> str:
         return getattr(obj, "name", None) or type(obj).__name__
 
 
+def _absolute_change(found, sign, result):
+    """How much `result` changes with an absolute figure, in its own
+    units, or ``None`` where the figure doesn't say
+
+    A density's figure also gives a specific volume's, which goes as one
+    over it."""
+    from ..units import Quantity
+
+    ones = np.ones(np.shape(result._magnitude)) if np.ndim(result._magnitude) else 1.0
+    if not found.unit:
+        return sign * found.size * ones
+    with _core.untracked():
+        try:  # a difference, since a temperature's units can have a zero of their own
+            size, none = (Quantity(size, found.unit).to(result.units)._magnitude for size in (found.size, 0.0))
+            return sign * (size - none) * ones
+        except Exception as error:
+            if sign < 0:
+                return sign * (Quantity(found.size, found.unit) * result).to("")._magnitude * result._magnitude
+            logger.debug("%s isn't a figure for a value in %s: %s", found.basis, result.units, error)
+            return None
+
+
 def _source_spread(obj, name, call, args, kwargs, result):
     """The spread a value has from its source, or ``None``"""
     model = _model(obj)
@@ -651,8 +680,9 @@ def _source_spread(obj, name, call, args, kwargs, result):
             add(group, sign * found.size * _from_zero(result, _zero(obj, model, name))._magnitude, found)
             continue
         if found.absolute:
-            if len(RULES[name]) == 1:  # in the property's own units, as its source states it
-                add(group, sign * found.size * np.ones(np.shape(value)) if np.ndim(value) else sign * found.size, found)
+            change = _absolute_change(found, sign, result) if len(RULES[name]) == 1 else None
+            if change is not None:
+                add(group, change, found)
             continue
         add(group, sign * found.size * value, found)
 

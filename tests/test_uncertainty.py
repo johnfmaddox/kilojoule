@@ -720,6 +720,29 @@ def test_what_the_sources_report_is_well_formed():
         (0.01, False, "from", 50.0, 800.0), (0.02, False, "from", 900.0, 1200.0))
 
 
+@pytest.mark.parametrize("system, units", [("SI_K", "N/m"), ("English_F", "lbf/ft")])
+def test_a_figure_in_units_is_converted_to_the_propertys(system, units):
+    # 0.38 mN/m is stated for water at 320 K
+    sigma = kj.realfluid.Properties("Water", unit_system=system).sigma(T=Quantity(320, "K"), x=0)
+    assert sigma.units == Quantity(1, units).units
+    assert sigma.uncertainty.to("mN/m").magnitude == pytest.approx(0.38, rel=1e-3)
+    assert sigma.relative_uncertainty == pytest.approx(0.0055, rel=0.02)
+
+
+def test_an_absolute_figure_for_a_property_in_other_units():
+    change = _properties._absolute_change
+    density = _properties.Stated(2.0, "", absolute=True, unit="kg/m^3")
+    assert change(density, 1, Quantity(1000, "kg/m^3")) == 2
+    assert change(density, 1, Quantity(1, "g/cm^3")) == pytest.approx(0.002)
+    assert change(density, -1, Quantity(0.001, "m^3/kg")) == pytest.approx(-2e-6)
+    assert change(density, 1, Quantity(1, "W/m/K")) is None
+    degrees = _properties.Stated(0.1, "", absolute=True, unit="K")
+    assert change(degrees, 1, Quantity(20, "degC")) == pytest.approx(0.1)
+    assert change(degrees, 1, Quantity(np.array([68, 70]), "degF")) == pytest.approx([0.18, 0.18])
+    assert change(_properties.Stated(0.05, "", absolute=True), 1, Quantity(0.8, "")) == 0.05
+
+
+
 def test_the_page_that_lists_the_data_is_current():
     """docs/uncertainty-data.md is written from the data: tools/build_uncertainty_docs.py"""
     import importlib.util
