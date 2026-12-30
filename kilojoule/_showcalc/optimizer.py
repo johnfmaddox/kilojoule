@@ -366,7 +366,7 @@ class Search:
         relations = [rel for rel in relations if not rel.vectors and rel.residuals is None]
         adjacency = {rel: [v for v in dict.fromkeys(rel.variables) if v in entries and v not in self.all_designs]
                      for rel in relations}
-        over_blocks, square, checks = _solver.decompose(relations, registry, adjacency)
+        over_blocks, square, checks = _solver.decomposed(relations, registry, adjacency)
         self._order = square
         self._block_of = {v: block for block in square for v in block.variables}
         self._over_vars = {v for block in over_blocks for v in block.variables}

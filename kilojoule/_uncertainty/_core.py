@@ -36,16 +36,19 @@ import functools
 import itertools
 import logging
 import math
+import os
 import warnings
 from collections.abc import Callable, Iterator
 from typing import Any
 
 import numpy as np
 
-from .. import _uncertainty as _package
+from .. import _complex, _uncertainty as _package
 from . import _digits
 
 logger = logging.getLogger(__name__)
+
+_KILOJOULE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 #: the attribute of a quantity that holds its Spread; absent for an exact value
 ATTRIBUTE = "_spread"
@@ -676,6 +679,19 @@ def attach(quantity: Any, spread: Spread | None) -> Any:
     return quantity
 
 
+def not_followed(quantity: Any) -> Any:
+    """`quantity`, a complex number calculated from values with an
+    uncertainty, as it is: with none, which the notebook is told"""
+    if tracking() and not perturbing() and not trying():
+        import pint
+
+        # said at the line that calculates it, not at pint's or numpy's
+        libraries = (_KILOJOULE, os.path.dirname(pint.__file__), os.path.dirname(np.__file__))
+        warnings.warn("an uncertainty isn't followed through complex numbers: a value that comes from one is "
+                      "shown as exact", UncertaintyWarning, skip_file_prefixes=libraries)
+    return quantity
+
+
 def without(quantity: Any) -> Any:
     """A copy of `quantity` with the same value and no uncertainty"""
     return shifted(quantity, None)
@@ -1095,7 +1111,7 @@ def through(function: Callable, args: tuple, kwargs: dict, result: Any, quantity
         return result
     base = _leaves(result)
     if not base:
-        return result
+        return not_followed(result) if _complex.is_complex(result) else result
 
     def call(new):
         return function(*(_replaced(a, new) for a in args), **{k: _replaced(v, new) for k, v in kwargs.items()})

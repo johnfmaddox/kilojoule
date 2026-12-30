@@ -41,7 +41,7 @@ from collections.abc import Callable, Sequence
 from typing import Any, TYPE_CHECKING
 
 from . import labels, unknowns
-from .. import styles
+from .. import _complex, styles
 from .._tensors import _index, _matrix
 from .evaluate import Evaluator, Outcome
 from .render import Renderer
@@ -501,6 +501,8 @@ def check_limit(a: Quantity | float, op: ast.cmpop, b: Quantity | float, size: f
         excess = _magnitude(residual, None)
     except Exception:
         return Relation(False, note="the sides have different dimensions")
+    if _complex.is_complex(excess):
+        return Relation(False, note="complex numbers have no order")
     allowed = 0 if strict or size is None else tolerance * size
     holds = bool(np.all(excess < 0)) if strict else bool(np.all(excess <= allowed))
     if holds:
@@ -524,7 +526,7 @@ def _unsigned(value):
     """`value`, a zero without its sign: ``-0.0 K`` is shown as ``0.0 K``"""
     try:
         magnitude = getattr(value, "magnitude", value)
-        if np.ndim(magnitude) == 0 and float(magnitude) == 0:
+        if np.ndim(magnitude) == 0 and magnitude == 0:
             return abs(value)
     except Exception:
         pass
@@ -587,11 +589,11 @@ def _terms(node) -> list:
 
 
 def _magnitude(value, units):
-    """`value`'s magnitude in `units` (``None``: as it is), as a float
-    array; raises if it can't be converted"""
+    """`value`'s magnitude in `units` (``None``: as it is), as an array of
+    floats, or of complex numbers; raises if it can't be converted"""
     if units is not None:
         value = value.to(units)
-    return np.asarray(getattr(value, "magnitude", value), dtype=float)
+    return _complex.settled(getattr(value, "magnitude", value), part=0)
 
 
 def scale(evaluator: Evaluator, sides: list[ast.expr],
@@ -610,7 +612,7 @@ def scale(evaluator: Evaluator, sides: list[ast.expr],
     sizes = []
     for side, value in zip(sides, values):
         candidates = [value]
-        for term in _terms(side):
+        for term in (part for term in _terms(side) for part in (term, _whole(term)) if part is not None):
             outcome = evaluator.outcome(term)
             if outcome.ok:
                 candidates.append(outcome.value)
@@ -630,6 +632,18 @@ def scale(evaluator: Evaluator, sides: list[ast.expr],
         return np.maximum.reduce(np.broadcast_arrays(*sizes))
     except ValueError:
         return None
+
+
+def _whole(term):
+    """The complex number that `term` is the real or imaginary part of,
+    ``z`` for ``z.real`` or ``np.imag(z)``: the part is as exact as the
+    whole is; else ``None``"""
+    match term:
+        case ast.Attribute(value=whole, attr="real" | "imag"):
+            return whole
+        case ast.Call(func=ast.Attribute(value=ast.Name(id="np" | "numpy"), attr="real" | "imag"), args=[whole], keywords=[]):
+            return whole
+    return None
 
 
 class _InOrder:
@@ -678,7 +692,7 @@ def _element_sizes(evaluator, sides, values):
                 continue
             element = candidate.items[index] if isinstance(candidate, _matrix.MixedArray) else candidate[index]
             try:
-                found.append(abs(float(_magnitude(element, getattr(item, "units", None)))))
+                found.append(float(np.abs(_magnitude(element, getattr(item, "units", None)))))
             except Exception:
                 continue
         sizes[index] = max(found, default=0.0)
@@ -783,8 +797,9 @@ def compare(a: Quantity | float | MixedArray, b: Quantity | float | MixedArray |
     holds = bool(np.all(np.abs(difference) <= tolerance * size))
     # the residual as a fraction of the larger side, or of the largest
     # term where the sides are no larger than it (a balance, ... == 0)
-    first = np.abs(_magnitude(a, None))
-    larger = np.maximum(first, np.abs(first - difference)) if np.shape(first) == np.shape(difference) else first
+    first = _magnitude(a, None)
+    first, second = np.abs(first), first if _complex.is_complex(first) else np.abs(first)
+    larger = np.maximum(first, np.abs(second - difference)) if np.shape(first) == np.shape(difference) else first
     base = np.where(larger > np.abs(difference), larger, size)
     with np.errstate(divide="ignore", invalid="ignore"):
         fractions = np.where(base > 0, np.abs(difference) / np.where(base > 0, base, 1), 0)
@@ -813,7 +828,7 @@ def _zero_of(zero, value) -> bool:
     try:
         if np.ndim(getattr(zero, "magnitude", zero)) or np.ndim(getattr(value, "magnitude", value)):
             return False
-        if float(getattr(zero, "magnitude", zero)) != 0:
+        if getattr(zero, "magnitude", zero) != 0:
             return False
     except Exception:
         return False

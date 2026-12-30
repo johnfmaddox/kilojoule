@@ -1,7 +1,7 @@
 ---
 title: Solving equations
 status: draft
-updated: 2026-12-26
+updated: 2026-12-30
 ---
 
 # Solving equations
@@ -92,6 +92,8 @@ kiloJoule never picks a solution without telling you. When a symbolic solution h
 a = Unknown(guess=1)                     # the root nearest 1
 T_s = Unknown('degC', bounds=(0, 100))   # between 0 and 100 °C
 ```
+
+Roots that are complex numbers are left out, and named when there are no others. [`complex=True`](#complex-solutions) keeps them.
 
 Some unknowns have bounds by default, from their units and names: an absolute temperature, a pressure, a specific volume, a density, a mass, a length, an area, a volume, a time and an amount are positive, and a quality (`x`, `quality[3]`) is between 0 and 1. A root outside them is named in the note. Bounds declared with `Unknown(..., bounds=...)` replace them on both sides, and `None` is no bound on that side: `Unknown('m', bounds=(None, 0))` is a length of zero or less.
 
@@ -208,7 +210,7 @@ T(t_0) == T_0
 
 A differential equation of order n needs n conditions. Each condition is a line with its own number in the report. Conditions can be at one point (an initial-value problem) or at several points (a boundary-value problem, such as a fin with its base temperature and an insulated tip). An unknown in the differential equation, such as `UA` above when it isn't known, takes one more condition: `T(t_1) == T_1` gives it.
 
-The solver works on the function the same way it works on other unknowns. With method `auto` it tries SymPy's `dsolve` first and then uses the conditions to find the constants. `dsolve` gets the equation with each number a symbol, which is much faster than with the numbers themselves, then the numbers go back into its solution; if that gives complex exponentials (an oscillation), it solves again with the numbers, for the real form. The order counts derivatives of products, so `kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)` is second order and takes two conditions. If that fails, it solves numerically by shooting: it integrates from the point of the first condition and adjusts the values there until every condition holds.
+The solver works on the function the same way it works on other unknowns. With method `auto` it tries SymPy's `dsolve` first and then uses the conditions to find the constants. `dsolve` gets the equation with each number a symbol, which is much faster than with the numbers themselves, then the numbers go back into its solution; if that gives complex exponentials (an oscillation), it solves again with the numbers, for the real form. A function declared with `complex=True` keeps the exponentials ([Complex solutions](#complex-solutions)). The order counts derivatives of products, so `kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)` is second order and takes two conditions. If that fails, it solves numerically by shooting: it integrates from the point of the first condition and adjusts the values there until every condition holds.
 
 The report gives the solution. A symbolic solution is shown in closed form, in the units the function is shown in, along with the variable's units:
 
@@ -383,6 +385,103 @@ Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
 - A limit that is 0 is written as 0 once it's put in, as `t_0` is above.
 - In an equation the solver solves, such as `Q == kj.Integral(q, (t, t_0, t_x))` for `t_x`, the report has each integral's rows and then, where SymPy can solve what they come to and gets the solver's value, the unknown's expression: $t_x = \tau \left(\ln\left(q_0\thinspace\tau\right) - \ln\left(q_0\thinspace\tau - Q\right)\right)$. The report's first line still says how the solver itself found the value.
 - An integral that is part of a longer right side, or one SymPy finds no antiderivative for, is shown as the integral with its values. So is one whose line shows its symbolic stage with a lowercase `s`, `#[show=snr]` ([Stages in detail](calculations.md#stages-in-detail)).
+
+## Complex solutions
+
+An unknown is a real number unless you say otherwise, and its solution is in real form: an oscillation is a sine and a cosine. In some problems the complex number is the answer, such as the complex potential of a plane flow, the amplitude and phase of a vibration or a periodic temperature, or a current in an AC circuit. Declare the unknown with `complex=True` there:
+
+```python
+%%kilojoule --solve
+U = Quantity(10, "m/s")
+R = Quantity(2, "m")
+Gamma = Quantity(100, "m^2/s")
+z = Unknown("m", complex=True, guess=2)
+U*(1 - R**2/z**2) + 1j*Gamma/(2*pi*z) == 0
+```
+
+> [!example] Output
+>
+> **Solved** line 6 for $z$, symbolically (the solution nearest the guess; also $z = \left(-1.8349 - 0.79577i\right)\ \mathrm{m}$):
+>
+> $z = \dfrac{\sqrt{16\thinspace U^2 R^2 \pi^2 - \Gamma^2} - i\thinspace\Gamma}{4\thinspace U\thinspace\pi} = \left(1.8349 - 0.79577i\right)\ \mathrm{m}$
+
+These are the stagnation points on a cylinder with a clockwise circulation $\Gamma$. Python writes the imaginary unit as `1j`, and it's shown as $i$.
+
+- A guess can be complex, `guess=2j`. It picks between roots, as for a real unknown. Bounds aren't allowed, since complex numbers have no order.
+- Real and complex unknowns can be in the same equations: each is what its own declaration says. A name given an expression with a complex unknown in it, as `w = U*(1 - R**2/z**2)`, is complex too, with no declaration.
+- A complex number is two real ones, so an equation of complex numbers counts as two equations. One of them gives a complex unknown or two real ones (`x + 1j*y == z_1`). `abs(z) == r` or `z.real == x_1` is one equation, and takes another to give `z`.
+- A real unknown whose equation has only complex roots isn't solved, and the note gives the roots. A real function whose differential equation has a complex number in it isn't solved either. The imaginary part is never dropped without saying so.
+
+### The parts of a complex value
+
+| Written | Shown | Gives |
+| --- | --- | --- |
+| `W.real`, `np.real(W)` | $\operatorname{Re}\left(W\right)$ | the real part |
+| `W.imag`, `np.imag(W)` | $\operatorname{Im}\left(W\right)$ | the imaginary part |
+| `abs(W)` | $\left\lvert W\right\rvert$ | the size |
+| `np.angle(W)` | $\arg\left(W\right)$ | the angle, in radians |
+| `W.conjugate()`, `np.conj(W)` | $\overline{W}$ | the complex conjugate |
+
+They work on a value, an array, an expression of a variable and a solved function. Each keeps the units.
+
+### Potential flow
+
+`kj.Variable("m", complex=True)` is an independent variable that is complex, the position $z = x + iy$ in a flow. The velocity is the derivative of the complex potential:
+
+```python
+%%kilojoule
+z = kj.Variable("m", complex=True)
+W = U*(z + R**2/z)
+w = kj.d(W)/kj.d(z)
+V_1 = kj.at(abs(w), z=Quantity(1 + 2j, "m"))
+```
+
+Here $w = u - iv$, and `V_1` is 16.125 m/s. For the velocity potential and the stream function in x and y, write the position with two real variables:
+
+```python
+%%kilojoule
+x = kj.Variable("m")
+y = kj.Variable("m")
+z = x + 1j*y
+W = U*(z + R**2/z)
+phi = W.real
+psi = W.imag
+```
+
+> [!example] Output
+>
+> $\phi = \operatorname{Re}\left(W\right) = \left(10x + \dfrac{40x}{x^2 + y^2}\right)\ \mathrm{m^2/s}$
+>
+> $\psi = \operatorname{Im}\left(W\right) = \left(10y - \dfrac{40y}{x^2 + y^2}\right)\ \mathrm{m^2/s}$
+
+- `z = r*np.exp(1j*theta)`, with real variables `r` and `theta` (in `"rad"`), gives them in polar coordinates.
+- `kj.at` takes an array of positions, for a plot of the streamlines: `kj.at(psi, x=X, y=Y)` on a grid, then Matplotlib's `contour`.
+- An integral around a closed curve is one over the curve's angle: `kj.Integral(w*1j*z, (theta, 0, Quantity(2*pi, "rad")))`, with `z = r*np.exp(1j*theta)`. Its real part is the circulation, and its imaginary part the flow out through the curve.
+
+### Complex functions
+
+A differential equation's function takes `complex=True` the same way. Its solution stays in complex exponentials, in its [steps](#the-steps) too:
+
+```python
+%%kilojoule --solve
+t = kj.Variable("s")
+y = Unknown("m", of=t, complex=True)
+m*kj.d(y, 2)/kj.d(t)**2 == -k*y
+y(t_0) == y_0
+kj.at(kj.d(y)/kj.d(t), t=t_0) == v_0
+```
+
+> [!example] Output
+>
+> $y\left(t\right) = \left(0.05\thinspace e^{10.0\thinspace i\thinspace t} + 0.05\thinspace e^{-10.0\thinspace i\thinspace t}\right)\ \mathrm{m}\quad \left(t\ \text{in}\ \mathrm{s}\right)$
+
+- `y.real` is the real form, $0.1\cos\left(10.0\thinspace t\right)$ m, a function of t too.
+- The equation can have complex coefficients, as for the flow over an oscillating plate, `kj.d(u, 2)/kj.d(y)**2 == 1j*omega/nu*u`, and so can the conditions.
+- One solved numerically is integrated in complex numbers.
+
+> [!note] Uncertainty
+>
+> A value's [uncertainty](uncertainty.md#complex-numbers) isn't followed through a complex number, and a warning says so.
 
 ## In plain Python
 

@@ -79,10 +79,17 @@ def value_record(value: Any) -> Optional[dict]:
 
 def _numbers(magnitude):
     """A magnitude as JSON numbers (a float, or a list of them), or
-    ``None`` if it isn't numbers or isn't finite"""
+    ``None`` if it isn't real numbers or isn't finite. A complex number
+    is left to be scored by hand."""
     import numpy as np
 
+    from .. import _complex
+
     try:
+        if _complex.is_complex(magnitude):
+            magnitude = _complex.settled(magnitude)
+            if _complex.is_complex(magnitude):
+                return None
         array = np.asarray(magnitude, dtype=float)
     except (TypeError, ValueError):
         return None

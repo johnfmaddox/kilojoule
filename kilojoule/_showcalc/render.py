@@ -24,7 +24,7 @@ from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
 from . import calculus, indices, labels, nabla, unknowns
 from .._tensors import _fields, _index, _matrix
-from .. import styles
+from .. import _complex, styles
 
 if TYPE_CHECKING:
     from .cancels import _Evaluator
@@ -38,6 +38,12 @@ _LEAVES = (ast.Name, ast.Subscript, ast.Attribute)
 # functions whose result doesn't depend on the unit a temperature is shown
 # in, as a property lookup's doesn't
 _SELECTIONS = frozenset({"min", "max"})
+#: the parts of a complex number, ``np.real(W)`` or ``W.real``, by what's written around it
+_COMPLEX_PARTS = {
+    "real": ("\\operatorname{Re}\\left( ", " \\right)"), "imag": ("\\operatorname{Im}\\left( ", " \\right)"),
+    "angle": ("\\arg\\left( ", " \\right)"),
+    "conj": ("\\overline{ ", " }"), "conjugate": ("\\overline{ ", " }"),
+}
 _MATH_MODULES = frozenset({"np", "numpy", "math", "scipy", "sp", "sympy"})
 #: functions written as mathematics writes them, not upright by name:
 #: kiloJoule's Bessel functions (``I_0(x)`` is $I_0(x)$), the error
@@ -508,6 +514,9 @@ class Renderer:
         match node:
             case ast.Constant(value=bool() | None):
                 text = f"\\mathrm{{{node.value}}}"
+                result = Rendered(text, text)
+            case ast.Constant(value=complex()):
+                text = _complex.latex(node.value, "{:.15g}".format) if node.value else "0i"  # 1j is i, and 2j is 2i
                 result = Rendered(text, text)
             case ast.Constant():
                 text = f"{node.value}"
@@ -1302,6 +1311,8 @@ class Renderer:
 
             if (name := forms.form_name(node)) is not None:
                 return forms.render(self, node, name)
+        if (part := self._render_complex_part(node)) is not None:
+            return part
         if (name := self.code_form(node)) is not None:
             # kj.d(T), kj.at(f, x=a) on a code line, shown as on a #= line
             from . import forms
@@ -1577,7 +1588,28 @@ class Renderer:
             return None
         return text + (f"\\ {units}" if units else "")
 
+    def _render_complex_part(self, node) -> "Rendered | None":
+        """``W.real``, ``np.imag(W)``, ``np.angle(W)`` or ``W.conjugate()``
+        as Re(W), Im(W), arg(W) or W with a bar over it; ``None`` for
+        anything else"""
+        match node:
+            case ast.Call(func=ast.Attribute(value=ast.Name(id=module), attr=name), args=[of], keywords=[]) if (
+                    module in _MATH_MODULES and name in _COMPLEX_PARTS):
+                pass
+            case ast.Attribute(value=of, attr="real" | "imag" as name) | ast.Call(
+                    func=ast.Attribute(value=of, attr="conjugate" | "conj" as name), args=[], keywords=[]):
+                value = self._value_of(of)
+                if not (hasattr(value, "_magnitude") or isinstance(value, numbers.Number | calculus.SolvedFunction)):
+                    return None
+            case _:
+                return None
+        opening, closing = _COMPLEX_PARTS[name]
+        rendered = self.render(of)
+        return Rendered(f"{opening}{rendered.symbolic}{closing}", f"{opening}{rendered.numeric}{closing}")
+
     def _render_attribute(self, node, nested_attr, in_fn_call):
+        if not nested_attr and not in_fn_call and (part := self._render_complex_part(node)) is not None:
+            return part
         if node.attr == "T" and not nested_attr and not in_fn_call and _matrix.is_array(self._value_of(node.value)):
             # K.T, the transpose; kj.T and states.T are columns
             base = self.render(node.value)

@@ -9,6 +9,7 @@ accuracy.
 
 from __future__ import annotations
 
+from . import _complex
 from ._logging import verbose_logging
 from .common import get_caller_namespace
 from .units import Quantity
@@ -18,6 +19,7 @@ from IPython.display import display, Markdown
 import hashlib
 import logging
 import json
+import math
 from os.path import exists
 from pathlib import Path
 import sys
@@ -135,6 +137,18 @@ def quiet_hook(kind: type[BaseException], message: BaseException, traceback: typ
 sys.excepthook = quiet_hook
 
 
+def _complex_text(value, sigfigs):
+    """A complex number as text to hash: each part rounded where the
+    larger one has its last significant figure, so a part that is small
+    beside the other is as good as the value is"""
+    larger = max(abs(value.real), abs(value.imag))
+    if sigfigs is None or not math.isfinite(larger):
+        return str(value)
+    place = math.floor(math.log10(larger)) + 1 - sigfigs
+    across, up = (math.floor(part/10.0**place + 0.5) for part in (value.real, value.imag))
+    return f"({across}{up:+d}j)e{place}"
+
+
 @verbose_logging
 def hashq(obj: Any, units: str | pint.Unit | None = None, sigfigs: int | None = None, round_machine_zero: bool = True,
           verbose: bool = True, **kwargs: Any) -> tuple[str, str, dict[str, Any]]:
@@ -146,7 +160,8 @@ def hashq(obj: Any, units: str | pint.Unit | None = None, sigfigs: int | None = 
     Rounds to `sigfigs` significant figures, snaps near-zero magnitudes to
     exactly `0` (so `-0.0`/`0.0`/tiny floating-point residue all hash the
     same), then strips insignificant leading/trailing zeros before hashing
-    the string representation with MD5.
+    the string representation with MD5. A complex number has both its
+    parts rounded to the place of the larger one's last figure.
 
     :param obj: value to hash -- a Quantity, or a plain number paired with `units`
     :param units: units to report alongside the hash if `obj` is not itself a Quantity (Default value = None)
@@ -166,6 +181,8 @@ def hashq(obj: Any, units: str | pint.Unit | None = None, sigfigs: int | None = 
         base = base_mag = obj
         base_units = units
     logger.debug("base_mag=%r; base_units=%r", base_mag, base_units)
+    if _complex.is_complex(base_mag) and not getattr(base_mag, "ndim", 0):
+        base_mag = _complex.number(base_mag, default_machine_zero)
     if round_machine_zero:
         try:
             if abs(base_mag) < default_machine_zero:
@@ -175,14 +192,17 @@ def hashq(obj: Any, units: str | pint.Unit | None = None, sigfigs: int | None = 
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            if isinstance(base_mag, int) and sigfigs is not None:
-                base_mag = float(base_mag)
-            rounded_base_mag = round(base_mag, sigfigs=sigfigs)
-            if rounded_base_mag == 0:
-                rounded_base_mag = (
-                    0  # fix for case of `-0.0` being interpreted differently than `0.0`
-                )
-            str_rep = str(rounded_base_mag)
+            if isinstance(base_mag, complex):
+                str_rep = _complex_text(base_mag, sigfigs)
+            else:
+                if isinstance(base_mag, int) and sigfigs is not None:
+                    base_mag = float(base_mag)
+                rounded_base_mag = round(base_mag, sigfigs=sigfigs)
+                if rounded_base_mag == 0:
+                    rounded_base_mag = (
+                        0  # fix for case of `-0.0` being interpreted differently than `0.0`
+                    )
+                str_rep = str(rounded_base_mag)
     except:
         if base_mag == 0:
             ssbase_mag = (

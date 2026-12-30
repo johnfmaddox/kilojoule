@@ -81,6 +81,7 @@ from typing import Any, Sequence, TYPE_CHECKING
 import numpy as np
 from collections.abc import Callable, Collection
 
+from .. import _complex
 from .._tensors import _index, _matrix
 from .._uncertainty import _infer
 from . import indices
@@ -135,21 +136,21 @@ def _classes():
     return _CLASSES
 
 
-def element_symbol(base: str, index: int | tuple[int, int]) -> sympy.Basic:
+def element_symbol(base: str, index: int | tuple[int, int], can_be_complex: bool = False) -> sympy.Basic:
     """The symbol of element `index` of unknown vector or matrix `base`,
     ``d[1]``"""
     shown = ",".join(str(i) for i in index) if isinstance(index, tuple) else str(index)
-    symbol = _classes()[2](f"{base}[{shown}]")
+    symbol = _classes()[2](f"{base}[{shown}]", **_complex.assumptions(can_be_complex))
     symbol.kilojoule_base, symbol.kilojoule_index = base, index
     symbol.kilojoule_declaration = None
     return symbol
 
 
-def _symbol(name):
+def _symbol(name, can_be_complex=False):
     """The unknown symbol named `name`, with no declaration: sympy keeps
     one symbol per name, so it may still hold the guess and bounds an
     earlier ``Unknown(...)`` or ``Design(...)`` of that name gave it"""
-    symbol = _classes()[0](name)
+    symbol = _classes()[0](name, **_complex.assumptions(can_be_complex))
     symbol.kilojoule_declaration = None
     return symbol
 
@@ -258,11 +259,13 @@ class Declaration:
     design: bool = False
     """whether ``Design(...)`` made it: a variable the optimizer picks,
     which the equations leave free"""
+    complex: bool = False
+    """whether its value can be a complex number"""
 
 
 def Unknown(units: str | None = None, *, name: str | None = None, guess: Quantity | float | None = None,
             bounds: Sequence | None = None, of: Quantity | tuple[Quantity, ...] | None = None,
-            size: int | tuple[int, int] | None = None) -> Quantity | sympy.Symbol:
+            size: int | tuple[int, int] | None = None, complex: bool = False) -> Quantity | sympy.Symbol:
     """Declare an unknown quantity, with the units to find it in::
 
         T_s = Unknown("degC")
@@ -294,16 +297,22 @@ def Unknown(units: str | None = None, *, name: str | None = None, guess: Quantit
         ``K @ d == F`` needs. `guess` and `bounds` are for each element.
         In a ``%%kilojoule`` cell ``d`` can go undeclared: its size and
         units come from ``K`` and ``F``
+    :param complex: whether its value can be a complex number, as a
+        potential flow's stagnation point ``z`` can. The solver then keeps
+        complex solutions, which it otherwise leaves out, and gives an
+        unknown function in complex exponentials rather than sines and
+        cosines. `guess` can be complex too; there are no `bounds`, since
+        complex numbers have no order
     :returns: the unknown, to calculate with
     :raises TypeError: for a guess or a bound that isn't one number or
-        quantity, or whose units don't fit `units`, or an `of` that isn't
-        an independent variable
+        quantity, or whose units don't fit `units`, an `of` that isn't
+        an independent variable, or `bounds` for a complex unknown
     :raises ValueError: for one that isn't finite, bounds that aren't low
         below high, or a guess outside them
     """
     declaration = None
-    if guess is not None or bounds is not None:
-        declaration = _declaration(units, guess, bounds)
+    if guess is not None or bounds is not None or complex:
+        declaration = _declaration(units, guess, bounds, bool(complex))
     if size is not None:
         return _unknown_vector(units, name, size, of, declaration)
     if of is not None:
@@ -311,7 +320,8 @@ def Unknown(units: str | None = None, *, name: str | None = None, guess: Quantit
 
         return calculus.unknown_function(units, name, of, declaration)
     symbol_class, dummy_class, _ = _classes()
-    symbol = symbol_class(name) if name else dummy_class("unknown")
+    assumptions = _complex.assumptions(complex)
+    symbol = symbol_class(name, **assumptions) if name else dummy_class("unknown", **assumptions)
     # sympy keeps one symbol per name, so a named one takes the latest
     # declaration, or none
     symbol.kilojoule_declaration = declaration
@@ -328,7 +338,9 @@ def _unknown_vector(units, name, size, of, declaration):
         raise TypeError(f"size= is a vector's number of elements, or a matrix's (rows, columns); not {size!r}")
     symbols = np.empty(sizes, dtype=object)
     for index in np.ndindex(*sizes):
-        symbol = _classes()[1]("unknown") if not name else element_symbol(name, index[0] if len(index) == 1 else index)
+        both = declaration is not None and declaration.complex
+        symbol = _classes()[1]("unknown", **_complex.assumptions(both)) if not name else element_symbol(
+            name, index[0] if len(index) == 1 else index, both)
         symbol.kilojoule_declaration = declaration
         symbols[index] = symbol
     return _matrix.mark(_with_units(symbols, "" if units is None else units))
@@ -433,9 +445,14 @@ def is_design(value: Quantity | float | MixedArray | sympy.Basic | None) -> bool
     return declared is not None and declared.design and not is_vector(value) and _magnitude(value).is_Symbol
 
 
-def _declaration(units, guess, bounds) -> Declaration:
-    """``Unknown(units, guess=, bounds=)``'s :class:`Declaration`, checked"""
+def _declaration(units, guess, bounds, can_be_complex=False) -> Declaration:
+    """``Unknown(units, guess=, bounds=, complex=)``'s :class:`Declaration`, checked"""
     low = high = None
+    if can_be_complex:
+        if bounds is not None:
+            raise TypeError("an unknown with complex=True takes no bounds=: complex numbers have no order. "
+                            "A guess= picks between solutions")
+        return Declaration(None if guess is None else _declared("guess=", guess, units, True), complex=True)
     if bounds is not None:
         if not isinstance(bounds, (tuple, list)) or len(bounds) != 2:
             raise TypeError(
@@ -462,7 +479,7 @@ def _as_given(value, units) -> str:
     return f"{value} {units}" if units else f"{value}"
 
 
-def _declared(what, value, units):
+def _declared(what, value, units, can_be_complex=False):
     """`value`, a guess or a bound given to ``Unknown(units, ...)``, in
     the unknown's units: a quantity, or a plain number for an unknown with
     no units"""
@@ -472,8 +489,11 @@ def _declared(what, value, units):
 
     from ..units import ABSOLUTE_UNITS, Quantity, mark_temperature
 
-    if isinstance(value, bool) or not isinstance(value, numbers.Real | Quantity) or is_unknown(value):
+    if isinstance(value, bool) or not isinstance(value, numbers.Complex | Quantity) or is_unknown(value):
         raise TypeError(f"{what} must be a number or a quantity, not {value!r}")
+    if not can_be_complex and _complex.is_complex(value):
+        raise TypeError(f"{what} is a complex number: an unknown is a real one unless it's declared with "
+                        "complex=True")
     if units is None:
         if isinstance(value, Quantity):
             if not value.dimensionless:
@@ -493,7 +513,7 @@ def _declared(what, value, units):
         result = mark_temperature(result, written if written in ABSOLUTE_UNITS else None)
         magnitude = result.magnitude
     try:
-        magnitude = float(magnitude)
+        magnitude = abs(_complex.number(magnitude))
     except TypeError:
         raise TypeError(f"{what} must be one number, not {value!r}") from None
     if not math.isfinite(magnitude):
@@ -525,14 +545,14 @@ def _with_units(symbol, units, display=None):
     return mark_temperature(Quantity(symbol, units), display)
 
 
-def _named(name, value):
+def _named(name, value, can_be_complex=False):
     """An unknown named `name`, in the units of `value` (an unknown, or
     ``None`` for none)"""
     from ..units import display_units
 
     if is_vector(value):
         return _named_vector(name, value)
-    symbol = _symbol(name)
+    symbol = _symbol(name, can_be_complex)
     if value is None or not hasattr(value, "units"):
         return symbol
     return _with_units(symbol, value.units, display_units(value))
@@ -551,7 +571,7 @@ def _named_vector(name, value):
         magnitude = _magnitude(item)
         if not is_unknown(item) or (declared and not isinstance(magnitude, _classes()[1])):
             return item
-        symbol = element_symbol(name, index)
+        symbol = element_symbol(name, index, _complex.said_complex(magnitude))
         symbol.kilojoule_declaration = getattr(magnitude, "kilojoule_declaration", None)
         return Quantity(symbol, item.units) if hasattr(item, "units") else symbol
 
@@ -1830,7 +1850,7 @@ class Session:
                 # T = Unknown("degC", of=t): its function keeps the declaration
                 named = calculus.named_function(name, value)
             else:
-                named = _named(name, value)
+                named = _named(name, value, declared is not None and declared.complex)
                 # later lines see the named symbol: it keeps the declaration
                 # (a design variable's, for over= in maximize(...)); a
                 # vector's elements keep their own
@@ -1851,6 +1871,9 @@ class Session:
             from . import calculus
 
             of = calculus.variable_of(value)
+            # w = U*(1 - R**2/z**2) with a complex z: w is one too
+            both = is_unknown(value) and not is_vector(value) and not _complex.is_real(_magnitude(value))
+            declared = Declaration(complex=True) if both else None
             if of is not None and not isinstance(name, Cell):
                 # q = UA*(T - T_inf), T an unknown function of t: q is one too
                 from ..units import display_units
@@ -1859,7 +1882,7 @@ class Session:
                 if not (units is not None and hasattr(value, "units") and _same_dimensions(value, units)):
                     units = getattr(value, "units", None)
                     display = display_units(value) or None if units is not None else None
-                unknown, units_from = calculus.implied_function(name, of, units, display), "equation"
+                unknown, units_from = calculus.implied_function(name, of, units, display, declared), "equation"
             elif is_vector(value):
                 unknown, units_from = _named(name, value), "equation"
             elif is_unknown(value) and hasattr(value, "units"):
@@ -1867,18 +1890,20 @@ class Session:
                 if units is not None and _same_dimensions(value, units) and not _converted(source):
                     # Qdot in kW, not the kJ/s the line works out; but
                     # m = (...).to('g') in the g it asks for
-                    unknown, units_from = _with_units(_symbol(name), units, display), "equation"
+                    unknown, units_from = _with_units(_symbol(name, both), units, display), "equation"
                 else:
-                    unknown, units_from = _named(name, value), "equation"
+                    unknown, units_from = _named(name, value, both), "equation"
             elif is_unknown(value):
-                unknown, units_from = _named(name, value), None
+                unknown, units_from = _named(name, value, both), None
             else:
                 units, display, units_from = _units_for(name)
                 symbol = _symbol(name)
                 unknown = symbol if units is None else _with_units(symbol, units, display)
                 units_from = units_from if units is not None else None
+            if declared is not None and of is None:
+                _magnitude(unknown).kilojoule_declaration = declared
             entry = Entry(name, "depends", unknown, units_from, depends=depends, line=self.line, source=source,
-                          expression=value if is_unknown(value) else None, **cell)
+                          expression=value if is_unknown(value) else None, declaration=declared, **cell)
         return self._register(name, entry)
 
     def make_placeholder(self, name: str | Cell, units: str | None = None) -> Entry:
@@ -2627,10 +2652,10 @@ def _declaration_note(declared) -> str:
 
     def shown(value):
         if not hasattr(value, "units"):
-            return f"${value:g}$"
+            return f"${value:g}$" if not _complex.is_complex(value) else f"${_complex.latex(value, '{:g}'.format)}$"
         return _held(value)
 
-    parts = []
+    parts = ["can be a complex number"] if declared.complex else []
     if declared.values is not None:
         values = [shown(v) if isinstance(v, numbers.Real) or hasattr(v, "units") else f"`{v}`"
                   for v in declared.values]
@@ -2733,7 +2758,7 @@ def value_latex(value: Quantity | MixedArray | sympy.Basic, significant_figures:
         names = {s: name_to_latex(s.name) for s in rounded.free_symbols}
     # parenthesize_super: a name with a raised mark ahead of it has a ^ in
     # its LaTeX, and is one symbol: {name}^{2}, not (name)^{2}
-    text = sympy.latex(rounded, symbol_names=names, parenthesize_super=False)
+    text = _complex.with_capitals(sympy.latex(rounded, symbol_names=names, parenthesize_super=False))
     units = getattr(value, "units", None)
     if units is None:
         return text

@@ -24,6 +24,7 @@ from typing import Any
 
 import numpy as np
 
+from .. import _complex
 from . import _core
 from ._core import Cause, Spread
 
@@ -93,6 +94,8 @@ def attach(quantity: Any, changes: dict[Cause, Any] | None) -> Any:
         return _core.attach(quantity, as_spread(changes))
     if is_expression(magnitude):
         holder[ATTRIBUTE] = changes
+    elif _complex.is_complex(magnitude):
+        _core.not_followed(quantity)
     return quantity
 
 

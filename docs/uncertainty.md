@@ -1,6 +1,6 @@
 ---
 title: Uncertainty
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Uncertainty
@@ -1150,6 +1150,12 @@ K @ d == F
 <!-- kj:end -->
 
 An array made from a list of numbers, `Quantity([[3.0, -1.0], [-1.0, 1.0]], "kN/mm")`, has an uncertainty for each number on its own. The same functions work on it, with larger results where the elements really are the same quantity.
+
+## Complex numbers
+
+An uncertainty isn't followed through a [complex number](solver.md#complex-solutions). A complex value calculated from uncertain ones is shown with no ±, and so is everything calculated from it, its size and its real part included. A warning gives the line where that starts.
+
+A function of a variable does keep it in its parts. With uncertain `U` and `R`, the stream function `psi = W.imag` of a complex potential, and its value at a point, have their ±, while the potential's own value there has none. So where the uncertainty matters, take the real part, the imaginary part or the size of the function first, and its value after: `kj.at(W.imag, z=z_1)`, not `kj.at(W, z=z_1).imag`.
 
 ## Values that are uncertain together
 

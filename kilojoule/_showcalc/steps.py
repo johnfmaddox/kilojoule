@@ -34,6 +34,8 @@ from dataclasses import dataclass, field
 from collections.abc import Callable
 from typing import Any, TYPE_CHECKING
 
+from .. import _complex
+from .._uncertainty import _core as _uncertainty
 from . import calculus as _calculus
 from . import unknowns as _unknowns
 
@@ -136,15 +138,16 @@ def _sides_in_base(lhs, rhs) -> tuple:
     return a.magnitude, b.to(a.units).magnitude
 
 
-def _real(value):
-    """`value` as a float if it's one real number, else ``None``"""
+def _one_number(value):
+    """`value` as a float, or a complex number, if it's one number, else
+    ``None``"""
     if isinstance(value, bool):
         return None
-    if isinstance(value, numbers.Real):
-        return float(value)
+    if isinstance(value, numbers.Complex):
+        return _complex.number(value)
     if getattr(value, "shape", None) == () and getattr(value, "dtype", None) is not None:
         try:
-            return float(value)
+            return _complex.number(value)
         except (TypeError, ValueError):
             return None
     return None
@@ -180,7 +183,8 @@ class _Reading:
 
         name = str(name)
         if name not in self.symbols:
-            sign = {"positive": True} if value > 0 else {"negative": True} if value < 0 else {"real": True}
+            sign = {"complex": True} if _complex.is_complex(value) else {"positive": True} if value > 0 else (
+                {"negative": True} if value < 0 else {"real": True})
             # sympy writes a product's symbols in the order of their names: these are in the
             # order the notebook's names are first written, so m*c_p stays m*c_p
             # (with the name, so that two readings' symbols are never one)
@@ -220,10 +224,10 @@ class _Reading:
                         not is_quantity(call.func)):
                     return self.generic_visit(call)
                 value = eval(compile(ast.Expression(call), "<steps>", "eval"), dict(found))  # noqa: S307  (the cell's own)
-                if _real(value.magnitude) is None:
+                if _one_number(value.magnitude) is None:
                     return call
                 base = _in_base(value)
-                number = float(base.magnitude)
+                number = _complex.number(base.magnitude)
                 if number == 0:
                     return call
                 known = _Typed(f"{value.magnitude!r} {value.units}")
@@ -269,14 +273,14 @@ class _Reading:
         if _unknowns.is_unknown(value):
             return value
         if isinstance(value, Quantity):
-            number = _real(value.magnitude)
+            number = _one_number(value.magnitude)
             if number is None:
                 return value
             base = _in_base(value)
-            return Quantity(self.symbol(name, float(base.magnitude)), base.units)
+            return Quantity(self.symbol(name, _complex.number(base.magnitude)), base.units)
         if isinstance(value, (bool, numbers.Integral)):
             return value
-        number = _real(value)
+        number = _one_number(value)
         if number is None:
             return value
         if number == math.pi:
@@ -553,10 +557,12 @@ class _Listed(tuple):
     """Several values of one name, written with commas"""
 
 
-def _tidy(expression, x=None):
+def _tidy(expression, x=None, exponentials=False):
     """`expression` in the shortest of a few forms
 
-    :param x: the independent variable's symbol, if it has one"""
+    :param x: the independent variable's symbol, if it has one
+    :param exponentials: whether complex exponentials stay as they are, in
+        a function that's a complex number, though their sum is a cosine"""
     import sympy
 
     def functions(e):
@@ -566,17 +572,20 @@ def _tidy(expression, x=None):
         return (_awkward(e), len(sympy.latex(e)), sympy.count_ops(e))
 
     # (again from the best form: factoring can bring exponentials together to be combined)
-    best = _tidied_once(expression, x, functions, measure)
+    best = _tidied_once(expression, x, functions, measure, exponentials)
     for _ in range(2):
-        again = _tidied_once(best, x, functions, measure)
+        again = _tidied_once(best, x, functions, measure, exponentials)
         if measure(again) >= measure(best):
             break
         best = again
     return best
 
 
-def _tidied_once(expression, x, functions, measure):
+def _tidied_once(expression, x, functions, measure, exponentials=False):
     import sympy
+
+    def circular(e):
+        return e.has(sympy.sin, sympy.cos, sympy.sinh, sympy.cosh)
 
     candidates = [expression]
     for work in (sympy.powsimp, lambda e: sympy.factor_terms(sympy.powsimp(e)),
@@ -587,6 +596,8 @@ def _tidied_once(expression, x, functions, measure):
             candidates.append(work(expression))
         except Exception:
             continue
+    if exponentials and not circular(expression):
+        candidates = [c for c in candidates if not circular(c)]
     candidates = [_signed(_exponents_factored(c, x), x) for c in candidates]
     return min(candidates, key=measure)
 
@@ -667,18 +678,24 @@ def _exponents_factored(expression, x=None):
     return expression.replace(lambda e: isinstance(e, sympy.exp), factored)
 
 
-def _numbers(expression, values, x=None, at=None) -> float:
+def _numbers(expression, values, x=None, at=None, can_be_complex=False) -> float | complex:
     substitutions = dict(values)
     if x is not None:
         substitutions[x] = at
     found = complex(expression.subs(substitutions).evalf())
+    if can_be_complex:
+        return found
     if abs(found.imag) > 1e-9*max(abs(found.real), 1.0):
         raise ValueError("complex")
     return found.real
 
 
-def _close(a, b) -> bool:
-    return math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9*max(abs(a), abs(b), 1e-300))
+def _close(a, b, size=0.0) -> bool:
+    """Whether two numbers are the same but for rounding
+
+    :param size: the size of the numbers they were calculated from, for one
+        that would be 0 without it: ``sinh(3 - 3)``"""
+    return abs(a - b) <= max(1e-6*max(abs(a), abs(b)), 1e-12*size)
 
 
 def _sample_points(conditions, x, values, unit) -> list:
@@ -738,11 +755,13 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
     variable = solved[parts[0][0]].variable
     variable_units = getattr(variable, "units", None)
     unit = float(_in_base(Quantity(1, variable_units)).magnitude) if variable_units is not None else 1.0
+    can_be_complex = any(solver._is_complex_function(name, registry) for name in group.names)
 
     def value_at(name, point):
         at = point/unit
-        found = solved[name](Quantity(at, variable_units) if variable_units is not None else at)
-        return float(_in_base(found).magnitude) if hasattr(found, "to_base_units") else float(found)
+        with _uncertainty.untracked():
+            found = solved[name](Quantity(at, variable_units) if variable_units is not None else at)
+        return _complex.number(_in_base(found).magnitude if hasattr(found, "to_base_units") else found)
 
     def work():
         rows = []
@@ -778,6 +797,8 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
                     found = found[0]
                 if found.lhs != call:
                     return {"why": "an implicit solution"}
+                if can_be_complex:
+                    found = solver.in_exponentials(found, x)
                 general = found.rhs
                 rows.append(Row(call, general, "general solution"))
             forms = {call: general}
@@ -810,7 +831,7 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
                 if any(side.has(sympy.nan, sympy.zoo) for side in (a, b)):
                     return None
                 found.append(a - b)
-                shown.append(Row(_tidy(a, x), _tidy(b, x), relation=reference))
+                shown.append(Row(_tidy(a, x, can_be_complex), _tidy(b, x, can_be_complex), relation=reference))
             solutions = sympy.solve(found, wanted, dict=True) if wanted else [{}]
             known_numbers = {s: v for s, v in reading.values.items() if s not in zero}
             points = _sample_points(conditions, x, reading.values, unit)
@@ -819,36 +840,40 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
                     continue
                 # with the constants put in; an unknown found with them (UA) keeps its name
                 found_constants = {c: solution[c] for c in constants}
-                particular = {call: _tidy(form.subs(found_constants), x) for call, form in mine.items()}
+                particular = {call: _tidy(form.subs(found_constants), x, exponentials=can_be_complex)
+                              for call, form in mine.items()}
                 numbers = dict(known_numbers)
                 try:
-                    numbers.update((s, _numbers(solution[s], known_numbers)) for s in scalars)
+                    numbers.update((s, _numbers(solution[s], known_numbers, can_be_complex=can_be_complex))
+                                   for s in scalars)
                 except (TypeError, ValueError):
                     continue
                 try:
                     if not all(_close(numbers[s],
-                                      float(_in_base(values[reading.unknowns[s]]).magnitude))
+                                      _complex.number(_in_base(values[reading.unknowns[s]]).magnitude))
                                for s in scalars):
                         continue
                     compared = 0
                     for name, _, call in parts:
+                        both = []
                         for point in points:
                             try:
-                                mine_at = _numbers(particular[call], numbers, x, point)
+                                mine_at = _numbers(particular[call], numbers, x, point, can_be_complex)
                                 theirs = value_at(name, point)
                             except (TypeError, ValueError, ZeroDivisionError, OverflowError):
                                 continue
-                            if not (math.isfinite(mine_at) and math.isfinite(theirs)):
-                                continue
-                            if not _close(mine_at, theirs):
-                                raise ValueError("not the solver's solution")
-                            compared += 1
+                            if math.isfinite(abs(mine_at)) and math.isfinite(abs(theirs)):
+                                both.append((mine_at, theirs))
+                        largest = max((abs(theirs) for _, theirs in both), default=0.0)
+                        if not all(_close(*pair, largest) for pair in both):
+                            raise ValueError("not the solver's solution")
+                        compared += len(both)
                     if compared < 2:
                         continue
                 except (TypeError, ValueError):
                     continue
                 more = list(shown)
-                more += [row for row in (Row(s, _tidy(solution[s], x)) for s in wanted)
+                more += [row for row in (Row(s, _tidy(solution[s], x, can_be_complex)) for s in wanted)
                          if not any(row.lhs == seen.lhs and row.rhs == seen.rhs for seen in shown)]
                 if constants or zero:
                     more += [Row(call, particular[call]) for call in wanted_calls + flat]
@@ -944,7 +969,7 @@ def integral_steps(node: ast.Call, namespace: dict[str, Any], value: Quantity | 
         raise NotWritten(f"it couldn't be read with symbols: {error}") from None
     if not integrand.free_symbols - {x} and not (a.free_symbols | b.free_symbols):
         raise NotWritten("nothing in it has a name")
-    wanted = float(_in_base(value).magnitude) if hasattr(value, "to_base_units") else float(value)
+    wanted = _complex.number(_in_base(value).magnitude if hasattr(value, "to_base_units") else value)
 
     def work():
         antiderivative = sympy.integrate(integrand, x)
@@ -953,7 +978,7 @@ def integral_steps(node: ast.Call, namespace: dict[str, Any], value: Quantity | 
         antiderivative = _tidy(antiderivative)
         zero = _zero_limits(reading.values, [integrand], [a, b])
         result = _tidy(antiderivative.subs(x, b.subs(zero)) - antiderivative.subs(x, a.subs(zero)))
-        if not _close(_numbers(result, reading.values), wanted):
+        if not _close(_numbers(result, reading.values, can_be_complex=_complex.is_complex(wanted)), wanted):
             return {"why": "the steps don't give its value"}
         return {"antiderivative": antiderivative, "result": result}
 
@@ -992,6 +1017,9 @@ def _printer(derivation, name_latex, mul_symbol, d):
     functions = {function: name_latex(name) for function, name in derivation.functions.items()}
 
     class Printer(LatexPrinter):
+        def doprint(self, expr):
+            return _complex.with_capitals(super().doprint(expr))
+
         whole = False  # whether a function of its variable is written with it, T(t)
         within = None  # what's being written: a "sum", a "product", or None for a part on its own
 

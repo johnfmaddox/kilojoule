@@ -26,11 +26,12 @@
 from __future__ import annotations
 
 import ast
-import math
 import numbers
 from dataclasses import dataclass, field
 from collections.abc import Callable
 from typing import Any, TYPE_CHECKING
+
+from .. import _complex
 
 if TYPE_CHECKING:
     from .solver import Block, Variable
@@ -80,20 +81,20 @@ def _functions():
 _MODULES = ("math", "numpy")
 
 
-def _base(value) -> float:
+def _base(value) -> float | complex:
     """`value` as a number, a quantity in base units, as the solver's
     residuals have it"""
     if hasattr(value, "to_base_units"):
         value = value.to_base_units().magnitude
-    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+    if isinstance(value, bool) or not isinstance(value, numbers.Complex):
         raise NotWritten("a value that isn't a number")
-    return float(value)
+    return _complex.number(value)
 
 
 def _is_value(value) -> bool:
     """Whether `value` is a number, or a quantity that is one"""
     magnitude = getattr(value, "magnitude", value)
-    return isinstance(magnitude, numbers.Real) and not isinstance(magnitude, bool)
+    return isinstance(magnitude, numbers.Complex) and not isinstance(magnitude, bool)
 
 
 def _is_unit(value) -> bool:
@@ -113,7 +114,8 @@ class _Writer:
 
         self.namespace = namespace
         self.bindings = {}
-        self.unknowns = {str(v.name): sympy.Symbol(f"kjunknown{i}", real=True) for i, v in enumerate(variables)}
+        self.unknowns = {str(v.name): sympy.Symbol(f"kjunknown{i}", **{"complex" if v.complex else "real": True})
+                         for i, v in enumerate(variables)}
         self.known = {}    # symbol -> (latex, value)
         self.written = set()  # the symbols of values written in the equations: 100*kJ/kg
         self._named = {}   # name -> symbol
@@ -146,8 +148,8 @@ class _Writer:
         if name not in self._named:
             if not _is_value(value):
                 raise NotWritten(f"{name} isn't a number")
-            _base(value)
-            symbol = sympy.Symbol(f"kjknown{len(self._named)}", real=True)
+            kind = "complex" if _complex.is_complex(_base(value)) else "real"
+            symbol = sympy.Symbol(f"kjknown{len(self._named)}", **{kind: True})
             self._named[name] = symbol
             self.known[symbol] = (latex, value)
         return self._named[name]
@@ -208,6 +210,8 @@ class _Writer:
 
         def read(node):
             if isinstance(node, ast.Constant):
+                if isinstance(node.value, complex):  # 2j
+                    return sympy.nsimplify(node.value.imag)*sympy.I
                 if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
                     raise NotWritten("a constant that isn't a number")
                 return sympy.Integer(node.value) if isinstance(node.value, int) else sympy.Float(repr(node.value))
@@ -302,7 +306,7 @@ def _latex(expression, names, mul_symbol) -> str:
         def _as_ordered_terms(self, expr, order=None):
             return sorted(super()._as_ordered_terms(expr, order=order), key=lambda t: t.could_extract_minus_sign())
 
-    return Printer({"symbol_names": names, "mul_symbol": mul_symbol}).doprint(expression)
+    return _complex.with_capitals(Printer({"symbol_names": names, "mul_symbol": mul_symbol}).doprint(expression))
 
 
 def _root(exponent) -> bool:
@@ -328,7 +332,7 @@ def _degree(residual, symbols) -> int:
 
 
 def _close(a, b) -> bool:
-    return math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9*max(abs(a), abs(b), 1e-300))
+    return abs(a - b) <= 1e-6*max(abs(a), abs(b))
 
 
 def written(block: Block, variables: list[Variable | None], namespace: dict[str, Any], name_latex: Callable,
@@ -387,7 +391,8 @@ def written(block: Block, variables: list[Variable | None], namespace: dict[str,
             found = [complex(solution[s].subs(values).evalf()) for s in symbols]
         except (TypeError, ValueError):
             continue
-        if all(abs(f.imag) < 1e-9*max(abs(f.real), 1) and _close(f.real, w) for f, w in zip(found, wanted)):
+        if all(_close(f, w) if v.complex else abs(f.imag) < 1e-9*max(abs(f.real), 1) and _close(f.real, w)
+               for v, f, w in zip(variables, found, wanted)):
             chosen = solution
             break
     if chosen is None:
@@ -413,7 +418,8 @@ def written(block: Block, variables: list[Variable | None], namespace: dict[str,
         for known, (_, value) in writer.known.items():
             with as_operand():  # a value substituted: with its ± only where those have theirs
                 text = numeric_to_string(value).strip()
-            if known in bases or values[known] < 0 or text.startswith("-"):  # -5 °C, though 268 K
+            negative = not _complex.is_complex(values[known]) and values[known] < 0
+            if known in bases or negative or text.startswith("-"):  # -5 °C, though 268 K
                 text = f"\\left( {text} \\right)"
             shown[known] = text
         stages = [_latex(expression, names, mul_symbol),

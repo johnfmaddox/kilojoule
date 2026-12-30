@@ -24,6 +24,7 @@ from pint.util import UnitsContainer as _UnitsContainer
 from collections.abc import Callable, Collection
 from typing import Any, TYPE_CHECKING
 
+from . import _complex
 from ._cancel import Canceled as _Canceled
 from ._tensors import _index
 from ._uncertainty import _core as _uncertainty
@@ -952,6 +953,8 @@ def _of_a_variable(name, quantity):
         return None
     if name == "sqrt":
         return quantity**0.5
+    if name == "conjugate":
+        return quantity.conjugate()
     if name == "log10":
         function = lambda x: sympy.log(x, 10)  # noqa: E731
     elif name in _SYMPY_NAMES:
@@ -1129,6 +1132,63 @@ def _inverse(a):
     return inv(a)
 
 
+def _part(quantity, name):
+    """The part `name` of a quantity that is a complex number, an array of
+    them or an expression of them, in its units: its ``real`` part, its
+    ``imag`` part or its ``conjugate``"""
+    import numpy as np
+
+    from ._uncertainty import _symbolic
+
+    magnitude = quantity._magnitude
+    if not _symbolic.is_expression(magnitude):
+        if name == "imag":
+            return quantity.__class__(np.imag(magnitude), quantity._units)
+        # of the same kind, so shown the same way: a temperature in °C
+        found = _uncertainty.shifted(quantity, None)
+        found._magnitude = magnitude.real if name == "real" else np.conjugate(magnitude)
+        return _uncertainty.attach(found, _uncertainty.spread_of(quantity))
+    of_expression = {"real": _complex.real_part, "imag": _complex.imaginary_part, "conjugate": _complex.conjugate}[name]
+    if getattr(magnitude, "ndim", 0):
+        items = np.empty(magnitude.shape, dtype=object)
+        for index in np.ndindex(*magnitude.shape):
+            items[index] = of_expression(magnitude[index])
+        return _as_matrix(quantity.__class__(items, quantity._units), quantity)
+    found = of_expression(magnitude)
+    found = quantity.__class__(_complex.number(found) if found.is_number else found, quantity._units)
+    changes = _symbolic.changes_of(quantity)
+    if changes:
+        with _symbolic.guarded("a part of a complex number"):
+            _symbolic.attach(found, _symbolic.each(changes, of_expression))
+    return found
+
+
+@_implements("real", "function")
+def _real(val):
+    """``np.real`` of a quantity, which pint leaves out"""
+    return val.real
+
+
+@_implements("imag", "function")
+def _imag(val):
+    """``np.imag`` of a quantity, which pint leaves out"""
+    return val.imag
+
+
+@_implements("angle", "function")
+def _angle(z, deg=False):
+    """``np.angle`` of a quantity, which pint leaves out: a quantity in
+    radians, or in degrees"""
+    import numpy as np
+
+    from ._uncertainty import _symbolic
+
+    magnitude = z._magnitude
+    angle = _complex.argument(magnitude) if _symbolic.is_expression(magnitude) else np.angle(magnitude)
+    found = z.__class__(angle, "radian")
+    return found.to("degree") if deg else found
+
+
 def _as_matrix(result, *operands):
     """`result`, marked as a vector or a matrix (:mod:`kilojoule._tensors._matrix`)
     if one of the `operands` it was calculated from is"""
@@ -1178,6 +1238,22 @@ class UncertainQuantity(_Uncertain, SubstanceQuantity):
     :raises TypeError: for `exact` with an `uncertainty` that isn't zero
     :raises ValueError: for a negative `uncertainty`
     """
+
+    @property
+    def real(self) -> Quantity:
+        """The real part of a complex number, or of an expression of one:
+        the velocity potential of a complex potential"""
+        return _part(self, "real")
+
+    @property
+    def imag(self) -> Quantity:
+        """The imaginary part of a complex number, or of an expression of
+        one: the stream function of a complex potential"""
+        return _part(self, "imag")
+
+    def conjugate(self) -> Quantity:
+        """The complex conjugate"""
+        return _part(self, "conjugate")
 
     @classmethod
     def _difference_units(cls, units):
@@ -1797,7 +1873,7 @@ if hasattr(ureg, "formatter"):  # pint >= 0.24; older pint keeps kg_water
         def wrapped(self, magnitude, mspec="", *args, **kwargs):
             sympy = _sys.modules.get("sympy")
             if sympy is not None and isinstance(magnitude, sympy.Basic):
-                return sympy.latex(magnitude) if latex else str(magnitude)
+                return _complex.with_capitals(sympy.latex(magnitude)) if latex else str(magnitude)
             return format_magnitude(self, magnitude, mspec, *args, **kwargs)
 
         return wrapped

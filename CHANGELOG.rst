@@ -40,7 +40,10 @@ hand or in results:
 - A solver, which finds the unknowns in one equation or several at once,
   and solves differential equations and integrals. The equations stay in
   symbols, and the solution is written out after a note of which lines it
-  combined (docs/solver.md).
+  combined (docs/solver.md). ``Unknown(..., complex=True)`` and
+  ``kj.Variable(..., complex=True)`` keep a complex solution, for a
+  potential flow, a vibration or an AC circuit; an unknown is real
+  otherwise.
 - An optimizer, which picks the best values for a design, with targets and
   trade-offs (docs/optimizer.md). Both work in plain Python too.
 - Uncertainty carried through a calculation, from the digits a value is
@@ -237,6 +240,12 @@ makes them with ``--write`` (docs/migrating.md).
   the lines again with their values. It solves systems, differential
   equations and integrals, and shows their steps. ``kj.solve()`` does it
   outside the cell (docs/solver.md).
+- ``complex=True`` for an unknown, an unknown function or a
+  ``kj.Variable``, whose solution is then a complex number, with a
+  differential equation's in complex exponentials. ``W.real``,
+  ``W.imag``, ``abs(W)``, ``np.angle(W)`` and ``W.conjugate()`` take a
+  value, an array, an expression or a solved function apart, shown as Re,
+  Im, \|W\|, arg and a bar (docs/solver.md).
 - ``kj.maximize``, ``kj.minimize``, ``kj.target`` and ``kj.tradeoff`` choose
   the design variables declared with ``kj.Design(...)``
   (docs/optimizer.md).

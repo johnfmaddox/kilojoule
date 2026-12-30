@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from collections.abc import Iterator
 
-from .. import _uncertainty as _package
+from .. import _complex, _uncertainty as _package
 from . import _check, _core, _infer, _symbolic, _text
 from ._core import ATTRIBUTE, Cause, _untracked
 
@@ -402,6 +402,8 @@ class Uncertain:
             return result
         if _symbolic.is_expression(result._magnitude):
             return self._changes_of_sum(other, op, result)
+        if _complex.is_complex(result):
+            return _core.not_followed(result)
         return _core.attach(result, self._spread_of_sum(other, op, result, mine, theirs))
 
     def _iadd_sub(self, other, op):
@@ -417,6 +419,8 @@ class Uncertain:
         if result is NotImplemented:
             return result
         if not _core.tracking() or not _core.is_numeric(getattr(result, "_magnitude", None)):
+            if _complex.is_complex(result):
+                _core.not_followed(result)
             return _core.attach(result, None)
         registry = self._REGISTRY
         parts = []
@@ -511,6 +515,8 @@ class Uncertain:
             return result
         if _symbolic.is_expression(result._magnitude) and magnitude_op is not operator.matmul:
             return self._changes_of_product(other, _is_division(units_op or magnitude_op), result)
+        if _complex.is_complex(result):
+            return _core.not_followed(result)
         if magnitude_op is operator.matmul:
             return _core.attach(result, self._spread_of_matmul(other, result, mine, theirs))
         division = _is_division(units_op or magnitude_op)
@@ -548,6 +554,8 @@ class Uncertain:
             return result
         if not _core.tracking():
             return _core.attach(result, None)
+        if _complex.is_complex(result):
+            return _core.attach(_core.not_followed(result), None)
         division = _is_division(units_op or magnitude_op)
         return _core.attach(result, self._spread_of_product(a, b, other, division, result, mine, theirs))
 
@@ -569,7 +577,7 @@ class Uncertain:
             return result
         r, a = _number(result), _number(self)
         if r is None or a is None:
-            return result
+            return _core.not_followed(result) if _complex.is_complex(result) else result
         with np.errstate(all="ignore"):
             bends = _bends_of_product(r, 1.0, a, True, None, mine) if _core.checking() else ()
             return _core.attach(result, _core.combined([(-np.divide(r, a), mine)], np.shape(r) or None, bends))
@@ -609,6 +617,8 @@ class Uncertain:
             return result
         if _symbolic.is_expression(result._magnitude):
             return self._changes_of_power(other, result)
+        if _complex.is_complex(result):
+            return _core.not_followed(result)
         return _core.attach(result, self._spread_of_power(_number(self), other, result, mine, theirs))
 
     def __ipow__(self, other):
@@ -627,6 +637,8 @@ class Uncertain:
             return result
         if not _core.tracking():
             return _core.attach(result, None)
+        if _complex.is_complex(result):
+            return _core.attach(_core.not_followed(result), None)
         return _core.attach(result, self._spread_of_power(a, other, result, mine, theirs))
 
     def __rpow__(self, other):
@@ -657,6 +669,13 @@ class Uncertain:
         return self._signed(super().__pos__(), 1.0)
 
     def __abs__(self):
+        if _symbolic.has(self) and not _complex.is_real(self._magnitude):
+            # |W| changes by the part of W's change along W
+            along = _complex.conjugate(self._magnitude) / abs(self._magnitude)
+            with _symbolic.guarded("a size"):
+                return _symbolic.attach(super().__abs__(), _symbolic.each(
+                    _symbolic.changes_of(self), lambda change: _complex.real_part(along * change)))
+            return super().__abs__()
         if _symbolic.has(self):
             import sympy
 

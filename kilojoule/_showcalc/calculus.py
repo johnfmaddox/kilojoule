@@ -33,7 +33,7 @@ import sys
 from typing import TYPE_CHECKING, Any
 from collections.abc import Callable
 
-from .. import _uncertainty as _package
+from .. import _complex, _uncertainty as _package
 from .._uncertainty import _core as _uncertainty, _symbolic
 from . import unknowns as _unknowns
 
@@ -70,7 +70,8 @@ def _classes():
 # ---------------------------------------------------------------- variables
 
 
-def Variable(units: str | pint.Unit | None = None, *, name: str | None = None) -> Quantity | sympy.Symbol:
+def Variable(units: str | pint.Unit | None = None, *, name: str | None = None,
+             complex: bool = False) -> Quantity | sympy.Symbol:
     """Declare an independent variable, such as time or position::
 
         t = kj.Variable("s")
@@ -82,10 +83,14 @@ def Variable(units: str | pint.Unit | None = None, *, name: str | None = None) -
     :param units: its units, such as ``"min"`` or ``"m"`` (default: none)
     :param name: the symbol's name (default, in a ``%%kilojoule`` cell:
         the name it's assigned to)
+    :param complex: whether its values are complex numbers, as the
+        position ``z = x + 1j*y`` in a potential flow is. The real part of
+        a function of one is worked out as for a complex number
     :returns: the variable, to calculate with
     """
     symbol_class, dummy_class = _classes()
-    symbol = symbol_class(name) if name else dummy_class("variable")
+    assumptions = _complex.assumptions(complex)
+    symbol = symbol_class(name, **assumptions) if name else dummy_class("variable", **assumptions)
     return _unknowns._with_units(symbol, units)
 
 
@@ -129,7 +134,8 @@ def named_variable(name: str, value: Any) -> Any:
     stores in a ``%%kilojoule`` cell"""
     if not is_unnamed_variable(value):
         return value
-    return _unknowns._with_units(_classes()[0](name), getattr(value, "units", None))
+    assumptions = _complex.assumptions(_complex.said_complex(_unknowns._magnitude(value)))
+    return _unknowns._with_units(_classes()[0](name, **assumptions), getattr(value, "units", None))
 
 
 def _variable_parts(variable, what="of="):
@@ -241,7 +247,8 @@ def _function(name, of, declaration=None):
     takes the latest declaration, as a named unknown's symbol does."""
     import sympy
 
-    function = sympy.Function(name, kilojoule=True)
+    both = declaration is not None and declaration.complex
+    function = sympy.Function(name, kilojoule=True, **_complex.assumptions(both))
     function.kilojoule_of = tuple(of) if isinstance(of, tuple | list) and len(of) > 1 else (
         of[0] if isinstance(of, tuple | list) else of)
     function.kilojoule_declaration = declaration
@@ -320,10 +327,10 @@ def variable_of(value: Quantity | sympy.Basic | None) -> Quantity | None:
 
 
 def implied_function(name: str, of: Quantity | tuple[Quantity, Quantity], units: str | pint.Unit,
-                     display: str | None = None) -> Quantity:
+                     display: str | None = None, declaration: _unknowns.Declaration | None = None) -> Quantity:
     """Unknown function `name` of variable `of` (or of a tuple of them), in
     `units`: what ``q = UA*(T - T_inf)`` makes of q while T is unknown, and what ``T(t)`` makes of T"""
-    return _quantity(_function(name, of)(*_symbols(of)), units, display)
+    return _quantity(_function(name, of, declaration)(*_symbols(of)), units, display)
 
 
 def function_declaration(value: Quantity) -> None:
@@ -454,12 +461,19 @@ def subscripted(name: str, of: str) -> str:
 
 def argument(at: Quantity | float, variable: Quantity | sympy.Basic, what: str) -> float | np.ndarray | sympy.Basic:
     """`at`, a value of `variable`, as the number (or expression) in the
-    variable's units that a function of it takes"""
+    variable's units that a function of it takes
+
+    :raises TypeError: for one in other units, or a complex number for a
+        variable that's real
+    """
     from pint import DimensionalityError
 
     from ..units import Quantity
 
     units = getattr(variable, "units", None)
+    if _complex.is_complex(at) and _unknowns._magnitude(variable).is_complex is not True:
+        raise TypeError(f"{what} was given a complex number, and {_name(variable)} is a real variable: "
+                        f"declare it with kj.Variable(..., complex=True)")
     if isinstance(at, Quantity):
         try:
             return at.to(units if units is not None else "").magnitude
@@ -682,8 +696,10 @@ def _at_arrays(f, given):
             return _at_one(f, name, variable, value)
     symbols = [_variable_parts(variable, f"kj.at(..., {name}=...)'s {name}")[0]
                for name, (variable, _) in given.items()]
-    values = np.broadcast_arrays(*(np.asarray(argument(value, variable, f"kj.at(..., {name}=...)"), dtype=float)
+    values = np.broadcast_arrays(*(_complex.settled(argument(value, variable, f"kj.at(..., {name}=...)"), part=0)
                                    for name, (variable, value) in given.items()))
+    real = all(_complex.is_real(item) for item in (
+        np.asarray(getattr(f, "magnitude", f), dtype=object).flat)) if not isinstance(f, _matrix.MixedArray) else True
 
     def worked_out(expression):
         expression = sympy.sympify(expression)
@@ -692,7 +708,8 @@ def _at_arrays(f, given):
             raise TypeError("kj.at(...) with an array takes a known field, and a value for each of its variables"
                             + (f": {', '.join(left)} has none" if left else ""))
         found = sympy.lambdify(symbols, expression, ["scipy", "numpy"])(*values)
-        return np.array(np.broadcast_to(np.asarray(found, dtype=float), values[0].shape))
+        found = np.array(np.broadcast_to(np.asarray(found), values[0].shape))
+        return _complex.settled(found) if real else np.asarray(found, dtype=complex)
 
     shape = _matrix.shape(f)
     if isinstance(f, _matrix.MixedArray):
@@ -708,7 +725,9 @@ def _at_arrays(f, given):
         return found
     result = mark_temperature(Quantity(found, units), display_units(f))
     changes = _symbolic.changes_of(f)
-    if changes and _uncertainty.tracking():
+    if changes and _complex.is_complex(found):
+        _uncertainty.not_followed(result)
+    elif changes and _uncertainty.tracking():
         def numbers(change):
             if not isinstance(change, np.ndarray):
                 return worked_out(change) if not shape else np.broadcast_to(worked_out(change), found.shape)
@@ -747,6 +766,8 @@ def _at_one(f, name, variable, value):
         result = sympy.sympify(magnitude).subs(symbol, point)
         if result.is_number and result.is_real:
             result = float(result)
+        elif result.is_number and result.is_finite is not False:
+            result = _complex.number(result.evalf(), _complex.NOISE)
     units = getattr(f, "units", None)
     if units is None:
         return result
@@ -973,7 +994,7 @@ class SolvedFunction:
     def __init__(self, name: str, variable: Quantity | sympy.Basic, units: pint.Unit, display: str | None = None, *,
                  expression: sympy.Basic | None = None, evaluate: Callable | None = None,
                  derivative: Callable | None = None, start: float | None = None, how: str = "solved",
-                 changes: dict | Callable | None = None) -> None:
+                 changes: dict | Callable | None = None, complex: bool | None = None) -> None:
         """
         :param changes: how it changes with each cause of its uncertainty,
             ``{cause: expression}`` in its variable and its units
@@ -986,6 +1007,9 @@ class SolvedFunction:
             function, for one given by `evaluate`
         :param start: where a numeric solution starts from, for the report
         :param how: ``"solved"`` or ``"integrated"``, for the report
+        :param complex: whether its values can be complex numbers
+            (default: whether its expression's can; ``False`` for one
+            given by `evaluate`)
         """
         import sympy
 
@@ -1005,11 +1029,12 @@ class SolvedFunction:
         if expression is None:
             from sympy.utilities.lambdify import implemented_function
 
-            function = implemented_function(sympy.Function(str(name)), evaluate)
+            function = implemented_function(sympy.Function(str(name), **_complex.assumptions(bool(complex))), evaluate)
             function.kilojoule_solved = self
             expression = function(self.symbol)
         self.expression = sympy.sympify(expression)
         self._lambda = None
+        self._complex = complex if evaluate is None else bool(complex)
         self._changes = changes
         self._change_lambdas = {}
         self._terms = None
@@ -1026,6 +1051,13 @@ class SolvedFunction:
                 self._changes = dict(work() or {})
         return self._changes or {}
 
+    @property
+    def complex(self) -> bool:
+        """Whether its values can be complex numbers"""
+        if self._complex is None:
+            self._complex = not _complex.is_real(self.expression)
+        return self._complex
+
     def _uncertain(self, found, x, at):
         """`found`, its value at the numbers `x` (the point `at`), with
         its uncertainty there: its changes at the point, and the slope
@@ -1033,6 +1065,10 @@ class SolvedFunction:
         import numpy as np
 
         if not _uncertainty.tracking():
+            return found
+        if _complex.is_complex(found):
+            if self.changes or _uncertainty.spread_of(at) is not None:
+                _uncertainty.not_followed(found)
             return found
         shared = {}
         with _symbolic.guarded(f"{self.name}(...)"):
@@ -1103,16 +1139,17 @@ class SolvedFunction:
     def size_at(self, *args: Quantity, **at: Any) -> Quantity:
         """The size its value at a point is checked at, a quantity: the
         largest term of its closed form there (θ'(L) = 159.5 − 159.5 is
-        checked against 159.5, not the float noise left over); for a
+        checked against 159.5, not the float noise left over), with a sine
+        or cosine as large as it gets, not the 0 it has there; for a
         numeric solution, its largest value from where it starts to the
         point"""
         import numpy as np
         import sympy
 
         point = argument(one_point(self.name, self.variable, args, at), self.variable, f"{self.name}(...)")
-        x = float(point)
+        x = _complex.number(point)
         if self.symbolic:
-            terms = sympy.Add.make_args(sympy.expand(self.expression))
+            terms = sympy.Add.make_args(sympy.expand(self.expression.rewrite((sympy.sin, sympy.cos), sympy.exp)))
             sizes = [abs(complex(sympy.N(term.subs(self.symbol, x)))) for term in terms]
         else:
             start = float(self.start) if self.start is not None else x
@@ -1129,17 +1166,21 @@ class SolvedFunction:
         if self._terms is None:
             self._terms = self._lambdified(list(sympy.Add.make_args(sympy.expand(self.expression))))
         with np.errstate(all="ignore"):
-            terms = [np.broadcast_to(np.abs(term), np.shape(x)) for term in self._terms(np.asarray(x, dtype=float))]
+            terms = [np.broadcast_to(np.abs(term), np.shape(x)) for term in self._terms(_complex.settled(x, part=0))]
         return np.maximum(np.max(terms, axis=0), self.largest())
 
     def _numbers(self, point):
         import numpy as np
 
-        x = np.asarray(point, dtype=float)
+        x = _complex.settled(point, part=0)
         if self._lambda is None:
             self._lambda = self._lambdified(self.expression)
-        values = np.broadcast_to(np.asarray(self._lambda(x), dtype=float), x.shape)
-        return float(values) if values.ndim == 0 else np.array(values)
+        values = np.broadcast_to(np.asarray(self._lambda(x)), x.shape)
+        if self._complex or (values.dtype.kind == "c" and self.complex):
+            values = np.asarray(values, dtype=complex)
+        else:
+            values = _complex.settled(values)
+        return values.item() if values.ndim == 0 else np.array(values)
 
     def _quantity(self, value):
         if self.units is None:
@@ -1151,6 +1192,31 @@ class SolvedFunction:
     def quantity(self) -> Quantity:
         """It as a quantity whose magnitude is its expression"""
         return _symbolic.attach(self._quantity(self.expression), self.changes)
+
+    @property
+    def real(self) -> SolvedFunction | Quantity:
+        """Its real part, a function too: the velocity potential of a
+        complex potential"""
+        return self._changed_to(_complex.real_part)
+
+    @property
+    def imag(self) -> SolvedFunction | Quantity:
+        """Its imaginary part, a function too: the stream function of a
+        complex potential"""
+        return self._changed_to(_complex.imaginary_part)
+
+    def conjugate(self) -> SolvedFunction | Quantity:
+        """Its complex conjugate, a function too"""
+        return self._changed_to(_complex.conjugate)
+
+    def _changed_to(self, part):
+        """`part` of it, a function that is linear in what it's given"""
+        import sympy
+
+        expression = part(self.expression)
+        found = self._quantity(_complex.number(expression) if expression.is_number else expression)
+        changes = _symbolic.each(self.changes, lambda change: part(sympy.sympify(change)))
+        return as_function(_symbolic.attach(found, changes) if self.units is not None else found, self.variable)
 
     def largest(self) -> float:
         """The largest size of a numeric solution where it's been
@@ -1235,7 +1301,7 @@ class SolvedFunction:
         # a float's leftover (1.4e-12 from 293.15 - 293.15) is 0
         rounded = expression.xreplace({f: sympy.Float(f, significant_figures) if abs(f) > 1e-10 * largest else 0
                                        for f in floats})
-        text = sympy.latex(rounded, symbol_names={self.symbol: variable})
+        text = _complex.with_capitals(sympy.latex(rounded, symbol_names={self.symbol: variable}))
         unit_text = f"{units:~L}" if units is not None else ""
         if unit_text:
             if isinstance(rounded, sympy.Add):
@@ -1317,6 +1383,7 @@ def half_difference(above: SolvedFunction, below: SolvedFunction) -> SolvedFunct
 
     if above.symbolic and below.symbolic:
         return SolvedFunction("change", above.variable, above.units, expression=(above.expression - below.expression)/2)
+    can_be_complex = above.complex or below.complex
 
     def evaluate(x):
         up, down = above._numbers(x), below._numbers(x)
@@ -1327,7 +1394,7 @@ def half_difference(above: SolvedFunction, below: SolvedFunction) -> SolvedFunct
         return half_difference(above.derivative(order), below.derivative(order))
 
     return SolvedFunction(f"change_{next(_changes)}", above.variable, above.units, evaluate=evaluate,
-                          derivative=derivative)
+                          derivative=derivative, complex=can_be_complex)
 
 
 def _implemented(expression) -> bool:
@@ -1388,7 +1455,7 @@ def ode_function(name: str, variable: Quantity, units: pint.Unit, display: str |
 
     found = SolvedFunction(name if not order else f"d{order}{name}", variable, derivative_units,
                            display if not order else None, evaluate=evaluate, derivative=derivative,
-                           start=integrated.x0)
+                           start=integrated.x0, complex=integrated.complex)
     found._integrated, found._state = integrated, state
     return found
 
@@ -1398,7 +1465,8 @@ class _Integrated:
     initial point as far as it's evaluated, either way, and kept
 
     :param rhs: ``rhs(x, y)``, the derivative of the state ``y = [F, F',
-        ..., F^(n-1)]``
+        ..., F^(n-1)]``. With a complex number in the initial state,
+        the state is complex
     """
 
     def __init__(self, rhs, x0, y0, n):
@@ -1406,7 +1474,8 @@ class _Integrated:
 
         self.rhs = rhs
         self.x0 = float(x0)
-        self.y0 = np.array(y0, dtype=float)
+        self.complex = any(map(_complex.is_complex, y0))
+        self.y0 = np.array(y0, dtype=complex if self.complex else float)
         self.n = n
         self.pieces = {1: [], -1: []}
         """each way, ``(start, end, dense solution)``, away from `x0`"""
@@ -1419,13 +1488,21 @@ class _Integrated:
         import numpy as np
         from scipy.integrate import solve_ivp
 
+        def parts(y):  # the integrator takes real numbers
+            return np.concatenate([y.real, y.imag]) if self.complex else y
+
+        def whole(y):
+            return y[:self.n] + 1j*y[self.n:] if self.complex else y
+
         def rhs(x, y):
             with np.errstate(all="ignore"):
-                slopes = self.rhs(x, y)
+                slopes = np.asarray(self.rhs(x, whole(y)))
             if not np.all(np.isfinite(slopes)):  # the integrator would go on trying, without end
                 raise ValueError(f"the differential equation has no finite value at {float(x):g}, as where it "
                                  "divides by zero")
-            return slopes
+            if not self.complex and _complex.is_complex(slopes := _complex.settled(slopes)):
+                raise ValueError(f"the differential equation has a complex value at {float(x):g}")
+            return parts(slopes)
 
         for way, target in ((1, high), (-1, low)):
             edge, y = self.edges[way]
@@ -1433,13 +1510,14 @@ class _Integrated:
                 continue
             # a little past it, so a search nearby doesn't integrate again each step
             reach = target + way * 0.25 * abs(target - self.x0)
-            result = solve_ivp(rhs, (edge, reach), y, method="LSODA", dense_output=True, rtol=1e-10,
+            result = solve_ivp(rhs, (edge, reach), parts(y), method="LSODA", dense_output=True, rtol=1e-10,
                                atol=self.atol)
             end = float(result.t[-1])
             if result.t.size > 1:
-                self.pieces[way].append((edge, end, result.sol))
-                self.edges[way] = (end, result.y[:, -1])
-                self.sizes = np.maximum(self.sizes, np.max(np.abs(result.y), axis=1))
+                states = whole(result.y)
+                self.pieces[way].append((edge, end, lambda x, solution=result.sol: whole(solution(x))))
+                self.edges[way] = (end, states[:, -1])
+                self.sizes = np.maximum(self.sizes, np.max(np.abs(states), axis=1))
             if (target - end) * way > 0:
                 raise ValueError(f"the differential equation couldn't be integrated past {end:g} "
                                  f"({result.message})")
@@ -1462,7 +1540,7 @@ class _Integrated:
         if flat.size:
             self._cover(min(flat.min(), self.x0), max(flat.max(), self.x0))
         out = np.full(flat.shape, np.nan)
-        states = np.full((self.n, flat.size), np.nan)
+        states = np.full((self.n, flat.size), np.nan, dtype=self.y0.dtype)
         at_start = flat == self.x0
         states[:, at_start] = self.y0[:, None]
         for way in (1, -1):
@@ -1540,14 +1618,16 @@ def Integral(f: Any, limits: Any) -> Any:
         if changes and units is not None:  # an integral changes by the integral of the change
             _symbolic.attach(found, _symbolic.each(changes, lambda change: sympy.Integral(change, (symbol, a, b))))
         return found
-    value = _quad(magnitude, symbol, float(a), float(b))
+    a, b = _complex.number(a), _complex.number(b)
+    value = _quad(magnitude, symbol, a, b)
     from ..units import Quantity
 
     found = value if units is None else Quantity(value, units)
-    if _uncertainty.tracking():
+    if changes and _complex.is_complex(value):
+        _uncertainty.not_followed(found)
+    elif _uncertainty.tracking() and not _complex.is_complex(value):
         with _symbolic.guarded("an integral"):
-            parts = [(1, _symbolic.each(changes, lambda change: _quad(sympy.sympify(change), symbol, float(a),
-                                                                      float(b))))]
+            parts = [(1, _symbolic.each(changes, lambda change: _quad(sympy.sympify(change), symbol, a, b)))]
             # a limit's own uncertainty: the integrand there times it
             for limit, at, sign in ((high, b, 1), (low, a, -1)):
                 moved = _point_changes(limit, variable)
@@ -1578,17 +1658,27 @@ def _worked_out(work):
     return outcome["result"]
 
 
-def _quad(magnitude, symbol, a, b) -> float:
+def _quad(magnitude, symbol, a, b) -> float | complex:
     """The integral of `magnitude`, an expression in `symbol`, from `a` to
-    `b`, worked out numerically"""
+    `b`, worked out numerically; along the straight line between two
+    complex numbers"""
     import numpy as np
     import sympy
     from scipy.integrate import quad
 
     function = sympy.lambdify(symbol, magnitude, "numpy")
+    if _complex.is_complex(a) or _complex.is_complex(b) or not _complex.is_real(magnitude):
+        def along(s, part):
+            return getattr(complex(function(a + s*(b - a))), part)
+
+        # each part to a share of the whole: one that is 0 has nothing to be a share of
+        sizes = np.abs([complex(function(a + s*(b - a))) for s in np.linspace(0.0, 1.0, 9)[1:-1]])
+        limit = 1e-11 * max(np.max(sizes[np.isfinite(sizes)], initial=0.0), 1e-290)
+        return (b - a) * complex(*(quad(along, 0.0, 1.0, args=(part,), epsabs=limit, epsrel=1e-10, limit=200)[0]
+                                   for part in ("real", "imag")))
 
     def at(x):
-        return float(np.asarray(function(x), dtype=float))
+        return float(_complex.settled(function(x)))
 
     value, _ = quad(at, a, b, epsabs=0.0, epsrel=1e-10, limit=200)
     return value
@@ -1619,8 +1709,8 @@ def _antiderivative(magnitude, variable, f_units, units, changes=None):
             return SolvedFunction("Integral", variable, units, expression=worked, changes=changes)
 
     def evaluate(x):
-        x = np.asarray(x, dtype=float)
-        values = [_quad(magnitude, symbol, 0.0, float(xi)) for xi in x.reshape(-1)]
+        x = _complex.settled(x, part=0)
+        values = [_quad(magnitude, symbol, 0.0, _complex.number(xi)) for xi in x.reshape(-1)]
         return np.array(values).reshape(x.shape)
 
     integrand = SolvedFunction("f", variable, f_units, expression=magnitude)
@@ -1629,4 +1719,4 @@ def _antiderivative(magnitude, variable, f_units, units, changes=None):
         return integrand if order == 1 else integrand.derivative(order - 1)
 
     return SolvedFunction("Integral", variable, units, evaluate=evaluate, derivative=derivative, start=0.0,
-                          how="integrated", changes=changes)
+                          how="integrated", changes=changes, complex=not _complex.is_real(magnitude))

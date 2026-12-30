@@ -54,6 +54,7 @@ from dataclasses import dataclass, field, replace
 from collections.abc import Callable, Iterator, Sequence
 from typing import Any, TYPE_CHECKING
 
+from .. import _complex
 from .._tensors import _index, _matrix
 from .._uncertainty import _core as _uncertainty, _symbolic as _expressions
 from . import calculus as _calculus
@@ -343,9 +344,8 @@ def _element_residuals(lhs, rhs) -> tuple:
 
 
 def _number_text(value) -> str:
-    if not hasattr(value, "units"):
-        return f"{float(value):.5g}"
-    return f"{float(value.magnitude):.5g} {value.units:~P}".strip()
+    number = _complex.number(getattr(value, "magnitude", value), _complex.NOISE)
+    return f"{number:.5g} {value.units:~P}".strip() if hasattr(value, "units") else f"{number:.5g}"
 
 
 # --------------------------------------------------------- vectors' elements
@@ -454,13 +454,13 @@ def assembled(value: Quantity | MixedArray,
             # unknown among them (R_1) was put in them when it was made
             numbers[symbol] = _magnitude_in(given, own if hasattr(symbol, "kilojoule_base") else
                                             getattr(given, "units", None))
-        number = float(magnitude.subs(numbers)) if symbols else float(magnitude)
+        number = _complex.number(magnitude.subs(numbers) if symbols else magnitude)
         spreads[index] = _element_spread(magnitude, symbols, values, own)
         items[index] = number if units is not None else _uncertainty.attach(
             Quantity(number, "" if own is None else own), spreads[index])
     if units is None:
         return _matrix.MixedArray(items)
-    found = Quantity(items.astype(float), units)
+    found = Quantity(_complex.settled(items.astype(complex)), units)
     if any(spread is not None for spread in spreads.flat):
         _uncertainty.attach(found, _uncertainty.gathered(list(spreads.flat), spreads.shape))
     return _matrix.mark(mark_temperature(found, display_units(value)))
@@ -780,7 +780,7 @@ def _follow_functions(block, namespace, registry, known):
                     above = above if above.units == value.units else above.to(value.units)
                     below = below if below.units == value.units else below.to(value.units)
                 found[name][cause] = _calculus.half_difference(above, below).expression/step
-            else:
+            elif not _complex.is_complex(value):
                 high, low = (float(getattr(side.to(value.units) if hasattr(value, "units") else side, "magnitude", side))
                              for side in (above, below))
                 found[name][cause] = _uncertainty.settled((high - low)/2, max(abs(high), abs(low)))/step
@@ -823,6 +823,8 @@ def _follow_uncertainty(block, namespace, registry, known):
             with _expressions.guarded("a solved function"):
                 _follow_functions(block, namespace, registry, known)
         return
+    if any(map(_complex.is_complex, block.values.values())):
+        return  # not followed, which the equations say when they're worked out with the values
     quiet = _uncertainty._perturbing.set(True)  # evaluated again for the uncertainty alone: no notes of its own
     try:
         names = [v.name for v in variables]
@@ -938,9 +940,9 @@ def _difference(lhs, rhs):
 
 
 def _sized(lhs, rhs):
-    """``(lhs - rhs, the larger side)``, magnitudes as numbers"""
-    a, b = _magnitudes(lhs, rhs)
-    a, b = float(a), float(b)
+    """``(lhs - rhs, the size of the larger side)``, magnitudes as numbers;
+    a difference of complex numbers is one, though its imaginary part is 0"""
+    a, b = (complex(side) if _complex.is_complex(side) else _complex.number(side) for side in _magnitudes(lhs, rhs))
     return a - b, max(abs(a), abs(b))
 
 
@@ -1018,6 +1020,8 @@ class Variable:
     kind: str | None = None
     """what its default bounds come from (``"a quality"``), if it has
     them and no declared ones"""
+    complex: bool = False
+    """whether its value can be a complex number, which has no bounds"""
 
     def quantity(self, magnitude: float) -> Quantity | float:
         """`magnitude` in this variable's units"""
@@ -1075,12 +1079,16 @@ def _declared_range(variable, declared):
     its bounds replace the default ones on both sides, so one that's
     ``None`` is no bound"""
     units = variable.units
-    if declared is not None and (declared.low is not None or declared.high is not None):
+    if declared is not None and declared.complex:
+        variable.complex = True
+        # off the real axis, which an equation with real numbers in it wouldn't leave
+        variable.guess = variable.guess * (1 + 0.5j)
+    if declared is not None and (declared.complex or declared.low is not None or declared.high is not None):
         variable.low, variable.high, variable.kind = -math.inf, math.inf, None
     if declared is not None:
         def magnitude(v):
-            return float(v.to(units).magnitude) if hasattr(v, "to") and units is not None else float(
-                getattr(v, "magnitude", v))
+            return _complex.number(v.to(units).magnitude if hasattr(v, "to") and units is not None else
+                                   getattr(v, "magnitude", v))
 
         if declared.low is not None:
             variable.low = magnitude(declared.low)
@@ -1088,7 +1096,7 @@ def _declared_range(variable, declared):
             variable.high = magnitude(declared.high)
         if declared.guess is not None:
             variable.guess, variable.guessed = magnitude(declared.guess), True
-        elif not (variable.low <= variable.guess <= variable.high):
+        elif not variable.complex and not (variable.low <= variable.guess <= variable.high):
             variable.guess = _inside(variable.guess, variable.low, variable.high)
 
 
@@ -1247,6 +1255,15 @@ class _Constant:
 
     def __str__(self):
         return f"{self.function}#{self.index}"
+
+
+@dataclass(frozen=True)
+class _Part:
+    """One of the two real numbers a complex unknown is, or an equation
+    of complex numbers gives, in the matching"""
+
+    of: object
+    index: int
 
 
 @dataclass(eq=False)
@@ -1583,6 +1600,53 @@ def decompose(relations: list[Relation], registry: Registry,
     return blocks(over_rels - under_rels), blocks(square), checks
 
 
+def _can_be_complex(name, registry) -> bool:
+    """Whether unknown `name`, or a constant of an unknown function's,
+    can be a complex number"""
+    if isinstance(name, _Constant):
+        return _is_complex_function(name.function, registry)
+    entry = registry.entries.get(name.base if isinstance(name, Element) else name)
+    declared = entry and (entry.declaration or _unknowns.declaration(entry.value))
+    return declared is not None and declared.complex
+
+
+def _of_complex_numbers(rel, registry) -> bool:
+    """Whether `rel` is an equation of complex numbers, which holds for
+    both their parts: ``abs(z) == r`` isn't, for a complex ``z``"""
+    of_one = any(_can_be_complex(name, registry) for name in rel.variables if is_open(name, registry))
+    if rel.residual is None:
+        return of_one
+    import sympy
+
+    expression = sympy.sympify(rel.residual)
+    return (of_one or expression.has(sympy.I)) and not _complex.is_real(expression)
+
+
+def decomposed(relations: list[Relation], registry: Registry,
+               adjacency: dict[Relation, Any]) -> tuple[list[Block], list[Block], list[Relation]]:
+    """:func:`decompose`, with a complex unknown counted as the two real
+    numbers it is, and an equation of complex numbers as the two it
+    gives. One such equation gives two real unknowns, or one complex
+    one; the real part of an unknown alone doesn't give it."""
+    twice = {rel: _of_complex_numbers(rel, registry) for rel in relations}
+    if not any(twice.values()) and not any(_can_be_complex(v, registry) for found in adjacency.values() for v in found):
+        return decompose(relations, registry, adjacency)
+
+    def parts(item, both):
+        return [_Part(item, k) for k in range(1 + both)]
+
+    apart = {part: [p for v in adjacency[rel] for p in parts(v, _can_be_complex(v, registry))]
+             for rel in relations for part in parts(rel, twice[rel])}
+    over, square, checks = decompose(list(apart), registry, apart)
+    used = set()
+    for block in over + square:
+        block.relations = list(dict.fromkeys(part.of for part in block.relations))
+        block.variables = list(dict.fromkeys(part.of for part in block.variables))
+        used.update(block.relations)
+    # (an equation with one part used isn't left over: solving with it uses both)
+    return over, square, [rel for rel in dict.fromkeys(part.of for part in checks) if rel not in used]
+
+
 # ---------------------------------------------------------------- solving
 
 
@@ -1607,7 +1671,7 @@ def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", c
     odes = {rel for group in groups.values() for rel in group.odes}
     relations = [rel for rel in relations if rel not in waiting and rel not in odes]
     adjacency = {rel: _expanded(rel, registry, groups) for rel in relations}
-    over, square, checks = decompose(relations, registry, adjacency)
+    over, square, checks = decomposed(relations, registry, adjacency)
     for block in over + square:
         _function_block(block, groups)
     square = _plain_systems(groups, over + square) + square
@@ -1869,16 +1933,52 @@ def _symbolic(block, variables, namespace, registry, known):
             return None, reason
         residuals.append(expression)
     symbols = [v.symbol for v in variables]
-    outcome = _timed(lambda: {"solutions": sympy.solve(residuals, symbols, dict=True,
-                                                         **_floats(residuals))})
+    outcome = _timed(lambda: {"solutions": _solutions(residuals, symbols, [v.complex for v in variables])})
     if outcome is None:
         return None, f"no symbolic solution within {time_limit:g} s"
     if "error" in outcome:
         return None, "sympy found no symbolic solution"
     values, note = _choose(variables, outcome["solutions"])
     if values is None:
+        if isinstance(note, _NotReal) and _are_polynomials(residuals, symbols):
+            note = _Exact(note)  # sympy has them all: there's no real one to look for
         return None, note
     return {v.name: v.quantity(x) for v, x in zip(variables, values)}, note
+
+
+def _solutions(residuals, symbols, are_complex) -> list:
+    """``sympy.solve``'s solutions, each a dict, of `residuals` for
+    `symbols`. Where some of them are complex and some aren't
+    (`are_complex`), or an equation is of real numbers (``abs(z) - r``),
+    they're solved for the real numbers they come to: sympy would take
+    every symbol as complex."""
+    import sympy
+
+    def solved(residuals, symbols):
+        return sympy.solve(residuals, symbols, dict=True, **_floats(residuals))
+
+    if not any(are_complex) and not any(r.has(sympy.I) for r in residuals):
+        return solved(residuals, symbols)
+    real = [_complex.is_real(r) for r in residuals]
+    if all(are_complex) and not any(real) or 2*len(real) - sum(real) != len(symbols) + sum(are_complex):
+        return solved(residuals, symbols)
+    parts = {s: _complex.with_parts(s) if both else 2*(sympy.Dummy(str(s), real=True),)
+             for s, both in zip(symbols, are_complex)}
+    apart = []
+    for residual, is_real in zip(residuals, real):
+        across, up = residual.xreplace({s: found[0] for s, found in parts.items()}).as_real_imag()
+        apart += [across] if is_real else [across, up]
+    return [{s: whole.subs(solution) for s, (whole, *_) in parts.items()}
+            for solution in solved(apart, [p for _, *found in parts.values() for p in found])
+            if all(p in solution for _, *found in parts.values() for p in found)]
+
+
+def _are_polynomials(residuals, symbols) -> bool:
+    """Whether equations `residuals` are polynomials in `symbols`, or
+    fractions of them"""
+    import sympy
+
+    return all(sympy.fraction(sympy.together(r))[0].is_polynomial(*symbols) for r in residuals)
 
 
 def _linear(block, variables, namespace, registry, known):
@@ -1895,10 +1995,11 @@ def _linear(block, variables, namespace, registry, known):
             return None, reason
         residuals.append(expression)
     symbols = [v.symbol for v in variables]
+    kind = complex if any(v.complex for v in variables) else float
     try:
         matrix, constants = sympy.linear_eq_to_matrix(residuals, symbols)
-        a = np.array(matrix.tolist(), dtype=float)
-        b = np.array(constants.tolist(), dtype=float)[:, 0]
+        a = np.array(matrix.tolist(), dtype=kind)
+        b = np.array(constants.tolist(), dtype=kind)[:, 0]
     except (ValueError, TypeError):  # sympy's NonlinearError, or a symbol left
         if len(variables) > 4:
             return None, "its equations aren't linear"
@@ -1917,8 +2018,8 @@ def _linear(block, variables, namespace, registry, known):
     x = np.linalg.solve(scaled, b/rows)
     # what's left of terms that cancel is 0
     x[np.abs(x) < 1e-14*np.max(np.abs(x), initial=0)] = 0
-    values = [float(v) for v in x/columns]
-    if not all(v.low <= value <= v.high for v, value in zip(variables, values)):
+    values = [kind(v) for v in x/columns]
+    if not all(v.complex or v.low <= value <= v.high for v, value in zip(variables, values)):
         return None, _Exact("its only solution is outside the bounds: " + _roots(variables, [values])
                             + _bounds_text(variables))
     if len(values) > 1:
@@ -2004,13 +2105,28 @@ def _substituted(rel, names, namespace, known):
     return expression.subs(substitutions), None
 
 
-def _choose(variables, found):
-    """``(values, note)``: the one real solution among sympy's `found`
-    within the variables' bounds (the one nearest the guesses, if they
-    were given), or ``(None, why not)``"""
+class _NotReal(str):
+    """Why sympy gave no solution: those it found are complex numbers"""
+
+
+def _alike(a, b) -> bool:
+    """Whether two numbers, real or complex, are the same to rounding"""
+    return abs(a - b) <= max(1e-9 * max(abs(a), abs(b)), 1e-12)
+
+
+def _choose(variables, found, name_them=True):
+    """``(values, note)``: the one solution among sympy's `found` within
+    the variables' bounds (the one nearest the guesses, if they were
+    given), or ``(None, why not)``; a real one, unless the variables can
+    be complex
+
+    :param name_them: whether the reason names complex solutions left
+        out: not those of a function's constants of integration
+    """
     symbols = [v.symbol for v in variables]
     solutions = []
     rejected = []
+    not_real = []
     for solution in found:
         if any(s not in solution for s in symbols):
             continue
@@ -2018,27 +2134,35 @@ def _choose(variables, found):
             numbers = [complex(solution[s].evalf()) for s in symbols]
         except (TypeError, ValueError):
             continue
-        if any(abs(n.imag) > 1e-9 * max(abs(n.real), 1.0) for n in numbers):
+        if any(abs(n.imag) > 1e-9 * max(abs(n.real), 1.0) for v, n in zip(variables, numbers) if not v.complex):
+            not_real.append(numbers)
             continue
-        values = [n.real for n in numbers]
-        if all(v.low <= x <= v.high for v, x in zip(variables, values)):
+        # a part that is only rounding is 0
+        values = [complex(*(0.0 if abs(part) <= _complex.NOISE * abs(n) else part for part in (n.real, n.imag)))
+                  if v.complex else n.real for v, n in zip(variables, numbers)]
+        if all(v.complex or v.low <= x <= v.high for v, x in zip(variables, values)):
             solutions.append(values)
         else:
             rejected.append(values)
     unique = []
     for values in solutions:
-        if not any(all(math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12) for a, b in zip(values, u)) for u in unique):
+        if not any(all(map(_alike, values, u)) for u in unique):
             unique.append(values)
     if not unique:
         if rejected:
             return None, _Exact("its only solutions are outside the bounds: " + _roots(variables, rejected)
                                 + _bounds_text(variables))
+        if not_real and name_them:
+            return None, _NotReal("its solutions are complex numbers, " + _roots(variables, not_real)
+                                  + ": Unknown(..., complex=True) keeps them")
         return None, "sympy found no real symbolic solution"
     note = None
     if len(unique) > 1:
         if not any(v.guessed for v in variables):
-            return None, _Exact("it has more than one solution, " + _roots(variables, unique)
-                                + ": give a guess or bounds, as Unknown(..., guess=...) or bounds=(low, high)")
+            how = "a guess or bounds, as Unknown(..., guess=...) or bounds=(low, high)"
+            if any(v.complex for v in variables):
+                how = "a guess, as Unknown(..., complex=True, guess=...)"
+            return None, _Exact(f"it has more than one solution, {_roots(variables, unique)}: give {how}")
         chosen = min(unique, key=lambda u: _distance(variables, u))
         note = "the solution nearest the guess; also " + _roots(variables, [u for u in unique if u is not chosen])
         unique = [chosen]
@@ -2064,7 +2188,31 @@ def _solved_function(name, registry, **how):
 
     value = registry.entries[name].value
     return _calculus.SolvedFunction(name, _calculus.function_variable(value), getattr(value, "units", None),
-                                    display_units(value) or None, **how)
+                                    display_units(value) or None, complex=_is_complex_function(name, registry), **how)
+
+
+def _is_complex_function(name, registry) -> bool:
+    """Whether unknown function `name` was declared with ``complex=True``"""
+    declared = _unknowns.declaration(registry.entries[name].value)
+    return declared is not None and declared.complex
+
+
+def _real_functions(group, registry, relations, expressions):
+    """Why the block's unknown functions aren't solved: `relations` (with
+    their `expressions`) have a complex number in them, and none of the
+    functions was declared complex, so what's found would be a part of
+    the solution; ``None`` if there's no such reason"""
+    import sympy
+
+    if any(_is_complex_function(name, registry) for name in group.names):
+        return None
+    found = [rel for rel, expression in zip(relations, expressions) if expression.has(sympy.I)]
+    if not found:
+        return None
+    names = _join([f"${name_latex(name)}$" for name in group.names])
+    return _Exact(f"{references(found)} {'has' if len(found) == 1 else 'have'} a complex number in "
+                  f"{'it' if len(found) == 1 else 'them'}, and {names} "
+                  f"{'was' if len(group.names) == 1 else 'were'} not declared complex: Unknown(..., complex=True)")
 
 
 def _eliminated(group, parts, equations):
@@ -2112,6 +2260,9 @@ def _dsolve(block, variables, namespace, registry, known):
         if expression is None:
             return None, reason
         expressions.append(expression)
+    if (reason := _real_functions(group, registry, block.relations, expressions)) is not None:
+        return None, reason
+    complex_values = any(_is_complex_function(name, registry) for name in group.names)
     equations, conditions = expressions[:len(group.odes)], expressions[len(group.odes):]
     remaining, equations, flat, reason = _eliminated(group, parts, equations)
     if reason is not None:
@@ -2132,9 +2283,12 @@ def _dsolve(block, variables, namespace, registry, known):
         if not applied:
             general = []
         else:
-            general = _with_parameters(equations, general_solution)
+            general = _with_parameters(equations, general_solution, complex_values)
             if general is None:  # as written, with its floats
                 general = general_solution(equations)
+            if complex_values:
+                general = [in_exponentials(eq, symbol) if len(general) == 1 and isinstance(eq, sympy.Eq) else eq
+                           for eq in general]
             if len(applied) == 1 and len(general) != 1:
                 return {"many": general}
         forms = {eq.lhs: eq.rhs for eq in general}
@@ -2153,8 +2307,8 @@ def _dsolve(block, variables, namespace, registry, known):
         wanted = constants + [v.symbol for v in scalars]
         if not wanted:
             return {"forms": forms, "constants": [], "solutions": [{}]}  # nothing left to find
-        return {"forms": forms, "constants": constants,
-                "solutions": sympy.solve(found, wanted, dict=True, **_floats(found))}
+        are_complex = [complex_values]*len(constants) + [v.complex for v in scalars]
+        return {"forms": forms, "constants": constants, "solutions": _solutions(found, wanted, are_complex)}
 
     outcome = _timed(work)
     if outcome is None:
@@ -2163,14 +2317,15 @@ def _dsolve(block, variables, namespace, registry, known):
         return None, f"sympy found no symbolic solution of {where}"
     if "many" in outcome:
         return None, f"sympy found more than one general solution of {where}"
-    constants = [Variable(str(c), c) for c in outcome["constants"]]
-    values, note = _choose(constants + scalars, outcome["solutions"])
+    constants = [Variable(str(c), c, complex=complex_values) for c in outcome["constants"]]
+    values, note = _choose(constants + scalars, outcome["solutions"], name_them=False)
     if values is None:
         return None, note
     numbers = dict(zip([v.symbol for v in constants + scalars], values))
     found = {}
     for name, _, call in parts:
         closed = outcome["forms"][call].subs(numbers)
+        closed = _complex.with_numbers_combined(closed) if complex_values else _complex.real_form(closed)
         if closed.free_symbols - {symbol}:
             return None, f"sympy's solution of {where} keeps " + ", ".join(map(str, closed.free_symbols - {symbol}))
         found[name] = _solved_function(name, registry, expression=closed)
@@ -2178,10 +2333,38 @@ def _dsolve(block, variables, namespace, registry, known):
     return found, note
 
 
-def _with_parameters(equations, solve):
+def in_exponentials(solution: sympy.Eq, x: sympy.Symbol) -> sympy.Eq:
+    """The general solution of a differential equation, an ``Eq``, with its
+    sines and cosines as complex exponentials: ``C1*exp(-2*I*x) +
+    C2*exp(2*I*x)`` for ``C1*sin(2*x) + C2*cos(2*x)``. Its constants of
+    integration are new ones, which take in what the old ones are
+    multiplied by; as it is if it can't be written so."""
+    import sympy
+
+    constants = sorted((s for s in solution.rhs.free_symbols if s.name.startswith("C") and s.name[1:].isdigit()), key=str)
+    if not solution.rhs.has(sympy.sin, sympy.cos, sympy.sinh, sympy.cosh):
+        return solution
+    terms, rest = {}, sympy.Integer(0)
+    for term in sympy.Add.make_args(sympy.expand(solution.rhs.rewrite(sympy.exp))):
+        if not term.has(*constants):
+            rest += term
+            continue
+        fixed, moving = term.as_independent(x)
+        moving = sympy.powsimp(moving)
+        terms[moving] = terms.get(moving, 0) + fixed
+    matrix = sympy.Matrix([[sympy.diff(c, s) for s in constants] for c in terms.values()])
+    if matrix.shape != (len(constants), len(constants)) or matrix.has(*constants) or matrix.rank() < len(constants):
+        return solution
+    ordered = sorted(terms, key=sympy.default_sort_key)
+    particular = solution.rhs.subs({c: 0 for c in constants}) if rest else rest
+    return sympy.Eq(solution.lhs, sympy.Add(particular, *(c * moving for c, moving in zip(constants, ordered))))
+
+
+def _with_parameters(equations, solve, complex_values=False):
     """`solve(equations)` with each float in them a positive symbol (with
     its sign), the numbers put back in its solutions: ``[Eq, ...]``, or
-    ``None`` if that fails or gives complex numbers
+    ``None`` if that fails or gives complex numbers, unless
+    `complex_values` are wanted
 
     ``sympy.dsolve`` works much faster on symbols than on floats, which
     can keep it busy past the time limit (``1.407*T'' + 600`` recurses
@@ -2207,7 +2390,7 @@ def _with_parameters(equations, solve):
         if not isinstance(eq, sympy.Eq):
             return None
         rhs = sympy.nfloat(eq.rhs.xreplace(back))
-        if rhs.has(sympy.I):
+        if rhs.has(sympy.I) and not complex_values:
             return None
         found.append(sympy.Eq(eq.lhs, rhs))
     return found
@@ -2255,6 +2438,9 @@ def _shoot(block, variables, namespace, registry, known):
         if equation is None:
             return None, reason
         equations.append(equation.doit())  # d(r*dT/dr)/dr as r*T'' + T'
+    if (reason := _real_functions(group, registry, group.odes, equations)) is not None:
+        return None, reason
+    complex_values = any(_is_complex_function(name, registry) for name in group.names)
     remaining, equations, flat, reason = _eliminated(group, parts, equations)
     if reason is not None:
         return None, _Exact(reason)
@@ -2281,7 +2467,8 @@ def _shoot(block, variables, namespace, registry, known):
             if slope.atoms(sympy.Derivative) or slope.atoms(AppliedUndef):
                 return None, f"{where} has a function the solver can't integrate"
             slopes.append(slope)
-        slopes = sympy.lambdify([symbol, *states, *[v.symbol for v in scalars]], slopes, "math")
+        slopes = sympy.lambdify([symbol, *states, *[v.symbol for v in scalars]], slopes,
+                                "numpy" if complex_values else "math")
         # where to start: the first condition's point that's known
         functions = {function for _, function, _ in parts}
         for rel in block.relations[len(group.odes):]:
@@ -2306,16 +2493,15 @@ def _shoot(block, variables, namespace, registry, known):
         for k in range(n):
             if k == 0:
                 state = Variable(_Constant(name, 0), None, first.units, first.display, first.guess, first.low,
-                                 first.high, first.guessed, first.kind)
+                                 first.high, first.guessed, first.kind, complex_values)
             else:
                 units = first.units
                 if variable_units is not None:
                     units = units / variable_units ** k if units is not None else 1 / variable_units ** k
-                state = Variable(_Constant(name, k), None, units, guess=0.0)
+                state = Variable(_Constant(name, k), None, units, guess=0.0, complex=complex_values)
             unknowns.append(state)
 
     def trials(x):
-        x = [float(xi) for xi in x]
         parameters = x[size:]
         found = {}
         if remaining:
@@ -2369,13 +2555,11 @@ def _roots(variables, solutions) -> str:
 
 
 def _distance(variables, values):
-    return sum(((x - v.guess) / max(abs(v.guess), 1e-12)) ** 2 for v, x in zip(variables, values))
+    return sum((abs(x - v.guess) / max(abs(v.guess), 1e-12)) ** 2 for v, x in zip(variables, values))
 
 
 def _magnitude_in(value, units):
-    if units is None:
-        return float(getattr(value, "magnitude", value))
-    return float(value.to(units).magnitude)
+    return _complex.number(getattr(value, "magnitude", value) if units is None else value.to(units).magnitude)
 
 
 def _evaluate(rel, namespace, registry, known, trials):
@@ -2450,13 +2634,27 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
         relations = block.relations
     if trials is None:
         def trials(x):
-            return {v.name: v.quantity(float(xi)) for v, xi in zip(variables, x)}
+            return {v.name: v.quantity(xi) for v, xi in zip(variables, x)}
     n = len(relations)
-    low = np.array([v.low for v in variables])
-    high = np.array([v.high for v in variables])
+    # what's searched is real numbers: two, its parts, for a variable that can be complex
+    low = np.array([v.low for v in variables for _ in range(1 + v.complex)])
+    high = np.array([v.high for v in variables for _ in range(1 + v.complex)])
+    both = any(v.complex for v in variables)
+
+    def packed(values):
+        return np.array([part for v, value in zip(variables, values)
+                         for part in ((value.real, value.imag) if v.complex else (value,))], dtype=float)
+
+    def values_at(x):
+        x = iter(x)
+        return [complex(next(x), next(x)) if v.complex else float(next(x)) for v in variables]
+
+    def differences(found, scales):
+        found = [d / s for (d, _), s in zip(found, scales)]
+        return np.array([part for d in found for part in (d.real, d.imag)] if both else found)
 
     def sides(x):
-        values = trials(x)
+        values = trials(values_at(x))
         out = []
         for rel in relations:
             lhs, rhs = _evaluate(rel, namespace, registry, known, values)
@@ -2471,9 +2669,15 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
         return out
 
     last_error = None
-    for start in _starts(variables):
+    for start in map(packed, _starts(variables)):
         try:
-            scales = [s if s > 0 else 1.0 for _, s in sides(start)]
+            tried = sides(start)
+            scales = [s if s > 0 else 1.0 for _, s in tried]
+            both = both or any(_complex.is_complex(d) for d, _ in tried)  # a real unknown among complex numbers
+            given = sum(1 + _complex.is_complex(d) for d, _ in tried)
+            if any(v.complex for v in variables) and given < len(start):
+                return None, _Exact(f"a complex number is two real ones: there are {len(start)} to find, and the "
+                                    f"equations give {given}")
         except Exception as error:
             if _is_dimension_error(error):
                 rel = getattr(error, "relation", None)
@@ -2484,9 +2688,9 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
 
         def residuals(x):
             try:
-                return np.array([d / s for (d, _), s in zip(sides(x), scales)])
+                return differences(sides(x), scales)
             except Exception:
-                return np.full(n, 1e3)
+                return np.full(n * (1 + both), 1e3)
 
         try:
             result = least_squares(residuals, start, bounds=(low, high), x_scale="jac", xtol=1e-14,
@@ -2502,10 +2706,10 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
         # A side that is zero (d(theta)/d(x) == 0 at a fin's tip) says nothing
         # of how large the equation's terms are: how far the unknowns move it
         # does. Only rounding is allowed for: 1e-6 of 300 K would be too much
-        terms = np.abs(result.jac) @ np.abs(result.x) * scales
+        terms = np.max((np.abs(result.jac) @ np.abs(result.x)).reshape(n, 1 + both), axis=1) * scales
         if all(abs(d) <= max(display.check_tolerance * size, 1e-10 * term, 1e-300) or abs(d) < 1e-12
                for (d, size), term in zip(final, terms)):
-            return trials(result.x), None
+            return trials(values_at(result.x)), None
     if last_error is not None:
         return None, f"no numeric solution found ({type(last_error).__name__}: {last_error})"
     return None, "no numeric solution found from the guesses tried: give a guess, as Unknown(..., guess=...)"
@@ -2515,16 +2719,18 @@ def _starts(variables):
     """Starting points: the guesses, then a few others, always the same"""
     import numpy as np
 
-    first = np.array([_clip(v.guess, v) for v in variables])
+    first = [_clip(v.guess, v) for v in variables]
     yield first
     for factor in (2.0, 0.5, 10.0, 0.1, -1.0):
-        point = np.array([_clip(v.guess * factor if v.guess else factor, v) for v in variables])
+        point = [_clip(v.guess * factor if v.guess else factor, v) for v in variables]
         if not np.allclose(point, first):
             yield point
 
 
 def _clip(x, variable):
     """`x` strictly inside the variable's bounds"""
+    if variable.complex:
+        return x
     low, high = variable.low, variable.high
     span = (high - low) if math.isfinite(high - low) else max(abs(x), 1.0)
     margin = 1e-6 * span

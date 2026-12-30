@@ -13,6 +13,7 @@ import numpy as np
 from collections.abc import Iterator
 from typing import Any, TYPE_CHECKING
 
+from .. import _complex
 from .. import display as _package  # its settings are read where they're used, so a new value takes effect
 from .._showcalc import indices as _indices
 from .._showcalc import nabla as _nabla
@@ -469,11 +470,22 @@ def _number_latex(number, size=None, relative=True):
     if _is_uncertain(size):
         text, _, after = _uncertain(number, size, relative)
         return text + after
+    if _complex.is_complex(number):
+        return complex_latex(number, grouped=False)
     try:
         text = f"{number:.{_package.significant_figures}}"
     except (ValueError, TypeError):
         text = f"{number}"
     return times_ten(text)
+
+
+def complex_latex(value: complex, grouped: bool = True) -> str:
+    """A complex number as LaTeX, each part to `significant_figures`
+    significant figures: ``\\left( 3 + 4i \\right)``
+
+    :param grouped: whether a sum of two parts has parentheses around it
+    """
+    return _complex.latex(value, lambda part: times_ten(f"{part:.{_package.significant_figures}g}"), grouped)
 
 
 def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
@@ -545,10 +557,10 @@ def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
         if not text.startswith("\\left("):
             text = f"\\left({text}\\right)"
         return f"{text}\\ {units}"
-    if (isinstance(magnitude, np.ndarray) and np.ndim(magnitude) == 1 and magnitude.dtype.kind in "iuf"
+    if (isinstance(magnitude, np.ndarray) and np.ndim(magnitude) == 1 and magnitude.dtype.kind in "iufc"
             and (_matrix.layout.get() or _matrix.is_marked(numeric))):
         return array_latex(numeric)
-    if isinstance(magnitude, np.ndarray) and np.ndim(magnitude) and magnitude.dtype.kind in "iuf":
+    if isinstance(magnitude, np.ndarray) and np.ndim(magnitude) and magnitude.dtype.kind in "iufc":
         # pint 0.26 formats each element of an array as the format spec
         # itself ((.5 & .5)), so the elements are formatted here, as a
         # scalar's number is
@@ -576,6 +588,10 @@ def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
         if grouped:
             text = f"\\left({text}\\right)"
         return f"{text}\\ {units}{after}"
+    if _complex.is_complex(magnitude) and not np.ndim(magnitude):
+        units = f"{numeric.units:~L}" if isinstance(numeric, Quantity) else ""
+        text = complex_latex(magnitude)
+        return f"{text}\\ {units}" if units else f" {text} "
     if isinstance(numeric, Quantity):
         try:
             numeric = f"{numeric:.{_package.significant_figures}~L}"
@@ -629,10 +645,10 @@ def array_latex(value: Quantity | Cartesian | MixedArray | np.ndarray, indices: 
             text = numeric_to_string(item).strip()
         elif _calculus.of_variables(item):
             text = unknowns.value_latex(item, _package.significant_figures)
-        elif isinstance(item, float | int | np.number):
+        elif isinstance(item, float | int | complex | np.number):
             text = _number_latex(item, None if sizes is None else sizes[index], not is_offset_temperature(value))
         else:  # a number from sympy, among unknowns
-            text = _number_latex(float(item))
+            text = _number_latex(_complex.number(item))
         texts[index] = text
     shape = _matrix.shape(value)
     transposed = ""
