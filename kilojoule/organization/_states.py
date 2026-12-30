@@ -284,6 +284,8 @@ class QuantityTable:
     column_class = Column
     """The class of the columns :meth:`add_property` makes"""
 
+    _row_names = ("state", "states")
+
     @property
     def caption(self) -> str:
         """The caption :meth:`display` puts above the table: the
@@ -1226,8 +1228,24 @@ class QuantityTable:
                 del self.dict[column][item]
         self._forget_species(item)
 
+    def _repr_html_(self):
+        """The table, as :meth:`display` shows it, for a cell that ends
+        with it; ``None`` when there's nothing in it, so the cell shows
+        its `repr` and not an empty table"""
+        table = self.display(show=False)
+        return table if "<td" in table else None
+
+    def __repr__(self):
+        """`<kilojoule.QuantityTable: 3 states>`"""
+        one, several = self._row_names
+        count = len(self)
+        rows = f"{count} {one if count == 1 else several}" if count else f"no {several} yet"
+        return f"<kilojoule.{type(self).__name__}: {rows}>"
+
     def __str__(self, *args, **kwargs):
         """Plain-text table via `to_pandas(plainstr=True, formatted=True).to_string()`"""
+        if not len(self):
+            return f"No {self._row_names[1]} yet"
         return self.to_pandas(
             *args, plainstr=True, formatted=True, **kwargs
         ).to_string()

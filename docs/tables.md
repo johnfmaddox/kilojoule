@@ -1,7 +1,7 @@
 ---
 title: State and process tables
 status: draft
-updated: 2026-12-23
+updated: 2026-12-30
 ---
 
 # State and process tables
@@ -112,7 +112,7 @@ mole_fraction['P', 'N2']*molar_enthalpy['P', 'N2']   # kJ/kmol_P
 
 ## Showing a table
 
-`kj.states.display()` shows the table, `kj.Summary()` shows it with the notebook's other values, and `kj.states.to_pandas()` gives a DataFrame of numbers. Each column gets one number of decimal places; `kj.states.display(decimals={"T": 1})` or `T.decimals = 1` changes it. `kj.states.display(uncertainty=True)` puts each value's ± after it, and the `display.table_uncertainty` setting does in every table ([In tables](uncertainty.md#in-tables)).
+`kj.states` on a cell's last line shows the table. `kj.states.display()` shows it from anywhere in a cell, `kj.Summary()` shows it with the notebook's other values, and `kj.states.to_pandas()` gives a DataFrame of numbers. Each column gets one number of decimal places; `kj.states.display(decimals={"T": 1})` or `T.decimals = 1` changes it. `kj.states.display(uncertainty=True)` puts each value's ± after it, and the `display.table_uncertainty` setting does in every table ([In tables](uncertainty.md#in-tables)).
 
 ## Processes
 
@@ -241,5 +241,5 @@ Set the path next to the process's analysis: in `%%kilojoule`, `processes[1, 2, 
 
 ### Showing the table
 
-`kj.processes.display()` shows it, with processes as $1\to2$ and the `path` column first. `kj.Summary()` shows it after the states table, once it has a process.
+`kj.processes` on a cell's last line shows it, as `kj.processes.display()` does, with processes as $1\to2$ and the `path` column first. `kj.Summary()` shows it after the states table, once it has a process.
 

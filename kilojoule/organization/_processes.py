@@ -743,6 +743,7 @@ class ProcessTable(QuantityTable):
     """
 
     column_class = ProcessColumn
+    _row_names = ("process", "processes")
 
     @property
     def caption(self) -> str:

@@ -40,6 +40,7 @@ from .._uncertainty._core import following as _following
 from .. import styles as _styles
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
+from ..organization import QuantityTable
 from ..rubric import _answers as _rubric_answers
 from ..rubric import _markers as _rubric_markers
 from ..rubric._markers import flat_targets as _flat_targets
@@ -1773,6 +1774,9 @@ class Calculations:
             if formatted is not None:
                 # an object with a formatted view, such as kj.Sources(): as a cell of its own shows it
                 return formatted(result) or str(result), result
+            if isinstance(result, QuantityTable):
+                # kj.states: the table, which Markdown takes as HTML
+                return result._repr_html_() or str(result), result
             return str(result), result
         match node:
             case ast.Assign() if _indices.names_index(node.value, self.namespace):

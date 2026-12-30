@@ -310,6 +310,7 @@ makes them with ``--write`` (docs/migrating.md).
   equilibrium (``kj.equilibrium``). ``kj.reactions`` gives Kp, and the
   enthalpy, Gibbs function and entropy of reaction, for more than 1,200
   gases.
+- A cell that ends with ``kj.states`` or ``kj.processes`` shows the table.
 - State tables show each column to one number of decimal places,
   ``states[1:4]`` is a range of states, and ``T[1] = None`` removes a
   value.
