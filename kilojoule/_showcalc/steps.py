@@ -6,6 +6,7 @@
     the notebook's names::
 
         ∫ dT/(T - T_inf) = ∫ -UA/(m c_p) dt         (separating the variables)
+        ∫ dT/(T - T_inf) = -UA/(m c_p) ∫ dt         (moving the constants out of the integral)
         ln(T - T_inf) = -UA t/(m c_p) + C            (integrating)
         T(t) = T_inf + C_1 exp(-UA t/(m c_p))        (general solution)
         T_inf + C_1 exp(-UA t_0/(m c_p)) = T_0       (line 4)
@@ -437,6 +438,92 @@ def _has_function(expression, function) -> bool:
     return any(call.func == function for call in expression.atoms(AppliedUndef))
 
 
+@dataclass
+class _InFront:
+    """Integrals with their constants in front of them, added together:
+    ``a ∫ dT + b ∫ T dT``"""
+
+    terms: tuple
+    """``(constant, integral)`` for each"""
+
+
+_MOVED_OUT = "moving the constants out of the integral"
+
+
+def _constants_in_front(integral):
+    """`integral` with the constants of its integrand in front of it, an
+    :class:`_InFront`; ``None`` if it has none to move
+
+    A factor of the whole integrand goes in front of one integral,
+    ``UA ∫ (T - T_inf) dt``. A sum whose terms share none is an integral
+    for each term, ``a ∫ dT + b ∫ T dT``.
+    """
+    import sympy
+
+    x = integral.limits[0][0]
+    if integral.function == 0:
+        return None
+
+    def in_front(terms):
+        return _InFront(tuple((constant, sympy.Integral(rest, *integral.limits)) for constant, rest in terms))
+
+    constant, rest = integral.function.as_independent(x, as_Add=False)
+    if constant not in (1, -1):
+        return in_front([(constant, rest)])
+    constants = {}  # what varies in each term -> its constant
+    for term in sympy.Add.make_args(sympy.expand_mul(integral.function)):
+        constant, rest = term.as_independent(x, as_Add=False)
+        constants[rest] = constants.get(rest, 0) + constant
+    constants = {rest: constant for rest, constant in constants.items() if constant != 0}
+    if all(constant in (1, -1) for constant in constants.values()):
+        return None
+    shared = _shared_factor(constants.values())
+    if len(constants) > 1 and shared not in (1, -1):
+        if (constants.get(sympy.Integer(1), shared)/shared).could_extract_minus_sign():
+            shared = -shared  # qdot/k ∫ (1 - x/L) dx, not -qdot/k ∫ (x/L - 1) dx
+        return in_front([(shared, sympy.Add(*(constant/shared*rest for rest, constant in constants.items())))])
+    return in_front([(constant, rest) for rest, constant in constants.items()])
+
+
+def _shared_factor(constants):
+    """The factor that each of `constants` has, 1 if none: ``qdot/k`` of
+    ``qdot/k`` and ``-qdot/(k*L**2)``"""
+    import sympy
+
+    numbers, powers = [], []
+    for constant in constants:
+        number, rest = sympy.factor(constant).as_coeff_Mul()
+        numbers.append(number)
+        powers.append(dict(factor.as_base_exp() for factor in sympy.Mul.make_args(rest)))
+    shared = sympy.Integer(1)
+    for base in powers[0]:
+        exponents = [found.get(base, sympy.Integer(0)) for found in powers]
+        if not all(e.is_number for e in exponents):
+            continue
+        if all(e > 0 for e in exponents):
+            shared *= base**min(exponents)
+        elif all(e < 0 for e in exponents):
+            shared *= base**max(exponents)
+    if len({abs(number) for number in numbers}) == 1:
+        shared *= abs(numbers[0])
+    return -shared if all(number < 0 for number in numbers) else shared
+
+
+def _definite(integral, antiderivative, result) -> Row:
+    """The step that works out ``integral`` between limits: its constants
+    in front of it, if it has any; `antiderivative` between the limits,
+    with a factor that is in front still there; and `result`"""
+    x, low, high = integral.limits[0]
+    moved = _constants_in_front(integral)
+    if moved is None:
+        return Row(integral, _Bracket(antiderivative, low, high), chain=(result,))
+    if len(moved.terms) > 1:
+        return Row(integral, moved, chain=(_Bracket(antiderivative, low, high), result))
+    constant = moved.terms[0][0]
+    rest = _clean(_tidy(antiderivative/constant, x))
+    return Row(integral, moved, chain=(_Bracket(rest, low, high, constant), result))
+
+
 def _integrated(residual, y, x, rows):
     """The general solution of ``residual == 0`` by integrating it as it
     stands, a step for each integration added to `rows`: ``d/dr(r dT/dr)
@@ -444,6 +531,7 @@ def _integrated(residual, y, x, rows):
     import sympy
 
     current, steps, count = residual, [], 0
+    before = {}  # the number of a step -> the row to write before it
     while True:
         outers = _outer_derivatives(current)
         bare = current.xreplace({d: sympy.Dummy() for d in outers})
@@ -467,9 +555,13 @@ def _integrated(residual, y, x, rows):
         order = derivative.variable_count[0][1]
         inner = derivative.expr
         lower = sympy.Derivative(inner, (x, order - 1)) if order > 1 else inner
-        antiderivative = sympy.integrate(sympy.cancel(-parts[1]/parts[0]), x)
+        integrand = sympy.cancel(-parts[1]/parts[0])
+        antiderivative = sympy.integrate(integrand, x)
         if antiderivative.has(sympy.Integral):
             return None
+        moved = _constants_in_front(sympy.Integral(sympy.expand(integrand), x))
+        if moved is not None:
+            before[len(steps)] = Row(lower, moved, _MOVED_OUT)
         count += 1
         right = sympy.expand(antiderivative) + sympy.Symbol(f"C{count}")
         if lower == y:
@@ -486,7 +578,8 @@ def _integrated(residual, y, x, rows):
             "integrating" if count == 1 or index == 0 else "integrating again")
     if count == 1:
         steps[-1].note = "integrating: the general solution"
-    rows.extend(steps)
+    for index, row in enumerate(steps):
+        rows.extend([before[index], row] if index in before else [row])
     return steps[-1].rhs
 
 
@@ -512,7 +605,11 @@ def _separated(residual, y, x, rows):
     if left.has(sympy.Integral) or right.has(sympy.Integral):
         return
     back = {value: y}
-    rows.append(Row(sympy.Integral((1/g).subs(back), y), sympy.Integral(f, x), "separating the variables"))
+    sides = sympy.Integral((1/g).subs(back), y), sympy.Integral(f, x)
+    rows.append(Row(*sides, "separating the variables"))
+    moved = [_constants_in_front(side) for side in sides]
+    if any(moved):
+        rows.append(Row(*(new or side for new, side in zip(moved, sides)), _MOVED_OUT))
     rows.append(Row(left.subs(back), right + sympy.Symbol("C"), "integrating"))
 
 
@@ -914,18 +1011,20 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
 
 @dataclass
 class _Bracket:
-    """An antiderivative between its limits, ``[F]_a^b``"""
+    """An antiderivative between its limits, ``c [F]_a^b``"""
 
     expression: object
     low: object
     high: object
+    factor: object = 1
+    """the constant in front, ``c``"""
 
 
 def integral_steps(node: ast.Call, namespace: dict[str, Any], value: Quantity | SolvedFunction, timed: Callable,
                    bindings: dict[str, Any] | None = None) -> Derivation:
     """The steps of ``kj.Integral(f, (t, a, b))``, the call `node`, whose
-    value is `value`: its antiderivative between the limits, and that
-    worked out, in symbols
+    value is `value`: its constants in front of it, its antiderivative
+    between the limits, and that worked out, in symbols
 
     :returns: a :class:`Derivation` whose one row has the integral on the
         left
@@ -980,16 +1079,14 @@ def integral_steps(node: ast.Call, namespace: dict[str, Any], value: Quantity | 
         result = _tidy(antiderivative.subs(x, b.subs(zero)) - antiderivative.subs(x, a.subs(zero)))
         if not _close(_numbers(result, reading.values, can_be_complex=_complex.is_complex(wanted)), wanted):
             return {"why": "the steps don't give its value"}
-        return {"antiderivative": antiderivative, "result": result}
+        return {"row": _definite(sympy.Integral(integrand, (x, a, b)), antiderivative, result)}
 
     outcome = timed(work)
     if outcome is None:
         raise NotWritten("no steps within the time limit")
     if "error" in outcome or "why" in outcome:
         raise NotWritten(str(outcome.get("why") or outcome["error"]))
-    row = Row(sympy.Integral(integrand, (x, a, b)), _Bracket(outcome["antiderivative"], a, b),
-              chain=(outcome["result"],))
-    found = Derivation([row], dict(reading.names), x)
+    found = Derivation([outcome["row"]], dict(reading.names), x)
     found.values = dict(reading.values)
     return found
 
@@ -1022,6 +1119,7 @@ def _printer(derivation, name_latex, mul_symbol, d):
 
         whole = False  # whether a function of its variable is written with it, T(t)
         within = None  # what's being written: a "sum", a "product", or None for a part on its own
+        integrand = None  # a sum that is all of what's integrated
 
         def _printed(self, within, printing, *args, **options):
             before, self.within = self.within, within
@@ -1064,7 +1162,10 @@ def _printer(derivation, name_latex, mul_symbol, d):
             return text if exp is None else f"{{{text}}}^{{{exp}}}"
 
         def _as_ordered_terms(self, expr, order=None):
-            return sorted(super()._as_ordered_terms(expr, order=order), key=lambda term: _term_group(term, x))
+            terms = super()._as_ordered_terms(expr, order=order)
+            if expr is self.integrand:  # L - x and a + b*T, as they're written by hand
+                return sorted(terms, key=lambda term: bool(term.could_extract_minus_sign()))
+            return sorted(terms, key=lambda term: _term_group(term, x))
 
         def _print_Derivative(self, expr):
             if len(expr.variable_count) != 1:
@@ -1089,12 +1190,17 @@ def _printer(derivation, name_latex, mul_symbol, d):
             if function.could_extract_minus_sign() and not function.is_Add:
                 function, minus = -function, "- "
             of = self._print(limit[0])
-            numerator, denominator = sympy.fraction(function)
+            numerator, denominator = sympy.fraction(function, exact=True)  # e^(-t), not 1/e^t
+            if function == 1:
+                return f"{sign} \\,{d} {of}"
             if numerator == 1 and denominator != 1:
                 return f"{minus}{sign} \\frac{{ {d} {of} }}{{ {self._print(denominator)} }}"
-            body = self._print(function)
             if function.is_Add:
-                body = f"\\left( {body} \\right)"
+                self.integrand = function
+                body = f"\\left( {self._print(function)} \\right)"
+                self.integrand = None
+            else:
+                body = self._print(function)
             return f"{minus}{sign} {body} \\,{d} {of}"
 
     return Printer({"symbol_names": names, "mul_symbol": mul_symbol, "ln_notation": True})
@@ -1172,17 +1278,40 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
                             derivation.variable, derivation.functions, derivation.forms)
     printer = _printer(derivation, name_latex, mul_symbol, d)
 
-    def text(part, whole=False):
+    def text(part, whole=False, within=None):
         if isinstance(part, _Listed):
             return ",\\ ".join(text(item) for item in part)
         if isinstance(part, _Bracket):
-            return (f"\\left[ {text(part.expression)} \\right]_{{ {text(part.low)} }}"
-                    f"^{{ {text(part.high)} }}")
-        printer.whole = whole
+            return in_front(part.factor, f"\\left[ {text(part.expression)} \\right]_{{ {text(part.low)} }}"
+                                         f"^{{ {text(part.high)} }}")
+        if isinstance(part, _InFront):
+            # in the order of the sum they were, those with a constant of integration last
+            products = [(constant*integral.function, constant, integral) for constant, integral in part.terms]
+            ordered = sympy.Add(*(product for product, _, _ in products)).as_ordered_terms()
+            products.sort(key=lambda term: (any(_is_constant(s) for s in term[1].free_symbols),
+                                            ordered.index(term[0]) if term[0] in ordered else len(ordered)))
+            written = " + ".join(in_front(constant, text(integral)) for _, constant, integral in products)
+            return written.replace(" + - ", " - ")
+        printer.whole, printer.within = whole, within
         try:
             return printer.doprint(_over_one(_roots_combined(_shown(part, significant_figures).xreplace(plain))))
         finally:
-            printer.whole = False
+            printer.whole, printer.within = False, None
+
+    def in_front(constant, of):
+        """`of`, an integral or a bracket as LaTeX, with `constant` in
+        front of it"""
+        if constant == 1:
+            return of
+        sign = ""
+        if constant.could_extract_minus_sign() and not constant.is_Add:
+            sign, constant = "- ", -constant
+        if constant == 1:
+            return sign + of
+        factor = text(constant, within="product")
+        if constant.is_Add:
+            factor = f"\\left( {factor} \\right)"
+        return f"{sign}{factor} {of}"
 
     lines = []
     for row in derivation.rows:
@@ -1296,7 +1425,7 @@ def equation_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
             whole = sympy.Integral(integrand, (x, a, b))
             if not _close(_numbers(result, numbers), _numbers(whole.subs(numbers), {})):
                 return {"why": "the steps don't give an integral's value"}
-            rows.append(Row(whole, _Bracket(antiderivative, a, b), chain=(result,)))
+            rows.append(_definite(whole, antiderivative, result))
         symbols = list(unknowns)
         if len(symbols) == len(sides) <= 2:
             residuals = [(a - b).subs(zero).doit() for a, b in sides]
@@ -1324,19 +1453,20 @@ def equation_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
 
 def integral_stages(derivation: Derivation, name_latex: Callable, value_latex: Callable, mul_symbol: str = "dot",
                     d: str = "\\mathrm{d}", significant_figures: int = 5) -> tuple:
-    """An integral's steps (:func:`integral_steps`) as LaTeX: its
-    antiderivative between the limits, that worked out, and that with the
-    values of its names put in
+    """An integral's steps (:func:`integral_steps`) as LaTeX: a list of
+    its forms in symbols (its constants in front of it, if it has any; its
+    antiderivative between the limits; that worked out), and the last of
+    them with the values of its names put in
 
     :param value_latex: a name's value as LaTeX
     """
     import sympy
 
     row = derivation.rows[0]
-    result = row.chain[0]
-    bracket, worked = (line.split("&= ", 1)[1] for line in latex_rows(
-        Derivation([Row(sympy.Integer(0), row.rhs), Row(sympy.Integer(0), result)], derivation.names,
-                   derivation.variable), name_latex, mul_symbol, d, significant_figures))
+    result = row.chain[-1]
+    in_symbols = [line.split("&= ", 1)[1] for line in latex_rows(
+        Derivation([Row(sympy.Integer(0), side) for side in (row.rhs, *row.chain)], derivation.names,
+                   derivation.variable), name_latex, mul_symbol, d, significant_figures)]
     # a value under an exponent, or below zero, in parentheses
     bases = {p.base for p in result.atoms(sympy.Pow) if p.base.is_Symbol and not (
         p.exp.is_Rational and abs(p.exp.p) == 1)}
@@ -1349,4 +1479,4 @@ def integral_stages(derivation: Derivation, name_latex: Callable, value_latex: C
 
     with_values = latex_rows(Derivation([Row(sympy.Integer(0), result)], derivation.names, derivation.variable),
                              shown, mul_symbol, d, significant_figures)[0].split("&= ", 1)[1]
-    return bracket, worked, with_values
+    return in_symbols, with_values

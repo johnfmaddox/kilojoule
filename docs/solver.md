@@ -238,6 +238,8 @@ A differential equation solved symbolically is reported with the steps of its so
 >
 > $\displaystyle\int \frac{\mathrm{d}T}{T - T_\infty} = -\int \frac{UA}{m\thinspace c_p}\thinspace\mathrm{d}t$ (separating the variables)
 >
+> $\displaystyle\int \frac{\mathrm{d}T}{T - T_\infty} = -\frac{UA}{m\thinspace c_p} \int \mathrm{d}t$ (moving the constants out of the integral)
+>
 > $\ln\left(T - T_\infty\right) = -\dfrac{UA\thinspace t}{m\thinspace c_p} + C$ (integrating)
 >
 > $T(t) = C_1\thinspace e^{-\frac{UA\thinspace t}{m\thinspace c_p}} + T_\infty$ (general solution)
@@ -252,7 +254,7 @@ A differential equation solved symbolically is reported with the steps of its so
 
 The rows are, in order:
 
-- **How the equation is solved**, where it's one of three kinds. An equation with the function only inside derivatives, such as `k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0` or `kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)`, is integrated as it stands, with a row and a constant for each integration. A first-order equation whose variables separate is shown separated and then integrated. A second-order equation with constant coefficients (a fin) gets its characteristic equation and its roots. Any other equation starts at its general solution.
+- **How the equation is solved**, where it's one of three kinds. An equation with the function only inside derivatives, such as `k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0` or `kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)`, is integrated as it stands: each integration has a row with the integral, its constants in front, and a row with what it comes to and a new constant. A first-order equation whose variables separate is shown separated, then with the constants in front of the integrals, then integrated. A second-order equation with constant coefficients (a fin) gets its characteristic equation and its roots. Any other equation starts at its general solution.
 - **The general solution**, with the constants $C_1$, $C_2$.
 - **Each condition** with the general solution put in, named by its line or its `eq:` number.
 - **The constants**, and any unknown the conditions give with them. A constant its condition gives outright ($C_1 = 0$) isn't written twice.
@@ -360,7 +362,7 @@ Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))
 
 ### An integral's steps
 
-A line whose right side is `kj.Integral(f, (t, a, b))` shows the antiderivative between the limits, what that comes to, and that with the values, before the result:
+A line whose right side is `kj.Integral(f, (t, a, b))` shows the integral with its constants in front, the antiderivative between the limits, what that comes to, and that with the values, before the result:
 
 ```python
 %%kilojoule
@@ -372,7 +374,9 @@ Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
 >
 > $Q = \displaystyle\int_{t_0}^{t_1} q_0 \exp\left(\frac{-t}{\tau}\right) \mathrm{d}t$
 >
-> $\quad = \left[ -q_0\thinspace\tau\thinspace e^{-t/\tau} \right]_ {t_0}^{t_1}$
+> $\quad = q_0 \displaystyle\int_{t_0}^{t_1} e^{-t/\tau}\thinspace\mathrm{d}t$
+>
+> $\quad = q_0 \left[ -\tau\thinspace e^{-t/\tau} \right]_ {t_0}^{t_1}$
 >
 > $\quad = q_0\thinspace\tau \left(1 - e^{-t_1/\tau}\right)$
 >
@@ -380,8 +384,9 @@ Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
 >
 > $\quad = 475.11\ \mathrm{min \cdot W}$
 
+- A factor of everything in the integral goes in front of it and stays there. A sum whose terms have no factor in common becomes an integral for each term: `kj.Integral(a + b*T, (T, T_1, T_2))` has $a \int_{T_1}^{T_2} \mathrm{d}T + b \int_{T_1}^{T_2} T\thinspace\mathrm{d}T$, and then $\left[ a\thinspace T + \frac{b\thinspace T^2}{2} \right]_ {T_1}^{T_2}$. An integral with no constants to move has no such row.
 - The row with the values replaces the integral drawn with its values.
-- A solved function in the integrand is written out with the notebook's names, from its [steps](#the-steps): `kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` after the cell above has $\left[ m\thinspace c_p \left(T_\infty - T_0\right) e^{-UA\thinspace t/(m\thinspace c_p)} \right]_ {t_0}^{t_1}$.
+- A solved function in the integrand is written out with the notebook's names, from its [steps](#the-steps): `kj.Integral(UA*(T - T_inf), (t, t_0, t_1))` after the cell above has $UA \left(T_0 - T_\infty\right) \int_{t_0}^{t_1} e^{-UA\thinspace t/(m\thinspace c_p)}\thinspace\mathrm{d}t$.
 - A limit that is 0 is written as 0 once it's put in, as `t_0` is above.
 - In an equation the solver solves, such as `Q == kj.Integral(q, (t, t_0, t_x))` for `t_x`, the report has each integral's rows and then, where SymPy can solve what they come to and gets the solver's value, the unknown's expression: $t_x = \tau \left(\ln\left(q_0\thinspace\tau\right) - \ln\left(q_0\thinspace\tau - Q\right)\right)$. The report's first line still says how the solver itself found the value.
 - An integral that is part of a longer right side, or one SymPy finds no antiderivative for, is shown as the integral with its values. So is one whose line shows its symbolic stage with a lowercase `s`, `#[show=snr]` ([Stages in detail](calculations.md#stages-in-detail)).

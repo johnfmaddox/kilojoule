@@ -491,9 +491,10 @@ class FormatCalculation:
     def _integral_steps(self, evaluator, value_node, rhs):
         """`rhs`, the rendered ``kj.Integral(f, (t, a, b))`` that
         `value_node` is, with the steps of working it out in symbols
-        (:mod:`kilojoule._showcalc.steps`): the antiderivative
-        between the limits and what that comes to after the integral, and
-        that with the values in place of the integral with them. ``None``
+        (:mod:`kilojoule._showcalc.steps`): the integral with its
+        constants in front, the antiderivative between the limits and what
+        that comes to, and that with the values in place of the integral
+        with them. ``None``
         if `value_node` isn't one, or the steps can't be written."""
         if "s" not in self.details or not isinstance(value_node, ast.Call):
             return None
@@ -515,7 +516,7 @@ class FormatCalculation:
         d = "d" if _package.differential == "italic" else "\\mathrm{d}"
         try:
             derivation = steps.integral_steps(value_node, self.namespace, value.value, _solver._timed)
-            bracket, worked, with_values = steps.integral_stages(
+            in_symbols, with_values = steps.integral_stages(
                 derivation, name_latex, value_latex, symbol, d, _package.significant_figures)
         except steps.NotWritten as why:
             logger.debug("the steps of %s aren't written: %s", ast.unparse(value_node), why)
@@ -523,7 +524,7 @@ class FormatCalculation:
         except Exception:
             logger.debug("the steps of %s couldn't be written", ast.unparse(value_node), exc_info=True)
             return None
-        return Rendered(f"{rhs.symbolic} \\\\\n    &= {bracket} \\\\\n    &= {worked}", with_values)
+        return Rendered(" \\\\\n    &= ".join([rhs.symbolic, *in_symbols]), with_values)
 
     def _expanded(self, evaluator, value_node, symbol) -> list:
         """The rows ``#[expand]`` adds: each element of the line's array

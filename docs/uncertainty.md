@@ -1033,6 +1033,7 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 > $$
 > \begin{aligned}
 >   \int \frac{ \mathrm{d} T_{\mathrm{block}} }{ T_{\mathrm{block}} - T_{\infty} } &= - \int \frac{\mathrm{UA}}{M \cdot c_{p}} \thinspace\mathrm{d} t \qquad \text{(separating the variables)} \\
+>   \int \frac{ \mathrm{d} T_{\mathrm{block}} }{ T_{\mathrm{block}} - T_{\infty} } &= - \frac{\mathrm{UA}}{M \cdot c_{p}} \int \thinspace\mathrm{d} t \qquad \text{(moving the constants out of the integral)} \\
 >   \ln{\left(T_{\mathrm{block}} - T_{\infty} \right)} &= - \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}} + C \qquad \text{(integrating)} \\
 >   T_{\mathrm{block}}\left( t \right) &= C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}}} + T_{\infty} \qquad \text{(general solution)} \\
 >   C_{1} + T_{\infty} &= T_{i} \qquad \text{(line 9)} \\

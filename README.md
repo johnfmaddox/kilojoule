@@ -93,7 +93,7 @@ T_c(t=Quantity(0, "min")) == Quantity(88, "degC")
 T_30 = T_c(Quantity(30, "min")).to("degC")
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/ode.png" width="436" alt="What the cell shows: the differential equation and its initial condition, then the steps of the solution: separating the variables, integrating, the general solution, the constant from the initial condition, and the temperature as a function of time, 22.0 + 66.0 e^(-0.028571 t) °C. The initial condition is checked, and the temperature at 30 minutes is 50.009 °C">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/ode.png" width="564" alt="What the cell shows: the differential equation and its initial condition, then the steps of the solution: separating the variables, integrating, the general solution, the constant from the initial condition, and the temperature as a function of time, 22.0 + 66.0 e^(-0.028571 t) °C. The initial condition is checked, and the temperature at 30 minutes is 50.009 °C">
 
 ### Knows the formulas, their ranges and their sources
 

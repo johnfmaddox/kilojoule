@@ -5,6 +5,7 @@ between its limits. Steps that can't be written leave the report as it
 was."""
 
 import pytest
+import sympy
 
 import kilojoule as kj
 from kilojoule import params
@@ -73,6 +74,8 @@ def test_a_first_order_equation_is_separated_integrated_and_given_its_condition(
     assert rows == [
         r"\int \frac{ \mathrm{d} T }{ T - T_{\infty} } &= - \int \frac{\mathrm{UA}}{m \cdot c_{p}} \,\mathrm{d} t"
         r" \qquad \text{(separating the variables)}",
+        r"\int \frac{ \mathrm{d} T }{ T - T_{\infty} } &= - \frac{\mathrm{UA}}{m \cdot c_{p}} \int \,\mathrm{d} t"
+        r" \qquad \text{(moving the constants out of the integral)}",
         r"\ln{\left(T - T_{\infty} \right)} &= - \frac{\mathrm{UA} \cdot t}{m \cdot c_{p}} + C"
         r" \qquad \text{(integrating)}",
         rf"T\left( t \right) &= C_{{1}} \cdot {EXPONENT} + T_{{\infty}} \qquad \text{{(general solution)}}",
@@ -86,17 +89,22 @@ def test_a_first_order_equation_is_separated_integrated_and_given_its_condition(
 
 def test_a_point_that_isnt_zero_keeps_its_name():
     rows = _report(_run(MUG, _namespace(t_0=Quantity(5, "min"))))
-    assert r"C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot t_{0}}{m \cdot c_{p}}} + T_{\infty} &= T_{0}" in rows[3]
-    assert r"e^{- \frac{\mathrm{UA} \cdot \left(t - t_{0}\right)}{m \cdot c_{p}}}" in rows[5]
+    assert r"C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot t_{0}}{m \cdot c_{p}}} + T_{\infty} &= T_{0}" in rows[4]
+    assert r"e^{- \frac{\mathrm{UA} \cdot \left(t - t_{0}\right)}{m \cdot c_{p}}}" in rows[6]
 
 
 def test_an_equation_with_only_derivatives_is_integrated_step_by_step():
     rows = _report(_run(WALL, _wall()))
-    assert rows[0] == (r"\frac{ \mathrm{d} T }{ \mathrm{d} x } &= - \frac{\dot{q} \cdot x}{k} + C_{1}"
+    moved = r" \qquad \text{(moving the constants out of the integral)}"
+    assert rows[0] == r"\frac{ \mathrm{d} T }{ \mathrm{d} x } &= - \frac{\dot{q}}{k} \int \,\mathrm{d} x" + moved
+    assert rows[1] == (r"\frac{ \mathrm{d} T }{ \mathrm{d} x } &= - \frac{\dot{q} \cdot x}{k} + C_{1}"
                        r" \qquad \text{(integrating)}")
-    assert rows[1] == (r"T\left( x \right) &= - \frac{\dot{q} \cdot x^{2}}{2 \cdot k} + C_{1} \cdot x + C_{2}"
+    # an integral for each term, with its constants
+    assert rows[2] == (r"T\left( x \right) &= - \frac{\dot{q}}{k} \int x \,\mathrm{d} x + C_{1} \int \,\mathrm{d} x"
+                       + moved)
+    assert rows[3] == (r"T\left( x \right) &= - \frac{\dot{q} \cdot x^{2}}{2 \cdot k} + C_{1} \cdot x + C_{2}"
                        r" \qquad \text{(general solution)}")
-    assert rows[2] == r"C_{1} &= 0 \qquad \text{(line 5)}"
+    assert rows[4] == r"C_{1} &= 0 \qquad \text{(line 5)}"
     # a constant its condition gave outright isn't written twice
     assert sum(row.startswith("C_{1} &= 0") for row in rows) == 1
     assert r"C_{2} &= T_{s} + \frac{\dot{q} \cdot L^{2}}{2 \cdot k}" in rows
@@ -113,9 +121,13 @@ T(R) == T_s
                            T_s=Quantity(80, "degC"), r_0=Quantity(0, "m"))
     rows = _report(_run(source, namespace))
     assert rows[0].startswith(
+        r"r \cdot \frac{ \mathrm{d} T }{ \mathrm{d} r } &= - \frac{\dot{q}}{k} \int r \,\mathrm{d} r \qquad")
+    assert rows[1].startswith(
         r"r \cdot \frac{ \mathrm{d} T }{ \mathrm{d} r } &= - \frac{\dot{q} \cdot r^{2}}{2 \cdot k} + C_{1}")
-    assert r"C_{1} \cdot \ln{\left(r \right)} + C_{2}" in rows[1]
-    assert rows[2] == r"C_{1} &= 0 \qquad \text{(line 5)}"
+    assert (r"&= - \frac{\dot{q}}{2 \cdot k} \int r \,\mathrm{d} r + C_{1} \int \frac{ \mathrm{d} r }{ r } \qquad"
+            in rows[2])
+    assert r"C_{1} \cdot \ln{\left(r \right)} + C_{2}" in rows[3]
+    assert rows[4] == r"C_{1} &= 0 \qquad \text{(line 5)}"
 
 
 def test_a_second_order_equation_has_its_characteristic_equation():
@@ -193,9 +205,9 @@ def test_a_value_typed_in_an_equation_is_written_with_its_units():
     namespace = _namespace()
     rows = _report(_run(source, namespace))
     degrees = r"88.0\ \mathrm{{}^{\circ}C}"
-    assert rows[3] == (r"C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot \left( 5\ \mathrm{min} \right)}{m \cdot c_{p}}}"
+    assert rows[4] == (r"C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot \left( 5\ \mathrm{min} \right)}{m \cdot c_{p}}}"
                        rf" + T_{{\infty}} &= {degrees} \qquad \text{{(line 5)}}")
-    assert rf"\left({degrees} - T_{{\infty}}\right) \cdot" in rows[5] and "t - 5\\ \\mathrm{min}" in rows[5]
+    assert rf"\left({degrees} - T_{{\infty}}\right) \cdot" in rows[6] and "t - 5\\ \\mathrm{min}" in rows[6]
     assert not any("361.15" in row for row in rows)
     # and in what's calculated from the solution later
     output = _run('Q = kj.Integral(UA*(T - T_inf), (t, Quantity(5, "min"), Quantity(30, "min")))', namespace)
@@ -211,8 +223,10 @@ T(Quantity(0, "min")) == T_0
     rows = _report(_run(source, _namespace()))
     below = r"\left( -10\ \mathrm{{}^{\circ}C} \right)"
     assert rf"T - {below} }}" in rows[0]
-    assert r"\left( 1.2\ \frac{\mathrm{W}}{\mathrm{K}} \right) \cdot t" in rows[1]
-    assert rows[4] == rf"C_{{1}} &= T_{{0}} - {below}"  # 0 min is a 0
+    # in front of an integral the fraction's bar is enough
+    assert r"&= - \frac{1.2\ \frac{\mathrm{W}}{\mathrm{K}}}{m \cdot c_{p}} \int \,\mathrm{d} t \qquad" in rows[1]
+    assert r"\left( 1.2\ \frac{\mathrm{W}}{\mathrm{K}} \right) \cdot t" in rows[2]
+    assert rows[5] == rf"C_{{1}} &= T_{{0}} - {below}"  # 0 min is a 0
 
 # ---------------------------------------------------------------- when there are none
 
@@ -254,7 +268,9 @@ Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
 '''
     namespace = _namespace(q_0=Quantity(50, "W"), tau=Quantity(10, "min"), t_1=Quantity(30, "min"))
     output = _run(source, namespace)
-    assert r"&= \left[ - q_{0} \cdot \tau \cdot e^{- \frac{t}{\tau}} \right]_{ t_{0} }^{ t_{1} } \\" in output
+    # the constant is in front of the integral, and still there once it's integrated
+    assert r"&= q_{0} \int_{ t_{0} }^{ t_{1} } e^{- \frac{t}{\tau}} \,\mathrm{d} t \\" in output
+    assert r"&= q_{0} \left[ - \tau \cdot e^{- \frac{t}{\tau}} \right]_{ t_{0} }^{ t_{1} } \\" in output
     # t_0 is 0: written as 0 once the limits are put in
     assert r"&= q_{0} \cdot \tau \cdot \left(1 - e^{- \frac{t_{1}}{\tau}}\right) \\" in output
     assert (r"&= 50\ \mathrm{W} \cdot 10\ \mathrm{min} \cdot \left(1 - e^{- \frac{30\ \mathrm{min}}"
@@ -262,11 +278,66 @@ Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
     assert namespace["Q"].to("kJ").magnitude == pytest.approx(50*600*(1 - 2.718281828459045**-3)/1000)
 
 
+TEMPERATURES = """T = kj.Variable("K")
+dh = kj.Integral(INTEGRAND, (T, T_1, T_2))
+"""
+
+
+@pytest.mark.parametrize("integrand, moved", [
+    # a sum: an integral for each term, in the sum's order
+    ("a + b*T", r"a \int_{ T_{1} }^{ T_{2} } \,\mathrm{d} T + b \int_{ T_{1} }^{ T_{2} } T \,\mathrm{d} T"),
+    ("(a + b*T)/T", r"a \int_{ T_{1} }^{ T_{2} } \frac{ \mathrm{d} T }{ T } + b \int_{ T_{1} }^{ T_{2} } \,\mathrm{d} T"),
+    ("T_2 - T", r"T_{2} \int_{ T_{1} }^{ T_{2} } \,\mathrm{d} T - \int_{ T_{1} }^{ T_{2} } T \,\mathrm{d} T"),
+    # a factor of all of it, written as one or not
+    ("a*(T_2 - T)", r"a \int_{ T_{1} }^{ T_{2} } \left( T_{2} - T \right) \,\mathrm{d} T"),
+    ("-a + a*T/T_2", r"- a \int_{ T_{1} }^{ T_{2} } \left( 1 - \frac{T}{T_{2}} \right) \,\mathrm{d} T"),
+    ("a", r"a \int_{ T_{1} }^{ T_{2} } \,\mathrm{d} T"),
+    ("-T/a", r"- \frac{1}{a} \int_{ T_{1} }^{ T_{2} } T \,\mathrm{d} T"),
+    # a value typed in, with its units
+    ("Quantity(-3, 'W/K')*T", r"\left( -3\ \frac{\mathrm{W}}{\mathrm{K}} \right) "
+                              r"\int_{ T_{1} }^{ T_{2} } T \,\mathrm{d} T"),
+])
+def test_an_integrals_constants_are_moved_in_front_of_it(integrand, moved):
+    namespace = _namespace(a=Quantity(2, "kJ/kg/K"), b=Quantity(0.01, "kJ/kg/K^2"), T_1=Quantity(300, "K"),
+                           T_2=Quantity(500, "K"))
+    rows = _run(TEMPERATURES.replace("INTEGRAND", integrand), namespace).split("\\\\\n")
+    after = next(i for i, row in enumerate(rows) if r"\int" in row) + 1  # the row after the integral as written
+    assert rows[after].strip() == "&= " + moved
+    assert r"\left[" in rows[after + 1]
+
+
+@pytest.mark.parametrize("integrand", ["T", "-T", "kj.exp(-T/T_2)", "1/(T + T_1)"])
+def test_an_integral_with_no_constants_to_move_has_no_such_row(integrand):
+    namespace = _namespace(T_1=Quantity(300, "K"), T_2=Quantity(500, "K"))
+    output = _run(TEMPERATURES.replace("INTEGRAND", integrand), namespace)
+    assert output.count(r"\int") == 1 and r"\right]_{ T_{1} }^{ T_{2} }" in output
+
+
+def test_integrating_zero_has_no_row_for_its_constants():
+    source = WALL.replace(" + qdot == 0", " == 0").replace("kj.at(kj.d(T)/kj.d(x), x=x_0) == 0", "T(x_0) == T_0")
+    rows = _report(_run(source, _wall()))
+    assert rows[0] == r"\frac{ \mathrm{d} T }{ \mathrm{d} x } &= C_{1} \qquad \text{(integrating)}"
+    assert rows[1].startswith(r"T\left( x \right) &= C_{1} \int \,\mathrm{d} x \qquad")
+
+
+def test_constants_in_front_leave_the_integral_what_it_was():
+    x, a, b, c = sympy.symbols("x a b c", positive=True)
+    u = sympy.Symbol("u")  # an unknown: its sign isn't known
+    for integrand in (a*u - a*x, a*x - a*u, u*x + u*a,
+                      a*x, a + b*x, (a + b*x)/x, a*b*x - a*c*x**2, a/x - b*x/(2*c), -a*x - b, sympy.sqrt(a*x),
+                      a*sympy.exp(-b*x) + c, (a - b)*x + (b - a), a*(x - b)**2, 2*x/3 - 2*a/3, 0.5*a*x + 0.5*a):
+        moved = steps._constants_in_front(sympy.Integral(integrand, x))
+        assert all(not constant.has(x) for constant, _ in moved.terms), integrand
+        assert sympy.simplify(sum(c*i.function for c, i in moved.terms) - integrand) == 0, integrand
+
+
 def test_an_integral_of_a_solved_function_uses_its_form_in_symbols():
     namespace = _namespace(t_1=Quantity(30, "min"))
     output = _run(MUG + "Q_lost = kj.Integral(UA*(T - T_inf), (t, t_0, t_1))\n", namespace)
     lines = output[output.rindex("Q_{\\mathrm{lost}}"):]
-    assert rf"\left[ m \cdot c_{{p}} \cdot \left(T_{{\infty}} - T_{{0}}\right) \cdot {EXPONENT} \right]" in lines
+    front = r"\mathrm{UA} \cdot \left(T_{0} - T_{\infty}\right)"
+    assert rf"&= {front} \int_{{ t_{{0}} }}^{{ t_{{1}} }} {EXPONENT} \,\mathrm{{d}} t \\" in lines
+    assert rf"&= {front} \left[ - \frac{{m \cdot c_{{p}} \cdot {EXPONENT}}}{{\mathrm{{UA}}}} \right]" in lines
     assert r"\mathrm{d} t \\" in lines  # the integral as written comes first
 
 
@@ -288,10 +359,11 @@ Q == kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_x))
     namespace = _namespace(q_0=Quantity(50, "W"), tau=Quantity(10, "min"), Q=Quantity(20, "kJ"))
     rows = _report(_run(source, namespace))
     assert rows[0] == (r"\int_{ t_{0} }^{ t_{x} } q_{0} \cdot e^{- \frac{t}{\tau}} \,\mathrm{d} t &= "
-                       r"\left[ - q_{0} \cdot \tau \cdot e^{- \frac{t}{\tau}} \right]_{ t_{0} }^{ t_{x} }")
-    assert rows[1] == r"&= q_{0} \cdot \tau \cdot \left(1 - e^{- \frac{t_{x}}{\tau}}\right)"
-    assert rows[2].startswith(r"t_{x} &= \tau \cdot")
-    assert rows[3] == r"t_{x} &= 10.986\ \mathrm{min}"
+                       r"q_{0} \int_{ t_{0} }^{ t_{x} } e^{- \frac{t}{\tau}} \,\mathrm{d} t")
+    assert rows[1] == r"&= q_{0} \left[ - \tau \cdot e^{- \frac{t}{\tau}} \right]_{ t_{0} }^{ t_{x} }"
+    assert rows[2] == r"&= q_{0} \cdot \tau \cdot \left(1 - e^{- \frac{t_{x}}{\tau}}\right)"
+    assert rows[3].startswith(r"t_{x} &= \tau \cdot")
+    assert rows[4] == r"t_{x} &= 10.986\ \mathrm{min}"
 
 
 def test_an_integral_condition_is_a_row_of_the_differential_equations_steps():

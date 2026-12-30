@@ -18,6 +18,7 @@
 
 \begin{align*}
   \int \frac{ \mathrm{d} T_{c} }{ T_{c} - T_{\mathrm{room}} } &= - \int \frac{ \mathrm{d} t }{ \tau } \qquad \text{(separating the variables)} \\
+  \int \frac{ \mathrm{d} T_{c} }{ T_{c} - T_{\mathrm{room}} } &= - \frac{1}{\tau} \int \,\mathrm{d} t \qquad \text{(moving the constants out of the integral)} \\
   \ln{\left(T_{c} - T_{\mathrm{room}} \right)} &= - \frac{t}{\tau} + C \qquad \text{(integrating)} \\
   T_{c}\left( t \right) &= C_{1} \cdot e^{- \frac{t}{\tau}} + T_{\mathrm{room}} \qquad \text{(general solution)} \\
   C_{1} + T_{\mathrm{room}} &= 88\ \mathrm{{}^{\circ}C} \qquad \text{(line 5)} \\
