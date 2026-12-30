@@ -62,7 +62,10 @@ class TestKnownDistributions:
         total = a**2 + b**2
         mean = 2*0.005**2
         assert np.mean(total.trials.magnitude) == pytest.approx(mean, rel=0.03)
-        assert _ends(total) == pytest.approx([-mean*math.log(0.975), -mean*math.log(0.025)], rel=0.06)
+        low, high = _ends(total)
+        # the ends found from 10,000 trials scatter by 0.0014 and 0.034 of the mean
+        assert low == pytest.approx(-mean*math.log(0.975), abs=0.01*mean)
+        assert high == pytest.approx(-mean*math.log(0.025), abs=0.25*mean)
 
     def test_a_function_that_jumps(self):
         @kj.propagate
