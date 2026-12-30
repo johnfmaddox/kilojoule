@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- A walkthrough: a solution developed a step at a time. Written by
      kiloJoule (kilojoule walkthrough) from docs/walkthroughs/vscode-tour.md; edit that, not this page.
-     One file: its styles and script are here, and only MathJax is fetched. -->
+     One file: its styles and script are here, and so is MathJax, where it has math. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -500,17 +500,24 @@ html.print.a4 { font-size: 11.6px; }
 </style>
 <script>
 window.MathJax = {
-  // \class, which marks what changed in an equation, is in the html package. \color is loaded with it and
-  // not when first met: steps typeset together would find it only half there.
-  loader: { load: ["[tex]/html", "[tex]/color"] },
-  tex: { inlineMath: [["\\(", "\\)"]], packages: { "[+]": ["html", "color"] } },
+  // Every package is in the page's MathJax, \class (what marks a change in an equation) and \color among them.
+  // These are left out: they read \text{} and some environments in ways of their own, or hide an error.
+  tex: { inlineMath: [["\\(", "\\)"]], packages: { "[-]": ["textmacros", "noerrors", "mathtools", "empheq", "cases", "colortbl"] } },
   startup: {
     typeset: false,
-    ready() { MathJax.startup.defaultReady(); window.kjStart && window.kjStart(); }
+    ready() {
+      // its fonts are in the page too, in place of their addresses
+      const faces = window.kjFonts ? MathJax._.output.chtml.fonts.tex_ts.TeXFont.defaultFonts : {};
+      for (const face of Object.values(faces)) {
+        const name = (/MathJax_[\w-]+/.exec(face.src) || [])[0];
+        if (window.kjFonts[name]) face.src = `url(data:font/woff;base64,${window.kjFonts[name]}) format("woff")`;
+      }
+      MathJax.startup.defaultReady();
+      window.kjStart && window.kjStart();
+    }
   }
 };
 </script>
-<script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
 </head>
 <body>
 <div id="kj-app">
@@ -1225,10 +1232,25 @@ window.MathJax = {
     new MutationObserver(() => { if (at >= 0) frame(steps[at]); })
       .observe(root, { attributes: true, attributeFilter: ["class"] });
   };
-  // MathJax calls kjStart when it's ready. If it can't be fetched, start
-  // without it: the steps still work, with their equations as TeX.
-  if (window.MathJax && MathJax.typesetPromise) window.kjStart();
-  window.addEventListener("load", () => setTimeout(window.kjStart, 2500));
+})();
+</script>
+
+<script>
+// MathJax calls kjStart when it's ready. It's in the page, compressed; a browser too old to unpack it fetches it.
+// If that fails as well, or the page has no math, start without it: the steps still work, with any equations as TeX.
+(async () => {
+  const packed = document.getElementById("kj-mathjax");
+  if (!packed) { window.kjStart(); return; }
+  const script = document.createElement("script");
+  try {
+    const bytes = Uint8Array.from(atob(packed.textContent.trim()), (letter) => letter.charCodeAt(0));
+    script.text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  } catch {
+    script.src = packed.dataset.source;
+    script.onerror = () => window.kjStart();
+  }
+  packed.remove();
+  document.head.append(script);
 })();
 </script>
 </body>

@@ -8,8 +8,8 @@ dynamic = ["version"]
 description = "Calculations that show their work: units, property data and worked solutions for engineering and science in Jupyter notebooks"
 keywords = ["thermodynamics", "heat transfer", "fluid mechanics", "engineering education", "units", "Jupyter"]  # as in CITATION.cff
 readme = "README.md"
-license = "MIT AND LPPL-1.3c"  # kiloJoule's code; the bundled Latin Modern fonts (GUST Font License = LPPL 1.3c + a request)
-license-files = ["LICENSE.txt", "kilojoule/font_data/GUST-FONT-LICENSE.TXT", "kilojoule/font_data/NOTICE.md"]
+license = "MIT AND LPPL-1.3c AND Apache-2.0"  # kiloJoule's code; the bundled Latin Modern fonts (GUST Font License = LPPL 1.3c + a request); the bundled MathJax
+license-files = ["LICENSE.txt", "kilojoule/font_data/GUST-FONT-LICENSE.TXT", "kilojoule/font_data/NOTICE.md", "kilojoule/walkthrough/_mathjax/LICENSE.txt"]
 authors = [
     { name = "Jack Maddox", email = "jackmaddox@gmail.com" },
 ]
@@ -73,7 +73,7 @@ include = ["kilojoule*"]
 "kilojoule.snippets" = ["library/*.toml", "outputs/*"]  # code to start from, and what each gives (tools/build_snippet_outputs.py)
 "kilojoule._uncertainty" = ["data/*.json"]  # what the property sources report as their uncertainty (docs/uncertainty-data.md)
 "kilojoule.gallery" = ["parts.toml", "pictures/*"]  # the parts of a figure (tools/build_gallery.py)
-"kilojoule.walkthrough" = ["player.html", "_themes/*.css"]  # a walkthrough's page, and the themes that come with it
+"kilojoule.walkthrough" = ["player.html", "_themes/*.css", "_mathjax/*"]  # a walkthrough's page, the themes that come with it, and MathJax, which a page carries (tools/build_mathjax.py)
 "kilojoule" = ["nomenclature.toml", "solid_data/*.json", "gas_data/*.csv", "substance_data/*.json", "substance_data/*.csv", "font_data/*"]  # built by tools/build_solid_tables.py, tools/build_gas_transport.py and tools/build_substances.py; font_data: the bundled Latin Modern fonts (kilojoule.fonts)
 
 # The JupyterLab extension (jupyterlab/), where JupyterLab, Jupyter Notebook and

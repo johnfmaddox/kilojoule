@@ -125,7 +125,8 @@ hand or in results:
 - Grading from one folder, with rubrics, score sheets and automatic
   scoring of correct answers (docs/grading.md).
 - Walkthroughs, which play a solution a step at a time, from markers in its
-  notebook or from a Markdown file (docs/walkthroughs.md).
+  notebook or from a Markdown file (docs/walkthroughs.md). A built page is one
+  file that needs no internet: it carries MathJax, which sets its equations.
 - Course files handed out with git, and updated by students with
   ``kilojoule course update`` (docs/course-files.md).
 
@@ -335,8 +336,9 @@ makes them with ``--write`` (docs/migrating.md).
 - ``kj.figures`` draws schematics and plots in one style, with the Latin
   Modern fonts kiloJoule now carries, and ``kj.gallery`` has parts to start
   from. Cycle diagrams from ``kilojoule.schemdraw`` have the same style
-  (docs/figures.md). The fonts are under the GUST Font License, so the
-  package's license reads ``MIT AND LPPL-1.3c``.
+  (docs/figures.md). The fonts are under the GUST Font License and the
+  MathJax that walkthrough pages carry is under the Apache License, so the
+  package's license reads ``MIT AND LPPL-1.3c AND Apache-2.0``.
 - ``kj.snippets``, ``kj.formulas.browse()`` and ``kj.problems.browse()`` find
   code, formulas and problems from a notebook. The last two need
   ``kilojoule[widgets]``.

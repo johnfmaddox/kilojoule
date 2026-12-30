@@ -447,7 +447,7 @@ It writes, beside the walkthrough's file unless `-o` says where:
 
 | File | Is | Use it |
 | --- | --- | --- |
-| `NAME.html` | the page above: every step, its styles and its script in one file of about 100 kB. Only MathJax is fetched when it's opened. | from a disk, on any web server, or in a frame, as this page does. `NAME.html#4` opens at step 4. |
+| `NAME.html` | the page above: every step, its styles and its script in one file, with MathJax and its fonts if it has equations. So it needs no internet. About 1 MB with equations, 0.1 MB without. | from a disk, on any web server, or in a frame, as this page does. `NAME.html#4` opens at step 4. |
 | `NAME.gif` | with `--gif`, the steps as a GIF, each up long enough to read (about 0.5 MB), with a frame for each substep. In a step too tall for the picture, the panels are scrolled to what it adds. | where a script can't run: a README, a slide, an email |
 | `NAME.pdf` | the steps a page each, with the givens on the first page and the walkthrough's name and the step's number on every one (about 0.3 MB). Its text is text, so it can be searched and copied. `--paper a4` makes it A4 in place of US Letter; `--no-pdf` leaves it out. | to print, to hand out, or to read and write on with a tablet |
 

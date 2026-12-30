@@ -77,7 +77,11 @@ PLAIN = ("--edge-skip-compat-layer-relaunch", "--disable-gpu", "--no-first-run",
 LONGEST_WAIT = 300
 #: how a browser's own folder is named, and the browsers that were started, each with its folder
 PROFILE, _STARTED = "kj-browser-", []
-MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"
+#: MathJax with its fonts, compressed (tools/build_mathjax.py), and where a browser that can't unpack it gets it
+MATHJAX = Path(__file__).with_name("_mathjax") / "mathjax.js.gz"
+MATHJAX_SOURCE = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml-full.js"
+#: what opens math in a page: a page with none carries no MathJax
+MATH = re.compile(r"\\[(\[]|\\begin\{")
 
 FENCE = re.compile(r"^```")  # a code block's first line, in whatever language, and its last
 #: the first line of a block whose lines the step adds: the walkthrough's language goes in it
@@ -515,6 +519,16 @@ def bar(titles: list) -> str:
             "</nav>")
 
 
+def mathjax(app: str) -> str:
+    """MathJax, for a page with this in it: the script and its fonts, about 0.9 MB, or nothing if it has no math"""
+    import base64
+
+    if not MATH.search(app):
+        return ""
+    packed = base64.b64encode(MATHJAX.read_bytes()).decode("ascii")
+    return f'<script type="text/plain" id="kj-mathjax" data-source="{MATHJAX_SOURCE}">{packed}</script>'
+
+
 def document(title: str, app: str, source_name: str, digest: str, look: Look,
              folder: Union[str, Path, None] = None) -> str:
     """A page around what's in it: the player's styles and script, and a look's
@@ -524,7 +538,7 @@ def document(title: str, app: str, source_name: str, digest: str, look: Look,
     :param folder: where pictures named in the page are, to be put inside it
     """
     values = {"SOURCE": html.escape(source_name), "HASH": digest, "TITLE": html.escape(title),
-              "PYGMENTS": look.css(), "MATHJAX": MATHJAX, "APP": app if folder is None else inline(app, folder, title)}
+              "PYGMENTS": look.css(), "MATHJAX": mathjax(app), "APP": app if folder is None else inline(app, folder, title)}
     return re.sub(r"%%(\w+)%%", lambda match: values[match.group(1)], PLAYER.read_text(encoding="utf-8"))
 
 

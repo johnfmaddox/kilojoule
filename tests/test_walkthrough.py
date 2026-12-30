@@ -1,6 +1,7 @@
 """Walkthroughs written in Markdown (kilojoule/walkthrough/_page.py): the file, the cell at each step, and the page"""
 
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -137,6 +138,24 @@ def test_math_is_left_for_mathjax_and_a_dollar_can_be_a_dollar(tool):
     equation = render("\\begin{align}\n  h &= 3 < 4\n\\end{align}")
     assert equation == '<div class="kj-math">\\begin{align}\n  h &amp;= 3 &lt; 4\n\\end{align}</div>\n'
     assert "<p>" not in render("\\begin{align*}\n  a &= 1\n\\end{align*}\n\n\\begin{align}\n  b &= 2\n\\end{align}")
+
+
+def test_a_page_with_math_carries_mathjax_and_its_fonts(tool):
+    """So its equations are set without the internet. A page with none carries nothing for them"""
+    import base64
+    import gzip
+
+    page = tool.page(tool.parse(SMALL, "small"), [None, None, None], "small.md")
+    packed, = re.findall(r'<script type="text/plain" id="kj-mathjax" data-source="https://[^"]+">([\w+/=]+)</script>', page)
+    script = gzip.decompress(base64.b64decode(packed)).decode("utf-8")
+    fonts = json.loads(re.match(r"window\.kjFonts = (\{.*\});\n", script).group(1))
+    # every font its styles name is one of those that come with it
+    assert set(re.findall(r"%%URL%%/(MathJax_[\w-]+)\.woff", script)) == set(fonts)
+    assert all(base64.b64decode(font)[:4] == b"wOFF" for font in fonts.values())
+    outside = re.sub(r"data-source=\"[^\"]+\"", "", page.replace(packed, ""))
+    assert not re.search(r"(?:src|href)=\"https?:", outside)
+    plain = tool.page(tool.parse("# T\n## One\nNo math, for \\$5.\n", "test"), [None], "t.md")
+    assert 'id="kj-mathjax"' not in plain and len(plain) < 100_000
 
 
 def test_a_page_needs_nothing_that_kilojoule_doesnt(tool):
@@ -511,8 +530,9 @@ def test_the_page_says_what_its_marks_mean_where_it_has_them(tool):
     assert key(steps[1]) == [("new", "from the added lines"), ("changed", "changed by them")]
     assert "\\class{kj-chg}{3}" in steps[1] and steps[1].count('class="kj-part new"') == 1
     assert key(steps[2]) == [] and "kj-part" not in steps[2] and "kj-chg" not in steps[2]
-    # MathJax is asked for the package \class is in
-    assert '"[tex]/html"' in page and 'packages: { "[+]": ["html", "color"] }' in page
+    # \class is in one of the packages of the page's own MathJax, which aren't left out
+    left_out = re.search(r'packages: \{ "\[-\]": \[([^\]]*)\]', page).group(1)
+    assert '"html"' not in left_out and '"color"' not in left_out
 
 
 def test_a_number_with_digits_set_back_is_one_number(tool):
