@@ -1979,6 +1979,16 @@ def with_index_values(target: ast.AST, names: set, evaluator: EquationEvaluator 
     return target
 
 
+#: between the rows of a stage that has several, an integral's steps
+NEXT_ROW = " \\\\\n    &= "
+
+
+def last_row(stage: str) -> str:
+    """The last row of a stage's LaTeX, without its spaces: what the next
+    stage is compared with, to leave it out if it's the same"""
+    return stage.rsplit(NEXT_ROW, 1)[-1].replace(" ", "")
+
+
 def pass_row(lhs: str, symbolic: str, numeric: str, result: str, progression: bool) -> str:
     """One assignment's line in a pass of a loop: the target with the
     pass's index values, then the numbers substituted (with
@@ -1987,7 +1997,7 @@ def pass_row(lhs: str, symbolic: str, numeric: str, result: str, progression: bo
     same as the `symbolic` form (the loop's first line), as
     :func:`assemble_equation` does; the result is in the ``result``
     role's style"""
-    forms, previous = [], symbolic.replace(" ", "")
+    forms, previous = [], last_row(symbolic)
     for text in ([numeric] if progression else []) + [None]:
         shown = result if text is None else text
         squeezed = shown.replace(" ", "")
@@ -2081,11 +2091,13 @@ def assemble_equation(lhs_symbolic: str, mid_symbolic: str, rhs: Rendered, lhs_n
                       iscomplex: bool, stages: str | None = None, box: bool = False, tex: dict[str, str] | None = None,
                       emph: bool = False) -> str:
     """The LaTeX block for an assignment: the target, then the stages
-    shown, each skipped if it's the same as the one before (the rule the
-    rubric uses, :func:`kilojoule.rubric._notebook.equation`)
+    shown, each skipped if it's the same as the one before, or as the
+    last of its rows (the rule the rubric uses,
+    :func:`kilojoule.rubric._notebook.equation`)
 
     With three stages for an expression with a binary operation
-    (`iscomplex`), each is on a line of its own.
+    (`iscomplex`), each is on a line of its own; so is the result after
+    an integral's steps, if the last of them has the numbers already.
 
     :param rhs: the :class:`Rendered` right side
     :param lhs_numeric: the target's value after the assignment ran
@@ -2104,14 +2116,18 @@ def assemble_equation(lhs_symbolic: str, mid_symbolic: str, rhs: Rendered, lhs_n
 
     if not stages:
         stages = display.default_stages(progression)
-    forms, previous = [], None
+    forms, previous, numbers_in_steps = [], None, False
     for letter, text in (("s", rhs.symbolic), ("n", rhs.numeric), ("r", lhs_numeric)):
         squeezed = text.replace(" ", "")
-        if letter in stages and squeezed and squeezed != previous:
-            if letter == "r" and styles.style("result"):
-                text = styles.apply("result", text.strip())
-            forms.append(text)
-            previous = squeezed
+        if letter not in stages or not squeezed:
+            continue
+        if squeezed == previous:
+            numbers_in_steps = letter == "n" and NEXT_ROW in rhs.symbolic
+            continue
+        if letter == "r" and styles.style("result"):
+            text = styles.apply("result", text.strip())
+        forms.append(text)
+        previous = last_row(text) if letter == "s" else squeezed
     if not forms:
         forms = [rhs.symbolic]
     if emph:
@@ -2130,6 +2146,8 @@ def assemble_equation(lhs_symbolic: str, mid_symbolic: str, rhs: Rendered, lhs_n
         result += f"\\\\\n    &= {rest[0]}\\\\\n    &= {rest[1]}"
     elif len(rest) == 2:
         result += f" = {rest[0]} = {rest[1]}"
+    elif rest and numbers_in_steps:
+        result += f"\\\\\n    &= {rest[0]}"
     elif rest:
         result += f" = {rest[0]} "
     if tex.get("after"):

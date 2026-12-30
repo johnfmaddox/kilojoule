@@ -22,7 +22,7 @@ from .._showcalc import calculus as _calculus
 from .._showcalc import solver as _solver
 from .._showcalc import unknowns as _unknowns
 from .._showcalc.parse import is_placeholder, unit_comment
-from .._showcalc.render import _text_latex, without_conversion
+from .._showcalc.render import NEXT_ROW, _text_latex, without_conversion
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
 from ..rubric import _markers as _rubric_markers
@@ -525,7 +525,7 @@ class FormatCalculation:
         except Exception:
             logger.debug("the steps of %s couldn't be written", ast.unparse(value_node), exc_info=True)
             return None
-        return Rendered(" \\\\\n    &= ".join([rhs.symbolic, *in_symbols]), with_values)
+        return Rendered(NEXT_ROW.join([rhs.symbolic, *in_symbols]), with_values)
 
     def _expanded(self, evaluator, value_node, symbol) -> list:
         """The rows ``#[expand]`` adds: each element of the line's array

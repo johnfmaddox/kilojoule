@@ -58,9 +58,12 @@ def equation(latex: dict[str, str | bool], display: str) -> tuple[str, bool]:
     :returns: ``(math, multiline)`` -- inline Markdown math, which is an
         ``aligned`` block with one row per stage when all three stages show
         for a complex expression (the same rule ``%%kilojoule`` uses to
-        break its own output across lines). A stage identical to the one
-        before it is skipped, as ``%%kilojoule`` does.
+        break its own output across lines), or when one has several rows,
+        an integral's steps. A stage identical to the one before it, or
+        to the last of its rows, is skipped, as ``%%kilojoule`` does.
     """
+    from .._showcalc.render import NEXT_ROW, last_row
+
     chosen, prev = [], None
     for letter, key in (("s", "symbolic"), ("n", "numeric"), ("r", "result")):
         if letter not in display:
@@ -69,14 +72,14 @@ def equation(latex: dict[str, str | bool], display: str) -> tuple[str, bool]:
         if not value or value.replace(" ", "") == prev:
             continue
         chosen.append(value)
-        prev = value.replace(" ", "")
+        prev = last_row(value)
     lhs = (latex.get("lhs") or "").strip()
     mid = latex.get("mid") or ""
     before = f"{latex['before']} " if latex.get("before") else ""
     after = f" {latex['after']}" if latex.get("after") else ""
     if not chosen:
         return f"${before}{lhs}{after}$", False
-    if len(chosen) >= 3 and latex.get("complex"):
+    if len(chosen) >= 3 and latex.get("complex") or any(NEXT_ROW in c for c in chosen):
         rows = [f"{before}{lhs} &= {mid}{chosen[0]}"] + [f"&= {c}" for c in chosen[1:]]
         return "$\\begin{aligned} " + " \\\\ ".join(rows) + f"{after} \\end{{aligned}}$", True
     return "$" + f"{before}{lhs} = {mid}" + " = ".join(chosen) + f"{after}$", False

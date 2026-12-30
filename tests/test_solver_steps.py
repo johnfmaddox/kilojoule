@@ -10,6 +10,7 @@ import sympy
 import kilojoule as kj
 from kilojoule import params
 from kilojoule._showcalc import calculus, steps, unknowns
+from kilojoule._showcalc.render import NEXT_ROW
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
@@ -349,6 +350,53 @@ Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
     output = _run(source, _namespace(q_0=Quantity(50, "W"), tau=Quantity(10, "min"), t_1=Quantity(30, "min")))
     assert "\\right]_{" not in output
     assert r"\int_{ 0\ \mathrm{min} }^{ 30\ \mathrm{min} }" in output
+
+
+#: a heat rate given a name, which has its numbers in it: the steps do too
+NAMED = "t = kj.Variable('s')\nq = q_0*kj.exp(-t/tau)\n"
+WHOLE = "kj.Integral(q, (t, Quantity(0, 's'), Quantity(20, 's')))"
+
+
+def _named():
+    return _namespace(q_0=Quantity(50, "W"), tau=Quantity(10, "s"))
+
+
+def _last_block(output) -> list:
+    block = output[output.rindex("\\begin{align}") + len("\\begin{align}"):output.rindex("\\end{align}")]
+    return [row.strip() for row in block.split("\\\\\n")]
+
+
+def test_steps_with_the_numbers_in_them_have_no_second_row_of_them():
+    rows = _last_block(_run(f"{NAMED}Q = {WHOLE}   #[show=Snr]\n", _named()))
+    squeezed = [row.replace(" ", "") for row in rows]
+    assert len(set(squeezed)) == len(squeezed) >= 4
+    assert "e^{" in rows[-2] and "\\int" not in rows[-2]  # what the antiderivative comes to
+    assert rows[-1] == r"&= 432.33\ \mathrm{s} \cdot \mathrm{W}"  # on a row of its own, as after the numbers
+
+
+def test_steps_in_names_still_have_the_numbers_after_them():
+    source = "t = kj.Variable('s')\nQ = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))   #[show=Snr]\n"
+    rows = _last_block(_run(source, _namespace(q_0=Quantity(50, "W"), tau=Quantity(10, "s"), t_1=Quantity(20, "s"))))
+    assert "q_{0}" in rows[-3] and r"50\ \mathrm{W}" in rows[-2]
+
+
+def test_a_loop_doesnt_repeat_the_steps_numbers_in_each_pass():
+    rows = _last_block(_run(f"{NAMED}Q = {{}}\nfor k in [1, 2]:\n    Q[k] = {WHOLE}   #[show=Snr]\n", _named()))
+    assert [row for row in rows if "e^{" in row and "\\int" not in row and "right]_{" not in row] == [
+        row for row in rows if "\\in " in row]  # once, on the row with the loop's values
+
+
+@pytest.mark.parametrize("letters", ["snr", "sr", "s"])
+def test_a_rubric_writes_an_integrals_steps_as_rows_with_none_twice(letters):
+    from kilojoule.rubric._notebook import equation
+
+    row = r"\frac{3 - 3 \cdot e^{-2}}{10}"
+    stages = {"lhs": "Q", "symbolic": r"\int f \,\mathrm{d} t" + NEXT_ROW + row, "numeric": row, "result": "0.26",
+              "complex": True}
+    text, several = equation(stages, letters)
+    assert several and text.startswith(r"$\begin{aligned} Q &= \int") and text.endswith(r"\end{aligned}$")
+    assert text.count(row) == 1 and ("0.26" in text) == ("r" in letters)
+    assert equation(stages, "nr") == (f"$Q = {row} = 0.26$", False)
 
 
 def test_an_equation_with_an_integral_shows_the_integral_and_the_unknowns_solution():
