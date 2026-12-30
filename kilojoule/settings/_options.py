@@ -89,6 +89,12 @@ GROUPS = (
             Choice("arrow", "with an arrow", "An arrow over a vector, and a matrix in bold"))),
         Option("display.index_start", "First index of an array", (
             Choice(0, "0, as in the code"), Choice(1, "1, as in most textbooks", "Only what's shown changes, not the code"))),
+        Option("display.strict", "A name that isn't defined", (
+            Choice(False, "an unknown", "The lines that use it are shown with it marked, and the solver can find it"),
+            Choice(True, "an error, as in Python", "The cell stops there"))),
+        Option("display.traceback", "Errors", (
+            Choice(False, "only the notebook's lines"),
+            Choice(True, "with the full traceback", "Every call, in kiloJoule and the libraries it uses too"))),
     )),
     ("solver", "Solver and optimizer", (
         Option("solver.enabled", "Solve for unknowns", (

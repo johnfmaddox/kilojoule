@@ -352,7 +352,8 @@ class _Call(_display.Calculations):
         self.unused = []
         """``(equation, why)`` for each the solver can't use, or that
         doesn't hold"""
-        super().__init__(namespace=namespace, input_string="pass", solve=method if method is not None else True)
+        super().__init__(namespace=namespace, input_string="pass", solve=method if method is not None else True,
+                         strict=False, verbose=False)
 
     def process_body(self):
         self.registry = registry = _unknowns.registry(self.namespace)

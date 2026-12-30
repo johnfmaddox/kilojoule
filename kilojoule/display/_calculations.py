@@ -144,13 +144,13 @@ class Calculations:
         comments: bool = True,
         progression: bool = True,
         return_latex: bool = False,
-        verbose: bool = False,
+        verbose: bool | None = None,
         execute: bool = False,
         symbolic: bool = True,
         numeric: bool = True,
         rubric: str | None = None,
         passes: str | int | None = None,
-        strict: bool = False,
+        strict: bool | None = None,
         solve: str | bool | None = None,
         solved_lines: str | None = None,
         show: str | None = None,
@@ -203,7 +203,9 @@ class Calculations:
         :param progression: show the full symbolic -> substituted -> numeric progression rather than just the final result (Default value = True)
         :param return_latex: currently unused (Default value = False)
         :param verbose: log debug messages while processing, shown under the
-            cell (see :func:`kilojoule.debug_logging`) (Default value = False)
+            cell (see :func:`kilojoule.debug_logging`); ``None`` is as the
+            ``display.verbose`` setting says. The cell magic's
+            ``--verbose`` and ``--no-verbose``
         :param execute: currently unused (statements are always executed) (Default value = False)
         :param symbolic: compute the symbolic form of each statement (Default value = True)
         :param numeric: compute the numeric form of each statement (Default value = True)
@@ -226,8 +228,10 @@ class Calculations:
             Without it, an undefined name is an unknown: each line that
             uses it is shown with the unknowns highlighted, its target
             becomes an unknown too, and the cell ends with a list of them
-            (see :mod:`kilojoule._showcalc.unknowns`). (Default value =
-            False)
+            (see :mod:`kilojoule._showcalc.unknowns`). ``None`` is as the
+            ``display.strict`` setting says, but for a cell that `solve`
+            solves, which needs its unknowns. The cell magic's
+            ``--strict`` and ``--no-strict``
         :param solve: solve the cell's equations for its unknowns: ``True``
             or ``False``, ``None`` for the ``solver.enabled`` setting, or a
             method, ``"auto"`` (symbolic first, then numeric),
@@ -279,7 +283,6 @@ class Calculations:
         except ValueError as error:
             raise TypeError(str(error)) from None
         self.comments = comments
-        self.verbose = verbose
         self.kwargs = kwargs
         self.execute = execute
         self.symbolic = symbolic
@@ -292,9 +295,10 @@ class Calculations:
             self.rubric_display = _rubric_markers.default_display
         # None: 5 for a for loop, 1 (the last) for a while loop
         self.passes = _rubric_markers.normalize_passes(passes) if passes else None
-        self.strict = strict
         from .._params import SOLVED_LINES, SOLVER_METHODS, params
 
+        self.verbose = params["display.verbose"] if verbose is None else verbose
+        self.strict = (params["display.strict"] and not solve) if strict is None else strict
         if solve is not None and not isinstance(solve, bool) and solve not in SOLVER_METHODS:
             raise TypeError(
                 f"solve must be True, False, None or one of {', '.join(map(repr, SOLVER_METHODS))}, "
@@ -320,7 +324,7 @@ class Calculations:
         token = _in_calculations.set(True)
         lines = _infer.cell_lines.set(self.input_lines)  # where a typed number's digits are read
         try:
-            with debug_logging(verbose), _following(level), _correlating(correlations):
+            with debug_logging(self.verbose), _following(level), _correlating(correlations):
                 self.process_body()
         finally:
             _infer.cell_lines.reset(lines)

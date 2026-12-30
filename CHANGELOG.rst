@@ -226,7 +226,8 @@ makes them with ``--write`` (docs/migrating.md).
 
 - A name with no value yet is an unknown, not an error: the lines that use
   it are shown with symbols, and the cell ends with a list of its unknowns.
-  ``--strict`` stops at the first one, as 0.6 did.
+  ``--strict`` stops at the first one, as 0.6 did, and the
+  ``display.strict`` setting does so in every cell.
 - ``--solve``, or ``kj.setup(..., solver={"enabled": True})``, solves for the
   unknowns, symbolically where it can and numerically otherwise, and draws
   the lines again with their values. It solves systems, differential
@@ -277,9 +278,13 @@ makes them with ``--write`` (docs/migrating.md).
 - An error shows the line of the cell that failed, with the part that
   failed underlined, any function of the notebook's own it came through,
   and the message, in place of a traceback of about a hundred lines.
-  ``--traceback`` shows the full one. A syntax error gives the cell's own
-  line number, not one less.
+  ``--traceback`` shows the full one, and the ``display.traceback``
+  setting does so in every cell. A syntax error gives the cell's own line
+  number, not one less.
 - A warning is shown once, with the line of the cell it's about.
+- Every flag of the cell magic has a setting that says the same for the
+  whole notebook, and a cell's flag wins over it, either way:
+  ``--no-strict``, ``--no-traceback`` and ``--no-verbose`` are new.
 
 **Tables, properties and formulas**
 

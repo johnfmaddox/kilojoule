@@ -4,8 +4,8 @@ kiloJoule runs a cell's statements, and IPython runs kiloJoule, so Python's
 traceback for a division by zero is about a hundred lines of both with one of the
 notebook's in the middle. :func:`prepare` has IPython show that one instead:
 the statement that failed, the notebook's own functions the error came
-through, and the error with its notes. ``%%kilojoule --traceback`` leaves
-the traceback as it is.
+through, and the error with its notes. ``%%kilojoule --traceback``, or the
+``display.traceback`` setting, leaves the traceback as it is.
 
 The error itself isn't changed: it's raised as usual, so what runs the
 notebook sees the cell fail, and ``%debug`` starts where it always does.
@@ -456,4 +456,5 @@ class _Report:
     def _hint(self):
         if self.cell.source is None:
             return f"{HEADING}: %tb in the next cell shows all of it"
-        return f"{HEADING}: {self.cell.lines[0]} --traceback shows all of it"
+        magic = " ".join(word for word in self.cell.lines[0].split() if word != "--no-traceback")
+        return f"{HEADING}: {magic} --traceback shows all of it"

@@ -1116,6 +1116,7 @@ _OWN = """\
 # uncertainty_digits = 2         # digits an uncertainty is rounded to: 1 or 2
 # error_bars = "cross"           # on plotted points: "leaning", "cross", "ellipse" or "hide"
 # error_bar_style = { color = "match" }  # the points' own color; also linewidth, linestyle, alpha
+# traceback = true               # errors with every call they came through, not only the notebook's lines
 
 [styles]
 # result = { color = "purple" }

@@ -27,7 +27,7 @@ from argparse import SUPPRESS, ArgumentTypeError
 from typing import Any
 
 from . import _errors, _magic, _warnings
-from ._params import SOLVER_METHODS
+from ._params import SOLVER_METHODS, params
 from .common import KilojouleDeprecationWarning
 from .display import Calculations
 from .rubric._markers import normalize_passes
@@ -117,30 +117,40 @@ _ARGUMENTS = [
     argument(
         "-p",
         "--progression",
-        default=True,
+        default=None,
         action="store_true",
-        help="Show intermediate steps",
+        help="Show each calculation's numbers, whatever the display.numeric setting says",
     ),
     argument(
         "-P",
         "--no-progression",
         dest="progression",
+        default=None,
         action="store_false",
-        help="Don't show intermediate steps",
+        help="Don't show each calculation's numbers, whatever the display.numeric setting says: only its "
+             "symbols and its result",
     ),
     argument(
         "-v",
         "--verbose",
-        default=False,
+        default=None,
         action="store_true",
-        help="Show output for debugging",
+        help="Show kiloJoule's debugging messages under this cell, whatever the display.verbose setting says",
     ),
     argument(
         "-V",
+        "--no-verbose",
+        dest="verbose",
+        default=None,
+        action="store_false",
+        help="Don't show kiloJoule's debugging messages under this cell, whatever the display.verbose setting says",
+    ),
+    argument(
         "--not-verbose",
         dest="verbose",
+        default=None,
         action="store_false",
-        help="Don't show extra output for debugging",
+        help=SUPPRESS,  # what --no-verbose was called
     ),
     argument(
         "--passes",
@@ -152,12 +162,21 @@ _ARGUMENTS = [
     ),
     argument(
         "--strict",
-        default=False,
+        default=None,
         action="store_true",
         help=(
-            "Stop at the first undefined name, as Python does. Without it, an "
-            "undefined name is an unknown: lines that use it are shown with it "
-            "highlighted, and the cell ends with a list of its unknowns"
+            "Stop this cell at the first undefined name, as Python does, whatever the display.strict "
+            "setting says"
+        ),
+    ),
+    argument(
+        "--no-strict",
+        dest="strict",
+        default=None,
+        action="store_false",
+        help=(
+            "Take an undefined name in this cell as an unknown, whatever the display.strict setting says: "
+            "lines that use it are shown with it highlighted, and the cell ends with a list of its unknowns"
         ),
     ),
     argument(
@@ -191,10 +210,12 @@ _ARGUMENTS = [
         metavar="WORDS",
         help=(
             "Calculate this cell's uncertainties, whatever the uncertainty.track setting says; or, with "
-            "WORDS separated by commas, any of: where they're shown, hide or some of terms (the values "
-            "substituted), result and details (how the result's is calculated); how they're written, "
-            "absolute or relative; and whether they're calculated, on (all of them), quick (all but the "
-            "slow ones, such as a differential equation's) or off. e.g. '--uncertainty result,details'"
+            "WORDS separated by commas, any of: where they're shown, whatever the display.uncertainty setting "
+            "says, hide or some of terms (the values substituted), result and details (how the result's is "
+            "calculated); how they're written, whatever the display.uncertainty_form setting says, absolute or "
+            "relative; and whether they're calculated, on (all of them), quick (all but the slow ones, such as "
+            "a differential equation's, whatever the uncertainty.slow setting says) or off. "
+            "e.g. '--uncertainty result,details'"
         ),
     ),
     argument(
@@ -203,7 +224,8 @@ _ARGUMENTS = [
         default=None,
         action="store_const",
         const="off",
-        help="Don't calculate uncertainties in this cell: what it calculates is exact",
+        help="Don't calculate uncertainties in this cell, whatever the uncertainty.track setting says: what "
+             "it calculates is exact",
     ),
     argument(
         "--correlations",
@@ -242,23 +264,25 @@ _ARGUMENTS = [
         dest="symbolic_stage",
         default=None,
         choices=("hide", "line", "steps"),
-        help="What this cell shows of the symbolic stage, in place of the letters' s: nothing, the line as "
-             "written, or the steps of a differential equation's solution or an integral",
+        help="What this cell shows of the symbolic stage, whatever the display.symbolic setting says, in "
+             "place of the letters' s: nothing, the line as written, or the steps of a differential equation's "
+             "solution or an integral",
     ),
     argument(
         "--numeric",
         dest="numeric_stage",
         default=None,
         choices=("hide", "values", "factors"),
-        help="What this cell shows of the numbers substituted, in place of the letters' n: nothing, the "
-             "values, or the values with unit conversions as factors",
+        help="What this cell shows of the numbers substituted, whatever the display.numeric setting says, "
+             "in place of the letters' n: nothing, the values, or the values with unit conversions as factors",
     ),
     argument(
         "--result",
         dest="result_stage",
         default=None,
         choices=("hide", "show"),
-        help="Whether this cell shows results, in place of the letters' r",
+        help="Whether this cell shows results, whatever the display.result setting says, in place of the "
+             "letters' r",
     ),
     argument(
         "--rubric",
@@ -267,19 +291,27 @@ _ARGUMENTS = [
         metavar="LETTERS",
         help=(
             "How this cell's rubric-marked calculations (#[3] ...) appear in the "
-            "rubric: any of s (symbolic), n (numbers substituted), r (result), "
-            "e.g. '--rubric sr'. Default: the notebook-wide setting from "
-            "kilojoule.rubric.set_rubric_display(), else match the cell's own display"
+            "rubric, whatever the display.rubric setting says: any of s (symbolic), n (numbers "
+            "substituted), r (result), e.g. '--rubric sr'"
         ),
     ),
     argument(
         "--traceback",
-        default=False,
+        default=None,
         action="store_true",
         help=(
-            "Show an error with its full traceback: every call it came through, in kiloJoule and the "
-            "libraries it uses too. Without it, an error shows the line of the cell that raised it and "
-            "the lines of the notebook's own functions"
+            "Show an error in this cell with its full traceback, whatever the display.traceback setting "
+            "says: every call it came through, in kiloJoule and the libraries it uses too"
+        ),
+    ),
+    argument(
+        "--no-traceback",
+        dest="traceback",
+        default=None,
+        action="store_false",
+        help=(
+            "Show an error in this cell with only the notebook's own lines, whatever the display.traceback "
+            "setting says: the one that raised it, and those of the notebook's own functions"
         ),
     ),
 ]
@@ -364,10 +396,11 @@ class KilojouleMagics(Magics):
 
         As a line magic (``%kilojoule <code>``), it shows `<code>`. As a
         cell magic (``%%kilojoule [flags]``), `line` holds the flags
-        ``-p``/``-P``, ``-v``/``-V``, ``--strict``,
-        ``--solve``/``--no-solve``, ``--rubric`` and ``--traceback``, and
-        the cell's code is shown accordingly. A string in the cell is shown as Markdown text;
-        comments aren't shown.
+        (``%%kilojoule?`` lists them), and the cell's code is shown
+        accordingly. Each flag has a setting that says the same for every
+        cell (``--strict`` and ``display.strict``), and wins over it. A
+        string in the cell is shown as Markdown text; comments aren't
+        shown.
 
         A marker comment changes how one line of the cell is shown:
         ``#[hide]`` runs it without showing it, ``#[box]`` boxes the
@@ -421,7 +454,7 @@ class KilojouleMagics(Magics):
     def _run(self, name, line, cell, local_ns):
         """Show a line's or a cell's calculations, for the magic `name`"""
         if cell is None:
-            with self._errors(name, line, None):
+            with self._errors(name, line, None, params["display.traceback"]):
                 Calculations(execute=True, namespace=local_ns, input_string=line)
         else:
             _refuse_repeat_flags(line, name)
@@ -431,11 +464,15 @@ class KilojouleMagics(Magics):
             shown = {stage: options.pop(f"{stage}_stage") for stage in ("symbolic", "numeric", "result")}
             options["shown"] = {stage: word for stage, word in shown.items() if word is not None}
             options["comments"] = bool(args.comments)
-            with self._errors(name, line, cell, full=options.pop("traceback")):
+            if args.progression and args.show is None and params["display.numeric"] == "hide":
+                options["shown"].setdefault("numeric", "factors")
+            options["progression"] = args.progression is not False
+            full = options.pop("traceback")
+            with self._errors(name, line, cell, params["display.traceback"] if full is None else full):
                 Calculations(namespace=local_ns, input_string=cell, **options)
 
     @contextlib.contextmanager
-    def _errors(self, name, line, cell, full=False):
+    def _errors(self, name, line, cell, full):
         """An error raised in this block is shown as the notebook's own
         lines (:mod:`kilojoule._errors`), or with `full` as Python's
         traceback, and a warning once, at its line

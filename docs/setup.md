@@ -157,7 +157,7 @@ kj.setup("thermo", display={"sig_figs": 4})
 > [!example] Output
 >
 > ```text
-> UnknownParameterError: kiloJoule has no setting 'display.sig_figs'. Did you mean 'display.significant_figures' or 'display.digit_style' or 'display.table_significant_figures'?
+> UnknownParameterError: kiloJoule has no setting 'display.sig_figs'. Did you mean 'display.significant_figures' or 'display.digit_style' or 'display.strict'?
 > ```
 <!-- kj:end -->
 
@@ -229,13 +229,13 @@ display(Markdown("\n".join(_rows)))
 | `properties.warn_ambiguous` | warn when a formula several substances share is taken as its default (kilojoule.substances) | `True` |
 | `units.system` | unit system of setup()'s states table and property objects: 'SI', 'kSI' or 'USCS' | none |
 | `units.T` | temperature unit of setup()'s states table: 'K', 'degC', 'degF' or 'degR' | none |
-| `uncertainty.track` | whether values carry an uncertainty through calculations; off, every value is exact | `True` |
+| `uncertainty.track` | whether values carry an uncertainty through calculations; off, every value is exact; a cell's --uncertainty or --no-uncertainty and a line's #[uncertainty=on] or #[uncertainty=off] say otherwise | `True` |
 | `uncertainty.typed` | the uncertainty of a number typed with a decimal point in Quantity(...) and no uncertainty given: 'last digit' (2.5 is ±0.1), 'half digit' (±0.05), 'GUM' (±0.029, the standard uncertainty of a rounded number: a digit over √12) or 'exact' (none); a number typed without a decimal point is always exact | `'last digit'` |
 | `uncertainty.properties` | whether a property value has the uncertainty its source reports, or kiloJoule's estimate where the source gives none | `True` |
 | `uncertainty.correlations` | the uncertainty of a correlation of the formula library, how far its source says it is from measurements: 'separate' (a second ±, after that of the values put in it, which alone rounds the value), 'combined' (one ± for both) or 'off' (what a correlation gives is uncertain only as its inputs are); a cell's --correlations and a line's #[correlations=...] say otherwise | `'separate'` |
-| `uncertainty.slow` | whether the uncertainties that take solving again are found: those of a differential equation's solution, and of a function a formula gives; off, those are exact | `True` |
+| `uncertainty.slow` | whether the uncertainties that take solving again are found: those of a differential equation's solution, and of a function a formula gives; off, those are exact; a cell's --uncertainty on or --uncertainty quick and a line's #[uncertainty=...] say otherwise | `True` |
 | `display.significant_figures` | significant figures of values in `%%kilojoule` output and Summary: 'auto' rounds a value with an uncertainty where that is rounded, whether or not the uncertainty is shown, and shows an exact one with 5; a number, 1 to 15, shows every value with that many; a line's #[sigfigs=...] says otherwise | `'auto'` |
-| `display.uncertainty_form` | how an uncertainty is written: 'absolute', (2.50 ± 0.01) m, or 'relative', 2.50 m ± 0.4 %; a temperature in °C or °F and a value of zero are always absolute | `'absolute'` |
+| `display.uncertainty_form` | how an uncertainty is written: 'absolute', (2.50 ± 0.01) m, or 'relative', 2.50 m ± 0.4 %; a temperature in °C or °F and a value of zero are always absolute; a cell's --uncertainty relative and a line's #[uncertainty=relative] say otherwise | `'absolute'` |
 | `display.uncertainty_digits` | significant digits an uncertainty is rounded to, 1 or 2; the value is rounded to the same place (a number as it was typed keeps its digits) | `2` |
 | `display.correlation_label` | what's written under a correlation's uncertainty where it's a ± of its own (uncertainty.correlations = 'separate'): letters, digits, spaces and . , - ; '' for nothing | `'corr'` |
 | `display.digit_style` | how a value's uncertain digits and its ± are styled: 'matched' (each ± and the digits it reaches in one color), 'correlation' (a correlation's alone), 'plus-minus' (each ±, not the digits), 'fade', 'underline' or 'plain'; two colors after it, the inputs' then a correlation's, replace gray and orange, as in 'matched,blue,#CC5F14'; a cell's --digit-style and a line's #[digit_style=...] say otherwise | `'matched'` |
@@ -244,12 +244,12 @@ display(Markdown("\n".join(_rows)))
 | `display.table_max_decimals` | most decimal places in a table column before it switches to scientific notation | `6` |
 | `display.table_uncertainty` | whether each value in a table of states or processes has its ± after it, written as display.uncertainty_form says; a table's own display(uncertainty=...) says otherwise | `False` |
 | `display.table_caption` | caption above a displayed states table | `'State Properties'` |
-| `display.loop_passes` | passes of a for loop `%%kilojoule` shows, unless the cell or loop says otherwise | `5` |
+| `display.loop_passes` | passes of a for loop `%%kilojoule` shows; a loop's #[passes=...] says otherwise | `5` |
 | `display.show` | the stages a `%%kilojoule` calculation shows: s (symbolic), n (numbers substituted), r (result); a capital S shows the symbolic steps of a differential equation's solution or an integral, and a capital N unit conversions as factors equal to one, (1 kJ / 1 kPa*m^3); a u after n or r shows that stage's values with their uncertainty (nu: the values substituted, ru: the result, and a value printed or typed in), and U how the result's uncertainty is calculated from its inputs', as in 'SNruU'; a cell's --show or a line's #[show=...] says otherwise, and a line's #[factors=off] or #[factors=on] for its conversions | `'SNr'` |
-| `display.symbolic` | what a calculation shows of its symbolic stage, the s of display.show in words: 'hide', 'line' (as written) or 'steps' (with the steps of a differential equation's solution or an integral) | `'steps'` |
-| `display.numeric` | what a calculation shows of the numbers substituted, the n of display.show in words: 'hide', 'values' or 'factors' (with unit conversions as factors) | `'factors'` |
-| `display.result` | whether a calculation shows its result, the r of display.show in words: 'hide' or 'show' | `'show'` |
-| `display.uncertainty` | where uncertainties are shown, the u and U of display.show in words: 'hide', or any of 'terms' (the values substituted), 'result' (and a value printed or typed in) and 'details' (how the result's is calculated), as in 'result,details' | `'hide'` |
+| `display.symbolic` | what a calculation shows of its symbolic stage, the s of display.show in words: 'hide', 'line' (as written) or 'steps' (with the steps of a differential equation's solution or an integral); a cell's --symbolic and a line's #[symbolic=...] say otherwise | `'steps'` |
+| `display.numeric` | what a calculation shows of the numbers substituted, the n of display.show in words: 'hide', 'values' or 'factors' (with unit conversions as factors); a cell's --numeric, --progression or --no-progression and a line's #[numeric=...] say otherwise | `'factors'` |
+| `display.result` | whether a calculation shows its result, the r of display.show in words: 'hide' or 'show'; a cell's --result and a line's #[result=...] say otherwise | `'show'` |
+| `display.uncertainty` | where uncertainties are shown, the u and U of display.show in words: 'hide', or any of 'terms' (the values substituted), 'result' (and a value printed or typed in) and 'details' (how the result's is calculated), as in 'result,details'; a cell's --uncertainty and a line's #[uncertainty=...] say otherwise | `'hide'` |
 | `display.error_bars` | how a plot shows the uncertainty of its points: 'leaning' bars, which lean where one value of a point follows the other (along the saturation line, for a saturated state), a 'cross' of a level and an upright bar, an 'ellipse', or 'hide', which leaves out a curve's band too; error_bars= says otherwise for one plot | `'leaning'` |
 | `display.error_bar_style` | how a plot's error bars look, as Matplotlib keywords: color, linewidth, linestyle and alpha; the color 'match' is the points' own; error_bar_style= says otherwise for one plot | `{'color': 'gray', 'linewidth': 1.25}` |
 | `display.unknown_show` | how a `%%kilojoule` line that uses an unknown is shown (s, n, r letters), unless its #[show=...] says otherwise; None shows it as the cell's other lines | `'s'` |
@@ -261,7 +261,10 @@ display(Markdown("\n".join(_rows)))
 | `display.vectors` | how the symbol of a vector or a matrix is written: 'plain', 'bold', or 'arrow' (an arrow over a vector, a matrix in bold) | `'plain'` |
 | `display.index_start` | the first index shown for an element of an array: 0, as in the code (d[0]), or 1, as most textbooks have it. Only the display changes | `0` |
 | `display.check_tolerance` | how closely the sides of a `%%kilojoule` `lhs == rhs` statement must agree to be checked: the largest fraction of the largest term on any side they may differ by | `1e-06` |
-| `display.rubric` | how marked calculations appear in the rubric (s, n, r letters), or None to match each cell | none |
+| `display.rubric` | how marked calculations appear in the rubric (s, n, r letters), or None to match each cell; a cell's --rubric and a line's own letters (#[3 sr]) say otherwise | none |
+| `display.strict` | whether a `%%kilojoule` cell stops at the first undefined name, as Python does; off, the name is an unknown: the lines that use it are shown with it marked, and the solver can find it; a cell's --strict or --no-strict says otherwise, and so does its --solve, which needs unknowns | `False` |
+| `display.traceback` | whether an error in a `%%kilojoule` cell is shown with its full traceback, every call it came through in kiloJoule and the libraries it uses too; off, only the notebook's own lines are; a cell's --traceback or --no-traceback says otherwise | `False` |
+| `display.verbose` | whether kiloJoule's debugging messages are shown under each `%%kilojoule` cell; a cell's --verbose or --no-verbose says otherwise | `False` |
 | `display.multiplication_symbol` | LaTeX between the factors of a product | `' \\cdot '` |
 | `display.upright_multichar_names` | set words in names upright (`c_{p,\mathrm{air}}`) | `True` |
 | `display.italic_multichar_exceptions` | letter groups kept italic in names (fg, xy, ...) | 14 entries |

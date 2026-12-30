@@ -32,7 +32,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 >
 > $$
 > \begin{aligned}
->   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
 >     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
@@ -51,7 +51,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 > $$
 > \begin{aligned}
 >   A_{c} &=  \frac{  \pi  \cdot  {50\ \mathrm{mm}}^{2}  }{ 4 } \\
->     &= \frac{   3.1416   \cdot  {\left(50\ \mathrm{mm} \right)}^{2}  }{ 4 } \cdot \left( \frac{ 1\ \mathrm{cm}^{2} }{ 100\ \mathrm{mm}^{2} } \right)\\
+>     &= \frac{   3.1416   \cdot  {\left(50\ \mathrm{mm} \right)}^{2}  }{ 4 } \cdot \left( \frac{ 1\ \mathrm{cm}^{2} }{ 100\ \mathrm{mm}^{2} } \right) \\
 >     &= 19.635\ \mathrm{cm}^{2}
 > \end{aligned}
 > $$
@@ -104,7 +104,7 @@ ratio = T_2.to("K")/T_1.to("K")
 > $$
 > \begin{aligned}
 >   \mathrm{ratio} &=  \frac{ T_{2} }{ T_{1} } \\
->     &= \frac{ 453.15\ \mathrm{K} }{ 298.15\ \mathrm{K} }\\
+>     &= \frac{ 453.15\ \mathrm{K} }{ 298.15\ \mathrm{K} } \\
 >     &= 1.5199
 > \end{aligned}
 > $$
@@ -144,7 +144,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 >
 > $$
 > \begin{aligned}
->   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
 >     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
@@ -177,7 +177,7 @@ Wdot_c = mdot*c_p*(T_3 - T_1)
 
 - An unknown is gray, with a raised orange dot ahead of it. [Styles by role](styles.md) changes that.
 - With the solver on, a cell's equations are solved for its unknowns ([Solving equations](solver.md)).
-- `--strict` turns this off for a cell: an undefined name stops it, as it does in Python.
+- `--strict` turns this off for a cell: an undefined name stops it, as it does in Python. The `display.strict` setting turns it off for every cell but those with `--no-strict` or `--solve`.
 
 <!-- kj:raises -->
 ```python
@@ -190,7 +190,7 @@ Wdot_c = mdot*c_p*(T_3 - T_1)
 >
 > $$
 > \begin{aligned}
->   \dot{W}_{c} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{3} - T_{1}  \right)  \\
+>   \dot{W}_{c} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{3} - T_{1}  \right) \\
 >     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  T_3 - 25\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= ??
 > \end{aligned}
@@ -283,7 +283,7 @@ Q_pass = per_pass(Quantity(12, "kJ"), 0)
 > ```
 <!-- kj:end -->
 
-What's left out are the calls inside kiloJoule and the libraries it uses, about a hundred lines. To see them, add `--traceback` to the cell's first line, as the top of the error says, and run the cell again. Running `%tb` in the next cell shows them too, without running the cell again.
+What's left out are the calls inside kiloJoule and the libraries it uses, about a hundred lines. To see them, add `--traceback` to the cell's first line, as the top of the error says, and run the cell again. Running `%tb` in the next cell shows them too, without running the cell again. To see them for every error, set `display.traceback`: `kj.setup(..., display={"traceback": True})`. A cell with `--no-traceback` still shows only your lines.
 
 A cell with a syntax error, such as a parenthesis that's never closed, doesn't run at all. The error names the line the same way.
 
@@ -291,26 +291,27 @@ A warning names its line in the same way: `Cell In[5], line 3: OutOfRangeWarning
 
 ## Flags
 
-Flags go after the magic's name and apply to the whole cell.
+Flags go after the magic's name and apply to the whole cell. Each has a setting that says the same for every cell ([Settings for the whole notebook](#settings-for-the-whole-notebook)), and a cell's flag wins over it.
 
-| Flag | What it does |
-| --- | --- |
-| `--solve` | solve this cell's equations for its unknowns, whatever the `solver.enabled` setting says |
-| `--solve numeric` | solve them that way: `auto`, `symbolic` or `numeric` ([How it solves](solver.md#how-it-solves)) |
-| `--no-solve` | don't solve this cell's equations |
-| `--strict` | stop at the first undefined name, as Python does |
-| `--no-uncertainty` | don't calculate uncertainties in this cell: what it calculates is exact ([Turning it off](uncertainty.md#turning-it-off)) |
-| `--uncertainty`, `--uncertainty quick` | calculate them, whatever the `uncertainty.track` setting says; with `quick`, all but the slow ones, such as a differential equation's |
-| `--uncertainty result,details` | where this cell's uncertainties are shown ([In words](#in-words)) |
-| `--correlations combined` | what a correlation's own uncertainty adds in this cell: `separate`, `combined` or `off` ([Correlations](uncertainty.md#showing-them-together-or-leaving-them-out)) |
-| `--digit-style plain` | how this cell's uncertain digits and ± are colored ([Coloring the digits](uncertainty.md#coloring-the-digits)) |
-| `-P`, `--no-progression` | show each calculation as *symbols = result*, without the stage with values |
-| `--show SNru` | the stages this cell's calculations show, and what of each ([Stages in detail](#stages-in-detail)) |
-| `--symbolic steps`, `--numeric values`, `--result hide` | what this cell shows of one stage, in words ([In words](#in-words)) |
-| `-p`, `--progression` | show every stage (the default) |
-| `--rubric sr` | how this cell's marked lines appear in the rubric ([Grading rubrics](rubrics.md#equations)) |
-| `--traceback` | show an error with its full traceback ([When a line fails](#when-a-line-fails)) |
-| `-v`, `--verbose` | show kiloJoule's debugging messages for this cell |
+| Flag | What it does | Its setting |
+| --- | --- | --- |
+| `--solve`, `--no-solve` | solve this cell's equations for its unknowns, or don't | `solver.enabled` |
+| `--solve numeric` | solve them that way: `auto`, `symbolic` or `numeric` ([How it solves](solver.md#how-it-solves)) | `solver.method` |
+| `--strict`, `--no-strict` | stop at the first undefined name, as Python does, or take it as an unknown | `display.strict` |
+| `--show SNru` | the stages this cell's calculations show, and what of each ([Stages in detail](#stages-in-detail)) | `display.show` |
+| `--symbolic steps` | what it shows of the symbolic stage, in words ([In words](#in-words)) | `display.symbolic` |
+| `--numeric values` | what it shows of the numbers substituted | `display.numeric` |
+| `--result hide` | whether it shows results | `display.result` |
+| `-p`, `--progression`, `-P`, `--no-progression` | show the numbers substituted, or only *symbols = result* | `display.numeric` |
+| `--uncertainty`, `--no-uncertainty` | calculate this cell's uncertainties, or don't: what it calculates is then exact ([Turning it off](uncertainty.md#turning-it-off)) | `uncertainty.track` |
+| `--uncertainty quick` | calculate all but the slow ones, such as a differential equation's | `uncertainty.slow` |
+| `--uncertainty result,details` | where they're shown ([In words](#in-words)) | `display.uncertainty` |
+| `--uncertainty relative` | how they're written, `absolute` or `relative` ([Uncertainty](uncertainty.md#showing-it)) | `display.uncertainty_form` |
+| `--correlations combined` | what a correlation's own uncertainty adds in this cell: `separate`, `combined` or `off` ([Correlations](uncertainty.md#showing-them-together-or-leaving-them-out)) | `uncertainty.correlations` |
+| `--digit-style plain` | how this cell's uncertain digits and ± are colored ([Coloring the digits](uncertainty.md#coloring-the-digits)) | `display.digit_style` |
+| `--rubric sr` | how this cell's marked lines appear in the rubric ([Grading rubrics](rubrics.md#equations)) | `display.rubric` |
+| `--traceback`, `--no-traceback` | show an error with its full traceback, or with only your own lines ([When a line fails](#when-a-line-fails)) | `display.traceback` |
+| `-v`, `--verbose`, `-V`, `--no-verbose` | show kiloJoule's debugging messages under this cell, or don't | `display.verbose` |
 
 ```python
 %%kilojoule --no-progression
@@ -379,7 +380,7 @@ Qdot_kW = Qdot.to("kW")           #[factors=off emph]
 >
 > $$
 > \begin{aligned}
->   \dot{Q} &=   \dot{m}  \cdot  q  \\
+>   \dot{Q} &=   \dot{m}  \cdot  q \\
 >     &=  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  155{\color{gray}{.77}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
 >     &= \boxed{ 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} }
 > \end{aligned}
@@ -480,7 +481,7 @@ Qdot = mdot*c_p*(T_2 - T_1)
 >
 > $$
 > \begin{aligned}
->   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)  \\
+>   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
 >     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= 3{\color{gray}{89.4}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}

@@ -61,7 +61,8 @@ worked out with the unknowns as symbols where that's possible, for the
 solver: ``h = c_p*(T_2 - T_1)`` is an equation in
 ``h`` and ``T_2``.
 
-``%%kilojoule --strict`` turns all of this off.
+``%%kilojoule --strict``, or the ``display.strict`` setting, turns all of
+this off.
 """
 
 from __future__ import annotations

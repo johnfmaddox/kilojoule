@@ -1,5 +1,6 @@
 """Tests for how an error in a %%kilojoule cell is shown: the notebook's
-own lines, with ``--traceback`` for the rest"""
+own lines, with ``--traceback`` or the ``display.traceback`` setting for
+the rest"""
 
 import re
 
@@ -68,6 +69,26 @@ def test_the_flag_shows_every_call_with_the_cells_own_line(shell, flags):
     assert "----> 1 y = 1/0" in shown and "Could not get source" not in shown
     assert "in this %%kilojoule statement:\n2\ty = 1/0" in shown
     assert _errors.HEADING not in shown
+
+
+@pytest.fixture
+def full(shell):
+    from kilojoule import params
+
+    params["display.traceback"] = True
+    yield
+    params.reset(user_file=False)
+
+
+def test_the_setting_shows_every_call_in_each_cell(shell, full):
+    for code in ("%%kilojoule\ny = 1/0\n", "%kilojoule y = 1/0"):
+        shown, _ = _error(shell, code)
+        assert "Traceback (most recent call last)" in shown and _errors.HEADING not in shown
+
+
+def test_a_cell_can_turn_the_setting_off(shell, full):
+    shown, _ = _error(shell, "%%kilojoule --no-traceback --strict\ny = 1/0\n")
+    assert shown.startswith(f"{_errors.HEADING}: %%kilojoule --strict --traceback shows all of it\n")
 
 
 def test_tb_in_a_later_cell_shows_the_full_traceback(shell):

@@ -609,7 +609,8 @@ def _parameters():
         # -- uncertainty
         "uncertainty.track": _Parameter(
             True, _boolean,
-            "whether values carry an uncertainty through calculations; off, every value is exact",
+            "whether values carry an uncertainty through calculations; off, every value is exact; a cell's "
+            "--uncertainty or --no-uncertainty and a line's #[uncertainty=on] or #[uncertainty=off] say otherwise",
             _attribute("kilojoule._uncertainty", "track")),
         "uncertainty.typed": _Parameter(
             "last digit", _choice("last digit", "half digit", "GUM", "exact"),
@@ -633,7 +634,8 @@ def _parameters():
         "uncertainty.slow": _Parameter(
             True, _boolean,
             "whether the uncertainties that take solving again are found: those of a differential "
-            "equation's solution, and of a function a formula gives; off, those are exact",
+            "equation's solution, and of a function a formula gives; off, those are exact; a cell's "
+            "--uncertainty on or --uncertainty quick and a line's #[uncertainty=...] say otherwise",
             _attribute("kilojoule._uncertainty", "slow")),
         # -- display
         "display.significant_figures": _Parameter(
@@ -646,7 +648,8 @@ def _parameters():
         "display.uncertainty_form": _Parameter(
             "absolute", _choice(*UNCERTAINTY_FORMS),
             "how an uncertainty is written: 'absolute', (2.50 ± 0.01) m, or 'relative', 2.50 m ± 0.4 %; "
-            "a temperature in °C or °F and a value of zero are always absolute",
+            "a temperature in °C or °F and a value of zero are always absolute; a cell's --uncertainty relative "
+            "and a line's #[uncertainty=relative] say otherwise",
             _attribute("kilojoule.display", "uncertainty_form")),
         "display.uncertainty_digits": _Parameter(
             2, _int_between(1, 2),
@@ -690,7 +693,7 @@ def _parameters():
             _attribute("kilojoule.organization", "default_table_caption")),
         "display.loop_passes": _Parameter(
             5, _int_between(1, 10_000),
-            "passes of a for loop %%kilojoule shows, unless the cell or loop says otherwise",
+            "passes of a for loop %%kilojoule shows; a loop's #[passes=...] says otherwise",
             _attribute("kilojoule.display", "DEFAULT_PASSES")),
         "display.show": _Parameter(
             "SNr", _show_letters,
@@ -706,20 +709,23 @@ def _parameters():
             "steps", _choice("hide", "line", "steps"),
             "what a calculation shows of its symbolic stage, the s of display.show in words: 'hide', "
             "'line' (as written) or 'steps' (with the steps of a differential equation's solution or an "
-            "integral)", _show_word("symbolic")),
+            "integral); a cell's --symbolic and a line's #[symbolic=...] say otherwise", _show_word("symbolic")),
         "display.numeric": _Parameter(
             "factors", _choice("hide", "values", "factors"),
             "what a calculation shows of the numbers substituted, the n of display.show in words: 'hide', "
-            "'values' or 'factors' (with unit conversions as factors)", _show_word("numeric")),
+            "'values' or 'factors' (with unit conversions as factors); a cell's --numeric, --progression or "
+            "--no-progression and a line's #[numeric=...] say otherwise", _show_word("numeric")),
         "display.result": _Parameter(
             "show", _choice("hide", "show"),
-            "whether a calculation shows its result, the r of display.show in words: 'hide' or 'show'",
+            "whether a calculation shows its result, the r of display.show in words: 'hide' or 'show'; a "
+            "cell's --result and a line's #[result=...] say otherwise",
             _show_word("result")),
         "display.uncertainty": _Parameter(
             "hide", _uncertainty_places,
             "where uncertainties are shown, the u and U of display.show in words: 'hide', or any of "
             "'terms' (the values substituted), 'result' (and a value printed or typed in) and 'details' "
-            "(how the result's is calculated), as in 'result,details'", _show_word("uncertainty")),
+            "(how the result's is calculated), as in 'result,details'; a cell's --uncertainty and a line's "
+            "#[uncertainty=...] say otherwise", _show_word("uncertainty")),
         "display.error_bars": _Parameter(
             "leaning", _choice("leaning", "cross", "ellipse", "hide"),
             "how a plot shows the uncertainty of its points: 'leaning' bars, which lean where one value of a "
@@ -781,8 +787,23 @@ def _parameters():
             _attribute("kilojoule.display", "check_tolerance")),
         "display.rubric": _Parameter(
             None, _rubric_letters,
-            "how marked calculations appear in the rubric (s, n, r letters), or None to match each cell",
+            "how marked calculations appear in the rubric (s, n, r letters), or None to match each cell; a "
+            "cell's --rubric and a line's own letters (#[3 sr]) say otherwise",
             _attribute("kilojoule.rubric._markers", "default_display")),
+        "display.strict": _Parameter(
+            False, _boolean,
+            "whether a %%kilojoule cell stops at the first undefined name, as Python does; off, the name is an "
+            "unknown: the lines that use it are shown with it marked, and the solver can find it; a cell's "
+            "--strict or --no-strict says otherwise, and so does its --solve, which needs unknowns"),
+        "display.traceback": _Parameter(
+            False, _boolean,
+            "whether an error in a %%kilojoule cell is shown with its full traceback, every call it came "
+            "through in kiloJoule and the libraries it uses too; off, only the notebook's own lines are; a "
+            "cell's --traceback or --no-traceback says otherwise"),
+        "display.verbose": _Parameter(
+            False, _boolean,
+            "whether kiloJoule's debugging messages are shown under each %%kilojoule cell; a cell's --verbose "
+            "or --no-verbose says otherwise"),
         "display.multiplication_symbol": _Parameter(
             display.multiplication_symbol, _text,
             "LaTeX between the factors of a product",

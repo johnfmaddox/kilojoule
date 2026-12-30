@@ -1,4 +1,5 @@
-"""Tests for the cell magic's deprecated flags:
+"""Tests for the cell magic's flags: each has a setting that says the same
+for every cell, and wins over it. And for the deprecated ones:
 ``--comments`` (``-c``), whose text a string in the cell shows, and
 ``--passes``, which a loop's own ``#[passes=N]`` replaces. Both still work
 and warn until kiloJoule 1.0,
@@ -111,6 +112,113 @@ def test_the_help_leaves_the_deprecated_flags_out(name):
     assert "--strict" in usage and "--solve" in usage
     for flag in ("--comments", "--no-comments", "--passes", "-c", "-C"):
         assert flag not in usage.split()
+
+
+#: each flag, as it's written with what it says, and the setting that says it for every cell
+FLAGS = [
+    ("--solve", "solver.enabled"), ("--no-solve", "solver.enabled"), ("--solve", "solver.method"),
+    ("--strict", "display.strict"), ("--no-strict", "display.strict"),
+    ("--show", "display.show"), ("--symbolic", "display.symbolic"), ("--numeric", "display.numeric"),
+    ("--result", "display.result"), ("--progression", "display.numeric"), ("--no-progression", "display.numeric"),
+    ("--uncertainty", "uncertainty.track"), ("--no-uncertainty", "uncertainty.track"),
+    ("--uncertainty", "uncertainty.slow"), ("--uncertainty", "display.uncertainty"),
+    ("--uncertainty", "display.uncertainty_form"), ("--correlations", "uncertainty.correlations"),
+    ("--digit-style", "display.digit_style"), ("--rubric", "display.rubric"),
+    ("--traceback", "display.traceback"), ("--no-traceback", "display.traceback"),
+    ("--verbose", "display.verbose"), ("--no-verbose", "display.verbose"),
+]
+
+
+def _flags():
+    """The cell magic's long flags that aren't deprecated: name -> action"""
+    from argparse import SUPPRESS
+
+    from kilojoule.magics import KilojouleMagics
+
+    return {name: action for action in KilojouleMagics.kilojoule.parser._actions if action.help != SUPPRESS
+            for name in action.option_strings if name.startswith("--")}
+
+
+def test_every_flag_has_a_setting():
+    assert set(_flags()) == {flag for flag, _ in FLAGS}, "a flag needs a setting that says the same for every cell"
+
+
+@pytest.mark.parametrize("flag, key", FLAGS)
+def test_a_flag_and_its_setting_name_each_other(flag, key):
+    from pathlib import Path
+
+    from kilojoule import params
+
+    def words(text):
+        return text.replace(",", " ").replace(";", " ").replace("`", " ").split()
+
+    assert key in words(_flags()[flag].help)
+    assert flag in words(params._parameters[key].doc)
+    docs = (Path(__file__).parent.parent / "docs" / "calculations.md").read_text(encoding="utf-8")
+    rows = [line for line in docs.split("\n") if line.startswith(("| `-",))]
+    assert any(flag in words(row) and key in words(row) for row in rows), "docs/calculations.md, Flags"
+
+
+def test_a_switch_goes_both_ways():
+    """A flag that only turns something on can't turn off what a setting turned on"""
+    flags = _flags()
+    for name, action in flags.items():
+        if action.nargs == 0 and not name.startswith("--no-"):
+            assert f"--no-{name[2:]}" in flags, name
+        assert action.default is None, f"{name}: None is what leaves it to the setting"
+
+
+@pytest.fixture
+def settings():
+    from kilojoule import params
+
+    yield params
+    params.reset(user_file=False)
+
+
+@pytest.mark.parametrize("setting, flag, strict", [
+    (False, "", False), (False, "--strict", True), (True, "", True), (True, "--no-strict", False),
+    (True, "--solve", False), (True, "--strict --solve", True)])
+def test_strict_for_a_notebook_or_a_cell(shell, settings, setting, flag, strict):
+    settings["display.strict"] = setting
+    cell = f"%%kilojoule {flag}\nstrict_y = 2*strict_x\n"
+    if strict:
+        with pytest.raises(NameError, match="strict_x"):
+            _run(shell, cell)
+    else:
+        assert "Unknowns" in _run(shell, cell)[0]
+
+
+def test_a_plain_solve_isnt_strict(settings):
+    import kilojoule as kj
+
+    settings["display.strict"] = True
+    with mock.patch.object(display, "display", lambda obj, **kw: None):
+        found = kj.solve("2*strict_z = 6")
+    assert float(found["strict_z"]) == pytest.approx(3)
+
+
+@pytest.mark.parametrize("setting, flag, shown", [
+    (False, "", False), (False, "--verbose", True), (False, "-v", True), (True, "", True),
+    (True, "--no-verbose", False), (True, "-V", False), (True, "--not-verbose", False)])
+def test_verbose_for_a_notebook_or_a_cell(settings, setting, flag, shown):
+    from kilojoule import magics
+
+    settings["display.verbose"] = setting
+    with mock.patch("kilojoule.display._calculations.debug_logging") as logging:
+        logging.return_value.__exit__ = lambda *error: False
+        with mock.patch.object(display, "display", lambda obj, **kw: None):
+            magics.KilojouleMagics(shell=None)._run("kilojoule", flag, "b = 2*a", {"a": 2})
+    assert logging.call_args_list[0].args == (shown,)
+
+
+@pytest.mark.parametrize("setting, flag, numbers", [
+    ("factors", "", True), ("factors", "-P", False), ("hide", "", False), ("hide", "-p", True),
+    ("hide", "--progression", True), ("hide", "--progression --show sr", False), ("values", "-p", True)])
+def test_the_numbers_for_a_notebook_or_a_cell(shell, settings, setting, flag, numbers):
+    settings["display.numeric"] = setting
+    shown, _ = _run(shell, f"%%kilojoule {flag}\nb = 7*a + 3*a\n")
+    assert (shown.count("=") == 3) is numbers, shown
 
 
 def test_migrate_knows_the_magics_flags():

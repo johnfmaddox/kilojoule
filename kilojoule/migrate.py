@@ -251,9 +251,10 @@ def repeat_to_for(source: str) -> Optional[str]:
 
 #: the cell magic's long flags, which it also takes shortened (``--comm``)
 MAGIC_LONG_FLAGS = (
-    "--comments", "--no-comments", "--progression", "--no-progression", "--verbose", "--not-verbose",
-    "--passes", "--strict", "--solve", "--no-solve", "--rubric", "--show", "--symbolic", "--numeric", "--result",
-    "--uncertainty", "--no-uncertainty", "--correlations", "--digit-style", "--traceback",
+    "--comments", "--no-comments", "--progression", "--no-progression", "--verbose", "--no-verbose",
+    "--not-verbose", "--passes", "--strict", "--no-strict", "--solve", "--no-solve", "--rubric", "--show",
+    "--symbolic", "--numeric", "--result", "--uncertainty", "--no-uncertainty", "--correlations", "--digit-style",
+    "--traceback", "--no-traceback",
 )
 #: its short flags, which take no value and can be written together (``-cP``)
 MAGIC_SHORT_FLAGS = "cCpPvV"

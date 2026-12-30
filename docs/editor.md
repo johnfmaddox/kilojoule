@@ -192,7 +192,7 @@ Open **Settings** at the bottom of the side bar. It shows which profile the note
 
 | Group | What's in it |
 |---|---|
-| **What calculations show** | the [stages of a calculation](calculations.md): the symbolic equation, the numbers substituted and the result; significant figures; how vectors are written |
+| **What calculations show** | the [stages of a calculation](calculations.md): the symbolic equation, the numbers substituted and the result; significant figures; how vectors are written; what a name that isn't defined does, and how much of an error is shown |
 | **Solver and optimizer** | whether [the solver](solver.md) works in every cell, its method and its time limit, where the solution is written, and how [the optimizer](optimizer.md) searches |
 | **Uncertainty** | where [uncertainties](uncertainty.md) are shown, how they're written and drawn on a plot, how uncertain digits are colored, and which values have one: typed numbers, property values, correlations, a differential equation's solution |
 
