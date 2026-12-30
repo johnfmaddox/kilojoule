@@ -59,12 +59,22 @@ def _quantiles(count):
     return np.array([normal.inv_cdf((i + 0.5)/count) for i in range(count)])
 
 
+def _repeated(key):
+    """A cause's `key`, the same when its cell is run again, which then
+    shows the same digits"""
+    if isinstance(key, tuple) and len(key) == 2:
+        if key[0] == "own":
+            return "own", _core.place_of(key[1]) or key[1]
+        return _repeated(key[0]), key[1]  # an element's
+    return key
+
+
 @functools.lru_cache(maxsize=_KEPT)
 def _drawn(key, count):
     """The draws of the cause with this `key`: the same values for every
     cause, each in an order of its own (Latin hypercube sampling), which
     takes fewer trials than values at random"""
-    seed = np.frombuffer(repr(key).encode(), dtype=np.uint8)
+    seed = np.frombuffer(repr(_repeated(key)).encode(), dtype=np.uint8)
     draws = np.random.default_rng(seed).permutation(_quantiles(count))
     draws.flags.writeable = False
     return draws

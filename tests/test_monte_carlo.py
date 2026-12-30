@@ -194,3 +194,34 @@ def test_a_symbol_a_formula_is_searched_for():
             alone = moody(**{name: _core.without(value.trials[i]) if value.trials.ndim else value
                              for name, value in given.items()})
             assert float(f.trials[i].magnitude) == pytest.approx(float(alone.magnitude), rel=1e-8)
+
+
+# ------------------------------------------------------------------ run again
+
+
+def test_a_cell_run_again_has_the_same_trials():
+    from IPython.core.interactiveshell import InteractiveShell
+
+    shell = InteractiveShell.instance()
+    setup = "import kilojoule as kj; from kilojoule import Quantity; kj.params['uncertainty.monte_carlo'] = True"
+    typed = "a, b = Quantity(2, 'm', uncertainty=0.1), Quantity([1, 3], 'm', uncertainty=0.2); d = a*b"
+
+    def run(source, cell):
+        result = shell.run_cell(source, cell_id=cell)
+        result.raise_error()
+        return {name: np.array(shell.user_ns[name].trials.magnitude) for name in ("a", "b", "d")}
+
+    try:
+        shell.run_cell(setup, cell_id="setup").raise_error()
+        first, other, again = run(typed, "one"), run(typed, "two"), run(typed, "one")
+        for name in first:
+            assert np.array_equal(first[name], again[name])
+        # another cell with the same text has values of its own, and so has each value in a cell
+        assert abs(np.corrcoef(first["a"], other["a"])[0, 1]) < 0.05
+        assert abs(np.corrcoef(first["b"][:, 0], first["b"][:, 1])[0, 1]) < 0.05
+        # a front end that gives no IDs
+        third, fourth = run(typed, None), run(typed, None)
+        assert abs(np.corrcoef(third["a"], fourth["a"])[0, 1]) < 0.05
+    finally:
+        params["uncertainty.monte_carlo"] = False
+        InteractiveShell.clear_instance()

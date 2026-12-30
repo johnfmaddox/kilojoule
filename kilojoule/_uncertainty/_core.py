@@ -30,6 +30,7 @@
 
 from __future__ import annotations
 
+import bisect
 import contextlib
 import contextvars
 import functools
@@ -37,6 +38,7 @@ import itertools
 import logging
 import math
 import os
+import sys
 import warnings
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -94,6 +96,9 @@ _checked = contextvars.ContextVar("kilojoule_uncertainty_checked", default=None)
 _perturbing = contextvars.ContextVar("kilojoule_perturbing", default=False)
 _trying = contextvars.ContextVar("kilojoule_trying", default=False)
 _numbers = itertools.count(1)
+#: ``(number, what IPython says of it)`` for each run of a cell that made causes of its own: the number of
+#: the first, and ``None`` outside a cell
+_runs: list = []
 _recalled = contextvars.ContextVar("kilojoule_recalled_causes", default=None)
 
 
@@ -249,12 +254,42 @@ def _own_key():
     at this place the last time"""
     recalled = _recalled.get()
     if recalled is None:
-        return "own", next(_numbers)
+        return "own", _own_number()
     keys, place = recalled
     k = next(place)
     if k == len(keys):
-        keys.append(("own", next(_numbers)))
+        keys.append(("own", _own_number()))
     return keys[k]
+
+
+def _own_number():
+    """The next cause's number, with the run of a cell it's in noted"""
+    number = next(_numbers)
+    shell = getattr(sys.modules.get("IPython"), "get_ipython", lambda: None)()
+    run = getattr(getattr(getattr(shell, "displayhook", None), "exec_result", None), "info", None)
+    if not _runs or _runs[-1][1] is not run:
+        _runs.append((number, run))
+    return number
+
+
+def place_of(number: int) -> tuple | None:
+    """Where the cause with this number was made, the same when its cell is
+    run again: ``(the cell's text, which of the cells with that text it is,
+    which of its causes)``; ``None`` for one made outside a cell
+
+    A cell is known by its ID. Where the notebook is run without them, a
+    cell with the same text is taken as another one."""
+    k = bisect.bisect_right(_runs, number, key=lambda run: run[0]) - 1
+    if k < 0 or getattr(_runs[k][1], "raw_cell", None) is None:
+        return None
+    first, info = _runs[k]
+    cells = []
+    for j, (_, other) in enumerate(_runs[:k + 1]):
+        if getattr(other, "raw_cell", None) == info.raw_cell:
+            cell = getattr(other, "cell_id", None) or j
+            if cell not in cells:
+                cells.append(cell)
+    return info.raw_cell, cells.index(getattr(info, "cell_id", None) or k), number - first
 
 
 @contextlib.contextmanager
