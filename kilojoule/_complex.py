@@ -206,6 +206,27 @@ def real_form(expression: sympy.Basic) -> sympy.Basic:
 # ------------------------------------------------------------- as LaTeX
 
 
+def imaginary_unit() -> str:
+    """The imaginary unit as LaTeX: the letter of the
+    ``display.imaginary_unit`` setting, upright, so that it isn't taken
+    for a variable named i or j"""
+    from . import display
+
+    return f"\\mathrm{{{display.imaginary_unit}}}"
+
+
+def expression_latex(expression: sympy.Basic, **settings: Any) -> str:
+    """``sympy.latex`` of `expression`, with the imaginary unit and the
+    parts of a complex number written as the rest of kiloJoule writes
+    them
+
+    :param settings: ``sympy.latex``'s own
+    """
+    import sympy
+
+    return with_capitals(sympy.latex(expression, imaginary_unit=imaginary_unit(), **settings))
+
+
 def with_capitals(text: str) -> str:
     """sympy's LaTeX `text` with the parts of a complex number written as
     the rest of kiloJoule writes them: Re and Im"""
@@ -213,13 +234,14 @@ def with_capitals(text: str) -> str:
 
 
 def _times_i(text: str) -> str:
-    """``4i``, and ``i`` for 1i"""
-    return f"{text.removesuffix('1') if text in ('1', '-1') else text}i"
+    """``4i``, and ``i`` for 1i, with an upright i"""
+    return f"{text.removesuffix('1') if text in ('1', '-1') else text}{imaginary_unit()}"
 
 
 def latex(value: complex, write: Callable[[float], str], grouped: bool = True) -> str:
-    """A complex number as LaTeX: ``\\left( 3 + 4i \\right)``, ``4i``, or
-    ``3`` for one whose imaginary part is only rounding
+    """A complex number as LaTeX: ``\\left( 3 + 4\\mathrm{i} \\right)``,
+    ``4\\mathrm{i}``, or ``3`` for one whose imaginary part is only
+    rounding
 
     :param write: writes one real number
     :param grouped: whether a sum has parentheses around it
@@ -227,7 +249,7 @@ def latex(value: complex, write: Callable[[float], str], grouped: bool = True) -
     value = complex(value)
     size = abs(value)
     if not np.isfinite(size):
-        return f"{value}".replace("j", "i").strip("()")
+        return f"{value}".replace("j", imaginary_unit()).strip("()")
     across, up = (0.0 if abs(part) <= NOISE * size else part for part in (value.real, value.imag))
     if not up:
         return write(across)

@@ -516,7 +516,7 @@ class Renderer:
                 text = f"\\mathrm{{{node.value}}}"
                 result = Rendered(text, text)
             case ast.Constant(value=complex()):
-                text = _complex.latex(node.value, "{:.15g}".format) if node.value else "0i"  # 1j is i, and 2j is 2i
+                text = _complex.latex(node.value, "{:.15g}".format) if node.value else f"0{_complex.imaginary_unit()}"
                 result = Rendered(text, text)
             case ast.Constant():
                 text = f"{node.value}"

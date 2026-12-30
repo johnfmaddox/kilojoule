@@ -14,6 +14,7 @@ import sympy
 
 import kilojoule as kj
 from kilojoule import _complex, params
+from kilojoule._params import ParameterError
 from kilojoule._showcalc import unknowns
 from kilojoule._uncertainty._core import UncertaintyWarning, untracked
 from kilojoule.display import Calculations, numeric_to_string
@@ -63,12 +64,12 @@ def test_a_stagnation_point_off_the_axis_is_found(marker, method):
     assert abs(z) == near(2)
     assert math.sin(cmath.phase(z)) == near(-100 / (4 * math.pi * 10 * 2))
     assert f"**Solved** line 3 for $z$, {method}" in output
-    assert "1.8349 - 0.79577i" in output
+    assert r"1.8349 - 0.79577\mathrm{i}" in output
 
 
 def test_the_other_root_is_named_and_the_solution_is_written_with_the_names():
     _, output = _run(STAGNATION.format(marker=""))
-    assert "the solution nearest the guess; also $z = \\left( -1.8349 - 0.79577i \\right)" in output
+    assert "the solution nearest the guess; also $z = \\left( -1.8349 - 0.79577\\mathrm{i} \\right)" in output
     assert "\\Gamma" in _rows(output)[0] and "\\sqrt" in _rows(output)[0]
 
 
@@ -115,7 +116,7 @@ def test_an_integral_around_a_source_gives_its_strength():
     names, output = _run("theta = kj.Variable('rad')\nm_s = Quantity(30, 'm^2/s')\nz = R*np.exp(1j*theta)\n"
                          "C = kj.Integral(m_s/(2*pi*z)*1j*z, (theta, 0, Quantity(2*pi, 'rad')))\n")
     assert names["C"].magnitude == near(30j)
-    assert "30i" in output
+    assert r"30\mathrm{i}" in output
 
 
 # ----------------------------------------------------------- algebraic equations
@@ -124,7 +125,7 @@ def test_an_integral_around_a_source_gives_its_strength():
 def test_a_real_unknown_with_complex_roots_says_how_to_keep_them():
     names, output = _run("x = Unknown('m')\nx**2 + Quantity(4, 'm^2') == Quantity(0, 'm^2')\n")
     assert "x" not in names
-    assert "its solutions are complex numbers, $x = -2i\\ \\mathrm{m}$ or $x = 2i\\ \\mathrm{m}$" in output
+    assert "its solutions are complex numbers, $x = -2\\mathrm{i}\\ \\mathrm{m}$ or $x = 2\\mathrm{i}\\ \\mathrm{m}$" in output
     assert "Unknown(..., complex=True) keeps them" in output
 
 
@@ -244,7 +245,7 @@ def test_an_oscillation_is_real_unless_it_s_asked_to_be_complex():
     # every row, the ones with the names too
     rows = _rows(output)
     assert not any("\\cos" in row or "\\sin" in row for row in rows)
-    assert "e^{i" in "".join(rows).replace(" ", "") and "10.0 i t" in rows[-1]
+    assert "e^{\\mathrm{i}" in "".join(rows).replace(" ", "") and "10.0 \\mathrm{i} t" in rows[-1]
     assert names["y"].complex
     assert names["y_1"].magnitude == near(math.cos(1.0))
     # its real part is the real form
@@ -369,10 +370,10 @@ def test_the_conjugate_of_an_expression_takes_real_variables_as_real():
 
 
 @pytest.mark.parametrize("value, text", [
-    (3 + 4j, r"\left( 3 + 4i \right)\ \mathrm{m}"), (3 - 1j, r"\left( 3 - i \right)\ \mathrm{m}"),
-    (2j, r"2i\ \mathrm{m}"), (-1j, r"-i\ \mathrm{m}"),
+    (3 + 4j, r"\left( 3 + 4\mathrm{i} \right)\ \mathrm{m}"), (3 - 1j, r"\left( 3 - \mathrm{i} \right)\ \mathrm{m}"),
+    (2j, r"2\mathrm{i}\ \mathrm{m}"), (-1j, r"-\mathrm{i}\ \mathrm{m}"),
     (cmath.exp(1j * math.pi) * 2, r"-2\ \mathrm{m}"),  # an imaginary part that is only rounding
-    (1.23456789 - 0.000123456j, r"\left( 1.2346 - 0.00012346i \right)\ \mathrm{m}"),
+    (1.23456789 - 0.000123456j, r"\left( 1.2346 - 0.00012346\mathrm{i} \right)\ \mathrm{m}"),
 ])
 def test_how_a_value_is_written(value, text):
     with untracked():
@@ -382,15 +383,42 @@ def test_how_a_value_is_written(value, text):
 
 def test_an_array_of_them_is_written_with_its_imaginary_parts():
     text = numeric_to_string(Quantity(np.array([1 + 2j, 2, 3j]), "m"))
-    assert "1 + 2i" in text and "3i" in text
+    assert r"1 + 2\mathrm{i}" in text and r"3\mathrm{i}" in text
 
 
 def test_the_parts_are_written_as_on_paper():
     _, output = _run("z = Quantity(3 + 4j, 'm')\nx = z.real\ny = np.imag(z)\nr = abs(z)\ntheta = np.angle(z)\n"
                      "z_c = z.conjugate()\ns = 2j\n")
     for piece in (r"\operatorname{Re}\left( z \right)", r"\operatorname{Im}\left( z \right)", r"\left| z \right|",
-                  r"\arg\left( z \right)", r"\overline{ z }", "2i"):
+                  r"\arg\left( z \right)", r"\overline{ z }", r"2\mathrm{i}"):
         assert piece in output
+
+
+CIRCUIT = "i = Unknown('A', complex=True)\ni*(R + 1j*X_L) == V\ns = 0j\n"
+
+
+@pytest.mark.parametrize("letter", ["i", "j"])
+def test_the_imaginary_unit_is_upright_and_a_current_named_i_isnt(letter):
+    with params.context(display={"imaginary_unit": letter}):
+        names, output = _run(CIRCUIT, V=Quantity(120, "V"), R=Quantity(30, "ohm"), X_L=Quantity(40, "ohm"))
+    unit = f"\\mathrm{{{letter}}}"
+    shown = output.replace(" ", "")
+    assert f"i\\cdot\\left(R+{unit}\\cdotX_{{L}}\\right)&=V" in shown  # as written
+    assert f"i&=\\frac{{V}}{{R+{unit}\\cdotX_{{L}}}}" in shown  # as sympy solved it
+    assert f"\\left(1.44-1.92{unit}\\right)" in shown and f"0{unit}" in shown
+    assert names["i"].to("A").magnitude == near(1.44 - 1.92j)
+
+
+def test_the_imaginary_unit_is_j_in_a_functions_steps_too():
+    with params.context(display={"imaginary_unit": "j"}):
+        _, output = _run(OSCILLATION.format(complex=", complex=True", marker=""), **SPRING)
+    assert "characteristic equation" in output and output.count("\\mathrm{j}") > 6 and "\\mathrm{i}" not in output
+
+
+def test_the_letter_is_i_or_j():
+    assert params["display.imaginary_unit"] == "i"
+    with pytest.raises(ParameterError):
+        params["display.imaginary_unit"] = "k"
 
 
 def test_a_check_compares_both_parts():

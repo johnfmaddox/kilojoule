@@ -1301,7 +1301,7 @@ class SolvedFunction:
         # a float's leftover (1.4e-12 from 293.15 - 293.15) is 0
         rounded = expression.xreplace({f: sympy.Float(f, significant_figures) if abs(f) > 1e-10 * largest else 0
                                        for f in floats})
-        text = _complex.with_capitals(sympy.latex(rounded, symbol_names={self.symbol: variable}))
+        text = _complex.expression_latex(rounded, symbol_names={self.symbol: variable})
         unit_text = f"{units:~L}" if units is not None else ""
         if unit_text:
             if isinstance(rounded, sympy.Add):

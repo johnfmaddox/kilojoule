@@ -1873,7 +1873,7 @@ if hasattr(ureg, "formatter"):  # pint >= 0.24; older pint keeps kg_water
         def wrapped(self, magnitude, mspec="", *args, **kwargs):
             sympy = _sys.modules.get("sympy")
             if sympy is not None and isinstance(magnitude, sympy.Basic):
-                return _complex.with_capitals(sympy.latex(magnitude)) if latex else str(magnitude)
+                return _complex.expression_latex(magnitude) if latex else str(magnitude)
             return format_magnitude(self, magnitude, mspec, *args, **kwargs)
 
         return wrapped

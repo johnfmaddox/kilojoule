@@ -759,6 +759,11 @@ def _parameters():
             "how the d of a differential on a %%kilojoule #= line (d(T)) is set: 'upright' (ISO 80000-2) "
             "or 'italic'",
             _attribute("kilojoule.display", "differential")),
+        "display.imaginary_unit": _Parameter(
+            "i", _choice("i", "j"),
+            "the letter of the imaginary unit, 1j in the code: 'i', or 'j' as in electrical engineering; it's "
+            "upright (ISO 80000-2), unlike a variable of that name",
+            _attribute("kilojoule.display", "imaginary_unit")),
         "display.equation_numbers": _Parameter(
             "calculation", _choice("calculation", "line", "labeled"),
             "what has an equation number, in VS Code and in a PDF: 'calculation' (one for each calculation, "

@@ -245,7 +245,9 @@ makes them with ``--write`` (docs/migrating.md).
   differential equation's in complex exponentials. ``W.real``,
   ``W.imag``, ``abs(W)``, ``np.angle(W)`` and ``W.conjugate()`` take a
   value, an array, an expression or a solved function apart, shown as Re,
-  Im, \|W\|, arg and a bar (docs/solver.md).
+  Im, \|W\|, arg and a bar (docs/solver.md). The imaginary unit is an
+  upright i, or j with the ``display.imaginary_unit`` setting, and a
+  variable of that name is italic.
 - ``kj.maximize``, ``kj.minimize``, ``kj.target`` and ``kj.tradeoff`` choose
   the design variables declared with ``kj.Design(...)``
   (docs/optimizer.md).

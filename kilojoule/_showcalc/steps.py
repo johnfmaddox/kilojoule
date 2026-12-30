@@ -1203,7 +1203,8 @@ def _printer(derivation, name_latex, mul_symbol, d):
                 body = self._print(function)
             return f"{minus}{sign} {body} \\,{d} {of}"
 
-    return Printer({"symbol_names": names, "mul_symbol": mul_symbol, "ln_notation": True})
+    return Printer({"symbol_names": names, "mul_symbol": mul_symbol, "ln_notation": True,
+                    "imaginary_unit": _complex.imaginary_unit()})
 
 
 def _roots_combined(expression):

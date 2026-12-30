@@ -2758,7 +2758,7 @@ def value_latex(value: Quantity | MixedArray | sympy.Basic, significant_figures:
         names = {s: name_to_latex(s.name) for s in rounded.free_symbols}
     # parenthesize_super: a name with a raised mark ahead of it has a ^ in
     # its LaTeX, and is one symbol: {name}^{2}, not (name)^{2}
-    text = _complex.with_capitals(sympy.latex(rounded, symbol_names=names, parenthesize_super=False))
+    text = _complex.expression_latex(rounded, symbol_names=names, parenthesize_super=False)
     units = getattr(value, "units", None)
     if units is None:
         return text

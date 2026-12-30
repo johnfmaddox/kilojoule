@@ -9,6 +9,7 @@ from IPython.display import Latex, Markdown
 from collections.abc import Callable
 from typing import Any, TYPE_CHECKING
 
+from .. import _complex
 from .. import display as _package  # its settings are read where they're used, so a new value takes effect
 from .._errors import source_note
 from .._showcalc import Evaluator, Rendered, Renderer, assemble_equation, debug_logging
@@ -88,7 +89,7 @@ def _optimizer_latex(node, value) -> str:
 
         magnitude = _unknowns._magnitude(value)
         names = {s: _solver.name_latex(str(s)) for s in sympy.sympify(magnitude).free_symbols}
-        return sympy.latex(magnitude, symbol_names=names)
+        return _complex.expression_latex(magnitude, symbol_names=names)
     except Exception:
         return f"\\text{{{ast.unparse(node)}}}"
 

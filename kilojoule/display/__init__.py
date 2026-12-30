@@ -252,6 +252,10 @@ note_marks = "symbols"
 #: (ISO 80000-2) or ``"italic"``; see :mod:`kilojoule._showcalc.forms`
 differential = "upright"
 
+#: the letter of the imaginary unit, shown upright: ``"i"`` or ``"j"``, as
+#: in electrical engineering, where i is a current
+imaginary_unit = "i"
+
 #: how a vector's and a matrix's symbol is written on a line that
 #: calculates with them: ``"plain"``, ``"bold"``, or ``"arrow"`` (an arrow
 #: over a vector, a matrix in bold)
@@ -284,7 +288,8 @@ from ._summary import QuantityTables, Quantities, Summary
 __all__ = [
     "adjust_italics", "array_latex", "Calculations", "check_tolerance", "DEFAULT_NAME_LATEX",
     "DEFAULT_PASSES", "differential", "dimensionless_group_names", "element_subscript", "enable_mathjax_colab",
-    "Equation", "equation_numbers", "equation_stages", "escape_multi_subscript_names", "FormatCalculation", "index_start",
+    "Equation", "equation_numbers", "equation_stages", "escape_multi_subscript_names", "FormatCalculation",
+    "imaginary_unit", "index_start",
     "index_to_latex", "italic_multichar_exceptions", "math_delim_begin", "math_delim_end", "math_latex_environment",
     "matrix_symbol", "multiplication_symbol", "name_latex", "name_to_latex", "note_marks", "numeric_to_string", "over_to_latex",
     "post_latex_substitutions", "post_sympy_latex_substitutions", "pre_latex_substitutions",

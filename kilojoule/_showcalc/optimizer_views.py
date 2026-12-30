@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING
 
 from . import labels as _labels
 from . import solver as _solver
+from .. import _complex
 
 if TYPE_CHECKING:
     from .optimizer import FrontResult, Point, Result, Search, _Design
@@ -618,7 +619,7 @@ def derivation_markdown(search: Search, best: Point, objective: str, numeric_to_
         # 2.502 \times 10^{9}, as kiloJoule writes numbers elsewhere
         # parenthesize_super: a name with a raised mark ahead of it has a
         # ^ in its LaTeX, and is one symbol: {name}^{2}, not (name)^{2}
-        return sympy.latex(_rounded(expression), symbol_names=names, parenthesize_super=False).replace(
+        return _complex.expression_latex(_rounded(expression), symbol_names=names, parenthesize_super=False).replace(
             r" \cdot 10^{", r" \times 10^{")
 
     simple = isinstance(search.node, (ast.Name, ast.Subscript, ast.Attribute))

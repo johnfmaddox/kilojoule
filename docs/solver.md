@@ -427,11 +427,11 @@ U*(1 - R**2/z**2) + 1j*Gamma/(2*pi*z) == 0
 
 > [!example] Output
 >
-> **Solved** line 6 for $z$, symbolically (the solution nearest the guess; also $z = \left(-1.8349 - 0.79577i\right)\ \mathrm{m}$):
+> **Solved** line 6 for $z$, symbolically (the solution nearest the guess; also $z = \left(-1.8349 - 0.79577\mathrm{i}\right)\ \mathrm{m}$):
 >
-> $z = \dfrac{\sqrt{16\thinspace U^2 R^2 \pi^2 - \Gamma^2} - i\thinspace\Gamma}{4\thinspace U\thinspace\pi} = \left(1.8349 - 0.79577i\right)\ \mathrm{m}$
+> $z = \dfrac{\sqrt{16\thinspace U^2 R^2 \pi^2 - \Gamma^2} - \mathrm{i}\thinspace\Gamma}{4\thinspace U\thinspace\pi} = \left(1.8349 - 0.79577\mathrm{i}\right)\ \mathrm{m}$
 
-These are the stagnation points on a cylinder with a clockwise circulation $\Gamma$. Python writes the imaginary unit as `1j`, and it's shown as $i$.
+These are the stagnation points on a cylinder with a clockwise circulation $\Gamma$. Python writes the imaginary unit as `1j`, and it's shown as an upright $\mathrm{i}$, so it isn't taken for a variable named `i`, which is italic. For electrical engineering's $\mathrm{j}$, use `kj.setup(display={"imaginary_unit": "j"})`.
 
 - A guess can be complex, `guess=2j`. It picks between roots, as for a real unknown. Bounds aren't allowed, since complex numbers have no order.
 - Real and complex unknowns can be in the same equations: each is what its own declaration says. A name given an expression with a complex unknown in it, as `w = U*(1 - R**2/z**2)`, is complex too, with no declaration.
@@ -452,7 +452,7 @@ They work on a value, an array, an expression of a variable and a solved functio
 
 ### Potential flow
 
-`kj.Variable("m", complex=True)` is an independent variable that is complex, the position $z = x + iy$ in a flow. The velocity is the derivative of the complex potential:
+`kj.Variable("m", complex=True)` is an independent variable that is complex, the position $z = x + \mathrm{i}y$ in a flow. The velocity is the derivative of the complex potential:
 
 ```python
 %%kilojoule
@@ -462,7 +462,7 @@ w = kj.d(W)/kj.d(z)
 V_1 = kj.at(abs(w), z=Quantity(1 + 2j, "m"))
 ```
 
-Here $w = u - iv$, and `V_1` is 16.125 m/s. For the velocity potential and the stream function in x and y, write the position with two real variables:
+Here $w = u - \mathrm{i}v$, and `V_1` is 16.125 m/s. For the velocity potential and the stream function in x and y, write the position with two real variables:
 
 ```python
 %%kilojoule
@@ -499,7 +499,7 @@ kj.at(kj.d(y)/kj.d(t), t=t_0) == v_0
 
 > [!example] Output
 >
-> $y\left(t\right) = \left(0.05\thinspace e^{10.0\thinspace i\thinspace t} + 0.05\thinspace e^{-10.0\thinspace i\thinspace t}\right)\ \mathrm{m}\quad \left(t\ \text{in}\ \mathrm{s}\right)$
+> $y\left(t\right) = \left(0.05\thinspace e^{10.0\thinspace\mathrm{i}\thinspace t} + 0.05\thinspace e^{-10.0\thinspace\mathrm{i}\thinspace t}\right)\ \mathrm{m}\quad \left(t\ \text{in}\ \mathrm{s}\right)$
 
 - `y.real` is the real form, $0.1\cos\left(10.0\thinspace t\right)$ m, a function of t too.
 - The equation can have complex coefficients, as for the flow over an oscillating plate, `kj.d(u, 2)/kj.d(y)**2 == 1j*omega/nu*u`, and so can the conditions.
