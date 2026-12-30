@@ -382,7 +382,7 @@ class Uncertain:
         value, parts = float(magnitude), _core.written_parts(spread)[()]
         if shown:
             _check.warn(self)
-        if not (parts.inputs > 0 or parts.correlation > 0):
+        if not (parts.inputs > 0 or parts.correlation > 0 or parts.ends):
             return super().__str__()
         digits = display.uncertainty_digits
         number = None if display.auto_figures else (
@@ -398,6 +398,11 @@ class Uncertain:
             for size, error, its in ((parts.inputs, text.inputs, ""), (parts.correlation, text.correlation, label)):
                 if error:
                     after += f" ± {_digits.percent(value, size, digits)} %{its}" if relative else f" ± {error}{its}"
+            if text.ends:  # in the value's units, whichever way a ± would be
+                relative = False
+                if not power:
+                    return f"{text.number} ({' to '.join(text.ends)}) {units}".strip()
+                after = f" ({' to '.join(text.ends)})"
         if relative or not after:
             return f"{text.number}{power} {units}".strip() + after
         together = f"({text.number}{after}){power}" if units or power else text.number + after
@@ -1045,11 +1050,12 @@ def _placed(mine, key, shape, theirs, factor):
             full_change[key] = np.multiply(factor, change)
             own.append((cause, full_index, full_change))
     shared = {cause: change for cause, change in shared.items() if np.any(change)}
-    draws = None
-    if any(spread is not None and spread.draws is not None for spread in (mine, theirs)):
+    draws, linear = None, _core.is_linear(mine, theirs)
+    if not linear and any(spread is not None and spread.draws is not None for spread in (mine, theirs)):
         draws = np.array(np.broadcast_to(_monte_carlo.draws_of(mine, shape), (_package.trials, *shape)))
         its = draws[(slice(None), *_core._as_tuple(key))]
         new = _monte_carlo.draws_of(theirs, _monte_carlo.shape_of(theirs))
         its[...] = np.multiply(factor, _monte_carlo.aligned(new, its.ndim - 1))
         draws[(slice(None), *_core._as_tuple(key))] = its
-    return _core._spread(shared, own, bend, any(spread is not None and spread.told for spread in (mine, theirs)), draws)
+    told = any(spread is not None and spread.told for spread in (mine, theirs))
+    return _core._spread(shared, own, bend, told, draws, linear)

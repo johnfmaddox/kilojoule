@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import functools
 import logging
+import math
 import statistics
 import warnings
 from collections.abc import Callable
@@ -40,6 +41,10 @@ _COMPARED = 3
 
 #: how many steps of Newton's method a trial of the solver's equations is given
 _ITERATIONS = 25
+
+#: an interval is written by its ends where its middle is this part of its half-width or more from the
+#: value: a ± would then be wrong in the second digit at both ends
+UNEVEN = 1/10
 
 #: how many causes' draws are kept, to be used again
 _KEPT = 512
@@ -276,6 +281,19 @@ def size(draws: np.ndarray) -> Any:
     above"""
     low, high = interval(draws)
     return _core._plain((high - low)/2)
+
+
+def uneven(draws: np.ndarray, shape: tuple) -> np.ndarray:
+    """For each number of a value of `shape`, how far the ends of its
+    interval are from it where they aren't even about it (:data:`UNEVEN`),
+    and ``None`` where a ± says it"""
+    low, high = (np.broadcast_to(end, shape) for end in interval(draws))
+    found = np.empty(shape, dtype=object)
+    for index in np.ndindex(shape):
+        ends = float(low[index]), float(high[index])
+        middle, half = (ends[0] + ends[1])/2, (ends[1] - ends[0])/2
+        found[index] = ends if math.isfinite(half) and abs(middle) > UNEVEN*half else None
+    return found
 
 
 def interval(draws: np.ndarray) -> tuple[Any, Any]:

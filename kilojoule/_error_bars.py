@@ -38,6 +38,10 @@
 
     Which value follows the other is read from the causes too: the one
     with more of them depends on the one with fewer (:func:`_x_leads`).
+
+    An interval found by Monte Carlo needn't be even about the value. The
+    bars are then moved to reach its two ends, and a leaning pair or an
+    ellipse is drawn about its middle.
 """
 
 from __future__ import annotations
@@ -48,7 +52,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from ._uncertainty import _core
+from ._uncertainty import _core, _monte_carlo
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -233,10 +237,32 @@ def moves(x: Spread | None, y: Spread | None, shape: tuple, how: str) -> list[tu
     return [(along, u_y), (left, none)]
 
 
-def _outlines(x, y, bars, how) -> tuple[np.ndarray, np.ndarray]:
+def _middle(draws: np.ndarray | None, shape: tuple) -> np.ndarray:
+    """How far the middle of each value's interval is from the value: 0
+    unless it was found by Monte Carlo, from these `draws`, and isn't even
+    about it"""
+    found = np.zeros(shape)
+    if draws is not None:
+        for index, ends in np.ndenumerate(_monte_carlo.uneven(draws, shape)):
+            if ends is not None:
+                found[index] = (ends[0] + ends[1])/2
+    return found
+
+
+def _outlines(x, y, bars, how, middles) -> tuple[np.ndarray, np.ndarray]:
     """The points of one line that draws every bar, or every ellipse, with
-    a gap (nan) after each"""
+    a gap (nan) after each
+
+    :param middles: how far the middle of each point's interval is from
+        the point, in x and in y
+    """
     gap = np.full(x.shape, np.nan)
+    if how == "cross":  # each bar goes through the point
+        none = np.zeros(x.shape)
+        centers = [(x + middles[0], y + none), (x + none, y + middles[1])]
+    else:
+        x, y = x + middles[0], y + middles[1]
+        centers = [(x, y), (x, y)]
     if how == "ellipse":
         (dx, dy), (ex, ey) = bars
         some = (dx != 0) | (dy != 0) | (ex != 0) | (ey != 0)
@@ -246,10 +272,10 @@ def _outlines(x, y, bars, how) -> tuple[np.ndarray, np.ndarray]:
         up = y[:, None] + dy[some, None]*sin + ey[some, None]*cos
         return (np.column_stack([across, gap]).ravel(), np.column_stack([up, gap]).ravel())
     parts = []
-    for dx, dy in bars:
+    for (dx, dy), center in zip(bars, centers):
         some = (dx != 0) | (dy != 0)
         parts.append([np.column_stack([at[some, None] + d[some, None]*_ALONG, gap[some]]).ravel()
-                      for at, d in ((x, dx), (y, dy))])
+                      for at, d in zip(center, (dx, dy))])
     return tuple(np.concatenate([part[i] for part in parts]) for i in (0, 1))
 
 
@@ -307,7 +333,9 @@ def draw(ax: Axes, x: _Values, y: _Values, how: str, look: dict[str, Any], *, co
         return
     from matplotlib.lines import Line2D
 
-    across, up = _outlines(x.numbers, y.numbers, moves(x.spread, y.spread, x.numbers.shape, how), how)
+    shape = x.numbers.shape
+    middles = [_middle(None if each.spread is None else each.spread.draws, shape) for each in (x, y)]
+    across, up = _outlines(x.numbers, y.numbers, moves(x.spread, y.spread, shape, how), how, middles)
     if not np.any(np.isfinite(across) & np.isfinite(up)):
         return
     if look.get("color") == MATCH:
@@ -343,18 +371,23 @@ def _band(ax, x, y, *, color, zorder, step):
     else:
         return
     shape = x.numbers.shape
-    variance = np.square(_size(across.spread, shape))
+    slope, middle = np.zeros(shape), across.numbers
     if along.spread is not None:
         with np.errstate(all="ignore"):
             slope = np.full(shape, np.nan)
             slope[good] = np.gradient(across.numbers[good], along.numbers[good])
         slope = np.where(np.isfinite(slope), slope, 0.0)
-        variance = (variance - 2.0*slope*_covariance(along.spread, across.spread, shape)
+    if any(spread is not None and spread.draws is not None for spread in (along.spread, across.spread)):
+        # how far each trial's point is off the curve
+        off = _monte_carlo.draws_of(across.spread, shape) - slope*_monte_carlo.draws_of(along.spread, shape)
+        half, middle = np.broadcast_to(_monte_carlo.size(off), shape), middle + _middle(off, shape)
+    else:
+        variance = (np.square(_size(across.spread, shape)) - 2.0*slope*_covariance(along.spread, across.spread, shape)
                     + np.square(slope*_size(along.spread, shape)))
-    half = np.sqrt(np.maximum(variance, 0.0))
+        half = np.sqrt(np.maximum(variance, 0.0))
     if not np.any(half[good] > _ROUNDING*np.max(np.abs(across.numbers[good]))):
         return
-    fill(along.like(along.numbers), across.like(across.numbers - half), across.like(across.numbers + half),
+    fill(along.like(along.numbers), across.like(middle - half), across.like(middle + half),
          facecolor=color, edgecolor="none", zorder=zorder, step=step, label="_uncertainty", **BAND)
 
 

@@ -1208,7 +1208,7 @@ class SolvedFunction:
             return found
         if not hasattr(found, "units"):
             found = _package.dimensionless(found)
-        return _uncertainty.attach(found, _uncertainty.Spread(shared, (), _uncertainty.UNKNOWN))
+        return _uncertainty.attach(found, _uncertainty.Spread(shared, (), _uncertainty.UNKNOWN, linear=True))
 
     def _lambdified(self, expression):
         import sympy

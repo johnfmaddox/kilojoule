@@ -71,9 +71,9 @@ _DRAWS = 200
 #: more causes than this, each of one element of a list put together as an array, become the array's own
 _MAX_GATHERED = 300
 
-#: a first-order uncertainty is in doubt where averaging over the inputs' uncertainties moves the value
-#: by this part of it. For one input and a normal distribution, the standard deviation to second order
-#: is sqrt(1 + 2*(1/3)**2) = 1.11 times the first-order one, a change in the second digit shown
+#: a first-order uncertainty is in doubt where the average of the results with the inputs raised and
+#: lowered by their uncertainties is this part of it from the value. For one input, those two results are
+#: the ends of the value's interval, so the interval's middle is a third of the ± from the value
 DOUBTFUL = 1/3
 #: the bend (:attr:`Spread.bend`) of a value whose own isn't known, such as a differential equation's
 #: solution. What's calculated from it isn't known either, and nothing is said of it
@@ -391,20 +391,26 @@ class Spread:
     :param draws: how far the value is from the one shown in each trial,
         an array with the trials first, where the uncertainty was found by
         drawing the causes (:mod:`._monte_carlo`)
+    :param linear: whether it comes from a value whose changes are all
+        that's known of it, a differential equation's solution. It's kept
+        to first order then, Monte Carlo or not: ``k*kj.d(T)/kj.d(x)``
+        with every trial's own k, and a slope that only changes evenly
+        with k, has their difference left where the two cancel
     """
 
-    __slots__ = ("shared", "own", "bend", "told", "draws")
+    __slots__ = ("shared", "own", "bend", "told", "draws", "linear")
 
     def __init__(self, shared: dict[Cause, Any], own: tuple = (), bend: Any = 0.0, told: bool = False,
-                 draws: np.ndarray | None = None) -> None:
+                 draws: np.ndarray | None = None, linear: bool = False) -> None:
         self.shared = shared
         self.own = own
         self.bend = bend
         self.told = told
         self.draws = draws
+        self.linear = linear
 
     def __reduce__(self):
-        return Spread, (self.shared, self.own, self.bend, self.told, self.draws)
+        return Spread, (self.shared, self.own, self.bend, self.told, self.draws, self.linear)
 
     def __bool__(self) -> bool:
         return bool(self.shared) or bool(self.own) or self.draws is not None
@@ -467,7 +473,7 @@ class Spread:
             else:
                 own.append((cause, where, part))
         return _spread(shared, own, _plain(np.broadcast_to(self.bend, shape)[key]), self.told,
-                       None if self.draws is None else self.draws[(slice(None), *_as_tuple(key))])
+                       None if self.draws is None else self.draws[(slice(None), *_as_tuple(key))], self.linear)
 
     def rearranged(self, function: Callable, shape: tuple) -> Spread | None:
         """The spread of an array of `shape` after `function`, which only
@@ -478,7 +484,7 @@ class Spread:
         own = tuple((cause, function(index), function(change)) for cause, index, change in self.own)
         bend = _plain(function(np.broadcast_to(self.bend, shape))) if np.any(self.bend) else 0.0
         draws = None if self.draws is None else np.stack([function(trial) for trial in self.draws])
-        return _spread(shared, own, bend, self.told, draws)
+        return _spread(shared, own, bend, self.told, draws, self.linear)
 
     def causes(self) -> dict[Cause, Any]:
         """Each cause and its part of the uncertainty (without the sign)"""
@@ -529,14 +535,20 @@ def settled(change: Any, size: Any, part: float = _ROUNDING) -> Any:
     return _plain(np.where(np.abs(change) <= part * np.asarray(size), 0.0, change))
 
 
-def _spread(shared, own, bend=0.0, told=False, draws=None):
+def is_linear(*spreads: Spread | None) -> bool:
+    """Whether a value calculated from values with these spreads is kept
+    to first order (:attr:`Spread.linear`)"""
+    return any(spread is not None and spread.linear for spread in spreads)
+
+
+def _spread(shared, own, bend=0.0, told=False, draws=None, linear=False):
     """A :class:`Spread`, or ``None`` for an exact value. One that changes
     with none of its causes to first order and has a bend, as at the top
     of a curve, isn't exact."""
     own = tuple(entry for entry in own if np.any(entry[2]))
     if not (shared or own or np.any(np.nan_to_num(bend)) or draws is not None and np.any(draws)):
         return None
-    return Spread(shared, own, bend, told, draws)
+    return Spread(shared, own, bend, told, draws, linear)
 
 
 def _is_bent(bend):
@@ -613,8 +625,9 @@ def combined(parts: list[tuple[Any, Spread]], shape: tuple | None = None, bends:
     bend = _total(bends) if bends else 0.0
     if _is_bent(bend):
         bend = _uncancelled(bend, Spread(shared, tuple(own)).size(), parts)
-    if not drawing():
-        return _spread(shared, own, bend, told)
+    linear = is_linear(*(spread for _, spread in parts))
+    if linear or not drawing():
+        return _spread(shared, own, bend, told, None, linear)
     return _spread(shared, own, bend, told, _monte_carlo.summed(parts, shape or ()) if draws is None else draws())
 
 
@@ -696,14 +709,14 @@ def multilinear(operation: Callable, values: list) -> Spread | None:
                 for cause in spread.shared.keys() & other.shared.keys() if other is not None else ():
                     bends.append(with_changes({k: spread.shared[cause], m: other.shared[cause]})[0])
     told = any(spread is not None and spread.told for spread in spreads)
-    draws = None
-    if drawing() and any(spread is not None for spread in spreads):
+    draws, linear = None, is_linear(*spreads)
+    if drawing() and not linear and any(spread is not None for spread in spreads):
         changes = [_monte_carlo.draws_of(spread, np.shape(number)) for number, spread in zip(numbers, spreads)]
         with np.errstate(all="ignore"):
             draws = np.stack([operation(*(number if spread is None else number + change[i] for number, spread, change
                                           in zip(numbers, spreads, changes))) for i in range(_package.trials)])
             draws = draws - np.asarray(operation(*numbers), dtype=float)
-    return _spread(shared, (), _total(bends) if bends else 0.0, told, draws)
+    return _spread(shared, (), _total(bends) if bends else 0.0, told, draws, linear)
 
 
 def single(cause: Cause, change: Any) -> Spread | None:
@@ -735,8 +748,8 @@ def gathered(spreads: list[Spread | None], shape: tuple) -> Spread | None:
     bend, told = 0.0, any(spread is not None and spread.told for spread in spreads)
     if any(spread is not None and np.any(spread.bend) for spread in spreads):
         bend = np.array([0.0 if spread is None else float(spread.bend) for spread in spreads]).reshape(shape)
-    draws = None
-    if drawing() and any(spread is not None for spread in spreads):
+    draws, linear = None, is_linear(*spreads)
+    if drawing() and not linear and any(spread is not None for spread in spreads):
         draws = np.stack([np.broadcast_to(_monte_carlo.draws_of(spread, ()), (_package.trials,)) for spread in spreads],
                          axis=1).reshape(_package.trials, *shape)
     if not uses and not np.any(bend) and draws is None:
@@ -757,7 +770,7 @@ def gathered(spreads: list[Spread | None], shape: tuple) -> Spread | None:
         for i, change in places:
             changes[i] = change
         shared[cause] = changes.reshape(shape)
-    return _spread(shared, own, bend, told, draws)
+    return _spread(shared, own, bend, told, draws, linear)
 
 
 # --------------------------------------------------------------- quantities
@@ -837,6 +850,7 @@ def written_parts(spread: Spread, shape: tuple = ()) -> np.ndarray:
     cause = next(iter(causes)) if len(causes) == 1 else None
     entered = cause is not None and cause.kind in ("typed", "given")
     unit = _package.TYPED.get(_package.typed) if entered and cause.kind == "typed" else None
+    ends = None if spread.draws is None else _monte_carlo.uneven(spread.draws, shape)
     found = np.empty(shape, dtype=object)
     for index in np.ndindex(shape):
         size, place = float(rest[index]), None
@@ -844,7 +858,7 @@ def written_parts(spread: Spread, shape: tuple = ()) -> np.ndarray:
             power = math.log10(size/unit)
             if abs(power - round(power)) < 1e-6:
                 place = round(power)
-        found[index] = _digits.Parts(size, float(own[index]), entered, place)
+        found[index] = _digits.Parts(size, float(own[index]), entered, place, None if ends is None else ends[index])
     return found
 
 
@@ -994,7 +1008,7 @@ def perturbed(call: Callable, inputs: list, base: list, *, elementwise: bool,
     The parameters are :func:`_perturbed`'s.
     """
     found = _perturbed(call, inputs, base, elementwise=elementwise, what=what)
-    if not drawing():
+    if not drawing() or is_linear(*map(spread_of, inputs)):
         return found
     draws = _monte_carlo.evaluated(call, inputs, base, elementwise=elementwise, what=what)
     return [_spread({}, (), draws=its) if spread is None else
@@ -1075,7 +1089,8 @@ def _perturbed(call: Callable, inputs: list, base: list, *, elementwise: bool,
             carried = _half_difference(lambda sign: call({id(q): shifted(q, sign * bend) for q, bend in moves}), base)
             for terms, bend in zip(bent, carried or itertools.repeat(UNKNOWN)):
                 terms.append(_plain(bend))
-    return [_bent_alone(_spread(found, entries, _total(terms) if terms else 0.0, told), its)
+    linear = is_linear(*map(spread_of, inputs))
+    return [_bent_alone(_spread(found, entries, _total(terms) if terms else 0.0, told, None, linear), its)
             for found, entries, terms, its in zip(shared, own, bent, alone)]
 
 

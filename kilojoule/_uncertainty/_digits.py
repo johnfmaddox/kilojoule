@@ -13,6 +13,9 @@
     correlation's is often a hundred times larger, and rounding by it would
     drop the digits that say how the value follows from its inputs.
 
+    An interval that isn't even about the value, one found by Monte Carlo,
+    is written by its ends: 0.028 (0.028 to 0.046).
+
     The digits are the same whether or not the uncertainty is shown.
 """
 
@@ -50,6 +53,9 @@ class Parts(NamedTuple):
     typed: int | None = None
     """for a number typed with no uncertainty, the power of ten of its last
     digit"""
+    ends: tuple | None = None
+    """how far the two ends of its interval are from the value, where a ±
+    doesn't say it"""
 
 
 @dataclass
@@ -65,6 +71,8 @@ class Written:
     """the correlation's, ``""`` for none"""
     exponent: int | None
     """the power of ten all of them are to be multiplied by"""
+    ends: tuple = ()
+    """the two ends of its interval, where that's written in place of a ±"""
 
     @property
     def number(self) -> str:
@@ -244,8 +252,19 @@ def write(value: float, parts: Parts, digits: int = 2, number: tuple | None = No
     lead = None if place is None else last_place(parts.inputs, own) + own - 1  # its first digit
     far = last_place(parts.correlation, digits)
     far = None if far is None else far + digits - 1
-    return Written(zones(text, lead, far, exponent or 0), written(parts.inputs, own, exponent),
-                   written(parts.correlation, digits, exponent), exponent)
+    pieces = zones(text, lead, far, exponent or 0)
+    if parts.ends is not None and math.isfinite(value):
+        return Written(pieces, "", "", exponent, _ends(value, parts.ends, digits, exponent or 0))
+    return Written(pieces, written(parts.inputs, own, exponent), written(parts.correlation, digits, exponent), exponent)
+
+
+def _ends(value, ends, digits, exponent):
+    """The ends of an interval as text, rounded where half its width is"""
+    low, high = ends
+    place = last_place((high - low)/2, digits)
+    if place is None:  # all of it at one value
+        place = last_place(max(abs(low), abs(high)), digits)
+    return tuple(f"{_decimal(value + end, place).scaleb(-exponent):.{max(exponent - place, 0)}f}" for end in ends)
 
 
 def zones(number: str, inputs: int | None, correlation: int | None, exponent: int = 0) -> tuple[str, str, str]:

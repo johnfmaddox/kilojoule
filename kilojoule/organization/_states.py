@@ -247,6 +247,10 @@ def _with_uncertainty(value, parts, text, given, relative, mark):
                 error += f"{_UNDER[0]}{label}{_UNDER[1]}" if mark else f"_{label}"
             start, end = _ZONES[role] if mark else ("", "")
             after += f"{space}{start}±{space}{error}{end}"
+    if shown.ends:  # an interval that isn't even about the value, in its units
+        relative = False
+        start, end = _ZONES["uncertainty"] if mark else ("", "")
+        after = f"{space}{start}({f'{space}to{space}'.join(shown.ends)}){end}"
     number = _marked(shown.zones) if mark else shown.number
     power = "" if exponent is None else f"e{exponent:+03d}"
     return f"({number}{after}){power}" if power and not relative else number + power + after
@@ -922,7 +926,7 @@ class QuantityTable:
             relative = uncertainty and str(self.dict[prop].shown_units) not in ABSOLUTE_UNITS
             for i, (state, value, text) in enumerate(zip(df.index, values, formatted[prop])):
                 parts = _entry_parts(self.dict[prop], state)
-                if (uncertainty and parts is not None and (parts.inputs > 0 or parts.correlation > 0)
+                if (uncertainty and parts is not None and (parts.inputs > 0 or parts.correlation > 0 or parts.ends)
                         and _is_number(value) and math.isfinite(value)):
                     formatted[prop][i] = _with_uncertainty(float(value), parts, text, given, relative, mark_zones)
                     _check.warn(self.dict[prop].dict.get(state), f"{prop}[{state}]")

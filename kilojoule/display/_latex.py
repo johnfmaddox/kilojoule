@@ -403,7 +403,9 @@ def _uncertain(value, parts, relative=True):
         value
     :returns: ``(number, grouped, after)``: the number, with its ± if
         that's shown in the value's units; whether units after it need it
-        in parentheses; and what goes after the units, a ± in percent
+        in parentheses; and what goes after the units, a ± in percent.
+        An interval that isn't even about the value is written by its
+        ends, ``0.028 (0.028 to 0.046)``, in the value's units
     """
     whole = isinstance(value, int | np.integer)
     value = float(value)
@@ -418,6 +420,9 @@ def _uncertain(value, parts, relative=True):
     power = "" if text.exponent is None else f"\\times 10^{{{text.exponent}}}"
     if not shown:
         return number + power, False, ""
+    if text.ends:
+        after = _between(text.ends)
+        return f"\\left({number}{after}\\right){power}" if power else number + after, False, ""
     relative = relative and _package.uncertainty_form == "relative" and value != 0
     after = ""
     for role, size, error, label in (("uncertainty", parts.inputs, text.inputs, ""),
@@ -433,6 +438,11 @@ def _uncertain(value, parts, relative=True):
     if power:
         return f"\\left({number}{after}\\right){power}", False, ""
     return number + after, True, ""
+
+
+def _between(ends):
+    """`` (low to high)`` in the style of a ±, to follow a number"""
+    return "\\ " + _styles.apply("uncertainty", f"({ends[0]}\\ \\mathrm{{to}}\\ {ends[1]})")
 
 
 def _plus_minus(text, role="uncertainty", after_units=False):
@@ -460,7 +470,7 @@ def _sizes(numeric):
 
 
 def _is_uncertain(parts):
-    return parts is not None and (parts.inputs > 0 or parts.correlation > 0)
+    return parts is not None and (parts.inputs > 0 or parts.correlation > 0 or parts.ends is not None)
 
 
 def _number_latex(number, size=None, relative=True):

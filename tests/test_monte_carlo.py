@@ -15,7 +15,7 @@ import pytest
 import kilojoule as kj
 from kilojoule import Quantity, params
 from kilojoule._uncertainty import _core
-from kilojoule.display import Calculations
+from kilojoule.display import Calculations, _latex
 
 NORMAL = statistics.NormalDist()
 TWO_SIDED = NORMAL.inv_cdf(0.975)
@@ -99,6 +99,19 @@ class TestKnownDistributions:
         y **= -1
         assert _ends(y) == pytest.approx([1/0.7, 1/0.3], rel=2e-3)
 
+    def test_a_trial_given_no_value_has_none(self):
+        # the rest are still solved together, from the middle of those that have one
+        formula = kj.formulas.rohsenow_nucleate_boiling
+        given = dict(mu_l=Quantity(279e-6, "Pa*s"), h_fg=Quantity(2257, "kJ/kg"), rho_l=Quantity(957.9, "kg/m^3"),
+                     rho_v=Quantity(0.5956, "kg/m^3"), sigma=Quantity(0.0589, "N/m"), c_pl=Quantity(4217, "J/kg/K"),
+                     C_sf=Quantity(0.013, ""), Pr_l=Quantity(1.76, ""), n=1)
+        q = np.linspace(4e5, 6e5, 60)
+        q[7] = np.nan
+        found = formula._evaluate_near("Delta_T_e", None, {**given, "q_s": Quantity(q, "W/m^2")}, (60,)).magnitude
+        assert np.flatnonzero(np.isnan(found)).tolist() == [7]
+        assert found[[0, -1]] == pytest.approx([
+            formula.evaluate("Delta_T_e", **given, q_s=Quantity(float(value), "W/m^2")).magnitude for value in q[[0, -1]]])
+
     def test_the_trials_go_together(self):
         x = _pm(1.0, 0.2)
         assert np.corrcoef(x.trials.magnitude, (3*x + 1).trials.magnitude)[0, 1] == pytest.approx(1)
@@ -149,6 +162,23 @@ def test_a_differential_equation_says_its_to_first_order():
     assert float(n["y_1"].uncertainty.magnitude) == pytest.approx(3*math.exp(-1)*0.05, rel=0.03)
 
 
+@pytest.mark.filterwarnings("ignore:.*to first order")
+def test_what_comes_from_a_differential_equation_stays_to_first_order():
+    # the flux through a wall that's mostly convection's: k in it cancels the k in the slope, nearly
+    source = ("x = kj.Variable('mm')\nT = Unknown('K', of=x)\nk = Quantity(17.0, 'W/m/K', uncertainty=0.7)\n"
+              "h = Quantity(25, 'W/m^2/K')\nL = Quantity(25, 'mm')\nT_inf = Quantity(293, 'K')\n"
+              "kj.d(T, 2)/kj.d(x)**2 == 0\nT(x=Quantity(0, 'mm')) == Quantity(373, 'K')\n"
+              "-k*kj.at(kj.d(T)/kj.d(x), x=L) == h*(T(x=L) - T_inf)\n")
+    after = "q = (-k*kj.at(kj.d(T)/kj.d(x), x=L)).to('W/m^2')\nq_2 = 1/q\nboth = q + k*Quantity(1, 'K/m')"
+    n = _run(source + after, solve=True, uncertainty="monte-carlo")
+    exact = 80/(1/25 + 0.025/n["k"].trials.magnitude)
+    low, high = np.quantile(exact, [0.025, 0.975])
+    assert _ends(n["q"]) == pytest.approx([low, high], abs=0.1*(high - low))
+    middle, size = float(n["q"].magnitude), float(n["q"].uncertainty.magnitude)
+    assert _ends(n["q_2"]) == pytest.approx([1/middle - size/middle**2, 1/middle + size/middle**2], rel=1e-6)
+    assert all(_core.spread_of(n[name]).draws is None for name in ("q", "q_2", "both"))
+
+
 # -------------------------------------------------------------- turning it on
 
 
@@ -197,6 +227,71 @@ def test_a_symbol_a_formula_is_searched_for():
             alone = moody(**{name: _core.without(value.trials[i]) if value.trials.ndim else value
                              for name, value in given.items()})
             assert float(f.trials[i].magnitude) == pytest.approx(float(alone.magnitude), rel=1e-8)
+
+
+# ------------------------------------------------------------------ uneven intervals
+
+
+def _shown(source, **setting):
+    namespace = {"kj": kj, "Quantity": Quantity}
+    with params.context(uncertainty={"monte_carlo": True}, display={"show": "SNr", **setting}):
+        output = Calculations(namespace=namespace, input_string=source).cell_output
+        with _latex.shown_as(("result",)):
+            texts = {name: str(value) for name, value in namespace.items() if hasattr(value, "interval")}
+    return output, texts
+
+
+def test_an_uneven_interval_is_written_by_its_ends():
+    output, texts = _shown('y = 1/Quantity(0.5, "m", uncertainty=0.2)  #[uncertainty=result]\n'
+                           'z = Quantity(300, "m", uncertainty=100)**2  #[uncertainty=relative]\n'
+                           'x = 2*Quantity(2.5, "m", uncertainty=0.1)  #[uncertainty=result]\n'
+                           'h = 1/Quantity(0.5, "m", uncertainty=0.2)\n')
+    assert "(1.43\\ \\mathrm{to}\\ 3.33)" in output and output.count("mathrm{to}") == 2
+    # 200 squared to 400 squared, in its units though a ± would be a percentage
+    assert "(4.0\\ \\mathrm{to}\\ 16.0)}}}\\right)\\times 10^{4}" in output and "\\%" not in output
+    assert "\\pm\\,0.20" in output  # one that's even has its ±
+    assert texts["y"] == "2.00 (1.43 to 3.33) 1/m"
+    assert texts["z"] == "(9.0 (4.0 to 16.0))e+04 m²"
+    assert texts["x"] == "(5.00 ± 0.20) m"
+
+
+def test_an_uneven_interval_in_an_array_and_a_table():
+    output, _ = _shown('w = 1/Quantity([0.5, 5.0], "m", uncertainty=0.2)  #[uncertainty=result]')
+    assert output.count("mathrm{to}") == 1 and output.count("\\pm") == 1
+    with params.context(uncertainty={"monte_carlo": True}):
+        table = kj.organization.QuantityTable({"v": "1/m"})
+        table.dict["v"][1] = 1/Quantity(0.5, "m", uncertainty=0.2)
+        html = table.display(show=False, uncertainty=True).replace("\xa0", " ")
+    assert "(1.43 to 3.33)" in html and "±" not in html
+
+
+def test_an_exported_interval_is_full_size():
+    from kilojoule.export import _style
+
+    output, _ = _shown('y = 1/Quantity(0.5, "m", uncertainty=0.2)  #[uncertainty=result]')
+    assert "scriptstyle" in output
+    assert "scriptstyle" not in _style.restyled(output, _style.changes("report"))
+
+
+def test_error_bars_reach_an_uneven_intervals_ends():
+    import matplotlib
+
+    matplotlib.use("agg")
+    import matplotlib.pyplot as plt
+
+    with params.context(uncertainty={"monte_carlo": True}):
+        # (the times are typed with a decimal, and uncertain too)
+        x, y = Quantity(np.array([1.0, 2.0]), "s"), 1/Quantity(np.array([0.5, 0.5]), "m", uncertainty=0.2)
+        for look, drawn in ({"marker": "o", "ls": ""}, "bars"), ({}, "band"):
+            _, ax = plt.subplots()
+            ax.plot(x, y, error_bars="cross" if drawn == "bars" else True, **look)
+            if drawn == "bars":
+                heights = next(line for line in ax.lines if line.get_label() == "_error bars").get_ydata()
+            else:
+                heights = ax.collections[0].get_paths()[0].vertices[:, 1]
+            heights = np.asarray(getattr(heights, "magnitude", heights), dtype=float)
+            assert [np.nanmin(heights), np.nanmax(heights)] == pytest.approx([1/0.7, 1/0.3], rel=2e-3)
+            plt.close("all")
 
 
 # ------------------------------------------------------------------ run again

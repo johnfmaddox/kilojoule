@@ -91,8 +91,9 @@ _CSS_COLOR_RE = re.compile(r"""(<[A-Za-z][^<>]*\bstyle=(["'])(?:(?!\2)[^<>])*?)(
 _EMPTY_STYLE_RE = re.compile(r"""<span style=(["'])\s*\1>((?:(?!</?span\b).)*)</span>""", re.S)
 #: in a table: a value's uncertain digits, and what's before the size of a ± set small
 _DIGITS_SPAN_RE = re.compile(r'<span style="[^"<>]*">([\d.]+)</span>')
-_PM_SIZE_RE = re.compile(r'(<span style="[^"<>]*?)(?:;\s*)?font-size: \d+%(?=[^"<>]*">±)')
-_SMALL = re.compile(r"\\script(?:script)?style (?=\\pm)")
+#: or of an interval's ends, (0.028 to 0.046)
+_PM_SIZE_RE = re.compile(r'(<span style="[^"<>]*?)(?:;\s*)?font-size: \d+%(?=[^"<>]*">(?:±|\([-\d.]+\s+to\s))')
+_SMALL = re.compile(r"\\script(?:script)?style (?=\\pm|\([-\d.]+\\ \\mathrm\{to\})")
 #: a ± in a group of its own, and the spaces written around it, which a group or a smaller size needs
 _PM_GROUP = re.compile(r"(?P<before>\\,|\\:|\\ |)(?P<open>\{+)\\pm(?:\\,|\\:|\s)")
 _COLOR_AT_END_RE = re.compile(r"\\color(?:\[\w+\])?\{[^{}]*\}\Z")

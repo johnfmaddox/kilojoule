@@ -1857,7 +1857,8 @@ class Formula:
         trials of an uncertainty, of a symbol found numerically: solved for
         once, at their middle, and from there for all of them together by
         Newton's method. One that doesn't get there, or is in another case,
-        is solved for on its own."""
+        is solved for on its own, and one given a value that isn't a number
+        has none."""
         names = [name for name, value in given.items() if name in self.symbols and not isinstance(value, (str, bool))
                  and np.ndim(getattr(value, "magnitude", value)) > 0]
         if len(shape) > 1:  # an array's elements, each with its own trials
@@ -1877,8 +1878,8 @@ class Formula:
 
         def middle(value):
             if not _is_quantity(value):
-                return float(np.median(value))
-            return _quantity(float(np.median(value.magnitude)), value.units)
+                return float(np.nanmedian(value))
+            return _quantity(float(np.nanmedian(value.magnitude)), value.units)
 
         around = some(middle)
         start = self._evaluate(target, bounds, around, warn=False)
@@ -1896,7 +1897,9 @@ class Formula:
         size = np.array([abs(start.magnitude) or 1.0])
         found = _uncertainty._monte_carlo.solved(off, np.full((shape[0], 1), start.magnitude), size)[:, 0]
         magnitudes = self._condition_magnitudes({**values, target: _quantity(found, units)})
-        for i in range(shape[0]):
+        given_all = np.logical_and.reduce([np.isfinite(np.broadcast_to(getattr(given[name], "magnitude", given[name]), shape))
+                                           for name in names])
+        for i in np.flatnonzero(given_all):
             its = {name: m[i] if np.ndim(m) else m for name, m in magnitudes.items()}
             if np.isfinite(found[i]) and (case is None or case.condition is None or case.condition.holds(its) is not False):
                 continue

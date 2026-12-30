@@ -8,8 +8,10 @@
     evenly over the uncertainties of what it's calculated from. Where it
     curves, or jumps (a friction factor at the transition to turbulence),
     the ± can be well off. :attr:`._core.Spread.bend` follows how far the
-    result's average over those uncertainties is from the result, and
-    :data:`._core.DOUBTFUL` is the part of the uncertainty that's too far.
+    result is from its average with those values raised and lowered by
+    their uncertainties, and :data:`._core.DOUBTFUL` is the part of the
+    uncertainty that's too far. Monte Carlo (:mod:`._monte_carlo`) doesn't
+    take the result to change evenly, so nothing is said of one found so.
 
     The notebook is told where the uncertainty is shown, once: a result
     calculated from one it was told of says nothing more.
@@ -28,6 +30,10 @@ import numpy as np
 
 from . import _core, _digits, _infer
 from ._core import UncertaintyWarning
+
+#: what a warning says to do: for the notebook, since a line's own trials start from the values it uses,
+#: and the one that curves may be before it
+_REMEDY = 'Monte Carlo doesn\'t take that: kj.setup(..., uncertainty={"monte_carlo": True}).'
 
 #: ``(filename, line)`` of the statement of a ``%%kilojoule`` cell being shown
 _statement = contextvars.ContextVar("kilojoule_checked_statement", default=None)
@@ -69,14 +75,14 @@ def _message(value, spread, name):
     it = name or "this value"
     if np.ndim(value._magnitude):
         return (f"The uncertainty of some elements of {it} is a poor estimate. It takes them to change evenly over "
-                "the uncertainties of what they're calculated from, and there they curve or jump.")
+                f"the uncertainties of what they're calculated from, and there they curve or jump. {_REMEDY}")
     middle, bend = float(value._magnitude), float(spread.bend)
     average, given = _apart(middle + bend, middle)
     units = f"{value.units:~P}"
     size = f"{_digits.as_text(float(spread.size()), 2)} {value.uncertainty.units:~P}".strip()
     return (f"The uncertainty of {it}, ± {size}, is a poor estimate. It takes {it} to change evenly over the "
-            f"uncertainties of what it's calculated from, and there it curves or jumps: its average over them is "
-            f"about {average} {units}".rstrip() + f", not {given}.")
+            f"uncertainties of what it's calculated from, and there it curves or jumps: with those values raised and "
+            f"lowered by their uncertainties, it averages about {average} {units}".rstrip() + f", not {given}. {_REMEDY}")
 
 
 def _apart(first, second):

@@ -867,7 +867,8 @@ def _follow_functions(block, namespace, registry, known):
             if not hasattr(value, "units"):
                 value = Quantity(value, "")
             block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None),
-                                                     _uncertainty.Spread(changes, (), _uncertainty.UNKNOWN))
+                                                     _uncertainty.Spread(changes, (), _uncertainty.UNKNOWN,
+                                                                          linear=True))
     return None
 
 
@@ -926,8 +927,9 @@ def _follow_uncertainty(block, namespace, registry, known):
                 with answer(where.cell, where.line):
                     warnings.warn_explicit(missing, _uncertainty.UncertaintyWarning, "<solver>", 1)
             if _uncertainty.drawing() and not missing:
-                warnings.warn(f"the solution of {references(block.group[0].odes)} has its uncertainty to first order: "
-                              "a differential equation isn't solved again in every Monte Carlo trial",
+                warnings.warn(f"the solution of {references(block.group[0].odes)}, and what's calculated from it, have "
+                              "their uncertainty to first order: a differential equation isn't solved again in every "
+                              "Monte Carlo trial",
                               _uncertainty.UncertaintyWarning, stacklevel=2)
         return
     if any(map(_complex.is_complex, block.values.values())):
@@ -943,7 +945,7 @@ def _follow_uncertainty(block, namespace, registry, known):
 
         changes = {}
         sizes = []
-        told = False
+        told = linear = False
         typed = [[] for _ in block.relations]  # the causes of the numbers typed in each
         for rel, keys in zip(block.relations, typed):
             with _uncertainty.same_causes(keys):
@@ -951,6 +953,7 @@ def _follow_uncertainty(block, namespace, registry, known):
             size = int(np.size(difference))
             if spread is not None:
                 told = told or spread.told
+                linear = linear or spread.linear
                 if spread.own:
                     return  # an array whose elements each have their own: not followed through a solution
                 for cause, change in spread.shared.items():
@@ -1009,7 +1012,7 @@ def _follow_uncertainty(block, namespace, registry, known):
             return monte_carlo.solved(off, start, sizes)
 
         draws = [None]*len(x)
-        if _uncertainty.drawing():
+        if _uncertainty.drawing() and not linear:
             try:
                 draws = list(drawn().T)
                 _uncertainty._monte_carlo.report_missing(f"{references(block.relations)} couldn't be solved", draws)
@@ -1050,7 +1053,7 @@ def _follow_uncertainty(block, namespace, registry, known):
             if variable.units is not None:
                 ratio = float(variable.quantity(1.0).to(value.units).magnitude - variable.quantity(0.0).to(value.units).magnitude)
             spread = _uncertainty.Spread({cause: change * ratio for cause, change in shared.items()}, (),
-                                         float(bend) * ratio, told, None if its is None else its*ratio)
+                                         float(bend) * ratio, told, None if its is None else its*ratio, linear)
             block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None), spread)
     except Exception as error:  # an uncertainty never stops a solution
         logger.debug("the uncertainty of a solution couldn't be followed: %s", error, exc_info=True)

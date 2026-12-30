@@ -171,7 +171,8 @@ def test_a_poor_estimate_is_said_where_its_shown():
     assert said.lineno == 2
     message = str(said.message)
     assert "uncertainty of f, ± 10 1/m, is a poor estimate" in message
-    assert "about 20 1/m, not 10" in message
+    assert "averages about 20 1/m, not 10." in message
+    assert 'uncertainty={"monte_carlo": True}' in message
 
 
 def test_a_jump_is_a_poor_estimate():
