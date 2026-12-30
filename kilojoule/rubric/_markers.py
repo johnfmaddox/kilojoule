@@ -123,6 +123,9 @@ _SIGFIGS_RE = re.compile(r"^sigfigs=(?P<count>.*)$", re.I)
 # correlations=combined: what a correlation's own uncertainty adds to the line's
 _CORRELATIONS_RE = re.compile(r"^correlations=(?P<choice>.*)$", re.I)
 CORRELATION_CHOICES = ("separate", "combined", "off")
+# check_uncertainty=off: whether the line warns where its uncertainty is a poor estimate
+_CHECK_RE = re.compile(r"^check_uncertainty=(?P<choice>.*)$", re.I)
+CHECK_CHOICES = ("warn", "off")
 # digit_style=matched, digit_style=matched,gray,#CC5F14: how the line's uncertain digits are styled
 _DIGIT_STYLE_RE = re.compile(r"^digit_style=(?P<style>.*)$", re.I)
 # solve=numeric: how the solver solves the equations solved with the line
@@ -156,6 +159,7 @@ def _is_option(token):
         or _WORD_RE.match(low) is not None
         or _SIGFIGS_RE.match(low) is not None
         or _CORRELATIONS_RE.match(low) is not None
+        or _CHECK_RE.match(low) is not None
         or _DIGIT_STYLE_RE.match(low) is not None
         or _SOLVE_RE.match(low) is not None
         or _LABEL_START_RE.match(low) is not None
@@ -307,6 +311,9 @@ class Marker:
     :ivar correlations: ``correlations=combined`` (or ``separate``,
         ``off``): what a correlation's own uncertainty adds to the line's,
         or ``None`` for the cell's
+    :ivar check_uncertainty: ``check_uncertainty=off`` (or ``warn``):
+        whether the line says that its uncertainty is a poor estimate, or
+        ``None`` for the cell's
     :ivar digit_style: ``digit_style=plain``: how the line's uncertain
         digits and ± are styled (:data:`kilojoule.styles.DIGIT_STYLES`), or
         ``None`` for the cell's
@@ -372,6 +379,7 @@ class Marker:
     uncertainty_level: Optional[str] = None
     sigfigs: Optional[int | str] = None
     correlations: Optional[str] = None
+    check_uncertainty: Optional[str] = None
     digit_style: Optional[str] = None
     solve: Optional[str] = None
     tex: dict = field(default_factory=dict)
@@ -397,7 +405,7 @@ class Marker:
             or self.passes is not None or self.factors is not None or self.solve is not None
             or bool(self.words) or self.uncertainty_form is not None or self.sigfigs is not None
             or self.uncertainty_level is not None
-            or self.correlations is not None or self.digit_style is not None
+            or self.correlations is not None or self.check_uncertainty is not None or self.digit_style is not None
             or self.label is not None or bool(self.tex) or self.note is not None
         )
 
@@ -830,6 +838,15 @@ def _parse(text):
             if choice not in CORRELATION_CHOICES:
                 return None, f"`{tok}` needs separate, combined or off, as in `correlations=combined`"
             marker.correlations = choice
+            continue
+        check = _CHECK_RE.match(tok)
+        if check:
+            if marker.check_uncertainty is not None:
+                return None, f"`{tok}` repeats `check_uncertainty=`, which can appear once"
+            choice = check.group("choice").lower()
+            if choice not in CHECK_CHOICES:
+                return None, f"`{tok}` needs warn or off, as in `check_uncertainty=off`"
+            marker.check_uncertainty = choice
             continue
         digit_style = _DIGIT_STYLE_RE.match(tok)
         if digit_style:
@@ -1609,6 +1626,7 @@ class DisplayOptions:
     """the significant figures of the statement's values, a number or
     ``auto``, or None for the notebook's setting"""
     correlations: Optional[str] = None
+    check_uncertainty: Optional[str] = None
     """what a correlation's own uncertainty adds to the statement's:
     ``separate``, ``combined`` or ``off``, or None for the cell's"""
     digit_style: Optional[str] = None
@@ -1785,7 +1803,8 @@ def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
                 old, new = ("on" if v else "off" for v in (current.factors, marker.factors))
                 problems.append((row, f"`factors={new}` replaces `factors={old}` from an earlier marker"))
             current.factors = marker.factors
-        for name in ("uncertainty_form", "uncertainty_level", "sigfigs", "correlations", "digit_style"):
+        for name in ("uncertainty_form", "uncertainty_level", "sigfigs", "correlations", "check_uncertainty",
+                     "digit_style"):
             new = getattr(marker, name)
             if new is not None:
                 old = getattr(current, name)

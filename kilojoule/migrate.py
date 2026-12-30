@@ -254,6 +254,7 @@ MAGIC_LONG_FLAGS = (
     "--comments", "--no-comments", "--progression", "--no-progression", "--verbose", "--no-verbose",
     "--not-verbose", "--passes", "--strict", "--no-strict", "--solve", "--no-solve", "--rubric", "--show",
     "--symbolic", "--numeric", "--result", "--uncertainty", "--no-uncertainty", "--correlations", "--digit-style",
+    "--check-uncertainty",
     "--traceback", "--no-traceback",
 )
 #: its short flags, which take no value and can be written together (``-cP``)

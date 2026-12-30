@@ -21,7 +21,7 @@ It describes kiloJoule 0.7. The code is in `kilojoule/_uncertainty`, and its tes
 import kilojoule as kj
 from kilojoule.symbols import *
 import numpy as np
-kj.setup("heat transfer", T="degC", quiet=True)
+kj.setup("heat transfer", T="degC", uncertainty={"check": "off"}, quiet=True)
 -->
 
 | Calculation | Method | Section |
@@ -257,7 +257,7 @@ $$
 
 The second-order term cancels between the two sides, so Equation (9) gives the first-order term exactly for a function that is quadratic over the interval. Raising the input alone, $f(x_i + u) - f(x_i)$, would leave a term $\tfrac{1}{2} f'' u^2$. Equation (9) differs from the exact derivative, as the `uncertainties` package finds it, by the third-order term: a fraction $\tfrac{1}{6} u^2 f''' / f'$ of the uncertainty. For $\sqrt{x}$ that is $(u/x)^2 / 8$, or 0.1 % of the uncertainty when $x$ is uncertain by 10 %.
 
-Equation (9) is still a first-order result. The next terms of the variance, which for normal distributions are $\tfrac{1}{2} (f'')^2 u^4$ for one input ([1], 5.1.2, Note), are not in it. For $y = x^2$ at $x = 0.10 \pm 0.10$ the rule of Section 4 and Equation (9) both give 0.020, and the standard deviation of $y$ is 0.0245:
+Equation (9) is still a first-order result. The next terms of the variance, which for normal distributions are $\tfrac{1}{2} (f'')^2 u^4$ for one input ([1], 5.1.2, Note), are not in it. For $y = x^2$ at $x = 0.10 \pm 0.10$ the rule of Section 4 and Equation (9) both give 0.020, and the standard deviation of $y$ is 0.0245. (kiloJoule warns of a case like this one, as [Section 11](#where-its-a-poor-estimate) says. This page has the warning turned off.)
 
 ```python
 x = Quantity(0.10, "", uncertainty=0.10)
@@ -599,9 +599,63 @@ $$
 
 with $y'$ found from the plotted points by central differences. If $x$ doesn't increase or decrease all along the curve and $y$ does, the two are exchanged. If neither does, no band is drawn.
 
+### Where it's a poor estimate
+
+A first-order result says nothing of its own error, so kiloJoule carries a second number with each value: the *shift* $\beta$, how far the value's average over its causes is from the value. To second order,
+
+$$
+\beta(y) = \sum_i \frac{\partial f}{\partial x_i} \beta(x_i) + \frac{1}{2} \sum_i \sum_j \frac{\partial^2 f}{\partial x_i \partial x_j} u(x_i, x_j) \tag{25}
+$$
+
+with $u(x_i, x_i) = u^2(x_i)$ and the covariances of Equation (5). An input has none, and neither has a linear calculation of values that have none. The value itself is never changed by it.
+
+- **Arithmetic** evaluates Equation (25) with the exact second derivatives. Terms that cancel are kept with their signs, so $x \cdot (1/x)$ has no shift, and a sum of thermal resistances whose parts each curve has the small one that's left.
+- **Sequential perturbation** has the two evaluations it needs already:
+
+$$
+\tfrac{1}{2} \left[ f(x_i + u(x_i)) + f(x_i - u(x_i)) \right] - f(x_i) = \frac{1}{2} \frac{\partial^2 f}{\partial x_i^2} u^2(x_i) + \ldots \tag{26}
+$$
+
+  For a function that jumps between the two, that's half the jump, less what the slope makes up. The terms of two inputs that share a cause take two evaluations more, and are found only where the result would be in doubt without them.
+- **The solver** has $F(x, y) = 0$ on average too, so with $F$'s own shift from Equation (25), the unknowns taken to change as found in Section 7,
+
+$$
+\sum_j \frac{\partial F}{\partial y_j} \beta(y_j) = -\beta(F) \tag{27}
+$$
+
+An uncertainty is in doubt where $\lvert \beta(y) \rvert \ge u(y)/3$. For one input with a normal distribution, the standard deviation of $y$ to second order is $u(y) \sqrt{1 + 2 \beta^2/u^2(y)}$, from the term of the GUM's 5.1.2 given in Section 5. At a third, that's 1.11 times the first-order one, which changes the second digit shown.
+
+```python
+rng = np.random.default_rng(2)
+cases = {"x^2 at 0.10 ± 0.10": (np.square, 0.10, 0.10), "exp(x) at 1.0 ± 0.3": (np.exp, 1.0, 0.3),
+         "1/x at 10 ± 1": (np.reciprocal, 10.0, 1.0), "cos(x) at 0 ± 0.1": (np.cos, 0.0, 0.1)}
+for name, (function, middle, size) in cases.items():
+    half = [function(middle + size), function(middle - size)]
+    shift = sum(half)/2 - function(middle)
+    trials = function(rng.normal(middle, size, 10**6))
+    print(f"{name}: shift {shift:.4f} | Monte Carlo {trials.mean() - function(middle):.4f}")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> x^2 at 0.10 ± 0.10: shift 0.0100 | Monte Carlo 0.0100
+> exp(x) at 1.0 ± 0.3: shift 0.1232 | Monte Carlo 0.1254
+> 1/x at 10 ± 1: shift 0.0010 | Monte Carlo 0.0010
+> cos(x) at 0 ± 0.1: shift -0.0050 | Monte Carlo -0.0050
+> ```
+<!-- kj:end -->
+
+Where a sum's first-order changes cancel, a shift below a tenth of the largest of them is taken to cancel too. A density times the specific volume from the same source is exactly 1, but each comes with its uncertainty and no shift, and Equation (25) alone would leave a small one. The cost is that the top of a curve written as a sum, such as $VI - RI^2$, is noticed only if its inputs are uncertain by more than about 20 %.
+
+The shift isn't known where an input could be moved to one side only, for a solution of a differential equation, and for a value of the functions, derivatives and integrals of Section 8. It isn't known then for what's calculated from those either, since a shift taken as zero could be what another one cancels with, and nothing is said of them. The exception is a function that's in doubt by its own evaluations, Equation (26), such as one that jumps.
+
+Two cases are missed with nothing to show it: a jump that's farther away than one uncertainty, and a product of two independent values, whose second-order term $u^2(a) \ u^2(b)$ in the variance has no shift to go with it.
+
 ## 12. Assumptions and limits
 
-1. **First order.** Every result is a first-order estimate. It's exact for linear calculations and good when each function is nearly linear across its inputs' uncertainties ([2], 5.7 and 5.8). It's poor when a relative uncertainty is large (a number typed as `0.1` is 0.1 ± 0.1), near a maximum or minimum, where the first derivative vanishes and the reported uncertainty goes to zero, and across a discontinuity, such as a phase boundary in a property lookup or a correlation that changes form at a transition. Equation (9) across a jump reports half the jump, except at saturation, where Section 6 says what's done. The Monte Carlo method of [2] is the remedy, and the GUM recommends comparing with it where there's doubt ([2], 8.1).
+1. **First order.** Every result is a first-order estimate. It's exact for linear calculations and good when each function is nearly linear across its inputs' uncertainties ([2], 5.7 and 5.8). It's poor when a relative uncertainty is large (a number typed as `0.1` is 0.1 ± 0.1), near a maximum or minimum, where the first derivative vanishes and the reported uncertainty goes to zero, and across a discontinuity, such as a phase boundary in a property lookup or a correlation that changes form at a transition. Equation (9) across a jump reports half the jump, except at saturation, where Section 6 says what's done. The Monte Carlo method of [2] is the remedy, and the GUM recommends comparing with it where there's doubt ([2], 8.1). kiloJoule warns where it finds such a case ([Section 11](#where-its-a-poor-estimate)), which isn't every one.
 2. **No shift of the value.** A curved function's mean differs from its value at the inputs' means. kiloJoule reports the value at the inputs, as the GUM's framework does.
 3. **No distributions.** No probability distribution is assigned to any value. There are no degrees of freedom, no Welch-Satterthwaite formula and no coverage factor ([1], Annex G), and the ± is not a coverage interval of a stated probability (Section 3).
 4. **No distinction of random and systematic uncertainties.** Engineering standards carry the two separately through a test [23, 24]. kiloJoule carries one uncertainty for each cause. What it keeps of the distinction is correlation: a cause shared by two values acts on both in the same sense, as a systematic error does.
@@ -626,6 +680,7 @@ The test suite (`tests/test_uncertainty.py`) checks the implementation against i
 | `@`, `kj.inv`, `kj.det`, index notation, a matrix equation | hand formulas and perturbation of numpy's functions | $10^{-6}$ to 2 % |
 | `kj.at`, `kj.d`, `kj.grad`, `kj.Integral` | the closed forms, by the rules of Section 4 | $10^{-4}$ |
 | differential equations, symbolic and numeric, with an unknown found along with the function | the closed-form solution | 2 % |
+| the shift of Equation (25): powers, products, functions, shared operands, one and two unknowns | the mean of a Monte Carlo evaluation, less the value (`tests/test_uncertainty_check.py`) | 10 % of the shift |
 | error bars of a point | the point's covariance matrix, by the sum in Section 11 (`tests/test_error_bars.py`) | $10^{-6}$ |
 | the leaning bar of a saturated state | the slope of the saturation line there | 1 % |
 | values given with a covariance | the law of propagation with that covariance, Equation (2) | $10^{-6}$ |

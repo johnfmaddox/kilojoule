@@ -222,6 +222,8 @@ class FormatCalculation:
         self.declaration = False
         """whether the line declares an unknown (``T_s = Unknown("K")``)"""
         self.skipped = False
+        self.value = None
+        """what the line assigned, once it has run"""
         self.input_node = input_node
         self.progression = progression
         self.verbose = verbose
@@ -413,6 +415,7 @@ class FormatCalculation:
         if not error and self.indexed is not None:
             # (one of 3 or more dimensions is only its symbol: nothing to add)
             lhs_numeric = lhs.numeric if lhs.numeric != lhs.symbolic else ""
+        self.value = None if error else evaluator.outcome(node.targets[0]).value
         mid_symbolic = "".join(renderer.target(t).symbolic + " = " for t in node.targets[1:])
         self.iscomplex = renderer.iscomplex
         self.output_string = assemble_equation(

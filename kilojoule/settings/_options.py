@@ -150,6 +150,9 @@ GROUPS = (
             Choice("separate", "a ± of its own", "After that of the values put in it, which alone rounds the result"),
             Choice("combined", "in one ± with the rest"),
             Choice("off", "left out", "A correlation's result is uncertain only as its inputs are"))),
+        Option("uncertainty.check", "Where it's a poor estimate", (
+            Choice("warn", "a warning", "Where a ± is shown and its result curves or jumps over its inputs' uncertainties"),
+            Choice("off", "nothing said"))),
         Option("uncertainty.slow", "A differential equation's solution", (
             Choice(True, "found by solving again", "And that of a function a formula gives"),
             Choice(False, "exact, which is faster", "And a function a formula gives"))),

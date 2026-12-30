@@ -110,7 +110,7 @@ def as_spread(changes: dict[Cause, Any] | None) -> Spread | None:
             continue
         if np.all(np.isfinite(number)) and np.any(number):
             shared[cause] = number
-    return Spread(shared) if shared else None
+    return Spread(shared, (), _core.UNKNOWN) if shared else None
 
 
 def times(a: Any, b: Any) -> Any:

@@ -741,7 +741,8 @@ def _follow_functions(block, namespace, registry, known):
         else:
             if not hasattr(value, "units"):
                 value = Quantity(value, "")
-            block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None), _uncertainty.Spread(changes))
+            block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None),
+                                                     _uncertainty.Spread(changes, (), _uncertainty.UNKNOWN))
 
 
 def _follow_uncertainty(block, namespace, registry, known):
@@ -754,7 +755,9 @@ def _follow_uncertainty(block, namespace, registry, known):
     give, and the unknowns by δx with (∂F/∂x) δx = -δF. That's what
     solving again with each value raised and lowered would give, to first
     order, without solving again. ∂F/∂x is found by raising and lowering
-    each unknown a little.
+    each unknown a little. How far that's off
+    (:attr:`~kilojoule._uncertainty._core.Spread.bend`) comes from the
+    equations' own bends at the solution, in the same way.
     """
     import numpy as np
 
@@ -777,10 +780,14 @@ def _follow_uncertainty(block, namespace, registry, known):
 
         changes = {}
         sizes = []
-        for rel in block.relations:
-            difference, spread = _followed(*_evaluate(rel, namespace, registry, known, trial(x)))
+        told = False
+        typed = [[] for _ in block.relations]  # the causes of the numbers typed in each
+        for rel, keys in zip(block.relations, typed):
+            with _uncertainty.same_causes(keys):
+                difference, spread = _followed(*_evaluate(rel, namespace, registry, known, trial(x)))
             size = int(np.size(difference))
             if spread is not None:
+                told = told or spread.told
                 if spread.own:
                     return  # an array whose elements each have their own: not followed through a solution
                 for cause, change in spread.shared.items():
@@ -817,9 +824,31 @@ def _follow_uncertainty(block, namespace, registry, known):
             for j, change in enumerate(dx):
                 if np.isfinite(change) and change != 0:
                     found[j][cause] = float(change)
+
+        def equations_bend():
+            """What each equation bends by, with the unknowns changing as found"""
+            moving = {v.name: _uncertainty.attach(v.quantity(float(xi)), _uncertainty.Spread(shared) if shared else None)
+                      for v, xi, shared in zip(variables, x, found)}
+            bent = []
+            for rel, keys in zip(block.relations, typed):
+                with _uncertainty.every_bend(), _uncertainty.same_causes(keys):
+                    difference, spread = _followed(*_evaluate(rel, namespace, registry, known, moving))
+                bend = 0.0 if spread is None else spread.bend
+                bent.append(np.ravel(np.broadcast_to(bend, np.shape(difference))))
+            return np.concatenate(bent)
+
+        bends = np.full(len(x), _uncertainty.UNKNOWN)
+        if _uncertainty.checking():
+            # the equations hold for the averages over the causes too, so what they bend by moves the unknowns
+            try:
+                bent = equations_bend()
+                if np.all(np.isfinite(bent)):
+                    bends = np.atleast_1d(np.linalg.lstsq(jacobian, -bent, rcond=None)[0])
+            except Exception as error:  # the uncertainties found stand
+                logger.debug("a solution's uncertainty couldn't be checked: %s", error, exc_info=True)
         from ..units import Quantity
 
-        for name, variable, shared in zip(names, variables, found):
+        for name, variable, shared, bend in zip(names, variables, found, bends):
             if not shared:
                 continue
             value = block.values[name]
@@ -828,7 +857,8 @@ def _follow_uncertainty(block, namespace, registry, known):
             ratio = 1.0
             if variable.units is not None:
                 ratio = float(variable.quantity(1.0).to(value.units).magnitude - variable.quantity(0.0).to(value.units).magnitude)
-            spread = _uncertainty.Spread({cause: change * ratio for cause, change in shared.items()})
+            spread = _uncertainty.Spread({cause: change * ratio for cause, change in shared.items()}, (),
+                                         float(bend) * ratio, told)
             block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None), spread)
     except Exception as error:  # an uncertainty never stops a solution
         logger.debug("the uncertainty of a solution couldn't be followed: %s", error, exc_info=True)

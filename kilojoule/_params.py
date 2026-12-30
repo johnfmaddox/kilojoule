@@ -631,6 +631,12 @@ def _parameters():
             "value), 'combined' (one ± for both) or 'off' (what a correlation gives is uncertain only as its "
             "inputs are); a cell's --correlations and a line's #[correlations=...] say otherwise",
             _attribute("kilojoule._uncertainty", "correlations")),
+        "uncertainty.check": _Parameter(
+            "warn", _choice("warn", "off"),
+            "what's done where an uncertainty that's shown is a poor estimate, since the result curves or jumps "
+            "over the uncertainties of what it's calculated from: 'warn' says so, once, and 'off' doesn't check; "
+            "a cell's --check-uncertainty and a line's #[check_uncertainty=...] say otherwise",
+            _attribute("kilojoule._uncertainty", "check")),
         "uncertainty.slow": _Parameter(
             True, _boolean,
             "whether the uncertainties that take solving again are found: those of a differential "

@@ -374,6 +374,8 @@ def _options_text(mk: Marker) -> str:
         tokens.append(f"sigfigs={mk.sigfigs}")
     if mk.correlations is not None:
         tokens.append(f"correlations={mk.correlations}")
+    if mk.check_uncertainty is not None:
+        tokens.append(f"check_uncertainty={mk.check_uncertainty}")
     if mk.digit_style is not None:
         tokens.append(f"digit_style={mk.digit_style}")
     if mk.label:

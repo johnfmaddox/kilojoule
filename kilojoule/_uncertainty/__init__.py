@@ -11,6 +11,7 @@
     - :mod:`._text`: values written as text, ``"2.5 ± 0.1 m"``
     - :mod:`._digits`: how many digits an uncertain value is shown with
     - :mod:`._properties`: the uncertainty each property's source reports
+    - :mod:`._check`: a warning where a first-order uncertainty is poor
 
     The settings below are read as ``_package.X`` and set through
     ``kj.params["uncertainty.X"]``.
@@ -43,6 +44,10 @@ correlations = "separate"
 #: differential equation's solution, and of a function a formula gives
 slow = True
 
+#: what's done where an uncertainty, a first-order estimate, is in doubt (``uncertainty.check``): ``"warn"``
+#: says so where it's shown, ``"off"`` doesn't check
+check = "warn"
+
 #: each way of reading a typed number -> its uncertainty, in units of its last digit. The GUM's is the
 #: standard uncertainty of a value anywhere within half a unit either way, a rectangular distribution
 #: of width 1 (JCGM 100:2008, F.2.2.1)
@@ -54,6 +59,9 @@ LEVELS = ("on", "quick", "off")
 
 #: what :data:`correlations` can be
 CORRELATIONS = ("separate", "combined", "off")
+
+#: what :data:`check` can be
+CHECKS = ("warn", "off")
 
 
 def dimensionless(value: float | np.ndarray) -> Quantity:

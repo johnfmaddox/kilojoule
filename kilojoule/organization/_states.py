@@ -897,6 +897,7 @@ class QuantityTable:
         :returns: a new DataFrame of strings
         """
         from .. import display
+        from .._uncertainty import _check
 
         formatted = {}
         for prop in df.columns:
@@ -922,6 +923,7 @@ class QuantityTable:
                 if (uncertainty and parts is not None and (parts.inputs > 0 or parts.correlation > 0)
                         and _is_number(value) and math.isfinite(value)):
                     formatted[prop][i] = _with_uncertainty(float(value), parts, text, given, relative, mark_zones)
+                    _check.warn(self.dict[prop].dict.get(state), f"{prop}[{state}]")
                 elif mark_zones:
                     formatted[prop][i] = _mark_zones(text, parts)
         return pd.DataFrame(formatted, index=df.index, dtype=object)

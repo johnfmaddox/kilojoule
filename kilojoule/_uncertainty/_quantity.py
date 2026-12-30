@@ -21,7 +21,7 @@ import numpy as np
 from collections.abc import Iterator
 
 from .. import _uncertainty as _package
-from . import _core, _infer, _symbolic, _text
+from . import _check, _core, _infer, _symbolic, _text
 from ._core import ATTRIBUTE, Cause, _untracked
 
 if TYPE_CHECKING:
@@ -206,6 +206,8 @@ class Uncertain:
         difference (0.5 Δ°C).
         """
         spread = _get(self)
+        if spread is not None and not spread.told and _infer.called_by_notebook():
+            _check.warn(self)
         if spread is None:
             size = np.zeros(np.shape(self._magnitude)) if np.ndim(self._magnitude) else 0.0
         else:
@@ -351,6 +353,8 @@ class Uncertain:
         if not (display.auto_figures or shown):
             return super().__str__()
         value, parts = float(magnitude), _core.written_parts(spread)[()]
+        if shown:
+            _check.warn(self)
         if not (parts.inputs > 0 or parts.correlation > 0):
             return super().__str__()
         digits = display.uncertainty_digits
@@ -491,7 +495,8 @@ class Uncertain:
                     parts.append((-np.divide(r, b), theirs))
                 else:
                     parts.append((_over(r, b, a), theirs))
-        return _core.combined(parts, np.shape(r) or None)
+            bends = _bends_of_product(r, a, b, division, mine, theirs) if _core.checking() else ()
+        return _core.combined(parts, np.shape(r) or None, bends)
 
     def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
         mine, theirs = _get(self), _get(other)
@@ -566,7 +571,8 @@ class Uncertain:
         if r is None or a is None:
             return result
         with np.errstate(all="ignore"):
-            return _core.attach(result, _core.combined([(-np.divide(r, a), mine)], np.shape(r) or None))
+            bends = _bends_of_product(r, 1.0, a, True, None, mine) if _core.checking() else ()
+            return _core.attach(result, _core.combined([(-np.divide(r, a), mine)], np.shape(r) or None, bends))
 
     def _spread_of_power(self, a, other, result, mine, theirs):
         r = _number(result)
@@ -584,7 +590,11 @@ class Uncertain:
                 factor = _ratio(self._REGISTRY, other._units, other.to_root_units()._units)
                 slope = r * np.log(np.abs(np.asarray(a, dtype=float))) * factor
                 parts.append((np.where(np.isfinite(slope), slope, 0.0), theirs))
-        return _core.combined(parts, np.shape(r) or None)
+            bends = ()
+            if _core.checking():
+                bends = _bends_of_power(r, np.asarray(a, dtype=float), n, mine, theirs,
+                                        1.0 if theirs is None else factor)
+        return _core.combined(parts, np.shape(r) or None, bends)
 
     def __pow__(self, other):
         mine, theirs = _get(self), _get(other)
@@ -857,6 +867,44 @@ class Uncertain:
         return _core.through(call, args, kwargs, result, _package.dimensionless, what=name or "a numpy function")
 
 
+def _bends_of_product(r, a, b, division, mine, theirs):
+    """What ``r = a*b`` or ``r = a/b`` adds to the bends of its operands
+    (:attr:`~._core.Spread.bend`): half of each second derivative times
+    the variance or the covariance it goes with"""
+    bends = []
+    if division:
+        if theirs is not None:
+            bends.append(np.divide(r, np.square(b)) * _core.covariance(theirs, theirs))
+        if mine is not None and theirs is not None:
+            bends.append(-np.divide(_over(r, a, np.divide(1.0, b)), b) * _core.covariance(mine, theirs))
+    elif mine is not None and theirs is not None:
+        bends.append(_over(_over(r, a, b), b, 1.0) * _core.covariance(mine, theirs))
+    return [_finite(bend) for bend in bends]
+
+
+def _bends_of_power(r, a, n, mine, theirs, factor):
+    """What ``r = a**n`` adds to the bends of its operands
+
+    :param factor: how much `n` changes per change in the exponent's own
+        units
+    """
+    bends = []
+    if mine is not None:
+        curving = 0.5 * n * np.subtract(n, 1)
+        bends.append(np.where(curving == 0, 0.0, curving * np.power(a, np.subtract(n, 2.0)))
+                     * _core.covariance(mine, mine))
+    if theirs is not None:
+        log = np.log(np.abs(a))
+        bends.append(0.5 * r * np.square(log * factor) * _core.covariance(theirs, theirs))
+        if mine is not None:
+            bends.append(np.power(a, np.subtract(n, 1.0)) * (1.0 + n * log) * factor * _core.covariance(mine, theirs))
+    return [_finite(bend) for bend in bends]
+
+
+def _finite(bend):
+    return _core._plain(np.where(np.isfinite(bend), bend, _core.UNKNOWN))
+
+
 def _slope(result, value, otherwise):
     """``result/value``, how a product changes with one of its factors;
     `otherwise` where the factor is zero, or an array of expressions"""
@@ -899,6 +947,10 @@ def _placed(mine, key, shape, theirs, factor):
     elements `key` are set to a value whose spread is `theirs`"""
     shared = {}
     own = []
+    bend = 0.0
+    if any(spread is not None and np.any(spread.bend) for spread in (mine, theirs)):
+        bend = np.array(np.broadcast_to(0.0 if mine is None else mine.bend, shape), dtype=float)
+        bend[key] = 0.0 if theirs is None else np.multiply(factor, theirs.bend)
     if mine is not None:
         for cause, change in mine.shared.items():
             full = np.array(np.broadcast_to(change, shape), dtype=float)
@@ -924,4 +976,4 @@ def _placed(mine, key, shape, theirs, factor):
             full_change[key] = np.multiply(factor, change)
             own.append((cause, full_index, full_change))
     shared = {cause: change for cause, change in shared.items() if np.any(change)}
-    return _core._spread(shared, own)
+    return _core._spread(shared, own, bend, any(spread is not None and spread.told for spread in (mine, theirs)))

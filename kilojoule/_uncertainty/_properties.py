@@ -739,7 +739,8 @@ def naming_a_phase(quality: Any) -> Any:
     if np.ndim(value) == 0:
         return _core.without(quality)
     kept = Spread({cause: np.where(named, 0.0, change) for cause, change in spread.shared.items()},
-                  tuple((cause, index, np.where(named, 0.0, change)) for cause, index, change in spread.own))
+                  tuple((cause, index, np.where(named, 0.0, change)) for cause, index, change in spread.own),
+                  np.where(named, 0.0, spread.bend), spread.told)
     return _core.attach(_core.without(quality), kept if np.any(kept.size()) else None)
 
 

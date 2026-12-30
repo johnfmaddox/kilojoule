@@ -19,6 +19,11 @@
     half of the difference is that input's part of the result's. The
     parts add as the root of the sum of their squares.
 
+    Both are first-order estimates: they take a result to change evenly
+    over its inputs' uncertainties. How far it doesn't is followed beside
+    them (:attr:`Spread.bend`), so that a result whose uncertainty is
+    poorly estimated can be told from the rest (:func:`doubt`).
+
     Nothing here imports :mod:`kilojoule.units`, whose Quantity uses it: a
     quantity is recognized by its magnitude and units.
 """
@@ -61,14 +66,32 @@ _DRAWS = 200
 #: more causes than this, each of one element of a list put together as an array, become the array's own
 _MAX_GATHERED = 300
 
+#: a first-order uncertainty is in doubt where averaging over the inputs' uncertainties moves the value
+#: by this part of it. For one input and a normal distribution, the standard deviation to second order
+#: is sqrt(1 + 2*(1/3)**2) = 1.11 times the first-order one, a change in the second digit shown
+DOUBTFUL = 1/3
+#: the bend (:attr:`Spread.bend`) of a value whose own isn't known, such as a differential equation's
+#: solution. What's calculated from it isn't known either, and nothing is said of it
+UNKNOWN = math.nan
+#: where a sum's changes cancel, a bend up to this part of the largest of them is taken to cancel too. A
+#: density times a specific volume from the same source is 1 exactly, but each is given as changing evenly,
+#: which leaves the product a bend of the square of their relative uncertainty
+_CANCELS_WITH = 0.1
+_every_bend = contextvars.ContextVar("kilojoule_every_bend", default=False)
+#: a function in doubt whose inputs change together is evaluated with each two of them moved at once, for
+#: up to this many pairs; past it, nothing is said of its uncertainty
+_MAX_PAIRS = 60
+
 _untracked = contextvars.ContextVar("kilojoule_untracked", default=False)
 #: what a cell or a line says of following uncertainties, over the settings: ``(track, slow)``,
 #: each ``None`` where it says nothing
 _asked = contextvars.ContextVar("kilojoule_uncertainty_asked", default=(None, None))
 _correlations = contextvars.ContextVar("kilojoule_correlations", default=None)
+_checked = contextvars.ContextVar("kilojoule_uncertainty_checked", default=None)
 _perturbing = contextvars.ContextVar("kilojoule_perturbing", default=False)
 _trying = contextvars.ContextVar("kilojoule_trying", default=False)
 _numbers = itertools.count(1)
+_recalled = contextvars.ContextVar("kilojoule_recalled_causes", default=None)
 
 
 class UncertaintyWarning(UserWarning):
@@ -136,6 +159,32 @@ def correlating(choice: str | None) -> Iterator[None]:
         _correlations.reset(token)
 
 
+def checking() -> bool:
+    """Whether how good a first-order uncertainty is is followed now, for
+    a warning where it's poor (``uncertainty.check``)"""
+    asked = _checked.get()
+    return (_package.check if asked is None else asked) != "off"
+
+
+@contextlib.contextmanager
+def checked(choice: str | None) -> Iterator[None]:
+    """Check uncertainties inside a ``with`` as a cell's
+    ``--check-uncertainty`` or a line's ``#[check_uncertainty=...]`` says,
+    whatever the settings
+
+    :param choice: one of :data:`~kilojoule._uncertainty.CHECKS`, or
+        ``None`` to leave things as they are
+    """
+    if choice is None:
+        yield
+        return
+    token = _checked.set(choice)
+    try:
+        yield
+    finally:
+        _checked.reset(token)
+
+
 @contextlib.contextmanager
 def untracked() -> Iterator[None]:
     """Calculate without uncertainties inside a ``with``: the values are
@@ -183,6 +232,34 @@ def trials() -> Iterator[None]:
         _trying.reset(token)
 
 
+def _own_key():
+    """A key no other cause has; inside :func:`same_causes`, the one given
+    at this place the last time"""
+    recalled = _recalled.get()
+    if recalled is None:
+        return "own", next(_numbers)
+    keys, place = recalled
+    k = next(place)
+    if k == len(keys):
+        keys.append(("own", next(_numbers)))
+    return keys[k]
+
+
+@contextlib.contextmanager
+def same_causes(keys: list) -> Iterator[None]:
+    """Give the numbers typed in code that's run again the causes they had
+    the first time, inside a ``with``: an equation's, evaluated once for
+    what they change and once more for how the solution follows them
+
+    :param keys: an empty list the first time, and the same one again
+    """
+    token = _recalled.set((keys, itertools.count()))
+    try:
+        yield
+    finally:
+        _recalled.reset(token)
+
+
 class Cause:
     """One thing a result is uncertain in: a number typed with so many
     digits, a value given with an uncertainty, or a property's source
@@ -201,7 +278,7 @@ class Cause:
 
     def __init__(self, key: Any = None, *, kind: str = "given", label: str = "", basis: str = "",
                  estimated: bool = False) -> None:
-        self.key = ("own", next(_numbers)) if key is None else key
+        self.key = _own_key() if key is None else key
         self.kind = kind
         self.label = label
         self.basis = basis
@@ -240,16 +317,23 @@ class Spread:
     :param own: for an array whose elements each have an uncertainty of
         their own, ``(cause, index, change)``: `index` says which of the
         cause's elements each element depends on (-1: none)
+    :param bend: how far the value's average over its causes is from the
+        value, to second order: 0 where it changes evenly with them, and
+        :data:`UNKNOWN` where it isn't known
+    :param told: whether the notebook has been told that this
+        uncertainty, or one it comes from, is in doubt
     """
 
-    __slots__ = ("shared", "own")
+    __slots__ = ("shared", "own", "bend", "told")
 
-    def __init__(self, shared: dict[Cause, Any], own: tuple = ()) -> None:
+    def __init__(self, shared: dict[Cause, Any], own: tuple = (), bend: Any = 0.0, told: bool = False) -> None:
         self.shared = shared
         self.own = own
+        self.bend = bend
+        self.told = told
 
     def __reduce__(self):
-        return Spread, (self.shared, self.own)
+        return Spread, (self.shared, self.own, self.bend, self.told)
 
     def __bool__(self) -> bool:
         return bool(self.shared) or bool(self.own)
@@ -297,7 +381,7 @@ class Spread:
                     _add(shared, cause.element(int(where)), float(part))
             else:
                 own.append((cause, where, part))
-        return _spread(shared, own)
+        return _spread(shared, own, _plain(np.broadcast_to(self.bend, shape)[key]), self.told)
 
     def rearranged(self, function: Callable, shape: tuple) -> Spread | None:
         """The spread of an array of `shape` after `function`, which only
@@ -306,7 +390,8 @@ class Spread:
         for cause, change in self.shared.items():
             _put(shared, cause, _plain(function(np.broadcast_to(change, shape))))
         own = tuple((cause, function(index), function(change)) for cause, index, change in self.own)
-        return _spread(shared, own)
+        bend = _plain(function(np.broadcast_to(self.bend, shape))) if np.any(self.bend) else 0.0
+        return _spread(shared, own, bend, self.told)
 
     def causes(self) -> dict[Cause, Any]:
         """Each cause and its part of the uncertainty (without the sign)"""
@@ -353,22 +438,69 @@ def settled(change: Any, size: Any, part: float = _ROUNDING) -> Any:
     return _plain(np.where(np.abs(change) <= part * np.asarray(size), 0.0, change))
 
 
-def _spread(shared, own):
+def _spread(shared, own, bend=0.0, told=False):
+    """A :class:`Spread`, or ``None`` for an exact value. One that changes
+    with none of its causes to first order and has a bend, as at the top
+    of a curve, isn't exact."""
     own = tuple(entry for entry in own if np.any(entry[2]))
-    return Spread(shared, own) if shared or own else None
+    return Spread(shared, own, bend, told) if shared or own or np.any(np.nan_to_num(bend)) else None
 
 
-def combined(parts: list[tuple[Any, Spread]], shape: tuple | None = None) -> Spread | None:
+def _is_bent(bend):
+    """Whether `bend` is anything but 0: a shift, or :data:`UNKNOWN`"""
+    return bend != 0.0 if isinstance(bend, float) else bool(np.any(bend))
+
+
+def _total(terms):
+    """The sum of `terms`, numbers or arrays: 0 where they cancel to
+    rounding, and :data:`UNKNOWN` where one of them isn't a number"""
+    if all(isinstance(term, float) for term in terms):
+        total = sum(terms)
+        if not math.isfinite(total):
+            return UNKNOWN
+        return total if len(terms) == 1 or abs(total) > _CANCELLED * max(map(abs, terms), default=0.0) else 0.0
+    with np.errstate(all="ignore"):
+        total = sum(np.asarray(term, dtype=float) for term in terms)
+        largest = functools.reduce(np.maximum, [np.abs(term) for term in terms])
+        total = np.where(np.isfinite(total), total, UNKNOWN)
+        return _plain(np.where(np.abs(total) <= _CANCELLED * largest, 0.0, total))
+
+
+def covariance(first: Spread | None, second: Spread | None) -> Any:
+    """The covariance of two values: the sum of the products of their
+    changes with each cause they share, a number or an array"""
+    if first is None or second is None:
+        return 0.0
+    total = 0.0
+    for cause, change in first.shared.items():
+        its = second.shared.get(cause)
+        if its is not None:
+            total = total + change * its
+    for cause, index, change in first.own:
+        for other, there, its in second.own:
+            if other == cause:
+                total = total + change * its * ((index == there) & (index >= 0))
+    return total
+
+
+def combined(parts: list[tuple[Any, Spread]], shape: tuple | None = None, bends: tuple = ()) -> Spread | None:
     """The spread of a sum of values, each times a factor
 
     :param parts: ``(factor, spread)`` pairs
     :param shape: the result's shape, needed when it's wider than an
         operand with elements of their own
+    :param bends: what a function that isn't a sum adds to the result's
+        bend, beside its slopes (the factors) times its operands' bends
     """
     shared = {}
     own = []
+    bends = list(bends)
+    told = False
     for factor, spread in parts:
         factor = _plain(factor)
+        told = told or spread.told
+        if _is_bent(spread.bend):
+            bends.append(_plain(factor * spread.bend))
         for cause, change in spread.shared.items():
             _add(shared, cause, _plain(factor * change))
         for cause, index, change in spread.own:
@@ -382,7 +514,46 @@ def combined(parts: list[tuple[Any, Spread]], shape: tuple | None = None) -> Spr
                     break
             else:
                 own.append((cause, index, change))
-    return _spread(shared, own)
+    bend = _total(bends) if bends else 0.0
+    if _is_bent(bend):
+        bend = _uncancelled(bend, Spread(shared, tuple(own)).size(), parts)
+    return _spread(shared, own, bend, told)
+
+
+@contextlib.contextmanager
+def every_bend() -> Iterator[None]:
+    """Keep every sum's bend inside a ``with``, even where its changes
+    cancel: the two sides of an equation cancel at its solution, and what
+    they bend by is what moves the solution"""
+    token = _every_bend.set(True)
+    try:
+        yield
+    finally:
+        _every_bend.reset(token)
+
+
+def doubt(spread: Spread | None) -> float:
+    """How far off a first-order uncertainty may be: how much averaging
+    over its causes moves the value, as a part of the uncertainty (for an
+    array, its worst element's). It's infinite for a value that has none
+    to first order and isn't exact, as at the top of a curve, and 0 for
+    one whose average isn't known."""
+    if spread is None or not _is_bent(spread.bend):
+        return 0.0
+    size, bend = np.asarray(spread.size(), dtype=float), np.abs(spread.bend)
+    with np.errstate(all="ignore"):
+        parts = np.where(size > 0, bend / np.where(size > 0, size, 1.0), np.where(bend > 0, np.inf, 0.0))
+    return float(np.max(np.where(np.isnan(parts), 0.0, parts), initial=0.0))
+
+
+def _uncancelled(bend, size, parts):
+    """`bend`, a sum's, with 0 where the changes of its `parts` cancel,
+    to a `size` that it would put in doubt, and it's small beside them"""
+    if _every_bend.get() or np.all(DOUBTFUL * np.asarray(size) >= np.abs(bend)):
+        return bend
+    largest = functools.reduce(np.maximum, [np.abs(factor) * spread.size() for factor, spread in parts])
+    cancels = (np.abs(bend) > DOUBTFUL * np.asarray(size)) & (np.abs(bend) <= _CANCELS_WITH * np.asarray(largest))
+    return _plain(np.where(cancels, 0.0, bend))
 
 
 def multilinear(operation: Callable, values: list) -> Spread | None:
@@ -401,19 +572,33 @@ def multilinear(operation: Callable, values: list) -> Spread | None:
     if any(spread is not None and spread.own for spread in spreads):
         return NotImplemented
     shared = {}
+    bends = []
+
+    def with_changes(changes):
+        """The operation with some of the arrays, by their place, changed for others"""
+        moved = [np.broadcast_to(changes[k], np.shape(number)) if k in changes else number
+                 for k, number in enumerate(numbers)]
+        return np.asarray(operation(*moved), dtype=float), moved
+
     with np.errstate(all="ignore"):
         for k, spread in enumerate(spreads):
             if spread is None:
                 continue
             for cause, change in spread.shared.items():
-                moved = list(numbers)
-                moved[k] = np.broadcast_to(change, np.shape(numbers[k]))
-                found = np.asarray(operation(*moved), dtype=float)
+                found, moved = with_changes({k: change})
                 # terms that cancel leave rounding, not a change: 3*0.05 - 0.15
                 size = np.asarray(operation(*(np.abs(np.asarray(number, dtype=float)) for number in moved)))
                 found = np.where(np.abs(found) <= _ROUNDING*size, 0.0, found)
                 _add(shared, cause, _plain(found))
-    return _spread(shared, ())
+            if not checking():
+                continue
+            if np.any(spread.bend):
+                bends.append(with_changes({k: spread.bend})[0])
+            for m, other in enumerate(spreads[k + 1:], k + 1):  # two that change together bend their product
+                for cause in spread.shared.keys() & other.shared.keys() if other is not None else ():
+                    bends.append(with_changes({k: spread.shared[cause], m: other.shared[cause]})[0])
+    told = any(spread is not None and spread.told for spread in spreads)
+    return _spread(shared, (), _total(bends) if bends else 0.0, told)
 
 
 def single(cause: Cause, change: Any) -> Spread | None:
@@ -442,7 +627,10 @@ def gathered(spreads: list[Spread | None], shape: tuple) -> Spread | None:
         if spread is not None:
             for cause, change in spread.shared.items():
                 uses.setdefault(cause, []).append((i, float(change)))
-    if not uses:
+    bend, told = 0.0, any(spread is not None and spread.told for spread in spreads)
+    if any(spread is not None and np.any(spread.bend) for spread in spreads):
+        bend = np.array([0.0 if spread is None else float(spread.bend) for spread in spreads]).reshape(shape)
+    if not uses and not np.any(bend):
         return None
     alone = [cause for cause, places in uses.items() if len(places) == 1]
     own = ()
@@ -460,7 +648,7 @@ def gathered(spreads: list[Spread | None], shape: tuple) -> Spread | None:
         for i, change in places:
             changes[i] = change
         shared[cause] = changes.reshape(shape)
-    return _spread(shared, own)
+    return _spread(shared, own, bend, told)
 
 
 # --------------------------------------------------------------- quantities
@@ -617,10 +805,17 @@ def _magnitudes(result, like):
     return found
 
 
-def _half_difference(call, base, scale=1.0):
+def _half_difference(call, base, scale=1.0, bends=None):
     """Half the change of each leaf from ``call(-1)`` to ``call(1)``; the
     change on one side where the other fails or isn't a number; ``None``
-    where both do"""
+    where both do
+
+    :param bends: a list, emptied and given each leaf's bend: how far the
+        average of the two sides is from the middle, :data:`UNKNOWN`
+        where there's only one
+    """
+    if bends is not None:
+        bends.clear()
     sides = []
     for sign in (1.0, -1.0):
         try:
@@ -638,10 +833,11 @@ def _half_difference(call, base, scale=1.0):
         middle = np.asarray(getattr(leaf, "_magnitude", leaf), dtype=float)
         up = None if above is None else np.asarray(above[i], dtype=float) - middle
         down = None if below is None else middle - np.asarray(below[i], dtype=float)
+        bend = UNKNOWN
         if up is None or down is None:
             change = up if down is None else down
         else:
-            change = (up + down) / 2.0
+            change, bend = (up + down) / 2.0, (up - down) / 2.0
             bad = ~np.isfinite(change)
             if np.any(bad):
                 change = np.where(bad, np.where(np.isfinite(up), up, down), change)
@@ -651,14 +847,16 @@ def _half_difference(call, base, scale=1.0):
             else:
                 return None
         changes.append(change / scale)
+        if bends is not None:
+            bends.append(_plain(np.where(np.isfinite(bend), bend, UNKNOWN) / scale**2))
     return changes
 
 
-def _change(call, base, what):
+def _change(call, base, what, bends=None):
     """:func:`_half_difference`, with smaller steps where the whole
     uncertainty is out of the function's range on both sides"""
     for scale in (1.0, 0.1, 0.01):
-        found = _half_difference(call, base, scale)
+        found = _half_difference(call, base, scale, bends)
         if found is not None:
             return found
     warnings.warn(f"{what} couldn't be evaluated a little above or below one of its values, so its "
@@ -682,26 +880,47 @@ def perturbed(call: Callable, inputs: list, base: list, *, elementwise: bool,
     :param what: the function, for a warning
     """
     parts = [[] for _ in base]
+    bent = [[] for _ in base]
+    follow = checking()
+    told = any(spread_of(q).told for q in inputs)
     with untracked(), quietly(), np.errstate(all="ignore"):
         if elementwise or all(np.ndim(q._magnitude) == 0 for q in inputs):
+            moved = []
             for q in inputs:
                 spread = spread_of(q)
                 size = spread.size()
-                changes = _change(lambda sign: call({id(q): shifted(q, sign * size)}), base, what)
+                if _is_bent(spread.bend):  # one that's only bent, at the top of a curve: moved by that, for the slope
+                    size = _plain(np.where(size > 0, size, np.abs(np.nan_to_num(spread.bend))))
+                bends = [] if follow else None
+                changes = _change(lambda sign: call({id(q): shifted(q, sign * size)}), base, what, bends)
                 if changes is None:
                     continue
+                for terms, bend in zip(bent, bends or ()):
+                    terms.append(bend)
+                moved.append((q, size, bends))
                 for part, change in zip(parts, changes):
                     with np.errstate(all="ignore"):
                         factor = np.where(size > 0, change / np.where(size > 0, size, 1.0), 0.0)
                     part.append((factor, spread))
-            return [combined(part, np.shape(getattr(leaf, "_magnitude", leaf))) if part else None
-                    for part, leaf in zip(parts, base)]
+
+            def spreads():
+                return [_bent_alone(combined(part, np.shape(getattr(leaf, "_magnitude", leaf)), terms), terms)
+                        if part else None for part, leaf, terms in zip(parts, base, bent)]
+
+            found = spreads()
+            if follow and len(moved) > 1 and any(doubt(spread) >= DOUBTFUL for spread in found):
+                bent = _bent_together(call, base, moved, bent)
+                found = spreads()
+            return found
         shared = [{} for _ in base]
         for cause, moves in _by_cause(inputs):
+            bends = [] if follow else None
             changes = _change(lambda sign: call({id(q): shifted(q, sign * change) for q, change in moves}),
-                              base, what)
+                              base, what, bends)
             if changes is None:
                 continue
+            for terms, bend in zip(bent, bends or ()):
+                terms.append(bend)
             for found, change in zip(shared, changes):
                 _add(found, cause, _plain(change))
         own = [() for _ in base]
@@ -710,7 +929,57 @@ def perturbed(call: Callable, inputs: list, base: list, *, elementwise: bool,
                 if spread is not None:
                     shared[i].update(spread.shared)
                     own[i] += spread.own
-    return [_spread(found, entries) for found, entries in zip(shared, own)]
+                    bent[i].append(spread.bend)
+        alone = [list(terms) for terms in bent]
+        moves = [(q, spread_of(q).bend) for q in inputs if np.any(spread_of(q).bend)] if follow else []
+        if any(np.any(np.isnan(bend)) for _, bend in moves):
+            bent = [[*terms, UNKNOWN] for terms in bent]
+        elif moves:  # the inputs' own bends go through as a change would
+            carried = _half_difference(lambda sign: call({id(q): shifted(q, sign * bend) for q, bend in moves}), base)
+            for terms, bend in zip(bent, carried or itertools.repeat(UNKNOWN)):
+                terms.append(_plain(bend))
+    return [_bent_alone(_spread(found, entries, _total(terms) if terms else 0.0, told), its)
+            for found, entries, terms, its in zip(shared, own, bent, alone)]
+
+
+def _bent_alone(spread, terms):
+    """`spread`, a function's result, whose bend isn't known where one of
+    the function's inputs' isn't: there it's what the function alone
+    bends it by, `terms`, if that's enough to doubt it. A friction factor
+    jumps at a transition wherever the Reynolds number came from."""
+    if spread is None or not np.any(np.isnan(spread.bend)):
+        return spread
+    alone = _total(terms) if terms else 0.0
+    with np.errstate(all="ignore"):
+        enough = (np.abs(alone) > 0) & (np.abs(alone) >= DOUBTFUL * np.asarray(spread.size()))
+    spread.bend = _plain(np.where(np.isnan(spread.bend) & enough, alone, spread.bend))
+    return spread
+
+
+def _bent_together(call, base, moved, bent):
+    """The terms of each result's bend, `bent`, with what its inputs that
+    change together (Re and Pr, from one viscosity) bend it by, which
+    moving one at a time leaves out: the elements of a stiffness matrix
+    that all have the same length in them can bend its inverse one by
+    one, and not together
+
+    :param moved: ``(input, how much it was moved, the bends that gave)``
+    """
+    pairs = [(first, second, shared) for first, second in itertools.combinations(moved, 2)
+             if np.any(shared := covariance(spread_of(first[0]), spread_of(second[0])))]
+    if len(pairs) > _MAX_PAIRS:
+        return [[UNKNOWN] for _ in base]
+    bent = [list(terms) for terms in bent]
+    for (q, size, alone), (other, its, others), shared in pairs:
+        together = []
+        if _half_difference(lambda sign: call({id(q): shifted(q, sign * size), id(other): shifted(other, sign * its)}),
+                            base, bends=together) is None:
+            continue
+        sizes = np.multiply(size, its)
+        correlation = np.where(sizes > 0, shared / np.where(sizes > 0, sizes, 1.0), 0.0)
+        for terms, both, one, two in zip(bent, together, alone, others):
+            terms.append(_plain((both - one - two) * correlation))
+    return bent
 
 
 def _own_causes(inputs):
@@ -756,6 +1025,8 @@ def _sampled(call, inputs, base, cause, count):
     random = np.random.default_rng(0)
     size = 1 + max(int(index.max()) for q in inputs for other, index, _ in spread_of(q).own if other == cause)
     squares = [0.0 for _ in base]
+    bent = [0.0 for _ in base]
+    bends = [] if checking() else None
     done = 0
     for _ in range(_DRAWS):
         signs = random.choice((-1.0, 1.0), size=size)
@@ -767,15 +1038,22 @@ def _sampled(call, inputs, base, cause, count):
                     change = change + np.where(index >= 0, signs[index] * its, 0.0)
             if np.any(change):
                 moves.append((q, change))
-        changes = _half_difference(lambda sign: call({id(q): shifted(q, sign * c) for q, c in moves}), base)
+        changes = _half_difference(lambda sign: call({id(q): shifted(q, sign * c) for q, c in moves}), base,
+                                   bends=bends)
         if changes is None:
             continue
         done += 1
+        # signs at random: what two elements bend together averages out, and what each does alone is left
+        bent = [total + bend for total, bend in zip(bent, bends or bent)] if bends else bent
         squares = [total + np.square(change) for total, change in zip(squares, changes)]
     if not done:
         return [None for _ in base]
     label = f"{count} values of {cause.label or 'an array'}"
-    return [each(Cause(kind=cause.kind, label=label, basis=cause.basis), np.sqrt(total / done)) for total in squares]
+    found = [each(Cause(kind=cause.kind, label=label, basis=cause.basis), np.sqrt(total / done)) for total in squares]
+    for spread, bend in zip(found, bent):
+        if spread is not None:
+            spread.bend = _plain(bend / done)
+    return found
 
 
 def rebuilt(result: Any, spreads: list[Spread | None], quantity: Callable) -> Any:

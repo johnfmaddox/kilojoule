@@ -236,6 +236,14 @@ _ARGUMENTS = [
              "setting says: a second ±, a share of the one ±, or nothing",
     ),
     argument(
+        "--check-uncertainty",
+        dest="check_uncertainty",
+        default=None,
+        choices=("warn", "off"),
+        help="What's done where an uncertainty this cell shows is a poor estimate, whatever the uncertainty.check "
+             "setting says: warn, or nothing",
+    ),
+    argument(
         "--digit-style",
         dest="digit_style",
         default=None,

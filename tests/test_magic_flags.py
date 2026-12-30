@@ -123,6 +123,7 @@ FLAGS = [
     ("--uncertainty", "uncertainty.track"), ("--no-uncertainty", "uncertainty.track"),
     ("--uncertainty", "uncertainty.slow"), ("--uncertainty", "display.uncertainty"),
     ("--uncertainty", "display.uncertainty_form"), ("--correlations", "uncertainty.correlations"),
+    ("--check-uncertainty", "uncertainty.check"),
     ("--digit-style", "display.digit_style"), ("--rubric", "display.rubric"),
     ("--traceback", "display.traceback"), ("--no-traceback", "display.traceback"),
     ("--verbose", "display.verbose"), ("--no-verbose", "display.verbose"),

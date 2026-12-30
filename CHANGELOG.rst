@@ -61,6 +61,10 @@ hand or in results:
   ``display.digit_style``, ``--digit-style`` and ``#[digit_style=plain]``
   choose another look, in the tables of states and processes too.
   ``display.table_uncertainty`` puts each value's ± in those.
+  Where a ± that's shown is a poor estimate, since the result curves or
+  jumps over its inputs' uncertainties (a friction factor at the
+  transition to turbulence), a warning says so (``uncertainty.check``,
+  ``--check-uncertainty``, ``#[check_uncertainty=off]``).
   ``uncertainty.typed = "GUM"`` gives a typed number the standard
   uncertainty of a rounded one, 0.29 of its last digit.
 - ``display={"no_color": True}`` puts a notebook's output, plots and

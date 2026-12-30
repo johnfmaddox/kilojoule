@@ -1,0 +1,103 @@
+"""
+    _check
+    ~~~~~~
+    Whether an uncertainty that's shown is a good estimate, and a warning
+    where it isn't.
+
+    An uncertainty is found to first order: a result is taken to change
+    evenly over the uncertainties of what it's calculated from. Where it
+    curves, or jumps (a friction factor at the transition to turbulence),
+    the ± can be well off. :attr:`._core.Spread.bend` follows how far the
+    result's average over those uncertainties is from the result, and
+    :data:`._core.DOUBTFUL` is the part of the uncertainty that's too far.
+
+    The notebook is told where the uncertainty is shown, once: a result
+    calculated from one it was told of says nothing more.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import contextvars
+import sys
+import warnings
+from collections.abc import Iterator
+from typing import Any
+
+import numpy as np
+
+from . import _core, _infer
+from ._core import UncertaintyWarning
+
+#: ``(filename, line)`` of the statement of a ``%%kilojoule`` cell being shown
+_statement = contextvars.ContextVar("kilojoule_checked_statement", default=None)
+
+
+@contextlib.contextmanager
+def at_statement(line: int) -> Iterator[None]:
+    """Say what's in doubt inside a ``with`` at line `line` of the
+    ``%%kilojoule`` cell being run, as its statements count it"""
+    token = _statement.set((_infer.cell_filename(), line))
+    try:
+        yield
+    finally:
+        _statement.reset(token)
+
+
+def warn(value: Any, name: str | None = None, place: tuple[str, int] | None = None) -> bool:
+    """Warn that the uncertainty of `value`, which is being shown, is in
+    doubt, if it is and the notebook hasn't been told
+
+    :param value: the quantity
+    :param name: what the notebook calls it
+    :param place: ``(filename, line)`` of the code to name (default: the
+        notebook's line being run)
+    :returns: whether it warned
+    """
+    spread = _core.spread_of(value)
+    if spread is None or spread.told or not _core.checking() or _core.perturbing() or _core.trying():
+        return False
+    if _core.doubt(spread) < _core.DOUBTFUL:
+        return False
+    spread.told = True
+    filename, line = place or _place()
+    warnings.warn_explicit(_message(value, spread, name), UncertaintyWarning, filename, line)
+    return True
+
+
+def _message(value, spread, name):
+    it = name or "this value"
+    if np.ndim(value._magnitude):
+        return (f"The uncertainty of some elements of {it} is a poor estimate. It takes them to change evenly over "
+                "the uncertainties of what they're calculated from, and there they curve or jump.")
+    middle, bend = float(value._magnitude), float(spread.bend)
+    average, given = _apart(middle + bend, middle)
+    units = f"{value.units:~P}"
+    size = f"{float(spread.size()):.2g} {value.uncertainty.units:~P}".strip()
+    return (f"The uncertainty of {it}, ± {size}, is a poor estimate. It takes {it} to change evenly over the "
+            f"uncertainties of what it's calculated from, and there it curves or jumps: its average over them is "
+            f"about {average} {units}".rstrip() + f", not {given}.")
+
+
+def _apart(first, second):
+    """Two numbers written with as many digits as it takes to tell them
+    apart, 2 at least"""
+    for digits in range(2, 8):
+        written = f"{first:.{digits}g}", f"{second:.{digits}g}"
+        if written[0] != written[1]:
+            break
+    return written
+
+
+def _place():
+    """Where the notebook is showing a value: its own line that's running,
+    or the ``%%kilojoule`` statement being shown"""
+    frame, own = sys._getframe(2), None
+    while frame is not None:
+        name = frame.f_code.co_filename
+        if _infer.source_lines(name) is not None:
+            return name, frame.f_lineno
+        if own is None and _infer._own(name):
+            own = name, frame.f_lineno
+        frame = frame.f_back
+    return _statement.get() or own or ("<notebook>", 1)

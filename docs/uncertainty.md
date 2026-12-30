@@ -511,6 +511,64 @@ h_evap = h_vapor - h_liquid   #[show=sruU]
 
 `%%kilojoule --show SNruU` writes it out for every line of a cell, and `kj.setup(..., display={"show": "SNruU"})` for a notebook. With no `u` after the `r`, as in `#[show=snrU]`, the calculation follows a result shown without its ±.
 
+### Where the estimate is poor
+
+An uncertainty is calculated as if the result changed evenly with each input, as a straight line does. That's a good estimate for most calculations. It's a poor one where the result curves a lot over its inputs' uncertainties, or jumps, and a cell that shows such a ± says so. Here the flow may be laminar or turbulent, and a turbulent flow's friction factor is well above a laminar one's:
+
+<!-- kj:warns -->
+```python
+%%kilojoule --uncertainty result
+Re_pipe = Quantity(2300, "", uncertainty=200)
+f_pipe = kj.formulas.moody_friction_factor(Re_D=Re_pipe, epsilon=Quantity(0, "mm"), D=Quantity(50, "mm"))
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> Cell In[20], line 3: UncertaintyWarning: The uncertainty of f_pipe, ± 0.0078, is a poor estimate. It takes f_pipe to change evenly over the uncertainties of what it's calculated from, and there it curves or jumps: its average over them is about 0.038, not 0.028.
+>   f_pipe = kj.formulas.moody_friction_factor(Re_D=Re_pipe, epsilon=Quantity(0, "mm"), D=Quantity(50, "mm"))
+> ```
+>
+> $$
+> \begin{aligned}
+>   Re_{\mathrm{pipe}} &=  \left(2{\color{gray}{.3}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\times 10^{3} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   f_{\mathrm{pipe}} &=  \frac{ 64 }{ Re_{\mathrm{pipe}} } \\
+>     &= \frac{ 64 }{ 2{\color{gray}{.3}}\times 10^{3} } \\
+>     &= 0.02{\color{gray}{78}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0078}}}
+> \end{aligned}
+> $$
+>
+> Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$: $f = \frac{ 64 }{ \mathrm{Re}_ D }$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, f = 64/Re\_D, up to the critical Reynolds number Re\_cr (2300 unless given); Colebrook above, implicit in f (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
+<!-- kj:end -->
+
+The warning compares the result with its average over the inputs' uncertainties. For a straight line the two are the same. It's given when they differ by a third of the ± or more, which is where a ± with a normal distribution is about 10 % too small. The usual reasons are:
+
+- **a jump:** a correlation that changes form at a transition, or a property at a phase boundary;
+- **the top or bottom of a curve:** a small change either way moves the result the same way, and the ± is close to zero;
+- **an input that's very uncertain:** `0.1` typed with one digit is 0.1 ± 0.1, and its reciprocal could be anything from 5 up. Type the digits you know, as in `0.100`, or give the input's uncertainty.
+
+To see what a jump does, calculate the result at each end of the input's range, as in `Re = 2100` and `Re = 2500`, and report both.
+
+A ± is checked where it's shown: with a line's result, in a table, in the solver's report, by `print`, or by your own code that reads `.uncertainty`. With the ± hidden, as it is unless you ask for it, nothing is said. You're told once: results calculated from one you were told of say nothing more.
+
+| Where | How to turn it off |
+| --- | --- |
+| a notebook | `kj.setup(..., uncertainty={"check": "off"})` |
+| a cell | `%%kilojoule --check-uncertainty off` |
+| a line | `#[check_uncertainty=off]` |
+
+`warn` in place of `off` turns it back on for a cell or a line.
+
+> [!note] What it can miss
+>
+> A jump just beyond the input's uncertainty; two independent inputs that are each very uncertain and are multiplied together; an input that can only change one way, such as a temperature at the end of a property's range; and what's calculated from the solution of a differential equation, or from a function's derivative or integral. [How uncertainty is calculated](uncertainty-theory.md#where-its-a-poor-estimate) has the method.
+
 ## Properties
 
 A value from a property object has the uncertainty its source reports: the paper behind the equation of state, the correlation or the table. Where the source states none, kiloJoule uses an estimate of its own and says so.
@@ -1225,7 +1283,7 @@ ax.legend();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/uncertainty-27.png)
+> ![What the cell draws](_static/guides/uncertainty-28.png)
 <!-- kj:end -->
 
 - **A line with markers** is a set of points. Each gets error bars, one uncertainty long each way.
@@ -1254,7 +1312,7 @@ ax.set_ylabel("Pressure drop (kPa)");
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/uncertainty-28.png)
+> ![What the cell draws](_static/guides/uncertainty-29.png)
 <!-- kj:end -->
 
 `"match"` is the points' own color. A band always has its curve's color, lighter, so that it's clear whose it is.
@@ -1355,9 +1413,10 @@ A function solved with `quick` is exact, and so are its values. `%%kilojoule --u
 | `uncertainty.typed` | `"last digit"` (default): 2.5 is ±0.1. `"half digit"`: ±0.05. `"GUM"`: ±0.029, the standard uncertainty the GUM gives a rounded number. `"exact"`: a typed number has none |
 | `uncertainty.properties` | `False`: a property value has only its inputs' uncertainty |
 | `uncertainty.correlations` | `"off"`: a [correlation](#correlations) adds none of its own. `"combined"`: it does, and it's shown in one ± with the rest |
+| `uncertainty.check` | `"off"`: nothing is said where the [estimate is poor](#where-the-estimate-is-poor) |
 | `uncertainty.track` | `False`: nothing is followed, and every value is exact |
 | `uncertainty.slow` | `False`: the uncertainties that take solving again aren't found |
 
 With `"GUM"`, a typed number is taken to be rounded, so its true value is equally likely to be anywhere within half of its last digit either way. The standard uncertainty of that is the digit divided by √12, or 0.29 of it. It's a standard uncertainty (one standard deviation), about a third of the default's, so give your other uncertainties as standard uncertainties too. A property source's figure is used as the source states it, which is usually about twice a standard uncertainty. Shown with its ±, `2.5` is then 2.500 ± 0.029, and without it 2.5, as typed.
 
-These change what a result's uncertainty is, so they go in a notebook's `kj.setup(uncertainty={...})` or in a profile, where a reader can see them, and not in your own `kilojoule.toml`. For five figures on every value, as in kiloJoule 0.6, set `display.significant_figures = 5`.
+All but `uncertainty.check` change what a result's uncertainty is, so they go in a notebook's `kj.setup(uncertainty={...})` or in a profile, where a reader can see them, and not in your own `kilojoule.toml`. For five figures on every value, as in kiloJoule 0.6, set `display.significant_figures = 5`.

@@ -33,7 +33,8 @@ from .._showcalc import unknowns as _unknowns
 from .._showcalc.flow import HOOK, instrument
 from .._showcalc.parse import get_node_source
 from .._showcalc.render import as_assignment
-from .._uncertainty import _infer
+from .._uncertainty import _check, _infer
+from .._uncertainty._core import checked as _checked
 from .._uncertainty._core import correlating as _correlating
 from .._uncertainty._core import following as _following
 from .. import styles as _styles
@@ -157,6 +158,7 @@ class Calculations:
         shown: dict[str, str] | None = None,
         uncertainty: str | bool | None = None,
         correlations: str | None = None,
+        check_uncertainty: str | None = None,
         digit_style: str | None = None,
         **kwargs: Any,
     ) -> None:
@@ -177,6 +179,12 @@ class Calculations:
             ``uncertainty.correlations`` setting says. The cell magic's
             ``--correlations``; a line's ``#[correlations=...]`` says
             otherwise for that line
+        :param check_uncertainty: what's done where an uncertainty the cell
+            shows is a poor estimate: ``"warn"`` says so, and ``"off"``
+            doesn't check; ``None`` is as the ``uncertainty.check``
+            setting says. The cell magic's ``--check-uncertainty``; a
+            line's ``#[check_uncertainty=...]`` says otherwise for that
+            line
         :param digit_style: how the cell's uncertain digits and ± are
             styled, one of :data:`kilojoule.styles.DIGIT_STYLES` with any
             colors after it; ``None`` is as the ``display.digit_style``
@@ -272,6 +280,9 @@ class Calculations:
             raise TypeError("correlations takes 'separate', 'combined' or 'off', "
                             f"not {correlations!r}")
         self._correlations = correlations
+        if check_uncertainty is not None and check_uncertainty not in _rubric_markers.CHECK_CHOICES:
+            raise TypeError(f"check_uncertainty takes 'warn' or 'off', not {check_uncertainty!r}")
+        self._doubted = set()  # the lines whose uncertainty was said to be a poor estimate
         try:
             self._digit_style = None if digit_style is None else _styles.digit_style(digit_style)
             if show is not None:
@@ -324,7 +335,8 @@ class Calculations:
         token = _in_calculations.set(True)
         lines = _infer.cell_lines.set(self.input_lines)  # where a typed number's digits are read
         try:
-            with debug_logging(self.verbose), _following(level), _correlating(correlations):
+            with (debug_logging(self.verbose), _following(level), _correlating(correlations),
+                  _checked(check_uncertainty)):
                 self.process_body()
         finally:
             _infer.cell_lines.reset(lines)
@@ -694,7 +706,8 @@ class Calculations:
         try:
             # the line that completes the equations says how far their solution's uncertainty is followed
             with (_following(options.uncertainty_level if options is not None else None),
-                  _correlating(options.correlations if options is not None else None)):
+                  _correlating(options.correlations if options is not None else None),
+                  _checked(options.check_uncertainty if options is not None else None)):
                 blocks = _solver.solve(registry, self.namespace, self.solve_method, self._cell,
                                        add_column=lambda base, value, index: lenient.add_column(
                                            base, value, f"{base}[{index!r}] (solved)", index))
@@ -705,8 +718,10 @@ class Calculations:
                                f"{type(error).__name__}: {error}")
             return
         if blocks:
-            with self._written_as(options):
+            with (self._written_as(options),
+                  _checked(options.check_uncertainty if options is not None else None)):
                 self._add_report(self._solver_report(blocks))
+                self._check_solved(blocks)
         if any(block.solved for block in blocks):
             self._add_markdown(self._show_solved_lines())
 
@@ -1091,6 +1106,28 @@ class Calculations:
                 "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}"))
         return "\n\n".join(parts)
 
+    def _check_solved(self, blocks):
+        """Say which values the solver's report shows with an uncertainty
+        that's a poor estimate"""
+        if not _package.shows_uncertainty() or "r" not in self._default_stages():
+            return
+        for block in blocks:
+            for name, value in block.values.items() if block.solved else ():
+                if not isinstance(value, _calculus.SolvedFunction):
+                    _check.warn(value, str(name), ("<solver>", 1))
+
+    def _check_shown(self, node, calculation, options):
+        """Say that the result a calculation shows has an uncertainty
+        that's a poor estimate, if it is: once for a line, whatever a
+        loop's passes give"""
+        if (node.lineno in self._doubted or calculation.error or calculation.unknown
+                or options is not None and options.hide or not _package.shows_uncertainty()
+                or "r" not in (calculation.show or calculation._default_stages())):
+            return
+        target = node.targets[0] if isinstance(node, ast.Assign) else node.target
+        if _check.warn(calculation.value, ast.unparse(target), (_infer.cell_filename(), node.lineno)):
+            self._doubted.add(node.lineno)
+
     def _step_rows(self, derivation) -> list:
         """The rows of `derivation`, the symbolic steps of a solution
         (:mod:`kilojoule._showcalc.steps`), for an ``align``"""
@@ -1382,7 +1419,8 @@ class Calculations:
         """:meth:`_process_node`, with the statement's values written as
         its line (or else its cell) says: where the ± is, how it's
         written, to how many figures, and whether it's calculated"""
-        with self._written_as(options), _following(options.uncertainty_level if options is not None else None):
+        with (self._written_as(options), _following(options.uncertainty_level if options is not None else None),
+              _checked(options.check_uncertainty if options is not None else None), _check.at_statement(node.lineno)):
             return self._process_node(node, options)
 
     @contextlib.contextmanager
@@ -1622,6 +1660,8 @@ class Calculations:
             else:
                 with expansion.bound():
                     markdown, value = self._format_plain(node, source_code, options, expansion, canceled)
+        if isinstance(value, FormatCalculation) and isinstance(node, (ast.Assign, ast.AugAssign)):
+            self._check_shown(node, value, options)
         shown_with = isinstance(value, (FormatCalculation, Equation))
         notes = (expansion.notes() if expansion is not None and shown_with else [])
         notes += [note.markdown for note in outside]

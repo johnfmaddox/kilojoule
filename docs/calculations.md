@@ -308,6 +308,7 @@ Flags go after the magic's name and apply to the whole cell. Each has a setting 
 | `--uncertainty result,details` | where they're shown ([In words](#in-words)) | `display.uncertainty` |
 | `--uncertainty relative` | how they're written, `absolute` or `relative` ([Uncertainty](uncertainty.md#showing-it)) | `display.uncertainty_form` |
 | `--correlations combined` | what a correlation's own uncertainty adds in this cell: `separate`, `combined` or `off` ([Correlations](uncertainty.md#showing-them-together-or-leaving-them-out)) | `uncertainty.correlations` |
+| `--check-uncertainty off` | whether this cell says where an uncertainty it shows is a poor estimate, `warn` or `off` ([Uncertainty](uncertainty.md#where-the-estimate-is-poor)) | `uncertainty.check` |
 | `--digit-style plain` | how this cell's uncertain digits and ± are colored ([Coloring the digits](uncertainty.md#coloring-the-digits)) | `display.digit_style` |
 | `--rubric sr` | how this cell's marked lines appear in the rubric ([Grading rubrics](rubrics.md#equations)) | `display.rubric` |
 | `--traceback`, `--no-traceback` | show an error with its full traceback, or with only your own lines ([When a line fails](#when-a-line-fails)) | `display.traceback` |
@@ -353,6 +354,7 @@ A marker is a comment that starts with a bracket, `#[...]`. It changes how one l
 | `#[uncertainty=off]`, `#[uncertainty=quick]`, `#[uncertainty=on]` | whether this line's uncertainties are calculated: none of them, all but the slow ones, or all ([Turning it off](uncertainty.md#turning-it-off)) |
 | `#[sigfigs=4]`, `#[sigfigs=auto]` | the significant figures of this line's values: a number, or each value's own from its uncertainty |
 | `#[correlations=combined]` | what a correlation's own uncertainty adds to this line's: `separate`, `combined` or `off` ([Correlations](uncertainty.md#showing-them-together-or-leaving-them-out)) |
+| `#[check_uncertainty=off]` | whether this line says that its uncertainty is a poor estimate, `warn` or `off` ([Uncertainty](uncertainty.md#where-the-estimate-is-poor)) |
 | `#[digit_style=plain]` | how this line's uncertain digits and ± are colored ([Coloring the digits](uncertainty.md#coloring-the-digits)) |
 | `#[eq:first-law]` | label the equation, which numbers it ([Equation labels](equations.md#equation-labels)) |
 | `#[note="..."]` | a footnote to the line ([Footnotes](equations.md#footnotes)) |
