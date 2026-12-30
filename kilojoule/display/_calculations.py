@@ -681,6 +681,10 @@ class Calculations:
             # the cell's first line is the %%kilojoule line
             logger.warning("%%%%kilojoule cell, line %s: `solve=%s` applies to no equation the solver uses: "
                            "the line has no unknown", lenient.line, method)
+        condition = options.condition if options is not None else None
+        if condition is not None and not any(_solver.is_condition(rel, registry) for rel in lenient.pending):
+            logger.warning("%%%%kilojoule cell, line %s: `condition=` applies to no condition of a differential "
+                           "equation: the line has no unknown function's value at a point", lenient.line)
         if lenient.pending:
             # the report names a hidden equation by its line: its number isn't shown
             label = options.label if options is not None and not options.hide else None
@@ -691,6 +695,7 @@ class Calculations:
             for rel in lenient.pending:
                 rel.cell, rel.label, rel.method = self._cell, number, method
                 rel.details = self._asked_details(options)
+                rel.condition = condition
                 if rel.op is not None:
                     registry.limits.append(rel)  # a limit, for the optimizer
                 elif rel.given is not None:
@@ -1147,9 +1152,19 @@ class Calculations:
 
         symbol = {"\\cdot": "dot", "\\times": "times"}.get(_package.multiplication_symbol.strip())
         d = "d" if _package.differential == "italic" else "\\mathrm{d}"
+        def written(rel):
+            # a condition's sides as its line shows them; as the steps are written if they can't be
+            try:
+                sides = ast.parse(rel.source, mode="eval").body
+                renderer = Renderer(Evaluator(self.namespace), rel.source.split("\n"))
+                return [renderer.render(side).symbolic.strip() for side in (sides.left, sides.comparators[0])]
+            except Exception:
+                logger.debug("%s isn't drawn as it's written", rel.source, exc_info=True)
+                return None
+
         try:
             return steps.latex_rows(derivation, name_latex, symbol, d, _package.significant_figures,
-                                    reference=lambda rel: rel.reference(self._cell))
+                                    reference=lambda rel: rel.reference(self._cell), written=written)
         except Exception:
             logger.debug("the steps couldn't be drawn", exc_info=True)
             return []

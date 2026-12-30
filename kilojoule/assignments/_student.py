@@ -383,6 +383,8 @@ def _options_text(mk: Marker) -> str:
     quoted = {f"tex.{key}": value for key, value in mk.tex.items()}
     if mk.note is not None:
         quoted["note"] = mk.note
+    if mk.condition is not None:
+        quoted["condition"] = mk.condition
     for key, value in quoted.items():
         quote = "'" if '"' in value else '"'
         tokens.append(f"{key}={quote}{value}{quote}")

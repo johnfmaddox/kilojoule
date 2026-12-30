@@ -80,9 +80,11 @@ def test_a_first_order_equation_is_separated_integrated_and_given_its_condition(
         r"\ln{\left(T - T_{\infty} \right)} &= - \frac{\mathrm{UA} \cdot t}{m \cdot c_{p}} + C"
         r" \qquad \text{(integrating)}",
         rf"T\left( t \right) &= C_{{1}} \cdot {EXPONENT} + T_{{\infty}} \qquad \text{{(general solution)}}",
-        r"C_{1} + T_{\infty} &= T_{0} \qquad \text{(line 5)}",
-        r"C_{1} &= T_{0} - T_{\infty}",
-        rf"T\left( t \right) &= \left(T_{{0}} - T_{{\infty}}\right) \cdot {EXPONENT} + T_{{\infty}}",
+        r"T\left( t_{0} \right) &= T_{0} \qquad \text{(initial condition: known temperature, line 5)}",
+        r"C_{1} + T_{\infty} &= T_{0} \qquad \text{(from the general solution)}",
+        r"C_{1} &= T_{0} - T_{\infty} \qquad \text{(solving for the constant)}",
+        rf"T\left( t \right) &= \left(T_{{0}} - T_{{\infty}}\right) \cdot {EXPONENT} + T_{{\infty}}"
+        r" \qquad \text{(putting the constant in)}",
         r"T\left( t \right) &= \left( 20.0 + 65.0 e^{- 0.049214 t} \right)\ \mathrm{{}^{\circ}C}\quad "
         r"\left( t\ \text{in}\ \mathrm{min} \right)",
     ]
@@ -90,8 +92,8 @@ def test_a_first_order_equation_is_separated_integrated_and_given_its_condition(
 
 def test_a_point_that_isnt_zero_keeps_its_name():
     rows = _report(_run(MUG, _namespace(t_0=Quantity(5, "min"))))
-    assert r"C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot t_{0}}{m \cdot c_{p}}} + T_{\infty} &= T_{0}" in rows[4]
-    assert r"e^{- \frac{\mathrm{UA} \cdot \left(t - t_{0}\right)}{m \cdot c_{p}}}" in rows[6]
+    assert r"C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot t_{0}}{m \cdot c_{p}}} + T_{\infty} &= T_{0}" in rows[5]
+    assert r"e^{- \frac{\mathrm{UA} \cdot \left(t - t_{0}\right)}{m \cdot c_{p}}}" in rows[7]
 
 
 def test_an_equation_with_only_derivatives_is_integrated_step_by_step():
@@ -105,10 +107,13 @@ def test_an_equation_with_only_derivatives_is_integrated_step_by_step():
                        + moved)
     assert rows[3] == (r"T\left( x \right) &= - \frac{\dot{q} \cdot x^{2}}{2 \cdot k} + C_{1} \cdot x + C_{2}"
                        r" \qquad \text{(general solution)}")
-    assert rows[4] == r"C_{1} &= 0 \qquad \text{(line 5)}"
+    assert rows[4] == (r"\left. \frac{ \mathrm{d} T }{ \mathrm{d} x } \right|_{ x = x_{0} } &= 0"
+                       r" \qquad \text{(boundary condition at }x = x_{0}\text{: zero gradient, line 5)}")
+    assert rows[5] == r"C_{1} &= 0 \qquad \text{(from the general solution)}"
     # a constant its condition gave outright isn't written twice
     assert sum(row.startswith("C_{1} &= 0") for row in rows) == 1
-    assert r"C_{2} &= T_{s} + \frac{\dot{q} \cdot L^{2}}{2 \cdot k}" in rows
+    assert (r"C_{2} &= T_{s} + \frac{\dot{q} \cdot L^{2}}{2 \cdot k} \qquad \text{(solving for the other constant)}"
+            in rows)
 
 
 def test_a_derivative_of_a_product_is_integrated_as_it_stands():
@@ -128,7 +133,7 @@ T(R) == T_s
     assert (r"&= - \frac{\dot{q}}{2 \cdot k} \int r \,\mathrm{d} r + C_{1} \int \frac{ \mathrm{d} r }{ r } \qquad"
             in rows[2])
     assert r"C_{1} \cdot \ln{\left(r \right)} + C_{2}" in rows[3]
-    assert rows[4] == r"C_{1} &= 0 \qquad \text{(line 5)}"
+    assert rows[5] == r"C_{1} &= 0 \qquad \text{(from the general solution)}"
 
 
 def test_a_second_order_equation_has_its_characteristic_equation():
@@ -146,7 +151,7 @@ kj.at(kj.d(T)/kj.d(x), x=L) == 0
     assert rows[0] == r"\lambda^{2} - \frac{h \cdot P}{k \cdot A_{c}} &= 0 \qquad \text{(characteristic equation)}"
     assert rows[1] == rf"\lambda &= - {root},\ {root} \qquad \text{{(its roots)}}"
     assert "general solution" in rows[2] and root in rows[2]
-    assert rows[3] == r"C_{1} + C_{2} + T_{\infty} &= T_{b} \qquad \text{(line 5)}"
+    assert rows[4] == r"C_{1} + C_{2} + T_{\infty} &= T_{b} \qquad \text{(from the general solution)}"
 
 
 def test_an_unknown_found_with_the_constants_keeps_its_name_in_the_solution():
@@ -155,8 +160,9 @@ def test_an_unknown_found_with_the_constants_keeps_its_name_in_the_solution():
     del namespace["UA"]
     rows = _report(_run(source, namespace))
     assert (r"\mathrm{UA} &= \frac{m \cdot c_{p} \cdot \ln{\left(\frac{T_{\infty} - T_{0}}{T_{\infty} - T_{1}} "
-            r"\right)}}{t_{1}}") in rows
-    assert rf"T\left( t \right) &= \left(T_{{0}} - T_{{\infty}}\right) \cdot {EXPONENT} + T_{{\infty}}" in rows
+            r"\right)}}{t_{1}} \qquad \text{(solving for the unknown)}") in rows
+    assert (rf"T\left( t \right) &= \left(T_{{0}} - T_{{\infty}}\right) \cdot {EXPONENT} + T_{{\infty}}"
+            r" \qquad \text{(putting the constant in)}") in rows
     assert rows[-1].startswith(r"\mathrm{UA} &= 0.395\ ")  # rounded by its equations' values
 
 
@@ -173,9 +179,9 @@ T_2(t_0) == T_20
     rows = _report(_run(source, namespace))
     assert rows[0].startswith(r"T_{1}\left( t \right) &=") and rows[0].endswith(r"\text{(general solution)}")
     assert rows[1].startswith(r"T_{2}\left( t \right) &=")
-    assert r"C_{1} &= \frac{T_{10} + T_{20}}{2}" in rows
+    assert r"C_{1} &= \frac{T_{10} + T_{20}}{2} \qquad \text{(solving for the constants)}" in rows
     assert (r"T_{1}\left( t \right) &= \frac{\left(T_{10} - T_{20}\right) \cdot e^{- 2 \cdot k \cdot t} + T_{10} + "
-            r"T_{20}}{2}") in rows
+            r"T_{20}}{2} \qquad \text{(putting the constants in)}") in rows
 
 
 def test_a_function_with_no_derivative_is_written_out_first():
@@ -184,7 +190,8 @@ def test_a_function_with_no_derivative_is_written_out_first():
     rows = _report(_run(source, _namespace()))
     assert rows[0] == (r"m \cdot c_{p} \cdot \frac{ \mathrm{d} T }{ \mathrm{d} t } &= "
                        r"- \mathrm{UA} \cdot \left(T - T_{\infty}\right) \qquad \text{(substituting)}")
-    assert rf"q\left( t \right) &= \mathrm{{UA}} \cdot \left(T_{{0}} - T_{{\infty}}\right) \cdot {EXPONENT}" in rows
+    assert (rf"q\left( t \right) &= \mathrm{{UA}} \cdot \left(T_{{0}} - T_{{\infty}}\right) \cdot {EXPONENT}"
+            r" \qquad \text{(putting the solution into its equation)}") in rows
 
 
 def test_the_solved_function_keeps_its_form_in_symbols():
@@ -206,9 +213,10 @@ def test_a_value_typed_in_an_equation_is_written_with_its_units():
     namespace = _namespace()
     rows = _report(_run(source, namespace))
     degrees = r"88.0\ \mathrm{{}^{\circ}C}"
-    assert rows[4] == (r"C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot \left( 5\ \mathrm{min} \right)}{m \cdot c_{p}}}"
-                       rf" + T_{{\infty}} &= {degrees} \qquad \text{{(line 5)}}")
-    assert rf"\left({degrees} - T_{{\infty}}\right) \cdot" in rows[6] and "t - 5\\ \\mathrm{min}" in rows[6]
+    assert rows[4].startswith(rf"T\left( 5\ \mathrm{{min}} \right) &= {degrees} \qquad \text{{(initial condition")
+    assert rows[5] == (r"C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot \left( 5\ \mathrm{min} \right)}{m \cdot c_{p}}}"
+                       rf" + T_{{\infty}} &= {degrees} \qquad \text{{(from the general solution)}}")
+    assert rf"\left({degrees} - T_{{\infty}}\right) \cdot" in rows[7] and "t - 5\\ \\mathrm{min}" in rows[7]
     assert not any("361.15" in row for row in rows)
     # and in what's calculated from the solution later
     output = _run('Q = kj.Integral(UA*(T - T_inf), (t, Quantity(5, "min"), Quantity(30, "min")))', namespace)
@@ -227,7 +235,8 @@ T(Quantity(0, "min")) == T_0
     # in front of an integral the fraction's bar is enough
     assert r"&= - \frac{1.2\ \frac{\mathrm{W}}{\mathrm{K}}}{m \cdot c_{p}} \int \,\mathrm{d} t \qquad" in rows[1]
     assert r"\left( 1.2\ \frac{\mathrm{W}}{\mathrm{K}} \right) \cdot t" in rows[2]
-    assert rows[5] == rf"C_{{1}} &= T_{{0}} - {below}"  # 0 min is a 0
+    # (0 min is a 0)
+    assert rows[6] == rf"C_{{1}} &= T_{{0}} - {below} \qquad \text{{(solving for the constant)}}"
 
 # ---------------------------------------------------------------- when there are none
 
@@ -249,6 +258,15 @@ def test_a_name_that_reads_as_a_constant_of_integration_leaves_the_report_as_it_
     source = MUG.replace("T_0", "C1")
     rows = _report(_run(source, _namespace(C1=Quantity(85, "degC"))))
     assert len(rows) == 1 and rows[0].startswith(r"T\left( t \right) &= \left( 20.0 + 65.0")
+
+
+def test_words_that_fail_leave_the_steps(monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(steps._conditions, "described", broken)
+    rows = _report(_run(MUG, _namespace()))
+    assert r"T\left( t_{0} \right) &= T_{0} \qquad \text{(line 5)}" in rows and len(rows) == 9
 
 
 def test_steps_that_fail_leave_the_solution(monkeypatch):
@@ -420,6 +438,7 @@ def test_an_integral_condition_is_a_row_of_the_differential_equations_steps():
     namespace = _namespace(t_1=Quantity(30, "min"), Q_lost=Quantity(50, "kJ"))
     del namespace["UA"]
     rows = _report(_run(source, namespace))
-    assert any(row.startswith(r"Q_{\mathrm{lost}} &= C_{1} \cdot m \cdot c_{p}") and row.endswith(r"\text{(line 7)}")
-               for row in rows)
+    at = next(i for i, row in enumerate(rows) if row.startswith(r"Q_{\mathrm{lost}} &= C_{1} \cdot m \cdot c_{p}"))
+    assert rows[at - 1].startswith(r"Q_{\mathrm{lost}} &= \int_{ t_{0} }^{ t_{1} }")
+    assert rows[at - 1].endswith(r"\text{(integral condition, which gives }\mathrm{UA}\text{, line 7)}")
     assert isinstance(namespace["T"], calculus.SolvedFunction)

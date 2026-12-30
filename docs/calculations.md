@@ -360,6 +360,7 @@ A marker is a comment that starts with a bracket, `#[...]`. It changes how one l
 | `#[note="..."]` | a footnote to the line ([Footnotes](equations.md#footnotes)) |
 | `#[tex.before="..."]`, `#[tex.after="..."]`, `#[tex.symbolic="..."]` | LaTeX of your own in the equation ([Raw LaTeX](equations.md#raw-latex)) |
 | `#[solve=numeric]` | solve the equations solved with this line that way ([How it solves](solver.md#how-it-solves)) |
+| `#[condition="..."]` | what this line, a condition of a differential equation, says in the solver's steps, in your words ([What a condition says](solver.md#what-a-condition-says)) |
 | `#[expand]` | write out the elements of a line in index notation or vector calculus ([Matrices and vectors](matrices.md)) |
 | `#[plot]`, `#[table]` | on an optimizer's line: plot the search, or list it ([Optimizing a design](optimizer.md)) |
 

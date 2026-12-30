@@ -21,9 +21,10 @@
   \int \frac{ \mathrm{d} T_{c} }{ T_{c} - T_{\infty} } &= - \frac{1}{\tau} \int \,\mathrm{d} t \qquad \text{(moving the constants out of the integral)} \notag \\
   \ln{\left(T_{c} - T_{\infty} \right)} &= - \frac{t}{\tau} + C \qquad \text{(integrating)} \notag \\
   T_{c}\left( t \right) &= C_{1} \cdot e^{- \frac{t}{\tau}} + T_{\infty} \qquad \text{(general solution)} \notag \\
-  C_{1} + T_{\infty} &= T_{i} \qquad \text{(line 5)} \notag \\
-  C_{1} &= T_{i} - T_{\infty} \notag \\
-  T_{c}\left( t \right) &= \left(T_{i} - T_{\infty}\right) \cdot e^{- \frac{t}{\tau}} + T_{\infty} \notag \\
+  T_{c}\left( t_{0} \right) &= T_{i} \qquad \text{(initial condition: known temperature, line 5)} \notag \\
+  C_{1} + T_{\infty} &= T_{i} \qquad \text{(from the general solution)} \notag \\
+  C_{1} &= T_{i} - T_{\infty} \qquad \text{(solving for the constant)} \notag \\
+  T_{c}\left( t \right) &= \left(T_{i} - T_{\infty}\right) \cdot e^{- \frac{t}{\tau}} + T_{\infty} \qquad \text{(putting the constant in)} \notag \\
   T_{c}\left( t \right) &= \left( 22.0 + 66.0 e^{- 0.028571 t} \right)\ \mathrm{{}^{\circ}C}\quad \left( t\ \text{in}\ \mathrm{min} \right)
 \end{align}
 

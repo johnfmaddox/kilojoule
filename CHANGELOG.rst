@@ -244,6 +244,11 @@ makes them with ``--write`` (docs/migrating.md).
   the lines again with their values. It solves systems, differential
   equations and integrals, and shows their steps. ``kj.solve()`` does it
   outside the cell (docs/solver.md).
+- The steps of a differential equation's solution show each condition as
+  it's written, and say what it is: "initial condition: known
+  temperature", "boundary condition at x = L: convection".
+  ``#[condition="insulated face"]`` says it in your own words
+  (docs/solver.md).
 - ``complex=True`` for an unknown, an unknown function or a
   ``kj.Variable``, whose solution is then a complex number, with a
   differential equation's in complex exponentials. ``W.real``,

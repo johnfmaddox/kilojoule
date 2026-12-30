@@ -21,9 +21,10 @@
   \int \frac{ \mathrm{d} T_{c} }{ T_{c} - T_{\mathrm{room}} } &= - \frac{1}{\tau} \int \,\mathrm{d} t \qquad \text{(moving the constants out of the integral)} \\
   \ln{\left(T_{c} - T_{\mathrm{room}} \right)} &= - \frac{t}{\tau} + C \qquad \text{(integrating)} \\
   T_{c}\left( t \right) &= C_{1} \cdot e^{- \frac{t}{\tau}} + T_{\mathrm{room}} \qquad \text{(general solution)} \\
-  C_{1} + T_{\mathrm{room}} &= 88\ \mathrm{{}^{\circ}C} \qquad \text{(line 5)} \\
-  C_{1} &= 88\ \mathrm{{}^{\circ}C} - T_{\mathrm{room}} \\
-  T_{c}\left( t \right) &= \left(88\ \mathrm{{}^{\circ}C} - T_{\mathrm{room}}\right) \cdot e^{- \frac{t}{\tau}} + T_{\mathrm{room}} \\
+  T_{c}\left( 0\ \mathrm{min} \right) &= 88\ \mathrm{{}^{\circ}C} \qquad \text{(initial condition: known temperature, line 5)} \\
+  C_{1} + T_{\mathrm{room}} &= 88\ \mathrm{{}^{\circ}C} \qquad \text{(from the general solution)} \\
+  C_{1} &= 88\ \mathrm{{}^{\circ}C} - T_{\mathrm{room}} \qquad \text{(solving for the constant)} \\
+  T_{c}\left( t \right) &= \left(88\ \mathrm{{}^{\circ}C} - T_{\mathrm{room}}\right) \cdot e^{- \frac{t}{\tau}} + T_{\mathrm{room}} \qquad \text{(putting the constant in)} \\
   T_{c}\left( t \right) &= \left( 22.0 + 66.0 e^{- 0.028571 t} \right)\ \mathrm{{}^{\circ}C}\quad \left( t\ \text{in}\ \mathrm{min} \right)
 \end{align*}
 

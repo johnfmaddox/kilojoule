@@ -9,9 +9,10 @@
         ∫ dT/(T - T_inf) = -UA/(m c_p) ∫ dt         (moving the constants out of the integral)
         ln(T - T_inf) = -UA t/(m c_p) + C            (integrating)
         T(t) = T_inf + C_1 exp(-UA t/(m c_p))        (general solution)
-        T_inf + C_1 exp(-UA t_0/(m c_p)) = T_0       (line 4)
-        C_1 = (T_0 - T_inf) exp(UA t_0/(m c_p))
-        T(t) = T_inf + (T_0 - T_inf) exp(-UA (t - t_0)/(m c_p))
+        T(t_0) = T_0                 (initial condition: known temperature, line 4)
+        T_inf + C_1 exp(-UA t_0/(m c_p)) = T_0       (from the general solution)
+        C_1 = (T_0 - T_inf) exp(UA t_0/(m c_p))      (solving for the constant)
+        T(t) = T_inf + (T_0 - T_inf) exp(-UA (t - t_0)/(m c_p))   (putting the constant in)
 
     The solver itself works with numbers (:mod:`.solver`): an equation's
     residual has the known values in it. So the steps are worked out
@@ -29,6 +30,8 @@ from __future__ import annotations
 import ast
 import contextlib
 import copy
+import itertools
+import logging
 import math
 import numbers
 from dataclasses import dataclass, field
@@ -38,6 +41,7 @@ from typing import Any, TYPE_CHECKING
 from .. import _complex
 from .._uncertainty import _core as _uncertainty
 from . import calculus as _calculus
+from . import conditions as _conditions
 from . import unknowns as _unknowns
 
 if TYPE_CHECKING:
@@ -45,6 +49,8 @@ if TYPE_CHECKING:
     from .calculus import SolvedFunction
     from .solver import Block, Relation
     from .unknowns import Registry
+
+logger = logging.getLogger(__name__)
 
 __all__ = ["Derivation", "Form", "NotWritten", "equation_steps", "expressions_latex", "function_steps", "integral_stages", "integral_steps",
            "latex_rows"]
@@ -64,7 +70,10 @@ class Row:
     chain: tuple = ()
     """more right sides, each equal to the one before"""
     relation: object = None
-    """for a condition, its relation: the note is how the report names it"""
+    """for a condition as it's written, its relation, whose line the note
+    names after :attr:`words`"""
+    words: tuple = ()
+    """what the condition is, in the pieces of :mod:`.conditions`"""
 
 
 @dataclass
@@ -177,6 +186,7 @@ class _Reading:
         self.trials = {}    # what the block's own names are, while it's read
         self.unknowns = {}  # symbol -> name, the block's unknowns that aren't functions
         self.functions = {}  # sympy function -> name
+        self.dimensions = {}  # id(relation) -> the dimensions of its sides
 
     def symbol(self, name, value):
         """The symbol of known `name`, whose value in base units is `value`"""
@@ -332,6 +342,8 @@ class _Reading:
         both, typed = self.typed(ast.Tuple([rel.lhs, rel.rhs], ast.Load()), {**self.namespace, **rel.bindings})
         codes = [compile(ast.Expression(side), "<steps>", "eval") for side in both.elts]
         lhs, rhs = solver.evaluate_codes(codes, {**bindings, **typed}, self.namespace, self.known, trials, rel.vectors)
+        self.dimensions[id(rel)] = next((side.dimensionality for side in (lhs, rhs)
+                                         if hasattr(side, "dimensionality")), None)
         a, b = _sides_in_base(lhs, rhs)
         return _clean(sympy.sympify(a)), _clean(sympy.sympify(b))
 
@@ -816,6 +828,20 @@ def _sample_points(conditions, x, values, unit) -> list:
     return points + between + [points[0] + unit, points[0] + 0.37*unit]
 
 
+def _dimensions(units):
+    """The dimensions of `units`, none for ``None``"""
+    from ..units import ureg
+
+    return ureg.Unit("" if units is None else units).dimensionality
+
+
+def _noted(rows, note) -> list:
+    """`rows` with `note` on the first of them"""
+    if rows:
+        rows[0].note = note
+    return rows
+
+
 def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, known: dict,
                    values: dict[str, Quantity | SolvedFunction], timed: Callable) -> Derivation:
     """The steps of solved `block`, a differential equation (or a system)
@@ -853,6 +879,9 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
     variable_units = getattr(variable, "units", None)
     unit = float(_in_base(Quantity(1, variable_units)).magnitude) if variable_units is not None else 1.0
     can_be_complex = any(solver._is_complex_function(name, registry) for name in group.names)
+    # each function's, and their variable's by None
+    dimensions = {name: _dimensions(getattr(value, "units", None)) for name, value in
+                  [(None, variable), *((name, registry.entries[name].value) for name, _, _ in parts)]}
 
     def value_at(name, point):
         at = point/unit
@@ -923,12 +952,14 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
             `zero` (whose values are 0) written as 0"""
             mine = {call: _clean(form.subs(zero)) for call, form in forms.items()}
             found, shown = [], []
-            for (lhs, rhs), reference in zip(conditions, references):
+            for (lhs, rhs), reference, words in zip(conditions, references, described):
                 a, b = put_in(lhs.subs(zero), mine), put_in(rhs.subs(zero), mine)
                 if any(side.has(sympy.nan, sympy.zoo) for side in (a, b)):
                     return None
                 found.append(a - b)
-                shown.append(Row(_tidy(a, x, can_be_complex), _tidy(b, x, can_be_complex), relation=reference))
+                shown.append(Row(lhs, rhs, relation=reference, words=words))
+                shown.append(Row(_tidy(a, x, can_be_complex), _tidy(b, x, can_be_complex),
+                                 "from the general solution"))
             solutions = sympy.solve(found, wanted, dict=True) if wanted else [{}]
             known_numbers = {s: v for s, v in reading.values.items() if s not in zero}
             points = _sample_points(conditions, x, reading.values, unit)
@@ -970,14 +1001,32 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
                 except (TypeError, ValueError):
                     continue
                 more = list(shown)
-                more += [row for row in (Row(s, _tidy(solution[s], x, can_be_complex)) for s in wanted)
-                         if not any(row.lhs == seen.lhs and row.rhs == seen.rhs for seen in shown)]
+                for these, noun in ((constants, "constant"), (scalars, "unknown")):
+                    worked_out = [row for row in (Row(s, _tidy(solution[s], x, can_be_complex)) for s in these)
+                                  if not any(row.lhs == seen.lhs and row.rhs == seen.rhs for seen in shown)]
+                    other = "other " if len(worked_out) < len(these) else ""  # a condition gave the rest
+                    more += _noted(worked_out, f"solving for the {other}{noun}{'s'*(len(worked_out) > 1)}")
                 if constants or zero:
-                    more += [Row(call, particular[call]) for call in wanted_calls + flat]
-                elif flat:
-                    more += [Row(call, particular[call]) for call in flat]
+                    more += _noted([Row(call, particular[call]) for call in wanted_calls],
+                                   f"putting the constant{'s'*(len(constants) > 1)} in" if constants else "")
+                more += _noted([Row(call, particular[call]) for call in flat],
+                               "putting the solution into its equation" if len(flat) == 1 else
+                               "putting the solution into their equations")
                 return more, particular, numbers
             return None
+
+        try:
+            as_written = [_conditions.Condition(lhs, rhs, reading.dimensions.get(id(rel)), rel.condition)
+                          for (lhs, rhs), rel in zip(conditions, references)]
+            found = {s: _in_base(values[reading.unknowns[s]]).magnitude for s in scalars}
+            described = _conditions.described(
+                as_written, {function: (name, dimensions[name]) for name, function, _ in parts}, x, dimensions[None],
+                set(scalars), {**reading.names, **reading.unknowns}, {**reading.values, **found},
+                [a - b for a, b in equations], len(constants))
+        except Exception:
+            # a fault in the words: the rows are shown without them
+            logger.debug("the conditions couldn't be described", exc_info=True)
+            described = [()]*len(conditions)
 
         # a name that is 0 and only in the conditions (a point, x_0 = 0) is written as 0: the
         # solution then reads as it's written by hand; if that fails, with the name
@@ -1179,6 +1228,10 @@ def _printer(derivation, name_latex, mul_symbol, d):
             return f"\\frac{{ {d} }}{{ {d} {below} }} \\left( {self._print(expr.expr)} \\right)" if order == 1 else (
                 f"\\frac{{ {top} }}{{ {bottom} }} \\left( {self._print(expr.expr)} \\right)")
 
+        def _print_Subs(self, expr):  # kj.at(kj.d(T)/kj.d(x), x=L)
+            points = ",\\ ".join(f"{self._print(a)} = {self._print(b)}" for a, b in zip(expr.variables, expr.point))
+            return f"\\left. {self._printed(None, self._print, expr.expr)} \\right|_{{ {points} }}"
+
         def _print_Integral(self, expr):
             if len(expr.limits) != 1:
                 return super()._print_Integral(expr)
@@ -1262,7 +1315,8 @@ def _is_function(part) -> bool:
 
 
 def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "dot", d: str = "\\mathrm{d}",
-               significant_figures: int = 5, reference: Callable | None = None) -> list:
+               significant_figures: int = 5, reference: Callable | None = None,
+               written: Callable | None = None) -> list:
     """The rows of `derivation` as lines of a LaTeX ``align``
 
     :param name_latex: a name's LaTeX, in its style
@@ -1270,6 +1324,8 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
     :param d: the d of a differential
     :param reference: how a condition's relation is named, ``line 5``;
         its own way if not given
+    :param written: a condition's two sides as the cell shows them, as
+        LaTeX, from its relation, or ``None`` to write them as the steps are
     """
     import sympy
 
@@ -1314,19 +1370,38 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
             factor = f"\\left( {factor} \\right)"
         return f"{sign}{factor} {of}"
 
+    def words(row) -> tuple:
+        """The words of a condition's row, and where it is"""
+        pieces = list(row.words)
+        if row.relation.line is None and row.relation.label is None:
+            return tuple(pieces or ["condition"])  # an equation given to kj.solve as text: it has no line
+        where = reference(row.relation) if reference is not None else row.relation.reference()
+        if where.startswith("("):  # an equation's number, (3)
+            return (*pieces, ", equation " if pieces else "equation ", _conditions.Tex(f"\\text{{{where}}}"))
+        return (*pieces, f", {where}" if pieces else where)
+
+    def note_latex(pieces) -> str:
+        """Words, and math among them, in parentheses"""
+        parts = []
+        for math, run in itertools.groupby(
+                ("(", *pieces, ")"), key=lambda piece: isinstance(piece, _conditions.Tex) or not isinstance(piece, str)):
+            if not math:
+                parts.append(_conditions.text_latex("".join(run)))
+                continue
+            for piece in run:
+                sides = piece if isinstance(piece, tuple) else (piece,)
+                parts.append(piece if isinstance(piece, _conditions.Tex) else " = ".join(text(side) for side in sides))
+        return "".join(parts)
+
     lines = []
     for row in derivation.rows:
-        line = f"  {text(row.lhs, whole=_is_function(row.lhs))} &= {text(row.rhs)}"
-        note = row.note
+        sides = written(row.relation) if written is not None and row.relation is not None else None
+        left, right = sides if sides is not None else (text(row.lhs, whole=_is_function(row.lhs)), text(row.rhs))
+        line = f"  {left} &= {right}"
         if row.relation is not None:
-            if row.relation.line is None and row.relation.label is None:
-                note = "condition"  # an equation given to kj.solve as text: it has no line
-            else:
-                note = reference(row.relation) if reference is not None else row.relation.reference()
-        if note.startswith("("):
-            line += f" \\qquad \\text{{{note}}}"  # an equation's number, (3)
-        elif note:
-            line += f" \\qquad \\text{{({note})}}"
+            line += f" \\qquad {note_latex(words(row))}"
+        elif row.note:
+            line += f" \\qquad \\text{{({row.note})}}"
         lines.append(line)
         lines.extend(f"    &= {text(more)}" for more in row.chain)
     return lines

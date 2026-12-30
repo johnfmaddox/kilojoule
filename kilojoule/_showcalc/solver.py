@@ -193,6 +193,9 @@ class Relation:
     method: str | None = None
     """its line's ``#[solve=…]`` marker: how the equations solved with it
     are solved, rather than the cell's method"""
+    condition: str | None = None
+    """its line's ``#[condition="..."]`` marker: what it says as a condition
+    of a differential equation, in place of the words the steps have for it"""
     details: str | None = None
     """the stages its line, or its cell, asks to show in detail (the
     capitals of ``#[show=Snr]``, as lowercase letters); ``None`` if
@@ -1331,6 +1334,13 @@ def _calls_only(rel, name) -> bool:
     applied = rel.symbols[name][0] if name in rel.symbols else None
     variables = tuple(str(a) for a in applied.args) if applied is not None else None
     return all(called_only(side, name, variables) for side in (rel.lhs, rel.rhs) if side is not None)
+
+
+def is_condition(rel: Relation, registry: Registry) -> bool:
+    """Whether `rel` is a condition of a differential equation: it has
+    values of an unknown function at points, and no function itself"""
+    functions = [name for name in rel.variables if is_function_variable(name, registry)]
+    return bool(functions) and all(_calls_only(rel, name) for name in functions)
 
 
 def called_only(tree: ast.AST, name: str, variable: str | tuple[str, ...] | None = None) -> bool:

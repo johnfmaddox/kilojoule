@@ -244,11 +244,13 @@ A differential equation solved symbolically is reported with the steps of its so
 >
 > $T(t) = C_1\thinspace e^{-\frac{UA\thinspace t}{m\thinspace c_p}} + T_\infty$ (general solution)
 >
-> $C_1 + T_\infty = T_0$ (line 5)
+> $T(t_0) = T_0$ (initial condition: known temperature, line 5)
 >
-> $C_1 = T_0 - T_\infty$
+> $C_1 + T_\infty = T_0$ (from the general solution)
 >
-> $T(t) = \left(T_0 - T_\infty\right) e^{-\frac{UA\thinspace t}{m\thinspace c_p}} + T_\infty$
+> $C_1 = T_0 - T_\infty$ (solving for the constant)
+>
+> $T(t) = \left(T_0 - T_\infty\right) e^{-\frac{UA\thinspace t}{m\thinspace c_p}} + T_\infty$ (putting the constant in)
 >
 > $T(t) = \left( 20.0 + 65.0\thinspace e^{-0.049214\thinspace t} \right)\ \mathrm{°C} \quad (t \text{ in min})$
 
@@ -256,17 +258,17 @@ The rows are, in order:
 
 - **How the equation is solved**, where it's one of three kinds. An equation with the function only inside derivatives, such as `k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0` or `kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)`, is integrated as it stands: each integration has a row with the integral, its constants in front, and a row with what it comes to and a new constant. A first-order equation whose variables separate is shown separated, then with the constants in front of the integrals, then integrated. A second-order equation with constant coefficients (a fin) gets its characteristic equation and its roots. Any other equation starts at its general solution.
 - **The general solution**, with the constants $C_1$, $C_2$.
-- **Each condition** with the general solution put in, named by its line or its `eq:` number.
-- **The constants**, and any unknown the conditions give with them. A constant its condition gives outright ($C_1 = 0$) isn't written twice.
+- **Each condition**, as it's written, with a few words on [what it says](#what-a-condition-says) and its line or its `eq:` number. The row after it has the general solution put in.
+- **The constants**, and any unknown the conditions give with them. A constant its condition gives outright ($C_1 = 0$) isn't written twice, and the row that solves for the rest says "the other constant".
 - **The solution** with the constants put in. An unknown found with the constants, such as `UA` from a second condition, keeps its name here, and its own row gives its expression.
 - **The closed form with the numbers**, as before, in the units the function is shown in.
 
 How to read them:
 
 - Each name stands for its value in base SI units, so no conversion factor appears and a row holds in any consistent set of units. A temperature given in °C stands for its absolute temperature.
-- A point that is 0, such as `t_0` above, is written as 0 once it's put into a condition. A point that isn't 0 keeps its name: with `t_0` at 5 min the solution has $e^{-UA\thinspace (t - t_0)/(m\thinspace c_p)}$.
+- A point that is 0, such as `t_0` above, is written as 0 once the general solution is put into its condition. A point that isn't 0 keeps its name: with `t_0` at 5 min the solution has $e^{-UA\thinspace (t - t_0)/(m\thinspace c_p)}$.
 - The names are in the styles they have elsewhere in the cell.
-- A system gets each function's general solution, the conditions, the constants and each function's solution, with no rows on how the system is solved. A function with no derivative (`q = UA*(T - T_inf)`) is written out in the differential equation first, in a row marked "substituting", and its own solution follows T's.
+- A system gets each function's general solution, the conditions, the constants and each function's solution, with no rows on how the system is solved. A function with no derivative (`q = UA*(T - T_inf)`) is written out in the differential equation first, in a row marked "substituting", and its own solution follows T's ("putting the solution into its equation").
 
 A value typed into an equation has no name, so the steps show it with its units: `T(Quantity(0, "min")) == Quantity(88, "degC")` gives $C_1 = 88\ \mathrm{{}^{\circ}C} - T_\infty$.
 
@@ -282,6 +284,41 @@ T(t_0) == T_0
 
 - On one line, as above, it leaves out the steps of the equations solved with that line.
 - `%%kilojoule --show sNr` leaves them out for a cell, and `kj.setup(..., display={"show": "sNr"})` for a notebook. A line's `#[show=S]` then puts its own back.
+
+### What a condition says
+
+The words beside a condition say what kind it is, where it holds, and what it sets there:
+
+| Condition | Words |
+| --- | --- |
+| `T(t_0) == T_0` | initial condition: known temperature |
+| `kj.at(kj.d(y)/kj.d(t), t=t_0) == 0` | initial condition: zero velocity |
+| `T(L) == T_L` | boundary condition at $x = L$: known temperature |
+| `kj.at(kj.d(T)/kj.d(x), x=x_0) == 0` | boundary condition at $x = x_0$: zero gradient |
+| `-k*kj.at(kj.d(T)/kj.d(x), x=x_0) == q_w` | boundary condition at $x = x_0$: known heat flux |
+| `-k*kj.at(kj.d(T)/kj.d(x), x=L) == h*(T(L) - T_inf)` | boundary condition at $x = L$: convection |
+| the same with a heat flux added, `… - q_solar` | boundary condition at $x = L$: surface energy balance |
+| `u(H) == U` | boundary condition at $y = H$: known velocity |
+| `T(t_1) == T_1`, with `UA` unknown | condition at $t = t_1$: known temperature, which gives $UA$ |
+| `Q == kj.Integral(q, (t, t_0, t_1))` | integral condition |
+
+They come from the units and the form of the equation:
+
+- A function of time has initial conditions, those at its first point, and a function of a length has boundary conditions. For a variable with no units, conditions at two or more points are boundary conditions. Anything else is a "condition at" its point.
+- A value or a derivative is named by its units, where they say what it is. Where units have more than one meaning, the function's name decides: in Pa, `p` is a pressure and `tau` a shear stress. Otherwise it's a "known value", a "known gradient" or a "known rate of change".
+- A flux that goes as the difference in temperature is "convection" for a coefficient named `h`, such as `h` or `h_inf`, and "radiation" for `h_rad`. With any other name it's a "surface energy balance", because conduction through another layer, `(T(L) - T_2)/R`, has the same form.
+- A form that isn't in the table, such as a slip velocity, only says where the condition is.
+
+The units can't tell an insulated face from a plane of symmetry, or a wall from a free surface. Say it yourself with a marker, and your words go in place of these:
+
+```python
+%%kilojoule --solve
+k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0
+kj.at(kj.d(T)/kj.d(x), x=x_0) == 0                    #[condition="symmetry about the midplane"]
+-k*kj.at(kj.d(T)/kj.d(x), x=L) == h*(T(L) - T_inf)    #[condition="cooled by air at $T_\infty$"]
+```
+
+The line for the first is then $\left.\dfrac{\mathrm{d}T}{\mathrm{d}x}\right|_ {x=x_0} = 0$ (symmetry about the midplane, line 3). The words are plain text, with math between dollar signs. They're shown in the steps only, so a report without the steps doesn't have them. Neither does a numerical solution, which has no steps: every partial differential equation is solved that way.
 
 ### Systems
 

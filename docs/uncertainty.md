@@ -1036,9 +1036,10 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 >   \int \frac{ \mathrm{d} T_{\mathrm{block}} }{ T_{\mathrm{block}} - T_{\infty} } &= - \frac{\mathrm{UA}}{M \cdot c_{p}} \int \thinspace\mathrm{d} t \qquad \text{(moving the constants out of the integral)} \\
 >   \ln{\left(T_{\mathrm{block}} - T_{\infty} \right)} &= - \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}} + C \qquad \text{(integrating)} \\
 >   T_{\mathrm{block}}\left( t \right) &= C_{1} \cdot e^{- \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}}} + T_{\infty} \qquad \text{(general solution)} \\
->   C_{1} + T_{\infty} &= T_{i} \qquad \text{(line 9)} \\
->   C_{1} &= T_{i} - T_{\infty} \\
->   T_{\mathrm{block}}\left( t \right) &= \left(T_{i} - T_{\infty}\right) \cdot e^{- \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}}} + T_{\infty} \\
+>   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= T_{i} \qquad \text{(initial condition: known temperature, line 9)} \\
+>   C_{1} + T_{\infty} &= T_{i} \qquad \text{(from the general solution)} \\
+>   C_{1} &= T_{i} - T_{\infty} \qquad \text{(solving for the constant)} \\
+>   T_{\mathrm{block}}\left( t \right) &= \left(T_{i} - T_{\infty}\right) \cdot e^{- \frac{\mathrm{UA} \cdot t}{M \cdot c_{p}}} + T_{\infty} \qquad \text{(putting the constant in)} \\
 >   T_{\mathrm{block}}\left( t \right) &= \left( 20.0 + 70.0 e^{- 0.33333 t} \right)\ \mathrm{{}^{\circ}C}\quad \left( t\ \text{in}\ \mathrm{min} \right)
 > \end{aligned}
 > $$

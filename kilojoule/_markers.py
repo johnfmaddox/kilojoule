@@ -149,6 +149,8 @@ _TEX_RE = re.compile(r"^tex\.(?P<key>[A-Za-z]+)=$", re.I)
 TEX_KEYS = ("before", "after", "symbolic")
 # note="Losses to the room are neglected.": a footnote to what the line shows, Markdown in quotes
 _NOTE_START_RE = re.compile(r"^note=", re.I)
+# condition="insulated face": what a differential equation's condition says, in the steps of its solution
+_CONDITION_START_RE = re.compile(r"^condition=", re.I)
 _QUOTES = "\"'"
 
 
@@ -169,6 +171,7 @@ def _is_option(token):
         or _LABEL_START_RE.match(low) is not None
         or _TEX_START_RE.match(low) is not None
         or _NOTE_START_RE.match(low) is not None
+        or _CONDITION_START_RE.match(low) is not None
     )
 
 
@@ -336,6 +339,9 @@ class Marker:
         written
     :ivar note: ``note="…"``: a footnote to what the line shows, as
         Markdown, or ``None``
+    :ivar condition: ``condition="…"``: what a condition of a
+        differential equation says, for the steps of its solution, or
+        ``None``
     :ivar student: ``student``: kept in the student version
         (:mod:`kilojoule.assignments`)
     :ivar locked: ``locked``, with ``student``: kept and read-only there
@@ -388,6 +394,7 @@ class Marker:
     solve: Optional[str] = None
     tex: dict = field(default_factory=dict)
     note: Optional[str] = None
+    condition: Optional[str] = None
     student: bool = False
     locked: bool = False
     find: bool = False
@@ -411,6 +418,7 @@ class Marker:
             or self.uncertainty_level is not None
             or self.correlations is not None or self.check_uncertainty is not None or self.digit_style is not None
             or self.label is not None or bool(self.tex) or self.note is not None
+            or self.condition is not None
         )
 
 
@@ -740,6 +748,8 @@ def _parse(text):
             )
         if _NOTE_START_RE.match(tok):
             return None, f"`{tok}` needs its text in quotes, as in `note=\"Losses are neglected.\"`"
+        if _CONDITION_START_RE.match(tok):
+            return None, f"`{tok}` needs its words in quotes, as in `condition=\"insulated face\"`"
         show = _SHOW_RE.match(tok)
         if show:
             if marker.show is not None:
@@ -933,20 +943,21 @@ def parse_space(text: str) -> Optional[Fraction]:
 
 
 def _quoted_option(marker, name, value):
-    """Set ``tex.key="value"`` or ``note="value"`` on `marker`; why it can't
-    be, or ``None``"""
+    """Set ``tex.key="value"``, ``note="value"`` or ``condition="value"`` on
+    `marker`; why it can't be, or ``None``"""
     quote = "'" if '"' in value else '"'
     written = f"{name}{quote}{value}{quote}"
-    if name.lower() == "note=":
-        if marker.note is not None:
-            return f"`{written}` repeats `note=`, which can appear once"
+    if name.lower() in ("note=", "condition="):
+        option = name.lower()[:-1]
+        if getattr(marker, option) is not None:
+            return f"`{written}` repeats `{option}=`, which can appear once"
         if not value.strip():
             return f"`{written}` has no text in its quotes"
-        marker.note = value.strip()
+        setattr(marker, option, value.strip())
         return None
     match = _TEX_RE.match(name)
     if match is None:
-        return f"`{written}`: only `note=` and the `tex.` options take a value in quotes"
+        return f"`{written}`: only `note=`, `condition=` and the `tex.` options take a value in quotes"
     key = match.group("key").lower()
     if key not in TEX_KEYS:
         return f"`{written}` isn't a marker option: the `tex.` options are " + ", ".join(
@@ -1595,7 +1606,7 @@ class DisplayOptions:
     """How a ``%%kilojoule`` statement is displayed, from its markers'
     options (``#[hide]``, ``#[box]``, ``#[emph]``, ``#[show=sr]``,
     ``#[passes=8]``, ``#[solve=numeric]``, ``#[eq:first-law]``, ``#[note="…"]``,
-    ``#[tex.after="…"]``, and on an optimizer's call ``#[plot]`` and ``#[table]``)"""
+    ``#[condition="…"]``, ``#[tex.after="…"]``, and on an optimizer's call ``#[plot]`` and ``#[table]``)"""
 
     hide: bool = False
     box: bool = False
@@ -1645,6 +1656,9 @@ class DisplayOptions:
     """a footnote to what the statement shows (:mod:`kilojoule._showcalc.notes`)"""
     note_row: Optional[int] = None
     """the row of the marker that gave the note"""
+    condition: Optional[str] = None
+    """what the statement's equation, a condition of a differential
+    equation, says, for the steps of its solution"""
     find: bool = False
     """``find``: the statement calculates one of its part's answers"""
     script: bool = False
@@ -1833,6 +1847,14 @@ def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
             if current.note is not None and current.note != marker.note:
                 problems.append((row, "`note=` replaces the one from an earlier marker"))
             current.note, current.note_row = marker.note, row
+        if marker.condition is not None:
+            if not isinstance(key, int):
+                problems.append((row, "`condition=` marks a statement whose equation is a condition of a "
+                                      "differential equation, not a `#=` line or a loop in a body"))
+            else:
+                if current.condition is not None and current.condition != marker.condition:
+                    problems.append((row, "`condition=` replaces the one from an earlier marker"))
+                current.condition = marker.condition
         for key_, value in marker.tex.items():
             if current.tex.get(key_, value) != value:
                 problems.append((row, f"`tex.{key_}=` replaces the one from an earlier marker"))
