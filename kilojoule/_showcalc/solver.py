@@ -2566,6 +2566,14 @@ def sourced(name: str | Cell | Indexed, registry: Registry, namespace: dict[str,
     return name in registry.given and current(name, namespace) is not _MISSING
 
 
+def found(name: str | Cell | Indexed, registry: Registry, namespace: dict[str, Any]) -> bool:
+    """Whether variable `name` isn't an unknown any more: it has the value
+    the solver or an assignment gave it, or one a later line gave it since
+    (``T_s = T_s.to('degC')``)"""
+    now = current(name, namespace)
+    return sourced(name, registry, namespace) or now is not _MISSING and not _unknowns.contains_unknown(now)
+
+
 def clear(name: str | Cell | Indexed, namespace: dict[str, Any]) -> None:
     """Take solved variable `name`'s value away"""
     if isinstance(name, _unknowns.Cell):

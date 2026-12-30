@@ -540,7 +540,8 @@ class Calculations:
         try:
             if self.lenient is not None:
                 left = self.lenient.summary()
-                self._add_markdown(self._without_marks(left) if self._in_report else left)
+                names = [name for redraw in self._redraws.values() for name in self._names(redraw)]
+                self._add_markdown(self._without_marks(left, names) if self._in_report else left)
             self._add_markdown(self._drawn_note())
             if self._cleared:
                 self._add_markdown(self._cleared_note())
@@ -767,18 +768,22 @@ class Calculations:
         for redraw in self._redraws.values():
             if redraw.done or redraw.closed:
                 continue
-            text = self._without_marks(redraw.first)
+            text = self._without_marks(redraw.first, self._names(redraw))
             if text != redraw.markdown:
                 redraw.markdown, changed = text, True
         return changed
 
-    def _without_marks(self, text) -> str:
+    def _without_marks(self, text, names) -> str:
         """`text` with the unknowns that have been solved in the style of a
-        value found, not of an unknown"""
+        value found, not of an unknown
+
+        :param names: the names in it that were unknowns. A solved value that
+            a later line converted or replaced is in neither registry
+        """
         registry = _unknowns.registry(self.namespace)
         found = {}
-        for name in (*registry.solved, *registry.given):
-            if _solver.sourced(name, registry, self.namespace):
+        for name in dict.fromkeys((*registry.solved, *registry.given, *names)):
+            if _solver.found(name, registry, self.namespace):
                 role = _unknowns.known_role(self.namespace, _solver.current(name, self.namespace))
                 found["".join(_solver.name_latex(name).split())] = role
 
@@ -895,7 +900,7 @@ class Calculations:
         """
         changed = False
         for redraw in self._redraws.values():
-            if redraw.done and not redraw.closed and not self._ready(redraw):
+            if redraw.done and not redraw.closed and not self._ready(redraw) and not self._all_found(redraw):
                 redraw.done, redraw.markdown, redraw.by, redraw.drawn = False, redraw.first, None, {}
                 redraw.solved = ""
                 if redraw.index in self._captured:
@@ -914,13 +919,23 @@ class Calculations:
         registry = _unknowns.registry(self.namespace)
         if set(self.lenient.missing(_reads(redraw.node))) - set(redraw.reads) - set(redraw.unknowns):
             return False
-        names = list(redraw.unknowns) + [name for name, _ in self._targets(redraw.node)]
-        return all(_solver.sourced(name, registry, self.namespace) for name in names)
+        return all(_solver.sourced(name, registry, self.namespace) for name in self._names(redraw))
+
+    def _all_found(self, redraw) -> bool:
+        """Whether none of line `redraw`'s names is an unknown now, though a
+        later line may have given one another value than the solver's. The
+        line stays as it was drawn, with the values it was solved with"""
+        registry = _unknowns.registry(self.namespace)
+        return all(_solver.found(name, registry, self.namespace) for name in self._names(redraw))
+
+    def _names(self, redraw) -> list:
+        """The unknowns line `redraw` read, and the names and table entries
+        it assigns"""
+        return list(redraw.unknowns) + [name for name, _ in self._targets(redraw.node)]
 
     def _values(self, redraw) -> dict:
         """The values line `redraw`'s unknowns and targets have now"""
-        names = list(redraw.unknowns) + [name for name, _ in self._targets(redraw.node)]
-        return {name: _solver.current(name, self.namespace) for name in names}
+        return {name: _solver.current(name, self.namespace) for name in self._names(redraw)}
 
     def _stale(self, redraw) -> bool:
         """Whether line `redraw` was drawn again with values the solver

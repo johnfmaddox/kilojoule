@@ -902,6 +902,23 @@ def test_in_the_report_cleared_values_put_an_earlier_lines_marks_back(shown):
     assert marked in first and UNKNOWN + "T_{2}}}}" in restored
 
 
+@pytest.mark.parametrize("where", ["in report", "in place"])
+def test_a_solved_value_given_again_later_keeps_an_earlier_line_solved(shown, where):
+    params["solver.solved_lines"] = where
+    namespace = _heating(Unknown=Unknown)
+    source = "T_2 = Unknown('K')\nq = Quantity(50, 'kJ/kg')\nq == c_p*(T_2 - T_1)\n"
+    solved = _calc(source, namespace)
+    before = solved.cell_output
+    # drawn in place, only the line that declares it has its mark
+    assert before.count(UNKNOWN) == (1 if where == "in place" else 0)
+    # a later cell shows the value in other units, and another gives it a new one: it's still not an unknown
+    _calc("T_2 = T_2.to('degC')\n", namespace)
+    _calc("T_2 = Quantity(350, 'K')\n", namespace)
+    assert solved.cell_output == before and not _updates(shown, solved)
+    # declared again, it is one, in the new cell; the earlier cell's equation was solved, and stays so
+    assert UNKNOWN in _calc("T_2 = Unknown('K')\n", namespace).cell_output
+
+
 def test_in_the_report_a_rubric_item_still_gets_the_solved_line():
     from kilojoule.rubric import _markers
 
