@@ -179,3 +179,18 @@ def test_its_own_warning_isnt_needed():
     with params.context(display={"uncertainty": "result"}), warnings.catch_warnings():
         warnings.simplefilter("error", _core.UncertaintyWarning)
         _run(source, uncertainty="monte-carlo")
+
+
+# ------------------------------------------------------------------ formulas
+
+
+def test_a_symbol_a_formula_is_searched_for():
+    moody = kj.formulas.moody_friction_factor
+    given = {"Re_D": _pm(2.0e4, 3000.0), "epsilon": Quantity(0.05, "mm", uncertainty=0.02), "D": Quantity(50, "mm")}
+    with params.context(uncertainty={"monte_carlo": True, "trials": 400, "correlations": "off"}):
+        f = moody(**given)
+        # the same as one at a time
+        for i in (0, 57, 399):
+            alone = moody(**{name: _core.without(value.trials[i]) if value.trials.ndim else value
+                             for name, value in given.items()})
+            assert float(f.trials[i].magnitude) == pytest.approx(float(alone.magnitude), rel=1e-8)

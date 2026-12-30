@@ -51,6 +51,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+#: this many trials of an uncertainty or more are solved for together, not one at a time
+_TOGETHER = 50
+
 #: the formula file format this version reads
 SCHEMA = 1
 
@@ -1597,6 +1600,11 @@ class Formula:
             raise
         except (TypeError, ValueError):
             pass  # cases differ between elements, or it's solved for numerically
+        if _uncertainty.perturbing() and shape[0] >= _TOGETHER:
+            try:
+                return self._evaluate_near(target, bounds, given, shape)
+            except Exception as error:
+                logger.debug("%s: the trials are solved one at a time: %s", self.id, error)
         return self._evaluate_each(target, bounds, given, shape)
 
     def function(self, target: str, of: str, variable: Any = None, /, **given: Any) -> Any:
@@ -1843,6 +1851,60 @@ class Formula:
         except ValueError:
             shown = ", ".join(f"{n} {s}" for n, s in shapes.items())
             raise ValueError(f"{self.name}: arrays of shapes that don't broadcast together: {shown}") from None
+
+    def _evaluate_near(self, target, bounds, given, shape):
+        """:meth:`evaluate` for many values close to each other, the
+        trials of an uncertainty, of a symbol found numerically: solved for
+        once, at their middle, and from there for all of them together by
+        Newton's method. One that doesn't get there, or is in another case,
+        is solved for on its own."""
+        names = [name for name, value in given.items() if name in self.symbols and not isinstance(value, (str, bool))
+                 and np.ndim(getattr(value, "magnitude", value)) > 0]
+        if len(shape) > 1:  # an array's elements, each with its own trials
+            found = np.empty(shape)
+            units = self.symbols[target].units
+            for index in np.ndindex(shape[1:]):
+                one = dict(given)
+                for name in names:
+                    value = given[name]
+                    trials = np.broadcast_to(getattr(value, "magnitude", value), shape)[(slice(None), *index)]
+                    one[name] = _quantity(trials, value.units) if _is_quantity(value) else trials
+                found[(slice(None), *index)] = self._evaluated(target, bounds, one).to(units).magnitude
+            return _quantity(found, units)
+
+        def some(pick):
+            return {name: pick(value) if name in names else value for name, value in given.items()}
+
+        def middle(value):
+            if not _is_quantity(value):
+                return float(np.median(value))
+            return _quantity(float(np.median(value.magnitude)), value.units)
+
+        around = some(middle)
+        start = self._evaluate(target, bounds, around, warn=False)
+        units = self.symbols[target].units
+        there, options = self._split(around, target)
+        case, = [c for c in self._candidates(there, options) if c is None or c.condition is None
+                 or c.condition.holds(self._condition_magnitudes({**there, target: start})) is not False]
+        values, _ = self._split(given, target)
+
+        def off(x):
+            trial = {**values, target: _quantity(x[:, 0], units)}
+            difference = _quantity(self._side(0, trial, case)) - _quantity(self._side(1, trial, case))
+            return np.broadcast_to(difference.to_base_units().magnitude, shape)[:, None]
+
+        size = np.array([abs(start.magnitude) or 1.0])
+        found = _uncertainty._monte_carlo.solved(off, np.full((shape[0], 1), start.magnitude), size)[:, 0]
+        magnitudes = self._condition_magnitudes({**values, target: _quantity(found, units)})
+        for i in range(shape[0]):
+            its = {name: m[i] if np.ndim(m) else m for name, m in magnitudes.items()}
+            if np.isfinite(found[i]) and (case is None or case.condition is None or case.condition.holds(its) is not False):
+                continue
+            try:
+                found[i] = self._evaluate(target, bounds, some(lambda value: value[i]), warn=False).magnitude
+            except (TypeError, ValueError):
+                found[i] = np.nan
+        return _quantity(found, units)
 
     def _evaluate_each(self, target, bounds, given, shape):
         """:meth:`evaluate` for each element of `given`'s arrays, which
