@@ -86,9 +86,9 @@ _every_bend = contextvars.ContextVar("kilojoule_every_bend", default=False)
 _MAX_PAIRS = 60
 
 _untracked = contextvars.ContextVar("kilojoule_untracked", default=False)
-#: what a cell or a line says of following uncertainties, over the settings: ``(track, slow)``,
-#: each ``None`` where it says nothing
-_asked = contextvars.ContextVar("kilojoule_uncertainty_asked", default=(None, None))
+#: what a cell or a line says of following uncertainties, over the settings: ``(track, slow,
+#: monte_carlo)``, each ``None`` where it says nothing
+_asked = contextvars.ContextVar("kilojoule_uncertainty_asked", default=(None, None, None))
 _correlations = contextvars.ContextVar("kilojoule_correlations", default=None)
 _checked = contextvars.ContextVar("kilojoule_uncertainty_checked", default=None)
 _perturbing = contextvars.ContextVar("kilojoule_perturbing", default=False)
@@ -117,19 +117,28 @@ def slow() -> bool:
     return _package.slow if asked is None else asked
 
 
+def drawing() -> bool:
+    """Whether uncertainties are found by drawing the causes at random
+    now (:mod:`._monte_carlo`), beside the first-order changes"""
+    asked = _asked.get()[2]
+    return (_package.monte_carlo if asked is None else asked) and tracking()
+
+
 @contextlib.contextmanager
 def following(level: str | None) -> Iterator[None]:
     """Follow uncertainties inside a ``with`` as a cell's ``--uncertainty``
     or a line's ``#[uncertainty=...]`` says, whatever the settings
 
     :param level: ``"on"`` (all of them), ``"quick"`` (all but the slow
-        ones), ``"off"`` (none: what's calculated is exact), or ``None``
-        to leave things as they are
+        ones), ``"off"`` (none: what's calculated is exact),
+        ``"monte-carlo"`` or ``"first-order"`` (all of them, found that
+        way), or ``None`` to leave things as they are
     """
     if level is None:
         yield
         return
-    token = _asked.set({"on": (True, True), "quick": (True, False), "off": (False, None)}[level])
+    token = _asked.set({"on": (True, True, None), "quick": (True, False, None), "off": (False, None, None),
+                        "monte-carlo": (True, True, True), "first-order": (True, True, False)}[level])
     try:
         yield
     finally:
@@ -166,7 +175,7 @@ def checking() -> bool:
     """Whether how good a first-order uncertainty is is followed now, for
     a warning where it's poor (``uncertainty.check``)"""
     asked = _checked.get()
-    return (_package.check if asked is None else asked) != "off"
+    return (_package.check if asked is None else asked) != "off" and not drawing()
 
 
 @contextlib.contextmanager
@@ -344,25 +353,35 @@ class Spread:
         :data:`UNKNOWN` where it isn't known
     :param told: whether the notebook has been told that this
         uncertainty, or one it comes from, is in doubt
+    :param draws: how far the value is from the one shown in each trial,
+        an array with the trials first, where the uncertainty was found by
+        drawing the causes (:mod:`._monte_carlo`)
     """
 
-    __slots__ = ("shared", "own", "bend", "told")
+    __slots__ = ("shared", "own", "bend", "told", "draws")
 
-    def __init__(self, shared: dict[Cause, Any], own: tuple = (), bend: Any = 0.0, told: bool = False) -> None:
+    def __init__(self, shared: dict[Cause, Any], own: tuple = (), bend: Any = 0.0, told: bool = False,
+                 draws: np.ndarray | None = None) -> None:
         self.shared = shared
         self.own = own
         self.bend = bend
         self.told = told
+        self.draws = draws
 
     def __reduce__(self):
-        return Spread, (self.shared, self.own, self.bend, self.told)
+        return Spread, (self.shared, self.own, self.bend, self.told, self.draws)
 
     def __bool__(self) -> bool:
-        return bool(self.shared) or bool(self.own)
+        return bool(self.shared) or bool(self.own) or self.draws is not None
 
     def size(self) -> Any:
-        """The uncertainty: the root of the sum of the squares of its
-        parts, a number or an array"""
+        """The uncertainty, a number or an array: of its draws, if it has
+        them, or else to first order"""
+        return self.first_order() if self.draws is None else _monte_carlo.size(self.draws)
+
+    def first_order(self) -> Any:
+        """The root of the sum of the squares of its parts, a number or an
+        array"""
         if not self.own:
             values = list(self.shared.values())
             if all(isinstance(v, float) for v in values):
@@ -383,7 +402,16 @@ class Spread:
         for cause, change in self.shared.items():
             shared[cause.kind != kind][cause] = change
         own = tuple(tuple(e for e in self.own if (e[0].kind != kind) == rest) for rest in (False, True))
-        return tuple(Spread(changes, each).size() if changes or each else 0.0 for changes, each in zip(shared, own))
+        parts = tuple(Spread(changes, each).size() if changes or each else 0.0 for changes, each in zip(shared, own))
+        if self.draws is None:
+            return parts
+        # the whole is the draws', in the proportion the two have to first order
+        whole, first = self.size(), np.asarray(self.first_order())
+        if not np.any(parts[0]):
+            return 0.0, whole
+        with np.errstate(all="ignore"):
+            factor = np.where(first > 0, whole/np.where(first > 0, first, 1.0), 0.0)
+        return tuple(_plain(part*factor) for part in parts)
 
     def scaled(self, factor: Any) -> Spread | None:
         """The spread of `factor` times the value"""
@@ -403,7 +431,8 @@ class Spread:
                     _add(shared, cause.element(int(where)), float(part))
             else:
                 own.append((cause, where, part))
-        return _spread(shared, own, _plain(np.broadcast_to(self.bend, shape)[key]), self.told)
+        return _spread(shared, own, _plain(np.broadcast_to(self.bend, shape)[key]), self.told,
+                       None if self.draws is None else self.draws[(slice(None), *_as_tuple(key))])
 
     def rearranged(self, function: Callable, shape: tuple) -> Spread | None:
         """The spread of an array of `shape` after `function`, which only
@@ -413,7 +442,8 @@ class Spread:
             _put(shared, cause, _plain(function(np.broadcast_to(change, shape))))
         own = tuple((cause, function(index), function(change)) for cause, index, change in self.own)
         bend = _plain(function(np.broadcast_to(self.bend, shape))) if np.any(self.bend) else 0.0
-        return _spread(shared, own, bend, self.told)
+        draws = None if self.draws is None else np.stack([function(trial) for trial in self.draws])
+        return _spread(shared, own, bend, self.told, draws)
 
     def causes(self) -> dict[Cause, Any]:
         """Each cause and its part of the uncertainty (without the sign)"""
@@ -421,6 +451,10 @@ class Spread:
         for cause, _, change in self.own:
             parts[cause] = np.sqrt(np.square(parts.get(cause, 0.0)) + np.square(change))
         return parts
+
+
+def _as_tuple(key):
+    return key if isinstance(key, tuple) else (key,)
 
 
 def _plain(value):
@@ -460,12 +494,14 @@ def settled(change: Any, size: Any, part: float = _ROUNDING) -> Any:
     return _plain(np.where(np.abs(change) <= part * np.asarray(size), 0.0, change))
 
 
-def _spread(shared, own, bend=0.0, told=False):
+def _spread(shared, own, bend=0.0, told=False, draws=None):
     """A :class:`Spread`, or ``None`` for an exact value. One that changes
     with none of its causes to first order and has a bend, as at the top
     of a curve, isn't exact."""
     own = tuple(entry for entry in own if np.any(entry[2]))
-    return Spread(shared, own, bend, told) if shared or own or np.any(np.nan_to_num(bend)) else None
+    if not (shared or own or np.any(np.nan_to_num(bend)) or draws is not None and np.any(draws)):
+        return None
+    return Spread(shared, own, bend, told, draws)
 
 
 def _is_bent(bend):
@@ -505,7 +541,8 @@ def covariance(first: Spread | None, second: Spread | None) -> Any:
     return total
 
 
-def combined(parts: list[tuple[Any, Spread]], shape: tuple | None = None, bends: tuple = ()) -> Spread | None:
+def combined(parts: list[tuple[Any, Spread]], shape: tuple | None = None, bends: tuple = (),
+             draws: Callable | None = None) -> Spread | None:
     """The spread of a sum of values, each times a factor
 
     :param parts: ``(factor, spread)`` pairs
@@ -513,6 +550,8 @@ def combined(parts: list[tuple[Any, Spread]], shape: tuple | None = None, bends:
         operand with elements of their own
     :param bends: what a function that isn't a sum adds to the result's
         bend, beside its slopes (the factors) times its operands' bends
+    :param draws: a function for the result's draws, where it isn't a sum
+        (:func:`._monte_carlo.operated`)
     """
     shared = {}
     own = []
@@ -539,7 +578,9 @@ def combined(parts: list[tuple[Any, Spread]], shape: tuple | None = None, bends:
     bend = _total(bends) if bends else 0.0
     if _is_bent(bend):
         bend = _uncancelled(bend, Spread(shared, tuple(own)).size(), parts)
-    return _spread(shared, own, bend, told)
+    if not drawing():
+        return _spread(shared, own, bend, told)
+    return _spread(shared, own, bend, told, _monte_carlo.summed(parts, shape or ()) if draws is None else draws())
 
 
 @contextlib.contextmanager
@@ -620,7 +661,14 @@ def multilinear(operation: Callable, values: list) -> Spread | None:
                 for cause in spread.shared.keys() & other.shared.keys() if other is not None else ():
                     bends.append(with_changes({k: spread.shared[cause], m: other.shared[cause]})[0])
     told = any(spread is not None and spread.told for spread in spreads)
-    return _spread(shared, (), _total(bends) if bends else 0.0, told)
+    draws = None
+    if drawing() and any(spread is not None for spread in spreads):
+        changes = [_monte_carlo.draws_of(spread, np.shape(number)) for number, spread in zip(numbers, spreads)]
+        with np.errstate(all="ignore"):
+            draws = np.stack([operation(*(number if spread is None else number + change[i] for number, spread, change
+                                          in zip(numbers, spreads, changes))) for i in range(_package.trials)])
+            draws = draws - np.asarray(operation(*numbers), dtype=float)
+    return _spread(shared, (), _total(bends) if bends else 0.0, told, draws)
 
 
 def single(cause: Cause, change: Any) -> Spread | None:
@@ -652,7 +700,11 @@ def gathered(spreads: list[Spread | None], shape: tuple) -> Spread | None:
     bend, told = 0.0, any(spread is not None and spread.told for spread in spreads)
     if any(spread is not None and np.any(spread.bend) for spread in spreads):
         bend = np.array([0.0 if spread is None else float(spread.bend) for spread in spreads]).reshape(shape)
-    if not uses and not np.any(bend):
+    draws = None
+    if drawing() and any(spread is not None for spread in spreads):
+        draws = np.stack([np.broadcast_to(_monte_carlo.draws_of(spread, ()), (_package.trials,)) for spread in spreads],
+                         axis=1).reshape(_package.trials, *shape)
+    if not uses and not np.any(bend) and draws is None:
         return None
     alone = [cause for cause, places in uses.items() if len(places) == 1]
     own = ()
@@ -670,7 +722,7 @@ def gathered(spreads: list[Spread | None], shape: tuple) -> Spread | None:
         for i, change in places:
             changes[i] = change
         shared[cause] = changes.reshape(shape)
-    return _spread(shared, own, bend, told)
+    return _spread(shared, own, bend, told, draws)
 
 
 # --------------------------------------------------------------- quantities
@@ -901,6 +953,21 @@ def _change(call, base, what, bends=None):
 
 def perturbed(call: Callable, inputs: list, base: list, *, elementwise: bool,
               what: str = "a function") -> list[Spread | None]:
+    """The spread of each of a function's results, by sequential
+    perturbation of its inputs, with its draws where they're followed
+
+    The parameters are :func:`_perturbed`'s.
+    """
+    found = _perturbed(call, inputs, base, elementwise=elementwise, what=what)
+    if not drawing():
+        return found
+    draws = _monte_carlo.evaluated(call, inputs, base, elementwise=elementwise, what=what)
+    return [_spread({}, (), draws=its) if spread is None else
+            Spread(spread.shared, spread.own, spread.bend, spread.told, its) for spread, its in zip(found, draws)]
+
+
+def _perturbed(call: Callable, inputs: list, base: list, *, elementwise: bool,
+               what: str = "a function") -> list[Spread | None]:
     """The spread of each of a function's results, by sequential
     perturbation of its inputs
 
@@ -1179,3 +1246,6 @@ def propagate(function: Callable, *, elementwise: bool = False) -> Callable:
         return through(function, args, kwargs, result, _package.dimensionless, elementwise=elementwise)
 
     return wrapper
+
+
+from . import _monte_carlo  # noqa: E402  (it uses this module)

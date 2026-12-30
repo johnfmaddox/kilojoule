@@ -21,7 +21,7 @@ import numpy as np
 from collections.abc import Iterator
 
 from .. import _complex, _uncertainty as _package
-from . import _check, _core, _digits, _infer, _symbolic, _text
+from . import _check, _core, _digits, _infer, _monte_carlo, _symbolic, _text
 from ._core import ATTRIBUTE, Cause, _untracked
 
 if TYPE_CHECKING:
@@ -260,6 +260,38 @@ class Uncertain:
         return float(found) if np.ndim(found) == 0 else found
 
     @property
+    def interval(self) -> tuple[Quantity, Quantity]:
+        """The ends of the interval the ± stands for: the value less and
+        plus its uncertainty, or, where that was found by Monte Carlo, the
+        interval that holds ``uncertainty.level`` (95 %) of the trials
+
+        The second needn't have the value in its middle, or in it at all:
+        1/x for x = 0.5 ± 0.2 is 2, and 95 % of its trials are between
+        1.4 and 3.3.
+        """
+        spread = _get(self)
+        if spread is None or spread.draws is None:
+            size = 0.0 if spread is None else spread.size()
+            low, high = -np.asarray(size), np.asarray(size)
+        else:
+            low, high = _monte_carlo.interval(spread.draws)
+        return tuple(_core.shifted(self, _core._plain(end)) for end in (low, high))
+
+    @property
+    def trials(self) -> Quantity:
+        """The value in each of the trials of its uncertainty, an array
+        with the trials first: for a histogram, or for a chance
+        (``np.mean(T.trials > T_max)``)
+
+        Trial number 7 of one value goes with trial number 7 of any other.
+        A value whose uncertainty was found to first order has the trials
+        that its changes with each cause give.
+        """
+        shape = np.shape(self._magnitude)
+        draws = np.broadcast_to(_monte_carlo.draws_of(_get(self), shape), (_package.trials, *shape))
+        return _core.shifted(self, draws)
+
+    @property
     def is_exact(self) -> bool:
         """Whether the value has no uncertainty"""
         return _get(self) is None
@@ -482,7 +514,7 @@ class Uncertain:
             return _symbolic.attach(result, _symbolic.plus(parts))
         return result
 
-    def _spread_of_product(self, a, b, other, division, result, mine, theirs):
+    def _spread_of_product(self, a, b, other, division, result, mine, theirs, draws=None):
         r = _number(result)
         if r is None or a is None or b is None:
             return None
@@ -496,7 +528,7 @@ class Uncertain:
                 else:
                     parts.append((_over(r, b, a), theirs))
             bends = _bends_of_product(r, a, b, division, mine, theirs) if _core.checking() else ()
-        return _core.combined(parts, np.shape(r) or None, bends)
+        return _core.combined(parts, np.shape(r) or None, bends, draws)
 
     def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
         mine, theirs = _get(self), _get(other)
@@ -516,7 +548,9 @@ class Uncertain:
         if magnitude_op is operator.matmul:
             return _core.attach(result, self._spread_of_matmul(other, result, mine, theirs))
         division = _is_division(units_op or magnitude_op)
-        spread = self._spread_of_product(_number(self), _number(other), other, division, result, mine, theirs)
+        spread = self._spread_of_product(
+            _number(self), _number(other), other, division, result, mine, theirs,
+            lambda: _monte_carlo.operated(lambda x, y: x._mul_div(y, magnitude_op, units_op, **kwargs), [self, other], result))
         return _core.attach(result, spread)
 
     def _spread_of_matmul(self, other, result, mine, theirs):
@@ -539,6 +573,7 @@ class Uncertain:
         if mine is None and theirs is None:
             return super()._imul_div(other, magnitude_op, units_op, **kwargs)
         a, b = _number(self), _number(other)
+        before = _before(self, mine)
         if isinstance(a, np.ndarray):
             a = a.copy()  # changed in place
         token = _untracked.set(True)
@@ -553,7 +588,10 @@ class Uncertain:
         if _complex.is_complex(result):
             return _core.attach(_core.not_followed(result), None)
         division = _is_division(units_op or magnitude_op)
-        return _core.attach(result, self._spread_of_product(a, b, other, division, result, mine, theirs))
+        operation = operator.truediv if division else operator.mul
+        return _core.attach(result, self._spread_of_product(
+            a, b, other, division, result, mine, theirs,
+            lambda: _monte_carlo.operated(operation, [before, other], result)))
 
     def __rtruediv__(self, other):
         mine = _get(self)
@@ -576,9 +614,11 @@ class Uncertain:
             return _core.not_followed(result) if _complex.is_complex(result) else result
         with np.errstate(all="ignore"):
             bends = _bends_of_product(r, 1.0, a, True, None, mine) if _core.checking() else ()
-            return _core.attach(result, _core.combined([(-np.divide(r, a), mine)], np.shape(r) or None, bends))
+            return _core.attach(result, _core.combined(
+                [(-np.divide(r, a), mine)], np.shape(r) or None, bends,
+                lambda: _monte_carlo.operated(lambda x: other/x, [self], result)))
 
-    def _spread_of_power(self, a, other, result, mine, theirs):
+    def _spread_of_power(self, a, other, result, mine, theirs, draws=None):
         r = _number(result)
         if r is None or a is None:
             return None
@@ -598,7 +638,7 @@ class Uncertain:
             if _core.checking():
                 bends = _bends_of_power(r, np.asarray(a, dtype=float), n, mine, theirs,
                                         1.0 if theirs is None else factor)
-        return _core.combined(parts, np.shape(r) or None, bends)
+        return _core.combined(parts, np.shape(r) or None, bends, draws)
 
     def __pow__(self, other):
         mine, theirs = _get(self), _get(other)
@@ -615,13 +655,16 @@ class Uncertain:
             return self._changes_of_power(other, result)
         if _complex.is_complex(result):
             return _core.not_followed(result)
-        return _core.attach(result, self._spread_of_power(_number(self), other, result, mine, theirs))
+        return _core.attach(result, self._spread_of_power(
+            _number(self), other, result, mine, theirs,
+            lambda: _monte_carlo.operated(operator.pow, [self, other], result)))
 
     def __ipow__(self, other):
         mine, theirs = _get(self), _get(other)
         if mine is None and theirs is None:
             return super().__ipow__(other)
         a = _number(self)
+        before = _before(self, mine)
         if isinstance(a, np.ndarray):
             a = a.copy()
         token = _untracked.set(True)
@@ -635,7 +678,8 @@ class Uncertain:
             return _core.attach(result, None)
         if _complex.is_complex(result):
             return _core.attach(_core.not_followed(result), None)
-        return _core.attach(result, self._spread_of_power(a, other, result, mine, theirs))
+        return _core.attach(result, self._spread_of_power(
+            a, other, result, mine, theirs, lambda: _monte_carlo.operated(operator.pow, [before, other], result)))
 
     def __rpow__(self, other):
         if _get(self) is None or not _core.tracking():
@@ -648,7 +692,7 @@ class Uncertain:
         return _core.through(lambda q: other ** q, (self,), {}, result, _package.dimensionless, elementwise=True,
                              what="a power")
 
-    def _signed(self, result, factor):
+    def _signed(self, result, factor, draws=None):
         mine = _get(self)
         if _symbolic.has(self) and _core.tracking() and result is not self:
             with _symbolic.guarded("a sign"):
@@ -656,7 +700,7 @@ class Uncertain:
             return result
         if mine is None or not _core.tracking() or not _core.is_numeric(getattr(result, "_magnitude", None)):
             return result
-        return _core.attach(result, _core.combined([(factor, mine)], np.shape(result._magnitude) or None))
+        return _core.attach(result, _core.combined([(factor, mine)], np.shape(result._magnitude) or None, draws=draws))
 
     def __neg__(self):
         return self._signed(super().__neg__(), -1.0)
@@ -678,7 +722,9 @@ class Uncertain:
             return self._signed(super().__abs__(), sympy.sign(self._magnitude))
         if _get(self) is None:
             return super().__abs__()
-        return self._signed(super().__abs__(), np.where(np.less(self._magnitude, 0), -1.0, 1.0))
+        result = super().__abs__()
+        return self._signed(result, np.where(np.less(self._magnitude, 0), -1.0, 1.0),
+                            lambda: _monte_carlo.operated(abs, [self], result))
 
     def __round__(self, ndigits=None):
         return self._signed(super().__round__(ndigits), 1.0)
@@ -882,6 +928,14 @@ class Uncertain:
         return _core.through(call, args, kwargs, result, _package.dimensionless, what=name or "a numpy function")
 
 
+def _before(value, spread):
+    """A copy of `value`, about to be changed in place, for its draws"""
+    if not _core.drawing():
+        return None
+    copy = _core.shifted(value, 0.0)
+    return copy if spread is None else _core.attach(copy, spread)
+
+
 def _bends_of_product(r, a, b, division, mine, theirs):
     """What ``r = a*b`` or ``r = a/b`` adds to the bends of its operands
     (:attr:`~._core.Spread.bend`): half of each second derivative times
@@ -991,4 +1045,11 @@ def _placed(mine, key, shape, theirs, factor):
             full_change[key] = np.multiply(factor, change)
             own.append((cause, full_index, full_change))
     shared = {cause: change for cause, change in shared.items() if np.any(change)}
-    return _core._spread(shared, own, bend, any(spread is not None and spread.told for spread in (mine, theirs)))
+    draws = None
+    if any(spread is not None and spread.draws is not None for spread in (mine, theirs)):
+        draws = np.array(np.broadcast_to(_monte_carlo.draws_of(mine, shape), (_package.trials, *shape)))
+        its = draws[(slice(None), *_core._as_tuple(key))]
+        new = _monte_carlo.draws_of(theirs, _monte_carlo.shape_of(theirs))
+        its[...] = np.multiply(factor, _monte_carlo.aligned(new, its.ndim - 1))
+        draws[(slice(None), *_core._as_tuple(key))] = its
+    return _core._spread(shared, own, bend, any(spread is not None and spread.told for spread in (mine, theirs)), draws)

@@ -925,6 +925,10 @@ def _follow_uncertainty(block, namespace, registry, known):
                 where = block.group[0].odes[0].whole
                 with answer(where.cell, where.line):
                     warnings.warn_explicit(missing, _uncertainty.UncertaintyWarning, "<solver>", 1)
+            if _uncertainty.drawing() and not missing:
+                warnings.warn(f"the solution of {references(block.group[0].odes)} has its uncertainty to first order: "
+                              "a differential equation isn't solved again in every Monte Carlo trial",
+                              _uncertainty.UncertaintyWarning, stacklevel=2)
         return
     if any(map(_complex.is_complex, block.values.values())):
         return  # not followed, which the equations say when they're worked out with the values
@@ -984,6 +988,35 @@ def _follow_uncertainty(block, namespace, registry, known):
                 if np.isfinite(change) and change != 0:
                     found[j][cause] = float(change)
 
+        def drawn():
+            """How far each unknown is from its value in each trial, with the equations solved in each"""
+            monte_carlo = _uncertainty._monte_carlo
+            sizes = np.array([max(abs(xi), _uncertainty.Spread(shared).first_order()) or 1.0 for xi, shared in zip(x, found)])
+
+            def off(changes):
+                moving = {v.name: _uncertainty.attach(v.quantity(float(xi)), _uncertainty.Spread({}, draws=change))
+                          for v, xi, change in zip(variables, x, changes.T)}
+                parts = []
+                for rel, keys in zip(block.relations, typed):
+                    with _uncertainty.same_causes(keys):
+                        difference, spread = _followed(*_evaluate(rel, namespace, registry, known, moving))
+                    its = np.broadcast_to(monte_carlo.draws_of(spread, np.shape(difference)),
+                                          (len(changes), *np.shape(difference)))
+                    parts.append(its.reshape(len(changes), -1))
+                return np.concatenate(parts, axis=1)
+
+            start = np.stack([monte_carlo.draws_of(_uncertainty.Spread(shared), ()) for shared in found], axis=1)
+            return monte_carlo.solved(off, start, sizes)
+
+        draws = [None]*len(x)
+        if _uncertainty.drawing():
+            try:
+                draws = list(drawn().T)
+                _uncertainty._monte_carlo.report_missing(f"{references(block.relations)} couldn't be solved", draws)
+            except Exception as error:  # the first-order uncertainties stand
+                logger.debug("a solution's trials couldn't be solved: %s", error, exc_info=True)
+                draws = [None]*len(x)
+
         def equations_bend():
             """What each equation bends by, with the unknowns changing as found"""
             moving = {v.name: _uncertainty.attach(v.quantity(float(xi)), _uncertainty.Spread(shared) if shared else None)
@@ -1007,8 +1040,8 @@ def _follow_uncertainty(block, namespace, registry, known):
                 logger.debug("a solution's uncertainty couldn't be checked: %s", error, exc_info=True)
         from ..units import Quantity
 
-        for name, variable, shared, bend in zip(names, variables, found, bends):
-            if not shared:
+        for name, variable, shared, bend, its in zip(names, variables, found, bends, draws):
+            if not shared and its is None:
                 continue
             value = block.values[name]
             if not hasattr(value, "units"):
@@ -1017,7 +1050,7 @@ def _follow_uncertainty(block, namespace, registry, known):
             if variable.units is not None:
                 ratio = float(variable.quantity(1.0).to(value.units).magnitude - variable.quantity(0.0).to(value.units).magnitude)
             spread = _uncertainty.Spread({cause: change * ratio for cause, change in shared.items()}, (),
-                                         float(bend) * ratio, told)
+                                         float(bend) * ratio, told, None if its is None else its*ratio)
             block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None), spread)
     except Exception as error:  # an uncertainty never stops a solution
         logger.debug("the uncertainty of a solution couldn't be followed: %s", error, exc_info=True)

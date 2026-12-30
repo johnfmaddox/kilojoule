@@ -214,7 +214,8 @@ _ARGUMENTS = [
             "says, hide or some of terms (the values substituted), result and details (how the result's is "
             "calculated); how they're written, whatever the display.uncertainty_form setting says, absolute or "
             "relative; and whether they're calculated, on (all of them), quick (all but the slow ones, such as "
-            "a differential equation's, whatever the uncertainty.slow setting says) or off. "
+            "a differential equation's, whatever the uncertainty.slow setting says) or off; or how, whatever the "
+            "uncertainty.monte_carlo setting says, monte-carlo or first-order. "
             "e.g. '--uncertainty result,details'"
         ),
     ),

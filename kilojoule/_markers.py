@@ -120,8 +120,9 @@ _UNCERTAINTY_RE = re.compile(r"^uncertainty=(?P<choices>.*)$", re.I)
 UNCERTAINTY_PLACES = ("terms", "result", "details")
 UNCERTAINTY_FORMS = ("absolute", "relative")
 # uncertainty=off, uncertainty=quick, uncertainty=on: whether the line's
-# uncertainties are calculated at all
-UNCERTAINTY_LEVELS = ("on", "quick", "off")
+# uncertainties are calculated at all; uncertainty=monte-carlo,
+# uncertainty=first-order: and how
+UNCERTAINTY_LEVELS = ("on", "quick", "off", "monte-carlo", "first-order")
 # sigfigs=4, sigfigs=auto: the significant figures of the line's values
 _SIGFIGS_RE = re.compile(r"^sigfigs=(?P<count>.*)$", re.I)
 # correlations=combined: what a correlation's own uncertainty adds to the line's
@@ -550,14 +551,16 @@ def parse_uncertainty(text: str) -> tuple[tuple | None, str | None, str | None]:
     words = [word.strip().lower() for word in str(text).split(",")]
     if not all(words) or not set(words) <= {"hide", *UNCERTAINTY_PLACES, *UNCERTAINTY_FORMS, *UNCERTAINTY_LEVELS}:
         raise ValueError("uncertainty= takes hide, or any of terms, result and details (where it's shown), absolute "
-                         "or relative (how it's written), and on, quick or off (whether it's calculated), as in "
+                         "or relative (how it's written), and on, quick, off, monte-carlo or first-order (whether "
+                         "it's calculated, and how), as in "
                          "`uncertainty=result,details` or `uncertainty=off`")
     places = tuple(place for place in UNCERTAINTY_PLACES if place in words)
     forms = [word for word in words if word in UNCERTAINTY_FORMS]
     levels = [word for word in words if word in UNCERTAINTY_LEVELS]
     if len(words) != len(set(words)) or len(forms) > 1 or len(levels) > 1 or ("hide" in words and places):
         raise ValueError("uncertainty= has words that repeat or contradict each other: hide goes with none of terms, "
-                         "result and details, and only one of absolute and relative, and of on, quick and off, "
+                         "result and details, and only one of absolute and relative, and of on, quick, off, "
+                         "monte-carlo and first-order, "
                          "can be given")
     return (places if places or "hide" in words else None, forms[0] if forms else None,
             levels[0] if levels else None)

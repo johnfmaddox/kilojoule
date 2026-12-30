@@ -6,6 +6,7 @@
     - :mod:`._core`: what a value is uncertain in (:class:`~._core.Spread`),
       the first-order rules for arithmetic, and sequential perturbation for
       everything else
+    - :mod:`._monte_carlo`: the same, by drawing the causes at random
     - :mod:`._infer`: the uncertainty of a number typed with a decimal
       point, read from its digits
     - :mod:`._text`: values written as text, ``"2.5 ± 0.1 m"``
@@ -48,14 +49,25 @@ slow = True
 #: says so where it's shown, ``"off"`` doesn't check
 check = "warn"
 
+#: whether uncertainties are found by drawing the causes at random (``uncertainty.monte_carlo``), and not to
+#: first order alone
+monte_carlo = False
+
+#: how many times each cause is drawn (``uncertainty.trials``)
+trials = 10000
+
+#: the part of its distribution that a value's ± holds (``uncertainty.level``): the ± of a value given is taken
+#: as this interval of a normal distribution, and a result's is the same interval of its trials
+level = 0.95
+
 #: each way of reading a typed number -> its uncertainty, in units of its last digit. The GUM's is the
 #: standard uncertainty of a value anywhere within half a unit either way, a rectangular distribution
 #: of width 1 (JCGM 100:2008, F.2.2.1)
 TYPED = {"last digit": 1.0, "half digit": 0.5, "GUM": 12**-0.5, "exact": None}
 
 #: how far uncertainties are followed in a cell or on a line (``--uncertainty``, ``#[uncertainty=...]``):
-#: all of them, all but the slow ones, or none
-LEVELS = ("on", "quick", "off")
+#: all of them, all but the slow ones, or none; or all of them, found by drawing the causes or to first order
+LEVELS = ("on", "quick", "off", "monte-carlo", "first-order")
 
 #: what :data:`correlations` can be
 CORRELATIONS = ("separate", "combined", "off")

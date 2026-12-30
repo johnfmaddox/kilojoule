@@ -168,7 +168,8 @@ class Calculations:
             uncertainties are shown (``"hide"``, or any of ``"terms"``,
             ``"result"`` and ``"details"``), how they're written
             (``"absolute"`` or ``"relative"``), and whether they're
-            calculated: ``"on"`` (or True), ``"quick"`` (all but the slow
+            calculated: ``"monte-carlo"`` or ``"first-order"`` (all of
+            them, that way), ``"on"`` (or True), ``"quick"`` (all but the slow
             ones, such as a differential equation's) or ``"off"`` (or
             False: what the cell calculates is exact). ``None``, or what
             the words don't say, is as the settings say. The cell magic's

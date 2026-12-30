@@ -114,6 +114,13 @@ def _fraction(value):
     return float(value)
 
 
+@_takes(type="number", minimum=0.5, exclusiveMaximum=1)
+def _level(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0.5 <= value < 1:
+        raise ParameterError(f"must be a number from 0.5 up to (not including) 1, not {value!r}")
+    return float(value)
+
+
 @_takes(type="number", exclusiveMinimum=0)
 def _seconds(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < float("inf"):
@@ -637,6 +644,23 @@ def _parameters():
             "over the uncertainties of what it's calculated from: 'warn' says so, once, and 'off' doesn't check; "
             "a cell's --check-uncertainty and a line's #[check_uncertainty=...] say otherwise",
             _attribute("kilojoule._uncertainty", "check")),
+        "uncertainty.monte_carlo": _Parameter(
+            False, _boolean,
+            "whether uncertainties are found by Monte Carlo: everything calculated with each value drawn at random "
+            "from its uncertainty, uncertainty.trials times, and not to first order; a cell's --uncertainty "
+            "monte-carlo or --uncertainty first-order and a line's #[uncertainty=...] say otherwise",
+            _attribute("kilojoule._uncertainty", "monte_carlo")),
+        "uncertainty.trials": _Parameter(
+            10000, _whole(100),
+            "how many times uncertainty.monte_carlo draws each value: more give a steadier second digit, and take "
+            "longer",
+            _attribute("kilojoule._uncertainty", "trials")),
+        "uncertainty.level": _Parameter(
+            0.95, _level,
+            "the part of its distribution that a ± holds with uncertainty.monte_carlo: a value's ± is taken as this "
+            "interval of a normal distribution, and a result's is the same interval of its trials (0.95; or 0.68, "
+            "for standard uncertainties)",
+            _attribute("kilojoule._uncertainty", "level")),
         "uncertainty.slow": _Parameter(
             True, _boolean,
             "whether the uncertainties that take solving again are found: those of a differential "

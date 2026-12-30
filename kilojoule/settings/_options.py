@@ -156,6 +156,9 @@ GROUPS = (
         Option("uncertainty.check", "Where it's a poor estimate", (
             Choice("warn", "a warning", "Where a ± is shown and its result curves or jumps over its inputs' uncertainties"),
             Choice("off", "nothing said"))),
+        Option("uncertainty.monte_carlo", "How it's found", (
+            Choice(False, "to first order", "From how much a result changes with each value"),
+            Choice(True, "by Monte Carlo", "With every value drawn at random 10,000 times; slower"))),
         Option("uncertainty.slow", "A differential equation's solution", (
             Choice(True, "found by solving again", "And that of a function a formula gives"),
             Choice(False, "exact, which is faster", "And a function a formula gives"))),
