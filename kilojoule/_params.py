@@ -205,7 +205,7 @@ def _words(value):
 @_takes(type="string", examples=["SNr", "SNru", "SNuru", "SNruU", "snr", "sr"])
 def _show_letters(value):
     """Show letters, written in stage order"""
-    from kilojoule.rubric._markers import canonical_show
+    from kilojoule._markers import canonical_show
 
     try:
         return canonical_show(value)
@@ -218,7 +218,7 @@ def _show_letters(value):
 def _uncertainty_places(value):
     """Where uncertainties are shown: words separated by commas, or a list
     of them"""
-    from kilojoule.rubric._markers import parse_uncertainty, uncertainty_text
+    from kilojoule._markers import parse_uncertainty, uncertainty_text
 
     try:
         places, form, level = parse_uncertainty(value if isinstance(value, str) else ",".join(value))
@@ -237,7 +237,7 @@ def _uncertainty_places(value):
 def _rubric_letters(value):
     if value is None:
         return None
-    from kilojoule.rubric._markers import normalize_display
+    from kilojoule._markers import normalize_display
 
     try:
         return normalize_display(value)
@@ -487,7 +487,7 @@ def _not_one_of(value, choices):
 def _show_keys():
     """The settings that say in words what ``display.show`` says in
     letters, by the stage each is about"""
-    from kilojoule.rubric._markers import SHOW_WORDS
+    from kilojoule._markers import SHOW_WORDS
 
     return {f"display.{stage}": stage for stage in (*SHOW_WORDS, "uncertainty")}
 
@@ -495,7 +495,7 @@ def _show_keys():
 def _show_with(letters, words):
     """Show `letters` with what `words` (stage: word) say in place of what
     they say of it"""
-    from kilojoule.rubric._markers import parse_show, parse_uncertainty, with_words, written_show
+    from kilojoule._markers import parse_show, parse_uncertainty, with_words, written_show
 
     if "uncertainty" in words:
         words = {**words, "uncertainty": parse_uncertainty(words["uncertainty"])[0]}
@@ -511,7 +511,7 @@ def _show_word(stage):
     words: the letters are where it's kept, so the two always agree"""
     def read():
         from kilojoule import display
-        from kilojoule.rubric._markers import parse_show, show_words
+        from kilojoule._markers import parse_show, show_words
 
         return show_words(parse_show(display.show_letters))[stage]
 
@@ -800,7 +800,7 @@ def _parameters():
             None, _rubric_letters,
             "how marked calculations appear in the rubric (s, n, r letters), or None to match each cell; a "
             "cell's --rubric and a line's own letters (#[3 sr]) say otherwise",
-            _attribute("kilojoule.rubric._markers", "default_display")),
+            _attribute("kilojoule._markers", "default_display")),
         "display.strict": _Parameter(
             False, _boolean,
             "whether a %%kilojoule cell stops at the first undefined name, as Python does; off, the name is an "

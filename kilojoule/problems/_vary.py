@@ -619,7 +619,7 @@ def read_plan(problem: Path) -> Plan:
     :raises VaryError: if they can't be read, or it has none
     """
     from ..assignments._problem import find_problem
-    from ..rubric._markers import parse_marker
+    from .._markers import parse_marker
     from ._bank import PROBLEM_FILE, read_problem
 
     found = find_problem(problem)

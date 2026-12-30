@@ -32,7 +32,7 @@ students = "Roster.csv"
 | `stack` | `true` if a scan holds several students' worksheets, for worksheets that aren't numbered copies |
 | `timeout` | the seconds a cell may take when a notebook is checked, 60 unless you say |
 
-Put the scans and notebooks in it. Reading scans and writing packets need `pip install "kilojoule[grading,scan]"`. A scan that isn't of [numbered copies](assignments.md#numbered-copies) is named for its student: `Doe, Jane.pdf`.
+Put the scans and notebooks in it. Reading scans and writing packets need `pip install "kilojoule[teaching]"`. A scan that isn't of [numbered copies](assignments.md#numbered-copies) is named for its student: `Doe, Jane.pdf`.
 
 ## Get it ready
 

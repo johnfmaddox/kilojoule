@@ -9,7 +9,7 @@ side of each ``=``::
     #= eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in   #[show=sn]
     Equation("eta_th = Wdot_net/Qdot_in", show="sn")
 
-The marker grammar (:func:`kilojoule.rubric._markers.split_equation`)
+The marker grammar (:func:`kilojoule._markers.split_equation`)
 splits the text at its top-level ``=`` signs; each side is rendered by
 the same :class:`~.render.Renderer` as a calculation. By default an
 equation shows its symbolic form only (``display.equation_show``); with
@@ -193,7 +193,7 @@ def text_sides(text: str) -> tuple:
     :class:`kilojoule.display.Equation`
 
     The text is split as a ``#=`` line's is
-    (:func:`~kilojoule.rubric._markers.split_equation`), and may run over
+    (:func:`~kilojoule._markers.split_equation`), and may run over
     several lines inside brackets. Its indentation is ignored.
 
     :raises SyntaxError: if a side is empty or isn't an expression, or a
@@ -201,7 +201,7 @@ def text_sides(text: str) -> tuple:
     :raises ValueError: if the text has a comment (a marker's options
         are the call's arguments: ``box=True``, ``show="sn"``)
     """
-    from ..rubric import _markers
+    from .. import _markers
 
     if not isinstance(text, str):
         raise TypeError(f"an equation is given as a string, not {type(text).__name__}")
@@ -229,7 +229,7 @@ def letters(show: str) -> str:
     :raises ValueError: for anything else, ``r`` included: an equation
         has no result
     """
-    from ..rubric._markers import parse_show
+    from .._markers import parse_show
 
     try:
         stages, details, _ = parse_show(show)
@@ -248,7 +248,7 @@ def parse_sides(sides: Sequence[str]) -> tuple:
     are parsed from (each side on lines of its own), for the renderer's
     source text, and the LaTeX of each ``$…$`` atom by the name it's
     parsed as"""
-    from ..rubric import _markers
+    from .. import _markers
 
     nodes, lines, atoms = [], [], {}
 
@@ -268,7 +268,7 @@ def parse_sides(sides: Sequence[str]) -> tuple:
 
 def is_atom(side: str) -> bool:
     """Whether a side is one ``$…$`` atom, raw LaTeX"""
-    from ..rubric import _markers
+    from .. import _markers
 
     match = _markers.ATOM_RE.fullmatch(side.strip())
     return match is not None
@@ -357,7 +357,7 @@ def rows(symbolic: list[str] | tuple[str, str], numeric: list[str], known: bool,
     relation, `relations`: ``=`` or ``~=``) after the first: the symbolic
     form for ``s``, and the substituted form for ``n`` unless it's the
     same (with ``s`` too, nothing substituted)"""
-    from ..rubric import _markers
+    from .. import _markers
 
     relations = list(relations or ())
     relations += ["="] * (len(symbolic) - 1 - len(relations))

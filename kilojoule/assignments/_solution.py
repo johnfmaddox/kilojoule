@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, List
 
-from ..rubric._markers import parse_marker, strip_given
+from .._markers import parse_marker, strip_given
 from ..walkthrough._marks import strip_code
 from ._layout import GENERATED_FOLDERS
 from ._student import _clean_code, _clean_markdown, _files_shown, _first_row, _source

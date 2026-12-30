@@ -437,7 +437,7 @@ Each code in `Codes.csv` takes points off and adds a comment to the student's ru
 
 The sheet is the record of the grades. To change a grade, fix it there and run `fill_rubrics()` again. It replaces the rubrics it wrote, but not one written or edited some other way.
 
-Grading packets need the `pypdf` package and score sheets need `openpyxl`: `pip install kilojoule[grading]` installs both.
+Grading packets need the `pypdf` package and score sheets need `openpyxl`: `pip install "kilojoule[grading]"` installs both, and `"kilojoule[teaching]"` what the other coursework tools need too.
 
 ## How it works
 

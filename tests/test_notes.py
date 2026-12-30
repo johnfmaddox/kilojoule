@@ -16,7 +16,7 @@ from kilojoule import params
 from kilojoule._showcalc import labels, notes, unknowns
 from kilojoule.display import Calculations
 from kilojoule.export import _footnotes, _pdf, export_html
-from kilojoule.rubric import _markers
+from kilojoule import _markers
 
 
 @pytest.fixture(autouse=True)

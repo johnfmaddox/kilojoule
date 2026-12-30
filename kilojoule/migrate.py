@@ -354,7 +354,7 @@ def _marker_bindings(body: str) -> list:
     in order, each with the statement or ``#=`` line it applies to; the
     display options each statement, ``#=`` line and loop gets; and what
     is wrong with the cell's markers"""
-    from .rubric import _markers
+    from . import _markers
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", SyntaxWarning)
@@ -430,7 +430,7 @@ def _comments_as_strings(body: str) -> str:
         to something else afterwards
     """
     from ._showcalc.parse import _first_row, _is_marker, is_placeholder, unit_comment
-    from .rubric import _markers
+    from . import _markers
 
     cell = _parse_cell(body)
     lines = body.split("\n")
@@ -516,7 +516,7 @@ def _mark_loops(body: str, count) -> str:
     :raises ValueError: if the code doesn't parse, or a loop can't be
         marked
     """
-    from .rubric import _markers
+    from . import _markers
 
     cell = _parse_cell(body)
 
@@ -585,7 +585,7 @@ def passes_to_markers(source: str) -> Optional[str]:
         a number of passes, code that doesn't parse, or a loop that can't
         be marked)
     """
-    from .rubric._markers import normalize_passes
+    from ._markers import normalize_passes
 
     cell = _flagged_cell(source)
     if cell is None or cell[1] is None:

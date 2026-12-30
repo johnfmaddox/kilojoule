@@ -13,7 +13,7 @@ from .._showcalc import equations as _equations
 from .._showcalc import formulas as _formulas
 from .._showcalc import labels as _labels
 from .._showcalc import text as _text
-from ..rubric import _markers as _rubric_markers
+from .. import _markers
 from . import IN_COLAB, _in_calculations, enable_mathjax_colab
 from ._latex import shown_as
 from ._format import _with_rows
@@ -128,10 +128,10 @@ class Equation:
         stages = _equations.letters(show) if show is not None else None
         # a capital N shows unit conversions as factors, and a lowercase n doesn't; a u after
         # the n shows the values with their uncertainty
-        _, details, uncertainty = _rubric_markers.parse_show(show) if show is not None else ("", "", None)
+        _, details, uncertainty = _markers.parse_show(show) if show is not None else ("", "", None)
         factors = "n" in details if show is not None else None
         if label is not None:
-            _rubric_markers.check_label(label)
+            _markers.check_label(label)
         tex = _tex_arguments(before=tex_before, after=tex_after, symbolic=tex_symbolic)
         if namespace is None:
             frame = sys._getframe(1)
@@ -204,7 +204,7 @@ class Equation:
             values in its subscripts, say)
         """
         equation = cls.__new__(cls)
-        equation.text = _rubric_markers.equation_text(sides)
+        equation.text = _markers.equation_text(sides)
         equation._render(sides, namespace, None, False, False, transform, factors)
         return equation
 
@@ -214,7 +214,7 @@ class Equation:
         the ``display.show`` setting says (its N)"""
         #: the relation between each side and the next: ``=``, or ``~=``
         #: for ≈
-        self.relations = _rubric_markers.relations_of(sides)
+        self.relations = _markers.relations_of(sides)
         self.sides = tuple(sides)
         factors = _package.shows_factors() if factors is None else factors
         self.symbolic, self.numeric, self.known = _equations.render(self.sides, namespace, transform, factors)
@@ -348,7 +348,7 @@ class _CheckedEquation(Equation):
 
     @staticmethod
     def _stages_for(show):
-        return _rubric_markers.normalize_display(show)
+        return _markers.normalize_display(show)
 
     def _plain_rows(self, stages=None) -> list:
         stages = self._stages_for(stages or self.stages)

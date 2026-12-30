@@ -58,6 +58,7 @@ kilojoule = "kilojoule._cli:main"
 jupyter = ["jupyter-resource-usage"]
 test = ["pytest", "pytest-xdist", "pypdf", "openpyxl", "zxing-cpp", "pypdfium2", "pyyaml", "ipywidgets>=8"]  # pytest-xdist: the tests on several cores, pytest tests/ -n auto --dist loadfile (loadfile keeps the golden replay to one worker)
 widgets = ["ipywidgets>=8"]  # kj.formulas.browse()
+teaching = ["kilojoule[grading,scan,course]"]  # everything for making, publishing and grading coursework
 grading = ["pypdf", "openpyxl"]  # grading packets (pypdf), score sheets (openpyxl)
 course = ["pyyaml"]  # publishing a course file (kilojoule.course publish); students don't need it
 scan = ["pypdf", "zxing-cpp", "pypdfium2"]  # sort_scans: reading worksheets' QR codes (zxing-cpp) from rendered pages (pypdfium2)

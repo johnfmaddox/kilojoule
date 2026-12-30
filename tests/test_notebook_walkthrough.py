@@ -15,7 +15,7 @@ from kilojoule.assignments._markdown import notebook_markdown
 from kilojoule.assignments._solution import solution_notebook
 from kilojoule.assignments._student import student_notebook
 from kilojoule.display import Calculations, _calculations
-from kilojoule.rubric._markers import marker_problem, parse_marker, scan_options
+from kilojoule._markers import marker_problem, parse_marker, scan_options
 from kilojoule.walkthrough import _marks, _notebook, _page
 from kilojoule.walkthrough.__main__ import main
 

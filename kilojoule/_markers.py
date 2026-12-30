@@ -1,5 +1,9 @@
-"""Marker grammar, shared by ``%%kilojoule`` (:mod:`kilojoule.display`)
-and :func:`kilojoule.rubric.export_rubric`.
+"""The markers in a notebook's comments: what they can say, and reading them
+
+They're part of how a ``%%kilojoule`` cell is written, so every
+calculation reads them (:mod:`kilojoule.display`). So do the tools that
+work on a whole notebook: :func:`kilojoule.rubric.export_rubric`,
+:mod:`kilojoule.assignments` and :mod:`kilojoule.walkthrough`.
 
 A marker is a bracket at the start of a comment -- ``#[3] label`` in code,
 ``<!--[3] label-->`` in Markdown. It makes a rubric item, sets how a
@@ -29,8 +33,8 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from typing import List, NamedTuple, Optional, Tuple
 
-from .. import styles
-from ..styles import COLORS
+from . import styles
+from .styles import COLORS
 
 #: Letters accepted in a marker's (or ``%%kilojoule --rubric``'s) display
 #: option, in the order the stages appear in a calculation: s = symbolic,
@@ -1833,7 +1837,7 @@ def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
             if current.tex.get(key_, value) != value:
                 problems.append((row, f"`tex.{key_}=` replaces the one from an earlier marker"))
             current.tex[key_] = value
-    from ..walkthrough import _marks as walkthrough
+    from .walkthrough import _marks as walkthrough
 
     marks = walkthrough.read_code(source)
     problems += marks.problems

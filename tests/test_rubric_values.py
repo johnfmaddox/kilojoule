@@ -8,8 +8,9 @@ import pytest
 
 import kilojoule.display as kd
 from kilojoule import solution_hash
+from kilojoule._markers import parse_marker
+from kilojoule.display._records import value_record
 from kilojoule.rubric import _answers
-from kilojoule.rubric._markers import parse_marker
 from kilojoule.rubric._notebook import build_rubric
 from kilojoule.rubric._scores import score_rows
 from kilojoule.units import Quantity
@@ -51,7 +52,7 @@ def test_manual_and_tol_go_on_rubric_items():
     for text, says in (("[3 tol=5]", "needs a percentage"), ("[3 tol=0%]", "needs a percentage"),
                        ("[3 tol=1% tol=2%]", "repeats `tol=`"), ("[3 manual manual]", "appears twice")):
         assert parse_marker(text) is None
-        from kilojoule.rubric._markers import marker_problem
+        from kilojoule._markers import marker_problem
 
         assert says in marker_problem(text), text
 
@@ -103,12 +104,12 @@ def test_a_value_assigned_again_later_in_the_cell_is_the_one_the_line_made(monke
 
 
 def test_value_records():
-    record = _answers.value_record(Quantity(25, "degC"))
+    record = value_record(Quantity(25, "degC"))
     assert record == {"base": 298.15, "base_units": "K", "units": "degC"}
-    assert _answers.value_record(Quantity([1, 2], "kPa"))["base"] == [1000.0, 2000.0]
-    assert _answers.value_record(3) == {"base": 3.0, "base_units": "", "units": ""}
+    assert value_record(Quantity([1, 2], "kPa"))["base"] == [1000.0, 2000.0]
+    assert value_record(3) == {"base": 3.0, "base_units": "", "units": ""}
     for value in (True, "text", None, float("nan"), object()):
-        assert _answers.value_record(value) is None
+        assert value_record(value) is None
 
 
 # --------------------------------------------------------------- numbering
@@ -184,7 +185,7 @@ def test_an_array_and_a_value_shown_in_base_units(monkeypatch):
     assert _answers.answer_line("T[1:3]", {"base": [300.0, 310.0], "base_units": "K", "units": "degC"}) == \
         'value."T[1:3]" = { value = [26.85, 36.85], units = "degC" }'
     assert _answers.answer_line("m", {"base": 2.0, "base_units": "kg", "units": "kg"}) == 'value.m = "2 kg"'
-    percent = _answers.value_record(Quantity(0.918353, "").to("percent"))
+    percent = value_record(Quantity(0.918353, "").to("percent"))
     assert _answers.answer_line("f", percent) == 'value.f = "91.8353 %"'  # not "0.918353 %"
     assert _answers.answer_line("Re", {"base": 27483.123, "base_units": "", "units": ""}) == "value.Re = 27483.1"
 

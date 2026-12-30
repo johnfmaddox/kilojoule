@@ -18,12 +18,24 @@ import json
 import re
 import base64
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from . import _style
 
-# so a notebook can `from kilojoule.export import export_pdf, export_rubric`
-from ..rubric import export_rubric  # noqa: F401
-from typing import Any
+if TYPE_CHECKING:  # for editors: __getattr__ below gives the name
+    from ..rubric import export_rubric  # noqa: F401
+
+
+def __getattr__(name):
+    """``export_rubric``, so a notebook can take it from here with the
+    other exports. The grading tools it belongs to load only when it's
+    asked for."""
+    if name == "export_rubric":
+        from ..rubric import export_rubric
+
+        return export_rubric
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 IN_COCALC = "COCALC_JUPYTER_FILENAME" in os.environ
 """Whether this process is running inside a CoCalc-hosted Jupyter kernel."""

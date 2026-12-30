@@ -384,7 +384,7 @@ def test_an_equation_object():
 
 def test_a_rubric_and_a_student_version_keep_the_line():
     from kilojoule.assignments._student import _options_text
-    from kilojoule.rubric._markers import scan_options
+    from kilojoule._markers import scan_options
     from kilojoule.rubric._plaintext import latex_to_text
 
     options, problems = scan_options("t[i] = sigma[i, j]*n[j]  #[expand box]\n")

@@ -14,7 +14,7 @@ import pytest
 from kilojoule.problems import _vary
 from kilojoule.problems._vary import (RunResult, Value, VaryError, check_versions, letters, make_version,
                                       parse_marker_spec, read_plan, rewrite)
-from kilojoule.rubric._markers import parse_marker, strip_given
+from kilojoule._markers import parse_marker, strip_given
 from kilojoule.units import Quantity
 
 

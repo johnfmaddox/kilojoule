@@ -11,7 +11,7 @@ import pytest
 import kilojoule.display as kd
 from kilojoule.rubric import combine_rubrics, parse_marker, render_rubric, write_rubric
 from kilojoule.rubric._frontmatter import front_matter_value, split_front_matter
-from kilojoule.rubric._markers import cell_hash, normalize_display, scan_code
+from kilojoule._markers import cell_hash, normalize_display, scan_code
 from kilojoule.rubric._notebook import build_rubric, equation
 from kilojoule.rubric._render import check_overwrite, has_scores
 
@@ -119,7 +119,7 @@ def test_markers_with_display_options(text, kind, points, options, label):
     ],
 )
 def test_a_comment_that_starts_like_a_marker_but_isnt_one_says_why(text, says):
-    from kilojoule.rubric._markers import marker_problem
+    from kilojoule._markers import marker_problem
 
     assert parse_marker(text) is None
     assert says in marker_problem(text)
@@ -127,7 +127,7 @@ def test_a_comment_that_starts_like_a_marker_but_isnt_one_says_why(text, says):
 
 @pytest.mark.parametrize("text", ["[kPa]", "[]", "[c2, c1, c0]", "plain comment", "T[1] = ..."])
 def test_an_ordinary_comment_has_no_problem(text):
-    from kilojoule.rubric._markers import marker_problem
+    from kilojoule._markers import marker_problem
 
     assert marker_problem(text) is None
 
@@ -136,7 +136,7 @@ def test_display_option_words_are_not_units():
     """A unit comment such as `# [box]` must never be read as a marker"""
     from pint.errors import UndefinedUnitError
 
-    from kilojoule.rubric._markers import _FLAGS
+    from kilojoule._markers import _FLAGS
     from kilojoule.units import ureg
 
     for word in (*_FLAGS, "show", "passes"):
@@ -168,7 +168,7 @@ def test_markers_of_options_only_make_no_rubric_items():
 
 
 def test_display_options_attach_to_their_statements():
-    from kilojoule.rubric._markers import DisplayOptions, scan_options
+    from kilojoule._markers import DisplayOptions, scan_options
 
     options, problems = scan_options(OPTIONS_SOURCE)
     assert options == {
@@ -238,7 +238,7 @@ def test_tex_options_take_quoted_latex(text, tex, kind, label):
     ],
 )
 def test_a_malformed_tex_option_makes_an_ordinary_comment_that_says_why(text, says):
-    from kilojoule.rubric._markers import marker_problem
+    from kilojoule._markers import marker_problem
 
     assert parse_marker(text) is None
     assert says in marker_problem(text)
@@ -249,7 +249,7 @@ def test_a_malformed_tex_option_makes_an_ordinary_comment_that_says_why(text, sa
     ["[tex]", "[g/tex]", '[see "x"]', '[x="a]b"]', "[it's]", "[a [b] c]", '[kPa] "quoted"', "[x='open"],
 )
 def test_quotes_dont_make_an_ordinary_comment_a_marker(text):
-    from kilojoule.rubric._markers import marker_problem
+    from kilojoule._markers import marker_problem
 
     assert parse_marker(text) is None and marker_problem(text) is None
 
@@ -263,7 +263,7 @@ def test_tex_is_a_unit_but_not_a_marker():
 
 
 def test_tex_options_attach_and_combine():
-    from kilojoule.rubric._markers import DisplayOptions, scan_options
+    from kilojoule._markers import DisplayOptions, scan_options
 
     source = '#[tex.before="a"]\nx = 1  #[3 tex.after="b, [c]"] X\ny = 2  #[tex.after="d"]\n#[tex.after="e"]\n'
     options, problems = scan_options(source)
@@ -415,7 +415,7 @@ def test_showcalc_display_defaults(monkeypatch):
 
 
 def test_show_option_sets_the_rubric_display_like_the_cell_display(monkeypatch):
-    from kilojoule.rubric import _markers
+    from kilojoule import _markers
 
     monkeypatch.setattr(_markers, "default_display", None)
     source = "c = a + b  #[2 show=r]\nd = c * a  #[3 sr show=r]\n#[show=n]\ne = d - 1  #[1]\n"
@@ -466,7 +466,8 @@ def test_a_marked_for_makes_one_item_of_its_lines(monkeypatch):
 
 
 def test_notebook_wide_rubric_display(monkeypatch):
-    from kilojoule.rubric import _markers, set_rubric_display
+    from kilojoule import _markers
+    from kilojoule.rubric import set_rubric_display
 
     monkeypatch.setattr(_markers, "default_display", None)  # restored after the test
     set_rubric_display("rs")

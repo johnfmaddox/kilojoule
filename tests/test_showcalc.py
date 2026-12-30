@@ -610,7 +610,7 @@ def test_an_augmented_assignment_takes_markers(caplog):
         calc = _calc("x += y  #[2 box] Total", namespace)
     assert r"\boxed{9}" in calc.cell_output.replace(" ", "")
     assert "apply only to a calculation" not in caplog.text
-    from kilojoule.rubric import _markers
+    from kilojoule import _markers
 
     (run,) = _markers.SESSION_RUNS[_markers.cell_hash(calc.cell_string)]
     (item,) = run["items"]
@@ -1003,7 +1003,7 @@ def test_a_marker_that_cant_apply_to_an_inner_loop_is_reported(caplog):
 
 
 def test_a_rubric_marker_on_an_inner_loop_makes_an_item_of_the_whole_statement():
-    from kilojoule.rubric import _markers
+    from kilojoule import _markers
 
     for source in [
         "for i in range(2):\n    for j in range(2):  #[3 passes=1] Grid\n        x = i + j\n",
@@ -1595,7 +1595,7 @@ def test_the_show_settings_n_sets_whether_conversions_are_factors():
 
 
 def test_factors_marker_option_is_parsed():
-    from kilojoule.rubric._markers import parse_marker, marker_problem
+    from kilojoule._markers import parse_marker, marker_problem
 
     assert parse_marker("[factors=off]").factors is False
     assert parse_marker("[3 factors=on]").factors is True

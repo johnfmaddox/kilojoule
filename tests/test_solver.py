@@ -713,7 +713,7 @@ def test_a_marker_on_a_line_without_an_equation_warns(caplog):
 
 
 def test_the_solve_marker_grammar():
-    from kilojoule.rubric._markers import marker_problem, parse_marker
+    from kilojoule._markers import marker_problem, parse_marker
     from kilojoule._showcalc import parse_cell
 
     assert parse_marker("[solve=numeric]").solve == "numeric"
@@ -920,7 +920,7 @@ def test_a_solved_value_given_again_later_keeps_an_earlier_line_solved(shown, wh
 
 
 def test_in_the_report_a_rubric_item_still_gets_the_solved_line():
-    from kilojoule.rubric import _markers
+    from kilojoule import _markers
 
     _calc("h = c_p*(T_2 - T_1)  #[3] Enthalpy change\nh = Quantity(100, 'kJ/kg')\n", _heating(), **IN_REPORT)
     (item,) = list(_markers.SESSION_RUNS.values())[-1][0]["items"]

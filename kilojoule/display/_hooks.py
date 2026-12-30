@@ -11,7 +11,7 @@ from .._showcalc import equations as _equations
 from .._showcalc.flow import breaks_out
 from .._showcalc.parse import get_node_source
 from .._showcalc.render import loop_blocks, loop_variables as _loop_variables, pass_row, since_text, with_index_values
-from ..rubric import _markers as _rubric_markers
+from .. import _markers
 from ._format import FormatCalculation, _factors_option
 from ._equation import Equation
 
@@ -330,7 +330,7 @@ class _Hooks:
             return
         row = site.node.lineno
         line = calc._body_equations[row].line
-        options = calc._display_options.get(_rubric_markers.EquationRef(row))
+        options = calc._display_options.get(_markers.EquationRef(row))
         if loop is not None and options is not None and options.label:
             # shown more than once: not numbered
             if first:
@@ -398,7 +398,7 @@ class _Hooks:
         hidden = False
         if index > 0:
             # a loop inside the statement: its own markers
-            options = self.calculations._display_options.get(_rubric_markers.LoopRef(site.node.lineno))
+            options = self.calculations._display_options.get(_markers.LoopRef(site.node.lineno))
             if options is not None:
                 limit = options.passes or limit
                 hidden = options.hide

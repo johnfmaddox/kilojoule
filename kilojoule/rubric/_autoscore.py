@@ -299,7 +299,7 @@ def match_items(answers: Dict[str, dict], values: Dict[str, dict], problem: int 
                 sigfigs: int = 3, close: float = CLOSE) -> List[ItemMatch]:
     """Each valued item of a problem's answers (:func:`read_answers`)
     compared with a student's values (a check's)"""
-    from ._answers import value_record
+    from ..display._records import value_record
 
     matches = []
     for item, entry in answers.items():
@@ -324,7 +324,7 @@ def close_setting(start: Path | None = None) -> float:
     import tomllib
 
     from .._params import definition_files
-    from ._markers import parse_tol
+    from .._markers import parse_tol
 
     for path in definition_files(start):
         try:
@@ -342,7 +342,7 @@ def close_setting(start: Path | None = None) -> float:
 
 
 def _close(value) -> Optional[float]:
-    from ._markers import parse_tol
+    from .._markers import parse_tol
 
     if value is None:
         return None

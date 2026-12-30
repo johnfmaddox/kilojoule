@@ -1,6 +1,6 @@
 """Which step of a walkthrough each line of a notebook belongs to
 
-A ``walkthrough=`` option in a marker (:mod:`kilojoule.rubric._markers`)
+A ``walkthrough=`` option in a marker (:mod:`kilojoule._markers`)
 says it: ``#[walkthrough=3]`` in code, ``<!--[walkthrough=3]-->`` in
 Markdown. :func:`read_code` and :func:`read_markdown` read a cell's, for
 :mod:`kilojoule.walkthrough._notebook` to build the walkthrough from, and
@@ -28,7 +28,7 @@ from bisect import bisect_right
 from dataclasses import dataclass, field
 from typing import Optional
 
-from ..rubric import _markers
+from .. import _markers
 
 #: the place of what no marker marks, there from the beginning
 START = (0, 0)

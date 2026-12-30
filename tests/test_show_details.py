@@ -13,7 +13,7 @@ from kilojoule import display, params
 from kilojoule._params import ParameterError
 from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
-from kilojoule.rubric._markers import canonical_show, parse_marker, parse_show
+from kilojoule._markers import canonical_show, parse_marker, parse_show
 from kilojoule.units import Quantity
 
 
@@ -423,7 +423,7 @@ def test_the_uncertainty_keyword_takes_a_list_with_how_and_whether():
     ("[uncertainty=result,result]", "repeat or contradict"), ("[uncertainty=on,off]", "repeat or contradict"),
 ])
 def test_a_keyword_that_cant_be_read_says_why(text, why):
-    from kilojoule.rubric._markers import marker_problem
+    from kilojoule._markers import marker_problem
 
     assert parse_marker(text) is None and why in marker_problem(text)
 

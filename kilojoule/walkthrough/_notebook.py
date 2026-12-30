@@ -38,7 +38,7 @@ from typing import Any, Callable, Optional
 from urllib.parse import unquote
 
 from .. import _magic
-from ..rubric import _markers
+from .. import _markers
 from . import _marks, _page
 from ._marks import OFF, START
 from ._page import WalkthroughError
@@ -302,7 +302,7 @@ def _list(numbers) -> str:
 
 
 def _comments(source: str) -> list:
-    """The comments in Markdown, as `kilojoule.rubric._markers.find_comments` gives a code cell's"""
+    """The comments in Markdown, as `kilojoule._markers.find_comments` gives a code cell's"""
     from ..assignments._student import _markdown_visible
 
     return [(row + 1, text.strip(), False) for row, text in _markdown_visible(source)[1]]

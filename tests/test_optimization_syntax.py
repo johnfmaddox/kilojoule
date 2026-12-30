@@ -444,7 +444,7 @@ def test_plot_and_table_elsewhere_warn(caplog):
 
 
 def test_plot_and_table_are_marker_options():
-    from kilojoule.rubric._markers import parse_marker
+    from kilojoule._markers import parse_marker
 
     marker = parse_marker("[3 plot table]")
     assert marker.kind == "points" and marker.plot and marker.table

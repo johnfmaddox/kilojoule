@@ -52,7 +52,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any, List, Optional
 
-from ..rubric._markers import parse_marker
+from .._markers import parse_marker
 from ._layout import in_layout, student_path, worksheet_folder
 from ._student import (
     _COMMENT_RE,

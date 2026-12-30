@@ -501,10 +501,10 @@ def test_a_complex_answer_s_hash_rounds_both_parts_at_one_place():
 
 
 def test_a_complex_answer_is_left_to_be_scored_by_hand():
-    from kilojoule.rubric import _answers
+    from kilojoule.display import _records
 
-    assert _answers._numbers(1 + 2j) is None and _answers._numbers(np.array([1 + 2j, 3])) is None
-    assert _answers._numbers(3 + 0j) == 3.0
+    assert _records._numbers(1 + 2j) is None and _records._numbers(np.array([1 + 2j, 3])) is None
+    assert _records._numbers(3 + 0j) == 3.0
 
 
 # ------------------------------------------------------------------ the module

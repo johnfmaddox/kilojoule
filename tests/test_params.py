@@ -8,7 +8,8 @@ import kilojoule
 from kilojoule import aliases, display, organization, params
 from kilojoule._params import (ParameterError, UnknownParameterError, find_definition,
                                user_config_file, user_display_settings)
-from kilojoule.rubric import _markers, set_rubric_display
+from kilojoule import _markers
+from kilojoule.rubric import set_rubric_display
 from kilojoule.units import Quantity
 
 

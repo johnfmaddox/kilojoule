@@ -47,6 +47,12 @@ def test_a_package_named_for_an_extra_is_one_it_installs():
             assert package.lower() in installs
 
 
+def test_the_teaching_extra_is_the_coursework_ones_together():
+    assert PROJECT["optional-dependencies"]["teaching"] == ["kilojoule[grading,scan,course]"]
+    row = re.search(r"^\| `teaching` \|.*$", _section("### Python packages"), re.M).group(0)
+    assert all(f"`{extra}`" in row for extra in ("grading", "scan", "course"))
+
+
 def test_the_command_it_checks_with_is_the_packages():
     assert "kilojoule" in PROJECT["scripts"]
     assert "kilojoule --version" in PAGE

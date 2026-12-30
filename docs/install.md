@@ -148,6 +148,7 @@ An *extra* is a name in brackets that installs a feature's packages along with k
 | Extra | For | Installs |
 | --- | --- | --- |
 | `widgets` | `kj.formulas.browse()` and `kj.problems.browse()`, which search with buttons and lists in a notebook | ipywidgets |
+| `teaching` | making, publishing and grading coursework; students don't need it | what `grading`, `scan` and `course` do, below |
 | `grading` | grading packets, score sheets, and hand work in an exported PDF | pypdf, openpyxl |
 | `scan` | sorting scanned worksheets by their QR codes | pypdf, zxing-cpp, pypdfium2 |
 | `course` | publishing a course's files; students don't need it | PyYAML |

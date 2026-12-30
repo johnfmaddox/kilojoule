@@ -188,7 +188,7 @@ dimensionless_group_names = {
 #: to one, (1 kJ / 1 kPa·m³) (see :mod:`kilojoule._showcalc.conversions`).
 #: A u after n or r shows that stage's values with their uncertainty, and
 #: U how the result's uncertainty is calculated from its inputs'
-#: (:func:`kilojoule.rubric._markers.parse_show`).
+#: (:func:`kilojoule._markers.parse_show`).
 show_letters = "SNr"
 
 
@@ -216,7 +216,7 @@ def default_uncertainty() -> tuple:
 
 
 def _show() -> tuple:
-    from ..rubric._markers import parse_show
+    from .._markers import parse_show
 
     return parse_show(show_letters)
 

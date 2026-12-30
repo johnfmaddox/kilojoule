@@ -41,9 +41,8 @@ from .. import styles as _styles
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
 from ..organization import QuantityTable
-from ..rubric import _answers as _rubric_answers
-from ..rubric import _markers as _rubric_markers
-from ..rubric._markers import flat_targets as _flat_targets
+from .. import _markers
+from .._markers import flat_targets as _flat_targets
 from . import IN_COLAB, _in_calculations, enable_mathjax_colab, logger
 from ._latex import matrix_symbol, numeric_to_string
 from ._format import (
@@ -52,10 +51,11 @@ from ._format import (
 )
 from ._equation import Equation, Text, _CheckedEquation
 from ._hooks import _Hooks, _Shown
+from ._records import value_record
 from ._summary import Quantities, Summary
 
 if TYPE_CHECKING:
-    from ..rubric._markers import DisplayOptions
+    from .._markers import DisplayOptions
 
 @dataclass
 class _Redraw:
@@ -118,7 +118,7 @@ def _symbolic_only(options):
     from dataclasses import replace
 
     if options is None:
-        return _rubric_markers.DisplayOptions(show="s", details="")
+        return _markers.DisplayOptions(show="s", details="")
     return replace(options, show="s", details="", words={}, box=False, emph=False)
 
 
@@ -271,25 +271,25 @@ class Calculations:
         # what the cell shows: its letters, or None, and its words for a stage
         self._letters, self._words = None, {}
         for stage, choice in (shown or {}).items():
-            choices = _rubric_markers.SHOW_WORDS.get(stage)
+            choices = _markers.SHOW_WORDS.get(stage)
             if choices is None or choice not in choices:
-                raise TypeError(f"shown takes {', '.join(_rubric_markers.SHOW_WORDS)}, each one of its words"
+                raise TypeError(f"shown takes {', '.join(_markers.SHOW_WORDS)}, each one of its words"
                                 + (f" ({', '.join(choices)})" if choices else "") + f"; not {stage!r}: {choice!r}")
             self._words[stage] = choice
         self._uncertainty_form = level = None
-        if correlations is not None and correlations not in _rubric_markers.CORRELATION_CHOICES:
+        if correlations is not None and correlations not in _markers.CORRELATION_CHOICES:
             raise TypeError("correlations takes 'separate', 'combined' or 'off', "
                             f"not {correlations!r}")
         self._correlations = correlations
-        if check_uncertainty is not None and check_uncertainty not in _rubric_markers.CHECK_CHOICES:
+        if check_uncertainty is not None and check_uncertainty not in _markers.CHECK_CHOICES:
             raise TypeError(f"check_uncertainty takes 'warn' or 'off', not {check_uncertainty!r}")
         self._doubted = set()  # the lines whose uncertainty was said to be a poor estimate
         try:
             self._digit_style = None if digit_style is None else _styles.digit_style(digit_style)
             if show is not None:
-                self._letters = _rubric_markers.parse_show(show)
+                self._letters = _markers.parse_show(show)
             if uncertainty is not None:
-                places, self._uncertainty_form, level = _rubric_markers.parse_uncertainty(uncertainty)
+                places, self._uncertainty_form, level = _markers.parse_uncertainty(uncertainty)
                 if places is not None:
                     self._words["uncertainty"] = places
         except ValueError as error:
@@ -301,12 +301,12 @@ class Calculations:
         self.numeric = numeric
         self.cell_output = ""
         if rubric:
-            self.rubric_display = _rubric_markers.normalize_display(rubric)
+            self.rubric_display = _markers.normalize_display(rubric)
         else:
             # None: each item matches how its statement is displayed
-            self.rubric_display = _rubric_markers.default_display
+            self.rubric_display = _markers.default_display
         # None: 5 for a for loop, 1 (the last) for a while loop
-        self.passes = _rubric_markers.normalize_passes(passes) if passes else None
+        self.passes = _markers.normalize_passes(passes) if passes else None
         from .._params import SOLVED_LINES, SOLVER_METHODS, params
 
         self.verbose = params["display.verbose"] if verbose is None else verbose
@@ -439,7 +439,7 @@ class Calculations:
                         if isinstance(result, _Shown):
                             # #= lines in its bodies, for their markers
                             for row, equation in result.equations.items():
-                                captured[_rubric_markers.EquationRef(row)] = equation
+                                captured[_markers.EquationRef(row)] = equation
                     case EquationPart():
                         start = len(self.cell_output)
                         captured[part.ref] = self.process_equation(part, options.get(part.ref))
@@ -571,7 +571,7 @@ class Calculations:
         part's answers), or of the assignments its markers mark in its
         body, and the units of their values once it's done, for the
         student version's scaffold (:mod:`kilojoule.assignments`)"""
-        assignments = _rubric_markers.found_assignments(node, rows)
+        assignments = _markers.found_assignments(node, rows)
         if not assignments:
             logger.warning("%%%%kilojoule cell, line %d: `find` marks the line that calculates an answer, "
                            "and this one assigns nothing", node.lineno + 1)
@@ -588,7 +588,7 @@ class Calculations:
         for target, lineno in flat:
             value = self._target_value(target)
             found = {"target": ast.unparse(target), "units": _units_text(value), "line": lineno + 1}
-            record = _rubric_answers.value_record(value)
+            record = value_record(value)
             if record is not None:
                 found["value"] = record  # for the students' hash file
             self._finds.append(found)
@@ -604,7 +604,7 @@ class Calculations:
             value = self._target_value(target)
             if value is _solver._MISSING or _unknowns.contains_unknown(value):
                 continue
-            record = _rubric_answers.value_record(value)
+            record = value_record(value)
             if record is not None:
                 found["value"] = record
                 found["units"] = _units_text(value) or found.get("units", "")
@@ -636,7 +636,7 @@ class Calculations:
             return None
         if isinstance(result, _Shown):
             assignments = result.assigned
-        elif isinstance(node, _rubric_markers._ASSIGNMENTS) and isinstance(result, FormatCalculation):
+        elif isinstance(node, _markers._ASSIGNMENTS) and isinstance(result, FormatCalculation):
             assignments = [node]
         elif isinstance(result, (Summary, Quantities)):
             names = result.names if isinstance(result, Quantities) else (
@@ -653,7 +653,7 @@ class Calculations:
             return None
         finds = set()
         if options is not None and options.find:
-            finds = {ast.unparse(t) for a in _rubric_markers.found_assignments(node, options.find_rows)
+            finds = {ast.unparse(t) for a in _markers.found_assignments(node, options.find_rows)
                      for t in _flat_targets(a)}
         found = []
         for assignment in assignments:
@@ -1015,23 +1015,23 @@ class Calculations:
             output = output.replace(token, redraw.markdown)
         return output
 
-    def _cell_shown(self) -> _rubric_markers.Shown:
+    def _cell_shown(self) -> _markers.Shown:
         """What the cell's calculations show: by its ``--show``, else the
         ``display.show`` setting, with its words for a stage"""
-        shown = self._letters or _rubric_markers.Shown(
+        shown = self._letters or _markers.Shown(
             _package.default_stages(self.progression), _package.default_details(), _package.default_uncertainty())
-        worded = _rubric_markers.with_words(shown, self._words)
+        worded = _markers.with_words(shown, self._words)
         return worded if worded.stages else worded._replace(stages=shown.stages)
 
-    def _line_shown(self, options) -> _rubric_markers.Shown:
+    def _line_shown(self, options) -> _markers.Shown:
         """What a statement with display `options` shows: by its letters,
         else the cell's (:meth:`_cell_shown`), with its words for a stage"""
         shown = self._cell_shown()
         if options is None:
             return shown
         if options.show is not None:
-            shown = _rubric_markers.Shown(options.show, options.details or "", options.uncertainty or ())
-        return _rubric_markers.with_words(shown, options.words)
+            shown = _markers.Shown(options.show, options.details or "", options.uncertainty or ())
+        return _markers.with_words(shown, options.words)
 
     def _default_stages(self) -> str:
         """The stages a calculation of the cell shows with nothing said on
@@ -1061,7 +1061,7 @@ class Calculations:
         given = options.show or default
         if given is None:
             given = self._default_stages()
-        return _rubric_markers.with_words(_rubric_markers.Shown(given, "", ()), options.words).stages or given
+        return _markers.with_words(_markers.Shown(given, "", ()), options.words).stages or given
 
     def _block_details(self, block) -> str:
         """The stages solved `block`'s report shows in detail: a stage any
@@ -1209,11 +1209,11 @@ class Calculations:
             ((k, o) for k, o in options.items() if o.label is not None and not o.hide),
             key=lambda item: item[1].label_row,
         ):
-            if isinstance(key, _rubric_markers.EquationRef):
+            if isinstance(key, _markers.EquationRef):
                 if key.row not in in_loops:
                     self._labels.number(option.label)
                 continue
-            if isinstance(key, _rubric_markers.LoopRef):
+            if isinstance(key, _markers.LoopRef):
                 continue  # a loop in a body: not numbered (warned when it runs)
             node = cell.statements[key].node
             if isinstance(node, (ast.Assign, ast.AugAssign)) or (
@@ -1253,7 +1253,7 @@ class Calculations:
         for target, value, find in (getattr(self, "_marked_values", {}).get(stmt) or ()):
             if value is _solver._MISSING or _unknowns.contains_unknown(value):
                 value = self._target_value(target)
-            record = _rubric_answers.value_record(value)
+            record = value_record(value)
             if record is not None:
                 found.append({"target": ast.unparse(target), "find": find, "value": record})
         return found
@@ -1262,13 +1262,13 @@ class Calculations:
         """Build the rubric items for this run of the cell (``None`` if the
         cell has no markers) and record them for :func:`export_rubric`
 
-        :param rubric_markers: :class:`~kilojoule.rubric._markers.CodeMarker`
-            list from :func:`~kilojoule.rubric._markers.scan_code`
+        :param rubric_markers: :class:`~kilojoule._markers.CodeMarker`
+            list from :func:`~kilojoule._markers.scan_code`
         :param captured: statement index -> what :meth:`process_node`
             returned for it (a :class:`FormatCalculation`, or an
             expression's value)
         :param options: statement index ->
-            :class:`~kilojoule.rubric._markers.DisplayOptions`; a
+            :class:`~kilojoule._markers.DisplayOptions`; a
             statement's ``show=`` letters stand in for the cell's display
         :returns: a JSON-serializable dict, or ``None``
         """
@@ -1296,7 +1296,7 @@ class Calculations:
                 item["values"] = values
             if cm.equation is not None or isinstance(captured.get(cm.stmt), Equation):
                 # a #= line, or an Equation(...) statement
-                ref = cm.stmt if cm.equation is None else _rubric_markers.EquationRef(cm.equation)
+                ref = cm.stmt if cm.equation is None else _markers.EquationRef(cm.equation)
                 equation = captured.get(ref)
                 if equation is not None:
                     item["display"] = mk.display or self.rubric_display or equation.stages
@@ -1328,11 +1328,11 @@ class Calculations:
             items.append(item)
         payload = {
             "version": 1,
-            "source_sha1": _rubric_markers.cell_hash(self.cell_string),
+            "source_sha1": _markers.cell_hash(self.cell_string),
             "items": items,
         }
         # the cell's latest run, kept for export_rubric() in this kernel session
-        _rubric_markers.SESSION_RUNS[payload["source_sha1"]] = [payload]
+        _markers.SESSION_RUNS[payload["source_sha1"]] = [payload]
         return payload
 
     def process_equation(self, equation: EquationPart, options: DisplayOptions | None = None) -> Equation:
@@ -1345,7 +1345,7 @@ class Calculations:
 
         :param equation: the :class:`~kilojoule._showcalc.parse.EquationPart`
         :param options: its markers'
-            :class:`~kilojoule.rubric._markers.DisplayOptions`: `hide`,
+            :class:`~kilojoule._markers.DisplayOptions`: `hide`,
             `box` and `show` (``s`` and ``n``)
         :returns: the :class:`Equation`, for the rubric
         """
@@ -1358,7 +1358,7 @@ class Calculations:
                 equation = Equation._of_line(line.sides, self.namespace,
                                              factors=_factors_option(options, self._line_details(options)))
         except Exception as e:
-            e.add_note(source_note("line", row, f"#= {_rubric_markers.equation_text(line.sides)}"))
+            e.add_note(source_note("line", row, f"#= {_markers.equation_text(line.sides)}"))
             raise
         return self._show_equation(equation, options, row)
 
@@ -1410,8 +1410,8 @@ class Calculations:
             if options.words:
                 # (an equation has no result to show or hide)
                 words = {name: word for name, word in options.words.items() if name != "result" or "r" in equation.LETTERS}
-                equation.stages = _rubric_markers.with_words(
-                    _rubric_markers.Shown(equation.stages, "", ()), words).stages or equation.stages
+                equation.stages = _markers.with_words(
+                    _markers.Shown(equation.stages, "", ()), words).stages or equation.stages
             if options.box:
                 equation.box = True
             if options.emph:
@@ -1468,7 +1468,7 @@ class Calculations:
 
         :param node: the `ast.stmt` node to process
         :param options: the statement's
-            :class:`~kilojoule.rubric._markers.DisplayOptions`, from its
+            :class:`~kilojoule._markers.DisplayOptions`, from its
             markers: `hide` runs it without adding its output (it is still
             formatted, for the rubric), and `box` and `show` apply to an
             assignment's equation, and `passes` to a loop
@@ -2341,7 +2341,7 @@ class Calculations:
             # the loops in its bodies: their own markers' options
             if inner is node or not isinstance(inner, (ast.For, ast.While)):
                 continue
-            inner_options = self._display_options.get(_rubric_markers.LoopRef(inner.lineno))
+            inner_options = self._display_options.get(_markers.LoopRef(inner.lineno))
             if inner_options is not None and (
                     inner_options.box or inner_options.emph or inner_options.show or inner_options.words):
                 self._warn_box_show(inner)

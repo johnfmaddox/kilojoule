@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass
 from functools import cached_property
 
-from ..rubric import _markers as _rubric_markers
+from .. import _markers
 
 
 def get_node_source(node: ast.AST, input_lines: list) -> str:
@@ -86,12 +86,12 @@ class EquationPart:
     :ivar line: where it is and what it says, from the marker grammar
     """
 
-    line: _rubric_markers.EquationLine
+    line: _markers.EquationLine
 
     @property
-    def ref(self) -> _rubric_markers.EquationRef:
+    def ref(self) -> _markers.EquationRef:
         """Its key in :attr:`Cell.display_options`"""
-        return _rubric_markers.EquationRef(self.line.row)
+        return _markers.EquationRef(self.line.row)
 
 
 @dataclass(frozen=True)
@@ -110,7 +110,7 @@ class Cell:
     def _comments(self) -> dict:
         """Row -> ``(text, own_line)`` for every comment, found with
         :mod:`tokenize`, so a ``#`` in a string is never read as one"""
-        return {row: (text, own_line) for row, text, own_line in _rubric_markers.find_comments(self.source)}
+        return {row: (text, own_line) for row, text, own_line in _markers.find_comments(self.source)}
 
     @cached_property
     def equations(self) -> dict:
@@ -118,7 +118,7 @@ class Cell:
         at the top level"""
         return {
             line.row: EquationPart(line)
-            for line in _rubric_markers.equation_lines(self.source)
+            for line in _markers.equation_lines(self.source)
             if not line.problem and not line.body
         }
 
@@ -130,7 +130,7 @@ class Cell:
         :func:`~kilojoule._showcalc.flow.instrument` turns into a hook"""
         return {
             line.row: EquationPart(line)
-            for line in _rubric_markers.equation_lines(self.source)
+            for line in _markers.equation_lines(self.source)
             if not line.problem and line.body
         }
 
@@ -221,7 +221,7 @@ class Cell:
         for row in range(first_row, last_row + 1):
             text, own_line = self._comments.get(row, (None, False))
             if own_line:
-                if not _is_marker(text) and not _rubric_markers._is_equation_comment(text):
+                if not _is_marker(text) and not _markers._is_equation_comment(text):
                     lines.append(text.rstrip())
             elif not self.lines[row - 1].strip():
                 lines.append("")
@@ -229,18 +229,18 @@ class Cell:
 
     @cached_property
     def rubric_markers(self) -> list:
-        """:class:`~kilojoule.rubric._markers.CodeMarker` list for the cell"""
-        _, markers = _rubric_markers.scan_code(self.source)
+        """:class:`~kilojoule._markers.CodeMarker` list for the cell"""
+        _, markers = _markers.scan_code(self.source)
         return markers
 
     @cached_property
     def _options(self) -> tuple:
-        return _rubric_markers.scan_options(self.source)
+        return _markers.scan_options(self.source)
 
     @property
     def display_options(self) -> dict:
         """Statement index, or :attr:`EquationPart.ref` for a ``#=`` line, ->
-        :class:`~kilojoule.rubric._markers.DisplayOptions` for those with
+        :class:`~kilojoule._markers.DisplayOptions` for those with
         markers that set them (``#[hide]``, ``#[3 box]``)"""
         return self._options[0]
 
@@ -251,8 +251,8 @@ class Cell:
         statement or contradict another's, and each ``#=`` line that isn't
         shown, in row order"""
         return sorted(
-            _rubric_markers.comment_problems(self.source)
-            + _rubric_markers.equation_problems(self.source)
+            _markers.comment_problems(self.source)
+            + _markers.equation_problems(self.source)
             + self._options[1]
         )
 
@@ -277,7 +277,7 @@ def unit_comment(comment_text: str) -> str | None:
 
 def _is_marker(comment_text: str) -> bool:
     """Whether a comment (without its ``#``) is a marker"""
-    return _rubric_markers.parse_marker(comment_text) is not None
+    return _markers.parse_marker(comment_text) is not None
 
 
 def parse_cell(source: str) -> Cell:
@@ -286,4 +286,4 @@ def parse_cell(source: str) -> Cell:
     :raises SyntaxError: if the source isn't valid Python
     """
     tree = ast.parse(source)
-    return Cell(source=source, lines=source.split("\n"), tree=_rubric_markers.equation_tree(source) or tree)
+    return Cell(source=source, lines=source.split("\n"), tree=_markers.equation_tree(source) or tree)

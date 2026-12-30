@@ -44,8 +44,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
 
-from . import _markers
-from ._markers import DISPLAY_LETTERS, Marker, normalize_display, parse_marker
+from .. import _markers
+from .._markers import DISPLAY_LETTERS, Marker, normalize_display, parse_marker
 from ._notebook import GENERATED_BY, RubricBuild, build_rubric, fmt_points
 from ._render import DEFAULTS_FILE, check_overwrite, combine_rubrics, has_scores, render_rubric
 from ._scores import FillResult, Progress, add_students, fill_rubrics, score_rows, sheet_progress, write_score_sheet

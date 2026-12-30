@@ -12,7 +12,7 @@ from kilojoule._params import ParameterError
 from kilojoule.display import Calculations
 from kilojoule.magics import KilojouleMagics
 from kilojoule.migrate import MAGIC_LONG_FLAGS
-from kilojoule.rubric import _markers
+from kilojoule import _markers
 from kilojoule.styles import DEEP_ORANGE, DIGIT_ROLES, DIGIT_STYLES, for_latex
 
 NUSSELT = 'Nubar_D = kj.formulas.dittus_boelter(Re_D=Re_D, Pr=Pr, process="heating")'

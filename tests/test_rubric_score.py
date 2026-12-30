@@ -11,7 +11,8 @@ import pytest
 openpyxl = pytest.importorskip("openpyxl")
 
 from kilojoule.rubric import fill_rubrics, match_items, score_checks, write_score_sheet  # noqa: E402
-from kilojoule.rubric._answers import read_answers, value_record  # noqa: E402
+from kilojoule.display._records import value_record  # noqa: E402
+from kilojoule.rubric._answers import read_answers  # noqa: E402
 from kilojoule.rubric._autoscore import AUTHOR, FILL, canonical, close_setting, match_target  # noqa: E402
 from kilojoule.rubric._check import check_path  # noqa: E402
 from kilojoule.units import Quantity  # noqa: E402

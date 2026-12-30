@@ -45,7 +45,7 @@ from urllib.parse import quote, unquote
 
 from .. import _magic
 from ..walkthrough._marks import strip_code, strip_markdown
-from ..rubric._markers import (
+from .._markers import (
     EquationRef,
     Marker,
     _layout,

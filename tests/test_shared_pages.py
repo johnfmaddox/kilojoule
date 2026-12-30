@@ -16,7 +16,7 @@ pypdf = pytest.importorskip("pypdf")
 from kilojoule.assignments import _handwork as hw  # noqa: E402
 from kilojoule.assignments import _worksheet as ws  # noqa: E402
 from kilojoule.assignments import export_worksheet  # noqa: E402
-from kilojoule.rubric._markers import marker_problem, parse_marker, parse_space  # noqa: E402
+from kilojoule._markers import marker_problem, parse_marker, parse_space  # noqa: E402
 from test_handwork import _entry, _notebook, _pdf, _placed  # noqa: E402
 from test_worksheet import code, md, notebook  # noqa: E402
 from test_worksheet_codes import _has_qrcode_sty, needs_latex  # noqa: E402

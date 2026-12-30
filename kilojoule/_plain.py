@@ -169,7 +169,7 @@ def _read(item, number, call) -> _Given:
     :raises ValueError: for text that isn't an equation or a limit
     :raises SyntaxError: for text that isn't Python
     """
-    from .rubric import _markers
+    from . import _markers
 
     label = None
     if isinstance(item, _display.Equation):

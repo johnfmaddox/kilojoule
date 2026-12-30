@@ -17,7 +17,7 @@ from kilojoule.assignments._worksheet import (
     worksheet_content,
     worksheet_latex,
 )
-from kilojoule.rubric._markers import marker_problem, parse_marker
+from kilojoule._markers import marker_problem, parse_marker
 
 needs_pandoc = pytest.mark.skipif(shutil.which("pandoc") is None, reason="needs pandoc")
 

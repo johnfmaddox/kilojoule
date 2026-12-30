@@ -46,7 +46,7 @@ def _quantity(value) -> str:
     significant figures"""
     import numpy as np
 
-    from ..rubric._answers import value_record
+    from ..display._records import value_record
     from ._worksheet import _units_latex
 
     record = value_record(value)

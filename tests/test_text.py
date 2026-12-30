@@ -5,7 +5,7 @@ import pytest
 
 from kilojoule._showcalc import labels, text, unknowns
 from kilojoule.display import Calculations, Text
-from kilojoule.rubric import _markers
+from kilojoule import _markers
 from kilojoule.units import Quantity
 
 # (tests/test_digit_style.py has the tests of the digits' colors)

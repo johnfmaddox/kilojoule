@@ -3,8 +3,9 @@ them
 
 When a marked line of a ``%%kilojoule`` cell runs, its rubric item records
 what the line assigns: each target as the solution writes it (``T[2]``,
-``Wdot_T``), with :func:`value_record`'s record of its value. The build
-then writes, from the saved notebook (:func:`write_answers`):
+``Wdot_T``), with its value as
+:func:`~kilojoule.display._records.value_record` gives it. The build then
+writes, from the saved notebook (:func:`write_answers`):
 
 - **the hash file**, ``.solution_hashes``, with the ``find`` answers
   only, in the format :func:`kilojoule.solution_hash.check_solutions`
@@ -27,7 +28,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, TYPE_CHECKING
+from typing import Dict, List, Optional, TYPE_CHECKING
 from collections.abc import Collection
 
 if TYPE_CHECKING:
@@ -45,59 +46,6 @@ GENERATED_BY = "kilojoule.rubric.answers"
 #: what students get: ``find`` (the answers they're asked for), or ``none``
 CHECKS = ("find", "none")
 SCHEMA = 1
-
-
-def value_record(value: Any) -> Optional[dict]:
-    """A value as a rubric item records it: ``{"base": magnitude in base
-    units (a list for an array), "base_units": ..., "units": its display
-    units}``, or ``None`` for a value that isn't a number or a quantity
-    (text, an object, a table) or isn't finite"""
-    import numpy as np
-
-    from ..units import Quantity
-
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, Quantity):
-        from ..display import _units_text
-
-        try:
-            base = value.to_base_units()
-        except Exception:  # an offset unit pint won't convert, a symbolic magnitude
-            return None
-        magnitude = _numbers(base.magnitude)
-        if magnitude is None:
-            return None
-        return {"base": magnitude, "base_units": f"{base.units:~C}", "units": _units_text(value) or ""}
-    if isinstance(value, (int, float, np.integer, np.floating, np.ndarray, list, tuple)):
-        magnitude = _numbers(value)
-        if magnitude is None:
-            return None
-        return {"base": magnitude, "base_units": "", "units": ""}
-    return None
-
-
-def _numbers(magnitude):
-    """A magnitude as JSON numbers (a float, or a list of them), or
-    ``None`` if it isn't real numbers or isn't finite. A complex number
-    is left to be scored by hand."""
-    import numpy as np
-
-    from .. import _complex
-
-    try:
-        if _complex.is_complex(magnitude):
-            magnitude = _complex.settled(magnitude)
-            if _complex.is_complex(magnitude):
-                return None
-        array = np.asarray(magnitude, dtype=float)
-    except (TypeError, ValueError):
-        return None
-    if array.size == 0 or not np.all(np.isfinite(array)):
-        return None
-    if array.ndim == 0:
-        return float(array)
-    return array.tolist()
 
 
 def _flat(base) -> list:
@@ -278,7 +226,7 @@ def read_answers(path: str | Path) -> Dict[str, dict]:
     import numpy as np
 
     from ..units import Quantity
-    from ._markers import parse_tol
+    from .._markers import parse_tol
 
     data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
     items = {}

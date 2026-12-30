@@ -10,7 +10,7 @@ from kilojoule import Design, Style, Unknown, display, maximize, params, setup, 
 from kilojoule._params import ParameterError, user_display_settings
 from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations, Equation
-from kilojoule.rubric import _markers
+from kilojoule import _markers
 from kilojoule.units import Quantity
 
 EMPHASIS = r"\underline{\underline{"

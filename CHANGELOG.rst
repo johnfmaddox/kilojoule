@@ -399,6 +399,8 @@ makes them with ``--write`` (docs/migrating.md).
   turn in (docs/homework.md).
 - ``kilojoule course`` publishes a course's files, and updates a student's
   copy without losing their work (docs/course-files.md).
+- ``pip install "kilojoule[teaching]"`` adds the packages the instructor's
+  tools need. Students don't need it (docs/install.md).
 - ``store_solutions`` skips a name with no value, with a warning, and stores
   the rest.
 

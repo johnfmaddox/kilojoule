@@ -18,7 +18,7 @@ from kilojoule._uncertainty._core import UncertaintyWarning
 from kilojoule.display import Calculations
 from kilojoule.magics import KilojouleMagics
 from kilojoule.migrate import MAGIC_LONG_FLAGS
-from kilojoule.rubric import _markers
+from kilojoule import _markers
 
 #: a reciprocal whose average is twice its value: 10 ± 10
 POOR = "f = 1/Quantity(0.1, 'm')"

@@ -13,7 +13,7 @@ from kilojoule.assignments import (
 )
 from kilojoule.assignments._student import statement_cells
 from kilojoule.migrate import describe, migrate_file, migrate_notebook
-from kilojoule.rubric._markers import (
+from kilojoule._markers import (
     comment_problems,
     is_marker_comment_line,
     marker_problem,
@@ -242,7 +242,7 @@ def test_find_applies_to_a_statement():
 def test_find_in_a_body_marks_the_assignment_on_its_line():
     import ast
 
-    from kilojoule.rubric._markers import found_assignments
+    from kilojoule._markers import found_assignments
 
     source = "for i in range(3):\n    a = i\n    b = 2*i  #[find]\n    #[find]\n    c = 3*i\n"
     options, problems = scan_options(source)

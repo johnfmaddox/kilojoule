@@ -25,7 +25,7 @@ from .._showcalc.parse import is_placeholder, unit_comment
 from .._showcalc.render import NEXT_ROW, _text_latex, without_conversion
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
-from ..rubric import _markers as _rubric_markers
+from .. import _markers
 from ..units import ureg, Quantity, display_units, is_offset_temperature
 from . import IN_COLAB, enable_mathjax_colab, logger
 from ._latex import element_subscript, name_to_latex, numeric_to_string, subscript_base
@@ -720,7 +720,7 @@ class FormatCalculation:
         lines = self.input_lines or []
         if not 0 < node.end_lineno <= len(lines):
             return None
-        comments = _rubric_markers.find_comments(lines[node.end_lineno - 1])
+        comments = _markers.find_comments(lines[node.end_lineno - 1])
         if not comments or comments[-1][2]:
             return None
         units = unit_comment(comments[-1][1])

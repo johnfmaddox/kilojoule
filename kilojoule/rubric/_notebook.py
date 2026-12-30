@@ -16,7 +16,7 @@ from typing import Any, List, Optional
 
 from .. import _magic
 from ._frontmatter import yaml_string
-from ._markers import (
+from .._markers import (
     cell_hash,
     comment_problems,
     equation_problems,
@@ -539,7 +539,7 @@ def build_rubric(nb: dict[str, Any], source_name: str, title: str | None = None,
     :param title: problem title; default is the notebook's first heading
         (or `source_name` without its extension if there isn't one)
     :param session_runs: rubric data from cells run in this kernel
-        (:data:`kilojoule.rubric._markers.SESSION_RUNS`), preferred over
+        (:data:`kilojoule._markers.SESSION_RUNS`), preferred over
         what's saved in the notebook for cells whose source matches
     :returns: a :class:`RubricBuild`
     """

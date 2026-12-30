@@ -6,7 +6,7 @@ _kj_check.collected(globals())``. Its result shows as one output of the
 type :data:`MIME`, which the checker reads back: every name bound to a
 quantity, a number or an array of numbers, and every entry of the
 notebook's states, processes and other quantity tables (``T[2]``,
-``q[2, 3]``), each with :func:`~kilojoule.rubric._answers.value_record`'s
+``q[2, 3]``), each with :func:`~kilojoule.display._records.value_record`'s
 record of its value (its magnitude in base units, the base units and the
 units shown).
 
@@ -74,11 +74,11 @@ def entry_label(name: str, column: Column | ProcessColumn, key: str) -> str:
 
 
 def _record(value):
-    """:func:`value_record`'s record of `value`, with an array too large
+    """:func:`~kilojoule.display._records.value_record`'s record of `value`, with an array too large
     to keep recorded by its shape"""
     import numpy as np
 
-    from ._answers import value_record
+    from ..display._records import value_record
 
     size = getattr(value, "size", None)
     if size is None and hasattr(value, "magnitude"):

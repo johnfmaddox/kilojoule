@@ -52,7 +52,7 @@ from .._uncertainty import _infer
 
 if TYPE_CHECKING:
     from ..formulas._formula import Case, Formula
-    from ..rubric._markers import Sides
+    from .._markers import Sides
 
 #: names a formula's constants are bound to while a line is shown
 HIDDEN = "__kj_formula_"

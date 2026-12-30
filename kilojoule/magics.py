@@ -30,7 +30,7 @@ from . import _errors, _magic, _warnings
 from ._params import SOLVER_METHODS, params
 from .common import KilojouleDeprecationWarning
 from .display import Calculations
-from .rubric._markers import normalize_passes
+from ._markers import normalize_passes
 
 from IPython import get_ipython
 from IPython.core.error import UsageError
@@ -69,7 +69,7 @@ def _solve(text):
 
 def _uncertainty(text):
     """``--uncertainty WORDS``: ``result,details``, ``off``, ``quick,relative``"""
-    from .rubric._markers import parse_uncertainty
+    from ._markers import parse_uncertainty
 
     try:
         parse_uncertainty(text)

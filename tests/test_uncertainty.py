@@ -489,7 +489,7 @@ def test_the_letters_put_the_uncertainty_on_the_terms_the_result_or_both():
 
 
 def test_a_marker_kilojoule_cant_read_says_so():
-    from kilojoule.rubric._markers import marker_problem, parse_marker
+    from kilojoule._markers import marker_problem, parse_marker
 
     assert parse_marker("[uncertainty=sometimes]") is None
     assert "takes hide, or any of terms, result and details" in marker_problem("[uncertainty=sometimes]")
