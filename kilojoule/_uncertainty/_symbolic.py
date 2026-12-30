@@ -25,7 +25,7 @@ from typing import Any
 import numpy as np
 
 from .. import _complex
-from . import _core
+from . import _check, _core
 from ._core import Cause, Spread
 
 logger = logging.getLogger(__name__)
@@ -113,7 +113,10 @@ def as_spread(changes: dict[Cause, Any] | None) -> Spread | None:
             continue
         if np.all(np.isfinite(number)) and np.any(number):
             shared[cause] = number
-    return Spread(shared, (), _core.UNKNOWN, linear=True) if shared else None
+    if not shared:
+        return None
+    _check.say_first_order()
+    return Spread(shared, (), _core.UNKNOWN, linear=True)
 
 
 def times(a: Any, b: Any) -> Any:

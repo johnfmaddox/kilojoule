@@ -35,6 +35,9 @@ from ._core import UncertaintyWarning
 #: and the one that curves may be before it
 _REMEDY = 'Monte Carlo doesn\'t take that: kj.setup(..., uncertainty={"monte_carlo": True}).'
 
+#: the run of a cell, and the places in it where :func:`say_first_order` has said so
+_said: tuple = (None, set())
+
 #: ``(filename, line)`` of the statement of a ``%%kilojoule`` cell being shown
 _statement = contextvars.ContextVar("kilojoule_checked_statement", default=None)
 
@@ -69,6 +72,24 @@ def warn(value: Any, name: str | None = None, place: tuple[str, int] | None = No
     filename, line = place or _place()
     warnings.warn_explicit(_message(value, spread, name), UncertaintyWarning, filename, line)
     return True
+
+
+def say_first_order() -> None:
+    """Say that the value of a function, a derivative or an integral has
+    its uncertainty to first order where Monte Carlo was asked for, once
+    for each line of a cell each time it's run"""
+    global _said
+    if not _core.drawing() or _core.perturbing() or _core.trying():
+        return
+    run, place = _core.current_run(), _place()
+    if _said[0] is not run:
+        _said = run, set()
+    if place in _said[1]:
+        return
+    _said[1].add(place)
+    warnings.warn_explicit(
+        "The value of a function, its derivative or its integral has its uncertainty to first order, and so does what's "
+        "calculated from it: Monte Carlo doesn't work the function out again in every trial.", UncertaintyWarning, *place)
 
 
 def _message(value, spread, name):

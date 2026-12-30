@@ -49,7 +49,7 @@ A temperature's uncertainty is a difference: `T_s` above is 25.0 °C ± 0.5 Δ°
 
 > [!note] What the ± means
 >
-> kiloJoule takes each uncertainty as it's given and combines them as the root of the sum of their squares. It doesn't know whether yours is a standard deviation or a 95 % interval, so give them all the same way. Property sources mostly state expanded uncertainties (about 95 %), and a typed digit is a bound, so a result's ± is closest to a 95 % interval.
+> kiloJoule takes each uncertainty as it's given and combines them as the root of the sum of their squares. That works the same for standard deviations and for 95 % intervals, so give them all the same way. Property sources mostly state expanded uncertainties (about 95 %), and a typed digit is a bound, so a result's ± is closest to a 95 % interval. [Monte Carlo](#monte-carlo) has to know which it is, and takes every ± as a 95 % interval.
 
 ## How it's carried
 
@@ -507,7 +507,7 @@ h_evap = h_vapor - h_liquid   #[show=sruU]
 - **The derivatives are written out where the line can be read with a symbol for each name:** arithmetic and the functions kiloJoule knows. A property lookup, or a formula from the library, leaves that form out and keeps the other three.
 - **Each number is found the way every calculation's uncertainty is** ([How it's carried](#how-its-carried)), so the terms add up to the uncertainty the result already has.
 - **Up to three terms are under a root sign.** More are in brackets raised to the one-half, over as many lines as they need.
-- **An exact result, an array, and a value typed in** have nothing written out. Neither does a value the solver finds, nor an `==` line.
+- **An exact result, an array, and a value typed in** have nothing written out. Neither does a value the solver finds, an `==` line, nor a result whose uncertainty is found by [Monte Carlo](#monte-carlo), which has no formula to write.
 
 `%%kilojoule --show SNruU` writes it out for every line of a cell, and `kj.setup(..., display={"show": "SNruU"})` for a notebook. With no `u` after the `r`, as in `#[show=snrU]`, the calculation follows a result shown without its ±.
 
@@ -526,7 +526,7 @@ f_pipe = kj.formulas.moody_friction_factor(Re_D=Re_pipe, epsilon=Quantity(0, "mm
 > [!example] Output
 >
 > ```text
-> Cell In[20], line 3: UncertaintyWarning: The uncertainty of f_pipe, ± 0.0078, is a poor estimate. It takes f_pipe to change evenly over the uncertainties of what it's calculated from, and there it curves or jumps: its average over them is about 0.038, not 0.028.
+> Cell In[20], line 3: UncertaintyWarning: The uncertainty of f_pipe, ± 0.0078, is a poor estimate. It takes f_pipe to change evenly over the uncertainties of what it's calculated from, and there it curves or jumps: with those values raised and lowered by their uncertainties, it averages about 0.038, not 0.028. Monte Carlo doesn't take that: kj.setup(..., uncertainty={"monte_carlo": True}).
 >   f_pipe = kj.formulas.moody_friction_factor(Re_D=Re_pipe, epsilon=Quantity(0, "mm"), D=Quantity(50, "mm"))
 > ```
 >
@@ -547,13 +547,13 @@ f_pipe = kj.formulas.moody_friction_factor(Re_D=Re_pipe, epsilon=Quantity(0, "mm
 > Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$: $f = \frac{ 64 }{ \mathrm{Re}_ D }$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, f = 64/Re\_D, up to the critical Reynolds number Re\_cr (2300 unless given); Colebrook above, implicit in f (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
 <!-- kj:end -->
 
-The warning compares the result with its average over the inputs' uncertainties. For a straight line the two are the same. It's given when they differ by a third of the ± or more, which is where a ± with a normal distribution is about 10 % too small. The usual reasons are:
+The warning compares the result with the average of what it would be with its inputs raised and lowered by their uncertainties. For a straight line the two are the same. It's given when they differ by a third of the ± or more: the range the result really covers is then off to one side of the ± by about that much. The usual reasons are:
 
 - **a jump:** a correlation that changes form at a transition, or a property at a phase boundary;
 - **the top or bottom of a curve:** a small change either way moves the result the same way, and the ± is close to zero;
 - **an input that's very uncertain:** `0.1` typed with one digit is 0.1 ± 0.1, and its reciprocal could be anything from 5 up. Type the digits you know, as in `0.100`, or give the input's uncertainty.
 
-To see what a jump does, calculate the result at each end of the input's range, as in `Re = 2100` and `Re = 2500`, and report both.
+[Monte Carlo](#monte-carlo) finds the range of such a result. To see what a jump does, you can also calculate the result at each end of the input's range, as in `Re = 2100` and `Re = 2500`, and report both.
 
 A ± is checked where it's shown: with a line's result, in a table, in the solver's report, by `print`, or by your own code that reads `.uncertainty`. With the ± hidden, as it is unless you ask for it, nothing is said. You're told once: results calculated from one you were told of say nothing more.
 
@@ -568,6 +568,139 @@ A ± is checked where it's shown: with a line's result, in a table, in the solve
 > [!note] What it can miss
 >
 > A jump just beyond the input's uncertainty; two independent inputs that are each very uncertain and are multiplied together; an input that can only change one way, such as a temperature at the end of a property's range; and what's calculated from the solution of a differential equation, or from a function's derivative or integral. [How uncertainty is calculated](uncertainty-theory.md#where-its-a-poor-estimate) has the method.
+
+### Monte Carlo
+
+Monte Carlo finds an uncertainty without taking the result to change evenly. Each uncertain value is drawn at random from its uncertainty 10,000 times, and the calculation is done with every draw. The middle 95 % of the results is the result's interval. Turn it on for a notebook, before anything is calculated:
+
+<!-- kj:skip -->
+```python
+kj.setup("heat transfer", uncertainty={"monte_carlo": True})
+```
+
+Here it is for one cell, with the pipe from above:
+
+```python
+%%kilojoule --uncertainty result,monte-carlo
+Re_mc = Quantity(2300, "", uncertainty=200)
+f_mc = kj.formulas.moody_friction_factor(Re_D=Re_mc, epsilon=Quantity(0, "mm"), D=Quantity(50, "mm"))
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   Re_{\mathrm{mc}} &=  \left(2{\color{gray}{.3}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\times 10^{3} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   f_{\mathrm{mc}} &=  \frac{ 64 }{ Re_{\mathrm{mc}} } \\
+>     &= \frac{ 64 }{ 2{\color{gray}{.3}}\times 10^{3} } \\
+>     &= 0.02{\color{gray}{78}}\ {\color{gray}{{\scriptstyle (0.0279\ \mathrm{to}\ 0.0472)}}}
+> \end{aligned}
+> $$
+>
+> Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$: $f = \frac{ 64 }{ \mathrm{Re}_ D }$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, f = 64/Re\_D, up to the critical Reynolds number Re\_cr (2300 unless given); Colebrook above, implicit in f (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
+<!-- kj:end -->
+
+An interval that isn't even about its value is written by its two ends in place of a ±. This one leaves its value out: at 2300 the friction factor is the lowest it can be, since a lower Reynolds number raises the laminar one, and past 2300 the flow is turbulent. The factor is somewhere from 0.028 to 0.047, and 0.0278 alone would mislead.
+
+A result that curves has more room on one side:
+
+```python
+%%kilojoule --uncertainty result,monte-carlo
+h_mc = Quantity(25, "W/m^2/K", uncertainty=8)
+A_mc = Quantity(0.50, "m^2")
+R_mc = 1/(h_mc*A_mc)
+q_mc = Quantity(40, "K")/R_mc
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   h_{\mathrm{mc}} &=  \left(2{\color{gray}{5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   A_{\mathrm{mc}} &=  \left(0.5{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.01}}}\right)\ \mathrm{m}^{2} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   R_{\mathrm{mc}} &=  \frac{ 1 }{  h_{\mathrm{mc}}  \cdot  A_{\mathrm{mc}}  } \\
+>     &= \frac{ 1 }{  2{\color{gray}{5}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot  0.5{\color{gray}{0}}\ \mathrm{m}^{2}  } \\
+>     &= 0.0{\color{gray}{80}}\ {\color{gray}{{\scriptstyle (0.061\ \mathrm{to}\ 0.118)}}}\ \frac{\mathrm{K}}{\mathrm{W}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   q_{\mathrm{mc}} &=  \frac{ 40\ \mathrm{K} }{ R_{\mathrm{mc}} } \\
+>     &= \frac{ 40\ \mathrm{K} }{ 0.0{\color{gray}{80}}\ \frac{\mathrm{K}}{\mathrm{W}} } \\
+>     &= \left({\color{gray}{5.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.6}}}\right)\times 10^{2}\ \mathrm{W}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+`q_mc` has a ±, since it's proportional to `h_mc` and the draws go with the values: every trial of `R_mc` has the same draw of `h_mc`. The numbers behind a result can be read:
+
+```python
+low, high = R_mc.interval
+print(f"{low:.3f~P} to {high:.3f~P}")
+print(R_mc.uncertainty)
+print(R_mc.trials.magnitude[:4])
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> 0.061 K/W to 0.118 K/W
+> 0.02856 K/W
+> [0.05920561 0.04930979 0.06676947 0.09016272]
+> ```
+<!-- kj:end -->
+
+| | |
+| --- | --- |
+| `x.interval` | the two ends of its interval, whichever way it was found |
+| `x.trials` | its value in every trial |
+| `x.uncertainty` | half the width of the interval, for a Monte Carlo value |
+
+**When an interval is written by its ends.** When the middle of the interval is a tenth of its half-width or more from the value. A ± would then be wrong in its second digit at both ends. On a [plot](#on-a-plot), error bars and bands reach the same ends.
+
+**Where to turn it on.** Each of these wins over the ones above it:
+
+| Where | How |
+| --- | --- |
+| a course | `monte_carlo = true` in the `[uncertainty]` section |
+| a notebook | `kj.setup(..., uncertainty={"monte_carlo": True})` |
+| a cell | `%%kilojoule --uncertainty monte-carlo`, or `first-order` for one without it |
+| a line | `#[uncertainty=monte-carlo]`, or `#[uncertainty=first-order]` |
+
+> [!tip] Turn it on for the whole notebook
+>
+> A cell or a line starts from the values it uses. One calculated earlier without Monte Carlo has only its ±, so its draws are even about it, and a curve on that earlier line is lost.
+
+**What a ± means here.** Monte Carlo takes the ± of every input as the interval that holds 95 % of a normal distribution, and gives a result's the same way. If yours are standard uncertainties, set `uncertainty.level` to 0.68.
+
+**How steady it is.** The same notebook gives the same digits each time it's run. With 10,000 trials, an interval's ends are within a few percent of its half-width of where many more trials would put them. `uncertainty.trials` sets how many: 100,000 is steadier by about a factor of three, and takes up to ten times as long. [How uncertainty is calculated](uncertainty-theory.md#12-monte-carlo) has the method.
+
+> [!note] What it leaves to first order
+>
+> - **A differential equation's solution, and what's calculated from it.** The equation isn't solved again in each trial.
+> - **A [function's](#functions-derivatives-and-integrals) value at a point, its derivative and its integral,** and what's calculated from those.
+> - **The budget's rows.** `x.uncertainty_budget()` lists what each cause does to first order, so its rows don't add up to a Monte Carlo interval.
+>
+> A warning says where it's one of the first two. A trial can also have no value, such as the square root of a negative draw. Those are left out, and a warning says how many there were.
 
 ## Properties
 
@@ -1297,7 +1430,7 @@ ax.legend();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/uncertainty-28.png)
+> ![What the cell draws](_static/guides/uncertainty-31.png)
 <!-- kj:end -->
 
 - **A line with markers** is a set of points. Each gets error bars, one uncertainty long each way.
@@ -1326,7 +1459,7 @@ ax.set_ylabel("Pressure drop (kPa)");
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/uncertainty-29.png)
+> ![What the cell draws](_static/guides/uncertainty-32.png)
 <!-- kj:end -->
 
 `"match"` is the points' own color. A band always has its curve's color, lighter, so that it's clear whose it is.
@@ -1353,6 +1486,7 @@ print(A.uncertainty, "|", A.relative_uncertainty, "|", A.is_exact, "|", A.magnit
 | `x.uncertainty` | the uncertainty, a quantity in the value's units (zero for an exact value) |
 | `x.relative_uncertainty` | the same as a fraction of the value |
 | `x.input_uncertainty`, `x.correlation_uncertainty` | the parts of it from the inputs and from [correlations](#correlations) |
+| `x.interval` | the two ends of the range the uncertainty gives |
 | `x.is_exact` | whether it has none |
 | `x.exact()` | the same value with none |
 | `x.plus_minus(u)` | the same value with the uncertainty `u`, in place of any it had |
@@ -1427,6 +1561,9 @@ A function solved with `quick` is exact, and so are its values. `%%kilojoule --u
 | `uncertainty.typed` | `"last digit"` (default): 2.5 is ±0.1. `"half digit"`: ±0.05. `"GUM"`: ±0.029, the standard uncertainty the GUM gives a rounded number. `"exact"`: a typed number has none |
 | `uncertainty.properties` | `False`: a property value has only its inputs' uncertainty |
 | `uncertainty.correlations` | `"off"`: a [correlation](#correlations) adds none of its own. `"combined"`: it does, and it's shown in one ± with the rest |
+| `uncertainty.monte_carlo` | `True`: uncertainties are found by [Monte Carlo](#monte-carlo) |
+| `uncertainty.trials` | how many times Monte Carlo draws each value, `10000` by default |
+| `uncertainty.level` | the part of its distribution a ± holds with Monte Carlo: `0.95` (default), or `0.68` for standard uncertainties |
 | `uncertainty.check` | `"off"`: nothing is said where the [estimate is poor](#where-the-estimate-is-poor) |
 | `uncertainty.track` | `False`: nothing is followed, and every value is exact |
 | `uncertainty.slow` | `False`: the uncertainties that take solving again aren't found |

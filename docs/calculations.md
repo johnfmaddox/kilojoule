@@ -305,6 +305,7 @@ Flags go after the magic's name and apply to the whole cell. Each has a setting 
 | `-p`, `--progression`, `-P`, `--no-progression` | show the numbers substituted, or only *symbols = result* | `display.numeric` |
 | `--uncertainty`, `--no-uncertainty` | calculate this cell's uncertainties, or don't: what it calculates is then exact ([Turning it off](uncertainty.md#turning-it-off)) | `uncertainty.track` |
 | `--uncertainty quick` | calculate all but the slow ones, such as a differential equation's | `uncertainty.slow` |
+| `--uncertainty monte-carlo` | how they're calculated, `monte-carlo` or `first-order` ([Monte Carlo](uncertainty.md#monte-carlo)) | `uncertainty.monte_carlo` |
 | `--uncertainty result,details` | where they're shown ([In words](#in-words)) | `display.uncertainty` |
 | `--uncertainty relative` | how they're written, `absolute` or `relative` ([Uncertainty](uncertainty.md#showing-it)) | `display.uncertainty_form` |
 | `--correlations combined` | what a correlation's own uncertainty adds in this cell: `separate`, `combined` or `off` ([Correlations](uncertainty.md#showing-them-together-or-leaving-them-out)) | `uncertainty.correlations` |
@@ -352,6 +353,7 @@ A marker is a comment that starts with a bracket, `#[...]`. It changes how one l
 | `#[uncertainty=hide]`, `#[uncertainty=result,details]` | where this line's uncertainties are shown: nowhere, or any of `terms`, `result` and `details` ([In words](#in-words)) |
 | `#[uncertainty=relative]`, `#[uncertainty=absolute]` | the ± as a percentage, or in the value's units ([Uncertainty](uncertainty.md#showing-it)) |
 | `#[uncertainty=off]`, `#[uncertainty=quick]`, `#[uncertainty=on]` | whether this line's uncertainties are calculated: none of them, all but the slow ones, or all ([Turning it off](uncertainty.md#turning-it-off)) |
+| `#[uncertainty=monte-carlo]`, `#[uncertainty=first-order]` | how this line's uncertainties are calculated ([Monte Carlo](uncertainty.md#monte-carlo)) |
 | `#[sigfigs=4]`, `#[sigfigs=auto]` | the significant figures of this line's values: a number, or each value's own from its uncertainty |
 | `#[correlations=combined]` | what a correlation's own uncertainty adds to this line's: `separate`, `combined` or `off` ([Correlations](uncertainty.md#showing-them-together-or-leaving-them-out)) |
 | `#[check_uncertainty=off]` | whether this line says that its uncertainty is a poor estimate, `warn` or `off` ([Uncertainty](uncertainty.md#where-the-estimate-is-poor)) |
@@ -452,7 +454,7 @@ They go in the same three places:
 2. its cell's flag, `%%kilojoule --numeric values --uncertainty result,details`;
 3. a setting, `display.symbolic`, `display.numeric`, `display.result` or `display.uncertainty`: `kj.setup(..., display={"uncertainty": "result"})`. These and `display.show` are one setting written two ways: changing either changes the other, and the last one set counts.
 
-- **`uncertainty=` also says how and whether:** `relative` or `absolute`, and `on`, `quick` or `off` ([Uncertainty](uncertainty.md#showing-it)), in the same list or in one of its own: `#[uncertainty=result,relative]`.
+- **`uncertainty=` also says how and whether:** `relative` or `absolute`, `monte-carlo` or `first-order`, and `on`, `quick` or `off` ([Uncertainty](uncertainty.md#showing-it)), in the same list or in one of its own: `#[uncertainty=result,relative]`.
 - **A line shows one stage at least.** `#[hide]` shows nothing of it.
 
 The same brackets carry what a course needs: a number makes the line a rubric item, `#[3] Compressor work` ([Grading rubrics](rubrics.md)), `#[student]` and `#[find]` say what the student version keeps and asks for ([Student versions](assignments.md)), and `#[walkthrough=2]` says which step of the solution's [walkthrough](walkthroughs.md#from-a-notebook) the line comes in. They combine with the markers above: `#[3 show=r box] Compressor work`.

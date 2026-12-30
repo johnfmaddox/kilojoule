@@ -73,7 +73,10 @@ hand or in results:
   Where a ± that's shown is a poor estimate, since the result curves or
   jumps over its inputs' uncertainties (a friction factor at the
   transition to turbulence), a warning says so (``uncertainty.check``,
-  ``--check-uncertainty``, ``#[check_uncertainty=off]``).
+  ``--check-uncertainty``, ``#[check_uncertainty=off]``). Monte Carlo
+  finds the range of such a result, for a notebook
+  (``uncertainty.monte_carlo``), a cell (``--uncertainty monte-carlo``)
+  or a line, with ``uncertainty.trials`` and ``uncertainty.level``.
   ``uncertainty.typed = "GUM"`` gives a typed number the standard
   uncertainty of a rounded one, 0.29 of its last digit.
 - ``display={"no_color": True}`` puts a notebook's output, plots and

@@ -118,6 +118,12 @@ class TestKnownDistributions:
         assert abs(np.corrcoef(x.trials.magnitude, _pm(1.0, 0.2).trials.magnitude)[0, 1]) < 0.05
 
 
+def test_no_first_order_calculation_is_written_out_after_it():
+    source = "x = Quantity(25, 'm', uncertainty=8)\ny = 1/x  #[show=snruU uncertainty={}]"
+    assert "partial" in _shown(source.format("first-order"))[0]
+    assert "partial" not in _shown(source.format("monte-carlo"))[0]
+
+
 def test_the_level_is_the_inputs_and_the_results():
     for level in (0.68, 0.95):
         with params.context(uncertainty={"monte_carlo": True, "level": level}):
@@ -160,6 +166,17 @@ def test_a_differential_equation_says_its_to_first_order():
     with pytest.warns(_core.UncertaintyWarning, match="to first order"):
         n = _run(source, solve=True, uncertainty="monte-carlo")
     assert float(n["y_1"].uncertainty.magnitude) == pytest.approx(3*math.exp(-1)*0.05, rel=0.03)
+
+
+def test_a_functions_value_says_its_to_first_order():
+    source = ("x = kj.Variable('m')\nk = Quantity(2.0, 'K/m^2', uncertainty=1)\nT = x**2/k*Quantity(1, 'K^2/m^4')\n"
+              "a = kj.at(T, x=Quantity(3, 'm'))\nb = 2*a\n")
+    for way, says in (("monte-carlo", {True}), ("first-order", set())):
+        with warnings.catch_warnings(record=True) as said:
+            warnings.simplefilter("always")
+            n = _run(source, uncertainty=way)
+        assert {"to first order" in str(w.message) for w in said} == says
+        assert _ends(n["b"]) == pytest.approx([4.5, 13.5])
 
 
 @pytest.mark.filterwarnings("ignore:.*to first order")

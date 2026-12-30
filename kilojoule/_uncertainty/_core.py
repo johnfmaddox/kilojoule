@@ -265,11 +265,17 @@ def _own_key():
 def _own_number():
     """The next cause's number, with the run of a cell it's in noted"""
     number = next(_numbers)
-    shell = getattr(sys.modules.get("IPython"), "get_ipython", lambda: None)()
-    run = getattr(getattr(getattr(shell, "displayhook", None), "exec_result", None), "info", None)
+    run = current_run()
     if not _runs or _runs[-1][1] is not run:
         _runs.append((number, run))
     return number
+
+
+def current_run() -> Any:
+    """What IPython says of the cell being run, an object of its own for
+    each run; ``None`` outside one"""
+    shell = getattr(sys.modules.get("IPython"), "get_ipython", lambda: None)()
+    return getattr(getattr(getattr(shell, "displayhook", None), "exec_result", None), "info", None)
 
 
 def place_of(number: int) -> tuple | None:

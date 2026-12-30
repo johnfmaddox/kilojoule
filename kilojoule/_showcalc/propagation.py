@@ -183,14 +183,16 @@ def propagation(node: ast.expr, namespace: dict[str, Any], result: Any, value_of
     :param timed: ``timed(work)`` gives ``work()``'s result, a dict, or
         ``None`` past a time limit: for the partial derivatives in symbols
     :param part: the uncertainty to follow, one of :func:`parts_of`
-    :raises NotShown: if `result` has no uncertainty, isn't one number, or
-        reads nothing uncertain by name
+    :raises NotShown: if `result` has no uncertainty, or one found by
+        Monte Carlo, isn't one number, or reads nothing uncertain by name
     """
     import numpy as np
 
     spread = _core.spread_of(result)
     if spread is None or np.ndim(result.magnitude) or spread.own:
         raise NotShown("no uncertainty, or an array's")
+    if spread.draws is not None:
+        raise NotShown("a Monte Carlo uncertainty, which has no formula")
     inputs = [(source, its, value) for source, its, value in _inputs(node, value_of)
               if _core.spread_of(value).own or _only(_core.spread_of(value), part)]
     if not inputs and not any(cause.kind == "correlation" for cause in _only(spread, part)):

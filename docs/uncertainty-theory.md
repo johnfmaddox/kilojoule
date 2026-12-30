@@ -15,7 +15,8 @@ It describes kiloJoule 0.7. The code is in `kilojoule/_uncertainty`, and its tes
 > - **Correlation** is kept by carrying, with each value, its signed change with each independent cause of uncertainty ([1], F.1.2.3 and F.1.2.4). No covariance matrix is formed.
 > - **Arithmetic** uses the exact first-order rules. **Everything else** uses the numerical form of the same law ([1], 5.1.3, Note 2), known in engineering as sequential perturbation [6, 7, 9]: each input is raised and lowered by its uncertainty.
 > - **Unknowns found by the solver** follow the rule for implicit measurement models ([3], 6.3).
-> - kiloJoule assigns **no probability distributions, degrees of freedom or coverage factors**. A result's ± is at the level of confidence of the inputs', whatever that is.
+> - To first order, kiloJoule assigns **no probability distributions, degrees of freedom or coverage factors**. A result's ± is at the level of confidence of the inputs', whatever that is.
+> - Where it's asked for, **Monte Carlo** propagates distributions instead [2]: normal ones, with each ± taken as a 95 % interval ([Section 12](#12-monte-carlo)).
 
 <!-- kj:setup
 import kilojoule as kj
@@ -51,7 +52,7 @@ $$
 
 when they aren't, where $u(x_i, x_j)$ is the covariance of $x_i$ and $x_j$ and $u(x_i, x_i) = u^2(x_i)$. The GUM calls these the law of propagation of uncertainty. Kline and McClintock [5] gave Equation (1) for the uncertainty intervals of single-sample engineering experiments, and Ku [8] reviews its derivation and its limits.
 
-Equation (1) is exact when $f$ is linear in its inputs. Otherwise it's an approximation that is good when $f$ is close to linear over the range of each input's uncertainty ([1], 5.1.2; [2], 5.8.1). [Section 12](#12-assumptions-and-limits) says what that leaves out.
+Equation (1) is exact when $f$ is linear in its inputs. Otherwise it's an approximation that is good when $f$ is close to linear over the range of each input's uncertainty ([1], 5.1.2; [2], 5.8.1). [Section 13](#13-assumptions-and-limits) says what that leaves out.
 
 ## 2. Causes and signed changes
 
@@ -159,7 +160,7 @@ $$
 
 Each column of $S$ is a new independent cause, and row $i$ holds the signed changes of value $i$ (Equation (3)). By Equation (5) the values then have exactly the covariance $U$, and everything calculated from them carries it. A matrix with a negative eigenvalue is refused: no set of values has it. Columns whose eigenvalue is zero are dropped, so values that are perfectly correlated share one cause.
 
-A `kj.Calibration` is a function $y = g(x; c)$ of a reading $x$ and coefficients $c$ whose signed changes are given this way, or one by one. Every value it gives is calculated from the same $c$ by the rules of Sections 4 and 5, so two values share the coefficients' causes, with their signs. A fitted calibration takes the coefficients' covariance from the least-squares fit ([16], chapter 15): from the points' scatter about the fit, $s^2 (A^{\top} A)^{-1}$ for a model that is linear in the coefficients, with $A$ the design matrix and $s^2$ the sum of squared residuals over the degrees of freedom; or, when each point's uncertainty $\sigma_k$ is given, $(A^{\top} W A)^{-1}$ with $W$ the diagonal matrix of $1/\sigma_k^2$. For a function of the user's own, $A$ is the Jacobian at the solution. The GUM's example H.3 is such a fit, and kiloJoule reproduces its results ([Section 13](#13-verification)).
+A `kj.Calibration` is a function $y = g(x; c)$ of a reading $x$ and coefficients $c$ whose signed changes are given this way, or one by one. Every value it gives is calculated from the same $c$ by the rules of Sections 4 and 5, so two values share the coefficients' causes, with their signs. A fitted calibration takes the coefficients' covariance from the least-squares fit ([16], chapter 15): from the points' scatter about the fit, $s^2 (A^{\top} A)^{-1}$ for a model that is linear in the coefficients, with $A$ the design matrix and $s^2$ the sum of squared residuals over the degrees of freedom; or, when each point's uncertainty $\sigma_k$ is given, $(A^{\top} W A)^{-1}$ with $W$ the diagonal matrix of $1/\sigma_k^2$. For a function of the user's own, $A$ is the Jacobian at the solution. The GUM's example H.3 is such a fit, and kiloJoule reproduces its results ([Section 14](#14-verification)).
 
 ### Property sources
 
@@ -196,6 +197,8 @@ Equation (1) holds for standard uncertainties. It also holds for a fixed multipl
 
 kiloJoule doesn't know which multiple an uncertainty was given as, and doesn't convert. Property sources mostly state expanded uncertainties, with a coverage factor of 2 or "95 %", a typed digit is a convention, and a given uncertainty is whatever its author meant. So a result's ± is at the level of the inputs that dominate it. For a result with a stated level of confidence, give every input at the same multiple, and treat the result as that multiple of a combined standard uncertainty.
 
+Monte Carlo can't leave this open, since it needs a standard deviation to draw with. It takes every ± as the interval that holds a stated part of a normal distribution, 95 % unless the setting `uncertainty.level` says otherwise ([Section 12](#12-monte-carlo)).
+
 ## 4. Arithmetic
 
 The arithmetic operators evaluate Equation (6) with the exact partial derivatives. For operands $a$ and $b$ with signed changes $\delta_l a$ and $\delta_l b$:
@@ -213,7 +216,7 @@ The arithmetic operators evaluate Equation (6) with the exact partial derivative
 
 An operand that is exact has no signed changes, and its terms are absent. Operands in different units are brought to the result's units by the same ratio $c$. A temperature's uncertainty is a temperature difference, so converting °C to K leaves it unchanged, and converting to °F multiplies it by 1.8. The in-place operators (`+=`, `*=`, `**=`) use the same rules. Indexing and slicing an array select the same elements of its signed changes.
 
-These are the rules that automatic differentiation applies, and the results agree with the `uncertainties` package [11] to nine significant figures ([Section 13](#13-verification)).
+These are the rules that automatic differentiation applies, and the results agree with the `uncertainties` package [11] to nine significant figures ([Section 14](#14-verification)).
 
 ### Products of arrays
 
@@ -591,7 +594,7 @@ $$
 
 The first is how far the point moves when $x$ changes by its uncertainty and $y$ follows, and the second is what's left in $y$ at a fixed $x$. With no covariance they're the usual level and upright bars. When $y$ depends on nothing but $x$, the second is zero. For a point whose $x$ follows $y$, the two are exchanged. The value with fewer causes is the one that's followed, since a value calculated from another has the other's causes and its own. With as many causes each, $x$ follows $y$.
 
-The ellipse, where it's asked for, is the points $b_1 \sin\theta + b_2 \cos\theta$ from the plotted one. It reaches one uncertainty each way in $x$ and in $y$. No probability is stated for what's inside it, as none is for a ± (Section 12).
+The ellipse, where it's asked for, is the points $b_1 \sin\theta + b_2 \cos\theta$ from the plotted one. It reaches one uncertainty each way in $x$ and in $y$. No probability is stated for what's inside it, as none is for a ± (Section 13).
 
 **A curve.** The band is the change of the curve at a fixed $x$. A cause that moves a point by $(\delta_l x, \delta_l y)$ moves the curve there by $\delta_l y - y'(x) \ \delta_l x$, so the band's half-width is
 
@@ -603,7 +606,7 @@ with $y'$ found from the plotted points by central differences. If $x$ doesn't i
 
 ### Where it's a poor estimate
 
-A first-order result says nothing of its own error, so kiloJoule carries a second number with each value: the *shift* $\beta$, how far the value's average over its causes is from the value. To second order,
+A first-order result says nothing of its own error, so kiloJoule carries a second number with each value: the *shift* $\beta$, how far the value is from its average with its causes raised and lowered by their uncertainties. For standard uncertainties, that's how far the mean of its distribution is from it. To second order,
 
 $$
 \beta(y) = \sum_i \frac{\partial f}{\partial x_i} \beta(x_i) + \frac{1}{2} \sum_i \sum_j \frac{\partial^2 f}{\partial x_i \partial x_j} u(x_i, x_j) \tag{25}
@@ -625,7 +628,7 @@ $$
 \sum_j \frac{\partial F}{\partial y_j} \beta(y_j) = -\beta(F) \tag{27}
 $$
 
-An uncertainty is in doubt where $\lvert \beta(y) \rvert \ge u(y)/3$. For one input with a normal distribution, the standard deviation of $y$ to second order is $u(y) \sqrt{1 + 2 \beta^2/u^2(y)}$, from the term of the GUM's 5.1.2 given in Section 5. At a third, that's 1.11 times the first-order one, which changes the second digit shown.
+An uncertainty is in doubt where $\lvert \beta(y) \rvert \ge u(y)/3$. The reason for a third holds for any multiple of a standard uncertainty. When $y$ rises or falls all along the range of one input, the interval of $y$ is from $f(x - u)$ to $f(x + u)$, whatever part of the distribution $u$ stands for. Its half-width is $u(y)$, by Equation (9), and by Equation (26) its middle is $\beta$ from $y$. So at the limit, the ± is off to one side by a third of itself at both ends. For standard uncertainties, the standard deviation of $y$ to second order is $u(y) \sqrt{1 + 2 \beta^2/u^2(y)}$ as well, from the term of the GUM's 5.1.2 given in Section 5: 1.11 times the first-order one at a third. With several inputs, $\beta$ is the sum of their shifts, and the middle of the interval is off by less than that.
 
 ```python
 rng = np.random.default_rng(2)
@@ -655,11 +658,78 @@ The shift isn't known where an input could be moved to one side only, for a solu
 
 Two cases are missed with nothing to show it: a jump that's farther away than one uncertainty, and a product of two independent values, whose second-order term $u^2(a) \ u^2(b)$ in the variance has no shift to go with it.
 
-## 12. Assumptions and limits
+## 12. Monte Carlo
 
-1. **First order.** Every result is a first-order estimate. It's exact for linear calculations and good when each function is nearly linear across its inputs' uncertainties ([2], 5.7 and 5.8). It's poor when a relative uncertainty is large (a number typed as `0.1` is 0.1 ± 0.1), near a maximum or minimum, where the first derivative vanishes and the reported uncertainty goes to zero, and across a discontinuity, such as a phase boundary in a property lookup or a correlation that changes form at a transition. Equation (9) across a jump reports half the jump, except at saturation, where Section 6 says what's done. The Monte Carlo method of [2] is the remedy, and the GUM recommends comparing with it where there's doubt ([2], 8.1). kiloJoule warns where it finds such a case ([Section 11](#where-its-a-poor-estimate)), which isn't every one.
+With `uncertainty.monte_carlo` on, or for a cell or a line that asks for it, uncertainties are found by propagating distributions, the method of the GUM's Supplement 1 [2]. The first-order changes of Section 2 are still followed, for the budget and for what this section leaves to them.
+
+**The causes.** Each cause of Section 2 has a normal distribution, and its ± is the interval that holds the part $p$ of it, `uncertainty.level`, with as much below as above. So its standard deviation is $u(q_l)/k_p$, with
+
+$$
+k_p = \Phi^{-1} \left( \frac{1 + p}{2} \right) \tag{28}
+$$
+
+and $\Phi$ the standard normal distribution function: 1.960 for $p = 0.95$. A value given with an uncertainty is then, in trial $r$ of $M$,
+
+$$
+x^{(r)} = x + \sum_l \delta_l x \ \frac{z_l^{(r)}}{k_p} \tag{29}
+$$
+
+The $z_l^{(r)}$ aren't independent random numbers. They're the $M$ values that divide the normal distribution into equal parts, the middle of each part, in a random order of the cause's own. This is Latin hypercube sampling [25], which takes fewer trials for the same scatter. The order is fixed by the cause, so a notebook run again gives the same digits.
+
+**The calculations.** Every operation is done with the values its operands have in each trial:
+
+$$
+y^{(r)} = f \left( x_1^{(r)}, \ldots, x_N^{(r)} \right) \tag{30}
+$$
+
+Trial $r$ has the same draw of a cause wherever that cause appears, so correlation is kept as it is in Section 2, and $x - x$ is exactly zero in every trial. A value that was calculated to first order gets its trials from Equation (29), with its own signed changes.
+
+- **Functions** that work element by element are evaluated with all the trials in one array, and at three of the trials by themselves as a check. One that gives other values there, or doesn't take the array, is evaluated once for each trial.
+- **The solver** solves its equations again in every trial by Newton's method, from where the first-order changes of Section 7 put the unknowns.
+- **A trial with no value**, or one where the equations have no solution, is left out, and a warning says how many there were.
+
+**The interval.** The result's interval is from the $(1 - p)/2$ quantile of its $M$ values to the $(1 + p)/2$ one, the probabilistically symmetric interval ([2], 7.7), and its uncertainty is half the width of that. The value reported is still $f$ at the inputs' values. The Supplement reports the mean of the trials. Where the middle of the interval is 0.1 of its half-width or more from the value, its two ends are written in place of a ±.
+
+**The number of trials.** `uncertainty.trials` is 10,000. For independent random draws and a normal result, the standard deviation of one end of a 95 % interval is then
+
+$$
+\frac{1}{\varphi(k_p)} \sqrt{ \frac{(1 - p)(1 + p)}{4 M} } = 0.027 \tag{31}
+$$
+
+standard deviations of the result, or 1.4 % of the interval's half-width, with $\varphi$ the normal density. That's enough for one digit of the uncertainty, and nearly for the second. The Supplement suggests $10^6$ trials for one or two digits ([2], 7.2).
+
+**What stays to first order.** The solution of a differential equation, which isn't solved again in each trial, and the values of functions, derivatives and integrals (Section 8). What's calculated from them does too. Such a value is known only by its signed changes, and in $-k \ dT/dx$ the trials' own values of $k$ times a slope that only changes evenly with $k$ would leave a second-order difference where the two cancel.
+
+```python
+kj.setup("heat transfer", uncertainty={"monte_carlo": True}, quiet=True)
+k_p = 1.959964
+x = Quantity(0.50, "", uncertainty=0.20)
+for name, y, ends in (("1/x", 1/x, (1/0.7, 1/0.3)), ("exp(x)", np.exp(x), (np.exp(0.3), np.exp(0.7)))):
+    low, high = (end.magnitude for end in y.interval)
+    print(f"{name}: {low:.4f} to {high:.4f} | exact {ends[0]:.4f} to {ends[1]:.4f}")
+a, b = Quantity(3.0, "", uncertainty=0.3), Quantity(4.0, "", uncertainty=0.4)
+draw = np.random.default_rng(3).normal
+trials = draw(3.0, 0.3/k_p, 10**6)/draw(4.0, 0.4/k_p, 10**6)
+print("a/b: {:.4f} to {:.4f}".format(*(end.magnitude for end in (a/b).interval)),
+      "| 1,000,000 trials {:.4f} to {:.4f}".format(*np.quantile(trials, [0.025, 0.975])))
+kj.setup("heat transfer", T="degC", uncertainty={"check": "off", "monte_carlo": False}, quiet=True)
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> 1/x: 1.4287 to 3.3324 | exact 1.4286 to 3.3333
+> exp(x): 1.3500 to 2.0136 | exact 1.3499 to 2.0138
+> a/b: 0.6504 to 0.8623 | 1,000,000 trials 0.6507 to 0.8644
+> ```
+<!-- kj:end -->
+
+## 13. Assumptions and limits
+
+1. **First order.** Every result is a first-order estimate, unless [Monte Carlo](#12-monte-carlo) is asked for. It's exact for linear calculations and good when each function is nearly linear across its inputs' uncertainties ([2], 5.7 and 5.8). It's poor when a relative uncertainty is large (a number typed as `0.1` is 0.1 ± 0.1), near a maximum or minimum, where the first derivative vanishes and the reported uncertainty goes to zero, and across a discontinuity, such as a phase boundary in a property lookup or a correlation that changes form at a transition. Equation (9) across a jump reports half the jump, except at saturation, where Section 6 says what's done. The Monte Carlo method of [2] is the remedy, which kiloJoule has ([Section 12](#12-monte-carlo)), and the GUM recommends comparing with it where there's doubt ([2], 8.1). kiloJoule warns where it finds such a case ([Section 11](#where-its-a-poor-estimate)), which isn't every one.
 2. **No shift of the value.** A curved function's mean differs from its value at the inputs' means. kiloJoule reports the value at the inputs, as the GUM's framework does.
-3. **No distributions.** No probability distribution is assigned to any value. There are no degrees of freedom, no Welch-Satterthwaite formula and no coverage factor ([1], Annex G), and the ± is not a coverage interval of a stated probability (Section 3).
+3. **No distributions.** To first order, no probability distribution is assigned to any value. Monte Carlo gives every cause a normal one, a typed digit and an estimate of kiloJoule's own included. There are no degrees of freedom, no Welch-Satterthwaite formula and no coverage factor ([1], Annex G), and a first-order ± is not a coverage interval of a stated probability (Section 3).
 4. **No distinction of random and systematic uncertainties.** Engineering standards carry the two separately through a test [23, 24]. kiloJoule carries one uncertainty for each cause. What it keeps of the distinction is correlation: a cause shared by two values acts on both in the same sense, as a systematic error does.
 5. **Independence of what's entered separately.** Two numbers entered separately are independent causes (Section 2).
 6. **The typed-digit convention** (Section 3) is not an evaluation of uncertainty.
@@ -669,7 +739,7 @@ Two cases are missed with nothing to show it: a jump that's farther away than on
 10. **What isn't followed.** A calculation that takes the number out of a value (`x.magnitude`, `float(x)`) or passes it to another library, unless it's wrapped in `kj.propagate`. A block of the solver's equations with an array of independent element causes in it. A value in these cases is shown as exact, with no warning.
 11. **Estimates in large arrays.** A function that isn't element by element, of more than 1000 independently uncertain elements, has an uncertainty estimated to within about 5 %, and loses what it shared with those elements (Section 5).
 
-## 13. Verification
+## 14. Verification
 
 The test suite (`tests/test_uncertainty.py`) checks the implementation against independent results:
 
@@ -683,6 +753,7 @@ The test suite (`tests/test_uncertainty.py`) checks the implementation against i
 | `kj.at`, `kj.d`, `kj.grad`, `kj.Integral` | the closed forms, by the rules of Section 4 | $10^{-4}$ |
 | differential equations, symbolic and numeric, with an unknown found along with the function | the closed-form solution | 2 % |
 | the shift of Equation (25): powers, products, functions, shared operands, one and two unknowns | the mean of a Monte Carlo evaluation, less the value (`tests/test_uncertainty_check.py`) | 10 % of the shift |
+| Monte Carlo intervals: reciprocals, powers, sums, shared operands, one and two unknowns | the exact quantiles, or an independent evaluation with more trials (`tests/test_monte_carlo.py`) | 0.2 % of an end, 3 % of a ± |
 | error bars of a point | the point's covariance matrix, by the sum in Section 11 (`tests/test_error_bars.py`) | $10^{-6}$ |
 | the leaning bar of a saturated state | the slope of the saturation line there | 1 % |
 | values given with a covariance | the law of propagation with that covariance, Equation (2) | $10^{-6}$ |
@@ -716,7 +787,7 @@ print(f"Monte Carlo: {trials.mean():.4f} ± {trials.std():.4f}")
 > ```
 <!-- kj:end -->
 
-The uncertainties agree to the digits shown. The Monte Carlo mean is 0.0004 above the value at the inputs. That is the shift that item 2 of Section 12 describes, and here it's about 2 % of the uncertainty.
+The uncertainties agree to the digits shown. The Monte Carlo mean is 0.0004 above the value at the inputs. That is the shift that item 2 of Section 13 describes, and here it's about 2 % of the uncertainty.
 
 To run the checks: `pytest tests/test_uncertainty.py`, and `python tools/build_guides.py uncertainty-theory --check` for this page's examples.
 
@@ -746,3 +817,4 @@ To run the checks: `pytest tests/test_uncertainty.py`, and `python tools/build_g
 22. I. H. Bell, J. Wronski, S. Quoilin and V. Lemort. "Pure and pseudo-pure fluid thermophysical property evaluation and the open-source thermophysical property library CoolProp." *Industrial & Engineering Chemistry Research* 53(6), 2498-2508, 2014. [doi:10.1021/ie4033999](https://doi.org/10.1021/ie4033999)
 23. American Society of Mechanical Engineers. *Test Uncertainty.* ASME PTC 19.1-2018. ASME, New York.
 24. H. W. Coleman and W. G. Steele. *Experimentation, Validation, and Uncertainty Analysis for Engineers*, 4th edition. Wiley, 2018. [doi:10.1002/9781119417989](https://doi.org/10.1002/9781119417989)
+25. M. D. McKay, R. J. Beckman and W. J. Conover. "A comparison of three methods for selecting values of input variables in the analysis of output from a computer code." *Technometrics* 21(2), 239-245, 1979. [doi:10.2307/1268522](https://doi.org/10.2307/1268522)
