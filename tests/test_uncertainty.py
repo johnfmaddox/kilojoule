@@ -1028,6 +1028,67 @@ def test_a_condition_typed_in_a_numeric_solution():
     assert float(u(n["T_1"])) == pytest.approx(float(u(closed)), rel=2e-2)
 
 
+_SHELL = ('r = kj.Variable("m")\nT = Unknown("K", of=r)\n'
+          'r_i = Quantity(0.25, "m", uncertainty=0.05)\nr_o = Quantity(0.40, "m", uncertainty=0.02)\n'
+          'T_i = Quantity(100, "K", uncertainty=3)\n'
+          'kj.d(r**2*kj.d(T)/kj.d(r))/kj.d(r) == 0{marker}\n'
+          'T(r={place}) == {value}\nT(r=r_o) == Quantity(300, "K")\n'
+          'T_m = T(r=Quantity(0.30, "m", uncertainty=0))\n')
+
+
+def _shell_uncertainty(r):
+    """By hand, for the temperature at `r` in the spherical shell of
+    ``_SHELL``: its parts from r_i, r_o and T_i"""
+    def temperature(r_i=0.25, r_o=0.40, T_i=100.0):
+        return T_i + (300.0 - T_i)*(1/r_i - 1/r)/(1/r_i - 1/r_o)
+
+    parts = []
+    for name, value, size in (("r_i", 0.25, 0.05), ("r_o", 0.40, 0.02), ("T_i", 100.0, 3.0)):
+        step = 1e-6*value
+        parts.append(size*(temperature(**{name: value + step}) - temperature(**{name: value - step}))/(2*step))
+    return math.hypot(*parts)
+
+
+@pytest.mark.parametrize("marker", ["", "  #[solve=numeric]"])
+@pytest.mark.parametrize("place, value", [
+    ("r_i", "T_i"),
+    ('Quantity(0.25, "m", uncertainty=0.05)', 'Quantity(100, "K", uncertainty=3)'),
+])
+def test_where_a_condition_is(place, value, marker):
+    from kilojoule._showcalc.unknowns import Unknown
+
+    _, n = _latex(_SHELL.format(place=place, value=value, marker=marker), {"Unknown": Unknown}, solve=True)
+    assert float(u(n["T_m"])) == pytest.approx(_shell_uncertainty(0.30), rel=1e-3)
+    # the solution is held at the boundary, wherever that is: nothing's left there from its place
+    assert float(u(n["T"](r=n["r_o"]))) == pytest.approx(0, abs=1e-9)
+    if place == "r_i":
+        assert float(u(n["T"](r=n["r_i"]))) == pytest.approx(3, rel=1e-3)
+
+
+def test_where_a_slope_is_given():
+    from kilojoule._showcalc.unknowns import Unknown
+
+    # a plane wall that generates heat, insulated at x_0: T = T_s + g*((L - x_0)**2 - (x - x_0)**2)/2
+    source = ('x = kj.Variable("m")\nT = Unknown("K", of=x)\ng = Quantity(5000, "K/m^2", uncertainty=0)\n'
+              'x_0 = Quantity(0.02, "m", uncertainty=0.004)\nL = Quantity(0.10, "m", uncertainty=0)\n'
+              'kj.d(T, 2)/kj.d(x)**2 == -g\nkj.at(kj.d(T)/kj.d(x), x=x_0) == 0\nT(x=L) == Quantity(300, "K")\n'
+              'T_m = T(x=Quantity(0.05, "m", uncertainty=0))\n')
+    _, n = _latex(source, {"Unknown": Unknown}, solve=True)
+    assert float(u(n["T_m"])) == pytest.approx(5000*(0.10 - 0.05)*0.004, rel=1e-3)
+
+
+@pytest.mark.parametrize("how", ["numeric", "symbolic"])
+def test_a_typed_number_that_multiplies_the_function(how):
+    from kilojoule._showcalc.unknowns import Unknown
+
+    source = ('t = kj.Variable("s")\ny = Unknown("m", of=t)\ntau = Quantity(100, "s", uncertainty=0)\n'
+              f'tau*kj.d(y)/kj.d(t) == -y  #[solve={how}]\n'
+              'Quantity(2.0, "kg", uncertainty=0.1)*y(t=0) == Quantity(6, "kg*m", uncertainty=0)\n'
+              'y_1 = y(t=Quantity(100, "s", uncertainty=0))\n')
+    _, n = _latex(source, {"Unknown": Unknown}, solve=True)
+    assert float(u(n["y_1"])) == pytest.approx(3*math.exp(-1)*0.05, rel=1e-3)
+
+
 # ------------------------------------------------------------ turning it off
 
 

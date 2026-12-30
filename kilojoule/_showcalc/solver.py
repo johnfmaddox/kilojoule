@@ -642,8 +642,10 @@ def _residual_changes(lhs, rhs):
 
 
 #: while a block of unknown functions is solved again for its uncertainty,
-#: ``(cause, sign)``: its equations and the values they use are taken with
-#: that cause raised (1) or lowered (-1) by its uncertainty
+#: ``(cause, part, held)``: its equations and the values they use are taken with
+#: that cause raised (1) or lowered (-1) by its uncertainty, or by a part of it.
+#: `held` has what each condition changes by with each cause, by its ``id``
+#: (:func:`_condition_changes`)
 _MOVED = contextvars.ContextVar("kilojoule_solver_moved", default=None)
 
 
@@ -662,18 +664,46 @@ def _typed_change(rel, namespace, known) -> float:
     equation itself (``T(t_0) == Quantity(90.0, "degC")``): a value the
     equation reads by name is moved where it's read
     (:func:`evaluate_codes`)"""
-    cause = _MOVED.get()[0]
-    change = (rel.changes or {}).get(cause)
-    if change is None:
+    cause, part, held = _MOVED.get()
+    changes = held.get(id(rel), rel.changes or {})
+    if cause not in changes or cause in _named_causes(rel, namespace, known):
         return 0.0
-    for name in {name for code in rel.codes() if code is not None for name in code.co_names}:
-        value = rel.bindings.get(name, known.get(name, namespace.get(name)))
-        if cause in (_expressions.changes_of(value) or ()):
-            return 0.0
+    if id(rel) in held:
+        return part*changes[cause]
     try:
         return float(_moved_by(rel.changes))
     except (TypeError, ValueError):
         return 0.0  # it changes with the unknowns: not followed
+
+
+def _named_causes(rel, namespace, known, names=None):
+    """The causes of the uncertainty of the values `rel` reads by name
+
+    :param names: those names alone
+    """
+    if names is None:
+        names = {name for code in rel.codes() if code is not None for name in code.co_names}
+    return dict.fromkeys(cause for name in names for cause in _expressions.changes_of(
+        rel.bindings.get(name, known.get(name, namespace.get(name)))) or ())
+
+
+def _condition_changes(rel, block, namespace, registry, known):
+    """What a condition of a solved block changes by with each cause of
+    its uncertainty, at the solution, ``{cause: change}``. One that the
+    place it's at has (``T(t=Quantity(10.0, "min"))``) changes it by the
+    solution's slope there. ``None`` if it can't be found"""
+    try:
+        with _uncertainty.quietly():
+            _, spread = _followed(*_evaluate(rel, namespace, registry, known, block.values))
+        return {cause: float(change) for cause, change in (spread.shared if spread else {}).items()}
+    except Exception as error:
+        logger.debug("%s wasn't worked out with its solution: %s", rel.source, error, exc_info=True)
+        return None
+
+
+#: the part of its uncertainty that a cause which moves a condition's place is moved by. The solution at that
+#: place has to stay what the condition says, and it does as far as the change is in proportion to the move
+_PLACE_STEP = 0.01
 
 
 def _follow_functions(block, namespace, registry, known):
@@ -683,8 +713,25 @@ def _follow_functions(block, namespace, registry, known):
     raised and then lowered, and half the difference of the two solutions
     is that cause's part"""
     causes = {}
+    places = {}
+    held = {}
+    conditions = {id(rel) for rel in block.relations} - {id(rel) for group in block.group for rel in group.odes}
     for rel in block.relations:
-        causes.update(dict.fromkeys(rel.changes or ()))
+        changes = rel.changes or {}
+        if id(rel) in conditions:
+            # a value only its place comes from isn't in its difference, T(r_i) - T_1
+            named = _named_causes(rel, namespace, known)
+            causes.update(named)
+            inside = [node for side in (rel.lhs, rel.rhs) if side is not None for call in ast.walk(side)
+                      if isinstance(call, ast.Call) for argument in (*call.args, *call.keywords)
+                      for node in ast.walk(argument)]
+            places.update(_named_causes(rel, namespace, known, {n.id for n in inside if isinstance(n, ast.Name)}))
+            its = _condition_changes(rel, block, namespace, registry, known)
+            if its is not None:
+                held[id(rel)] = changes = its
+                if any(isinstance(node, ast.Call) for node in inside):  # a place typed in it
+                    places.update(dict.fromkeys(cause for cause in its if cause not in named))
+        causes.update(dict.fromkeys(changes))
         for name in rel.symbols:
             if name in block.variables:
                 continue
@@ -697,8 +744,8 @@ def _follow_functions(block, namespace, registry, known):
         return
     variables = block.unknowns
 
-    def solved(cause, sign):
-        token = _MOVED.set((cause, sign))
+    def solved(cause, part):
+        token = _MOVED.set((cause, part, held))
         try:
             with _uncertainty.untracked(), _uncertainty.quietly():
                 # numerically, which is quick, whichever way the solution itself was found
@@ -714,7 +761,8 @@ def _follow_functions(block, namespace, registry, known):
 
     found = {name: {} for name in block.values}
     for cause in causes:
-        up, down = solved(cause, 1), solved(cause, -1)
+        step = _PLACE_STEP if cause in places else 1
+        up, down = solved(cause, step), solved(cause, -step)
         if up is None or down is None:
             continue
         for name, value in block.values.items():
@@ -725,11 +773,11 @@ def _follow_functions(block, namespace, registry, known):
                 if value.units is not None:
                     above = above if above.units == value.units else above.to(value.units)
                     below = below if below.units == value.units else below.to(value.units)
-                found[name][cause] = _calculus.half_difference(above, below).expression
+                found[name][cause] = _calculus.half_difference(above, below).expression/step
             else:
                 high, low = (float(getattr(side.to(value.units) if hasattr(value, "units") else side, "magnitude", side))
                              for side in (above, below))
-                found[name][cause] = _uncertainty.settled((high - low)/2, max(abs(high), abs(low)))
+                found[name][cause] = _uncertainty.settled((high - low)/2, max(abs(high), abs(low)))/step
     from ..units import Quantity
 
     for name, value in list(block.values.items()):
@@ -1926,7 +1974,9 @@ def _substituted(rel, names, namespace, known):
     expression = sympy.sympify(rel.residual)
     moving = _MOVED.get() is not None  # solved again for its uncertainty, with one cause raised or lowered
     if moving:
-        expression = expression + _moved_by(rel.changes)
+        held = _MOVED.get()[2].get(id(rel))
+        expression = expression + _moved_by(rel.changes if held is None else held)
+        moving = held is None  # what a condition changes by has the values it uses in it, and its place
     substitutions = {}
     for name, (symbol, units) in rel.symbols.items():
         if name in names:

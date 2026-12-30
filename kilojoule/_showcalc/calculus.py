@@ -1055,9 +1055,13 @@ class SolvedFunction:
                 derivative = self.derivative()
                 slope = _uncertainty.settled(derivative._numbers(x), derivative._size(x))
                 for cause, change in moved.shared.items():
-                    total = shared.get(cause, 0.0) + slope*change
+                    # where a condition is, the solution there doesn't change as the place moves: what's left
+                    # of the two is the error of a change found by moving it a little
+                    total = _uncertainty.settled(shared.get(cause, 0.0) + slope*change, np.abs(slope*change), 1e-4)
                     if np.any(total):
                         shared[cause] = float(total) if np.ndim(total) == 0 else total
+                    else:
+                        shared.pop(cause, None)
         if not shared:
             return found
         if not hasattr(found, "units"):
