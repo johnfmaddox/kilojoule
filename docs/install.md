@@ -1,6 +1,6 @@
 ---
 title: Installing kiloJoule
-updated: 2026-12-27
+updated: 2026-12-30
 ---
 
 # Installing kiloJoule
@@ -165,20 +165,63 @@ Two packages have no extra: `pypdfium2` puts hand work into an exported web page
 | printed worksheets and rubrics ([Student versions](assignments.md), [Grading rubrics](rubrics.md)) | LaTeX and pandoc |
 | `kilojoule course update` ([Course files](course-files.md)) | git |
 
-**LaTeX** is a large download, and nothing else needs it, so it can wait until you want a PDF.
-
-| System | How |
-| --- | --- |
-| Windows | `winget install --id MiKTeX.MiKTeX -e`, or the installer from [miktex.org](https://miktex.org/download). Then, in a new terminal, `initexmf --set-config-value=[MPM]AutoInstall=yes` lets MiKTeX fetch the pieces it needs without asking |
-| macOS | the installer from [tug.org/mactex](https://tug.org/mactex/) |
-| Linux | your package manager, such as `sudo apt install texlive-xetex texlive-latex-extra texlive-fonts-recommended texlive-plain-generic` |
+`export_html()` needs neither LaTeX nor pandoc.
 
 **pandoc** comes two ways:
 
 - **As a Python package,** `pypandoc-binary` (`uv add pypandoc-binary`, or `python -m pip install pypandoc-binary`). This is enough for `export_pdf()` and a homework's PDF.
 - **As a program,** from [pandoc.org](https://pandoc.org/installing.html). Worksheets and rubrics need this one.
 
-`export_html()` needs neither LaTeX nor pandoc.
+### LaTeX
+
+LaTeX typesets the PDFs. It's a large download, and nothing else needs it, so it can wait until you want one.
+
+| System | What to install |
+| --- | --- |
+| Windows | [MiKTeX or TeX Live](#miktex-or-tex-live-on-windows): MiKTeX for most people |
+| macOS | MacTeX, which is TeX Live for the Mac, from [tug.org/mactex](https://tug.org/mactex/) |
+| Linux | TeX Live, from your package manager, such as `sudo apt install texlive-xetex texlive-latex-extra texlive-fonts-recommended texlive-plain-generic` |
+
+#### MiKTeX or TeX Live on Windows
+
+Both are free, both give you the same LaTeX, and kiloJoule works with either. The difference is when you get LaTeX's *packages*, the add-ons a document uses for things like tables and chemical formulas. MiKTeX starts small and downloads a package the first time a document needs it. TeX Live installs all of them at the start.
+
+| | MiKTeX | TeX Live |
+| --- | --- | --- |
+| To install | one command | an installer that can run for hours |
+| Disk space | small at first, and grows as you use it | about 10 GB |
+| Your first PDFs | slower, and they need the internet, while packages download | nothing left to download |
+| Keeping it current | update it in place | install the new release each year |
+
+- **On your own computer, choose MiKTeX.** You're making a PDF much sooner, and you only store what you use.
+- **Choose TeX Live for a shared computer,** such as one in a lab, or one that's often offline.
+- **If you already have one of them, keep it.** Having both can be confusing: kiloJoule uses the one that comes first on the `PATH`.
+
+**To install MiKTeX:**
+
+1. Install it with this command, or with the installer from [miktex.org](https://miktex.org/download).
+
+   ```powershell
+   winget install --id MiKTeX.MiKTeX -e
+   ```
+
+2. Close the terminal, open a new one, and update MiKTeX. Its installer can be older than the packages it downloads, and that can make a download fail.
+
+   ```powershell
+   miktex packages update
+   ```
+
+   To do this without the terminal, open **MiKTeX Console** from the Start menu, then **Updates**, **Check for updates**, **Update now**.
+
+3. Let it download packages without asking. Otherwise it can stop in the middle of an export to ask about one.
+
+   ```powershell
+   initexmf --set-config-value=[MPM]AutoInstall=yes
+   ```
+
+**To install TeX Live,** run `install-tl-windows.exe` from [tug.org/texlive](https://tug.org/texlive/windows.html) and keep the full scheme it suggests. Then open a new terminal.
+
+With either one, `xelatex --version` in a new terminal should print a version number. If a notebook was open during the install, close Jupyter or VS Code and start it again, so it finds LaTeX.
 
 ## Updating
 
@@ -209,7 +252,8 @@ python -m pip install "git+https://github.com/johnfmaddox/kilojoule@devel"
 | `uv` isn't recognized as a command | The terminal was open before uv was installed. | Close it and open a new one. |
 | On Windows, `activate` "cannot be loaded because running scripts is disabled" | PowerShell doesn't run scripts until you allow it. | `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`, once, then the `activate` line again. With uv there's nothing to activate. |
 | No **kJ** in JupyterLab's right side bar | kiloJoule is in a different Python from the one that runs JupyterLab, or JupyterLab is older than 4. | Install both in one environment, then start JupyterLab again. |
-| `export_pdf()` says it needs LaTeX or pandoc | Neither comes with kiloJoule. | [Other programs](#other-programs), above. |
+| `export_pdf()` says it needs LaTeX or pandoc | Neither comes with kiloJoule, or it was installed while the notebook was open. | [Other programs](#other-programs) and [LaTeX](#latex), above. Then close Jupyter or VS Code and start it again. |
+| On Windows, `export_pdf()` runs for minutes without finishing | MiKTeX is downloading packages, which is slow the first time, or it's waiting for you to answer a question about one. | Look for a MiKTeX window behind the others. Then do steps 2 and 3 of [installing MiKTeX](#miktex-or-tex-live-on-windows), so it doesn't ask. |
 
 Questions and bug reports are welcome on [GitHub](https://github.com/johnfmaddox/kilojoule/issues).
 

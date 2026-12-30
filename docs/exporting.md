@@ -1,6 +1,6 @@
 ---
 title: Exporting a notebook
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Exporting a notebook
@@ -43,7 +43,13 @@ export_pdf()
 
 `export_pdf()` writes `<notebook name>.pdf` beside the notebook. The equations are typeset by LaTeX, a states table is a real table, and an equation too long for the page is broken at its `=` signs.
 
-It needs a LaTeX installation: [TeX Live](https://tug.org/texlive/) or [MiKTeX](https://miktex.org), which give `xelatex`, `lualatex` or `pdflatex`. kiloJoule uses the first of those it finds.
+It needs pandoc and a LaTeX installation, and [installing LaTeX](install.md#latex) has the steps for each system:
+
+- **On Windows,** [MiKTeX](https://miktex.org) for most people. It installs quickly, then downloads LaTeX's packages as your documents need them, so the first PDF takes longer and needs the internet. [TeX Live](https://tug.org/texlive/) has every package from the start, in about 10 GB, and suits a shared computer or one that's often offline. [MiKTeX or TeX Live](install.md#miktex-or-tex-live-on-windows) compares them.
+- **On a Mac,** [MacTeX](https://tug.org/mactex/), which is TeX Live for the Mac.
+- **On Linux,** TeX Live, from your package manager.
+
+They all give the same PDF. kiloJoule uses the first of `xelatex`, `lualatex` and `pdflatex` that it finds.
 
 | Argument | What it does |
 | --- | --- |

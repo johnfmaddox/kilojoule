@@ -2,7 +2,10 @@
 
 import re
 import tomllib
+import xml.etree.ElementTree as ET
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = (ROOT / "docs" / "install.md").read_text(encoding="utf-8")
@@ -47,3 +50,33 @@ def test_a_package_named_for_an_extra_is_one_it_installs():
 def test_the_command_it_checks_with_is_the_packages():
     assert "kilojoule" in PROJECT["scripts"]
     assert "kilojoule --version" in PAGE
+
+
+# ---------------------------------------------------------------- tools/test_windows_install.py, which tries the page
+
+@pytest.fixture
+def tool(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    import test_windows_install
+
+    return test_windows_install
+
+
+def test_the_sandbox_runs_the_pages_own_commands(tool):
+    install, update, without_asking = tool.miktex_steps()
+    assert install.startswith("winget install --id MiKTeX.MiKTeX")
+    assert update == "miktex packages update"
+    assert without_asking == "initexmf --set-config-value=[MPM]AutoInstall=yes"
+    assert tool.uv_step().endswith('install.ps1 | iex"')
+
+
+def test_the_sandbox_can_write_only_the_results(tool, tmp_path):
+    settings = ET.fromstring(tool.sandbox(tmp_path / "a & b", tmp_path / "results"))
+    folders = {f.findtext("HostFolder"): f.findtext("ReadOnly") for f in settings.iter("MappedFolder")}
+    assert folders == {str(tmp_path / "a & b"): "true", str(tmp_path / "results"): "false"}
+    assert settings.findtext("LogonCommand/Command").endswith(r"C:\kit\check.ps1'")
+
+
+def test_windows_powershell_can_read_the_sandboxs_script(tool):
+    # it reads a file with no byte-order mark in the computer's own code page
+    assert (tool.SCRIPTS / "check.ps1").read_bytes().isascii()
