@@ -272,10 +272,18 @@ def _run(path, timeout) -> Checked:
         if cell not in skipped:
             cell.outputs, cell.execution_count = [], None
     nb.cells.append(nbformat.v4.new_code_cell(_COLLECT))
+    # what each cell that failed answered: its error is an output too, but one that
+    # comes late, from a cell that was stopped or on a busy computer, is left out
+    failed = {}
+
+    def note(cell, cell_index, execute_reply):
+        failed[cell_index] = execute_reply["content"]
+
     # this Python's kernel, whichever one the notebook was last opened with
     client = NotebookClient(nb, kernel_name="python3", timeout=timeout, allow_errors=True, interrupt_on_timeout=True,
                             extra_arguments=["--IPKernelApp.log_level=40"],  # its notes on transport aren't the student's
-                            skip_cells_with_tag=_SKIP_TAG, resources={"metadata": {"path": str(path.parent)}})
+                            skip_cells_with_tag=_SKIP_TAG, resources={"metadata": {"path": str(path.parent)}},
+                            on_cell_error=note)
     before = os.environ.get("KILOJOULE_NOTEBOOK")
     os.environ["KILOJOULE_NOTEBOOK"] = str(path)
     try:
@@ -293,13 +301,15 @@ def _run(path, timeout) -> Checked:
         if not cell.metadata["tags"]:
             del cell.metadata["tags"]
     checked = Checked(path, _nb=nb)
+    replies = {id(nb.cells[index]): reply for index, reply in failed.items() if index < len(nb.cells)}
     for number, cell in enumerate(code, start=1):
-        for out in cell.outputs:
-            if out.output_type == "error":
-                line = next((ln.strip() for ln in cell.source.split("\n") if ln.strip() and not ln.startswith("%%")), "")
-                error = (f"stopped after {timeout} s" if out.ename == "KeyboardInterrupt"
-                         else f"{out.ename}: {out.evalue}")
-                checked.errors.append(CellProblem(cell.execution_count or number, line[:50], error))
+        errors = [(out.ename, out.evalue) for out in cell.outputs if out.output_type == "error"]
+        if not errors and id(cell) in replies:
+            errors = [(replies[id(cell)].get("ename", ""), replies[id(cell)].get("evalue", ""))]
+        for name, message in errors:
+            line = next((ln.strip() for ln in cell.source.split("\n") if ln.strip() and not ln.startswith("%%")), "")
+            error = f"stopped after {timeout} s" if name == "KeyboardInterrupt" else f"{name}: {message}"
+            checked.errors.append(CellProblem(cell.execution_count or number, line[:50], error))
     for out in last.outputs:
         for answer in out.get("data", {}).get(_MIME, []):
             checked.answers.append(Answer(**answer))

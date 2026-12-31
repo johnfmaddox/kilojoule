@@ -139,6 +139,14 @@ def test_a_cell_that_never_ends_is_stopped(tmp_path):
     assert "stopped after 3 s" in str(checked.errors[0])
 
 
+def test_a_cell_that_waits_too_long_is_stopped(tmp_path):
+    """It can't be interrupted until the wait is over, and by then its
+    error message has been given up on"""
+    path = write(tmp_path / "A.ipynb", ["import time; time.sleep(12)", "x = 1"])
+    checked, = homework.check(path, timeout=3, quiet=True)
+    assert [str(error).endswith("stopped after 3 s") for error in checked.errors[:1]] == [True]
+
+
 def test_an_assignment_goes_in_one_folder(tmp_path, capsys):
     folder = tmp_path / "HW2"
     write(folder / "Fin" / "Student" / "Fin.ipynb", ["x = 1"])
