@@ -459,6 +459,11 @@ makes them with ``--write`` (docs/migrating.md).
   ``Rayleigh`` ducts (docs/compressible.md). Each draws itself, shows its
   steps in a ``%%kilojoule`` cell, and follows the uncertainty of what it
   is given into every result.
+- Fourteen snippets for fluid flow, in a category of their own
+  (``kj.snippets``, and the extensions' Snippets views): a flow field, a
+  stream function with its steps, a streamline, potential flows added
+  together, a cylinder with lift, an airfoil by the panel method, and one
+  for each tool of ``kj.compressible``.
 - The fluids formulas have two more pages, flow fields and potential
   flow, and more of compressible flow: the shock's angle from the
   deflection in closed form, the largest deflection, cones, and Fanno and

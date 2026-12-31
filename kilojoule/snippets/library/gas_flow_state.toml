@@ -1,0 +1,13 @@
+name = "State of a gas flow"
+category = "Fluid flow"
+order = 7
+description = "A gas flow's stagnation temperature and pressure, speed and area ratio from its Mach number, with the steps. In place of `Ma=`, give `V=` with `T=`, or `p=` with `p_0=`."
+preset = "fluids"
+before = '''
+air = kj.idealgas.Properties('Air')
+'''
+code = '''
+%%kilojoule
+state = kj.compressible.Flow(${1:air}, Ma=${2:2}, T=Quantity(${3:220}, '${4:K}'), p=Quantity(${5:30}, '${6:kPa}'))
+state$0
+'''

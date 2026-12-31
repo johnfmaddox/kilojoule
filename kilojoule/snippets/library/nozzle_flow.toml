@@ -1,0 +1,17 @@
+name = "Nozzle at a back pressure"
+category = "Fluid flow"
+order = 12
+description = "What a converging-diverging nozzle does at a back pressure: its flow rate, its exit, and the shock inside it if there is one, with the Mach number and the pressure along it. Without `A_exit=` the nozzle only converges."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+air = kj.idealgas.Properties('Air')
+'''
+code = '''
+nozzle = kj.compressible.Nozzle(${1:air}, T_0=Quantity(${2:300}, '${3:K}'), p_0=Quantity(${4:500}, '${5:kPa}'),
+                                A_throat=Quantity(${6:10}, '${7:cm^2}'), A_exit=Quantity(${8:30}, '${7:cm^2}'),
+                                p_back=Quantity(${9:250}, '${5:kPa}'))
+nozzle.plot()
+plt.show()
+nozzle   # its results as a table; each is also a value: nozzle.regime, nozzle.m_dot, nozzle.Ma_exit$0
+'''

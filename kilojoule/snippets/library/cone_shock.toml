@@ -1,0 +1,13 @@
+name = "Shock on a cone"
+category = "Fluid flow"
+order = 11
+description = "The shock on a cone that points into a supersonic flow, and the Mach number and pressure on its surface, with what was solved to find them."
+preset = "fluids"
+before = '''
+air = kj.idealgas.Properties('Air')
+'''
+code = '''
+%%kilojoule
+cone = kj.compressible.Cone(${1:air}, Ma=${2:2}, theta_c=Quantity(${3:10}, 'deg'))
+cone$0
+'''

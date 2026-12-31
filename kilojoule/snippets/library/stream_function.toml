@@ -1,0 +1,17 @@
+name = "Stream function, with its steps"
+category = "Fluid flow"
+order = 2
+description = "How a field's stream function is found from its velocity, step by step. Choose another result to show: its potential, vorticity, acceleration or rates of strain, or all of them."
+preset = "fluids"
+before = '''
+a = Quantity(2, '1/s')
+b = Quantity(3, '1/s')
+'''
+code = '''
+%%kilojoule
+${1:x} = kj.Variable('${2:m}')
+${3:y} = kj.Variable('${2:m}')
+V = kj.vector([${4:a*x + b*y}, ${5:b*x - a*y}])
+flow = kj.flow.Field(V, kj.Cartesian(${1:x}, ${3:y}))
+flow.steps('${6|psi,phi,vorticity,acceleration,strain,all|}')$0
+'''

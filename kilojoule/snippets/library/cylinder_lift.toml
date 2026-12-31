@@ -1,0 +1,15 @@
+name = "Cylinder with lift"
+category = "Fluid flow"
+order = 5
+description = "Potential flow around a cylinder with a circulation, and its lift. A clockwise circulation, negative, lifts it. `kj.flow.HalfBody(U, m)` and `kj.flow.Oval(U, m, a)` are bodies made the same way."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+rho = Quantity(1.2, 'kg/m^3')
+'''
+code = '''
+cylinder = kj.flow.Cylinder(U=Quantity(${1:10}, 'm/s'), R=Quantity(${2:2}, 'm'), Gamma=Quantity(${3:-150}, 'm^2/s'))
+cylinder.plot(x=(${4:-6}, ${5:6}), y=(${6:-4.5}, ${7:4.5}))
+plt.show()
+cylinder.lift(${8:rho})   # for a unit of its length$0
+'''

@@ -1,0 +1,17 @@
+name = "Flow field from a velocity"
+category = "Fluid flow"
+order = 1
+description = "A velocity field in a plane, drawn with its streamlines and stagnation points. `flow.psi`, `flow.vorticity` and `flow.acceleration` are its stream function, vorticity and acceleration."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+x = kj.Variable('m', name='x')
+y = kj.Variable('m', name='y')
+U_0 = Quantity(8, 'm/s')
+b = Quantity(3, '1/s')
+'''
+code = '''
+flow = kj.flow.Field(kj.vector([${1:U_0 + b*x}, ${2:-b*y}]), kj.Cartesian(${3:x}, ${4:y}))
+flow.plot(x=(${5:0}, ${6:10}), y=(${7:-5}, ${8:5}), vectors=${9|True,False|})
+plt.show()$0
+'''

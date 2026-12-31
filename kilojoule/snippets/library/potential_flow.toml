@@ -1,0 +1,14 @@
+name = "Potential flows added together"
+category = "Fluid flow"
+order = 4
+description = "A uniform stream, a source and a vortex add to one flow, with its stagnation points. `kj.flow.sink`, `doublet` and `corner` add the same way, and `at=` places one away from the origin."
+imports = ["matplotlib"]
+preset = "fluids"
+code = '''
+flow = (kj.flow.uniform(Quantity(${1:10}, 'm/s'))
+        + kj.flow.source(Quantity(${2:4}, 'm^2/s'), at=(Quantity(${3:0}, 'm'), Quantity(${4:0}, 'm')))
+        + kj.flow.vortex(Quantity(${5:-6}, 'm^2/s')))
+flow.plot(x=(${6:-1}, ${7:1.5}), y=(${8:-1}, ${9:1}))
+plt.show()
+flow.stagnation_points()$0
+'''
