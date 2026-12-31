@@ -507,7 +507,11 @@ def moved(expression: sympy.Basic, places: list) -> sympy.Basic:
 
     def put(symbol, at):
         for of, number, by in places:
-            if of == symbol and at.is_number and abs(float(at) - number) <= 1e-9*abs(number):
+            if of != symbol:
+                continue
+            number = sympy.sympify(number)
+            if at == number or at.is_number and number.is_number and \
+                    abs(float(at) - float(number)) <= 1e-9*abs(float(number)):
                 return at + by
         return at
 

@@ -64,6 +64,7 @@ from .._tensors import _index, _matrix
 from .._uncertainty import _core as _uncertainty, _symbolic as _expressions
 from . import calculus as _calculus
 from . import pde as _pde
+from . import search as _search
 from . import unknowns as _unknowns
 
 if TYPE_CHECKING:
@@ -745,7 +746,7 @@ def _follow_functions(block, namespace, registry, known):
     conditions = {id(rel) for rel in block.relations} - {id(rel) for group in block.group for rel in group.odes}
     for rel in block.relations:
         changes = rel.changes or {}
-        if id(rel) in conditions and block.group[0].partial:
+        if id(rel) in conditions and block.group[0].partial and not _is_reading(rel, block.group[0].names):
             if (found := _places_and_changes(rel, block, namespace, registry, known)) is not None:
                 moving[id(rel)], held[id(rel)] = found
                 changes = found[1]
@@ -804,6 +805,9 @@ def _follow_functions(block, namespace, registry, known):
     for cause in causes:
         step = _PLACE_STEP if cause in places else 1
         up, down = solved(cause, step), solved(cause, -step)
+        if (up is None or down is None) and step == 1 and block.slopes is not None:
+            step = _PLACE_STEP
+            up, down = solved(cause, step), solved(cause, -step)
         if up is None or down is None:
             continue
         for name, value in block.values.items():
@@ -1250,6 +1254,9 @@ class Block:
     """for a differential equation solved symbolically, the steps of its
     solution in symbols (:class:`.steps.Derivation`), if they could be
     written"""
+    slopes: object = None
+    """for unknowns found with a partial differential equation, how its
+    readings (:func:`_is_reading`) change with them: a row for each"""
 
     @property
     def solved(self) -> bool:
@@ -1576,17 +1583,22 @@ def _short_of_conditions(groups, relations, registry) -> set:
     """The relations that wait for a partial differential equation's
     conditions: those that take its function at a point, while there are
     fewer than three that determine it. The registry says what it still
-    needs."""
+    needs, with an unknown in them too: what that one is found from."""
     waiting = set()
     for group in {id(g): g for g in groups.values() if g.partial}.values():
         mine = [rel for rel in relations if rel not in group.odes and any(v in group.names for v in rel.variables)]
         points = [rel for rel in mine if _at_points_only(rel, group.names)]
         have = len(mine) - len(points)
-        if have >= (count := len(group.constants)):
-            continue
-        waiting.update(points)
         name = group.constants[0].function
         f, t, x = (f"${name_latex(n)}$" for n in (name, *group.partial))
+        if have >= (count := len(group.constants)):
+            if len(points) < len(group.scalars):
+                others = _join([f"${name_latex(n)}$" for n in group.scalars])
+                registry.needs[name] = (
+                    f"with {others} unknown too, it takes an equation more for each unknown, such as what {f} is at one "
+                    f"{t} and {x}")
+            continue
+        waiting.update(points)
         registry.needs[name] = (
             f"its partial differential equation needs {count} conditions and has {have or 'none'}: {f} at the start "
             f"of {t}, for every {x}, and one at each end of {x}, for every {t}")
@@ -1606,6 +1618,13 @@ def _at_points_only(rel, names) -> bool:
 
     symbols = {s for n in names for s in rel.symbols[n][0].args}
     return not sympy.sympify(rel.residual).free_symbols & symbols
+
+
+def _is_reading(rel, names) -> bool:
+    """Whether `rel`, solved with a partial differential equation of
+    functions `names`, isn't one of its conditions but what an unknown in
+    them is found from: a temperature measured at one time and place"""
+    return not any(n in rel.symbols for n in names) or _at_points_only(rel, names)
 
 
 def _has_derivative(rel) -> bool:
@@ -2723,43 +2742,171 @@ def _shoot(block, variables, namespace, registry, known):
 
 def _march(block, variables, namespace, registry, known, again=False):
     """``(values, note)``: the block's unknown functions of two variables
-    solved numerically (:mod:`.pde`), and what to know about the grid; or
-    ``(None, why not)``
+    solved numerically (:mod:`.pde`), any unknowns in their conditions
+    found from its readings (:func:`_is_reading`), and what to know about
+    them and the grid; or ``(None, why not)``
 
     :param again: whether it's solved again for its uncertainty: then the
-        grid isn't checked
+        grid isn't checked, and the unknowns are near those found
     """
     from ..units import Quantity, display_units
 
     group = block.group[0]
-    scalars = [v.name for v in variables if v.name not in group.names]
-    if scalars:
-        listed = _join([f"${name_latex(n)}$" for n in scalars])
-        return None, (f"{listed} {'is' if len(scalars) == 1 else 'are'} unknown too, which isn't found from a partial "
-                      "differential equation's conditions yet")
+    scalars = [v for v in variables if v.name not in group.names]
+    readings = [rel for rel in block.relations if rel not in group.odes and _is_reading(rel, group.names)]
+    conditions = [rel for rel in block.relations if rel not in group.odes and rel not in readings]
+    if any(v.complex for v in scalars):
+        return None, "a partial differential equation is solved for real numbers only"
     residuals = []
-    for rel in block.relations:
+    for rel in [*group.odes, *conditions]:
         expression, reason = _substituted(rel, block.variables, namespace, known)
         if expression is None:
             return None, reason
         residuals.append((expression, rel.reference()))
+    if len(readings) != len(scalars):
+        x, t = (f"${name_latex(n)}$" for n in reversed(group.partial))
+        return None, (f"{_join([f'${v.latex()}$' for v in scalars])} {'is' if len(scalars) == 1 else 'are'} unknown "
+                      f"too, and each needs an equation of its own, such as ${name_latex(group.constants[0].function)}$ "
+                      f"at one {t} and {x}")
     count = len(group.odes)
     calls = {_calculus.applied(registry.entries[n].value): n for n in group.names}
+
+    def solved(x=(), **how):
+        """The functions, and the unknowns at `x`, which are `solution`'s"""
+        put = {v.symbol: float(xi) for v, xi in zip(scalars, x)}
+        given = [(e.subs(put) if put else e, where) for e, where in residuals]
+        call, equation, forms = _pde.reduced(given[:count], list(calls))
+        problem = _pde.read(call, equation, forms, references(group.odes), given[count:])
+        name = calls[call]
+        value = registry.entries[name].value
+        of = _calculus.function_variable(value)
+        texts = tuple("" if getattr(v, "units", None) is None else f" {Quantity(1, v.units).units:~P}" for v in of)
+        solution = _pde.Solution(problem, name, tuple(str(s) for s in call.args), texts, **how)
+        found = {name: _calculus.pde_function(name, of, getattr(value, "units", None), display_units(value) or None,
+                                              solution)}
+        for other, form in forms.items():
+            found[calls[other]] = _solved_function(calls[other], registry,
+                                                   expression=_in_solution(form, call, found[name]))
+        found.update((v.name, v.quantity(float(xi))) for v, xi in zip(scalars, x))
+        return found, solution
+
     try:
-        call, equation, forms = _pde.reduced(residuals[:count], list(calls))
-        problem = _pde.read(call, equation, forms, references(group.odes), residuals[count:])
+        if scalars:
+            return _from_readings(block, scalars, readings, residuals, list(calls), solved, namespace, registry,
+                                  known, again)
+        found, solution = solved(compared=not again, beyond=again)
     except _pde.NotSolved as why:
         return None, str(why)
-    name = calls[call]
-    value = registry.entries[name].value
-    of = _calculus.function_variable(value)
-    units = [getattr(v, "units", None) for v in of]
-    texts = tuple("" if u is None else f" {Quantity(1, u).units:~P}" for u in units)
-    solution = _pde.Solution(problem, name, tuple(str(s) for s in call.args), texts, compared=not again)
-    found = {name: _calculus.pde_function(name, of, getattr(value, "units", None), display_units(value) or None, solution)}
-    for other, form in forms.items():
-        found[calls[other]] = _solved_function(calls[other], registry, expression=_in_solution(form, call, found[name]))
-    return found, None if again else _grid_note(solution, found[name], units)
+    return found, None if again else _grid_note(solution, found[solution.name])
+
+
+def _from_readings(block, scalars, readings, residuals, calls, solved, namespace, registry, known, again):
+    """``(values, note)`` or ``(None, why not)``, as :func:`_march` gives:
+    unknowns `scalars` of a partial differential equation or its
+    conditions found from `readings`, as many as there are unknowns, by
+    solving it again for each value tried
+
+    :param residuals: the equation's and its conditions' residuals
+    :param calls: its functions, applied to their variables
+    :param solved: ``solved(x, **how)``, the solution for values `x`
+    """
+    import numpy as np
+
+    from .. import display
+
+    last = {}
+
+    def tried(x, **how):
+        """Each reading's difference, and the size of its larger side"""
+        found, _ = solved(x, **how)
+        last["found"], last["sides"] = found, []
+        differences, sizes = [], []
+        with _uncertainty.trials(), _uncertainty.untracked():
+            for rel in readings:
+                sides = _evaluate(rel, namespace, registry, known, found)
+                try:
+                    difference, size = _sized(*sides)
+                except Exception as error:
+                    if _is_dimension_error(error):
+                        last["units"] = f"the units in {rel.reference()} don't match ({error})"
+                    raise
+                if _MOVED.get() is not None:
+                    difference += _typed_change(rel, namespace, known)
+                last["sides"].append(sides)
+                differences.append(difference)
+                sizes.append(size)
+        return np.array(differences, dtype=float), np.array(sizes, dtype=float)
+
+    def exactly(x):
+        differences, sizes = tried(x, compared=False, beyond=again)
+        return differences, 1e-8*sizes
+
+    multiply = [_multiplies(v.symbol, residuals, calls) for v in scalars]
+    if again:
+        x = np.array([_magnitude_in(block.values[v.name], v.units) for v in scalars], dtype=float)
+        step = np.linalg.solve(block.slopes, tried(x, compared=False, beyond=True)[0])
+        if np.any(np.abs(step[multiply]) > _FAR*np.abs(x[multiply])):
+            return None, "it's too far from the first solution"
+        _, holds = _search.polished(exactly, x - step, block.slopes, part=1e-3)
+        return (last["found"], None) if holds else (None, "it wasn't found again")
+    within = [_search.Range(max(v.low, 0.0) if positive else v.low, v.high, v.guess if v.guessed else None)
+              for v, positive in zip(scalars, multiply)]
+    listed = _join([f"${v.latex()}$" for v in scalars])
+    looked = None
+    if len(scalars) == 1:
+        sides = {}
+
+        def difference(x):
+            found = tried([x], compared=False, rough=True)[0][0]
+            sides[x] = last["sides"][0]
+            return found
+
+        looked = _search.one(difference, within[0])
+        if not looked.tried:
+            return None, last.get("units") or f"no value of {listed} could be tried: {looked.why}"
+        if not looked.roots:
+            return None, _Exact(_no_value_note(scalars[0], readings[0], looked, sides))
+        x = np.array(looked.roots[:1])
+    else:
+        x = _search.several(lambda x: tried(x, compared=False, rough=True), within)
+        if x is None:
+            return None, last.get("units") or (
+                f"no values of {listed} were found that {references(readings)} hold for: give each a guess, as "
+                "Unknown(..., guess=...)")
+    slopes = _search.slopes(lambda x: tried(x, compared=False, rough=True)[0], x, within)
+    x, holds = _search.polished(exactly, x, slopes)
+    if not holds:
+        differences, sizes = tried(x, compared=False)
+        if np.any(np.abs(differences) > display.check_tolerance*sizes):
+            return None, (f"no value of {listed} was found that {references(readings)} "
+                          f"{'holds' if len(readings) == 1 else 'hold'} for: give a guess, as Unknown(..., guess=...)")
+    block.slopes = slopes
+    found, solution = solved(x)
+    with _uncertainty.untracked(), _uncertainty.quietly(), _pde.halved():
+        halved = [_evaluate(rel, namespace, registry, known, found) for rel in readings]
+    return found, _grid_note(solution, found[solution.name]) + _readings_note(
+        scalars, x, readings, halved, slopes, looked, multiply[0], solution)
+
+
+#: a coefficient found again for an uncertainty can't be farther off than this part of itself: past that it
+#: doesn't change in proportion, and a smaller change of the cause is followed
+_FAR = 0.5
+
+
+def _multiplies(symbol, residuals, calls) -> bool:
+    """Whether unknown `symbol` multiplies a function of `calls` in the
+    `residuals`, or is where one is taken: a conductivity, a coefficient
+    or a thickness, which is positive, and not a flux or a temperature"""
+    import sympy
+
+    functions = {call.func for call in calls}
+    for expression, _ in residuals:
+        if symbol not in expression.free_symbols:
+            continue
+        change = sympy.diff(expression, symbol)
+        if any(change.has(f) for f in functions):
+            return True
+    return False
 
 
 def _in_solution(form, call, solved):
@@ -2775,12 +2922,13 @@ def _in_solution(form, call, solved):
     return form.xreplace(put).xreplace({call: solved.expression})
 
 
-def _grid_note(solution, function, units) -> str:
+def _grid_note(solution, function) -> str:
     """How the range across was divided, and how good that is, for the
     report"""
     from ..units import Quantity
 
     along = solution.problem.along
+    units = [getattr(v, "units", None) for v in function.variables]
     x, t = (f"${name_latex(solution.names[i])}$" for i in (1 - along, along))
     text = f"with {solution.intervals} intervals of {x}, closest together at its ends"
     try:
@@ -2796,6 +2944,99 @@ def _grid_note(solution, function, units) -> str:
             f"{'less than ' if apart == 0 else 'at most '}{_pde.described(max(apart, 1e-12), 2)}"
             f"{'' if function.units is None else f' {Quantity(1, function.units).units:~P}'} "
             f"from {t} = {shown(first, units[along])} to {shown(last, units[along])}")
+
+
+#: a reading barely depends on an unknown when a change of 1% of all that the
+#: unknown can change it by goes with one of more than this part of the unknown
+_BARELY = 0.2
+
+
+def _readings_note(scalars, x, readings, halved, slopes, looked, multiplies, solution) -> str:
+    """How sure unknowns `scalars`, found at `x` from `readings`, are, for
+    the report: how much half as many intervals change each, and an error
+    in a reading; and where else one reading holds
+
+    :param halved: each reading's two sides with half as many intervals
+    :param slopes: how the readings' differences change with the unknowns
+    :param looked: what the search for one unknown saw
+    :param multiplies: whether that one multiplies the function
+        (:func:`_multiplies`), so that its own size says what a small
+        change of it is
+    """
+    import numpy as np
+
+    try:
+        inverse = np.linalg.inv(slopes)
+    except np.linalg.LinAlgError:
+        return ""
+    coarser = np.abs(inverse @ [_sized(*sides)[0] for sides in halved])
+    text = ""
+    for i, v in enumerate(scalars):
+        name = f"${v.latex()}$"
+        # an error in a reading: 1 K, or a part of anything else
+        errors = [(1.0, "1 K") if _is_temperature(sides) else (0.01*_sized(*sides)[1], "1%") for sides in halved]
+        changes = [abs(inverse[i, j])*error for j, (error, _) in enumerate(errors)]
+        j = int(np.argmax(changes))
+        text += (f"; {name} changes by {_change_text(v, coarser[i])} with half as many, and by "
+                 f"{_change_text(v, changes[j])} for an error of {errors[j][1]} in {readings[j].reference()}")
+        if coarser[i] > _pde.COARSE*abs(x[i]) > 0:
+            _pde.warn_coarse(str(v.name), float(coarser[i]/abs(x[i])), solution)
+    if looked is None:
+        return text
+    name, where = f"${scalars[0].latex()}$", readings[0].reference()
+    if multiplies and 0.01*looked.span()*abs(inverse[0, 0]) > _BARELY*x[0]:
+        text += f". **{where[0].upper()}{where[1:]} barely depends on {name} there**, so it says little about its value"
+    if len(looked.roots) > 1:
+        text += (f". {where[0].upper()}{where[1:]} holds for {len(looked.roots)} values of {name}: another is near "
+                 f"{_magnitude_text(scalars[0], looked.roots[1])}. Give a guess for it, as Unknown(..., guess=...)")
+    return text
+
+
+def _is_temperature(sides) -> bool:
+    """Whether an equation's `sides` are temperatures, or differences of
+    them"""
+    return any(hasattr(side, "check") and side.check("[temperature]") for side in sides)
+
+
+def _change_text(variable, change) -> str:
+    """A `change` in a :class:`Variable`, in its units, as text: kelvins
+    for a temperature, whatever it's shown in"""
+    from ..units import Quantity
+
+    if variable.units is None:
+        return _pde.described(change, 2)
+    found = Quantity(change, variable.units)
+    if variable.display and not found.check("[temperature]"):
+        found = found.to(variable.display)
+    return f"{_pde.described(float(found.magnitude), 2)} {found.units:~P}"
+
+
+def _no_value_note(variable, rel, looked, sides) -> str:
+    """Why no value of one unknown makes reading `rel` hold: how far it
+    can go
+
+    :param sides: value tried -> the reading's two sides
+    """
+    from ..units import display_units
+
+    def in_base(value):
+        return float(value.to_base_units().magnitude if hasattr(value, "units") else value)
+
+    name = f"${variable.latex()}$"
+    low, high = (_magnitude_text(variable, looked.tried[i]) for i in (0, -1))
+    note = f"{rel.reference()} doesn't hold for any {name} from {low} to {high}"
+    for this, other in ((0, 1), (1, 0)):
+        given = [in_base(sides[x][other]) for x in looked.tried]
+        if max(given) - min(given) > 1e-9*max(map(abs, given)):
+            continue  # both sides change with it
+        side = [sides[x][this] for x in looked.tried]
+        values = [in_base(value) for value in side]
+        ends = []
+        for value in (side[values.index(min(values))], side[values.index(max(values))]):
+            shown = display_units(value) if hasattr(value, "units") else None
+            ends.append(_number_text(value.to(shown) if shown else value))
+        return f"{note}: its {('left', 'right')[this]} side is between {ends[0]} and {ends[1]}"
+    return note
 
 
 class _Exact(str):

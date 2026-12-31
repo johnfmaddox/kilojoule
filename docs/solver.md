@@ -461,6 +461,34 @@ for time in Quantity([0, 15, 60, 120], 'min'):
     plt.plot(places, T(t=time, x=places).to('degC'), label=f'{time:~P}')
 ```
 
+#### An unknown from a measurement
+
+A value in the equation or its conditions can be unknown too, such as the convection coefficient `h`. It takes one more equation: a temperature measured at one time and place. In the cell above, make `h` an unknown on the line that gives its value:
+
+```python
+h = Unknown('W/m^2/K')
+```
+
+and add the center's temperature after 2 hours at the end:
+
+```python
+T(t=t_1, x=x_0) == Quantity(142, 'degC')
+```
+
+Then `h` is 25.3 W/(m²·K). The solver solves the partial differential equation again for each value it tries. It looks from $10^{-6}$ to $10^6$ of the unknown's units, and past them if nothing there fits.
+
+The same works for a conductivity, an emissivity, a heat flux, a temperature or a thickness, and for anything measured that comes from the solution: a flux, an average, or the time a temperature is reached. Two unknowns take two measurements, and so on. A measurement more than that is compared with the solution.
+
+The report says how far to trust the value:
+
+> **Solved** lines 13, 14, 15, 16 and 19 for $T$, $h$, numerically (with 100 intervals of $x$, closest together at its ends; half as many change $T$ by at most 0.038 K from $t$ = 145 s to $1.45\times 10^{4}$ s; $h$ changes by 0.0014 W/K/m² with half as many, and by 0.85 W/K/m² for an error of 1 K in line 19)
+
+- **An error in the measurement** of 1 K changes `h` by 0.85 W/(m²·K) here. For a measurement that isn't a temperature, it's an error of 1%. Where the measurement barely depends on the unknown, the report says so: the center of a wall that has nearly cooled is about as warm with any large `h`. An earlier time or another place then tells more.
+- **More than one value** can fit. The smallest is given, and the report says where another is. A guess, `Unknown('W/m^2/K', guess=Quantity(300, 'W/m^2/K'))`, picks the nearest to it.
+- **No value** can fit. The report then says between which values the measured quantity can be.
+
+With uncertainties on, the unknown has the uncertainty that the measurement and the other values give it: here ± 2.2 W/(m²·K).
+
 #### How good the solution is
 
 The range of the second variable is divided into 100 intervals, closest together at the ends, where a sudden change starts. The equation at each point between them is then an ordinary differential equation, and they're integrated together as far as the solution is used. The solver does it again with half as many intervals and reports how much that changes the solution:
@@ -478,7 +506,7 @@ With uncertainties on, the equation is solved again for each uncertain value it 
 > - A steady field in two directions, and a wave. [`kj.conduction.Grid`](conduction.md) solves conduction in a rectangle, steady or changing with time.
 > - Flow with no conduction or diffusion: an equation with no second derivative.
 > - More than two variables, or two partial differential equations that hold each other.
-> - An unknown value in the equation or its conditions, such as `h` from a measured temperature.
+> - A fit to more measurements than there are unknowns.
 > - An end at infinity. Give the condition at a depth the change doesn't reach.
 
 ## Integrals

@@ -59,6 +59,11 @@ COARSE = 0.01
 
 #: the integration's relative tolerance, small beside the grid's error
 _TOLERANCE = 1e-8
+#: the tolerance and the most intervals of a rough solution, to look for a value with
+_ROUGH, _ROUGH_INTERVALS = 1e-5, 20
+#: how many times a rough solution's equation is evaluated at most. A few hundred are enough, unless
+#: the range is so thin for the time that rounding keeps the steps small
+_ROUGH_WORK = 2000
 
 _halved = contextvars.ContextVar("kilojoule_pde_halved", default=False)
 
@@ -282,6 +287,12 @@ class _Condition:
         for part, symbol in zip(place, self._call.args):
             if not part.is_number and part != symbol:
                 raise NotSolved(f"{self.where} takes ${self.name}$ at a place that isn't a value of ${_latex(symbol)}$")
+        for known, _ in self._found:
+            # 0.01*L and L/100 are the same place, to rounding
+            if all(a == b or a.is_number and b.is_number and abs(float(a) - float(b)) <= 1e-12*abs(float(a))
+                   for a, b in zip(known, place)):
+                place = known
+                break
         return self._found.setdefault((place, order), sympy.Dummy("u", real=True))
 
     def _take(self, expression, fixed):
@@ -469,10 +480,12 @@ class _Grid:
     """A problem's solution with the range across divided into `n`
     intervals, integrated along as far as it's asked for, and kept"""
 
-    def __init__(self, problem, n):
+    def __init__(self, problem, n, rough=False):
         import numpy as np
 
         self.problem = problem
+        self.tolerance = _ROUGH if rough else _TOLERANCE
+        self.left = _ROUGH_WORK if rough else math.inf
         low, high = problem.low, problem.high
         x = low.at + problem.length*(1 - np.cos(np.pi*np.arange(n + 1)/n))/2
         x[0], x[-1] = low.at, high.at
@@ -545,6 +558,9 @@ class _Grid:
         return found
 
     def rate(self, t, y):
+        self.left -= 1
+        if self.left < 0:
+            raise ValueError(f"the partial differential equation takes too many steps to be integrated past {t:g}")
         u = self.full(t, y)
         return self._rates(t, u, *self.slopes(t, u))
 
@@ -593,8 +609,8 @@ class _Grid:
             warnings.simplefilter("ignore")  # how it stopped is said below
             # (LSODA, which starts with a method for equations that aren't stiff, can stay
             # with it when it goes on from a smooth profile, and take tiny steps all the way)
-            result = solve_ivp(self.rate, (edge, reach), y, method="BDF", dense_output=True, rtol=_TOLERANCE,
-                               atol=_TOLERANCE*1e-2*self.scale, jac=self.jacobian)
+            result = solve_ivp(self.rate, (edge, reach), y, method="BDF", dense_output=True, rtol=self.tolerance,
+                               atol=self.tolerance*1e-2*self.scale, jac=self.jacobian)
         end = float(result.t[-1])
         good = result.t.size > 1 and np.all(np.isfinite(result.y[:, -1]))
         if good:
@@ -695,17 +711,21 @@ class Solution:
     :param names: its variables' names, and `units` their units as text
     :param compared: whether to solve with half as many intervals too, to
         tell how good the grid is: not when it's solved again for an
-        uncertainty. That solution also goes on a little past its ends
-        and before its start, which can have moved
+        uncertainty, or to try a value
+    :param beyond: whether it goes on a little past its ends and before
+        its start, which have moved from where it's evaluated
+    :param rough: whether a quick solution is enough, with fewer intervals
+        and a larger tolerance
     """
 
     def __init__(self, problem: Problem, name: str, names: tuple[str, str], units: tuple[str, str],
-                 compared: bool = True) -> None:
-        n = intervals
+                 compared: bool = True, beyond: bool = False, rough: bool = False) -> None:
+        n = min(intervals, _ROUGH_INTERVALS) if rough else intervals
         self.problem = problem
         self.name, self.names, self.units = name, names, units
         self.intervals = n
-        self.fine = _Grid(problem, n)
+        self.beyond = beyond
+        self.fine = _Grid(problem, n, rough)
         self.coarse = _Grid(problem, max(n//2, 4)) if compared else None
         self._largest = {}
 
@@ -758,10 +778,10 @@ class Solution:
         start, low, high = self.problem.start, self.problem.low.at, self.problem.high.at
         if not (np.all(np.isfinite(t)) and np.all(np.isfinite(x))):
             raise ValueError(f"{self.name} is evaluated at finite values of {along} and {across}")
-        if t.size and self.coarse is not None and np.min(t) < start - 1e-9*max(abs(start), 1e-3):
+        if t.size and not self.beyond and np.min(t) < start - 1e-9*max(abs(start), 1e-3):
             raise ValueError(f"{self.name} is solved from {along} = {start:g}{u_along} on, "
                              f"not at {along} = {np.min(t):g}{u_along}")
-        if self.coarse is None:
+        if self.beyond:
             return np.maximum(t, start), x
         slack = 1e-9*self.problem.length
         if x.size and (np.min(x) < low - slack or np.max(x) > high + slack):

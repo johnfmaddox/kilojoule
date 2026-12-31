@@ -389,19 +389,139 @@ def test_conditions_still_to_come():
 @pytest.mark.parametrize("change, why", [
     (("kj.d(T)/kj.d(t)", "Quantity(1, 's')*kj.d(T, 2)/kj.d(t)**2"), "a wave aren't solved yet"),
     (("== k*", "== -k*"), "check the sign of the second derivative in $x$"),
-    (("h*(T(t, x=L) - T_inf)", "h_x*(T(t, x=L) - T_inf)"), "is unknown too"),
 ])
 def test_not_solved_in_a_cell(change, why):
-    source = 'h_x = Unknown("W/m^2/K")\n' + WALL.replace(*change)
-    if "h_x*" in source:
-        source += 'T(t=t_1, x=x_0) == Quantity(142, "degC")\n'
-    output = _solve(source, _namespace())
+    output = _solve(WALL.replace(*change), _namespace())
     assert "**Not solved:**" in output and why in output
 
 
 def test_only_numerically():
     output = Calculations(namespace=_namespace(), input_string=WALL, solve="symbolic").cell_output
     assert "a partial differential equation is solved numerically only: `solve=numeric`" in output
+
+
+# ------------------------------------------------- unknowns found from readings
+
+
+def _reading(place, name="T_1"):
+    """The line that gives the temperature measured at `place` after t_1"""
+    return f"T(t=t_1, x={place}) == {name}\n"
+
+
+@pytest.fixture(scope="module")
+def measured():
+    """What the wall's temperatures are after t_1, at its center and surface"""
+    params.reset(user_file=False)
+    unknowns.reset()
+    namespace = _namespace()
+    _solve(WALL, namespace)
+    T, time = namespace["T"], namespace["t_1"]
+    return {"T_1": T(t=time, x=namespace["x_0"]), "T_2": T(t=time, x=namespace["L"])}
+
+
+@pytest.mark.parametrize("name, units, exact", [
+    ("h", "W/m^2/K", 25), ("k", "W/m/K", 1.4), ("L", "cm", 10), ("T_inf", "K", 293.15),
+])
+def test_an_unknown_from_a_measured_temperature(name, units, exact, measured):
+    params["uncertainty.typed"] = "exact"
+    namespace = _namespace(**{name: Unknown(units)}, **measured)
+    output = _solve(WALL + _reading("x_0"), namespace)
+    assert "**Solved** lines 5, 6, 7, 8 and 9 for" in output and "for an error of 1 K in line 9" in output
+    assert namespace[name].to(units).magnitude == pytest.approx(exact, rel=1e-5)
+    surface = namespace["T"](t=namespace["t_1"], x=namespace["L"])
+    assert surface.to("K").magnitude == pytest.approx(measured["T_2"].to("K").magnitude, abs=1e-3)
+
+
+def test_a_very_small_unknown(measured):
+    source = WALL.replace("rho*c_p*kj.d(T)/kj.d(t) == k*", "kj.d(T)/kj.d(t) == alpha*") + _reading("x_0")
+    namespace = _namespace(alpha=Unknown("m^2/s"), **measured)
+    _solve(source, namespace)
+    assert namespace["alpha"].to("m^2/s").magnitude == pytest.approx(1.4/2300/880, rel=1e-4)
+
+
+def test_two_unknowns_from_two_readings(measured):
+    namespace = _namespace(h=Unknown("W/m^2/K"), k=Unknown("W/m/K"), **measured)
+    output = _solve(WALL + _reading("x_0") + _reading("L", "T_2"), namespace)
+    assert "$h$ changes by" in output and "$k$ changes by" in output
+    assert namespace["h"].to("W/m^2/K").magnitude == pytest.approx(25, rel=1e-4)
+    assert namespace["k"].to("W/m/K").magnitude == pytest.approx(1.4, rel=1e-4)
+
+
+def test_a_reading_that_two_values_fit():
+    # the flux at the surface after a while is low with a small h, and with a large one that has cooled it already
+    source = WALL + 'q = -k*kj.d(T)/kj.d(x)\nq(t=t_1, x=L) == Quantity(1545, "W/m^2")\n'
+    namespace = _namespace(h=Unknown("W/m^2/K"))
+    output = _solve(source, namespace)
+    assert "Line 10 holds for 2 values of $h$: another is near" in output and "for an error of 1% in line 10" in output
+    assert namespace["h"].to("W/m^2/K").magnitude == pytest.approx(25, abs=0.05)
+    namespace = _namespace(h=Unknown("W/m^2/K", guess=Quantity(400, "W/m^2/K")))
+    _solve(source, namespace)
+    assert namespace["h"].to("W/m^2/K").magnitude > 300
+
+
+def test_an_average_as_a_reading():
+    namespace = _namespace(h=Unknown("W/m^2/K"), T_1=Quantity(121.5, "degC"))
+    _solve(WALL + "kj.Integral(T(t=t_1), (x, x_0, L))/L == T_1\n", namespace)
+    assert namespace["h"].to("W/m^2/K").magnitude == pytest.approx(25, abs=0.05)
+
+
+def test_a_flux_can_be_negative():
+    source = WALL.replace("== h*(T(t, x=L) - T_inf)", "== q_s") + _reading("L")
+    namespace = _namespace(q_s=Unknown("W/m^2"), T_1=Quantity(250, "degC"))
+    _solve(source, namespace)
+    assert namespace["q_s"].to("W/m^2").magnitude < 0
+    assert namespace["T"](t=namespace["t_1"], x=namespace["L"]).to("degC").magnitude == pytest.approx(250, abs=1e-3)
+
+
+def test_a_reading_too_many_is_compared():
+    namespace = _namespace(h=Unknown("W/m^2/K"), T_1=Quantity(142.4, "degC"), T_2=Quantity(85, "degC"))
+    output = _solve(WALL + _reading("x_0") + _reading("L", "T_2"), namespace)
+    assert namespace["h"].to("W/m^2/K").magnitude == pytest.approx(25, abs=0.05)
+    assert "\\neq 85" in output
+
+
+def test_a_reading_no_value_fits():
+    namespace = _namespace(h=Unknown("W/m^2/K"), T_1=Quantity(60, "degC"))
+    output = _solve(WALL + _reading("x_0"), namespace)
+    assert "line 9 doesn't hold for any $h$ from" in output and "its left side is between 86.9" in output
+    assert unknowns.is_unknown(namespace["h"])
+
+
+def test_a_reading_that_says_little():
+    # nearly as cool as it can be: any large h fits about as well
+    namespace = _namespace(h=Unknown("W/m^2/K"), T_1=Quantity(87.2, "degC"))
+    output = _solve(WALL + _reading("x_0"), namespace)
+    assert "**Line 9 barely depends on $h$ there**" in output
+    h = namespace["h"]
+    assert spread_of(h).size() > 0.02*h.magnitude  # from the reading's last digit alone
+
+
+def test_no_reading_yet():
+    output = _solve(WALL, _namespace(h=Unknown("W/m^2/K")))
+    assert ("with $h$ unknown too, it takes an equation more for each unknown, such as what $T$ is at one $t$ and $x$"
+            in output)
+
+
+def test_a_reading_of_a_whole_history():
+    lines = WALL + 'T(t, x=x_0/2 + L/2) == T_1\n'
+    output = _solve(lines, _namespace(h=Unknown("W/m^2/K"), T_1=Quantity(150, "degC")))
+    assert "$h$ is unknown too, and each needs an equation of its own, such as $T$ at one $t$ and $x$" in output
+
+
+@pytest.mark.parametrize("name, value, plus, units", [("T_1", 142.4, 1.0, "degC"), ("L", 10, 0.2, "cm")])
+def test_uncertainty_of_an_unknown(name, value, plus, units):
+    params["uncertainty.typed"] = "exact"
+
+    def solved(given):
+        namespace = _namespace(**{"h": Unknown("W/m^2/K"), "T_1": Quantity(142.4, "degC"), name: given})
+        _solve(WALL + _reading("x_0") + "T_s = T(t=t_1, x=L)\n", namespace)
+        return namespace["h"].to("W/m^2/K"), namespace["T_s"].to("K")
+
+    followed = solved(Quantity(value, units).plus_minus(plus))
+    higher, lower = (solved(Quantity(value + sign*plus/10, units)) for sign in (1, -1))
+    for found, high, low in zip(followed, higher, lower):
+        change = (high.magnitude - low.magnitude)*5
+        assert spread_of(found).size() == pytest.approx(abs(change), rel=5e-3)
 
 
 def _warned(work):
@@ -452,6 +572,19 @@ def test_in_plain_python():
     T = Unknown("degC", of=(t, x))  # noqa: F841
     found = kj.solve(*equations)["T"]
     assert 20 < found(t=Quantity(2, "hr"), x=0*L).to("degC").magnitude < 200
+
+
+def test_an_unknown_in_plain_python():
+    k, L = Quantity(1.4, "W/m/K"), Quantity(10, "cm")  # noqa: F841 - the equations' names
+    alpha, h = Quantity(1.4/2300/880, "m^2/s"), Unknown("W/m^2/K")  # noqa: F841
+    T_i, T_inf, start = Quantity(200, "degC"), Quantity(20, "degC"), Quantity(0, "s")  # noqa: F841
+    t, x = kj.Variable("s"), kj.Variable("m")  # noqa: F841
+    T = Unknown("degC", of=(t, x))  # noqa: F841
+    t_1, T_1 = Quantity(2, "hr"), Quantity(142.4, "degC")  # noqa: F841
+    found = kj.solve("kj.d(T)/kj.d(t) = alpha*kj.d(T, 2)/kj.d(x)**2", "T(t=start, x=x) = T_i",
+                     "kj.at(kj.d(T)/kj.d(x), x=0*L) = 0", "kj.at(-k*kj.d(T)/kj.d(x), x=L) = h*(T(t, x=L) - T_inf)",
+                     "T(t=t_1, x=0*L) = T_1")
+    assert found["h"].to("W/m^2/K").magnitude == pytest.approx(25, abs=0.05)
 
 
 def test_math_functions_of_kilojoule_in_an_equation():
