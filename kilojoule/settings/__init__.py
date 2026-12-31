@@ -1160,7 +1160,7 @@ units = { system = "kSI", T = "degC" }
 
 # Where uncertainty comes from. These change the uncertainties, not the values.
 # [profiles.course.uncertainty]
-# typed = "last digit"           # a number typed with a decimal point: "last digit", "half digit", "GUM" or "exact"
+# typed = "GUM"                  # a number typed with a decimal point: "GUM", "last digit", "half digit" or "exact"
 # properties = true              # a property value has the uncertainty its source reports
 # correlations = "separate"      # a correlation's own: "separate" (a ± of its own), "combined" or "off"
 # track = true                   # false: every value is exact

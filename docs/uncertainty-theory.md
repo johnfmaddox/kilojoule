@@ -1,6 +1,6 @@
 ---
 title: How uncertainty is calculated
-updated: 2026-12-29
+updated: 2026-12-31
 ---
 
 # How uncertainty is calculated
@@ -15,7 +15,7 @@ It describes kiloJoule 0.7. The code is in `kilojoule/_uncertainty`, and its tes
 > - **Correlation** is kept by carrying, with each value, its signed change with each independent cause of uncertainty ([1], F.1.2.3 and F.1.2.4). No covariance matrix is formed.
 > - **Arithmetic** uses the exact first-order rules. **Everything else** uses the numerical form of the same law ([1], 5.1.3, Note 2), known in engineering as sequential perturbation [6, 7, 9]: each input is raised and lowered by its uncertainty.
 > - **Unknowns found by the solver** follow the rule for implicit measurement models ([3], 6.3).
-> - To first order, kiloJoule assigns **no probability distributions, degrees of freedom or coverage factors**. A result's ± is at the level of confidence of the inputs', whatever that is.
+> - **A ± is an expanded uncertainty**, 1.96 times a standard uncertainty: the interval that holds 95 % of a normal distribution. Every input's is brought to that before it's used, so a result's is one too ([Section 3](#what-the--then-means)).
 > - Where it's asked for, **Monte Carlo** propagates distributions instead [2]: normal ones, with each ± taken as a 95 % interval ([Section 12](#12-monte-carlo)).
 
 <!-- kj:setup
@@ -71,7 +71,7 @@ $$
 \delta_l x = \frac{\partial x}{\partial q_l} u(q_l) \tag{3}
 $$
 
-in the units of $x$. It is the amount $x$ changes, with its sign, when the cause is raised by its standard uncertainty, to first order. A typed number has one signed change, its own uncertainty. A calculated value has one for each cause it depends on. The value itself is kept as the plain floating-point number it always was, so every calculation gives the same number with uncertainties followed or not.
+in the units of $x$. It is the amount $x$ changes, with its sign, when the cause is raised by its standard uncertainty, to first order. kiloJoule keeps $k$ times this, with the $k$ of [Section 3](#what-the--then-means), so the sums below give a ± directly. A typed number has one signed change, its own uncertainty. A calculated value has one for each cause it depends on. The value itself is kept as the plain floating-point number it always was, so every calculation gives the same number with uncertainties followed or not.
 
 The uncertainty of a value, and the covariance of two values, follow from their signed changes:
 
@@ -132,27 +132,27 @@ Two limits keep this small. When a vector or a matrix is put together from more 
 
 ## 3. Where an input's uncertainty comes from
 
-kiloJoule takes each $u(q_l)$ as it's given. It makes no Type A or Type B evaluation of its own ([1], 4.2 and 4.3), with one exception: the digits of a typed number.
+Equation (1) is written for standard uncertainties. kiloJoule carries expanded ones, $U = k\thinspace u$ with $k = 1.96$, and the equations hold for them unchanged, since $k$ is the same for every cause ([What the ± then means](#what-the--then-means)). In what follows $u(q_l)$ is the ± of a cause. kiloJoule makes no Type A or Type B evaluation of its own ([1], 4.2 and 4.3), with two exceptions: the digits of a typed number, and the coefficients of a fit.
 
 ### Given
 
-`Quantity(2.5, "m", uncertainty=0.02)`, `uncertainty="5 %"`, `"12.70 ± 0.05 mm"`, `"12.70(5) mm"` and `x.plus_minus(u)` state $u$ directly. A percentage is taken of the absolute value of the number. For an array, one uncertainty applies to every element, or one is given for each. Either way each element is an independent cause.
+`Quantity(2.5, "m", uncertainty=0.02)`, `uncertainty="5 %"`, `"12.70 ± 0.05 mm"`, `"12.70(5) mm"` and `x.plus_minus(u)` state the ± directly. `standard_uncertainty=`, and `plus_minus(u, standard=True)`, state a standard uncertainty, which is multiplied by $k$. So is the standard deviation of a number of the `uncertainties` package or of Pint's `Measurement`. A percentage is taken of the absolute value of the number. For an array, one uncertainty applies to every element, or one is given for each. Either way each element is an independent cause.
 
 ### Typed digits
 
 A number written out in `Quantity(...)` with a decimal point, and with no uncertainty given, is assigned
 
 $$
-u = 1 \times 10^{p} \tag{7}
+u = k\thinspace \frac{10^{p}}{\sqrt{12}} = 0.57 \times 10^{p} \tag{7}
 $$
 
-where $p$ is the decimal place of its last digit as typed: 0.01 for `2.50`, 1 for `300.`, 100 for `1.5e3`. A number written without a decimal point is exact. The digits are read from the source text of the call, since `2.50` and `2.5` are the same floating-point number. Where the text isn't available, the digits are those Python writes the number with, which has no trailing zeros.
+where $p$ is the decimal place of its last digit as typed: $10^{p}$ is 0.01 for `2.50`, 1 for `300.`, 100 for `1.5e3`. A value known only to have been rounded lies within half a unit of its last digit, equally likely anywhere there. The standard uncertainty of that rectangular distribution, a unit wide, is $10^{p}/\sqrt{12}$ ([1], 4.3.7 and F.2.2.1). A number written without a decimal point is exact. The digits are read from the source text of the call, since `2.50` and `2.5` are the same floating-point number. Where the text isn't available, the digits are those Python writes the number with, which has no trailing zeros.
 
-This is a convention and not an evaluation of uncertainty. For comparison, a value known only to have been rounded to its last digit lies within half a unit of that digit, and the GUM's rectangular distribution for that case gives a standard uncertainty of 0.29 units ([1], F.2.2.1). kiloJoule's default is about 3.5 times that. It reads the last digit typed as uncertain by one unit, a cautious reading, since it can't know how a number was obtained. The setting `uncertainty.typed` changes the convention: `"half digit"` is half a unit, the bound on rounding; `"GUM"` is the standard uncertainty of the rectangular distribution between those bounds, $10^{p} / \sqrt{12}$ ([1], 4.3.7 and F.2.2.1); and `"exact"` turns it off. With `"GUM"` a typed number has a standard uncertainty, and a result is a combined standard uncertainty when its other inputs are given as standard uncertainties too. Property sources' figures aren't converted. A result that depends on the convention should be given its uncertainties explicitly.
+This says how a number was written and not how it was obtained, so it's a convention and not an evaluation of a measurement. A result that depends on it should be given its uncertainties explicitly. The setting `uncertainty.typed` changes the convention: `"last digit"` is one unit, a more cautious reading; `"half digit"` is half a unit, the bound on rounding; and `"exact"` turns it off. Those two are used as the ± as they stand.
 
 ### Given with a covariance
 
-`kj.correlated` takes values with their covariance matrix $U$, such as the coefficients of a fit. It gives them signed changes that reproduce it. With $R$ the correlation matrix and $D$ the diagonal matrix of the uncertainties, $U = D R D$, and the eigendecomposition $R = V \Lambda V^{\top}$ gives
+`kj.correlated` takes values with their covariance matrix, such as the coefficients of a fit. That's of standard uncertainties, so $U$ is $k^2$ times it. It gives the values signed changes that reproduce $U$. With $R$ the correlation matrix and $D$ the diagonal matrix of the uncertainties, $U = D R D$, and the eigendecomposition $R = V \Lambda V^{\top}$ gives
 
 $$
 S = D V \Lambda^{1/2}, \qquad S S^{\top} = U \tag{7a}
@@ -160,7 +160,7 @@ $$
 
 Each column of $S$ is a new independent cause, and row $i$ holds the signed changes of value $i$ (Equation (3)). By Equation (5) the values then have exactly the covariance $U$, and everything calculated from them carries it. A matrix with a negative eigenvalue is refused: no set of values has it. Columns whose eigenvalue is zero are dropped, so values that are perfectly correlated share one cause.
 
-A `kj.Calibration` is a function $y = g(x; c)$ of a reading $x$ and coefficients $c$ whose signed changes are given this way, or one by one. Every value it gives is calculated from the same $c$ by the rules of Sections 4 and 5, so two values share the coefficients' causes, with their signs. A fitted calibration takes the coefficients' covariance from the least-squares fit ([16], chapter 15): from the points' scatter about the fit, $s^2 (A^{\top} A)^{-1}$ for a model that is linear in the coefficients, with $A$ the design matrix and $s^2$ the sum of squared residuals over the degrees of freedom; or, when each point's uncertainty $\sigma_k$ is given, $(A^{\top} W A)^{-1}$ with $W$ the diagonal matrix of $1/\sigma_k^2$. For a function of the user's own, $A$ is the Jacobian at the solution. The GUM's example H.3 is such a fit, and kiloJoule reproduces its results ([Section 14](#14-verification)).
+A `kj.Calibration` is a function $y = g(x; c)$ of a reading $x$ and coefficients $c$ whose signed changes are given this way, or one by one. Every value it gives is calculated from the same $c$ by the rules of Sections 4 and 5, so two values share the coefficients' causes, with their signs. A fitted calibration takes the coefficients' covariance from the least-squares fit ([16], chapter 15): from the points' scatter about the fit, $s^2 (A^{\top} A)^{-1}$ for a model that is linear in the coefficients, with $A$ the design matrix and $s^2$ the sum of squared residuals over the degrees of freedom; or, when each point's uncertainty $\sigma_k$ is given, $(A^{\top} W A)^{-1}$ with $W$ the diagonal matrix of $1/\sigma_k^2$. For a function of the user's own, $A$ is the Jacobian at the solution. A $\sigma_k$ is a ±, like every uncertainty given, so the second matrix is $U$ as it stands. The first is of standard uncertainties, estimated from few points, so its factor isn't 1.96 but Student's $t$ for the fit's degrees of freedom ([1], G.3.2): $U = t^2 s^2 (A^{\top} A)^{-1}$, with $t = 2.26$ for a line through 11 points. The GUM's example H.3 is such a fit, and kiloJoule reproduces its standard uncertainties ([Section 14](#14-verification)).
 
 ### Property sources
 
@@ -195,9 +195,18 @@ No $r_f$ is taken larger than 100 %. A "within" is usually a maximum or a judgme
 
 Equation (1) holds for standard uncertainties. It also holds for a fixed multiple of them: if every input's uncertainty is $k$ times its standard uncertainty, with the same $k$, the result's is $k$ times its combined standard uncertainty ([1], E.3.3). It does not turn intervals of one level of confidence into an interval of the same level, unless the distributions are normal (the same clause).
 
-kiloJoule doesn't know which multiple an uncertainty was given as, and doesn't convert. Property sources mostly state expanded uncertainties, with a coverage factor of 2 or "95 %", a typed digit is a convention, and a given uncertainty is whatever its author meant. So a result's ± is at the level of the inputs that dominate it. For a result with a stated level of confidence, give every input at the same multiple, and treat the result as that multiple of a combined standard uncertainty.
+kiloJoule uses the $k$ of the interval that holds 95 % of a normal distribution, $k = 1.96$, and brings every input to it:
 
-Monte Carlo can't leave this open, since it needs a standard deviation to draw with. It takes every ± as the interval that holds a stated part of a normal distribution, 95 % unless the setting `uncertainty.level` says otherwise ([Section 12](#12-monte-carlo)).
+| Input | As it's given | Used as |
+| --- | --- | --- |
+| `uncertainty=`, `±`, `sigma=` of a calibration point | a ± | as it is |
+| `standard_uncertainty=`, a covariance matrix, a `std_dev` | a standard uncertainty | times 1.96 |
+| a typed number | $10^{p}/\sqrt{12}$, a standard uncertainty | times 1.96 |
+| the coefficients of a fit, `#[fit]` and `kj.Calibration.fit` | standard errors | times Student's $t$ for 95 % and the fit's degrees of freedom |
+| a property source's figure | mostly expanded, with a coverage factor of 2 or "95 %" | as it is; twice one that's stated as a standard deviation |
+| a correlation's scatter | several ways | brought to 95 % ([above](#correlations)) |
+
+So a result's ± is 1.96 times a combined standard uncertainty, and `x.standard_uncertainty` divides it out again. An uncertainty given as `uncertainty=` is taken at its word: a standard deviation given there is half of what it should be. The setting `uncertainty.level` changes the 95 %, for what's converted and for [Monte Carlo](#12-monte-carlo), which draws each ± as that interval of a normal distribution. The sources' figures aren't converted to another level.
 
 ## 4. Arithmetic
 
@@ -570,9 +579,9 @@ A matrix equation that the solver solves, `K @ d == F`, is Section 7 with the el
 
 ## 11. What's reported
 
-**Rounding.** An uncertainty is shown rounded to two significant digits, and the value to the same decimal place: 3.125 ± 0.126 is shown as 3.13 ± 0.13. This follows the GUM, which asks for at most two significant digits of an uncertainty, with the value rounded to match ([1], 7.2.6). The setting `display.uncertainty_digits = 1` keeps one, the rule in Taylor's text ([14], section 2.2). A number that was entered keeps the digits it was entered with: 2.5, typed, is 2.5 ± 0.1, since the second digit of its uncertainty would say nothing. Halves round away from zero, in decimal arithmetic on the number as it's written. Rounding is for display only: every value is kept and used in full double precision.
+**Rounding.** An uncertainty is shown rounded to two significant digits, and the value to the same decimal place: 3.125 ± 0.126 is shown as 3.13 ± 0.13. This follows the GUM, which asks for at most two significant digits of an uncertainty, with the value rounded to match ([1], 7.2.6). The setting `display.uncertainty_digits = 1` keeps one, the rule in Taylor's text ([14], section 2.2). A number that was entered keeps the digits it was entered with, and one that was typed has one digit of its uncertainty, 2.50 ± 0.06, since the second would say nothing. Halves round away from zero, in decimal arithmetic on the number as it's written. Rounding is for display only: every value is kept and used in full double precision.
 
-**The digits when the ± isn't shown.** By default the ± is not shown and the value is still rounded as above, so the last two digits of a calculated value are uncertain. This is one more digit than the convention of significant figures keeps.
+**The digits when the ± isn't shown.** With `display.show` set to leave the ± out, the value is still rounded as above, so the last two digits of a calculated value are uncertain. This is one more digit than the convention of significant figures keeps.
 
 **Correlations.** The causes of a result's uncertainty fall in two groups with no cause in common: the correlations used, and everything else. So the variance is the sum of two parts, each found by Equation (4) from its own causes,
 
@@ -747,12 +756,12 @@ kj.setup("heat transfer", T="degC", uncertainty={"check": "off", "monte_carlo": 
 
 ## 13. Assumptions and limits
 
-1. **First order.** Every result is a first-order estimate, unless [Monte Carlo](#12-monte-carlo) is asked for. It's exact for linear calculations and good when each function is nearly linear across its inputs' uncertainties ([2], 5.7 and 5.8). It's poor when a relative uncertainty is large (a number typed as `0.1` is 0.1 ± 0.1), near a maximum or minimum, where the first derivative vanishes and the reported uncertainty goes to zero, and across a discontinuity, such as a phase boundary in a property lookup or a correlation that changes form at a transition. Equation (9) across a jump reports half the jump, except at saturation, where Section 6 says what's done. The Monte Carlo method of [2] is the remedy, which kiloJoule has ([Section 12](#12-monte-carlo)), and the GUM recommends comparing with it where there's doubt ([2], 8.1). kiloJoule warns where it finds such a case ([Section 11](#where-its-a-poor-estimate)), which isn't every one.
+1. **First order.** Every result is a first-order estimate, unless [Monte Carlo](#12-monte-carlo) is asked for. It's exact for linear calculations and good when each function is nearly linear across its inputs' uncertainties ([2], 5.7 and 5.8). It's poor when a relative uncertainty is large (a number typed as `0.1` is 0.10 ± 0.06), near a maximum or minimum, where the first derivative vanishes and the reported uncertainty goes to zero, and across a discontinuity, such as a phase boundary in a property lookup or a correlation that changes form at a transition. Equation (9) across a jump reports half the jump, except at saturation, where Section 6 says what's done. The Monte Carlo method of [2] is the remedy, which kiloJoule has ([Section 12](#12-monte-carlo)), and the GUM recommends comparing with it where there's doubt ([2], 8.1). kiloJoule warns where it finds such a case ([Section 11](#where-its-a-poor-estimate)), which isn't every one.
 2. **No shift of the value.** A curved function's mean differs from its value at the inputs' means. kiloJoule reports the value at the inputs, as the GUM's framework does.
-3. **No distributions.** To first order, no probability distribution is assigned to any value. Monte Carlo gives every cause a normal one, a typed digit and an estimate of kiloJoule's own included, and one given by its two sides the lognormal of Equation (29a), which is an assumption: the two sides don't say what's between them. There are no degrees of freedom, no Welch-Satterthwaite formula and no coverage factor ([1], Annex G), and a first-order ± is not a coverage interval of a stated probability (Section 3).
+3. **Normal distributions.** The factor of 1.96 is for a normal distribution. A result with several causes of about the same size is close to one, whatever theirs are ([1], G.2). One that a single typed number dominates isn't: 95 % of a rectangular distribution is 1.65 standard uncertainties, so its ± is too wide by a fifth. Monte Carlo gives every cause a normal one, a typed digit and an estimate of kiloJoule's own included, and one given by its two sides the lognormal of Equation (29a), which is an assumption: the two sides don't say what's between them. Degrees of freedom are used for the coefficients of a fit alone. There's no Welch-Satterthwaite formula for a result ([1], Annex G).
 4. **No distinction of random and systematic uncertainties.** Engineering standards carry the two separately through a test [23, 24]. kiloJoule carries one uncertainty for each cause. What it keeps of the distinction is correlation: a cause shared by two values acts on both in the same sense, as a systematic error does.
 5. **Independence of what's entered separately.** Two numbers entered separately are independent causes (Section 2).
-6. **The typed-digit convention** (Section 3) is not an evaluation of uncertainty.
+6. **The typed-digit convention** (Section 3) takes a number as rounded and says nothing of how it was obtained. A reading good to half a degree is still typed as `25.0`.
 7. **Property sources** are taken as perfectly correlated within one kind of property of one substance, at the size the source states, which is usually an expanded uncertainty (Section 6).
 8. **Correlations** carry the scatter their sources state, as one cause for each formula, so the ratio of two of its values has none of it (Section 3). Most of the figures come from textbooks and reviews and not from the original papers, and some are stated for part of a correlation's range or for a group of correlations. Outside a correlation's range the figure doesn't hold, and kiloJoule uses it with its usual range warning. A correlation with another inside it, such as a friction factor in a Nusselt number, was fitted with that one in place, so counting both, as kiloJoule does when each has a figure, is a little too large. A correlation with no published figure adds nothing.
 9. **What has no uncertainty.** Molar masses and physical constants; mixtures and the legacy property tables, whose values have only their inputs' uncertainty; a design the optimizer picks, which is a choice; and a number with no decimal point.
@@ -778,11 +787,12 @@ The test suite (`tests/test_uncertainty.py`) checks the implementation against i
 | error bars of a point | the point's covariance matrix, by the sum in Section 11 (`tests/test_error_bars.py`) | $10^{-6}$ |
 | the leaning bar of a saturated state | the slope of the saturation line there | 1 % |
 | values given with a covariance | the law of propagation with that covariance, Equation (2) | $10^{-6}$ |
-| a line fitted to calibration data | the GUM's example H.3: intercept, slope, scatter, and the correction at 30 °C with its uncertainty | every figure the GUM gives |
+| a line fitted to calibration data | the GUM's example H.3: intercept, slope, scatter, and the correction at 30 °C with its standard uncertainty | every figure the GUM gives |
+| `standard_uncertainty=`, a covariance, a `std_dev`, a typed number | 1.96 times the standard uncertainty, and back through `x.standard_uncertainty` | $10^{-6}$ |
 
 The examples on this page add: the GUM's correlated-resistors example (Section 2); a Monte Carlo evaluation of a case where first order fails (Section 5); the implicit-model expressions of [3], covariance included (Section 7); the analytic sensitivities of a differential equation's solution (Section 9); and the analytic differential of a matrix inverse (Section 10).
 
-A last comparison is the one the GUM's Supplement 1 recommends for validating a first-order result ([2], clause 8): propagating distributions by a Monte Carlo method. The efficiency of a pin fin with an adiabatic tip, $\eta = \tanh(mL)/(mL)$ with $m = \sqrt{4h/(kD)}$, with the convection coefficient uncertain by 10 %, for $10^6$ draws from normal distributions:
+A last comparison is the one the GUM's Supplement 1 recommends for validating a first-order result ([2], clause 8): propagating distributions by a Monte Carlo method. The efficiency of a pin fin with an adiabatic tip, $\eta = \tanh(mL)/(mL)$ with $m = \sqrt{4h/(kD)}$, with the convection coefficient uncertain by 10 %, for $10^6$ draws from normal distributions, each with 95 % of its values within the input's ±:
 
 ```python
 h = Quantity(25.0, "W/m^2/K", uncertainty="10 %")
@@ -793,10 +803,11 @@ mL = (np.sqrt(4*h/(k*D))*L).to("")
 eta = np.tanh(mL)/mL
 
 draw = np.random.default_rng(1).normal
-m_L = np.sqrt(4*draw(25.0, 2.5, 10**6)/(draw(180., 5.4, 10**6)*draw(5e-3, 5e-5, 10**6)))*draw(0.1, 5e-4, 10**6)
+m_L = np.sqrt(4*draw(25.0, 2.5/1.96, 10**6)/(draw(180., 5.4/1.96, 10**6)*draw(5e-3, 5e-5/1.96, 10**6)))
+m_L = m_L*draw(0.1, 5e-4/1.96, 10**6)
 trials = np.tanh(m_L)/m_L
 print(f"kiloJoule:   {eta.magnitude:.4f} ± {eta.uncertainty.magnitude:.4f}")
-print(f"Monte Carlo: {trials.mean():.4f} ± {trials.std():.4f}")
+print(f"Monte Carlo: {trials.mean():.4f} ± {1.96*trials.std():.4f}")
 ```
 
 <!-- kj:output -->

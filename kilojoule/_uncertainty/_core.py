@@ -873,7 +873,7 @@ def written_parts(spread: Spread, shape: tuple = ()) -> np.ndarray:
     causes = {*spread.shared, *(entry[0] for entry in spread.own)}
     cause = next(iter(causes)) if len(causes) == 1 else None
     entered = cause is not None and cause.kind in ("typed", "given")
-    unit = _package.TYPED.get(_package.typed) if entered and cause.kind == "typed" else None
+    unit = _package.typed_size() if entered and cause.kind == "typed" else None
     given = _monte_carlo.given_ends(spread, shape)
     if given is not None:
         ends = _monte_carlo.notable(*given, shape)

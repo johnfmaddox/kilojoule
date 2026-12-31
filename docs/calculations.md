@@ -428,9 +428,9 @@ The letters come from three places. The nearest one decides:
 
 1. a line's marker, `#[show=snru]`;
 2. its cell's flag, `%%kilojoule --show SNru`;
-3. the `display.show` setting, `SNr` unless you change it: `kj.setup(..., display={"show": "SNru"})`, or `show = "SNru"` in the `[display]` section of a `kilojoule.toml`.
+3. the `display.show` setting, `SNru` unless you change it: `kj.setup(..., display={"show": "SNr"})`, which leaves the ± off results, or `show = "SNr"` in the `[display]` section of a `kilojoule.toml`.
 
-- **A line's letters replace the cell's and the setting's whole,** so `#[show=sr]` in a notebook set to `SNru` shows a result with no ±: write `#[show=sru]`.
+- **A line's letters replace the cell's and the setting's whole,** so `#[show=sr]` shows a result with no ±: write `#[show=sru]`.
 - **A differential equation's steps are in the solver's report,** not on a line. A lowercase `s` on the equation's line, or on one of its conditions' lines, leaves them out of the report, and a capital `S` on one puts them in where the cell or the setting leaves them out.
 - **`#[factors=off]` and `#[factors=on]`** decide a line's conversions whatever its letters or its `numeric=` say.
 - **Where there's nothing more to show,** a capital shows what the lowercase letter does, and a `u` or `U` adds nothing: an exact result has no uncertainty, and most lines have no symbolic steps.
@@ -455,7 +455,7 @@ They go in the same three places:
 
 1. a line's marker, `#[uncertainty=result]`. With letters on the same line, the keyword decides its own part: `#[show=sr uncertainty=result]` is `#[show=sru]`;
 2. its cell's flag, `%%kilojoule --numeric values --uncertainty result,details`;
-3. a setting, `display.symbolic`, `display.numeric`, `display.result` or `display.uncertainty`: `kj.setup(..., display={"uncertainty": "result"})`. These and `display.show` are one setting written two ways: changing either changes the other, and the last one set counts.
+3. a setting, `display.symbolic`, `display.numeric`, `display.result` or `display.uncertainty`: `kj.setup(..., display={"uncertainty": "hide"})`. These and `display.show` are one setting written two ways: changing either changes the other, and the last one set counts.
 
 - **`uncertainty=` also says how and whether:** `relative` or `absolute`, `monte-carlo` or `first-order`, and `on`, `quick` or `off` ([Uncertainty](uncertainty.md#showing-it)), in the same list or in one of its own: `#[uncertainty=result,relative]`.
 - **A line shows one stage at least.** `#[hide]` shows nothing of it.
@@ -469,7 +469,7 @@ The same brackets carry what a course needs: a number makes the line a rubric it
 | Setting | What it changes | Default |
 | --- | --- | --- |
 | `display.significant_figures` | significant figures of the values shown: a number, or each value's own from its uncertainty | `"auto"` |
-| `display.show` | the stages a calculation shows, and what of each ([Stages in detail](#stages-in-detail)) | `SNr` |
+| `display.show` | the stages a calculation shows, and what of each ([Stages in detail](#stages-in-detail)) | `SNru` |
 | `display.loop_passes` | passes of a `for` loop shown | 5 |
 | `display.unknown_show` | stages of a line that has an unknown | `s` |
 | `display.multiplication_symbol` | what's written between the factors of a product | a centered dot |

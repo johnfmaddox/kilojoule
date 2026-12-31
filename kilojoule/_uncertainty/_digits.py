@@ -6,7 +6,8 @@
     decimal place. 1.25 ± 0.254 is 1.25 ± 0.25.
 
     A number as it was entered keeps the digits it was entered with: one
-    typed as 2.5 is ±0.1, and is 2.5 again, not 2.50 ± 0.10.
+    given as 2.5 ± 0.1 is 2.5 ± 0.1 again, not 2.50 ± 0.10. One typed as
+    2.5, whose uncertainty is a convention, has one digit of it: 2.50 ± 0.06.
 
     Where a correlation's uncertainty is written apart from that of
     everything else, the value is rounded by everything else's alone. The
@@ -242,7 +243,7 @@ def write(value: float, parts: Parts, digits: int = 2, number: tuple | None = No
     :param shown: whether the ± is shown; a number typed with no
         uncertainty and shown without one has the digits it was typed with
     """
-    own = digits_of(parts.inputs, digits, parts.entered)
+    own = 1 if parts.typed is not None else digits_of(parts.inputs, digits, parts.entered)
     place = last_place(parts.inputs, own)
     if number is not None:
         text, exponent = number

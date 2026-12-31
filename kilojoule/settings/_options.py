@@ -148,9 +148,9 @@ GROUPS = (
             Choice("ellipse", "an ellipse", "A curve has a band"),
             Choice("hide", "hidden", "A curve's band too"))),
         Option("uncertainty.typed", "A number typed with a decimal point", (
+            Choice("GUM", "as its rounding leaves it", "2.5 is ± 0.057: 1.96 times a digit over √12, as the GUM has it"),
             Choice("last digit", "± 1 in its last digit", "2.5 is ± 0.1"),
             Choice("half digit", "± half of its last digit", "2.5 is ± 0.05"),
-            Choice("GUM", "its rounding's standard uncertainty", "2.5 is ± 0.029: a digit over √12"),
             Choice("exact", "exact"))),
         Option("uncertainty.properties", "A property value", (
             Choice(True, "as its source reports", "kiloJoule's estimate where the source gives none"),

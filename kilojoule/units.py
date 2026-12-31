@@ -1209,9 +1209,9 @@ class UncertainQuantity(_Uncertain, SubstanceQuantity):
     ``.to("kW")`` converts, ``.magnitude`` is the number alone and
     ``.units`` the units alone.
 
-    ``Quantity(2.5, "m")`` is 2.5 m ± 0.1 m: a number typed with a decimal
-    point is uncertain in its last digit, so ``2.50`` is ±0.01 and
-    ``300.`` is ±1. A number typed without one (``300``, ``1e-3``) is
+    ``Quantity(2.5, "m")`` is 2.5 m ± 0.06 m: a number typed with a decimal
+    point is known to its last digit, rounded, so ``2.50`` is ±0.006 and
+    ``300.`` is ±0.6. A number typed without one (``300``, ``1e-3``) is
     exact, and so is a name or an expression (``Quantity(L_0, "m")``,
     ``Quantity(1/3, "")``), which has no digits to read. To say otherwise::
 
@@ -1220,11 +1220,15 @@ class UncertainQuantity(_Uncertain, SubstanceQuantity):
         Quantity(25.0, "degC", uncertainty=Quantity(0.5, "K"))
         Quantity(2.5, "m", uncertainty=(+0.02, -0.01))   # farther one way
         Quantity("2.5 ± 0.02 m")                # or "2.50(2) m"
+        Quantity(2.5, "m", standard_uncertainty=0.01)    # one standard deviation
         Quantity(2.5, "m", exact=True)
+
+    An uncertainty is a ±, the interval that holds 95 % of where the value
+    could be. A standard uncertainty is converted to it.
 
     The value is the plain number it always was, and every calculation
     gives the same result with or without the uncertainty, which is
-    carried beside it: ``x.uncertainty``, ``x.relative_uncertainty``,
+    carried beside it: ``x.uncertainty``, ``x.relative_uncertainty``, ``x.standard_uncertainty``,
     ``x.is_exact``, ``x.exact()``, ``x.plus_minus(u)`` and
     ``x.uncertainty_budget()``. Arithmetic, conversions, numpy's functions,
     property lookups and the formula library all carry it, and it knows
@@ -1241,8 +1245,12 @@ class UncertainQuantity(_Uncertain, SubstanceQuantity):
         then as likely to be above as below, and Monte Carlo follows it
         (``uncertainty.monte_carlo``). Without that it's taken as an even
         one, half of the two sides together.
+    :param standard_uncertainty: in place of `uncertainty`, the standard
+        uncertainty, one standard deviation, in any of the same forms. The
+        ± is 1.96 times it (the ``uncertainty.level`` setting)
     :param exact: ``True`` for a value with no uncertainty
-    :raises TypeError: for `exact` with an `uncertainty` that isn't zero
+    :raises TypeError: for `exact` with an `uncertainty` that isn't zero,
+        or for both kinds of uncertainty
     :raises ValueError: for a negative `uncertainty`, or a side of zero
     """
 

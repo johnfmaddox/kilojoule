@@ -113,7 +113,14 @@ class Uncertain:
     module's text, and :mod:`kilojoule.units` for the class it's part of"""
 
     def __new__(cls, value: Any, units: str | None = None, *,
-                uncertainty: float | str | Quantity | tuple | None = None, exact: bool | None = None):
+                uncertainty: float | str | Quantity | tuple | None = None,
+                standard_uncertainty: float | str | Quantity | tuple | None = None, exact: bool | None = None):
+        standard = standard_uncertainty is not None
+        if standard:
+            if uncertainty is not None:
+                raise TypeError("a value has uncertainty= or standard_uncertainty=, not both: `uncertainty` is "
+                                f"what the ± is, {100*_package.level:g} % of its distribution")
+            uncertainty = standard_uncertainty
         if uncertainty is None and exact is None:
             if units is not None and _get(value) is not None:
                 return value.to(units)  # Quantity(x, "kPa") of a value with an uncertainty: it keeps it
@@ -135,9 +142,9 @@ class Uncertain:
                 if number is not None:
                     size, kind = _infer.of_text(number), "typed"
         elif hasattr(value, "std_dev"):  # a number of the uncertainties package
-            value, size = value.nominal_value, value.std_dev
+            value, size, standard = value.nominal_value, value.std_dev, uncertainty is None or standard
         elif hasattr(getattr(value, "_magnitude", None), "std_dev"):  # pint's Measurement
-            size = value._magnitude.std_dev
+            size, standard = value._magnitude.std_dev, uncertainty is None or standard
             value = super().__new__(cls, value._magnitude.nominal_value, value._units)
             if units is not None:
                 value, units = value.to(units), None
@@ -164,6 +171,8 @@ class Uncertain:
             return inst  # a quantity given keeps its own; anything else is exact
         if relative:
             size = np.abs(inst._magnitude) * size
+        if standard:
+            size = size * _package.coverage_factor()
         return inst._with_uncertainty(size, kind, cause)
 
     # ------------------------------------------------------------- reading it
@@ -186,7 +195,7 @@ class Uncertain:
             else:
                 size = uncertainty.to(self._difference_units(self._units))._magnitude
         else:
-            size = uncertainty
+            size = np.asarray(uncertainty, dtype=float) if isinstance(uncertainty, (list, tuple)) else uncertainty
         if np.any(np.less(size, 0)):
             raise ValueError(f"an uncertainty can't be negative: {uncertainty!r}. One that isn't even is given by its "
                              "two sides: uncertainty=(+0.02, -0.01)")
@@ -241,6 +250,17 @@ class Uncertain:
             if np.ndim(self._magnitude) and np.ndim(size) == 0:
                 size = np.full(np.shape(self._magnitude), size)
         return super().__new__(self.__class__, size, self._difference_units(self._units))
+
+    @property
+    def standard_uncertainty(self) -> Quantity:
+        """The value's uncertainty as a standard uncertainty, one standard
+        deviation, as a quantity in its units
+
+        The ± is the interval that holds 95 % of a normal distribution
+        (the ``uncertainty.level`` setting), 1.96 times this.
+        """
+        size = self.uncertainty
+        return super().__new__(self.__class__, size._magnitude/_package.coverage_factor(), size._units)
 
     def _uncertainty_part(self, which):
         spread = _get(self)
@@ -333,7 +353,8 @@ class Uncertain:
         """
         return _core.without(self)
 
-    def plus_minus(self, error: float | str | Quantity | tuple, relative: bool = False) -> Quantity:
+    def plus_minus(self, error: float | str | Quantity | tuple, relative: bool = False,
+                   standard: bool = False) -> Quantity:
         """The same value with the uncertainty `error`, in place of any
         it had
 
@@ -342,17 +363,21 @@ class Uncertain:
             ``(+0.02, -0.01)``, for one that isn't even
         :param relative: whether `error` is a fraction of the value
             (``0.02`` for 2 %)
+        :param standard: whether `error` is a standard uncertainty (one
+            standard deviation), which is converted to the 95 % interval
+            that a ± is
         :returns: a copy; its value is still a plain number
         """
         new = _core.without(self)
         if not _core.is_numeric(self._magnitude):
             return new
+        factor = _package.coverage_factor() if standard else 1.0
         if _two_sided(error):
             if relative:
                 error = tuple(np.abs(self._magnitude)*_fraction(side) for side in error)
             if _core.tracking():
                 size, cause = new._two_sides(error)
-                new._with_uncertainty(size, "given", cause)
+                new._with_uncertainty(size * factor, "given", cause)
             return new
         if relative:
             size = np.abs(self._magnitude) * _fraction(error)
@@ -361,7 +386,7 @@ class Uncertain:
         if not np.any(size):
             return new
         if _core.tracking():
-            new._with_uncertainty(size, "given")
+            new._with_uncertainty(size * factor, "given")
         return new
 
     def uncertainty_budget(self, namespace: dict | None = None) -> Budget:

@@ -20,6 +20,8 @@
 
 from __future__ import annotations
 
+import functools
+import statistics
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -30,9 +32,9 @@ if TYPE_CHECKING:
 track = True
 
 #: the uncertainty of a number typed with a decimal point and no uncertainty
-#: given (``uncertainty.typed``): ``"last digit"`` (2.5 is ±0.1), ``"half
-#: digit"`` (±0.05), ``"GUM"`` (±0.029) or ``"exact"``
-typed = "last digit"
+#: given (``uncertainty.typed``): ``"GUM"`` (2.5 is ±0.057), ``"last digit"``
+#: (±0.1), ``"half digit"`` (±0.05) or ``"exact"``
+typed = "GUM"
 
 #: whether a property value has its source's uncertainty (``uncertainty.properties``)
 properties = True
@@ -57,12 +59,12 @@ monte_carlo = False
 trials = 10000
 
 #: the part of its distribution that a value's ± holds (``uncertainty.level``): the ± of a value given is taken
-#: as this interval of a normal distribution, and a result's is the same interval of its trials
+#: as this interval of a normal distribution, and a result's is the same interval
 level = 0.95
 
-#: each way of reading a typed number -> its uncertainty, in units of its last digit. The GUM's is the
-#: standard uncertainty of a value anywhere within half a unit either way, a rectangular distribution
-#: of width 1 (JCGM 100:2008, F.2.2.1)
+#: the ways of reading a typed number (:func:`typed_size`) -> its uncertainty, in units of its last digit. The
+#: GUM's is a standard uncertainty, of a value anywhere within half a unit either way: a rectangular
+#: distribution of width 1 (JCGM 100:2008, F.2.2.1)
 TYPED = {"last digit": 1.0, "half digit": 0.5, "GUM": 12**-0.5, "exact": None}
 
 #: how far uncertainties are followed in a cell or on a line (``--uncertainty``, ``#[uncertainty=...]``):
@@ -74,6 +76,24 @@ CORRELATIONS = ("separate", "combined", "off")
 
 #: what :data:`check` can be
 CHECKS = ("warn", "off")
+
+
+def coverage_factor() -> float:
+    """How many standard uncertainties a ± is: 1.96, for the interval that
+    holds 95 % of a normal distribution (``uncertainty.level``)"""
+    return _coverage_factor(level)
+
+
+@functools.lru_cache(maxsize=16)
+def _coverage_factor(part):
+    return statistics.NormalDist().inv_cdf((1 + part)/2)
+
+
+def typed_size() -> float | None:
+    """The ± of a number typed with a decimal point, in units of its last
+    digit (``uncertainty.typed``), or ``None`` for one taken as exact"""
+    size = TYPED.get(typed)
+    return size*coverage_factor() if typed == "GUM" else size
 
 
 def dimensionless(value: float | np.ndarray) -> Quantity:

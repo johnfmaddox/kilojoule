@@ -81,8 +81,9 @@ def test_a_marker_keeps_what_its_letters_say():
 
 
 def test_the_setting_keeps_its_capitals_in_stage_order():
-    assert params["display.show"] == "SNr"
+    assert params["display.show"] == "SNru" and params["display.uncertainty"] == "result"
     assert (display.default_stages(), display.default_details()) == ("snr", "sn")
+    assert display.default_uncertainty() == ("result",)
     params["display.show"] = "rS"
     assert params["display.show"] == "Sr"
     assert (display.default_stages(), display.default_details()) == ("sr", "s")
@@ -231,6 +232,7 @@ q = k*(T_1 - T_2)/L  #[show=snrU]
 '''
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 @pytest.mark.usefixtures("plain_digits")
 def test_a_u_puts_the_uncertainty_on_its_stage_for_a_line_a_cell_or_the_notebook():
     plain = FLUX.replace("  #[show=snrU]", "")
@@ -252,6 +254,7 @@ def test_a_u_puts_the_uncertainty_on_its_stage_for_a_line_a_cell_or_the_notebook
     assert str(Quantity(2.50, "m")) == "(2.50 ± 0.01) m"
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_capital_u_writes_out_how_the_uncertainty_is_calculated():
     rows = _last(_run(FLUX))
     start = next(i for i, row in enumerate(rows) if row.startswith("u_{q} &="))
@@ -285,6 +288,7 @@ def test_the_calculation_isnt_shown_unless_asked():
     assert r"\pm" in rows[0] and rows[1].startswith("u_{q} &=")
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_few_terms_are_under_a_root_sign():
     source = "a = Quantity(2.50, 'm')\nb = Quantity(30.0, 'cm')\nc = (a + b).to('cm')  #[show=srU]\n"
     rows = _last(_run(source))
@@ -298,6 +302,7 @@ def test_few_terms_are_under_a_root_sign():
     ]
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_function_has_its_derivative_and_a_number_typed_on_the_line_its_own_term():
     source = "m = Quantity(7.5, '1/m')\ntheta = kj.exp(-m*Quantity(0.100, 'm'))  #[show=srU]\n"
     rows = _last(_run(source))
@@ -428,6 +433,7 @@ def test_a_keyword_that_cant_be_read_says_why(text, why):
     assert parse_marker(text) is None and why in marker_problem(text)
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_a_line_shows_one_stage_at_least():
     assert _last(_marked("symbolic=hide numeric=hide result=hide")) == _last(_marked("show=snr"))
 

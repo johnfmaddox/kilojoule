@@ -210,6 +210,7 @@ def test_its_part_is_shown_by_itself():
     assert space["h"].relative_uncertainty == pytest.approx(total)
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_the_value_is_rounded_by_its_inputs():
     values = {}
     for choice in ("separate", "off", "combined"):
@@ -235,6 +236,7 @@ def test_the_two_parts_can_be_read():
     assert (Nu/Nu).correlation_uncertainty.magnitude == 0
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_each_part_has_colors_of_its_own():
     params["display.show"] = "SNru"
     for role, color in (("uncertain_digits", "blue"), ("uncertainty", "blue"), ("correlation_digits", "orange"),

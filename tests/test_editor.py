@@ -318,13 +318,13 @@ def test_in_a_kernel_a_setting_waits_for_the_setup_cell_to_run_again(kernel_comm
     saved = params._snapshot()
     try:
         kilojoule.setup("thermo", quiet=True)
-        cells = ["import kilojoule as kj\nkj.setup('thermo', display={'uncertainty': 'result'}, solver={'enabled': False})"]
+        cells = ["import kilojoule as kj\nkj.setup('thermo', display={'uncertainty': 'hide'}, solver={'enabled': False})"]
         kernel_comm.ask("context", cells=cells)
         offered = {o["key"]: o for g in kernel_comm.ask("settings.show")["options"] for o in g["options"]}
-        assert offered["display.uncertainty"]["text"] == "nowhere" and offered["display.uncertainty"]["waiting"] == "on results"
+        assert offered["display.uncertainty"]["text"] == "on results" and offered["display.uncertainty"]["waiting"] == "nowhere"
         assert offered["solver.enabled"]["waiting"] is None  # it's what the kernel has
-        kernel_comm.ask("settings.put", cells=cells, key="display.uncertainty", value="hide")
-        assert params["display.uncertainty"] == "hide"  # writing it runs nothing
+        kernel_comm.ask("settings.put", cells=cells, key="display.uncertainty", value="result,details")
+        assert params["display.uncertainty"] == "result"  # writing it runs nothing
     finally:
         params._restore(saved)
 

@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from .. import _uncertainty as _package
 from . import _core, _digits
 from ._core import Cause, Spread, UncertaintyWarning
 
@@ -35,12 +36,15 @@ ORDERS = {"constant": 0, "linear": 1, "quadratic": 2, "cubic": 3}
 
 def _matrix(values, covariance, uncertainties, correlation, what):
     """The covariance matrix of `values`, numbers, from the one given or
-    from uncertainties and a correlation matrix"""
+    from uncertainties and a correlation matrix, at the size of a ±: its
+    diagonal is each value's ± squared. A covariance is of standard
+    uncertainties, so the one given is multiplied by the square of
+    :func:`~kilojoule._uncertainty.coverage_factor`."""
     n = len(values)
     if covariance is not None:
         if uncertainties is not None or correlation is not None:
             raise TypeError(f"{what}: give a covariance, or uncertainties with a correlation, not both")
-        matrix = np.array(covariance, dtype=float)
+        matrix = np.array(covariance, dtype=float)*_package.coverage_factor()**2
     else:
         if uncertainties is None:
             raise TypeError(f"{what} needs a covariance, or uncertainties (with a correlation, if there is one)")
@@ -80,9 +84,18 @@ def _factor(matrix, what):
     return (vectors[:, keep]*np.sqrt(values[keep]))*scale[:, None]
 
 
+def _expanded(uncertainties, standard_uncertainties, what):
+    """Uncertainties as ±s, from those or from standard uncertainties"""
+    if standard_uncertainties is None:
+        return uncertainties
+    if uncertainties is not None:
+        raise TypeError(f"{what}: give uncertainties or standard uncertainties, not both")
+    return [size*_package.coverage_factor() for size in standard_uncertainties]
+
+
 def correlated(values: Sequence[float | Quantity], covariance: Any = None, units: str | Sequence[str] | None = None, *,
-               uncertainties: Sequence[float] | None = None, correlation: Any = None,
-               label: str = "") -> tuple[Quantity, ...]:
+               uncertainties: Sequence[float] | None = None, standard_uncertainties: Sequence[float] | None = None,
+               correlation: Any = None, label: str = "") -> tuple[Quantity, ...]:
     """Values that are uncertain together: with a covariance matrix, or
     with uncertainties and a correlation matrix
 
@@ -94,12 +107,17 @@ def correlated(values: Sequence[float | Quantity], covariance: Any = None, units
 
     :param values: the values, numbers or quantities
     :param covariance: their covariance matrix, as numbers in the values'
-        units: the product of the two values' units for each element
+        units: the product of the two values' units for each element. Its
+        diagonal is the squares of standard uncertainties, as a fit gives
+        it, and a value's ± is 1.96 times its own: the interval that holds
+        95 %
     :param units: the units of the values, one for all or one for each
         (default: each value's own, or none)
     :param uncertainties: instead of a covariance, each value's
-        uncertainty, as a number in its units
-    :param correlation: with `uncertainties`, the correlation matrix
+        uncertainty, as a number in its units: its ±
+    :param standard_uncertainties: in place of `uncertainties`, each
+        value's standard uncertainty (one standard deviation)
+    :param correlation: with either of those, the correlation matrix
         (default: none are correlated)
     :param label: what they're called together in an uncertainty budget
     :returns: the values, each a quantity with its uncertainty
@@ -121,6 +139,7 @@ def correlated(values: Sequence[float | Quantity], covariance: Any = None, units
         if np.ndim(value._magnitude):
             raise TypeError("kj.correlated(...) takes single values, not arrays: give each element as a value")
         nominal.append(value)
+    uncertainties = _expanded(uncertainties, standard_uncertainties, "kj.correlated(...)")
     matrix = _matrix(nominal, covariance, uncertainties, correlation, "kj.correlated(...)")
     if not _core.tracking():
         return tuple(nominal)
@@ -194,7 +213,8 @@ class Calibration:
     """
 
     def __init__(self, form: str | int | Callable = "linear", coefficients: Sequence[float | Quantity] | None = None, *,
-                 uncertainties: Sequence[float] | None = None, covariance: Any = None, correlation: Any = None,
+                 uncertainties: Sequence[float] | None = None, standard_uncertainties: Sequence[float] | None = None,
+                 covariance: Any = None, correlation: Any = None,
                  reading_units: str | None = None, units: str | None = None,
                  repeatability: float | str | Quantity | None = None, name: str | None = None) -> None:
         """
@@ -204,10 +224,14 @@ class Calibration:
         :param coefficients: the coefficients, lowest order first (for a
             line, the offset and then the scale): numbers, or quantities,
             which keep the uncertainty they have
-        :param uncertainties: each coefficient's uncertainty, a number
-        :param covariance: the coefficients' covariance matrix, in place
-            of `uncertainties`
-        :param correlation: with `uncertainties`, the coefficients'
+        :param uncertainties: each coefficient's uncertainty, a number:
+            its ±
+        :param standard_uncertainties: in place of those, each one's
+            standard uncertainty (one standard deviation)
+        :param covariance: in place of either, the coefficients'
+            covariance matrix, whose diagonal is the squares of standard
+            uncertainties
+        :param correlation: with uncertainties, the coefficients'
             correlation matrix (default: none are correlated)
         :param reading_units: the units the coefficients take a reading
             in. A reading in other units is converted, and a plain number
@@ -231,6 +255,7 @@ class Calibration:
         calibration points about the fit, a number in `units`"""
         self.points = None
         """for a fitted calibration, the number of points it was fitted to"""
+        self._factor = _package.coverage_factor()  # how many standard uncertainties its coefficients' ± are
         if coefficients is None:
             raise TypeError("kj.Calibration(form, coefficients, ...) needs its coefficients; "
                             "kj.Calibration.fit(form, readings, references) finds them from data")
@@ -241,6 +266,7 @@ class Calibration:
         names = names or tuple(f"c_{k}" for k in range(len(coefficients)))
         self.names = names
         whose = f"{name}'s " if name else ""
+        uncertainties = _expanded(uncertainties, standard_uncertainties, "kj.Calibration(...)")
         numbers = [self._coefficient(value, k) for k, value in enumerate(coefficients)]
         if covariance is not None or correlation is not None:
             numbers = list(correlated([_core.without(q) for q in numbers], covariance, uncertainties=uncertainties,
@@ -304,7 +330,8 @@ class Calibration:
 
     @property
     def covariance(self) -> np.ndarray:
-        """The covariance matrix of the coefficients"""
+        """The covariance matrix of the coefficients: its diagonal is the
+        squares of their standard uncertainties"""
         n = len(self.coefficients)
         matrix = np.zeros((n, n))
         spreads = [_core.spread_of(c) for c in self.coefficients]
@@ -312,7 +339,7 @@ class Calibration:
             for j in range(n):
                 if spreads[i] is not None and spreads[j] is not None:
                     matrix[i, j] = sum(change*spreads[j].shared.get(cause, 0.0)
-                                       for cause, change in spreads[i].shared.items())
+                                       for cause, change in spreads[i].shared.items())/self._factor**2
         return matrix
 
     def _evaluate(self, x, coefficients):
@@ -398,7 +425,9 @@ class Calibration:
         The coefficients have the covariance of the fit, so a value read
         off the calibration has the uncertainty of the fitted curve there:
         least at the middle of the calibration points, and growing outside
-        them. Without `sigma`, the covariance is found from how far the
+        them. It's the interval that holds 95 %, as any other ± is: the
+        standard error times the factor of Student's t distribution for
+        the number of points, 1.96 for many and more for a few. Without `sigma`, the covariance is found from how far the
         points scatter about the fit. With it, from the uncertainty given
         for each point. The readings are taken as they are: an uncertainty
         they have isn't used.
@@ -407,8 +436,8 @@ class Calibration:
         :param readings: the instrument's readings at the calibration
             points, quantities or numbers
         :param references: the true values there, quantities or numbers
-        :param sigma: the uncertainty of each reference value, one number
-            or one for each point, in the references' units; or ``"own"``,
+        :param sigma: the uncertainty of each reference value, its ±, one
+            number or one for each point, in the references' units; or ``"own"``,
             for the uncertainties the references have (default: none, and
             the scatter of the points about the fit says how uncertain it
             is, whatever digits the data were typed with)
@@ -425,6 +454,7 @@ class Calibration:
         :raises ValueError: with fewer points than coefficients
         """
         from scipy.optimize import curve_fit
+        from scipy.stats import t as students
 
         kind, how, names = _form(form)
         if _core.is_quantity(readings):
@@ -503,9 +533,16 @@ class Calibration:
                 warnings.warn("the fit's covariance couldn't be found, so the calibration is exact",
                               UncertaintyWarning, stacklevel=2)
             covariance = np.zeros((count, count))
+        factor = _package.coverage_factor()
+        if sigma is not None:  # each point's is a ±, and so is what they give the coefficients
+            covariance = covariance/factor**2
+        elif x.size > count:
+            factor = float(students.ppf((1 + _package.level)/2, x.size - count))
+            covariance = covariance*(factor/_package.coverage_factor())**2
         if repeatability == "scatter":
-            repeatability = scatter
+            repeatability = None if scatter is None else scatter*factor
         made = cls(form, list(found), covariance=covariance, reading_units=reading_units, units=units,
                    repeatability=repeatability, name=name)
+        made._factor = factor
         made.scatter, made.points = scatter, int(x.size)
         return made

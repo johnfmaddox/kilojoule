@@ -110,17 +110,17 @@ Nu_D = kj.formulas.churchill_bernstein(Re_D=Re_D, Pr=Pr)
 
 ### Carries the uncertainty
 
-The digits you type say how well you know a number, or you state the uncertainty, and a property comes with the uncertainty its source reports. Every calculation carries those through, so each result stops at its second uncertain digit, and the uncertain ones are gray. `--uncertainty result` shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
+You state how well you know a number, or its digits say so, and a property comes with the uncertainty its source reports. Every calculation carries those through, so each result has its ±, a 95 % interval, and stops at its second uncertain digit, with the uncertain ones in gray. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
 
 ```python
 steel = kj.solid.Properties("stainless steel 304")
 ```
 
 ```python
-%%kilojoule --uncertainty result
+%%kilojoule
 L = Quantity("3.00 ± 0.05 mm")
-T_i = Quantity(85.0, "degC")
-T_o = Quantity(82.5, "degC")
+T_i = Quantity(85.0, "degC", uncertainty=0.1)
+T_o = Quantity(82.5, "degC", uncertainty=0.1)
 k = steel.thermal_conductivity(temperature=T_i)
 q_flux = (k*(T_i - T_o)/L).to("kW/m^2")
 ```
@@ -133,7 +133,7 @@ A result can say what its uncertainty comes from:
 q_flux.uncertainty_budget()
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/budget.png" width="714" alt="A table of what the heat flux's uncertainty comes from: the inner temperature, 0.55 kW/m² and 31.6 % of the whole, from the last digit typed; the thermal conductivity of stainless steel 304, 0.54 kW/m² and 31.5 %, from the 4 % reported by Touloukian (1966); the outer temperature, 0.54 kW/m² and 31.5 %; and the thickness, 0.23 kW/m² and 5.5 %, as given">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/budget.png" width="714" alt="A table of what the heat flux's uncertainty comes from: the inner temperature, 0.55 kW/m² and 31.6 % of the whole, as given; the thermal conductivity of stainless steel 304, 0.54 kW/m² and 31.5 %, from the 4 % reported by Touloukian (1966); the outer temperature, 0.54 kW/m² and 31.5 %; and the thickness, 0.23 kW/m² and 5.5 %, as given">
 
 Nearly two thirds of it is the two temperature readings: each is good to 0.1 °C, but they are only 2.5 °C apart. The solver, the formulas and solved differential equations carry uncertainty too, and [How uncertainty is calculated](https://kilojoule.readthedocs.io/en/latest/uncertainty-theory.html) has the method and its references.
 

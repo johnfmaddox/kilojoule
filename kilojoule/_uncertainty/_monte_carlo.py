@@ -50,12 +50,6 @@ UNEVEN = 1/10
 _KEPT = 512
 
 
-def coverage_factor() -> float:
-    """How many standard deviations of a normal distribution a ± is:
-    1.96 for the interval that holds 95 % of it (``uncertainty.level``)"""
-    return statistics.NormalDist().inv_cdf((1 + _package.level)/2)
-
-
 @functools.lru_cache(maxsize=4)
 def _quantiles(count):
     """`count` values that divide a normal distribution into equal parts,
@@ -94,7 +88,7 @@ def of_cause(cause: _core.Cause, count: int) -> np.ndarray:
     above the value as below, and the part ``uncertainty.level`` of them
     between the two sides as they were given.
     """
-    draws, factor, ratio = _drawn(cause.key, count), coverage_factor(), float(cause.ratio)
+    draws, factor, ratio = _drawn(cause.key, count), _package.coverage_factor(), float(cause.ratio)
     if abs(ratio - 1.0) < 1e-9:
         return draws/factor
     return 2*ratio/(ratio*ratio - 1)*np.expm1(math.log(ratio)/factor*draws)

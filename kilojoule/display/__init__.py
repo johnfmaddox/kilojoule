@@ -189,7 +189,7 @@ dimensionless_group_names = {
 #: A u after n or r shows that stage's values with their uncertainty, and
 #: U how the result's uncertainty is calculated from its inputs'
 #: (:func:`kilojoule._markers.parse_show`).
-show_letters = "SNr"
+show_letters = "SNru"
 
 
 def default_stages(progression: bool = True) -> str:

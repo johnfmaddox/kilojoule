@@ -52,6 +52,7 @@ def _nusselt(marker="show=ru", **kwargs):
 # ------------------------------------------------------------ the styles
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_each_digit_is_in_the_color_of_the_uncertainty_that_reaches_it():
     shown = _nusselt()
     assert params["display.digit_style"] == "matched"
@@ -64,11 +65,13 @@ def test_the_digits_are_colored_with_the_uncertainty_hidden():
     assert MATCHED in shown and r"\pm" not in shown
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_an_ordinary_result_has_gray_last_digits_and_an_exact_one_none():
     assert r"3{\color{gray}{.13}}" in _run("A = Quantity(2.5, 'm')*Quantity(1.25, 'm') #[show=r]")
     assert "color" not in _run("A = Quantity(2, 'm')*Quantity(3, 'm')")
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 @pytest.mark.parametrize("name", DIGIT_STYLES)
 def test_every_digit_style(name):
     params["display.digit_style"] = name
@@ -95,6 +98,7 @@ def test_a_digit_style_that_isnt_one(text, says):
         params["display.digit_style"] = text
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_style_given_to_a_role_is_used_for_it_alone():
     params["styles.uncertain_digits"] = {"color": "red"}
     shown = _nusselt()
@@ -163,6 +167,7 @@ def test_a_later_marker_replaces_an_earlier_one(caplog):
     assert "`correlations=separate` replaces `correlations=off`" in caplog.text
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_the_correlations_choice_at_each_level():
     combined, off = r"\pm\,29}}", r"114{\color{gray}{.86}}"
     params["uncertainty.correlations"] = "combined"
@@ -173,6 +178,7 @@ def test_the_correlations_choice_at_each_level():
     assert combined in _nusselt()
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 @pytest.mark.parametrize("how", ["cell", "line"])
 def test_off_leaves_a_correlations_uncertainty_out_of_the_value(how):
     namespace = {}
@@ -195,6 +201,7 @@ def test_the_solver_leaves_it_out_too():
     assert dropped["h_o"].correlation_uncertainty.magnitude == 0
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_solved_line_is_drawn_again_in_its_cells_digit_style():
     source = "L_o = kj.Unknown('m')\n2*L_o == Quantity(5.25, 'm')\ny_o = L_o*Quantity(2, 'm')"
     gray, plain = (_run(source, solve=True, digit_style=name) for name in ("matched", "plain"))
@@ -229,6 +236,7 @@ def test_the_student_version_keeps_the_options():
     assert _options_text(_markers.parse_marker(f"[{text}]")) == text
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_states_table_has_the_digit_styles_colors():
     table = kj.organization.QuantityTable({"p": "kPa"})
     table.dict["p"][1] = Quantity(125.5, "kPa")

@@ -215,6 +215,7 @@ def _shown(source, **options):
 
 @pytest.mark.usefixtures("plain_digits")
 class TestShowingIt:
+    @pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
     def test_by_its_two_ends_with_the_digits_it_was_given(self, monte_carlo):
         assert str(_uneven()) == "1.00 m"
         with params.context(display={"uncertainty": "result"}):

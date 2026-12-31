@@ -620,10 +620,10 @@ def _parameters():
             "--uncertainty or --no-uncertainty and a line's #[uncertainty=on] or #[uncertainty=off] say otherwise",
             _attribute("kilojoule._uncertainty", "track")),
         "uncertainty.typed": _Parameter(
-            "last digit", _choice("last digit", "half digit", "GUM", "exact"),
+            "GUM", _choice("GUM", "last digit", "half digit", "exact"),
             "the uncertainty of a number typed with a decimal point in Quantity(...) and no uncertainty "
-            "given: 'last digit' (2.5 is ±0.1), 'half digit' (±0.05), 'GUM' (±0.029, the "
-            "standard uncertainty of a rounded number: a digit over √12) or 'exact' (none); a number typed "
+            "given: 'GUM' (2.5 is ±0.057: 1.96 times the standard uncertainty of a rounded number, a digit "
+            "over √12), 'last digit' (±0.1), 'half digit' (±0.05) or 'exact' (none); a number typed "
             "without a decimal point is always exact",
             _attribute("kilojoule._uncertainty", "typed")),
         "uncertainty.properties": _Parameter(
@@ -657,9 +657,10 @@ def _parameters():
             _attribute("kilojoule._uncertainty", "trials")),
         "uncertainty.level": _Parameter(
             0.95, _level,
-            "the part of its distribution that a ± holds with uncertainty.monte_carlo: a value's ± is taken as this "
-            "interval of a normal distribution, and a result's is the same interval of its trials (0.95; or 0.68, "
-            "for standard uncertainties)",
+            "the part of its distribution that a ± holds: a standard uncertainty, a covariance and a typed "
+            "number's digits are converted to this interval of a normal distribution, and with "
+            "uncertainty.monte_carlo a value's ± is drawn as this interval of one, and a result's is the same "
+            "interval of its trials",
             _attribute("kilojoule._uncertainty", "level")),
         "uncertainty.slow": _Parameter(
             True, _boolean,
@@ -726,7 +727,7 @@ def _parameters():
             "passes of a for loop %%kilojoule shows; a loop's #[passes=...] says otherwise",
             _attribute("kilojoule.display", "DEFAULT_PASSES")),
         "display.show": _Parameter(
-            "SNr", _show_letters,
+            "SNru", _show_letters,
             "the stages a %%kilojoule calculation shows: s (symbolic), n (numbers substituted), r (result); "
             "a capital S shows the symbolic steps of a differential equation's solution or an integral, and "
             "a capital N unit conversions as factors equal to one, (1 kJ / 1 kPa*m^3); a u after n or r "
@@ -751,7 +752,7 @@ def _parameters():
             "cell's --result and a line's #[result=...] say otherwise",
             _show_word("result")),
         "display.uncertainty": _Parameter(
-            "hide", _uncertainty_places,
+            "result", _uncertainty_places,
             "where uncertainties are shown, the u and U of display.show in words: 'hide', or any of "
             "'terms' (the values substituted), 'result' (and a value printed or typed in) and 'details' "
             "(how the result's is calculated), as in 'result,details'; a cell's --uncertainty and a line's "

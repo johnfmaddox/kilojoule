@@ -241,9 +241,9 @@ See [Formulas](formulas.md), and [Formula sets](formulas/index.md) for the whole
 
 ### Uncertainty carried through
 
-No measured value is exact, and a result is only as good as what went into it. A kiloJoule value carries its uncertainty: the digits you type say how well you know a number, or you state the uncertainty, and a property comes with the uncertainty its source reports. Every calculation carries those through, and the solver, the formulas and solved differential equations do too.
+No measured value is exact, and a result is only as good as what went into it. A kiloJoule value carries its uncertainty: you state how well you know a number, or its digits say so, and a property comes with the uncertainty its source reports. Every calculation carries those through, and the solver, the formulas and solved differential equations do too.
 
-By default you see the effect and not the uncertainty: each result stops at its second uncertain digit, and the uncertain ones are gray. `--uncertainty result` shows the ± as well. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
+Each result has its ±, a 95 % interval, and stops at its second uncertain digit, with the uncertain ones in gray. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
 
 ```{literalinclude} front/uncertainty.py
 :language: python
@@ -262,7 +262,7 @@ By default you see the effect and not the uncertainty: each result stops at its 
 ```
 ::::
 
-The thickness was given with its uncertainty, each temperature has the digits it was read to, and the conductivity has the 4 % its source reports. A result can say what its uncertainty comes from:
+The thickness and the temperatures were given with their uncertainties, and the conductivity has the 4 % its source reports. A result can say what its uncertainty comes from:
 
 ```{literalinclude} front/uncertainty.py
 :language: python

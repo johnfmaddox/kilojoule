@@ -1,13 +1,13 @@
 ---
 title: Uncertainty
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Uncertainty
 
-A value in a kiloJoule notebook has an uncertainty, unless it's exact: a length typed as `2.50` is known to about ±0.01, and a conductivity from a handbook to a few percent. kiloJoule carries those through every calculation, so a result knows how well it's known. The number itself doesn't change: each value is the plain number it always was, every calculation gives the same result, and the uncertainty travels beside it.
+A value in a kiloJoule notebook has an uncertainty, unless it's exact: a length typed as `2.50` is known to about ±0.006, and a conductivity from a handbook to a few percent. kiloJoule carries those through every calculation, so a result knows how well it's known. The number itself doesn't change: each value is the plain number it always was, every calculation gives the same result, and the uncertainty travels beside it.
 
-By default the uncertainty isn't shown. What you see is each value rounded where its uncertainty is, which is what significant figures are for. One setting shows the ± as well.
+Each result is shown with its ±, and rounded where the ± is, which is what significant figures are for. One setting [leaves the ± out](#showing-it) and keeps the rounding.
 
 <!-- kj:setup
 import kilojoule as kj
@@ -17,17 +17,17 @@ kj.setup("heat transfer", T="degC", quiet=True)
 
 ## A value and its uncertainty
 
-A number typed with a decimal point is uncertain in its last digit. One typed without a decimal point is exact:
+A number typed with a decimal point is taken as rounded to its last digit, so it's uncertain by about half of that digit either way. One typed without a decimal point is exact:
 
 | Written | Is |
 | --- | --- |
-| `Quantity(2.5, "m")` | 2.5 m ± 0.1 m |
-| `Quantity(2.50, "m")` | 2.50 m ± 0.01 m |
-| `Quantity(300., "K")` | 300 K ± 1 K |
-| `Quantity(1.5e3, "Pa")` | 1500 Pa ± 100 Pa |
+| `Quantity(2.5, "m")` | 2.50 m ± 0.06 m |
+| `Quantity(2.50, "m")` | 2.500 m ± 0.006 m |
+| `Quantity(300., "K")` | 300.0 K ± 0.6 K |
+| `Quantity(1.5e3, "Pa")` | 1500 Pa ± 60 Pa |
 | `Quantity(300, "K")`, `Quantity(1e-3, "m")` | exact: no decimal point |
-| `Quantity("2.50 m")` | 2.50 m ± 0.01 m: text says as much as a number |
-| `Quantity([1.0, 2.25], "m")` | each number has its own: ±0.1 m and ±0.01 m |
+| `Quantity("2.50 m")` | 2.500 m ± 0.006 m: text says as much as a number |
+| `Quantity([1.0, 2.25], "m")` | each number has its own: ±0.06 m and ±0.006 m |
 
 So the digits you type say how well you know the number, as they do on paper. Write `25` for a count or a value that is what it is by definition, and `25.0` for one read to a tenth.
 
@@ -40,6 +40,7 @@ L = Quantity(2.5, "m", uncertainty=0.02)             # in the value's units
 k = Quantity(0.72, "W/m/K", uncertainty="5 %")       # of the value
 T_s = Quantity(25.0, "degC", uncertainty=Quantity(0.5, "K"))
 D = Quantity("12.70 ± 0.05 mm")                      # or "12.70(5) mm"
+T_m = Quantity(25.0, "degC", standard_uncertainty=0.2)   # one standard deviation
 g = Quantity(9.81, "m/s^2", exact=True)              # exact, whatever its digits
 n = Quantity(2.5, "").exact()                        # the same, of a value you have
 V = Quantity(20.0, "mph").plus_minus(2.5)            # Pint's way: in place of any it had
@@ -51,19 +52,15 @@ A value that can be farther off one way than the other takes its two sides, `unc
 
 > [!note] What the ± means
 >
-> kiloJoule takes each uncertainty as it's given and combines them as the root of the sum of their squares. That works the same for standard deviations and for 95 % intervals, so give them all the same way. Property sources mostly state expanded uncertainties (about 95 %), and a typed digit is a bound, so a result's ± is closest to a 95 % interval. [Monte Carlo](#monte-carlo) has to know which it is, and takes every ± as a 95 % interval.
+> Every ± is a 95 % interval: where the true value is, 95 times in 100. That's how property sources and instrument makers mostly state theirs, and how a result's is given.
+>
+> Some uncertainties come as a **standard uncertainty** instead, which is one standard deviation: the scatter of repeated readings, a fit's standard error, a physical constant's. Give one as `standard_uncertainty=` (or `x.plus_minus(0.2, standard=True)`), and kiloJoule converts it. The ± is 1.96 times as large, so `T_m` above is 25.00 °C ± 0.39 °C. `T_m.standard_uncertainty` gives the 0.2 back.
 
 ## How it's carried
 
 Arithmetic carries the uncertainty by the usual first-order rules, the ones Pint and the `uncertainties` package use: absolute uncertainties add in quadrature in a sum, relative ones in a product, and a power multiplies the relative uncertainty.
 
 [How uncertainty is calculated](uncertainty-theory.md) has the equations behind this page, their sources, the assumptions they rest on and how they were checked.
-
-The examples on this page show each result's uncertainty, which one setting turns on ([Showing it](#showing-it)):
-
-```python
-kj.params["display.show"] = "SNru"
-```
 
 ```python
 %%kilojoule
@@ -160,12 +157,12 @@ Where the ± is shown is in the show letters ([Stages in detail](calculations.md
 
 | Letters | What's shown |
 | --- | --- |
-| `SNr` (the default) | no uncertainty |
-| `SNru` | the ± on each result: a calculation's, and a value typed in or printed |
+| `SNru` (the default) | the ± on each result: a calculation's, and a value typed in or printed |
+| `SNr` | no uncertainty |
 | `SNuru` | the ± on the values substituted into a calculation too |
 | `SNruU` | the ± on each result, then how it's calculated from the uncertainties of the values on its line ([How it's propagated](#how-its-propagated)) |
 
-The three are separate: `nu`, `ru` and `U` can each be there or not. The letters are a line's `#[show=snru]`, a cell's `%%kilojoule --show SNru`, or the `display.show` setting, in `kj.setup(display={"show": "SNru"})`, `kj.params`, a profile, or the `[display]` section of your own `kilojoule.toml`. The nearest one decides, so a line with letters of its own and no `u` shows no ±.
+The three are separate: `nu`, `ru` and `U` can each be there or not. The letters are a line's `#[show=snru]`, a cell's `%%kilojoule --show SNru`, or the `display.show` setting, in `kj.setup(display={"show": "SNr"})`, `kj.params`, a profile, or the `[display]` section of your own `kilojoule.toml`. The nearest one decides, so a line with letters of its own and no `u` shows no ±.
 
 The keyword `uncertainty` says the same in words, and leaves the rest of what a line shows as it is ([In words](calculations.md#in-words)): `hide`, or any of `terms` (`nu`), `result` (`ru`) and `details` (`U`), separated by commas.
 
@@ -187,13 +184,9 @@ More display settings say how it's written:
 
 A line's [marker](calculations.md#markers) says how its own values are written: `#[uncertainty=relative]` or `#[uncertainty=absolute]`, and `#[sigfigs=4]` or `#[sigfigs=auto]`. `#[uncertainty=relative]` on a line that shows no ± shows its result's.
 
-Two digits is what the GUM, the international guide to uncertainty, gives as the most to report (clause 7.2.6). So a calculated value ends with two digits that are uncertain, and those are enough to check a hand calculation against. A number as it was typed keeps its own digits: 22.5 is 22.5 ± 0.1, not 22.50 ± 0.10.
+Two digits is what the GUM, the international guide to uncertainty, gives as the most to report (clause 7.2.6). So a calculated value ends with two digits that are uncertain, and those are enough to check a hand calculation against. A number that was typed has one digit of its own: 22.5 is 22.50 ± 0.06. One given with its uncertainty keeps the digits it was given with.
 
-With nothing set, a calculation shows each value to those digits and no more:
-
-```python
-kj.params["display.show"] = "SNr"       # the default
-```
+With nothing set, a calculation's result has its ±, and the values substituted are rounded where theirs are:
 
 ```python
 %%kilojoule
@@ -210,11 +203,11 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 > $$
 <!-- kj:end -->
 
-With the ± on the result:
+Without the ±, for a line, and `display={"uncertainty": "hide"}` for a notebook:
 
 ```python
 %%kilojoule
-q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC"))/Quantity(0.250, "m")  #[show=snru]
+q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC"))/Quantity(0.250, "m")  #[uncertainty=hide]
 ```
 
 <!-- kj:output -->
@@ -752,7 +745,7 @@ t_first = Quantity(0.20, "mm", uncertainty=(+0.05, -0.02))
 >
 > A cell or a line starts from the values it uses. One calculated earlier without Monte Carlo has only its ±, so its draws are even about it, and a curve on that earlier line is lost.
 
-**What a ± means here.** Monte Carlo takes the ± of every input as the interval that holds 95 % of a normal distribution, and gives a result's the same way. If yours are standard uncertainties, set `uncertainty.level` to 0.68.
+**What a ± means here.** Monte Carlo takes the ± of every input as the interval that holds 95 % of a normal distribution, and gives a result's the same way. Give one that's a standard uncertainty as `standard_uncertainty=`.
 
 **How steady it is.** The same notebook gives the same digits each time it's run. With 10,000 trials, an interval's ends are within a few percent of its half-width of where many more trials would put them. `uncertainty.trials` sets how many: 100,000 is steadier by about a factor of three, and takes up to ten times as long. [How uncertainty is calculated](uncertainty-theory.md#12-monte-carlo) has the method.
 
@@ -1384,7 +1377,7 @@ print("together:", (intercept + slope*20).uncertainty, "| as if independent:", (
 > ```
 <!-- kj:end -->
 
-The covariance is in the values' units, as numbers. Give `units="m"`, or a list of units, for values that have them.
+`uncertainties=` takes each value's ±, and `standard_uncertainties=` takes standard deviations. A covariance matrix, `kj.correlated(values, covariance)`, is always of standard deviations, as a fit or a report gives it, and is converted: a value's ± is 1.96 times the root of its place on the diagonal. The covariance is in the values' units, as numbers. Give `units="m"`, or a list of units, for values that have them.
 
 ## Calibrations
 
@@ -1437,13 +1430,13 @@ The coefficients are listed lowest order first: for a line, the offset and then 
 | `"log"` | offset + scale · $\ln x$ |
 | a function `f(x, *coefficients)` | whatever it calculates, written with arithmetic and numpy's functions |
 
-The coefficients' uncertainty is given one of three ways: `uncertainties=[...]`, one for each, for coefficients that are independent; `covariance=...` or `uncertainties=` with `correlation=`, for those that aren't; or as quantities that already have an uncertainty, which they keep.
+The coefficients' uncertainty is given one of three ways: `uncertainties=[...]` (or `standard_uncertainties=[...]`), one for each, for coefficients that are independent; `covariance=...` or `uncertainties=` with `correlation=`, for those that aren't; or as quantities that already have an uncertainty, which they keep.
 
 `repeatability=` adds an uncertainty that each reading has on its own, which doesn't cancel between two readings: a number in the value's units, or `"0.1 %"` of the value.
 
 ### From calibration data
 
-`kj.Calibration.fit` fits a form to readings and their reference values by least squares. The coefficients have the covariance of the fit, so a value has the uncertainty of the fitted curve where it's read: least in the middle of the calibration points, and growing outside them. These are the eleven points of the thermometer calibration in the *Guide to the expression of uncertainty in measurement* (H.3), whose corrections at 20 °C and 30 °C are −0.1712 ± 0.0029 °C and −0.1494 ± 0.0041 °C:
+`kj.Calibration.fit` fits a form to readings and their reference values by least squares. The coefficients have the covariance of the fit, so a value has the uncertainty of the fitted curve where it's read: least in the middle of the calibration points, and growing outside them. These are the eleven points of the thermometer calibration in the GUM (H.3):
 
 ```python
 readings = Quantity([21.521, 22.012, 22.512, 23.003, 23.507, 23.999, 24.513, 25.002, 25.503, 26.010, 26.511], "degC")
@@ -1466,7 +1459,9 @@ print(f"scatter of the points about the line: {correction.scatter:.4f} °C")
 > ```
 <!-- kj:end -->
 
-The covariance comes from how far the points scatter about the fit, whatever digits the data were typed with. `sigma=` gives each reference value's uncertainty instead, as a number or one for each point, or `sigma="own"` uses the uncertainties the reference values have. `repeatability="scatter"` gives each later reading the points' scatter as an uncertainty of its own. A function of your own needs `start=[...]`, a first guess of its coefficients.
+The GUM gives the corrections at 20 °C and 30 °C standard uncertainties of 0.0029 °C and 0.0041 °C. The ± here is 2.26 times those: the interval that holds 95 % for a line through eleven points, by Student's t distribution. It would be 1.96 times for many points.
+
+The covariance comes from how far the points scatter about the fit, whatever digits the data were typed with. `sigma=` gives each reference value's ± instead, as a number or one for each point, or `sigma="own"` uses the uncertainties the reference values have. `repeatability="scatter"` gives each later reading the points' scatter as an uncertainty of its own. A function of your own needs `start=[...]`, a first guess of its coefficients.
 
 ## On a plot
 
@@ -1626,16 +1621,16 @@ A function solved with `quick` is exact, and so are its values. `%%kilojoule --u
 
 | Setting | What it does |
 | --- | --- |
-| `uncertainty.typed` | `"last digit"` (default): 2.5 is ±0.1. `"half digit"`: ±0.05. `"GUM"`: ±0.029, the standard uncertainty the GUM gives a rounded number. `"exact"`: a typed number has none |
+| `uncertainty.typed` | `"GUM"` (default): 2.5 is ±0.057, as the GUM has a rounded number. `"last digit"`: ±0.1. `"half digit"`: ±0.05. `"exact"`: a typed number has none |
 | `uncertainty.properties` | `False`: a property value has only its inputs' uncertainty |
 | `uncertainty.correlations` | `"off"`: a [correlation](#correlations) adds none of its own. `"combined"`: it does, and it's shown in one ± with the rest |
 | `uncertainty.monte_carlo` | `True`: uncertainties are found by [Monte Carlo](#monte-carlo) |
 | `uncertainty.trials` | how many times Monte Carlo draws each value, `10000` by default |
-| `uncertainty.level` | the part of its distribution a ± holds with Monte Carlo: `0.95` (default), or `0.68` for standard uncertainties |
+| `uncertainty.level` | the part of its distribution a ± holds, `0.95` by default. What's converted is converted to it, and Monte Carlo draws by it. A source's figure stays as it is, for about 95 % |
 | `uncertainty.check` | `"off"`: nothing is said where the [estimate is poor](#where-the-estimate-is-poor) |
 | `uncertainty.track` | `False`: nothing is followed, and every value is exact |
 | `uncertainty.slow` | `False`: the uncertainties that take solving again aren't found |
 
-With `"GUM"`, a typed number is taken to be rounded, so its true value is equally likely to be anywhere within half of its last digit either way. The standard uncertainty of that is the digit divided by √12, or 0.29 of it. It's a standard uncertainty (one standard deviation), about a third of the default's, so give your other uncertainties as standard uncertainties too. A property source's figure is used as the source states it, which is usually about twice a standard uncertainty. Shown with its ±, `2.5` is then 2.500 ± 0.029, and without it 2.5, as typed.
+With `"GUM"`, a typed number is taken to be rounded, so its true value is equally likely to be anywhere within half of its last digit either way. The *Guide to the expression of uncertainty in measurement* (the GUM) gives that a standard uncertainty of the digit divided by √12, 0.29 of it. A ± is 1.96 times a standard uncertainty, so it's 0.57 of the digit. That's a little more than the half digit a rounded number can be off by, since the factor is for a normal distribution. It's what makes a result right: the uncertainties of several typed numbers combine as their standard uncertainties do.
 
 All but `uncertainty.check` change what a result's uncertainty is, so they go in a notebook's `kj.setup(uncertainty={...})` or in a profile, where a reader can see them, and not in your own `kilojoule.toml`. For five figures on every value, as in kiloJoule 0.6, set `display.significant_figures = 5`.

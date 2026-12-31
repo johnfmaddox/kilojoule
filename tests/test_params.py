@@ -48,6 +48,7 @@ def test_settings_are_where_kilojoule_reads_them():
     assert params["display.rubric"] == "n"
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 @pytest.mark.usefixtures("plain_digits")
 def test_significant_figures_reach_showcalc_values():
     value = Quantity(1.23456789, "m", exact=True)

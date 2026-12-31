@@ -166,6 +166,7 @@ def test_an_unknown_shift_isnt_an_uncertainty():
 # ------------------------------------------------------------ the warning
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_poor_estimate_is_said_where_its_shown():
     said, = _run(f"y = Quantity(2.00, 'm')\n{POOR}")
     assert said.lineno == 2
@@ -280,6 +281,7 @@ def test_the_flag_and_the_student_version():
     assert _options_text(_markers.parse_marker("[check_uncertainty=off]")) == "check_uncertainty=off"
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_check_that_fails_costs_no_uncertainty(monkeypatch):
     def fails():
         raise RuntimeError("no bends")

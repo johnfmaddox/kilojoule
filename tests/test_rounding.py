@@ -47,6 +47,7 @@ def test_as_text():
     assert _format_number(3, 1, 4) == "3.0" and _format_number(-0.04, 1, 4) == "0.0"
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 @pytest.mark.parametrize("figures", ["auto", 4])
 @pytest.mark.parametrize("typed", ["45.0 degC", "45 degC"])
 def test_a_calculation_and_a_table_agree(figures, typed):
@@ -106,6 +107,7 @@ def test_a_number_in_an_expression():
     assert sympy_float(sympy.Float("1e400"), 4) == sympy.Float("1e400", 4)  # too large for a float
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_a_differential_equations_solution_is_rounded_like_the_values_in_it():
     shown = _solved('''x = kj.Variable("m")
 T = Unknown("K", of=x)
@@ -118,6 +120,7 @@ T_far = T_inf
     assert "+ 293.2 +" in shown and "= 293.2\\ " in shown and "293.1" not in shown
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_a_numeric_solution_agrees_with_its_condition():
     shown = _solved('''t = kj.Variable("s")
 T = Unknown("K", of=t)

@@ -37,10 +37,16 @@ def u(quantity):
     return quantity.uncertainty.magnitude
 
 
+#: a 95 % interval is this many standard uncertainties to each side
+K95 = 1.959964
+#: a rounded number's ±, in units of its last digit: K95 times 1/√12 (JCGM 100:2008, F.2.2.1)
+ROUNDED = K95/math.sqrt(12)
+
+
 # ------------------------------------------------------------------ as typed
 
 
-@pytest.mark.parametrize("value, expected", [
+@pytest.mark.parametrize("value, last_digit", [
     (Quantity(2.5, "m"), 0.1),
     (Quantity(2.50, "m"), 0.01),
     (Quantity(300., "K"), 1.0),
@@ -60,9 +66,9 @@ def u(quantity):
     (Quantity("2.50 m"), 0.01),
     (Quantity("300 K"), 0.0),
 ])
-def test_a_typed_number_is_uncertain_in_its_last_digit(value, expected):
-    assert u(value) == pytest.approx(expected)
-    assert value.is_exact == (expected == 0)
+def test_a_typed_number_is_uncertain_by_what_rounding_it_loses(value, last_digit):
+    assert u(value) == pytest.approx(ROUNDED*last_digit)
+    assert value.is_exact == (last_digit == 0)
 
 
 def test_only_a_number_written_out_has_digits():
@@ -74,6 +80,7 @@ def test_only_a_number_written_out_has_digits():
     assert 2.5*kj.ureg.m == Quantity(2.5, "m") and (2.5*kj.ureg.m).is_exact  # no Quantity(...) call
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_each_number_of_a_list_has_its_own():
     lengths = Quantity([1.0, 2.50, 3], "m")
     assert u(lengths) == pytest.approx([0.1, 0.01, 0.0])
@@ -128,20 +135,43 @@ def test_written_as_text(text, value, size):
 
 
 def test_the_uncertainties_packages_numbers_are_taken():
-    assert u(Quantity(ufloat(2.5, 0.3), "m")) == pytest.approx(0.3)
+    # theirs are standard uncertainties, and a ± here is a 95 % interval
+    assert u(Quantity(ufloat(2.5, 0.3), "m")) == pytest.approx(K95*0.3)
     measured = Quantity(20.0, "mph").plus_minus(2.5)
     assert type(measured.magnitude) is float and u(measured) == pytest.approx(2.5)
     assert u(Quantity(20.0, "mph").plus_minus(0.1, relative=True)) == pytest.approx(2.0)
     assert u(Quantity(20.0, "mph").plus_minus("10 %")) == pytest.approx(2.0)
 
 
+def test_a_standard_uncertainty_becomes_a_95_percent_interval():
+    given = Quantity(2.5, "m", standard_uncertainty=0.1)
+    assert u(given) == pytest.approx(K95*0.1)
+    assert given.standard_uncertainty.magnitude == pytest.approx(0.1) and given.standard_uncertainty.units == given.units
+    assert u(Quantity(2.5, "m", standard_uncertainty=Quantity(5, "cm"))) == pytest.approx(K95*0.05)
+    assert u(Quantity([1.0, 2.0], "m", standard_uncertainty=[0.1, 0.2])) == pytest.approx([K95*0.1, K95*0.2])
+    assert u(Quantity(20.0, "mph").plus_minus(0.5, standard=True)) == pytest.approx(K95*0.5)
+    assert u(Quantity(20.0, "mph").plus_minus("10 %", standard=True)) == pytest.approx(K95*2.0)
+    # one given as it is reads back as a standard uncertainty too, through a calculation
+    area = Quantity(2.5, "m", uncertainty=0.1)*Quantity(2, "m")
+    assert area.standard_uncertainty.magnitude == pytest.approx(0.2/K95)
+    assert Quantity(2, "m").standard_uncertainty.magnitude == 0
+    with pytest.raises(TypeError, match="standard_uncertainty"):
+        Quantity(2.5, "m", uncertainty=0.1, standard_uncertainty=0.1)
+    # another level is another number of standard uncertainties
+    with params.context(uncertainty={"level": 0.99}):
+        assert u(Quantity(2.5, "m", standard_uncertainty=0.1)) == pytest.approx(0.25758, rel=1e-4)
+
+
 def test_typed_is_a_setting():
+    assert params["uncertainty.typed"] == "GUM"
+    with params.context(uncertainty={"typed": "last digit"}):
+        assert u(Quantity(2.5, "m")) == pytest.approx(0.1) and u(Quantity("300. K")) == pytest.approx(1)
     with params.context(uncertainty={"typed": "half digit"}):
         assert u(Quantity(2.5, "m")) == pytest.approx(0.05)
-    with params.context(uncertainty={"typed": "GUM"}):  # JCGM 100:2008, F.2.2.1: 0.29 of the last digit
-        assert u(Quantity(2.5, "m")) == pytest.approx(0.1/math.sqrt(12))
-        assert u(Quantity("300. K")) == pytest.approx(1/math.sqrt(12))
-        assert u(Quantity([1.0, 2.25], "m")) == pytest.approx([0.1/math.sqrt(12), 0.01/math.sqrt(12)])
+    with params.context(uncertainty={"typed": "GUM"}):
+        assert Quantity(2.5, "m").standard_uncertainty.magnitude == pytest.approx(0.1/math.sqrt(12))
+        assert u(Quantity("300. K")) == pytest.approx(ROUNDED)
+        assert u(Quantity([1.0, 2.25], "m")) == pytest.approx([0.1*ROUNDED, 0.01*ROUNDED])
         assert Quantity(300, "K").is_exact and u(Quantity(2.5, "m", uncertainty=0.1)) == pytest.approx(0.1)
     with params.context(uncertainty={"typed": "exact"}):
         assert Quantity(2.5, "m").is_exact
@@ -203,6 +233,7 @@ def test_in_place():
     assert u(y) == pytest.approx(1.6)
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_temperatures():
     T_1, T_2 = Quantity(25.0, "degC"), Quantity(80.0, "degC")
     assert u(T_2 - T_1) == pytest.approx(math.hypot(0.1, 0.1))
@@ -221,6 +252,7 @@ def test_what_two_values_share_is_known():
     assert u(Quantity(x, "cm")) == pytest.approx(100.0) and (Quantity(x, "cm") - x).is_exact
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_arrays_and_numpy():
     x = Quantity([1.0, 2.0, 3.0], "m")
     a = Quantity(2.5, "m", uncertainty=0.3)
@@ -278,6 +310,7 @@ def test_a_value_out_of_a_functions_range_on_one_side_uses_the_other():
     assert float(u(root)) == pytest.approx(math.sqrt(0.15) - math.sqrt(0.05))
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_budget_names_the_causes():
     L = Quantity(2.50, "m")
     k = Quantity(0.6, "W/m/K")
@@ -323,6 +356,7 @@ def test_a_value_is_rounded_where_its_uncertainty_is(value, size, one, two):
     assert _digits.rounded(value, size, 2) == two
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_digits_follow_the_uncertainty_shown_or_not():
     source = 'L = Quantity(2.50, "m")\nW = Quantity(0.5, "m")\nn = Quantity(3, "")\nA = L*W\nB = A/n'
     output, _ = _latex(source)
@@ -341,6 +375,7 @@ def test_digits_follow_the_uncertainty_shown_or_not():
     assert r"L &=  2.50\ \mathrm{m} \pm 0.40\,\%" in output and r"&= 1.25\ \mathrm{m}^{2} \pm 20\,\%" in output
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_a_number_of_figures_overrides():
     source = 'L = Quantity(2.50, "m")\nW = Quantity(0.5, "m")\nA = L*W/3'
     with params.context(display={"significant_figures": 4}):
@@ -362,19 +397,20 @@ def test_a_number_is_cut_after_its_last_certain_digit(number, place, parts):
 
 
 def test_a_number_that_was_entered_keeps_its_digits():
-    """2.5 is ±0.1 by the way it's written: a second digit of that, 2.50 ± 0.10, says nothing"""
-    shown = {"show": "SNru"}
+    """A typed number's ± comes from its digits alone: a second digit of it, 2.500 ± 0.057, says nothing"""
+    hidden = {"uncertainty": "hide"}
     typed, given = Quantity(2.5, "m"), Quantity(300.0, "K", uncertainty=2)
-    assert str(typed) == "2.5 m" and str(given) == "300 K"
-    with params.context(display=shown):
-        assert str(typed) == "(2.5 ± 0.1) m" and str(given) == "(300 ± 2) K"
-        assert str(Quantity(2.5, "m", uncertainty=0.25)) == "(2.50 ± 0.25) m"
-        assert str(typed*Quantity(1.25, "m")) == "(3.13 ± 0.13) m²"
-    with params.context(uncertainty={"typed": "GUM"}):
+    assert str(typed) == "(2.50 ± 0.06) m" and str(given) == "(300 ± 2) K"
+    assert str(Quantity(2.5, "m", uncertainty=0.25)) == "(2.50 ± 0.25) m"
+    assert str(typed*Quantity(1.25, "m")) == "(3.125 ± 0.072) m²"
+    with params.context(display=hidden):
+        assert str(typed) == "2.5 m" and str(given) == "300 K"  # as typed, where nothing says how uncertain it is
+    with params.context(uncertainty={"typed": "last digit"}):
         typed = Quantity(2.5, "m")
-        assert str(typed) == "2.5 m"  # as typed, where nothing says how uncertain it is
-        with params.context(display=shown):
-            assert str(typed) == "(2.500 ± 0.029) m"
+        assert str(typed) == "(2.5 ± 0.1) m"
+        with params.context(display=hidden):
+            assert str(typed) == "2.5 m"
+        assert str(typed*Quantity(1.25, "m")) == "(3.13 ± 0.13) m²"
 
 
 @pytest.mark.parametrize("number, inputs, correlation, exponent, zones", [
@@ -387,6 +423,7 @@ def test_a_number_is_cut_where_each_uncertainty_starts(number, inputs, correlati
     assert _digits.zones(number, inputs, correlation, exponent) == zones
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_the_uncertain_digits_can_have_a_style():
     q = Quantity(442.46, "W", uncertainty=11)
     shown = display.numeric_to_string
@@ -405,6 +442,7 @@ def test_the_uncertain_digits_can_have_a_style():
                 r"\begin{pmatrix}1{\color{gray}{.0}} & 2{\color{gray}{.2512}}\end{pmatrix}\ \mathrm{m}")
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_what_solving_leaves_of_a_cancelled_term_isnt_an_uncertainty():
     # T_2 depends on c_p as it was solved for, and c_p*(T_2 - T_1) doesn't, to about eleven digits
     namespace = {"T_1": Quantity(300, "K"), "c_p": Quantity(1.005, "kJ/kg/K")}
@@ -413,6 +451,7 @@ def test_what_solving_leaves_of_a_cancelled_term_isnt_an_uncertainty():
     assert namespace["q_again"].is_exact
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 @pytest.mark.parametrize("marker", ["", "  #[solve=numeric]"])
 def test_a_balance_of_several_terms_is_exact_when_its_total_is(marker):
     from kilojoule._showcalc.unknowns import Unknown
@@ -458,6 +497,7 @@ def test_a_table_colors_the_same_digits():
     kj.setup("thermo", quiet=True)
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_a_marker_says_for_one_line():
     source = ('L = Quantity(2.50, "m") #[show=snru]\n'
               'W = Quantity(0.5, "m") #[uncertainty=relative]\n'
@@ -474,6 +514,7 @@ def test_a_marker_says_for_one_line():
     assert r"\pm" not in output
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_the_letters_put_the_uncertainty_on_the_terms_the_result_or_both():
     source = 'L = Quantity(2.50, "m") #[show=sr]\nW = Quantity(0.5, "m") #[show=sr]\nA = L*W #[show={}]\n'
     with params.context(styles={"uncertainty": None}):
@@ -501,6 +542,7 @@ def test_a_marker_kilojoule_cant_read_says_so():
     assert "1 to 15 or auto" in marker_problem("[sigfigs=0]") and parse_marker("[sigfigs=auto]").sigfigs == "auto"
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_the_uncertainty_has_a_style_of_its_own():
     assert styles.style("uncertainty") == styles.Style(color="gray", size="small")
     L = Quantity(2.50, "m")
@@ -519,6 +561,7 @@ def test_the_uncertainty_has_a_style_of_its_own():
         params["styles.uncertainty"] = {"size": "huge"}
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_powers_of_ten_temperatures_and_arrays():
     with params.context(display={"show": "SNru"}, styles={"uncertainty": None}):
         assert display.numeric_to_string(Quantity(101325.0, "Pa", uncertainty=300)) == (
@@ -533,6 +576,7 @@ def test_powers_of_ten_temperatures_and_arrays():
     assert display.numeric_to_string(Quantity([1.0, 2.25], "m")) == r"\begin{pmatrix}1.0 & 2.25\end{pmatrix}\ \mathrm{m}"
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_printing_follows_the_settings():
     L = Quantity(2.50, "m")
     assert str(L) == "2.50 m" and str(2*L) == "5.00 m" and str(L.exact()/3) == "0.83333 m"
@@ -543,6 +587,7 @@ def test_printing_follows_the_settings():
         assert str(L) == "2.50 m ± 0.40 %"
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_cells_digits_are_the_ones_typed():
     # the statement runs from its text and its values are shown from the cell's nodes: both read 2.50
     _, namespace = _latex('L = Quantity(2.50, "m")\nfor i in range(2):\n    y = Quantity(1.250, "m")*L\n')
@@ -590,6 +635,7 @@ def test_two_values_from_one_equation_are_off_the_same_way():
     assert 0 < float(u(T_2)) < 5
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_lookups_inputs_are_perturbed():
     water = kj.realfluid.Properties("Water", unit_system="kSI")
     T, p = Quantity(300.0, "degC"), Quantity(1000., "kPa", uncertainty="1 %")
@@ -604,6 +650,7 @@ def test_a_lookups_inputs_are_perturbed():
     assert float(u(water.h(T=T, p=p))) > float(u(h))  # with the source's too
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_quality_of_0_or_1_names_a_phase():
     water = kj.realfluid.Properties("Water", unit_system="kSI")
     T = Quantity(45, "degC")
@@ -786,6 +833,7 @@ def test_the_page_that_lists_the_data_is_current():
 # ----------------------------------------------------- formulas and the solver
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_formula_carries_it_and_so_does_a_root():
     params["uncertainty.correlations"] = "off"  # its inputs' only; tests/test_correlation_uncertainty.py has its own
     formula = kj.formulas.get("heat_transfer.dittus_boelter")
@@ -814,6 +862,7 @@ def test_a_value_nudged_for_the_uncertainty_isnt_reported_out_of_range(restore_f
     assert output.count("Outside its range") == 1
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_special_functions():
     x = Quantity(1.50, "")
     assert float(u(kj.I_0(x))) == pytest.approx(float(kj.I_1(1.5))*0.01, rel=1e-3)
@@ -866,6 +915,7 @@ def test_a_matrix_product_sums_over_rows_and_columns():
     assert u(d @ plain) == pytest.approx([0.05*math.hypot(1, 3), 0.05*math.hypot(2, 4)])
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_matrix_keeps_what_its_elements_share():
     k_1, k_2, F_2, by_hand = _springs()
     K = kj.matrix([[k_1 + k_2, -k_2], [-k_2, k_2]])
@@ -880,6 +930,7 @@ def test_a_matrix_keeps_what_its_elements_share():
     assert kj.matrix([[1, 2], [3, 4]], "m").is_exact
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_index_notation_and_products_of_vectors():
     k_1, k_2, F_2, by_hand = _springs()
     K = kj.matrix([[k_1 + k_2, -k_2], [-k_2, k_2]])
@@ -894,6 +945,7 @@ def test_index_notation_and_products_of_vectors():
     assert float(u(kj.norm(a))) == pytest.approx(0.1, rel=1e-2)
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_matrix_of_mixed_units():
     EI, L = Quantity(200.0, "kN*m^2"), Quantity(2.00, "m")
     K = kj.matrix([[12*EI/L**3, 6*EI/L**2], [6*EI/L**2, 4*EI/L]])
@@ -927,6 +979,7 @@ def _fin():
     return x, T_inf + (T_s - T_inf)*np.exp(-m*x), given
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_function_of_a_variable_at_a_point():
     x, T, (T_s, T_inf, m, L) = _fin()
     found = kj.at(T, x=L)
@@ -1270,6 +1323,7 @@ def test_a_typed_number_that_multiplies_the_function(how):
 _WALL = 'L = Quantity(2.50, "m")\nW = Quantity(0.5, "m"){marker}\nA = L*W\n'
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_line_or_a_cell_can_turn_it_off():
     _, n = _latex(_WALL.format(marker="  #[uncertainty=off]"))
     assert n["W"].is_exact and u(n["L"]) == pytest.approx(0.01) and u(n["A"]) == pytest.approx(0.005)
@@ -1287,6 +1341,7 @@ def test_a_line_or_a_cell_can_turn_it_off():
         _latex(_WALL.format(marker=""), uncertainty="some")
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_off_is_not_hide():
     shown, n = _latex(_WALL.format(marker="  #[uncertainty=hide]"), namespace=None)
     assert u(n["W"]) == pytest.approx(0.1)  # hidden, and still there
@@ -1340,8 +1395,8 @@ def test_values_given_with_their_covariance():
     covariance = [[0.04, -0.015], [-0.015, 0.01]]
     a, b = kj.correlated([1.0, 2.0], covariance)
     assert (float(a.magnitude), float(b.magnitude)) == (1.0, 2.0)
-    for x in (0.0, 1.5, 3.0):
-        assert float(u(a + b*x)) == pytest.approx(math.sqrt(0.04 - 2*x*0.015 + x*x*0.01))
+    for x in (0.0, 1.5, 3.0):  # a covariance is of standard uncertainties
+        assert float(u(a + b*x)) == pytest.approx(K95*math.sqrt(0.04 - 2*x*0.015 + x*x*0.01))
     rows = (a + b*1.5).uncertainty_budget()
     assert len(rows) == 1 and rows[0][2] == pytest.approx(1.0)  # their causes are one row
     # with uncertainties and a correlation, and units; fully correlated values need one cause
@@ -1349,6 +1404,11 @@ def test_values_given_with_their_covariance():
     assert float(u(p/q)) == pytest.approx(2.5*abs(0.1/5 - 0.05/2))
     x, y = kj.correlated([1.0, 2.0], uncertainties=[0.3, 0.4], units="m")
     assert float(u(x + y)) == pytest.approx(0.5) and f"{x.units:~}" == "m"
+    x, y = kj.correlated([1.0, 2.0], standard_uncertainties=[0.3, 0.4], correlation=[[1, 0.5], [0.5, 1]])
+    assert float(u(x)) == pytest.approx(K95*0.3)
+    assert float(u(x + y)) == pytest.approx(K95*math.sqrt(0.09 + 0.16 + 0.12))
+    with pytest.raises(TypeError):
+        kj.correlated([1, 2], uncertainties=[1, 1], standard_uncertainties=[1, 1])
     with pytest.raises(ValueError, match="positive semidefinite"):
         kj.correlated([1, 2], [[1, 2], [2, 1]])
     with pytest.raises(ValueError, match="symmetric"):
@@ -1393,6 +1453,10 @@ def test_the_forms_of_a_calibration():
                             reading_units="mV", units="degC")
     assert float(couple(Quantity(2000, "uV")).to("degC").magnitude) == pytest.approx(50.2)
     assert float(u(couple(Quantity(2000, "uV")))) == pytest.approx(math.hypot(0.1, 0.2))
+    # a certificate's standard uncertainties
+    standard = kj.Calibration("linear", c[:2], standard_uncertainties=sizes[:2])
+    assert float(u(standard(3.0))) == pytest.approx(K95*math.hypot(0.02, 0.03))
+    assert standard.covariance[0, 0] == pytest.approx(0.02**2)
     with pytest.raises(ValueError, match="2 coefficients"):
         kj.Calibration("linear", [1.0, 2.0, 3.0])
     with pytest.raises(ValueError, match="form"):
@@ -1403,19 +1467,21 @@ def test_a_fitted_calibration_is_the_gums():
     readings, corrections = Quantity(_GUM_T, "degC"), Quantity(_GUM_B, "delta_degC")
     calibration = kj.Calibration.fit("linear", readings, corrections, name="thermometer")
     at_20, at_30 = calibration(Quantity(20, "degC")), calibration(Quantity(30, "degC"))
-    # H.3.3 and H.3.4: the intercept at 20 °C, the scatter, the slope, and the correction at 30 °C
-    assert (round(float(at_20.magnitude), 4), round(float(u(at_20)), 4)) == (-0.1712, 0.0029)
+    # H.3.3 and H.3.4: the intercept at 20 °C, the scatter, the slope, and the correction at 30 °C, each with its
+    # standard uncertainty. With nine degrees of freedom, a 95 % interval is Student's t of 2.262 times that
+    t = 2.262157
+    assert (round(float(at_20.magnitude), 4), round(float(u(at_20))/t, 4)) == (-0.1712, 0.0029)
     assert round(calibration.scatter, 4) == 0.0035 and calibration.points == 11
     assert round(float(calibration.coefficients[1].magnitude), 5) == 0.00218
     assert round(math.sqrt(calibration.covariance[1, 1]), 5) == 0.00067
-    assert (round(float(at_30.magnitude), 4), round(float(u(at_30)), 4)) == (-0.1494, 0.0041)
+    assert (round(float(at_30.magnitude), 4), round(float(u(at_30))/t, 4)) == (-0.1494, 0.0041)
     assert at_30.units == Quantity(1, "delta_degC").units
     assert [row[0] for row in at_30.uncertainty_budget()] == ["thermometer's calibration"]
     # two corrections share the fit; each reading's own scatter is its own
-    assert float(u(at_30 - at_20)) == pytest.approx(10*0.00067, rel=1e-2)
+    assert float(u(at_30 - at_20))/t == pytest.approx(10*0.00067, rel=1e-2)
     noisy = kj.Calibration.fit("linear", readings, corrections, repeatability="scatter")
     pair = noisy(Quantity([30, 30], "degC"))
-    assert float(u(pair[0] - pair[1])) == pytest.approx(math.sqrt(2)*calibration.scatter)
+    assert float(u(pair[0] - pair[1])) == pytest.approx(t*math.sqrt(2)*calibration.scatter)
 
 
 def test_fits_of_other_forms_and_with_given_uncertainties():
@@ -1425,7 +1491,7 @@ def test_fits_of_other_forms_and_with_given_uncertainties():
                               (lambda x, a, n: a*x**n, lambda x: 2*x**0.5, [1, 1])):
         calibration = kj.Calibration.fit(form, x, true(x) + noise, start=start)
         value = calibration(5.0)
-        assert abs(float(value.magnitude) - true(5.0)) < 4*float(u(value)) < 0.1
+        assert abs(float(value.magnitude) - true(5.0)) < 2*float(u(value)) < 0.1
     # each point's uncertainty given: the mean of three points of ±0.05
     points = Quantity([1.1, 2.0, 2.9], "V", uncertainty=0.05)
     for sigma in ("own", 0.05, Quantity(50, "mV")):

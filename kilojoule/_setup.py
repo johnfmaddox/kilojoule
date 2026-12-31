@@ -863,8 +863,8 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
     :param uncertainty: how uncertainty is followed: ``{"typed": "exact"}``
         gives a typed number none, ``{"properties": False}`` a property
         value none, and ``{"track": False}`` turns it all off. Whether
-        it's shown is in the display's show letters:
-        ``display={"show": "SNru"}``
+        it's shown is in the display's show letters, the u after the r:
+        ``display={"show": "SNr"}`` hides it
     :param devices: how the devices of ``kj.devices`` work:
         ``{"incompressible": True}`` has every pump take its liquid as
         incompressible

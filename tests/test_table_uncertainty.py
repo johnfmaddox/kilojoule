@@ -64,12 +64,14 @@ def test_a_table_leaves_the_plus_minus_out_unless_its_asked_for(table):
         params["display.table_uncertainty"] = "yes"
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_an_entry_is_rounded_where_its_plus_minus_is(table):
     first, second = _entries(table.display(show=False, uncertainty=True))
     assert first == ["573.2 ± 2.1", "2000 ± 50", "(1.846 ± 0.018)e-05", "114.86 ± 0.19 ± 29<sub>corr</sub>"]
     assert second == ["318.16 ± 0.04", "100.0", "(9.62 ± 0.31)e-06", "-"]
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_as_a_percentage(table):
     params["display.uncertainty_form"] = "relative"
     first, _ = _entries(table.display(show=False, uncertainty=True))
@@ -109,6 +111,7 @@ def test_the_processes_table_and_a_dataframes_text():
     assert processes.to_pandas().iloc[0, 0] == 12.5
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_a_long_entry_isnt_cut_short():
     table = QuantityTable({"y": ""})
     table.dict["y"][1] = _nusselt() * 1e-9
@@ -142,6 +145,7 @@ def test_each_style_in_a_table_and_in_its_pdf(table, style, css, latex):
     assert latex in html_table_to_latex(shown)
 
 
+@pytest.mark.usefixtures("whole_last_digit")
 def test_the_plus_minus_is_small_and_in_its_color(table):
     shown = table.display(show=False, uncertainty=True)
     assert '<span style="color: gray; font-size: 75%">±\xa00.19</span>' in shown

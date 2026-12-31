@@ -57,6 +57,32 @@ def plain_digits():
 
 
 @pytest.fixture
+def whole_last_digit():
+    """A number typed 2.5 is ±0.1, one of its last digit, so a test of
+    something else has round numbers to compare with. Like `plain_digits`,
+    it has to run after a fixture that resets the settings."""
+    from kilojoule import params
+
+    before = params["uncertainty.typed"]
+    params["uncertainty.typed"] = "last digit"
+    yield
+    params["uncertainty.typed"] = before
+
+
+@pytest.fixture
+def no_plus_minus():
+    """Results shown without their uncertainty, so a test of something
+    else reads the number as it's written. Like `plain_digits`, it has to
+    run after a fixture that resets the settings."""
+    from kilojoule import params
+
+    before = params["display.show"]
+    params["display.uncertainty"] = "hide"
+    yield
+    params["display.show"] = before
+
+
+@pytest.fixture
 def every_line_numbered():
     """Equations written without the ``\\notag`` that leaves a line with no
     number, so a test of something else reads a line as it's written. Like
