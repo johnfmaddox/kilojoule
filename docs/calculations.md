@@ -97,7 +97,7 @@ ratio = T_2.to("K")/T_1.to("K")
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{MW}} &=  \dot{Q}  = \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{MW} }{ 1000\ \mathrm{kJ}/\mathrm{s} } \right) = \left(0.38{\color{gray}{94}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0088}}}\right)\ \mathrm{MW}
+>   \dot{Q}_{\mathrm{MW}} &=  \dot{Q}  = 38{\color{gray}{9.4}}\ \frac{\mathrm{kJ}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{MW} }{ 1000\ \mathrm{kJ}/\mathrm{s} } \right) = \left(0.38{\color{gray}{94}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0088}}}\right)\ \mathrm{MW}
 > \end{aligned}
 > $$
 >
@@ -396,7 +396,7 @@ Qdot_kW = Qdot.to("kW")           #[factors=off emph]
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{kW}} &=  \dot{Q}  = \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} = \underline{\underline{\left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \mathrm{kW}}}
+>   \dot{Q}_{\mathrm{kW}} &=  \dot{Q}  = 38{\color{gray}{9.4}}\ \frac{\mathrm{kJ}}{\mathrm{s}} = \underline{\underline{\left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \mathrm{kW}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->

@@ -77,6 +77,7 @@ def test_every_digit_style_comes_out_as_plain_digits(digits):
     assert r"\left(3.14 \pm 0.22\right)" in styled
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_boxes_and_double_underlines_stay_in_a_report_and_go_from_a_publication():
     shown = _run("a = Quantity('2.0 m')\nb = 3*a #[box]\nc = 2*b #[emph]")
     report, publication = _style.restyled(shown, REPORT), _style.restyled(shown, PUBLICATION)
@@ -86,6 +87,7 @@ def test_boxes_and_double_underlines_stay_in_a_report_and_go_from_a_publication(
     assert r"12.0\ \mathrm{m}" in publication
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_a_shade_is_gray_in_a_report_and_gone_from_a_publication():
     params["styles.emphasis"] = kj.Style("yellow", "shaded")
     shown = _run("a = Quantity('2.0 m')\nb = 3*a #[emph]")

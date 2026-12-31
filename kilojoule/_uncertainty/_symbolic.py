@@ -101,15 +101,19 @@ def attach(quantity: Any, changes: dict[Cause, Any] | None) -> Any:
 
 def as_spread(changes: dict[Cause, Any] | None) -> Spread | None:
     """`changes` that are all numbers by now, as a number's spread; one
-    that isn't a number (it still has a symbol in it) is left out"""
+    that isn't a number (it still has a symbol in it) is left out. An
+    imaginary part that's only rounding isn't one: the change of
+    ``abs(W)`` is worked out with complex numbers"""
     shared = {}
     for cause, change in (changes or {}).items():
         try:
             if isinstance(change, np.ndarray):
-                number = np.asarray(change, dtype=float)
+                number = _complex.settled(change if change.dtype.kind in "fiu" else change.astype(complex))
             else:
-                number = float(change)
+                number = _complex.number(change, _complex.NOISE)
         except (TypeError, ValueError):
+            continue
+        if _complex.is_complex(number):
             continue
         if np.all(np.isfinite(number)) and np.any(number):
             shared[cause] = number

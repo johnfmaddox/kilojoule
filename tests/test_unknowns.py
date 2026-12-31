@@ -595,7 +595,7 @@ def test_an_unknown_prints_outside_showcalc():
     assert f"{u - Quantity(300, 'K'):~L}" == r"unknown - 300\ \mathrm{K}"
     assert u._repr_latex_() == r"$unknown\ \mathrm{K}$"
     assert str(Quantity(1.23456789, "kJ/kg", exact=True)) == "1.2346 kJ/kg"  # a number still has the default format
-    assert str(Quantity(1.23456789, "kJ/kg")) == "1.23456789 kJ/kg"  # one typed, to its last digit
+    assert str(Quantity(1.23456789, "kJ/kg")) == "(1.234567890 ± 0.000000006) kJ/kg"  # one typed, to its last digit
 
 
 # ------------------------------------------------------- placeholders

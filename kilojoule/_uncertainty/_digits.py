@@ -209,6 +209,14 @@ def figures_of(value: float, figures: int) -> tuple[str, int | None]:
     return number, int(power) if e else None
 
 
+def last_of(value: float, figures: int) -> int | None:
+    """The power of ten of a value's last digit when it has so many
+    significant figures: -1 for 29.0 to three; ``None`` for 0"""
+    if value == 0 or not math.isfinite(value):
+        return None
+    return math.floor(math.log10(abs(half_up(value, figures))) + 1e-12) - figures + 1
+
+
 def digits_of(size: float, digits: int, entered: bool) -> int:
     """How many digits an uncertainty is written with: one for the ±0.1 of
     a number entered with it, or typed as 2.5; `digits` for any other"""
@@ -219,21 +227,28 @@ def digits_of(size: float, digits: int, entered: bool) -> int:
     return digits
 
 
-def written(size: float, digits: int = 2, exponent: int | None = None) -> str:
+def written(size: float, digits: int = 2, exponent: int | None = None, last: int | None = None) -> str:
     """An uncertainty by itself, to its own digits; ``""`` for zero
 
     :param exponent: the power of ten that's written after it
+    :param last: the power of ten of the last digit of the value beside it,
+        where that has a number of figures of its own: the uncertainty is
+        rounded there if it's finer, and is ``""`` if that leaves nothing
     """
     place = last_place(size, digits)
     if place is None:
         return ""
+    if last is not None and place < last:
+        place = last
+        if not _decimal(size, place):
+            return ""
     if exponent is None:
         return _fixed(size, place)
     return f"{_decimal(size, place).scaleb(-exponent):.{max(exponent - place, 0)}f}"
 
 
 def write(value: float, parts: Parts, digits: int = 2, number: tuple | None = None, exact: int = 5,
-          shown: bool = True) -> Written:
+          shown: bool = True, last: int | None = None) -> Written:
     """A value and its uncertainty as text
 
     :param digits: the significant digits of an uncertainty
@@ -242,6 +257,8 @@ def write(value: float, parts: Parts, digits: int = 2, number: tuple | None = No
     :param exact: how many figures it has where the inputs are exact
     :param shown: whether the ± is shown; a number typed with no
         uncertainty and shown without one has the digits it was typed with
+    :param last: the power of ten of the last digit of `number`
+        (:func:`last_of`), the finest its uncertainty is written to
     """
     own = 1 if parts.typed is not None else digits_of(parts.inputs, digits, parts.entered)
     place = last_place(parts.inputs, own)
@@ -266,7 +283,8 @@ def write(value: float, parts: Parts, digits: int = 2, number: tuple | None = No
     pieces = zones(text, lead, far, exponent or 0)
     if parts.ends is not None and math.isfinite(value):
         return Written(pieces, "", "", exponent, _ends(value, parts.ends, digits, exponent or 0, sides))
-    return Written(pieces, written(parts.inputs, own, exponent), written(parts.correlation, digits, exponent), exponent)
+    return Written(pieces, written(parts.inputs, own, exponent, last),
+                   written(parts.correlation, digits, exponent, last), exponent)
 
 
 def _ends(value, ends, digits, exponent, place=None):

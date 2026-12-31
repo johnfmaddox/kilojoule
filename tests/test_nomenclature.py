@@ -351,7 +351,7 @@ def test_a_settable_property_is_set_by_its_symbol():
 
 
 def test_a_lookup_by_full_name_is_named_then_written_as_its_symbol():
-    ns = notebook('kj.setup("thermo", T="degC", quiet=True)', 'water = kj.realfluid.Properties("Water")')
+    ns = notebook('kj.setup("thermo", T="degC", quiet=True, display={"uncertainty": "hide"})', 'water = kj.realfluid.Properties("Water")')
     lines = shown('temperature[1] = Quantity(20, "degC")\npressure[1] = Quantity(100, "kPa")\n'
                   "density[1] = water.density(temperature=temperature[1], pressure=pressure[1])\n"
                   "rho_2 = water.density(T=T[1], p=p[1])\n"

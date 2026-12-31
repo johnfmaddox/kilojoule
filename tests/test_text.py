@@ -5,7 +5,7 @@ import pytest
 
 from kilojoule._showcalc import labels, text, unknowns
 from kilojoule.display import Calculations, Text
-from kilojoule import _markers
+from kilojoule import _markers, params
 from kilojoule.units import Quantity
 
 # (tests/test_digit_style.py has the tests of the digits' colors)
@@ -64,10 +64,14 @@ def test_a_format_spec_gives_figures_and_units(spec, expected):
     assert f"${expected}$" in _calc(f't"{{p:{spec}}}"\n')
 
 
-def test_figures_asked_for_have_no_uncertainty_beside_them():
-    p = Quantity(101.325, "kPa", uncertainty=0.2)
-    assert r"\pm" in _calc('t"{p}"\n', _namespace(p=p)) and r"\pm" in _calc('t"{p:MPa}"\n', _namespace(p=p))
-    assert r"\pm" not in _calc('t"{p:.3}"\n', _namespace(p=p))
+def test_an_uncertainty_is_no_finer_than_the_figures_asked_for():
+    def shown(spec):
+        with params.context(styles={"uncertainty": None}):
+            return _calc(f't"{{t{spec}}}"\n', _namespace(t=Quantity(3.714, "min", uncertainty=0.213)))
+
+    assert r"3.71 \pm 0.21" in shown("") and r"3.71 \pm 0.21" in shown(":.3") and r"3.714 \pm 0.21" in shown(":.4")
+    assert r"3.7 \pm 0.2\right" in shown(":.2")
+    assert r"\pm" not in shown(":.1") and r"$4\times 10^{0}\ \mathrm{min}$" in shown(":.1")  # 0.2 is nothing beside a 4
 
 
 def test_a_format_spec_kilojoule_cant_read_is_an_error():

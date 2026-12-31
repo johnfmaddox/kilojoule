@@ -20,10 +20,12 @@ It's zero at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozen
   L_{\mathrm{ins}} &= 145.05\ \mathrm{mm}
 \end{align*}
 
+**Worked out** line 3 with the values found:
+
 \begin{align*}
   \mathrm{cost} &=   \mathrm{price}_{\mathrm{ins}}  \cdot  L_{\mathrm{ins}}  + \frac{    \mathrm{price}_{\mathrm{heat}}  \cdot  t_{\mathrm{life}}   \cdot  k_{\mathrm{ins}}   \cdot  \Delta{}T  }{ L_{\mathrm{ins}} } \\
-    &= 400\ \frac{\mathrm{USD}}{\mathrm{m}^{3}}  \cdot  145.05\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) + \frac{    0.0{\color{gray}{6}}\ \frac{\mathrm{USD}}{\mathrm{kWh}}  \cdot  10\ \mathrm{a}   \cdot  0.0{\color{gray}{4}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}   \cdot  40\ \mathrm{\Delta {}^{\circ}C}  }{ 145.05\ \mathrm{mm} } \cdot \left( \frac{ 8766\ \mathrm{kWh} \cdot \mathrm{mm} }{ 1\ \mathrm{m} \cdot \mathrm{W} \cdot \mathrm{a} } \right)\\
-    &= 1{\color{gray}{16}}\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}
+    &= 400\ \frac{\mathrm{USD}}{\mathrm{m}^{3}}  \cdot  145.05\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) + \frac{    0.06\ \frac{\mathrm{USD}}{\mathrm{kWh}}  \cdot  10\ \mathrm{a}   \cdot  0.04\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}   \cdot  40\ \mathrm{\Delta {}^{\circ}C}  }{ 145.05\ \mathrm{mm} } \cdot \left( \frac{ 8766\ \mathrm{kWh} \cdot \mathrm{mm} }{ 1\ \mathrm{m} \cdot \mathrm{W} \cdot \mathrm{a} } \right) \\
+    &= \left(11{\color{gray}{6.0}}\,{\color{gray}{{\scriptstyle \pm\,9.9}}}\right)\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}
 \end{align*}
 
 <figure style="text-align:center"><img src="_static/front/optimize-1.png" alt="cost against L_ins: minimizing it over L_ins" style="max-width:100%"><figcaption>cost against L_ins: minimizing it over L_ins</figcaption></figure>

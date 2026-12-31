@@ -417,10 +417,13 @@ def _uncertain(value, parts, relative=True):
     value = float(value)
     shown = shows_uncertainty() and math.isfinite(value)
     digits = _package.uncertainty_digits
-    number = None
+    relative = relative and _package.uncertainty_form == "relative" and value != 0
+    number = last = None
     if not _package.auto_figures:
         number = (f"{value:.0f}", None) if whole else _digits.figures_of(value, _package.significant_figures)
-    text = _digits.write(value, parts, digits, number, _package.EXACT_FIGURES, shown)
+        if not relative:
+            last = 0 if whole else _digits.last_of(value, _package.significant_figures)
+    text = _digits.write(value, parts, digits, number, _package.EXACT_FIGURES, shown, last)
     number = "".join(_styles.apply(role, piece) if role else piece for role, piece in
                      zip((None, "correlation_digits", "uncertain_digits"), text.zones))
     power = "" if text.exponent is None else f"\\times 10^{{{text.exponent}}}"
@@ -429,7 +432,6 @@ def _uncertain(value, parts, relative=True):
     if text.ends:
         after = _between(text.ends)
         return f"\\left({number}{after}\\right){power}" if power else number + after, False, ""
-    relative = relative and _package.uncertainty_form == "relative" and value != 0
     after = ""
     for role, size, error, label in (("uncertainty", parts.inputs, text.inputs, ""),
                                      ("correlation_uncertainty", parts.correlation, text.correlation,

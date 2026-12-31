@@ -155,7 +155,7 @@ eta = (Quantity(3.2, "kW")/Quantity(4.1, "kW")).to("percent")
 >
 > $$
 > \begin{aligned}
->   A_{\mathrm{cm}} &=  A  = \left(0.1{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.014}}}\right)\ \mathrm{m}^{2} \cdot \left( \frac{ 10000\ \mathrm{cm}^{2} }{ 1\ \mathrm{m}^{2} } \right) = \left(1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}}\right)\times 10^{3}\ \mathrm{cm}^{2}
+>   A_{\mathrm{cm}} &=  A  = 0.1{\color{gray}{00}}\ \mathrm{m}^{2} \cdot \left( \frac{ 10000\ \mathrm{cm}^{2} }{ 1\ \mathrm{m}^{2} } \right) = \left(1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}}\right)\times 10^{3}\ \mathrm{cm}^{2}
 > \end{aligned}
 > $$
 >
@@ -291,7 +291,7 @@ F_x = Quantity(200, "N")*cos(theta)
 >
 > $$
 > \begin{aligned}
->   x_{\mathrm{percent}} &=  x  = 0.2{\color{gray}{50}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.012}}} \cdot \left( \frac{ 100\ \verb!%! }{ 1 } \right) = \left(2{\color{gray}{5.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.2}}}\right)\ \verb!%!
+>   x_{\mathrm{percent}} &=  x  = 0.2{\color{gray}{50}} \cdot \left( \frac{ 100\ \verb!%! }{ 1 } \right) = \left(2{\color{gray}{5.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.2}}}\right)\ \verb!%!
 > \end{aligned}
 > $$
 >

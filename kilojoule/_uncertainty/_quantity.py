@@ -442,13 +442,15 @@ class Uncertain:
         if not (parts.inputs > 0 or parts.correlation > 0 or parts.ends):
             return super().__str__()
         digits = display.uncertainty_digits
-        number = None if display.auto_figures else (
-            _digits.as_text(value, display.significant_figures), None)
-        text = _digits.write(value, parts, digits, number, display.EXACT_FIGURES, shown)
-        power = "" if text.exponent is None else f"e{text.exponent:+03d}"
-        units = f"{self.units:~P}"
         relative = (display.uncertainty_form == "relative" and value != 0
                     and self._difference_units(self._units) == self._units)
+        number = last = None
+        if not display.auto_figures:
+            number = (_digits.as_text(value, display.significant_figures), None)
+            last = None if relative else _digits.last_of(value, display.significant_figures)
+        text = _digits.write(value, parts, digits, number, display.EXACT_FIGURES, shown, last)
+        power = "" if text.exponent is None else f"e{text.exponent:+03d}"
+        units = f"{self.units:~P}"
         after = ""
         if shown and math.isfinite(value):
             label = f"_{display.correlation_label}" if display.correlation_label else ""

@@ -186,3 +186,18 @@ def test_an_ambiguous_temperatures_message():
     with pytest.raises(kj.units.AmbiguousTemperatureError) as raised:
         Quantity(45.0005, "degC") - Quantity(318.15, "K")
     assert "318.15 K" in "".join(raised.value.__notes__) and "45.001 °C" in "".join(raised.value.__notes__)
+
+
+@pytest.mark.parametrize("value, uncertainty, figures, printed, shown", [
+    (28.971, 0.4712, 4, "(28.97 ± 0.47) kW", r"\left(28.97 \pm 0.47\right)\ \mathrm{kW}"),
+    (28.971, 0.4712, 5, "(28.971 ± 0.47) kW", r"\left(28.971 \pm 0.47\right)\ \mathrm{kW}"),  # two digits at most
+    (28.971, 0.4712, 3, "(29 ± 0.5) kW", r"\left(29.0 \pm 0.5\right)\ \mathrm{kW}"),
+    (3036.9, 60.1, 3, "(3.04e+03 ± 60) kW", r"\left(3.04 \pm 0.06\right)\times 10^{3}\ \mathrm{kW}"),
+    (28.971, 0.0019, 3, "29 kW", r"29.0\ \mathrm{kW}"),  # none that would show there
+])
+def test_an_uncertainty_is_no_finer_than_a_value_with_its_figures_given(value, uncertainty, figures, printed, shown):
+    quantity = Quantity(value, "kW", uncertainty=uncertainty)
+    with params.context(display={"significant_figures": figures, "show": "SNru"}, styles={"uncertainty": None}):
+        assert (str(quantity), numeric_to_string(quantity)) == (printed, shown)
+    with params.context(display={"significant_figures": figures, "show": "SNru", "uncertainty_form": "relative"}):
+        assert f"± {100*uncertainty/value:#.2g} %" in str(quantity)  # one in percent has its own digits

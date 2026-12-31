@@ -472,8 +472,9 @@ def test_exact_values_give_no_warning():
         assert abs(z * z / Quantity(3, "s")).magnitude == near(5 / 3)
 
 
-def test_a_part_of_a_function_keeps_its_uncertainty():
-    U = Quantity(10.0, "m/s")
+@pytest.mark.parametrize("uncertainty", [None, 0.1, 0.057])  # (the imaginary part's rounding is 0 with 0.1)
+def test_a_part_of_a_function_keeps_its_uncertainty(uncertainty):
+    U = Quantity(10.0, "m/s", uncertainty=uncertainty)
     names, _ = _run("x = kj.Variable('m')\ny = kj.Variable('m')\nz = x + 1j*y\nW = U*(z + R**2/z)\npsi = W.imag\n"
                     "V = abs(kj.d(W)/kj.d(x))\n", U=U)
     at = {"x": Quantity(1, "m"), "y": Quantity(3, "m")}

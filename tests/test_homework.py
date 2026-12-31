@@ -120,8 +120,8 @@ def test_the_page_has_the_style_the_notebook_sets_unless_another_is_asked_for(tm
     for style in (None, "current"):
         homework.export(path, style=style, quiet=True)
         pages[style] = (tmp_path / "Submission" / "A.html").read_text(encoding="utf-8")
-    assert r"2{\color{gray}{.0}}" in pages["current"] and r"\boxed{" in pages["current"]
-    assert r"2.0\ \mathrm{m}" in pages[None] and r"\boxed{" not in pages[None]
+    assert r"2.0{\color{gray}{0}}" in pages["current"] and r"\boxed{" in pages["current"]
+    assert r"\left(2.00 \pm 0.06\right)\ \mathrm{m}" in pages[None] and r"\boxed{" not in pages[None]
 
 
 def test_a_cell_tagged_to_be_skipped_is(tmp_path):

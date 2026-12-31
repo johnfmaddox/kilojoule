@@ -195,6 +195,7 @@ kj.at(kj.d(T)/kj.d(x), x=L) == 0
     assert rows[4] == r"C_{1} + C_{2} + T_{\infty} = T_{b} \qquad \text{(from the general solution)}"
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_an_unknown_found_with_the_constants_keeps_its_name_in_the_solution():
     source = MUG.replace("T = Unknown", "UA = Unknown('W/K')\nT = Unknown") + "T(t_1) == T_1\n"
     namespace = _namespace(t_1=Quantity(30, "min"), T_1=Quantity(60, "degC"))
@@ -204,7 +205,7 @@ def test_an_unknown_found_with_the_constants_keeps_its_name_in_the_solution():
             r"\right)}}{t_{1}} \qquad \text{(solving for the unknown)}") in rows
     assert (rf"T\left( t \right) = \left(T_{{0}} - T_{{\infty}}\right) \cdot {EXPONENT} + T_{{\infty}}"
             r" \qquad \text{(putting the constant in)}") in rows
-    assert rows[-1].startswith(r"\mathrm{UA} = 0.395\ ")  # rounded by its equations' values
+    assert rows[-1].startswith(r"\mathrm{UA} = 0.3946\ ")  # rounded by its equations' values
 
 
 def test_a_system_has_each_functions_general_and_particular_solution():

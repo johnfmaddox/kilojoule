@@ -436,7 +436,7 @@ print(f"JCGM 102:  u(w_1) = {np.sqrt(U_y[0, 0]):.6f}, u(w_2) = {np.sqrt(U_y[1, 1
 > [!example] Output
 >
 > ```text
-> kiloJoule: u(w_1) = 0.004028, u(w_2) = 0.003533, u(w_1, w_2) = -1.6534e-06
+> kiloJoule: u(w_1) = 0.007119, u(w_2) = 0.006244, u(w_1, w_2) = -5.1649e-06
 > JCGM 102:  u(w_1) = 0.007119, u(w_2) = 0.006244, u(w_1, w_2) = -5.1649e-06
 > ```
 <!-- kj:end -->
@@ -535,11 +535,11 @@ for cause in exact:
 > [!example] Output
 >
 > ```text
-> M    solved again: 0.2354 K | derivative: 0.4162 K
-> c_p  solved again: 0.0523 K | derivative: 0.0925 K
-> UA   solved again: 0.0471 K | derivative: 0.0832 K
-> T_a  solved again: 0.0546 K | derivative: 0.0964 K
-> T_i  solved again: 0.0020 K | derivative: 0.0036 K
+> M    solved again: 0.4157 K | derivative: 0.4162 K
+> c_p  solved again: 0.0925 K | derivative: 0.0925 K
+> UA   solved again: 0.0833 K | derivative: 0.0832 K
+> T_a  solved again: 0.0964 K | derivative: 0.0964 K
+> T_i  solved again: 0.0036 K | derivative: 0.0036 K
 > ```
 <!-- kj:end -->
 
@@ -571,7 +571,7 @@ print("Equation (21):", np.round(np.sqrt(sum(change**2 for change in changes)), 
 > [!example] Output
 >
 > ```text
-> perturbation:  [[0.0142, 0.0142], [0.0142, 0.0585]]
+> perturbation:  [[0.0251, 0.0251], [0.0251, 0.1041]]
 > Equation (21): [[0.025, 0.025], [0.025, 0.1031]]
 > ```
 <!-- kj:end -->

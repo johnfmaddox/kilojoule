@@ -60,6 +60,7 @@ REASSIGNED = "h = c_p*(T_2 - T_1)\nq = h*2\nh = Quantity(100, 'kJ/kg')\n"
 # ---------------------------------------------------------------- solving
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_reassigning_an_unknown_solves_with_both_lines():
     params["solver.solved_lines"] = "in place"
     # line 2 and line 4 together give T_2; line 3 then gives q
@@ -792,6 +793,7 @@ def test_solutions_go_in_the_report_by_default():
     assert _calc(REASSIGNED, _heating()).cell_output == _calc(REASSIGNED, _heating(), **IN_REPORT).cell_output
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_in_place_a_solved_line_is_drawn_again_where_it_was():
     output = _calc(REASSIGNED, _heating(), solved_lines="in place").cell_output
     # the line with T_2, drawn again where it was, before the report, which gives the value alone
@@ -809,6 +811,7 @@ def test_in_the_report_a_solved_line_keeps_its_symbolic_form_and_loses_its_marks
     assert UNKNOWN not in output and "399.5" not in first and "**Unknowns**" not in output
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_in_the_report_a_symbolic_solution_is_written_out():
     # the unknown alone, as an expression of the names, then with their values, then its value
     namespace = _heating()
@@ -845,6 +848,7 @@ def test_the_setting_chooses_where_solved_lines_go():
         _calc("a = 1\n", _heating(), solved_lines="after")
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_in_the_report_equations_solved_numerically_are_drawn_with_their_values():
     # no expression to write: the value, then the equations with the values put in
     output = _calc("h = c_p*(T_2 - T_1)\nh = Quantity(100, 'kJ/kg')\n", _heating(), solve="numeric",
@@ -869,6 +873,7 @@ def test_in_the_report_a_group_too_large_to_write_out_is_drawn_with_its_values()
     assert report.count("\\quad \\checkmark") == 4 and "\\checkmark" not in first
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_in_the_report_an_earlier_cells_line_loses_its_marks_too(shown):
     namespace = _heating()
     earlier = _calc(EARLIER, namespace, **IN_REPORT)
@@ -943,6 +948,7 @@ def test_in_the_report_the_optimizers_lines_follow_its_report():
     assert namespace["r"] == pytest.approx(1.5)
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_in_the_report_a_fault_in_writing_a_solution_out_leaves_the_values(monkeypatch):
     from kilojoule._showcalc import solution
 

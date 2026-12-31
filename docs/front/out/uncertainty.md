@@ -16,6 +16,6 @@
 
 \begin{align*}
   q_{\mathrm{flux}} &=  \frac{  k  \cdot  \left(  T_{i} - T_{o}  \right)  }{ L } \\
-    &= \frac{  16{\color{gray}{.33}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  85{\color{gray}{.0}}\ \mathrm{{}^{\circ}C} - 82{\color{gray}{.5}}\ \mathrm{{}^{\circ}C}  \right)  }{ 3.0{\color{gray}{0}}\ \mathrm{mm} } \cdot \left( \frac{ 1\ \mathrm{kW}/\mathrm{m} }{ 1\ \mathrm{W}/\mathrm{mm} } \right)\\
+    &= \frac{  16{\color{gray}{.33}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  85{\color{gray}{.0}}\ \mathrm{{}^{\circ}C} - 82{\color{gray}{.5}}\ \mathrm{{}^{\circ}C}  \right)  }{ 3.0{\color{gray}{0}}\ \mathrm{mm} } \cdot \left( \frac{ 1\ \mathrm{kW}/\mathrm{m} }{ 1\ \mathrm{W}/\mathrm{mm} } \right) \\
     &= \left(13{\color{gray}{.61}}\,{\color{gray}{{\scriptstyle \pm\,0.97}}}\right)\ \frac{\mathrm{kW}}{\mathrm{m}^{2}}
 \end{align*}

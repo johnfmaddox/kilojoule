@@ -237,7 +237,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 > $$
 <!-- kj:end -->
 
-A temperature in °C or °F is always shown with its uncertainty in degrees: a percentage of 25 °C would mislead. To show more figures than the uncertainty allows, or fewer, give a number:
+A temperature in °C or °F is always shown with its uncertainty in degrees: a percentage of 25 °C would mislead. To show more figures than the uncertainty allows, or fewer, give a number. The ± is then written no finer than the value's last digit, and left out where it's too small to show there: a thermal efficiency of 28.971 ± 0.002 % to three figures is 29.0 %.
 
 ```python
 %%kilojoule
