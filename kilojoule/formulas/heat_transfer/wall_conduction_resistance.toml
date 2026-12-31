@@ -23,7 +23,7 @@ equation = "R_t = L/(k*A)"
 
 [[cases]]
 when = { geometry = "cylindrical wall" }
-equation = "R_t = log(r_2/r_1)/(2*pi*L*k)"
+equation = "R_t = ln(r_2/r_1)/(2*pi*L*k)"
 
 [[cases]]
 when = { geometry = "spherical wall" }

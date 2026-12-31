@@ -19,7 +19,7 @@ geometry = ["aligned parallel rectangles", "coaxial parallel disks", "perpendicu
 [[cases]]
 when = { geometry = "aligned parallel rectangles" }
 intermediates = { X_bar = "X/L", Y_bar = "Y/L" }
-equation = "F_ij = 2/(pi*X_bar*Y_bar)*(log(sqrt((1 + X_bar**2)*(1 + Y_bar**2)/(1 + X_bar**2 + Y_bar**2))) + X_bar*sqrt(1 + Y_bar**2)*arctan(X_bar/sqrt(1 + Y_bar**2)) + Y_bar*sqrt(1 + X_bar**2)*arctan(Y_bar/sqrt(1 + X_bar**2)) - X_bar*arctan(X_bar) - Y_bar*arctan(Y_bar))"
+equation = "F_ij = 2/(pi*X_bar*Y_bar)*(ln(sqrt((1 + X_bar**2)*(1 + Y_bar**2)/(1 + X_bar**2 + Y_bar**2))) + X_bar*sqrt(1 + Y_bar**2)*arctan(X_bar/sqrt(1 + Y_bar**2)) + Y_bar*sqrt(1 + X_bar**2)*arctan(Y_bar/sqrt(1 + X_bar**2)) - X_bar*arctan(X_bar) - Y_bar*arctan(Y_bar))"
 
 [[cases]]
 when = { geometry = "coaxial parallel disks" }
@@ -29,7 +29,7 @@ equation = "F_ij = (S - sqrt(S**2 - 4*(r_j/r_i)**2))/2"
 [[cases]]
 when = { geometry = "perpendicular rectangles" }
 intermediates = { H = "Z/X", W = "Y/X" }
-equation = "F_ij = (W*arctan(1/W) + H*arctan(1/H) - sqrt(H**2 + W**2)*arctan(1/sqrt(H**2 + W**2)) + log((1 + W**2)*(1 + H**2)/(1 + W**2 + H**2)*(W**2*(1 + W**2 + H**2)/((1 + W**2)*(W**2 + H**2)))**(W**2)*(H**2*(1 + H**2 + W**2)/((1 + H**2)*(H**2 + W**2)))**(H**2))/4)/(pi*W)"
+equation = "F_ij = (W*arctan(1/W) + H*arctan(1/H) - sqrt(H**2 + W**2)*arctan(1/sqrt(H**2 + W**2)) + ln((1 + W**2)*(1 + H**2)/(1 + W**2 + H**2)*(W**2*(1 + W**2 + H**2)/((1 + W**2)*(W**2 + H**2)))**(W**2)*(H**2*(1 + H**2 + W**2)/((1 + H**2)*(H**2 + W**2)))**(H**2))/4)/(pi*W)"
 
 [symbols]
 F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }

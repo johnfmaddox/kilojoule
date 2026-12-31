@@ -27,7 +27,7 @@ equation = "S = 2*pi*L/arccosh(2*z/D)"
 
 [[cases]]
 when = { system = "vertical cylinder" }
-equation = "S = 2*pi*L/log(4*L/D)"
+equation = "S = 2*pi*L/ln(4*L/D)"
 
 [[cases]]
 when = { system = "two cylinders" }
@@ -35,11 +35,11 @@ equation = "S = 2*pi*L/arccosh((4*w**2 - D_1**2 - D_2**2)/(2*D_1*D_2))"
 
 [[cases]]
 when = { system = "cylinder between planes" }
-equation = "S = 2*pi*L/log(8*z/(pi*D))"
+equation = "S = 2*pi*L/ln(8*z/(pi*D))"
 
 [[cases]]
 when = { system = "cylinder in a square" }
-equation = "S = 2*pi*L/log(1.08*w/D)"
+equation = "S = 2*pi*L/ln(1.08*w/D)"
 
 [[cases]]
 when = { system = "eccentric cylinder" }
@@ -59,15 +59,15 @@ equation = "S = 2*D"
 
 [[cases]]
 when = { system = "row of buried cylinders" }
-equation = "S = 2*pi*L/log(2*w/(pi*D)*sinh(2*pi*z/w))"
+equation = "S = 2*pi*L/ln(2*w/(pi*D)*sinh(2*pi*z/w))"
 
 [[cases]]
 when = { system = "square channel", condition = "W/w < 1.41" }
-equation = "S = 2*pi*L/(0.785*log(W/w))"
+equation = "S = 2*pi*L/(0.785*ln(W/w))"
 
 [[cases]]
 when = { system = "square channel", condition = "W/w >= 1.41" }
-equation = "S = 2*pi*L/(0.930*log(W/w) - 0.050)"
+equation = "S = 2*pi*L/(0.930*ln(W/w) - 0.050)"
 
 [[cases]]
 when = { system = "sphere near an insulated surface" }
@@ -87,20 +87,20 @@ equation = "S = 2*pi*D/(pi/2 + arctan(D/(4*z)))"
 
 [[cases]]
 when = { system = "cylinder off center between planes" }
-equation = "S = 2*pi*L/log(4*s/(pi*D)*sin(pi*z/s))"
+equation = "S = 2*pi*L/ln(4*s/(pi*D)*sin(pi*z/s))"
 
 [[cases]]
 when = { system = "cylinder in a triangle" }
-equation = "S = 2*pi*L/log(0.654*w/D)"
+equation = "S = 2*pi*L/ln(0.654*w/D)"
 
 [[cases]]
 when = { system = "cylinder in a hexagon" }
-equation = "S = 2*pi*L/log(1.038*w/D)"
+equation = "S = 2*pi*L/ln(1.038*w/D)"
 
 [[cases]]
 when = { system = "confocal ellipses" }
 intermediates = { b_2 = "sqrt(a_2**2 - a_1**2 + b_1**2)" }
-equation = "S = 2*pi*L/log((a_2 + b_2)/(a_1 + b_1))"
+equation = "S = 2*pi*L/ln((a_2 + b_2)/(a_1 + b_1))"
 
 [[cases]]
 when = { system = "prolate spheroid" }

@@ -24,7 +24,7 @@ equation = "A_f = 2*w*sqrt(L**2 + (t/2)**2)"
 
 [[cases]]
 when = { profile = "straight parabolic" }
-equation = "A_f = w*(C_1*L + L**2/t*log(t/L + C_1))"
+equation = "A_f = w*(C_1*L + L**2/t*ln(t/L + C_1))"
 intermediates = { C_1 = "sqrt(1 + (t/L)**2)" }
 
 [[cases]]
@@ -43,7 +43,7 @@ equation = "A_f = pi*D/2*sqrt(L**2 + (D/2)**2)"
 
 [[cases]]
 when = { profile = "pin parabolic" }
-equation = "A_f = pi*L**3/(8*D)*(C_3*C_4 - L/(2*D)*log(2*D*C_4/L + C_3))"
+equation = "A_f = pi*L**3/(8*D)*(C_3*C_4 - L/(2*D)*ln(2*D*C_4/L + C_3))"
 intermediates = { C_3 = "1 + 2*(D/L)**2", C_4 = "sqrt(1 + (D/L)**2)" }
 
 [symbols]

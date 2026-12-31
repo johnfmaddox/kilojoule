@@ -2,7 +2,7 @@ schema = 1
 name = "Petukhov friction factor"
 kind = "correlation"
 description = "Darcy friction factor for fully developed turbulent flow in a smooth circular tube"
-equation = "f = (0.790*log(Re_D) - 1.64)**(-2)"
+equation = "f = (0.790*ln(Re_D) - 1.64)**(-2)"
 output = "f"
 note = "Smooth tubes only; for a rough tube use the Moody friction factor (Colebrook)."
 assumptions = ["fully developed", "turbulent", "smooth tube"]

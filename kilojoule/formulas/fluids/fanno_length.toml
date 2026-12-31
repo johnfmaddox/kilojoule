@@ -3,7 +3,7 @@ name = "Fanno flow: length to choking"
 aliases = ["Fanno line", "adiabatic duct flow with friction", "frictional choking", "gas pipeline"]
 kind = "law"
 description = "Length of constant-area duct, as f L/D, in which friction takes an adiabatic ideal gas flow from a given Mach number to Mach 1"
-equation = "fL_D = (1 - Ma**2)/(gamma*Ma**2) + (gamma + 1)/(2*gamma)*log((gamma + 1)*Ma**2/(2 + (gamma - 1)*Ma**2))"
+equation = "fL_D = (1 - Ma**2)/(gamma*Ma**2) + (gamma + 1)/(2*gamma)*ln((gamma + 1)*Ma**2/(2 + (gamma - 1)*Ma**2))"
 output = "fL_D"
 note = "Friction drives both subsonic and supersonic flow toward Mach 1. The length between two Mach numbers is the difference of their values; a duct longer than the length to choking forces the flow at its inlet to change. f is the Darcy friction factor, averaged along the duct."
 assumptions = ["ideal gas with constant specific heats", "adiabatic flow in a duct of constant area"]

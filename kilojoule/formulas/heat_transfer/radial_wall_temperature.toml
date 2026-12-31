@@ -21,7 +21,7 @@ geometry = ["cylindrical wall", "spherical wall"]
 
 [[cases]]
 when = { geometry = "cylindrical wall" }
-equation = "T = (T_1 - T_2)*log(r/r_2)/log(r_1/r_2) + T_2"
+equation = "T = (T_1 - T_2)*ln(r/r_2)/ln(r_1/r_2) + T_2"
 
 [[cases]]
 when = { geometry = "spherical wall" }

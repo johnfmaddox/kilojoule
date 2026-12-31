@@ -5,7 +5,9 @@ textbooks.bergman7 and textbooks.bergman8 equation numbers, and the
 piecewise formulas whose cases should meet where they change."""
 
 import math
+import re
 import warnings
+from pathlib import Path
 
 import pytest
 
@@ -190,3 +192,12 @@ def test_jets_are_found_by_what_blows_them():
     names = {f.id for f in F.search("impinging").where(jet="array of round")}
     assert names == {"florschuetz_jet_array", "huber_viskanta_jet_array", "martin_round_nozzle_array",
                      "san_lai_jet_array"}
+
+
+def test_a_natural_logarithm_is_ln_in_the_librarys_formulas():
+    # "log" is the same function to the library, but it could be read as base 10
+    files = list(Path(F.__file__).parent.rglob("*.toml"))
+    assert len(files) > 400
+    assert [f.name for f in files if re.search(r"\blog\(", f.read_text(encoding="utf-8"))] == []
+    # and in one that's rearranged, which sympy writes
+    assert F.lumped_capacitance_temperature.solved_for("t").equation == "t = tau_t*ln((T_i - T_inf)/(T - T_inf))"

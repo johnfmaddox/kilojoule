@@ -3220,6 +3220,7 @@ def _python_text(expression):
     for name, entry in FUNCTIONS.items():
         if entry[1] is not None and entry[1] != name and name not in ("ln", "log10"):
             text = re.sub(rf"\b{entry[1]}\(", f"{name}(", text)
+    text = re.sub(r"\blog\(", "ln(", text)  # sympy's name for the natural logarithm
     for name, (form, _) in SPECIAL_FUNCTIONS.items():
         if callable(form):
             continue  # written out in functions the grammar has

@@ -3,7 +3,7 @@ name = "Heat pipe, boiling limit"
 aliases = ["boiling limitation", "heat flux limit of a heat pipe's evaporator"]
 kind = "model"
 description = "Largest heat rate a heat pipe's evaporator can take before vapor bubbles form in the wick and block the liquid's return"
-equation = "q_b = 4*pi*L_e*k_eff*T_v*sigma/(h_fg*rho_v*log(r_i/r_v))*(1/r_n - 1/r_eff)"
+equation = "q_b = 4*pi*L_e*k_eff*T_v*sigma/(h_fg*rho_v*ln(r_i/r_v))*(1/r_n - 1/r_eff)"
 output = "q_b"
 note = "A limit on the heat flux through the wick, where the others limit the flow along the pipe. A bubble of the nucleation radius r_n grows once the liquid at the wall is superheated enough, which the conduction of the heat through the wick sets. Thin wicks that conduct well raise it."
 instructions = "The nucleation radius depends on the surface and on gas left in the pipe, and is uncertain: 0.25 to 25 micrometers, with 0.25 micrometers a common, conservative choice for a clean heat pipe."

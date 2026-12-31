@@ -23,7 +23,7 @@ surface = ["isothermal", "isoflux"]
 
 [intermediates]
 c = "0.9922*log10(Re_tr) - 3.013"
-C_f = "0.455/log(0.06*Re_x)**2"
+C_f = "0.455/ln(0.06*Re_x)**2"
 Nu_lam = "C*Re_x**(1/2)*Pr**(1/3)"
 Nu_trans = "C*Re_tr**(1/2)*Pr**(1/3)*(Re_x/Re_tr)**c"
 Nu_turb = "Re_x*Pr*(C_f/2)/(1 + 12.7*(Pr**(2/3) - 1)*(C_f/2)**(1/2))"

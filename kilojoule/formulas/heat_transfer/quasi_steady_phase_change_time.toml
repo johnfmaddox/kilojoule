@@ -35,7 +35,7 @@ equation = "t = rho*h_sf/Delta_T*(D**2/(24*k) + D/(6*h))"
 
 [[cases]]
 when = { geometry = "layer on a tube" }
-equation = "t = rho*h_sf/Delta_T*((r**2/2*log(r/r_o) - (r**2 - r_o**2)/4)/k + (r**2 - r_o**2)/(2*r_o*h))"
+equation = "t = rho*h_sf/Delta_T*((r**2/2*ln(r/r_o) - (r**2 - r_o**2)/4)/k + (r**2 - r_o**2)/(2*r_o*h))"
 
 [symbols]
 t = { quantity = "time to freeze or melt the layer", units = "s", positive = true }

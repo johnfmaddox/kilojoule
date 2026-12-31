@@ -21,15 +21,15 @@ fin = ["annular", "rectangular, tubes in line", "hexagonal, tubes staggered"]
 
 [[cases]]
 when = { fin = "annular" }
-intermediates = { R_r = "r_2/r", phi = "(R_r - 1)*(1 + 0.35*log(R_r))" }
+intermediates = { R_r = "r_2/r", phi = "(R_r - 1)*(1 + 0.35*ln(R_r))" }
 
 [[cases]]
 when = { fin = "rectangular, tubes in line" }
-intermediates = { R_r = "1.28*M/r*sqrt(L/M - 0.2)", phi = "(R_r - 1)*(1 + 0.35*log(R_r))" }
+intermediates = { R_r = "1.28*M/r*sqrt(L/M - 0.2)", phi = "(R_r - 1)*(1 + 0.35*ln(R_r))" }
 
 [[cases]]
 when = { fin = "hexagonal, tubes staggered" }
-intermediates = { R_r = "1.27*M/r*sqrt(L/M - 0.3)", phi = "(R_r - 1)*(1 + 0.35*log(R_r))" }
+intermediates = { R_r = "1.27*M/r*sqrt(L/M - 0.3)", phi = "(R_r - 1)*(1 + 0.35*ln(R_r))" }
 
 [symbols]
 eta_f = { quantity = "fin efficiency", latex = '\eta_f', positive = true }

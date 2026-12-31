@@ -23,7 +23,7 @@ intermediates = { f_0 = "16/Re", f_1 = "149/Re + 0.9625" }
 
 [[cases]]
 when = "Re >= 2000"
-intermediates = { f_0 = "(1.56*log(Re) - 3.0)**(-2)", f_1 = "9.75/Re**0.289" }
+intermediates = { f_0 = "(1.56*ln(Re) - 3.0)**(-2)", f_1 = "9.75/Re**0.289" }
 
 [symbols]
 f = { quantity = "Darcy friction factor", positive = true }
