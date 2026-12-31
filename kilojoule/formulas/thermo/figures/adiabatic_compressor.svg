@@ -262,7 +262,7 @@ z
     </g>
    </g>
    <g>
-    <!-- $\dot{W}_{in}$ -->
+    <!-- $\dot{W}_{\mathrm{in}}$ -->
     <g style="fill: #1a1a1a" transform="translate(153 134.4855) scale(0.085 -0.085)">
      <defs>
       <path id="kj-adiabatic_compressor-7" d="M 538 3928 
@@ -330,71 +330,80 @@ L 1216 -141
 Q 1141 -141 1141 -72 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-adiabatic_compressor-9" d="M 494 109 
-Q 494 147 500 166 
-L 978 2075 
-Q 1025 2253 1025 2388 
-Q 1025 2663 838 2663 
-Q 638 2663 541 2423 
-Q 444 2184 353 1819 
-Q 353 1800 334 1789 
-Q 316 1778 300 1778 
-L 225 1778 
-Q 203 1778 187 1801 
-Q 172 1825 172 1844 
-Q 241 2122 305 2315 
-Q 369 2509 505 2668 
-Q 641 2828 844 2828 
-Q 1084 2828 1268 2676 
-Q 1453 2525 1453 2291 
-Q 1644 2541 1900 2684 
-Q 2156 2828 2444 2828 
-Q 2672 2828 2837 2750 
-Q 3003 2672 3095 2514 
-Q 3188 2356 3188 2138 
-Q 3188 1875 3070 1503 
-Q 2953 1131 2778 672 
-Q 2688 463 2688 288 
-Q 2688 97 2834 97 
-Q 3084 97 3251 365 
-Q 3419 634 3488 941 
-Q 3500 978 3541 978 
-L 3616 978 
-Q 3641 978 3658 962 
-Q 3675 947 3675 922 
-Q 3675 916 3669 903 
-Q 3581 541 3364 234 
-Q 3147 -72 2822 -72 
-Q 2597 -72 2437 83 
-Q 2278 238 2278 459 
-Q 2278 578 2328 709 
-Q 2409 919 2514 1209 
-Q 2619 1500 2686 1765 
-Q 2753 2031 2753 2234 
-Q 2753 2413 2679 2538 
-Q 2606 2663 2431 2663 
-Q 2197 2663 2000 2559 
-Q 1803 2456 1656 2286 
-Q 1509 2116 1388 1881 
-L 953 141 
-Q 931 53 854 -9 
-Q 778 -72 684 -72 
-Q 606 -72 550 -22 
-Q 494 28 494 109 
+      <path id="kj-adiabatic_compressor-9" d="M 197 0 
+L 197 225 
+Q 416 225 556 259 
+Q 697 294 697 428 
+L 697 2175 
+Q 697 2422 601 2478 
+Q 506 2534 225 2534 
+L 225 2759 
+L 1147 2828 
+L 1147 428 
+Q 1147 294 1269 259 
+Q 1391 225 1594 225 
+L 1594 0 
+L 197 0 
+z
+M 469 3928 
+Q 469 4069 575 4175 
+Q 681 4281 819 4281 
+Q 909 4281 993 4234 
+Q 1078 4188 1125 4103 
+Q 1172 4019 1172 3928 
+Q 1172 3791 1065 3684 
+Q 959 3578 819 3578 
+Q 681 3578 575 3684 
+Q 469 3791 469 3928 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_compressor-10" d="M 191 0 
+L 191 225 
+Q 409 225 550 259 
+Q 691 294 691 428 
+L 691 2175 
+Q 691 2347 639 2423 
+Q 588 2500 491 2517 
+Q 394 2534 191 2534 
+L 191 2759 
+L 1119 2828 
+L 1119 2203 
+Q 1247 2478 1498 2653 
+Q 1750 2828 2047 2828 
+Q 2491 2828 2714 2615 
+Q 2938 2403 2938 1966 
+L 2938 428 
+Q 2938 294 3078 259 
+Q 3219 225 3438 225 
+L 3438 0 
+L 1972 0 
+L 1972 225 
+Q 2191 225 2331 259 
+Q 2472 294 2472 428 
+L 2472 1947 
+Q 2472 2259 2381 2461 
+Q 2291 2663 2009 2663 
+Q 1638 2663 1398 2366 
+Q 1159 2069 1159 1691 
+L 1159 428 
+Q 1159 294 1300 259 
+Q 1441 225 1656 225 
+L 1656 0 
+L 191 0 
 z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#kj-adiabatic_compressor-7" transform="translate(45.189941 25.109375)"/>
      <use xlink:href="#kj-adiabatic_compressor-8" transform="translate(0 0.203125)"/>
-     <use xlink:href="#kj-adiabatic_compressor-3" transform="translate(98.389056 -14.796837) scale(0.7)"/>
-     <use xlink:href="#kj-adiabatic_compressor-9" transform="translate(122.485736 -14.796837) scale(0.7)"/>
+     <use xlink:href="#kj-adiabatic_compressor-9" transform="translate(98.389056 -14.796837) scale(0.7)"/>
+     <use xlink:href="#kj-adiabatic_compressor-10" transform="translate(117.768939 -14.796837) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- no heat transfer -->
     <g style="fill: #5f5f5f" transform="translate(114.317734 13.401) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-adiabatic_compressor-10" d="M 3424 0 
+      <path id="kj-adiabatic_compressor-11" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -422,7 +431,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-adiabatic_compressor-11" d="M 3014 1370 
+      <path id="kj-adiabatic_compressor-12" d="M 3014 1370 
 C 3014 2189 2374 2867 1600 2867 
 C 800 2867 179 2170 179 1370 
 C 179 544 845 -70 1594 -70 
@@ -439,8 +448,8 @@ C 1875 2726 2150 2586 2317 2310
 C 2483 2035 2483 1664 2483 1421 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-adiabatic_compressor-12" transform="scale(0.015625)"/>
-      <path id="kj-adiabatic_compressor-13" d="M 3424 0 
+      <path id="kj-adiabatic_compressor-13" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_compressor-14" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -469,7 +478,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-adiabatic_compressor-14" d="M 2656 762 
+      <path id="kj-adiabatic_compressor-15" d="M 2656 762 
 C 2656 826 2605 838 2573 838 
 C 2515 838 2502 800 2490 749 
 C 2266 90 1690 90 1626 90 
@@ -488,7 +497,7 @@ C 755 2566 1293 2726 1510 2726
 C 2170 2726 2234 1862 2234 1613 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-adiabatic_compressor-15" d="M 3091 570 
+      <path id="kj-adiabatic_compressor-16" d="M 3091 570 
 L 3091 928 
 L 2931 928 
 L 2931 570 
@@ -518,7 +527,7 @@ C 698 966 966 1498 2022 1536
 L 2022 896 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-adiabatic_compressor-16" d="M 2125 794 
+      <path id="kj-adiabatic_compressor-17" d="M 2125 794 
 L 2125 1158 
 L 1965 1158 
 L 1965 806 
@@ -538,7 +547,7 @@ C 666 6 1261 -70 1491 -70
 C 1946 -70 2125 384 2125 794 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-adiabatic_compressor-17" d="M 2330 2438 
+      <path id="kj-adiabatic_compressor-18" d="M 2330 2438 
 C 2330 2643 2131 2829 1856 2829 
 C 1389 2829 1158 2400 1069 2125 
 L 1069 2829 
@@ -561,7 +570,7 @@ C 1779 2253 1914 2157 2054 2157
 C 2170 2157 2330 2234 2330 2438 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-adiabatic_compressor-18" d="M 2304 819 
+      <path id="kj-adiabatic_compressor-19" d="M 2304 819 
 C 2304 1158 2112 1350 2035 1427 
 C 1824 1632 1574 1683 1306 1734 
 C 947 1805 518 1888 518 2259 
@@ -590,7 +599,7 @@ C 851 -64 1139 -70 1274 -70
 C 2010 -70 2304 358 2304 819 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-adiabatic_compressor-19" d="M 2285 4064 
+      <path id="kj-adiabatic_compressor-20" d="M 2285 4064 
 C 2285 4301 2048 4512 1709 4512 
 C 1261 4512 717 4173 717 3494 
 L 717 2758 
@@ -618,29 +627,29 @@ C 2189 3782 2285 3910 2285 4064
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-adiabatic_compressor-10"/>
-     <use xlink:href="#kj-adiabatic_compressor-11" transform="translate(55.59375 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-12" transform="translate(105.59375 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-13" transform="translate(138.890625 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-14" transform="translate(194.484375 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-15" transform="translate(238.890625 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-16" transform="translate(288.890625 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-12" transform="translate(327.796875 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-16" transform="translate(361.09375 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-17" transform="translate(400 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-15" transform="translate(439.203125 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-10" transform="translate(489.203125 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-18" transform="translate(544.796875 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-19" transform="translate(584.203125 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-14" transform="translate(614.796875 0)"/>
-     <use xlink:href="#kj-adiabatic_compressor-17" transform="translate(659.203125 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-11"/>
+     <use xlink:href="#kj-adiabatic_compressor-12" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-13" transform="translate(105.59375 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-14" transform="translate(138.890625 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-15" transform="translate(194.484375 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-16" transform="translate(238.890625 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-17" transform="translate(288.890625 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-13" transform="translate(327.796875 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-17" transform="translate(361.09375 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-18" transform="translate(400 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-16" transform="translate(439.203125 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-11" transform="translate(489.203125 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-19" transform="translate(544.796875 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-20" transform="translate(584.203125 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-15" transform="translate(614.796875 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-18" transform="translate(659.203125 0)"/>
     </g>
    </g>
    <g>
     <!-- $p_e &gt; p_i$ -->
     <g style="fill: #1a1a1a" transform="translate(131.8025 70.9755) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-adiabatic_compressor-20" d="M 531 -128 
+      <path id="kj-adiabatic_compressor-21" d="M 531 -128 
 Q 531 -47 616 -6 
 L 4013 1600 
 L 594 3219 
@@ -660,36 +669,40 @@ z
      </defs>
      <use xlink:href="#kj-adiabatic_compressor-5"/>
      <use xlink:href="#kj-adiabatic_compressor-6" transform="translate(50.292969 -14.999962) scale(0.7)"/>
-     <use xlink:href="#kj-adiabatic_compressor-20" transform="translate(108.552504 0)"/>
+     <use xlink:href="#kj-adiabatic_compressor-21" transform="translate(108.552504 0)"/>
      <use xlink:href="#kj-adiabatic_compressor-5" transform="translate(206.238108 0)"/>
      <use xlink:href="#kj-adiabatic_compressor-3" transform="translate(256.531077 -14.999962) scale(0.7)"/>
     </g>
    </g>
    <g>
     <path d="M 32.4 68.4 
-Q 64.8 68.4 96.192218 68.4 
-" clip-path="url(#kj-adiabatic_compressor-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 86.112218 62.64 
-L 96.192218 68.4 
-L 86.112218 74.16 
-" clip-path="url(#kj-adiabatic_compressor-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 60.744067 68.4 89.088135 68.4 
+" clip-path="url(#kj-adiabatic_compressor-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 97.2 68.4 
+L 87.12 64.62 
+L 90.396 68.4 
+L 87.12 72.18 
+z
+" clip-path="url(#kj-adiabatic_compressor-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 190.8 68.4 
-Q 223.2 68.4 254.592218 68.4 
-" clip-path="url(#kj-adiabatic_compressor-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 244.512218 62.64 
-L 254.592218 68.4 
-L 244.512218 74.16 
-" clip-path="url(#kj-adiabatic_compressor-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 219.144067 68.4 247.488135 68.4 
+" clip-path="url(#kj-adiabatic_compressor-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 255.6 68.4 
+L 245.52 64.62 
+L 248.796 68.4 
+L 245.52 72.18 
+z
+" clip-path="url(#kj-adiabatic_compressor-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 144 145.8 
-Q 144 124.2 144 103.883236 
+Q 144 124.2 144 103.891214 
 " clip-path="url(#kj-adiabatic_compressor-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 140.04 113.243236 
-L 144 103.883236 
-L 147.96 113.243236 
+    <path d="M 140.0688 113.251214 
+L 144 103.891214 
+L 147.9312 113.251214 
 z
 " clip-path="url(#kj-adiabatic_compressor-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

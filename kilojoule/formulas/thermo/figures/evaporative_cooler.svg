@@ -1135,39 +1135,45 @@ z
    </g>
    <g>
     <path d="M 64.8 169.2 
-Q 95.4 169.2 124.992218 169.2 
-" clip-path="url(#kj-evaporative_cooler-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 114.912218 163.44 
-L 124.992218 169.2 
-L 114.912218 174.96 
-" clip-path="url(#kj-evaporative_cooler-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 91.341541 169.2 117.883081 169.2 
+" clip-path="url(#kj-evaporative_cooler-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 126 169.2 
+L 115.92 165.42 
+L 119.196 169.2 
+L 115.92 172.98 
+z
+" clip-path="url(#kj-evaporative_cooler-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 169.2 41.4 
-Q 169.2 27 169.2 13.607782 
-" clip-path="url(#kj-evaporative_cooler-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 163.44 23.687782 
-L 169.2 13.607782 
-L 174.96 23.687782 
-" clip-path="url(#kj-evaporative_cooler-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 169.2 31.058789 169.2 20.717578 
+" clip-path="url(#kj-evaporative_cooler-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 169.2 12.6 
+L 165.42 22.68 
+L 169.2 19.404 
+L 172.98 22.68 
+z
+" clip-path="url(#kj-evaporative_cooler-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 61.2 86.4 
-Q 75.6 86.4 88.716764 86.4 
+Q 71.833008 86.4 82.466016 86.4 
 " clip-path="url(#kj-evaporative_cooler-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 79.356764 82.44 
-L 88.716764 86.4 
-L 79.356764 90.36 
+    <path d="M 90 86.4 
+L 80.64 82.89 
+L 83.682 86.4 
+L 80.64 89.91 
 z
 " clip-path="url(#kj-evaporative_cooler-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 90 140.4 
-Q 75.6 140.4 62.483236 140.4 
+Q 79.366992 140.4 68.733984 140.4 
 " clip-path="url(#kj-evaporative_cooler-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 71.843236 144.36 
-L 62.483236 140.4 
-L 71.843236 136.44 
+    <path d="M 61.2 140.4 
+L 70.56 143.91 
+L 67.518 140.4 
+L 70.56 136.89 
 z
 " clip-path="url(#kj-evaporative_cooler-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>

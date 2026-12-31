@@ -547,21 +547,25 @@ L 156.6 19.8
    </g>
    <g>
     <path d="M 32.4 61.2 
-Q 50.4 61.2 67.392218 61.2 
-" clip-path="url(#kj-throttling_valve-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 55.44 
-L 67.392218 61.2 
-L 57.312218 66.96 
-" clip-path="url(#kj-throttling_valve-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 46.34165 61.2 60.283301 61.2 
+" clip-path="url(#kj-throttling_valve-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 61.2 
+L 58.32 57.42 
+L 61.596 61.2 
+L 58.32 64.98 
+z
+" clip-path="url(#kj-throttling_valve-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 216 61.2 
-Q 234 61.2 250.992218 61.2 
-" clip-path="url(#kj-throttling_valve-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 240.912218 55.44 
-L 250.992218 61.2 
-L 240.912218 66.96 
-" clip-path="url(#kj-throttling_valve-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 229.94165 61.2 243.883301 61.2 
+" clip-path="url(#kj-throttling_valve-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 252 61.2 
+L 241.92 57.42 
+L 245.196 61.2 
+L 241.92 64.98 
+z
+" clip-path="url(#kj-throttling_valve-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
   </g>
  </g>

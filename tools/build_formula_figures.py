@@ -3577,7 +3577,7 @@ def tube_passes(ax):
     sym(ax, (5.9, centers[0] - 0.38), "V", size="small")
     dim(ax, (x0, y0), (x1, y0), -0.45, "L")
     dim(ax, (7.2, centers[1] - d/2), (7.2, centers[1] + d/2), 0)
-    sym(ax, (7.2, centers[1] - d/2 - 0.3), "D", size="small")
+    sym(ax, (7.5, centers[1]), "D", ha="left", size="small")
     note(ax, ((x0 + x1)/2, middle), "$N_t$ tubes in $N_p$ passes")
     note(ax, (x1 + w + 0.15, middle + 0.25), "in, out and", ha="left")
     note(ax, (x1 + w + 0.15, middle - 0.2), "around: $K_p$", ha="left")

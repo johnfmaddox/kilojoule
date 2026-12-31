@@ -488,8 +488,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $R''_{f,o}$ -->
-    <g style="fill: #1a1a1a" transform="translate(313.2 41.7675) scale(0.085 -0.085)">
+    <!-- $R_{f,o}''$ -->
+    <g style="fill: #1a1a1a" transform="translate(313.2 41.0025) scale(0.085 -0.085)">
      <defs>
       <path id="kj-fouled_tube-15" d="M 313 0 
 Q 250 0 250 84 
@@ -629,14 +629,14 @@ z
      <use xlink:href="#kj-fouled_tube-15" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-fouled_tube-16" transform="translate(92.205338 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-fouled_tube-16" transform="translate(111.448502 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-fouled_tube-14" transform="translate(140.416373 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-fouled_tube-17" transform="translate(174.63024 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-fouled_tube-18" transform="translate(208.010163 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-fouled_tube-14" transform="translate(75.878906 -32.495312) scale(0.7)"/>
+     <use xlink:href="#kj-fouled_tube-17" transform="translate(110.092773 -32.495312) scale(0.7)"/>
+     <use xlink:href="#kj-fouled_tube-18" transform="translate(143.472696 -32.495312) scale(0.7)"/>
     </g>
    </g>
    <g>
-    <!-- $R''_{f,i}$ -->
-    <g style="fill: #1a1a1a" transform="translate(313.2 113.7675) scale(0.085 -0.085)">
+    <!-- $R_{f,i}''$ -->
+    <g style="fill: #1a1a1a" transform="translate(313.2 113.0025) scale(0.085 -0.085)">
      <defs>
       <path id="kj-fouled_tube-19" d="M 500 459 
 Q 500 578 550 709 
@@ -684,9 +684,9 @@ z
      <use xlink:href="#kj-fouled_tube-15" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-fouled_tube-16" transform="translate(92.205338 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-fouled_tube-16" transform="translate(111.448502 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-fouled_tube-14" transform="translate(140.416373 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-fouled_tube-17" transform="translate(174.63024 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-fouled_tube-19" transform="translate(208.010163 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-fouled_tube-14" transform="translate(75.878906 -32.495312) scale(0.7)"/>
+     <use xlink:href="#kj-fouled_tube-17" transform="translate(110.092773 -32.495312) scale(0.7)"/>
+     <use xlink:href="#kj-fouled_tube-19" transform="translate(143.472696 -32.495312) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -701,11 +701,11 @@ L 309.6 111.6
    </g>
    <g>
     <path d="M 138.6 75.6 
-Q 156.6 75.6 173.830058 75.6 
+Q 156.6 75.6 173.825272 75.6 
 " clip-path="url(#kj-fouled_tube-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 164.470058 71.64 
-L 173.830058 75.6 
-L 164.470058 79.56 
+    <path d="M 164.465272 71.6688 
+L 173.825272 75.6 
+L 164.465272 79.5312 
 z
 " clip-path="url(#kj-fouled_tube-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

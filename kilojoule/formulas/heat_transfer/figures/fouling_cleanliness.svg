@@ -203,8 +203,8 @@ L 292 8.4255
      </g>
     </g>
     <g>
-     <!-- $U_c R''_f$ -->
-     <g style="fill: #1a1a1a" transform="translate(145.0375 193.405) scale(0.085 -0.085)">
+     <!-- $U_c R_f''$ -->
+     <g style="fill: #1a1a1a" transform="translate(146.9075 193.405) scale(0.085 -0.085)">
       <defs>
        <path id="kj-fouling_cleanliness-7" d="M 941 891 
 Q 941 656 1033 472 
@@ -428,7 +428,7 @@ z
       <use xlink:href="#kj-fouling_cleanliness-9" transform="translate(104.18233 0.576391)"/>
       <use xlink:href="#kj-fouling_cleanliness-10" transform="translate(196.387668 41.865625) scale(0.7)"/>
       <use xlink:href="#kj-fouling_cleanliness-10" transform="translate(215.630832 41.865625) scale(0.7)"/>
-      <use xlink:href="#kj-fouling_cleanliness-11" transform="translate(244.598702 -14.423571) scale(0.7)"/>
+      <use xlink:href="#kj-fouling_cleanliness-11" transform="translate(180.061236 -32.495312) scale(0.7)"/>
      </g>
     </g>
    </g>

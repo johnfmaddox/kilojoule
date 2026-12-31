@@ -589,41 +589,45 @@ z
    </g>
    <g>
     <path d="M 54 82.8 
-Q 80.1 82.8 104.916764 82.8 
+Q 76.332513 82.8 98.665027 82.8 
 " clip-path="url(#kj-two_fluid_exchanger-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 95.556764 78.84 
-L 104.916764 82.8 
-L 95.556764 86.76 
+    <path d="M 106.2 82.8 
+L 96.84 79.29 
+L 99.882 82.8 
+L 96.84 86.31 
 z
 " clip-path="url(#kj-two_fluid_exchanger-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 217.8 82.8 
-Q 243.9 82.8 268.716764 82.8 
+Q 240.132513 82.8 262.465027 82.8 
 " clip-path="url(#kj-two_fluid_exchanger-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 259.356764 78.84 
-L 268.716764 82.8 
-L 259.356764 86.76 
+    <path d="M 270 82.8 
+L 260.64 79.29 
+L 263.682 82.8 
+L 260.64 86.31 
 z
 " clip-path="url(#kj-two_fluid_exchanger-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 162 154.8 
-Q 162 135.9 162 118.283236 
+Q 162 139.667542 162 124.535083 
 " clip-path="url(#kj-two_fluid_exchanger-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 158.04 127.643236 
-L 162 118.283236 
-L 165.96 127.643236 
+    <path d="M 162 117 
+L 158.49 126.36 
+L 162 123.318 
+L 165.51 126.36 
 z
 " clip-path="url(#kj-two_fluid_exchanger-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 162 48.6 
-Q 162 29.7 162 12.083236 
+Q 162 33.467542 162 18.335083 
 " clip-path="url(#kj-two_fluid_exchanger-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 158.04 21.443236 
-L 162 12.083236 
-L 165.96 21.443236 
+    <path d="M 162 10.8 
+L 158.49 20.16 
+L 162 17.118 
+L 165.51 20.16 
 z
 " clip-path="url(#kj-two_fluid_exchanger-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>

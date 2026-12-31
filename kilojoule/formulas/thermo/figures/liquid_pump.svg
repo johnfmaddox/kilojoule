@@ -275,7 +275,7 @@ z
     </g>
    </g>
    <g>
-    <!-- $\dot{W}_{in}$ -->
+    <!-- $\dot{W}_{\mathrm{in}}$ -->
     <g style="fill: #1a1a1a" transform="translate(138.6 141.6855) scale(0.085 -0.085)">
      <defs>
       <path id="kj-liquid_pump-7" d="M 538 3928 
@@ -343,71 +343,80 @@ L 1216 -141
 Q 1141 -141 1141 -72 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-9" d="M 494 109 
-Q 494 147 500 166 
-L 978 2075 
-Q 1025 2253 1025 2388 
-Q 1025 2663 838 2663 
-Q 638 2663 541 2423 
-Q 444 2184 353 1819 
-Q 353 1800 334 1789 
-Q 316 1778 300 1778 
-L 225 1778 
-Q 203 1778 187 1801 
-Q 172 1825 172 1844 
-Q 241 2122 305 2315 
-Q 369 2509 505 2668 
-Q 641 2828 844 2828 
-Q 1084 2828 1268 2676 
-Q 1453 2525 1453 2291 
-Q 1644 2541 1900 2684 
-Q 2156 2828 2444 2828 
-Q 2672 2828 2837 2750 
-Q 3003 2672 3095 2514 
-Q 3188 2356 3188 2138 
-Q 3188 1875 3070 1503 
-Q 2953 1131 2778 672 
-Q 2688 463 2688 288 
-Q 2688 97 2834 97 
-Q 3084 97 3251 365 
-Q 3419 634 3488 941 
-Q 3500 978 3541 978 
-L 3616 978 
-Q 3641 978 3658 962 
-Q 3675 947 3675 922 
-Q 3675 916 3669 903 
-Q 3581 541 3364 234 
-Q 3147 -72 2822 -72 
-Q 2597 -72 2437 83 
-Q 2278 238 2278 459 
-Q 2278 578 2328 709 
-Q 2409 919 2514 1209 
-Q 2619 1500 2686 1765 
-Q 2753 2031 2753 2234 
-Q 2753 2413 2679 2538 
-Q 2606 2663 2431 2663 
-Q 2197 2663 2000 2559 
-Q 1803 2456 1656 2286 
-Q 1509 2116 1388 1881 
-L 953 141 
-Q 931 53 854 -9 
-Q 778 -72 684 -72 
-Q 606 -72 550 -22 
-Q 494 28 494 109 
+      <path id="kj-liquid_pump-9" d="M 197 0 
+L 197 225 
+Q 416 225 556 259 
+Q 697 294 697 428 
+L 697 2175 
+Q 697 2422 601 2478 
+Q 506 2534 225 2534 
+L 225 2759 
+L 1147 2828 
+L 1147 428 
+Q 1147 294 1269 259 
+Q 1391 225 1594 225 
+L 1594 0 
+L 197 0 
+z
+M 469 3928 
+Q 469 4069 575 4175 
+Q 681 4281 819 4281 
+Q 909 4281 993 4234 
+Q 1078 4188 1125 4103 
+Q 1172 4019 1172 3928 
+Q 1172 3791 1065 3684 
+Q 959 3578 819 3578 
+Q 681 3578 575 3684 
+Q 469 3791 469 3928 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-liquid_pump-10" d="M 191 0 
+L 191 225 
+Q 409 225 550 259 
+Q 691 294 691 428 
+L 691 2175 
+Q 691 2347 639 2423 
+Q 588 2500 491 2517 
+Q 394 2534 191 2534 
+L 191 2759 
+L 1119 2828 
+L 1119 2203 
+Q 1247 2478 1498 2653 
+Q 1750 2828 2047 2828 
+Q 2491 2828 2714 2615 
+Q 2938 2403 2938 1966 
+L 2938 428 
+Q 2938 294 3078 259 
+Q 3219 225 3438 225 
+L 3438 0 
+L 1972 0 
+L 1972 225 
+Q 2191 225 2331 259 
+Q 2472 294 2472 428 
+L 2472 1947 
+Q 2472 2259 2381 2461 
+Q 2291 2663 2009 2663 
+Q 1638 2663 1398 2366 
+Q 1159 2069 1159 1691 
+L 1159 428 
+Q 1159 294 1300 259 
+Q 1441 225 1656 225 
+L 1656 0 
+L 191 0 
 z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#kj-liquid_pump-7" transform="translate(45.189941 25.109375)"/>
      <use xlink:href="#kj-liquid_pump-8" transform="translate(0 0.203125)"/>
-     <use xlink:href="#kj-liquid_pump-3" transform="translate(98.389056 -14.796837) scale(0.7)"/>
-     <use xlink:href="#kj-liquid_pump-9" transform="translate(122.485736 -14.796837) scale(0.7)"/>
+     <use xlink:href="#kj-liquid_pump-9" transform="translate(98.389056 -14.796837) scale(0.7)"/>
+     <use xlink:href="#kj-liquid_pump-10" transform="translate(117.768939 -14.796837) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- $p_e &gt; p_i$ -->
     <g style="fill: #1a1a1a" transform="translate(117.4025 85.3755) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-liquid_pump-10" d="M 531 -128 
+      <path id="kj-liquid_pump-11" d="M 531 -128 
 Q 531 -47 616 -6 
 L 4013 1600 
 L 594 3219 
@@ -427,7 +436,7 @@ z
      </defs>
      <use xlink:href="#kj-liquid_pump-5"/>
      <use xlink:href="#kj-liquid_pump-6" transform="translate(50.292969 -14.999962) scale(0.7)"/>
-     <use xlink:href="#kj-liquid_pump-10" transform="translate(108.552504 0)"/>
+     <use xlink:href="#kj-liquid_pump-11" transform="translate(108.552504 0)"/>
      <use xlink:href="#kj-liquid_pump-5" transform="translate(206.238108 0)"/>
      <use xlink:href="#kj-liquid_pump-3" transform="translate(256.531077 -14.999962) scale(0.7)"/>
     </g>
@@ -436,7 +445,7 @@ z
     <!-- a liquid: its volume hardly changes -->
     <g style="fill: #5f5f5f" transform="translate(75.525742 33.150266) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-liquid_pump-11" d="M 3091 570 
+      <path id="kj-liquid_pump-12" d="M 3091 570 
 L 3091 928 
 L 2931 928 
 L 2931 570 
@@ -466,8 +475,8 @@ C 698 966 966 1498 2022 1536
 L 2022 896 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-12" transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-13" d="M 1632 0 
+      <path id="kj-liquid_pump-13" transform="scale(0.015625)"/>
+      <path id="kj-liquid_pump-14" d="M 1632 0 
 L 1632 198 
 C 1203 198 1133 198 1133 486 
 L 1133 4442 
@@ -481,7 +490,7 @@ L 922 19
 L 1632 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-14" d="M 1581 0 
+      <path id="kj-liquid_pump-15" d="M 1581 0 
 L 1581 198 
 C 1158 198 1133 230 1133 480 
 L 1133 2829 
@@ -501,7 +510,7 @@ C 544 3693 691 3526 883 3526
 C 1101 3526 1229 3706 1229 3866 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-15" d="M 3373 -1242 
+      <path id="kj-liquid_pump-16" d="M 3373 -1242 
 L 3373 -1043 
 C 2944 -1043 2874 -1043 2874 -755 
 L 2874 2829 
@@ -526,7 +535,7 @@ C 2182 2669 2451 2112 2451 1773
 L 2451 870 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-16" d="M 3424 0 
+      <path id="kj-liquid_pump-17" d="M 3424 0 
 L 3424 198 
 C 2976 198 2925 243 2925 557 
 L 2925 2829 
@@ -547,7 +556,7 @@ L 2502 -70
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-17" d="M 3373 0 
+      <path id="kj-liquid_pump-18" d="M 3373 0 
 L 3373 198 
 C 2925 198 2874 243 2874 557 
 L 2874 4442 
@@ -574,7 +583,7 @@ C 2432 2195 2432 2182 2432 2067
 L 2432 755 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-18" d="M 1229 2419 
+      <path id="kj-liquid_pump-19" d="M 1229 2419 
 C 1229 2605 1075 2758 890 2758 
 C 704 2758 550 2605 550 2419 
 C 550 2234 704 2080 890 2080 
@@ -587,7 +596,7 @@ C 550 154 704 0 890 0
 C 1075 0 1229 154 1229 339 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-19" d="M 2125 794 
+      <path id="kj-liquid_pump-20" d="M 2125 794 
 L 2125 1158 
 L 1965 1158 
 L 1965 806 
@@ -607,7 +616,7 @@ C 666 6 1261 -70 1491 -70
 C 1946 -70 2125 384 2125 794 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-20" d="M 2304 819 
+      <path id="kj-liquid_pump-21" d="M 2304 819 
 C 2304 1158 2112 1350 2035 1427 
 C 1824 1632 1574 1683 1306 1734 
 C 947 1805 518 1888 518 2259 
@@ -636,7 +645,7 @@ C 851 -64 1139 -70 1274 -70
 C 2010 -70 2304 358 2304 819 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-21" d="M 3251 2560 
+      <path id="kj-liquid_pump-22" d="M 3251 2560 
 L 3251 2758 
 C 3104 2746 2918 2739 2771 2739 
 L 2214 2758 
@@ -659,7 +668,7 @@ L 2662 2131
 C 2720 2278 2829 2554 3251 2560 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-22" d="M 3014 1370 
+      <path id="kj-liquid_pump-23" d="M 3014 1370 
 C 3014 2189 2374 2867 1600 2867 
 C 800 2867 179 2170 179 1370 
 C 179 544 845 -70 1594 -70 
@@ -676,7 +685,7 @@ C 1875 2726 2150 2586 2317 2310
 C 2483 2035 2483 1664 2483 1421 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-23" d="M 5203 0 
+      <path id="kj-liquid_pump-24" d="M 5203 0 
 L 5203 198 
 C 4870 198 4710 198 4704 390 
 L 4704 1613 
@@ -716,7 +725,7 @@ L 4486 19
 L 5203 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-24" d="M 2656 762 
+      <path id="kj-liquid_pump-25" d="M 2656 762 
 C 2656 826 2605 838 2573 838 
 C 2515 838 2502 800 2490 749 
 C 2266 90 1690 90 1626 90 
@@ -735,7 +744,7 @@ C 755 2566 1293 2726 1510 2726
 C 2170 2726 2234 1862 2234 1613 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-25" d="M 3424 0 
+      <path id="kj-liquid_pump-26" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -764,7 +773,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-26" d="M 2330 2438 
+      <path id="kj-liquid_pump-27" d="M 2330 2438 
 C 2330 2643 2131 2829 1856 2829 
 C 1389 2829 1158 2400 1069 2125 
 L 1069 2829 
@@ -787,7 +796,7 @@ C 1779 2253 1914 2157 2054 2157
 C 2170 2157 2330 2234 2330 2438 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-27" d="M 3251 2560 
+      <path id="kj-liquid_pump-28" d="M 3251 2560 
 L 3251 2758 
 C 3104 2746 2918 2739 2771 2739 
 L 2214 2758 
@@ -816,7 +825,7 @@ L 2656 2150
 C 2822 2554 3149 2560 3251 2560 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-28" d="M 2656 762 
+      <path id="kj-liquid_pump-29" d="M 2656 762 
 C 2656 826 2592 826 2573 826 
 C 2515 826 2502 800 2490 762 
 C 2304 166 1888 90 1651 90 
@@ -832,7 +841,7 @@ C 218 563 851 -70 1594 -70
 C 2451 -70 2656 698 2656 762 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-29" d="M 3424 0 
+      <path id="kj-liquid_pump-30" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -860,7 +869,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-liquid_pump-30" d="M 3104 2586 
+      <path id="kj-liquid_pump-31" d="M 3104 2586 
 C 3104 2694 3027 2899 2778 2899 
 C 2650 2899 2368 2861 2099 2598 
 C 1830 2810 1562 2829 1421 2829 
@@ -902,41 +911,41 @@ C 1965 45 2682 45 2682 -506
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-liquid_pump-11"/>
-     <use xlink:href="#kj-liquid_pump-12" transform="translate(50 0)"/>
-     <use xlink:href="#kj-liquid_pump-13" transform="translate(83.296875 0)"/>
-     <use xlink:href="#kj-liquid_pump-14" transform="translate(111.09375 0)"/>
-     <use xlink:href="#kj-liquid_pump-15" transform="translate(138.890625 0)"/>
-     <use xlink:href="#kj-liquid_pump-16" transform="translate(191.6875 0)"/>
-     <use xlink:href="#kj-liquid_pump-14" transform="translate(247.28125 0)"/>
-     <use xlink:href="#kj-liquid_pump-17" transform="translate(275.078125 0)"/>
-     <use xlink:href="#kj-liquid_pump-18" transform="translate(330.671875 0)"/>
-     <use xlink:href="#kj-liquid_pump-12" transform="translate(358.46875 0)"/>
-     <use xlink:href="#kj-liquid_pump-14" transform="translate(391.765625 0)"/>
-     <use xlink:href="#kj-liquid_pump-19" transform="translate(419.5625 0)"/>
-     <use xlink:href="#kj-liquid_pump-20" transform="translate(458.46875 0)"/>
-     <use xlink:href="#kj-liquid_pump-12" transform="translate(497.875 0)"/>
-     <use xlink:href="#kj-liquid_pump-21" transform="translate(531.171875 0)"/>
-     <use xlink:href="#kj-liquid_pump-22" transform="translate(581.171875 0)"/>
-     <use xlink:href="#kj-liquid_pump-13" transform="translate(631.171875 0)"/>
-     <use xlink:href="#kj-liquid_pump-16" transform="translate(658.96875 0)"/>
-     <use xlink:href="#kj-liquid_pump-23" transform="translate(714.5625 0)"/>
-     <use xlink:href="#kj-liquid_pump-24" transform="translate(797.859375 0)"/>
-     <use xlink:href="#kj-liquid_pump-12" transform="translate(842.265625 0)"/>
-     <use xlink:href="#kj-liquid_pump-25" transform="translate(875.5625 0)"/>
-     <use xlink:href="#kj-liquid_pump-11" transform="translate(931.15625 0)"/>
-     <use xlink:href="#kj-liquid_pump-26" transform="translate(981.15625 0)"/>
-     <use xlink:href="#kj-liquid_pump-17" transform="translate(1020.359375 0)"/>
-     <use xlink:href="#kj-liquid_pump-13" transform="translate(1075.953125 0)"/>
-     <use xlink:href="#kj-liquid_pump-27" transform="translate(1103.75 0)"/>
-     <use xlink:href="#kj-liquid_pump-12" transform="translate(1156.546875 0)"/>
-     <use xlink:href="#kj-liquid_pump-28" transform="translate(1189.84375 0)"/>
-     <use xlink:href="#kj-liquid_pump-25" transform="translate(1231.453125 0)"/>
-     <use xlink:href="#kj-liquid_pump-11" transform="translate(1287.046875 0)"/>
-     <use xlink:href="#kj-liquid_pump-29" transform="translate(1337.046875 0)"/>
-     <use xlink:href="#kj-liquid_pump-30" transform="translate(1392.640625 0)"/>
-     <use xlink:href="#kj-liquid_pump-24" transform="translate(1442.640625 0)"/>
-     <use xlink:href="#kj-liquid_pump-20" transform="translate(1487.046875 0)"/>
+     <use xlink:href="#kj-liquid_pump-12"/>
+     <use xlink:href="#kj-liquid_pump-13" transform="translate(50 0)"/>
+     <use xlink:href="#kj-liquid_pump-14" transform="translate(83.296875 0)"/>
+     <use xlink:href="#kj-liquid_pump-15" transform="translate(111.09375 0)"/>
+     <use xlink:href="#kj-liquid_pump-16" transform="translate(138.890625 0)"/>
+     <use xlink:href="#kj-liquid_pump-17" transform="translate(191.6875 0)"/>
+     <use xlink:href="#kj-liquid_pump-15" transform="translate(247.28125 0)"/>
+     <use xlink:href="#kj-liquid_pump-18" transform="translate(275.078125 0)"/>
+     <use xlink:href="#kj-liquid_pump-19" transform="translate(330.671875 0)"/>
+     <use xlink:href="#kj-liquid_pump-13" transform="translate(358.46875 0)"/>
+     <use xlink:href="#kj-liquid_pump-15" transform="translate(391.765625 0)"/>
+     <use xlink:href="#kj-liquid_pump-20" transform="translate(419.5625 0)"/>
+     <use xlink:href="#kj-liquid_pump-21" transform="translate(458.46875 0)"/>
+     <use xlink:href="#kj-liquid_pump-13" transform="translate(497.875 0)"/>
+     <use xlink:href="#kj-liquid_pump-22" transform="translate(531.171875 0)"/>
+     <use xlink:href="#kj-liquid_pump-23" transform="translate(581.171875 0)"/>
+     <use xlink:href="#kj-liquid_pump-14" transform="translate(631.171875 0)"/>
+     <use xlink:href="#kj-liquid_pump-17" transform="translate(658.96875 0)"/>
+     <use xlink:href="#kj-liquid_pump-24" transform="translate(714.5625 0)"/>
+     <use xlink:href="#kj-liquid_pump-25" transform="translate(797.859375 0)"/>
+     <use xlink:href="#kj-liquid_pump-13" transform="translate(842.265625 0)"/>
+     <use xlink:href="#kj-liquid_pump-26" transform="translate(875.5625 0)"/>
+     <use xlink:href="#kj-liquid_pump-12" transform="translate(931.15625 0)"/>
+     <use xlink:href="#kj-liquid_pump-27" transform="translate(981.15625 0)"/>
+     <use xlink:href="#kj-liquid_pump-18" transform="translate(1020.359375 0)"/>
+     <use xlink:href="#kj-liquid_pump-14" transform="translate(1075.953125 0)"/>
+     <use xlink:href="#kj-liquid_pump-28" transform="translate(1103.75 0)"/>
+     <use xlink:href="#kj-liquid_pump-13" transform="translate(1156.546875 0)"/>
+     <use xlink:href="#kj-liquid_pump-29" transform="translate(1189.84375 0)"/>
+     <use xlink:href="#kj-liquid_pump-26" transform="translate(1231.453125 0)"/>
+     <use xlink:href="#kj-liquid_pump-12" transform="translate(1287.046875 0)"/>
+     <use xlink:href="#kj-liquid_pump-30" transform="translate(1337.046875 0)"/>
+     <use xlink:href="#kj-liquid_pump-31" transform="translate(1392.640625 0)"/>
+     <use xlink:href="#kj-liquid_pump-25" transform="translate(1442.640625 0)"/>
+     <use xlink:href="#kj-liquid_pump-21" transform="translate(1487.046875 0)"/>
     </g>
    </g>
    <g>
@@ -960,29 +969,33 @@ L 129.6 46.8
    </g>
    <g>
     <path d="M 25.2 82.8 
-Q 57.6 82.8 88.992218 82.8 
-" clip-path="url(#kj-liquid_pump-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 78.912218 77.04 
-L 88.992218 82.8 
-L 78.912218 88.56 
-" clip-path="url(#kj-liquid_pump-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 53.544067 82.8 81.888135 82.8 
+" clip-path="url(#kj-liquid_pump-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 90 82.8 
+L 79.92 79.02 
+L 83.196 82.8 
+L 79.92 86.58 
+z
+" clip-path="url(#kj-liquid_pump-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 205.2 64.8 
-Q 237.6 64.8 268.992218 64.8 
-" clip-path="url(#kj-liquid_pump-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 258.912218 59.04 
-L 268.992218 64.8 
-L 258.912218 70.56 
-" clip-path="url(#kj-liquid_pump-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 233.544067 64.8 261.888135 64.8 
+" clip-path="url(#kj-liquid_pump-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 270 64.8 
+L 259.92 61.02 
+L 263.196 64.8 
+L 259.92 68.58 
+z
+" clip-path="url(#kj-liquid_pump-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 129.6 151.2 
-Q 129.6 135 129.6 120.083236 
+Q 129.6 135 129.6 120.091214 
 " clip-path="url(#kj-liquid_pump-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 125.64 129.443236 
-L 129.6 120.083236 
-L 133.56 129.443236 
+    <path d="M 125.6688 129.451214 
+L 129.6 120.091214 
+L 133.5312 129.451214 
 z
 " clip-path="url(#kj-liquid_pump-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

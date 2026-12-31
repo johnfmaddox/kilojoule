@@ -735,21 +735,23 @@ z
    </g>
    <g>
     <path d="M 25.2 57.6 
-Q 70.2 57.6 113.916764 57.6 
+Q 66.433063 57.6 107.666125 57.6 
 " clip-path="url(#kj-conducting_wall-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 104.556764 53.64 
-L 113.916764 57.6 
-L 104.556764 61.56 
+    <path d="M 115.2 57.6 
+L 105.84 54.09 
+L 108.882 57.6 
+L 105.84 61.11 
 z
 " clip-path="url(#kj-conducting_wall-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 334.8 108 
-Q 289.8 108 246.083236 108 
+Q 293.566937 108 252.333875 108 
 " clip-path="url(#kj-conducting_wall-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 255.443236 111.96 
-L 246.083236 108 
-L 255.443236 104.04 
+    <path d="M 244.8 108 
+L 254.16 111.51 
+L 251.118 108 
+L 254.16 104.49 
 z
 " clip-path="url(#kj-conducting_wall-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>

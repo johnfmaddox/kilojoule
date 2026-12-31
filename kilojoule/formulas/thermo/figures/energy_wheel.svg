@@ -985,47 +985,55 @@ L 217.8 21.6
    </g>
    <g>
     <path d="M 64.8 52.2 
-Q 111.6 52.2 157.392218 52.2 
-" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 147.312218 46.44 
-L 157.392218 52.2 
-L 147.312218 57.96 
-" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 107.542419 52.2 150.284839 52.2 
+" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 158.4 52.2 
+L 148.32 48.42 
+L 151.596 52.2 
+L 148.32 55.98 
+z
+" clip-path="url(#kj-energy_wheel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 239.4 52.2 
-Q 296.1 52.2 351.792218 52.2 
-" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 341.712218 46.44 
-L 351.792218 52.2 
-L 341.712218 57.96 
-" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 292.042337 52.2 344.684674 52.2 
+" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 352.8 52.2 
+L 342.72 48.42 
+L 345.996 52.2 
+L 342.72 55.98 
+z
+" clip-path="url(#kj-energy_wheel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 352.8 117 
-Q 296.1 117 240.407782 117 
-" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 250.487782 122.76 
-L 240.407782 117 
-L 250.487782 111.24 
-" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 300.157663 117 247.515326 117 
+" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 239.4 117 
+L 249.48 120.78 
+L 246.204 117 
+L 249.48 113.22 
+z
+" clip-path="url(#kj-energy_wheel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 158.4 117 
-Q 111.6 117 65.807782 117 
-" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 75.887782 122.76 
-L 65.807782 117 
-L 75.887782 111.24 
-" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 115.657581 117 72.915161 117 
+" clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 64.8 117 
+L 74.88 120.78 
+L 71.604 117 
+L 74.88 113.22 
+z
+" clip-path="url(#kj-energy_wheel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 208.8 63 
-Q 208.8 84.6 208.8 104.916764 
+Q 208.8 84.6 208.8 104.908786 
 " clip-path="url(#kj-energy_wheel-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 212.76 95.556764 
-L 208.8 104.916764 
-L 204.84 95.556764 
+    <path d="M 212.7312 95.548786 
+L 208.8 104.908786 
+L 204.8688 95.548786 
 z
 " clip-path="url(#kj-energy_wheel-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

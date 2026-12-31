@@ -465,8 +465,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $q''_a \sin \omega t$ -->
-    <g style="fill: #1a1a1a" transform="translate(88.2 52.9925) scale(0.085 -0.085)">
+    <!-- $q_a'' \sin \omega t$ -->
+    <g style="fill: #1a1a1a" transform="translate(88.2 52.7375) scale(0.085 -0.085)">
      <defs>
       <path id="kj-semi_infinite_fluxes-17" d="M 941 -1159 
 Q 963 -1019 1025 -1019 
@@ -762,12 +762,12 @@ z
      <use xlink:href="#kj-semi_infinite_fluxes-17" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-semi_infinite_fluxes-18" transform="translate(55.84026 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-semi_infinite_fluxes-18" transform="translate(75.083424 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-semi_infinite_fluxes-19" transform="translate(104.051294 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-semi_infinite_fluxes-20" transform="translate(146.719952 0.576391)"/>
-     <use xlink:href="#kj-semi_infinite_fluxes-21" transform="translate(186.124249 0.576391)"/>
-     <use xlink:href="#kj-semi_infinite_fluxes-22" transform="translate(213.809796 0.576391)"/>
-     <use xlink:href="#kj-semi_infinite_fluxes-23" transform="translate(285.994422 0.576391)"/>
-     <use xlink:href="#kj-semi_infinite_fluxes-24" transform="translate(348.201453 0.576391)"/>
+     <use xlink:href="#kj-semi_infinite_fluxes-19" transform="translate(44.580078 -24.145327) scale(0.7)"/>
+     <use xlink:href="#kj-semi_infinite_fluxes-20" transform="translate(100.047004 0.576391)"/>
+     <use xlink:href="#kj-semi_infinite_fluxes-21" transform="translate(139.4513 0.576391)"/>
+     <use xlink:href="#kj-semi_infinite_fluxes-22" transform="translate(167.136847 0.576391)"/>
+     <use xlink:href="#kj-semi_infinite_fluxes-23" transform="translate(239.321473 0.576391)"/>
+     <use xlink:href="#kj-semi_infinite_fluxes-24" transform="translate(301.528504 0.576391)"/>
     </g>
    </g>
    <g>
@@ -1043,8 +1043,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $q''_o$ -->
-    <g style="fill: #1a1a1a" transform="translate(232.2 52.9925) scale(0.085 -0.085)">
+    <!-- $q_o''$ -->
+    <g style="fill: #1a1a1a" transform="translate(232.2 52.7375) scale(0.085 -0.085)">
      <defs>
       <path id="kj-semi_infinite_fluxes-31" d="M 1288 -72 
 Q 984 -72 748 72 
@@ -1080,7 +1080,7 @@ z
      <use xlink:href="#kj-semi_infinite_fluxes-17" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-semi_infinite_fluxes-18" transform="translate(55.84026 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-semi_infinite_fluxes-18" transform="translate(75.083424 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-semi_infinite_fluxes-31" transform="translate(104.051294 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-semi_infinite_fluxes-31" transform="translate(44.580078 -24.145327) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -1471,21 +1471,21 @@ z
    </g>
    <g>
     <path d="M 32.4 68.4 
-Q 32.4 90 32.4 110.830058 
+Q 32.4 90 32.4 110.825272 
 " clip-path="url(#kj-semi_infinite_fluxes-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 36.36 101.470058 
-L 32.4 110.830058 
-L 28.44 101.470058 
+    <path d="M 36.3312 101.465272 
+L 32.4 110.825272 
+L 28.4688 101.465272 
 z
 " clip-path="url(#kj-semi_infinite_fluxes-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 176.4 68.4 
-Q 176.4 90 176.4 110.830058 
+Q 176.4 90 176.4 110.825272 
 " clip-path="url(#kj-semi_infinite_fluxes-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 180.36 101.470058 
-L 176.4 110.830058 
-L 172.44 101.470058 
+    <path d="M 180.3312 101.465272 
+L 176.4 110.825272 
+L 172.4688 101.465272 
 z
 " clip-path="url(#kj-semi_infinite_fluxes-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
