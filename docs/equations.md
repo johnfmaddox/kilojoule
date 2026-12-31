@@ -120,6 +120,7 @@ A `#=` line is never run, so it can show what Python can't write: a canceled ter
 - A string in a display form is text, so a reason or a label can have spaces.
 - A form's variables (a sum's index, an integral's or a limit's variable, what a differential applies to, what `at` evaluates at) stay symbols when values are substituted, even if the notebook has a value under that name. Outside the form the same name is a value as usual.
 - The d of a differential is upright (ISO 80000-2, `\mathrm{d}`). The `display.differential` setting, `"italic"`, gives the italic d many textbooks use.
+- An inverse trigonometric or hyperbolic function is written with a −1, $\sin^{-1}(x)$ or $\sinh^{-1}(x)$, whatever the code calls it (`arcsin(x)`, `np.arcsin(x)`, `math.asin(x)`). The `display.inverse_functions` setting, `"arc"`, gives $\arcsin(x)$ and $\operatorname{arcsinh}(x)$. `arctan2(y, x)`, a function of two arguments, keeps its name.
 - `Sum`, `Product`, `Integral` and `Limit` take sympy's arguments, in sympy's order.
 - A side that's a comparison (`#= Integral(delta(Q)/T, closed=True) <= 0`) has no parentheses around it.
 - A form written another way (`cancel()`, `Limit(f, x)`) is an error that shows how it's written.

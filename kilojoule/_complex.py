@@ -215,22 +215,40 @@ def imaginary_unit() -> str:
     return f"\\mathrm{{{display.imaginary_unit}}}"
 
 
+def printer_settings() -> dict[str, Any]:
+    """What every ``sympy.latex`` and LaTeX printer is given, so that it
+    writes functions and the imaginary unit as the rest of kiloJoule does:
+    ``ln``, not ``log``, and an inverse function as the
+    ``display.inverse_functions`` setting says"""
+    from . import display
+
+    return {"ln_notation": True, "imaginary_unit": imaginary_unit(),
+            "inv_trig_style": "full" if display.inverse_functions == "arc" else "power"}
+
+
 def expression_latex(expression: sympy.Basic, **settings: Any) -> str:
-    """``sympy.latex`` of `expression`, with a natural logarithm, the
-    imaginary unit and the parts of a complex number written as the rest
-    of kiloJoule writes them: ``ln``, not ``log``
+    """``sympy.latex`` of `expression`, with functions, the imaginary unit
+    and the parts of a complex number written as the rest of kiloJoule
+    writes them (:func:`printer_settings`, :func:`with_kilojoule_names`)
 
     :param settings: ``sympy.latex``'s own
     """
     import sympy
 
-    return with_capitals(sympy.latex(expression, ln_notation=True, imaginary_unit=imaginary_unit(), **settings))
+    return with_kilojoule_names(sympy.latex(expression, **printer_settings(), **settings))
 
 
-def with_capitals(text: str) -> str:
-    """sympy's LaTeX `text` with the parts of a complex number written as
-    the rest of kiloJoule writes them: Re and Im"""
-    return text.replace("\\operatorname{re}", "\\operatorname{Re}").replace("\\operatorname{im}", "\\operatorname{Im}")
+#: functions sympy names in another way than the rest of kiloJoule: the parts
+#: of a complex number, and the inverse hyperbolic functions by name
+_SYMPY_NAMES = {"re": "Re", "im": "Im", "arsinh": "arcsinh", "arcosh": "arccosh", "artanh": "arctanh"}
+
+
+def with_kilojoule_names(text: str) -> str:
+    """sympy's LaTeX `text` with functions named as the rest of kiloJoule
+    names them: Re and Im, and arcsinh, not arsinh"""
+    for name, ours in _SYMPY_NAMES.items():
+        text = text.replace(f"\\operatorname{{{name}}}", f"\\operatorname{{{ours}}}")
+    return text
 
 
 def _times_i(text: str) -> str:

@@ -6,7 +6,7 @@ description = "Temperature in a semi-infinite solid, initially at T_i, after its
 output = "T"
 function_of = "x"
 note = "Leave out x to get T as a function of depth, to evaluate at any depth or at an array of them."
-instructions = "The surface is suddenly held at T_s (surface = \"constant temperature\"), receives a constant flux q_o (\"constant heat flux\"), or is exposed to a fluid at T_inf with coefficient h (\"convection\"). A plane wall of thickness 2L behaves as semi-infinite while Fo = alpha*t/L^2 < 0.2. Two solids brought into contact each behave as case 1 at their contact temperature: see contact_temperature. With convection, when h*sqrt(alpha*t)/k is very large (above about 25) the surface is already at T_inf, and exp(...)*erfc(...) overflows: use surface = \"constant temperature\" with T_s = T_inf."
+instructions = "The surface is suddenly held at T_s (surface = \"constant temperature\"), receives a constant flux q_o (\"constant heat flux\"), or is exposed to a fluid at T_inf with coefficient h (\"convection\"). A plane wall of thickness 2L behaves as semi-infinite while Fo = alpha*t/L^2 < 0.2. Two solids brought into contact each behave as case 1 at their contact temperature: see contact_temperature. With convection, when h*sqrt(alpha*t)/k is very large (above about 25) the surface is already at T_inf, and the product of the exponential and erfc overflows: use surface = \"constant temperature\" with T_s = T_inf."
 assumptions = ["one-dimensional transient conduction", "constant properties", "uniform initial temperature", "no heat generation"]
 range = ["x >= 0", "t > 0"]
 references = [{ key = "CarslawJaeger1959" }, { key = "Schneider1955" }]

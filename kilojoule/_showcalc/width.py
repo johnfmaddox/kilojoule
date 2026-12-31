@@ -30,7 +30,8 @@ _WIDTHS = {
                      "\\ ", "\\;", "&"), 0.0),
     **dict.fromkeys("=+-", 2.4), **dict.fromkeys(".,()[]|':;", 0.6),
     "\\cdot": 1.6, "\\times": 2.4, "\\quad": 1.8, "\\qquad": 3.6,
-    **{f"\\{name}": float(len(name)) for name in ("ln", "log", "exp", "sin", "cos", "tan", "sinh", "cosh", "tanh")},
+    **{f"\\{name}": float(len(name)) for name in ("ln", "log", "exp", "sin", "cos", "tan", "sinh", "cosh", "tanh",
+                                                    "arcsin", "arccos", "arctan")},
 }
 
 

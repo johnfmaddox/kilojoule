@@ -5,7 +5,7 @@ kind = "definition"
 description = "The parameter m of a fin of uniform cross section, from its perimeter, cross-sectional area and conductivity and the convection coefficient"
 equation = "m = sqrt(h*P/(k*A_c))"
 output = "m"
-note = "For a thin straight fin of thickness t and width w, P ≈ 2w and A_c = wt, so m = sqrt(2h/(kt)); for a pin fin of diameter D, m = sqrt(4h/(kD))."
+note = "For a thin straight fin of thickness t and width w, P ≈ 2w and A_c = w t, so m = sqrt(2 h/(k t)); for a pin fin of diameter D, m = sqrt(4 h/(k D))."
 see_also = ["fin_temperature", "fin_heat_rate", "fin_efficiency"]
 
 [applies_to]

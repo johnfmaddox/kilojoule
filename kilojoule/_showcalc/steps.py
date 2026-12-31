@@ -1302,7 +1302,7 @@ def _printer(derivation, name_latex, mul_symbol, ordinary):
 
     class Printer(LatexPrinter):
         def doprint(self, expr):
-            return _complex.with_capitals(super().doprint(expr))
+            return _complex.with_kilojoule_names(super().doprint(expr))
 
         whole = False  # whether a function of its variable is written with it, T(t)
         bare = False  # whether every function is written without its variables
@@ -1409,8 +1409,7 @@ def _printer(derivation, name_latex, mul_symbol, ordinary):
                 body = self._print(function)
             return f"{minus}{sign} {body} \\,{d} {of}"
 
-    return Printer({"symbol_names": names, "mul_symbol": mul_symbol, "ln_notation": True,
-                    "imaginary_unit": _complex.imaginary_unit()})
+    return Printer({"symbol_names": names, "mul_symbol": mul_symbol, **_complex.printer_settings()})
 
 
 def _roots_combined(expression):

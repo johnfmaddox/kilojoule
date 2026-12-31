@@ -2,7 +2,7 @@ schema = 1
 name = "Bioheat equation, perfusion parameter"
 aliases = ["Pennes equation", "bioheat equation", "blood perfusion", "tissue fin parameter"]
 kind = "definition"
-description = "Parameter m of the bioheat equation: with it, conduction in tissue that blood perfuses follows the equation of a fin, d2(theta)/dx2 = m^2 theta"
+description = "Parameter m of the bioheat equation: with it, conduction in tissue that blood perfuses follows the equation of a fin, d2theta/dx2 = m^2 theta"
 equation = "m_b = sqrt(omega*rho_b*c_b/k)"
 output = "m_b"
 note = "Pennes's bioheat equation adds two sources to conduction in tissue: metabolic heat, and the heat that blood brings, omega rho_b c_b (T_a - T) per volume, as if the blood entered at the arterial temperature and left at the tissue's. With theta = T - T_eq (bioheat_equilibrium_temperature) the steady equation is a fin's, so the fin formulas give the temperature and heat rate, with m_b for m. 1/m_b is the depth over which a surface's temperature is felt."

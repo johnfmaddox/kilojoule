@@ -231,8 +231,8 @@ def test_a_symbol_with_a_default_needn_t_be_given():
     assert _line(b={"default": "20 cm"}).defaults["b"] == Quantity(0.2, "m")
     # kept when rearranged, shown in the symbol table, set in code
     assert f.solved_for("x").defaults == f.defaults
-    assert "| $b$ | default 1 m | m |" in f.markdown()
-    assert "| $b$ | length; default 1 m | m |" in _line(b={"quantity": "length"}).markdown()
+    assert "| $b$ | default 1 m | $\\mathrm{m}$ |" in f.markdown()
+    assert "| $b$ | length; default 1 m | $\\mathrm{m}$ |" in _line(b={"quantity": "length"}).markdown()
     code = f.code()
     assert "b = 1  # b, its default; change it if needed" in code and "Inputs: a (a), x (x)\n" in code
     assert _run(code, a=2, x=3)["y"] == 7
@@ -511,14 +511,14 @@ def test_markdown_has_everything():
     assert formulas.hilpert._repr_markdown_() == text
 
 
-def test_a_notes_asterisks_are_shown():
-    """``F_D = C*(rho*u**2/2)*A`` isn't Markdown's emphasis"""
+def test_a_notes_asterisks_arent_emphasis():
+    """``F_D = C*(rho*u**2/2)*A`` is a product, in math"""
     import re
 
     formula = formulas.get("flat_plate_mixed_friction_average")
-    assert r"Cbar\_f\_L\*(rho\*u\_inf\*\*2/2)\*L\*w" in formula._note_line()
+    assert r"$F_{D} = \overline{C}_{f,L}\,(\rho\,u_{\infty}^{2}/2)\,L\,w$" in formula._note_line()
     for name in formulas.ids():
-        prose = re.sub(r"\$[^$]*\$", "", formulas.get(name)._note_line().split("\n\n")[0])
+        prose = re.sub(r"\$[^$]*\$|`[^`]*`", "", formulas.get(name)._note_line().split("\n\n")[0])
         assert not re.search(r"(?<!\\)\*", prose), name
 
 
@@ -714,7 +714,7 @@ def test_extends_adds_notes_and_references(tmp_path, monkeypatch):
     f = formulas.dittus_boelter
     assert f.source.endswith("Author (2020), Eq. (8.60) (course)")
     assert f.notes[-1] == "Use n = 0.4 in homework."
-    assert "Use n = 0.4 in homework" in f.markdown()
+    assert "Use $n = 0.4$ in homework" in f.markdown()
 
 
 @pytest.fixture
@@ -1243,7 +1243,7 @@ def test_a_calculation_expands_a_formula_reached_through_the_package(notebook):
 
 def test_an_equation_line_shows_a_formula_solved_for_a_symbol(notebook):
     output = _cell('#= formulas.carnot_efficiency.solved_for("T_L")  #[box]\n', notebook)
-    assert r"\boxed{" in output and "T_{L}" in output and "solved for T\\_L" in output
+    assert r"\boxed{" in output and "T_{L}" in output and "solved for $T_{L}$" in output
 
 
 @pytest.mark.parametrize("line, message", [
@@ -1368,7 +1368,7 @@ def test_a_formula_list_shows_what_narrows_it():
     assert f'**{len(found)} formulas for "Nusselt"**' in text
     assert f"- flow: internal ({internal}), external ({external})" in text
     ranges = text.split("ranges: ")[1].split(", e.g.")[0].split(", ")
-    assert {"Pr", "Re\\_D"} <= set(ranges)
+    assert {"`Pr`", "`Re_D`"} <= set(ranges)
     assert f"flow: internal ({internal}), external ({external})" in repr(found)
     # a value every formula shares is nothing to narrow by
     assert "flow:" not in formulas.search("Nusselt").where(flow="internal").markdown()
@@ -1836,12 +1836,12 @@ def test_the_symbol_table_refers_to_the_figures_that_show_each_symbol():
     h = formulas.horizontal_plate_free_convection
     assert h.figures.numbers("Ra_L") == [2] and h.figures.numbers("orientation") == [1]
     text = h.markdown()
-    assert "| $\\mathrm{Ra}_L$ | Rayleigh number based on L = A\\_s/P (Figure 2) | — |" in text
+    assert "| $\\mathrm{Ra}_L$ | Rayleigh number based on $L = A_{s}/P$ (Figure 2) | — |" in text
     assert "`'hot facing down'` (Figure 1)" in text
     page = formula_section(h)
     anchor = "formula-heat-transfer-horizontal-plate-free-convection-figure-2"
     assert f'<a id="{anchor}"></a>' in page
-    assert f"Rayleigh number based on L = A\\_s/P ([Figure 2](#{anchor}))" in page
+    assert f"Rayleigh number based on $L = A_{{s}}/P$ ([Figure 2](#{anchor}))" in page
     assert "| $f$ | Darcy friction factor | — |" in formulas.moody_friction_factor.markdown()  # not drawn
     # a figure of a search result is headed by its formulas, not numbered
     assert formulas.search("horizontal plate").figures.labels

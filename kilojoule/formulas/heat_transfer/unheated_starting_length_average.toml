@@ -25,7 +25,7 @@ surface = "isothermal"
 
 [symbols]
 Nubar_L = { quantity = "average Nusselt number over the heated length", latex = '\overline{\mathrm{Nu}}_L', positive = true }
-Nubar_L_0 = { quantity = "average Nusselt number with heating from the leading edge", latex = '\overline{\mathrm{Nu}}_L|_{\xi=0}', positive = true }
+Nubar_L_0 = { quantity = "average Nusselt number with heating from the leading edge", latex = '\overline{\mathrm{Nu}}_L\rvert_{\xi=0}', positive = true }
 xi = { quantity = "unheated starting length", units = "m", latex = '\xi' }
 L = { quantity = "plate length", units = "m", positive = true }
 

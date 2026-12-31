@@ -30,10 +30,10 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import _figures
-from ._formula import _format_value, _markdown_text, _render_latex, _units_text  # noqa: F401
+from . import _figures, _texts
+from ._formula import _format_value, _render_latex, _units_markdown
 from ._formula import textbook_of
-from ._sets import additions_text
+from ._sets import additions_markdown
 
 if TYPE_CHECKING:
     from ._formula import Formula
@@ -59,7 +59,17 @@ def _equation_latex(formula):
 
 
 def _text(value):
-    return _markdown_text(str(value)).replace("|", "\\|")
+    return _cell(_texts.escaped(str(value)))
+
+
+def _cell(markdown):
+    """Markdown for a table's cell: a ``|`` ends one, in math too"""
+    return markdown.replace("|", "\\|")
+
+
+def _name(formula):
+    """A formula's name, with the variables in it as math"""
+    return _cell(formula._text_markdown(formula.name))
 
 
 def _yaml(text):
@@ -104,10 +114,10 @@ def _see_also(formula, name, here=None, files=None):
         target = f"#{other.anchor}"  # a section by itself: the set's others are beside it
     if target is not None:
         tail = "" if other.set == formula.set else f" `{other.qualified_id}`"
-        return f"[{_text(other.name)}]({target})" + tail
+        return f"[{_name(other)}]({target})" + tail
     if other.docs_url:
-        return f"[{_text(other.name)}]({other.docs_url}) `{other.qualified_id}`"
-    return f"{_text(other.name)} `{other.qualified_id}`"
+        return f"[{_name(other)}]({other.docs_url}) `{other.qualified_id}`"
+    return f"{_name(other)} `{other.qualified_id}`"
 
 
 def _figure_anchor(formula, number):
@@ -132,21 +142,21 @@ def formula_section(formula: Formula, level: int = 2, figure_paths: dict[Path, s
     latex = formula._latex_names()
     # an anchor search results and formulas link to (formula.docs_url),
     # invisible where the page is read as Markdown
-    lines = [f'<a id="{formula.anchor}"></a>', "", f"{'#' * level} {formula.name}", ""]
+    lines = [f'<a id="{formula.anchor}"></a>', "", f"{'#' * level} {formula._text_markdown(formula.name)}", ""]
     about = [f"`{formula.qualified_id}`", formula.kind]
     if formula.aliases:
-        about.append("also " + ", ".join(formula.aliases))
-    lines += [" · ".join(_text(a) if not a.startswith("`") else a for a in about), ""]
+        about.append("also " + ", ".join(formula._text_markdown(a) for a in formula.aliases))
+    lines += [" · ".join(about), ""]
     if formula.description:
-        lines += [_text(formula.description) + ".", ""]
+        lines += [formula._text_markdown(formula.description) + ".", ""]
     lines += [_equation_latex(formula), ""]
     where = formula._where_markdown(None)
     if where:
-        lines += [_markdown_text(where), ""]
+        lines += [where, ""]
     if formula.function_of:
         lines += [formula._function_of_markdown(), ""]
     for note in formula.notes:
-        lines += [_text(note), ""]
+        lines += [formula._text_markdown(note), ""]
     if formula._has_cases_table:
         lines += [formula._cases_table(), ""]
     figures = formula.figures
@@ -157,7 +167,7 @@ def formula_section(formula: Formula, level: int = 2, figure_paths: dict[Path, s
                   f"![{_text(figure.text)}]({link})", "", figure.caption_markdown(number), ""]
 
     for number, chart in enumerate(formula._charts, 1):
-        caption = f"**Chart {number}.** {_text(chart.caption)}"
+        caption = f"**Chart {number}.** {formula._text_markdown(chart.caption)}"
         if chart_paths and number <= len(chart_paths):
             lines += [f"![{_text(chart.caption)}]({chart_paths[number - 1]})", "", caption, ""]
         else:
@@ -171,7 +181,7 @@ def formula_section(formula: Formula, level: int = 2, figure_paths: dict[Path, s
     if formula.range:
         facts.append("**Range:** " + "; ".join(f"${c.latex(latex)}$" for c in formula.range))
     if formula.assumptions:
-        facts.append("**Assumes:** " + _text("; ".join(formula.assumptions)))
+        facts.append("**Assumes:** " + "; ".join(formula._text_markdown(a) for a in formula.assumptions))
     if formula.applies_to:
         facts.append("**Applies to:** " + _text("; ".join(
             f"{k} = {', '.join(v)}" for k, v in formula.applies_to.items())))
@@ -184,15 +194,14 @@ def formula_section(formula: Formula, level: int = 2, figure_paths: dict[Path, s
     if formula.symbols:
         lines += ["| Symbol | | Units |", "|---|---|---|"]
         for name, symbol in formula.symbols.items():
-            what = _text(symbol.quantity or symbol.description) + refer(name)
+            what = _cell(formula._text_markdown(symbol.quantity or symbol.description)) + refer(name)
             if name in formula.defaults:
                 what = "; ".join(filter(None, [what, f"default {_text(_format_value(formula.defaults[name]))}"]))
-            what = "; ".join(filter(None, [what, formula._intermediate_markdown(name).replace("|", "\\|")]))
-            units = _units_text(symbol.units) if symbol.units else "—"
-            lines.append(f"| ${_render_latex(name, latex)}$ `{name}` | {what} | {units} |")
+            what = "; ".join(filter(None, [what, _cell(formula._intermediate_markdown(name))]))
+            lines.append(f"| ${_render_latex(name, latex)}$ `{name}` | {what} | {_units_markdown(symbol.units)} |")
         lines.append("")
     for text in formula.all_instructions:
-        lines += [_text(text), ""]
+        lines += [formula._text_markdown(text), ""]
     if formula.see_also:
         lines += ["**See also:** " + ", ".join(_see_also(formula, name, here, files)
                                               for name in formula.see_also), ""]
@@ -258,8 +267,8 @@ def _formulas_table(formulas, here=None, files=None):
     for formula in formulas:
         gives = f"${_render_latex(formula.output, formula._latex_names())}$" if formula.output else "—"
         target = _target(formula, here, files) if files else None
-        name = f"[{_text(formula.name)}]({target})" if target else _text(formula.name)
-        lines.append(f"| {name} | `{formula.id}` | {gives} | {_text(formula.description)} |")
+        name = f"[{_name(formula)}]({target})" if target else _name(formula)
+        lines.append(f"| {name} | `{formula.id}` | {gives} | {_cell(formula._text_markdown(formula.description))} |")
     return lines + [""]
 
 
@@ -278,7 +287,7 @@ def topic_page(formula_set: FormulaSet, page: Page, figure_paths: dict[Path, str
     lines = ["---", f"title: {_yaml(formula_set.title + ', ' + page.title)}", f"set: {formula_set.name}", f"page: {page.name}",
              GENERATED, "---", "", f"# {page.title}", ""]
     if page.description:
-        lines += [_text(page.description), ""]
+        lines += [_texts.markdown(page.description), ""]
     lines += [f"{len(formulas)} of the {len(formula_set)} formulas of "
               f"[{_text(set_title)}]({page_file(formula_set)}), the set `{formula_set.name}`. "
               f"`formulas.{formula_set.name}.where(...)` narrows the set by what its formulas apply to, "
@@ -312,7 +321,7 @@ def set_page(formula_set: FormulaSet, figure_paths: dict[Path, str] | None = Non
     lines = ["---", f"title: {_yaml(title)}", f"set: {formula_set.name}", GENERATED, "---", "",
              f"# {title}", ""]
     if formula_set.description:
-        lines += [_text(formula_set.description), ""]
+        lines += [_texts.markdown(formula_set.description), ""]
     if formula_set.parent is not None:
         lines += [f"A subset of [{_text(formula_set.parent.title)}]({formula_set.parent.name}.md) "
                   f"`{formula_set.parent.name}`.", ""]
@@ -320,7 +329,7 @@ def set_page(formula_set: FormulaSet, figure_paths: dict[Path, str] | None = Non
         lines += ["| Subset | Formulas | Adds to | Description |", "|---|---|---|---|"]
         for sub in formula_set.subsets.values():
             lines.append(f"| [{_text(sub.title)}]({sub.name}.md) `{sub.name}` | {len(sub)} "
-                         f"| {len(sub.additions)} | {_text(sub.description)} |")
+                         f"| {len(sub.additions)} | {_cell(_texts.markdown(sub.description))} |")
         lines += ["", "```{toctree}", ":hidden:", "", *(s.name for s in formula_set.subsets.values()),
                   "```", ""]
     book = textbook_of(formula_set.name)
@@ -332,15 +341,15 @@ def set_page(formula_set: FormulaSet, figure_paths: dict[Path, str] | None = Non
                   "| Formula | Adds |", "|---|---|"]
         for formula, fields in formula_set.additions:
             if _target(formula, here, files):
-                name = f"[{_text(formula.name)}]({_target(formula, here, files)})"
+                name = f"[{_name(formula)}]({_target(formula, here, files)})"
             elif formula.set in (pages or ()):
-                name = f"[{_text(formula.name)}]({formula.set}.md#{formula.anchor})"
+                name = f"[{_name(formula)}]({formula.set}.md#{formula.anchor})"
             elif formula.docs_url:
-                name = f"[{_text(formula.name)}]({formula.docs_url})"
+                name = f"[{_name(formula)}]({formula.docs_url})"
             else:
-                name = _text(formula.name)
-            added = additions_text(fields, formula_set.references)
-            lines.append(f"| {name} `{formula.qualified_id}` | {_text(added)} |")
+                name = _name(formula)
+            added = additions_markdown(formula, fields, formula_set.references)
+            lines.append(f"| {name} `{formula.qualified_id}` | {_cell(added)} |")
         lines.append("")
     if not formula_set.formulas and (formula_set.subsets or formula_set.additions):
         return "\n".join(lines).rstrip() + "\n"
@@ -357,7 +366,7 @@ def set_page(formula_set: FormulaSet, figure_paths: dict[Path, str] | None = Non
         lines += ["Its formulas are on a page for each topic:", "", "| Page | Formulas | |", "|---|---|---|"]
         for page in shown:
             lines.append(f"| [{_text(page.title)}]({page_file(formula_set, page)}) | {len(placed[page.name])} "
-                         f"| {_text(page.description)} |")
+                         f"| {_cell(_texts.markdown(page.description))} |")
         if here_only:
             lines.append(f"| Others, on this page (below) | {len(here_only)} | |")
         lines += ["", "```{toctree}", ":hidden:", "", *(page_file(formula_set, page)[:-len(".md")] for page in shown),
@@ -387,7 +396,7 @@ def index_page(sets: list[FormulaSet], title: str = "Formula sets", guide: str |
         if formula_set.pages:
             count += f" ({len({p.name for f in formula_set if (p := formula_set.page_of(f))})} pages)"
         lines.append(f"| [{_text(formula_set.title)}]({formula_set.name}.md) `{formula_set.name}` "
-                     f"| {count} | {_text(formula_set.description)} |")
+                     f"| {count} | {_cell(_texts.markdown(formula_set.description))} |")
     lines.append("")
     names = "\n".join(s.name for s in sets)
     lines += ["```{toctree}", ":hidden:", "", names, "```", ""]

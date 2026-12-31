@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import ast
 import numbers
+import re
 import textwrap
 import warnings
 from dataclasses import dataclass
@@ -250,9 +251,18 @@ def draw(formula: Formula, chart: Chart, ax: Axes | None = None) -> Figure:
     ax.grid(True, alpha=0.3)
     if labelled:
         ax.legend()
-    ax.set_title(textwrap.fill(chart.caption, 60), fontsize="medium")
+    ax.set_title(_title(formula._text_markdown(chart.caption)), fontsize="medium")
     fig.tight_layout()
     return fig
+
+
+def _title(markdown, width=60):
+    """A caption's Markdown as matplotlib's text, in lines of about `width`
+    characters: its math as mathtext, whole on a line, and the rest plain"""
+    parts = re.split(r"(\$[^$]*\$)", markdown)
+    text = "".join(_mathtext(part).replace(" ", "\0") if part.startswith("$") else re.sub(r"\\([_*])|`", r"\1", part)
+                   for part in parts)
+    return textwrap.fill(text, width, break_long_words=False, break_on_hyphens=False).replace("\0", " ")
 
 
 def _mathtext(latex):

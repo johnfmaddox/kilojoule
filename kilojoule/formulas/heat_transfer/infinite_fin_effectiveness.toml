@@ -4,7 +4,7 @@ kind = "model"
 description = "Effectiveness of an infinitely long fin of uniform cross section: the most any length of it gives"
 equation = "epsilon_f = sqrt(k*P/(h*A_c))"
 output = "epsilon_f"
-note = "An effectiveness of 2 or more needs kP/(hA_c) of 4 or more."
+note = "An effectiveness of 2 or more needs k P/(h A_c) of 4 or more."
 assumptions = ["the same convection coefficient on the fin as on the base without it", "steady, one-dimensional conduction along the fin"]
 references = [{ key = "Harper1922" }]
 see_also = ["fin_effectiveness", "fin_heat_rate"]

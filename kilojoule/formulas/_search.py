@@ -18,7 +18,8 @@ import difflib
 import unicodedata
 from collections import Counter
 
-from ._formula import _format_value, _markdown_text, _render_latex
+from . import _texts
+from ._formula import _format_value, _render_latex
 from typing import TYPE_CHECKING, Any, Iterable
 
 if TYPE_CHECKING:
@@ -300,7 +301,7 @@ class FormulaList:
                     order.append(figure)
                     users[figure.path] = []
                 users[figure.path].append(formula)
-        labels = ["**" + _markdown_text("; ".join(f.name for f in users[figure.path])) + "**"
+        labels = ["**" + "; ".join(f._text_markdown(f.name) for f in users[figure.path]) + "**"
                   for figure in order]
         return Figures(order, labels)
 
@@ -337,7 +338,7 @@ class FormulaList:
             copy of each formula's figures, as a notebook shows it
         :returns: the Markdown
         """
-        lines = [f"**{_markdown_text(self._heading())}**", ""]
+        lines = [f"**{_texts.escaped(self._heading())}**", ""]
         thumbnails = thumbnails and any(f.figures for f in self)
         if self:
             header = ["Formula", "Gives", "Applies to", "Range", "Source"]
@@ -349,7 +350,7 @@ class FormulaList:
             for f in self:
                 latex = f._latex_names()
                 row = [
-                    (f"[**{_cell(f.name)}**]({f.docs_url})" if f.docs_url else f"**{_cell(f.name)}**")
+                    (f"[**{_name(f)}**]({f.docs_url})" if f.docs_url else f"**{_name(f)}**")
                     + f" `{f.qualified_id}`",
                     f"${_render_latex(f.output, latex)}$" if f.output else "—",
                     _cell(", ".join(v for values in f.applies_to.values() for v in values)) or "—",
@@ -364,14 +365,14 @@ class FormulaList:
             lines.append("")
         hints = self._hints()
         if hints:
-            lines += ["Narrow with `.where(…)`:", ""] + [f"- {_markdown_text(h)}" for h in hints] + [""]
+            lines += ["Narrow with `.where(…)`:", ""] + [f"- {_texts.escaped(h)}" for h in hints] + [""]
         drawn = len({figure.path for f in self for figure in f.figures})
         if drawn:
             which = "the figure" if drawn == 1 else f"the {drawn} figures"
             lines += [f"`.figures` shows {which} of {'this formula' if len(self) == 1 else 'these formulas'}.", ""]
         if self.left_out:
             lines += ["Left out:", ""]
-            lines += [f"- {_cell(f.name)} (`{f.qualified_id}`): {_cell(why)}" for f, why in self.left_out]
+            lines += [f"- {f._text_markdown(f.name)} (`{f.qualified_id}`): {_cell(why)}" for f, why in self.left_out]
             lines.append("")
         return "\n".join(lines).rstrip() + "\n"
 
@@ -383,7 +384,7 @@ class FormulaList:
             hints.append(f"{key}: " + ", ".join(f"{v} ({n})" for v, n in counter.items()))
         ranges = self.ranges()
         if ranges:
-            hints.append(f"ranges: {', '.join(ranges)}, e.g. {code(f'.where({ranges[0]}=…)')}")
+            hints.append(f"ranges: {', '.join(map(code, ranges))}, e.g. {code(f'.where({ranges[0]}=…)')}")
         return hints
 
     def _repr_markdown_(self):
@@ -416,7 +417,12 @@ def _latex(formula, name):
 
 def _cell(text):
     """`text` for a Markdown table cell"""
-    return _markdown_text(str(text)).replace("|", "\\|")
+    return _texts.escaped(str(text)).replace("|", "\\|")
+
+
+def _name(formula):
+    """A formula's name for a Markdown table cell"""
+    return formula._text_markdown(formula.name).replace("|", "\\|")
 
 
 def search(formulas: list[Formula], text: str = "", **conditions: Any) -> FormulaList:

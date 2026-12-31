@@ -306,9 +306,8 @@ def _latex(expression, names, mul_symbol) -> str:
         def _as_ordered_terms(self, expr, order=None):
             return sorted(super()._as_ordered_terms(expr, order=order), key=lambda t: t.could_extract_minus_sign())
 
-    settings = {"symbol_names": names, "mul_symbol": mul_symbol, "ln_notation": True,
-                "imaginary_unit": _complex.imaginary_unit()}
-    return _complex.with_capitals(Printer(settings).doprint(expression))
+    settings = {"symbol_names": names, "mul_symbol": mul_symbol, **_complex.printer_settings()}
+    return _complex.with_kilojoule_names(Printer(settings).doprint(expression))
 
 
 def _root(exponent) -> bool:

@@ -296,7 +296,7 @@ def applying(formula: Formula, options: dict, magnitudes: dict) -> Iterator[tupl
 # ----------------------------------------------------------------- notes
 
 #: the correlations used since :func:`clear_notes` that add no uncertainty of their own, because none
-#: was found: the formula's name -> why
+#: was found: the formula's name -> the formula and why
 _NOTES = {}
 
 
@@ -315,12 +315,17 @@ def record(formula: Formula, row: Accuracy) -> None:
 def note_unstated(formula: Formula, why: str) -> None:
     """Record that a correlation was used whose uncertainty isn't known"""
     if formula.kind == "correlation" and not _core.perturbing():
-        _NOTES.setdefault(formula.name, why)
+        _NOTES.setdefault(formula.name, (formula, why))
 
 
 def notes() -> dict:
     """The correlations used with no uncertainty of their own: name -> why"""
-    return dict(_NOTES)
+    return {name: why for name, (_, why) in _NOTES.items()}
+
+
+def notes_markdown() -> dict:
+    """:func:`notes` as Markdown, with the math in them set as LaTeX"""
+    return {formula._text_markdown(name): formula._text_markdown(why) for name, (formula, why) in _NOTES.items()}
 
 
 def clear_notes() -> None:

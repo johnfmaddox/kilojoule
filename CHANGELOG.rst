@@ -296,6 +296,9 @@ makes them with ``--write`` (docs/migrating.md).
   a PDF, where every line of it had one. ``display.equation_numbers`` can be
   ``"line"``, for a number on every line, or ``"labeled"``, for a number only
   on an equation with a label.
+- An inverse trigonometric or hyperbolic function is written sin⁻¹ or
+  sinh⁻¹, whatever the code calls it. ``display.inverse_functions`` can be
+  ``"arc"``, for arcsin and arcsinh.
 - ``if``, ``for`` and ``while`` statements, ``x += y``, sums, products,
   comparisons and conditional expressions are shown. They showed nothing,
   or their code.
@@ -371,8 +374,9 @@ makes them with ``--write`` (docs/migrating.md).
 - ``kj.formulas``: 579 laws, definitions and correlations, each with its
   source, range and assumptions, to search, evaluate, rearrange, show and
   copy. They take arrays, warn outside their range, and can cite a
-  textbook's equation numbers. A course can add its own
-  (docs/formulas.md).
+  textbook's equation numbers. A course can add its own, and the
+  variables, expressions and units in a formula's plain-text notes are
+  shown as math (docs/formulas.md).
 - ``kj.radiation.Enclosure`` and ``kj.conduction.Grid`` solve radiation in
   an enclosure and conduction on a grid, and ``kj.radiation.view_factor``
   finds the view factor between any two polygons.

@@ -5,7 +5,7 @@ kind = "model"
 description = "Heat transferred from a plane wall, long cylinder or sphere to the fluid between t = 0 and t, after it's suddenly exposed to a fluid at T_inf, by the full series: good at any time, where the one-term solution needs Fo > 0.2"
 output = "Q"
 function_of = "t"
-note = "Q is positive when the solid cools (T_i > T_inf). Q_ratio, Q/Q_o, sums the series to convergence: for the plane wall, 1 - sum of C_n sin(zeta_n)/zeta_n exp(-zeta_n^2 Fo). Leave out t to get Q as a function of time."
+note = "Q is positive when the solid cools (T_i > T_inf). Q_ratio sums the series to convergence: for the plane wall, 1 - sum of C_n (sin(zeta_n)/zeta_n) exp(-zeta_n^2 Fo). Leave out t to get Q as a function of time."
 instructions = "V is the volume of the solid, or for a wall its volume per unit of face area (2L) to get Q per unit area. For a surface suddenly held at T_s, give Bi = inf (or a very large h) and T_s for T_inf."
 assumptions = ["one-dimensional transient conduction", "constant properties and h", "uniform initial temperature", "fluid temperature constant from t = 0"]
 references = [{ key = "CarslawJaeger1959" }, { key = "Schneider1955" }]

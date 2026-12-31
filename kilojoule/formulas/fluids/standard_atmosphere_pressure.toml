@@ -5,7 +5,7 @@ kind = "model"
 description = "Pressure of the U.S. Standard Atmosphere, 1976, at an altitude up to 47 km"
 output = "p"
 note = "The hydrostatic equation integrated through each layer of the standard temperature profile, for air as an ideal gas of molar mass 28.9644 kg/kmol: a power of the temperature ratio where the temperature changes with height, an exponential with a scale height of 6.34 km where it is constant. Half the atmosphere is below 5.5 km."
-instructions = "The density is p/(R T) with R = 287.053 J/kg K and the temperature from standard_atmosphere_temperature: 1.225 kg/m^3 at sea level."
+instructions = "The density is p/(R T) with R = 287.053 J/kg/K and the temperature from standard_atmosphere_temperature: 1.225 kg/m^3 at sea level."
 range = ["h <= 47000"]
 references = [{ key = "USStandardAtmosphere1976" }]
 see_also = ["standard_atmosphere_temperature", "hydrostatic_pressure", "ideal_gas_law"]

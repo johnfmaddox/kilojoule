@@ -671,6 +671,7 @@ class Sources:
         self.estimates = _properties.notes()
         #: the correlations used that no uncertainty was found for: name -> why
         self.unstated = _accuracy.notes()
+        self._unstated_markdown = _accuracy.notes_markdown()
         self.sections = {}
         for kind, heading in _SECTIONS.items():
             uses = [u for u in entries.values() if u.kind == kind and (u.uses or u.table)]
@@ -723,7 +724,7 @@ class Sources:
             lines.append("")
         if self.unstated:
             lines += [f"**{UNSTATED}**", "", UNSTATED_NOTE, ""]
-            lines += [f"- {_escape(name)}: {_escape(note)}" for name, note in self.unstated.items()]
+            lines += [f"- {name}: {note}" for name, note in self._unstated_markdown.items()]
             lines.append("")
         return "\n".join(lines).rstrip() + "\n"
 

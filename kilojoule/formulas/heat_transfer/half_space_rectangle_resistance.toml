@@ -5,7 +5,7 @@ kind = "model"
 description = "Thermal resistance from a rectangular heat source of uniform flux on the surface of a body much larger than the source to the body far away, the rest of the surface insulated"
 output = "R_s"
 note = "The source is 2a by 2b: a and b are half its sides, either the longer. R_s is on its average temperature (temperature = \"average\") or on that of its center, the hottest point (\"center\"). Both are exact."
-instructions = "A square of side 2a has R_s = 0.4732/(k 2a) on its average and 0.5611/(k 2a) at its center. For a source on a plate of finite size, with cooling on the far side, use rectangle_spreading_resistance."
+instructions = "A square of side 2a has R_s = 0.4732/(k*2a) on its average and 0.5611/(k*2a) at its center. For a source on a plate of finite size, with cooling on the far side, use rectangle_spreading_resistance."
 assumptions = ["steady conduction", "uniform heat flux over the source", "a body much larger than the source in every direction", "the surface around the source insulated", "constant properties"]
 references = [{ key = "CarslawJaeger1959" }, { key = "Yovanovich1998" }]
 see_also = ["rectangle_spreading_resistance", "half_space_disk_resistance", "half_space_polygon_resistance"]
