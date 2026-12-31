@@ -47,6 +47,8 @@ V = Quantity(20.0, "mph").plus_minus(2.5)            # Pint's way: in place of a
 
 A temperature's uncertainty is a difference: `T_s` above is 25.0 °C ± 0.5 Δ°C. For an array, one uncertainty goes with every element, or give one for each; either way each element's is its own.
 
+A value that can be farther off one way than the other takes its two sides, `uncertainty=(+0.05, -0.02)`. [Monte Carlo](#monte-carlo) follows those.
+
 > [!note] What the ± means
 >
 > kiloJoule takes each uncertainty as it's given and combines them as the root of the sum of their squares. That works the same for standard deviations and for 95 % intervals, so give them all the same way. Property sources mostly state expanded uncertainties (about 95 %), and a typed digit is a bound, so a result's ± is closest to a 95 % interval. [Monte Carlo](#monte-carlo) has to know which it is, and takes every ± as a 95 % interval.
@@ -676,6 +678,66 @@ print(R_mc.trials.magnitude[:4])
 | `x.uncertainty` | half the width of the interval, for a Monte Carlo value |
 
 **When an interval is written by its ends.** When the middle of the interval is a tenth of its half-width or more from the value. A ± would then be wrong in its second digit at both ends. On a [plot](#on-a-plot), error bars and bands reach the same ends.
+
+**An uncertainty that isn't even.** A value that can be farther off one way than the other is given by its two sides, the lower one with a minus sign:
+
+```python
+%%kilojoule --uncertainty result,monte-carlo
+t_gap = Quantity(0.20, "mm", uncertainty=(+0.05, -0.02))
+k_gap = Quantity(0.026, "W/m/K", exact=True)
+R_gap = (t_gap/k_gap).to("m^2*K/W")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   t_{\mathrm{gap}} &=  0.2{\color{gray}{0}}\ {\color{gray}{{\scriptstyle (0.18\ \mathrm{to}\ 0.25)}}}\ \mathrm{mm} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   k_{\mathrm{gap}} &=  0.026\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   R_{\mathrm{gap}} &=  \frac{ t_{\mathrm{gap}} }{ k_{\mathrm{gap}} } \\
+>     &= \frac{ 0.2{\color{gray}{0}}\ \mathrm{mm} }{ 0.026\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)} } \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) \\
+>     &= 0.00{\color{gray}{77}}\ {\color{gray}{{\scriptstyle (0.0069\ \mathrm{to}\ 0.0096)}}}\ \frac{\mathrm{K} \cdot \mathrm{m}^{2}}{\mathrm{W}}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+The gap is as likely to be wider than 0.20 mm as narrower, and 95 % of the time it's between the two sides, 0.18 mm and 0.25 mm, with as much chance beyond one as beyond the other. Either side can be the longer one. Each is a number in the value's units, text (`("+2 %", "-1 %")`, `("+0.05 mm", "-20 um")`) or a quantity, in either order, and `x.plus_minus((+0.05, -0.02))` takes the two as well. For an array, the two sides go with each element.
+
+Two numbers don't say how the chance is spread between them, so kiloJoule takes a shape for it: a lognormal distribution measured from a lowest value, 0.167 mm for this gap ([how it's calculated](uncertainty-theory.md#12-monte-carlo)). Uneven sides aren't to be added by hand, the upper ones as a root of the sum of their squares and the lower ones the same way. That keeps a sum as lopsided as each of its terms, and a sum of many terms is nearly even, about a value that has moved toward the longer side.
+
+First order can't follow an uneven uncertainty. Without Monte Carlo the value is taken as ± half of the two sides together, and a warning says so:
+
+<!-- kj:warns -->
+```python
+%%kilojoule --uncertainty result
+t_first = Quantity(0.20, "mm", uncertainty=(+0.05, -0.02))
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> Cell In[25], line 2: UncertaintyWarning: An uncertainty that isn't even, +0.05 and -0.02 mm, is followed by Monte Carlo only. Here it's taken as ± 0.035 mm, half of the two together. To follow it: kj.setup(..., uncertainty={"monte_carlo": True}).
+>   t_first = Quantity(0.20, "mm", uncertainty=(+0.05, -0.02))
+> ```
+>
+> $$
+> \begin{aligned}
+>   t_{\mathrm{first}} &=  \left(0.2{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.035}}}\right)\ \mathrm{mm} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
 
 **Where to turn it on.** Each of these wins over the ones above it:
 
@@ -1430,7 +1492,7 @@ ax.legend();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/uncertainty-31.png)
+> ![What the cell draws](_static/guides/uncertainty-33.png)
 <!-- kj:end -->
 
 - **A line with markers** is a set of points. Each gets error bars, one uncertainty long each way.
@@ -1459,7 +1521,7 @@ ax.set_ylabel("Pressure drop (kPa)");
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/uncertainty-32.png)
+> ![What the cell draws](_static/guides/uncertainty-34.png)
 <!-- kj:end -->
 
 `"match"` is the points' own color. A band always has its curve's color, lighter, so that it's clear whose it is.
@@ -1489,7 +1551,7 @@ print(A.uncertainty, "|", A.relative_uncertainty, "|", A.is_exact, "|", A.magnit
 | `x.interval` | the two ends of the range the uncertainty gives |
 | `x.is_exact` | whether it has none |
 | `x.exact()` | the same value with none |
-| `x.plus_minus(u)` | the same value with the uncertainty `u`, in place of any it had |
+| `x.plus_minus(u)` | the same value with the uncertainty `u`, in place of any it had; `(+a, -b)` for its two sides |
 | `x.uncertainty_budget()` | what it comes from |
 | `#[show=snru]` | on a line of a `%%kilojoule` cell: its result with the ± |
 | `#[show=snruU]` | and then how the result's uncertainty is calculated from its inputs' |

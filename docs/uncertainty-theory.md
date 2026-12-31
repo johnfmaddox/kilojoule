@@ -676,6 +676,26 @@ $$
 
 The $z_l^{(r)}$ aren't independent random numbers. They're the $M$ values that divide the normal distribution into equal parts, the middle of each part, in a random order of the cause's own. This is Latin hypercube sampling [25], which takes fewer trials for the same scatter. The order is fixed by the cause, so a notebook run again gives the same digits.
 
+**A cause that isn't even.** A value can be given with two sides, $+a$ and $-b$, in place of a ±. Two numbers don't fix a distribution, and different ones give different results ([1], 4.3.8). kiloJoule assigns this one. The value is its median. The part $p$ of it is between $x - b$ and $x + a$, with as much beyond one as beyond the other, which is how a result's interval is defined below ([1], G.5.3). In between, it's a lognormal distribution measured from a lowest value, or from a highest one if $b > a$:
+
+$$
+x^{(r)} = x + \frac{a b}{a - b} \left[ \exp \left( \ln \frac{a}{b} \ \frac{z^{(r)}}{k_p} \right) - 1 \right] \tag{29a}
+$$
+
+This is $x$ at $z = 0$, $x + a$ at $z = k_p$ and $x - b$ at $z = -k_p$, and it rises with $z$ whatever $a$ and $b$ are, so those are its median and its two quantiles. As $a \to b$ it becomes Equation (29). The value is never below $x - ab/(a - b)$, and its mean is above $x$ by
+
+$$
+\frac{a b}{a - b} \left( e^{s^2/2} - 1 \right), \qquad s = \frac{1}{k_p} \ln \frac{a}{b} \tag{29b}
+$$
+
+which is 0.0013 for $+0.02$ and $-0.01$. What's stored for the cause is the change $\delta_l x = (a + b)/2$ and the ratio $a/b$, and Equation (29a) is Equation (29) with $2ab/(a^2 - b^2) \left[ \exp( \ldots ) - 1 \right]$ in place of $z_l^{(r)}/k_p$. So a value that depends on the cause to first order has its trials too, the other way round where its change is negative.
+
+Barlow [26] gives two other shapes for the same two numbers. Two straight lines that meet at the value have a density that jumps there. A parabola through the three points turns back, within the two sides once one of them is three times the other. The lognormal does neither, and between the two sides the three differ little: for the sum of four values of $+0.02$ and $-0.01$ the interval is $-0.0211$ to $+0.0396$ with the lognormal, $-0.0218$ to $+0.0395$ with the parabola and $-0.0192$ to $+0.0415$ with the two lines. Taking the value as the most likely one in place of the median changes more: two half normal distributions joined there give $-0.0124$ to $+0.0488$.
+
+The sides can't be added as two roots of sums of squares, the upper ones and the lower ones apart, which Barlow shows has no basis [26]. Each such value has a mean above its value (Equation 29b), and those add in proportion to their number while the widths add as the root of it: the sum of 25 of the values above is from $-0.040$ to $+0.113$, where the two roots give $-0.050$ and $+0.100$.
+
+To first order such a value is taken as $x \pm (a + b)/2$, and a warning says so. That follows the GUM's simplest approximation for limits that aren't even about an estimate: the full width $a + b$ is kept, and the estimate is left where it is ([1], 4.3.8).
+
 **The calculations.** Every operation is done with the values its operands have in each trial:
 
 $$
@@ -729,7 +749,7 @@ kj.setup("heat transfer", T="degC", uncertainty={"check": "off", "monte_carlo": 
 
 1. **First order.** Every result is a first-order estimate, unless [Monte Carlo](#12-monte-carlo) is asked for. It's exact for linear calculations and good when each function is nearly linear across its inputs' uncertainties ([2], 5.7 and 5.8). It's poor when a relative uncertainty is large (a number typed as `0.1` is 0.1 ± 0.1), near a maximum or minimum, where the first derivative vanishes and the reported uncertainty goes to zero, and across a discontinuity, such as a phase boundary in a property lookup or a correlation that changes form at a transition. Equation (9) across a jump reports half the jump, except at saturation, where Section 6 says what's done. The Monte Carlo method of [2] is the remedy, which kiloJoule has ([Section 12](#12-monte-carlo)), and the GUM recommends comparing with it where there's doubt ([2], 8.1). kiloJoule warns where it finds such a case ([Section 11](#where-its-a-poor-estimate)), which isn't every one.
 2. **No shift of the value.** A curved function's mean differs from its value at the inputs' means. kiloJoule reports the value at the inputs, as the GUM's framework does.
-3. **No distributions.** To first order, no probability distribution is assigned to any value. Monte Carlo gives every cause a normal one, a typed digit and an estimate of kiloJoule's own included. There are no degrees of freedom, no Welch-Satterthwaite formula and no coverage factor ([1], Annex G), and a first-order ± is not a coverage interval of a stated probability (Section 3).
+3. **No distributions.** To first order, no probability distribution is assigned to any value. Monte Carlo gives every cause a normal one, a typed digit and an estimate of kiloJoule's own included, and one given by its two sides the lognormal of Equation (29a), which is an assumption: the two sides don't say what's between them. There are no degrees of freedom, no Welch-Satterthwaite formula and no coverage factor ([1], Annex G), and a first-order ± is not a coverage interval of a stated probability (Section 3).
 4. **No distinction of random and systematic uncertainties.** Engineering standards carry the two separately through a test [23, 24]. kiloJoule carries one uncertainty for each cause. What it keeps of the distinction is correlation: a cause shared by two values acts on both in the same sense, as a systematic error does.
 5. **Independence of what's entered separately.** Two numbers entered separately are independent causes (Section 2).
 6. **The typed-digit convention** (Section 3) is not an evaluation of uncertainty.
@@ -754,6 +774,7 @@ The test suite (`tests/test_uncertainty.py`) checks the implementation against i
 | differential equations, symbolic and numeric, with an unknown found along with the function | the closed-form solution | 2 % |
 | the shift of Equation (25): powers, products, functions, shared operands, one and two unknowns | the mean of a Monte Carlo evaluation, less the value (`tests/test_uncertainty_check.py`) | 10 % of the shift |
 | Monte Carlo intervals: reciprocals, powers, sums, shared operands, one and two unknowns | the exact quantiles, or an independent evaluation with more trials (`tests/test_monte_carlo.py`) | 0.2 % of an end, 3 % of a ± |
+| a value given by its two sides: its median, quantiles, mean and spread, and sums with others | Equation (29a) evaluated independently with 2,000,000 random draws (`tests/test_uneven_uncertainty.py`) | $10^{-5}$ for its own, 3 % of a ± for a sum |
 | error bars of a point | the point's covariance matrix, by the sum in Section 11 (`tests/test_error_bars.py`) | $10^{-6}$ |
 | the leaning bar of a saturated state | the slope of the saturation line there | 1 % |
 | values given with a covariance | the law of propagation with that covariance, Equation (2) | $10^{-6}$ |
@@ -818,3 +839,4 @@ To run the checks: `pytest tests/test_uncertainty.py`, and `python tools/build_g
 23. American Society of Mechanical Engineers. *Test Uncertainty.* ASME PTC 19.1-2018. ASME, New York.
 24. H. W. Coleman and W. G. Steele. *Experimentation, Validation, and Uncertainty Analysis for Engineers*, 4th edition. Wiley, 2018. [doi:10.1002/9781119417989](https://doi.org/10.1002/9781119417989)
 25. M. D. McKay, R. J. Beckman and W. J. Conover. "A comparison of three methods for selecting values of input variables in the analysis of output from a computer code." *Technometrics* 21(2), 239-245, 1979. [doi:10.2307/1268522](https://doi.org/10.2307/1268522)
+26. R. Barlow. "Asymmetric errors." In *PHYSTAT2003: Statistical Problems in Particle Physics, Astrophysics and Cosmology*, SLAC, September 2003. eConf C030908, WEMT002. [arXiv:physics/0401042](https://arxiv.org/abs/physics/0401042)

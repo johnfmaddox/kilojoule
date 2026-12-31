@@ -56,6 +56,9 @@ class Parts(NamedTuple):
     ends: tuple | None = None
     """how far the two ends of its interval are from the value, where a ±
     doesn't say it"""
+    sided: bool = False
+    """whether those ends are the two sides its one cause was given with,
+    and not found from trials"""
 
 
 @dataclass
@@ -249,19 +252,27 @@ def write(value: float, parts: Parts, digits: int = 2, number: tuple | None = No
         if parts.typed is not None and not shown:
             place = parts.typed
         text, exponent = _at(value, place)
+    sides = None
+    if parts.ends is not None and parts.sided and number is None and math.isfinite(value):
+        # entered with its two sides: it has the digits they were given with
+        sides = min((last_place(abs(end), digits_of(abs(end), digits, True)) for end in parts.ends if end),
+                    default=None)
+        if sides is not None:
+            text, exponent = _at(value, sides)
     lead = None if place is None else last_place(parts.inputs, own) + own - 1  # its first digit
     far = last_place(parts.correlation, digits)
     far = None if far is None else far + digits - 1
     pieces = zones(text, lead, far, exponent or 0)
     if parts.ends is not None and math.isfinite(value):
-        return Written(pieces, "", "", exponent, _ends(value, parts.ends, digits, exponent or 0))
+        return Written(pieces, "", "", exponent, _ends(value, parts.ends, digits, exponent or 0, sides))
     return Written(pieces, written(parts.inputs, own, exponent), written(parts.correlation, digits, exponent), exponent)
 
 
-def _ends(value, ends, digits, exponent):
-    """The ends of an interval as text, rounded where half its width is"""
+def _ends(value, ends, digits, exponent, place=None):
+    """The ends of an interval as text, rounded at `place`, or where half
+    its width is"""
     low, high = ends
-    place = last_place((high - low)/2, digits)
+    place = last_place((high - low)/2, digits) if place is None else place
     if place is None:  # all of it at one value
         place = last_place(max(abs(low), abs(high)), digits)
     return tuple(f"{_decimal(value + end, place).scaleb(-exponent):.{max(exponent - place, 0)}f}" for end in ends)

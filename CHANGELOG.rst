@@ -77,6 +77,8 @@ hand or in results:
   finds the range of such a result, for a notebook
   (``uncertainty.monte_carlo``), a cell (``--uncertainty monte-carlo``)
   or a line, with ``uncertainty.trials`` and ``uncertainty.level``.
+  It also follows an uncertainty that reaches farther one way than the
+  other, given by its two sides: ``uncertainty=(+0.05, -0.02)``.
   ``uncertainty.typed = "GUM"`` gives a typed number the standard
   uncertainty of a rounded one, 0.29 of its last digit.
 - ``display={"no_color": True}`` puts a notebook's output, plots and

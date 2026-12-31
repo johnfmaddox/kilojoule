@@ -86,8 +86,18 @@ def _drawn(key, count):
 
 
 def of_cause(cause: _core.Cause, count: int) -> np.ndarray:
-    """What the change with `cause` is multiplied by in each trial"""
-    return _drawn(cause.key, count)/coverage_factor()
+    """What the change with `cause` is multiplied by in each trial
+
+    For an uncertainty that isn't even (:attr:`~._core.Cause.ratio`), the
+    change is half of its two sides together, and what multiplies it is a
+    lognormal distribution moved to have its median at 0: as many trials
+    above the value as below, and the part ``uncertainty.level`` of them
+    between the two sides as they were given.
+    """
+    draws, factor, ratio = _drawn(cause.key, count), coverage_factor(), float(cause.ratio)
+    if abs(ratio - 1.0) < 1e-9:
+        return draws/factor
+    return 2*ratio/(ratio*ratio - 1)*np.expm1(math.log(ratio)/factor*draws)
 
 
 def draws_of(spread: _core.Spread | None, shape: tuple) -> Any:
@@ -110,6 +120,21 @@ def draws_of(spread: _core.Spread | None, shape: tuple) -> Any:
             if index[place] >= 0 and change[place]:
                 total[(slice(None), *place)] += of_cause(cause.element(int(index[place])), count)*change[place]
     return total
+
+
+def shown(spread: _core.Spread, shape: tuple) -> np.ndarray | None:
+    """The draws a value of `shape` is shown by: its own, or ``None`` for
+    one with only its changes. A value that was entered with an uncertainty
+    that isn't even has none of its own, and is shown by those its changes
+    give, where uncertainties are found by Monte Carlo."""
+    if spread.draws is not None or not has_draws(spread):
+        return spread.draws
+    return np.broadcast_to(draws_of(spread, shape_of(spread)), (_package.trials, *shape))
+
+
+def has_draws(spread: _core.Spread | None) -> bool:
+    """Whether a value with this spread is shown by draws (:func:`shown`)"""
+    return spread is not None and (spread.draws is not None or spread.uneven and _core.drawing())
 
 
 def summed(parts: list, shape: tuple) -> np.ndarray:
@@ -283,11 +308,41 @@ def size(draws: np.ndarray) -> Any:
     return _core._plain((high - low)/2)
 
 
+def given_ends(spread: _core.Spread, shape: tuple) -> tuple[np.ndarray, np.ndarray] | None:
+    """How far the two ends of a value's interval are from it, where they
+    follow from its one cause without drawing it: for a value entered with
+    an uncertainty that isn't even, the two sides as they were given
+
+    :returns: the lower ends and the upper, arrays of `shape`; ``None``
+        for a value with draws of its own, with more causes than one or
+        with none that's uneven, and where Monte Carlo is off
+    """
+    if spread.draws is not None or not has_draws(spread) or len(spread.shared) + len(spread.own) != 1:
+        return None
+    if spread.shared:
+        (cause, change), = spread.shared.items()
+        ratio = cause.ratio
+        if np.ndim(ratio):
+            return None
+    else:
+        cause, index, change = spread.own[0]
+        ratio = cause.ratio if not np.ndim(cause.ratio) else np.where(
+            index >= 0, np.ravel(cause.ratio)[np.clip(index, 0, np.size(cause.ratio) - 1)], 1.0)
+    short, far = -2*change/(ratio + 1), 2*ratio*change/(ratio + 1)
+    return np.broadcast_to(np.minimum(short, far), shape), np.broadcast_to(np.maximum(short, far), shape)
+
+
 def uneven(draws: np.ndarray, shape: tuple) -> np.ndarray:
     """For each number of a value of `shape`, how far the ends of its
     interval are from it where they aren't even about it (:data:`UNEVEN`),
     and ``None`` where a ± says it"""
-    low, high = (np.broadcast_to(end, shape) for end in interval(draws))
+    return notable(*interval(draws), shape)
+
+
+def notable(low: Any, high: Any, shape: tuple) -> np.ndarray:
+    """:func:`uneven` for the ends of an interval, as far as they are from
+    the value"""
+    low, high = (np.broadcast_to(end, shape) for end in (low, high))
     found = np.empty(shape, dtype=object)
     for index in np.ndindex(shape):
         ends = float(low[index]), float(high[index])

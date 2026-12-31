@@ -35,7 +35,7 @@ from ._core import UncertaintyWarning
 #: and the one that curves may be before it
 _REMEDY = 'Monte Carlo doesn\'t take that: kj.setup(..., uncertainty={"monte_carlo": True}).'
 
-#: the run of a cell, and the places in it where :func:`say_first_order` has said so
+#: the run of a cell, and what has been said once in it, by the place it was said at
 _said: tuple = (None, set())
 
 #: ``(filename, line)`` of the statement of a ``%%kilojoule`` cell being shown
@@ -78,18 +78,50 @@ def say_first_order() -> None:
     """Say that the value of a function, a derivative or an integral has
     its uncertainty to first order where Monte Carlo was asked for, once
     for each line of a cell each time it's run"""
-    global _said
     if not _core.drawing() or _core.perturbing() or _core.trying():
         return
-    run, place = _core.current_run(), _place()
-    if _said[0] is not run:
-        _said = run, set()
-    if place in _said[1]:
+    place = _place()
+    if not _first_time(place):
         return
-    _said[1].add(place)
     warnings.warn_explicit(
         "The value of a function, its derivative or its integral has its uncertainty to first order, and so does what's "
         "calculated from it: Monte Carlo doesn't work the function out again in every trial.", UncertaintyWarning, *place)
+
+
+def say_uneven(up: Any, down: Any, units: str) -> None:
+    """Say that an uncertainty given by its two sides is taken as an even
+    one, where uncertainties aren't found by Monte Carlo: once for each
+    line of a cell each time it's run
+
+    :param up: how far above the value it reaches, a number or an array
+    :param down: how far below
+    :param units: the value's units, as text
+    """
+    if _core.drawing() or _core.perturbing() or _core.trying():
+        return
+    place = _place()
+    if not _first_time(("uneven", place)):
+        return
+    if np.ndim(up) or np.ndim(down):
+        given, taken = "", "a ± of half of its two sides together"
+    else:
+        given = f", +{up:g} and -{down:g}{units},"
+        taken = f"± {(up + down)/2:g}{units}, half of the two together"
+    warnings.warn_explicit(
+        f"An uncertainty that isn't even{given} is followed by Monte Carlo only. Here it's taken as {taken}. "
+        'To follow it: kj.setup(..., uncertainty={"monte_carlo": True}).', UncertaintyWarning, *place)
+
+
+def _first_time(key: Any) -> bool:
+    """Whether `key` hasn't been said in this run of a cell"""
+    global _said
+    run = _core.current_run()
+    if _said[0] is not run:
+        _said = run, set()
+    if key in _said[1]:
+        return False
+    _said[1].add(key)
+    return True
 
 
 def _message(value, spread, name):

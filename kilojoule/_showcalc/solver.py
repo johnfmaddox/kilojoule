@@ -868,7 +868,7 @@ def _follow_functions(block, namespace, registry, known):
                 value = Quantity(value, "")
             block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None),
                                                      _uncertainty.Spread(changes, (), _uncertainty.UNKNOWN,
-                                                                          linear=True))
+                                                                         linear=True))
     return None
 
 

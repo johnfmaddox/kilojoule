@@ -334,7 +334,8 @@ def draw(ax: Axes, x: _Values, y: _Values, how: str, look: dict[str, Any], *, co
     from matplotlib.lines import Line2D
 
     shape = x.numbers.shape
-    middles = [_middle(None if each.spread is None else each.spread.draws, shape) for each in (x, y)]
+    middles = [_middle(None if each.spread is None else _monte_carlo.shown(each.spread, shape), shape)
+               for each in (x, y)]
     across, up = _outlines(x.numbers, y.numbers, moves(x.spread, y.spread, shape, how), how, middles)
     if not np.any(np.isfinite(across) & np.isfinite(up)):
         return
@@ -377,7 +378,7 @@ def _band(ax, x, y, *, color, zorder, step):
             slope = np.full(shape, np.nan)
             slope[good] = np.gradient(across.numbers[good], along.numbers[good])
         slope = np.where(np.isfinite(slope), slope, 0.0)
-    if any(spread is not None and spread.draws is not None for spread in (along.spread, across.spread)):
+    if any(map(_monte_carlo.has_draws, (along.spread, across.spread))):
         # how far each trial's point is off the curve
         off = _monte_carlo.draws_of(across.spread, shape) - slope*_monte_carlo.draws_of(along.spread, shape)
         half, middle = np.broadcast_to(_monte_carlo.size(off), shape), middle + _middle(off, shape)

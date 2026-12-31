@@ -325,17 +325,21 @@ class Cause:
     :param basis: where the size of the uncertainty comes from
     :param estimated: whether that's kiloJoule's estimate, its source
         giving none
+    :param ratio: for an uncertainty that isn't even, how many times as
+        far the value can be above as below: 2 for +0.02 and -0.01, and 1
+        for an even one. An array has one for each of its elements.
     """
 
-    __slots__ = ("key", "kind", "label", "basis", "estimated")
+    __slots__ = ("key", "kind", "label", "basis", "estimated", "ratio")
 
     def __init__(self, key: Any = None, *, kind: str = "given", label: str = "", basis: str = "",
-                 estimated: bool = False) -> None:
+                 estimated: bool = False, ratio: Any = 1.0) -> None:
         self.key = _own_key() if key is None else key
         self.kind = kind
         self.label = label
         self.basis = basis
         self.estimated = estimated
+        self.ratio = ratio
 
     def __hash__(self) -> int:
         return hash(self.key)
@@ -347,17 +351,23 @@ class Cause:
         return f"<Cause {self.label or self.key}: {self.basis}>"
 
     def __reduce__(self):
-        return _restored_cause, (self.key, self.kind, self.label, self.basis, self.estimated)
+        return _restored_cause, (self.key, self.kind, self.label, self.basis, self.estimated, self.ratio)
 
     def element(self, index: int) -> Cause:
         """The cause of one element of an array whose elements each have an
         uncertainty of their own"""
+        ratio = self.ratio if np.ndim(self.ratio) == 0 else float(np.ravel(self.ratio)[index])
         return Cause((self.key, index), kind=self.kind, label=f"{self.label}[{index}]" if self.label else "",
-                     basis=self.basis, estimated=self.estimated)
+                     basis=self.basis, estimated=self.estimated, ratio=ratio)
+
+    @property
+    def uneven(self) -> bool:
+        """Whether its uncertainty reaches farther one way than the other"""
+        return bool(np.any(np.not_equal(self.ratio, 1.0)))
 
 
-def _restored_cause(key, kind, label, basis, estimated):
-    return Cause(key, kind=kind, label=label, basis=basis, estimated=estimated)
+def _restored_cause(key, kind, label, basis, estimated, ratio=1.0):
+    return Cause(key, kind=kind, label=label, basis=basis, estimated=estimated, ratio=ratio)
 
 
 def names_of(namespace: dict) -> dict[Cause, str]:
@@ -420,6 +430,11 @@ class Spread:
 
     def __bool__(self) -> bool:
         return bool(self.shared) or bool(self.own) or self.draws is not None
+
+    @property
+    def uneven(self) -> bool:
+        """Whether one of its causes has an uncertainty that isn't even"""
+        return any(cause.uneven for cause in self.shared) or any(entry[0].uneven for entry in self.own)
 
     def size(self) -> Any:
         """The uncertainty, a number or an array: of its draws, if it has
@@ -763,11 +778,14 @@ def gathered(spreads: list[Spread | None], shape: tuple) -> Spread | None:
     alone = [cause for cause, places in uses.items() if len(places) == 1]
     own = ()
     if len(alone) > _MAX_GATHERED:
-        squares = np.zeros(len(spreads))
+        squares, ratios = np.zeros(len(spreads)), np.ones(len(spreads))
         for cause in alone:
             (i, change), = uses.pop(cause)
+            # an element with one cause keeps which way that one reaches farther
+            ratios[i] = 1.0 if squares[i] or not change else float(cause.ratio)**(1 if change > 0 else -1)
             squares[i] += change * change
-        together = each(Cause(kind=alone[0].kind, label="its values", basis=alone[0].basis),
+        ratio = ratios.reshape(shape) if np.any(ratios != 1.0) else 1.0
+        together = each(Cause(kind=alone[0].kind, label="its values", basis=alone[0].basis, ratio=ratio),
                         np.sqrt(squares).reshape(shape))
         own = together.own
     shared = {}
@@ -856,7 +874,12 @@ def written_parts(spread: Spread, shape: tuple = ()) -> np.ndarray:
     cause = next(iter(causes)) if len(causes) == 1 else None
     entered = cause is not None and cause.kind in ("typed", "given")
     unit = _package.TYPED.get(_package.typed) if entered and cause.kind == "typed" else None
-    ends = None if spread.draws is None else _monte_carlo.uneven(spread.draws, shape)
+    given = _monte_carlo.given_ends(spread, shape)
+    if given is not None:
+        ends = _monte_carlo.notable(*given, shape)
+    else:
+        draws = _monte_carlo.shown(spread, shape)
+        ends = None if draws is None else _monte_carlo.uneven(draws, shape)
     found = np.empty(shape, dtype=object)
     for index in np.ndindex(shape):
         size, place = float(rest[index]), None
@@ -864,7 +887,8 @@ def written_parts(spread: Spread, shape: tuple = ()) -> np.ndarray:
             power = math.log10(size/unit)
             if abs(power - round(power)) < 1e-6:
                 place = round(power)
-        found[index] = _digits.Parts(size, float(own[index]), entered, place, None if ends is None else ends[index])
+        found[index] = _digits.Parts(size, float(own[index]), entered, place, None if ends is None else ends[index],
+                                     given is not None)
     return found
 
 

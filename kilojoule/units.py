@@ -1218,6 +1218,7 @@ class UncertainQuantity(_Uncertain, SubstanceQuantity):
         Quantity(2.5, "m", uncertainty=0.02)    # in the value's units
         Quantity(2.5, "m", uncertainty="2 %")   # of the value
         Quantity(25.0, "degC", uncertainty=Quantity(0.5, "K"))
+        Quantity(2.5, "m", uncertainty=(+0.02, -0.01))   # farther one way
         Quantity("2.5 ± 0.02 m")                # or "2.50(2) m"
         Quantity(2.5, "m", exact=True)
 
@@ -1234,10 +1235,15 @@ class UncertainQuantity(_Uncertain, SubstanceQuantity):
     :param units: the units
     :param uncertainty: the uncertainty: a number in the value's units, a
         quantity, or text (``"2 %"``, ``"1 mm"``); for an array, one for
-        all its elements or one for each, each element's its own
+        all its elements or one for each, each element's its own. One that
+        isn't even is a tuple of its two sides, the lower with a minus
+        sign, ``(+0.02, -0.01)`` or ``("+2 %", "-1 %")``: the value is
+        then as likely to be above as below, and Monte Carlo follows it
+        (``uncertainty.monte_carlo``). Without that it's taken as an even
+        one, half of the two sides together.
     :param exact: ``True`` for a value with no uncertainty
     :raises TypeError: for `exact` with an `uncertainty` that isn't zero
-    :raises ValueError: for a negative `uncertainty`
+    :raises ValueError: for a negative `uncertainty`, or a side of zero
     """
 
     @property

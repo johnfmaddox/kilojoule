@@ -112,15 +112,16 @@ class Uncertain:
     """What a quantity with an uncertainty adds to pint's: see the
     module's text, and :mod:`kilojoule.units` for the class it's part of"""
 
-    def __new__(cls, value: Any, units: str | None = None, *, uncertainty: float | str | Quantity | None = None,
-                exact: bool | None = None):
+    def __new__(cls, value: Any, units: str | None = None, *,
+                uncertainty: float | str | Quantity | tuple | None = None, exact: bool | None = None):
         if uncertainty is None and exact is None:
             if units is not None and _get(value) is not None:
                 return value.to(units)  # Quantity(x, "kPa") of a value with an uncertainty: it keeps it
             if not _infer._own(sys._getframe(1).f_code.co_filename):
                 return super().__new__(cls, value, units)  # kiloJoule's own, pint's, numpy's
         elif exact and uncertainty is not None and (
-                isinstance(uncertainty, str) or np.any(np.not_equal(getattr(uncertainty, "magnitude", uncertainty), 0))):
+                isinstance(uncertainty, str) or _two_sided(uncertainty)
+                or np.any(np.not_equal(getattr(uncertainty, "magnitude", uncertainty), 0))):
             raise TypeError("a value is exact or has an uncertainty, not both")
         size = relative = None
         kind = "given"
@@ -147,7 +148,13 @@ class Uncertain:
             return inst
         if not _core.is_numeric(inst._magnitude):
             return inst
-        if uncertainty is not None:
+        cause = None
+        if _two_sided(uncertainty):
+            (size, cause), relative, kind = inst._two_sides(uncertainty), False, "given"
+        elif uncertainty is not None:
+            if isinstance(uncertainty, tuple) and len(uncertainty) == 2 and not np.ndim(inst._magnitude):
+                raise ValueError(f"an uncertainty that isn't even is given by its two sides, each more than zero and "
+                                 f"the lower with a minus sign, as uncertainty=(+0.02, -0.01): {uncertainty!r}")
             size, relative, kind = inst._uncertainty_size(uncertainty), False, "given"
         elif size is None and not hasattr(value, "_magnitude"):
             size, kind = _infer.typed(value, depth=2), "typed"
@@ -157,7 +164,7 @@ class Uncertain:
             return inst  # a quantity given keeps its own; anything else is exact
         if relative:
             size = np.abs(inst._magnitude) * size
-        return inst._with_uncertainty(size, kind)
+        return inst._with_uncertainty(size, kind, cause)
 
     # ------------------------------------------------------------- reading it
 
@@ -181,8 +188,25 @@ class Uncertain:
         else:
             size = uncertainty
         if np.any(np.less(size, 0)):
-            raise ValueError(f"an uncertainty can't be negative: {uncertainty!r}")
+            raise ValueError(f"an uncertainty can't be negative: {uncertainty!r}. One that isn't even is given by its "
+                             "two sides: uncertainty=(+0.02, -0.01)")
         return size
+
+    def _two_sides(self, sides):
+        """An uncertainty given by its two sides, ``(+0.02, -0.01)`` in
+        either order: half of the two together, as a number in this
+        value's units, and the cause that keeps how much farther one side
+        reaches. It's followed by Monte Carlo
+        (:func:`._monte_carlo.of_cause`), and says so where that's off."""
+        up, down = (np.asarray(self._uncertainty_size(_unsigned(side)), dtype=float)
+                    for side in sorted(sides, key=_is_negative))
+        if not (np.all(up > 0) and np.all(down > 0)):
+            raise ValueError(f"each side of an uncertainty that isn't even is more than zero: {sides!r}")
+        shape = np.shape(self._magnitude)
+        ratio = np.array(np.broadcast_to(up/down, shape)) if shape else float(up/down)
+        units = f"{self._REGISTRY.Quantity(1, self._difference_units(self._units)).units:~P}"
+        _check.say_uneven(_core._plain(up), _core._plain(down), f" {units}" if units else "")
+        return (up + down)/2, Cause(kind="given", basis="given", ratio=ratio)
 
     def _with_uncertainty(self, size, kind="given", cause=None):
         """Give this value the uncertainty `size`, in its units: one for
@@ -269,12 +293,16 @@ class Uncertain:
         1/x for x = 0.5 ± 0.2 is 2, and 95 % of its trials are between
         1.4 and 3.3.
         """
-        spread = _get(self)
-        if spread is None or spread.draws is None:
+        spread, shape = _get(self), np.shape(self._magnitude)
+        given = None if spread is None else _monte_carlo.given_ends(spread, shape)
+        if given is not None:
+            return tuple(_core.shifted(self, _core._plain(end)) for end in given)
+        draws = None if spread is None else _monte_carlo.shown(spread, shape)
+        if draws is None:
             size = 0.0 if spread is None else spread.size()
             low, high = -np.asarray(size), np.asarray(size)
         else:
-            low, high = _monte_carlo.interval(spread.draws)
+            low, high = _monte_carlo.interval(draws)
         return tuple(_core.shifted(self, _core._plain(end)) for end in (low, high))
 
     @property
@@ -305,12 +333,13 @@ class Uncertain:
         """
         return _core.without(self)
 
-    def plus_minus(self, error: float | str | Quantity, relative: bool = False) -> Quantity:
+    def plus_minus(self, error: float | str | Quantity | tuple, relative: bool = False) -> Quantity:
         """The same value with the uncertainty `error`, in place of any
         it had
 
         :param error: the uncertainty: a number in the value's units, a
-            quantity, or text (``"2 %"``, ``"1 mm"``)
+            quantity, or text (``"2 %"``, ``"1 mm"``); or its two sides,
+            ``(+0.02, -0.01)``, for one that isn't even
         :param relative: whether `error` is a fraction of the value
             (``0.02`` for 2 %)
         :returns: a copy; its value is still a plain number
@@ -318,12 +347,15 @@ class Uncertain:
         new = _core.without(self)
         if not _core.is_numeric(self._magnitude):
             return new
+        if _two_sided(error):
+            if relative:
+                error = tuple(np.abs(self._magnitude)*_fraction(side) for side in error)
+            if _core.tracking():
+                size, cause = new._two_sides(error)
+                new._with_uncertainty(size, "given", cause)
+            return new
         if relative:
-            if hasattr(error, "_magnitude"):
-                if not error.dimensionless:
-                    raise ValueError(f"{error} is not a valid relative error.")
-                error = error.to("")._magnitude
-            size = np.abs(self._magnitude) * error
+            size = np.abs(self._magnitude) * _fraction(error)
         else:
             size = self._uncertainty_size(error)
         if not np.any(size):
@@ -931,6 +963,40 @@ class Uncertain:
         if result is NotImplemented or name in _NO_VALUE or "out" in kwargs:
             return result
         return _core.through(call, args, kwargs, result, _package.dimensionless, what=name or "a numpy function")
+
+
+def _is_negative(side) -> bool:
+    """Whether a side of an uncertainty is the one below the value"""
+    if isinstance(side, str):
+        return side.strip().startswith(("-", "\N{MINUS SIGN}"))
+    try:
+        return bool(np.all(np.less(getattr(side, "_magnitude", side), 0)))
+    except TypeError:
+        return False
+
+
+def _two_sided(uncertainty) -> bool:
+    """Whether an uncertainty is given by its two sides, ``(+0.02,
+    -0.01)``: a tuple of two, one of them with a minus sign"""
+    return isinstance(uncertainty, tuple) and len(uncertainty) == 2 and sum(map(_is_negative, uncertainty)) == 1
+
+
+def _unsigned(side):
+    """A side of an uncertainty without its sign"""
+    if isinstance(side, str):
+        return side.strip().lstrip("+-\N{MINUS SIGN}")
+    if hasattr(side, "_magnitude"):
+        return side.__class__(np.abs(side._magnitude), side._units)
+    return np.abs(side)
+
+
+def _fraction(error):
+    """A relative uncertainty as a number: 0.02 for 2 %"""
+    if hasattr(error, "_magnitude"):
+        if not error.dimensionless:
+            raise ValueError(f"{error} is not a valid relative error.")
+        return error.to("")._magnitude
+    return error
 
 
 def _before(value, spread):
