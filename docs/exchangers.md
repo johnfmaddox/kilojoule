@@ -1063,6 +1063,372 @@ f_wet = coil.wet_fraction
 - **Where the surface is above the dew point the coil is dry** and is an ordinary counterflow exchanger; `wet_fraction` is the share of the surface that is wet.
 - **The air's flow is of dry air**, as in the humid air properties.
 
+## An evaporative condenser
+
+`kj.exchangers.EvaporativeCooler` is a coil of tubes that is kept wet: water is sprayed over it, falls to a sump and is pumped back to the sprays, while air rises through the coil. The fluid in the tubes heats the water film, and the film gives that heat to the air, mostly by evaporating. With a fluid that condenses in the tubes it is an evaporative condenser, and with one that is only cooled, a closed-circuit fluid cooler.
+
+![An evaporative cooler: water sprayed over a coil of tubes falls to a sump and is pumped back, while air rises through the coil and carries off the heat of the fluid in the tubes](../kilojoule/formulas/thermo/figures/evaporative_cooler.svg)
+
+A condenser for refrigerant at 35 °C, in air at 30 °C with a wet bulb of 24 °C:
+
+```python
+evaporative = kj.exchangers.EvaporativeCooler()
+evaporative.condensing(Quantity(35, 'degC'))
+evaporative.air(m_dot=Quantity(6, 'kg/s'), T_in=Quantity(30, 'degC'), wet_bulb_temperature=Quantity(24, 'degC'))
+evaporative.water(m_dot=Quantity(4.5, 'kg/s'))
+evaporative.solve(UA=Quantity(30, 'kW/K'), KA=Quantity(5.4, 'kg/s'))
+```
+
+```python
+%%kilojoule
+q = evaporative.q.to('kW')
+T_w = evaporative.water_T.to('degC')
+T_w_max = evaporative.water_T_max.to('degC')
+T_a_out = evaporative.air_T_out.to('degC')
+m_dot_evap = evaporative.evaporation
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   q &=  \underset{ evaporative }{ q }  = 1.1911\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 119.11\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{w} &=  \underset{ evaporative }{ \verb!water_T! }  = 303.75\ \mathrm{K} = 30.599\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{w,\mathrm{max}} &=  \underset{ evaporative }{ \verb!water_T_max! }  = 304.4\ \mathrm{K} = 31.249\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{a,\mathrm{out}} &=  \underset{ evaporative }{ \verb!air_T_out! }  = 301.56\ \mathrm{K} = 28.414\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{m}_{\mathrm{evap}} &=  \underset{ evaporative }{ evaporation }  = 0.050564\ \frac{\mathrm{kg}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+| Call | What it says |
+| --- | --- |
+| `condensing(T)` | the fluid in the tubes condenses at one temperature |
+| `fluid(C=..., T_in=...)`, or `m_dot=` and `c_p=` | in place of that, a fluid that is cooled; `flow='down'` (the default) when it enters the top row of tubes, `'up'` when it enters the bottom one |
+| `air(m_dot=..., T_in=..., wet_bulb_temperature=...)` | the entering air; `relative_humidity=` in place of the wet bulb |
+| `water(m_dot=...)` | the water the pump sends round |
+| `solve(UA=..., KA=...)` | `UA`, from the fluid in the tubes to the water film; `KA`, the mass transfer coefficient from the film to the air times the wetted surface. `hA_air=` in place of `KA` gives the air side as a convection conductance |
+
+| Result | What it is |
+| --- | --- |
+| `q` | the heat rate taken from the fluid, all of which the air carries off |
+| `fluid_T_out` | the fluid's leaving temperature |
+| `water_T`, `water_T_max` | the water's temperature at the sprays (and in the sump), and the warmest it gets on the way down |
+| `air_enthalpy_out`, `air_T_out`, `evaporation` | the leaving air, and the water to be made up, taking that air to be saturated |
+| `profile`, `plot()` | the fluid's and the water's temperatures down the coil |
+| `table()`, `steps()`, `formulas` | the solution as text, its steps, and the library's formulas behind it |
+
+### A fluid cooler, from its tubes
+
+The two conductances come from the coil's tubes and flows. The library has Mizushina's fits for the water film's coefficient and for the mass transfer to the air, for tubes on a triangular pitch of two diameters. This is the vertical cooler worked in the paper those fits are taken from (Erens and Dreyer, 1989): 13 rows of 20 tubes, 34 mm outside and 27.6 mm inside, 1.385 m long, in a casing 1.395 m wide, cooling 2.778 kg/s of water from 50 °C. The coefficient inside the tubes is taken as 1510 W/m²·K.
+
+```python
+cooler = kj.exchangers.EvaporativeCooler()
+cooler.fluid(m_dot=Quantity(2.778, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(50, 'degC'))
+cooler.air(m_dot=Quantity(6.008, 'kg/s'), T_in=Quantity(28, 'degC'), wet_bulb_temperature=Quantity(23.71, 'degC'))
+cooler.water(m_dot=Quantity(4.5833, 'kg/s'))
+d_o, d_i, L_t, W = Quantity(0.034, 'm'), Quantity(0.0276, 'm'), Quantity(1.385, 'm'), Quantity(1.395, 'm')
+m_dot_a, m_dot_w = Quantity(6.008, 'kg/s'), Quantity(4.5833, 'kg/s')
+mu_a, mu_w = Quantity(1.86e-5, 'Pa*s'), water.mu(T=Quantity(30, 'degC'), p=Quantity(1, 'atm'))
+h_i, k_t = Quantity(1510, 'W/m^2/K'), Quantity(45, 'W/m/K')
+```
+
+```python
+%%kilojoule
+Gamma_w = (m_dot_w/(2*20*L_t)).to('kg/m/s')
+h_w = kj.formulas.mizushina_film_coefficient(Gamma_w=Gamma_w, d_o=d_o)
+U = kj.formulas.tube_overall_heat_transfer_coefficient(basis='outer surface', h_i=h_i, h_o=h_w, D_i=d_i, D_o=d_o, k=k_t)
+UA = (U*pi*d_o*L_t*20*13).to('kW/K')
+Re_w = (4*Gamma_w/mu_w).to('')
+Re_a = (m_dot_a/(L_t*(W - 20*d_o))*d_o/mu_a).to('')
+Ka = kj.formulas.mizushina_evaporative_mass_transfer(Re_a=Re_a, Re_w=Re_w, d_o=d_o)
+KA = (Ka*W*L_t*13*(W/20)*sin(Quantity(60, 'deg'))).to('kg/s')
+cooler.solve(UA=UA, KA=KA)
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \Gamma_{w} &=  \frac{ \dot{m}_{w} }{   2  \cdot  20   \cdot  L_{t}  } \\
+>     &= \frac{ 4.583{\color{gray}{3}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{   2  \cdot  20   \cdot  1.38{\color{gray}{5}}\ \mathrm{m}  } \\
+>     &= 0.0827{\color{gray}{31}}\ \frac{\mathrm{kg}}{\left(\mathrm{m} \cdot \mathrm{s}\right)}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{w} &=   C  \cdot  {\left(\frac{ \Gamma_{w} }{ d_{o} }\right)}^{\frac{ 1 }{ 3 }} \\
+>     &=  2103.0\ \frac{\mathrm{s}^{0.333333} \cdot \mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{kg}^{0.333333} \cdot \mathrm{m}^{1.33333}\right)}  \cdot  {\left(\frac{ 0.0827{\color{gray}{31}}\ \frac{\mathrm{kg}}{\left(\mathrm{m} \cdot \mathrm{s}\right)} }{ 0.03{\color{gray}{4}}\ \mathrm{m} }\right)}^{\frac{ 1 }{ 3 }} \\
+>     &= 28{\color{gray}{29}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+> \end{aligned}
+> $$
+>
+> Water film on horizontal tubes, heat transfer coefficient (Mizushina), from Mizushina et al. (1967); Erens and Dreyer (1989), Eq. 29. A dimensional fit, with h\_w in W/m^2 K when Gamma is in kg/m s and d\_o in m. Gamma is the flow of water down one side of a tube per length of tube: with the water spread over N tubes side by side, each of length L, Gamma = mdot\_w/(2 N L). Parker and Treybal's fit has the same form with a somewhat smaller constant. Uncertainty: none published was found.
+>
+> $$
+> \begin{aligned}
+>   U &=  \frac{ 1 }{ \frac{ d_{o} }{  d_{i}  \cdot  h_{i}  } + \frac{  {{R}'}'_{f,i}  \cdot  d_{o}  }{ d_{i} } + \frac{  d_{o}  \cdot  \mathrm{ ln }\left( \frac{ d_{o} }{ d_{i} } \right)  }{  2  \cdot  k_{t}  } + {{R}'}'_{f,o} + \frac{ 1 }{ h_{w} } } \\
+>     &= \frac{ 1 }{ \frac{ 0.03{\color{gray}{4}}\ \mathrm{m} }{  0.027{\color{gray}{6}}\ \mathrm{m}  \cdot  1510\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  } + \frac{  0\ \frac{\mathrm{K} \cdot \mathrm{m}^{2}}{\mathrm{W}}  \cdot  0.03{\color{gray}{4}}\ \mathrm{m}  }{ 0.027{\color{gray}{6}}\ \mathrm{m} } + \frac{  0.03{\color{gray}{4}}\ \mathrm{m}  \cdot  \mathrm{ ln }\left( \frac{ 0.03{\color{gray}{4}}\ \mathrm{m} }{ 0.027{\color{gray}{6}}\ \mathrm{m} } \right)  }{  2  \cdot  45\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  } + 0\ \frac{\mathrm{K} \cdot \mathrm{m}^{2}}{\mathrm{W}} + \frac{ 1 }{ 28{\color{gray}{29}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} } } \\
+>     &= 8{\color{gray}{01}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+> \end{aligned}
+> $$
+>
+> Overall heat transfer coefficient, plain tube. basis = outer surface: $U = \frac{ 1 }{ \frac{ D_{o} }{  D_{i}  \cdot  h_{i}  } + \frac{  {{R}'}'_ {f,i}  \cdot  D_{o}  }{ D_{i} } + \frac{  D_{o}  \cdot  \mathrm{ ln }\left( \frac{ D_{o} }{ D_{i} } \right)  }{  2  \cdot  k  } + {{R}'}'_ {f,o} + \frac{ 1 }{ h_{o} } }$, with ${{R}'}'_ {f,i} = 0 K⋅m²/W$, ${{R}'}'_ {f,o} = 0 K⋅m²/W$ (their defaults). From 1/UA = 1/(h\_i\*A\_i) + R''\_f\_i/A\_i + ln(D\_o/D\_i)/(2\*pi\*k\*L) + R''\_f\_o/A\_o + 1/(h\_o\*A\_o), divided by A\_o = pi\*D\_o\*L or A\_i = pi\*D\_i\*L, so the length cancels. U\_o\*A\_o = U\_i\*A\_i.
+>
+> $$
+> \begin{aligned}
+>   \mathrm{UA} &=       U  \cdot  \pi   \cdot  d_{o}   \cdot  L_{t}   \cdot  20   \cdot  13 \\
+>     &= 8{\color{gray}{01}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot   3.1416    \cdot  0.03{\color{gray}{4}}\ \mathrm{m}   \cdot  1.38{\color{gray}{5}}\ \mathrm{m}   \cdot  20   \cdot  13 \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) \\
+>     &= 30{\color{gray}{.82}}\ \frac{\mathrm{kW}}{\mathrm{K}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   Re_{w} &=  \frac{  4  \cdot  \Gamma_{w}  }{ \mu_{w} } \\
+>     &= \frac{ 4  \cdot  0.0827{\color{gray}{31}}\ \frac{\mathrm{kg}}{\left(\mathrm{m} \cdot \mathrm{s}\right)} \cdot \left( \frac{ 1\ \mathrm{Pa} \cdot \mathrm{s} }{ 1\ \mathrm{kg}/\left(\mathrm{m} \cdot \mathrm{s}\right) } \right) }{ 0.00079{\color{gray}{72}}\ \mathrm{Pa} \cdot \mathrm{s} } \\
+>     &= 41{\color{gray}{5.1}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   Re_{a} &=  \frac{  \frac{ \dot{m}_{a} }{  L_{t}  \cdot  \left(  W -  20  \cdot  d_{o}   \right)  }  \cdot  d_{o}  }{ \mu_{a} } \\
+>     &= \frac{ \frac{ 6.00{\color{gray}{8}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{  1.38{\color{gray}{5}}\ \mathrm{m}  \cdot  \left(  1.39{\color{gray}{5}}\ \mathrm{m} -  20  \cdot  0.03{\color{gray}{4}}\ \mathrm{m}   \right)  }  \cdot  0.03{\color{gray}{4}}\ \mathrm{m} \cdot \left( \frac{ 1\ \mathrm{Pa} \cdot \mathrm{s} }{ 1\ \mathrm{kg}/\left(\mathrm{m} \cdot \mathrm{s}\right) } \right) }{ 1.8{\color{gray}{6}}\times 10^{-5}\ \mathrm{Pa} \cdot \mathrm{s} } \\
+>     &= 1.1{\color{gray}{09}}\times 10^{4}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   Ka &=     C  \cdot  {Re_{a}}^{0.9}   \cdot  {Re_{w}}^{0.15}   \cdot  {\left(\frac{ d_{o} }{ d_{\mathrm{ref}} }\right)}^{-2.6} \\
+>     &=    5.0278\times 10^{-8}\ \frac{\mathrm{kg}}{\left(\mathrm{m}^{3} \cdot \mathrm{s}\right)}  \cdot  {\left(1.1{\color{gray}{09}}\times 10^{4} \right)}^{0.9}   \cdot  {41{\color{gray}{5.1}}}^{0.15}   \cdot  {\left(\frac{ 0.03{\color{gray}{4}}\ \mathrm{m} }{ 1\ \mathrm{m} }\right)}^{-2.6} \\
+>     &= 3.5{\color{gray}{70}}\ \frac{\mathrm{kg}}{\left(\mathrm{m}^{3} \cdot \mathrm{s}\right)}
+> \end{aligned}
+> $$
+>
+> Wetted tube bank, mass transfer to air (Mizushina), from Mizushina et al. (1967); Erens and Dreyer (1989), Eqs. 25 to 27. A dimensional fit: Ka in kg/m^3 s with d\_o in m. Re\_a is the air's Reynolds number on the tube's outer diameter and its velocity through the narrowest section between tubes, and Re\_w = 4 Gamma/mu\_w the water film's, with Gamma the flow of water down one side of a tube per length. Times the volume of the bank it is K A, the conductance for enthalpy\_potential\_heat\_flux. Uncertainty: none published was found.
+>
+> $$
+> \begin{aligned}
+>   \mathrm{KA} &=       Ka  \cdot  W   \cdot  L_{t}   \cdot  13   \cdot  \frac{ W }{ 20 }   \cdot  \mathrm{ sin }\left( 60\ \mathrm{deg} \right) \\
+>     &=      3.5{\color{gray}{70}}\ \frac{\mathrm{kg}}{\left(\mathrm{m}^{3} \cdot \mathrm{s}\right)}  \cdot  1.39{\color{gray}{5}}\ \mathrm{m}   \cdot  1.38{\color{gray}{5}}\ \mathrm{m}   \cdot  13   \cdot  \frac{ 1.39{\color{gray}{5}}\ \mathrm{m} }{ 20 }   \cdot  \mathrm{ sin }\left( 60\ \mathrm{deg} \right) \\
+>     &= 5{\color{gray}{.42}}\ \frac{\mathrm{kg}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> At each point of the coil the air takes heat from the water film, as sensible heat and as vapor together, in proportion to one enthalpy difference (Merkel's method):
+>
+> $$
+> \begin{aligned}
+>   q'' &=  K  \cdot  \left(  h_{s,w} - h_a  \right) 
+> \end{aligned}
+> $$
+>
+> Heat flux from a wet surface to air (enthalpy potential), from Merkel (1925); Erens and Dreyer (1989), Eq. 21. Merkel's simplification: with a Lewis number of 1 the sensible heat, h\_c (T\_w - T\_a), and the heat carried by the vapor, K (omega\_sw - omega\_a) h\_fg, add up to one mass transfer coefficient times one enthalpy difference, and K = h\_c/c\_pm with c\_pm the humid air's specific heat. Along the surface the air's enthalpy rises by this flux over its flow: mdot\_a dh\_a = K (h\_sw - h\_a) dA.
+>
+> The film is heated by the fluid in the tubes and cooled by the air, and what is left over warms the water as it falls:
+>
+> $$
+> \begin{aligned}
+>   q''_w &=   U  \cdot  \left(  T_p - T_w  \right)  -  K  \cdot  \left(  h_{s,w} - h_a  \right)  
+> \end{aligned}
+> $$
+>
+> Energy balance of the water film in an evaporative cooler, from Erens and Dreyer (1989), Eqs. 17, 21 and 22; Parker and Treybal (1961). The net flux warms the water as it falls over the tubes: mdot\_w c\_pw dT\_w = qprimeprime\_w dA. The water is pumped from the sump back to the sprays, so it returns to the top at the temperature it left the bottom with, and over the whole coil the net heat is zero: all the heat of the fluid in the tubes goes to the air. Where the tubes are hottest the water warms, and lower down it cools again.
+>
+> The cooler solves these with the air's and the fluid's own balances from the top of the coil to the bottom, for the water temperature that comes back to the sprays as it left the sump. Over the whole coil the water keeps none of the heat: all of it goes to the air.
+>
+> | Result | |
+> | --- | --- |
+> | heat rate | 181.65 kW |
+> | fluid outlet | 34.36 °C |
+> | water at the sprays and in the sump | 31.64 °C |
+> | warmest water in the coil | 34.9 °C |
+> | leaving air, taken as saturated | 30.24 °C |
+> | water evaporated | 0.0656 kg/s |
+<!-- kj:end -->
+
+The paper's own solution by Merkel's method is 180.7 kW. It does not give its coefficient inside the tubes, so the agreement is as close as can be expected.
+
+```python
+cooler.plot();
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/exchangers-22.png)
+<!-- kj:end -->
+
+- **The water's temperature is found, not given.** It comes back to the sprays as it left the sump, having warmed where the tubes are hottest and cooled again below. With a fluid that is cooled it changes by several degrees down the coil.
+- **Merkel's method** takes one enthalpy difference to drive both the heat and the vapor from the water to the air (a Lewis number of 1), and leaves the water lost to evaporation out of the energy balance, as the cooling tower does.
+- **The air rises against the falling water**, and each is taken as uniform across the coil.
+- **The leaving air is taken as saturated** for its temperature and for the water evaporated.
+
+## An enthalpy wheel
+
+`kj.exchangers.EnthalpyWheel` is an energy recovery wheel: a building's supply air and its exhaust air pass through the two halves of a turning wheel, which carries heat and, with a desiccant on it, moisture from one stream to the other. It serves as well for a plate exchanger between the two streams.
+
+![An energy recovery wheel between the supply air and the exhaust air, with the stations numbered as the rating standard numbers them](../kilojoule/formulas/thermo/figures/energy_wheel.svg)
+
+Its performance is given as two rated effectivenesses, as AHRI Standard 1060 defines them: a sensible one on the temperatures and a latent one on the humidity ratios. A summer day, with 1.2 kg/s of outdoor air at 35 °C and 50% relative humidity and 1.0 kg/s of return air at 24 °C and 50%. The line that solves the wheel shows its steps:
+
+```python
+wheel = kj.exchangers.EnthalpyWheel()
+wheel.supply(m_dot=Quantity(1.2, 'kg/s'), T_in=Quantity(35, 'degC'), relative_humidity=0.5)
+wheel.exhaust(m_dot=Quantity(1.0, 'kg/s'), T_in=Quantity(24, 'degC'), relative_humidity=0.5)
+```
+
+```python
+%%kilojoule
+wheel.solve(sensible=0.75, latent=0.70)
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \dot{m}_{\mathrm{min}} &=  \dot{m}_{e}  = 1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \varepsilon_s &= \frac{  \dot{m}_2  \cdot  \left(  T_1 - T_2  \right)  }{  \dot{m}_{\min}  \cdot  \left(  T_1 - T_3  \right)  }
+> \end{aligned}
+> $$
+>
+> Energy recovery ventilator, sensible effectiveness, from AHRI (2018), Eq. C1. The stations are those of the standard: 1 is the supply (outdoor) air entering and 2 leaving, 3 the exhaust (return) air entering and 4 leaving. The capacity rates of the standard are mdot c\_p for sensible heat and mdot h\_fg for moisture, with one c\_p and one h\_fg for both streams, so their ratio is the ratio of the dry air flows.
+>
+> Solved for the supply air's leaving temperature:
+>
+> $$
+> \begin{aligned}
+>   T_{2} &=   T_{1} -   \epsilon_{s}  \cdot  \frac{ \dot{m}_{\mathrm{min}} }{ \dot{m}_{s} }   \cdot  \left(  T_{1} - T_{3}  \right) \\
+>     &=  35\ \mathrm{{}^{\circ}C} -    0.75   \cdot  \frac{ 1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}} }   \cdot  \left(  35\ \mathrm{{}^{\circ}C} - 24\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 28{\color{gray}{.13}}\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \varepsilon_l &= \frac{  \dot{m}_2  \cdot  \left(  \omega_1 - \omega_2  \right)  }{  \dot{m}_{\min}  \cdot  \left(  \omega_1 - \omega_3  \right)  }
+> \end{aligned}
+> $$
+>
+> Energy recovery ventilator, latent effectiveness, from AHRI (2018), Eq. C1. The stations are those of the standard: 1 is the supply (outdoor) air entering and 2 leaving, 3 the exhaust (return) air entering and 4 leaving. The capacity rates of the standard are mdot c\_p for sensible heat and mdot h\_fg for moisture, with one c\_p and one h\_fg for both streams, so their ratio is the ratio of the dry air flows.
+>
+> Solved for its leaving humidity ratio:
+>
+> $$
+> \begin{aligned}
+>   \omega_{2} &=   \omega_{1} -   \epsilon_{l}  \cdot  \frac{ \dot{m}_{\mathrm{min}} }{ \dot{m}_{s} }   \cdot  \left(  \omega_{1} - \omega_{3}  \right) \\
+>     &=  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} -    0.7   \cdot  \frac{ 1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}} }   \cdot  \left(  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
+>     &= 0.012{\color{gray}{89}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> The exhaust air takes up the water the supply air gives, and the energy:
+>
+> $$
+> \begin{aligned}
+>   \omega_{4} &=  \omega_{3} +  \frac{ \dot{m}_{s} }{ \dot{m}_{e} }  \cdot  \left(  \omega_{1} - \omega_{2}  \right) \\
+>     &= 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} +  \frac{ 1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}} }  \cdot  \left(  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.012{\color{gray}{89}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
+>     &= 0.015299\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{1} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{1}, \omega = \omega_{1} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 35\ \mathrm{{}^{\circ}C}, \omega = 0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{2} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{2}, \omega = \omega_{2} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 28{\color{gray}{.13}}\ \mathrm{{}^{\circ}C}, \omega = 0.012{\color{gray}{89}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{3} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{3}, \omega = \omega_{3} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 24\ \mathrm{{}^{\circ}C}, \omega = 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 47{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{4} &=  h_{3} +  \frac{ \dot{m}_{s} }{ \dot{m}_{e} }  \cdot  \left(  h_{1} - h_{2}  \right) \\
+>     &= 47{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} +  \frac{ 1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}} }  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
+>     &= 71{\color{gray}{.69}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{4} &=  \underset{ \mathrm{air} }{ T }\left( h = h_{4}, \omega = \omega_{4} \right)  = \underset{ \mathrm{air} }{ T }\left( h = 71{\color{gray}{.69}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.015299\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 32{\color{gray}{.33}}\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   q &=   \dot{m}_{s}  \cdot  \left(  h_{1} - h_{2}  \right) \\
+>     &= 1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
+>     &= 2{\color{gray}{3.8}}\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \epsilon_{t} &=  \frac{  \dot{m}_{s}  \cdot  \left(  h_{1} - h_{2}  \right)  }{  \dot{m}_{\mathrm{min}}  \cdot  \left(  h_{1} - h_{3}  \right)  } \\
+>     &= \frac{  1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right)  }{  1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 47{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right)  } \\
+>     &= 0.718{\color{gray}{68}}
+> \end{aligned}
+> $$
+>
+> Energy recovery ventilator, total effectiveness, from AHRI (2018), Eq. C2. Enthalpies are per mass of dry air (moist\_air\_enthalpy). The standard writes the numerator and denominator as mdot c\_p |t\_1 - t\_2| + mdot h\_fg |W\_1 - W\_2|, with fixed values of c\_p and h\_fg for rating: the same thing when heat and moisture go the same way, with the enthalpy of moist air taken as linear. It lies between the sensible and the latent effectiveness.
+<!-- kj:end -->
+
+| Result | What it is |
+| --- | --- |
+| `supply_T_out`, `supply_humidity_ratio_out`, `supply_relative_humidity_out` | the supply air as it leaves, toward the building |
+| `exhaust_T_out`, `exhaust_humidity_ratio_out`, `exhaust_relative_humidity_out` | the exhaust air as it leaves, to the outdoors |
+| `q`, `q_sensible`, `q_latent` | the energy the supply air gives the exhaust air, and its two parts |
+| `moisture` | the water the supply air gives the exhaust air |
+| `effectiveness` | the total effectiveness, on the enthalpies |
+| `table()`, `steps()`, `formulas` | the solution as text, its steps, and the library's formulas behind it |
+
+- **Signs follow the supply air.** `q` and `moisture` are what the supply air gives up: positive in summer, when it is cooled and dried, and negative in winter, when it is warmed and humidified.
+- **`latent=0`**, the default, is a wheel without a desiccant or a plate of metal: heat only.
+- **The effectivenesses are yours to give**, from the maker's rating. They depend on the wheel's speed, its matrix and its desiccant, and the tool has no model of those. For a wheel that transfers heat only, `kj.exchangers.regenerator_effectiveness` finds the sensible one from the matrix's transfer units.
+- **A stream that would leave past saturation gets a warning.** In cold weather the exhaust air can be cooled below its dew point, and water condenses or frost forms in the wheel, which rated effectivenesses don't describe.
+- **Leakage between the streams is left out.** The standard's net effectiveness and its transfer ratios account for it.
+
 ## The formulas behind it, and their sources
 
 Every relation these tools use is a formula of the library too, with its source, its assumptions and its range. A solved exchanger, tower or coil names the ones it used, and `kj.Sources()` at the end of a notebook lists their sources with the rest, as it does for a formula that a cell evaluates.
@@ -1106,6 +1472,8 @@ The log mean temperature difference is a definition, and the library gives it no
 | `axial_conduction_effectiveness` | `conducting_wall_effectiveness` |
 | `CoolingTower` | `merkel_number`, whose integral the tower takes over many more temperatures than the formula's four |
 | `CoolingCoil` | `cooling_coil_surface_balance` and `wet_surface_condensation_rate`, at each point along the coil |
+| `EvaporativeCooler` | `evaporative_cooler_film_balance` and `enthalpy_potential_heat_flux`, at each point down the coil |
+| `EnthalpyWheel` | `energy_recovery_sensible_effectiveness`, `energy_recovery_latent_effectiveness` and `energy_recovery_total_effectiveness` |
 | `fouling=` | `fouled_overall_coefficient`, `cleanliness_factor` and `fouling_over_surface` |
 | `Passage` | `tube_pass_velocity`, `moody_friction_factor`, `tube_passes_pressure_drop` and `pumping_power` |
 
@@ -1120,5 +1488,6 @@ More formulas for heat exchangers:
 | `lmtd_correction_factor` | the correction for a shell with two tube passes, from the terminal temperatures |
 | `regenerator_effectiveness`, `matrix_nusselt_number`, `matrix_friction_factor` | a one-line fit for a regenerator, and the screens and felts its matrix is made of |
 | `cooling_tower_heat_rate`, `cooling_tower_capacity_ratio` | a cooling tower by the effectiveness method |
+| `mizushina_film_coefficient`, `mizushina_evaporative_mass_transfer` | the water film's coefficient and the mass transfer to the air, for an evaporative cooler's tubes |
 | `overall_heat_transfer_coefficient`, `tube_overall_heat_transfer_coefficient`, `total_fouling_resistance` | the overall coefficient from each side's convection, fouling and the wall |
 | `darcy_weisbach`, `minor_loss`, `sudden_contraction_loss`, `sudden_expansion_loss`, `compact_core_pressure_drop`, `tube_bank_pressure_drop` | pressure drops of pipes, fittings, compact cores and tube banks |

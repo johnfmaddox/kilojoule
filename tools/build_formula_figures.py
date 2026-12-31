@@ -1453,6 +1453,72 @@ def cooling_tower(ax):
     note(ax, (3.8, 5.15), "moist air out", ha="left")
 
 
+@figure("thermo", 9.4, 6.4)
+def evaporative_cooler(ax):
+    """An evaporative cooler: water sprayed over a coil of tubes falls to a sump and is pumped back, while air rises through the coil and carries off the heat of the fluid in the tubes"""
+    x0, x1, y0, y1 = 3.0, 6.4, 0.6, 5.2
+    box(ax, x0, y0, x1 - x0, 0.6)                                  # the sump
+    line(ax, (x0, y1), (x0, 1.9))
+    line(ax, (x0, 1.5), (x0, y0), (x1, y0), (x1, 1.5))
+    line(ax, (x1, 1.9), (x1, y1))
+    # the coil: rows of tubes, joined at the ends into one path
+    rows = [4.0, 3.5, 3.0, 2.5]
+    for k, y in enumerate(rows):
+        line(ax, (x0 + 0.55, y), (x1 - 0.55, y), color=fs.ROLE["heat"], lw=2.2)
+        if k < len(rows) - 1:
+            side = x1 - 0.55 if k % 2 == 0 else x0 + 0.55
+            ax.add_patch(Arc((side, y - 0.25), 0.5, 0.5, theta1=-90 if k % 2 == 0 else 90, theta2=90 if k % 2 == 0 else 270,
+                             color=fs.ROLE["heat"], lw=2.2, zorder=3))
+    line(ax, (x0 - 1.3, rows[0]), (x0 + 0.55, rows[0]), color=fs.ROLE["heat"], lw=2.2)
+    line(ax, (x0 - 1.3, rows[-1]), (x0 + 0.55, rows[-1]), color=fs.ROLE["heat"], lw=2.2)
+    vector(ax, (x0 - 1.3, rows[0]), (x0 - 0.5, rows[0]), color=fs.ROLE["heat"])
+    vector(ax, (x0 - 0.5, rows[-1]), (x0 - 1.3, rows[-1]), color=fs.ROLE["heat"])
+    sym(ax, (x0 - 1.4, rows[0] + 0.3), "T_{p,i}", ha="right", size="small")
+    sym(ax, (x0 - 1.4, rows[-1] - 0.3), "T_{p,o}", ha="right", size="small")
+    note(ax, (x0 - 1.4, (rows[0] + rows[-1])/2), "fluid in\nthe tubes", ha="right")
+    # the sprays, and the pump that feeds them from the sump
+    line(ax, (x0 + 0.4, 4.7), (x1 + 0.9, 4.7), lw=2)
+    for x in (3.6, 4.7, 5.8):
+        thin(ax, (x, 4.7), (x - 0.14, 4.35), ls=(0, (1, 2)))
+        thin(ax, (x, 4.7), (x + 0.14, 4.35), ls=(0, (1, 2)))
+    line(ax, (x1, 0.9), (x1 + 0.9, 0.9), (x1 + 0.9, 4.7), lw=2)
+    disk(ax, (x1 + 0.9, 1.6), 0.22, fc="white")
+    note(ax, (x1 + 1.25, 1.6), "pump", ha="left")
+    sym(ax, (x1 + 1.1, 3.3), r"\dot{m}_w,\ T_w", ha="left", size="small")
+    note(ax, (x1 + 1.1, 2.85), "water", ha="left")
+    # air in below the coil, out at the top
+    flow(ax, (x0 - 1.2, 1.7), (x0 + 0.5, 1.7))
+    sym(ax, (x0 - 1.3, 1.7), r"\dot{m}_a,\ h_{a,i}", ha="right", size="small")
+    flow(ax, ((x0 + x1)/2, y1 + 0.05), ((x0 + x1)/2, y1 + 0.85))
+    note(ax, ((x0 + x1)/2 + 0.3, y1 + 0.55), "moist air out", ha="left")
+
+
+@figure("thermo", 11.6, 5.0)
+def energy_wheel(ax):
+    """An energy recovery wheel between the supply air and the exhaust air, with the stations numbered as the rating standard numbers them"""
+    x0, x1, xw, w = 2.9, 8.7, 5.55, 0.5
+    upper, lower, h = 2.9, 1.1, 1.3
+    box(ax, x0, upper, x1 - x0, h, fc=fs.FLUID["hot"])
+    box(ax, x0, lower, x1 - x0, h, fc=fs.FLUID["cold"])
+    for y in (upper, upper + h, lower, lower + h):
+        line(ax, (x0, y), (x1, y))
+    # the wheel, seen edge on, through both ducts
+    box(ax, xw, lower - 0.25, w, upper + h - lower + 0.5, fc=SOLID, ec=fs.INK, z=4)
+    for y in np.arange(lower - 0.1, upper + h + 0.25, 0.2):
+        thin(ax, (xw, y), (xw + w, y), z=5)
+    centerline(ax, (xw - 0.5, (upper + lower + h)/2), (xw + w + 0.5, (upper + lower + h)/2))
+    for a, b, y in ((x0 - 1.1, x0 + 1.5, upper + h/2), (xw + w + 0.6, x1 + 1.1, upper + h/2)):
+        flow(ax, (a, y), (b, y))
+    for a, b, y in ((x1 + 1.1, xw + w + 0.6, lower + h/2), (x0 + 1.5, x0 - 1.1, lower + h/2)):
+        flow(ax, (a, y), (b, y))
+    for x, y, number, name, ha in ((x0 - 1.25, upper + h/2, "1", "outdoor air", "right"), (x1 + 1.25, upper + h/2, "2", "supply air", "left"),
+                                   (x1 + 1.25, lower + h/2, "3", "return air", "left"), (x0 - 1.25, lower + h/2, "4", "exhaust air", "right")):
+        note(ax, (x, y), f"{number}  {name}", ha=ha)
+    vector(ax, (xw + w/2, upper + 0.35), (xw + w/2, lower + h - 0.35), color=fs.INK, lw=fs.LW["flow"], z=7)
+    note(ax, (xw + w/2, upper + h + 0.5), "the wheel turns through both streams")
+    note(ax, (xw + w/2, lower - 0.6), "heat and moisture go from one stream to the other")
+
+
 @figure("thermo", 9.6, 5.0)
 def wet_surface(ax):
     """A cold surface in humid air, with coolant behind it: the air gives the surface heat by convection, vapor condenses on it, and both pass through to the coolant"""
@@ -1665,6 +1731,39 @@ def finned_tubes(ax):
     dim(ax, (5.3, 1.0), (6.6, 1.0), -0.3, text="$2M$")
     dim(ax, (5.3, 1.0), (5.3, 2.4), 0.3, text="$2L$")
     note(ax, (8.1, 4.2), "the piece of fin that belongs to one tube", ha="center")
+
+
+@figure("heat_transfer mass_transfer", 8.6, 6.0)
+def wetted_tubes(ax):
+    """Water falling as a film over a bank of horizontal tubes, with air rising between them"""
+    r, film, pitch = 0.5, 0.11, 2.0
+    centers = [(2.6 + pitch*i, 4.0) for i in range(3)] + [(2.6 + pitch*(i + 0.5), 4.0 - 0.866*pitch) for i in range(2)]
+    for c in centers:
+        disk(ax, c, r + film, fc=fs.FLUID["water"], ec=fs.ROLE["flow"], lw=fs.LW["thin"])
+        disk(ax, c, r)
+    # the film leaves each tube of the upper row and falls to the row below
+    for x, y in centers[:3]:
+        for dx in (-0.12, 0.12):
+            thin(ax, (x + dx, y - r - film), (x + dx, y - r - 0.75), ls=(0, (2, 2)))
+    for x, y in centers[:3]:
+        thin(ax, (x, y + r + 0.75), (x, y + r + film), ls=(0, (2, 2)))
+    x, y = centers[0]
+    for side in (-1, 1):
+        ax.add_patch(FancyArrowPatch((x + side*0.25, y + r + 0.42), (x + side*(r + 0.42), y - 0.05), connectionstyle=f"arc3,rad={-0.45*side}",
+                                     arrowstyle="-|>,head_length=0.2,head_width=0.08", mutation_scale=72*fs.UNIT,
+                                     color=fs.ROLE["flow"], lw=fs.LW["flow"], zorder=6))
+    sym(ax, (x - r - 0.55, y + 0.55), r"\Gamma", ha="right", size="small")
+    sym(ax, (x + r + 0.55, y + 0.55), r"\Gamma", ha="left", size="small")
+    note(ax, (centers[1][0], 5.55), "water from the sprays")
+    dim(ax, (centers[2][0] - r, centers[2][1]), (centers[2][0] + r, centers[2][1]), 0)
+    sym(ax, (centers[2][0], centers[2][1] + 0.22), "d_o", size="small")
+    for x in (centers[3][0] - pitch/2 - 0.05, centers[4][0] + pitch/2 + 0.05):
+        flow(ax, (x, 0.5), (x, 1.5))
+    note(ax, (centers[1][0], 0.55), "air")
+    sym(ax, (centers[3][0], centers[3][1]), "T_p", size="small")
+    at = (centers[3][0] + 0.707*(r + film/2), centers[3][1] - 0.707*(r + film/2))
+    thin(ax, at, (at[0] + 0.5, at[1] - 0.5), z=6)
+    sym(ax, (at[0] + 0.58, at[1] - 0.62), "T_w", ha="left", size="small")
 
 
 @figure(HT, 8.6, 4.8)

@@ -1,0 +1,31 @@
+schema = 1
+name = "Heat flux from a wet surface to air (enthalpy potential)"
+aliases = ["Merkel's equation", "enthalpy potential", "enthalpy driving force", "total heat from a wet surface"]
+kind = "model"
+description = "Heat a wet surface gives to air passing over it, by convection and by evaporation together, from the difference between the enthalpy of saturated air at the water's temperature and the air's enthalpy"
+equation = "qprimeprime = K*(h_sw - h_a)"
+output = "qprimeprime"
+note = "Merkel's simplification: with a Lewis number of 1 the sensible heat, h_c (T_w - T_a), and the heat carried by the vapor, K (omega_sw - omega_a) h_fg, add up to one mass transfer coefficient times one enthalpy difference, and K = h_c/c_pm with c_pm the humid air's specific heat. Along the surface the air's enthalpy rises by this flux over its flow: mdot_a dh_a = K (h_sw - h_a) dA."
+instructions = "h_sw is moist_air_enthalpy of saturated air at the water's temperature, and h_a the air's, both per mass of dry air. For water at one temperature T_w over a surface A, the air leaves with h_a,o = h_sw - (h_sw - h_a,i) exp(-K A/mdot_a)."
+assumptions = ["Lewis number of 1", "the film of air at the water's surface saturated at the water's temperature", "the water lost by evaporation neglected in the energy balance"]
+references = [{ key = "Merkel1925" }, { key = "Erens1989", where = "Eq. 21" }]
+see_also = ["evaporative_cooler_film_balance", "merkel_number", "moist_air_enthalpy", "mass_transfer.mizushina_evaporative_mass_transfer"]
+
+[applies_to]
+topic = "psychrometrics"
+device = "heat exchanger"
+
+[symbols]
+qprimeprime = { quantity = "heat flux from the wet surface to the air, sensible and latent together", units = "W/m^2", latex = "q''" }
+K = { quantity = "mass transfer coefficient, on the humidity ratio", units = "kg/m^2/s", positive = true }
+h_sw = { quantity = "enthalpy of saturated air at the water's temperature", units = "kJ/kg", latex = 'h_{s,w}' }
+h_a = { quantity = "enthalpy of the air", units = "kJ/kg", latex = 'h_a' }
+
+[[examples]]
+given = { K = "0.14 kg/m^2/s", h_sw = "123 kJ/kg", h_a = "71 kJ/kg" }
+expect = { qprimeprime = 7280 }
+
+[[figures]]
+file = "figures/evaporative_cooler.svg"
+caption = "An evaporative cooler: water sprayed over a coil of tubes falls to a sump and is pumped back, while air rises through the coil and carries off the heat of the fluid in the tubes"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,34 @@
+schema = 1
+name = "Energy balance of the water film in an evaporative cooler"
+aliases = ["evaporative condenser", "closed circuit cooler", "evaporative fluid cooler", "spray water temperature", "recirculating water", "deluge water"]
+kind = "law"
+description = "Net heat flux into the water that films the tubes of an evaporative cooler or condenser: what the fluid in the tubes gives it, less what it gives the air"
+equation = "qprimeprime_w = U*(T_p - T_w) - K*(h_sw - h_a)"
+output = "qprimeprime_w"
+note = "The net flux warms the water as it falls over the tubes: mdot_w c_pw dT_w = qprimeprime_w dA. The water is pumped from the sump back to the sprays, so it returns to the top at the temperature it left the bottom with, and over the whole coil the net heat is zero: all the heat of the fluid in the tubes goes to the air. Where the tubes are hottest the water warms, and lower down it cools again."
+instructions = "U is between the fluid in the tubes and the water film, on the tubes' outer surface: tube_overall_heat_transfer_coefficient with the film's coefficient as h_o (mizushina_film_coefficient). The second term is enthalpy_potential_heat_flux. For a condenser T_p is the condensing temperature throughout. kj.exchangers.EvaporativeCooler solves this with the air's and the fluid's own balances along the coil."
+assumptions = ["Lewis number of 1 (Merkel)", "the water lost by evaporation neglected in the energy balance", "water spread evenly over the tubes", "the air and the water each uniform across the coil"]
+references = [{ key = "Erens1989", where = "Eqs. 17, 21 and 22" }, { key = "Parker1961" }]
+see_also = ["enthalpy_potential_heat_flux", "heat_transfer.mizushina_film_coefficient", "mass_transfer.mizushina_evaporative_mass_transfer", "merkel_number"]
+
+[applies_to]
+topic = "psychrometrics"
+device = "heat exchanger"
+
+[symbols]
+qprimeprime_w = { quantity = "net heat flux into the water film", units = "W/m^2", latex = "q''_w" }
+U = { quantity = "overall heat transfer coefficient from the fluid in the tubes to the water film, on the outer surface", units = "W/m^2/K", positive = true }
+T_p = { quantity = "temperature of the fluid in the tubes", units = "K", latex = 'T_p' }
+T_w = { quantity = "temperature of the water film", units = "K", latex = 'T_w' }
+K = { quantity = "mass transfer coefficient, on the humidity ratio", units = "kg/m^2/s", positive = true }
+h_sw = { quantity = "enthalpy of saturated air at the water's temperature", units = "kJ/kg", latex = 'h_{s,w}' }
+h_a = { quantity = "enthalpy of the air", units = "kJ/kg", latex = 'h_a' }
+
+[[examples]]
+given = { U = "800 W/m^2/K", T_p = "45 degC", T_w = "34 degC", K = "0.14 kg/m^2/s", h_sw = "123 kJ/kg", h_a = "71 kJ/kg" }
+expect = { qprimeprime_w = 1520 }
+
+[[figures]]
+file = "figures/evaporative_cooler.svg"
+caption = "An evaporative cooler: water sprayed over a coil of tubes falls to a sump and is pumped back, while air rises through the coil and carries off the heat of the fluid in the tubes"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,42 @@
+schema = 1
+name = "Wetted tube bank, mass transfer to air (Mizushina)"
+aliases = ["evaporative cooler mass transfer coefficient", "evaporative condenser mass transfer", "Ka"]
+kind = "correlation"
+description = "Mass transfer coefficient from the water film on a bank of horizontal tubes to air rising through it, times the air-water surface per volume of the bank"
+equation = "Ka = C*Re_a**0.9*Re_w**0.15*(d_o/d_ref)**(-2.6)"
+output = "Ka"
+note = "A dimensional fit: Ka in kg/m^3 s with d_o in m. Re_a is the air's Reynolds number on the tube's outer diameter and its velocity through the narrowest section between tubes, and Re_w = 4 Gamma/mu_w the water film's, with Gamma the flow of water down one side of a tube per length. Times the volume of the bank it is K A, the conductance for enthalpy_potential_heat_flux."
+instructions = "For tubes on a triangular pitch of two diameters, with air flowing up through the bank. The source at hand gives the fit without the ranges of the flows tested, which are in the original paper. The volume is the bank's: its width, the tubes' length and its height."
+assumptions = ["water spread evenly along the tubes", "the tubes fully wetted"]
+references = [{ key = "Mizushina1967" }, { key = "Erens1989", where = "Eqs. 25 to 27" }]
+see_also = ["thermo.enthalpy_potential_heat_flux", "thermo.evaporative_cooler_film_balance", "heat_transfer.mizushina_film_coefficient"]
+
+[applies_to]
+mode = "convection"
+flow = "external"
+convection = "forced"
+interface = "evaporation"
+
+[constants]
+C = "5.0278e-8 kg/m^3/s"
+d_ref = "1 m"
+
+[symbols]
+Ka = { quantity = "mass transfer coefficient times the air-water surface per volume", units = "kg/m^3/s", latex = 'K a', positive = true }
+Re_a = { quantity = "Reynolds number of the air, on the tube diameter and the velocity through the narrowest section", latex = '\mathrm{Re}_a', positive = true }
+Re_w = { quantity = "Reynolds number of the water film, 4 Gamma/mu_w", latex = '\mathrm{Re}_w', positive = true }
+d_o = { quantity = "tube outer diameter", units = "m", latex = 'd_o', positive = true }
+
+[[uncertainty]]
+unstated = "none is given in the source read; the original paper may state one"
+
+[[examples]]
+given = { Re_a = 11090, Re_w = 414, d_o = "0.034 m" }
+expect = { Ka = 3.568 }
+tolerance = 0.002
+
+[[figures]]
+file = "figures/wetted_tubes.svg"
+symbols = ["d_o"]
+caption = "Water falling as a film over a bank of horizontal tubes, with air rising between them"
+credit = "Drawn for kiloJoule, MIT license"

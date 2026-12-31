@@ -71,7 +71,9 @@ Three models for problems a formula doesn't cover: conduction in two dimensions 
 | `kj.exchangers.regenerator_effectiveness()`, `kj.exchangers.axial_conduction_effectiveness()` | a counterflow regenerator, and a wall that conducts along the exchanger | [Regenerators and conducting walls](../exchangers.md#regenerators-and-conducting-walls) |
 | `kj.exchangers.CoolingTower` | a counterflow cooling tower, by Merkel's method: `.water()`, `.air()`, `.solve()`, `.T_out`, `.range`, `.approach` | [A cooling tower](../exchangers.md#a-cooling-tower) |
 | `kj.exchangers.CoolingCoil` | a counterflow coil that cools and dries humid air: `.air()`, `.coolant()`, `.solve()`, `.q`, `.condensate`, `.air_T_out` | [A cooling coil](../exchangers.md#a-cooling-coil) |
-| `.formulas` | the library's formulas a solved exchanger, tower or coil used, each with its source | [The formulas behind it, and their sources](../exchangers.md#the-formulas-behind-it-and-their-sources) |
+| `kj.exchangers.EvaporativeCooler` | an evaporative condenser or closed-circuit fluid cooler, a wetted coil in rising air: `.condensing()` or `.fluid()`, `.air()`, `.water()`, `.solve()`, `.q`, `.water_T`, `.evaporation`, `.plot()` | [An evaporative condenser](../exchangers.md#an-evaporative-condenser) |
+| `kj.exchangers.EnthalpyWheel` | an energy recovery wheel between supply and exhaust air, from its rated effectivenesses: `.supply()`, `.exhaust()`, `.solve()`, `.supply_T_out`, `.q`, `.moisture` | [An enthalpy wheel](../exchangers.md#an-enthalpy-wheel) |
+| `.formulas` | the library's formulas a solved exchanger, tower, coil, cooler or wheel used, each with its source | [The formulas behind it, and their sources](../exchangers.md#the-formulas-behind-it-and-their-sources) |
 | `.steps()` | the solution's steps, as a `%%kilojoule` cell shows calculations | [Showing the steps](../exchangers.md#showing-the-steps) |
 | `.solve(fouling=...)`, `.cleanliness`, `.over_surface`, `.A_clean`, `.clean()` | an exchanger in service, with deposits on its surfaces, and what they cost it | [Fouling](../exchangers.md#fouling) |
 | `kj.exchangers.Passage` | the tubes or channels a stream goes through, for its pressure drop and pumping power: `.solve()`, `.pressure_drop`, `.pumping_power`, `.velocity`, `.Re`, `.f` | [Pressure drop and pumping power](../exchangers.md#pressure-drop-and-pumping-power) |
@@ -88,6 +90,12 @@ Three models for problems a formula doesn't cover: conduction in two dimensions 
 
 .. autoclass:: kilojoule.exchangers.CoolingCoil
    :members: air, coolant, solve, q, q_sensible, q_latent, condensate, air_T_out, humidity_ratio_out, relative_humidity_out, coolant_T_out, wet_fraction, table
+
+.. autoclass:: kilojoule.exchangers.EvaporativeCooler
+   :members: condensing, fluid, air, water, solve, q, fluid_T_out, water_T, water_T_max, air_enthalpy_out, air_T_out, evaporation, effectiveness, profile, plot, table, steps, formulas
+
+.. autoclass:: kilojoule.exchangers.EnthalpyWheel
+   :members: supply, exhaust, solve, supply_T_out, supply_humidity_ratio_out, supply_relative_humidity_out, exhaust_T_out, exhaust_humidity_ratio_out, exhaust_relative_humidity_out, q, q_sensible, q_latent, moisture, effectiveness, table, steps, formulas
 
 .. autoclass:: kilojoule.exchangers.Passage
    :members: solve, pressure_drop, friction_pressure_drop, fittings_pressure_drop, pumping_power, shaft_power, velocity, Re, f, flow_area, surface_area, table, steps, formulas

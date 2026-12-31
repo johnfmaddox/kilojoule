@@ -1,0 +1,33 @@
+schema = 1
+name = "Energy recovery ventilator, sensible effectiveness"
+aliases = ["sensible effectiveness", "heat recovery effectiveness", "heat wheel"]
+kind = "definition"
+description = "Sensible effectiveness of an air-to-air energy recovery exchanger: the temperature change of the supply air over the largest possible, the difference between the two entering temperatures"
+equation = "epsilon_s = mdot_2*(T_1 - T_2)/(mdot_min*(T_1 - T_3))"
+output = "epsilon_s"
+note = "The stations are those of the standard: 1 is the supply (outdoor) air entering and 2 leaving, 3 the exhaust (return) air entering and 4 leaving. The capacity rates of the standard are mdot c_p for sensible heat and mdot h_fg for moisture, with one c_p and one h_fg for both streams, so their ratio is the ratio of the dry air flows."
+instructions = "Solved for T_2 it gives the supply air's leaving temperature from a rated effectiveness. The exhaust air's leaving state follows from balances of energy and of water between the two streams. A wheel without a desiccant, or a plate of metal, transfers moisture only where water condenses, and has a latent effectiveness of 0."
+assumptions = ["no leakage between the two streams"]
+references = [{ key = "AHRI2018", where = "Eq. C1" }]
+see_also = ["energy_recovery_latent_effectiveness", "energy_recovery_total_effectiveness", "moist_air_enthalpy", "humidity_ratio"]
+
+[applies_to]
+topic = "psychrometrics"
+device = "heat exchanger"
+
+[symbols]
+epsilon_s = { quantity = "sensible effectiveness", latex = '\varepsilon_s' }
+mdot_2 = { quantity = "mass flow rate of dry air in the supply stream", units = "kg/s", latex = '\dot{m}_2', positive = true }
+mdot_min = { quantity = "the smaller of the supply and exhaust flows of dry air", units = "kg/s", latex = '\dot{m}_{\min}', positive = true }
+T_1 = { quantity = "temperature of the supply air entering (outdoor air)", units = "K", latex = 'T_1' }
+T_2 = { quantity = "temperature of the supply air leaving", units = "K", latex = 'T_2' }
+T_3 = { quantity = "temperature of the exhaust air entering (return air)", units = "K", latex = 'T_3' }
+
+[[examples]]
+given = { mdot_2 = "1 kg/s", mdot_min = "1 kg/s", T_1 = "35 degC", T_2 = "27.5 degC", T_3 = "25 degC" }
+expect = { epsilon_s = 0.75 }
+
+[[figures]]
+file = "figures/energy_wheel.svg"
+caption = "An energy recovery wheel between the supply air and the exhaust air, with the stations numbered as the rating standard numbers them"
+credit = "Drawn for kiloJoule, MIT license"

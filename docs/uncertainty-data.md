@@ -3229,7 +3229,7 @@ Seen at: <https://iifiir.org/en/fridoc/a-generalized-model-for-viscosity-and-the
 
 ## Correlations
 
-What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 196, 52 have a published figure, for 99 none was found, and 45 add none.
+What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 198, 52 have a published figure, for 101 none was found, and 45 add none.
 
 **Used** is the interval that holds about 95 % of the data, worked out from what's **stated** ([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a textbook or a review and not the paper the correlation comes from.
 
@@ -3303,6 +3303,8 @@ These add nothing, and say so where they're used.
 **Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one:** Chan et al., slot jet on a convex surface, average (`heat_transfer.chan_slot_convex_average`); Chan et al., slot jet on a convex surface, stagnation line (`heat_transfer.chan_slot_convex_stagnation`); Goldstein and Behbahani, single round orifice jet (`heat_transfer.goldstein_behbahani_jet`); Goldstein and Seol, row of round jets (`heat_transfer.goldstein_seol_jet_row`); Goldstein, Behbahani and Heppelmann, single round orifice jet (`heat_transfer.goldstein_heppelmann_jet`); Gori and Bossi, slot jet on a cylinder (`heat_transfer.gori_bossi_slot_cylinder`); Huang and El-Genk, single round pipe jet (`heat_transfer.huang_el_genk_jet`); Huber and Viskanta, square array of round jets (`heat_transfer.huber_viskanta_jet_array`); Lytle and Webb, close round jet, average (`heat_transfer.lytle_webb_average`); Lytle and Webb, close round jet, stagnation point (`heat_transfer.lytle_webb_stagnation`); Lytle and Webb, radius of the second peak (`heat_transfer.lytle_webb_peak_radius`); Martin, array of round nozzles (`heat_transfer.martin_round_nozzle_array`); Martin, array of slot nozzles (`heat_transfer.martin_slot_nozzle_array`); Martin, single round nozzle (`heat_transfer.martin_round_nozzle`); Martin, single slot nozzle (`heat_transfer.martin_slot_nozzle`); Mohanty and Tawfek, stagnation point of a round jet (`heat_transfer.mohanty_tawfek_stagnation`); San and Lai, stagnation point in a staggered array of jets (`heat_transfer.san_lai_jet_array`); Tawfek, single round jet (`heat_transfer.tawfek_jet`); Wen and Jang, single round pipe jet (`heat_transfer.wen_jang_jet`).
 
 **No figure was found for this form:** Flat plate, mixed boundary layer, average Sherwood number (`mass_transfer.flat_plate_mixed_average_sherwood`); Flat plate, turbulent, local Sherwood number (`mass_transfer.flat_plate_turbulent_local_sherwood`).
+
+**None is given in the source read; the original paper may state one:** Water film on horizontal tubes, heat transfer coefficient (Mizushina) (`heat_transfer.mizushina_film_coefficient`); Wetted tube bank, mass transfer to air (Mizushina) (`mass_transfer.mizushina_evaporative_mass_transfer`).
 
 **No figure was found; it's for low and moderate pressures only:** Compressibility factor from the second virial coefficient (Pitzer) (`thermo.pitzer_virial`).
 
