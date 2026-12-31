@@ -647,6 +647,23 @@ def test_only_a_step_too_wide_for_the_page_is_broken():
         r"\begin{aligned}", r"y &= c \\", r"&= d \\", r"&\quad{}+ e", r"\end{aligned} \notag \\"]
 
 
+def test_a_step_with_wide_brackets_in_it_is_still_one_step(tmp_path):
+    # what's in the brackets goes on over lines, in an aligned inside the step's own
+    text = _steps(r"x = 1 \notag", r"y = f\left( a_{\mathrm{first}} + b_{\mathrm{second}} + c_{\mathrm{third}} + d_{\mathrm{fourth}} \right)")
+    nb = {"cells": [{"cell_type": "code", "outputs": [{"output_type": "display_data", "data": {"text/markdown": text}}]}]}
+    widths = {request: 5.0*len(request) for request in pdfx.collect_width_measurement_requests(nb)}
+    assert pdfx.convert_notebook_long_rows(nb, widths, 300.0)
+    assert pdfx.number_by_last_row(nb) == 1
+    broken = nb["cells"][0]["outputs"][0]["data"]["text/markdown"]
+    assert broken.count(r"\begin{aligned}") == broken.count(r"\end{aligned}") == 2
+    # the number goes with the outer one
+    assert broken.count("[b]") == 1 and broken.index("[b]") == broken.index(r"\begin{aligned}") + len(r"\begin{aligned}")
+    assert len(pdfx._gather_line_spans(broken.removeprefix(r"\begin{gather}").removesuffix(r"\end{gather}"))) == 2
+    inner = broken[broken.rindex(r"\begin{aligned}"):broken.index(r"\end{aligned}")]
+    # every line counts when a page has to break
+    assert pdfx._printed_rows(broken) == 2 + inner.count("\\\\")
+
+
 def test_a_line_that_cant_be_broken_isnt_measured():
     lines = [r"x = \begin{pmatrix} 1 \\ 2 \end{pmatrix}", r"y = 1 \tag{2}", r"z = 3 \label{eq:z}"]
     assert list(pdfx._gather_lines(_steps(*lines))) == []
