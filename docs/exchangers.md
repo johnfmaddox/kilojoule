@@ -200,6 +200,29 @@ tower.evaporation            # 0.162 kg/s
 
 The formulas `cooling_tower_heat_rate` and `cooling_tower_capacity_ratio` do the same with saturated air's enthalpy taken as a straight line in temperature; for this tower they give 465.5 kW, 3% more.
 
+## A cooling coil
+
+`kj.exchangers.CoolingCoil` cools humid air with chilled water or brine in counterflow, and dries the air wherever the coil's surface is below the air's dew point.
+
+```python
+coil = kj.exchangers.CoolingCoil()
+coil.air(m_dot=Quantity(2, 'kg/s'), T_in=Quantity(27, 'degC'), relative_humidity=0.5)
+coil.coolant(m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.19, 'kJ/kg/K'), T_in=Quantity(6, 'degC'))
+coil.solve(hA_air=Quantity(8, 'kW/K'), hA_coolant=Quantity(12, 'kW/K'))
+coil.q.to('kW')              # 46.4 kW
+coil.q_sensible.to('kW')     # 32.1 kW
+coil.q_latent.to('kW')       # 14.3 kW
+coil.condensate              # 0.00576 kg/s
+coil.air_T_out.to('degC')    # 11.4 °C
+coil.humidity_ratio_out      # 0.00832
+coil.wet_fraction            # 0.81
+```
+
+- **`hA_air`** is the air side's conductance: its convection coefficient times its surface, with fins counted at their efficiency. **`hA_coolant`** is the conductance from the surface to the coolant: the tube wall and the coolant's coefficient times its surface, in series.
+- **The surface temperature is found at each point** of the coil, where what the air gives the surface, by convection and by the vapor that condenses, is what the coolant takes from it. Vapor is taken to diffuse to the surface as heat does (a Lewis number of 1).
+- **Where the surface is above the dew point the coil is dry** and is an ordinary counterflow exchanger; `wet_fraction` is the share of the surface that is wet.
+- **The air's flow is of dry air**, as in the humid air properties.
+
 ## Related formulas
 
 | Formula | Gives |

@@ -476,3 +476,50 @@ def test_a_cooling_tower_short_of_air():
         cold.water(m_dot=1, T_in=Quantity(15, "degC"))
         cold.air(m_dot=1, T_in=Quantity(30, "degC"), relative_humidity=0.9)
         cold.solve(NTU=1)
+
+
+# ------------------------------------------------------------ cooling coil
+
+def test_a_dry_cooling_coil_is_a_counterflow_exchanger():
+    air = kj.humidair.Properties()
+    coil = exchangers.CoolingCoil()
+    coil.air(m_dot=2, T_in=300.15, relative_humidity=0.05)          # too dry to condense
+    coil.coolant(C=6285, T_in=279.15)
+    coil.solve(hA_air=8000, hA_coolant=12000)
+    omega = float(air.humidity_ratio(temperature=Quantity(300.15, "K"), relative_humidity=0.05).magnitude)
+    h = lambda T: air.specific_enthalpy(temperature=Quantity(T, "K"), humidity_ratio=omega).to("J/kg").magnitude    # noqa: E731
+    C_air = 2*float(h(300.65) - h(299.65))
+    P = exchangers.temperature_effectiveness("counterflow", 1/(1/8000 + 1/12000)/C_air, C_air/6285)
+    assert coil.q.magnitude == pytest.approx(P*C_air*21, rel=1e-4)
+    assert coil.wet_fraction == 0 and coil.condensate.magnitude == 0 and coil.q_latent.magnitude == pytest.approx(0, abs=1e-6)
+    assert coil.humidity_ratio_out == pytest.approx(omega) and coil.coolant_T_out.magnitude == pytest.approx(279.15 + coil.q.magnitude/6285)
+
+
+def test_a_wet_cooling_coil_conserves_energy_and_water():
+    air = kj.humidair.Properties()
+    coil = exchangers.CoolingCoil()
+    coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
+    coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.19, "kJ/kg/K"), T_in=Quantity(6, "degC"))
+    coil.solve(hA_air=Quantity(8, "kW/K"), hA_coolant=Quantity(12, "kW/K"))
+    # what the air loses, by the humid air's own enthalpies, less what the condensate carries off, is what the coolant gains
+    h_in = air.specific_enthalpy(temperature=Quantity(27, "degC"), relative_humidity=0.5).to("J/kg").magnitude
+    h_out = air.specific_enthalpy(temperature=coil.air_T_out, humidity_ratio=coil.humidity_ratio_out).to("J/kg").magnitude
+    omega_in = float(air.humidity_ratio(temperature=Quantity(27, "degC"), relative_humidity=0.5).magnitude)
+    drained = coil.condensate.magnitude*4186*10         # leaving near 10 degC
+    assert 2*(h_in - h_out) - drained == pytest.approx(coil.q.magnitude, rel=5e-3)
+    assert coil.condensate.magnitude == pytest.approx(2*(omega_in - coil.humidity_ratio_out), rel=1e-6)
+    assert coil.q.magnitude == pytest.approx(6285*(coil.coolant_T_out.magnitude - 279.15), rel=1e-6)
+    assert coil.q_sensible.magnitude + coil.q_latent.magnitude == pytest.approx(coil.q.magnitude)
+    assert 0 < coil.wet_fraction < 1 and coil.q_latent.magnitude > 0 and coil.relative_humidity_out <= 1
+    # condensing adds to what the same coil does with dry air at the same temperature
+    dry = exchangers.CoolingCoil()
+    dry.air(m_dot=2, T_in=300.15, relative_humidity=0.05)
+    dry.coolant(C=6285, T_in=279.15)
+    dry.solve(hA_air=8000, hA_coolant=12000)
+    assert coil.q.magnitude > dry.q.magnitude and coil.air_T_out.magnitude > dry.air_T_out.magnitude
+    assert "wet fraction" in coil.table()
+    with pytest.raises(ValueError, match="this is a cooling coil"):
+        coil.coolant(C=1000, T_in=310)
+        coil.solve(hA_air=1, hA_coolant=1)
+    with pytest.raises(TypeError, match="or m_dot and c_p"):
+        coil.coolant(T_in=280)

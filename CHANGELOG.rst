@@ -363,8 +363,10 @@ makes them with ``--write`` (docs/migrating.md).
   along the way, through a change of phase, which gives the pinch and
   the exchanger's zones. ``regenerator_effectiveness`` and
   ``axial_conduction_effectiveness`` solve a regenerator and a wall that
-  conducts along the exchanger, and ``kj.exchangers.CoolingTower`` a
-  counterflow cooling tower by Merkel's method (docs/exchangers.md).
+  conducts along the exchanger. ``kj.exchangers.CoolingTower`` is a
+  counterflow cooling tower by Merkel's method, and
+  ``kj.exchangers.CoolingCoil`` a coil that cools and dries humid air
+  (docs/exchangers.md).
 - ``erf``, ``erfc``, ``Gamma``, ``exp1`` and the Bessel functions, among
   others, take quantities and are written as mathematics.
 - ``x.plus_minus(u)`` gives a quantity that carries its uncertainty

@@ -41,7 +41,7 @@ inverse and its LMTD correction factor without building an exchanger.
 periodic operation, and :func:`axial_conduction_effectiveness` a
 counterflow exchanger whose wall conducts heat along its length.
 :class:`CoolingTower` cools water with air by evaporation, by Merkel's
-method.
+method, and :class:`CoolingCoil` cools and dries air with a coolant.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ from typing import Any, Callable, Sequence
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["ARRANGEMENTS", "CoolingTower", "HeatExchanger", "Stream", "axial_conduction_effectiveness", "correction_factor",
+__all__ = ["ARRANGEMENTS", "CoolingCoil", "CoolingTower", "HeatExchanger", "Stream", "axial_conduction_effectiveness", "correction_factor",
            "regenerator_effectiveness", "temperature_effectiveness", "transfer_units"]
 
 #: the flow arrangements, by name
@@ -1429,6 +1429,211 @@ class CoolingTower:
             f"range = {T_in - solution['T_out']:.3f} K",
             f"approach = {solution['T_out'] - air['T_wb']:.3f} K",
             f"evaporation = {solution['evaporation']:.4g} kg/s"])
+
+
+# -------------------------------------------------------------- cooling coils
+
+class CoolingCoil:
+    """A counterflow coil that cools humid air with chilled water or brine,
+    drying the air where the coil's surface is below the air's dew point::
+
+        coil = kj.exchangers.CoolingCoil()
+        coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
+        coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.19, "kJ/kg/K"), T_in=Quantity(6, "degC"))
+        coil.solve(hA_air=Quantity(8, "kW/K"), hA_coolant=Quantity(12, "kW/K"))
+        coil.q, coil.q_sensible, coil.q_latent, coil.condensate, coil.air_T_out, coil.humidity_ratio_out
+
+    The air, the surface and the coolant are followed along the coil. At
+    each point the surface takes the temperature at which what the air
+    gives it, by convection and by the vapor that condenses on it, is what
+    the coolant takes from it; the vapor diffuses to the surface as heat
+    does (a Lewis number of 1). Where the surface is warmer than the air's
+    dew point it stays dry.
+
+    :param pressure: the pressure of the air (default: 1 atm)
+    """
+
+    #: specific heats of water vapor and of liquid water, J/kg/K
+    C_VAPOR, C_LIQUID = 1860.0, 4186.0
+
+    def __init__(self, pressure: Quantity | float | None = None) -> None:
+        from . import humidair
+
+        self._air = humidair.Properties() if pressure is None else humidair.Properties(
+            pressure=Quantity(_magnitude(pressure, "Pa", "the pressure"), "Pa"))
+        self._air_given = None
+        self._coolant = None
+        self._solution = None
+
+    _humid = CoolingTower._humid
+
+    def air(self, m_dot: Quantity | float, T_in: Quantity | float, *, relative_humidity: float | None = None,
+            wet_bulb_temperature: Quantity | float | None = None) -> CoolingCoil:
+        """Say what the entering air is: its temperature, and its relative
+        humidity or its wet-bulb temperature
+
+        :param m_dot: the mass flow rate of dry air
+        :param T_in: its temperature
+        :param relative_humidity: its relative humidity, 0 to 1
+        :param wet_bulb_temperature: in place of that, its wet-bulb temperature
+        :returns: the coil
+        """
+        CoolingTower.air(self, m_dot, T_in, relative_humidity=relative_humidity,
+                         wet_bulb_temperature=wet_bulb_temperature)
+        return self
+
+    def coolant(self, C: Quantity | float | None = None, *, m_dot: Quantity | float | None = None,
+                c_p: Quantity | float | None = None, T_in: Quantity | float) -> CoolingCoil:
+        """Say what the coolant is: its heat capacity rate, as `C` or as
+        `m_dot` and `c_p`, and the temperature it enters at
+
+        :param C: its heat capacity rate
+        :param m_dot: its mass flow rate
+        :param c_p: its specific heat, with `m_dot` in place of `C`
+        :param T_in: its inlet temperature
+        :returns: the coil
+        """
+        if C is None:
+            if m_dot is None or c_p is None:
+                raise TypeError("give the coolant's heat capacity rate C, or m_dot and c_p")
+            C = _magnitude(m_dot, "kg/s", "the coolant's mass flow rate")*_magnitude(c_p, "J/kg/K", "its specific heat")
+        else:
+            C = _magnitude(C, "W/K", "the coolant's heat capacity rate")
+        if not C > 0:
+            raise ValueError("the coolant's heat capacity rate must be positive")
+        self._coolant = (C, _temperature(T_in, "the coolant's inlet temperature"))
+        self._solution = None
+        return self
+
+    def solve(self, *, hA_air: Quantity | float, hA_coolant: Quantity | float) -> CoolingCoil:
+        """Find the heat rate, the leaving air and the condensate
+
+        :param hA_air: the air side's conductance: its convection coefficient
+            times its surface, fins counted at their efficiency
+        :param hA_coolant: the conductance from the surface to the coolant:
+            the tube wall and the coolant's convection coefficient times its
+            surface, in series
+        :returns: the coil
+        """
+        if self._air_given is None or self._coolant is None:
+            raise TypeError("say what the air and the coolant are first: air(...), coolant(...)")
+        G_a = _magnitude(hA_air, "W/K", "hA_air")
+        G_c = _magnitude(hA_coolant, "W/K", "hA_coolant")
+        if not (G_a > 0 and G_c > 0):
+            raise ValueError("hA_air and hA_coolant must be positive")
+        air, (C_c, T_c_in) = self._air_given, self._coolant
+        m_a, T_in, omega_in = air["m_dot"], air["T"], air["omega"]
+        if T_c_in >= T_in:
+            raise ValueError("the coolant enters no colder than the air: this is a cooling coil")
+        # saturated air's humidity ratio, from below the coolant's inlet to the air's
+        T = np.linspace(T_c_in - 1.0, T_in + 1.0, 161)
+        omega_s = self._humid("humidity_ratio", "", temperature=Quantity(T, "K"), relative_humidity=1.0)
+        # the air's specific heat per mass of dry air, and the enthalpy of its vapor, from the humid air's own enthalpy
+        h = lambda T, omega: float(self._humid("specific_enthalpy", "J/kg", temperature=Quantity(T, "K"),       # noqa: E731
+                                               humidity_ratio=omega))
+        c_m = h(T_in + 0.5, omega_in) - h(T_in - 0.5, omega_in)
+        step = max(omega_in, 1e-3)*0.05
+        h_vapor = (h(T_in, omega_in + step) - h(T_in, omega_in))/step
+
+        def surface(T_a, omega, T_c):
+            """The surface's temperature, the heat it passes on and the vapor it condenses, per conductance"""
+            T_s = (G_a*T_a + G_c*T_c)/(G_a + G_c)
+            if np.interp(T_s, T, omega_s) >= omega:
+                return T_s, 0.0                     # dry: warmer than the air's dew point
+            latent = h_vapor + self.C_VAPOR*(T_a - T_in) - self.C_LIQUID*(T_s - 273.15)
+
+            def unbalanced(T_s):
+                return (G_a*(T_a - T_s) + G_a/c_m*(omega - np.interp(T_s, T, omega_s))*latent - G_c*(T_s - T_c))
+            T_s = scipy.optimize.brentq(unbalanced, T_c, max(T_a, T_c + 1e-9), xtol=1e-10)
+            return T_s, max(G_a/c_m*(omega - float(np.interp(T_s, T, omega_s))), 0.0)
+
+        def along(x, state):
+            T_a, omega, T_c, *_ = state
+            T_s, condensing = surface(T_a, omega, T_c)
+            q = G_c*(T_s - T_c)
+            sensible = G_a*(T_a - T_s)
+            return [-sensible/(m_a*c_m), -condensing/m_a, -q/C_c, q, sensible, condensing]
+
+        def march(T_c_out):
+            return scipy.integrate.solve_ivp(along, (0.0, 1.0), [T_in, omega_in, T_c_out, 0.0, 0.0, 0.0], rtol=1e-8,
+                                             atol=1e-10, dense_output=True)
+        # the coolant leaves where the air enters: find the outlet temperature that has it enter at T_c_in
+        T_c_out = scipy.optimize.brentq(lambda guess: march(guess).y[2, -1] - T_c_in, T_c_in, T_in - 1e-9, xtol=1e-9)
+        found = march(T_c_out)
+        T_a, omega, _, q, sensible, condensate = found.y[:, -1]
+        x = np.linspace(0, 1, 401)
+        wet = np.array([surface(*found.sol(point)[:3])[1] > 0 for point in x])
+        relative = float(self._humid("relative_humidity", "", temperature=Quantity(T_a, "K"), humidity_ratio=omega))
+        self._solution = dict(q=q, sensible=sensible, condensate=condensate, T_air=T_a, omega=omega, T_coolant=T_c_out,
+                              wet=float(np.mean(wet)), relative_humidity=min(relative, 1.0))
+        return self
+
+    def _solved(self):
+        if self._solution is None:
+            raise RuntimeError("solve the coil first: solve(hA_air=..., hA_coolant=...)")
+        return self._solution
+
+    @property
+    def q(self) -> Quantity:
+        """The heat rate the coolant takes up: sensible and latent together"""
+        return Quantity(self._solved()["q"], "W")
+
+    @property
+    def q_sensible(self) -> Quantity:
+        """The part of the heat rate that cools the air"""
+        return Quantity(self._solved()["sensible"], "W")
+
+    @property
+    def q_latent(self) -> Quantity:
+        """The part of the heat rate that condenses vapor out of the air"""
+        solution = self._solved()
+        return Quantity(solution["q"] - solution["sensible"], "W")
+
+    @property
+    def condensate(self) -> Quantity:
+        """The water condensed out of the air"""
+        return Quantity(self._solved()["condensate"], "kg/s")
+
+    @property
+    def air_T_out(self) -> Quantity:
+        """The temperature the air leaves at"""
+        return Quantity(self._solved()["T_air"], "K")
+
+    @property
+    def humidity_ratio_out(self) -> float:
+        """The humidity ratio the air leaves with"""
+        return self._solved()["omega"]
+
+    @property
+    def relative_humidity_out(self) -> float:
+        """The relative humidity the air leaves with"""
+        return self._solved()["relative_humidity"]
+
+    @property
+    def coolant_T_out(self) -> Quantity:
+        """The temperature the coolant leaves at"""
+        return Quantity(self._solved()["T_coolant"], "K")
+
+    @property
+    def wet_fraction(self) -> float:
+        """The fraction of the coil's surface that is wet"""
+        return self._solved()["wet"]
+
+    def __repr__(self):
+        return "CoolingCoil(counterflow)"
+
+    def table(self) -> str:
+        """The streams and the solution, as text to print"""
+        solution = self._solved()
+        air, (C_c, T_c_in) = self._air_given, self._coolant
+        return "\n".join([
+            "counterflow cooling coil",
+            f"air      {air['m_dot']:.4g} kg/s   in {air['T']:.2f} K, {air['omega']:.5f} kg/kg   "
+            f"out {solution['T_air']:.2f} K, {solution['omega']:.5f} kg/kg",
+            f"coolant  C = {C_c:.5g} W/K   in {T_c_in:.2f} K   out {solution['T_coolant']:.2f} K",
+            f"q = {solution['q']:.6g} W ({solution['sensible']:.6g} W sensible)",
+            f"condensate = {solution['condensate']:.4g} kg/s",
+            f"wet fraction = {solution['wet']:.3f}"])
 
 
 # ------------------------------------------------------------- regenerators
