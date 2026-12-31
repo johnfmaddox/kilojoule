@@ -64,7 +64,7 @@ class Scores:
     right: Dict[str, Tuple[int, int]] = field(default_factory=dict)
 
     def total(self, student: str) -> float:
-        return round(sum(self.points[student].values()), 2)
+        return _hundredths(sum(self.points[student].values()))
 
     def report(self) -> str:
         left = [row for row in self.review if row.points is None]
@@ -298,7 +298,7 @@ def score(questions: Union[QuestionSet, str, Path], responses: Mapping[str, Mapp
                 decision = decided.get((column, _same(answer))) if answer else None
                 if mark.why:
                     row = review.setdefault((column, _same(answer)), ToReview(
-                        question.label, column, answer, 0, round(mark.points, 2), round(mark.out_of, 2),
+                        question.label, column, answer, 0, _hundredths(mark.points), _hundredths(mark.out_of),
                         decision, mark.why))
                     row.students += 1
                     waiting[student] += decision is None
@@ -309,11 +309,19 @@ def score(questions: Union[QuestionSet, str, Path], responses: Mapping[str, Mapp
                 whole = all(mark.points >= mark.out_of - 0.005 for mark in marks.values())
                 points[student][question.label] = question.points if whole else 0.0
             else:
-                points[student][question.label] = round(sum(mark.points for mark in marks.values()), 2)
+                # its parts' points, each rounded up in the review list, can add up to more than it's worth
+                earned = min(sum(mark.points for mark in marks.values()), question.points)
+                points[student][question.label] = _hundredths(earned)
     order = {column: index for index, column in enumerate(questions.columns)}
     rows = sorted(review.values(), key=lambda row: (order[row.item], not row.why.startswith("spelled"), -row.students))
     return Scores(questions, points, waiting, rows,
                   {column: (right[column], len(points)) for column in questions.columns})
+
+
+def _hundredths(points: float) -> float:
+    """Points to two decimals, a half rounded up: an eighth of a point is
+    0.13"""
+    return _digits.half_up(float(points), place=-2)
 
 
 def _same(answer: str) -> str:

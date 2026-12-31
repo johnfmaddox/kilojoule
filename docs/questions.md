@@ -154,7 +154,7 @@ kilojoule questions score "Convection concepts.md" "Convection concepts-Response
 
 `score` writes two files beside it:
 
-- **`...-Scores.csv`**: each student's points by question, the total, and how many of their answers are still to be looked at. Until that's 0, the total counts the suggested points.
+- **`...-Scores.csv`**: each student's points by question, the total, and how many of their answers are still to be looked at. Until that's 0, the total counts the suggested points. Points have two decimals, a half rounded up: an eighth of a point is 0.13. A question never gives more than it's worth.
 - **`...-Review.csv`**: the answers to look at, with the points suggested and why: `spelled like laminar`, `not in the key`, `no units`, `found: ...`. An answer several students gave is there once.
 
 Type points into the review list's `points` column and run `score` again. They're used for everyone who gave that answer, and kept however often you run it. An answer you should have accepted all along can go into the question's key instead.

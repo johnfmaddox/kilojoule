@@ -7,7 +7,7 @@ import pytest
 
 from kilojoule import questions as kq
 from kilojoule.questions.__main__ import STARTER, main
-from kilojoule.questions._read import Check, read_key
+from kilojoule.questions._read import Check, QuestionSet, read_key
 from kilojoule.questions._score import curve_does, plain
 
 STARTER_TEXT = STARTER.read_text(encoding="utf-8")
@@ -299,6 +299,30 @@ def test_class_from_a_terminal(tmp_path, capsys):
     table = list(csv.DictReader(scores.open(encoding="utf-8-sig")))
     assert [row["to review"] for row in table] == ["0", "0", "0"]
     assert table[2]["total"] == "0.5"
+
+
+def _parts(points, count):
+    """A question with `count` blanks, each worth the same"""
+    cells = " | ".join(f"{{{{{index}}}}}" for index in range(1, count + 1))
+    return (f"## 1. A [{points} point] <!--[table]-->\n| {' | '.join('abcdefgh'[:count])} |\n"
+            f"|{' - |'*count}\n| {cells} |\n")
+
+
+@pytest.mark.parametrize("right, points", [(1, 0.13), (3, 0.38), (5, 0.63), (7, 0.88), (8, 1)])
+def test_a_half_hundredth_is_rounded_up(right, points):
+    question = one(_parts(1, 8))
+    answers = {column: str(index if index <= right else 99) for index, column in enumerate(question.columns, 1)}
+    result = kq.score(QuestionSet("Quiz", [question]), {"a": answers})
+    assert result.points["a"] == {"1": points} and result.total("a") == points
+
+
+@pytest.mark.parametrize("count, each", [(8, 0.13), (6, 0.17)])
+def test_parts_rounded_up_dont_add_to_more_than_the_question(count, each):
+    question = one(_parts(1, count))
+    answers = {column: "99" for column in question.columns}
+    decisions = {(column, "99"): each for column in question.columns}
+    result = kq.score(QuestionSet("Quiz", [question]), {"a": answers}, decisions)
+    assert result.points["a"] == {"1": 1}
 
 
 def test_response_files_that_dont_fit(tmp_path):
