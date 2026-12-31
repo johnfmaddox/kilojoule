@@ -385,6 +385,7 @@ def _heating():
     return {"Quantity": Quantity, "Unknown": Unknown, "T_1": Quantity(300, "K"), "c_p": Quantity(1.005, "kJ/kg/K")}
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_a_solved_value_looks_like_any_other_by_default():
     params["solver.solved_lines"] = "in place"
     # a value that was found is an ordinary value
@@ -394,6 +395,7 @@ def test_a_solved_value_looks_like_any_other_by_default():
     assert r"\underset" not in output and r"\colorbox" not in output and "**Unknowns**" not in output
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_mark_resolved_puts_a_check_under_a_solved_value():
     params["solver.solved_lines"] = "in place"
     params["styles.mark_resolved"] = True
@@ -403,6 +405,7 @@ def test_mark_resolved_puts_a_check_under_a_solved_value():
     assert r"\bullet" not in output  # nothing is left unknown
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_a_solved_values_own_style_is_used():
     params["solver.solved_lines"] = "in place"
     params["styles.solved"] = Style("teal", mark="filled circle")
