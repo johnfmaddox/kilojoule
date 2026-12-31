@@ -76,6 +76,13 @@ _SHARED_NAMES = [
     "_note_start",
     "_row_terms",
     "_factors",
+    "_group_end",
+    "_fractions",
+    "_width_requests",
+    "_on_lines",
+    "_break_fraction",
+    "_side_on_lines",
+    "_shorten_matrices",
     "collect_width_measurement_requests",
     "measure_latex_widths",
     "_pack_greedy",
@@ -215,6 +222,22 @@ def test_rows_with_notes_match(standalone):
         assert module_impl.convert_long_rows_to_multiline(
             text, widths, row_width
         ) == standalone.convert_long_rows_to_multiline(text, widths, row_width)
+
+
+def test_wide_fractions_match(standalone):
+    array = r"\begin{pmatrix}-1 & 2 \cdot 3\end{pmatrix}"
+    text = (rf"\begin{{align}} x &= y \\ &= \frac{{ {array} + a }}{{ \cosh\left( {array} \right)"
+            rf" + \frac{{ h \cdot {array} }}{{ {array} \cdot k - c }} \cdot \sinh\left( {array} \right) }} \end{{align}}")
+    nb = {"cells": [{"cell_type": "markdown", "source": text}]}
+    requests = module_impl.collect_width_measurement_requests(nb)
+    assert requests == standalone.collect_width_measurement_requests(nb)
+    widths = {request: 5.0*len(request) for request in requests}
+    results = []
+    for row_width in (5000.0, 900.0, 700.0, 400.0, 200.0):
+        results.append(module_impl.convert_long_rows_to_multiline(text, widths, row_width))
+        assert results[-1] == standalone.convert_long_rows_to_multiline(text, widths, row_width)
+    assert results[0] == (text, 0) or "aligned" not in results[0][0]
+    assert all("aligned" in new for new, _ in results[1:])
 
 
 def test_top_level_term_positions_matches(standalone):

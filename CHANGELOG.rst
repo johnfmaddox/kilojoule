@@ -448,7 +448,11 @@ makes them with ``--write`` (docs/migrating.md).
   humid-air table, a subscripted name with an index, or a plot in a folder
   with spaces in its name could stop it. Greek letters in units were left
   out with xelatex and lualatex. An equation too wide for the page, with a
-  sum on its left side, could lose its right side off the edge.
+  sum on its left side, could lose its right side off the edge, and so
+  could a fraction too wide for the page: its numerator or denominator now
+  goes on over several lines. A long array was measured with all its values,
+  not the few that are printed, and one with negative values could be cut
+  in two at a minus sign.
 - ``export_html(show_code=True)`` hid the code.
 - ``store_solution`` and ``check_solution`` failed for a value in °C or °F.
 - A boxed ``Summary`` showed an error in VS Code and didn't compile in a

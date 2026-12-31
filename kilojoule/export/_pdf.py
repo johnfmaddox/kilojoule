@@ -553,6 +553,22 @@ def _command_at(s, command, i):
     return s.startswith(command, i) and not s[end:end + 1].isalpha()
 
 
+def _group_end(s, start):
+    """The index after the ``}`` that closes the ``{`` at `start` of `s`, or
+    the length of `s` if nothing does"""
+    depth = 0
+    i = start
+    while 0 <= i < len(s):
+        if s[i] == "\\":
+            i += 2  # \{ and \} don't open or close a group
+            continue
+        depth += (s[i] == "{") - (s[i] == "}")
+        i += 1
+        if depth == 0:
+            return i
+    return len(s)
+
+
 def _top_level_equals_positions(s):
     """Indices of every ``=`` in `s` that sits outside any ``{...}`` *or*
     ``\\left...\\right`` nesting (i.e. is a real top-level relation, not
@@ -854,6 +870,13 @@ def _top_level_term_positions(s):
             i += 2 if s.startswith("\\", i) else 1 if i < n else 0
             prev_ends_operand = True
             continue
+        if _command_at(s, "\\begin", i) or _command_at(s, "\\end", i):
+            # a matrix is one operand: the signs of its values split nothing
+            begins = _command_at(s, "\\begin", i)
+            depth += 1 if begins else -1
+            i = _group_end(s, s.find("{", i))
+            prev_ends_operand = not begins
+            continue
         if _command_at(s, "\\cdot", i):
             prev_ends_operand = False
             i += len("\\cdot")
@@ -919,6 +942,10 @@ def _top_level_cdot_positions(s):
             i += len("\\right")
             i += 2 if s.startswith("\\", i) else 1 if i < n else 0
             continue
+        if _command_at(s, "\\begin", i) or _command_at(s, "\\end", i):
+            depth += 1 if _command_at(s, "\\begin", i) else -1
+            i = _group_end(s, s.find("{", i))
+            continue
         if _command_at(s, "\\cdot", i):
             if depth == 0:
                 positions.append(i)
@@ -964,6 +991,50 @@ def _factors(term):
     return _split_at_positions(term, [at for at in _top_level_cdot_positions(term) if at >= first])
 
 
+_FRACTION_RE = re.compile(r"\\d?frac\s*(?=\{)")
+
+#: A fraction with less LaTeX than this is never as wide as a page, so what's
+#: in it isn't measured: most are units, ``\frac{\mathrm{W}}{\mathrm{m}}``.
+_SHORT_FRACTION = 60
+
+#: How TeX sets both sides of a fraction in a displayed equation: smaller than
+#: a row of its own, for the fractions in them
+_TEXT_STYLE = "\\textstyle "
+
+
+def _fractions(s):
+    """The fractions in `s`, each ``(start, top, bottom, end)``, with
+    ``s[start:end]`` the whole of it. Not the ones inside another fraction,
+    nor those in an exponent, a subscript or a matrix, which are set too
+    small or too close to go on over lines."""
+    found = []
+    matrices = 0
+    i = 0
+    while i < len(s):
+        fraction = None if matrices else _FRACTION_RE.match(s, i)
+        if fraction:
+            top_end = _group_end(s, fraction.end())
+            bottom = top_end + len(s[top_end:]) - len(s[top_end:].lstrip())
+            if s[bottom:bottom + 1] == "{":
+                end = _group_end(s, bottom)
+                found.append((i, s[fraction.end() + 1:top_end - 1], s[bottom + 1:end - 1], end))
+                i = end
+            else:
+                i = top_end
+        elif _command_at(s, "\\begin", i):
+            matrices += 1
+            i += len("\\begin")
+        elif _command_at(s, "\\end", i):
+            matrices -= 1
+            i += len("\\end")
+        elif s[i] in "^_":
+            script = i + 1 + len(s[i + 1:]) - len(s[i + 1:].lstrip())
+            i = _group_end(s, script) if s[script:script + 1] == "{" else i + 1
+        else:
+            i += 2 if s[i] == "\\" else 1
+    return found
+
+
 def _row_lhs(row):
     """The left side of an ``align`` row, before its first ``&``, or ``""``
     if it has no ``&`` or nothing before it. The widest one in a block
@@ -1004,6 +1075,25 @@ def _all_contiguous_concats(pieces):
     return ["".join(pieces[i:j]) for i in range(n) for j in range(i + 1, n + 1)]
 
 
+def _width_requests(terms, styles=("",)):
+    """The snippets whose widths decide where a row, or one side of a
+    fraction, goes on over: every run of its `terms`, every run of a term's
+    factors, and the same for both sides of each long fraction in them, in
+    both sizes that they can have (see :func:`_side_on_lines`)."""
+    runs = _all_contiguous_concats(terms)
+    for term in terms:
+        factors = _factors(term)
+        if len(factors) > 1:
+            runs += _all_contiguous_concats(factors)
+    yield from (style + run.strip() for style in styles for run in runs)
+    for term in terms:
+        for start, top, bottom, end in _fractions(term):
+            if end - start >= _SHORT_FRACTION:
+                yield term[start:end]
+                for side in (top, bottom):
+                    yield from _width_requests(_row_terms(side), ("", _TEXT_STYLE))
+
+
 def collect_width_measurement_requests(nb: dict[str, Any]) -> list[str]:
     """Collect every LaTeX snippet whose real rendered width is needed to
     decide how :func:`convert_notebook_long_rows` should wrap a row: each
@@ -1018,9 +1108,11 @@ def collect_width_measurement_requests(nb: dict[str, Any]) -> list[str]:
     individually-measured pieces -- plus, for a term with no +/- of its
     own (so it can't be split any other way), every contiguous
     concatenation of its own top-level ``\\cdot`` sub-pieces, the fallback
-    split point for a single, very wide product chain. A multi-column
-    block (see :func:`_is_multicolumn_block`) instead gets one ``aligned``
-    snippet per layout :func:`wrap_multicolumn_block` might pick.
+    split point for a single, very wide product chain, and the same for the
+    numerator and denominator of a long fraction, which go on over lines of
+    their own if the fraction is too wide (see :func:`_break_fraction`). A
+    multi-column block (see :func:`_is_multicolumn_block`) instead gets one
+    ``aligned`` snippet per layout :func:`wrap_multicolumn_block` might pick.
 
     :returns: a list of distinct snippets, in first-seen order
     """
@@ -1035,15 +1127,8 @@ def collect_width_measurement_requests(nb: dict[str, Any]) -> list[str]:
             seen.setdefault(lhs, None)
         for raw_row in raw_rows:
             for row in split_progression_row(raw_row):
-                row = row.strip()
-                terms = _row_terms(row)
-                for concat in _all_contiguous_concats(terms):
-                    seen.setdefault(concat.strip(), None)
-                for term in terms:
-                    cdot_pieces = _factors(term)
-                    if len(cdot_pieces) > 1:
-                        for concat in _all_contiguous_concats(cdot_pieces):
-                            seen.setdefault(concat.strip(), None)
+                for snippet in _width_requests(_row_terms(row.strip())):
+                    seen.setdefault(snippet.strip(), None)
     return list(seen)
 
 
@@ -1175,7 +1260,9 @@ def measure_latex_widths(snippets: list[str], engine: str, margin: str = "0.75in
         # "&" are dropped: one inside a nested environment (the
         # `aligned` of a multi-column layout, a matrix) or an escaped
         # "\&" is real content.
-        measured_snippet = "".join(_alignment_cells(snippet))
+        # A long array is measured as it's printed, with its first and last
+        # values (see `shorten_long_matrices`).
+        measured_snippet = _shorten_matrices("".join(_alignment_cells(snippet)))[0]
         lines.append(r"\settowidth{\kjmeasuredlen}{$\displaystyle %s$}" % _hex_colors(_micro_signs(measured_snippet)))
         lines.append(r"\typeout{KJ-WIDTH-%d=\the\kjmeasuredlen}" % i)
     lines.append(r"\end{document}")
@@ -1236,7 +1323,7 @@ _TAG_RESERVE_PT = 30.0
 _QUAD_PT = 11.0
 
 
-def _pack_greedy(pieces, widths, safe_width, later_width=None):
+def _pack_greedy(pieces, widths, safe_width, later_width=None, style=""):
     """Greedily accumulate `pieces` onto as few lines as possible without
     a line's cumulative width exceeding `safe_width`, extending each line
     as far as the *real measured width of that exact combination*
@@ -1251,6 +1338,7 @@ def _pack_greedy(pieces, widths, safe_width, later_width=None):
     unmeasured combination) still ends up alone on its own line.
 
     :param later_width: the same for the lines after the first, if they have less room
+    :param style: what sets the size of the lines, as in `widths` (:data:`_TEXT_STYLE`)
     :returns: a list of joined-piece strings, one per resulting line
     """
     lines = []
@@ -1258,13 +1346,71 @@ def _pack_greedy(pieces, widths, safe_width, later_width=None):
     while i < n:
         end = i + 1
         for candidate_end in range(i + 2, n + 1):
-            w = widths.get("".join(pieces[i:candidate_end]).strip())
+            w = widths.get(style + "".join(pieces[i:candidate_end]).strip())
             if w is None or w > (later_width if lines and later_width is not None else safe_width):
                 break
             end = candidate_end
         lines.append("".join(pieces[i:end]))
         i = end
     return lines
+
+
+def _on_lines(terms, widths, room, later, style="", whole=False):
+    """`terms`, those of a row or of one side of a fraction, on as few lines
+    as they fit on: a term that's too wide is split at its ``\\cdot``s, and a
+    piece that's still too wide has its fraction broken (see
+    :func:`_break_fraction`).
+
+    :param room: the width there is for the first line, in points
+    :param later: the same for the other lines
+    :param style: what sets the size of the lines, as in `widths`
+    :param whole: keep every fraction whole
+    """
+    def too_wide(piece, room):
+        width = widths.get(style + piece.strip())
+        return width is not None and width > room
+
+    pieces = []
+    for term in terms:
+        pieces.extend(_factors(term) if too_wide(term, min(room, later)) else [term])
+    for index, piece in enumerate(pieces):
+        if not whole and too_wide(piece, later if index else room):
+            pieces[index] = _break_fraction(piece, widths, later if index else room)
+    return [line.strip() for line in _pack_greedy(pieces, widths, room, later, style)]
+
+
+def _break_fraction(piece, widths, room):
+    """`piece`, which is too wide for `room` and has no place to split it,
+    with its widest fraction's numerator or denominator, or both, over
+    several lines. Unchanged if that doesn't help."""
+    fractions = [(widths.get(piece[start:end].strip(), 0.0), start, top, bottom, end)
+                 for start, top, bottom, end in _fractions(piece)]
+    if not fractions:
+        return piece
+    width, start, top, bottom, end = max(fractions)
+    room -= widths[piece.strip()] - width  # what's beside the fraction keeps its width
+    new_top, new_bottom = (_side_on_lines(side, widths, room) for side in (top, bottom))
+    if (new_top, new_bottom) == (top, bottom):
+        return piece
+    return f"{piece[:start]}\\frac{{{new_top}}}{{{new_bottom}}}{piece[end:]}"
+
+
+def _side_on_lines(side, widths, room):
+    """The numerator or denominator `side`, over several lines if it's wider
+    than `room`: at a row's own size if it fits like that, or as small as a
+    fraction sets it. Only if neither does is a fraction in it broken too."""
+    if widths.get(_TEXT_STYLE + side.strip(), 0.0) <= room:
+        return side
+    terms, later = _row_terms(side), room - _QUAD_PT
+    for style in ("", _TEXT_STYLE):
+        lines = _on_lines(terms, widths, room, later, style, whole=True)
+        if all(widths.get(style + line, 0.0) <= (later if index else room) for index, line in enumerate(lines)):
+            break
+    else:
+        style, lines = "", _on_lines(terms, widths, room, later)
+    if lines == [side.strip()]:
+        return side
+    return f"\\begin{{aligned}}& {style}" + f" \\\\ &\\quad{{}}{style}".join(lines) + "\\end{aligned}"
 
 
 def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float,
@@ -1277,7 +1423,9 @@ def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float,
     :func:`_row_terms`); a term that's still too wide standalone is
     further broken at its top-level ``\\cdot`` boundaries (see
     :func:`_top_level_cdot_positions`) -- the fallback for a single, very
-    wide product chain with no ``+``/``-`` to split at all.
+    wide product chain with no ``+``/``-`` to split at all. A fraction
+    that's too wide by itself has its long side over several lines (see
+    :func:`_break_fraction`).
 
     Leaves `row` unchanged if its width (or `row_width`) wasn't
     successfully measured, if it already fits within `row_width` (less
@@ -1303,21 +1451,9 @@ def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float,
         return [row]
     later = safe_width if later_width is None else later_width - _WIDTH_SAFETY_MARGIN_PT - _QUAD_PT
 
-    # Expand any +/- term that's still too wide on its own into its
-    # \cdot sub-pieces, so the greedy pack below can break it up too.
-    expanded = []
-    for term in _row_terms(row):
-        term_width = widths.get(term.strip())
-        if term_width is not None and term_width > min(safe_width, later):
-            expanded.extend(_factors(term))
-        else:
-            expanded.append(term)
-    if len(expanded) == 1:
+    lines = _on_lines(_row_terms(row), widths, safe_width, later)
+    if lines == [row.strip()]:
         return [row]  # too wide, but nothing to split at -- leave it be
-
-    lines = [line.strip() for line in _pack_greedy(expanded, widths, safe_width, later)]
-    if len(lines) == 1:
-        return [row]
     return [lines[0]] + [("&" if _note_start(line) == 0 else "&\\quad{}") + line for line in lines[1:]]
 
 
@@ -1387,7 +1523,7 @@ def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_widt
             for index, sr in enumerate(split_rows):
                 own = widths.get(left, 0.0) if left and index == 0 else 0.0
                 wrapped_rows = wrap_row_using_widths(sr, widths, room(own), room(0.0))
-                if len(wrapped_rows) > 1:
+                if wrapped_rows != [sr]:
                     n_split += 1
                 pieces.extend(wrapped_rows)
             out_rows += _one_number(pieces, has_number, env)
@@ -2067,14 +2203,9 @@ def patch_cancel_package(tex_path: Path) -> None:
     tex_path.write_text(content, encoding="utf-8")
 
 
-def shorten_long_matrices(tex_path: Path, keep: int = 4) -> int:
-    """Shorten each ``pmatrix`` with more than ``2*keep + 1`` values in a row (or
-    rows in a column) to its first and last `keep`, around ``\\cdots`` (or
-    ``\\vdots``), in a generated `.tex` file: an array of a few hundred values
-    (``np.linspace``) can't be read on a page, runs past amsmath's column limit
-    and can exhaust TeX's memory. The notebook and its HTML keep every value.
-    Returns the number shortened."""
-    content = tex_path.read_text(encoding="utf-8")
+def _shorten_matrices(text: str, keep: int = 4) -> tuple[str, int]:
+    """`text` with each long ``pmatrix`` shortened (see
+    :func:`shorten_long_matrices`), and how many were"""
     count = 0
 
     def shorten(m):
@@ -2097,7 +2228,18 @@ def shorten_long_matrices(tex_path: Path, keep: int = 4) -> int:
             r.strip() for r in rows[-keep:])
         return m.group(1) + new + m.group(3)
 
-    content = re.sub(r"(\\begin\{pmatrix\})(.*?)(\\end\{pmatrix\})", shorten, content, flags=re.S)
+    text = re.sub(r"(\\begin\{pmatrix\})(.*?)(\\end\{pmatrix\})", shorten, text, flags=re.S)
+    return text, count
+
+
+def shorten_long_matrices(tex_path: Path, keep: int = 4) -> int:
+    """Shorten each ``pmatrix`` with more than ``2*keep + 1`` values in a row (or
+    rows in a column) to its first and last `keep`, around ``\\cdots`` (or
+    ``\\vdots``), in a generated `.tex` file: an array of a few hundred values
+    (``np.linspace``) can't be read on a page, runs past amsmath's column limit
+    and can exhaust TeX's memory. The notebook and its HTML keep every value.
+    Returns the number shortened."""
+    content, count = _shorten_matrices(tex_path.read_text(encoding="utf-8"), keep)
     if count:
         tex_path.write_text(content, encoding="utf-8")
     return count

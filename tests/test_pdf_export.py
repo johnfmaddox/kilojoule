@@ -2,8 +2,9 @@
 """Tests for kilojoule.export._pdf -- the table/figure/equation/list fixups
 export_pdf() applies to a notebook before/after nbconvert --to latex.
 
-These exercise pure string/data transforms; only the test of Greek letters in
-units, skipped without the engine, shells out to an actual LaTeX engine (see test_measure_latex_widths_* for how that's
+These exercise pure string/data transforms; only the tests of Greek letters in
+units and of a wide fraction's real width, skipped without the engine, shell
+out to an actual LaTeX engine (see test_measure_latex_widths_* for how that's
 tested without one).
 """
 
@@ -494,6 +495,22 @@ def test_an_arrow_does_not_close_a_group():
     assert pdfx._top_level_equals_positions(arrow) == [arrow.rindex("=")]
 
 
+def test_the_signs_in_a_matrix_split_nothing():
+    # a row was split in the middle of the array, which LaTeX can't read
+    array = r"\begin{pmatrix}-1.5 & -2.5 & a \cdot b\end{pmatrix}"
+    assert pdfx._row_terms(rf"x &= {array} - {array} \cdot c") == [rf"x &= {array} ", rf"- {array} \cdot c"]
+    assert pdfx._factors(rf"- {array} \cdot c") == [f"- {array} ", r"\cdot c"]
+
+
+def test_fractions_are_found_whole():
+    s = r"a \cdot \left( \frac{ b_{\frac{1}{2}} }{ \frac{c}{d} } \right)^{\frac{1}{3}} + { \dfrac{e}{\{f\}} }"
+    assert [(s[start:end], top, bottom) for start, top, bottom, end in pdfx._fractions(s)] == [
+        (r"\frac{ b_{\frac{1}{2}} }{ \frac{c}{d} }", r" b_{\frac{1}{2}} ", r" \frac{c}{d} "),
+        (r"\dfrac{e}{\{f\}}", "e", r"\{f\}")]
+    # none in a matrix, an exponent or a subscript, and none that isn't finished
+    assert pdfx._fractions(r"\begin{pmatrix}\frac{1}{2} & 3\end{pmatrix}^\frac12 x^{\frac{1}{2}}_{\frac{a}{b}} \frac{1}") == []
+
+
 def test_block_lhs_extracts_column_one_content():
     assert pdfx._row_lhs("x &= a + b") == "x"
     assert pdfx._row_lhs("no ampersand here") == ""
@@ -591,6 +608,88 @@ def test_the_widest_left_side_sets_every_rows_room():
     assert pdfx.convert_long_rows_to_multiline(text, widths, 560.0)[1] == 0
 
 
+TOP, FIRST, SECOND = r"\theta_{\mathrm{base}}", r"\cosh\left( m \cdot L \right)", r"\sinh\left( m \cdot L \right)"
+WIDE = rf"\frac{{{TOP}}}{{{FIRST} + b \cdot {SECOND}}}"
+SMALL = pdfx._TEXT_STYLE
+
+
+def _wide_fraction_widths(first, second, small):
+    """The widths of WIDE, 600 pt, and of its denominator's two terms, each
+    at a row's own size and as small as in the fraction"""
+    return {f"&= {WIDE}": 610.0, WIDE: 600.0, SMALL + TOP: 50.0, SMALL + f"{FIRST} + b \\cdot {SECOND}": 590.0,
+            FIRST: first, f"+ b \\cdot {SECOND}": second, "+ b": 30.0, f"\\cdot {SECOND}": second - 30,
+            f"{FIRST} + b \\cdot {SECOND}": first + second,
+            SMALL + FIRST: first*small, SMALL + f"+ b \\cdot {SECOND}": second*small, SMALL + "+ b": 30.0*small,
+            SMALL + f"\\cdot {SECOND}": (second - 30)*small}
+
+
+def test_a_wide_fraction_goes_on_over_lines():
+    # nothing outside the fraction to split at: its end was off the page
+    widths = _wide_fraction_widths(200.0, 400.0, 0.9)
+    lines = rf"\begin{{aligned}}& {FIRST} \\ &\quad{{}}+ b \cdot {SECOND}\end{{aligned}}"
+    row = f"&= {WIDE}"
+    assert pdfx.wrap_row_using_widths(row, widths, 500.0) == [rf"&= \frac{{{TOP}}}{{{lines}}}"]
+    assert pdfx.wrap_row_using_widths(row, widths, 620.0) == [row]
+    # it counts as a change, though it's still one row
+    text = f"\\begin{{align}}\n  {row}\n\\end{{align}}"
+    new, count = pdfx.convert_long_rows_to_multiline(text, widths, 500.0)
+    assert count == 1 and lines in new and new.count(r"\begin{align}") == 1
+
+
+def test_a_wide_fractions_lines_are_as_small_as_they_have_to_be():
+    # at a row's own size, a term too wide for its line is split at its product
+    broken, = pdfx.wrap_row_using_widths(f"&= {WIDE}", _wide_fraction_widths(200.0, 480.0, 0.9), 500.0)
+    assert rf"& {FIRST} \\ &\quad{{}}+ b \\ &\quad{{}}\cdot {SECOND}\end{{aligned}}" in broken
+    # with no room for what's left of it, 490 pt, all of it is smaller instead
+    broken, = pdfx.wrap_row_using_widths(f"&= {WIDE}", _wide_fraction_widths(200.0, 520.0, 0.9), 500.0)
+    assert rf"& {SMALL}{FIRST} \\ &\quad{{}}{SMALL}+ b \cdot {SECOND}\end{{aligned}}" in broken
+    # and with room at neither size, it's as narrow as it goes
+    broken, = pdfx.wrap_row_using_widths(f"&= {WIDE}", _wide_fraction_widths(200.0, 520.0, 1.0), 500.0)
+    assert SMALL not in broken and broken.count(r"\quad{}") == 2
+
+
+def test_a_fraction_in_a_wide_fraction_is_broken_last():
+    inner = r"\frac{\mathrm{one} + \mathrm{two}}{\mathrm{three} \cdot \mathrm{four} \cdot \mathrm{five}}"
+    row = rf"&= \frac{{1}}{{{inner}}}"
+    widths = {row: 710.0, row[3:]: 700.0, SMALL + "1": 5.0, SMALL + inner: 690.0, inner: 700.0,
+              SMALL + r"\mathrm{one} + \mathrm{two}": 690.0, SMALL + r"\mathrm{three} \cdot \mathrm{four} \cdot \mathrm{five}": 90.0,
+              r"\mathrm{one}": 340.0, r"+ \mathrm{two}": 350.0, r"\mathrm{one} + \mathrm{two}": 700.0}
+    broken, = pdfx.wrap_row_using_widths(row, widths, 500.0)
+    assert r"\frac{\begin{aligned}& \mathrm{one} \\ &\quad{}+ \mathrm{two}\end{aligned}}{\mathrm{three}" in broken
+    # and a fraction with nowhere to break is left as it is
+    widths.update({r"\mathrm{one}": 690.0, SMALL + r"\mathrm{one}": 690.0})
+    row = r"&= \frac{\mathrm{one}}{2}"
+    widths.update({row: 700.0, row[3:]: 690.0})
+    assert pdfx.wrap_row_using_widths(row, widths, 500.0) == [row]
+
+
+def test_both_sides_of_a_long_fraction_are_measured():
+    unit = r"\frac{\mathrm{W}}{\mathrm{m}}"
+    nb = {"cells": [{"cell_type": "markdown", "source": rf"\begin{{align}} q &= {WIDE}\ {unit} \end{{align}}"}]}
+    requests = pdfx.collect_width_measurement_requests(nb)
+    for size in ("", SMALL):
+        assert {size + FIRST, size + f"+ b \\cdot {SECOND}", size + "+ b"} <= set(requests)
+    assert WIDE in requests and unit not in requests
+
+
+@pytest.mark.parametrize("engine", ["xelatex", "pdflatex"])
+def test_a_wide_fraction_fits_the_page(tmp_path, engine):
+    if shutil.which(engine) is None:
+        pytest.skip(f"{engine} isn't installed")
+    array = r"\begin{pmatrix}-0.2601 & 0.82512 & 1.8974 & 2.1\end{pmatrix}"
+    unit = r"\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}"
+    row = rf"&= \frac{{ {array} }}{{ \cosh\left( {array} \right) + \frac{{ 12{unit} }}{{ {array} \cdot {array}{unit} }} \cdot \sinh\left( {array} \right) }}"
+    nb = {"cells": [{"cell_type": "markdown", "source": f"\\begin{{align}} \\theta &= x \\\\ {row} \\end{{align}}"}]}
+    requests = pdfx.collect_width_measurement_requests(nb)
+    room, widths = pdfx.measure_latex_widths(requests, engine, cwd=tmp_path)
+    assert set(widths) == set(requests) and widths[row] > room
+    assert pdfx.convert_notebook_long_rows(nb, widths, room) == 1
+    body = nb["cells"][0]["source"]
+    broken = body[body.index("&= \\frac"):body.index(r"\end{align}")].strip()
+    assert "aligned" in broken
+    assert pdfx.measure_latex_widths([broken], engine, cwd=tmp_path)[1][broken] < room - widths["\\theta"]
+
+
 def test_wrap_row_using_widths_missing_width_leaves_row_alone():
     assert pdfx.wrap_row_using_widths("x &= a", {}, row_width=100.0) == ["x &= a"]
 
@@ -655,6 +754,14 @@ def test_measure_latex_widths_keeps_ampersands_inside_aligned(tmp_path, monkeypa
     settowidth = [l for l in captured["content"].splitlines() if l.startswith(r"\settowidth")]
     assert "a &= 1 & b &= 2 \\\\ c &= 3" in settowidth[0]
     assert r"x = \text{R\&D}" in settowidth[1]
+
+
+def test_a_long_array_is_measured_as_printed(tmp_path, monkeypatch):
+    written = []
+    monkeypatch.setattr(pdfx.subprocess, "run", lambda *args, **kwargs: written.append(
+        next(tmp_path.glob("*.tex")).read_text(encoding="utf-8")) or subprocess.CompletedProcess(args, 0, "", ""))
+    pdfx.measure_latex_widths([r"\begin{pmatrix}" + " & ".join(map(str, range(200))) + r"\end{pmatrix}"], "xelatex", cwd=tmp_path)
+    assert r"$\displaystyle \begin{pmatrix}0 & 1 & 2 & 3 & \cdots & 196 & 197 & 198 & 199\end{pmatrix}$" in written[0]
 
 
 def test_measure_latex_widths_missing_snippet_omitted_from_result(tmp_path, monkeypatch):
