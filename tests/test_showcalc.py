@@ -12,7 +12,7 @@ import kilojoule.display as display
 from kilojoule._params import params
 from kilojoule._showcalc import CommentBlock, Evaluator, Renderer, Statement, debug_logging, parse_cell
 from kilojoule.display import Calculations, Summary
-from kilojoule.units import Quantity, ureg
+from kilojoule.units import Quantity, mark_temperature, ureg
 
 # (tests/test_digit_style.py has the tests of the digits' colors)
 pytestmark = pytest.mark.usefixtures("plain_digits", "every_line_numbered")
@@ -479,8 +479,13 @@ def test_the_values_a_line_uses_have_no_uncertainty():
     (stages,) = _plus_minuses("s = sum(m[i] for i in 'ab')", m={"a": Quantity(1.5, "kg"), "b": Quantity(0.5, "kg")})
     assert "±" not in stages[-2] and "±" in stages[-1]
     # in other units, the uncertainty is with the result
-    (stages,) = _plus_minuses("L = W.to('cm')", W=Quantity(2.5, "m"))
-    assert "±" not in "".join(stages[:-1]) and "±" in stages[-1]
+    for source, value in [("L = W.to('cm')", Quantity(2.5, "m")), ("T_C = W.to('degC')", Quantity(300.5, "K"))]:
+        (stages,) = _plus_minuses(source, W=value)
+        assert "±" not in "".join(stages[:-1]) and "±" in stages[-1], source
+    # one that's shown in those units already isn't repeated
+    T_1 = mark_temperature(Quantity(300.5, "K"), "degC")
+    (stages,) = _plus_minuses("T_C = T_1.to('degC')", T_1=T_1)
+    assert len(stages) == 2 and "±" in stages[1]
 
 
 def test_a_line_with_nothing_to_calculate_shows_its_values_once():

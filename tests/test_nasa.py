@@ -20,7 +20,7 @@ def test_agrees_with_coolprop(name, key):
     gas = _nasa.IdealGas.of(name)
     cp, h, s = (_nasa_coolprop._part(key, method, T_GRID) for method in ("cp", "h", "s"))
     assert gas.cp_molar(T_GRID) == pytest.approx(cp, rel=6e-3)  # water's two differ by 0.5 % at 1500 K
-    assert gas.h_molar(T_GRID) - gas.h_molar(300.0) == pytest.approx(h - h[0], rel=1e-3)
+    assert gas.h_molar(T_GRID) - gas.h_molar(300.0) == pytest.approx(h - h[0], rel=1.5e-3)  # (0.12 % for that)
     assert gas.s_molar(T_GRID, 100.0) - gas.s_molar(300.0, 100.0) == pytest.approx(s - s[0], rel=1e-3)
 
 

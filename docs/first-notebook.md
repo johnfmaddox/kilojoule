@@ -208,7 +208,7 @@ t"Boiling the water takes {t:.2} and costs {cost:.2}."
 > \end{aligned}
 > $$
 >
-> Boiling the water takes $3{\color{gray}{.7}}\ \mathrm{min}$ and costs $0.014\ \mathrm{USD}$.
+> Boiling the water takes $\left(3{\color{gray}{.7}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.2}}}\right)\ \mathrm{min}$ and costs $\left(0.014\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.001}}}\right)\ \mathrm{USD}$.
 <!-- kj:end -->
 
 ## 7. See a mistake caught

@@ -13,5 +13,5 @@
 \begin{align*}
   \eta_{\mathrm{th}} &=  \frac{ w_{\mathrm{net}} }{ q_{\mathrm{in}} } \\
     &= \frac{ 8.8\times 10^{2}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} }{ 3.04\times 10^{3}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} } \cdot \left( \frac{ 100\ \mathrm{\%} }{ 1 } \right) \\
-    &= \left(29.0\,{\color{gray}{{\scriptstyle \pm\,0.00019}}}\right)\ \mathrm{\%}
+    &= 29.0\ \mathrm{\%}
 \end{align*}

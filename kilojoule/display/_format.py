@@ -127,6 +127,19 @@ def _is_value(node, namespace) -> bool:
             return is_plus_minus(node) or bool(_unknowns.is_quantity_call(node, namespace))
 
 
+def _same_units(evaluator, *nodes) -> bool:
+    """Whether the values of `nodes` are shown in the same units: an
+    absolute temperature in K that's shown in °C, and the same one after
+    ``.to('degC')``"""
+    units = set()
+    for outcome in map(evaluator.outcome, nodes):
+        value = outcome.value if outcome.ok else None
+        if not hasattr(value, "units"):
+            return False
+        units.add(ureg.Unit(display_units(value) or value.units))
+    return len(units) == 1
+
+
 def _same_temperature(typed, value) -> bool:
     """Whether `typed`, in °C (°F), is `value`, an absolute temperature
     shown in that unit"""
@@ -378,7 +391,9 @@ class FormatCalculation:
             renderer.plan.add(value_node, renderer.plan.wanted_units(node.value, node.targets[0]))
         # a right side with nothing to calculate is the line's result: it has its uncertainty where results do
         # (not one shown in other units after it, which has its uncertainty there)
-        renderer.as_result = _is_value(node.value, self.namespace) and not (renderer.plan and renderer.plan.factors)
+        renderer.as_result = (_is_value(value_node, self.namespace)
+                              and not (renderer.plan and renderer.plan.factors)
+                              and (value_node is node.value or _same_units(evaluator, value_node, node.value)))
         # a temperature on its own (T[2] = T[1]) reads the same in any unit
         rhs = self._with_tex(renderer.displayed(value_node, renderer.render(value_node)), renderer)
         renderer.as_result = False
