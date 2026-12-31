@@ -140,7 +140,7 @@ compressor
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, compressor. h\_e\_s is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
+> Isentropic efficiency, compressor. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
 >
 > $$
 > \begin{aligned}
@@ -259,7 +259,7 @@ turbine
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, turbine. h\_e\_s is the enthalpy at the exit pressure and the inlet entropy.
+> Isentropic efficiency, turbine. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy.
 >
 > $$
 > \begin{aligned}
@@ -367,7 +367,7 @@ pump
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, compressor. h\_e\_s is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
+> Isentropic efficiency, compressor. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
 >
 > $$
 > \begin{aligned}
@@ -458,7 +458,7 @@ by_hand
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, pump. v is the specific volume of the liquid at the inlet, taken as constant.
+> Isentropic efficiency, pump. $v$ is the specific volume of the liquid at the inlet, taken as constant.
 >
 > $$
 > \begin{aligned}
@@ -583,7 +583,7 @@ fan
 > \end{aligned}
 > $$
 >
-> Pumping power. Vdot is the volume flow rate, mdot/rho. Divide by the pump's efficiency for the shaft power.
+> Pumping power. $\dot{V}$ is the volume flow rate, $\dot{m}/\rho$. Divide by the pump's efficiency for the shaft power.
 >
 > $$
 > \begin{aligned}
@@ -603,7 +603,7 @@ fan
 > \end{aligned}
 > $$
 >
-> Temperature rise of air through a fan. The steady-flow energy balance (steady\_flow\_energy) for an adiabatic fan: the work for a unit mass of air, Delta\_p/(rho\*eta), is its rise in enthalpy, c\_p\*Delta\_T. The part of the work that raises the pressure becomes heat too, further along the duct, as friction brings the pressure back down. Air near room conditions warms by about 1 K for each kPa of pressure rise at an efficiency of 0.8.
+> Temperature rise of air through a fan. The steady-flow energy balance (`steady_flow_energy`) for an adiabatic fan: the work for a unit mass of air, $\Delta p/(\rho\thinspace\eta)$, is its rise in enthalpy, $c_{p}\thinspace\Delta T$. The part of the work that raises the pressure becomes heat too, further along the duct, as friction brings the pressure back down. Air near room conditions warms by about 1 K for each kPa of pressure rise at an efficiency of 0.8.
 <!-- kj:end -->
 
 - **`V_dot=` or `m_dot=`** gives the flow rate; the fan has both afterward, with `air_power`, `power`, `w_in` and `temperature_rise`.
@@ -659,7 +659,7 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, nozzle. h\_e\_s is the enthalpy at the exit pressure and the inlet entropy. The enthalpy drops equal the kinetic energy gains when the inlet velocity is negligible.
+> Isentropic efficiency, nozzle. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. The enthalpy drops equal the kinetic energy gains when the inlet velocity is negligible.
 >
 > $$
 > \begin{aligned}
@@ -679,7 +679,7 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Exit velocity of a nozzle. The steady-flow energy balance with no heat, work or height change. One kJ/kg is 1000 m^2/s^2: a drop of 1 kJ/kg from rest gives 44.7 m/s.
+> Exit velocity of a nozzle. The steady-flow energy balance with no heat, work or height change. One $\mathrm{kJ/kg}$ is 1000 $\mathrm{m^{2}/s^{2}}$: a drop of 1 $\mathrm{kJ/kg}$ from rest gives 44.7 $\mathrm{m/s}$.
 >
 > $$
 > \begin{aligned}
@@ -765,7 +765,7 @@ diffuser
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, diffuser. h\_e\_s is the enthalpy at the exit pressure and the inlet entropy. The energy balance fixes the actual rise, h\_e - h\_i, as the kinetic energy the fluid gives up, whatever the losses; friction shows as a lower exit pressure than an isentropic diffuser would reach. It has the form of a compressor's efficiency, with the fluid's own kinetic energy in place of the work.
+> Isentropic efficiency, diffuser. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. The energy balance fixes the actual rise, $h_{e} - h_{i}$, as the kinetic energy the fluid gives up, whatever the losses; friction shows as a lower exit pressure than an isentropic diffuser would reach. It has the form of a compressor's efficiency, with the fluid's own kinetic energy in place of the work.
 >
 > $$
 > \begin{aligned}
@@ -835,7 +835,7 @@ valve
 > \end{aligned}
 > $$
 >
-> Throttling valve. The steady-flow energy balance (steady\_flow\_energy) with no heat transfer, no work and no change of kinetic or potential energy. An ideal gas leaves at the temperature it entered at, since its enthalpy depends on temperature alone. A real fluid's temperature changes, by its Joule-Thomson coefficient (joule\_thomson\_coefficient). A liquid that leaves below its saturation pressure flashes: part of it evaporates and the mixture leaves colder, which is how a refrigerator's expansion valve works. The process is irreversible, and the fluid's entropy rises.
+> Throttling valve. The steady-flow energy balance (`steady_flow_energy`) with no heat transfer, no work and no change of kinetic or potential energy. An ideal gas leaves at the temperature it entered at, since its enthalpy depends on temperature alone. A real fluid's temperature changes, by its Joule-Thomson coefficient (`joule_thomson_coefficient`). A liquid that leaves below its saturation pressure flashes: part of it evaporates and the mixture leaves colder, which is how a refrigerator's expansion valve works. The process is irreversible, and the fluid's entropy rises.
 >
 > $$
 > \begin{aligned}
