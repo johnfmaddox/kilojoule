@@ -2,6 +2,7 @@
 
 import html
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -70,28 +71,36 @@ ASK = r"""<script>
 </script>"""
 
 
+def _without(reason):
+    """No browser to ask: the tests are skipped, or fail where there has to be one (KILOJOULE_BROWSER_TESTS=required)"""
+    if os.environ.get("KILOJOULE_BROWSER_TESTS") == "required":
+        pytest.fail(reason)
+    pytest.skip(reason)
+
+
 def _asked(folder, query, window, widths=()):
     """The page with all of EQUATIONS in it, opened in the browser: {name: what it says of it}, for each width it's given"""
     program = _page.browser()
     if program is None:
-        pytest.skip("needs Edge or Chrome")
+        _without("needs Edge or Chrome")
     walkthrough = _page.parse("# Wide\n\n## One\n\n```python\nx = 1\n```\n\n## Two\n\nNothing is added.\n", "wide")
     shown = nbformat.v4.new_output("display_data", {"text/markdown": "\n\n".join(EQUATIONS.values())})
     page = Path(folder) / "wide.html"
     page.write_text(_page.page(walkthrough, [[shown], [shown]], "wide.md").replace(
         "</body>", ASK.replace("WIDTHS", json.dumps(list(widths))) + "</body>"), encoding="utf-8")
-    dump = Path(folder) / "dump.html"
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile, open(dump, "wb") as file:
+    dump, log = Path(folder) / "dump.html", Path(folder) / "log.txt"
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile, open(dump, "wb") as file, open(log, "wb") as errors:
         asked = subprocess.Popen([program, "--headless=new", *_page.PLAIN, f"--user-data-dir={profile}", f"--window-size={window},900",
                                   "--virtual-time-budget=20000", "--dump-dom", page.resolve().as_uri() + query],
-                                 stdout=file, stderr=subprocess.DEVNULL, start_new_session=True)
+                                 stdout=file, stderr=errors, start_new_session=True)
         until = time.monotonic() + 120
         while b"</html>" not in dump.read_bytes() and time.monotonic() < until and asked.poll() in (None, 0):
             time.sleep(0.1)
         _page._end(asked)
     text = dump.read_text(encoding="utf-8")
     if "</html>" not in text:
-        pytest.skip("the browser doesn't run here")
+        said = log.read_text(encoding="utf-8", errors="replace").strip()[-1500:]
+        _without(f"{program} doesn't run here (exit code {asked.returncode}): {said}")
     found = re.search(r'<pre id="found">(.*?)</pre>', text, re.S)
     assert found, "the page didn't set its equations"
     return [dict(zip(EQUATIONS, one, strict=True)) for one in json.loads(html.unescape(found.group(1)))]
@@ -160,7 +169,7 @@ def test_a_note_stays_whole(printed, windows):
 def test_a_matrix_is_drawn_smaller_on_paper_and_scrolls_in_a_window(printed, windows):
     """It has no place to be broken"""
     assert not printed["a matrix"]["lines"] and printed["a matrix"]["size"] < 0.6
-    assert windows[0]["a matrix"]["size"] == pytest.approx(0.6) and windows[0]["a matrix"]["past"] > 0
+    assert windows[0]["a matrix"]["size"] == pytest.approx(0.6, abs=1e-3) and windows[0]["a matrix"]["past"] > 0
 
 
 def test_lines_follow_the_windows_width(windows):

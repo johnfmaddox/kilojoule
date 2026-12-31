@@ -60,9 +60,10 @@ Log = Callable[[str], None]
 #: where this kiloJoule is: the kernels that run a walkthrough's cells take theirs from here too
 HOME = Path(__file__).resolve().parents[2]
 PLAYER = Path(__file__).with_name("player.html")
-#: Edge, Chrome or Chromium: any of them makes the GIF and the PDF
+#: Edge, Chrome or Chromium: any of them makes the GIF and the PDF. Chromium is last: it can be a build that was only
+#: unpacked, not installed, and Ubuntu doesn't let one of those start
 BROWSERS = [
-    "msedge", "chrome", "chromium", "google-chrome",
+    "msedge", "chrome", "google-chrome", "microsoft-edge", "chromium",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",

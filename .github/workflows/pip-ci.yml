@@ -37,6 +37,10 @@ jobs:
       - name: Run tests
         # on every core; loadfile keeps each file's tests on one worker
         run: uv run pytest tests/ -v -n auto --dist loadfile
+        env:
+          # the runner has Chrome: the tests that open a page in it fail when
+          # it doesn't start, where they'd be skipped on a computer without one
+          KILOJOULE_BROWSER_TESTS: required
 
   publish-testpypi:
     needs: test

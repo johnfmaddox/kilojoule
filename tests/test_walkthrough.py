@@ -354,6 +354,17 @@ def test_each_step_says_where_it_is_for_a_page_read_alone(tool):
     assert '<span class="kj-where-title">A small one</span><span>Step 2 of 3</span>' in page
 
 
+def test_an_installed_browser_is_used_before_a_chromium(monkeypatch):
+    here = {"chromium", "google-chrome"}
+    monkeypatch.setattr(_page.shutil, "which", lambda name: f"/usr/bin/{name}" if name in here else None)
+    monkeypatch.setattr(_page.Path, "is_file", lambda path: False)
+    assert _page.browser() == "/usr/bin/google-chrome"
+    here = {"chromium", "microsoft-edge"}
+    assert _page.browser() == "/usr/bin/microsoft-edge"
+    here = {"chromium"}
+    assert _page.browser() == "/usr/bin/chromium" and _page.browser("chromium") == "/usr/bin/chromium"
+
+
 def test_the_pdfs_paper_is_asked_of_the_page(tool):
     assert tool.PAPERS == {"letter": "?print", "a4": "?print=a4"}
     player = tool.PLAYER.read_text(encoding="utf-8")
