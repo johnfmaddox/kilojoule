@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="288pt" height="172.8pt" viewBox="0 0 288 172.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="309.6pt" height="172.8pt" viewBox="0 0 309.6 172.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
@@ -21,114 +21,114 @@
  <g>
   <g>
    <path d="M 0 172.8 
-L 288 172.8 
-L 288 0 
+L 309.6 172.8 
+L 309.6 0 
 L 0 0 
 z
 " style="fill: #ffffff"/>
   </g>
   <g>
    <g>
-    <path d="M 201.6 86.4 
-C 201.6 71.129389 195.527303 56.468602 184.729351 45.670649 
-C 173.931398 34.872697 159.270611 28.8 144 28.8 
-C 128.729389 28.8 114.068602 34.872697 103.270649 45.670649 
-C 92.472697 56.468602 86.4 71.129389 86.4 86.4 
-L 144 86.4 
+    <path d="M 223.2 86.4 
+C 223.2 71.129389 217.127303 56.468602 206.329351 45.670649 
+C 195.531398 34.872697 180.870611 28.8 165.6 28.8 
+C 150.329389 28.8 135.668602 34.872697 124.870649 45.670649 
+C 114.072697 56.468602 108 71.129389 108 86.4 
+L 165.6 86.4 
 z
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g>
-    <path d="M 86.4 86.4 
-C 86.4 101.670611 92.472697 116.331398 103.270649 127.129351 
-C 114.068602 137.927303 128.729389 144 144 144 
-C 159.270611 144 173.931398 137.927303 184.729351 127.129351 
-C 195.527303 116.331398 201.6 101.670611 201.6 86.4 
-L 144 86.4 
+    <path d="M 108 86.4 
+C 108 101.670611 114.072697 116.331398 124.870649 127.129351 
+C 135.668602 137.927303 150.329389 144 165.6 144 
+C 180.870611 144 195.531398 137.927303 206.329351 127.129351 
+C 217.127303 116.331398 223.2 101.670611 223.2 86.4 
+L 165.6 86.4 
 z
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: #e1ecf8; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 201.6 86.4 
+    <path d="M 165.6 86.4 
+L 223.2 86.4 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 193.883063 57.6 
+    <path d="M 165.6 86.4 
+L 215.483063 57.6 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 172.8 36.516937 
+    <path d="M 165.6 86.4 
+L 194.4 36.516937 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 144 28.8 
+    <path d="M 165.6 86.4 
+L 165.6 28.8 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 115.2 36.516937 
+    <path d="M 165.6 86.4 
+L 136.8 36.516937 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 94.116937 57.6 
+    <path d="M 165.6 86.4 
+L 115.716937 57.6 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 86.4 86.4 
+    <path d="M 165.6 86.4 
+L 108 86.4 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 94.116937 115.2 
+    <path d="M 165.6 86.4 
+L 115.716937 115.2 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 115.2 136.283063 
+    <path d="M 165.6 86.4 
+L 136.8 136.283063 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 144 144 
+    <path d="M 165.6 86.4 
+L 165.6 144 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 172.8 136.283063 
+    <path d="M 165.6 86.4 
+L 194.4 136.283063 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 86.4 
-L 193.883063 115.2 
+    <path d="M 165.6 86.4 
+L 215.483063 115.2 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 144 93.6 
-C 145.909462 93.6 147.740975 92.841363 149.091169 91.491169 
-C 150.441363 90.140975 151.2 88.309462 151.2 86.4 
-C 151.2 84.490538 150.441363 82.659025 149.091169 81.308831 
-C 147.740975 79.958637 145.909462 79.2 144 79.2 
-C 142.090538 79.2 140.259025 79.958637 138.908831 81.308831 
-C 137.558637 82.659025 136.8 84.490538 136.8 86.4 
-C 136.8 88.309462 137.558637 90.140975 138.908831 91.491169 
-C 140.259025 92.841363 142.090538 93.6 144 93.6 
+    <path d="M 165.6 93.6 
+C 167.509462 93.6 169.340975 92.841363 170.691169 91.491169 
+C 172.041363 90.140975 172.8 88.309462 172.8 86.4 
+C 172.8 84.490538 172.041363 82.659025 170.691169 81.308831 
+C 169.340975 79.958637 167.509462 79.2 165.6 79.2 
+C 163.690538 79.2 161.859025 79.958637 160.508831 81.308831 
+C 159.158637 82.659025 158.4 84.490538 158.4 86.4 
+C 158.4 88.309462 159.158637 90.140975 160.508831 91.491169 
+C 161.859025 92.841363 163.690538 93.6 165.6 93.6 
 z
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g>
-    <path d="M 68.4 86.4 
-L 219.6 86.4 
+    <path d="M 90 86.4 
+L 241.2 86.4 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 2; stroke-linecap: round"/>
    </g>
    <g>
     <!-- hot stream -->
-    <g style="fill: #1a1a1a" transform="translate(123.896836 53.250266) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(64.193672 44.250266) scale(0.085 -0.085)">
      <defs>
       <path id="kj-regenerator_wheel-2" d="M 3424 0 
 L 3424 198 
@@ -351,7 +351,7 @@ z
      <use xlink:href="#kj-regenerator_wheel-10" transform="translate(389.71875 0)"/>
     </g>
     <!-- through this half -->
-    <g style="fill: #1a1a1a" transform="translate(112.670195 63.450266) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(41.740391 54.450266) scale(0.085 -0.085)">
      <defs>
       <path id="kj-regenerator_wheel-11" d="M 3424 0 
 L 3424 198 
@@ -498,7 +498,7 @@ z
    </g>
    <g>
     <!-- cold stream -->
-    <g style="fill: #1a1a1a" transform="translate(122.481719 114.450266) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(61.363437 123.450266) scale(0.085 -0.085)">
      <defs>
       <path id="kj-regenerator_wheel-16" d="M 2656 762 
 C 2656 826 2592 826 2573 826 
@@ -557,7 +557,7 @@ z
      <use xlink:href="#kj-regenerator_wheel-10" transform="translate(423.015625 0)"/>
     </g>
     <!-- through this half -->
-    <g style="fill: #1a1a1a" transform="translate(112.670195 124.650266) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(41.740391 133.650266) scale(0.085 -0.085)">
      <use xlink:href="#kj-regenerator_wheel-4"/>
      <use xlink:href="#kj-regenerator_wheel-2" transform="translate(38.90625 0)"/>
      <use xlink:href="#kj-regenerator_wheel-7" transform="translate(94.5 0)"/>
@@ -579,7 +579,7 @@ z
    </g>
    <g>
     <!-- the matrix -->
-    <g style="fill: #5f5f5f" transform="translate(216.071367 37.101) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(237.671367 37.101) scale(0.085 -0.085)">
      <defs>
       <path id="kj-regenerator_wheel-18" d="M 3302 0 
 L 3302 198 
@@ -632,7 +632,7 @@ z
      <use xlink:href="#kj-regenerator_wheel-18" transform="translate(411.40625 0)"/>
     </g>
     <!-- turns -->
-    <g style="fill: #5f5f5f" transform="translate(226.080117 47.301) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(247.680117 47.301) scale(0.085 -0.085)">
      <defs>
       <path id="kj-regenerator_wheel-19" d="M 3424 0 
 L 3424 198 
@@ -672,7 +672,7 @@ z
    </g>
    <g>
     <!-- seal between the streams along the diameter -->
-    <g style="fill: #5f5f5f" transform="translate(61.399258 164.550266) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(82.999258 164.550266) scale(0.085 -0.085)">
      <defs>
       <path id="kj-regenerator_wheel-20" d="M 3334 1382 
 C 3334 2195 2707 2829 1978 2829 
@@ -783,12 +783,12 @@ z
     </g>
    </g>
    <g>
-    <path d="M 211.919567 55.500952 
-Q 238.440431 86.399998 212.77964 116.29699 
+    <path d="M 233.519567 55.500952 
+Q 260.040431 86.399998 234.37964 116.29699 
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 220.396516 112.397349 
-L 212.77964 116.29699 
-L 215.479362 108.176923 
+    <path d="M 241.996516 112.397349 
+L 234.37964 116.29699 
+L 237.079362 108.176923 
 z
 " clip-path="url(#kj-regenerator_wheel-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>
@@ -796,7 +796,7 @@ z
  </g>
  <defs>
   <clipPath id="kj-regenerator_wheel-1">
-   <rect x="0" y="0" width="288" height="172.8"/>
+   <rect x="0" y="0" width="309.6" height="172.8"/>
   </clipPath>
  </defs>
 </svg>

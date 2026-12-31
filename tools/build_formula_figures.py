@@ -1643,18 +1643,19 @@ def finned_tubes(ax):
     note(ax, (8.1, 4.2), "the piece of fin that belongs to one tube", ha="center")
 
 
-@figure(HT, 8.0, 4.8)
+@figure(HT, 8.6, 4.8)
 def regenerator_wheel(ax):
     """A rotary regenerator: a matrix wheel turning between a hot and a cold stream"""
-    c, R = (4.0, 2.4), 1.6
+    c, R = (4.6, 2.4), 1.6
     ax.add_patch(matplotlib.patches.Wedge(c, R, 0, 180, facecolor=fs.FLUID["hot"], edgecolor=fs.INK, lw=fs.LW["outline"], zorder=2))
     ax.add_patch(matplotlib.patches.Wedge(c, R, 180, 360, facecolor=fs.FLUID["cold"], edgecolor=fs.INK, lw=fs.LW["outline"], zorder=2))
     for a in range(0, 360, 30):
         thin(ax, c, (c[0] + R*math.cos(math.radians(a)), c[1] + R*math.sin(math.radians(a))))
     disk(ax, c, 0.2, fc="white")
     line(ax, (c[0] - R - 0.5, c[1]), (c[0] + R + 0.5, c[1]), lw=2)
-    note(ax, (c[0], c[1] + 0.85), "hot stream\nthrough this half", color=fs.INK)
-    note(ax, (c[0], c[1] - 0.85), "cold stream\nthrough this half", color=fs.INK)
+    # beside the wheel, clear of the spokes
+    note(ax, (c[0] - R - 0.1, c[1] + 1.1), "hot stream\nthrough this half", ha="right")
+    note(ax, (c[0] - R - 0.1, c[1] - 1.1), "cold stream\nthrough this half", ha="right")
     ax.add_patch(FancyArrowPatch((c[0] + R + 0.25, c[1] + 0.9), (c[0] + R + 0.25, c[1] - 0.9), connectionstyle="arc3,rad=-0.45",
                                  arrowstyle="-|>,head_length=0.22,head_width=0.09", mutation_scale=72*fs.UNIT, color=fs.INK, lw=fs.LW["flow"], zorder=6))
     note(ax, (c[0] + R + 0.95, c[1] + 1.3), "the matrix\nturns")
