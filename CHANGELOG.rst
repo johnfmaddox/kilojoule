@@ -255,9 +255,10 @@ makes them with ``--write`` (docs/migrating.md).
   temperature", "boundary condition at x = L: convection".
   ``#[condition="insulated face"]`` says it in your own words
   (docs/solver.md). Each step is centered by itself, and only rows that
-  go on from one another are lined up at their equals signs. A solution
-  wider than a page is written as one fraction, or left out with a note
-  when that's too wide as well.
+  go on from one another are lined up at their equals signs. A natural
+  logarithm is ``ln`` in every row, with symbols in front of it rather
+  than as powers inside it. A solution wider than a page is written as
+  one fraction, or left out with a note when that's too wide as well.
 - ``complex=True`` for an unknown, an unknown function or a
   ``kj.Variable``, whose solution is then a complex number, with a
   differential equation's in complex exponentials. ``W.real``,

@@ -795,7 +795,7 @@ def _tidied_once(expression, x, functions, measure, exponentials=False):
             continue
     if exponentials and not circular(expression):
         candidates = [c for c in candidates if not circular(c)]
-    candidates = [_signed(_exponents_factored(c, x), x) for c in candidates]
+    candidates = [_signed(_exponents_factored(_exponents_out_of_logs(c), x), x) for c in candidates]
     return min(candidates, key=measure)
 
 
@@ -840,6 +840,8 @@ def _awkward(expression) -> bool:
     ``T_s + qdot*L**2/(2*k)``"""
     import sympy
 
+    # a logarithm cancels only with itself (and sympy writes ln(a/b) as ln(a) - ln(b) to look)
+    expression = expression.xreplace({log: sympy.Dummy() for log in expression.atoms(sympy.log)})
     for part in sympy.Add.make_args(expression):
         numerator, denominator = sympy.fraction(part)
         if denominator == 1:
@@ -873,6 +875,37 @@ def _exponents_factored(expression, x=None):
         return sympy.exp(argument)
 
     return expression.replace(lambda e: isinstance(e, sympy.exp), factored)
+
+
+def _exponents_out_of_logs(expression):
+    """`expression` with the powers inside its logarithms in front of
+    them, where the exponent isn't just a number: ``T_o*ln(r_i) -
+    T_i*ln(r_o)``, not ``ln(r_i**T_o * r_o**(-T_i))``, and
+    ``h*r_o*ln(r_o/r_i)``, not ``ln(r_i**(-h*r_o) * r_o**(h*r_o))``
+
+    Simplifying puts them there, since one logarithm is shorter than two."""
+    import sympy
+
+    def apart(argument):
+        """The logarithm of `argument`, as a sum if it has such powers"""
+        rest, bases = sympy.Integer(1), {}  # an exponent -> what has it, or its negative as a divisor
+        for factor in sympy.Mul.make_args(argument):
+            base, exponent = factor.as_base_exp()
+            if not (factor.is_Pow and exponent.free_symbols and exponent.is_extended_real
+                    and base.is_extended_positive):
+                rest *= factor
+            elif exponent.could_extract_minus_sign():
+                bases[-exponent] = bases.get(-exponent, 1)/base
+            else:
+                bases[exponent] = bases.get(exponent, 1)*base
+        if not bases:
+            return sympy.log(argument)
+        return sympy.Add(sympy.log(rest), *(
+            # -T_i*ln(r_o), not T_i*ln(1/r_o)
+            -exponent*apart(1/base) if sympy.fraction(base)[0] == 1 else exponent*apart(base)
+            for exponent, base in bases.items()))
+
+    return expression.replace(lambda e: isinstance(e, sympy.log), lambda e: apart(e.args[0]))
 
 
 def _numbers(expression, values, x=None, at=None, can_be_complex=False) -> float | complex:

@@ -77,6 +77,16 @@ def test_a_root_is_written_as_one_and_the_solvers_root_is_the_one_written():
     assert namespace["speed"].to("m/s").magnitude == pytest.approx(10)
 
 
+def test_a_natural_logarithm_is_written_ln():
+    output, _ = _report("z = Unknown('mm', bounds=(D, w))\n"
+                        "S = kj.formulas.conduction_shape_factor(system='row of buried cylinders', D=D, z=z, w=w, L=L)\n"
+                        "S == Quantity(1.2, 'm')\n", kj=kilojoule, D=Quantity(25, "mm"), w=Quantity(200, "mm"),
+                        L=Quantity(1, "m"))
+    rows = _rows(output, "z")
+    assert len(rows) == 3 and "\\log" not in output
+    assert "\\ln{\\left(" in rows[0] and "\\ln{\\left(" in rows[1]
+
+
 def test_a_value_under_an_exponent_is_in_parentheses():
     output, _ = _report("Qdot = eps*sigma*A*(T_s**4 - T_sur**4)\nQdot == Quantity(500, 'W')\n", eps=0.8,
                         sigma=Quantity(5.67e-8, "W/m^2/K^4"), A=Quantity(2, "m^2"), T_sur=Quantity(300, "K"))

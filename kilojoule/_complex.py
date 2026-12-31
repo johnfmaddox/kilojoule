@@ -216,15 +216,15 @@ def imaginary_unit() -> str:
 
 
 def expression_latex(expression: sympy.Basic, **settings: Any) -> str:
-    """``sympy.latex`` of `expression`, with the imaginary unit and the
-    parts of a complex number written as the rest of kiloJoule writes
-    them
+    """``sympy.latex`` of `expression`, with a natural logarithm, the
+    imaginary unit and the parts of a complex number written as the rest
+    of kiloJoule writes them: ``ln``, not ``log``
 
     :param settings: ``sympy.latex``'s own
     """
     import sympy
 
-    return with_capitals(sympy.latex(expression, imaginary_unit=imaginary_unit(), **settings))
+    return with_capitals(sympy.latex(expression, ln_notation=True, imaginary_unit=imaginary_unit(), **settings))
 
 
 def with_capitals(text: str) -> str:

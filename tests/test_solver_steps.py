@@ -132,6 +132,51 @@ T(R) == T_s
     assert rows[5] == r"C_{1} = 0 \qquad \text{(from the general solution)}"
 
 
+PIPE = """r = kj.Variable("mm")
+T = Unknown("degC", of=r)
+kj.d(r*kj.d(T)/kj.d(r))/kj.d(r) == 0
+T(r_i) == T_i
+"""
+
+
+def _pipe():
+    return _namespace(r_i=Quantity(11.1, "mm"), r_o=Quantity(30.1, "mm"), T_i=Quantity(60, "degC"),
+                      T_o=Quantity(26, "degC"), k=Quantity(0.0364, "W/m/K"), h=Quantity(10, "W/m^2/K"))
+
+
+def test_a_pipes_constants_have_no_temperatures_in_an_exponent():
+    rows = _reports.rows(_run(PIPE + "T(r_o) == T_o\n", _pipe()))
+    ratio = r"\ln{\left(\frac{r_{i}}{r_{o}} \right)}"
+    ends = r"T_{o} \cdot \ln{\left(r_{i} \right)} - T_{i} \cdot \ln{\left(r_{o} \right)}"
+    assert rf"C_{{1}} = \frac{{T_{{i}} - T_{{o}}}}{{{ratio}}} \qquad \text{{(solving for the constants)}}" in rows
+    assert rf"C_{{2}} = \frac{{{ends}}}{{{ratio}}}" in rows
+    assert (rf"T\left( r \right) = \frac{{\left(T_{{i}} - T_{{o}}\right) \cdot \ln{{\left(r \right)}} + {ends}}}{{{ratio}}}"
+            r" \qquad \text{(putting the constants in)}") in rows
+    # ln with its numbers too, not log, which could be base 10
+    assert rows[-1].startswith(r"= \left( 142.03 - 34.082 \ln{\left(r \right)} \right)")
+
+
+def test_a_pipe_with_convection_has_one_logarithm_of_the_ratio_of_its_radii():
+    rows = _reports.rows(_run(PIPE + "-k*kj.at(kj.d(T)/kj.d(r), r=r_o) == h*(T(r_o) - T_inf)\n", _pipe()))
+    below = r"{k + r_{o} \cdot h \cdot \ln{\left(\frac{r_{o}}{r_{i}} \right)}}"
+    written = [row for row in rows if row.startswith((r"C_{1} = ", r"C_{2} = ", r"T\left( r \right) = \frac"))]
+    assert len(written) == 3 and all(below in row for row in written)
+
+
+def test_powers_in_a_logarithm_are_written_in_front_of_it():
+    a, b, n, m, k = sympy.symbols("a b n m k", positive=True)
+    z = sympy.Symbol("z")
+    log, out = sympy.log, steps._exponents_out_of_logs
+    assert out(log(a**n*b**-n)) == n*log(a/b)
+    assert out(log(a**n*b**-m)) == n*log(a) - m*log(b)
+    assert out(log(b**-n)) == -n*log(b)
+    assert out(log(2*a**n/b)) == n*log(a) + log(2/b)
+    assert out(log((a**(n + m)*b**-n)**(1/k), evaluate=False)) == ((n + m)*log(a) - n*log(b))/k
+    # a number's power stays, and so does one of what may be negative
+    for kept in (log(a/b), log(2*a**2), log(z**n), log(a - b)):
+        assert out(kept) == kept
+
+
 def test_a_second_order_equation_has_its_characteristic_equation():
     source = '''x = kj.Variable("m")
 T = Unknown("degC", of=x)
