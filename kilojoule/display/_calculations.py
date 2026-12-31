@@ -1081,6 +1081,7 @@ class Calculations:
         """What the solver did after a statement, as Markdown: for each
         block, the equations and the values, or why not"""
         from .. import styles
+        from .._showcalc import steps as _steps
 
         parts = []
         for block in blocks:
@@ -1097,26 +1098,33 @@ class Calculations:
             notes = [note for note in (block.note, *((block.no_steps, too_wide) if stepped else ())) if note]
             if notes:
                 text += f" ({'; '.join(notes)})"
-            rows = self._step_rows(block.steps) if block.steps is not None and stepped else []
+            lines = self._step_lines(block.steps) if block.steps is not None and stepped else []
             # (the steps of equations with an integral end in the unknowns' solution)
-            written = self._written(block) if self._in_report and not rows else None
+            written = self._written(block) if self._in_report and not lines else None
+            rows = []
             for name, value in block.values.items():
                 shown = styles.apply('solved', matrix_symbol(_solver.name_latex(name), value))
                 if isinstance(value, _calculus.SolvedFunction):
                     # T(t) = its closed form, or how it was solved
                     variable = ", ".join(_solver.name_latex(str(s)) for s in value.symbols)
-                    rows.append(f"  {shown}\\left( {variable} \\right) &= {value.describe_latex(_package.significant_figures)}")
+                    shown += f"\\left( {variable} \\right)"
+                    form = value.describe_latex(_package.significant_figures)
+                else:
+                    form = numeric_to_string(value)
+                if lines:
+                    lines.append(_steps.Line(shown, form, named=True))
                 elif written is not None and name in written.rows:
                     # T_2 = T_1 + h/c_p, then with the values, then its value
                     # (with both forms: only those the cell's calculations show)
                     forms = written.rows[name]
                     if len(forms) == 2:
                         forms = [form for form, letter in zip(forms, "sn") if letter in self._default_stages()]
-                    stages = [*forms, numeric_to_string(value).strip()]
+                    stages = [*forms, form.strip()]
                     rows.append(f"  {shown} &= " + " \\\\\n    &= ".join(stages))
                 else:
-                    rows.append(f"  {shown} &= {numeric_to_string(value)}")
+                    rows.append(f"  {shown} &= {form}")
             parts.append(text + ":\n\n" + _labels.numbered(
+                _steps.gathered(lines) if lines else
                 "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}"))
         return "\n\n".join(parts)
 
@@ -1142,9 +1150,9 @@ class Calculations:
         if _check.warn(calculation.value, ast.unparse(target), (_infer.cell_filename(), node.lineno)):
             self._doubted.add(node.lineno)
 
-    def _step_rows(self, derivation) -> list:
+    def _step_lines(self, derivation) -> list:
         """The rows of `derivation`, the symbolic steps of a solution
-        (:mod:`kilojoule._showcalc.steps`), for an ``align``"""
+        (:mod:`kilojoule._showcalc.steps`), in LaTeX"""
         from .. import styles
         from .._showcalc import steps
 
@@ -1165,8 +1173,8 @@ class Calculations:
                 return None
 
         try:
-            return steps.latex_rows(derivation, name_latex, symbol, d, _package.significant_figures,
-                                    reference=lambda rel: rel.reference(self._cell), written=written, on_a_page=True)
+            return steps.written_lines(derivation, name_latex, symbol, d, _package.significant_figures,
+                                       reference=lambda rel: rel.reference(self._cell), written=written)
         except Exception:
             logger.debug("the steps couldn't be drawn", exc_info=True)
             return []

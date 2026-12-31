@@ -54,8 +54,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["Derivation", "Form", "NotWritten", "OutOfTime", "equation_steps", "expressions_latex", "function_steps", "integral_stages", "integral_steps",
-           "latex_rows"]
+__all__ = ["Derivation", "Form", "Line", "NotWritten", "OutOfTime", "equation_steps", "expressions_latex",
+           "function_steps", "gathered", "integral_stages", "integral_steps", "written_lines"]
 
 
 class NotWritten(Exception):
@@ -1442,10 +1442,25 @@ def _is_function(part) -> bool:
     return isinstance(part, AppliedUndef)
 
 
-def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "dot", d: str = "\\mathrm{d}",
-               significant_figures: int = 5, reference: Callable | None = None,
-               written: Callable | None = None, on_a_page: bool = False) -> list:
-    """The rows of `derivation` as lines of a LaTeX ``align``
+@dataclass
+class Line:
+    """A step as it's shown, ``left = right``, in LaTeX"""
+
+    left: str
+    right: str
+    note: str = ""
+    """a few words on what it is, in parentheses"""
+    more: tuple = ()
+    """more right sides, each equal to the one before"""
+    named: bool = False
+    """whether the left side is only what it gives: a constant, an unknown
+    or a function, ``C_1`` or ``T(x)``"""
+
+
+def written_lines(derivation: Derivation, name_latex: Callable, mul_symbol: str = "dot", d: str = "\\mathrm{d}",
+                  significant_figures: int = 5, reference: Callable | None = None,
+                  written: Callable | None = None) -> list[Line]:
+    """The rows of `derivation` in LaTeX (:func:`gathered` lays them out)
 
     :param name_latex: a name's LaTeX, in its style
     :param mul_symbol: sympy's name for the multiplication sign
@@ -1454,8 +1469,6 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
         its own way if not given
     :param written: a condition's two sides as the cell shows them, as
         LaTeX, from its relation, or ``None`` to write them as the steps are
-    :param on_a_page: lay the rows out to fit on a page
-        (:func:`_on_a_page`): a row can then be more than one line
     """
     import sympy
 
@@ -1532,7 +1545,7 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
                 parts.append(piece if isinstance(piece, _conditions.Tex) else " = ".join(text(side) for side in sides))
         return "".join(parts)
 
-    rows = []
+    lines = []
     for row in derivation.rows:
         sides = written(row.relation) if written is not None and row.relation is not None else None
         printer.bare = row.bare
@@ -1545,48 +1558,78 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
             note = note_latex(row.note)
         elif row.note:
             note = f"\\text{{({row.note})}}"
-        rows.append((left, right, note, [text(more) for more in row.chain]))
-    if on_a_page:
-        return _on_a_page(rows)
-    lines = []
-    for left, right, note, chain in rows:
-        lines.append(f"  {left} &= {right}" + (f" \\qquad {note}" if note else ""))
-        lines.extend(f"    &= {more}" for more in chain)
+        lines.append(Line(left, right, note, tuple(text(more) for more in row.chain),
+                          _is_function(row.lhs) or isinstance(row.lhs, sympy.Symbol)))
     return lines
 
 
-def _on_a_page(rows) -> list:
-    """The lines of an ``align`` for `rows`, each a left side, a right
-    side, a note and more right sides, with none wider than a page where
-    that can be helped
+def _plain(latex) -> str:
+    return re.sub(r"\s+", "", latex)
 
-    A left side sets the width of its column for every row. Where that
-    leaves too little room for the right sides, a long one is written in
-    the right column instead, with its right side after it. A note that
-    has no room after its formula is on the line under it."""
-    lefts = [printed_width(left) for left, *_ in rows]
-    rights = [max(map(printed_width, (right, *chain))) for _, right, _, chain in rows]
-    column, equals = max(lefts, default=0.0), printed_width("=")
+
+def gathered(lines: list[Line]) -> str:
+    """`lines` as a LaTeX ``gather``: each step is an equation of its own,
+    centered on the page, whatever the length of its left side
+
+    Lines are only lined up at their equals signs, in an ``aligned``,
+    where they go on from one another: more right sides of the same left
+    side, or the other unknowns that one step gives, ``C_1`` and ``C_2``.
+    """
+    steps = []
+    for line in lines:
+        step = steps[-1] if steps else []
+        lefts = [_plain(above.left) for above in step]
+        if step and (_plain(line.left) == lefts[-1] or (line.named and step[-1].named and not line.note
+                                                        and _plain(line.left) not in lefts)):
+            step.append(line)
+        else:
+            steps.append([line])
+    written = []
+    for step in steps:
+        rows = _on_a_page(step)
+        if len(rows) == 1:
+            written.append("  " + " ".join(filter(None, rows[0])))
+        else:
+            written.append("  \\begin{aligned}\n" + " \\\\\n".join(f"    {left}{' ' if left else ''}&{right}" for left, right in rows)
+                           + "\n  \\end{aligned}")
+    return "\\begin{gather}\n" + " \\\\\n".join(written) + "\n\\end{gather}"
+
+
+def _on_a_page(lines) -> list[tuple]:
+    """The rows of `lines`, one step's, each what's before the equals sign
+    and what's from there on, with none wider than a page where that can
+    be helped
+
+    The widest left side sets the width of its column for every row. Where
+    that leaves too little room for the right sides, a long one is written
+    in the right column instead, with its right side after it. A left side
+    that's the same as the one above it isn't written again. A note that
+    has no room after its formula is on the row under it."""
+    lefts = [line.left if not above or _plain(above.left) != _plain(line.left) else ""
+             for above, line in zip([None, *lines], lines)]
+    widths = [printed_width(left) for left in lefts]
+    rights = [max(map(printed_width, (line.right, *line.more))) for line in lines]
+    column, equals = max(widths, default=0.0), printed_width("=")
     long = set()
     if column + equals + max(rights, default=0.0) > PAGE:
-        long = {index for index, left in enumerate(lefts) if left > PAGE/4}
-        column = max((left for index, left in enumerate(lefts) if index not in long), default=0.0)
-    lines = []
-    for index, (left, right, note, chain) in enumerate(rows):
-        end = column + equals + printed_width(right)
+        long = {index for index, width in enumerate(widths) if width > PAGE/4}
+        column = max((width for index, width in enumerate(widths) if index not in long), default=0.0)
+    rows = []
+    for index, (line, left, width) in enumerate(zip(lines, lefts, widths)):
+        end = column + equals + printed_width(line.right)
         if index not in long:
-            lines.append(f"  {left} &= {right}")
-        elif end + lefts[index] <= PAGE:
-            lines.append(f"    & {left} = {right}")
-            end += lefts[index]
+            rows.append((left, f"= {line.right}"))
+        elif end + width <= PAGE:
+            rows.append(("", f"{left} = {line.right}"))
+            end += width
         else:
-            lines += [f"    & {left}", f"    & \\quad = {right}"]
-        if note and end + printed_width(f"\\qquad {note}") <= PAGE:
-            lines[-1] += f" \\qquad {note}"
-        elif note:
-            lines.append(f"    & \\qquad {note}")
-        lines.extend(f"    &= {more}" for more in chain)
-    return lines
+            rows += [("", left), ("", f"\\quad = {line.right}")]
+        if line.note and end + printed_width(f"\\qquad {line.note}") <= PAGE:
+            rows[-1] = (rows[-1][0], f"{rows[-1][1]} \\qquad {line.note}")
+        elif line.note:
+            rows.append(("", f"\\qquad {line.note}"))
+        rows.extend(("", f"= {more}") for more in line.more)
+    return rows
 
 
 def expressions_latex(expressions: list, names: dict, name_latex: Callable, mul_symbol: str = "dot",
@@ -1598,9 +1641,9 @@ def expressions_latex(expressions: list, names: dict, name_latex: Callable, mul_
     """
     import sympy
 
-    rows = latex_rows(Derivation([Row(sympy.Integer(0), expression) for expression in expressions], names),
-                      name_latex, mul_symbol, d, significant_figures)
-    return [row.split("&= ", 1)[1] for row in rows]
+    lines = written_lines(Derivation([Row(sympy.Integer(0), expression) for expression in expressions], names),
+                          name_latex, mul_symbol, d, significant_figures)
+    return [line.right for line in lines]
 
 
 def _zero_limits(values, others, limits) -> dict:
@@ -1723,7 +1766,7 @@ def integral_stages(derivation: Derivation, name_latex: Callable, value_latex: C
 
     row = derivation.rows[0]
     result = row.chain[-1]
-    in_symbols = [line.split("&= ", 1)[1] for line in latex_rows(
+    in_symbols = [line.right for line in written_lines(
         Derivation([Row(sympy.Integer(0), side) for side in (row.rhs, *row.chain)], derivation.names,
                    derivation.variable), name_latex, mul_symbol, d, significant_figures)]
     # a value under an exponent, or below zero, in parentheses
@@ -1736,6 +1779,6 @@ def integral_stages(derivation: Derivation, name_latex: Callable, value_latex: C
         text = value_latex(name).strip()
         return f"\\left( {text} \\right)" if name in wrapped else text
 
-    with_values = latex_rows(Derivation([Row(sympy.Integer(0), result)], derivation.names, derivation.variable),
-                             shown, mul_symbol, d, significant_figures)[0].split("&= ", 1)[1]
+    with_values = written_lines(Derivation([Row(sympy.Integer(0), result)], derivation.names, derivation.variable),
+                                shown, mul_symbol, d, significant_figures)[0].right
     return in_symbols, with_values

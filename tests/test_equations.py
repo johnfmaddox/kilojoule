@@ -751,6 +751,10 @@ def test_only_a_blocks_own_lines_are_numbered():
     assert labels.numbered(once) == once
     # nothing after the last \\ isn't a line
     assert labels.numbered("\\begin{align} a \\\\ b \\\\ \\end{align}") == "\\begin{align} a \\notag \\\\ b\n\\end{align}"
+    # a solution's steps too, where the rows lined up in one are a single line
+    step = "\\begin{aligned} x &= 1 \\\\ &= 2 \\end{aligned}"
+    assert labels.numbered(f"\\begin{{gather}} a = b \\\\ {step} \\\\ {step} \\end{{gather}}") == (
+        f"\\begin{{gather}} a = b \\notag \\\\ {step} \\notag \\\\ {step} \\end{{gather}}")
     with pytest.raises(ValueError):
         params["display.equation_numbers"] = "all"
 

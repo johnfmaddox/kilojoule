@@ -249,7 +249,7 @@ VS Code and the PDF number equations with no label too (JupyterLab numbers only 
 | `display.equation_numbers` | What has a number |
 |---|---|
 | `"calculation"` (default) | each calculation, on its last line |
-| `"line"` | every line of it |
+| `"line"` | every line of it, and every step of a solver's solution |
 | `"labeled"` | only an equation with a [label](#equation-labels) |
 
 <!-- kj:skip -->

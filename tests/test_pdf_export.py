@@ -620,6 +620,56 @@ def test_the_widest_left_side_sets_every_rows_room():
     assert pdfx.convert_long_rows_to_multiline(text, widths, 560.0)[1] == 0
 
 
+def _steps(*lines):
+    return "\\begin{gather}\n" + " \\\\\n".join("  " + line for line in lines) + "\n\\end{gather}"
+
+
+LINED_UP = "\\begin{aligned}\n    y &= c \\\\\n    &= d + e\n  \\end{aligned}"
+
+
+def test_only_a_step_too_wide_for_the_page_is_broken():
+    text = _steps(r"x = a + b \notag", LINED_UP + r" \notag", r"z = f + g \qquad \text{(at }x = 1\text{)}")
+    nb = {"cells": [{"cell_type": "code", "outputs": [{"output_type": "display_data", "data": {"text/markdown": text}}]}]}
+    requests = pdfx.collect_width_measurement_requests(nb)
+    # each step whole, and the rows it'd have if it were broken
+    assert {"x = a + b", LINED_UP, "x &= a + b", "&= d + e"} <= set(requests)
+    widths = dict.fromkeys(requests, 100.0)
+    assert pdfx.convert_long_rows_to_multiline(text, widths, 500.0) == (text, 0)
+    widths |= {"x = a + b": 600.0, "x &= a + b": 600.0, "x &= a": 300.0, "+ b": 300.0}
+    broken, count = pdfx.convert_long_rows_to_multiline(text, widths, 500.0)
+    assert count == 1
+    # the marks of the numbers stay where they were, outside
+    assert broken == text.replace("x = a + b", "\\begin{aligned}\n  x &= a \\\\\n  &\\quad{}+ b\n  \\end{aligned}")
+    widths |= {LINED_UP: 600.0, "&= d + e": 600.0, "&= d": 300.0, "+ e": 300.0}
+    broken, count = pdfx.convert_long_rows_to_multiline(text, widths, 500.0)
+    assert count == 2 and broken.count("\\begin{aligned}") == broken.count("\\end{aligned}") == 2
+    assert [line.strip() for line in broken.splitlines()][5:10] == [
+        r"\begin{aligned}", r"y &= c \\", r"&= d \\", r"&\quad{}+ e", r"\end{aligned} \notag \\"]
+
+
+def test_a_line_that_cant_be_broken_isnt_measured():
+    lines = [r"x = \begin{pmatrix} 1 \\ 2 \end{pmatrix}", r"y = 1 \tag{2}", r"z = 3 \label{eq:z}"]
+    assert list(pdfx._gather_lines(_steps(*lines))) == []
+    assert [line.strip() for line in (_steps(*lines)[14:][a:b] for a, b in pdfx._gather_line_spans(_steps(*lines)[14:-12]))] == lines
+
+
+def test_a_solutions_number_is_beside_its_last_row():
+    def numbered(text, key="text/markdown", source=str):
+        nb = {"cells": [{"cell_type": "markdown", "source": text},
+                        {"cell_type": "code", "outputs": [{"output_type": "display_data", "data": {key: source(text)}}]}]}
+        count = pdfx.number_by_last_row(nb)
+        assert nb["cells"][0]["source"] == text  # what the user wrote is theirs
+        return "".join(nb["cells"][1]["outputs"][0]["data"][key]), count
+
+    # only the step that has it
+    text = _steps(LINED_UP + r" \notag", r"x = 1 \notag", LINED_UP)
+    first, last = text.split("x = 1")
+    assert numbered(text) == (first + "x = 1" + last.replace("{aligned}\n", "{aligned}[b]\n", 1), 1)
+    assert numbered(text, "text/latex", lambda t: t.splitlines(keepends=True))[1] == 1
+    for unchanged in (_steps(LINED_UP + r" \notag", "x = 1"), text.replace("{gather}", "{gather*}")):
+        assert numbered(unchanged) == (unchanged, 0)
+
+
 TOP, FIRST, SECOND = r"\theta_{\mathrm{base}}", r"\cosh\left( m \cdot L \right)", r"\sinh\left( m \cdot L \right)"
 WIDE = rf"\frac{{{TOP}}}{{{FIRST} + b \cdot {SECOND}}}"
 SMALL = pdfx._TEXT_STYLE
@@ -1004,6 +1054,12 @@ def test_a_long_derivation_can_go_on_over_a_page(tmp_path):
     short, long = ("\\begin{align}\n" + " \\\\\n".join(f"x_{{{i}}} &= {i}" for i in range(n)) + "\n\\end{align}"
                    for n in (15, 16))
     tex = _write_tex(tmp_path, short + "\n\n" + long + "\n")
+    assert pdfx.allow_page_breaks(tex) == 1
+    assert tex.read_text(encoding="utf-8") == short + "\n\n{\\allowdisplaybreaks[1]%\n" + long + "}\n"
+    # a solution's steps, the rows of each counted
+    step = "\\begin{aligned}[b]\n    y &= c \\\\\n    &= d\n  \\end{aligned}"
+    short, long = (_steps(*[r"x = a \notag"]*n, step) for n in (13, 14))
+    tex.write_text(short + "\n\n" + long + "\n", encoding="utf-8")
     assert pdfx.allow_page_breaks(tex) == 1
     assert tex.read_text(encoding="utf-8") == short + "\n\n{\\allowdisplaybreaks[1]%\n" + long + "}\n"
 

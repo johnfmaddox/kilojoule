@@ -86,6 +86,12 @@ def test_an_equation_block_becomes_dollar_math():
                                       "\\end{aligned}\n$$\n\nText with $x$.")
 
 
+def test_a_solutions_steps_are_gathered_in_the_docs_math():
+    text = "\\begin{gather}\n  a = b \\notag \\\\\n  \\begin{aligned}\n    c &= d \\\\\n    &= e\n  \\end{aligned}\n\\end{gather}"
+    assert guides.equations(text) == ("$$\n\\begin{gathered}\n  a = b \\\\\n  \\begin{aligned}\n    c &= d \\\\\n    &= e\n"
+                                      "  \\end{aligned}\n\\end{gathered}\n$$")
+
+
 def test_a_labeled_equations_number_is_written_where_it_goes():
     text = ("See <!--kilojoule-eqref{eq:a}-->(1)<!--/kilojoule-eqref-->.\n\n"
             "\\begin{align}\n  Q &= \\boxed{ 2 } \\tag{1} %kilojoule-label{eq:a}\n\\end{align}")

@@ -256,20 +256,20 @@ def github_math(text):
 
 
 def equations(text):
-    """Markdown with each ``align`` block as ``$$`` math, which Obsidian, GitHub and the docs all draw,
+    """Markdown with each ``align`` or ``gather`` block as ``$$`` math, which Obsidian, GitHub and the docs all draw,
     and a heading as bold text (a heading inside an output would join the page's own)"""
 
     def block(match):
-        body = match.group(1)
+        environment, body = match.groups()
         # a labeled equation's number, written where it goes: `aligned` takes no \\tag, and neither
         # does the `split` the docs put around an equation of several lines
         body = re.sub(r"\s*\\tag\{([^}]*)\}", lambda m: f" \\qquad ({m.group(1)})", body)
         body = re.sub(r"[ \t]*\\notag(?![A-Za-z])", "", body)
         body = re.sub(r"[ \t]*%kilojoule-(?:label|note)\{[^}]*\}", "", body)
         body = re.sub(r"%kilojoule-eqref\{[^}]*\}\n\s*", "", body)  # before a reference in the solver's steps
-        return "$$\n\\begin{aligned}" + body + "\\end{aligned}\n$$"
+        return f"$$\n\\begin{{{environment}ed}}{body}\\end{{{environment}ed}}\n$$"
 
-    text = re.sub(r"\\begin\{align\*?\}(.*?)\\end\{align\*?\}", block, text, flags=re.S)
+    text = re.sub(r"\\begin\{(align|gather)\*?\}(.*?)\\end\{\1\*?\}", block, text, flags=re.S)
     # the comments kiloJoule puts around a reference's number, for its own later runs
     text = re.sub(r"<!--/?kilojoule-eqref(?:\{[^}]*\})?-->", "", text)
     text = re.sub(r' data-kilojoule-note(?:s|="\d+")', "", text)  # and the attributes of a footnote's mark

@@ -236,25 +236,27 @@ A differential equation solved symbolically is reported with the steps of its so
 >
 > **Solved** lines 4 and 5 for $T$, symbolically:
 >
-> $\displaystyle\int \frac{\mathrm{d}T}{T - T_\infty} = -\int \frac{UA}{m\thinspace c_p}\thinspace\mathrm{d}t$ (separating the variables)
->
-> $\displaystyle\int \frac{\mathrm{d}T}{T - T_\infty} = -\frac{UA}{m\thinspace c_p} \int \mathrm{d}t$ (moving the constants out of the integral)
->
-> $\ln\left(T - T_\infty\right) = -\dfrac{UA\thinspace t}{m\thinspace c_p} + C$ (integrating)
->
-> $T(t) = C_1\thinspace e^{-\frac{UA\thinspace t}{m\thinspace c_p}} + T_\infty$ (general solution)
->
-> $T(t_0) = T_0$ (initial condition: known temperature, line 5)
->
-> $C_1 + T_\infty = T_0$ (from the general solution)
->
-> $C_1 = T_0 - T_\infty$ (solving for the constant)
->
-> $T(t) = \left(T_0 - T_\infty\right) e^{-\frac{UA\thinspace t}{m\thinspace c_p}} + T_\infty$ (putting the constant in)
->
-> $T(t) = \left( 20.0 + 65.0\thinspace e^{-0.049214\thinspace t} \right)\ \mathrm{°C} \quad (t \text{ in min})$
+> $$
+> \begin{gathered}
+>   \begin{aligned}
+>     \int \frac{\mathrm{d}T}{T - T_\infty} &= -\int \frac{UA}{m\thinspace c_p}\thinspace\mathrm{d}t \qquad \text{(separating the variables)} \\
+>     &= -\frac{UA}{m\thinspace c_p} \int \mathrm{d}t \qquad \text{(moving the constants out of the integral)}
+>   \end{aligned} \\
+>   \ln\left(T - T_\infty\right) = -\frac{UA\thinspace t}{m\thinspace c_p} + C \qquad \text{(integrating)} \\
+>   T(t) = C_1\thinspace e^{-\frac{UA\thinspace t}{m\thinspace c_p}} + T_\infty \qquad \text{(general solution)} \\
+>   T(t_0) = T_0 \qquad \text{(initial condition: known temperature, line 5)} \\
+>   C_1 + T_\infty = T_0 \qquad \text{(from the general solution)} \\
+>   C_1 = T_0 - T_\infty \qquad \text{(solving for the constant)} \\
+>   \begin{aligned}
+>     T(t) &= \left(T_0 - T_\infty\right) e^{-\frac{UA\thinspace t}{m\thinspace c_p}} + T_\infty \qquad \text{(putting the constant in)} \\
+>     &= \left( 20.0 + 65.0\thinspace e^{-0.049214\thinspace t} \right)\ \mathrm{{}^{\circ}C} \quad \left( t\ \text{in}\ \mathrm{min} \right)
+>   \end{aligned}
+> \end{gathered}
+> $$
 
-The rows are, in order:
+Each step is centered on a line of its own. Rows are lined up at their equals signs only where they go on from one another, as the integral and its constants do above, or give several unknowns at once, such as $C_1$ and $C_2$.
+
+The steps are, in order:
 
 - **How the equation is solved**, where it's one of three kinds. An equation with the function only inside derivatives, such as `k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0` or `kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)`, is integrated as it stands: each integration has a row with the integral, its constants in front, and a row with what it comes to and a new constant. A first-order equation whose variables separate is shown separated, then with the constants in front of the integrals, then integrated. A second-order equation with constant coefficients (a fin) gets its characteristic equation and its roots. Any other equation starts at its general solution.
 - **The general solution**, with the constants $C_1$, $C_2$.

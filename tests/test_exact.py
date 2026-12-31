@@ -17,6 +17,7 @@ import sympy as sp
 from scipy.optimize import brentq
 from scipy.special import erfc, j0, j1, jn_zeros
 
+import _reports
 import kilojoule as kj
 from kilojoule import Unknown, params
 from kilojoule._showcalc import exact, exact_steps, pde, unknowns, width
@@ -258,11 +259,9 @@ def _solve(source, namespace, solve=True):
 def _steps(output) -> list:
     """The rows of the solver's report, without the marks and spaces that
     don't change what's read, and with a note that's under its row beside it"""
-    report = output[output.rindex("**Solved**"):]
-    block = report[report.index("\\begin{align}") + len("\\begin{align}"):report.index("\\end{align}")]
+    block = " \\\\\n".join(_reports.rows(output, notes_beside=True))
     block = re.sub(r"\{\\color\{gray\}\{\{\{\}\^\{\{\\color\{#E07A2F\}\{\\bullet\}\}\}\\mkern-1mu (.*?)\}\}\}", r"\1", block)
-    block = re.sub(r"(?:\\notag )?\\\\\s*& \\qquad (?=\\text\{\()", "", block)
-    for mark in (r"\notag", r"\left.", r"\left", r"\right", r"\,", r"\qquad", r"\quad"):
+    for mark in (r"\left.", r"\left", r"\right", r"\,", r"\qquad", r"\quad"):
         block = block.replace(mark, "")
     block = re.sub(r"\\mathrm\{([a-z]+)\}", r"\1", block)
     block = re.sub(r"\\text\{(.*?)\}", r"\1", block)
@@ -286,38 +285,38 @@ def test_the_steps_of_a_series():
     coefficient = (r"\frac{4 \cdot \sin{(\lambda_{n} \cdot L )}}"
                    r"{2 \cdot \lambda_{n} \cdot L + \sin{(2 \cdot \lambda_{n} \cdot L )}}")
     assert rows == [
-        r"a &= \frac{k}{\rho \cdot c_{p}} (diffusivity)",
-        r"\theta( t, x ) &= T - T_{\infty} (measured from the steady solution)",
-        r"\frac{ \partial \theta }{ \partial t } &= a \cdot \frac{ \partial^{ 2 } \theta }{ {\partial x}^{2} } "
+        r"a = \frac{k}{\rho \cdot c_{p}} (diffusivity)",
+        r"\theta( t, x ) = T - T_{\infty} (measured from the steady solution)",
+        r"\frac{ \partial \theta }{ \partial t } = a \cdot \frac{ \partial^{ 2 } \theta }{ {\partial x}^{2} } "
         "(substituting)",
         # the variables are separated
-        r"\theta( t, x ) &= G( t ) \cdot X( x ) (separating the variables)",
-        r"\frac{1}{a \cdot G} \cdot \frac{ d G }{ d t } &= \frac{1}{X} \cdot \frac{ d^{ 2 } X }{ {d x}^{2} } = - \lambda^{2} "
+        r"\theta( t, x ) = G( t ) \cdot X( x ) (separating the variables)",
+        r"\frac{1}{a \cdot G} \cdot \frac{ d G }{ d t } = \frac{1}{X} \cdot \frac{ d^{ 2 } X }{ {d x}^{2} } = - \lambda^{2} "
         r"(one side has only t and the other only x: both are constant)",
-        r"G( t ) &= e^{- a \cdot \lambda^{2} \cdot t} (solution in t)",
-        r"X( x ) &= C_{1} \cdot \cos{(\lambda \cdot x )} + C_{2} \cdot \sin{(\lambda \cdot x )} (solution in x)",
+        r"G( t ) = e^{- a \cdot \lambda^{2} \cdot t} (solution in t)",
+        r"X( x ) = C_{1} \cdot \cos{(\lambda \cdot x )} + C_{2} \cdot \sin{(\lambda \cdot x )} (solution in x)",
         # each end's condition, as it was written, and for the shape
-        r"\frac{ \partial T }{ \partial x } |_{ x = x_{0} } &= 0 (boundary condition at x = x_{0}: zero gradient, line 4)",
-        r"\frac{ \partial \theta }{ \partial x } |_{ x = 0 } &= 0 (for \theta)",
-        r"C_{2} &= 0 (from the solution in x)",
-        r"-k \cdot \frac{ \partial T }{ \partial x } |_{ x = L } &= h \cdot ( T( t, L ) - T_{\infty} ) "
+        r"\frac{ \partial T }{ \partial x } |_{ x = x_{0} } = 0 (boundary condition at x = x_{0}: zero gradient, line 4)",
+        r"\frac{ \partial \theta }{ \partial x } |_{ x = 0 } = 0 (for \theta)",
+        r"C_{2} = 0 (from the solution in x)",
+        r"-k \cdot \frac{ \partial T }{ \partial x } |_{ x = L } = h \cdot ( T( t, L ) - T_{\infty} ) "
         r"(boundary condition at x = L: convection, line 5)",
-        r"- k \cdot \frac{ \partial \theta }{ \partial x } |_{ x = L } &= h \cdot \theta( t, L ) (for \theta)",
-        r"\lambda \cdot k \cdot \sin{(\lambda \cdot L )} &= h \cdot \cos{(\lambda \cdot L )} (from the solution in x)",
-        r"\lambda_{n} \cdot \tan{(\lambda_{n} \cdot L )} &= \frac{h}{k} , n = 1, 2, \ldots (its roots are \lambda_{n})",
+        r"- k \cdot \frac{ \partial \theta }{ \partial x } |_{ x = L } = h \cdot \theta( t, L ) (for \theta)",
+        r"\lambda \cdot k \cdot \sin{(\lambda \cdot L )} = h \cdot \cos{(\lambda \cdot L )} (from the solution in x)",
+        r"\lambda_{n} \cdot \tan{(\lambda_{n} \cdot L )} = \frac{h}{k} , n = 1, 2, \ldots (its roots are \lambda_{n})",
         # the sum, and its coefficients from the start
-        rf"T( t, x ) &= T_{{\infty}} + \sum_{{ n = 1}}^{{\infty}} C_{{n}} \cdot {decay} \cdot {cos} "
+        rf"T( t, x ) = T_{{\infty}} + \sum_{{ n = 1}}^{{\infty}} C_{{n}} \cdot {decay} \cdot {cos} "
         "(the sum of all these solutions)",
-        r"T( t_{0}, x ) &= T_{i} (initial condition: known temperature, line 3)",
-        rf"\sum_{{ n = 1}}^{{\infty}} C_{{n}} \cdot {cos} &= T_{{i}} - T_{{\infty}} (from the sum at t = 0)",
-        rf"C_{{n}} &= \frac{{(T_{{i}} - T_{{\infty}}) \cdot \int_{{ 0 }}^{{ L }} {cos} d x}}"
+        r"T( t_{0}, x ) = T_{i} (initial condition: known temperature, line 3)",
+        rf"\sum_{{ n = 1}}^{{\infty}} C_{{n}} \cdot {cos} = T_{{i}} - T_{{\infty}} (from the sum at t = 0)",
+        rf"C_{{n}} = \frac{{(T_{{i}} - T_{{\infty}}) \cdot \int_{{ 0 }}^{{ L }} {cos} d x}}"
         r"{\int_{ 0 }^{ L } \cos^{2}{(\lambda_{n} \cdot x )} d x} "
         rf"(multiplied by {cos} and integrated, every other term is 0)",
-        rf"&= ( T_{{i}} - T_{{\infty}} ) \cdot {coefficient}",
-        rf"T( t, x ) &= T_{{\infty}} + ( T_{{i}} - T_{{\infty}} ) \cdot \sum_{{ n = 1}}^{{\infty}} {coefficient} "
+        rf"= ( T_{{i}} - T_{{\infty}} ) \cdot {coefficient}",
+        rf"T( t, x ) = T_{{\infty}} + ( T_{{i}} - T_{{\infty}} ) \cdot \sum_{{ n = 1}}^{{\infty}} {coefficient} "
         rf"\cdot {decay} \cdot {cos} (putting the coefficient in)",
         # with numbers
-        r"T( t, x ) &= 293.15 + 210.38 e^{- 7.5162 \cdot 10^{-5} t} \cos{(10.424 x )} "
+        r"= 293.15 + 210.38 e^{- 7.5162 \cdot 10^{-5} t} \cos{(10.424 x )} "
         r"- 39.978 e^{- 0.00089737 t} \cos{(36.019 x )} + \cdots ( T\ in\ \mathrm{K},\ t\ in\ s,\ x\ in\ m )"]
 
 
@@ -326,23 +325,23 @@ def test_the_steps_under_the_surface_of_a_thick_solid():
     assert "**Solved** lines 2, 3, 4 and 5 for $T$, symbolically:" in output
     eta = r"\frac{x}{2 \cdot \sqrt{\alpha \cdot t}}"
     assert _steps(output) == [
-        rf"T( t, x ) &= T( \eta ) , \eta = {eta} (one variable in place of two)",
-        r"\frac{ \partial T }{ \partial t } &= - \frac{\eta}{2 \cdot t} \cdot \frac{ d T }{ d \eta } (chain rule)",
-        r"\frac{ \partial^{ 2 } T }{ {\partial x}^{2} } &= \frac{1}{4 \cdot \alpha \cdot t} \cdot "
+        rf"T( t, x ) = T( \eta ) , \eta = {eta} (one variable in place of two)",
+        r"\frac{ \partial T }{ \partial t } = - \frac{\eta}{2 \cdot t} \cdot \frac{ d T }{ d \eta } (chain rule)",
+        r"\frac{ \partial^{ 2 } T }{ {\partial x}^{2} } = \frac{1}{4 \cdot \alpha \cdot t} \cdot "
         r"\frac{ d^{ 2 } T }{ {d \eta}^{2} }",
-        r"\frac{ d^{ 2 } T }{ {d \eta}^{2} } &= - 2 \cdot \eta \cdot \frac{ d T }{ d \eta } (substituting)",
-        r"\frac{ d T }{ d \eta } &= C_{1} \cdot e^{- \eta^{2}} (separating the variables and integrating)",
-        r"T( \eta ) &= C_{2} + C_{1} \cdot \int_{ 0 }^{ \eta } e^{- u^{2}} d u (integrating again)",
-        r"&= C_{2} + \frac{\sqrt{\pi} \cdot C_{1} \cdot \operatorname{erf}{(\eta )}}{2}",
-        r"T( t, x_{0} ) &= T_{s} (boundary condition at x = x_{0}: known temperature, line 4)",
-        r"C_{2} &= T_{s} (from T( \eta ) at \eta = 0)",
-        r"T( t_{0}, x ) &= T_{i} (initial condition: known temperature, line 3)",
-        r"C_{2} + \frac{\sqrt{\pi} \cdot C_{1}}{2} &= T_{i} (from T( \eta ) at \eta = \infty)",
-        r"C_{1} &= \frac{2 \cdot (T_{i} - T_{s})}{\sqrt{\pi}} (solving for the constant)",
-        r"T( t, \infty ) &= T_{i} (boundary condition at x = \infty: known temperature, met too, since "
+        r"\frac{ d^{ 2 } T }{ {d \eta}^{2} } = - 2 \cdot \eta \cdot \frac{ d T }{ d \eta } (substituting)",
+        r"\frac{ d T }{ d \eta } = C_{1} \cdot e^{- \eta^{2}} (separating the variables and integrating)",
+        r"T( \eta ) = C_{2} + C_{1} \cdot \int_{ 0 }^{ \eta } e^{- u^{2}} d u (integrating again)",
+        r"= C_{2} + \frac{\sqrt{\pi} \cdot C_{1} \cdot \operatorname{erf}{(\eta )}}{2}",
+        r"T( t, x_{0} ) = T_{s} (boundary condition at x = x_{0}: known temperature, line 4)",
+        r"C_{2} = T_{s} (from T( \eta ) at \eta = 0)",
+        r"T( t_{0}, x ) = T_{i} (initial condition: known temperature, line 3)",
+        r"C_{2} + \frac{\sqrt{\pi} \cdot C_{1}}{2} = T_{i} (from T( \eta ) at \eta = \infty)",
+        r"C_{1} = \frac{2 \cdot (T_{i} - T_{s})}{\sqrt{\pi}} (solving for the constant)",
+        r"T( t, \infty ) = T_{i} (boundary condition at x = \infty: known temperature, met too, since "
         r"\eta = \infty there, line 5)",
-        rf"T( t, x ) &= T_{{s}} + (T_{{i}} - T_{{s}}) \cdot \operatorname{{erf}}{{({eta} )}} (putting the constants in)",
-        r"T( t, x ) &= ( 373.15 + 100.0 \operatorname{erf}{(\frac{500.0 x}{\sqrt{t}} )} )\ \mathrm{K} "
+        rf"T( t, x ) = T_{{s}} + (T_{{i}} - T_{{s}}) \cdot \operatorname{{erf}}{{({eta} )}} (putting the constants in)",
+        r"= ( 373.15 + 100.0 \operatorname{erf}{(\frac{500.0 x}{\sqrt{t}} )} )\ \mathrm{K} "
         r"( t\ in\ s,\ x\ in\ m )"]
 
 
@@ -357,48 +356,48 @@ FLUX = "kj.at(-k*kj.d(T)/kj.d(x), x=x_0) == q_s\n"
 @pytest.mark.parametrize("source, some", [
     pytest.param(HEAT[:-1] + " + qdot\n" + START + INSULATED + COOLED, (
         # what the temperature goes to isn't a constant
-        r"T_{ss}( x ) &= T_{\infty} + \frac{\dot{q} \cdot L}{h} + \frac{\dot{q}}{2 \cdot k} \cdot ( L^{2} - x^{2} ) "
+        r"T_{ss}( x ) = T_{\infty} + \frac{\dot{q} \cdot L}{h} + \frac{\dot{q}}{2 \cdot k} \cdot ( L^{2} - x^{2} ) "
         "(steady solution, which meets the conditions at the ends)",
-        r"\theta( t, x ) &= T - T_{ss}( x ) (what dies out)",
-        r"&= ( T_{i} - T_{\infty} - \frac{\dot{q}}{\lambda_{n}^{2} \cdot k} ) \cdot \frac{4 \cdot \sin{(\lambda_{n} "
+        r"\theta( t, x ) = T - T_{ss}( x ) (what dies out)",
+        r"= ( T_{i} - T_{\infty} - \frac{\dot{q}}{\lambda_{n}^{2} \cdot k} ) \cdot \frac{4 \cdot \sin{(\lambda_{n} "
         r"\cdot L )}}{2 \cdot \lambda_{n} \cdot L + \sin{(2 \cdot \lambda_{n} \cdot L )}}"), id="heat generated inside"),
     pytest.param(HEAT + START + INSULATED + "kj.at(k*kj.d(T)/kj.d(x), x=L) == q_s\n", (
         # it never gets steady
-        r"T_{p}( t, x ) &= \frac{q_{s} \cdot t}{\rho \cdot c_{p} \cdot L} + \frac{q_{s} \cdot x^{2}}{2 \cdot k \cdot L} "
+        r"T_{p}( t, x ) = \frac{q_{s} \cdot t}{\rho \cdot c_{p} \cdot L} + \frac{q_{s} \cdot x^{2}}{2 \cdot k \cdot L} "
         "(a solution that meets the conditions at the ends)",
-        r"\lambda_{n} &= \frac{\pi \cdot n}{L} , n = 0, 1, 2, \ldots (where it holds)",
-        r"C_{0} &= \frac{\int_{ 0 }^{ L } ( T_{i} - T_{p}( 0, x ) ) d x}{L} (the average at the start)",
-        r"&= T_{i} - \frac{L \cdot q_{s}}{6 \cdot k}",
-        r"&= - \frac{q_{s}}{k} \cdot \frac{2 \cdot (-1)^{n} \cdot L}{\pi^{2} \cdot n^{2}}"), id="heat with no way out"),
+        r"\lambda_{n} = \frac{\pi \cdot n}{L} , n = 0, 1, 2, \ldots (where it holds)",
+        r"C_{0} = \frac{\int_{ 0 }^{ L } ( T_{i} - T_{p}( 0, x ) ) d x}{L} (the average at the start)",
+        r"= T_{i} - \frac{L \cdot q_{s}}{6 \cdot k}",
+        r"= - \frac{q_{s}}{k} \cdot \frac{2 \cdot (-1)^{n} \cdot L}{\pi^{2} \cdot n^{2}}"), id="heat with no way out"),
     pytest.param(SPREAD + START + SURFACE + "T(t, x=L) == T_inf\n", (
-        r"T_{ss}( x ) &= T_{s} + ( T_{\infty} - T_{s} ) \cdot \frac{x}{L} "
+        r"T_{ss}( x ) = T_{s} + ( T_{\infty} - T_{s} ) \cdot \frac{x}{L} "
         "(steady solution, which meets the conditions at the ends)",
-        r"C_{1} &= 0 (from the solution in x)",
-        r"\sin{(\lambda \cdot L )} &= 0 (from the solution in x)"), id="two temperatures"),
+        r"C_{1} = 0 (from the solution in x)",
+        r"\sin{(\lambda \cdot L )} = 0 (from the solution in x)"), id="two temperatures"),
     pytest.param(CYLINDER + "kj.at(-k*kj.d(T)/kj.d(r), r=R) == h*(T(t, r=R) - T_inf)\n", (
-        r"X( r ) &= C_{1} \cdot J_{0}(\lambda \cdot r) + C_{2} \cdot Y_{0}(\lambda \cdot r) (solution in r)",
-        r"C_{2} &= 0 (Y_{0}(\lambda \cdot r) is infinite at r = 0)",
-        r"\frac{\lambda_{n} \cdot J_{1}(\lambda_{n} \cdot R)}{J_{0}(\lambda_{n} \cdot R)} &= \frac{h}{k} , "
+        r"X( r ) = C_{1} \cdot J_{0}(\lambda \cdot r) + C_{2} \cdot Y_{0}(\lambda \cdot r) (solution in r)",
+        r"C_{2} = 0 (Y_{0}(\lambda \cdot r) is infinite at r = 0)",
+        r"\frac{\lambda_{n} \cdot J_{1}(\lambda_{n} \cdot R)}{J_{0}(\lambda_{n} \cdot R)} = \frac{h}{k} , "
         r"n = 1, 2, \ldots (its roots are \lambda_{n})",
-        r"&= ( T_{i} - T_{\infty} ) \cdot \frac{2 \cdot J_{1}(\lambda_{n} \cdot R)}{\lambda_{n} \cdot R \cdot "
+        r"= ( T_{i} - T_{\infty} ) \cdot \frac{2 \cdot J_{1}(\lambda_{n} \cdot R)}{\lambda_{n} \cdot R \cdot "
         r"(J^{2}_{0}(\lambda_{n} \cdot R) + J^{2}_{1}(\lambda_{n} \cdot R))}"), id="cylinder"),
     pytest.param(SPHERE + "T(t, r=R) == T_s\n", (
-        r"X( r ) &= \frac{C_{1} \cdot \sin{(\lambda \cdot r )} + C_{2} \cdot \cos{(\lambda \cdot r )}}{r} (solution in r)",
-        r"\lambda_{n} &= \frac{\pi \cdot n}{R} , n = 1, 2, \ldots (where it holds)",
-        r"&= ( T_{i} - T_{s} ) \cdot \frac{2 \cdot (-1)^{n + 1} \cdot R}{\pi \cdot n}"), id="sphere"),
+        r"X( r ) = \frac{C_{1} \cdot \sin{(\lambda \cdot r )} + C_{2} \cdot \cos{(\lambda \cdot r )}}{r} (solution in r)",
+        r"\lambda_{n} = \frac{\pi \cdot n}{R} , n = 1, 2, \ldots (where it holds)",
+        r"= ( T_{i} - T_{s} ) \cdot \frac{2 \cdot (-1)^{n + 1} \cdot R}{\pi \cdot n}"), id="sphere"),
     pytest.param(HEAT + START + FLUX + DEEP_DOWN, (
         # the flux is what has the simple solution
-        r"q( t, x ) &= - k \cdot \frac{ \partial T }{ \partial x } (what the condition at the surface gives)",
-        r"q( t, x ) &= q_{s} \cdot \operatorname{erfc}{(\frac{x}{2 \cdot \sqrt{a \cdot t}} )} (putting the constants in)",
-        r"T( t, x ) &= T_{i} + \frac{q_{s}}{k} \cdot ( \frac{2 \cdot \sqrt{a \cdot t} \cdot e^{- \frac{x^{2}}{4 \cdot a "
+        r"q( t, x ) = - k \cdot \frac{ \partial T }{ \partial x } (what the condition at the surface gives)",
+        r"q( t, x ) = q_{s} \cdot \operatorname{erfc}{(\frac{x}{2 \cdot \sqrt{a \cdot t}} )} (putting the constants in)",
+        r"= T_{i} + \frac{q_{s}}{k} \cdot ( \frac{2 \cdot \sqrt{a \cdot t} \cdot e^{- \frac{x^{2}}{4 \cdot a "
         r"\cdot t}}}{\sqrt{\pi}} - x \cdot \operatorname{erfc}{(\frac{x}{2 \cdot \sqrt{a \cdot t}} )} ) "
         "(integrating by parts)"), id="thick, heated"),
     pytest.param(HEAT + START + "kj.at(k*kj.d(T)/kj.d(x), x=x_0) == h*(T(t, x=x_0) - T_inf)\n" + DEEP_DOWN, (
         # what the condition gives at the surface is what has the simple solution
-        r"w( t, x ) &= T - \frac{k}{h} \cdot \frac{ \partial T }{ \partial x } (what the condition at the surface gives)",
-        r"w( t, x ) &= T_{i} + (T_{\infty} - T_{i}) \cdot \operatorname{erfc}{(\frac{x}{2 \cdot \sqrt{a \cdot t}} )} "
+        r"w( t, x ) = T - \frac{k}{h} \cdot \frac{ \partial T }{ \partial x } (what the condition at the surface gives)",
+        r"w( t, x ) = T_{i} + (T_{\infty} - T_{i}) \cdot \operatorname{erfc}{(\frac{x}{2 \cdot \sqrt{a \cdot t}} )} "
         "(putting the constants in)",
-        r"T( t, x ) &= T_{i} + ( T_{\infty} - T_{i} ) \cdot ( \operatorname{erfc}{(\frac{x}{2 \cdot \sqrt{a \cdot t}} )} "
+        r"= T_{i} + ( T_{\infty} - T_{i} ) \cdot ( \operatorname{erfc}{(\frac{x}{2 \cdot \sqrt{a \cdot t}} )} "
         r"- e^{\frac{h \cdot x}{k} + \frac{a \cdot h^{2} \cdot t}{k^{2}}} \cdot \operatorname{erfc}{(\frac{x}{2 \cdot "
         r"\sqrt{a \cdot t}} + \frac{h \cdot \sqrt{a \cdot t}}{k} )} ) "
         "(integrating by parts, with the square in the exponent completed)"), id="thick, cooled"),
@@ -415,17 +414,17 @@ def test_the_steps_with_convection_at_both_ends():
     output = _solve(HEAT + both, _namespace())
     rows = _steps(output)
     for row in (
-        r"X_{n}( x ) &= \cos{(\lambda_{n} \cdot x )} + \frac{h \cdot \sin{(\lambda_{n} \cdot x )}}{\lambda_{n} \cdot k} "
+        r"X_{n}( x ) = \cos{(\lambda_{n} \cdot x )} + \frac{h \cdot \sin{(\lambda_{n} \cdot x )}}{\lambda_{n} \cdot k} "
         r"(the function for each \lambda_{n})",
-        r"T( t, x ) &= T_{\infty} + \sum_{ n = 1}^{\infty} C_{n} \cdot e^{- a \cdot \lambda_{n}^{2} \cdot t} \cdot "
+        r"T( t, x ) = T_{\infty} + \sum_{ n = 1}^{\infty} C_{n} \cdot e^{- a \cdot \lambda_{n}^{2} \cdot t} \cdot "
         "X_{n}( x ) (the sum of all these solutions)",
-        r"C_{n} &= \frac{(T_{i} - T_{\infty}) \cdot \int_{ 0 }^{ L } X_{n}( x ) d x}{\int_{ 0 }^{ L } {X_{n}( x )}^{2} d x} "
+        r"C_{n} = \frac{(T_{i} - T_{\infty}) \cdot \int_{ 0 }^{ L } X_{n}( x ) d x}{\int_{ 0 }^{ L } {X_{n}( x )}^{2} d x} "
         "(multiplied by X_{n}( x ) and integrated, every other term is 0)",
     ):
         assert row in rows, "\n".join(rows)
     # with the coefficient put in, the sum is wider than a page
     assert "steps wider than a page are left out" in output
-    assert any(row.startswith(r"&= ( T_{i} - T_{\infty} ) \cdot \frac{2 \cdot h}{") for row in rows)
+    assert any(row.startswith(r"= ( T_{i} - T_{\infty} ) \cdot \frac{2 \cdot h}{") for row in rows)
     assert not any("putting the coefficient in" in row for row in rows)
 
 
@@ -446,11 +445,11 @@ T(x=x_1, t=t) == T_s
 kj.at(kj.d(T)/kj.d(x), x=x_2) == 0
 """, _namespace(n=Quantity(2, ""), C=Quantity(880, "J/kg/K"), x_1=Quantity(2, "cm"), x_2=Quantity(8, "cm"))))
     away = r"(\lambda_{n} \cdot (x - x_{1}) )"
-    assert r"\lambda_{n} &= \frac{\pi \cdot (2 \cdot n - 1)}{2} \cdot \frac{1}{x_{2} - x_{1}} , n = 1, 2, \ldots " \
+    assert r"\lambda_{n} = \frac{\pi \cdot (2 \cdot n - 1)}{2} \cdot \frac{1}{x_{2} - x_{1}} , n = 1, 2, \ldots " \
            "(where it holds)" in rows
-    assert (r"T( x, t ) &= T_{s} + ( T_{i} - T_{s} ) \cdot \sum_{ n = 1}^{\infty} \frac{4}{\pi \cdot (2 \cdot n - 1)} \cdot "
+    assert (r"T( x, t ) = T_{s} + ( T_{i} - T_{s} ) \cdot \sum_{ n = 1}^{\infty} \frac{4}{\pi \cdot (2 \cdot n - 1)} \cdot "
             rf"e^{{- a \cdot \lambda_{{n}}^{{2}} \cdot (t - t_{{1}})}} \cdot \sin{{{away}}} (putting the coefficient in)") in rows
-    assert any(row.startswith("B_{1} &= 0") for row in rows) and not any("C_{1}" in row for row in rows)
+    assert any(row.startswith("B_{1} = 0") for row in rows) and not any("C_{1}" in row for row in rows)
 
 
 def test_the_name_of_the_diffusivity():
@@ -461,20 +460,20 @@ def test_the_name_of_the_diffusivity():
         if value is None:
             del namespace["alpha"]
         rows = _steps(_solve(HEAT + START + SURFACE + DEEP_DOWN, namespace))
-        assert rows[0] == rf"{name} &= \frac{{k}}{{\rho \cdot c_{{p}}}} (diffusivity)"
+        assert rows[0] == rf"{name} = \frac{{k}}{{\rho \cdot c_{{p}}}} (diffusivity)"
 
 
 def test_the_reader_s_own_words_for_a_condition():
     rows = _steps(_solve(HEAT + START + INSULATED[:-1] + ' #[condition="the side against the soil"]\n' + COOLED,
                          _namespace()))
-    assert r"\frac{ \partial T }{ \partial x } |_{ x = x_{0} } &= 0 (the side against the soil, line 4)" in rows
+    assert r"\frac{ \partial T }{ \partial x } |_{ x = x_{0} } = 0 (the side against the soil, line 4)" in rows
 
 
 def test_a_measured_temperature_among_the_steps():
     source = "h = Unknown('W/m^2/K')\n" + HEAT + START + INSULATED + COOLED + "T(t=t_1, x=x_0) == T_1\n"
     namespace = _namespace(T_1=Quantity(142, "degC"))
     rows = _steps(_solve(source, namespace))
-    assert r"T( t_{1}, x_{0} ) &= T_{1} (condition at t = t_{1} and x = x_{0}, which gives h, line 7)" in rows
+    assert r"T( t_{1}, x_{0} ) = T_{1} (condition at t = t_{1} and x = x_{0}, which gives h, line 7)" in rows
     assert namespace["h"].to("W/m^2/K").magnitude == pytest.approx(25.3, abs=0.05)
     assert namespace["T"](t=namespace["t_1"], x=namespace["x_0"]).to("degC").magnitude == pytest.approx(142, abs=1e-6)
 

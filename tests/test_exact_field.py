@@ -217,39 +217,39 @@ def test_the_steps_of_the_plate_in_textbooks():
     above = r"\sinh{(\lambda_{n} \cdot W )}"
     size = r"\frac{2}{\pi \cdot n} \cdot ( 1 - (-1)^{n} )"
     assert _steps(output) == [
-        r"\theta( x, y ) &= T - T_{1} (measured from T_{1})",
-        r"\frac{ \partial^{ 2 } \theta }{ {\partial x}^{2} } + \frac{ \partial^{ 2 } \theta }{ {\partial y}^{2} } &= 0 "
+        r"\theta( x, y ) = T - T_{1} (measured from T_{1})",
+        r"\frac{ \partial^{ 2 } \theta }{ {\partial x}^{2} } + \frac{ \partial^{ 2 } \theta }{ {\partial y}^{2} } = 0 "
         "(substituting)",
         # the variables are separated
-        r"\theta( x, y ) &= X( x ) \cdot Y( y ) (separating the variables)",
-        r"- \frac{1}{X} \cdot \frac{ d^{ 2 } X }{ {d x}^{2} } &= \frac{1}{Y} \cdot \frac{ d^{ 2 } Y }{ {d y}^{2} } = "
+        r"\theta( x, y ) = X( x ) \cdot Y( y ) (separating the variables)",
+        r"- \frac{1}{X} \cdot \frac{ d^{ 2 } X }{ {d x}^{2} } = \frac{1}{Y} \cdot \frac{ d^{ 2 } Y }{ {d y}^{2} } = "
         r"\lambda^{2} (one side has only x and the other only y: both are constant)",
         # across x, what the two sides that are alike leave
-        r"X( x ) &= C_{1} \cdot \cos{(\lambda \cdot x )} + C_{2} \cdot \sin{(\lambda \cdot x )} (solution in x)",
-        r"T( x_{0}, y ) &= T_{1} (boundary condition at x = x_{0}: known temperature, line 3)",
-        r"\theta( 0, y ) &= 0 (for \theta)",
-        "C_{1} &= 0 (from the solution in x)",
-        r"T( L, y ) &= T_{1} (boundary condition at x = L: known temperature, line 4)",
-        r"\theta( L, y ) &= 0 (for \theta)",
-        r"\sin{(\lambda \cdot L )} &= 0 (from the solution in x)",
-        r"\lambda_{n} &= \frac{\pi \cdot n}{L} , n = 1, 2, \ldots (where it holds)",
+        r"X( x ) = C_{1} \cdot \cos{(\lambda \cdot x )} + C_{2} \cdot \sin{(\lambda \cdot x )} (solution in x)",
+        r"T( x_{0}, y ) = T_{1} (boundary condition at x = x_{0}: known temperature, line 3)",
+        r"\theta( 0, y ) = 0 (for \theta)",
+        "C_{1} = 0 (from the solution in x)",
+        r"T( L, y ) = T_{1} (boundary condition at x = L: known temperature, line 4)",
+        r"\theta( L, y ) = 0 (for \theta)",
+        r"\sin{(\lambda \cdot L )} = 0 (from the solution in x)",
+        r"\lambda_{n} = \frac{\pi \cdot n}{L} , n = 1, 2, \ldots (where it holds)",
         # along y, what the side opposite leaves
-        r"Y( y ) &= C_{3} \cdot \cosh{(\lambda \cdot y )} + C_{4} \cdot \sinh{(\lambda \cdot y )} (solution in y)",
-        r"T( x, y_{0} ) &= T_{1} (boundary condition at y = y_{0}: known temperature, line 5)",
-        r"\theta( x, 0 ) &= 0 (for \theta)",
-        "C_{3} &= 0 (from the solution in y)",
+        r"Y( y ) = C_{3} \cdot \cosh{(\lambda \cdot y )} + C_{4} \cdot \sinh{(\lambda \cdot y )} (solution in y)",
+        r"T( x, y_{0} ) = T_{1} (boundary condition at y = y_{0}: known temperature, line 5)",
+        r"\theta( x, 0 ) = 0 (for \theta)",
+        "C_{3} = 0 (from the solution in y)",
         # the sum, and its coefficients from the last side
-        rf"T( x, y ) &= T_{{1}} + \sum_{{ n = 1}}^{{\infty}} C_{{n}} \cdot {sin} \cdot {sinh} "
+        rf"T( x, y ) = T_{{1}} + \sum_{{ n = 1}}^{{\infty}} C_{{n}} \cdot {sin} \cdot {sinh} "
         "(the sum of all these solutions)",
-        r"T( x, W ) &= T_{2} (boundary condition at y = W: known temperature, line 6)",
-        rf"\sum_{{ n = 1}}^{{\infty}} C_{{n}} \cdot {above} \cdot {sin} &= T_{{2}} - T_{{1}} (from the sum at y = W)",
-        rf"C_{{n}} &= \frac{{(T_{{2}} - T_{{1}}) \cdot \int_{{ 0 }}^{{ L }} {sin} d x}}{{{above} \cdot \int_{{ 0 }}^{{ L }} "
+        r"T( x, W ) = T_{2} (boundary condition at y = W: known temperature, line 6)",
+        rf"\sum_{{ n = 1}}^{{\infty}} C_{{n}} \cdot {above} \cdot {sin} = T_{{2}} - T_{{1}} (from the sum at y = W)",
+        rf"C_{{n}} = \frac{{(T_{{2}} - T_{{1}}) \cdot \int_{{ 0 }}^{{ L }} {sin} d x}}{{{above} \cdot \int_{{ 0 }}^{{ L }} "
         rf"\sin^{{2}}{{(\lambda_{{n}} \cdot x )}} d x}} (multiplied by {sin} and integrated, every other term is 0)",
-        rf"&= ( T_{{2}} - T_{{1}} ) \cdot {size} \cdot \frac{{1}}{{{above}}}",
-        rf"T( x, y ) &= T_{{1}} + ( T_{{2}} - T_{{1}} ) \cdot \sum_{{ n = 1}}^{{\infty}} {size} \cdot {sin} \cdot "
+        rf"= ( T_{{2}} - T_{{1}} ) \cdot {size} \cdot \frac{{1}}{{{above}}}",
+        rf"T( x, y ) = T_{{1}} + ( T_{{2}} - T_{{1}} ) \cdot \sum_{{ n = 1}}^{{\infty}} {size} \cdot {sin} \cdot "
         rf"\frac{{{sinh}}}{{{above}}} (putting the coefficient in)",
         # with numbers
-        r"T( x, y ) &= 293.15 + 44.262 \sin{(31.416 x )} \sinh{(31.416 y )} + 0.61007 \sin{(94.248 x )} "
+        r"T( x, y ) = 293.15 + 44.262 \sin{(31.416 x )} \sinh{(31.416 y )} + 0.61007 \sin{(94.248 x )} "
         r"\sinh{(94.248 y )} + \cdots ( T\ in\ \mathrm{K},\ x\ in\ m,\ y\ in\ m )"]
 
 
@@ -264,71 +264,71 @@ T(r=r, z=H) == T_2
 @pytest.mark.parametrize("source, some", [
     pytest.param(HEAT + INSULATED + COOLED + BOTTOM.replace("T_1", "T_2") + INSULATED_BELOW.replace("y_0", "W"), (
         # the condition of 0 is at the top, so y is measured down from it
-        r"Y( y ) &= C_{3} \cdot \cosh{(\lambda \cdot (W - y) )} + C_{4} \cdot \sinh{(\lambda \cdot (W - y) )} "
+        r"Y( y ) = C_{3} \cdot \cosh{(\lambda \cdot (W - y) )} + C_{4} \cdot \sinh{(\lambda \cdot (W - y) )} "
         "(solution in y)",
-        "C_{4} &= 0 (from the solution in y)",
-        r"\lambda_{n} \cdot \tan{(\lambda_{n} \cdot L )} &= \frac{h}{k} , n = 1, 2, \ldots (its roots are \lambda_{n})",
-        r"&= ( T_{2} - T_{\infty} ) \cdot \frac{4 \cdot \sin{(\lambda_{n} \cdot L )}}{2 \cdot \lambda_{n} \cdot L + "
+        "C_{4} = 0 (from the solution in y)",
+        r"\lambda_{n} \cdot \tan{(\lambda_{n} \cdot L )} = \frac{h}{k} , n = 1, 2, \ldots (its roots are \lambda_{n})",
+        r"= ( T_{2} - T_{\infty} ) \cdot \frac{4 \cdot \sin{(\lambda_{n} \cdot L )}}{2 \cdot \lambda_{n} \cdot L + "
         r"\sin{(2 \cdot \lambda_{n} \cdot L )}} \cdot \frac{1}{\cosh{(\lambda_{n} \cdot W )}}"), id="cooled at a side"),
     pytest.param(HEAT.replace("== 0", "+ qdot/k == 0") + INSULATED + RIGHT + INSULATED_BELOW + COOLED_ABOVE, (
         # what's generated is in a part that has only x in it
-        r"T_{p}( x ) &= T_{1} + \frac{\dot{q}}{2 \cdot k} \cdot ( L^{2} - x^{2} ) "
+        r"T_{p}( x ) = T_{1} + \frac{\dot{q}}{2 \cdot k} \cdot ( L^{2} - x^{2} ) "
         "(meets the equation, and the conditions at both ends of x)",
-        r"\theta( x, y ) &= T - T_{p}( x ) (what's left)",
-        r"\frac{ \partial \theta }{ \partial y } |_{ y = W } + \frac{h}{k} \cdot \theta( x, W ) &= "
+        r"\theta( x, y ) = T - T_{p}( x ) (what's left)",
+        r"\frac{ \partial \theta }{ \partial y } |_{ y = W } + \frac{h}{k} \cdot \theta( x, W ) = "
         r"\frac{h \cdot (T_{\infty} - T_{p}( x ))}{k} (for \theta)",
-        r"&= \frac{h \cdot (T_{\infty} - T_{1} - \frac{\dot{q}}{\lambda_{n}^{2} \cdot k})}{k} \cdot "
+        r"= \frac{h \cdot (T_{\infty} - T_{1} - \frac{\dot{q}}{\lambda_{n}^{2} \cdot k})}{k} \cdot "
         r"\frac{4 \cdot (-1)^{n + 1}}{\pi \cdot (2 \cdot n - 1)} \cdot \frac{1}{\lambda_{n} \cdot \sinh{(\lambda_{n} "
         r"\cdot W )} + \frac{h \cdot \cosh{(\lambda_{n} \cdot W )}}{k}}"), id="heated inside, cooled above"),
     pytest.param(HEAT + LEFT + RIGHT + "kj.at(-k*kj.d(T)/kj.d(y), y=y_0) == q_s\n" + TOP.replace("T_2", "T_1"), (
-        r"-k \cdot \frac{ \partial T }{ \partial y } |_{ y = y_{0} } &= q_{s} (boundary condition at y = y_{0}: known "
+        r"-k \cdot \frac{ \partial T }{ \partial y } |_{ y = y_{0} } = q_{s} (boundary condition at y = y_{0}: known "
         "heat flux, line 5)",
-        r"&= \frac{q_{s}}{k} \cdot \frac{2}{\pi \cdot n} \cdot ( 1 - (-1)^{n} ) \cdot \frac{1}{\lambda_{n} \cdot "
+        r"= \frac{q_{s}}{k} \cdot \frac{2}{\pi \cdot n} \cdot ( 1 - (-1)^{n} ) \cdot \frac{1}{\lambda_{n} \cdot "
         r"\cosh{(\lambda_{n} \cdot W )}}"), id="a heat flux"),
     pytest.param(HEAT + LEFT + RIGHT + BOTTOM + TOP.replace("T_2", "T_1 + T_m*np.sin(np.pi*x/L)"), (
-        "n &= 1 (that term alone is the condition)",
-        r"T( x, y ) &= T_{1} + T_{m} \cdot \sin{(\frac{\pi \cdot x}{L} )} \cdot \frac{\sinh{(\frac{\pi \cdot y}{L} )}}"
+        "n = 1 (that term alone is the condition)",
+        r"T( x, y ) = T_{1} + T_{m} \cdot \sin{(\frac{\pi \cdot x}{L} )} \cdot \frac{\sinh{(\frac{\pi \cdot y}{L} )}}"
         r"{\sinh{(\frac{\pi \cdot W}{L} )}} (putting the coefficient in)",
         # which is the whole solution, with no more terms
-        r"T( x, y ) &= ( 293.15 + 21.727 \sin{(31.416 x )} \sinh{(31.416 y )} )\ \mathrm{K} ( x\ in\ m,\ y\ in\ m )"),
+        r"T( x, y ) = ( 293.15 + 21.727 \sin{(31.416 x )} \sinh{(31.416 y )} )\ \mathrm{K} ( x\ in\ m,\ y\ in\ m )"),
         id="a sine"),
     pytest.param(HEAT + LEFT + RIGHT + BOTTOM.replace("T_1", "T_2") + "T(x=x, y=np.inf) == T_1\n", (
-        r"Y( y ) &= C_{3} \cdot e^{\lambda \cdot y} + C_{4} \cdot e^{- \lambda \cdot y} (solution in y)",
-        r"C_{3} &= 0 (e^{\lambda \cdot y} grows without limit)",
-        r"T( x, y ) &= T_{1} + ( T_{2} - T_{1} ) \cdot \sum_{ n = 1}^{\infty} \frac{2}{\pi \cdot n} \cdot "
+        r"Y( y ) = C_{3} \cdot e^{\lambda \cdot y} + C_{4} \cdot e^{- \lambda \cdot y} (solution in y)",
+        r"C_{3} = 0 (e^{\lambda \cdot y} grows without limit)",
+        r"T( x, y ) = T_{1} + ( T_{2} - T_{1} ) \cdot \sum_{ n = 1}^{\infty} \frac{2}{\pi \cdot n} \cdot "
         r"( 1 - (-1)^{n} ) \cdot \sin{(\lambda_{n} \cdot x )} \cdot e^{- \lambda_{n} \cdot y} "
         "(putting the coefficient in)"), id="to infinity"),
     pytest.param(HEAT + LEFT.replace("T_1", "T_2") + RIGHT + BOTTOM + TOP.replace("T_2", "T_3"), (
         # each end of y has a sum of its own
-        r"T_{p}( x ) &= T_{2} + ( T_{1} - T_{2} ) \cdot \frac{x}{L} "
+        r"T_{p}( x ) = T_{2} + ( T_{1} - T_{2} ) \cdot \frac{x}{L} "
         "(meets the equation, and the conditions at both ends of x)",
-        r"Y( y ) &= C_{3} \cdot \sinh{(\lambda \cdot (W - y) )} + C_{4} \cdot \sinh{(\lambda \cdot y )} "
+        r"Y( y ) = C_{3} \cdot \sinh{(\lambda \cdot (W - y) )} + C_{4} \cdot \sinh{(\lambda \cdot y )} "
         "(solution in y, written so that each part is 0 in the condition at one end)",
-        r"&= ( T_{1} - T_{2} ) \cdot \frac{2}{\pi \cdot n} \cdot \frac{1}{\sinh{(\lambda_{n} \cdot W )}}",
-        r"&= \frac{2}{\pi \cdot n} \cdot ( T_{3} - T_{2} - (-1)^{n} \cdot ( T_{3} - T_{1} ) ) \cdot "
+        r"= ( T_{1} - T_{2} ) \cdot \frac{2}{\pi \cdot n} \cdot \frac{1}{\sinh{(\lambda_{n} \cdot W )}}",
+        r"= \frac{2}{\pi \cdot n} \cdot ( T_{3} - T_{2} - (-1)^{n} \cdot ( T_{3} - T_{1} ) ) \cdot "
         r"\frac{1}{\sinh{(\lambda_{n} \cdot W )}}",
         # a term that's 0 but for rounding isn't there
-        r"T( x, y ) &= 373.15 - 800.0 x - 22.131 \sin{(31.416 x )} \sinh{(31.416 (0.05 - y) )} + \sin{(62.832 x )} "
+        r"T( x, y ) = 373.15 - 800.0 x - 22.131 \sin{(31.416 x )} \sinh{(31.416 (0.05 - y) )} + \sin{(62.832 x )} "
         r"(- 2.205 \sinh{(62.832 y )} - 2.205 \sinh{(62.832 (0.05 - y) )}) + \cdots "
         r"( T\ in\ \mathrm{K},\ x\ in\ m,\ y\ in\ m )"), id="four temperatures"),
     pytest.param(ROD, (
         r"\frac{1}{r} \cdot \frac{ \partial }{ \partial r } ( r \cdot \frac{ \partial \theta }{ \partial r } ) + "
-        r"\frac{ \partial^{ 2 } \theta }{ {\partial z}^{2} } &= 0 (substituting)",
-        r"C_{2} &= 0 (Y_{0}(\lambda \cdot r) is infinite at r = 0)",
-        r"J_{0}(\lambda_{n} \cdot R) &= 0 , n = 1, 2, \ldots (its roots are \lambda_{n})",
-        r"Z( z ) &= C_{3} \cdot \cosh{(\lambda \cdot z )} + C_{4} \cdot \sinh{(\lambda \cdot z )} (solution in z)",
-        r"&= ( T_{2} - T_{1} ) \cdot \frac{2}{\lambda_{n} \cdot R \cdot J_{1}(\lambda_{n} \cdot R)} \cdot "
+        r"\frac{ \partial^{ 2 } \theta }{ {\partial z}^{2} } = 0 (substituting)",
+        r"C_{2} = 0 (Y_{0}(\lambda \cdot r) is infinite at r = 0)",
+        r"J_{0}(\lambda_{n} \cdot R) = 0 , n = 1, 2, \ldots (its roots are \lambda_{n})",
+        r"Z( z ) = C_{3} \cdot \cosh{(\lambda \cdot z )} + C_{4} \cdot \sinh{(\lambda \cdot z )} (solution in z)",
+        r"= ( T_{2} - T_{1} ) \cdot \frac{2}{\lambda_{n} \cdot R \cdot J_{1}(\lambda_{n} \cdot R)} \cdot "
         r"\frac{1}{\sinh{(\lambda_{n} \cdot H )}}",
-        r"T( r, z ) &= 293.15 + 0.017028 \sinh{(48.097 z )} J_{0}(0.48097 r) - 4.3856 \cdot 10^{-8} "
+        r"T( r, z ) = 293.15 + 0.017028 \sinh{(48.097 z )} J_{0}(0.48097 r) - 4.3856 \cdot 10^{-8} "
         r"\sinh{(110.4 z )} J_{0}(1.104 r) + \cdots ( T\ in\ \mathrm{K},\ r\ in\ cm,\ z\ in\ m )"), id="a rod"),
     pytest.param("k_x*kj.d(T(x, y), 2)/kj.d(x)**2 + k_y*kj.d(T, 2)/kj.d(y)**2 == 0\n" + LEFT + RIGHT + BOTTOM + TOP, (
         r"\frac{k_{x}}{k_{y}} \cdot \frac{ \partial^{ 2 } \theta }{ {\partial x}^{2} } + "
-        r"\frac{ \partial^{ 2 } \theta }{ {\partial y}^{2} } &= 0 (substituting)",
-        r"Y( y ) &= C_{3} \cdot \cosh{(\lambda \cdot y \cdot \sqrt{\frac{k_{x}}{k_{y}}} )} + C_{4} \cdot "
+        r"\frac{ \partial^{ 2 } \theta }{ {\partial y}^{2} } = 0 (substituting)",
+        r"Y( y ) = C_{3} \cdot \cosh{(\lambda \cdot y \cdot \sqrt{\frac{k_{x}}{k_{y}}} )} + C_{4} \cdot "
         r"\sinh{(\lambda \cdot y \cdot \sqrt{\frac{k_{x}}{k_{y}}} )} (solution in y)"), id="two conductivities"),
 ])
 def test_the_steps_that_differ(source, some):
-    rows = [row.removeprefix("& ").replace(" = ", " &= ", 1) if row.startswith("& ") else row
+    rows = [row.removeprefix("& ").replace(" = ", " = ", 1) if row.startswith("& ") else row
             for row in _steps(_solve(source, _namespace()))]
     for row in some:
         assert row in rows, "\n".join(rows)
@@ -341,20 +341,20 @@ def test_the_steps_with_convection_on_every_side():
                     + "kj.at(k*kj.d(T)/kj.d(y), y=y_0) == h*(T(x, y=y_0) - T_inf)\n" + COOLED_ABOVE, _namespace())
     assert "**Solved** lines 2, 3, 4, 5 and 6 for $T$, symbolically (steps wider than a page are left out):" in output
     rows = _steps(output)
-    assert (r"T( x, y ) &= T_{p}( x ) + \sum_{ n = 1}^{\infty} C_{n} \cdot X_{n}( x ) \cdot ( \cosh{(\lambda_{n} \cdot "
+    assert (r"T( x, y ) = T_{p}( x ) + \sum_{ n = 1}^{\infty} C_{n} \cdot X_{n}( x ) \cdot ( \cosh{(\lambda_{n} \cdot "
             r"(W - y) )} + \frac{h \cdot \sinh{(\lambda_{n} \cdot (W - y) )}}{\lambda_{n} \cdot k} ) + "
             r"\sum_{ n = 1}^{\infty} D_{n} \cdot X_{n}( x ) \cdot ( \cosh{(\lambda_{n} \cdot y )} + "
             r"\frac{h \cdot \sinh{(\lambda_{n} \cdot y )}}{\lambda_{n} \cdot k} ) (the sum of all these solutions)") in rows
-    assert rows[-1] == "T( x, y ) &= a function of x and y , from the exact solution"
+    assert rows[-1] == "T( x, y ) = a function of x and y , from the exact solution"
 
 
 def test_the_steps_of_what_changes_in_one_direction_only():
     # insulated on two sides facing each other: across the other two, there's nothing left for a sum
     source = HEAT.replace("== 0", "+ qdot/k == 0") + LEFT + RIGHT + INSULATED_BELOW + INSULATED_BELOW.replace("y_0", "W")
     rows = _steps(_solve(source, _namespace()))
-    assert rows[0] == (r"T_{p}( x ) &= T_{1} + \frac{\dot{q}}{2 \cdot k} \cdot x \cdot ( L - x ) (meets the equation, and "
+    assert rows[0] == (r"T_{p}( x ) = T_{1} + \frac{\dot{q}}{2 \cdot k} \cdot x \cdot ( L - x ) (meets the equation, and "
                        "the conditions at both ends of x)")
-    assert rows[1] == "T( x, y ) &= T_{p}( x ) (meets the other two conditions too)" and len(rows) == 3
+    assert rows[1] == "T( x, y ) = T_{p}( x ) (meets the other two conditions too)" and len(rows) == 3
 
 
 def test_steps_that_are_not_shown(monkeypatch):
@@ -375,9 +375,9 @@ def test_the_steps_use_no_name_twice():
     # the sides are at X and Y, and what's over T_1 on top is theta
     rows = _steps(_solve((HEAT + LEFT + RIGHT + BOTTOM + TOP).replace("L", "X").replace("W", "Y").replace(
         "T_2", "T_1 + theta"), _namespace(X=Quantity(10, "cm"), Y=Quantity(5, "cm"), theta=Quantity(80, "K"))))
-    assert r"\phi( x, y ) &= F( x ) \cdot G( y ) (separating the variables)" in rows
+    assert r"\phi( x, y ) = F( x ) \cdot G( y ) (separating the variables)" in rows
     assert not any(row.startswith((r"\theta(", "X(", "Y(")) for row in rows)
-    assert any(row.startswith("T( x, y ) &= 293.15 + 44.262 ") for row in rows)
+    assert any(row.startswith("T( x, y ) = 293.15 + 44.262 ") for row in rows)
 
 
 def test_the_uncertainty_of_an_exact_field():

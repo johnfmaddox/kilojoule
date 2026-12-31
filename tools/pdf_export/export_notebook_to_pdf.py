@@ -634,6 +634,11 @@ def extract_cell_attachments(nb, stem):
 # than a character- or term-count proxy for line width.
 # ---------------------------------------------------------------------------
 _ALIGN_ENV_RE = re.compile(r"\\begin\{align\*?\}(.*?)\\end\{align\*?\}", re.DOTALL)
+_LONG_ROWS_RE = re.compile(r"\\begin\{(?:align|gather)\*?\}")
+#: Equations centered one by one, as a solution's steps are, and what lines up
+#: the ones that go on from one another
+_GATHER_ENV_RE = re.compile(r"\\begin\{(gather\*?)\}(.*?)\\end\{\1\}", re.DOTALL)
+_ALIGNED_ENV_RE = re.compile(r"\\begin\{aligned\}(.*)\\end\{aligned\}", re.DOTALL)
 
 # Code-cell outputs that can hold an `align` block: `%%kilojoule` displays
 # Markdown, `Summary`/`Quantities` display LaTeX.
@@ -1178,9 +1183,10 @@ def _row_lhs(row):
     return lhs.strip() if sep else ""
 
 
-def _math_texts(nb):
-    """The text of `nb` that can have math in it: every markdown cell's
-    source and every code cell's `text/markdown` or `text/latex` output"""
+def _iter_equation_texts(nb):
+    """Yield every text in `nb` that can have equations in it: every
+    markdown cell's source and every code cell's `text/markdown` or
+    `text/latex` output."""
     for cell in nb.get("cells", []):
         if cell.get("cell_type") == "markdown":
             texts = [cell.get("source", "")]
@@ -1199,12 +1205,59 @@ def _math_texts(nb):
 
 def _iter_align_blocks(nb):
     """Yield the `\\\\`-split rows of every `align` block in `nb` (before
-    `split_progression_row`)."""
-    for text in _math_texts(nb):
+    `split_progression_row`), and those that a line of a `gather`
+    block has when it's too wide (see `_gather_line_rows`)."""
+    for text in _iter_equation_texts(nb):
         for m in _ALIGN_ENV_RE.finditer(text):
             raw_rows, _ = _split_notags(_split_rows(m.group(1))[0])
             if raw_rows:
                 yield raw_rows
+        for line in _gather_lines(text):
+            yield _gather_line_rows(line)[0]
+
+
+def _gather_line_spans(body):
+    """Where each line of a `gather` block's `body` is, as `(start,
+    end)`: a `\\\\` in an environment inside it doesn't end one"""
+    spans, start, depth = [], 0, 0
+    for m in re.finditer(r"\\(begin|end)\{|\\\\\*?(?:\[[^\[\]]*\])?", body):
+        if m.group(1):
+            depth += 1 if m.group(1) == "begin" else -1
+        elif depth == 0:
+            spans.append((start, m.start()))
+            start = m.end()
+    return spans + [(start, len(body))]
+
+
+def _gather_line(text):
+    """A line of a `gather` block without the space around it and its
+    `\\notag`, or `None` if it can't be broken: it has a tag or a label,
+    or an environment that isn't one `aligned` around all of it"""
+    line = _NOTAG_RE.sub("", text).strip()
+    inside = _ALIGNED_ENV_RE.fullmatch(line)
+    if not line or re.search(r"\\(?:tag|label)\b", line) or "\\begin{" in (inside.group(1) if inside else line):
+        return None
+    return line
+
+
+def _gather_lines(text):
+    """Every line of the `gather` blocks in `text` that can be broken"""
+    for m in _GATHER_ENV_RE.finditer(text):
+        for start, end in _gather_line_spans(m.group(2)):
+            line = _gather_line(m.group(2)[start:end])
+            if line is not None:
+                yield line
+
+
+def _gather_line_rows(line):
+    """A line of a `gather` block as the rows of an `align`, and what
+    ends each: those of its `aligned`, or itself with an `&` before its
+    first `=`"""
+    inside = _ALIGNED_ENV_RE.fullmatch(line)
+    if inside:
+        return _split_rows(inside.group(1))
+    positions = _top_level_equals_positions(line[:_note_start(line)])
+    return [f"{line[:positions[0]]}&{line[positions[0]:]}" if positions else line], ["\\\\"]
 
 
 # math in a line of text, $...$, with brackets that LaTeX sizes
@@ -1278,11 +1331,12 @@ def collect_width_measurement_requests(nb):
     individually-measured pieces -- plus, for a term with no +/- of its
     own (so it can't be split any other way), every contiguous
     concatenation of its own top-level `\\cdot` sub-pieces, the fallback
-    split point for a single, very wide product chain.
+    split point for a single, very wide product chain. A line of a `gather`
+    block is measured whole too: it's only broken if it's too wide.
 
     Returns a list of distinct snippets, in first-seen order.
     """
-    seen = {}
+    seen = dict.fromkeys(line for text in _iter_equation_texts(nb) for line in _gather_lines(text))
     for raw_rows in _iter_align_blocks(nb):
         if _is_multicolumn_block(raw_rows):
             # every layout wrap_multicolumn_block might pick
@@ -1295,7 +1349,7 @@ def collect_width_measurement_requests(nb):
             for row in split_progression_row(raw_row):
                 for snippet in _width_requests(_row_terms(row.strip())):
                     seen.setdefault(snippet.strip(), None)
-    for text in _math_texts(nb):
+    for text in _iter_equation_texts(nb):
         for m in _INLINE_BRACKETS_RE.finditer(text):
             if len(m.group(1)) >= _SHORT_GROUP:
                 seen.setdefault(_TEXT_STYLE + m.group(1).strip(), None)
@@ -1644,6 +1698,44 @@ def wrap_row_using_widths(row, widths, row_width, later_width=None):
     return [lines[0]] + [("&" if _note_start(line) == 0 else "&\\quad{}") + line for line in lines[1:]]
 
 
+def _wrapped_rows(raw_rows, ends, numbered, env, widths, row_width):
+    """The rows of one block, a step of a progression on each and none too
+    wide for the page, what ends each, and how many were split
+
+    :param numbered: whether each of `raw_rows` has a number
+    :param env: the block's environment, `align` or `align*`
+    """
+    # The widest left side in the block sets the width of its left
+    # column, which every row has: a row loses what its own left side
+    # doesn't fill of it, and a line with none (another step, or one a
+    # row goes on over) loses all of it.
+    lefts = [_row_lhs(raw_row) for raw_row in raw_rows]
+    column = max((widths.get(left, 0.0) for left in lefts if left), default=0.0)
+    n_split = 0
+
+    def room(own):
+        if row_width is None or own == column:
+            return row_width
+        return row_width - (column - own) - _INTERCOLUMN_GAP_PT
+
+    out_rows, out_ends = [], []
+    for raw_row, left, row_end, has_number in zip(raw_rows, lefts, ends, numbered):
+        pieces = []
+        split_rows = split_progression_row(raw_row)
+        if len(split_rows) > 1:
+            n_split += 1
+        for index, sr in enumerate(split_rows):
+            own = widths.get(left, 0.0) if left and index == 0 else 0.0
+            wrapped_rows = wrap_row_using_widths(sr, widths, room(own), room(0.0))
+            if wrapped_rows != [sr]:
+                n_split += 1
+            pieces.extend(wrapped_rows)
+        out_rows += _one_number(pieces, has_number, env)
+        # the space asked for after a row goes after its last line
+        out_ends += ["\\\\"] * (len(out_rows) - len(out_ends) - 1) + [row_end]
+    return out_rows, out_ends, n_split
+
+
 def convert_long_rows_to_multiline(text, widths, row_width):
     """Rewrite every `\\begin{align}...\\end{align}` block in `text`: split
     any row with a multi-step symbolic-=-substituted-=-numeric progression
@@ -1652,7 +1744,8 @@ def convert_long_rows_to_multiline(text, widths, row_width):
     measured width (see `wrap_row_using_widths`) -- so what was one very
     wide line becomes several narrower ones either way, whether it was wide
     from chaining several `=` steps or from one expression with many
-    added/subtracted terms.
+    added/subtracted terms. A line of a `gather` block is only rewritten if
+    it's too wide, as the rows of an `aligned`.
 
     Safe to call on any text containing raw embedded LaTeX (a markdown
     cell's source, or a `text/markdown` cell output) -- pandoc passes a
@@ -1687,36 +1780,30 @@ def convert_long_rows_to_multiline(text, widths, row_width):
                 out_rows += _one_number(pieces, has_number, env)
                 out_ends += ["\\\\"] * (len(pieces) - 1) + [row_end]
             return f"\\begin{{{env}}}\n{_joined_rows(out_rows, out_ends)}\n\\end{{{env}}}"
-        # The widest left side in the block sets the width of its left
-        # column, which every row has: a row loses what its own left side
-        # doesn't fill of it, and a line with none (another step, or one a
-        # row goes on over) loses all of it.
-        lefts = [_row_lhs(raw_row) for raw_row in raw_rows]
-        column = max((widths.get(left, 0.0) for left in lefts if left), default=0.0)
-
-        def room(own):
-            if row_width is None or own == column:
-                return row_width
-            return row_width - (column - own) - _INTERCOLUMN_GAP_PT
-
-        out_rows, out_ends = [], []
-        for raw_row, left, row_end, has_number in zip(raw_rows, lefts, ends, numbered):
-            pieces = []
-            split_rows = split_progression_row(raw_row)
-            if len(split_rows) > 1:
-                n_split += 1
-            for index, sr in enumerate(split_rows):
-                own = widths.get(left, 0.0) if left and index == 0 else 0.0
-                wrapped_rows = wrap_row_using_widths(sr, widths, room(own), room(0.0))
-                if wrapped_rows != [sr]:
-                    n_split += 1
-                pieces.extend(wrapped_rows)
-            out_rows += _one_number(pieces, has_number, env)
-            # the space asked for after a row goes after its last line
-            out_ends += ["\\\\"] * (len(out_rows) - len(out_ends) - 1) + [row_end]
+        out_rows, out_ends, n = _wrapped_rows(raw_rows, ends, numbered, env, widths, row_width)
+        n_split += n
         return f"\\begin{{{env}}}\n{_joined_rows(out_rows, out_ends)}\n\\end{{{env}}}"
 
-    new_text = _ALIGN_ENV_RE.sub(_replace, text)
+    def _replace_lines(m):
+        nonlocal n_split
+        env, body = m.groups()
+        written, done = "", 0
+        for start, end in _gather_line_spans(body):
+            line = _gather_line(body[start:end])
+            width = widths.get(line)
+            if width is None or row_width is None or width <= row_width - _WIDTH_SAFETY_MARGIN_PT:
+                continue
+            rows, ends = _gather_line_rows(line)
+            out_rows, out_ends, n = _wrapped_rows(rows, ends, [False]*len(rows), "align*", widths, row_width)
+            if n:
+                n_split += n
+                at = body.index(line, start)
+                written += (body[done:at] + "\\begin{aligned}\n" + _joined_rows(out_rows, out_ends)
+                            + "\n  \\end{aligned}")
+                done = at + len(line)
+        return f"\\begin{{{env}}}{written}{body[done:]}\\end{{{env}}}"
+
+    new_text = _GATHER_ENV_RE.sub(_replace_lines, _ALIGN_ENV_RE.sub(_replace, text))
     return new_text, n_split
 
 
@@ -1733,7 +1820,7 @@ def convert_notebook_long_rows(nb, widths, row_width):
             source = cell.get("source", "")
             was_list = isinstance(source, list)
             text = "".join(source) if was_list else source
-            if "\\begin{align" not in text and "\\left" not in text:
+            if not _LONG_ROWS_RE.search(text) and "\\left" not in text:
                 continue
             new_text, n = convert_long_rows_to_multiline(text, widths, row_width)
             new_text, opened = _open_inline_brackets(new_text, widths, row_width)
@@ -1750,7 +1837,7 @@ def convert_notebook_long_rows(nb, widths, row_width):
                     src = data[key]
                     was_list = isinstance(src, list)
                     joined = "".join(src) if was_list else src
-                    if "\\begin{align" not in joined and "\\left" not in joined:
+                    if not _LONG_ROWS_RE.search(joined) and "\\left" not in joined:
                         continue
                     new_text, n = convert_long_rows_to_multiline(joined, widths, row_width)
                     new_text, opened = _open_inline_brackets(new_text, widths, row_width)
@@ -1759,6 +1846,44 @@ def convert_notebook_long_rows(nb, widths, row_width):
                         n_split += n
                         data[key] = new_text.splitlines(keepends=True) if was_list else new_text
     return n_split
+
+
+def number_by_last_row(nb):
+    """Put the number of a solution's last step beside the last of its rows,
+    where an `align` has it (mutates `nb` in place). The step is an
+    `aligned` in a `gather`, and LaTeX would put the number at its
+    middle, on top of a row as wide as the page. Only LaTeX knows the
+    `[b]` that does it, so what the notebook shows can't have it.
+
+    Returns the number of steps changed.
+    """
+    n_changed = 0
+
+    def last_row(m):
+        nonlocal n_changed
+        env, body = m.groups()
+        if env.endswith("*"):
+            return m.group(0)
+        pieces, done = [], 0
+        for start, end in _gather_line_spans(body):
+            line = body[start:end]
+            if line.lstrip().startswith("\\begin{aligned}") and not _NOTAG_RE.search(line):
+                at = start + line.index("{aligned}") + len("{aligned}")
+                pieces.append(body[done:at] + "[b]")
+                done = at
+                n_changed += 1
+        return f"\\begin{{{env}}}{''.join(pieces)}{body[done:]}\\end{{{env}}}"
+
+    for cell in nb.get("cells", []):
+        for output in cell.get("outputs") or []:
+            data = output.get("data") or {}
+            for key in _ALIGN_OUTPUT_MIMETYPES:
+                if key in data:
+                    text = "".join(data[key])
+                    new = _GATHER_ENV_RE.sub(last_row, text)
+                    if new != text:
+                        data[key] = new.splitlines(keepends=True) if isinstance(data[key], list) else new
+    return n_changed
 
 
 # ---------------------------------------------------------------------------
@@ -2302,6 +2427,7 @@ def fix_notebook_tables(in_path, out_path, split_long_rows=False, engine=None, m
         n_rows_split = convert_notebook_long_rows(nb, widths, row_width)
     else:
         n_rows_split = 0
+    number_by_last_row(nb)  # after the rows are broken: the measurements don't have the [b]
     n_lists_fixed = ensure_blank_lines_before_lists(nb)
 
     with open(out_path, "w", encoding="utf-8") as f:
@@ -2404,10 +2530,21 @@ def shorten_long_matrices(tex_path, keep=4):
     return count
 
 
+def _printed_rows(block):
+    """How many rows an `align` or `gather` block is printed on: those of
+    an `aligned` in a `gather`, each of which is one step, count one by one"""
+    gather = _GATHER_ENV_RE.fullmatch(block)
+    if not gather:
+        return len(_split_rows(_ALIGN_ENV_RE.fullmatch(block).group(1))[0])
+    lines = [_NOTAG_RE.sub("", gather.group(2)[start:end]).strip() for start, end in _gather_line_spans(gather.group(2))]
+    steps = [_ALIGNED_ENV_RE.fullmatch(line) for line in lines]
+    return sum(len(_split_rows(step.group(1))[0]) if step else bool(line) for line, step in zip(lines, steps))
+
+
 def allow_page_breaks(tex_path, rows=15):
-    """Let an ``align`` block of more than `rows` rows, such as a long
-    derivation, go on over a page in a generated `.tex` file: amsmath keeps a
-    block on one page, and one that's longer loses what's past the bottom. A
+    """Let an ``align`` or ``gather`` block of more than `rows` rows, such as
+    a long derivation, go on over a page in a generated `.tex` file: amsmath
+    keeps a block on one page, and one that's longer loses what's past the bottom. A
     short calculation still stays together, on the next page if it has to.
     Returns the number of blocks that can break."""
     content = tex_path.read_text(encoding="utf-8")
@@ -2415,12 +2552,12 @@ def allow_page_breaks(tex_path, rows=15):
 
     def allow(m):
         nonlocal count
-        if len(_split_rows(m.group(1))[0]) <= rows:
+        if _printed_rows(m.group(0)) <= rows:
             return m.group(0)
         count += 1
         return "{\\allowdisplaybreaks[1]%\n" + m.group(0) + "}"
 
-    content = _ALIGN_ENV_RE.sub(allow, content)
+    content = _GATHER_ENV_RE.sub(allow, _ALIGN_ENV_RE.sub(allow, content))
     if count:
         tex_path.write_text(content, encoding="utf-8")
     return count

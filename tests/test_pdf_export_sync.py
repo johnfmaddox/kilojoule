@@ -85,7 +85,6 @@ _SHARED_NAMES = [
     "_bracket_terms",
     "_is_list",
     "_run_width",
-    "_math_texts",
     "_open_inline_brackets",
     "_width_requests",
     "_on_lines",
@@ -104,6 +103,15 @@ _SHARED_NAMES = [
     "fix_double_subscripts",
     "restore_equation_labels",
     "_split_rows",
+    "_iter_equation_texts",
+    "_iter_align_blocks",
+    "_gather_line_spans",
+    "_gather_line",
+    "_gather_lines",
+    "_gather_line_rows",
+    "_wrapped_rows",
+    "_printed_rows",
+    "number_by_last_row",
     "_split_notags",
     "_one_number",
     "_joined_rows",
@@ -233,6 +241,26 @@ def test_rows_with_notes_match(standalone):
         assert module_impl.convert_long_rows_to_multiline(
             text, widths, row_width
         ) == standalone.convert_long_rows_to_multiline(text, widths, row_width)
+
+
+def test_a_solutions_steps_match(standalone):
+    text = (r"\begin{gather} x + y = a + b \qquad \text{(at }y = 0\text{)} \notag \\ \begin{aligned} z &= c \cdot d \\"
+            r" &= e + f \end{aligned} \end{gather}")
+
+    def notebook():
+        return {"cells": [{"cell_type": "code", "outputs": [{"output_type": "display_data",
+                                                            "data": {"text/markdown": text}}]}]}
+
+    requests = module_impl.collect_width_measurement_requests(notebook())
+    assert requests == standalone.collect_width_measurement_requests(notebook())
+    widths = {request: 5.0*len(request) for request in requests}
+    for row_width in (900.0, 200.0, 100.0):
+        assert module_impl.convert_long_rows_to_multiline(
+            text, widths, row_width
+        ) == standalone.convert_long_rows_to_multiline(text, widths, row_width)
+    one, other = notebook(), notebook()
+    assert module_impl.number_by_last_row(one) == standalone.number_by_last_row(other) == 1
+    assert one == other
 
 
 def test_wide_fractions_match(standalone):

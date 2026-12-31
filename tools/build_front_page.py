@@ -170,9 +170,9 @@ def fragment(pieces):
     parts = []
     for kind, text in pieces:
         if kind == "markdown":
-            # the docs' MathJax numbers every align environment, which a notebook doesn't
+            # the docs' MathJax numbers every align and gather environment, which a notebook doesn't
             text = re.sub(r"[ \t]*\\notag(?![A-Za-z])", "", text)
-            parts.append(re.sub(r"\\(begin|end)\{align\}", r"\\\1{align*}", text))
+            parts.append(re.sub(r"\\(begin|end)\{(align|gather)\}", r"\\\1{\2*}", text))
         elif kind == "html":
             parts.append(f'<div class="kj-html tex2jax_process">\n{text}\n</div>')
         else:

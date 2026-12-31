@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 import sympy
 
+import _reports
 import kilojoule as kj
 from kilojoule import _complex, params
 from kilojoule._params import ParameterError
@@ -46,9 +47,7 @@ def _run(source, solve=True, **more):
 
 def _rows(output):
     """The rows of the last report in `output`"""
-    report = output[output.rindex("**Solved**"):]
-    block = report[report.index("\\begin{align}") + len("\\begin{align}"):report.index("\\end{align}")]
-    return [row.replace("\\notag", "").strip() for row in block.split("\\\\\n")]
+    return _reports.rows(output)
 
 
 # -------------------------------------------------------------- potential flow

@@ -29,8 +29,8 @@ These numbers count the labels only. In VS Code, kiloJoule's extension
 (``vscode/media/equations.js``) reads the same comments and numbers a
 labeled equation by its place in the notebook, among the others.
 
-VS Code and LaTeX number every line of an ``align`` block that has no
-``\\notag``. :func:`numbered` puts one on the lines the
+VS Code and LaTeX number every line of an ``align`` or ``gather`` block that
+has no ``\\notag``. :func:`numbered` puts one on the lines the
 ``display.equation_numbers`` setting leaves without a number: by default
 all but the last, so a calculation has one number, however many lines it's
 shown on.
@@ -81,14 +81,14 @@ def reset() -> None:
     _REGISTRIES.clear()
 
 
-# where an align block's rows end, and what can hold a \\ of its own: a comment, an environment or a group
-_BLOCK_RE = re.compile(r"\\begin\{align\}(.*?)\\end\{align\}", re.S)
+# where a block's rows end, and what can hold a \\ of its own: a comment, an environment or a group
+_BLOCK_RE = re.compile(r"\\begin\{(align|gather)\}(.*?)\\end\{\1\}", re.S)
 _ROW_RE = re.compile(r"%[^\n]*|\\(?P<edge>begin|end)\{[^{}]*\}|(?P<row>\\\\)\*?(?:\[[^\[\]]*\])?|\\.|[{}]", re.S)
 _UNNUMBERED_RE = re.compile(r"\\(?:notag|nonumber)(?![A-Za-z])")
 
 
 def _row_spans(body: str) -> list[tuple[int, int, int]]:
-    """The rows of an ``align`` block's `body`, ``(start, end, start of the next)``"""
+    """The rows of an ``align`` or ``gather`` block's `body`, ``(start, end, start of the next)``"""
     spans, start, depth = [], 0, 0
     for match in _ROW_RE.finditer(body):
         if match["row"]:
@@ -114,7 +114,7 @@ def numbered(markdown: str) -> str:
         return markdown
 
     def block(match):
-        body = match[1]
+        environment, body = match.groups()
         spans = _row_spans(body)
         if len(spans) > 1 and not body[spans[-1][0]:].strip():
             spans.pop()  # nothing after the last \\: it isn't a line, but LaTeX would number it
@@ -132,7 +132,7 @@ def numbered(markdown: str) -> str:
             space = "" if body[place - 1:place].isspace() else " "
             text += [body[at:place], comment, space, "\\notag", "" if last else " "]
             at = place
-        return "\\begin{align}" + "".join(text) + body[at:] + "\\end{align}"
+        return f"\\begin{{{environment}}}" + "".join(text) + body[at:] + f"\\end{{{environment}}}"
 
     return _BLOCK_RE.sub(block, markdown)
 

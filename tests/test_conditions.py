@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 import sympy
 
+import _reports
 import kilojoule as kj
 from kilojoule import params
 from kilojoule._showcalc import conditions, steps, unknowns
@@ -45,10 +46,8 @@ def _words(source, **changed):
     namespace = {"kj": kj, "Quantity": Quantity, "Unknown": kj.Unknown,
                  **{name: Quantity(*value) for name, value in VALUES.items()}, **changed}
     output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
-    report = output[output.index("**Solved**"):]
-    block = report[report.index("\\begin{align}") + len("\\begin{align}"):report.index("\\end{align}")]
     found = []
-    rows = [row.strip().partition(r" \qquad ") for row in block.split("\\\\\n")]
+    rows = [row.partition(r" \qquad ") for row in _reports.rows(output, notes_beside=True)]
     for i, (math, _, note) in enumerate(rows):
         if i + 1 < len(rows) and rows[i + 1][2] == r"\text{(from the general solution)}":
             text = "$" + re.sub(r"\\text\{((?:[^{}])*)\}", r"$\1$", note) + "$"
@@ -81,7 +80,7 @@ kj.d(u, 2)/kj.d(y)**2 == 0
 
 def test_a_condition_is_shown_as_its_written_then_with_the_general_solution():
     (math, words), = _words(COOLING + "T(t_0) == T_0\n")
-    assert math == r"T\left( t_{0} \right) &= T_{0}"
+    assert math == r"T\left( t_{0} \right) = T_{0}"
     assert words == "(initial condition: known temperature, line 5)"
 
 
@@ -203,7 +202,8 @@ f(0) == 0
 def test_an_equation_given_as_text_has_no_line_to_name():
     condition = SimpleNamespace(line=None, label=None)
     row = steps.Row(sympy.Integer(1), sympy.Integer(2), relation=condition, words=("initial condition",))
-    assert steps.latex_rows(steps.Derivation([row], {}), str) == [r"  1 &= 2 \qquad \text{(initial condition)}"]
+    line, = steps.written_lines(steps.Derivation([row], {}), str)
+    assert (line.left, line.right, line.note) == ("1", "2", r"\text{(initial condition)}")
 
 
 def test_a_labeled_condition_is_named_by_its_number():
