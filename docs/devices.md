@@ -25,7 +25,7 @@ The results are read from the device. In a [`%%kilojoule` cell](calculations.md)
 T_out = compressor.T_out.to('degC')
 h_out = compressor.h_out
 w_in = compressor.w_in
-Wdot_in = compressor.power
+Wdot_in = compressor.power_in
 ```
 
 <!-- kj:output -->
@@ -51,7 +51,7 @@ Wdot_in = compressor.power
 >
 > $$
 > \begin{aligned}
->   \dot{W}_{\mathrm{in}} &=  \underset{ compressor }{ power }  = \left(2{\color{gray}{.10}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.24}}}\right)\ \mathrm{kW} 
+>   \dot{W}_{\mathrm{in}} &=  \underset{ compressor }{ \verb!power_in! }  = \left(2{\color{gray}{.10}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.24}}}\right)\ \mathrm{kW} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -73,7 +73,7 @@ The fluid is a property object, `kj.realfluid.Properties('R134a')` or `kj.idealg
 | `p=`, `x=0` | saturated liquid, as it leaves a condenser |
 | `p=`, `h=` | a state another device or an exchanger found |
 
-`s`, `v`, `rho` and `u` work too. A plain number is in SI units (Pa, K, J/kg). The device then has `p_in`, `T_in`, `h_in` and `s_in`.
+`s`, `v`, `rho` and `u` work too. Each input that has units is given as a quantity, as `Quantity(200, 'kPa')`; a plain number there is an error, here and in `solve`. The device then has `p_in`, `T_in`, `h_in` and `s_in`.
 
 ## A compressor
 
@@ -97,7 +97,8 @@ An adiabatic compressor takes the least work when the compression is isentropic:
 | `p_out`, `T_out`, `h_out`, `s_out` | the outlet state |
 | `h_out_s`, `T_out_s` | where an isentropic compression would end |
 | `w_in`, `w_in_s` | the work it takes for a unit mass, and the isentropic work |
-| `power` | the power it takes, with `m_dot=` |
+| `power_in` | the power it takes, with `m_dot=` |
+| `x_out` | the quality at the outlet, `None` when it leaves as one phase |
 | `efficiency`, `pressure_ratio` | given or found |
 | `entropy_generated` | the entropy it generates for a unit mass, `s_out - s_in` |
 | `table()`, `steps()`, `formulas` | the solution as text, its steps, and the library's formulas behind it |
@@ -308,7 +309,7 @@ It is solved as a compressor is, with these differences:
 
 - **`pressure_ratio=`** is the inlet pressure over the outlet's.
 - **`x_out=`** rates a turbine that leaves a mixture of liquid and vapor, where the temperature says nothing of how wet it is; `T_out=` and `h_out=` work as for a compressor.
-- **`w_out`, `w_out_s` and `power`** are what the turbine gives.
+- **`w_out`, `w_out_s` and `power_out`** are what the turbine gives.
 - **`x_out`** is the quality at the outlet, `None` when it leaves as one phase.
 
 ## A pump
@@ -416,7 +417,7 @@ pump
 > $$
 <!-- kj:end -->
 
-`solve` takes `p_out=` or `pressure_rise=`, the `efficiency=`, and `m_dot=` or `V_dot=` for the power. The pump has `w_in`, `w_in_s`, `head`, `pressure_rise` and `power`, and the outlet state as a compressor does.
+`solve` takes `p_out=` or `pressure_rise=`, the `efficiency=`, and `m_dot=` or `V_dot=` for the power. The pump has `w_in`, `w_in_s`, `head`, `pressure_rise` and `power_in`, and the outlet state as a compressor does.
 
 ### The liquid as incompressible
 
@@ -524,7 +525,7 @@ The two differ by 0.2 % here. Which one a pump uses is said in any of four place
 A pump made with a density in place of a fluid finds the work, the head and the power from a pressure rise, with no outlet state. That is the pump for a stream's [pressure drop through an exchanger](exchangers.md#pressure-drop-and-pumping-power):
 
 ```python
-passage = kj.exchangers.Passage(D=Quantity(16, 'mm'), L=Quantity(3, 'm'), tubes=20, passes=2)
+passage = kj.exchangers.Passage(D=Quantity(16, 'mm'), L=Quantity(3, 'm'), tubes=20, tube_passes=2)
 passage.solve(m_dot=Quantity(4, 'kg/s'), rho=Quantity(990, 'kg/m^3'), mu=Quantity(6e-4, 'Pa*s'))
 
 circulator = kj.devices.Pump(rho=Quantity(990, 'kg/m^3'))
@@ -535,7 +536,7 @@ circulator.solve(pressure_rise=passage.pressure_drop, efficiency=0.7, m_dot=Quan
 %%kilojoule
 Delta_p = circulator.pressure_rise
 H = circulator.head
-Wdot_in = circulator.power.to('W')
+Wdot_in = circulator.power_in.to('W')
 ```
 
 <!-- kj:output -->
@@ -555,7 +556,7 @@ Wdot_in = circulator.power.to('W')
 >
 > $$
 > \begin{aligned}
->   \dot{W}_{\mathrm{in}} &=  \underset{ circulator }{ power }  = 0.089207\ \mathrm{kW} \cdot \left( \frac{ 1000\ \mathrm{W} }{ 1\ \mathrm{kW} } \right) = 89.207\ \mathrm{W}
+>   \dot{W}_{\mathrm{in}} &=  \underset{ circulator }{ \verb!power_in! }  = 0.089207\ \mathrm{kW} \cdot \left( \frac{ 1000\ \mathrm{W} }{ 1\ \mathrm{kW} } \right) = 89.207\ \mathrm{W}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -612,7 +613,7 @@ fan
 > Temperature rise of air through a fan. The steady-flow energy balance (`steady_flow_energy`) for an adiabatic fan: the work for a unit mass of air, $\Delta p/(\rho\thinspace\eta)$, is its rise in enthalpy, $c_{p}\thinspace\Delta T$. The part of the work that raises the pressure becomes heat too, further along the duct, as friction brings the pressure back down. Air near room conditions warms by about 1 K for each kPa of pressure rise at an efficiency of 0.8.
 <!-- kj:end -->
 
-- **`V_dot=` or `m_dot=`** gives the flow rate; the fan has both afterward, with `air_power`, `power`, `w_in` and `temperature_rise`.
+- **`V_dot=` or `m_dot=`** gives the flow rate; the fan has both afterward, with `air_power`, `power_in`, `w_in` and `temperature_rise`.
 - **The pressure rise and the efficiency go together:** the total pressure rise with the total efficiency, or the static with the static.
 - **`c_p=` is for the temperature rise.** Leave it out for the power alone.
 - **A motor in the air stream** adds its losses to the air: use the fan's efficiency times the motor's.
@@ -940,8 +941,8 @@ The condenser itself can be sized as a heat exchanger. The compressor's outlet i
 
 ```python
 condenser = kj.exchangers.HeatExchanger('counterflow')
-condenser.stream('hot', fluid=r134a, m_dot=Quantity(0.05, 'kg/s'), p=compressor.p_out, h_in=compressor.h_out, x_out=0)
-condenser.stream('cold', fluid=water, m_dot=Quantity(0.4, 'kg/s'), p=Quantity(1, 'atm'), T_in=Quantity(20, 'degC'))
+condenser.hot(fluid=r134a, m_dot=Quantity(0.05, 'kg/s'), p=compressor.p_out, h_in=compressor.h_out, x_out=0)
+condenser.cold(fluid=water, m_dot=Quantity(0.4, 'kg/s'), p=Quantity(1, 'atm'), T_in=Quantity(20, 'degC'))
 condenser.solve()
 ```
 

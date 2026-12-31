@@ -7,23 +7,29 @@ outlet, or the closest the two temperatures may come), and
 :meth:`~HeatExchanger.solve` finds the rest. ::
 
     hx = kj.exchangers.HeatExchanger("shell and tube", shell="E", tube_passes=2)
-    hx.stream("hot", C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
-    hx.stream("cold", m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+    hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+    hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
     hx.solve(UA=Quantity(9, "kW/K"))
     hx.q, hx.effectiveness, hx.F, hx.hot.T_out, hx.cold.T_out
 
-A stream is a heat capacity rate that stays the same (``C``, or ``m_dot``
-and ``c_p``; ``C=inf`` for a fluid that condenses or evaporates at one
-temperature), or a fluid whose properties kiloJoule looks up along the
-way (``fluid=``, with ``m_dot`` and ``p``), which may change phase part of
-the way through: ::
+A stream is called to say what it is, and has its results once the
+exchanger is solved. It is a heat capacity rate that stays the same
+(``C``, or ``m_dot`` and ``c_p``), a fluid that condenses or boils at one
+temperature (``T``), or a fluid whose properties kiloJoule looks up along
+the way (``fluid=``, with ``m_dot`` and ``p``), which may change phase
+part of the way through: ::
 
     water, r134a = kj.realfluid.Properties("Water"), kj.realfluid.Properties("R134a")
     condenser = kj.exchangers.HeatExchanger("counterflow")
-    condenser.stream("hot", fluid=r134a, m_dot=Quantity(0.05, "kg/s"), p=Quantity(1, "MPa"), T_in=Quantity(70, "degC"))
-    condenser.stream("cold", fluid=water, m_dot=Quantity(0.4, "kg/s"), p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
+    condenser.hot(fluid=r134a, m_dot=Quantity(0.05, "kg/s"), p=Quantity(1, "MPa"), T_in=Quantity(70, "degC"))
+    condenser.cold(fluid=water, m_dot=Quantity(0.4, "kg/s"), p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
     condenser.solve(pinch=Quantity(3, "delta_degC"))
     condenser.UA, condenser.zones, condenser.plot()
+
+An input with units is given as a quantity, as a formula's is: a plain
+number for one is an error, not a guess at its units. Ratios and counts
+(an effectiveness, a number of transfer units, a relative humidity) are
+plain numbers.
 
 The arrangements are counterflow, parallel flow, cross flow (neither
 fluid mixed, both, or one) and shell and tube: a one-pass shell (TEMA E),
@@ -34,18 +40,22 @@ cross flow uses its exact series. A fluid with looked-up properties needs
 counterflow or parallel flow, where the two temperatures are followed
 from end to end.
 
-:func:`temperature_effectiveness`, :func:`transfer_units` and
+:func:`arrangement_effectiveness`, :func:`transfer_units` and
 :func:`correction_factor` give an arrangement's P-NTU relation, its
 inverse and its LMTD correction factor without building an exchanger.
-:func:`regenerator_effectiveness` solves a counterflow regenerator's
-periodic operation, and :func:`axial_conduction_effectiveness` a
-counterflow exchanger whose wall conducts heat along its length.
+A counterflow regenerator's periodic operation and a counterflow
+exchanger whose wall conducts heat along its length are formulas of
+:mod:`kilojoule.formulas`: ``periodic_regenerator_effectiveness`` and
+``conducting_wall_effectiveness``.
+
 :class:`CoolingTower` cools water with air by evaporation, by Merkel's
 method, and :class:`CoolingCoil` cools and dries air with a coolant.
 :class:`EvaporativeCooler` is a coil wetted by sprayed water in rising
 air, which condenses or cools the fluid in its tubes, and
 :class:`EnthalpyWheel` a wheel that passes heat and moisture between a
-building's supply air and its exhaust air.
+building's supply air and its exhaust air. Their streams are called and
+read as an exchanger's are: ``tower.water(...)``, then
+``tower.water.T_out``.
 
 An exchanger in service has deposits on its surfaces: ``fouling=`` in
 :meth:`~HeatExchanger.solve` adds their resistance to the clean
@@ -93,9 +103,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 __all__ = ["ARRANGEMENTS", "CoolingCoil", "CoolingTower", "EnthalpyWheel", "EvaporativeCooler", "HeatExchanger", "OffDesign",
-           "Passage", "Stream",
-           "axial_conduction_effectiveness", "correction_factor", "regenerator_effectiveness", "temperature_effectiveness",
-           "transfer_units"]
+           "Passage", "AirStream", "Coolant", "SprayWater", "Stream", "TowerWater", "TubeFluid",
+           "arrangement_effectiveness", "correction_factor", "transfer_units"]
 
 #: the flow arrangements, by name
 ARRANGEMENTS = ("counterflow", "parallel flow", "cross flow", "shell and tube")
@@ -104,39 +113,56 @@ ARRANGEMENTS = ("counterflow", "parallel flow", "cross flow", "shell and tube")
 SHELLS = {"E": "one pass", "G": "split flow", "H": "double split flow", "J": "divided flow"}
 
 
+def _needs_units(value, units, what):
+    """Refuse a plain number for an input that has units, as a formula does"""
+    raise TypeError(f"{what} has units, so it's given as a quantity (in {units}, or anything that converts), "
+                    f"not the number {value!r}")
+
+
 def _magnitude(value, units, what):
-    """`value` as a float in `units`; a plain number is taken to be in them"""
+    """The quantity `value` as a float in `units`; for a ratio or a count,
+    whose `units` are empty, a plain number too"""
     if hasattr(value, "to"):
         try:
             return float(value.to(units).magnitude)
         except Exception as error:
-            raise ValueError(f"{what} must be in {units} or units that convert ({error})") from None
+            raise ValueError(f"{what} must be in {units or 'no units'} or units that convert ({error})") from None
+    if units:
+        _needs_units(value, units, what)
     return float(value)
 
 
 def _temperature(value, what):
-    if hasattr(value, "to"):
-        try:
-            T = float(value.to("K").magnitude)
-        except Exception as error:
-            raise ValueError(f"{what} must be a temperature ({error})") from None
-    else:
-        T = float(value)
+    """An absolute temperature in K"""
+    if not hasattr(value, "to"):
+        _needs_units(value, "K", what)
+    try:
+        T = float(value.to("K").magnitude)
+    except Exception as error:
+        raise ValueError(f"{what} must be a temperature ({error})") from None
     if T <= 0:
         raise ValueError(f"{what} must be above absolute zero")
     return T
 
 
 def _difference(value, what):
-    """A temperature difference in K; a plain number is taken to be in K"""
-    if hasattr(value, "to"):
-        for units in ("delta_degC", "K"):
-            try:
-                return float(value.to(units).magnitude)
-            except Exception:
-                continue
-        raise ValueError(f"{what} must be a temperature difference")
-    return float(value)
+    """A temperature difference in K"""
+    if not hasattr(value, "to"):
+        _needs_units(value, "delta_degC", what)
+    for units in ("delta_degC", "K"):
+        try:
+            return float(value.to(units).magnitude)
+        except Exception:
+            continue
+    raise ValueError(f"{what} must be a temperature difference")
+
+
+def _flow_rate(value, what):
+    """A mass flow rate in kg/s, above 0"""
+    flow = _magnitude(value, "kg/s", what)
+    if not flow > 0:
+        raise ValueError(f"{what} must be positive")
+    return flow
 
 
 # ------------------------------------------------- exact shell arrangements
@@ -349,7 +375,7 @@ def _fluid_option(mixed):
         raise ValueError("mixed is 'neither', 'both', 'fluid 1' or 'fluid 2'") from None
 
 
-def temperature_effectiveness(arrangement: str, NTU_1: Quantity | float, R_1: Quantity | float, *,
+def arrangement_effectiveness(arrangement: str, NTU_1: Quantity | float, R_1: Quantity | float, *,
                               mixed: str = "neither", shell: str = "E", tube_passes: int = 2,
                               shells: int = 1) -> float:
     """One fluid's temperature effectiveness in a flow arrangement: its
@@ -382,12 +408,12 @@ def temperature_effectiveness(arrangement: str, NTU_1: Quantity | float, R_1: Qu
 def transfer_units(arrangement: str, P_1: Quantity | float, R_1: Quantity | float, *, mixed: str = "neither",
                    shell: str = "E", tube_passes: int = 2, shells: int = 1) -> float:
     """The number of transfer units a flow arrangement needs for a
-    temperature effectiveness: :func:`temperature_effectiveness`, inverted
+    temperature effectiveness: :func:`arrangement_effectiveness`, inverted
 
     Where two sizes give the same effectiveness (cross flow with both
     fluids mixed, past its peak), it is the smaller.
 
-    :param arrangement: the flow arrangement, as for :func:`temperature_effectiveness`
+    :param arrangement: the flow arrangement, as for :func:`arrangement_effectiveness`
     :param P_1: fluid 1's temperature effectiveness
     :param R_1: fluid 1's heat capacity rate over fluid 2's
     :param mixed: for cross flow, the fluids that are mixed
@@ -416,7 +442,7 @@ def correction_factor(arrangement: str, P_1: Quantity | float, R_1: Quantity | f
     units counterflow needs for the same duty, over the number this
     arrangement needs
 
-    :param arrangement: the flow arrangement, as for :func:`temperature_effectiveness`
+    :param arrangement: the flow arrangement, as for :func:`arrangement_effectiveness`
     :param P_1: fluid 1's temperature effectiveness
     :param R_1: fluid 1's heat capacity rate over fluid 2's
     :param mixed: for cross flow, the fluids that are mixed
@@ -440,11 +466,6 @@ _ON_SMALLER = frozenset({"counterflow_effectiveness", "parallel_flow_effectivene
                          "cross_flow_cmin_mixed_effectiveness", "single_stream_effectiveness"})
 
 _PASSES = {1: "one", 2: "two", 4: "four"}
-
-
-def _shown(value, units):
-    """`value` as the quantity the steps show: itself when it has units, else in SI"""
-    return value if hasattr(value, "units") else Quantity(float(value), units)
 
 
 def _scaled(value, unit):
@@ -489,20 +510,20 @@ def _lumped_steps(hx):
     single = name == "single_stream_effectiveness"
     shells = 1 if single or spec.name != "shell and tube" else spec.shells
     given, lines = {}, []
-    T_hot = _shown(hot._given["T_in"], "K")
+    T_hot = hot._given["T_in"]
     delta = _difference_units(T_hot)
     for stream, s in ((hot, "h"), (cold, "c")):
         raw = stream._given
-        given[f"T_{s}_in"] = _shown(raw["T_in"], "K").to(T_hot.units)
-        if not math.isfinite(stream.C):
+        given[f"T_{s}_in"] = raw["T_in"].to(T_hot.units)
+        if not math.isfinite(stream._C):
             continue
         if raw["C"] is not None:
-            given[f"C_{s}"] = _shown(raw["C"], "W/K")
+            given[f"C_{s}"] = raw["C"]
         else:
-            given[f"m_dot_{s}"], given[f"c_p_{s}"] = _shown(raw["m_dot"], "kg/s"), _shown(raw["c_p"], "J/kg/K")
-            lines.append(f"C_{s} = (m_dot_{s}*c_p_{s}).to('{_scaled(stream.C, 'W')}/K')")
+            given[f"m_dot_{s}"], given[f"c_p_{s}"] = raw["m_dot"], raw["c_p"]
+            lines.append(f"C_{s} = (m_dot_{s}*c_p_{s}).to('{_scaled(stream._C, 'W')}/K')")
     q_units, UA_units = _scaled(solution["q"], "W"), _scaled(solution["UA"], "W") + "/K"
-    small, large = ("h", "c") if hot.C <= cold.C else ("c", "h")
+    small, large = ("h", "c") if hot._C <= cold._C else ("c", "h")
     lines.append(f"C_min = C_{small}")
     if not single:
         lines += [f"C_max = C_{large}", "C_r = kj.formulas.capacity_rate_ratio(C_min=C_min, C_max=C_max)"]
@@ -517,7 +538,7 @@ def _lumped_steps(hx):
             option = f', tube_passes="{_PASSES[spec.tube_passes]}"'
         elif "N" in formula.symbols:
             option = f", N={spec.tube_passes}"
-        R = (hot.C if shell == "h" else cold.C)/(cold.C if shell == "h" else hot.C)
+        R = (hot._C if shell == "h" else cold._C)/(cold._C if shell == "h" else hot._C)
     relation = f"kj.formulas.{name}"
     one = "epsilon_1" if shells > 1 or name == "shell_and_tube_effectiveness" else "epsilon"
     several = "kj.formulas.multiple_shell_pass_effectiveness"
@@ -526,18 +547,18 @@ def _lumped_steps(hx):
     U = "U"
     if solution["U"] is not None:
         coefficient = asked["U"] if asked["U"] is not None else solution["U_clean"]
-        given["U_c" if fouled else "U"] = _shown(coefficient, "W/m^2/K")
+        given["U_c" if fouled else "U"] = coefficient
         if fouled:
-            given["Rprimeprime_f"] = _shown(asked["fouling"], "m^2*K/W")
+            given["Rprimeprime_f"] = asked["fouling"]
             U = "U_f"
     in_service = "U_f = kj.formulas.fouled_overall_coefficient(U_c=U_c, Rprimeprime_f=Rprimeprime_f)"
     if "UA" in asked or "A" in asked:
         # rating: from the size to the heat rate
         if solution["U"] is not None:
             if "A" in asked:
-                given["A"] = _shown(asked["A"], "m^2")
+                given["A"] = asked["A"]
             else:
-                given["UA_c" if fouled else "UA"] = _shown(asked["UA"], "W/K")
+                given["UA_c" if fouled else "UA"] = asked["UA"]
                 if fouled:
                     lines.append("A = (UA_c/U_c).to('m^2')")
             if fouled:
@@ -545,10 +566,10 @@ def _lumped_steps(hx):
             if fouled or "A" in asked:
                 lines.append(f"UA = ({U}*A).to('{UA_units}')")
         elif fouled:
-            given["UA_c"], given["R_f"] = _shown(asked["UA"], "W/K"), _shown(asked["fouling"], "K/W")
+            given["UA_c"], given["R_f"] = asked["UA"], asked["fouling"]
             lines.append(f"UA = (1/(1/UA_c + R_f)).to('{UA_units}')")
         else:
-            given["UA"] = _shown(asked["UA"], "W/K")
+            given["UA"] = asked["UA"]
         if on_shell:
             lines.append("NTU_s = (UA/C_s).to('')" if shells == 1 else f"NTU_s = (UA/({shells}*C_s)).to('')")
             lines.append(f"P_s = {relation}(NTU_s=NTU_s, R_s=R_s{option})")
@@ -573,11 +594,11 @@ def _lumped_steps(hx):
         outlet = next(((stream, s) for stream, s in ((hot, "h"), (cold, "c")) if stream._outlet is not None), None)
         if outlet is not None:
             stream, s = outlet
-            given[f"T_{s}_out"] = _shown(stream._given["T_out"], "K").to(T_hot.units)
+            given[f"T_{s}_out"] = stream._given["T_out"].to(T_hot.units)
             change = "T_h_in - T_h_out" if s == "h" else "T_c_out - T_c_in"
             lines += [f"q = (C_{s}*({change})).to('{q_units}')", "epsilon = (q/q_max).to('')"]
         elif "q" in asked:
-            given["q"] = _shown(asked["q"], "W")
+            given["q"] = asked["q"]
             lines.append("epsilon = (q/q_max).to('')")
         else:
             given["epsilon"] = float(_number(asked["effectiveness"], "the effectiveness"))
@@ -590,7 +611,7 @@ def _lumped_steps(hx):
         if on_shell:
             lines.append(("P_s = (q/(C_s*(T_h_in - T_c_in))).to('')" if shells == 1
                           else "P_s = epsilon_1" if R <= 1 else "P_s = (epsilon_1/R_s).to('')"))
-            C_shell = hot.C if shell == "h" else cold.C
+            C_shell = hot._C if shell == "h" else cold._C
             known = None
             if shells == 1:
                 known = dict(P_s=solution["q"]/(C_shell*(hot._T_in - cold._T_in)), R_s=R)
@@ -607,12 +628,12 @@ def _lumped_steps(hx):
             target = "NTU_1" if name == "shell_and_tube_effectiveness" else "NTU"
             known = ("epsilon_1" if name == "shell_and_tube_effectiveness" else "epsilon") + "=" + (
                 "epsilon_1" if shells > 1 else "epsilon")
-            C_min = min(hot.C, cold.C)
+            C_min = min(hot._C, cold._C)
             numbers = None
             if shells == 1:
                 numbers = {known.split("=")[0]: solution["q"]/solution["q_max"]}
                 if not single:
-                    numbers["C_r"] = C_min/max(hot.C, cold.C)
+                    numbers["C_r"] = C_min/max(hot._C, cold._C)
             limits = "" if name in ("counterflow_effectiveness", "parallel_flow_effectiveness") and shells == 1 else _bounds(
                 name, target, numbers, solution["UA"]/(shells*C_min))
             lines += ['"Solved for the number of transfer units:"',
@@ -631,7 +652,7 @@ def _lumped_steps(hx):
     elif fouled:
         lines.append("CF = (UA/UA_c).to('')")
     for stream, s, sign in ((hot, "h", "-"), (cold, "c", "+")):
-        if math.isfinite(stream.C) and f"T_{s}_out" not in given:
+        if math.isfinite(stream._C) and f"T_{s}_out" not in given:
             lines.append(f"T_{s}_out = T_{s}_in {sign} (q/C_{s}).to('{delta}')")
     return "\n".join(lines), given
 
@@ -689,30 +710,206 @@ def _lookup(fluid, name, **given):
     return np.asarray(found.to(units).magnitude, dtype=float)
 
 
-class Stream:
-    """One of a :class:`HeatExchanger`'s two streams: what
-    :meth:`HeatExchanger.stream` gives back
+class _ToolStream:
+    """What the streams of every tool share: the tool a stream is in, its
+    name there, and what it was given
 
-    After the exchanger is solved, :attr:`T_out` is its outlet temperature,
-    and for a fluid whose properties are looked up :attr:`h_out` and
-    :attr:`x_out` are its outlet enthalpy and quality.
+    A stream is there from the start. Calling it says what it is, and the
+    tool is what the call gives back, so that calls can follow one another
+    as far as ``solve``.
+    """
+
+    def __init__(self, tool, name):
+        self._tool, self._name = tool, name
+        self._arguments = None      # what it was given at its inlet, to give it to another tool
+        self._T_in = None           # K
+
+    def _keep(self, arguments, **found):
+        """Take what a call gave, all of it found to be right: the tool is
+        then unsolved"""
+        self._arguments = arguments
+        vars(self).update(found)
+        self._tool._solution = None
+        return self._tool
+
+    def _known(self):
+        if self._arguments is None:
+            raise RuntimeError(f"say what {_whose(self._name)} is first: {self._name}(...)")
+        return self
+
+    @property
+    def m_dot(self) -> Quantity:
+        """Its mass flow rate, as it was given"""
+        found = self._known()._arguments.get("m_dot")
+        if found is None:
+            raise AttributeError(f"{_whose(self._name)} was given without its mass flow rate")
+        return found
+
+    @property
+    def T_in(self) -> Quantity:
+        """Its inlet temperature"""
+        return Quantity(self._known()._T_in, "K")
+
+
+def _whose(name):
+    """A stream in words, from its name in its tool"""
+    return f"the {name} stream" if name in ("hot", "cold") else f"the {name} air" if name in ("supply", "exhaust") else f"the {name}"
+
+
+def _streams_given(tool):
+    """Refuse to solve a tool while one of its streams hasn't been said, naming the ones that are missing"""
+    missing = [name for name in tool._STREAMS if getattr(tool, name)._arguments is None]
+    if missing:
+        *most, last = (_whose(name) for name in missing)
+        raise TypeError(f"say what {f'{", ".join(most)} and {last} are' if most else f'{last} is'} first: "
+                        + ", ".join(f"{name}(...)" for name in missing))
+
+
+def _capacity_rate(what, C, m_dot, c_p, others="", one_temperature=False):
+    """A stream's heat capacity rate in W/K, from itself or from its mass
+    flow rate and its specific heat. `others` says what else the stream can
+    be given as, and `one_temperature` whether it can be given as ``T``"""
+    if C is None:
+        if m_dot is None or c_p is None:
+            raise TypeError(f"{what}: give its heat capacity rate C, or m_dot and c_p{others}")
+        C = _flow_rate(m_dot, f"the mass flow rate of {what}")*_magnitude(c_p, "J/kg/K", f"the specific heat of {what}")
+    elif m_dot is not None or c_p is not None:
+        raise TypeError(f"{what}: give C, or m_dot and c_p, not both")
+    elif one_temperature and math.isinf(getattr(C, "magnitude", C)):
+        raise ValueError(f"{what}: a fluid that condenses or boils at one temperature is given as that temperature, T=..., "
+                         "not as an infinite heat capacity rate")
+    else:
+        C = _magnitude(C, "W/K", f"the heat capacity rate of {what}")
+    if not 0 < C < math.inf:
+        raise ValueError(f"{what}: its heat capacity rate must be positive and finite")
+    return C
+
+
+class _CapacityStream(_ToolStream):
+    """A stream with a heat capacity rate, or one temperature throughout"""
+
+    def __init__(self, tool, name):
+        super().__init__(tool, name)
+        self._C = None              # W/K; infinite for one temperature throughout
+
+    @property
+    def C(self) -> Quantity:
+        """Its heat capacity rate"""
+        if self._known()._C is None:
+            raise AttributeError(f"{_whose(self._name)} has no one heat capacity rate: its properties are looked up")
+        if not math.isfinite(self._C):
+            raise AttributeError(f"{_whose(self._name)} has no heat capacity rate: it stays at one temperature")
+        return Quantity(self._C, "W/K")
+
+
+class Stream(_CapacityStream):
+    """One of a :class:`HeatExchanger`'s two streams: ``hx.hot`` or
+    ``hx.cold``
+
+    Call it to say what it is. After the exchanger is solved,
+    :attr:`T_out` is its outlet temperature, and for a fluid whose
+    properties are looked up :attr:`h_out` and :attr:`x_out` are its
+    outlet enthalpy and quality. ::
+
+        hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+        hx.hot.T_out
 
     :param exchanger: the exchanger it is in
     :param side: ``"hot"`` or ``"cold"``
     """
 
     def __init__(self, exchanger: HeatExchanger, side: str) -> None:
-        self.exchanger = exchanger
+        super().__init__(exchanger, side)
         self.side = side
-        self.C = None           # W/K, math.inf for one temperature throughout
         self.fluid = None
-        self.m_dot = None       # kg/s
-        self.p = None           # Pa
-        self._T_in = None       # K
+        self._flow = None       # kg/s, of a fluid whose properties are looked up
+        self._p = None          # Pa
         self._h_in = None       # J/kg
         self._outlet = None     # ("T", K), ("h", J/kg) or ("x", quality), as given
-        self._given = {}        # what stream() was given, in the units it was given in
+        self._given = {}        # what the steps start from, in the units it was given in
         self._saturation = None  # (h_f, h_g) at p, or () when the fluid has none there
+
+    def __call__(self, C: Quantity | None = None, *, m_dot: Quantity | None = None, c_p: Quantity | None = None,
+                 T: Quantity | None = None, fluid: Any = None, p: Quantity | None = None, T_in: Quantity | None = None,
+                 x_in: float | None = None, h_in: Quantity | None = None, T_out: Quantity | None = None,
+                 x_out: float | None = None, h_out: Quantity | None = None) -> HeatExchanger:
+        """Say what the stream is
+
+        Give its heat capacity rate, as `C` or as `m_dot` and `c_p`, and
+        its inlet temperature. Or give `T` alone, for a fluid that
+        condenses or boils at one temperature. Or give a fluid, with
+        `m_dot`, `p` and its inlet state (`T_in`, or `x_in` for a mixture
+        of liquid and vapor, or `h_in`): its temperature is then looked up
+        along the exchanger, through any change of phase. An outlet, if
+        one is known, takes the place of what
+        :meth:`HeatExchanger.solve` would be given.
+
+        :param C: its heat capacity rate
+        :param m_dot: its mass flow rate
+        :param c_p: its specific heat, with `m_dot` in place of `C`
+        :param T: the one temperature it stays at, for a fluid that
+            condenses or boils
+        :param fluid: a property object (``kj.realfluid.Properties("Water")``,
+            ``kj.idealgas.Properties("Air")``) in place of `C`
+        :param p: its pressure, with `fluid`; taken to be the same throughout
+            (default: 1 atm)
+        :param T_in: its inlet temperature
+        :param x_in: in place of `T_in`, its inlet quality
+        :param h_in: in place of `T_in`, its inlet enthalpy
+        :param T_out: its outlet temperature, if that is known
+        :param x_out: its outlet quality, if that is known
+        :param h_out: its outlet enthalpy, if that is known
+        :returns: the exchanger
+        """
+        # read apart from this one, so that a call with a mistake in it changes nothing
+        found = Stream(self._tool, self.side)
+        found._read(C, m_dot, c_p, T, fluid, p, T_in, x_in, h_in, T_out, x_out, h_out)
+        vars(self).update(vars(found))
+        return self._keep(dict(C=C, m_dot=m_dot, c_p=c_p, T=T, fluid=fluid, p=p, T_in=T_in, x_in=x_in, h_in=h_in))
+
+    def _read(self, C, m_dot, c_p, T, fluid, p, T_in, x_in, h_in, T_out, x_out, h_out):
+        name = f"the {self.side} stream"
+        self._given = dict(C=C, m_dot=m_dot, c_p=c_p, T_in=T_in if T is None else T, T_out=T_out)
+        if T is not None:
+            if any(value is not None for value in (C, m_dot, c_p, fluid, p, T_in, x_in, h_in)):
+                raise TypeError(f"{name}: T is all there is to give for a fluid that condenses or boils at one temperature")
+            if any(value is not None for value in (T_out, x_out, h_out)):
+                raise TypeError(f"{name}: it stays at the temperature T, so its outlet says nothing of the heat rate")
+            self._C, self._T_in = math.inf, _temperature(T, f"the temperature of {name}")
+            return
+        if fluid is not None:
+            if C is not None or c_p is not None:
+                raise TypeError(f"{name}: give a fluid, or a heat capacity rate, not both")
+            if m_dot is None:
+                raise TypeError(f"{name}: a fluid needs its mass flow rate, m_dot")
+            self.fluid = fluid
+            self._flow = _flow_rate(m_dot, f"the mass flow rate of {name}")
+            self._p = 101325.0 if p is None else _magnitude(p, "Pa", f"the pressure of {name}")
+            if sum(value is not None for value in (T_in, x_in, h_in)) != 1:
+                raise TypeError(f"{name}: give its inlet as one of T_in, x_in and h_in")
+            if h_in is not None:
+                self._h_in = _magnitude(h_in, "J/kg", f"the inlet enthalpy of {name}")
+            elif x_in is not None:
+                self._h_in = self._enthalpy(x=_number(x_in, f"the inlet quality of {name}"))
+            else:
+                self._h_in = self._enthalpy(T=_temperature(T_in, f"the inlet temperature of {name}"))
+            self._T_in = float(_lookup(fluid, "T", h=self._h_in, p=self._p))
+        else:
+            if any(value is not None for value in (x_in, h_in, x_out, h_out, p)):
+                raise TypeError(f"{name}: a quality, an enthalpy or a pressure needs a fluid")
+            self._C = _capacity_rate(name, C, m_dot, c_p, ", or a fluid, or T for one that condenses or boils at one "
+                                     "temperature", one_temperature=True)
+            if T_in is None:
+                raise TypeError(f"{name}: give its inlet temperature, T_in")
+            self._T_in = _temperature(T_in, f"the inlet temperature of {name}")
+        given = [(kind, value) for kind, value in (("T", T_out), ("x", x_out), ("h", h_out)) if value is not None]
+        if len(given) > 1:
+            raise TypeError(f"{name}: give one outlet at most")
+        if given:
+            kind, value = given[0]
+            self._outlet = (kind, _temperature(value, f"the outlet temperature of {name}") if kind == "T"
+                            else _number(value, f"the outlet quality of {name}") if kind == "x"
+                            else _magnitude(value, "J/kg", f"the outlet enthalpy of {name}"))
 
     # what the fluid is, along the way --------------------------------------
 
@@ -724,20 +921,20 @@ class Stream:
     def _saturated(self):
         if self._saturation is None:
             try:
-                h_f = float(_lookup(self.fluid, "h", p=self.p, x=0.0))
-                h_g = float(_lookup(self.fluid, "h", p=self.p, x=1.0))
+                h_f = float(_lookup(self.fluid, "h", p=self._p, x=0.0))
+                h_g = float(_lookup(self.fluid, "h", p=self._p, x=1.0))
                 self._saturation = (h_f, h_g) if h_g > h_f else ()
             except Exception:
                 self._saturation = ()
         return self._saturation
 
     def _enthalpy(self, **given):
-        return float(_lookup(self.fluid, "h", p=self.p, **given))
+        return float(_lookup(self.fluid, "h", p=self._p, **given))
 
     def _heat_to(self, T):
         """The heat rate that would bring it to the temperature `T`, W"""
         if not self.looked_up:
-            return self.C*abs(self._T_in - T)
+            return self._C*abs(self._T_in - T)
         low, high = sorted((self._T_in, T))
         # the fluid may not exist all the way to T (water below freezing):
         # go as far toward it as its properties do
@@ -752,58 +949,59 @@ class Stream:
         else:
             return 0.0
         change = self._h_in - h if self.side == "hot" else h - self._h_in
-        return max(self.m_dot*change, 0.0)
+        return max(self._flow*change, 0.0)
 
     def _tabulate(self, q_most):
         """Look its temperature up over the enthalpies it can reach"""
         if not self.looked_up:
             return
-        span = q_most/self.m_dot
+        span = q_most/self._flow
         low, high = (self._h_in - span, self._h_in) if self.side == "hot" else (self._h_in, self._h_in + span)
         h = np.linspace(low, high, TABLE_POINTS)
         h = np.unique(np.concatenate([h, [b for b in self._saturated() if low < b < high]]))
         try:
-            T = _lookup(self.fluid, "T", h=h, p=self.p)
+            T = _lookup(self.fluid, "T", h=h, p=self._p)
             if T.shape != h.shape:
                 raise ValueError
         except Exception:
-            T = np.array([float(_lookup(self.fluid, "T", h=value, p=self.p)) for value in h])
+            T = np.array([float(_lookup(self.fluid, "T", h=value, p=self._p)) for value in h])
         self._table = (h, T)
 
     def _temperatures(self, change):
         """Its temperature after gaining the heat rate `change` (an array, W;
         negative for the hot stream)"""
         if not self.looked_up:
-            return self._T_in + (change/self.C if math.isfinite(self.C) else 0.0*change)
-        return np.interp(self._h_in + change/self.m_dot, *self._table)
+            return self._T_in + (change/self._C if math.isfinite(self._C) else 0.0*change)
+        return np.interp(self._h_in + change/self._flow, *self._table)
 
     def _breaks(self):
         """The heat rates gained at which it starts or stops changing phase"""
         if not self.looked_up:
             return []
-        return [self.m_dot*(h - self._h_in) for h in self._saturated()]
+        return [self._flow*(h - self._h_in) for h in self._saturated()]
 
     def _phase(self, change):
         """What it is after gaining the heat rate `change`"""
         if not self.looked_up:
-            return "single phase" if math.isfinite(self.C) else "two-phase"
+            return "single phase" if math.isfinite(self._C) else "two-phase"
         bounds = self._saturated()
         if not bounds:
             return "single phase"
-        h = self._h_in + change/self.m_dot
+        h = self._h_in + change/self._flow
         return "liquid" if h <= bounds[0] else "vapor" if h >= bounds[1] else "two-phase"
 
     # results ----------------------------------------------------------------
 
     @property
-    def T_in(self) -> Quantity:
-        """Its inlet temperature"""
-        return Quantity(self._T_in, "K")
+    def p(self) -> Quantity:
+        """Its pressure, for a fluid whose properties are looked up"""
+        self._needs_fluid("p")
+        return Quantity(self._p, "Pa")
 
     @property
     def T_out(self) -> Quantity:
         """Its outlet temperature"""
-        return Quantity(self.exchanger._solved()["T_out"][self.side], "K")
+        return Quantity(self._tool._solved()["T_out"][self.side], "K")
 
     @property
     def h_in(self) -> Quantity:
@@ -815,8 +1013,8 @@ class Stream:
     def h_out(self) -> Quantity:
         """Its outlet enthalpy, for a fluid whose properties are looked up"""
         self._needs_fluid("h_out")
-        q = self.exchanger._solved()["q"]
-        return Quantity(self._h_in + (-q if self.side == "hot" else q)/self.m_dot, "J/kg")
+        q = self._tool._solved()["q"]
+        return Quantity(self._h_in + (-q if self.side == "hot" else q)/self._flow, "J/kg")
 
     @property
     def x_out(self) -> float | None:
@@ -830,15 +1028,17 @@ class Stream:
         return (h - bounds[0])/(bounds[1] - bounds[0])
 
     def _needs_fluid(self, name):
-        if not self.looked_up:
-            raise AttributeError(f"the {self.side} stream has no {name}: it was given a heat capacity rate, not a fluid")
+        if not self._known().looked_up:
+            raise AttributeError(f"the {self.side} stream has no {name}: it was given without a fluid")
 
     def __repr__(self):
+        if self._arguments is None:
+            return f"Stream({self.side!r})"
         if self.looked_up:
-            what = f"fluid, m_dot={self.m_dot:g} kg/s, p={self.p:g} Pa"
+            what = f"fluid, m_dot={self._flow:g} kg/s, p={self._p:g} Pa, T_in"
         else:
-            what = f"C={self.C:g} W/K"
-        return f"Stream({self.side!r}, {what}, T_in={self._T_in:g} K)"
+            what = f"C={self._C:g} W/K, T_in" if math.isfinite(self._C) else "T"
+        return f"Stream({self.side!r}, {what}={self._T_in:g} K)"
 
 
 def _log_mean(a, b):
@@ -852,10 +1052,12 @@ class HeatExchanger:
     """A heat exchanger with two streams::
 
         hx = kj.exchangers.HeatExchanger("counterflow")
-        hx.stream("hot", C=C_h, T_in=T_hi)
-        hx.stream("cold", C=C_c, T_in=T_ci)
+        hx.hot(C=C_h, T_in=T_hi)
+        hx.cold(C=C_c, T_in=T_ci)
         hx.solve(UA=UA)
         hx.q, hx.hot.T_out, hx.cold.T_out
+
+    ``hot`` and ``cold`` are its two streams, each a :class:`Stream`.
 
     :param arrangement: ``"counterflow"``, ``"parallel flow"``, ``"cross flow"``
         or ``"shell and tube"``
@@ -886,116 +1088,18 @@ class HeatExchanger:
         self._options = dict(arrangement=arrangement, mixed=mixed, shell=shell, tube_passes=tube_passes, shells=shells,
                              shell_fluid=shell_fluid)
         self._made = self._options
-        self.hot = None
-        self.cold = None
-        self._given = None
         self._solution = None
-
-    # ------------------------------------------------------------ building
-
-    def stream(self, side: str, C: Quantity | float | None = None, *, m_dot: Quantity | float | None = None,
-               c_p: Quantity | float | None = None, fluid: Any = None, p: Quantity | float | None = None,
-               T_in: Quantity | float | None = None, x_in: float | None = None,
-               h_in: Quantity | float | None = None, T_out: Quantity | float | None = None,
-               x_out: float | None = None, h_out: Quantity | float | None = None) -> Stream:
-        """Say what the hot or the cold stream is
-
-        Give its heat capacity rate, as `C` or as `m_dot` and `c_p`, and
-        its inlet temperature. Or give a fluid, with `m_dot`, `p` and its
-        inlet state (`T_in`, or `x_in` for a mixture of liquid and vapor,
-        or `h_in`): its temperature is then looked up along the exchanger,
-        through any change of phase. An outlet, if one is known, takes the
-        place of what :meth:`solve` would be given.
-
-        :param side: ``"hot"`` or ``"cold"``
-        :param C: its heat capacity rate; ``math.inf`` for a fluid that
-            condenses or evaporates at one temperature
-        :param m_dot: its mass flow rate
-        :param c_p: its specific heat, with `m_dot` in place of `C`
-        :param fluid: a property object (``kj.realfluid.Properties("Water")``,
-            ``kj.idealgas.Properties("Air")``) in place of `C`
-        :param p: its pressure, with `fluid`; taken to be the same throughout
-            (default: 1 atm)
-        :param T_in: its inlet temperature
-        :param x_in: in place of `T_in`, its inlet quality
-        :param h_in: in place of `T_in`, its inlet enthalpy
-        :param T_out: its outlet temperature, if that is known
-        :param x_out: its outlet quality, if that is known
-        :param h_out: its outlet enthalpy, if that is known
-        :returns: the stream, which is also ``hot`` or ``cold``
-        """
-        if side not in ("hot", "cold"):
-            raise ValueError("a stream is 'hot' or 'cold'")
-        found = self._stream(side, C=C, m_dot=m_dot, c_p=c_p, fluid=fluid, p=p, T_in=T_in, x_in=x_in, h_in=h_in,
-                             T_out=T_out, x_out=x_out, h_out=h_out)
-        _note(self, side, "stream", side=side, **found._arguments)
-        setattr(self, side, found)
-        return found
-
-    def _stream(self, side, C=None, m_dot=None, c_p=None, fluid=None, p=None, T_in=None, x_in=None, h_in=None,
-                T_out=None, x_out=None, h_out=None):
-        stream = Stream(self, side)
-        stream._given = dict(C=C, m_dot=m_dot, c_p=c_p, T_in=T_in, T_out=T_out)
-        stream._arguments = dict(C=C, m_dot=m_dot, c_p=c_p, fluid=fluid, p=p, T_in=T_in, x_in=x_in, h_in=h_in)
-        name = f"the {side} stream"
-        if fluid is not None:
-            if C is not None or c_p is not None:
-                raise TypeError(f"{name}: give a fluid, or a heat capacity rate, not both")
-            if m_dot is None:
-                raise TypeError(f"{name}: a fluid needs its mass flow rate, m_dot")
-            stream.fluid = fluid
-            stream.m_dot = _magnitude(m_dot, "kg/s", f"the mass flow rate of {name}")
-            stream.p = 101325.0 if p is None else _magnitude(p, "Pa", f"the pressure of {name}")
-            if sum(value is not None for value in (T_in, x_in, h_in)) != 1:
-                raise TypeError(f"{name}: give its inlet as one of T_in, x_in and h_in")
-            if h_in is not None:
-                stream._h_in = _magnitude(h_in, "J/kg", f"the inlet enthalpy of {name}")
-            elif x_in is not None:
-                stream._h_in = stream._enthalpy(x=_number(x_in, f"the inlet quality of {name}"))
-            else:
-                stream._h_in = stream._enthalpy(T=_temperature(T_in, f"the inlet temperature of {name}"))
-            stream._T_in = float(_lookup(fluid, "T", h=stream._h_in, p=stream.p))
-            if stream.m_dot <= 0:
-                raise ValueError(f"{name}: its mass flow rate must be positive")
-            given = [("T", T_out), ("x", x_out), ("h", h_out)]
-        else:
-            if x_in is not None or h_in is not None or x_out is not None or h_out is not None or p is not None:
-                raise TypeError(f"{name}: a quality, an enthalpy or a pressure needs a fluid")
-            if C is None:
-                if m_dot is None or c_p is None:
-                    raise TypeError(f"{name}: give its heat capacity rate C, or m_dot and c_p, or a fluid")
-                C = _magnitude(m_dot, "kg/s", f"the mass flow rate of {name}")*_magnitude(
-                    c_p, "J/kg/K", f"the specific heat of {name}")
-            elif m_dot is not None or c_p is not None:
-                raise TypeError(f"{name}: give C, or m_dot and c_p, not both")
-            else:
-                C = _magnitude(C, "W/K", f"the heat capacity rate of {name}")
-            if not C > 0:
-                raise ValueError(f"{name}: its heat capacity rate must be positive")
-            if T_in is None:
-                raise TypeError(f"{name}: give its inlet temperature, T_in")
-            stream.C = C
-            stream._T_in = _temperature(T_in, f"the inlet temperature of {name}")
-            given = [("T", T_out)]
-        given = [(kind, value) for kind, value in given if value is not None]
-        if len(given) > 1:
-            raise TypeError(f"{name}: give one outlet at most")
-        if given:
-            kind, value = given[0]
-            value = (_temperature(value, f"the outlet temperature of {name}") if kind == "T"
-                     else _number(value, f"the outlet quality of {name}") if kind == "x"
-                     else _magnitude(value, "J/kg", f"the outlet enthalpy of {name}"))
-            stream._outlet = (kind, value)
-        self._solution = None
-        return stream
+        #: the hot stream: call it to say what it is, then read its results
+        self.hot = Stream(self, "hot")
+        #: the cold stream
+        self.cold = Stream(self, "cold")
 
     # -------------------------------------------------------------- solving
 
-    def solve(self, *, UA: Quantity | float | None = None, effectiveness: float | None = None,
-              q: Quantity | float | None = None, pinch: Quantity | float | None = None,
-              A: Quantity | float | None = None,
-              U: Quantity | float | Callable[[str, str], Quantity | float] | None = None,
-              fouling: Quantity | float | None = None) -> HeatExchanger:
+    def solve(self, *, UA: Quantity | None = None, effectiveness: float | None = None, q: Quantity | None = None,
+              pinch: Quantity | None = None, A: Quantity | None = None,
+              U: Quantity | Callable[[str, str], Quantity] | None = None,
+              fouling: Quantity | None = None) -> HeatExchanger:
         """Find the heat rate and the outlets from one fact about the
         exchanger
 
@@ -1022,8 +1126,7 @@ class HeatExchanger:
             `UA` alone, the whole of it (K/W)
         :returns: the exchanger
         """
-        if self.hot is None or self.cold is None:
-            raise TypeError("give the exchanger a hot stream and a cold stream first: stream(\"hot\", ...), stream(\"cold\", ...)")
+        _streams_given(self)
         if A is not None and U is None:
             raise TypeError("the area A needs the overall coefficient U with it")
         given = {"UA": UA, "effectiveness": effectiveness, "q": q, "pinch": pinch, "A": A}
@@ -1060,7 +1163,7 @@ class HeatExchanger:
                 if callable(U):
                     raise TypeError("with fouling and a coefficient for each phase, give the area A in place of UA")
                 # the clean conductance fixes the area
-                given = {"A": _magnitude(given["UA"], "W/K", "UA")/clean("", "")}
+                given = {"A": Quantity(_magnitude(given["UA"], "W/K", "UA")/clean("", ""), "m^2")}
         followed = self.arrangement in ("counterflow", "parallel flow")
         if not followed:
             for stream in (self.hot, self.cold):
@@ -1122,13 +1225,10 @@ class HeatExchanger:
         """The heat rate a stream's given outlet means"""
         kind, value = stream._outlet
         if not stream.looked_up:
-            if not math.isfinite(stream.C):
-                raise ValueError(f"the {stream.side} stream stays at one temperature: its outlet says nothing of the "
-                                 "heat rate")
-            change = stream.C*(value - stream._T_in)
+            change = stream._C*(value - stream._T_in)
         else:
             h = value if kind == "h" else stream._enthalpy(**{kind: value})
-            change = stream.m_dot*(h - stream._h_in)
+            change = stream._flow*(h - stream._h_in)
         q = -change if stream.side == "hot" else change
         if q <= 0:
             raise ValueError(f"the {stream.side} stream's outlet is {'warmer' if stream.side == 'hot' else 'colder'} "
@@ -1141,27 +1241,27 @@ class HeatExchanger:
         difference = hot._T_in - cold._T_in
         first, second = (hot, cold) if self._first == "hot" else (cold, hot)
         relation = self._arrangement
-        if not math.isfinite(first.C):
-            if not math.isfinite(second.C):
+        if not math.isfinite(first._C):
+            if not math.isfinite(second._C):
                 raise ValueError("both streams stay at one temperature: the heat rate is U A times their difference")
             # the other fluid sees one temperature whatever the arrangement
             first, second, relation = second, first, _Arrangement("counterflow")
-        R = first.C/second.C if math.isfinite(second.C) else 0.0
-        q_max = min(hot.C, cold.C)*difference
+        R = first._C/second._C if math.isfinite(second._C) else 0.0
+        q_max = min(hot._C, cold._C)*difference
         if "A" in values:
             values = {"UA": values["A"]*coefficient(hot._phase(0.0), cold._phase(0.0))}
         if "UA" in values:
             UA = values["UA"]
-            q = relation.P(UA/first.C, R)*first.C*difference
+            q = relation.P(UA/first._C, R)*first._C*difference
         else:
             q = values["q"] if "q" in values else values["effectiveness"]*q_max
             if q > q_max*(1 + 1e-12):
                 raise ValueError(f"a heat rate of {q:.6g} W is more than the most possible, {q_max:.6g} W")
-            UA = relation.NTU(q/(first.C*difference), R)*first.C
-        T_out = {"hot": hot._T_in - (q/hot.C if math.isfinite(hot.C) else 0.0),
-                 "cold": cold._T_in + (q/cold.C if math.isfinite(cold.C) else 0.0)}
-        P = q/(first.C*difference)
-        return dict(q=q, UA=UA, q_max=q_max, T_out=T_out, F=_correction(P, R, UA/first.C), profile=None, zones=None,
+            UA = relation.NTU(q/(first._C*difference), R)*first._C
+        T_out = {"hot": hot._T_in - (q/hot._C if math.isfinite(hot._C) else 0.0),
+                 "cold": cold._T_in + (q/cold._C if math.isfinite(cold._C) else 0.0)}
+        P = q/(first._C*difference)
+        return dict(q=q, UA=UA, q_max=q_max, T_out=T_out, F=_correction(P, R, UA/first._C), profile=None, zones=None,
                     pinch=None, A=None if coefficient is None else UA/coefficient(hot._phase(0.0), cold._phase(0.0)),
                     formulas=relation.formulas(R))
 
@@ -1225,7 +1325,7 @@ class HeatExchanger:
     def _follow(self, values, coefficient):
         """Counterflow or parallel flow: the two temperatures from end to end"""
         hot, cold = self.hot, self.cold
-        if not hot.looked_up and not cold.looked_up and not math.isfinite(hot.C) and not math.isfinite(cold.C):
+        if not hot.looked_up and not cold.looked_up and not math.isfinite(hot._C) and not math.isfinite(cold._C):
             raise ValueError("both streams stay at one temperature: the heat rate is U A times their difference")
         counter = self.arrangement == "counterflow"
         # the most either stream could exchange were it brought to the other's inlet temperature
@@ -1268,9 +1368,9 @@ class HeatExchanger:
         # the conductance is each part's heat rate over its log mean temperature difference
         formulas = ["heat_transfer.log_mean_temperature_difference", "heat_transfer.lmtd_rate_equation"]
         if not hot.looked_up and not cold.looked_up:
-            first, second = (hot, cold) if math.isfinite(hot.C) else (cold, hot)
-            R = first.C/second.C if math.isfinite(second.C) else 0.0
-            F = _correction(q/(first.C*(hot._T_in - cold._T_in)), R, UA/first.C) if math.isfinite(UA) else None
+            first, second = (hot, cold) if math.isfinite(hot._C) else (cold, hot)
+            R = first._C/second._C if math.isfinite(second._C) else 0.0
+            F = _correction(q/(first._C*(hot._T_in - cold._T_in)), R, UA/first._C) if math.isfinite(UA) else None
             # with heat capacity rates that stay the same, that is the arrangement's own relation
             formulas = self._arrangement.formulas(R) + formulas
         return dict(q=q, UA=UA, q_max=q_max, F=F, A=area, zones=zones, formulas=formulas,
@@ -1279,33 +1379,34 @@ class HeatExchanger:
 
     # -------------------------------------------------------------- results
 
-    _NOUN, _SCALED, _SHARE = "the exchanger", ("hot", "cold"), True
+    _NOUN, _STREAMS, _SCALED, _SHARE = "the exchanger", ("hot", "cold"), ("hot", "cold"), True
     _SHOWN = ("q", "hot.T_out", "cold.T_out", "effectiveness")
 
-    def off_design(self, stream: str, *, share: float | None = None, exponent: float | None = None,
+    def off_design(self, stream: str, *, resistance_share: float | None = None, flow_exponent: float | None = None,
                    size: Callable[[Any], dict[str, Any]] | None = None, **varied: Any) -> OffDesign:
         """Solve the exchanger again at the same size as one input of a
         stream changes: what it does off its design point
 
         The solved exchanger is the design point. Give the stream, and
         the input that changes with its values: ``m_dot=``, ``C=``,
-        ``T_in=``, or another of what :meth:`stream` takes. Its size stays
+        ``T_in=``, or another of what the stream takes. Its size stays
         what the design point has: its area and overall coefficient when it
         was solved with `U`, its conductance ``UA`` otherwise, deposits
         and all.
 
         A flow rate that changes also changes that stream's convection
-        coefficient. `share` and `exponent` allow for that with the
-        library's ``off_design_conductance``: the conductance changes as
-        if `share` of the design resistance were that stream's convection,
-        which goes with the flow rate to the power `exponent`.
+        coefficient. `resistance_share` and `flow_exponent` allow for that
+        with the library's ``off_design_conductance``: the conductance
+        changes as if `resistance_share` of the design resistance were that
+        stream's convection, whose coefficient goes with the flow rate to
+        the power `flow_exponent`.
 
         :param stream: the stream whose input changes: ``"hot"`` or ``"cold"``
-        :param share: the share of the design resistance ``1/UA`` on that
-            stream's side, 0 to 1, with `exponent`
-        :param exponent: the Reynolds number's exponent in that stream's
-            convection correlation, such as 0.8 for turbulent flow in a
-            tube, with `share`
+        :param resistance_share: the share of the design resistance
+            ``1/UA`` on that stream's side, 0 to 1, with `flow_exponent`
+        :param flow_exponent: the Reynolds number's exponent in that
+            stream's convection correlation, such as 0.8 for turbulent
+            flow in a tube, with `resistance_share`
         :param size: in place of those, a function of the changed input's
             value that gives :meth:`solve`'s arguments there, such as
             ``lambda m_dot: {"A": A, "U": U_at(m_dot)}``
@@ -1313,7 +1414,7 @@ class HeatExchanger:
             a quantity that holds an array, or a list
         :returns: the results at each value
         """
-        return _off_design(self, stream, size, share, exponent, varied)
+        return _off_design(self, stream, size, resistance_share, flow_exponent, varied)
 
     def _same_size(self, other, stream, factor, share):
         """The arguments that solve `other` at this exchanger's size, a
@@ -1327,12 +1428,12 @@ class HeatExchanger:
                 return dict(UA=self.UA_clean, fouling=fouling)
             return dict(UA=self.UA)
         if callable(self._coefficient):
-            raise TypeError("share and exponent are for one overall coefficient throughout; with a coefficient for "
+            raise TypeError("resistance_share and flow_exponent are for one overall coefficient throughout; with a coefficient for "
                             "each phase, give size a function that makes the coefficient for each flow rate")
         deposits = (solution["fouling"] or 0.0)*(solution["U"] if with_area else solution["UA"])
         if share > 1.0 - deposits + 1e-12:
             raise ValueError(f"the deposits are {deposits:.3f} of the design resistance, which leaves at most "
-                             f"{1.0 - deposits:.3f} for one stream's share")
+                             f"{1.0 - deposits:.3f} for one stream's resistance_share")
         change = 1.0/(share/factor + 1.0 - share)
         if with_area:
             service = solution["U"]*change
@@ -1379,7 +1480,8 @@ class HeatExchanger:
         return Steps(*(_followed_steps(self) if looked_up else _lumped_steps(self)))
 
     def _kj_steps_(self, stages):
-        return self.steps()._kj_steps_(stages)
+        # not solved yet, there are none: the line shows what the tool is
+        return self.steps()._kj_steps_(stages) if self._solution is not None else ""
 
     @property
     def q(self) -> Quantity:
@@ -1472,7 +1574,7 @@ class HeatExchanger:
         solution = self._solved()
         other = HeatExchanger(**self._options)
         for stream in (self.hot, self.cold):
-            other.stream(stream.side, **stream._arguments)
+            getattr(other, stream.side)(**stream._arguments)
         if solution["A"] is not None:
             return other.solve(A=self.A, U=self._coefficient)
         return other.solve(UA=self.UA_clean)
@@ -1494,14 +1596,14 @@ class HeatExchanger:
     def C_r(self) -> float:
         """The smaller heat capacity rate over the larger"""
         self._constant("C_r")
-        low, high = sorted((self.hot.C, self.cold.C))
+        low, high = sorted((self.hot._C, self.cold._C))
         return low/high if math.isfinite(high) else 0.0
 
     @property
     def NTU(self) -> float:
         """Its number of transfer units, UA over the smaller heat capacity rate"""
         self._constant("NTU")
-        return self._solved()["UA"]/min(self.hot.C, self.cold.C)
+        return self._solved()["UA"]/min(self.hot._C, self.cold._C)
 
     @property
     def F(self) -> float:
@@ -1596,9 +1698,9 @@ class HeatExchanger:
         rows = []
         for stream in (self.hot, self.cold):
             if stream.looked_up:
-                what = f"fluid, {stream.m_dot:.4g} kg/s"
+                what = f"fluid, {stream._flow:.4g} kg/s"
             else:
-                what = f"C = {stream.C:.5g} W/K" if math.isfinite(stream.C) else "one temperature"
+                what = f"C = {stream._C:.5g} W/K" if math.isfinite(stream._C) else "one temperature"
             rows.append((stream.side, what, stream._T_in, solution["T_out"][stream.side]))
         facts = [("q", f"{solution['q']:.6g} W"), ("UA", f"{solution['UA']:.6g} W/K"),
                  ("effectiveness", f"{self.effectiveness:.4f}")]
@@ -1648,7 +1750,7 @@ class Passage:
     """The tubes or channels that one stream of a heat exchanger flows
     through: its pressure drop there, and the power to pump it ::
 
-        tubes = kj.exchangers.Passage(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=40, passes=2, K_pass=1.5)
+        tubes = kj.exchangers.Passage(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=40, tube_passes=2, K_pass=1.5)
         tubes.solve(m_dot=Quantity(6, "kg/s"), rho=rho, mu=mu)
         tubes.pressure_drop, tubes.pumping_power, tubes.velocity, tubes.Re, tubes.f
 
@@ -1656,16 +1758,18 @@ class Passage:
     the passes one after another. Its pressure drop is the friction along
     each pass, with the friction factor of fully developed flow, and the
     losses where it enters the tubes, leaves them and turns, which
-    `K_pass` stands for.
+    `K_pass` stands for. Without `K_pass` it is the friction alone, which
+    the table and the steps say.
 
     :param D: a tube's inner diameter; the hydraulic diameter of a channel
         that is not round
     :param L: the length of one pass
     :param tubes: how many tubes or channels there are, all passes together
-    :param passes: how many passes the tubes are divided evenly among
+    :param tube_passes: how many passes the tubes are divided evenly among
     :param roughness: the wall's roughness height (default: smooth)
     :param K_pass: the loss coefficients of one pass added up, on the
-        velocity in the tubes (default: 0, friction alone)
+        velocity in the tubes (default: none, the result being friction
+        alone)
     :param flow_area: the flow area of one channel, for a channel that is
         not a round tube
     :param laminar: the friction factor times the Reynolds number of
@@ -1673,29 +1777,47 @@ class Passage:
         plates
     """
 
-    def __init__(self, D: Quantity | float, L: Quantity | float, *, tubes: int = 1, passes: int = 1,
-                 roughness: Quantity | float = 0.0, K_pass: float = 0.0, flow_area: Quantity | float | None = None,
+    def __init__(self, D: Quantity, L: Quantity, *, tubes: int = 1, tube_passes: int = 1,
+                 roughness: Quantity | None = None, K_pass: float | None = None, flow_area: Quantity | None = None,
                  laminar: float = 64.0) -> None:
+        roughness = Quantity(0.0, "m") if roughness is None else roughness
         self._given = dict(D=D, L=L, roughness=roughness, flow_area=flow_area)
-        self.D = _magnitude(D, "m", "the diameter")
-        self.L = _magnitude(L, "m", "the length of a pass")
-        self.roughness = _magnitude(roughness, "m", "the roughness")
-        self.K_pass = _number(K_pass, "the loss coefficient of a pass")
+        self._D = _magnitude(D, "m", "the diameter")
+        self._L = _magnitude(L, "m", "the length of a pass")
+        self._roughness = _magnitude(roughness, "m", "the roughness")
+        #: the loss coefficients of one pass added up, or ``None`` when they were left out
+        self.K_pass = None if K_pass is None else _number(K_pass, "the loss coefficient of a pass")
+        self._K = self.K_pass or 0.0
         self.laminar = _number(laminar, "the laminar friction factor times the Reynolds number")
-        if not (self.D > 0 and self.L > 0 and self.laminar > 0):
+        if not (self._D > 0 and self._L > 0 and self.laminar > 0):
             raise ValueError("the diameter, the length of a pass and the laminar constant must be positive")
-        if self.roughness < 0 or self.K_pass < 0:
+        if self._roughness < 0 or self._K < 0:
             raise ValueError("the roughness and the loss coefficient of a pass can't be negative")
-        for name, count in (("tubes", tubes), ("passes", passes)):
+        for name, count in (("tubes", tubes), ("tube_passes", tube_passes)):
             if int(count) != count or count < 1:
                 raise ValueError(f"{name} is a whole number, 1 or more")
-        if tubes % passes:
-            raise ValueError(f"{tubes} tubes can't be divided evenly among {passes} passes")
-        self.tubes, self.passes = int(tubes), int(passes)
-        self._flow_area = math.pi*self.D**2/4 if flow_area is None else _magnitude(flow_area, "m^2", "the flow area")
+        if tubes % tube_passes:
+            raise ValueError(f"{tubes} tubes can't be divided evenly among {tube_passes} passes")
+        self.tubes, self.tube_passes = int(tubes), int(tube_passes)
+        self._flow_area = math.pi*self._D**2/4 if flow_area is None else _magnitude(flow_area, "m^2", "the flow area")
         if not self._flow_area > 0:
             raise ValueError("the flow area must be positive")
         self._solution = None
+
+    @property
+    def D(self) -> Quantity:
+        """The tubes' inner diameter, or the channels' hydraulic diameter"""
+        return self._given["D"]
+
+    @property
+    def L(self) -> Quantity:
+        """The length of one pass"""
+        return self._given["L"]
+
+    @property
+    def roughness(self) -> Quantity:
+        """The roughness height of the wall"""
+        return self._given["roughness"]
 
     @property
     def flow_area(self) -> Quantity:
@@ -1708,9 +1830,9 @@ class Passage:
         wetted perimeter, four times its flow area over its hydraulic
         diameter, times the length of a pass and the number of tubes. For
         round tubes it is the area of their inner surfaces"""
-        return Quantity(4*self._flow_area/self.D*self.L*self.tubes, "m^2")
+        return Quantity(4*self._flow_area/self._D*self._L*self.tubes, "m^2")
 
-    def solve(self, *, m_dot: Quantity | float, rho: Quantity | float, mu: Quantity | float,
+    def solve(self, *, m_dot: Quantity, rho: Quantity, mu: Quantity,
               efficiency: float = 1.0) -> Passage:
         """Find the stream's pressure drop and the power to pump it
 
@@ -1734,18 +1856,18 @@ class Passage:
             raise ValueError("the mass flow rate, the density and the viscosity must be positive")
         if not 0 < efficiency <= 1:
             raise ValueError("the efficiency is above 0 and at most 1")
-        velocity = flow*self.passes/(density*self.tubes*self._flow_area)
-        Re = density*velocity*self.D/viscosity
+        velocity = flow*self.tube_passes/(density*self.tubes*self._flow_area)
+        Re = density*velocity*self._D/viscosity
         names = ["fluids.tube_pass_velocity"]
         if Re <= LAMINAR_LIMIT and self.laminar != 64.0:
             f = self.laminar/Re
         else:
             # laminar in a round tube, or Colebrook's equation with the hydraulic diameter
             names.append("fluids.moody_friction_factor")
-            found = _used(names[-1])[0](Re_D=Re, epsilon=Quantity(self.roughness, "m"), D=Quantity(self.D, "m"))
+            found = _used(names[-1])[0](Re_D=Re, epsilon=Quantity(self._roughness, "m"), D=Quantity(self._D, "m"))
             f = float(getattr(found, "magnitude", found))
         head = density*velocity**2/2
-        friction, fittings = self.passes*f*self.L/self.D*head, self.passes*self.K_pass*head
+        friction, fittings = self.tube_passes*f*self._L/self._D*head, self.tube_passes*self._K*head
         power = (friction + fittings)*flow/density
         self._solution = dict(velocity=velocity, Re=Re, f=f, friction=friction, fittings=fittings,
                               pressure_drop=friction + fittings, power=power, shaft=power/efficiency,
@@ -1782,15 +1904,15 @@ class Passage:
         from .display._steps import Steps
 
         asked, raw = self._asked, self._given
-        given = dict(D=_shown(raw["D"], "m"), L=_shown(raw["L"], "m"), N_t=self.tubes, N_p=self.passes,
-                     K_p=self.K_pass, m_dot=_shown(asked["m_dot"], "kg/s"), rho=_shown(asked["rho"], "kg/m^3"),
-                     mu=_shown(asked["mu"], "Pa*s"))
+        given = dict(D=raw["D"], L=raw["L"], N_t=self.tubes, N_p=self.tube_passes,
+                     K_p=self._K, m_dot=asked["m_dot"], rho=asked["rho"],
+                     mu=asked["mu"])
         lines = []
         if raw["flow_area"] is None:
             given["pi"] = math.pi
             lines.append(f"A_c = (pi*D**2/4).to('{given['D'].units:~}**2')")
         else:
-            given["A_c"] = _shown(raw["flow_area"], "m^2")
+            given["A_c"] = raw["flow_area"]
         lines += ["V = kj.formulas.tube_pass_velocity(mdot=m_dot, rho=rho, N_t=N_t, N_p=N_p, A_c=A_c).to('m/s')",
                   "Re_D = (rho*V*D/mu).to('')"]
         if "fluids.moody_friction_factor" not in solution["formulas"]:
@@ -1799,9 +1921,13 @@ class Passage:
         elif solution["Re"] <= LAMINAR_LIMIT:
             lines.append("f = kj.formulas.moody_friction_factor(Re_D=Re_D)")
         else:
-            given["epsilon"] = _shown(raw["roughness"], "m").to(given["D"].units)
+            given["epsilon"] = raw["roughness"].to(given["D"].units)
             lines.append("f = kj.formulas.moody_friction_factor(Re_D=Re_D, epsilon=epsilon, D=D)")
         units = _scaled(solution["pressure_drop"], "Pa")
+        if self.K_pass is None:
+            lines.append('"No loss coefficient was given for a pass (K_pass), so K_p is zero and the pressure drop is the '
+                         'friction along the tubes alone, without the losses where the stream enters them, leaves them '
+                         'and turns:"')
         lines += [f"Delta_p = kj.formulas.tube_passes_pressure_drop(N_p=N_p, f=f, L=L, D=D, K_p=K_p, rho=rho, V=V).to('{units}')",
                   "Vdot = (m_dot/rho).to('L/s')",
                   f"Wdot_pump = kj.formulas.pumping_power(Delta_p=Delta_p, Vdot=Vdot).to('{_scaled(solution['power'], 'W')}')"]
@@ -1811,7 +1937,8 @@ class Passage:
         return Steps("\n".join(lines), given)
 
     def _kj_steps_(self, stages):
-        return self.steps()._kj_steps_(stages)
+        # not solved yet, there are none: the line shows what the tool is
+        return self.steps()._kj_steps_(stages) if self._solution is not None else ""
 
     @property
     def velocity(self) -> Quantity:
@@ -1830,7 +1957,8 @@ class Passage:
 
     @property
     def pressure_drop(self) -> Quantity:
-        """Its pressure drop: friction and the passes' fittings together"""
+        """Its pressure drop: friction and the passes' fittings together;
+        friction alone when no `K_pass` was given"""
         return Quantity(self._solved()["pressure_drop"], "Pa")
 
     @property
@@ -1841,7 +1969,8 @@ class Passage:
     @property
     def fittings_pressure_drop(self) -> Quantity:
         """The part of its pressure drop that is the passes' fittings:
-        where it enters the tubes, leaves them and turns"""
+        where it enters the tubes, leaves them and turns. It is zero when
+        no `K_pass` was given for them"""
         return Quantity(self._solved()["fittings"], "Pa")
 
     @property
@@ -1860,17 +1989,20 @@ class Passage:
         solution = self._solved()
         regime = ("laminar" if solution["Re"] <= LAMINAR_LIMIT else "turbulent" if solution["Re"] >= 4000
                   else "between laminar and turbulent")
+        alone = self.K_pass is None
         return [("velocity", f"{solution['velocity']:.4g} m/s"), ("Reynolds number", f"{solution['Re']:.4g}, {regime}"),
-                ("friction factor", f"{solution['f']:.4g}"), ("pressure drop", f"{solution['pressure_drop']:.5g} Pa"),
-                ("friction", f"{solution['friction']:.5g} Pa"), ("fittings", f"{solution['fittings']:.5g} Pa"),
+                ("friction factor", f"{solution['f']:.4g}"),
+                ("pressure drop", f"{solution['pressure_drop']:.5g} Pa" + (", friction only (no K_pass given)" if alone else ""))] + (
+                    [] if alone else [("friction", f"{solution['friction']:.5g} Pa"),
+                                      ("fittings", f"{solution['fittings']:.5g} Pa")]) + [
                 ("pumping power", f"{solution['power']:.5g} W")] + (
                     [("shaft power", f"{solution['shaft']:.5g} W")] if self._asked["efficiency"] != 1.0 else [])
 
     def describe(self) -> str:
         """What the passage is, in words"""
         tubes = "1 tube" if self.tubes == 1 else f"{self.tubes} tubes"
-        passes = "" if self.passes == 1 else f" in {self.passes} passes"
-        return f"{tubes}{passes}, D = {1000*self.D:.4g} mm, L = {self.L:.4g} m"
+        passes = "" if self.tube_passes == 1 else f" in {self.tube_passes} passes"
+        return f"{tubes}{passes}, D = {1000*self._D:.4g} mm, L = {self._L:.4g} m"
 
     def __repr__(self):
         return f"Passage({self.describe()})"
@@ -1886,9 +2018,293 @@ class Passage:
         return f"<table><caption>{self.describe()}</caption><tbody>{rows}</tbody></table>"
 
 
+# --------------------------------------- streams of the tools with humid air
+
+#: liquid water's specific heat where none is given, J/kg/K
+WATER_SPECIFIC_HEAT = 4186.0
+
+
+class _AirTool:
+    """What the tools with humid air share: its properties at their pressure"""
+
+    def _at_pressure(self, pressure):
+        from . import humidair
+
+        self._air = humidair.Properties() if pressure is None else humidair.Properties(
+            pressure=Quantity(_magnitude(pressure, "Pa", "the pressure"), "Pa"))
+
+    def _humid(self, name, units, **given):
+        found = getattr(self._air, name)(**given)
+        return np.asarray(found.to(units).magnitude, dtype=float)
+
+
+class AirStream(_ToolStream):
+    """Humid air that goes through a :class:`CoolingTower`, a
+    :class:`CoolingCoil`, an :class:`EvaporativeCooler` or an
+    :class:`EnthalpyWheel`: their ``air``, and a wheel's ``supply`` and
+    ``exhaust``
+
+    Call it to say what the air is as it enters, and read what it leaves as
+    once the tool is solved::
+
+        coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
+        coil.air.T_out, coil.air.humidity_ratio_out
+
+    Flow rates and enthalpies are per mass of dry air. A cooling tower and
+    an evaporative cooler take the air they let out as saturated.
+
+    :param tool: the tool it is in
+    :param name: its name there, such as ``"air"``
+    """
+
+    def __init__(self, tool: Any, name: str) -> None:
+        super().__init__(tool, name)
+
+    def __call__(self, m_dot: Quantity, T_in: Quantity, *, relative_humidity: float | None = None,
+                 wet_bulb_temperature: Quantity | None = None, humidity_ratio: Quantity | float | None = None) -> Any:
+        """Say what the air is as it enters: its temperature, and one of
+        its relative humidity, its wet-bulb temperature and its humidity
+        ratio
+
+        :param m_dot: the mass flow rate of dry air
+        :param T_in: its temperature
+        :param relative_humidity: its relative humidity, 0 to 1
+        :param wet_bulb_temperature: in place of that, its wet-bulb temperature
+        :param humidity_ratio: or its humidity ratio
+        :returns: the tool it is in
+        """
+        what = "the air" if self._name == "air" else _whose(self._name)
+        moisture = {"relative_humidity": relative_humidity, "wet_bulb_temperature": wet_bulb_temperature,
+                    "humidity_ratio": humidity_ratio}
+        given = {key: value for key, value in moisture.items() if value is not None}
+        if len(given) != 1:
+            raise TypeError(f"give {what}'s relative humidity, its wet-bulb temperature or its humidity ratio, one of them")
+        (key, value), = given.items()
+        value = (Quantity(_temperature(value, f"{what}'s wet-bulb temperature"), "K") if key == "wet_bulb_temperature"
+                 else _number(value, f"{what}'s {key.replace('_', ' ')}"))
+        T, flow = _temperature(T_in, f"{what}'s inlet temperature"), _flow_rate(m_dot, f"{what}'s mass flow rate")
+        state = dict(temperature=Quantity(T, "K"), **{key: value})
+        humid = self._tool._humid
+        return self._keep(dict(m_dot=m_dot, T_in=T_in, **moisture), _flow=flow, _T_in=T, _state=state, _wet_bulb=None,
+                          _h_in=float(humid("specific_enthalpy", "J/kg", **state)),
+                          _omega_in=float(humid("humidity_ratio", "", **state)))
+
+    @property
+    def _T_wb(self):
+        """Its wet-bulb temperature as it enters, K"""
+        if self._wet_bulb is None:
+            self._wet_bulb = float(self._tool._humid("wet_bulb_temperature", "K", **self._state))
+        return self._wet_bulb
+
+    def _out(self, name):
+        return self._tool._solved()["out"][self._name][name]
+
+    @property
+    def T_out(self) -> Quantity:
+        """The temperature it leaves at"""
+        return Quantity(self._out("T"), "K")
+
+    @property
+    def h_in(self) -> Quantity:
+        """Its enthalpy as it enters, per mass of dry air"""
+        return Quantity(self._known()._h_in, "J/kg")
+
+    @property
+    def h_out(self) -> Quantity:
+        """Its enthalpy as it leaves, per mass of dry air"""
+        return Quantity(self._out("h"), "J/kg")
+
+    @property
+    def humidity_ratio_in(self) -> float:
+        """Its humidity ratio as it enters"""
+        return self._known()._omega_in
+
+    @property
+    def humidity_ratio_out(self) -> float:
+        """Its humidity ratio as it leaves"""
+        return self._out("omega")
+
+    @property
+    def relative_humidity_out(self) -> float:
+        """Its relative humidity as it leaves; 1 for air that would leave a
+        wheel past saturation"""
+        return self._out("relative_humidity")
+
+    def __repr__(self):
+        if self._arguments is None:
+            return f"AirStream({self._name!r})"
+        return f"AirStream({self._name!r}, m_dot={self._flow:g} kg/s, T_in={self._T_in:g} K)"
+
+
+class TowerWater(_ToolStream):
+    """The water a :class:`CoolingTower` cools: ``tower.water``
+
+    Call it to say what the water is; once the tower is solved,
+    :attr:`T_out` is the temperature it leaves at.
+
+    :param tool: the tower
+    :param name: ``"water"``
+    """
+
+    def __init__(self, tool: CoolingTower, name: str) -> None:
+        super().__init__(tool, name)
+
+    def __call__(self, m_dot: Quantity, T_in: Quantity) -> CoolingTower:
+        """Say what the water is
+
+        :param m_dot: its mass flow rate
+        :param T_in: the temperature it arrives at, to be cooled
+        :returns: the tower
+        """
+        return self._keep(dict(m_dot=m_dot, T_in=T_in), _flow=_flow_rate(m_dot, "the water's mass flow rate"),
+                          _T_in=_temperature(T_in, "the water's inlet temperature"))
+
+    @property
+    def T_out(self) -> Quantity:
+        """The temperature it leaves at"""
+        return Quantity(self._tool._solved()["T_out"], "K")
+
+    def __repr__(self):
+        return f"TowerWater({'' if self._arguments is None else f'm_dot={self._flow:g} kg/s, T_in={self._T_in:g} K'})"
+
+
+class Coolant(_CapacityStream):
+    """The coolant of a :class:`CoolingCoil`: ``coil.coolant``
+
+    Call it to say what the coolant is; once the coil is solved,
+    :attr:`T_out` is the temperature it leaves at.
+
+    :param tool: the coil
+    :param name: ``"coolant"``
+    """
+
+    def __init__(self, tool: CoolingCoil, name: str) -> None:
+        super().__init__(tool, name)
+
+    def __call__(self, C: Quantity | None = None, *, m_dot: Quantity | None = None, c_p: Quantity | None = None,
+                 T_in: Quantity) -> CoolingCoil:
+        """Say what the coolant is: its heat capacity rate, as `C` or as
+        `m_dot` and `c_p`, and the temperature it enters at
+
+        :param C: its heat capacity rate
+        :param m_dot: its mass flow rate
+        :param c_p: its specific heat, with `m_dot` in place of `C`
+        :param T_in: its inlet temperature
+        :returns: the coil
+        """
+        return self._keep(dict(C=C, m_dot=m_dot, c_p=c_p, T_in=T_in), _C=_capacity_rate("the coolant", C, m_dot, c_p),
+                          _T_in=_temperature(T_in, "the coolant's inlet temperature"))
+
+    @property
+    def T_out(self) -> Quantity:
+        """The temperature it leaves at"""
+        return Quantity(self._tool._solved()["T_coolant"], "K")
+
+    def __repr__(self):
+        return f"Coolant({'' if self._arguments is None else f'C={self._C:g} W/K, T_in={self._T_in:g} K'})"
+
+
+class TubeFluid(_CapacityStream):
+    """The fluid in the tubes of an :class:`EvaporativeCooler`:
+    ``cooler.fluid``
+
+    Call it to say what the fluid is; once the cooler is solved,
+    :attr:`T_out` is the temperature it leaves at.
+
+    :param tool: the cooler
+    :param name: ``"fluid"``
+    """
+
+    def __init__(self, tool: EvaporativeCooler, name: str) -> None:
+        super().__init__(tool, name)
+
+    def __call__(self, C: Quantity | None = None, *, m_dot: Quantity | None = None, c_p: Quantity | None = None,
+                 T_in: Quantity | None = None, T: Quantity | None = None, flow: str = "down") -> EvaporativeCooler:
+        """Say what the fluid is: its heat capacity rate, as `C` or as
+        `m_dot` and `c_p`, and the temperature it enters at; or `T` alone,
+        for a fluid that condenses, which makes this an evaporative
+        condenser
+
+        :param C: its heat capacity rate
+        :param m_dot: its mass flow rate
+        :param c_p: its specific heat, with `m_dot` in place of `C`
+        :param T_in: its inlet temperature
+        :param T: the one temperature it condenses at
+        :param flow: ``"down"`` when it enters the top row of tubes and
+            leaves the bottom one, with the water; ``"up"`` when it goes
+            the other way
+        :returns: the cooler
+        """
+        if flow not in ("down", "up"):
+            raise ValueError("flow is 'down' or 'up'")
+        what, arguments = "the fluid", dict(C=C, m_dot=m_dot, c_p=c_p, T_in=T_in, T=T, flow=flow)
+        if T is not None:
+            if any(value is not None for value in (C, m_dot, c_p, T_in)):
+                raise TypeError(f"{what}: T is all there is to give for one that condenses at one temperature")
+            return self._keep(arguments, _C=math.inf, _T_in=_temperature(T, "the fluid's condensing temperature"),
+                              _direction=flow)
+        C = _capacity_rate(what, C, m_dot, c_p, ", or T for one that condenses at one temperature", one_temperature=True)
+        if T_in is None:
+            raise TypeError(f"{what}: give its inlet temperature, T_in")
+        return self._keep(arguments, _C=C, _T_in=_temperature(T_in, "the fluid's inlet temperature"), _direction=flow)
+
+    @property
+    def T_out(self) -> Quantity:
+        """The temperature it leaves at"""
+        return Quantity(self._tool._solved()["T_fluid"], "K")
+
+    def __repr__(self):
+        if self._arguments is None:
+            return "TubeFluid()"
+        return f"TubeFluid(C={self._C:g} W/K, T_in={self._T_in:g} K)" if math.isfinite(self._C) else f"TubeFluid(T={self._T_in:g} K)"
+
+
+class SprayWater(_ToolStream):
+    """The water sprayed over the coil of an :class:`EvaporativeCooler`,
+    which falls to a sump and is pumped back: ``cooler.water``
+
+    Call it to say how much water there is; once the cooler is solved,
+    :attr:`T` is its temperature at the sprays and :attr:`T_max` the
+    warmest it gets.
+
+    :param tool: the cooler
+    :param name: ``"water"``
+    """
+
+    def __init__(self, tool: EvaporativeCooler, name: str) -> None:
+        super().__init__(tool, name)
+
+    def __call__(self, m_dot: Quantity) -> EvaporativeCooler:
+        """Say how much water is sprayed over the coil
+
+        :param m_dot: the mass flow rate of the water the pump sends round
+        :returns: the cooler
+        """
+        return self._keep(dict(m_dot=m_dot), _flow=_flow_rate(m_dot, "the water's mass flow rate"))
+
+    @property
+    def T_in(self) -> Quantity:
+        """The temperature it reaches the sprays at, which is :attr:`T`"""
+        return self.T
+
+    @property
+    def T(self) -> Quantity:
+        """Its temperature at the sprays, which is also its temperature in
+        the sump"""
+        return Quantity(self._tool._solved()["T_water"], "K")
+
+    @property
+    def T_max(self) -> Quantity:
+        """The warmest it gets on its way down the coil"""
+        return Quantity(self._tool._solved()["T_water_max"], "K")
+
+    def __repr__(self):
+        return f"SprayWater({'' if self._arguments is None else f'm_dot={self._flow:g} kg/s'})"
+
+
 # ------------------------------------------------------------ cooling towers
 
-class CoolingTower:
+class CoolingTower(_AirTool):
     """A counterflow cooling tower, by Merkel's method: water falls through
     air that rises, and is cooled toward the air's wet-bulb temperature by
     evaporation::
@@ -1897,7 +2313,7 @@ class CoolingTower:
         tower.water(m_dot=Quantity(10, "kg/s"), T_in=Quantity(40, "degC"))
         tower.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
         tower.solve(NTU=1.5)
-        tower.T_out, tower.range, tower.approach, tower.q
+        tower.water.T_out, tower.range, tower.approach, tower.q
 
     At each height the water gives up heat in proportion to the difference
     between the enthalpy of saturated air at the water's temperature and
@@ -1908,67 +2324,22 @@ class CoolingTower:
     cooling, which is integrated numerically with the humid air's own
     saturation curve.
 
+    ``water`` and ``air`` are its two streams, a :class:`TowerWater` and an
+    :class:`AirStream`.
+
     :param pressure: the pressure of the air (default: 1 atm)
     :param c_p: the water's specific heat (default: 4186 J/kg/K)
     """
 
-    def __init__(self, pressure: Quantity | float | None = None, c_p: Quantity | float = 4186.0) -> None:
-        from . import humidair
-
-        self._pressure = None if pressure is None else _magnitude(pressure, "Pa", "the pressure")
-        self._air = humidair.Properties() if pressure is None else humidair.Properties(pressure=Quantity(self._pressure, "Pa"))
-        self._c = _magnitude(c_p, "J/kg/K", "the water's specific heat")
+    def __init__(self, pressure: Quantity | None = None, c_p: Quantity | None = None) -> None:
+        self._at_pressure(pressure)
+        self._c = WATER_SPECIFIC_HEAT if c_p is None else _magnitude(c_p, "J/kg/K", "the water's specific heat")
         self._made = dict(pressure=pressure, c_p=c_p)
-        self._water_given = None
-        self._air_given = None
         self._solution = None
-
-    def _humid(self, name, units, **given):
-        found = getattr(self._air, name)(**given)
-        return np.asarray(found.to(units).magnitude, dtype=float)
-
-    def water(self, m_dot: Quantity | float, T_in: Quantity | float) -> CoolingTower:
-        """Say what the water is
-
-        :param m_dot: its mass flow rate
-        :param T_in: the temperature it arrives at, to be cooled
-        :returns: the tower
-        """
-        self._water_given = (_magnitude(m_dot, "kg/s", "the water's mass flow rate"),
-                             _temperature(T_in, "the water's inlet temperature"))
-        _note(self, "water", "water", m_dot=m_dot, T_in=T_in)
-        self._solution = None
-        return self
-
-    def air(self, m_dot: Quantity | float, T_in: Quantity | float, *, relative_humidity: float | None = None,
-            wet_bulb_temperature: Quantity | float | None = None) -> CoolingTower:
-        """Say what the entering air is: its temperature, and its relative
-        humidity or its wet-bulb temperature
-
-        :param m_dot: the mass flow rate of dry air
-        :param T_in: its temperature
-        :param relative_humidity: its relative humidity, 0 to 1
-        :param wet_bulb_temperature: in place of that, its wet-bulb temperature
-        :returns: the tower
-        """
-        if (relative_humidity is None) == (wet_bulb_temperature is None):
-            raise TypeError("give the air's relative humidity or its wet-bulb temperature, one of them")
-        T = _temperature(T_in, "the air's inlet temperature")
-        if relative_humidity is not None:
-            moisture = {"relative_humidity": _number(relative_humidity, "the relative humidity")}
-        else:
-            moisture = {"wet_bulb_temperature": Quantity(
-                _temperature(wet_bulb_temperature, "the wet-bulb temperature"), "K")}
-        state = dict(temperature=Quantity(T, "K"), **moisture)
-        self._air_given = dict(
-            m_dot=_magnitude(m_dot, "kg/s", "the air's mass flow rate"), T=T,
-            h=float(self._humid("specific_enthalpy", "J/kg", **state)),
-            omega=float(self._humid("humidity_ratio", "", **state)),
-            T_wb=float(self._humid("wet_bulb_temperature", "K", **state)))
-        _note(self, "air", "air", m_dot=m_dot, T_in=T_in, relative_humidity=relative_humidity,
-              wet_bulb_temperature=wet_bulb_temperature)
-        self._solution = None
-        return self
+        #: the water: call it to say what it is, then read its results
+        self.water = TowerWater(self, "water")
+        #: the air
+        self.air = AirStream(self, "air")
 
     #: how many temperatures the saturation curve is looked up at
     POINTS = 121
@@ -1976,16 +2347,15 @@ class CoolingTower:
     def _curves(self):
         """Saturated air's enthalpy and humidity ratio against temperature,
         from the entering air's wet-bulb temperature to the entering water's"""
-        T = np.linspace(self._air_given["T_wb"], self._water_given[1], self.POINTS)
+        T = np.linspace(self.air._T_wb, self.water._T_in, self.POINTS)
         state = dict(temperature=Quantity(T, "K"), relative_humidity=1.0)
         return T, self._humid("specific_enthalpy", "J/kg", **state), self._humid("humidity_ratio", "", **state)
 
     def _driving(self, T_out, T, h_s):
         """The enthalpy difference that drives the cooling, at the
         temperatures the water passes through on its way down to `T_out`"""
-        m_w, T_in = self._water_given
-        along = np.linspace(T_out, T_in, 400)
-        h_air = self._air_given["h"] + m_w*self._c*(along - T_out)/self._air_given["m_dot"]
+        along = np.linspace(T_out, self.water._T_in, 400)
+        h_air = self.air._h_in + self.water._flow*self._c*(along - T_out)/self.air._flow
         return along, np.interp(along, T, h_s) - h_air
 
     def _transfer_units(self, T_out, T, h_s):
@@ -1995,8 +2365,8 @@ class CoolingTower:
         inverse = self._c/difference
         return float(np.sum((inverse[1:] + inverse[:-1])/2*np.diff(along)))
 
-    def solve(self, *, NTU: Quantity | float | None = None, T_out: Quantity | float | None = None,
-              approach: Quantity | float | None = None) -> CoolingTower:
+    def solve(self, *, NTU: float | None = None, T_out: Quantity | None = None,
+              approach: Quantity | None = None) -> CoolingTower:
         """Find the cooled water's temperature from the tower's size, or the
         size from the temperature
 
@@ -2008,12 +2378,11 @@ class CoolingTower:
             wet-bulb temperature the water leaves
         :returns: the tower
         """
-        if self._water_given is None or self._air_given is None:
-            raise TypeError("say what the water and the air are first: water(...), air(...)")
+        _streams_given(self)
         if sum(value is not None for value in (NTU, T_out, approach)) != 1:
             raise TypeError("give one of NTU, T_out and approach")
-        m_w, T_in = self._water_given
-        T_wb = self._air_given["T_wb"]
+        m_w, T_in = self.water._flow, self.water._T_in
+        T_wb = self.air._T_wb
         if T_in <= T_wb:
             raise ValueError(f"the water arrives at {T_in:.2f} K, no warmer than the air's wet-bulb temperature, "
                              f"{T_wb:.2f} K: the tower can't cool it")
@@ -2043,33 +2412,35 @@ class CoolingTower:
                 raise ValueError(f"the water can leave between {floor:.2f} K, the coldest this air flow can bring it "
                                  f"to, and {T_in:.2f} K, its inlet temperature; not at {found:.2f} K")
         q = m_w*self._c*(T_in - found)
-        h_out = self._air_given["h"] + q/self._air_given["m_dot"]
+        h_out = self.air._h_in + q/self.air._flow
         # the leaving air taken as saturated, as Merkel's method does
         T_air = float(np.interp(h_out, h_s, T)) if h_out <= h_s[-1] else float("nan")
         omega_out = float(np.interp(h_out, h_s, omega_s)) if h_out <= h_s[-1] else float("nan")
-        self._solution = dict(T_out=found, q=q, NTU=self._transfer_units(found, T, h_s), h_out=h_out, T_air=T_air,
-                              evaporation=self._air_given["m_dot"]*(omega_out - self._air_given["omega"]),
+        self._solution = dict(T_out=found, q=q, NTU=self._transfer_units(found, T, h_s),
+                              out={"air": dict(T=T_air, h=h_out, omega=omega_out, relative_humidity=1.0)},
+                              evaporation=self.air._flow*(omega_out - self.air._omega_in),
                               q_max=m_w*self._c*(T_in - floor))
         self._formulas = _used("thermo.merkel_number")
         return self
 
-    _NOUN, _SCALED, _SHARE = "the tower", ("water", "air"), False
-    _SHOWN = ("T_out", "approach", "q", "NTU")
+    _NOUN, _STREAMS, _SCALED, _SHARE = "the tower", ("water", "air"), ("water", "air"), False
+    _SHOWN = ("water.T_out", "approach", "q", "NTU")
 
-    def off_design(self, stream: str, *, exponent: float | None = None,
+    def off_design(self, stream: str, *, flow_exponent: float | None = None,
                    size: Callable[[Any], dict[str, Any]] | None = None, **varied: Any) -> OffDesign:
         """Solve the tower again at the same size as one input of the water
         or the air changes: what it does off its design point
 
         The solved tower is the design point. Give the stream, and the
         input that changes with its values: ``m_dot=``, ``T_in=``, or for
-        the air ``wet_bulb_temperature=`` or ``relative_humidity=``. The
-        tower keeps the product of its mass transfer coefficient and its
-        surface, so its transfer units, which are that product over the
-        water's flow rate, change when the water's flow rate does.
+        the air ``wet_bulb_temperature=``, ``relative_humidity=`` or
+        ``humidity_ratio=``. The tower keeps the product of its mass
+        transfer coefficient and its surface, so its transfer units, which
+        are that product over the water's flow rate, change when the
+        water's flow rate does.
 
         :param stream: the stream whose input changes: ``"water"`` or ``"air"``
-        :param exponent: with a flow rate that changes, the power of it
+        :param flow_exponent: with a flow rate that changes, the power of it
             that the mass transfer coefficient goes with, from the fill's
             data (the library's ``coefficient_flow_factor``); without it
             the coefficient stays the same
@@ -2080,13 +2451,13 @@ class CoolingTower:
             a quantity that holds an array, or a list
         :returns: the results at each value
         """
-        return _off_design(self, stream, size, None, exponent, varied)
+        return _off_design(self, stream, size, None, flow_exponent, varied)
 
     def _same_size(self, other, stream, factor, share):
-        return dict(NTU=self._solved()["NTU"]*factor*self._water_given[0]/other._water_given[0])
+        return dict(NTU=self._solved()["NTU"]*factor*self.water._flow/other.water._flow)
 
     def _scaled_name(self, stream):
-        return "KA", "kg/s", self._solved()["NTU"]*self._water_given[0]
+        return "KA", Quantity(self._solved()["NTU"]*self.water._flow, "kg/s")
 
     def _solved(self):
         if self._solution is None:
@@ -2117,7 +2488,7 @@ class CoolingTower:
         self._solved()
         from .display._steps import Steps
 
-        rows = [("water outlet", f"{self.T_out.to('degC'):.4g~P}"), ("range", f"{self.range:.3g~P}"),
+        rows = [("water outlet", f"{self.water.T_out.to('degC'):.4g~P}"), ("range", f"{self.range:.3g~P}"),
                 ("approach", f"{self.approach:.3g~P}"), ("transfer units (Merkel number)", f"{self.NTU:.4g}"),
                 ("heat rate", f"{self.q.to(_scaled(self._solution['q'], 'W')):.5g~P}"),
                 ("water evaporated", f"{self.evaporation:.3g~P}")]
@@ -2132,12 +2503,8 @@ class CoolingTower:
         return Steps("\n".join(lines), {})
 
     def _kj_steps_(self, stages):
-        return self.steps()._kj_steps_(stages)
-
-    @property
-    def T_out(self) -> Quantity:
-        """The temperature the water leaves at"""
-        return Quantity(self._solved()["T_out"], "K")
+        # not solved yet, there are none: the line shows what the tool is
+        return self.steps()._kj_steps_(stages) if self._solution is not None else ""
 
     @property
     def q(self) -> Quantity:
@@ -2152,12 +2519,12 @@ class CoolingTower:
     @property
     def range(self) -> Quantity:
         """How much the water is cooled: its inlet temperature less its outlet's"""
-        return Quantity(self._water_given[1] - self._solved()["T_out"], "delta_degC")
+        return Quantity(self.water._T_in - self._solved()["T_out"], "delta_degC")
 
     @property
     def approach(self) -> Quantity:
         """How far above the entering air's wet-bulb temperature the water leaves"""
-        return Quantity(self._solved()["T_out"] - self._air_given["T_wb"], "delta_degC")
+        return Quantity(self._solved()["T_out"] - self.air._T_wb, "delta_degC")
 
     @property
     def effectiveness(self) -> float:
@@ -2165,16 +2532,6 @@ class CoolingTower:
         water, in a tower without end"""
         solution = self._solved()
         return solution["q"]/solution["q_max"]
-
-    @property
-    def air_enthalpy_out(self) -> Quantity:
-        """The leaving air's enthalpy, per mass of dry air"""
-        return Quantity(self._solved()["h_out"], "J/kg")
-
-    @property
-    def air_T_out(self) -> Quantity:
-        """The leaving air's temperature, taking it to be saturated"""
-        return Quantity(self._solved()["T_air"], "K")
 
     @property
     def evaporation(self) -> Quantity:
@@ -2188,23 +2545,22 @@ class CoolingTower:
     def table(self) -> str:
         """The streams and the solution, as text to print"""
         solution = self._solved()
-        m_w, T_in = self._water_given
-        air = self._air_given
+        m_w, T_in, air = self.water._flow, self.water._T_in, self.air
         return "\n".join([
             "counterflow cooling tower",
             f"water  {m_w:.4g} kg/s   in {T_in:.2f} K   out {solution['T_out']:.2f} K",
-            f"air    {air['m_dot']:.4g} kg/s   in {air['T']:.2f} K, wet bulb {air['T_wb']:.2f} K   "
-            f"out {solution['T_air']:.2f} K, saturated",
+            f"air    {air._flow:.4g} kg/s   in {air._T_in:.2f} K, wet bulb {air._T_wb:.2f} K   "
+            f"out {solution['out']['air']['T']:.2f} K, saturated",
             f"q = {solution['q']:.6g} W",
             f"NTU = {solution['NTU']:.4f}",
             f"range = {T_in - solution['T_out']:.3f} K",
-            f"approach = {solution['T_out'] - air['T_wb']:.3f} K",
+            f"approach = {solution['T_out'] - air._T_wb:.3f} K",
             f"evaporation = {solution['evaporation']:.4g} kg/s"])
 
 
 # -------------------------------------------------------------- cooling coils
 
-class CoolingCoil:
+class CoolingCoil(_AirTool):
     """A counterflow coil that cools humid air with chilled water or brine,
     drying the air where the coil's surface is below the air's dew point::
 
@@ -2212,7 +2568,7 @@ class CoolingCoil:
         coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
         coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.19, "kJ/kg/K"), T_in=Quantity(6, "degC"))
         coil.solve(hA_air=Quantity(8, "kW/K"), hA_coolant=Quantity(12, "kW/K"))
-        coil.q, coil.q_sensible, coil.q_latent, coil.condensate, coil.air_T_out, coil.humidity_ratio_out
+        coil.q, coil.q_sensible, coil.q_latent, coil.condensate, coil.air.T_out, coil.air.humidity_ratio_out
 
     The air, the surface and the coolant are followed along the coil. At
     each point the surface takes the temperature at which what the air
@@ -2221,64 +2577,25 @@ class CoolingCoil:
     does (a Lewis number of 1). Where the surface is warmer than the air's
     dew point it stays dry.
 
+    ``air`` and ``coolant`` are its two streams, an :class:`AirStream` and
+    a :class:`Coolant`.
+
     :param pressure: the pressure of the air (default: 1 atm)
     """
 
     #: specific heats of water vapor and of liquid water, J/kg/K
-    C_VAPOR, C_LIQUID = 1860.0, 4186.0
+    C_VAPOR, C_LIQUID = 1860.0, WATER_SPECIFIC_HEAT
 
-    def __init__(self, pressure: Quantity | float | None = None) -> None:
-        from . import humidair
-
-        self._air = humidair.Properties() if pressure is None else humidair.Properties(
-            pressure=Quantity(_magnitude(pressure, "Pa", "the pressure"), "Pa"))
+    def __init__(self, pressure: Quantity | None = None) -> None:
+        self._at_pressure(pressure)
         self._made = dict(pressure=pressure)
-        self._air_given = None
-        self._coolant = None
         self._solution = None
+        #: the air: call it to say what it is, then read its results
+        self.air = AirStream(self, "air")
+        #: the coolant
+        self.coolant = Coolant(self, "coolant")
 
-    _humid = CoolingTower._humid
-
-    def air(self, m_dot: Quantity | float, T_in: Quantity | float, *, relative_humidity: float | None = None,
-            wet_bulb_temperature: Quantity | float | None = None) -> CoolingCoil:
-        """Say what the entering air is: its temperature, and its relative
-        humidity or its wet-bulb temperature
-
-        :param m_dot: the mass flow rate of dry air
-        :param T_in: its temperature
-        :param relative_humidity: its relative humidity, 0 to 1
-        :param wet_bulb_temperature: in place of that, its wet-bulb temperature
-        :returns: the coil
-        """
-        CoolingTower.air(self, m_dot, T_in, relative_humidity=relative_humidity,
-                         wet_bulb_temperature=wet_bulb_temperature)
-        return self
-
-    def coolant(self, C: Quantity | float | None = None, *, m_dot: Quantity | float | None = None,
-                c_p: Quantity | float | None = None, T_in: Quantity | float) -> CoolingCoil:
-        """Say what the coolant is: its heat capacity rate, as `C` or as
-        `m_dot` and `c_p`, and the temperature it enters at
-
-        :param C: its heat capacity rate
-        :param m_dot: its mass flow rate
-        :param c_p: its specific heat, with `m_dot` in place of `C`
-        :param T_in: its inlet temperature
-        :returns: the coil
-        """
-        if C is None:
-            if m_dot is None or c_p is None:
-                raise TypeError("give the coolant's heat capacity rate C, or m_dot and c_p")
-            C = _magnitude(m_dot, "kg/s", "the coolant's mass flow rate")*_magnitude(c_p, "J/kg/K", "its specific heat")
-        else:
-            C = _magnitude(C, "W/K", "the coolant's heat capacity rate")
-        if not C > 0:
-            raise ValueError("the coolant's heat capacity rate must be positive")
-        _note(self, "coolant", "coolant", C=None if m_dot is not None else C, m_dot=m_dot, c_p=c_p, T_in=T_in)
-        self._coolant = (C, _temperature(T_in, "the coolant's inlet temperature"))
-        self._solution = None
-        return self
-
-    def solve(self, *, hA_air: Quantity | float, hA_coolant: Quantity | float) -> CoolingCoil:
+    def solve(self, *, hA_air: Quantity, hA_coolant: Quantity) -> CoolingCoil:
         """Find the heat rate, the leaving air and the condensate
 
         :param hA_air: the air side's conductance: its convection coefficient
@@ -2288,14 +2605,13 @@ class CoolingCoil:
             surface, in series
         :returns: the coil
         """
-        if self._air_given is None or self._coolant is None:
-            raise TypeError("say what the air and the coolant are first: air(...), coolant(...)")
+        _streams_given(self)
         G_a = _magnitude(hA_air, "W/K", "hA_air")
         G_c = _magnitude(hA_coolant, "W/K", "hA_coolant")
         if not (G_a > 0 and G_c > 0):
             raise ValueError("hA_air and hA_coolant must be positive")
-        air, (C_c, T_c_in) = self._air_given, self._coolant
-        m_a, T_in, omega_in = air["m_dot"], air["T"], air["omega"]
+        C_c, T_c_in = self.coolant._C, self.coolant._T_in
+        m_a, T_in, omega_in = self.air._flow, self.air._T_in, self.air._omega_in
         if T_c_in >= T_in:
             raise ValueError("the coolant enters no colder than the air: this is a cooling coil")
         # saturated air's humidity ratio, from below the coolant's inlet to the air's
@@ -2338,27 +2654,28 @@ class CoolingCoil:
         x = np.linspace(0, 1, 401)
         wet = np.array([surface(*found.sol(point)[:3])[1] > 0 for point in x])
         relative = float(self._humid("relative_humidity", "", temperature=Quantity(T_a, "K"), humidity_ratio=omega))
-        self._solution = dict(q=q, sensible=sensible, condensate=condensate, T_air=T_a, omega=omega, T_coolant=T_c_out,
-                              wet=float(np.mean(wet)), relative_humidity=min(relative, 1.0))
-        self._size = dict(hA_air=G_a, hA_coolant=G_c)
+        leaving = dict(T=float(T_a), h=h(T_a, omega), omega=float(omega), relative_humidity=min(relative, 1.0))
+        self._solution = dict(q=q, sensible=sensible, condensate=condensate, T_coolant=T_c_out, wet=float(np.mean(wet)),
+                              out={"air": leaving})
+        self._size = dict(hA_air=Quantity(G_a, "W/K"), hA_coolant=Quantity(G_c, "W/K"))
         self._formulas = _used("thermo.cooling_coil_surface_balance", "thermo.wet_surface_condensation_rate")
         return self
 
-    _NOUN, _SCALED, _SHARE = "the coil", ("air", "coolant"), False
-    _SHOWN = ("q", "q_sensible", "q_latent", "air_T_out")
+    _NOUN, _STREAMS, _SCALED, _SHARE = "the coil", ("air", "coolant"), ("air", "coolant"), False
+    _SHOWN = ("q", "q_sensible", "q_latent", "air.T_out")
 
-    def off_design(self, stream: str, *, exponent: float | None = None,
+    def off_design(self, stream: str, *, flow_exponent: float | None = None,
                    size: Callable[[Any], dict[str, Any]] | None = None, **varied: Any) -> OffDesign:
         """Solve the coil again at the same size as one input of the air or
         the coolant changes: what it does off its design point
 
         The solved coil is the design point. Give the stream, and the
         input that changes with its values: ``m_dot=``, ``T_in=``, ``C=``
-        for the coolant, or for the air ``wet_bulb_temperature=`` or
-        ``relative_humidity=``. The coil keeps its two conductances.
+        for the coolant, or for the air ``wet_bulb_temperature=``,
+        ``relative_humidity=`` or ``humidity_ratio=``. The coil keeps its two conductances.
 
         :param stream: the stream whose input changes: ``"air"`` or ``"coolant"``
-        :param exponent: with a flow rate that changes, the power of it
+        :param flow_exponent: with a flow rate that changes, the power of it
             that the stream's own conductance goes with (the library's
             ``coefficient_flow_factor``); without it the conductance stays
             the same
@@ -2368,14 +2685,14 @@ class CoolingCoil:
             a quantity that holds an array, or a list
         :returns: the results at each value
         """
-        return _off_design(self, stream, size, None, exponent, varied)
+        return _off_design(self, stream, size, None, flow_exponent, varied)
 
     def _same_size(self, other, stream, factor, share):
         key = "hA_air" if stream == "air" else "hA_coolant"
         return {**self._size, key: self._size[key]*factor}
 
     def _scaled_name(self, stream):
-        return ("hA_a", "W/K", self._size["hA_air"]) if stream == "air" else ("hA_c", "W/K", self._size["hA_coolant"])
+        return ("hA_a", self._size["hA_air"]) if stream == "air" else ("hA_c", self._size["hA_coolant"])
 
     def _solved(self):
         if self._solution is None:
@@ -2410,9 +2727,9 @@ class CoolingCoil:
         rows = [("heat rate", f"{self.q.to(_scaled(self._solution['q'], 'W')):.5g~P}"),
                 ("sensible", f"{self.q_sensible.to(_scaled(self._solution['q'], 'W')):.4g~P}"),
                 ("latent", f"{self.q_latent.to(_scaled(self._solution['q'], 'W')):.4g~P}"),
-                ("condensate", f"{self.condensate:.3g~P}"), ("air outlet", f"{self.air_T_out.to('degC'):.4g~P}"),
-                ("humidity ratio of the leaving air", f"{self.humidity_ratio_out:.3g}"),
-                ("coolant outlet", f"{self.coolant_T_out.to('degC'):.4g~P}"),
+                ("condensate", f"{self.condensate:.3g~P}"), ("air outlet", f"{self.air.T_out.to('degC'):.4g~P}"),
+                ("humidity ratio of the leaving air", f"{self.air.humidity_ratio_out:.3g}"),
+                ("coolant outlet", f"{self.coolant.T_out.to('degC'):.4g~P}"),
                 ("share of the surface that is wet", f"{self.wet_fraction:.2f}")]
         lines = ['"At each point of the coil, what the air gives the surface, by convection and by the vapor that '
                  'condenses on it, is what the coolant takes from it:"',
@@ -2426,7 +2743,8 @@ class CoolingCoil:
         return Steps("\n".join(lines), {})
 
     def _kj_steps_(self, stages):
-        return self.steps()._kj_steps_(stages)
+        # not solved yet, there are none: the line shows what the tool is
+        return self.steps()._kj_steps_(stages) if self._solution is not None else ""
 
     @property
     def q(self) -> Quantity:
@@ -2450,26 +2768,6 @@ class CoolingCoil:
         return Quantity(self._solved()["condensate"], "kg/s")
 
     @property
-    def air_T_out(self) -> Quantity:
-        """The temperature the air leaves at"""
-        return Quantity(self._solved()["T_air"], "K")
-
-    @property
-    def humidity_ratio_out(self) -> float:
-        """The humidity ratio the air leaves with"""
-        return self._solved()["omega"]
-
-    @property
-    def relative_humidity_out(self) -> float:
-        """The relative humidity the air leaves with"""
-        return self._solved()["relative_humidity"]
-
-    @property
-    def coolant_T_out(self) -> Quantity:
-        """The temperature the coolant leaves at"""
-        return Quantity(self._solved()["T_coolant"], "K")
-
-    @property
     def wet_fraction(self) -> float:
         """The fraction of the coil's surface that is wet"""
         return self._solved()["wet"]
@@ -2480,12 +2778,12 @@ class CoolingCoil:
     def table(self) -> str:
         """The streams and the solution, as text to print"""
         solution = self._solved()
-        air, (C_c, T_c_in) = self._air_given, self._coolant
+        air, coolant, leaving = self.air, self.coolant, solution["out"]["air"]
         return "\n".join([
             "counterflow cooling coil",
-            f"air      {air['m_dot']:.4g} kg/s   in {air['T']:.2f} K, {air['omega']:.5f} kg/kg   "
-            f"out {solution['T_air']:.2f} K, {solution['omega']:.5f} kg/kg",
-            f"coolant  C = {C_c:.5g} W/K   in {T_c_in:.2f} K   out {solution['T_coolant']:.2f} K",
+            f"air      {air._flow:.4g} kg/s   in {air._T_in:.2f} K, {air._omega_in:.5f} kg/kg   "
+            f"out {leaving['T']:.2f} K, {leaving['omega']:.5f} kg/kg",
+            f"coolant  C = {coolant._C:.5g} W/K   in {coolant._T_in:.2f} K   out {solution['T_coolant']:.2f} K",
             f"q = {solution['q']:.6g} W ({solution['sensible']:.6g} W sensible)",
             f"condensate = {solution['condensate']:.4g} kg/s",
             f"wet fraction = {solution['wet']:.3f}"])
@@ -2493,17 +2791,17 @@ class CoolingCoil:
 
 # ------------------------------------------------------- evaporative coolers
 
-class EvaporativeCooler:
+class EvaporativeCooler(_AirTool):
     """An evaporative condenser, or a closed-circuit fluid cooler: a coil of
     tubes wetted by water that is sprayed over it, falls to a sump and is
     pumped back, in air that rises through the coil::
 
         condenser = kj.exchangers.EvaporativeCooler()
-        condenser.condensing(Quantity(35, "degC"))
+        condenser.fluid(T=Quantity(35, "degC"))
         condenser.air(m_dot=Quantity(6, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
         condenser.water(m_dot=Quantity(4.5, "kg/s"))
         condenser.solve(UA=Quantity(30, "kW/K"), KA=Quantity(5.4, "kg/s"))
-        condenser.q, condenser.water_T, condenser.evaporation, condenser.air_T_out
+        condenser.q, condenser.water.T, condenser.evaporation, condenser.air.T_out
 
     The fluid in the tubes heats the film of water on them, and the water
     gives that heat to the air, as sensible heat and as vapor together, in
@@ -2513,89 +2811,30 @@ class EvaporativeCooler:
     back to the top as it left the bottom. The air's, the water's and the
     fluid's balances are solved together along the coil.
 
+    ``fluid``, ``water`` and ``air`` are its streams: a
+    :class:`TubeFluid`, a :class:`SprayWater` and an :class:`AirStream`.
+
     :param pressure: the pressure of the air (default: 1 atm)
     :param c_p: the water's specific heat (default: 4186 J/kg/K)
     """
 
-    def __init__(self, pressure: Quantity | float | None = None, c_p: Quantity | float = 4186.0) -> None:
-        CoolingTower.__init__(self, pressure, c_p)
-        self._fluid = None
-        self._water_flow = None
-
-    _humid = CoolingTower._humid
-
-    def air(self, m_dot: Quantity | float, T_in: Quantity | float, *, relative_humidity: float | None = None,
-            wet_bulb_temperature: Quantity | float | None = None) -> EvaporativeCooler:
-        """Say what the entering air is: its temperature, and its relative
-        humidity or its wet-bulb temperature
-
-        :param m_dot: the mass flow rate of dry air
-        :param T_in: its temperature
-        :param relative_humidity: its relative humidity, 0 to 1
-        :param wet_bulb_temperature: in place of that, its wet-bulb temperature
-        :returns: the cooler
-        """
-        CoolingTower.air(self, m_dot, T_in, relative_humidity=relative_humidity,
-                         wet_bulb_temperature=wet_bulb_temperature)
-        return self
-
-    def water(self, m_dot: Quantity | float) -> EvaporativeCooler:
-        """Say how much water is sprayed over the coil
-
-        :param m_dot: the mass flow rate of the water the pump sends round
-        :returns: the cooler
-        """
-        self._water_flow = _magnitude(m_dot, "kg/s", "the water's mass flow rate")
-        if not self._water_flow > 0:
-            raise ValueError("the water's mass flow rate must be positive")
-        _note(self, "water", "water", m_dot=m_dot)
+    def __init__(self, pressure: Quantity | None = None, c_p: Quantity | None = None) -> None:
+        self._at_pressure(pressure)
+        self._c = WATER_SPECIFIC_HEAT if c_p is None else _magnitude(c_p, "J/kg/K", "the water's specific heat")
+        self._made = dict(pressure=pressure, c_p=c_p)
         self._solution = None
-        return self
-
-    def fluid(self, C: Quantity | float | None = None, *, m_dot: Quantity | float | None = None,
-              c_p: Quantity | float | None = None, T_in: Quantity | float, flow: str = "down") -> EvaporativeCooler:
-        """Say what the fluid in the tubes is: its heat capacity rate, as `C`
-        or as `m_dot` and `c_p`, and the temperature it enters at
-
-        :param C: its heat capacity rate; ``math.inf`` for a fluid that
-            condenses at one temperature
-        :param m_dot: its mass flow rate
-        :param c_p: its specific heat, with `m_dot` in place of `C`
-        :param T_in: its inlet temperature
-        :param flow: ``"down"`` when it enters the top row of tubes and
-            leaves the bottom one, with the water; ``"up"`` when it goes
-            the other way
-        :returns: the cooler
-        """
-        if flow not in ("down", "up"):
-            raise ValueError("flow is 'down' or 'up'")
-        if C is None:
-            if m_dot is None or c_p is None:
-                raise TypeError("give the fluid's heat capacity rate C, or m_dot and c_p")
-            C = _magnitude(m_dot, "kg/s", "the fluid's mass flow rate")*_magnitude(c_p, "J/kg/K", "its specific heat")
-        else:
-            C = _magnitude(C, "W/K", "the fluid's heat capacity rate")
-        if not C > 0:
-            raise ValueError("the fluid's heat capacity rate must be positive")
-        _note(self, "fluid", "fluid", C=None if m_dot is not None else C, m_dot=m_dot, c_p=c_p, T_in=T_in, flow=flow)
-        self._fluid = (C, _temperature(T_in, "the fluid's inlet temperature"), flow)
-        self._solution = None
-        return self
-
-    def condensing(self, T: Quantity | float) -> EvaporativeCooler:
-        """Say that the fluid in the tubes condenses at one temperature,
-        which makes this an evaporative condenser
-
-        :param T: its condensing temperature
-        :returns: the cooler
-        """
-        return self.fluid(C=math.inf, T_in=T)
+        #: the fluid in the tubes: call it to say what it is, then read its results
+        self.fluid = TubeFluid(self, "fluid")
+        #: the water sprayed over them
+        self.water = SprayWater(self, "water")
+        #: the air
+        self.air = AirStream(self, "air")
 
     #: how many temperatures the saturation curve is looked up at
     POINTS = 161
 
-    def solve(self, *, UA: Quantity | float, KA: Quantity | float | None = None,
-              hA_air: Quantity | float | None = None) -> EvaporativeCooler:
+    def solve(self, *, UA: Quantity, KA: Quantity | None = None,
+              hA_air: Quantity | None = None) -> EvaporativeCooler:
         """Find the heat rate, the water's temperature and the leaving air
 
         Give `UA`, and one of `KA` and `hA_air`.
@@ -2611,14 +2850,13 @@ class EvaporativeCooler:
             number of 1, `KA` is this over the humid air's specific heat
         :returns: the cooler
         """
-        if self._air_given is None or self._water_flow is None or self._fluid is None:
-            raise TypeError("say what the air, the water and the fluid are first: air(...), water(...), and "
-                            "fluid(...) or condensing(...)")
+        _streams_given(self)
         if (KA is None) == (hA_air is None):
             raise TypeError("give KA or hA_air, one of them")
         to_film = _magnitude(UA, "W/K", "UA")
-        air, m_w, (C, T_in, flow) = self._air_given, self._water_flow, self._fluid
-        m_a, h_in, T_wb = air["m_dot"], air["h"], air["T_wb"]
+        air, m_w = self.air, self.water._flow
+        C, T_in, flow = self.fluid._C, self.fluid._T_in, self.fluid._direction
+        m_a, h_in, T_wb = air._flow, air._h_in, air._T_wb
         if T_in <= T_wb:
             raise ValueError(f"the fluid enters at {T_in:.2f} K, no warmer than the air's wet-bulb temperature, "
                              f"{T_wb:.2f} K: the cooler can't cool it")
@@ -2627,8 +2865,8 @@ class EvaporativeCooler:
         else:
             # the humid air's specific heat, per mass of dry air
             h = lambda T: float(self._humid("specific_enthalpy", "J/kg", temperature=Quantity(T, "K"),     # noqa: E731
-                                            humidity_ratio=air["omega"]))
-            to_air = _magnitude(hA_air, "W/K", "hA_air")/(h(air["T"] + 0.5) - h(air["T"] - 0.5))
+                                            humidity_ratio=air._omega_in))
+            to_air = _magnitude(hA_air, "W/K", "hA_air")/(h(air._T_in + 0.5) - h(air._T_in - 0.5))
         if not (to_film > 0 and to_air > 0):
             raise ValueError("UA and KA (or hA_air) must be positive")
         # saturated air's enthalpy and humidity ratio against temperature
@@ -2686,29 +2924,30 @@ class EvaporativeCooler:
         T_air = float(np.interp(h_out, h_s, T)) if inside else float("nan")
         omega_out = float(np.interp(h_out, h_s, omega_s)) if inside else float("nan")
         self._solution = dict(q=q, T_fluid=float(T_p[0] if up else T_p[-1]), T_water=float(T_w[0]), T_water_max=float(np.max(T_w)),
-                              h_out=h_out, T_air=T_air, evaporation=m_a*(omega_out - air["omega"]), UA=to_film, KA=to_air,
+                              evaporation=m_a*(omega_out - air._omega_in), UA=to_film, KA=to_air,
+                              out={"air": dict(T=T_air, h=h_out, omega=omega_out, relative_humidity=1.0)},
                               profile=(x, T_p, T_w, h_a, np.interp(h_a, h_s, T)),
                               q_max=m_a*(float(saturated(T_in)) - h_in))
         self._formulas = _used("thermo.evaporative_cooler_film_balance", "thermo.enthalpy_potential_heat_flux")
         return self
 
-    _NOUN, _SCALED, _SHARE = "the cooler", ("air",), False
-    _SHOWN = ("q", "water_T", "fluid_T_out", "evaporation")
+    _NOUN, _STREAMS, _SCALED, _SHARE = "the cooler", ("fluid", "water", "air"), ("air",), False
+    _SHOWN = ("q", "water.T", "fluid.T_out", "evaporation")
 
-    def off_design(self, stream: str, *, exponent: float | None = None,
+    def off_design(self, stream: str, *, flow_exponent: float | None = None,
                    size: Callable[[Any], dict[str, Any]] | None = None, **varied: Any) -> OffDesign:
         """Solve the cooler again at the same size as one input of the air,
         the water or the fluid changes: what it does off its design point
 
         The solved cooler is the design point. Give the stream, and the
-        input that changes with its values: ``m_dot=``, ``T_in=`` (the
-        condensing temperature of a condenser), ``C=`` for the fluid, or
-        for the air ``wet_bulb_temperature=`` or ``relative_humidity=``.
-        The cooler keeps its two conductances, ``UA`` and ``KA``.
+        input that changes with its values: ``m_dot=``, ``T_in=``, ``C=``
+        for the fluid (``T=``, the condensing temperature, for a
+        condenser), or for the air ``wet_bulb_temperature=``,
+        ``relative_humidity=`` or ``humidity_ratio=``. The cooler keeps its two conductances, ``UA`` and ``KA``.
 
         :param stream: the stream whose input changes: ``"air"``,
             ``"water"`` or ``"fluid"``
-        :param exponent: with the air's flow rate changing, the power of
+        :param flow_exponent: with the air's flow rate changing, the power of
             it that ``KA`` goes with (the library's
             ``coefficient_flow_factor``); without it ``KA`` stays the same.
             The water's flow rate changes both conductances, and the
@@ -2720,14 +2959,14 @@ class EvaporativeCooler:
             a quantity that holds an array, or a list
         :returns: the results at each value
         """
-        return _off_design(self, stream, size, None, exponent, varied)
+        return _off_design(self, stream, size, None, flow_exponent, varied)
 
     def _same_size(self, other, stream, factor, share):
         solution = self._solved()
-        return dict(UA=solution["UA"], KA=solution["KA"]*factor)
+        return dict(UA=Quantity(solution["UA"], "W/K"), KA=Quantity(solution["KA"]*factor, "kg/s"))
 
     def _scaled_name(self, stream):
-        return "KA", "kg/s", self._solved()["KA"]
+        return "KA", Quantity(self._solved()["KA"], "kg/s")
 
     def _solved(self):
         if self._solution is None:
@@ -2758,13 +2997,13 @@ class EvaporativeCooler:
         solution = self._solved()
         from .display._steps import Steps
 
-        condenser = not math.isfinite(self._fluid[0])
+        condenser = not math.isfinite(self.fluid._C)
         rows = [("heat rate", f"{self.q.to(_scaled(solution['q'], 'W')):.5g~P}")]
         if not condenser:
-            rows.append(("fluid outlet", f"{self.fluid_T_out.to('degC'):.4g~P}"))
-        rows += [("water at the sprays and in the sump", f"{self.water_T.to('degC'):.4g~P}"),
-                 ("warmest water in the coil", f"{self.water_T_max.to('degC'):.4g~P}"),
-                 ("leaving air, taken as saturated", f"{self.air_T_out.to('degC'):.4g~P}"),
+            rows.append(("fluid outlet", f"{self.fluid.T_out.to('degC'):.4g~P}"))
+        rows += [("water at the sprays and in the sump", f"{self.water.T.to('degC'):.4g~P}"),
+                 ("warmest water in the coil", f"{self.water.T_max.to('degC'):.4g~P}"),
+                 ("leaving air, taken as saturated", f"{self.air.T_out.to('degC'):.4g~P}"),
                  ("water evaporated", f"{self.evaporation:.3g~P}")]
         lines = ['"At each point of the coil the air takes heat from the water film, as sensible heat and as vapor '
                  'together, in proportion to one enthalpy difference (Merkel\'s method):"',
@@ -2779,39 +3018,14 @@ class EvaporativeCooler:
         return Steps("\n".join(lines), {})
 
     def _kj_steps_(self, stages):
-        return self.steps()._kj_steps_(stages)
+        # not solved yet, there are none: the line shows what the tool is
+        return self.steps()._kj_steps_(stages) if self._solution is not None else ""
 
     @property
     def q(self) -> Quantity:
         """The heat rate taken from the fluid in the tubes, all of which
         the air carries off"""
         return Quantity(self._solved()["q"], "W")
-
-    @property
-    def fluid_T_out(self) -> Quantity:
-        """The temperature the fluid in the tubes leaves at"""
-        return Quantity(self._solved()["T_fluid"], "K")
-
-    @property
-    def water_T(self) -> Quantity:
-        """The water's temperature at the sprays, which is also its
-        temperature in the sump"""
-        return Quantity(self._solved()["T_water"], "K")
-
-    @property
-    def water_T_max(self) -> Quantity:
-        """The warmest the water gets on its way down the coil"""
-        return Quantity(self._solved()["T_water_max"], "K")
-
-    @property
-    def air_enthalpy_out(self) -> Quantity:
-        """The leaving air's enthalpy, per mass of dry air"""
-        return Quantity(self._solved()["h_out"], "J/kg")
-
-    @property
-    def air_T_out(self) -> Quantity:
-        """The leaving air's temperature, taking it to be saturated"""
-        return Quantity(self._solved()["T_air"], "K")
 
     @property
     def evaporation(self) -> Quantity:
@@ -2875,21 +3089,21 @@ class EvaporativeCooler:
         return ax
 
     def __repr__(self):
-        if self._fluid is None:
+        if self.fluid._arguments is None:
             return "EvaporativeCooler()"
-        return "EvaporativeCooler(condenser)" if not math.isfinite(self._fluid[0]) else "EvaporativeCooler(fluid cooler)"
+        return "EvaporativeCooler(condenser)" if not math.isfinite(self.fluid._C) else "EvaporativeCooler(fluid cooler)"
 
     def table(self) -> str:
         """The streams and the solution, as text to print"""
         solution = self._solved()
-        air, (C, T_in, flow) = self._air_given, self._fluid
+        air, C, T_in, flow = self.air, self.fluid._C, self.fluid._T_in, self.fluid._direction
         fluid = (f"fluid  condensing at {T_in:.2f} K" if not math.isfinite(C)
                  else f"fluid  C = {C:.5g} W/K   in {T_in:.2f} K   out {solution['T_fluid']:.2f} K, flowing {flow}")
         return "\n".join([
             "evaporative condenser" if not math.isfinite(C) else "evaporative fluid cooler", fluid,
-            f"water  {self._water_flow:.4g} kg/s   at the sprays {solution['T_water']:.2f} K   warmest {solution['T_water_max']:.2f} K",
-            f"air    {air['m_dot']:.4g} kg/s   in {air['T']:.2f} K, wet bulb {air['T_wb']:.2f} K   "
-            f"out {solution['T_air']:.2f} K, saturated",
+            f"water  {self.water._flow:.4g} kg/s   at the sprays {solution['T_water']:.2f} K   warmest {solution['T_water_max']:.2f} K",
+            f"air    {air._flow:.4g} kg/s   in {air._T_in:.2f} K, wet bulb {air._T_wb:.2f} K   "
+            f"out {solution['out']['air']['T']:.2f} K, saturated",
             f"q = {solution['q']:.6g} W",
             f"UA = {solution['UA']:.6g} W/K",
             f"KA = {solution['KA']:.5g} kg/s",
@@ -2898,7 +3112,7 @@ class EvaporativeCooler:
 
 # ------------------------------------------------------------ enthalpy wheels
 
-class EnthalpyWheel:
+class EnthalpyWheel(_AirTool):
     """An enthalpy wheel, or another air-to-air energy recovery exchanger: a
     building's supply air and its exhaust air pass through it, and it moves
     heat and moisture from the one to the other::
@@ -2907,7 +3121,7 @@ class EnthalpyWheel:
         wheel.supply(m_dot=Quantity(1.2, "kg/s"), T_in=Quantity(35, "degC"), relative_humidity=0.5)
         wheel.exhaust(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(24, "degC"), relative_humidity=0.5)
         wheel.solve(sensible=0.75, latent=0.70)
-        wheel.supply_T_out, wheel.supply_humidity_ratio_out, wheel.q, wheel.q_sensible, wheel.q_latent
+        wheel.supply.T_out, wheel.supply.humidity_ratio_out, wheel.q, wheel.q_sensible, wheel.q_latent
 
     Its performance is given as two rated effectivenesses, as AHRI Standard
     1060 defines them: the sensible one on the temperatures and the latent
@@ -2916,73 +3130,20 @@ class EnthalpyWheel:
     the humid air's own enthalpy. A wheel without a desiccant, or a plate
     exchanger of metal, has ``latent=0``.
 
+    ``supply`` and ``exhaust`` are its two streams, each an
+    :class:`AirStream`.
+
     :param pressure: the pressure of the air (default: 1 atm)
     """
 
-    def __init__(self, pressure: Quantity | float | None = None) -> None:
-        from . import humidair
-
-        self._air = humidair.Properties() if pressure is None else humidair.Properties(
-            pressure=Quantity(_magnitude(pressure, "Pa", "the pressure"), "Pa"))
+    def __init__(self, pressure: Quantity | None = None) -> None:
+        self._at_pressure(pressure)
         self._made = dict(pressure=pressure)
-        self._streams = {}
         self._solution = None
-
-    _humid = CoolingTower._humid
-
-    def _stream(self, name, m_dot, T_in, relative_humidity, wet_bulb_temperature, humidity_ratio):
-        given = {"relative_humidity": relative_humidity, "wet_bulb_temperature": wet_bulb_temperature,
-                 "humidity_ratio": humidity_ratio}
-        given = {key: value for key, value in given.items() if value is not None}
-        if len(given) != 1:
-            raise TypeError(f"give the {name} air's relative humidity, its wet-bulb temperature or its humidity ratio, "
-                            "one of them")
-        T = _temperature(T_in, f"the {name} air's inlet temperature")
-        (key, value), = given.items()
-        if key == "wet_bulb_temperature":
-            value = Quantity(_temperature(value, "the wet-bulb temperature"), "K")
-        else:
-            value = _number(value, f"the {key.replace('_', ' ')}")
-        state = dict(temperature=Quantity(T, "K"), **{key: value})
-        flow = _magnitude(m_dot, "kg/s", f"the {name} air's mass flow rate")
-        if not flow > 0:
-            raise ValueError(f"the {name} air's mass flow rate must be positive")
-        _note(self, name, name, m_dot=m_dot, T_in=T_in, relative_humidity=relative_humidity,
-              wet_bulb_temperature=wet_bulb_temperature, humidity_ratio=humidity_ratio)
-        self._streams[name] = dict(m_dot=flow, T=T, omega=float(self._humid("humidity_ratio", "", **state)),
-                                   h=float(self._humid("specific_enthalpy", "J/kg", **state)), given=dict(m_dot=m_dot, T_in=T_in))
-        self._solution = None
-        return self
-
-    def supply(self, m_dot: Quantity | float, T_in: Quantity | float, *, relative_humidity: float | None = None,
-               wet_bulb_temperature: Quantity | float | None = None,
-               humidity_ratio: Quantity | float | None = None) -> EnthalpyWheel:
-        """Say what the supply air is as it enters: the outdoor air on its
-        way into the building
-
-        :param m_dot: the mass flow rate of dry air
-        :param T_in: its temperature
-        :param relative_humidity: its relative humidity, 0 to 1
-        :param wet_bulb_temperature: in place of that, its wet-bulb temperature
-        :param humidity_ratio: or its humidity ratio
-        :returns: the wheel
-        """
-        return self._stream("supply", m_dot, T_in, relative_humidity, wet_bulb_temperature, humidity_ratio)
-
-    def exhaust(self, m_dot: Quantity | float, T_in: Quantity | float, *, relative_humidity: float | None = None,
-                wet_bulb_temperature: Quantity | float | None = None,
-                humidity_ratio: Quantity | float | None = None) -> EnthalpyWheel:
-        """Say what the exhaust air is as it enters: the building's return
-        air on its way out
-
-        :param m_dot: the mass flow rate of dry air
-        :param T_in: its temperature
-        :param relative_humidity: its relative humidity, 0 to 1
-        :param wet_bulb_temperature: in place of that, its wet-bulb temperature
-        :param humidity_ratio: or its humidity ratio
-        :returns: the wheel
-        """
-        return self._stream("exhaust", m_dot, T_in, relative_humidity, wet_bulb_temperature, humidity_ratio)
+        #: the supply air, the outdoor air on its way into the building: call it to say what it is as it enters
+        self.supply = AirStream(self, "supply")
+        #: the exhaust air, the building's return air on its way out
+        self.exhaust = AirStream(self, "exhaust")
 
     def solve(self, *, sensible: float, latent: float = 0.0) -> EnthalpyWheel:
         """Find the two leaving states and the heat and moisture
@@ -2997,23 +3158,22 @@ class EnthalpyWheel:
             (default: 0, no moisture transferred)
         :returns: the wheel
         """
-        if "supply" not in self._streams or "exhaust" not in self._streams:
-            raise TypeError("say what the two streams are first: supply(...), exhaust(...)")
+        _streams_given(self)
         sensible, latent = _number(sensible, "the sensible effectiveness"), _number(latent, "the latent effectiveness")
         if not (0 <= sensible <= 1 and 0 <= latent <= 1):
             raise ValueError("an effectiveness is between 0 and 1")
-        supply, exhaust = self._streams["supply"], self._streams["exhaust"]
-        share = min(supply["m_dot"], exhaust["m_dot"])/supply["m_dot"]
-        back = supply["m_dot"]/exhaust["m_dot"]
-        T_2 = supply["T"] - sensible*share*(supply["T"] - exhaust["T"])
-        omega_2 = supply["omega"] - latent*share*(supply["omega"] - exhaust["omega"])
+        supply, exhaust = self.supply, self.exhaust
+        share = min(supply._flow, exhaust._flow)/supply._flow
+        back = supply._flow/exhaust._flow
+        T_2 = supply._T_in - sensible*share*(supply._T_in - exhaust._T_in)
+        omega_2 = supply._omega_in - latent*share*(supply._omega_in - exhaust._omega_in)
         h = lambda T, omega: float(self._humid("specific_enthalpy", "J/kg", temperature=Quantity(T, "K"),       # noqa: E731
                                                humidity_ratio=omega))
         # the exhaust air takes up the water and the energy the supply air gives
-        omega_4 = exhaust["omega"] + back*(supply["omega"] - omega_2)
+        omega_4 = exhaust._omega_in + back*(supply._omega_in - omega_2)
         try:
             h_2 = h(T_2, omega_2)
-            h_4 = exhaust["h"] + back*(supply["h"] - h_2)
+            h_4 = exhaust._h_in + back*(supply._h_in - h_2)
             T_4 = float(self._humid("temperature", "K", specific_enthalpy=Quantity(h_4, "J/kg"), humidity_ratio=omega_4))
         except ValueError:
             raise ValueError("with these effectivenesses a stream would leave the wheel so far past saturation that "
@@ -3032,18 +3192,19 @@ class EnthalpyWheel:
             warnings.warn(f"the {name} air would leave the wheel past saturation, with {omega/most:.2f} times the water "
                           f"that saturated air holds at {T:.1f} K: water would condense or frost form in the wheel, "
                           "which the rated effectivenesses don't describe", RuntimeWarning, stacklevel=2)
-        q = supply["m_dot"]*(supply["h"] - h_2)
-        q_sensible = supply["m_dot"]*(supply["h"] - h(T_2, supply["omega"]))
-        most = min(supply["m_dot"], exhaust["m_dot"])*(supply["h"] - exhaust["h"])
-        self._solution = dict(T_2=T_2, omega_2=omega_2, h_2=h_2, T_4=T_4, omega_4=omega_4, h_4=h_4, q=q, q_sensible=q_sensible,
-                              moisture=supply["m_dot"]*(supply["omega"] - omega_2), relative=relative,
+        q = supply._flow*(supply._h_in - h_2)
+        q_sensible = supply._flow*(supply._h_in - h(T_2, supply._omega_in))
+        most = min(supply._flow, exhaust._flow)*(supply._h_in - exhaust._h_in)
+        self._solution = dict(q=q, q_sensible=q_sensible, moisture=supply._flow*(supply._omega_in - omega_2),
+                              out={"supply": dict(T=T_2, h=h_2, omega=omega_2, relative_humidity=relative["supply"]),
+                                   "exhaust": dict(T=T_4, h=h_4, omega=omega_4, relative_humidity=relative["exhaust"])},
                               total=q/most if most else float("nan"), sensible=sensible, latent=latent)
         self._formulas = _used("thermo.energy_recovery_sensible_effectiveness", "thermo.energy_recovery_latent_effectiveness",
                                "thermo.energy_recovery_total_effectiveness")
         return self
 
-    _NOUN, _SCALED, _SHARE = "the wheel", (), False
-    _SHOWN = ("supply_T_out", "supply_humidity_ratio_out", "q", "effectiveness")
+    _NOUN, _STREAMS, _SCALED, _SHARE = "the wheel", ("supply", "exhaust"), (), False
+    _SHOWN = ("supply.T_out", "supply.humidity_ratio_out", "q", "effectiveness")
 
     def off_design(self, stream: str, *, size: Callable[[Any], dict[str, Any]] | None = None,
                    **varied: Any) -> OffDesign:
@@ -3101,13 +3262,13 @@ class EnthalpyWheel:
         solution = self._solved()
         from .display._steps import Steps
 
-        supply, exhaust = self._streams["supply"], self._streams["exhaust"]
-        T_1 = _shown(supply["given"]["T_in"], "K")
-        given = dict(air=self._air, m_dot_s=_shown(supply["given"]["m_dot"], "kg/s"), m_dot_e=_shown(exhaust["given"]["m_dot"], "kg/s"),
-                     T_1=T_1, T_3=_shown(exhaust["given"]["T_in"], "K").to(T_1.units),
-                     omega_1=Quantity(supply["omega"], "kg_water/kg_dry_air"), omega_3=Quantity(exhaust["omega"], "kg_water/kg_dry_air"),
+        supply, exhaust = self.supply, self.exhaust
+        T_1 = supply._arguments["T_in"]
+        given = dict(air=self._air, m_dot_s=supply.m_dot, m_dot_e=exhaust.m_dot,
+                     T_1=T_1, T_3=exhaust._arguments["T_in"].to(T_1.units),
+                     omega_1=Quantity(supply._omega_in, "kg_water/kg_dry_air"), omega_3=Quantity(exhaust._omega_in, "kg_water/kg_dry_air"),
                      epsilon_s=solution["sensible"], epsilon_l=solution["latent"])
-        smaller = "m_dot_s" if supply["m_dot"] <= exhaust["m_dot"] else "m_dot_e"
+        smaller = "m_dot_s" if supply._flow <= exhaust._flow else "m_dot_e"
         units = _scaled(abs(solution["q"]), "W")
         lines = [f"m_dot_min = {smaller}",
                  "#= formulas.energy_recovery_sensible_effectiveness",
@@ -3127,39 +3288,8 @@ class EnthalpyWheel:
         return Steps("\n".join(lines), given)
 
     def _kj_steps_(self, stages):
-        return self.steps()._kj_steps_(stages)
-
-    @property
-    def supply_T_out(self) -> Quantity:
-        """The temperature the supply air leaves at, toward the building"""
-        return Quantity(self._solved()["T_2"], "K")
-
-    @property
-    def supply_humidity_ratio_out(self) -> float:
-        """The supply air's leaving humidity ratio"""
-        return self._solved()["omega_2"]
-
-    @property
-    def supply_relative_humidity_out(self) -> float:
-        """The supply air's leaving relative humidity; 1 when it would
-        leave past saturation"""
-        return self._solved()["relative"]["supply"]
-
-    @property
-    def exhaust_T_out(self) -> Quantity:
-        """The temperature the exhaust air leaves at, to the outdoors"""
-        return Quantity(self._solved()["T_4"], "K")
-
-    @property
-    def exhaust_humidity_ratio_out(self) -> float:
-        """The exhaust air's leaving humidity ratio"""
-        return self._solved()["omega_4"]
-
-    @property
-    def exhaust_relative_humidity_out(self) -> float:
-        """The exhaust air's leaving relative humidity; 1 when it would
-        leave past saturation"""
-        return self._solved()["relative"]["exhaust"]
+        # not solved yet, there are none: the line shows what the tool is
+        return self.steps()._kj_steps_(stages) if self._solution is not None else ""
 
     @property
     def q(self) -> Quantity:
@@ -3199,13 +3329,14 @@ class EnthalpyWheel:
     def table(self) -> str:
         """The streams and the solution, as text to print"""
         solution = self._solved()
-        supply, exhaust = self._streams["supply"], self._streams["exhaust"]
+        supply, exhaust = self.supply, self.exhaust
+        out = solution["out"]
         row = "{:<8} {:>9.4g} {:>10.2f} {:>10.5f} {:>10.2f} {:>10.5f}".format
         return "\n".join([
             "energy recovery wheel",
             f"{'stream':<8} {'kg/s':>9} {'T in (K)':>10} {'omega in':>10} {'T out (K)':>10} {'omega out':>10}",
-            row("supply", supply["m_dot"], supply["T"], supply["omega"], solution["T_2"], solution["omega_2"]),
-            row("exhaust", exhaust["m_dot"], exhaust["T"], exhaust["omega"], solution["T_4"], solution["omega_4"]),
+            row("supply", supply._flow, supply._T_in, supply._omega_in, out["supply"]["T"], out["supply"]["omega"]),
+            row("exhaust", exhaust._flow, exhaust._T_in, exhaust._omega_in, out["exhaust"]["T"], out["exhaust"]["omega"]),
             f"effectiveness: sensible {solution['sensible']:.3f}, latent {solution['latent']:.3f}, total {solution['total']:.3f}",
             f"q = {solution['q']:.6g} W (sensible {solution['q_sensible']:.6g} W, latent "
             f"{solution['q'] - solution['q_sensible']:.6g} W)",
@@ -3217,34 +3348,28 @@ class EnthalpyWheel:
 #: inputs of which a stream is given one: a changed one takes the others' place
 _ALTERNATIVES = (("T_in", "x_in", "h_in"), ("relative_humidity", "wet_bulb_temperature", "humidity_ratio"))
 
-#: the inputs that can change, with the units a plain number of each stands for
-_INPUT_UNITS = {"m_dot": "kg/s", "C": "W/K", "c_p": "J/kg/K", "T_in": "K", "p": "Pa", "h_in": "J/kg", "x_in": "",
+#: the inputs that can change, with their units
+_INPUT_UNITS = {"m_dot": "kg/s", "C": "W/K", "c_p": "J/kg/K", "T": "K", "T_in": "K", "p": "Pa", "h_in": "J/kg", "x_in": "",
                 "wet_bulb_temperature": "K", "relative_humidity": "", "humidity_ratio": ""}
 
-_INPUT_LABELS = {"m_dot": "mass flow rate", "C": "heat capacity rate", "c_p": "specific heat", "T_in": "inlet temperature",
-                 "p": "pressure", "h_in": "inlet enthalpy", "x_in": "inlet quality",
+_INPUT_LABELS = {"m_dot": "mass flow rate", "C": "heat capacity rate", "c_p": "specific heat", "T": "temperature",
+                 "T_in": "inlet temperature", "p": "pressure", "h_in": "inlet enthalpy", "x_in": "inlet quality",
                  "wet_bulb_temperature": "wet-bulb temperature", "relative_humidity": "relative humidity",
                  "humidity_ratio": "humidity ratio"}
 
 _RESULT_LABELS = {"q": "heat rate", "hot.T_out": "hot outlet", "cold.T_out": "cold outlet", "UA": "UA", "U": "U",
-                  "T_out": "water outlet", "NTU": "transfer units", "q_sensible": "sensible", "q_latent": "latent",
-                  "air_T_out": "air outlet", "coolant_T_out": "coolant outlet", "water_T": "spray water",
-                  "water_T_max": "warmest water", "fluid_T_out": "fluid outlet", "evaporation": "water evaporated",
-                  "supply_T_out": "supply outlet", "exhaust_T_out": "exhaust outlet",
-                  "supply_humidity_ratio_out": "supply humidity ratio", "exhaust_humidity_ratio_out": "exhaust humidity ratio",
-                  "humidity_ratio_out": "humidity ratio out", "q_max": "most heat possible",
+                  "water.T_out": "water outlet", "NTU": "transfer units", "q_sensible": "sensible", "q_latent": "latent",
+                  "air.T_out": "air outlet", "coolant.T_out": "coolant outlet", "water.T": "spray water",
+                  "water.T_max": "warmest water", "fluid.T_out": "fluid outlet", "evaporation": "water evaporated",
+                  "supply.T_out": "supply outlet", "exhaust.T_out": "exhaust outlet",
+                  "supply.humidity_ratio_out": "supply humidity ratio", "exhaust.humidity_ratio_out": "exhaust humidity ratio",
+                  "air.humidity_ratio_out": "humidity ratio out", "q_max": "most heat possible",
                   "mean_temperature_difference": "mean temperature difference"}
-
-
-def _note(tool, stream, method, **arguments):
-    """Keep what a stream was given, to solve the tool again with one input changed"""
-    tool.__dict__.setdefault("_inputs", {})[stream] = (method, arguments)
 
 
 def _owner(stream):
     """Whose input it is, in words"""
-    return f"the {stream} stream's" if stream in ("hot", "cold") else (
-        f"the {stream} air's" if stream in ("supply", "exhaust") else f"the {stream}'s")
+    return f"{_whose(stream)}'s"
 
 
 def _swept(values, name):
@@ -3256,35 +3381,35 @@ def _swept(values, name):
     if isinstance(values, (str, bytes)):
         raise TypeError(f"give {name} its values as a quantity that holds an array, or a list")
     values = [values] if np.ndim(values) == 0 else list(values)
-    return [one if hasattr(one, "units") else Quantity(float(one), units) if units else float(one) for one in values]
+    if units and not all(hasattr(one, "units") for one in values):
+        raise TypeError(f"{name} has units, so its values are given as a quantity that holds an array (in {units}, or "
+                        "anything that converts), or a list of quantities, not as plain numbers")
+    return values if units else [_number(one, name) for one in values]
 
 
 def _said(value):
     return f"{value:.5g~P}" if hasattr(value, "units") else f"{value:.5g}"
 
 
-def _design_input(tool, stream, name):
-    """What the design point has for an input, where that is known"""
-    arguments = tool._inputs[stream][1]
-    units = _INPUT_UNITS[name]
-    found = arguments.get(name)
+def _design_input(stream, name):
+    """What a stream of the design point has for an input, where that is known"""
+    found = stream._arguments.get(name)
     if found is not None:
-        return found if hasattr(found, "units") else Quantity(float(found), units) if units else float(found)
-    if name == "C" and arguments.get("m_dot") is not None and arguments.get("c_p") is not None:
-        return Quantity(_magnitude(arguments["m_dot"], "kg/s", "m_dot")*_magnitude(arguments["c_p"], "J/kg/K", "c_p"),
-                        "W/K")
-    if name == "wet_bulb_temperature" and stream == "air" and getattr(tool, "_air_given", None):
-        return Quantity(tool._air_given["T_wb"], "K")
-    if name == "humidity_ratio" and stream in getattr(tool, "_streams", {}):
-        return tool._streams[stream]["omega"]
+        return found if _INPUT_UNITS[name] else _number(found, name)
+    if name == "C":
+        return stream.C
+    if name == "wet_bulb_temperature":
+        return Quantity(stream._T_wb, "K")
+    if name == "humidity_ratio":
+        return stream._omega_in
     return None
 
 
 def _rebuilt(tool, stream, name, value):
     """The same tool, unsolved, with one input of one stream changed"""
     other = type(tool)(**tool._made)
-    for key, (method, arguments) in tool._inputs.items():
-        arguments = dict(arguments)
+    for key in tool._STREAMS:
+        arguments = dict(getattr(tool, key)._arguments)
         if key == stream:
             for group in _ALTERNATIVES:
                 if name in group:
@@ -3292,50 +3417,53 @@ def _rebuilt(tool, stream, name, value):
             if name == "C":
                 arguments.update({one: None for one in ("m_dot", "c_p") if one in arguments})
             arguments[name] = value
-        getattr(other, method)(**arguments)
+        getattr(other, key)(**arguments)
     return other
 
 
 def _off_design(tool, stream, size, share, exponent, varied):
     """A solved tool, solved again at its size for each value of one input"""
     tool._solved()
-    inputs = tool._inputs
-    if stream not in inputs:
-        raise ValueError(f"the streams are {' and '.join(repr(one) for one in inputs)}; not {stream!r}")
+    if stream not in tool._STREAMS:
+        raise ValueError(f"the streams are {' and '.join(repr(one) for one in tool._STREAMS)}; not {stream!r}")
     if len(varied) != 1:
         raise TypeError("give the one input that changes, with its values: m_dot=..., T_in=...")
     (name, values), = varied.items()
-    method, arguments = inputs[stream]
-    can = [key for key in inspect.signature(getattr(tool, method)).parameters if key in _INPUT_UNITS]
+    given = getattr(tool, stream)
+    arguments = given._arguments
+    can = [key for key in inspect.signature(given).parameters if key in _INPUT_UNITS]
     if name not in can:
         raise TypeError(f"{_owner(stream)} inputs that can change are {', '.join(can)}; not {name}")
+    if name == "T" and arguments["T"] is None:
+        raise TypeError(f"{_whose(stream)} was given an inlet temperature: change T_in")
+    if name != "T" and arguments.get("T") is not None:
+        raise TypeError(f"{_whose(stream)} stays at one temperature: change T, not {name}")
     values = _swept(values, name)
     if not values:
         raise ValueError(f"give {name} one value at least")
     if name == "m_dot" and arguments.get("m_dot") is None:
         raise TypeError(f"{_owner(stream)} flow was given as its heat capacity rate: change C")
-    if name == "C" and (arguments.get("fluid") is not None or not math.isfinite(
-            _magnitude(_design_input(tool, stream, "C"), "W/K", "C"))):
-        raise TypeError(f"{_owner(stream)} heat capacity rate isn't a number to change: "
-                        + ("its properties are looked up, so change m_dot" if arguments.get("fluid") is not None
-                           else "it stays at one temperature"))
-    design = _design_input(tool, stream, name)
+    if name == "C" and arguments.get("fluid") is not None:
+        raise TypeError(f"{_owner(stream)} heat capacity rate isn't a number to change: its properties are looked up, so "
+                        "change m_dot")
+    design = _design_input(given, name)
     scaled = share is not None or exponent is not None
+    said = "resistance_share and flow_exponent" if tool._SHARE else "flow_exponent"
     if size is not None and (scaled or not callable(size)):
-        raise TypeError("size is a function of the changed input's value that gives solve()'s arguments, in place of "
-                        "share and exponent")
+        raise TypeError(f"size is a function of the changed input's value that gives solve()'s arguments, in place of {said}")
     if scaled:
         if name not in ("m_dot", "C"):
-            raise TypeError("share and exponent say how a conductance changes with a flow rate: they go with m_dot or C")
+            raise TypeError(f"{said} {'say' if tool._SHARE else 'says'} how a conductance changes with a flow rate: with "
+                            "m_dot or C")
         if stream not in tool._SCALED:
             raise TypeError(f"{_owner(stream)} flow rate changes more than one conductance of {tool._NOUN}: give size a "
                             "function that makes them for each flow rate")
         if exponent is None or (tool._SHARE and share is None):
-            raise TypeError("give share and exponent together: the share of the design resistance on that stream's "
-                            "side, and the power of the flow rate its convection coefficient goes with")
-        share, exponent = None if share is None else _number(share, "share"), _number(exponent, "exponent")
+            raise TypeError("give resistance_share and flow_exponent together: the share of the design resistance on "
+                            "that stream's side, and the power of the flow rate its convection coefficient goes with")
+        share, exponent = None if share is None else _number(share, "resistance_share"), _number(exponent, "flow_exponent")
         if share is not None and not 0 <= share <= 1:
-            raise ValueError("share is between 0 and 1")
+            raise ValueError("resistance_share is between 0 and 1")
         tool._same_size(tool, stream, 1.0, share)
     units = _INPUT_UNITS[name]
     at_design = _magnitude(design, units, name) if scaled else None
@@ -3416,15 +3544,15 @@ class OffDesign:
     :param points: the tool, solved at each value
     :param at_design: the input's value at the design point, where that
         is known
-    :param share: the share of the design resistance on the stream's
-        side, when one was given
-    :param exponent: the power of the flow rate a conductance goes with,
-        when one was given
+    :param resistance_share: the share of the design resistance on the
+        stream's side, when one was given
+    :param flow_exponent: the power of the flow rate a conductance goes
+        with, when one was given
     :param by_size: whether a function gave the size at each value
     """
 
     def __init__(self, design: Any, stream: str, name: str, values: list[Any], points: list[Any], at_design: Any,
-                 share: float | None, exponent: float | None, by_size: bool) -> None:
+                 resistance_share: float | None, flow_exponent: float | None, by_size: bool) -> None:
         #: the tool at its design point
         self.design = design
         #: the stream whose input changes
@@ -3434,9 +3562,9 @@ class OffDesign:
         #: the tool, solved at each value
         self.points = points
         #: the share of the design resistance on the stream's side, when one was given
-        self.share = share
+        self.resistance_share = resistance_share
         #: the power of the flow rate a conductance goes with, when one was given
-        self.exponent = exponent
+        self.flow_exponent = flow_exponent
         self._values, self._at_design, self._by_size = values, at_design, by_size
 
     @property
@@ -3461,18 +3589,18 @@ class OffDesign:
     def formulas(self) -> list[Formula]:
         """The formulas of :mod:`kilojoule.formulas` that the curves rest on,
         each with its source: the design point's, and the ones that say how
-        a conductance changes with a flow rate when `share` or `exponent`
-        was given"""
+        a conductance changes with a flow rate when `resistance_share` or
+        `flow_exponent` was given"""
         added = []
-        if self.exponent is not None:
-            added = ["heat_transfer.off_design_conductance"] if self.share is not None else []
+        if self.flow_exponent is not None:
+            added = ["heat_transfer.off_design_conductance"] if self.resistance_share is not None else []
             added.append("heat_transfer.coefficient_flow_factor")
         found = list(self.design.formulas)
         return found + [formula for formula in _used(*added) if formula not in found]
 
     def _shown(self):
         names = list(self.design._SHOWN)
-        if self.share is not None:
+        if self.resistance_share is not None:
             names.append("UA")
         return names
 
@@ -3583,8 +3711,7 @@ class OffDesign:
     def steps(self, point: int = -1) -> Steps:
         """The curves' steps, shown as a ``%%kilojoule`` cell shows
         calculations: what is held, how a conductance changes with the
-        flow rate when `share` or `exponent` was given, worked at one
-        value, and the results at each value
+        flow rate when `flow_exponent` was given, worked at one value, and the results at each value
 
         In a ``%%kilojoule`` cell, a line that ends in the curves shows
         them. ``curves.points[k].steps()`` has every step of the tool at
@@ -3604,13 +3731,13 @@ class OffDesign:
         if self._by_size:
             lines.append(f'"Off its design point, {noun} has at each value of {what} the size that the function '
                          'given as size says."')
-        elif self.exponent is None:
+        elif self.flow_exponent is None:
             lines.append(f'"Off its design point {noun} keeps its size, and only {what} changes."')
         else:
-            given.update({flow: value, f"{flow}_d": self._at_design, "n": self.exponent})
+            given.update({flow: value, f"{flow}_d": self._at_design, "n": self.flow_exponent})
             ratio = "the flow rate" if name == "m_dot" else "the heat capacity rate (the specific heat staying the same)"
-            if self.share is not None:
-                given.update(UA_d=design.UA, s=self.share)
+            if self.resistance_share is not None:
+                given.update(UA_d=design.UA, s=self.resistance_share)
                 lines.append(
                     f'"Off its design point {noun} keeps its size, and only {what} changes. Its conductance changes '
                     f'because that stream\'s convection coefficient does, with {ratio} to the power n. At the design '
@@ -3621,8 +3748,8 @@ class OffDesign:
                     lines += ["#= formulas.off_design_conductance",
                               "UA = (UA_d/(s*(C/C_d)**(-n) + 1 - s)).to('W/K')"]
             else:
-                symbol, units, magnitude = design._scaled_name(stream)
-                given[f"{symbol}_d"] = Quantity(magnitude, units)
+                symbol, given_size = design._scaled_name(stream)
+                given[f"{symbol}_d"] = given_size
                 lines.append(
                     f'"Off its design point {noun} keeps its size, and only {what} changes. The conductance that '
                     f'depends on it changes with {ratio} to the power n:"')
@@ -3631,8 +3758,8 @@ class OffDesign:
                 else:
                     lines += ["#= formulas.coefficient_flow_factor", "h_ratio = ((C/C_d)**n).to('')"]
                 lines.append(f"{symbol} = {symbol}_d*h_ratio")
-                if hasattr(chosen, "_water_given") and isinstance(chosen._water_given, tuple):
-                    given["m_dot_w"] = Quantity(chosen._water_given[0], "kg/s")
+                if isinstance(chosen, CoolingTower):
+                    given["m_dot_w"] = chosen.water.m_dot
                     lines += ['"The tower\'s transfer units are that conductance over the water\'s flow rate:"',
                               "Me = (KA/m_dot_w).to('')"]
         rows = []
@@ -3649,79 +3776,3 @@ class OffDesign:
 
     def _kj_steps_(self, stages):
         return self.steps()._kj_steps_(stages)
-
-
-# ------------------------------------------------------------- regenerators
-
-def regenerator_effectiveness(NTU_o: Quantity | float, C_r: Quantity | float, *, C_ratio: Quantity | float = 1.0,
-                              hA_ratio: Quantity | float = 1.0, cells: int | None = None) -> float:
-    """Effectiveness of a counterflow regenerator, a matrix heated by one
-    stream and cooled by the other in turn: a rotary wheel, or a pair of
-    fixed beds switched over
-
-    The matrix's periodic operation is solved numerically: it is divided
-    along the flow into cells, each at one temperature, and the heating
-    and the cooling period are each integrated exactly in time; the
-    temperatures the matrix returns to after both are found from a linear
-    system. The matrix conducts no heat along the flow, and the gas it
-    holds is neglected. It is the formula
-    ``periodic_regenerator_effectiveness`` of :mod:`kilojoule.formulas`.
-
-    :param NTU_o: number of transfer units, 1/(C_min (1/(h A)_h + 1/(h A)_c)),
-        each stream's coefficient times the matrix surface it sees
-    :param C_r: the matrix's heat capacity rate over C_min: its mass times
-        its specific heat times its rotations (or switching cycles) per time
-    :param C_ratio: C_min/C_max of the two streams
-    :param hA_ratio: (h A) on the side of the smaller heat capacity rate over
-        (h A) on the other
-    :param cells: how many parts the matrix is divided into along the flow.
-        Left out, it is solved twice, the second time with twice the cells,
-        and the two are combined so that the cells' error cancels, as the
-        formula does
-    :returns: the effectiveness
-    """
-    NTU_o, C_r = _number(NTU_o, "NTU_o"), _number(C_r, "C_r")
-    C_ratio, hA_ratio = _number(C_ratio, "C_ratio"), _number(hA_ratio, "hA_ratio")
-    _used("heat_transfer.periodic_regenerator_effectiveness")
-    if NTU_o <= 0:
-        return 0.0
-    if not (C_r > 0 and 0 < C_ratio <= 1 and hA_ratio > 0):
-        raise ValueError("C_r and hA_ratio must be positive, and C_ratio above 0 and at most 1")
-    if cells is None:
-        return float(_exchangers.regenerator(NTU_o, C_r, C_ratio, hA_ratio))
-    return _exchangers._regenerator_cells(NTU_o, C_r, C_ratio, hA_ratio, int(cells))
-
-
-def axial_conduction_effectiveness(NTU: Quantity | float, C_ratio: Quantity | float, conduction: Quantity | float, *,
-                                   hA_ratio: Quantity | float = 1.0, cells: int | None = None) -> float:
-    """Effectiveness of a counterflow heat exchanger whose wall conducts
-    heat along its length, from the hot end to the cold end
-
-    The energy balances of the two streams and of the wall are solved
-    numerically, the exchanger divided along its length into cells. The
-    wall's ends are insulated. It is the formula
-    ``conducting_wall_effectiveness`` of :mod:`kilojoule.formulas`.
-
-    :param NTU: number of transfer units, 1/(C_min (1/(h A)_h + 1/(h A)_c))
-    :param C_ratio: C_min/C_max of the two streams
-    :param conduction: the wall's conduction parameter, k A_w/(L C_min): its
-        conductivity times its cross-section over the exchanger's length,
-        over the smaller heat capacity rate
-    :param hA_ratio: (h A) on the side of the smaller heat capacity rate over
-        (h A) on the other
-    :param cells: how many parts the exchanger is divided into along its
-        length. Left out, it is solved twice, the second time with twice the
-        cells, and the two are combined so that the cells' error cancels, as
-        the formula does
-    :returns: the effectiveness
-    """
-    NTU, C_ratio = _number(NTU, "NTU"), _number(C_ratio, "C_ratio")
-    lam, hA_ratio = _number(conduction, "conduction"), _number(hA_ratio, "hA_ratio")
-    _used("heat_transfer.conducting_wall_effectiveness")
-    if NTU <= 0:
-        return 0.0
-    if not (0 < C_ratio <= 1 and lam >= 0 and hA_ratio > 0):
-        raise ValueError("C_ratio must be above 0 and at most 1, hA_ratio positive and conduction 0 or more")
-    if cells is None:
-        return float(_exchangers.conducting_wall(NTU, C_ratio, lam, hA_ratio))
-    return _exchangers._wall_cells(NTU, C_ratio, lam, hA_ratio, int(cells))

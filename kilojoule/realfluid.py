@@ -143,6 +143,23 @@ CP_type_to_symb = {
 }
 CP_symb_to_type = invert_dict(CP_type_to_symb)
 
+# the kind of quantity of each symbol a lookup's input goes to CoolProp by:
+# it says which of the unit system's units a plain number is read in
+_CP_INPUT_TYPES = {
+    "T": "temperature",
+    "P": "pressure",
+    "V": "specific volume",
+    "D": "density",
+    "U": "specific energy",
+    "H": "specific energy",
+    "S": "specific heat",
+    "Q": "dimensionless",
+    "UMOLAR": "molar specific energy",
+    "HMOLAR": "molar specific energy",
+    "SMOLAR": "molar specific heat",
+    "DMOLAR": "molar density",
+}
+
 CP_kw_to_AS = {
     "d": "Dmass",
     "rho": "Dmass",
@@ -411,10 +428,9 @@ def PropertyLookup(
                 PropsSI_args.append(CPSymb)
             if CP_symbUpper_to_units[CPSymb] is not None:
                 # Add independent parameter value to argument list with appropriate magnitude and units stripped (invert specific volume to get density if needed)
-                if not isinstance(arg, Quantity):
-                    arg_type = CP_symb_to_type[PropsSI_args[-1]]
-                    arg_units = input_units_from_type(arg_type, unit_system or ureg.preferred_units)
-                    arg = Quantity(arg, arg_units)
+                if not isinstance(arg, Quantity):  # a plain number is in the unit system's units
+                    arg = Quantity(arg, input_units_from_type(
+                        _CP_INPUT_TYPES[CPSymb], unit_system or ureg.preferred_units))
                 value = (arg.to(CP_symbUpper_to_units[CPSymb]).magnitude) ** exponent
             else:
                 value = arg  # Add independent paramter value directly to argument list if it has no units that need to be adjusted

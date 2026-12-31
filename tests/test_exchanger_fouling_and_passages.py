@@ -27,22 +27,22 @@ U_SERVICE = 1/(1/U_CLEAN + R_F)
 
 def exchanger(arrangement="shell and tube", outlet=None, **options):
     hx = HeatExchanger(arrangement, **options)
-    hx.stream("hot", C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"),
+    hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"),
               **({} if outlet is None else dict(T_out=Quantity(outlet, "degC"))))
-    hx.stream("cold", m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+    hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
     return hx
 
 
 def condenser():
     water, r134a = kj.realfluid.Properties("Water"), kj.realfluid.Properties("R134a")
     hx = HeatExchanger("counterflow")
-    hx.stream("hot", fluid=r134a, m_dot=0.05, p=Quantity(1, "MPa"), T_in=Quantity(70, "degC"))
-    hx.stream("cold", fluid=water, m_dot=0.4, p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
+    hx.hot(fluid=r134a, m_dot=Quantity(0.05, "kg/s"), p=Quantity(1, "MPa"), T_in=Quantity(70, "degC"))
+    hx.cold(fluid=water, m_dot=Quantity(0.4, "kg/s"), p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
     return hx
 
 
 def by_phase(hot, cold):
-    return {"vapor": 150.0, "two-phase": 1500.0, "liquid": 700.0}[hot]
+    return Quantity({"vapor": 150.0, "two-phase": 1500.0, "liquid": 700.0}[hot], "W/m^2/K")
 
 
 # ------------------------------------------------------------------ fouling
@@ -93,7 +93,7 @@ def test_sizing_with_fouling_adds_the_extra_area():
 def test_fouling_with_a_conductance_is_the_whole_resistance():
     fouled = exchanger("counterflow").solve(UA=Quantity(9, "kW/K"), fouling=Quantity(2e-5, "K/W"))
     in_service = 1/(1/9000 + 2e-5)
-    by_hand = exchanger("counterflow").solve(UA=in_service)
+    by_hand = exchanger("counterflow").solve(UA=Quantity(in_service, "W/K"))
     assert fouled.UA.magnitude == pytest.approx(in_service) and fouled.q.magnitude == pytest.approx(by_hand.q.magnitude)
     assert fouled.UA_clean.magnitude == pytest.approx(9000) and fouled.cleanliness == pytest.approx(in_service/9000)
     assert fouled.clean().UA.magnitude == pytest.approx(9000)
@@ -124,28 +124,28 @@ def test_fouling_of_an_exchanger_whose_streams_change_phase():
 
 
 def test_no_fouling_and_fouling_that_makes_no_sense():
-    none = exchanger().solve(A=8, U=U_CLEAN, fouling=0)
-    plain = exchanger().solve(A=8, U=U_CLEAN)
+    none = exchanger().solve(A=Quantity(8, "m^2"), U=Quantity(U_CLEAN, "W/m^2/K"), fouling=Quantity(0, "m^2*K/W"))
+    plain = exchanger().solve(A=Quantity(8, "m^2"), U=Quantity(U_CLEAN, "W/m^2/K"))
     assert none.q.magnitude == pytest.approx(plain.q.magnitude, rel=1e-14) and none.cleanliness == 1.0
     with pytest.raises(TypeError, match="clean coefficient U"):
-        exchanger().solve(q=Quantity(300, "kW"), fouling=R_F)
+        exchanger().solve(q=Quantity(300, "kW"), fouling=Quantity(R_F, "m^2*K/W"))
     with pytest.raises(ValueError, match="negative"):
-        exchanger().solve(A=8, U=U_CLEAN, fouling=-1e-4)
+        exchanger().solve(A=Quantity(8, "m^2"), U=Quantity(U_CLEAN, "W/m^2/K"), fouling=Quantity(-1e-4, "m^2*K/W"))
     with pytest.raises(ValueError, match="K/W"):
-        exchanger().solve(UA=9000, fouling=Quantity(R_F, "m^2*K/W"))
+        exchanger().solve(UA=Quantity(9000, "W/K"), fouling=Quantity(R_F, "m^2*K/W"))
     with pytest.raises(ValueError, match="m\\^2\\*K/W"):
-        exchanger().solve(A=8, U=U_CLEAN, fouling=Quantity(2e-5, "K/W"))
+        exchanger().solve(A=Quantity(8, "m^2"), U=Quantity(U_CLEAN, "W/m^2/K"), fouling=Quantity(2e-5, "K/W"))
     with pytest.raises(TypeError, match="needs the overall coefficient"):
-        exchanger().solve(A=8)
+        exchanger().solve(A=Quantity(8, "m^2"))
 
 
 def test_a_fouled_exchanger_names_the_fouling_formulas():
-    fouled = exchanger().solve(A=8, U=U_CLEAN, fouling=R_F)
+    fouled = exchanger().solve(A=Quantity(8, "m^2"), U=Quantity(U_CLEAN, "W/m^2/K"), fouling=Quantity(R_F, "m^2*K/W"))
     names = [formula.id for formula in fouled.formulas]
     assert names[0] == "shell_and_tube_effectiveness"
     assert names[1:] == ["fouled_overall_coefficient", "cleanliness_factor", "fouling_over_surface"]
     assert [citation.short for citation in fouled.formulas[1].citations] == ["Lienhard V and Lienhard IV (2024), Eq. 2.36"]
-    assert "fouled_overall_coefficient" not in [formula.id for formula in exchanger().solve(A=8, U=U_CLEAN).formulas]
+    assert "fouled_overall_coefficient" not in [formula.id for formula in exchanger().solve(A=Quantity(8, "m^2"), U=Quantity(U_CLEAN, "W/m^2/K")).formulas]
 
 
 @pytest.mark.parametrize("given", ["area", "sized", "conductance", "both", "sized clean"])
@@ -177,7 +177,7 @@ WATER = dict(rho=Quantity(992.3, "kg/m^3"), mu=Quantity(6.53e-4, "Pa*s"))
 
 
 def test_laminar_flow_in_a_round_tube_is_hagen_poiseuille():
-    tube = Passage(D=Quantity(10, "mm"), L=Quantity(2, "m")).solve(m_dot=0.01, rho=870.0, mu=0.05)
+    tube = Passage(D=Quantity(10, "mm"), L=Quantity(2, "m")).solve(m_dot=Quantity(0.01, "kg/s"), rho=Quantity(870.0, "kg/m^3"), mu=Quantity(0.05, "Pa*s"))
     V = 0.01/(870*math.pi*0.01**2/4)
     assert tube.velocity.magnitude == pytest.approx(V)
     assert tube.Re == pytest.approx(870*V*0.01/0.05) and tube.Re < 2300
@@ -190,7 +190,7 @@ def test_laminar_flow_between_wide_plates_takes_its_own_constant():
     """Plates a apart: the hydraulic diameter is 2a, f Re = 96, and the
     exact pressure drop is 12 mu L V/a^2"""
     a, width, L = 0.004, 0.2, 0.5
-    plates = Passage(D=2*a, L=L, tubes=30, flow_area=a*width, laminar=96).solve(m_dot=0.3, rho=1000.0, mu=1e-3)
+    plates = Passage(D=Quantity(2*a, "m"), L=Quantity(L, "m"), tubes=30, flow_area=Quantity(a*width, "m^2"), laminar=96).solve(m_dot=Quantity(0.3, "kg/s"), rho=Quantity(1000.0, "kg/m^3"), mu=Quantity(1e-3, "Pa*s"))
     V = 0.3/(1000*30*a*width)
     assert plates.velocity.magnitude == pytest.approx(V) and plates.Re < 2300
     assert plates.pressure_drop.magnitude == pytest.approx(12*1e-3*L*V/a**2, rel=1e-12)
@@ -214,8 +214,8 @@ def test_turbulent_friction_is_colebrooks(roughness):
 
 
 def test_passes_put_the_tubes_in_series():
-    one = Passage(D=0.016, L=3.0, tubes=40, K_pass=1.5).solve(m_dot=6.0, rho=992.3, mu=6.53e-4)
-    two = Passage(D=0.016, L=3.0, tubes=40, passes=2, K_pass=1.5).solve(m_dot=6.0, rho=992.3, mu=6.53e-4, efficiency=0.7)
+    one = Passage(D=Quantity(0.016, "m"), L=Quantity(3.0, "m"), tubes=40, K_pass=1.5).solve(m_dot=Quantity(6.0, "kg/s"), rho=Quantity(992.3, "kg/m^3"), mu=Quantity(6.53e-4, "Pa*s"))
+    two = Passage(D=Quantity(0.016, "m"), L=Quantity(3.0, "m"), tubes=40, tube_passes=2, K_pass=1.5).solve(m_dot=Quantity(6.0, "kg/s"), rho=Quantity(992.3, "kg/m^3"), mu=Quantity(6.53e-4, "Pa*s"), efficiency=0.7)
     assert two.velocity.magnitude == pytest.approx(2*one.velocity.magnitude)
     head = 992.3*two.velocity.magnitude**2/2
     assert two.fittings_pressure_drop.magnitude == pytest.approx(2*1.5*head)
@@ -232,7 +232,7 @@ def test_passes_put_the_tubes_in_series():
 def test_between_laminar_and_turbulent_flow_it_warns():
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        tube = Passage(D=0.01, L=2.0).solve(m_dot=0.024, rho=1000.0, mu=1e-3)
+        tube = Passage(D=Quantity(0.01, "m"), L=Quantity(2.0, "m")).solve(m_dot=Quantity(0.024, "kg/s"), rho=Quantity(1000.0, "kg/m^3"), mu=Quantity(1e-3, "Pa*s"))
     assert 2300 < tube.Re < 4000
     assert any("outside its range" in str(warning.message) for warning in caught)
     assert "between laminar and turbulent" in tube.table()
@@ -240,27 +240,29 @@ def test_between_laminar_and_turbulent_flow_it_warns():
 
 def test_a_passage_that_makes_no_sense():
     with pytest.raises(ValueError, match="divided evenly"):
-        Passage(D=0.01, L=1.0, tubes=5, passes=2)
+        Passage(D=Quantity(0.01, "m"), L=Quantity(1.0, "m"), tubes=5, tube_passes=2)
     with pytest.raises(ValueError, match="positive"):
-        Passage(D=-0.01, L=1.0)
+        Passage(D=Quantity(-0.01, "m"), L=Quantity(1.0, "m"))
     with pytest.raises(ValueError, match="whole number"):
-        Passage(D=0.01, L=1.0, tubes=2.5)
+        Passage(D=Quantity(0.01, "m"), L=Quantity(1.0, "m"), tubes=2.5)
     with pytest.raises(ValueError, match="must be in m"):
-        Passage(D=Quantity(1, "s"), L=1.0)
-    tube = Passage(D=0.01, L=1.0)
+        Passage(D=Quantity(1, "s"), L=Quantity(1.0, "m"))
+    tube = Passage(D=Quantity(0.01, "m"), L=Quantity(1.0, "m"))
     with pytest.raises(RuntimeError, match="solve the passage first"):
         tube.pressure_drop
     with pytest.raises(ValueError, match="efficiency"):
-        tube.solve(m_dot=0.1, rho=1000.0, mu=1e-3, efficiency=1.2)
+        tube.solve(m_dot=Quantity(0.1, "kg/s"), rho=Quantity(1000.0, "kg/m^3"), mu=Quantity(1e-3, "Pa*s"), efficiency=1.2)
     with pytest.raises(ValueError, match="positive"):
-        tube.solve(m_dot=0.1, rho=1000.0, mu=0.0)
+        tube.solve(m_dot=Quantity(0.1, "kg/s"), rho=Quantity(1000.0, "kg/m^3"), mu=Quantity(0.0, "Pa*s"))
 
 
 @pytest.mark.parametrize("options, flow", [
-    (dict(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=40, passes=2, roughness=Quantity(0.0015, "mm"), K_pass=1.5),
+    (dict(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=40, tube_passes=2, roughness=Quantity(0.0015, "mm"), K_pass=1.5),
      dict(m_dot=Quantity(6, "kg/s"), efficiency=0.7, **WATER)),
-    (dict(D=0.01, L=2.0), dict(m_dot=0.01, rho=870.0, mu=0.05)),
-    (dict(D=0.008, L=0.5, tubes=30, flow_area=0.004*0.2, laminar=96), dict(m_dot=0.3, rho=1000.0, mu=1e-3)),
+    (dict(D=Quantity(10, "mm"), L=Quantity(2, "m")),
+     dict(m_dot=Quantity(0.01, "kg/s"), rho=Quantity(870, "kg/m^3"), mu=Quantity(0.05, "Pa*s"))),
+    (dict(D=Quantity(8, "mm"), L=Quantity(0.5, "m"), tubes=30, flow_area=Quantity(8, "cm^2"), laminar=96),
+     dict(m_dot=Quantity(0.3, "kg/s"), rho=Quantity(1000, "kg/m^3"), mu=Quantity(1e-3, "Pa*s"))),
 ], ids=["turbulent", "laminar", "plates"])
 def test_the_steps_of_a_passage_reach_its_answer(options, flow):
     passage = Passage(**options).solve(**flow)
@@ -278,7 +280,7 @@ def test_the_steps_of_a_passage_reach_its_answer(options, flow):
 
 
 def test_a_line_of_a_cell_that_ends_in_a_solved_passage_shows_its_steps(caplog):
-    tubes = Passage(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=40, passes=2)
+    tubes = Passage(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=40, tube_passes=2)
 
     def shown(source):
         namespace = dict(tubes=tubes, Quantity=Quantity, **WATER)

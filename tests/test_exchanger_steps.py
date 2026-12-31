@@ -23,10 +23,10 @@ def exchanger(options, given, C_hot=4.2, C_cold=6.27):
     hx = HeatExchanger(options.pop("arrangement"), **options)
     outlet = dict(T_out=Quantity(110, "degC")) if given == "outlet" else {}
     if math.isinf(C_hot):
-        hx.stream("hot", C=math.inf, T_in=Quantity(150, "degC"))
+        hx.hot(T=Quantity(150, "degC"))
     else:
-        hx.stream("hot", C=Quantity(C_hot, "kW/K"), T_in=Quantity(150, "degC"), **outlet)
-    hx.stream("cold", m_dot=Quantity(C_cold/4.18, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+        hx.hot(C=Quantity(C_hot, "kW/K"), T_in=Quantity(150, "degC"), **outlet)
+    hx.cold(m_dot=Quantity(C_cold/4.18, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
     return hx.solve(**{"UA": dict(UA=Quantity(5, "kW/K")), "outlet": {}, "q": dict(q=Quantity(150, "kW")),
                        "effectiveness": dict(effectiveness=0.4),
                        "area": dict(A=Quantity(10, "m^2"), U=Quantity(500, "W/m^2/K"))}[given])
@@ -39,7 +39,7 @@ def agrees(hx, steps):
     assert found["UA"].to("W/K").magnitude == pytest.approx(hx.UA.magnitude, rel=1e-6)
     assert found["epsilon"] == pytest.approx(hx.effectiveness, rel=1e-6)
     for name, stream in (("T_h_out", hx.hot), ("T_c_out", hx.cold)):
-        if math.isfinite(stream.C):
+        if stream.T_out != stream.T_in:       # one that stays at one temperature has no line for its outlet
             assert found[name].to("K").magnitude == pytest.approx(stream.T_out.magnitude, abs=1e-4)
 
 
@@ -74,18 +74,18 @@ def test_the_steps_start_from_what_the_exchanger_was_given(given):
     assert ({"q": "q", "effectiveness": "epsilon", "area": "A"}[given]) in steps.given
 
 
-def test_a_stream_at_one_temperature_and_plain_numbers():
+def test_a_stream_at_one_temperature_and_one_in_kelvins():
     hx = exchanger(dict(arrangement="cross flow"), "UA", C_hot=math.inf)
     steps = hx.steps()
     steps.markdown("r")
     assert "single_stream_effectiveness" in steps.source and "C_r" not in steps.source
     assert steps.values["q"].to("W").magnitude == pytest.approx(hx.q.magnitude, rel=1e-6)
     assert "T_h_out" not in steps.values
-    # numbers without units are in SI, and the steps show them so
+    # the steps show the inputs in the units they were given in
     plain = HeatExchanger("counterflow")
-    plain.stream("hot", C=4200, T_in=400)
-    plain.stream("cold", C=6270, T_in=300)
-    plain.solve(UA=5000)
+    plain.hot(C=Quantity(4200, "W/K"), T_in=Quantity(400, "K"))
+    plain.cold(C=Quantity(6270, "W/K"), T_in=Quantity(300, "K"))
+    plain.solve(UA=Quantity(5000, "W/K"))
     steps = plain.steps()
     steps.markdown("r")
     agrees(plain, steps)
@@ -107,8 +107,8 @@ def test_the_stages_shown_are_the_ones_asked_for():
 
 def test_a_line_of_a_cell_that_ends_in_a_solved_exchanger_shows_its_steps(caplog):
     hx = HeatExchanger("shell and tube")
-    hx.stream("hot", C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
-    hx.stream("cold", m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+    hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+    hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
 
     def shown(source):
         return _Lines(None, namespace=dict(hx=hx, Quantity=Quantity), input_string=source, execute=True).cell_output
@@ -126,8 +126,8 @@ def test_a_line_of_a_cell_that_ends_in_a_solved_exchanger_shows_its_steps(caplog
 def test_fluids_that_are_looked_up_show_a_parts_equations_and_the_zones():
     water, r134a = kj.realfluid.Properties("Water"), kj.realfluid.Properties("R134a")
     condenser = HeatExchanger("counterflow")
-    condenser.stream("hot", fluid=r134a, m_dot=0.05, p=Quantity(1, "MPa"), T_in=Quantity(70, "degC"))
-    condenser.stream("cold", fluid=water, m_dot=0.4, p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
+    condenser.hot(fluid=r134a, m_dot=Quantity(0.05, "kg/s"), p=Quantity(1, "MPa"), T_in=Quantity(70, "degC"))
+    condenser.cold(fluid=water, m_dot=Quantity(0.4, "kg/s"), p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
     condenser.solve(pinch=Quantity(3, "delta_degC"))
     text = condenser.steps().markdown("sr")
     assert r"\Delta{}T_{\mathrm{lm}}" in text and "| two-phase | liquid |" in text and "| heat rate | 11.014 kW |" in text
@@ -137,15 +137,15 @@ def test_the_tower_and_the_coil_show_their_equations_and_results():
     tower = exchangers.CoolingTower()
     with pytest.raises(RuntimeError, match="solve the tower first"):
         tower.steps()
-    tower.water(m_dot=10, T_in=Quantity(40, "degC"))
-    tower.air(m_dot=9, T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+    tower.water(m_dot=Quantity(10, "kg/s"), T_in=Quantity(40, "degC"))
+    tower.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
     tower.solve(NTU=1.5)
     text = tower.steps().markdown("sr")
     assert r"\mathrm{Me}" in text and "Merkel (1925)" in text and "| water outlet | 29.22 °C |" in text
     coil = exchangers.CoolingCoil()
-    coil.air(m_dot=2, T_in=Quantity(27, "degC"), relative_humidity=0.5)
-    coil.coolant(m_dot=1.5, c_p=4190, T_in=Quantity(6, "degC"))
-    coil.solve(hA_air=8000, hA_coolant=12000)
+    coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
+    coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4190, "J/kg/K"), T_in=Quantity(6, "degC"))
+    coil.solve(hA_air=Quantity(8000, "W/K"), hA_coolant=Quantity(12000, "W/K"))
     text = coil.steps().markdown("sr")
     assert r"\dot{m}_w" in text and "Threlkeld (1970)" in text and "| condensate | 0.00576 kg/s |" in text
     assert hasattr(type(tower), "_kj_steps_") and hasattr(type(coil), "_kj_steps_")

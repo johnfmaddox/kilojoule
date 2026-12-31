@@ -52,7 +52,7 @@ def test_a_compressor_by_hand():
     assert SI(found.T_out_s, "K") == pytest.approx(SI(R134A.T(p=p_2, s=s_1), "K"), rel=1e-12)
     assert SI(found.w_in, "J/kg") == pytest.approx(SI(h_2 - h_1, "J/kg"), rel=1e-12)
     assert SI(found.w_in_s, "J/kg") == pytest.approx(0.8*SI(found.w_in, "J/kg"), rel=1e-12)
-    assert SI(found.power, "W") == pytest.approx(0.05*SI(h_2 - h_1, "J/kg"), rel=1e-12)
+    assert SI(found.power_in, "W") == pytest.approx(0.05*SI(h_2 - h_1, "J/kg"), rel=1e-12)
     assert found.pressure_ratio == pytest.approx(5.0) and found.efficiency == 0.8
     assert SI(found.T_in, "K") == pytest.approx(SI(R134A.T(p=p_1, x=1), "K"))
     # the library's formula gives the efficiency back, and its entropy rises
@@ -104,34 +104,34 @@ def test_a_compressor_rated_from_its_outlet():
 
 def test_a_compressor_that_makes_no_sense():
     with pytest.raises(TypeError, match="as it enters first"):
-        Compressor(R134A).solve(p_out=1e6, efficiency=0.8)
+        Compressor(R134A).solve(p_out=Quantity(1e6, "Pa"), efficiency=0.8)
     with pytest.raises(TypeError, match="1 was given"):
-        Compressor(R134A).inlet(p=2e5)
+        Compressor(R134A).inlet(p=Quantity(2e5, "Pa"))
     with pytest.raises(TypeError, match="not q"):
-        Compressor(R134A).inlet(p=2e5, q=1)
+        Compressor(R134A).inlet(p=Quantity(2e5, "Pa"), q=Quantity(1, "W"))
     with pytest.raises(ValueError, match="can't be found from"):
-        Compressor(R134A).inlet(p=2e5, T=Quantity(-500, "K"))
+        Compressor(R134A).inlet(p=Quantity(2e5, "Pa"), T=Quantity(-500, "K"))
     with pytest.raises(ValueError, match="must be in Pa"):
         Compressor(R134A).inlet(p=Quantity(2, "m"), x=1)
-    ready = Compressor(R134A).inlet(p=2e5, x=1)
+    ready = Compressor(R134A).inlet(p=Quantity(2e5, "Pa"), x=1)
     with pytest.raises(TypeError, match="one of them"):
         ready.solve(efficiency=0.8)
     with pytest.raises(TypeError, match="one of them"):
-        ready.solve(p_out=1e6, pressure_ratio=5, efficiency=0.8)
+        ready.solve(p_out=Quantity(1e6, "Pa"), pressure_ratio=5, efficiency=0.8)
     with pytest.raises(TypeError, match="one of efficiency, T_out and h_out"):
-        ready.solve(p_out=1e6)
+        ready.solve(p_out=Quantity(1e6, "Pa"))
     with pytest.raises(TypeError, match="one of efficiency, T_out and h_out"):
-        ready.solve(p_out=1e6, efficiency=0.8, T_out=350.0)
+        ready.solve(p_out=Quantity(1e6, "Pa"), efficiency=0.8, T_out=Quantity(350.0, "K"))
     with pytest.raises(ValueError, match="raises the pressure"):
-        ready.solve(p_out=1e5, efficiency=0.8)
+        ready.solve(p_out=Quantity(1e5, "Pa"), efficiency=0.8)
     with pytest.raises(ValueError, match="above 0 and at most 1"):
-        ready.solve(p_out=1e6, efficiency=1.2)
+        ready.solve(p_out=Quantity(1e6, "Pa"), efficiency=1.2)
     with pytest.raises(RuntimeError, match="solve the compressor first"):
-        ready.power
+        ready.power_in
     with pytest.raises(AttributeError, match="needs the mass flow rate"):
-        ready.solve(p_out=1e6, efficiency=0.8).power
-    # plain numbers are in SI
-    assert SI(ready.solve(p_out=1e6, efficiency=0.8).h_out, "J/kg") == pytest.approx(SI(compressor().h_out, "J/kg"), rel=1e-12)
+        ready.solve(p_out=Quantity(1e6, "Pa"), efficiency=0.8).power_in
+    # a pressure in other units is the same pressure
+    assert SI(ready.solve(p_out=Quantity(1e6, "Pa"), efficiency=0.8).h_out, "J/kg") == pytest.approx(SI(compressor().h_out, "J/kg"), rel=1e-12)
 
 
 # --------------------------------------------------------------------- pump
@@ -148,7 +148,7 @@ def test_a_pump_looks_its_isentropic_outlet_up():
     assert SI(found.w_in_s, "J/kg") == pytest.approx(ideal, rel=1e-12)
     assert SI(found.w_in, "J/kg") == pytest.approx(ideal/0.85, rel=1e-12)
     assert SI(found.h_out, "J/kg") == pytest.approx(SI(h_1, "J/kg") + ideal/0.85, rel=1e-12)
-    assert SI(found.power, "W") == pytest.approx(20*ideal/0.85, rel=1e-12)
+    assert SI(found.power_in, "W") == pytest.approx(20*ideal/0.85, rel=1e-12)
     v = WATER.v(p=Quantity(10, "kPa"), x=0)
     assert SI(found.head, "m") == pytest.approx(SI(v, "m^3/kg")*7.99e6/9.80665, rel=1e-9)
     assert SI(found.pressure_rise, "Pa") == pytest.approx(7.99e6) and SI(found.p_out, "Pa") == pytest.approx(8e6)
@@ -159,7 +159,7 @@ def test_a_pump_looks_its_isentropic_outlet_up():
     by_rise = Pump(WATER).inlet(p=Quantity(10, "kPa"), x=0).solve(pressure_rise=Quantity(7.99, "MPa"), efficiency=0.85)
     assert SI(by_rise.h_out, "J/kg") == pytest.approx(SI(found.h_out, "J/kg"), rel=1e-8)
     by_volume = pump(V_dot=Quantity(20*SI(v, "m^3/kg"), "m^3/s"))
-    assert SI(by_volume.power, "W") == pytest.approx(SI(found.power, "W"), rel=1e-9)
+    assert SI(by_volume.power_in, "W") == pytest.approx(SI(found.power_in, "W"), rel=1e-9)
     assert [formula.id for formula in found.formulas] == ["compressor_isentropic_efficiency", "steady_flow_energy"]
     assert "isentropic work = looked up" in found.table()
     # an isentropic pump keeps the entropy
@@ -296,36 +296,36 @@ def test_a_fluid_without_the_lookup_falls_back_and_says_so():
 
 def test_a_pump_from_a_density():
     found = Pump(rho=Quantity(998, "kg/m^3")).solve(pressure_rise=Quantity(150, "kPa"), efficiency=0.7, V_dot=Quantity(12, "L/s"))
-    assert SI(found.power, "W") == pytest.approx(0.012*150e3/0.7, rel=1e-12)
+    assert SI(found.power_in, "W") == pytest.approx(0.012*150e3/0.7, rel=1e-12)
     assert SI(found.head, "m") == pytest.approx(150e3/(998*9.80665), rel=1e-12)
     by_formula = F.pump_power(rho=Quantity(998, "kg/m^3"), Vdot=Quantity(12, "L/s"), h_pump=found.head, eta=0.7)
-    assert SI(found.power, "W") == pytest.approx(SI(by_formula, "W"), rel=1e-9)
-    by_mass = Pump(rho=998.0).solve(pressure_rise=150e3, efficiency=0.7, m_dot=0.012*998)
-    assert SI(by_mass.power, "W") == pytest.approx(SI(found.power, "W"), rel=1e-12)
+    assert SI(found.power_in, "W") == pytest.approx(SI(by_formula, "W"), rel=1e-9)
+    by_mass = Pump(rho=Quantity(998.0, "kg/m^3")).solve(pressure_rise=Quantity(150e3, "Pa"), efficiency=0.7, m_dot=Quantity(0.012*998, "kg/s"))
+    assert SI(by_mass.power_in, "W") == pytest.approx(SI(found.power_in, "W"), rel=1e-12)
     assert "Pump(rho=998 kg/m³)" == repr(found) and "head = 15.326 m" in found.table()
     for name in ("h_out", "T_out", "p_out", "s_out"):
         with pytest.raises(AttributeError, match="without a fluid"):
             getattr(found, name)
     with pytest.raises(TypeError, match="give pressure_rise"):
-        Pump(rho=998.0).solve(p_out=1e5, efficiency=0.7)
+        Pump(rho=Quantity(998.0, "kg/m^3")).solve(p_out=Quantity(1e5, "Pa"), efficiency=0.7)
     # it has no properties to look up, whatever the setting says
     assert found.incompressible is True and [formula.id for formula in found.formulas][-1] == "pump_power"
     with pytest.raises(TypeError, match="no properties to look up"):
-        Pump(rho=998.0, incompressible=False)
+        Pump(rho=Quantity(998.0, "kg/m^3"), incompressible=False)
     with pytest.raises(TypeError, match="no properties to look up"):
-        Pump(rho=998.0).solve(pressure_rise=1e5, efficiency=0.7, incompressible=False)
+        Pump(rho=Quantity(998.0, "kg/m^3")).solve(pressure_rise=Quantity(1e5, "Pa"), efficiency=0.7, incompressible=False)
     with pytest.raises(TypeError, match="with a fluid"):
-        Pump(rho=998.0).inlet(T=300.0, p=1e5)
+        Pump(rho=Quantity(998.0, "kg/m^3")).inlet(T=Quantity(300.0, "K"), p=Quantity(1e5, "Pa"))
     with pytest.raises(TypeError, match="a fluid or a density"):
         Pump()
     with pytest.raises(TypeError, match="a fluid or a density"):
-        Pump(WATER, rho=998.0)
+        Pump(WATER, rho=Quantity(998.0, "kg/m^3"))
     with pytest.raises(TypeError, match="not both"):
-        Pump(rho=998.0).solve(pressure_rise=1e5, efficiency=0.7, m_dot=1.0, V_dot=0.001)
+        Pump(rho=Quantity(998.0, "kg/m^3")).solve(pressure_rise=Quantity(1e5, "Pa"), efficiency=0.7, m_dot=Quantity(1.0, "kg/s"), V_dot=Quantity(0.001, "m^3/s"))
     with pytest.raises(ValueError, match="raises the pressure"):
         Pump(WATER).inlet(p=Quantity(1, "MPa"), T=Quantity(300, "K")).solve(p_out=Quantity(100, "kPa"), efficiency=0.8)
     with pytest.raises(TypeError, match="Pump\\(rho="):
-        Pump(WATER).solve(p_out=1e6, efficiency=0.8)
+        Pump(WATER).solve(p_out=Quantity(1e6, "Pa"), efficiency=0.8)
 
 
 # ------------------------------------------------------------------ turbine
@@ -345,7 +345,7 @@ def test_a_steam_turbine_by_hand():
     assert SI(found.h_out, "J/kg") == pytest.approx(SI(h_2, "J/kg"), rel=1e-12)
     assert SI(found.w_out, "J/kg") == pytest.approx(SI(h_1 - h_2, "J/kg"), rel=1e-12)
     assert SI(found.w_out_s, "J/kg") == pytest.approx(SI(found.w_out, "J/kg")/0.87, rel=1e-12)
-    assert SI(found.power, "W") == pytest.approx(20*SI(h_1 - h_2, "J/kg"), rel=1e-12)
+    assert SI(found.power_out, "W") == pytest.approx(20*SI(h_1 - h_2, "J/kg"), rel=1e-12)
     # it leaves wet: the quality from the saturated liquid's and vapor's enthalpies
     h_f, h_g = WATER.h(p=p_2, x=0), WATER.h(p=p_2, x=1)
     assert found.x_out == pytest.approx(SI(h_2 - h_f, "J/kg")/SI(h_g - h_f, "J/kg"), rel=1e-6) and 0.8 < found.x_out < 0.95
@@ -357,7 +357,7 @@ def test_a_steam_turbine_by_hand():
     ideal = Turbine(WATER).inlet(T=T_1, p=p_1).solve(p_out=p_2, efficiency=1.0)
     assert SI(ideal.s_out, "J/kg/K") == pytest.approx(SI(ideal.s_in, "J/kg/K"), rel=1e-9)
     assert SI(ideal.w_out, "J/kg") > SI(found.w_out, "J/kg")
-    assert "quality at the outlet" in found.table() and "power = " in found.table()
+    assert "quality at the outlet" in found.table() and "power_out = " in found.table()
 
 
 def test_a_turbine_rated_from_its_outlet():
@@ -382,7 +382,7 @@ def test_a_turbine_rated_from_its_outlet():
     with pytest.raises(TypeError, match="one of them"):
         gas.solve(efficiency=0.9)
     with pytest.raises(AttributeError, match="needs the mass flow rate"):
-        gas.solve(pressure_ratio=8, efficiency=0.9).power
+        gas.solve(pressure_ratio=8, efficiency=0.9).power_out
 
 
 # ------------------------------------------------------- nozzle and diffuser
@@ -466,7 +466,7 @@ def test_the_steps_of_a_turbine_a_nozzle_and_a_diffuser_reach_their_answers():
     shown = steps.markdown()
     assert SI(steps.values["h_e"], "J/kg") == pytest.approx(SI(found.h_out, "J/kg"), rel=1e-12)
     assert float(steps.values["x_e"]) == pytest.approx(found.x_out, rel=1e-9)
-    assert SI(steps.values["Wdot_out"], "W") == pytest.approx(SI(found.power, "W"), rel=1e-12) and r"\eta_{t}" in shown
+    assert SI(steps.values["Wdot_out"], "W") == pytest.approx(SI(found.power_out, "W"), rel=1e-12) and r"\eta_{t}" in shown
     for rated in (turbine(x_out=found.x_out), turbine(h_out=found.h_out)):
         steps = rated.steps()
         steps.markdown()
@@ -507,24 +507,24 @@ def test_the_steps_of_a_turbine_a_nozzle_and_a_diffuser_reach_their_answers():
 def test_a_fan_by_its_energy_balance():
     found = Fan(rho=Quantity(1.2, "kg/m^3"), c_p=Quantity(1.006, "kJ/kg/K")).solve(
         pressure_rise=Quantity(500, "Pa"), efficiency=0.6, V_dot=Quantity(2, "m^3/s"))
-    assert SI(found.air_power, "W") == pytest.approx(1000.0) and SI(found.power, "W") == pytest.approx(1000/0.6)
+    assert SI(found.air_power, "W") == pytest.approx(1000.0) and SI(found.power_in, "W") == pytest.approx(1000/0.6)
     assert SI(found.m_dot, "kg/s") == pytest.approx(2.4) and SI(found.w_in, "J/kg") == pytest.approx(1000/0.6/2.4)
     # all of the power warms the air
-    assert SI(found.temperature_rise, "delta_degC") == pytest.approx(SI(found.power, "W")/(2.4*1006), rel=1e-12)
-    by_mass = Fan(rho=1.2, c_p=1006.0).solve(pressure_rise=500.0, efficiency=0.6, m_dot=2.4)
-    assert SI(by_mass.power, "W") == pytest.approx(SI(found.power, "W"), rel=1e-12)
+    assert SI(found.temperature_rise, "delta_degC") == pytest.approx(SI(found.power_in, "W")/(2.4*1006), rel=1e-12)
+    by_mass = Fan(rho=Quantity(1.2, "kg/m^3"), c_p=Quantity(1006.0, "J/kg/K")).solve(pressure_rise=Quantity(500.0, "Pa"), efficiency=0.6, m_dot=Quantity(2.4, "kg/s"))
+    assert SI(by_mass.power_in, "W") == pytest.approx(SI(found.power_in, "W"), rel=1e-12)
     assert SI(by_mass.V_dot, "m^3/s") == pytest.approx(2.0)
     assert [formula.id for formula in found.formulas] == ["pumping_power", "fan_temperature_rise"]
-    plain = Fan(rho=1.2).solve(pressure_rise=500.0, efficiency=0.6, V_dot=2.0)
+    plain = Fan(rho=Quantity(1.2, "kg/m^3")).solve(pressure_rise=Quantity(500.0, "Pa"), efficiency=0.6, V_dot=Quantity(2.0, "m^3/s"))
     assert [formula.id for formula in plain.formulas] == ["pumping_power"]
     with pytest.raises(AttributeError, match="needs the specific heat"):
         plain.temperature_rise
     with pytest.raises(TypeError, match="one of them"):
-        Fan(rho=1.2).solve(pressure_rise=500.0, efficiency=0.6)
+        Fan(rho=Quantity(1.2, "kg/m^3")).solve(pressure_rise=Quantity(500.0, "Pa"), efficiency=0.6)
     with pytest.raises(ValueError, match="above 0 and at most 1"):
-        Fan(rho=1.2).solve(pressure_rise=500.0, efficiency=0.0, V_dot=2.0)
+        Fan(rho=Quantity(1.2, "kg/m^3")).solve(pressure_rise=Quantity(500.0, "Pa"), efficiency=0.0, V_dot=Quantity(2.0, "m^3/s"))
     with pytest.raises(ValueError, match="must be positive"):
-        Fan(rho=1.2).solve(pressure_rise=-5.0, efficiency=0.6, V_dot=2.0)
+        Fan(rho=Quantity(1.2, "kg/m^3")).solve(pressure_rise=Quantity(-5.0, "Pa"), efficiency=0.6, V_dot=Quantity(2.0, "m^3/s"))
     assert "temperature rise" in found.table() and "temperature rise" not in plain.table()
 
 
@@ -554,11 +554,11 @@ def test_an_ideal_gas_leaves_a_valve_at_the_temperature_it_entered_at():
     assert SI(found.entropy_generated, "J/kg/K") == pytest.approx(287.0*math.log(2.5), rel=2e-3)
     assert "quality" not in found.table()
     with pytest.raises(ValueError, match="lowers the pressure"):
-        Valve(AIR).inlet(T=300.0, p=5e5).solve(p_out=6e5)
+        Valve(AIR).inlet(T=Quantity(300.0, "K"), p=Quantity(5e5, "Pa")).solve(p_out=Quantity(6e5, "Pa"))
     with pytest.raises(ValueError, match="lowers the pressure"):
-        Valve(AIR).inlet(T=300.0, p=5e5).solve(pressure_drop=6e5)
+        Valve(AIR).inlet(T=Quantity(300.0, "K"), p=Quantity(5e5, "Pa")).solve(pressure_drop=Quantity(6e5, "Pa"))
     with pytest.raises(TypeError, match="one of them"):
-        Valve(AIR).inlet(T=300.0, p=5e5).solve()
+        Valve(AIR).inlet(T=Quantity(300.0, "K"), p=Quantity(5e5, "Pa")).solve()
 
 
 # ------------------------------------------------------- with the other tools
@@ -569,22 +569,22 @@ def test_a_compressors_outlet_is_a_condensers_inlet():
     the same pressure down to the evaporator's"""
     found = compressor(m_dot=Quantity(0.05, "kg/s"))
     condenser = kj.exchangers.HeatExchanger("counterflow")
-    hot = condenser.stream("hot", fluid=R134A, m_dot=Quantity(0.05, "kg/s"), p=found.p_out, h_in=found.h_out, x_out=0)
-    condenser.stream("cold", fluid=WATER, m_dot=Quantity(0.4, "kg/s"), p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
+    condenser.hot(fluid=R134A, m_dot=Quantity(0.05, "kg/s"), p=found.p_out, h_in=found.h_out, x_out=0)
+    condenser.cold(fluid=WATER, m_dot=Quantity(0.4, "kg/s"), p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
     condenser.solve()
-    assert SI(hot.T_in, "K") == pytest.approx(SI(found.T_out, "K"), abs=1e-6)
-    valve = Valve(R134A).inlet(p=found.p_out, h=hot.h_out).solve(p_out=found.p_in)
+    assert SI(condenser.hot.T_in, "K") == pytest.approx(SI(found.T_out, "K"), abs=1e-6)
+    valve = Valve(R134A).inlet(p=found.p_out, h=condenser.hot.h_out).solve(p_out=found.p_in)
     # around the cycle: what the evaporator takes in is the condenser's heat less the compressor's work
     evaporator = 0.05*SI(found.h_in - valve.h_out, "J/kg")
-    assert evaporator == pytest.approx(SI(condenser.q, "W") - SI(found.power, "W"), rel=1e-6)
-    assert 2 < evaporator/SI(found.power, "W") < 5
+    assert evaporator == pytest.approx(SI(condenser.q, "W") - SI(found.power_in, "W"), rel=1e-6)
+    assert 2 < evaporator/SI(found.power_in, "W") < 5
 
 
 def test_a_passages_pressure_drop_is_a_pumps_pressure_rise():
-    passage = kj.exchangers.Passage(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=20, passes=2)
+    passage = kj.exchangers.Passage(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=20, tube_passes=2)
     passage.solve(m_dot=Quantity(4, "kg/s"), rho=Quantity(990, "kg/m^3"), mu=Quantity(6e-4, "Pa*s"))
     found = Pump(rho=Quantity(990, "kg/m^3")).solve(pressure_rise=passage.pressure_drop, efficiency=0.7, m_dot=Quantity(4, "kg/s"))
-    assert SI(found.power, "W") == pytest.approx(SI(passage.pumping_power, "W")/0.7, rel=1e-9)
+    assert SI(found.power_in, "W") == pytest.approx(SI(passage.pumping_power, "W")/0.7, rel=1e-9)
 
 
 # ------------------------------------------------------------------- showing
@@ -595,7 +595,7 @@ def test_the_steps_reach_each_devices_answer():
     shown = steps.markdown()
     assert SI(steps.values["h_e"], "J/kg") == pytest.approx(SI(found.h_out, "J/kg"), rel=1e-12)
     assert SI(steps.values["T_e"], "K") == pytest.approx(SI(found.T_out, "K"), rel=1e-12)
-    assert SI(steps.values["Wdot_in"], "W") == pytest.approx(SI(found.power, "W"), rel=1e-12)
+    assert SI(steps.values["Wdot_in"], "W") == pytest.approx(SI(found.power_in, "W"), rel=1e-12)
     assert r"\eta_{c}" in shown and r"h_{e,s}" in shown and "isentropic compression" in shown
     rated = Compressor(AIR).inlet(T=Quantity(27, "degC"), p=Quantity(100, "kPa")).solve(pressure_ratio=8, T_out=Quantity(320, "degC"))
     steps = rated.steps()
@@ -614,12 +614,12 @@ def test_the_steps_reach_each_devices_answer():
         shown = steps.markdown()
         assert SI(steps.values["h_e"], "J/kg") == pytest.approx(SI(found.h_out, "J/kg"), rel=1e-12)
         assert SI(steps.values["H"], "m") == pytest.approx(SI(found.head, "m"), rel=1e-12)
-        assert SI(steps.values["Wdot_in"], "W") == pytest.approx(SI(found.power, "W"), rel=1e-9) and r"\eta_{p}" in shown
+        assert SI(steps.values["Wdot_in"], "W") == pytest.approx(SI(found.power_in, "W"), rel=1e-9) and r"\eta_{p}" in shown
         assert ("h_e_s" in steps.values) is not found.incompressible
     found = Pump(rho=Quantity(998, "kg/m^3")).solve(pressure_rise=Quantity(150, "kPa"), efficiency=0.7, V_dot=Quantity(12, "L/s"))
     steps = found.steps()
     steps.markdown()
-    assert SI(steps.values["Wdot_in"], "W") == pytest.approx(SI(found.power, "W"), rel=1e-9)
+    assert SI(steps.values["Wdot_in"], "W") == pytest.approx(SI(found.power_in, "W"), rel=1e-9)
     by_rise = Pump(WATER).inlet(p=Quantity(10, "kPa"), x=0).solve(pressure_rise=Quantity(7.99, "MPa"), efficiency=0.85)
     steps = by_rise.steps()
     steps.markdown()
@@ -629,7 +629,7 @@ def test_the_steps_reach_each_devices_answer():
         pressure_rise=Quantity(500, "Pa"), efficiency=0.6, m_dot=Quantity(2.4, "kg/s"))
     steps = found.steps()
     steps.markdown()
-    assert SI(steps.values["Wdot_in"], "W") == pytest.approx(SI(found.power, "W"), rel=1e-12)
+    assert SI(steps.values["Wdot_in"], "W") == pytest.approx(SI(found.power_in, "W"), rel=1e-12)
     assert SI(steps.values["Delta_T"], "K") == pytest.approx(SI(found.temperature_rise, "delta_degC"), rel=1e-12)
 
     found = Valve(R134A).inlet(p=Quantity(1, "MPa"), x=0).solve(pressure_drop=Quantity(800, "kPa"))

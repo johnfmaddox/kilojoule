@@ -261,8 +261,8 @@ def test_what_kilojoule_uses(call, expected):
 
 def test_an_exchanger_and_its_plot():
     hx = kj.exchangers.HeatExchanger("counterflow")
-    hx.stream("hot", C=Quantity(1000, "W/K"), T_in=400*K)
-    hx.stream("cold", C=Quantity(2000, "W/K"), T_in=300*K)
+    hx.hot(C=Quantity(1000, "W/K"), T_in=400*K)
+    hx.cold(C=Quantity(2000, "W/K"), T_in=300*K)
     hx.solve(UA=Quantity(1500, "W/K"))
     assert "solving equations" in _recorded()["SciPy"] and "Matplotlib" not in _recorded()
     hx.plot()

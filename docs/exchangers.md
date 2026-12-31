@@ -13,8 +13,8 @@ import kilojoule as kj
 from kilojoule.symbols import *
 
 hx = kj.exchangers.HeatExchanger('shell and tube', shell='E', tube_passes=2)
-hx.stream('hot', C=Quantity(4.2, 'kW/K'), T_in=Quantity(150, 'degC'))
-hx.stream('cold', m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
+hx.hot(C=Quantity(4.2, 'kW/K'), T_in=Quantity(150, 'degC'))
+hx.cold(m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
 hx.solve(UA=Quantity(9, 'kW/K'))
 ```
 
@@ -106,16 +106,22 @@ And two shells in series, `shells=2`:
 
 ## The streams
 
-`hx.stream('hot', ...)` and `hx.stream('cold', ...)` say what each stream is. A plain number is taken to be in SI units: W/K, kg/s, J/kg/K, K, Pa.
+`hx.hot` and `hx.cold` are the two streams. Call one to say what it is, as `hx.hot(...)`, and read its temperatures from it afterward, as `hx.hot.T_out`:
 
 | Call | The stream |
 | --- | --- |
-| `stream(side, C=..., T_in=...)` | a heat capacity rate that stays the same |
-| `stream(side, m_dot=..., c_p=..., T_in=...)` | the same, from its flow rate and specific heat |
-| `stream(side, C=math.inf, T_in=...)` | a fluid that condenses or evaporates at one temperature |
-| `stream(side, fluid=..., m_dot=..., p=..., T_in=...)` | a fluid whose properties are looked up along the exchanger |
+| `hx.hot(C=..., T_in=...)` | a heat capacity rate that stays the same |
+| `hx.hot(m_dot=..., c_p=..., T_in=...)` | the same, from its flow rate and specific heat |
+| `hx.hot(T=...)` | a fluid that condenses or evaporates at one temperature |
+| `hx.hot(fluid=..., m_dot=..., p=..., T_in=...)` | a fluid whose properties are looked up along the exchanger |
 
-Add `T_out=...` when a stream's outlet temperature is known; that takes the place of what `solve` would be given.
+Every tool on this page takes its streams this way: a cooling tower has `tower.water(...)` and `tower.air(...)`, and the cooled water's temperature is `tower.water.T_out`.
+
+> [!note] Give each input its units
+>
+> An input that has units is a quantity, in whatever units you have it: `T_in=Quantity(150, 'degC')`. A plain number there is an error, since 150 could be in °C or in K. Inputs without units, such as `effectiveness=`, `NTU=` and `relative_humidity=`, are plain numbers.
+
+Add `T_out=...` when a stream's outlet temperature is known; that takes the place of what `solve` would be given. Call the stream again to change it, and then solve the exchanger again.
 
 A stream given a `fluid` (a `kj.realfluid.Properties` or `kj.idealgas.Properties` object) has its temperature looked up from its enthalpy at every point, so its specific heat can vary and it can change phase part of the way through. Its inlet is `T_in`, or `x_in` for a mixture of liquid and vapor, or `h_in`; its outlet, if known, is `T_out`, `x_out` or `h_out`. The pressure is taken to be the same throughout (1 atm if you leave it out).
 
@@ -159,8 +165,8 @@ Sizing the exchanger above for a hot outlet of 80 °C:
 
 ```python
 hx = kj.exchangers.HeatExchanger('shell and tube', shell='E', tube_passes=2)
-hx.stream('hot', C=Quantity(4.2, 'kW/K'), T_in=Quantity(150, 'degC'), T_out=Quantity(80, 'degC'))
-hx.stream('cold', m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
+hx.hot(C=Quantity(4.2, 'kW/K'), T_in=Quantity(150, 'degC'), T_out=Quantity(80, 'degC'))
+hx.cold(m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
 hx.solve()
 ```
 
@@ -301,8 +307,8 @@ water = kj.realfluid.Properties('Water')
 r134a = kj.realfluid.Properties('R134a')
 
 condenser = kj.exchangers.HeatExchanger('counterflow')
-condenser.stream('hot', fluid=r134a, m_dot=Quantity(0.05, 'kg/s'), p=Quantity(1, 'MPa'), T_in=Quantity(70, 'degC'))
-condenser.stream('cold', fluid=water, m_dot=Quantity(0.4, 'kg/s'), p=Quantity(1, 'atm'), T_in=Quantity(20, 'degC'))
+condenser.hot(fluid=r134a, m_dot=Quantity(0.05, 'kg/s'), p=Quantity(1, 'MPa'), T_in=Quantity(70, 'degC'))
+condenser.cold(fluid=water, m_dot=Quantity(0.4, 'kg/s'), p=Quantity(1, 'atm'), T_in=Quantity(20, 'degC'))
 condenser.solve(pinch=Quantity(3, 'delta_degC'))
 condenser.plot();
 ```
@@ -419,8 +425,8 @@ Deposits build up on an exchanger's surfaces in service: scale, sediment, corros
 
 ```python
 service = kj.exchangers.HeatExchanger('shell and tube', shell='E', tube_passes=2)
-service.stream('hot', C=Quantity(4.2, 'kW/K'), T_in=Quantity(150, 'degC'), T_out=Quantity(80, 'degC'))
-service.stream('cold', m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
+service.hot(C=Quantity(4.2, 'kW/K'), T_in=Quantity(150, 'degC'), T_out=Quantity(80, 'degC'))
+service.cold(m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
 service.solve(U=Quantity(1200, 'W/m^2/K'), fouling=Quantity(0.0004, 'm^2*K/W'))
 ```
 
@@ -606,7 +612,7 @@ service  #[show=r]
 Forty tubes of 16 mm bore and 3 m long, in two passes, with 6 kg/s of water at a mean temperature of 40 °C. The properties are looked up at the stream's mean temperature, and the line that solves the passage shows its steps:
 
 ```python
-tubes = kj.exchangers.Passage(D=Quantity(16, 'mm'), L=Quantity(3, 'm'), tubes=40, passes=2,
+tubes = kj.exchangers.Passage(D=Quantity(16, 'mm'), L=Quantity(3, 'm'), tubes=40, tube_passes=2,
                               roughness=Quantity(0.0015, 'mm'), K_pass=1.5)
 ```
 
@@ -720,14 +726,14 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 | Option of `Passage` | What it is |
 | --- | --- |
 | `D`, `L` | a tube's inner diameter and the length of one pass |
-| `tubes`, `passes` | how many tubes there are, all passes together, and how many passes they are divided evenly among |
+| `tubes`, `tube_passes` | how many tubes there are, all passes together, and how many passes they are divided evenly among |
 | `roughness` | the wall's roughness height; smooth if left out |
-| `K_pass` | the loss coefficients of one pass added up, on the velocity in the tubes; 0 if left out, which is friction alone |
+| `K_pass` | the loss coefficients of one pass added up, on the velocity in the tubes. Left out, the pressure drop is the friction along the tubes alone, and the table and the steps say so; `K_pass=0` for passes with no such losses |
 | `flow_area`, `laminar` | for channels that are not round tubes: one channel's flow area, with `D` its hydraulic diameter, and the friction factor times the Reynolds number of laminar flow in it (64 in a round tube, 96 between wide plates) |
 
 | Result | What it is |
 | --- | --- |
-| `tubes.pressure_drop` | the stream's pressure drop |
+| `tubes.pressure_drop` | the stream's pressure drop: friction and, with `K_pass=`, the passes' fittings |
 | `tubes.friction_pressure_drop`, `tubes.fittings_pressure_drop` | its two parts: friction along the tubes, and the passes' fittings |
 | `tubes.pumping_power`, `tubes.shaft_power` | the power given to the stream, and the power to the pump's shaft at its `efficiency` |
 | `tubes.velocity`, `tubes.Re`, `tubes.f` | the velocity in the tubes, the Reynolds number and the friction factor |
@@ -758,8 +764,8 @@ def area(N_t):
     f = kj.formulas.moody_friction_factor(Re_D=Re_D, epsilon=Quantity(0, 'mm'), D=D)
     h_i = (kj.formulas.gnielinski(Re_D=Re_D, Pr=Pr, f=f)*k/D).to('W/m^2/K')
     heater = kj.exchangers.HeatExchanger('counterflow')
-    heater.stream('hot', C=math.inf, T_in=Quantity(120, 'degC'))
-    heater.stream('cold', m_dot=m_dot, c_p=c_p, T_in=Quantity(20, 'degC'), T_out=Quantity(70, 'degC'))
+    heater.hot(T=Quantity(120, 'degC'))
+    heater.cold(m_dot=m_dot, c_p=c_p, T_in=Quantity(20, 'degC'), T_out=Quantity(70, 'degC'))
     return heater.solve(U=1/(1/h_i + 1/h_o), fouling=R_f).A
 
 def pumping(N_t):
@@ -824,12 +830,12 @@ Every design is on the front: fewer tubes always mean less area and more pumping
 
 ## The relations by themselves
 
-Three functions give an arrangement's relation without building an exchanger. They are written with one fluid's temperature effectiveness, `P_1`, its number of transfer units `NTU_1 = UA/C_1` and `R_1 = C_1/C_2`; fluid 1 is the shell fluid of a shell-and-tube exchanger, and either fluid of the others.
+Three functions give an arrangement's relation without building an exchanger: `arrangement_effectiveness`, its inverse `transfer_units`, and the LMTD `correction_factor`. They are written with one fluid's temperature effectiveness, `P_1`, its number of transfer units `NTU_1 = UA/C_1` and `R_1 = C_1/C_2`; fluid 1 is the shell fluid of a shell-and-tube exchanger, and either fluid of the others.
 
 ![A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each](../kilojoule/formulas/heat_transfer/figures/two_fluid_exchanger.svg)
 
 ```python
-P_1 = kj.exchangers.temperature_effectiveness('shell and tube', 2.0, 0.8, shell='G', tube_passes=2)
+P_1 = kj.exchangers.arrangement_effectiveness('shell and tube', 2.0, 0.8, shell='G', tube_passes=2)
 NTU_1 = kj.exchangers.transfer_units('cross flow', 0.6, 0.8)
 F = kj.exchangers.correction_factor('cross flow', 0.6, 0.8)
 print(f"P_1 = {P_1:.4f}   NTU_1 = {NTU_1:.3f}   F = {F:.3f}")
@@ -852,7 +858,7 @@ for name, arrangement, options in [
         ("divided-flow shell, two tube passes", "shell and tube", dict(shell="J", tube_passes=2)),
         ("split-flow shell, two tube passes", "shell and tube", dict(shell="G", tube_passes=2)),
         ("counterflow", "counterflow", {})]:
-    rows.append(f"| {name} | {kj.exchangers.temperature_effectiveness(arrangement, 2.0, 0.8, **options):.3f} |")
+    rows.append(f"| {name} | {kj.exchangers.arrangement_effectiveness(arrangement, 2.0, 0.8, **options):.3f} |")
 Markdown("\n".join(rows))
 -->
 <!-- kj:output plain -->
@@ -866,16 +872,16 @@ Markdown("\n".join(rows))
 
 ## Regenerators and conducting walls
 
-Two more functions solve cases no closed form covers.
+Two formulas of the library are solved numerically, for cases no closed form covers.
 
-`kj.exchangers.regenerator_effectiveness(NTU_o, C_r, C_ratio=1, hA_ratio=1)` is for a counterflow regenerator: a matrix that one stream heats and the other cools in turn, as a rotary wheel or a pair of switched beds. `C_r` is the matrix's heat capacity rate (its mass times its specific heat times its rotations per time) over the smaller stream's. The matrix's periodic operation is solved numerically; the formula `periodic_regenerator_effectiveness` is the same solution.
+`kj.formulas.periodic_regenerator_effectiveness` is for a counterflow regenerator: a matrix that one stream heats and the other cools in turn, as a rotary wheel or a pair of switched beds. `C_r` is the matrix's heat capacity rate (its mass times its specific heat times its rotations per time) over the smaller stream's, and `NTU_o` the number of transfer units from one stream to the other through the matrix. `C_ratio` is the smaller stream's heat capacity rate over the larger's, and `hA_ratio` the conductance on the smaller stream's side over the other's; both are 1 if left out.
 
 ![A rotary regenerator: a wheel of matrix that turns through the hot stream and then the cold stream](../kilojoule/formulas/heat_transfer/figures/regenerator_wheel.svg)
 
 ```python
-slow = kj.exchangers.regenerator_effectiveness(5, 2)
-fast = kj.exchangers.regenerator_effectiveness(5, 1e4)
-print(f"{slow:.4f}   {fast:.4f}")
+slow = kj.formulas.periodic_regenerator_effectiveness(NTU_o=5, C_r=2)
+fast = kj.formulas.periodic_regenerator_effectiveness(NTU_o=5, C_r=1e4)
+print(f"{slow:.4f~P}   {fast:.4f~P}")
 ```
 
 <!-- kj:output -->
@@ -888,12 +894,13 @@ print(f"{slow:.4f}   {fast:.4f}")
 
 The second, whose matrix hardly changes temperature in a turn, is a counterflow exchanger's 5/6.
 
-`kj.exchangers.axial_conduction_effectiveness(NTU, C_ratio, conduction)` is for a counterflow exchanger whose wall conducts heat from its hot end to its cold end, which matters in compact, very effective exchangers. `conduction` is the wall's conductivity times its cross-section over its length, over the smaller heat capacity rate. The formula `conducting_wall_effectiveness` is the same solution.
+`kj.formulas.conducting_wall_effectiveness` is for a counterflow exchanger whose wall conducts heat from its hot end to its cold end, which matters in compact, very effective exchangers. `lambda_w` is the wall's conductivity times its cross-section over its length, over the smaller heat capacity rate.
 
 ![A counterflow heat exchanger whose wall conducts heat along its length, from its hot end to its cold end](../kilojoule/formulas/heat_transfer/figures/conducting_wall.svg)
 
 ```python
-print(f"{kj.exchangers.axial_conduction_effectiveness(20, 1, 0.02):.4f}")
+epsilon = kj.formulas.conducting_wall_effectiveness(NTU=20, C_r=1, lambda_w=0.02)
+print(f"{epsilon:.4f~P}")
 ```
 
 <!-- kj:output -->
@@ -921,7 +928,7 @@ tower.solve(NTU=1.5)
 
 ```python
 %%kilojoule
-T_w_out = tower.T_out.to('degC')
+T_w_out = tower.water.T_out.to('degC')
 Delta_T_range = tower.range
 Delta_T_approach = tower.approach
 q = tower.q.to('kW')
@@ -933,7 +940,7 @@ m_dot_evap = tower.evaporation
 >
 > $$
 > \begin{aligned}
->   T_{w,\mathrm{out}} &=  \underset{ tower }{ \verb!T_out! }  = 302.37\ \mathrm{K} = 29.215\ \mathrm{{}^{\circ}C}
+>   T_{w,\mathrm{out}} &=  \underset{ tower.water }{ \verb!T_out! }  = 302.37\ \mathrm{K} = 29.215\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
@@ -962,10 +969,10 @@ m_dot_evap = tower.evaporation
 > $$
 <!-- kj:end -->
 
-- **The air** is given by its temperature and either `relative_humidity=` or `wet_bulb_temperature=`; its flow is of dry air.
+- **The air** is given by its temperature and one of `relative_humidity=`, `wet_bulb_temperature=` and `humidity_ratio=`, here as in the other tools with humid air; its flow is of dry air.
 - **The size** is `NTU`, the tower's number of transfer units on the water, `K a V/m_dot_w` (the Merkel number). Give `T_out=` or `approach=` instead to find the size a duty needs.
 - **The range** is how much the water is cooled, and **the approach** how far above the wet-bulb temperature it leaves.
-- **The leaving air is taken as saturated**, which gives its temperature (`air_T_out`) and the water evaporated (`evaporation`), the make-up the tower needs apart from drift and blowdown.
+- **The leaving air is taken as saturated**, which gives its temperature (`tower.air.T_out`) and the water evaporated (`tower.evaporation`), the make-up the tower needs apart from drift and blowdown.
 - **With too little air** the water can't reach the wet-bulb temperature at any size: the air becomes saturated at the water's temperature first. `effectiveness` is the heat rate over the most that the air flow allows.
 
 <!-- kj:setup
@@ -974,7 +981,7 @@ humid_air = kj.humidair.Properties()
 mdot_a, mdot_w = Quantity(9, 'kg/s'), Quantity(10, 'kg/s')
 h_a = humid_air.specific_enthalpy(temperature=Quantity(30, 'degC'), wet_bulb_temperature=Quantity(24, 'degC'))
 h_sw = humid_air.specific_enthalpy(temperature=Quantity(40, 'degC'), relative_humidity=1)
-h_so = humid_air.specific_enthalpy(temperature=tower.T_out, relative_humidity=1)
+h_so = humid_air.specific_enthalpy(temperature=tower.water.T_out, relative_humidity=1)
 m_star = kj.formulas.cooling_tower_capacity_ratio(mdot_a=mdot_a, c_s=(h_sw - h_so)/tower.range, mdot_w=mdot_w,
                                                   c_pw=Quantity(4.186, 'kJ/kg/K'))
 assert m_star > 1  # so the effectiveness is found on the water, as the formula's instructions say
@@ -1008,8 +1015,8 @@ q = coil.q.to('kW')
 q_sensible = coil.q_sensible.to('kW')
 q_latent = coil.q_latent.to('kW')
 m_dot_condensate = coil.condensate
-T_a_out = coil.air_T_out.to('degC')
-omega_out = coil.humidity_ratio_out
+T_a_out = coil.air.T_out.to('degC')
+omega_out = coil.air.humidity_ratio_out
 f_wet = coil.wet_fraction
 ```
 
@@ -1042,13 +1049,13 @@ f_wet = coil.wet_fraction
 >
 > $$
 > \begin{aligned}
->   T_{a,\mathrm{out}} &=  \underset{ coil }{ \verb!air_T_out! }  = 284.52\ \mathrm{K} = 11.374\ \mathrm{{}^{\circ}C}
+>   T_{a,\mathrm{out}} &=  \underset{ coil.air }{ \verb!T_out! }  = 284.52\ \mathrm{K} = 11.374\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \omega_{\mathrm{out}} &=  \underset{ coil }{ \verb!humidity_ratio_out! }  =  0.0083164  
+>   \omega_{\mathrm{out}} &=  \underset{ coil.air }{ \verb!humidity_ratio_out! }  =  0.0083164  
 > \end{aligned}
 > $$
 >
@@ -1074,7 +1081,7 @@ A condenser for refrigerant at 35 °C, in air at 30 °C with a wet bulb of 24 °
 
 ```python
 evaporative = kj.exchangers.EvaporativeCooler()
-evaporative.condensing(Quantity(35, 'degC'))
+evaporative.fluid(T=Quantity(35, 'degC'))
 evaporative.air(m_dot=Quantity(6, 'kg/s'), T_in=Quantity(30, 'degC'), wet_bulb_temperature=Quantity(24, 'degC'))
 evaporative.water(m_dot=Quantity(4.5, 'kg/s'))
 evaporative.solve(UA=Quantity(30, 'kW/K'), KA=Quantity(5.4, 'kg/s'))
@@ -1083,9 +1090,9 @@ evaporative.solve(UA=Quantity(30, 'kW/K'), KA=Quantity(5.4, 'kg/s'))
 ```python
 %%kilojoule
 q = evaporative.q.to('kW')
-T_w = evaporative.water_T.to('degC')
-T_w_max = evaporative.water_T_max.to('degC')
-T_a_out = evaporative.air_T_out.to('degC')
+T_w = evaporative.water.T.to('degC')
+T_w_max = evaporative.water.T_max.to('degC')
+T_a_out = evaporative.air.T_out.to('degC')
 m_dot_evap = evaporative.evaporation
 ```
 
@@ -1100,19 +1107,19 @@ m_dot_evap = evaporative.evaporation
 >
 > $$
 > \begin{aligned}
->   T_{w} &=  \underset{ evaporative }{ \verb!water_T! }  = 303.75\ \mathrm{K} = 30.599\ \mathrm{{}^{\circ}C}
+>   T_{w} &=  \underset{ evaporative.water }{ T }  = 303.75\ \mathrm{K} = 30.599\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{w,\mathrm{max}} &=  \underset{ evaporative }{ \verb!water_T_max! }  = 304.4\ \mathrm{K} = 31.249\ \mathrm{{}^{\circ}C}
+>   T_{w,\mathrm{max}} &=  \underset{ evaporative.water }{ \verb!T_max! }  = 304.4\ \mathrm{K} = 31.249\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{a,\mathrm{out}} &=  \underset{ evaporative }{ \verb!air_T_out! }  = 301.56\ \mathrm{K} = 28.414\ \mathrm{{}^{\circ}C}
+>   T_{a,\mathrm{out}} &=  \underset{ evaporative.air }{ \verb!T_out! }  = 301.56\ \mathrm{K} = 28.414\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
@@ -1125,18 +1132,18 @@ m_dot_evap = evaporative.evaporation
 
 | Call | What it says |
 | --- | --- |
-| `condensing(T)` | the fluid in the tubes condenses at one temperature |
+| `fluid(T=...)` | the fluid in the tubes condenses at one temperature |
 | `fluid(C=..., T_in=...)`, or `m_dot=` and `c_p=` | in place of that, a fluid that is cooled; `flow='down'` (the default) when it enters the top row of tubes, `'up'` when it enters the bottom one |
-| `air(m_dot=..., T_in=..., wet_bulb_temperature=...)` | the entering air; `relative_humidity=` in place of the wet bulb |
+| `air(m_dot=..., T_in=..., wet_bulb_temperature=...)` | the entering air; `relative_humidity=` or `humidity_ratio=` in place of the wet bulb |
 | `water(m_dot=...)` | the water the pump sends round |
 | `solve(UA=..., KA=...)` | `UA`, from the fluid in the tubes to the water film; `KA`, the mass transfer coefficient from the film to the air times the wetted surface. `hA_air=` in place of `KA` gives the air side as a convection conductance |
 
 | Result | What it is |
 | --- | --- |
 | `q` | the heat rate taken from the fluid, all of which the air carries off |
-| `fluid_T_out` | the fluid's leaving temperature |
-| `water_T`, `water_T_max` | the water's temperature at the sprays (and in the sump), and the warmest it gets on the way down |
-| `air_enthalpy_out`, `air_T_out`, `evaporation` | the leaving air, and the water to be made up, taking that air to be saturated |
+| `fluid.T_out` | the fluid's leaving temperature |
+| `water.T`, `water.T_max` | the water's temperature at the sprays (and in the sump), and the warmest it gets on the way down |
+| `air.h_out`, `air.T_out`, `evaporation` | the leaving air, and the water to be made up, taking that air to be saturated |
 | `profile`, `plot()` | the fluid's and the water's temperatures down the coil |
 | `table()`, `steps()`, `formulas` | the solution as text, its steps, and the library's formulas behind it |
 
@@ -1417,8 +1424,8 @@ wheel.solve(sensible=0.75, latent=0.70)
 
 | Result | What it is |
 | --- | --- |
-| `supply_T_out`, `supply_humidity_ratio_out`, `supply_relative_humidity_out` | the supply air as it leaves, toward the building |
-| `exhaust_T_out`, `exhaust_humidity_ratio_out`, `exhaust_relative_humidity_out` | the exhaust air as it leaves, to the outdoors |
+| `supply.T_out`, `supply.humidity_ratio_out`, `supply.relative_humidity_out` | the supply air as it leaves, toward the building |
+| `exhaust.T_out`, `exhaust.humidity_ratio_out`, `exhaust.relative_humidity_out` | the exhaust air as it leaves, to the outdoors |
 | `q`, `q_sensible`, `q_latent` | the energy the supply air gives the exhaust air, and its two parts |
 | `moisture` | the water the supply air gives the exhaust air |
 | `effectiveness` | the total effectiveness, on the enthalpies |
@@ -1426,7 +1433,7 @@ wheel.solve(sensible=0.75, latent=0.70)
 
 - **Signs follow the supply air.** `q` and `moisture` are what the supply air gives up: positive in summer, when it is cooled and dried, and negative in winter, when it is warmed and humidified.
 - **`latent=0`**, the default, is a wheel without a desiccant or a plate of metal: heat only.
-- **The effectivenesses are yours to give**, from the maker's rating. They depend on the wheel's speed, its matrix and its desiccant, and the tool has no model of those. For a wheel that transfers heat only, `kj.exchangers.regenerator_effectiveness` finds the sensible one from the matrix's transfer units.
+- **The effectivenesses are yours to give**, from the maker's rating. They depend on the wheel's speed, its matrix and its desiccant, and the tool has no model of those. For a wheel that transfers heat only, `kj.formulas.periodic_regenerator_effectiveness` finds the sensible one from the matrix's transfer units.
 - **A stream that would leave past saturation gets a warning.** In cold weather the exhaust air can be cooled below its dew point, and water condenses or frost forms in the wheel, which rated effectivenesses don't describe.
 - **Leakage between the streams is left out.** The standard's net effectiveness and its transfer ratios account for it.
 
@@ -1454,7 +1461,7 @@ curves
 > | 3 | 328.96 | 71.677 | 46.233 | 0.60249 |
 <!-- kj:end -->
 
-You name the stream, and give the one input that changes by the name `stream` takes it by (`m_dot=`, `C=`, `T_in=`, `x_in=` and the others), with its values: a quantity that holds an array, or a list. The exchanger keeps its area and its overall coefficient when it was solved with `U=`, and its `UA` otherwise, deposits and all.
+You name the stream, and give the one input that changes by the name the stream takes it by (`m_dot=`, `C=`, `T_in=`, `T=`, `x_in=` and the others), with its values: a quantity that holds an array, or a list for an input without units. The exchanger keeps its area and its overall coefficient when it was solved with `U=`, and its `UA` otherwise, deposits and all.
 
 | | |
 | --- | --- |
@@ -1476,13 +1483,13 @@ Only that stream's part of the resistance between the two streams changes. The w
 
 ![The overall conductance over its design value against one stream's flow rate over its design value, for four shares of the design resistance on that stream's side, with an exponent of 0.8](../kilojoule/formulas/heat_transfer/figures/off_design_conductance.svg)
 
-`share=` and `exponent=` are $s$ and $n$. With the cold stream in the tubes, in turbulent flow, and 40 % of the resistance on its side:
+`resistance_share=` and `flow_exponent=` are $s$ and $n$. With the cold stream in the tubes, in turbulent flow, and 40 % of the resistance on its side:
 
 ```python
 import numpy as np
 
 flows = Quantity(np.linspace(0.5, 3, 26), 'kg/s')
-curves = service.off_design('cold', m_dot=flows, share=0.4, exponent=0.8)
+curves = service.off_design('cold', m_dot=flows, resistance_share=0.4, flow_exponent=0.8)
 curves.plot('hot.T_out', 'cold.T_out');
 ```
 
@@ -1542,10 +1549,10 @@ curves
 > | 3 | 357.38 | 64.91 | 48.499 | 0.65454 | 5683.5 |
 <!-- kj:end -->
 
-- **`share` comes from the design point.** It is $1/(hA)$ of that stream over $1/UA$, both at the design flow rate: work the stream's coefficient out there with its correlation. A gas against a liquid has nearly all of the resistance on the gas's side.
-- **The deposits stay.** An exchanger solved with `fouling=` keeps that resistance at every flow rate, so `share` can be no more than what the deposits leave.
-- **The exponent holds within one flow regime.** A flow that drops from turbulent to laminar changes it. For that, or for properties that change, give `size=` a function, as below.
-- **A stream given as `C`** changes by `C=`; with `share` and `exponent` it is taken to change through the flow rate, the specific heat staying the same.
+- **`resistance_share` comes from the design point.** It is $1/(hA)$ of that stream over $1/UA$, both at the design flow rate: work the stream's coefficient out there with its correlation. A gas against a liquid has nearly all of the resistance on the gas's side.
+- **The deposits stay.** An exchanger solved with `fouling=` keeps that resistance at every flow rate, so `resistance_share` can be no more than what the deposits leave.
+- **`flow_exponent` holds within one flow regime.** A flow that drops from turbulent to laminar changes it. For that, or for properties that change, give `size=` a function, as below.
+- **A stream given as `C`** changes by `C=`; with `resistance_share` and `flow_exponent` it is taken to change through the flow rate, the specific heat staying the same.
 
 ### A size worked out at each value
 
@@ -1561,7 +1568,7 @@ def conductances(m_dot_w):
     return {'UA': U*pi*d_o*L_t*20*13, 'KA': Ka*W*L_t*13*(W/20)*sin(Quantity(60, 'deg'))}
 
 sprays = cooler.off_design('water', m_dot=Quantity([3.0, 4.0, 4.5833, 5.0, 6.0], 'kg/s'), size=conductances)
-print(sprays.table('q', 'fluid_T_out', 'water_T'))
+print(sprays.table('q', 'fluid.T_out', 'water.T'))
 ```
 
 <!-- kj:output -->
@@ -1593,15 +1600,15 @@ tower.off_design('air', wet_bulb_temperature=Quantity(np.linspace(14, 28, 15), '
 > ![What the cell draws](_static/guides/exchangers-28.png)
 <!-- kj:end -->
 
-| Tool | Its streams | What it keeps | With `exponent=` |
+| Tool | Its streams | What it keeps | With `flow_exponent=` |
 | --- | --- | --- | --- |
-| `HeatExchanger` | `'hot'`, `'cold'` | its area and `U`, or its `UA` | with `share=`, the stream's part of the resistance changes |
+| `HeatExchanger` | `'hot'`, `'cold'` | its area and `U`, or its `UA` | with `resistance_share=`, the stream's part of the resistance changes |
 | `CoolingTower` | `'water'`, `'air'` | its mass transfer coefficient times its surface, so its transfer units change with the water's flow rate | that product goes with the stream's flow rate to that power, from the fill's data |
 | `CoolingCoil` | `'air'`, `'coolant'` | `hA_air` and `hA_coolant` | the stream's own conductance changes |
 | `EvaporativeCooler` | `'air'`, `'water'`, `'fluid'` | `UA` and `KA` | for the air, `KA` changes |
 | `EnthalpyWheel` | `'supply'`, `'exhaust'` | its two rated effectivenesses | |
 
-All of them take `size=`. The air's state can change by `relative_humidity=` or `wet_bulb_temperature=` (and `humidity_ratio=` for the wheel), whichever of them the design point was given.
+All of them take `size=`. The air's state can change by `relative_humidity=`, `wet_bulb_temperature=` or `humidity_ratio=`, whichever of them the design point was given.
 
 ## The formulas behind it, and their sources
 
@@ -1640,17 +1647,15 @@ The log mean temperature difference is a definition, and the library gives it no
 | shell `'J'` with any other number | `tube_passes_divided_flow_shell_effectiveness` |
 | shells `'G'` and `'H'` | `split_flow_shell_effectiveness`, `double_split_flow_shell_effectiveness` |
 | `shells=2` and more | with the shell's own, `multiple_shell_pass_effectiveness` |
-| a stream at one temperature (`C=math.inf`) | `single_stream_effectiveness` |
+| a stream at one temperature (`T=`) | `single_stream_effectiveness` |
 | `correction_factor` | the arrangement's, and `lmtd_correction_from_ntu` |
-| `regenerator_effectiveness` | `periodic_regenerator_effectiveness` |
-| `axial_conduction_effectiveness` | `conducting_wall_effectiveness` |
 | `CoolingTower` | `merkel_number`, whose integral the tower takes over many more temperatures than the formula's four |
 | `CoolingCoil` | `cooling_coil_surface_balance` and `wet_surface_condensation_rate`, at each point along the coil |
 | `EvaporativeCooler` | `evaporative_cooler_film_balance` and `enthalpy_potential_heat_flux`, at each point down the coil |
 | `EnthalpyWheel` | `energy_recovery_sensible_effectiveness`, `energy_recovery_latent_effectiveness` and `energy_recovery_total_effectiveness` |
 | `fouling=` | `fouled_overall_coefficient`, `cleanliness_factor` and `fouling_over_surface` |
 | `Passage` | `tube_pass_velocity`, `moody_friction_factor`, `tube_passes_pressure_drop` and `pumping_power` |
-| `off_design` with `share=` and `exponent=` | `off_design_conductance` for an exchanger, and `coefficient_flow_factor` for the others |
+| `off_design` with `resistance_share=` and `flow_exponent=` | `off_design_conductance` for an exchanger, and `coefficient_flow_factor` for the others |
 
 More formulas for heat exchangers:
 
@@ -1661,6 +1666,7 @@ More formulas for heat exchangers:
 | `cross_flow_unmixed_effectiveness` | the one-line approximation for cross flow with neither fluid mixed |
 | `series_exchangers_effectiveness` | two exchangers that both fluids pass through in turn |
 | `lmtd_correction_factor` | the correction for a shell with two tube passes, from the terminal temperatures |
+| `periodic_regenerator_effectiveness`, `conducting_wall_effectiveness` | a regenerator, and a wall that conducts along the exchanger ([above](#regenerators-and-conducting-walls)) |
 | `regenerator_effectiveness`, `matrix_nusselt_number`, `matrix_friction_factor` | a one-line fit for a regenerator, and the screens and felts its matrix is made of |
 | `cooling_tower_heat_rate`, `cooling_tower_capacity_ratio` | a cooling tower by the effectiveness method |
 | `mizushina_film_coefficient`, `mizushina_evaporative_mass_transfer` | the water film's coefficient and the mass transfer to the air, for an evaporative cooler's tubes |

@@ -39,7 +39,7 @@ def saturated(T):
 
 def condenser(m_w=4.5, T=35.0):
     cooler = EvaporativeCooler()
-    cooler.condensing(Quantity(T, "degC"))
+    cooler.fluid(T=Quantity(T, "degC"))
     cooler.air(m_dot=Quantity(6, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
     cooler.water(m_dot=Quantity(m_w, "kg/s"))
     return cooler
@@ -89,22 +89,22 @@ def test_the_sources_worked_example():
     U = 1/(d_o/(d_i*h_p) + d_o*math.log(d_o/d_i)/(2*45.0) + 1/h_w)
 
     cooler = EvaporativeCooler()
-    cooler.fluid(m_dot=m_p, c_p=c_p, T_in=Quantity(50, "degC"))
-    cooler.air(m_dot=m_a, T_in=Quantity(28, "degC"), wet_bulb_temperature=Quantity(23.71, "degC"))
-    cooler.water(m_dot=m_w)
-    cooler.solve(UA=U*area, KA=Ka*volume)
+    cooler.fluid(m_dot=Quantity(m_p, "kg/s"), c_p=Quantity(c_p, "J/kg/K"), T_in=Quantity(50, "degC"))
+    cooler.air(m_dot=Quantity(m_a, "kg/s"), T_in=Quantity(28, "degC"), wet_bulb_temperature=Quantity(23.71, "degC"))
+    cooler.water(m_dot=Quantity(m_w, "kg/s"))
+    cooler.solve(UA=Quantity(U*area, "W/K"), KA=Quantity(Ka*volume, "kg/s"))
     assert cooler.q.to("kW").magnitude == pytest.approx(180.685, rel=0.01)
     # the water comes back to the sprays between the wet bulb and the fluid's outlet, warmest part of the way down
-    assert 23.71 < cooler.water_T.to("degC").magnitude < cooler.water_T_max.to("degC").magnitude < 50
+    assert 23.71 < cooler.water.T.to("degC").magnitude < cooler.water.T_max.to("degC").magnitude < 50
 
 
 def test_the_coolers_energy_balances():
     cooler = fluid_cooler().solve(UA=Quantity(30.8, "kW/K"), KA=Quantity(5.41, "kg/s"))
     q = cooler.q.magnitude
     # what the fluid loses, the air gains
-    assert q == pytest.approx(2.778*4179.5*(50 + 273.15 - cooler.fluid_T_out.magnitude), rel=1e-6)
+    assert q == pytest.approx(2.778*4179.5*(50 + 273.15 - cooler.fluid.T_out.magnitude), rel=1e-6)
     h_in = float(AIR.specific_enthalpy(temperature=Quantity(28, "degC"), wet_bulb_temperature=Quantity(23.71, "degC")).to("J/kg").magnitude)
-    assert q == pytest.approx(6.008*(cooler.air_enthalpy_out.magnitude - h_in), rel=1e-9)
+    assert q == pytest.approx(6.008*(cooler.air.h_out.magnitude - h_in), rel=1e-9)
     # the water returns to the top as it left the bottom, and the heat passed through the tubes adds up to q
     profile = cooler.profile
     T_p, T_w, x = (profile[name].magnitude for name in ("T_fluid", "T_water", "x"))
@@ -119,15 +119,15 @@ def test_water_at_one_temperature_has_a_closed_form():
     coil, and the condenser's heat rate is where U A (T_c - T_w) equals what
     the air takes from water at T_w: m_a (h_s(T_w) - h_in)(1 - exp(-K A/m_a))"""
     UA, KA, m_a, T_c = 30000.0, 5.4, 6.0, 35 + 273.15
-    cooler = condenser(m_w=4.5e4).solve(UA=UA, KA=KA)
+    cooler = condenser(m_w=4.5e4).solve(UA=Quantity(UA, "W/K"), KA=Quantity(KA, "kg/s"))
     h_in = float(AIR.specific_enthalpy(temperature=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC")).to("J/kg").magnitude)
     T_w = brentq(lambda T: UA*(T_c - T) - m_a*(saturated(T) - h_in)*(1 - math.exp(-KA/m_a)), 297.0, T_c)
-    assert cooler.water_T.magnitude == pytest.approx(T_w, abs=2e-3)
-    assert cooler.water_T_max.magnitude - cooler.water_T.magnitude < 1e-3
+    assert cooler.water.T.magnitude == pytest.approx(T_w, abs=2e-3)
+    assert cooler.water.T_max.magnitude - cooler.water.T.magnitude < 1e-3
     assert cooler.q.magnitude == pytest.approx(UA*(T_c - T_w), rel=1e-4)
     # with less water its temperature rises and falls down the coil
-    usual = condenser().solve(UA=UA, KA=KA)
-    assert usual.water_T_max.magnitude - usual.water_T.magnitude > 0.3
+    usual = condenser().solve(UA=Quantity(UA, "W/K"), KA=Quantity(KA, "kg/s"))
+    assert usual.water.T_max.magnitude - usual.water.T.magnitude > 0.3
     assert usual.q.magnitude == pytest.approx(cooler.q.magnitude, rel=0.02)
 
 
@@ -137,7 +137,7 @@ def test_the_same_balances_integrated_another_way(flow):
     and air enthalpy there, corrected until the air enters as it should at
     the bottom and the water returns as it left"""
     UA, KA, m_a, m_w, C, T_in = 30800.0, 5.41, 6.008, 4.5833, 2.778*4179.5, 50 + 273.15
-    cooler = fluid_cooler(flow).solve(UA=UA, KA=KA)
+    cooler = fluid_cooler(flow).solve(UA=Quantity(UA, "W/K"), KA=Quantity(KA, "kg/s"))
     h_in = float(AIR.specific_enthalpy(temperature=Quantity(28, "degC"), wet_bulb_temperature=Quantity(23.71, "degC")).to("J/kg").magnitude)
     sign = 1.0 if flow == "up" else -1.0
 
@@ -154,11 +154,11 @@ def test_the_same_balances_integrated_another_way(flow):
         closing = [h_a/1e3 - h_in/1e3, T_w - guess[1]]
         return closing + ([T_p - T_in] if flow == "up" else [guess[2] - T_p])
 
-    start = [cooler.air_enthalpy_out.magnitude/1e3*0.99, cooler.water_T.magnitude + 0.3, cooler.fluid_T_out.magnitude + 0.3]
+    start = [cooler.air.h_out.magnitude/1e3*0.99, cooler.water.T.magnitude + 0.3, cooler.fluid.T_out.magnitude + 0.3]
     h_top, T_w, T_other = fsolve(missed, start, xtol=1e-11)
-    assert cooler.water_T.magnitude == pytest.approx(T_w, abs=2e-3)
-    assert cooler.air_enthalpy_out.magnitude == pytest.approx(h_top*1e3, rel=1e-5)
-    assert cooler.fluid_T_out.magnitude == pytest.approx(T_other, abs=2e-3)
+    assert cooler.water.T.magnitude == pytest.approx(T_w, abs=2e-3)
+    assert cooler.air.h_out.magnitude == pytest.approx(h_top*1e3, rel=1e-5)
+    assert cooler.fluid.T_out.magnitude == pytest.approx(T_other, abs=2e-3)
 
 
 def test_the_air_side_as_a_convection_conductance():
@@ -179,27 +179,27 @@ def test_a_bigger_cooler_does_more_and_never_more_than_the_air_can_carry():
     # however large, the air below cools the water that comes back to the sprays, so the air leaves
     # short of saturation at the condensing temperature
     assert 0.8 < huge.effectiveness < 1.0
-    assert huge.water_T.magnitude < huge.air_T_out.magnitude < 35 + 273.15
-    assert huge.water_T_max.to("degC").magnitude == pytest.approx(35.0, abs=0.05)
+    assert huge.water.T.magnitude < huge.air.T_out.magnitude < 35 + 273.15
+    assert huge.water.T_max.to("degC").magnitude == pytest.approx(35.0, abs=0.05)
 
 
 def test_a_cooler_that_makes_no_sense():
     cooler = EvaporativeCooler()
-    with pytest.raises(TypeError, match="say what the air, the water and the fluid are"):
-        cooler.solve(UA=1.0, KA=1.0)
+    with pytest.raises(TypeError, match="say what the fluid, the water and the air are first"):
+        cooler.solve(UA=Quantity(1.0, "W/K"), KA=Quantity(1.0, "kg/s"))
     with pytest.raises(RuntimeError, match="solve the cooler first"):
         cooler.q
     cooler = condenser()
     with pytest.raises(TypeError, match="KA or hA_air"):
-        cooler.solve(UA=1.0)
+        cooler.solve(UA=Quantity(1.0, "W/K"))
     with pytest.raises(TypeError, match="KA or hA_air"):
-        cooler.solve(UA=1.0, KA=1.0, hA_air=1.0)
+        cooler.solve(UA=Quantity(1.0, "W/K"), KA=Quantity(1.0, "kg/s"), hA_air=Quantity(1.0, "W/K"))
     with pytest.raises(ValueError, match="positive"):
-        cooler.solve(UA=-1.0, KA=1.0)
+        cooler.solve(UA=Quantity(-1.0, "W/K"), KA=Quantity(1.0, "kg/s"))
     with pytest.raises(ValueError, match="'down' or 'up'"):
-        cooler.fluid(C=1000.0, T_in=320.0, flow="sideways")
+        cooler.fluid(C=Quantity(1000.0, "W/K"), T_in=Quantity(320.0, "K"), flow="sideways")
     with pytest.raises(ValueError, match="wet-bulb"):
-        condenser(T=20.0).solve(UA=1000.0, KA=1.0)
+        condenser(T=20.0).solve(UA=Quantity(1000.0, "W/K"), KA=Quantity(1.0, "kg/s"))
     assert repr(condenser()) == "EvaporativeCooler(condenser)" and repr(fluid_cooler()) == "EvaporativeCooler(fluid cooler)"
 
 
@@ -209,7 +209,7 @@ def test_the_cooler_names_its_formulas_and_shows_its_steps(caplog):
     assert [citation.short for citation in cooler.formulas[0].citations][0].startswith("Erens and Dreyer (1989)")
     shown = cooler.steps().markdown()
     assert "K" in shown and "h_{s,w}" in shown and "heat rate" in shown and "water evaporated" in shown
-    assert "fluid outlet" not in shown and "fluid outlet" in fluid_cooler().solve(UA=30800.0, KA=5.41).steps().markdown()
+    assert "fluid outlet" not in shown and "fluid outlet" in fluid_cooler().solve(UA=Quantity(30800.0, "W/K"), KA=Quantity(5.41, "kg/s")).steps().markdown()
     with caplog.at_level(logging.WARNING):
         in_cell = _Lines(None, namespace=dict(cooler=cooler), input_string="cooler", execute=True).cell_output
     assert not caplog.records and in_cell == shown
@@ -219,7 +219,7 @@ def test_the_cooler_names_its_formulas_and_shows_its_steps(caplog):
 def test_the_coolers_plot():
     import matplotlib
     matplotlib.use("Agg")
-    ax = fluid_cooler().solve(UA=30800.0, KA=5.41).plot()
+    ax = fluid_cooler().solve(UA=Quantity(30800.0, "W/K"), KA=Quantity(5.41, "kg/s")).plot()
     assert [line.get_label() for line in ax.get_lines()] == ["fluid in the tubes", "water film",
                                                              "saturated air with the air's enthalpy"]
     assert "°C" in ax.get_ylabel()
@@ -241,15 +241,15 @@ def test_the_wheels_leaving_states_give_back_its_effectivenesses(flows):
     smallest = min(flows)
     lookup = lambda name, T, **given: number(getattr(AIR, name)(temperature=Quantity(T, "degC"), **given))  # noqa: E731
     omega_1, omega_3 = lookup("humidity_ratio", 35, relative_humidity=0.5), lookup("humidity_ratio", 24, relative_humidity=0.5)
-    T_2, omega_2 = solved.supply_T_out.to("degC").magnitude, solved.supply_humidity_ratio_out
+    T_2, omega_2 = solved.supply.T_out.to("degC").magnitude, solved.supply.humidity_ratio_out
     # the standard's Equation C1, on temperatures and on humidity ratios
     assert m_s*(35 - T_2)/(smallest*(35 - 24)) == pytest.approx(0.75)
     assert m_s*(omega_1 - omega_2)/(smallest*(omega_1 - omega_3)) == pytest.approx(0.70)
     # what the supply air gives, the exhaust air takes: water and energy
-    omega_4, T_4 = solved.exhaust_humidity_ratio_out, solved.exhaust_T_out
+    omega_4, T_4 = solved.exhaust.humidity_ratio_out, solved.exhaust.T_out
     assert m_e*(omega_4 - omega_3) == pytest.approx(m_s*(omega_1 - omega_2)) == pytest.approx(solved.moisture.magnitude)
     h = lambda T, omega: float(AIR.specific_enthalpy(temperature=T, humidity_ratio=omega).to("J/kg").magnitude)  # noqa: E731
-    h_1, h_2 = h(Quantity(35, "degC"), omega_1), h(solved.supply_T_out, omega_2)
+    h_1, h_2 = h(Quantity(35, "degC"), omega_1), h(solved.supply.T_out, omega_2)
     h_3, h_4 = h(Quantity(24, "degC"), omega_3), h(T_4, omega_4)
     assert m_e*(h_4 - h_3) == pytest.approx(m_s*(h_1 - h_2), rel=1e-9) == pytest.approx(solved.q.magnitude, rel=1e-9)
     assert solved.effectiveness == pytest.approx(m_s*(h_1 - h_2)/(smallest*(h_1 - h_3)))
@@ -262,25 +262,25 @@ def test_the_wheels_leaving_states_give_back_its_effectivenesses(flows):
 def test_a_wheel_without_a_desiccant_and_a_wheel_in_winter():
     heat_only = wheel().solve(sensible=0.75)
     assert heat_only.moisture.magnitude == 0 and heat_only.q_latent.magnitude == pytest.approx(0, abs=1e-6)
-    assert heat_only.supply_humidity_ratio_out == pytest.approx(number(AIR.humidity_ratio(temperature=Quantity(35, "degC"), relative_humidity=0.5)))
-    assert heat_only.supply_relative_humidity_out > 0.5      # cooled at the same humidity ratio
+    assert heat_only.supply.humidity_ratio_out == pytest.approx(number(AIR.humidity_ratio(temperature=Quantity(35, "degC"), relative_humidity=0.5)))
+    assert heat_only.supply.relative_humidity_out > 0.5      # cooled at the same humidity ratio
     winter = EnthalpyWheel()
-    winter.supply(m_dot=1.0, T_in=Quantity(-5, "degC"), relative_humidity=0.6)
-    winter.exhaust(m_dot=1.0, T_in=Quantity(21, "degC"), humidity_ratio=0.006)
+    winter.supply(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(-5, "degC"), relative_humidity=0.6)
+    winter.exhaust(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(21, "degC"), humidity_ratio=0.006)
     winter.solve(sensible=0.7, latent=0.6)
     # the supply air is the one warmed and humidified, so what it gives is negative
     assert winter.q.magnitude < 0 and winter.moisture.magnitude < 0
-    assert winter.supply_T_out.to("degC").magnitude == pytest.approx(-5 + 0.7*26)
-    assert winter.exhaust_T_out.magnitude < 294.15
+    assert winter.supply.T_out.to("degC").magnitude == pytest.approx(-5 + 0.7*26)
+    assert winter.exhaust.T_out.magnitude < 294.15
 
 
 def test_a_stream_that_would_leave_past_saturation_is_warned_about():
     cold = EnthalpyWheel()
-    cold.supply(m_dot=1.0, T_in=Quantity(-20, "degC"), relative_humidity=0.8)
-    cold.exhaust(m_dot=1.0, T_in=Quantity(22, "degC"), relative_humidity=0.5)
+    cold.supply(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(-20, "degC"), relative_humidity=0.8)
+    cold.exhaust(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(22, "degC"), relative_humidity=0.5)
     with pytest.warns(RuntimeWarning, match="exhaust air would leave the wheel past saturation"):
         cold.solve(sensible=0.8)
-    assert cold.exhaust_relative_humidity_out == 1.0
+    assert cold.exhaust.relative_humidity_out == 1.0
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         wheel().solve(sensible=0.75, latent=0.7)
@@ -291,11 +291,11 @@ def test_a_wheel_that_makes_no_sense():
     with pytest.raises(TypeError, match="supply\\(...\\), exhaust"):
         found.solve(sensible=0.7)
     with pytest.raises(TypeError, match="one of them"):
-        found.supply(m_dot=1.0, T_in=300.0)
+        found.supply(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(300.0, "K"))
     with pytest.raises(TypeError, match="one of them"):
-        found.supply(m_dot=1.0, T_in=300.0, relative_humidity=0.5, humidity_ratio=0.01)
+        found.supply(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(300.0, "K"), relative_humidity=0.5, humidity_ratio=0.01)
     with pytest.raises(ValueError, match="positive"):
-        found.exhaust(m_dot=0.0, T_in=300.0, relative_humidity=0.5)
+        found.exhaust(m_dot=Quantity(0.0, "kg/s"), T_in=Quantity(300.0, "K"), relative_humidity=0.5)
     with pytest.raises(ValueError, match="between 0 and 1"):
         wheel().solve(sensible=1.2)
     with pytest.raises(RuntimeError, match="solve the wheel first"):
@@ -308,10 +308,10 @@ def test_the_steps_of_a_wheel_reach_its_answer(flows):
     steps = solved.steps()
     shown = steps.markdown()
     found = steps.values
-    assert found["T_2"].to("K").magnitude == pytest.approx(solved.supply_T_out.magnitude, abs=1e-9)
-    assert number(found["omega_2"]) == pytest.approx(solved.supply_humidity_ratio_out)
-    assert number(found["omega_4"]) == pytest.approx(solved.exhaust_humidity_ratio_out)
-    assert found["T_4"].to("K").magnitude == pytest.approx(solved.exhaust_T_out.magnitude, abs=1e-6)
+    assert found["T_2"].to("K").magnitude == pytest.approx(solved.supply.T_out.magnitude, abs=1e-9)
+    assert number(found["omega_2"]) == pytest.approx(solved.supply.humidity_ratio_out)
+    assert number(found["omega_4"]) == pytest.approx(solved.exhaust.humidity_ratio_out)
+    assert found["T_4"].to("K").magnitude == pytest.approx(solved.exhaust.T_out.magnitude, abs=1e-6)
     assert found["q"].to("W").magnitude == pytest.approx(solved.q.magnitude, rel=1e-9)
     assert float(found["epsilon_t"]) == pytest.approx(solved.effectiveness, rel=1e-9)
     assert ("m_dot_min = m_dot_e" in steps.source) == (flows[0] > flows[1])

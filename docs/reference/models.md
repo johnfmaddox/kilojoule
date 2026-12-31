@@ -64,15 +64,14 @@ Models for problems a formula doesn't cover: conduction in two dimensions on a g
 | Name | What it does | Guide |
 | --- | --- | --- |
 | `kj.exchangers.HeatExchanger` | a heat exchanger of a given flow arrangement | [The arrangement](../exchangers.md#the-arrangement) |
-| `.stream()` | says what the hot or the cold stream is: a heat capacity rate, or a fluid | [The streams](../exchangers.md#the-streams) |
+| `.hot()`, `.cold()`, `.hot.T_out`, `.cold.T_out` | the two streams: each is called to say what it is, a heat capacity rate, a temperature or a fluid, and holds its inlet and outlet | [The streams](../exchangers.md#the-streams) |
 | `.solve()`, `.q`, `.UA`, `.effectiveness`, `.F`, `.pinch`, `.table()` | the solution, and what's read from it | [Solving](../exchangers.md#solving) |
 | `.profile`, `.zones`, `.plot()` | the two temperatures along it, and its parts between changes of phase | [A fluid that changes phase](../exchangers.md#a-fluid-that-changes-phase) |
-| `kj.exchangers.temperature_effectiveness()`, `kj.exchangers.transfer_units()`, `kj.exchangers.correction_factor()` | an arrangement's relation, its inverse and its LMTD correction factor | [The relations by themselves](../exchangers.md#the-relations-by-themselves) |
-| `kj.exchangers.regenerator_effectiveness()`, `kj.exchangers.axial_conduction_effectiveness()` | a counterflow regenerator, and a wall that conducts along the exchanger | [Regenerators and conducting walls](../exchangers.md#regenerators-and-conducting-walls) |
-| `kj.exchangers.CoolingTower` | a counterflow cooling tower, by Merkel's method: `.water()`, `.air()`, `.solve()`, `.T_out`, `.range`, `.approach` | [A cooling tower](../exchangers.md#a-cooling-tower) |
-| `kj.exchangers.CoolingCoil` | a counterflow coil that cools and dries humid air: `.air()`, `.coolant()`, `.solve()`, `.q`, `.condensate`, `.air_T_out` | [A cooling coil](../exchangers.md#a-cooling-coil) |
-| `kj.exchangers.EvaporativeCooler` | an evaporative condenser or closed-circuit fluid cooler, a wetted coil in rising air: `.condensing()` or `.fluid()`, `.air()`, `.water()`, `.solve()`, `.q`, `.water_T`, `.evaporation`, `.plot()` | [An evaporative condenser](../exchangers.md#an-evaporative-condenser) |
-| `kj.exchangers.EnthalpyWheel` | an energy recovery wheel between supply and exhaust air, from its rated effectivenesses: `.supply()`, `.exhaust()`, `.solve()`, `.supply_T_out`, `.q`, `.moisture` | [An enthalpy wheel](../exchangers.md#an-enthalpy-wheel) |
+| `kj.exchangers.arrangement_effectiveness()`, `kj.exchangers.transfer_units()`, `kj.exchangers.correction_factor()` | an arrangement's relation, its inverse and its LMTD correction factor | [The relations by themselves](../exchangers.md#the-relations-by-themselves) |
+| `kj.exchangers.CoolingTower` | a counterflow cooling tower, by Merkel's method: `.water()`, `.air()`, `.solve()`, `.water.T_out`, `.range`, `.approach` | [A cooling tower](../exchangers.md#a-cooling-tower) |
+| `kj.exchangers.CoolingCoil` | a counterflow coil that cools and dries humid air: `.air()`, `.coolant()`, `.solve()`, `.q`, `.condensate`, `.air.T_out` | [A cooling coil](../exchangers.md#a-cooling-coil) |
+| `kj.exchangers.EvaporativeCooler` | an evaporative condenser or closed-circuit fluid cooler, a wetted coil in rising air: `.fluid()`, `.air()`, `.water()`, `.solve()`, `.q`, `.water.T`, `.evaporation`, `.plot()` | [An evaporative condenser](../exchangers.md#an-evaporative-condenser) |
+| `kj.exchangers.EnthalpyWheel` | an energy recovery wheel between supply and exhaust air, from its rated effectivenesses: `.supply()`, `.exhaust()`, `.solve()`, `.supply.T_out`, `.q`, `.moisture` | [An enthalpy wheel](../exchangers.md#an-enthalpy-wheel) |
 | `.formulas` | the library's formulas a solved exchanger, tower, coil, cooler or wheel used, each with its source | [The formulas behind it, and their sources](../exchangers.md#the-formulas-behind-it-and-their-sources) |
 | `.steps()` | the solution's steps, as a `%%kilojoule` cell shows calculations | [Showing the steps](../exchangers.md#showing-the-steps) |
 | `.solve(fouling=...)`, `.cleanliness`, `.over_surface`, `.A_clean`, `.clean()` | an exchanger in service, with deposits on its surfaces, and what they cost it | [Fouling](../exchangers.md#fouling) |
@@ -81,22 +80,43 @@ Models for problems a formula doesn't cover: conduction in two dimensions on a g
 
 ```{eval-rst}
 .. autoclass:: kilojoule.exchangers.HeatExchanger
-   :members: stream, solve, q, q_max, effectiveness, UA, A, U, U_clean, cleanliness, over_surface, A_clean, UA_clean, clean, mean_temperature_difference, C_r, NTU, F, pinch, pinch_location, profile, zones, plot, table, steps, formulas, off_design
+   :members: solve, q, q_max, effectiveness, UA, A, U, U_clean, cleanliness, over_surface, A_clean, UA_clean, clean, mean_temperature_difference, C_r, NTU, F, pinch, pinch_location, profile, zones, plot, table, steps, formulas, off_design
 
 .. autoclass:: kilojoule.exchangers.Stream
-   :members: T_in, T_out, h_in, h_out, x_out, looked_up
+   :members: T_in, T_out, C, m_dot, p, h_in, h_out, x_out, looked_up
+   :special-members: __call__
 
 .. autoclass:: kilojoule.exchangers.CoolingTower
-   :members: water, air, solve, T_out, q, NTU, range, approach, effectiveness, air_enthalpy_out, air_T_out, evaporation, table, off_design
+   :members: solve, q, NTU, range, approach, effectiveness, evaporation, table, steps, formulas, off_design
 
 .. autoclass:: kilojoule.exchangers.CoolingCoil
-   :members: air, coolant, solve, q, q_sensible, q_latent, condensate, air_T_out, humidity_ratio_out, relative_humidity_out, coolant_T_out, wet_fraction, table, off_design
+   :members: solve, q, q_sensible, q_latent, condensate, wet_fraction, table, steps, formulas, off_design
 
 .. autoclass:: kilojoule.exchangers.EvaporativeCooler
-   :members: condensing, fluid, air, water, solve, q, fluid_T_out, water_T, water_T_max, air_enthalpy_out, air_T_out, evaporation, effectiveness, profile, plot, table, steps, formulas, off_design
+   :members: solve, q, evaporation, effectiveness, profile, plot, table, steps, formulas, off_design
 
 .. autoclass:: kilojoule.exchangers.EnthalpyWheel
-   :members: supply, exhaust, solve, supply_T_out, supply_humidity_ratio_out, supply_relative_humidity_out, exhaust_T_out, exhaust_humidity_ratio_out, exhaust_relative_humidity_out, q, q_sensible, q_latent, moisture, effectiveness, table, steps, formulas, off_design
+   :members: solve, q, q_sensible, q_latent, moisture, effectiveness, table, steps, formulas, off_design
+
+.. autoclass:: kilojoule.exchangers.AirStream
+   :members: T_in, T_out, m_dot, h_in, h_out, humidity_ratio_in, humidity_ratio_out, relative_humidity_out
+   :special-members: __call__
+
+.. autoclass:: kilojoule.exchangers.TowerWater
+   :members: T_in, T_out, m_dot
+   :special-members: __call__
+
+.. autoclass:: kilojoule.exchangers.Coolant
+   :members: T_in, T_out, C, m_dot
+   :special-members: __call__
+
+.. autoclass:: kilojoule.exchangers.TubeFluid
+   :members: T_in, T_out, C, m_dot
+   :special-members: __call__
+
+.. autoclass:: kilojoule.exchangers.SprayWater
+   :members: T, T_max, m_dot
+   :special-members: __call__
 
 .. autoclass:: kilojoule.exchangers.Passage
    :members: solve, pressure_drop, friction_pressure_drop, fittings_pressure_drop, pumping_power, shaft_power, velocity, Re, f, flow_area, surface_area, table, steps, formulas
@@ -104,15 +124,11 @@ Models for problems a formula doesn't cover: conduction in two dimensions on a g
 .. autoclass:: kilojoule.exchangers.OffDesign
    :members: values, table, plot, steps, formulas
 
-.. autofunction:: kilojoule.exchangers.temperature_effectiveness
+.. autofunction:: kilojoule.exchangers.arrangement_effectiveness
 
 .. autofunction:: kilojoule.exchangers.transfer_units
 
 .. autofunction:: kilojoule.exchangers.correction_factor
-
-.. autofunction:: kilojoule.exchangers.regenerator_effectiveness
-
-.. autofunction:: kilojoule.exchangers.axial_conduction_effectiveness
 ```
 
 ## Steady-flow devices
@@ -121,10 +137,10 @@ Models for problems a formula doesn't cover: conduction in two dimensions on a g
 
 | Name | What it does | Guide |
 | --- | --- | --- |
-| `kj.devices.Compressor` | an adiabatic compressor, from its isentropic efficiency or a measured outlet: `.inlet()`, `.solve()`, `.T_out`, `.h_out`, `.w_in`, `.power` | [A compressor](../devices.md#a-compressor) |
-| `kj.devices.Turbine` | an adiabatic turbine, from its isentropic efficiency or a measured outlet: `.inlet()`, `.solve()`, `.T_out`, `.x_out`, `.w_out`, `.power` | [A turbine](../devices.md#a-turbine) |
-| `kj.devices.Pump` | a pump for a liquid, from its efficiency, with a fluid or a density: `.solve()`, `.w_in`, `.head`, `.power`; `incompressible=` takes the liquid as incompressible | [A pump](../devices.md#a-pump) |
-| `kj.devices.Fan` | a fan, from its efficiency: `.solve()`, `.power`, `.air_power`, `.temperature_rise` | [A fan](../devices.md#a-fan) |
+| `kj.devices.Compressor` | an adiabatic compressor, from its isentropic efficiency or a measured outlet: `.inlet()`, `.solve()`, `.T_out`, `.h_out`, `.w_in`, `.power_in` | [A compressor](../devices.md#a-compressor) |
+| `kj.devices.Turbine` | an adiabatic turbine, from its isentropic efficiency or a measured outlet: `.inlet()`, `.solve()`, `.T_out`, `.x_out`, `.w_out`, `.power_out` | [A turbine](../devices.md#a-turbine) |
+| `kj.devices.Pump` | a pump for a liquid, from its efficiency, with a fluid or a density: `.solve()`, `.w_in`, `.head`, `.power_in`; `incompressible=` takes the liquid as incompressible | [A pump](../devices.md#a-pump) |
+| `kj.devices.Fan` | a fan, from its efficiency: `.solve()`, `.power_in`, `.air_power`, `.temperature_rise` | [A fan](../devices.md#a-fan) |
 | `kj.devices.Nozzle` | an adiabatic nozzle, from its isentropic efficiency or a measured velocity: `.inlet()`, `.solve()`, `.V_out`, `.T_out`, `.A_out` | [A nozzle](../devices.md#a-nozzle) |
 | `kj.devices.Diffuser` | an adiabatic diffuser, from its efficiency or a measured pressure: `.inlet()`, `.solve()`, `.p_out`, `.T_out`, `.pressure_rise` | [A diffuser](../devices.md#a-diffuser) |
 | `kj.devices.Valve` | a throttling valve: `.inlet()`, `.solve()`, `.T_out`, `.x_out`, `.entropy_generated` | [A valve](../devices.md#a-valve) |
@@ -132,16 +148,16 @@ Models for problems a formula doesn't cover: conduction in two dimensions on a g
 
 ```{eval-rst}
 .. autoclass:: kilojoule.devices.Compressor
-   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, h_out_s, T_out_s, w_in, w_in_s, power, efficiency, pressure_ratio, entropy_generated, table, steps, formulas
+   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, h_out_s, T_out_s, x_out, w_in, w_in_s, power_in, efficiency, pressure_ratio, entropy_generated, table, steps, formulas
 
 .. autoclass:: kilojoule.devices.Turbine
-   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, h_out_s, T_out_s, x_out, w_out, w_out_s, power, efficiency, pressure_ratio, entropy_generated, table, steps, formulas
+   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, h_out_s, T_out_s, x_out, w_out, w_out_s, power_out, efficiency, pressure_ratio, entropy_generated, table, steps, formulas
 
 .. autoclass:: kilojoule.devices.Pump
-   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, w_in, w_in_s, head, pressure_rise, power, efficiency, incompressible, entropy_generated, table, steps, formulas
+   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, w_in, w_in_s, head, pressure_rise, power_in, efficiency, incompressible, entropy_generated, table, steps, formulas
 
 .. autoclass:: kilojoule.devices.Fan
-   :members: solve, power, air_power, w_in, temperature_rise, pressure_rise, V_dot, m_dot, efficiency, table, steps, formulas
+   :members: solve, power_in, air_power, w_in, temperature_rise, pressure_rise, V_dot, m_dot, efficiency, table, steps, formulas
 
 .. autoclass:: kilojoule.devices.Nozzle
    :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, h_out_s, x_out, V_in, V_out, V_out_s, A_out, efficiency, entropy_generated, table, steps, formulas

@@ -406,12 +406,16 @@ makes them with ``--write`` (docs/migrating.md).
   flow, double split flow or divided flow) with its tube passes, each
   solved exactly. A stream can be a fluid whose properties are looked up
   along the way, through a change of phase, which gives the pinch and
-  the exchanger's zones. ``regenerator_effectiveness`` and
-  ``axial_conduction_effectiveness`` solve a regenerator and a wall that
+  the exchanger's zones. The formulas
+  ``periodic_regenerator_effectiveness`` and
+  ``conducting_wall_effectiveness`` solve a regenerator and a wall that
   conducts along the exchanger. ``kj.exchangers.CoolingTower`` is a
   counterflow cooling tower by Merkel's method, and
   ``kj.exchangers.CoolingCoil`` a coil that cools and dries humid air
-  (docs/exchangers.md). Every relation these use is a formula of the
+  (docs/exchangers.md). In each, a stream is called to say what it is
+  and holds what it leaves at: ``hx.hot(...)`` and ``hx.hot.T_out``,
+  ``tower.water(...)`` and ``tower.water.T_out``. An input with units is
+  given as a quantity. Every relation these use is a formula of the
   library too: a solved exchanger names the ones it used
   (``hx.formulas``), and ``kj.Sources()`` lists their sources. In a
   ``%%kilojoule`` cell a solved exchanger shows its steps, with the
@@ -433,8 +437,9 @@ makes them with ``--write`` (docs/migrating.md).
   evaporative cooler or enthalpy wheel again at the same size as one
   input changes (a flow rate, an inlet temperature, the air's wet-bulb
   temperature), for its results off the design point as arrays, a table
-  and a plot. ``share=`` and ``exponent=`` let a conductance change with
-  the flow rate, and ``size=`` takes a function for anything else.
+  and a plot. ``resistance_share=`` and ``flow_exponent=`` let a
+  conductance change with the flow rate, and ``size=`` takes a function
+  for anything else.
 - ``kj.devices`` has a ``Compressor``, a ``Turbine``, a ``Pump``, a
   ``Fan``, a ``Nozzle``, a ``Diffuser`` and a ``Valve``: from the fluid's
   state at the inlet and an efficiency, each finds the outlet state, and
@@ -554,6 +559,9 @@ makes them with ``--write`` (docs/migrating.md).
 - A calculation that calls what another call gives (``f(1)(x)``), an
   element of a list (``functions[0](x)``) or a ``lambda``, or unpacks its
   arguments (``f(**options)``), stopped the cell with an error.
+- A plain number for a real fluid's pressure, specific volume, enthalpy,
+  internal energy or entropy stopped the lookup with ``KeyError: 'P'`` and
+  the like. It's read in the unit system's units, as a temperature was.
 - An ideal gas's temperature from entropy, enthalpy or internal energy
   failed with PYroMat 3.
 - A psychrometric chart drawn before humid air's pressure was changed was
