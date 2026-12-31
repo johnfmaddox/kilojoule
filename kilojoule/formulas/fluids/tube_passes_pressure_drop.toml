@@ -1,0 +1,37 @@
+schema = 1
+name = "Pressure drop through the tubes of a multipass exchanger"
+aliases = ["tube-side pressure drop", "tube side pressure drop", "passage pressure drop"]
+kind = "model"
+description = "Pressure drop of a stream through the tubes or channels of a heat exchanger: friction along each pass, and the losses where it enters, leaves and turns between passes"
+equation = "Delta_p = N_p*(f*L/D + K_p)*rho*V**2/2"
+output = "Delta_p"
+note = "The Darcy-Weisbach equation for the N_p passes in series, each of length L, with each pass's fittings as a loss coefficient K_p on the velocity in the tubes. V is the velocity in the tubes (tube_pass_velocity) and D their diameter (the hydraulic diameter for channels that are not round)."
+instructions = "Take f from moody_friction_factor at the stream's mean temperature. For K_p add what a pass has: a sudden contraction into the tubes (sudden_contraction_loss) and a sudden expansion out of them (sudden_expansion_loss), and an allowance for the turn in the header; K_p = 0 leaves friction alone. The pump's power is Delta_p times the volume flow rate (pumping_power)."
+assumptions = ["fully developed flow", "incompressible flow", "the flow shared evenly by a pass's tubes", "properties at the mean temperature"]
+references = [{ key = "Moody1944" }]
+see_also = ["tube_pass_velocity", "darcy_weisbach", "minor_loss", "moody_friction_factor", "pumping_power"]
+
+[applies_to]
+flow = "internal"
+geometry = ["circular tube", "noncircular duct"]
+equipment = "heat exchanger"
+
+[symbols]
+Delta_p = { quantity = "pressure drop", units = "Pa", latex = '\Delta p' }
+N_p = { quantity = "number of passes", latex = 'N_p', positive = true, default = 1 }
+f = { quantity = "Darcy friction factor", positive = true }
+L = { quantity = "length of one pass", units = "m", positive = true }
+D = { quantity = "tube diameter (hydraulic diameter)", units = "m", positive = true }
+K_p = { quantity = "sum of the loss coefficients of one pass", latex = 'K_p', default = 0 }
+rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "mean velocity in the tubes", units = "m/s", positive = true }
+
+[[examples]]
+given = { N_p = 2, f = 0.02, L = "3 m", D = "0.015 m", K_p = 1.5, rho = "1000 kg/m^3", V = "1.5 m/s" }
+expect = { Delta_p = 12375 }
+
+[[figures]]
+file = "figures/tube_passes.svg"
+symbols = ["N_p", "L", "D", "K_p", "V"]
+caption = "A stream's path through the tubes of an exchanger with two passes: in at one header, along half the tubes, around in the far header and back along the rest"
+credit = "Drawn for kiloJoule, MIT license"

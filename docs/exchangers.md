@@ -1,7 +1,7 @@
 ---
 title: Heat exchangers
 status: draft
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Heat exchangers
@@ -133,6 +133,8 @@ A stream given a `fluid` (a `kj.realfluid.Properties` or `kj.idealgas.Properties
 | `q=`, `effectiveness=`, or a stream's outlet | the `UA` that the duty needs (sizing) |
 | `pinch=` | the exchanger in which the two temperatures come no closer than this (counterflow and parallel flow) |
 | `A=` with `U=` | as `UA=`, from an area and an overall coefficient |
+| `U=` with any of the others | the area too, `hx.A` |
+| `fouling=` with `U=` or `UA=` | the exchanger in service, with deposits on its surfaces ([Fouling](#fouling)) |
 
 Then:
 
@@ -146,6 +148,8 @@ Then:
 | `hx.pinch`, `hx.pinch_location` | the smallest temperature difference along it, and where (counterflow and parallel flow) |
 | `hx.profile`, `hx.plot()` | the two temperatures against the heat transferred (counterflow and parallel flow). The plot is in °C; `hx.plot(y_units='K')` for another unit |
 | `hx.zones` | its parts between changes of phase |
+| `hx.A`, `hx.U` | its area and its overall coefficient, when it was solved with `U=` |
+| `hx.cleanliness`, `hx.over_surface`, `hx.A_clean`, `hx.clean()` | what fouling costs it ([Fouling](#fouling)) |
 | `hx.hot.h_out`, `hx.hot.x_out` | a looked-up fluid's outlet enthalpy and quality |
 | `hx.table()` | the streams and the solution, as text |
 | `hx.steps()` | the lines that find the same by hand, shown as calculations ([Showing the steps](#showing-the-steps)) |
@@ -403,6 +407,419 @@ zones_table(condenser, q=("kW", ".2f"), UA=("W/K", ".1f"), A=("m^2", ".3f"))
 The function is called with `'liquid'`, `'two-phase'` or `'vapor'` for a looked-up fluid, and `'single phase'` for a stream with a heat capacity rate (or a fluid above its critical pressure). The coefficients themselves come from the convection, boiling and condensation formulas.
 
 `q_max` is found the same way for any pair of streams: it is the heat rate at which the two temperatures first meet somewhere along a counterflow exchanger, which for a fluid that changes phase is often inside it, where condensing starts, and not at an end.
+
+## Fouling
+
+Deposits build up on an exchanger's surfaces in service: scale, sediment, corrosion, biological growth. They add a resistance in series with the others, the fouling resistance, and the exchanger is built with enough extra area to do its duty with them.
+
+![A tube when clean and after a time in service, with deposits on its inner and outer surfaces](../kilojoule/formulas/heat_transfer/figures/fouled_tube.svg)
+
+`fouling=` in `solve` takes that resistance. `U` is then the clean exchanger's coefficient, and the exchanger is solved as it is in service. Sizing the shell-and-tube exchanger above for the same hot outlet of 80 °C, with a clean coefficient of 1200 W/m²·K and a fouling resistance of 0.0004 m²·K/W:
+
+```python
+service = kj.exchangers.HeatExchanger('shell and tube', shell='E', tube_passes=2)
+service.stream('hot', C=Quantity(4.2, 'kW/K'), T_in=Quantity(150, 'degC'), T_out=Quantity(80, 'degC'))
+service.stream('cold', m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
+service.solve(U=Quantity(1200, 'W/m^2/K'), fouling=Quantity(0.0004, 'm^2*K/W'))
+```
+
+```python
+%%kilojoule
+A_f = service.A
+A_c = service.A_clean
+CF = service.cleanliness
+OS = service.over_surface
+q_new = service.clean().q.to('kW')
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   A_{f} &=  \underset{ service }{ A }  = 5.8162\ \mathrm{m}^{2} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   A_{c} &=  \underset{ service }{ \verb!A_clean! }  = 3.9299\ \mathrm{m}^{2} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{CF} &=  \underset{ service }{ cleanliness }  =  0.67568  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{OS} &=  \underset{ service }{ \verb!over_surface! }  =  0.48  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   q_{\mathrm{new}} &=  \underset{ service.clean() }{ q }  = 3.3598\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 335.98\ \mathrm{kW}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+The fouled exchanger needs 48% more area than a clean one would, and while it is new it transfers more than its duty of 294 kW.
+
+| Result | What it is |
+| --- | --- |
+| `hx.U`, `hx.U_clean` | the overall coefficient in service, and clean |
+| `hx.cleanliness` | the cleanliness factor: the coefficient in service over the clean one |
+| `hx.over_surface` | the extra area fouling calls for, as a fraction of the area a clean exchanger needs for the same heat rate |
+| `hx.A_clean` | that clean area |
+| `hx.clean()` | the same exchanger without its deposits, solved: what it does when new or just cleaned |
+
+A line that ends in the solved exchanger shows the steps, with the fouling lines among them:
+
+```python
+%%kilojoule
+service  #[show=r]
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   C_{c} &=  6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   C_{\mathrm{min}} &=  4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   C_{\mathrm{max}} &=  6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   C_{r} &=  0.6{\color{gray}{70}} 
+> \end{aligned}
+> $$
+>
+> Heat capacity rate ratio. 0 <= C\_r <= 1. C\_r = 0 when one stream boils or condenses, since its heat capacity rate is then infinite.
+>
+> $$
+> \begin{aligned}
+>   q_{\mathrm{max}} &=  5{\color{gray}{46}}\ \mathrm{kW} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   q &=  29{\color{gray}{4}}\ \mathrm{kW} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \epsilon &=  0.53846 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \epsilon_{1} &= \frac{ 2 }{ 1 + C_{r} + \frac{  \sqrt{1 + {C_{r}}^{2}}  \cdot  \left( 1 + \mathrm{ exp }\left(  -\mathrm{NTU}_1  \cdot  \sqrt{1 + {C_{r}}^{2}}  \right) \right)  }{  1 - \mathrm{ exp }\left(  -\mathrm{NTU}_1  \cdot  \sqrt{1 + {C_{r}}^{2}}  \right)  } }
+> \end{aligned}
+> $$
+>
+> Effectiveness, shell and tube, one shell pass, from Kays and London (1984). For one shell pass, epsilon = epsilon\_1 and NTU = NTU\_1. For n shell passes, NTU\_1 = NTU/n, from the area of one shell, and multiple\_shell\_pass\_effectiveness combines them.
+>
+> Solved for the number of transfer units:
+>
+> $$
+> \begin{aligned}
+>   \mathrm{NTU}_{1} &=  1.1{\color{gray}{23}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{UA} &=  4{\color{gray}{.72}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   U_{f} &=  8{\color{gray}{11}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
+> \end{aligned}
+> $$
+>
+> Overall heat transfer coefficient of a fouled surface, from Lienhard V and Lienhard IV (2024), Eq. 2.36. Deposits add a resistance in series with the others. Rprimeprime\_f is for a unit of the area that U is based on, and is of the order of 1e-4 m^2 K/W for most liquids: it matters where U\_c is large (U\_c\*Rprimeprime\_f is not small) and hardly at all where a gas side limits U.
+>
+> $$
+> \begin{aligned}
+>   A &=  5{\color{gray}{.82}}\ \mathrm{m}^{2} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{CF} &=  0.6{\color{gray}{76}} 
+> \end{aligned}
+> $$
+>
+> Cleanliness factor. 1 for a clean surface, less as deposits build up. With fouled\_overall\_coefficient, CF = 1/(1 + U\_c\*Rprimeprime\_f): the same deposit costs an exchanger with a large clean coefficient more than one with a small coefficient.
+>
+> $$
+> \begin{aligned}
+>   \mathrm{OS} &=  0{\color{gray}{.48}} 
+> \end{aligned}
+> $$
+>
+> Extra area for fouling. For the same heat rate and mean temperature difference, U\_f\*A\_f = U\_c\*A\_c, so A\_f/A\_c = U\_c/U\_f = 1 + U\_c\*Rprimeprime\_f and OS = A\_f/A\_c - 1. It is the cleanliness factor's other face: OS = 1/CF - 1.
+>
+> $$
+> \begin{aligned}
+>   T_{c,\mathrm{out}} &=  6{\color{gray}{6.9}}\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **The resistance is for a unit of the area `U` is based on.** With deposits on both surfaces of a tube, add the two on one area first: `kj.formulas.total_fouling_resistance` scales the inner surface's by the ratio of the areas.
+- **With `UA=` and no `U`**, give the whole resistance, in K/W: `hx.solve(UA=..., fouling=Quantity(2e-5, 'K/W'))`. `UA` is then the clean exchanger's conductance.
+- **With a coefficient for each phase** (`U=` a function), the resistance is added in every part, and the cleanliness is the area a clean exchanger needs over this one's.
+- **No values are built in.** A fouling resistance depends on the fluid, its velocity and temperature, the surface, and the time between cleanings, and published values are rough. It is of the order of 0.0001 m²·K/W for most liquids, so it matters where the clean coefficient is large, as in a water-to-water exchanger, and hardly at all where a gas side limits the coefficient (Lienhard and Lienhard, 2024, Table 2.3).
+
+![The cleanliness factor and the extra area that fouling calls for, against the clean coefficient times the fouling resistance](../kilojoule/formulas/heat_transfer/figures/fouling_cleanliness.svg)
+
+## Pressure drop and pumping power
+
+`kj.exchangers.Passage` is the tubes or channels one stream goes through. It finds the stream's pressure drop there and the power to pump it, from the library's friction formulas.
+
+![A stream's path through the tubes of an exchanger with two passes: in at one header, along half the tubes, around in the far header and back along the rest](../kilojoule/formulas/fluids/figures/tube_passes.svg)
+
+Forty tubes of 16 mm bore and 3 m long, in two passes, with 6 kg/s of water at a mean temperature of 40 °C. The properties are looked up at the stream's mean temperature, and the line that solves the passage shows its steps:
+
+```python
+tubes = kj.exchangers.Passage(D=Quantity(16, 'mm'), L=Quantity(3, 'm'), tubes=40, passes=2,
+                              roughness=Quantity(0.0015, 'mm'), K_pass=1.5)
+```
+
+```python
+%%kilojoule
+T_m = Quantity(40, 'degC')
+p = Quantity(2, 'bar')
+rho = water.rho(T=T_m, p=p)
+mu = water.mu(T=T_m, p=p)
+tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   T_{m} &=  40\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   p &=  2\ \mathrm{bar} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \rho &=  \underset{ \mathrm{water} }{ \rho }\left( T = T_{m}, p = p \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 40\ \mathrm{{}^{\circ}C}, p = 2\ \mathrm{bar} \right) = 992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mu &=  \underset{ \mathrm{water} }{ \mu }\left( T = T_{m}, p = p \right)  = \underset{ \mathrm{water} }{ \mu }\left( T = 40\ \mathrm{{}^{\circ}C}, p = 2\ \mathrm{bar} \right) = 0.00065{\color{gray}{27}}\ \mathrm{Pa} \cdot \mathrm{s}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   A_{c} &=  \frac{  \pi  \cdot  {D}^{2}  }{ 4 } \\
+>     &= \frac{   3.1416   \cdot  {\left(16\ \mathrm{mm} \right)}^{2}  }{ 4 } \\
+>     &= 201.06\ \mathrm{mm}^{2}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   V &=  \frac{  \dot{m}  \cdot  N_{p}  }{   \rho  \cdot  N_{t}   \cdot  A_{c}  } \\
+>     &= \frac{  6\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot   2   }{   992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot   40    \cdot  201.06\ \mathrm{mm}^{2}  } \cdot \left( \frac{ 10^{6}\ \mathrm{mm}^{2} }{ 1\ \mathrm{m}^{2} } \right) \\
+>     &= 1.5037{\color{gray}{17}}\ \frac{\mathrm{m}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> Velocity in the tubes of a multipass exchanger. Each pass has N\_t/N\_p tubes side by side, which share the flow. A\_c is the flow area of one tube, pi\*D\*\*2/4 for a round one. More passes for the same tubes mean a higher velocity: a better convection coefficient, and a pressure drop that rises with about the cube of the number of passes.
+>
+> $$
+> \begin{aligned}
+>   Re_{D} &=  \frac{   \rho  \cdot  V   \cdot  D  }{ \mu } \\
+>     &= \frac{ 992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  1.5037{\color{gray}{17}}\ \frac{\mathrm{m}}{\mathrm{s}}   \cdot  16\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{Pa} \cdot \mathrm{s} }{ 1000\ \mathrm{kg} \cdot \mathrm{mm}/\left(\mathrm{m}^{2} \cdot \mathrm{s}\right) } \right) }{ 0.00065{\color{gray}{27}}\ \mathrm{Pa} \cdot \mathrm{s} } \\
+>     &= 3.6{\color{gray}{57}}\times 10^{4}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   f &=  \mathrm{ \underset{ formulas }{ \verb!moody_friction_factor! } }\left( \mathrm{ \verb!Re_D! } = Re_{D}, \mathrm{ epsilon } = \epsilon, \mathrm{ D } = D \right)  = \mathrm{ \underset{ formulas }{ \verb!moody_friction_factor! } }\left( \mathrm{ \verb!Re_D! } = 3.6{\color{gray}{57}}\times 10^{4}, \mathrm{ epsilon } = 0.001{\color{gray}{5}}\ \mathrm{mm}, \mathrm{ D } = 16\ \mathrm{mm} \right) = 0.02{\color{#CC5F14}{27}}{\color{gray}{08}}
+> \end{aligned}
+> $$
+>
+> Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D > \mathrm{Re}_ {cr}$: $\frac{ 1 }{ \sqrt{f} } = -2.0  \cdot  \mathrm{ log10 }\left( \frac{ \frac{ \epsilon }{ D } }{ 3.7 } + \frac{ 2.51 }{  \mathrm{Re}_ D  \cdot  \sqrt{f}  } \right)$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, f = 64/Re\_D, up to the critical Reynolds number Re\_cr (2300 unless given); Colebrook above, implicit in f (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %. Uncertainty: ±15 %.
+>
+> $$
+> \begin{aligned}
+>   \Delta{}p &=  \frac{    N_{p}  \cdot  \left( \frac{  f  \cdot  L  }{ D } + K_{p} \right)   \cdot  \rho   \cdot  {V}^{2}  }{ 2 } \\
+>     &= \frac{     2   \cdot  \left( \frac{  0.02{\color{#CC5F14}{27}}{\color{gray}{08}}  \cdot  3\ \mathrm{m}  }{ 16\ \mathrm{mm} } + 1.5 \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) \right)   \cdot  992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}   \cdot  {\left(1.5037{\color{gray}{17}}\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2}  }{ 2 } \cdot \left( \frac{ 1\ \mathrm{kPa} }{ 1\ \mathrm{kg}/\left(\mathrm{mm} \cdot \mathrm{s}^{2}\right) } \right) \\
+>     &= 1{\color{#CC5F14}{2.9}}{\color{gray}{18}}\ \mathrm{kPa}
+> \end{aligned}
+> $$
+>
+> Pressure drop through the tubes of a multipass exchanger, from Moody (1944). The Darcy-Weisbach equation for the N\_p passes in series, each of length L, with each pass's fittings as a loss coefficient K\_p on the velocity in the tubes. V is the velocity in the tubes (tube\_pass\_velocity) and D their diameter (the hydraulic diameter for channels that are not round).
+>
+> $$
+> \begin{aligned}
+>   \dot{V} &=  \frac{ \dot{m} }{ \rho } \\
+>     &= \frac{ 6\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} } \cdot \left( \frac{ 1000\ \mathrm{l} }{ 1\ \mathrm{m}^{3} } \right) \\
+>     &= 6.046{\color{gray}{80}}\ \frac{\mathrm{l}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{W}_{\mathrm{pump}} &=   \Delta{}p  \cdot  \dot{V} \\
+>     &= 1{\color{#CC5F14}{2.9}}{\color{gray}{18}}\ \mathrm{kPa}  \cdot  6.046{\color{gray}{80}}\ \frac{\mathrm{l}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{W} }{ 1\ \mathrm{kPa} \cdot \mathrm{l}/\mathrm{s} } \right) \\
+>     &= 7{\color{#CC5F14}{8}}{\color{gray}{.11}}\ \mathrm{W}
+> \end{aligned}
+> $$
+>
+> Pumping power. Vdot is the volume flow rate, mdot/rho. Divide by the pump's efficiency for the shaft power.
+>
+> $$
+> \begin{aligned}
+>   \dot{W}_{\mathrm{shaft}} &=  \frac{ \dot{W}_{\mathrm{pump}} }{ \eta_{\mathrm{pump}} } \\
+>     &= \frac{ 7{\color{#CC5F14}{8}}{\color{gray}{.11}}\ \mathrm{W} }{  0.7  } \\
+>     &= 1{\color{#CC5F14}{11}}{\color{gray}{.59}}\ \mathrm{W}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+| Option of `Passage` | What it is |
+| --- | --- |
+| `D`, `L` | a tube's inner diameter and the length of one pass |
+| `tubes`, `passes` | how many tubes there are, all passes together, and how many passes they are divided evenly among |
+| `roughness` | the wall's roughness height; smooth if left out |
+| `K_pass` | the loss coefficients of one pass added up, on the velocity in the tubes; 0 if left out, which is friction alone |
+| `flow_area`, `laminar` | for channels that are not round tubes: one channel's flow area, with `D` its hydraulic diameter, and the friction factor times the Reynolds number of laminar flow in it (64 in a round tube, 96 between wide plates) |
+
+| Result | What it is |
+| --- | --- |
+| `tubes.pressure_drop` | the stream's pressure drop |
+| `tubes.friction_pressure_drop`, `tubes.fittings_pressure_drop` | its two parts: friction along the tubes, and the passes' fittings |
+| `tubes.pumping_power`, `tubes.shaft_power` | the power given to the stream, and the power to the pump's shaft at its `efficiency` |
+| `tubes.velocity`, `tubes.Re`, `tubes.f` | the velocity in the tubes, the Reynolds number and the friction factor |
+| `tubes.surface_area`, `tubes.flow_area` | the surface the stream wets, all tubes together, and one tube's flow area |
+| `tubes.table()`, `tubes.steps()` | the solution as text, and its steps |
+
+- **`K_pass` is yours to choose.** A pass has a sudden contraction into the tubes and a sudden expansion out of them, which `kj.formulas.sudden_contraction_loss` and `sudden_expansion_loss` give, and a turn in the header between passes. Design texts allow a few velocity heads for each pass.
+- **The friction factor** is the library's `moody_friction_factor`: laminar up to a Reynolds number of 2300, and Colebrook's equation above. Between 2300 and about 4000 the flow is neither, and the result comes with a warning.
+- **Properties are taken at one temperature**, the stream's mean, and the density is taken as constant. A gas whose density changes much through the exchanger needs `kj.formulas.compact_core_pressure_drop`, which has the acceleration term.
+- **The shell side of a baffled shell is not here.** Its flow goes across the tubes and through the baffle windows, with leaks around both, and no open source gives a method for it that could be built in. `kj.formulas.tube_bank_pressure_drop` gives the drop across a bank of tubes from chart values.
+
+### Size against pumping power
+
+A smaller exchanger does the same duty if the fluid moves faster, since the convection coefficient rises with velocity, but the pressure drop rises faster. The [optimizer](optimizer.md) lays that trade out. Here 4 kg/s of water is heated from 20 °C to 70 °C by steam condensing at 120 °C on the outside of 16 mm tubes, and the choice is how many tubes share the flow:
+
+```python
+import math
+
+T_m, p = Quantity(45, 'degC'), Quantity(2, 'bar')
+rho, mu, k, Pr, c_p = (getattr(water, name)(T=T_m, p=p) for name in ('rho', 'mu', 'k', 'Pr', 'c_p'))
+m_dot, D = Quantity(4, 'kg/s'), Quantity(16, 'mm')
+h_o, R_f = Quantity(9000, 'W/m^2/K'), Quantity(0.0002, 'm^2*K/W')
+
+def area(N_t):
+    """The area the duty needs with N_t tubes side by side"""
+    V = kj.formulas.tube_pass_velocity(mdot=m_dot, rho=rho, N_t=N_t, A_c=math.pi*D**2/4)
+    Re_D = (rho*V*D/mu).to('')
+    f = kj.formulas.moody_friction_factor(Re_D=Re_D, epsilon=Quantity(0, 'mm'), D=D)
+    h_i = (kj.formulas.gnielinski(Re_D=Re_D, Pr=Pr, f=f)*k/D).to('W/m^2/K')
+    heater = kj.exchangers.HeatExchanger('counterflow')
+    heater.stream('hot', C=math.inf, T_in=Quantity(120, 'degC'))
+    heater.stream('cold', m_dot=m_dot, c_p=c_p, T_in=Quantity(20, 'degC'), T_out=Quantity(70, 'degC'))
+    return heater.solve(U=1/(1/h_i + 1/h_o), fouling=R_f).A
+
+def pumping(N_t):
+    """The power to pump the water through them"""
+    L = area(N_t)/(N_t*math.pi*D)
+    passage = kj.exchangers.Passage(D=D, L=L, tubes=N_t, K_pass=1.5)
+    return passage.solve(m_dot=m_dot, rho=rho, mu=mu).pumping_power
+```
+
+```python
+%%kilojoule
+N_t = kj.Design(values=[10, 15, 20, 30, 40, 60])
+A = area(N_t)
+P_pump = pumping(N_t)
+front = kj.tradeoff(minimize=[A, P_pump])  #[plot]
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu N_{t}}}} &=  {??} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu A}}} &=  \mathrm{ area }\left( {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu N_{t}}}} \right) 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu P_{\mathrm{pump}}}}} &=  \mathrm{ pumping }\left( {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu N_{t}}}} \right) 
+> \end{aligned}
+> $$
+>
+> **Trade-off** between $A$ (minimized) and $P_{\mathrm{pump}}$ (minimized) over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu N_{t}}}} \in \lbrace 10, 15, 20, 30, 40, 60 \rbrace$: each of the 6 values tried, and those another beats on every objective dropped; 6 points evaluated, 6 on the front.
+>
+> *The trade-off between A and P\_pump over N\_t: the 6 designs on its front*
+>
+> | $N_{t}$ | $A$ [m²] | $P_{\mathrm{pump}}$ [W] |
+> |:---|---|---|
+> | 10 | 4.686 | 108.937 |
+> | 15 | 5.133 | 39.825 |
+> | 20 | 5.561 | 19.867 |
+> | 30 | 6.386 | 7.668 |
+> | 40 | 7.191 | 3.987 |
+> | 60 | 8.791 | 1.638 |
+>
+> <figure style="text-align:center">![What the cell draws](_static/guides/exchangers-12.png)<figcaption>The trade-off between A and P_pump over N_t: its front</figcaption></figure>
+>
+> **Unknowns**
+>
+> - ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu N_{t}}}}$ is a design variable on line 2; no units; one of $10$, $15$, $20$, $30$, $40$, $60$; explored in the trade-off on line 5, not fixed
+> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu A}}}$ (line 3) depends on ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu N_{t}}}}$; no units: declare them with `A = Unknown('units')`
+> - ${\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu P_{\mathrm{pump}}}}}$ (line 4) depends on ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu N_{t}}}}$; no units: declare them with `P_pump = Unknown('units')`
+<!-- kj:end -->
+
+Every design is on the front: fewer tubes always mean less area and more pumping power. Which is best depends on what each costs. With prices for the area and the energy, `kj.minimize` of their sum picks one design.
 
 ## The relations by themselves
 
@@ -689,6 +1106,8 @@ The log mean temperature difference is a definition, and the library gives it no
 | `axial_conduction_effectiveness` | `conducting_wall_effectiveness` |
 | `CoolingTower` | `merkel_number`, whose integral the tower takes over many more temperatures than the formula's four |
 | `CoolingCoil` | `cooling_coil_surface_balance` and `wet_surface_condensation_rate`, at each point along the coil |
+| `fouling=` | `fouled_overall_coefficient`, `cleanliness_factor` and `fouling_over_surface` |
+| `Passage` | `tube_pass_velocity`, `moody_friction_factor`, `tube_passes_pressure_drop` and `pumping_power` |
 
 More formulas for heat exchangers:
 
@@ -701,3 +1120,5 @@ More formulas for heat exchangers:
 | `lmtd_correction_factor` | the correction for a shell with two tube passes, from the terminal temperatures |
 | `regenerator_effectiveness`, `matrix_nusselt_number`, `matrix_friction_factor` | a one-line fit for a regenerator, and the screens and felts its matrix is made of |
 | `cooling_tower_heat_rate`, `cooling_tower_capacity_ratio` | a cooling tower by the effectiveness method |
+| `overall_heat_transfer_coefficient`, `tube_overall_heat_transfer_coefficient`, `total_fouling_resistance` | the overall coefficient from each side's convection, fouling and the wall |
+| `darcy_weisbach`, `minor_loss`, `sudden_contraction_loss`, `sudden_expansion_loss`, `compact_core_pressure_drop`, `tube_bank_pressure_drop` | pressure drops of pipes, fittings, compact cores and tube banks |

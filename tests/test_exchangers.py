@@ -293,8 +293,10 @@ def test_what_must_be_given():
         hx.solve()
     with pytest.raises(TypeError, match="give one of"):
         hx.solve(UA=1, q=2)
-    with pytest.raises(TypeError, match="together"):
+    with pytest.raises(TypeError, match="needs the overall coefficient U"):
         hx.solve(A=1)
+    with pytest.raises(TypeError, match="give one of"):
+        hx.solve(U=1)
     with pytest.raises(RuntimeError, match="solve the exchanger first"):
         hx.q
     with pytest.raises(TypeError, match="or m_dot and c_p"):

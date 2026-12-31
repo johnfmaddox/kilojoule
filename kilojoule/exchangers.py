@@ -43,6 +43,12 @@ counterflow exchanger whose wall conducts heat along its length.
 :class:`CoolingTower` cools water with air by evaporation, by Merkel's
 method, and :class:`CoolingCoil` cools and dries air with a coolant.
 
+An exchanger in service has deposits on its surfaces: ``fouling=`` in
+:meth:`~HeatExchanger.solve` adds their resistance to the clean
+exchanger's, and the solved exchanger says what they cost it. A
+:class:`Passage` is the tubes or channels a stream goes through, for
+its pressure drop and the power to pump it.
+
 Every relation used here is a formula of :mod:`kilojoule.formulas` too, with
 its source. A solved exchanger names the ones it used (``hx.formulas``),
 and they are listed by ``kj.Sources()`` as a formula's are when a notebook
@@ -72,8 +78,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["ARRANGEMENTS", "CoolingCoil", "CoolingTower", "HeatExchanger", "Stream", "axial_conduction_effectiveness", "correction_factor",
-           "regenerator_effectiveness", "temperature_effectiveness", "transfer_units"]
+__all__ = ["ARRANGEMENTS", "CoolingCoil", "CoolingTower", "HeatExchanger", "Passage", "Stream", "axial_conduction_effectiveness",
+           "correction_factor", "regenerator_effectiveness", "temperature_effectiveness", "transfer_units"]
 
 #: the flow arrangements, by name
 ARRANGEMENTS = ("counterflow", "parallel flow", "cross flow", "shell and tube")
@@ -499,11 +505,32 @@ def _lumped_steps(hx):
     relation = f"kj.formulas.{name}"
     one = "epsilon_1" if shells > 1 or name == "shell_and_tube_effectiveness" else "epsilon"
     several = "kj.formulas.multiple_shell_pass_effectiveness"
+    # the overall coefficient, when it was solved with one, and its deposits
+    fouled = solution["fouling"] is not None
+    U = "U"
+    if solution["U"] is not None:
+        coefficient = asked["U"] if asked["U"] is not None else solution["U_clean"]
+        given["U_c" if fouled else "U"] = _shown(coefficient, "W/m^2/K")
+        if fouled:
+            given["Rprimeprime_f"] = _shown(asked["fouling"], "m^2*K/W")
+            U = "U_f"
+    in_service = "U_f = kj.formulas.fouled_overall_coefficient(U_c=U_c, Rprimeprime_f=Rprimeprime_f)"
     if "UA" in asked or "A" in asked:
         # rating: from the size to the heat rate
-        if "A" in asked:
-            given["A"], given["U"] = _shown(asked["A"], "m^2"), _shown(asked["U"], "W/m^2/K")
-            lines.append(f"UA = (U*A).to('{UA_units}')")
+        if solution["U"] is not None:
+            if "A" in asked:
+                given["A"] = _shown(asked["A"], "m^2")
+            else:
+                given["UA_c" if fouled else "UA"] = _shown(asked["UA"], "W/K")
+                if fouled:
+                    lines.append("A = (UA_c/U_c).to('m^2')")
+            if fouled:
+                lines.append(in_service)
+            if fouled or "A" in asked:
+                lines.append(f"UA = ({U}*A).to('{UA_units}')")
+        elif fouled:
+            given["UA_c"], given["R_f"] = _shown(asked["UA"], "W/K"), _shown(asked["fouling"], "K/W")
+            lines.append(f"UA = (1/(1/UA_c + R_f)).to('{UA_units}')")
         else:
             given["UA"] = _shown(asked["UA"], "W/K")
         if on_shell:
@@ -575,6 +602,18 @@ def _lumped_steps(hx):
             lines += ['"Solved for the number of transfer units:"',
                       f'{units} = {relation}.evaluate("{target}", {known}{"" if single else ", C_r=C_r"}{limits})  #[show=r]',
                       f"UA = ({times}{units}*C_min).to('{UA_units}')"]
+    if solution["U"] is not None and not ("UA" in asked or "A" in asked):
+        # sizing: the area that conductance needs
+        if fouled:
+            lines.append(in_service)
+        lines.append(f"A = (UA/{U}).to('m^2')")
+    elif solution["U"] is not None and "UA" in asked and not fouled:
+        lines.append("A = (UA/U).to('m^2')")
+    if fouled and solution["U"] is not None:
+        lines += ["CF = kj.formulas.cleanliness_factor(U_f=U_f, U_c=U_c)",
+                  "OS = kj.formulas.fouling_over_surface(U_c=U_c, Rprimeprime_f=Rprimeprime_f)"]
+    elif fouled:
+        lines.append("CF = (UA/UA_c).to('')")
     for stream, s, sign in ((hot, "h", "-"), (cold, "c", "+")):
         if math.isfinite(stream.C) and f"T_{s}_out" not in given:
             lines.append(f"T_{s}_out = T_{s}_in {sign} (q/C_{s}).to('{delta}')")
@@ -584,8 +623,8 @@ def _lumped_steps(hx):
 def _followed_steps(hx):
     """The lines of an exchanger with a fluid whose properties are looked
     up: the equations of one of its parts, its zones and its results"""
-    columns = ["hot", "cold", "q", "UA"] + (["A"] if hx.zones and "A" in hx.zones[0] else [])
-    forms = {"q": ("kW", ".4g"), "UA": ("W/K", ".4g"), "A": ("m^2", ".4g")}
+    columns = ["hot", "cold", "q", "UA"] + (["U", "A"] if hx.zones and "A" in hx.zones[0] else [])
+    forms = {"q": ("kW", ".4g"), "UA": ("W/K", ".4g"), "U": ("W/m^2/K", ".4g"), "A": ("m^2", ".4g")}
     table = ["| " + " | ".join(columns) + " |", "|" + " --- |"*len(columns)]
     for zone in hx.zones:
         cells = [zone[name] if name not in forms else f"{zone[name].to(forms[name][0]):{forms[name][1]}~P}" for name in columns]
@@ -593,11 +632,19 @@ def _followed_steps(hx):
     rows = [("heat rate", f"{hx.q.to(_scaled(hx._solution['q'], 'W')):.5g~P}"), ("UA", f"{hx.UA:.5g~P}"),
             ("hot outlet", f"{hx.hot.T_out.to('degC'):.4g~P}"), ("cold outlet", f"{hx.cold.T_out.to('degC'):.4g~P}"),
             ("closest approach", f"{hx.pinch:.3g~P}")]
+    fouling = []
+    if hx._solution["A"] is not None:
+        rows.append(("area", f"{hx.A:.4g~P}"))
+    if hx._solution["fouling"] is not None:
+        fouling = ['"Deposits add their fouling resistance to the clean coefficient\'s, in every part:"',
+                   "#= formulas.fouled_overall_coefficient"]
+        rows += [("cleanliness factor", f"{hx.cleanliness:.3f}"),
+                 ("extra area for fouling", f"{100*hx.over_surface:.1f} %")]
     zones = "\n".join(table)
     lines = ['"The two temperatures are followed from the hot stream\'s inlet to its outlet, through parts short enough '
              'that each stream\'s heat capacity rate is steady in a part. A part\'s conductance is its heat rate over '
              'its log mean temperature difference, and the parts\' conductances add up to the exchanger\'s."',
-             "#= formulas.log_mean_temperature_difference", "#= formulas.lmtd_rate_equation",
+             "#= formulas.log_mean_temperature_difference", "#= formulas.lmtd_rate_equation", *fouling,
              '"The parts between changes of phase, added up:"', f'"""\n{zones}\n"""', _results(rows)]
     return "\n".join(lines), {}
 
@@ -820,6 +867,8 @@ class HeatExchanger:
         self._arrangement = _Arrangement(arrangement, {"hot": "1", "cold": "1"}.get(mixed, mixed), shell, tube_passes,
                                          shells)
         self.arrangement = arrangement
+        self._options = dict(arrangement=arrangement, mixed=mixed, shell=shell, tube_passes=tube_passes, shells=shells,
+                             shell_fluid=shell_fluid)
         self.hot = None
         self.cold = None
         self._given = None
@@ -869,6 +918,7 @@ class HeatExchanger:
                 T_out=None, x_out=None, h_out=None):
         stream = Stream(self, side)
         stream._given = dict(C=C, m_dot=m_dot, c_p=c_p, T_in=T_in, T_out=T_out)
+        stream._arguments = dict(C=C, m_dot=m_dot, c_p=c_p, fluid=fluid, p=p, T_in=T_in, x_in=x_in, h_in=h_in)
         name = f"the {side} stream"
         if fluid is not None:
             if C is not None or c_p is not None:
@@ -926,12 +976,16 @@ class HeatExchanger:
     def solve(self, *, UA: Quantity | float | None = None, effectiveness: float | None = None,
               q: Quantity | float | None = None, pinch: Quantity | float | None = None,
               A: Quantity | float | None = None,
-              U: Quantity | float | Callable[[str, str], Quantity | float] | None = None) -> HeatExchanger:
+              U: Quantity | float | Callable[[str, str], Quantity | float] | None = None,
+              fouling: Quantity | float | None = None) -> HeatExchanger:
         """Find the heat rate and the outlets from one fact about the
         exchanger
 
         Give one of `UA`, `effectiveness`, `q`, `pinch`, or `A` with `U`;
-        or none of them, when a stream was given its outlet.
+        or none of them, when a stream was given its outlet. `U` with a
+        fact other than `A` finds the area. `fouling` makes `U` (or `UA`)
+        the clean exchanger's, and solves the exchanger as it is in
+        service, with its deposits.
 
         :param UA: its overall conductance, the overall coefficient times the area
         :param effectiveness: its heat rate over the most that is possible
@@ -939,19 +993,24 @@ class HeatExchanger:
         :param pinch: the smallest difference between the two streams'
             temperatures along it (counterflow and parallel flow)
         :param A: its area, with `U`
-        :param U: its overall heat transfer coefficient, with `A`. For
-            counterflow and parallel flow it can be a function of what the
-            hot and the cold stream are (``"liquid"``, ``"two-phase"``,
-            ``"vapor"`` or ``"single phase"``) that gives the coefficient
-            where they are that, for an exchanger whose streams change phase
+        :param U: its overall heat transfer coefficient: with `A`, or with
+            another fact to find the area. For counterflow and parallel
+            flow it can be a function of what the hot and the cold stream
+            are (``"liquid"``, ``"two-phase"``, ``"vapor"`` or
+            ``"single phase"``) that gives the coefficient where they are
+            that, for an exchanger whose streams change phase
+        :param fouling: the fouling resistance its deposits add in service.
+            With `U`, for a unit of the area `U` is based on (m²·K/W); with
+            `UA` alone, the whole of it (K/W)
         :returns: the exchanger
         """
         if self.hot is None or self.cold is None:
             raise TypeError("give the exchanger a hot stream and a cold stream first: stream(\"hot\", ...), stream(\"cold\", ...)")
-        if (A is None) != (U is None):
-            raise TypeError("give the area A and the overall coefficient U together")
+        if A is not None and U is None:
+            raise TypeError("the area A needs the overall coefficient U with it")
         given = {"UA": UA, "effectiveness": effectiveness, "q": q, "pinch": pinch, "A": A}
         given = {name: value for name, value in given.items() if value is not None}
+        asked = dict(given)
         outlets = [stream for stream in (self.hot, self.cold) if stream._outlet is not None]
         if len(given) + len(outlets) != 1:
             raise TypeError("give one of UA, effectiveness, q, pinch, or A with U, or one stream's outlet: "
@@ -966,6 +1025,24 @@ class HeatExchanger:
             coefficient = lambda hot, cold: uniform  # noqa: E731
         else:
             coefficient = None
+        # deposits: a resistance in series with the clean exchanger's
+        clean, resistance = coefficient, None
+        if fouling is not None:
+            if U is not None:
+                resistance = _magnitude(fouling, "m^2*K/W", "the fouling resistance that goes with U")
+                coefficient = lambda hot, cold: 1.0/(1.0/clean(hot, cold) + resistance)  # noqa: E731
+            elif "UA" in given:
+                resistance = _magnitude(fouling, "K/W", "the fouling resistance that goes with UA")
+            else:
+                raise TypeError("fouling adds to a clean exchanger's resistance: give its clean coefficient U, or its "
+                                "clean UA")
+            if resistance < 0:
+                raise ValueError("the fouling resistance can't be negative")
+            if U is not None and "UA" in given:
+                if callable(U):
+                    raise TypeError("with fouling and a coefficient for each phase, give the area A in place of UA")
+                # the clean conductance fixes the area
+                given = {"A": _magnitude(given["UA"], "W/K", "UA")/clean("", "")}
         followed = self.arrangement in ("counterflow", "parallel flow")
         if not followed:
             for stream in (self.hot, self.cold):
@@ -982,6 +1059,8 @@ class HeatExchanger:
         values = {}
         if "UA" in given:
             values["UA"] = _magnitude(given["UA"], "W/K", "UA")
+            if resistance is not None:
+                values["UA"] = 1.0/(1.0/values["UA"] + resistance)
         if "A" in given:
             values["A"] = _magnitude(given["A"], "m^2", "the area")
         if "q" in given:
@@ -997,9 +1076,28 @@ class HeatExchanger:
                 raise ValueError(f"{name} must be positive")
         if outlets:
             values["q"] = self._outlet_heat(outlets[0])
-        self._solution = (self._follow if followed else self._lump)(values, coefficient)
-        self._formulas = _used(*self._solution["formulas"])
-        self._asked = {**given, "U": None if callable(U) else U}
+        solution = (self._follow if followed else self._lump)(values, coefficient)
+        # the coefficient, where the exchanger has one throughout
+        solution["U"] = solution["U_clean"] = None
+        if U is not None and not (callable(U) and (self.hot.looked_up or self.cold.looked_up)):
+            phases = self.hot._phase(0.0), self.cold._phase(0.0)
+            solution["U"], solution["U_clean"] = coefficient(*phases), clean(*phases)
+        solution["fouling"], solution["cleanliness"] = resistance, 1.0
+        if resistance is not None:
+            if U is None:
+                solution["cleanliness"] = 1.0 - resistance*solution["UA"]
+            else:
+                # the area a clean exchanger needs for the same heat rate, over this one's
+                needed = (self._conductance(solution["q"], clean)[0] if followed
+                          else solution["UA"]/clean(self.hot._phase(0.0), self.cold._phase(0.0)))
+                solution["cleanliness"] = needed/solution["A"]
+            solution["formulas"] = list(solution["formulas"]) + [
+                "heat_transfer.fouled_overall_coefficient", "heat_transfer.cleanliness_factor",
+                "heat_transfer.fouling_over_surface"]
+        self._solution = solution
+        self._formulas = _used(*solution["formulas"])
+        self._asked = {**asked, "U": None if callable(U) else U, "fouling": fouling}
+        self._coefficient = U
         return self
 
     def _outlet_heat(self, stream):
@@ -1231,6 +1329,72 @@ class HeatExchanger:
         return Quantity(area, "m^2")
 
     @property
+    def U(self) -> Quantity:
+        """Its overall heat transfer coefficient in service, when it was
+        solved with one coefficient `U` throughout"""
+        found = self._solved()["U"]
+        if found is None:
+            raise AttributeError("the exchanger was solved without one overall coefficient throughout: "
+                                 "solve(U=...), or see zones for each part's")
+        return Quantity(found, "W/m^2/K")
+
+    @property
+    def U_clean(self) -> Quantity:
+        """Its overall heat transfer coefficient without its deposits: the
+        `U` it was solved with"""
+        found = self._solved()["U_clean"]
+        if found is None:
+            raise AttributeError("the exchanger was solved without one overall coefficient throughout: "
+                                 "solve(U=...), or see zones for each part's")
+        return Quantity(found, "W/m^2/K")
+
+    @property
+    def cleanliness(self) -> float:
+        """Its cleanliness factor: the overall coefficient in service over
+        the clean one; 1 when it was solved without fouling. With a
+        coefficient for each phase, the area a clean exchanger needs for
+        the same heat rate over this one's"""
+        return self._solved()["cleanliness"]
+
+    @property
+    def over_surface(self) -> float:
+        """The extra area its fouling calls for, as a fraction of the area
+        a clean exchanger needs for the same heat rate"""
+        return 1.0/self._solved()["cleanliness"] - 1.0
+
+    @property
+    def A_clean(self) -> Quantity:
+        """The area a clean exchanger needs for the same heat rate"""
+        return self.A*self._solved()["cleanliness"]
+
+    @property
+    def UA_clean(self) -> Quantity:
+        """Its overall conductance without its deposits"""
+        solution = self._solved()
+        if solution["U_clean"] is None and solution["A"] is not None:
+            raise AttributeError("with a coefficient for each phase, the clean exchanger's parts differ: "
+                                 "clean() solves it")
+        return Quantity(solution["UA"]/solution["cleanliness"], "W/K")
+
+    def clean(self) -> HeatExchanger:
+        """The same exchanger without its deposits, solved: what it does
+        when it is new, or just cleaned
+
+        It has the same streams and the same size (its area, or its clean
+        conductance). An exchanger sized with a fouling allowance transfers
+        more than its duty while it is clean.
+
+        :returns: a new exchanger, solved
+        """
+        solution = self._solved()
+        other = HeatExchanger(**self._options)
+        for stream in (self.hot, self.cold):
+            other.stream(stream.side, **stream._arguments)
+        if solution["A"] is not None:
+            return other.solve(A=self.A, U=self._coefficient)
+        return other.solve(UA=self.UA_clean)
+
+    @property
     def mean_temperature_difference(self) -> Quantity:
         """The mean difference between the two streams' temperatures: its
         heat rate over its overall conductance"""
@@ -1361,6 +1525,12 @@ class HeatExchanger:
             facts.append(("pinch", f"{solution['pinch'][0]:.3f} K"))
         if solution["A"] is not None:
             facts.append(("A", f"{solution['A']:.5g} m²"))
+        if solution["U"] is not None:
+            facts.append(("U", f"{solution['U']:.5g} W/m²/K"))
+        if solution["fouling"] is not None:
+            if solution["U_clean"] is not None:
+                facts.append(("U clean", f"{solution['U_clean']:.5g} W/m²/K"))
+            facts.append(("cleanliness", f"{solution['cleanliness']:.4f}"))
         return rows, facts
 
     def __repr__(self):
@@ -1383,6 +1553,254 @@ class HeatExchanger:
         found = "".join(f"<tr><td>{name}</td><td colspan='3'>{value}</td></tr>" for name, value in facts)
         return (f"<table><caption>{self._arrangement.describe()}</caption><thead><tr><th>stream</th><th></th>"
                 f"<th>T in (K)</th><th>T out (K)</th></tr></thead><tbody>{streams}{found}</tbody></table>")
+
+
+# ----------------------------------------------------------------- passages
+
+#: the Reynolds number up to which the flow in a passage is laminar
+LAMINAR_LIMIT = 2300.0
+
+
+class Passage:
+    """The tubes or channels that one stream of a heat exchanger flows
+    through: its pressure drop there, and the power to pump it ::
+
+        tubes = kj.exchangers.Passage(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=40, passes=2, K_pass=1.5)
+        tubes.solve(m_dot=Quantity(6, "kg/s"), rho=rho, mu=mu)
+        tubes.pressure_drop, tubes.pumping_power, tubes.velocity, tubes.Re, tubes.f
+
+    The stream is shared evenly by the tubes of a pass, and goes through
+    the passes one after another. Its pressure drop is the friction along
+    each pass, with the friction factor of fully developed flow, and the
+    losses where it enters the tubes, leaves them and turns, which
+    `K_pass` stands for.
+
+    :param D: a tube's inner diameter; the hydraulic diameter of a channel
+        that is not round
+    :param L: the length of one pass
+    :param tubes: how many tubes or channels there are, all passes together
+    :param passes: how many passes the tubes are divided evenly among
+    :param roughness: the wall's roughness height (default: smooth)
+    :param K_pass: the loss coefficients of one pass added up, on the
+        velocity in the tubes (default: 0, friction alone)
+    :param flow_area: the flow area of one channel, for a channel that is
+        not a round tube
+    :param laminar: the friction factor times the Reynolds number of
+        laminar flow in the channel: 64 in a round tube, 96 between wide
+        plates
+    """
+
+    def __init__(self, D: Quantity | float, L: Quantity | float, *, tubes: int = 1, passes: int = 1,
+                 roughness: Quantity | float = 0.0, K_pass: float = 0.0, flow_area: Quantity | float | None = None,
+                 laminar: float = 64.0) -> None:
+        self._given = dict(D=D, L=L, roughness=roughness, flow_area=flow_area)
+        self.D = _magnitude(D, "m", "the diameter")
+        self.L = _magnitude(L, "m", "the length of a pass")
+        self.roughness = _magnitude(roughness, "m", "the roughness")
+        self.K_pass = _number(K_pass, "the loss coefficient of a pass")
+        self.laminar = _number(laminar, "the laminar friction factor times the Reynolds number")
+        if not (self.D > 0 and self.L > 0 and self.laminar > 0):
+            raise ValueError("the diameter, the length of a pass and the laminar constant must be positive")
+        if self.roughness < 0 or self.K_pass < 0:
+            raise ValueError("the roughness and the loss coefficient of a pass can't be negative")
+        for name, count in (("tubes", tubes), ("passes", passes)):
+            if int(count) != count or count < 1:
+                raise ValueError(f"{name} is a whole number, 1 or more")
+        if tubes % passes:
+            raise ValueError(f"{tubes} tubes can't be divided evenly among {passes} passes")
+        self.tubes, self.passes = int(tubes), int(passes)
+        self._flow_area = math.pi*self.D**2/4 if flow_area is None else _magnitude(flow_area, "m^2", "the flow area")
+        if not self._flow_area > 0:
+            raise ValueError("the flow area must be positive")
+        self._solution = None
+
+    @property
+    def flow_area(self) -> Quantity:
+        """The flow area of one tube or channel"""
+        return Quantity(self._flow_area, "m^2")
+
+    @property
+    def surface_area(self) -> Quantity:
+        """The surface the stream wets, all tubes together: a channel's
+        wetted perimeter, four times its flow area over its hydraulic
+        diameter, times the length of a pass and the number of tubes. For
+        round tubes it is the area of their inner surfaces"""
+        return Quantity(4*self._flow_area/self.D*self.L*self.tubes, "m^2")
+
+    def solve(self, *, m_dot: Quantity | float, rho: Quantity | float, mu: Quantity | float,
+              efficiency: float = 1.0) -> Passage:
+        """Find the stream's pressure drop and the power to pump it
+
+        Give the properties at the stream's mean temperature. Between a
+        Reynolds number of 2300 and about 4000 the flow is neither laminar
+        nor fully turbulent, and the friction factor there comes with a
+        warning.
+
+        :param m_dot: the stream's mass flow rate
+        :param rho: its density
+        :param mu: its dynamic viscosity
+        :param efficiency: the efficiency of the pump or fan, for the power
+            to its shaft
+        :returns: the passage
+        """
+        flow = _magnitude(m_dot, "kg/s", "the mass flow rate")
+        density = _magnitude(rho, "kg/m^3", "the density")
+        viscosity = _magnitude(mu, "Pa*s", "the viscosity")
+        efficiency = _number(efficiency, "the efficiency")
+        if not (flow > 0 and density > 0 and viscosity > 0):
+            raise ValueError("the mass flow rate, the density and the viscosity must be positive")
+        if not 0 < efficiency <= 1:
+            raise ValueError("the efficiency is above 0 and at most 1")
+        velocity = flow*self.passes/(density*self.tubes*self._flow_area)
+        Re = density*velocity*self.D/viscosity
+        names = ["fluids.tube_pass_velocity"]
+        if Re <= LAMINAR_LIMIT and self.laminar != 64.0:
+            f = self.laminar/Re
+        else:
+            # laminar in a round tube, or Colebrook's equation with the hydraulic diameter
+            names.append("fluids.moody_friction_factor")
+            found = _used(names[-1])[0](Re_D=Re, epsilon=Quantity(self.roughness, "m"), D=Quantity(self.D, "m"))
+            f = float(getattr(found, "magnitude", found))
+        head = density*velocity**2/2
+        friction, fittings = self.passes*f*self.L/self.D*head, self.passes*self.K_pass*head
+        power = (friction + fittings)*flow/density
+        self._solution = dict(velocity=velocity, Re=Re, f=f, friction=friction, fittings=fittings,
+                              pressure_drop=friction + fittings, power=power, shaft=power/efficiency,
+                              formulas=names + ["fluids.tube_passes_pressure_drop", "fluids.pumping_power"])
+        self._asked = dict(m_dot=m_dot, rho=rho, mu=mu, efficiency=efficiency)
+        self._formulas = _used(*self._solution["formulas"])
+        return self
+
+    def _solved(self):
+        if self._solution is None:
+            raise RuntimeError("solve the passage first: solve(m_dot=..., rho=..., mu=...)")
+        return self._solution
+
+    @property
+    def formulas(self) -> list[Formula]:
+        """The formulas of :mod:`kilojoule.formulas` that the solution rests
+        on, each with its source: the velocity in the tubes, the friction
+        factor, the pressure drop and the pumping power"""
+        self._solved()
+        return list(self._formulas)
+
+    def steps(self) -> Steps:
+        """The solution's steps: the lines that find the same pressure drop
+        and power by hand with the library's formulas, shown as a
+        ``%%kilojoule`` cell shows calculations
+
+        In a ``%%kilojoule`` cell, a line that ends in the solved passage
+        (``tubes.solve(m_dot=..., rho=..., mu=...)``, or ``tubes``) shows
+        them, with the stages that line shows.
+
+        :returns: the steps; ``.source`` has the lines, to copy
+        """
+        solution = self._solved()
+        from .display._steps import Steps
+
+        asked, raw = self._asked, self._given
+        given = dict(D=_shown(raw["D"], "m"), L=_shown(raw["L"], "m"), N_t=self.tubes, N_p=self.passes,
+                     K_p=self.K_pass, m_dot=_shown(asked["m_dot"], "kg/s"), rho=_shown(asked["rho"], "kg/m^3"),
+                     mu=_shown(asked["mu"], "Pa*s"))
+        lines = []
+        if raw["flow_area"] is None:
+            given["pi"] = math.pi
+            lines.append(f"A_c = (pi*D**2/4).to('{given['D'].units:~}**2')")
+        else:
+            given["A_c"] = _shown(raw["flow_area"], "m^2")
+        lines += ["V = kj.formulas.tube_pass_velocity(mdot=m_dot, rho=rho, N_t=N_t, N_p=N_p, A_c=A_c).to('m/s')",
+                  "Re_D = (rho*V*D/mu).to('')"]
+        if "fluids.moody_friction_factor" not in solution["formulas"]:
+            lines += [f'"Laminar flow, where the friction factor of this channel is {self.laminar:g} over the Reynolds number:"',
+                      f"f = {self.laminar:g}/Re_D"]
+        elif solution["Re"] <= LAMINAR_LIMIT:
+            lines.append("f = kj.formulas.moody_friction_factor(Re_D=Re_D)")
+        else:
+            given["epsilon"] = _shown(raw["roughness"], "m").to(given["D"].units)
+            lines.append("f = kj.formulas.moody_friction_factor(Re_D=Re_D, epsilon=epsilon, D=D)")
+        units = _scaled(solution["pressure_drop"], "Pa")
+        lines += [f"Delta_p = kj.formulas.tube_passes_pressure_drop(N_p=N_p, f=f, L=L, D=D, K_p=K_p, rho=rho, V=V).to('{units}')",
+                  "Vdot = (m_dot/rho).to('L/s')",
+                  f"Wdot_pump = kj.formulas.pumping_power(Delta_p=Delta_p, Vdot=Vdot).to('{_scaled(solution['power'], 'W')}')"]
+        if asked["efficiency"] != 1.0:
+            given["eta_pump"] = asked["efficiency"]
+            lines.append("Wdot_shaft = Wdot_pump/eta_pump")
+        return Steps("\n".join(lines), given)
+
+    def _kj_steps_(self, stages):
+        return self.steps()._kj_steps_(stages)
+
+    @property
+    def velocity(self) -> Quantity:
+        """The stream's mean velocity in the tubes"""
+        return Quantity(self._solved()["velocity"], "m/s")
+
+    @property
+    def Re(self) -> float:
+        """Its Reynolds number, on the diameter"""
+        return self._solved()["Re"]
+
+    @property
+    def f(self) -> float:
+        """Its Darcy friction factor"""
+        return self._solved()["f"]
+
+    @property
+    def pressure_drop(self) -> Quantity:
+        """Its pressure drop: friction and the passes' fittings together"""
+        return Quantity(self._solved()["pressure_drop"], "Pa")
+
+    @property
+    def friction_pressure_drop(self) -> Quantity:
+        """The part of its pressure drop that is friction along the tubes"""
+        return Quantity(self._solved()["friction"], "Pa")
+
+    @property
+    def fittings_pressure_drop(self) -> Quantity:
+        """The part of its pressure drop that is the passes' fittings:
+        where it enters the tubes, leaves them and turns"""
+        return Quantity(self._solved()["fittings"], "Pa")
+
+    @property
+    def pumping_power(self) -> Quantity:
+        """The power a pump or fan gives the stream to overcome the
+        pressure drop: the pressure drop times the volume flow rate"""
+        return Quantity(self._solved()["power"], "W")
+
+    @property
+    def shaft_power(self) -> Quantity:
+        """The power to the pump's or fan's shaft: the pumping power over
+        its efficiency"""
+        return Quantity(self._solved()["shaft"], "W")
+
+    def _rows(self):
+        solution = self._solved()
+        regime = ("laminar" if solution["Re"] <= LAMINAR_LIMIT else "turbulent" if solution["Re"] >= 4000
+                  else "between laminar and turbulent")
+        return [("velocity", f"{solution['velocity']:.4g} m/s"), ("Reynolds number", f"{solution['Re']:.4g}, {regime}"),
+                ("friction factor", f"{solution['f']:.4g}"), ("pressure drop", f"{solution['pressure_drop']:.5g} Pa"),
+                ("friction", f"{solution['friction']:.5g} Pa"), ("fittings", f"{solution['fittings']:.5g} Pa"),
+                ("pumping power", f"{solution['power']:.5g} W")] + (
+                    [("shaft power", f"{solution['shaft']:.5g} W")] if self._asked["efficiency"] != 1.0 else [])
+
+    def describe(self) -> str:
+        """What the passage is, in words"""
+        tubes = "1 tube" if self.tubes == 1 else f"{self.tubes} tubes"
+        passes = "" if self.passes == 1 else f" in {self.passes} passes"
+        return f"{tubes}{passes}, D = {1000*self.D:.4g} mm, L = {self.L:.4g} m"
+
+    def __repr__(self):
+        return f"Passage({self.describe()})"
+
+    def table(self) -> str:
+        """The passage and the solution, as text to print"""
+        return "\n".join([self.describe()] + [f"{name} = {value}" for name, value in self._rows()])
+
+    def _repr_html_(self):
+        if self._solution is None:
+            return None
+        rows = "".join(f"<tr><td>{name}</td><td>{value}</td></tr>" for name, value in self._rows())
+        return f"<table><caption>{self.describe()}</caption><tbody>{rows}</tbody></table>"
 
 
 # ------------------------------------------------------------ cooling towers

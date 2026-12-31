@@ -1,0 +1,33 @@
+schema = 1
+name = "Overall heat transfer coefficient of a fouled surface"
+aliases = ["fouling resistance", "fouling factor", "service coefficient", "dirty coefficient"]
+kind = "model"
+description = "Overall heat transfer coefficient of a heat exchanger in service, from its coefficient when clean and the fouling resistance its deposits add"
+equation = "U_f = 1/(1/U_c + Rprimeprime_f)"
+display = "1/U_f = 1/U_c + Rprimeprime_f"
+output = "U_f"
+note = "Deposits add a resistance in series with the others. Rprimeprime_f is for a unit of the area that U is based on, and is of the order of 1e-4 m^2 K/W for most liquids: it matters where U_c is large (U_c*Rprimeprime_f is not small) and hardly at all where a gas side limits U."
+instructions = "Solved for Rprimeprime_f it gives the fouling resistance from a coefficient measured new and again after a time in service. With fouling on both sides, add the two on one area first (total_fouling_resistance)."
+assumptions = ["resistances in series", "a uniform deposit"]
+references = [{ key = "LienhardLienhard2024", where = "Eq. 2.36" }]
+see_also = ["total_fouling_resistance", "cleanliness_factor", "fouling_over_surface", "overall_heat_transfer_coefficient"]
+
+[applies_to]
+equipment = "heat exchanger"
+mode = ["conduction", "convection"]
+
+[symbols]
+U_f = { quantity = "overall heat transfer coefficient, fouled", units = "W/m^2/K", positive = true }
+U_c = { quantity = "overall heat transfer coefficient, clean", units = "W/m^2/K", positive = true }
+Rprimeprime_f = { quantity = "fouling resistance, for a unit of area", units = "m^2*K/W" }
+
+[[examples]]
+given = { U_c = 4000, Rprimeprime_f = 0.0006 }
+expect = { U_f = 1176.4706 }
+note = "the condenser of the source's Example 2.13"
+
+[[figures]]
+file = "figures/fouled_tube.svg"
+symbols = ["U_c", "U_f", "Rprimeprime_f"]
+caption = "A tube when clean and after a time in service, with deposits on its inner and outer surfaces"
+credit = "Drawn for kiloJoule, MIT license"

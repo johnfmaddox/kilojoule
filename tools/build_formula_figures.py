@@ -2465,6 +2465,52 @@ def screen_matrix(ax):
     note(ax, (x1 + 1.2, 0.4), "screens stacked, from the side")
 
 
+@figure("heat_transfer", 9.6, 4.6)
+def fouled_tube(ax):
+    """A tube when clean and after a time in service, with deposits on its inner and outer surfaces"""
+    deposit = "#cfc6b0"
+    metal = fs.MATERIALS["metal"]["fill"]
+    y, r_o, r_i, t = 2.5, 1.25, 1.0, 0.17
+    # clean
+    disk(ax, (2.3, y), r_o, fc=metal)
+    disk(ax, (2.3, y), r_i, fc=fs.FLUID["neutral"])
+    note(ax, (2.3, 0.55), "clean")
+    sym(ax, (2.3, y), "U_c")
+    # in service
+    x = 6.6
+    disk(ax, (x, y), r_o + t, fc=deposit, ec=fs.INK2, lw=fs.LW["thin"])
+    disk(ax, (x, y), r_o, fc=metal)
+    disk(ax, (x, y), r_i, fc=deposit)
+    disk(ax, (x, y), r_i - t, fc=fs.FLUID["neutral"], ec=fs.INK2, lw=fs.LW["thin"])
+    note(ax, (x, 0.55), "in service")
+    sym(ax, (x, y), "U_f")
+    for angle, radius, label in ((35, r_o + t/2, "R''_{f,o}"), (-30, r_i - t/2, "R''_{f,i}")):
+        a = math.radians(angle)
+        at = (x + radius*math.cos(a), y + radius*math.sin(a))
+        end = (x + 2.0, y + (1.0 if angle > 0 else -1.0))
+        thin(ax, at, end, z=6)
+        point(ax, at, r=0.04)
+        sym(ax, (end[0] + 0.1, end[1]), label, ha="left", size="small")
+    vector(ax, (3.85, y), (4.85, y), color=fs.INK2, lw=fs.LW["thin"])
+
+
+@plot("heat_transfer", 4.2, 2.8)
+def fouling_cleanliness(ax):
+    """The cleanliness factor and the extra area that fouling calls for, against the clean coefficient times the fouling resistance"""
+    x = np.linspace(0, 1.5, 80)
+    plain = fs.ROLE["flow"]
+    ax.plot(x, 1/(1 + x), color=plain, lw=fs.LW["data"])
+    ax.plot(x, x, color=fs.INK, lw=fs.LW["data"], ls="--")
+    ax.text(1.02, 0.36, r"cleanliness factor, $U_f/U_c$", fontsize=fs.FONT["small"], color=plain, ha="center", va="top")
+    ax.text(0.86, 1.02, r"extra area, $A_f/A_c - 1$", fontsize=fs.FONT["small"], color=fs.INK, ha="right", va="bottom")
+    ax.set_xlabel(r"$U_c R''_f$", fontsize=fs.FONT["small"])
+    ax.set_xlim(0, 1.5)
+    ax.set_ylim(0, 1.5)
+    ax.set_xticks([0, 0.5, 1.0, 1.5])
+    ax.set_yticks([0, 0.5, 1.0, 1.5])
+    ax.grid(True, color="#e6e6e6", lw=fs.LW["grid"], zorder=0)
+
+
 @figure("heat_transfer", 8.4, 4.8)
 def semi_infinite_fluxes(ax):
     """A semi-infinite solid with a heat flux on its surface that swings back and forth, and one that starts with a temperature that rises steadily with depth and then gets a steady flux"""
@@ -3131,6 +3177,48 @@ def tube_flow(ax):
     sym(ax, (6.95, yc + 0.5), "D", size="small")
     dim(ax, (x0, yc - r - t), (x1, yc - r - t), -0.45, "L")
     note(ax, ((x0 + x1)/2, yc + r + t + 0.38), "wall at $T_s$, or with a heat flux $q''_s$")
+
+
+@figure("fluids", 10.6, 6.2)
+def tube_passes(ax):
+    """A stream's path through the tubes of an exchanger with two passes: in at one header, along half the tubes, around in the far header and back along the rest"""
+    fluid = fs.FLUID["neutral"]
+    x0, x1, y0, y1, w, d = 2.6, 8.0, 1.2, 5.0, 1.1, 0.3
+    middle = (y0 + y1)/2
+    # the headers, and the plate that parts the first one into two
+    for x in (x0 - w, x1):
+        box(ax, x, y0, w, y1 - y0, fc=fluid)
+        line(ax, (x, y0), (x + w, y0))
+        line(ax, (x, y1), (x + w, y1))
+    line(ax, (x0 - w, y0), (x0 - w, y1))
+    line(ax, (x1 + w, y0), (x1 + w, y1))
+    line(ax, (x0 - w, middle), (x0, middle))
+    # the tubes, between the two tube sheets
+    centers = (y1 - 0.45, y1 - 1.2, y0 + 1.2, y0 + 0.45)
+    edges = [y0] + [y + s*d/2 for y in reversed(centers) for s in (-1, 1)] + [y1]
+    for x in (x0, x1):
+        for a, b in zip(edges[::2], edges[1::2]):
+            line(ax, (x, a), (x, b))
+    for y in centers:
+        box(ax, x0, y - d/2, x1 - x0, d, fc=fluid)
+        line(ax, (x0, y - d/2), (x1, y - d/2))
+        line(ax, (x0, y + d/2), (x1, y + d/2))
+    for y in centers[:2]:
+        flow(ax, (4.3, y), (5.5, y))
+    for y in centers[2:]:
+        flow(ax, (6.3, y), (5.1, y))
+    # in, around and out
+    flow(ax, (x0 - w/2, y1 + 0.85), (x0 - w/2, y1 + 0.1))
+    flow(ax, (x0 - w/2, y0 - 0.1), (x0 - w/2, y0 - 0.85))
+    sym(ax, (x0 - w/2 - 0.2, y1 + 0.5), r"\dot{m}", ha="right", size="small")
+    flow(ax, (x1 + w/2 + 0.1, middle + 0.75), (x1 + w/2 + 0.1, middle - 0.75))
+    sym(ax, (5.9, centers[0] - 0.38), "V", size="small")
+    dim(ax, (x0, y0), (x1, y0), -0.45, "L")
+    dim(ax, (7.2, centers[1] - d/2), (7.2, centers[1] + d/2), 0)
+    sym(ax, (7.2, centers[1] - d/2 - 0.3), "D", size="small")
+    note(ax, ((x0 + x1)/2, middle), "$N_t$ tubes in $N_p$ passes")
+    note(ax, (x1 + w + 0.15, middle + 0.25), "in, out and", ha="left")
+    note(ax, (x1 + w + 0.15, middle - 0.2), "around: $K_p$", ha="left")
 
 
 @figure("fluids", 10.8, 4.6)

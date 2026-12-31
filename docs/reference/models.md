@@ -73,10 +73,12 @@ Three models for problems a formula doesn't cover: conduction in two dimensions 
 | `kj.exchangers.CoolingCoil` | a counterflow coil that cools and dries humid air: `.air()`, `.coolant()`, `.solve()`, `.q`, `.condensate`, `.air_T_out` | [A cooling coil](../exchangers.md#a-cooling-coil) |
 | `.formulas` | the library's formulas a solved exchanger, tower or coil used, each with its source | [The formulas behind it, and their sources](../exchangers.md#the-formulas-behind-it-and-their-sources) |
 | `.steps()` | the solution's steps, as a `%%kilojoule` cell shows calculations | [Showing the steps](../exchangers.md#showing-the-steps) |
+| `.solve(fouling=...)`, `.cleanliness`, `.over_surface`, `.A_clean`, `.clean()` | an exchanger in service, with deposits on its surfaces, and what they cost it | [Fouling](../exchangers.md#fouling) |
+| `kj.exchangers.Passage` | the tubes or channels a stream goes through, for its pressure drop and pumping power: `.solve()`, `.pressure_drop`, `.pumping_power`, `.velocity`, `.Re`, `.f` | [Pressure drop and pumping power](../exchangers.md#pressure-drop-and-pumping-power) |
 
 ```{eval-rst}
 .. autoclass:: kilojoule.exchangers.HeatExchanger
-   :members: stream, solve, q, q_max, effectiveness, UA, A, mean_temperature_difference, C_r, NTU, F, pinch, pinch_location, profile, zones, plot, table
+   :members: stream, solve, q, q_max, effectiveness, UA, A, U, U_clean, cleanliness, over_surface, A_clean, UA_clean, clean, mean_temperature_difference, C_r, NTU, F, pinch, pinch_location, profile, zones, plot, table, steps, formulas
 
 .. autoclass:: kilojoule.exchangers.Stream
    :members: T_in, T_out, h_in, h_out, x_out, looked_up
@@ -86,6 +88,9 @@ Three models for problems a formula doesn't cover: conduction in two dimensions 
 
 .. autoclass:: kilojoule.exchangers.CoolingCoil
    :members: air, coolant, solve, q, q_sensible, q_latent, condensate, air_T_out, humidity_ratio_out, relative_humidity_out, coolant_T_out, wet_fraction, table
+
+.. autoclass:: kilojoule.exchangers.Passage
+   :members: solve, pressure_drop, friction_pressure_drop, fittings_pressure_drop, pumping_power, shaft_power, velocity, Re, f, flow_area, surface_area, table, steps, formulas
 
 .. autofunction:: kilojoule.exchangers.temperature_effectiveness
 

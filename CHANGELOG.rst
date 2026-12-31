@@ -119,7 +119,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 579 formulas in heat transfer, fluid mechanics,
+- A library of 585 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
@@ -373,7 +373,7 @@ makes them with ``--write`` (docs/migrating.md).
 - ``tables.combustion`` has formation enthalpies, fuels, ideal-gas tables
   and Kp from public data, in place of the textbook's.
 - Property lookups take arrays, and lists of quantities.
-- ``kj.formulas``: 579 laws, definitions and correlations, each with its
+- ``kj.formulas``: 585 laws, definitions and correlations, each with its
   source, range and assumptions, to search, evaluate, rearrange, show and
   copy. They take arrays, warn outside their range, and can cite a
   textbook's equation numbers. A course can add its own, and the
@@ -397,6 +397,12 @@ makes them with ``--write`` (docs/migrating.md).
   (``hx.formulas``), and ``kj.Sources()`` lists their sources. In a
   ``%%kilojoule`` cell a solved exchanger shows its steps, with the
   stages the cell shows (``hx.steps()`` anywhere).
+- ``hx.solve(U=..., fouling=...)`` solves a heat exchanger in service,
+  with deposits on its surfaces: the extra area they call for, its
+  cleanliness factor, and what it does when clean (``hx.clean()``).
+  ``kj.exchangers.Passage`` finds a stream's pressure drop through the
+  tubes or channels of an exchanger, and the power to pump it. Both show
+  their steps in a ``%%kilojoule`` cell.
 - ``erf``, ``erfc``, ``Gamma``, ``exp1`` and the Bessel functions, among
   others, take quantities and are written as mathematics.
 - ``x.plus_minus(u)`` gives a quantity that carries its uncertainty
