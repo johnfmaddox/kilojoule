@@ -19,3 +19,5 @@
 - kiloJoule 0.7.0: J. F. Maddox (2026). kiloJoule, version 0.7.0. Python package. <https://github.com/johnfmaddox/kilojoule>
 - CoolProp 8.1.0: I. H. Bell, J. Wronski, S. Quoilin and V. Lemort (2014). Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. *Ind. Eng. Chem. Res.* 53, 2498-2508. <https://doi.org/10.1021/ie4033999> <https://coolprop.org>\
   *Used for: air.*
+- Pint 0.26.2: Pint (2012-2026). Pint: makes units easy. Python package. <https://github.com/hgrecco/pint>\
+  *Used for: units.*

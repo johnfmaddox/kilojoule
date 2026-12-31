@@ -243,6 +243,7 @@ class PropertyPlot:
             self.fig = plt.figure()
         else:
             self.fig = fig
+        _sources.record_software("Matplotlib", "plots")
         # Take over how this figure displays itself -- IPython/matplotlib's
         # inline backend checks an object's own `_ipython_display_` before
         # any registered type-based formatter (the one that shows a plain

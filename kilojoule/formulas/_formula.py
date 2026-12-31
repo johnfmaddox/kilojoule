@@ -27,17 +27,17 @@ import re
 import sys
 import tokenize
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
 from collections.abc import Iterator
 
-from . import _accuracy, _charts, _figures
+from . import _accuracy, _charts, _figures, _texts
 from .. import _broadcast, _math
 from .. import _uncertainty as _package
 from .._uncertainty import _core as _uncertainty, _digits, _symbolic as _expressions
-from ..references import _sources
+from ..references import _libraries, _sources
 from . import _exchangers, _spreading, _transient, _view_factors
 from typing import TYPE_CHECKING, Any, Sequence
 
@@ -261,6 +261,11 @@ def _is_quantity(value):
 def _units_text(units):
     """Readable units for a message: ``'dimensionless'`` for none"""
     return f"{units}" if units else "dimensionless"
+
+
+def _units_markdown(units):
+    """Units for a table of symbols, as math: ``$\\mathrm{W/m^{2}/K}$``, or a dash for none"""
+    return f"${_texts.units_latex(str(units))}$" if units else "—"
 
 
 def _did_you_mean(name, choices):
@@ -707,15 +712,6 @@ class _name_latex:
         return False
 
 
-def _markdown_text(text):
-    """`text` for Markdown: underscores and asterisks outside ``$…$``
-    escaped, so ``T_s and T_inf`` isn't set in italics, and
-    ``rho*u_inf*L`` keeps its asterisks. Put ``**bold**`` around the
-    result, not in `text`."""
-    parts = re.split(r"(\$[^$]*\$)", text)
-    return "".join(p if p.startswith("$") else re.sub(r"([_*])", r"\\\1", p) for p in parts)
-
-
 # ----------------------------------------------------------------- Formula
 
 
@@ -1047,7 +1043,7 @@ class Formula:
         """Its figures, then those other sets added: a cell's last line,
         they're shown with their captions"""
         added = [f for _, data, _ in self._shown_annotations for f in data.get("figures", ())]
-        return _figures.Figures([*self._figures, *added])
+        return _figures.Figures(replace(f, formula=self) for f in [*self._figures, *added])
 
     @property
     def charts(self) -> Charts:
@@ -1098,6 +1094,15 @@ class Formula:
 
     def _latex_names(self):
         return {n: s.latex for n, s in self.symbols.items() if s.latex}
+
+    def _text_markdown(self, text):
+        """`text`, its name, its description or a note of its, as Markdown
+        with the variables, expressions and units in it as math"""
+        from ._sets import library
+
+        symbols = {*self.symbols, *self.params, *self.constants, *self.all_intermediates}
+        with _name_latex(self._latex_names()):
+            return _texts.markdown(text, symbols, formulas=library.loaded_ids())
 
     # ------------------------------------------------------------ equations
 
@@ -1666,6 +1671,7 @@ class Formula:
                 except Exception as error:  # numerically, then
                     logger.debug("%s: no closed form of %s(%s): %s", self.id, target, of, error)
             if expression is not None:
+                _sources.record_software("SymPy", "functions of a variable")
                 return calculus.SolvedFunction(target, variable, units, shown, expression=expression)
 
             def numbers(points):
@@ -1990,10 +1996,25 @@ class Formula:
             else:
                 shown = ", ".join(_format_value(r[0]) for r in results)
                 raise ValueError(f"{self.name}: {target} could be {shown}; give bounds=(low, high)")
-        value, _ = results[0]
+        value, case = results[0]
+        self._record_libraries(target, case)
         if warn:
             self._warn_range({**values, target: value})
         return value
+
+    def _record_libraries(self, target, case):
+        """Note the libraries that worked `target` out of `case`'s equation"""
+        nodes = self.equation_of(case)[1]
+        _libraries.note_functions(self._functions_of(case))
+        if not any(isinstance(node, ast.Name) and node.id == target for node in nodes):
+            _sources.record_software("SciPy", "solving equations")  # see _roots
+
+    def _functions_of(self, case):
+        """The functions `case`'s equation calls, in order of first use"""
+        nodes = [*self.equation_of(case)[1], *(node for _, node in self._intermediates_of(case).values())]
+        names = dict.fromkeys(n.func.id for node in nodes for n in ast.walk(node)
+                              if isinstance(n, ast.Call) and isinstance(n.func, ast.Name))
+        return [FUNCTIONS[name][0] for name in names if name in FUNCTIONS]
 
     def balance(self, **given: Any) -> Balance:
         """Check whether the two sides agree for a value of every symbol
@@ -2010,6 +2031,7 @@ class Formula:
         if missing:
             raise TypeError(f"{self.name}: checking it needs {', '.join(missing)} too")
         lhs, rhs = (self._side(i, values, case) for i in (0, 1))
+        _libraries.note_functions(self._functions_of(case))
         self._warn_range(values)
         return Balance(self, lhs, rhs)
 
@@ -2185,6 +2207,7 @@ class Formula:
         if not self.per_case:
             texts = self._solved_texts(self.sides, target, case=self.cases[0] if self.cases else None)
             formulas = [self._rearranged(target, text) for text in texts]
+            _sources.record_software("SymPy", "rearranging formulas")
             return formulas[0] if len(formulas) == 1 else formulas
         # each equation rearranged: the formula's (if a case uses it) and
         # each case's own
@@ -2202,6 +2225,7 @@ class Formula:
             else:
                 equation = texts[0]
                 cases.append(None)
+        _sources.record_software("SymPy", "rearranging formulas")
         return self._rearranged(target, equation, cases)
 
     def _solved_texts(self, sides, target, which="", case=None):
@@ -2417,21 +2441,21 @@ class Formula:
         :param accuracy: the rows of its ``uncertainty`` that apply, if
             that's known
         """
-        parts = [f"{self.name}" + (f", from {self.source}" if self.citations else "")]
+        parts = [self._text_markdown(self.name) + (f", from {_texts.escaped(self.source)}" if self.citations else "")]
         if case is not None:
-            parts.append(self._case_latex(case) + self._defaults_used(case, given))
+            parts.append(_texts.escaped(self._case_latex(case) + self._defaults_used(case, given)))
         if where and (case is not None or not self.per_case):
             # an intermediate the call gives is the notebook's value, not worked out
             shown = self._where_markdown(case, mapping, leave_out=given or ())
             if shown:
                 parts.append(shown)
-        parts += self.notes
+        parts += [self._text_markdown(note) for note in self.notes]
         if _accuracy.following():
             said = _accuracy.summary(self.uncertainty if accuracy is None else accuracy, self.kind,
                                      case.options if case is not None else {})
             if said:
-                parts.append(said)
-        line = _markdown_text(". ".join(p.rstrip(".") for p in parts) + ".")
+                parts.append(_texts.escaped(said))
+        line = ". ".join(p.rstrip(".") for p in parts) + "."
         if case is None and self._has_cases_table:
             line += "\n\n" + self._cases_table()
         return line
@@ -2522,7 +2546,7 @@ class Formula:
             listed = heading + ":\n\n" + figures.markdown() + "\n\n"
         if self._charts:
             heading = "**Chart** (`.charts` draws it)" if len(self._charts) == 1 else "**Charts** (`.charts` draws them)"
-            listed += heading + ": " + "; ".join(_markdown_text(c.caption) for c in self._charts) + "\n\n"
+            listed += heading + ": " + "; ".join(self._text_markdown(c.caption) for c in self._charts) + "\n\n"
         return head + listed + tail
 
     def _ipython_display_(self):
@@ -2543,18 +2567,18 @@ class Formula:
         from .. import display
 
         latex_names = self._latex_names()
-        lines = [f"**{self.name}** · {self.kind} · `{self.qualified_id}`", ""]
+        lines = [f"**{self._text_markdown(self.name)}** · {self.kind} · `{self.qualified_id}`", ""]
         if self.description:
-            lines += [_markdown_text(self.description), ""]
+            lines += [self._text_markdown(self.description), ""]
         equation = display.Equation(self, hide=True, namespace={}, note=False)
         lines += [equation.markdown(), ""]
         where = self._where_markdown(None)
         if where:
-            lines += [_markdown_text(where), ""]
+            lines += [where, ""]
         if self.function_of:
             lines += [self._function_of_markdown(), ""]
         for note in self.notes:
-            lines += [_markdown_text(note), ""]
+            lines += [self._text_markdown(note), ""]
         if self._has_cases_table:
             lines += [self._cases_table(), ""]
         head, lines = "\n".join(lines).rstrip() + "\n\n", []
@@ -2562,16 +2586,16 @@ class Formula:
             lines += ["**Range:** " + "; ".join(f"${c.latex(latex_names)}$" for c in self.range), ""]
         lines += self._accuracy_markdown(latex_names)
         if self.assumptions:
-            lines += ["**Assumes:** " + _markdown_text("; ".join(self.assumptions)), ""]
+            lines += ["**Assumes:** " + "; ".join(self._text_markdown(a) for a in self.assumptions), ""]
         rows = []
         figures = self.figures
         for n, s in self.symbols.items():
-            what = " ".join(filter(None, [_markdown_text(s.quantity or s.description),
+            what = " ".join(filter(None, [self._text_markdown(s.quantity or s.description),
                                           _figures.reference(figures.numbers(n))]))
             if n in self.defaults:
-                what = "; ".join(filter(None, [what, f"default {_markdown_text(_format_value(self.defaults[n]))}"]))
+                what = "; ".join(filter(None, [what, f"default {_texts.escaped(_format_value(self.defaults[n]))}"]))
             what = "; ".join(filter(None, [what, self._intermediate_markdown(n)]))
-            rows.append(f"| ${_render_latex(n, latex_names)}$ | {what} | {_units_text(s.units) if s.units else '—'} |")
+            rows.append(f"| ${_render_latex(n, latex_names)}$ | {what} | {_units_markdown(s.units)} |")
         if rows:
             lines += ["| Symbol | | Units |", "|---|---|---|", *rows, ""]
         if self.options:
@@ -2580,14 +2604,14 @@ class Formula:
                 lines += [f"**Option** `{n}`: " + ", ".join(f"`{c!r}`" for c in choices)
                           + (f" {shown}" if shown else ""), ""]
         for text in self.all_instructions:
-            lines += [_markdown_text(text), ""]
+            lines += [self._text_markdown(text), ""]
         related = self.related()
         if related:
             lines += ["**See also:** " + ", ".join(
-                (f"[{_markdown_text(f.name)}]({f.docs_url})" if f.docs_url else _markdown_text(f.name))
+                (f"[{f._text_markdown(f.name)}]({f.docs_url})" if f.docs_url else f._text_markdown(f.name))
                 + f" `{f.qualified_id}`" for f in related), ""]
         if self.citations:
-            lines += ["**Source:** " + _markdown_text(self.source), ""]
+            lines += ["**Source:** " + _texts.escaped(self.source), ""]
         url = self.docs_url
         hints = [f"[Docs]({url})"] if url else []
         if self.computes:
@@ -2602,24 +2626,24 @@ class Formula:
         rows = []
         for row in self.uncertainty:
             if row.measure == "unstated":
-                text = f"no published figure was found: {row.why}"
+                text = f"no published figure was found: {self._text_markdown(row.why)}"
             elif row.measure == "none":
-                text = f"none of its own: {row.why}"
+                text = f"none of its own: {self._text_markdown(row.why)}"
             else:
                 same = row.measure == "within" and row.covers is None
-                text = row.size if same else f"{row.size}, from {row.describe()}"
+                text = _texts.escaped(row.size if same else f"{row.size}, from {row.describe()}")
             where = [f"`{name} = {value!r}`" for name, value in row.options]
             if row.condition is not None:
                 where.append(f"${row.condition.latex(latex_names)}$")
-            text = _markdown_text(text.rstrip("."))
+            text = text.rstrip(".")
             if where:
                 text = f"for {' and '.join(where)}, {text}"
             if row.source:
                 reference = self._reference(row.source)
                 cited = row.source if reference is None else reference.short
-                text += f" ({_markdown_text(', '.join(filter(None, [cited, row.where])))})"
+                text += f" ({_texts.escaped(', '.join(filter(None, [cited, row.where])))})"
             if row.note:
-                text += f". {_markdown_text(row.note)}"
+                text += f". {self._text_markdown(row.note)}"
             rows.append(text.rstrip("."))
         if not rows:
             return []
@@ -2866,7 +2890,7 @@ class RangeNote:
         here = ", ".join(f"${_render_latex(n, latex)} = {_format_value(self.values[n])}$"
                          for n in dict.fromkeys(names))
         text = f"{self.formula.name} holds for {holds}"
-        return "**Outside its range:** " + _markdown_text(text + (f"; here {here}." if here else "."))
+        return "**Outside its range:** " + _texts.escaped(text + (f"; here {here}." if here else "."))
 
     def warn(self) -> None:
         """Warn, as outside ``%%kilojoule``"""

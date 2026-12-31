@@ -19,10 +19,12 @@ from __future__ import annotations
 
 import base64
 import html
-from dataclasses import dataclass
+from dataclasses import dataclass, field as _field
 from pathlib import Path
 from collections.abc import Callable, Collection
 from typing import Any
+
+from . import _texts
 
 #: file suffix -> the MIME type it's shown as
 FORMATS = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
@@ -59,6 +61,8 @@ class Figure:
     #: the formula's symbols and options it shows, or whose length it
     #: shows (``Re_D`` for a figure of the diameter D)
     symbols: tuple = ()
+    #: the formula whose figure it is, where it came from one: its caption's symbols are the formula's
+    formula: Any = _field(default=None, compare=False, repr=False)
 
     @property
     def mimetype(self) -> str:
@@ -71,17 +75,16 @@ class Figure:
 
     def caption_markdown(self, number: int | None = None) -> str:
         """``*Figure 1.* A cylinder in cross flow. (Drawn for kiloJoule.)``"""
-        from ._formula import _markdown_text
-
         parts = []
         if number is not None:
             parts.append(f"*Figure {number}.*")
         if self.caption:
-            parts.append(_markdown_text(self.caption.rstrip(".") + "."))
+            read = _texts.escaped if self.formula is None else self.formula._text_markdown
+            parts.append(read(self.caption.rstrip(".") + "."))
         if self.credit:
-            parts.append(_markdown_text(f"({self.credit})"))
+            parts.append(_texts.escaped(f"({self.credit})"))
         if self.added_by:
-            parts.append(_markdown_text(f"[added by {self.added_by}]"))
+            parts.append(_texts.escaped(f"[added by {self.added_by}]"))
         return " ".join(parts)
 
     @property

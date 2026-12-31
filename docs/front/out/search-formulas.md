@@ -10,6 +10,6 @@
 Narrow with `.where(…)`:
 
 - regime: laminar (1)
-- ranges: Pr, Re\_D, e.g. `.where(Pr=…)`
+- ranges: `Pr`, `Re_D`, e.g. `.where(Pr=…)`
 
 `.figures` shows the figure of these formulas.

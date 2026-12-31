@@ -37,10 +37,12 @@ found so that the conditions hold. A solved function is a
 :class:`~kilojoule._showcalc.calculus.SolvedFunction`, a function of its
 variable.
 
-A function of two variables, ``T(t, x)``, is solved from a partial
-differential equation, always numerically (:mod:`.pde`). Its conditions
-give it for every value of one variable, at a value of the other
-(``T(t=t_0, x=x) == T_i``).
+A function of two or three variables, ``T(t, x)``, is solved from a
+partial differential equation: exactly where it has such a solution here
+(:mod:`.exact`, :mod:`.exact_field`, :mod:`.exact_field_time`), and
+numerically otherwise (:mod:`.pde`, :mod:`.field`, :mod:`.field_time`). Its
+conditions give it for every value of one variable, at a value of the
+other (``T(t=t_0, x=x) == T_i``).
 
 Nothing here runs unless the solver is on: ``solver.enabled``, or
 ``%%kilojoule --solve``.
@@ -62,9 +64,11 @@ from typing import Any, TYPE_CHECKING
 from .. import _complex
 from .._tensors import _index, _matrix
 from .._uncertainty import _core as _uncertainty, _digits, _symbolic as _expressions
+from ..references import _sources
 from . import calculus as _calculus
 from . import exact as _exact
 from . import exact_field as _exact_field
+from . import exact_field_time as _exact_field_time
 from . import field as _field
 from . import field_time as _field_time
 from . import pde as _pde
@@ -559,7 +563,8 @@ def _gathered(tried, registry, namespace, known) -> list:
             methods = {b.method for b in solved}
             method = "numeric" if "numeric" in methods else "linear" if "linear" in methods else "symbolic"
             out.append(Block(of(r for b in solved for r in b.relations), list(values), values, method,
-                             "; ".join(notes) or None, of(r for b in solved for r in b.checks)))
+                             "; ".join(notes) or None, of(r for b in solved for r in b.checks),
+                             records=[r for b in solved for r in b.records]))
         for block in failed:
             missing = {}
             for v in block.variables:
@@ -1500,6 +1505,9 @@ class Block:
     fitted: object = None
     """for unknowns fitted to them, the fit (:class:`.search.Fit`), with
     the unknowns' names in the order of its values as ``names``"""
+    records: list = field(default_factory=list)
+    """the sources and libraries its solution used, for ``kj.Sources()``:
+    recorded once its values are written, and never if it isn't solved"""
 
     @property
     def solved(self) -> bool:
@@ -2167,9 +2175,12 @@ def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", c
                 continue
             block.key = key
             # the values tried have no uncertainty: the solution's is found after
-            with _uncertainty.untracked(), _uncertainty.trials():
+            with _sources.capturing() as block.records, _uncertainty.untracked(), _uncertainty.trials():
                 _solve_block(block, namespace, registry, known, method)
-            _follow_uncertainty(block, namespace, registry, known)
+            with _sources.capturing() as again:
+                _follow_uncertainty(block, namespace, registry, known)
+            # solving again for the uncertainty isn't what gave the solution
+            block.records += [record for record in again if not _sources.is_software(record)]
             if block.values and block.group is None:
                 for rel in block.relations:
                     with answer(rel.whole.cell, rel.line):
@@ -2450,6 +2461,8 @@ def _add_steps(block, namespace, registry, known):
         block.values[name].form = form
     if not block.steps.rows:
         block.steps = None
+    elif block.group is None:
+        _sources.record_software("SymPy", "integrals")
 
 
 def _known_value(name, namespace, known):
@@ -2481,6 +2494,7 @@ def _symbolic(block, variables, namespace, registry, known):
         if isinstance(note, _NotReal) and _are_polynomials(residuals, symbols):
             note = _Exact(note)  # sympy has them all: there's no real one to look for
         return None, note
+    _sources.record_software("SymPy", "solving equations")
     return {v.name: v.quantity(x) for v, x in zip(variables, values)}, note
 
 
@@ -2562,6 +2576,8 @@ def _linear(block, variables, namespace, registry, known):
                             + _bounds_text(variables))
     if len(values) > 1:
         block.method = "linear"
+    _sources.record_software("SymPy", "solving equations")  # the matrix, from the equations
+    _sources.record_software("NumPy", "solving equations")
     return {v.name: v.quantity(value) for v, value in zip(variables, values)}, None
 
 
@@ -2898,6 +2914,7 @@ def _dsolve(block, variables, namespace, registry, known, held=()):
     if held:
         return (found, free), note
     found.update((v.name, v.quantity(x)) for v, x in zip(scalars, values[len(constants):]))
+    _sources.record_software("SymPy", "solving differential equations")
     return found, note
 
 
@@ -3048,6 +3065,7 @@ def _shoot(block, variables, namespace, registry, known, built=False, start=None
             slopes.append(slope)
         slopes = sympy.lambdify([symbol, *states, *[v.symbol for v in scalars]], slopes,
                                 "numpy" if complex_values else "math")
+        _sources.record_software("SymPy", _REARRANGED)
         # where to start: the first condition's point that's known
         functions = {function for _, function, _ in parts}
         for rel in block.relations[len(group.odes):]:
@@ -3112,6 +3130,11 @@ def _shoot(block, variables, namespace, registry, known, built=False, start=None
                     relations=block.relations[len(group.odes):], trials=trials)
 
 
+#: what sympy does for a differential equation that's solved numerically: the equation as it's written is
+#: solved for its highest derivative, or taken apart, which the numeric solution then uses
+_REARRANGED = "rearranging differential equations"
+
+
 def _march(block, variables, namespace, registry, known, method, again=False):
     """``(values, note)``: the block's unknown functions of two variables
     solved exactly (:mod:`.exact`) or else numerically (:mod:`.pde`), any
@@ -3171,16 +3194,12 @@ def _march(block, variables, namespace, registry, known, method, again=False):
         of = _calculus.function_variable(value)
         texts = tuple("" if getattr(v, "units", None) is None else f" {Quantity(1, v.units).units:~P}" for v in of)
         names = tuple(str(s) for s in call.args)
-        exactly = _exact_field if module is _field else _exact
-        if module is _field_time:
-            if method == "symbolic":
-                raise _pde.NotSolved("no exact solution: a field that changes with time is solved numerically only")
+        exactly = {_field: _exact_field, _field_time: _exact_field_time}.get(module, _exact)
+        solution = None if method == "numeric" else _exactly(exactly, parts, name, names, texts,
+                                                             how.get("beyond", False), method)
+        if solution is None and module is _field_time:
             # solved again for an uncertainty, a coarser grid will do: the two it's the difference of share it
             how = {**how, "rough": how.get("rough", False) or again}
-            solution = None
-        else:
-            solution = None if method == "numeric" else _exactly(exactly, parts, name, names, texts,
-                                                                 how.get("beyond", False), method)
         if solution is None:
             solution = module.Solution(module.read(parts), name, names, texts, **how)
         found = {name: _calculus.pde_function(name, of, getattr(value, "units", None), display_units(value) or None,
@@ -3204,6 +3223,7 @@ def _march(block, variables, namespace, registry, known, method, again=False):
     if again:
         return found, None
     block.method = "symbolic" if isinstance(solution, _exact.Exact) else "numeric"
+    _sources.record_software("SymPy", "solving differential equations" if block.method == "symbolic" else _REARRANGED)
     return found, _solution_note(solution, found[solution.name])
 
 
@@ -3217,7 +3237,11 @@ def _exactly(module, parts, name, names, units, beyond, method):
         ``"symbolic"`` or its range goes to infinity
     """
     try:
-        return module.solution(parts, name, names, units, beyond)
+        with _sources.attempt() as records:
+            found = module.solution(parts, name, names, units, beyond)
+            if found is None:
+                records.clear()
+        return found
     except _exact.NotExact as why:
         if method == "symbolic":
             raise _pde.NotSolved(f"no exact solution: {why}") from None
@@ -3314,6 +3338,8 @@ def _from_readings(block, scalars, readings, residuals, calls, solved, namespace
     found, solution = solved(x)
     exact = isinstance(solution, _exact.Exact)
     block.method = "symbolic" if exact else "numeric"
+    _sources.record_software("SymPy", "solving differential equations" if exact else _REARRANGED)
+    _sources.record_software("SciPy", "solving equations")  # for the unknowns the readings give
     with _uncertainty.untracked(), _uncertainty.quietly(), _pde.halved():
         halved = [_evaluate(rel, namespace, registry, known, found) for rel in readings]
     notes = _solution_note(solution, found[solution.name]), _readings_note(
@@ -3447,7 +3473,10 @@ def _fit_readings(block, scalars, fits, residuals, calls, solved, namespace, reg
     if fit.differences.size < len(scalars):
         return None, _too_few(fits, fit.differences.size, listed, len(scalars))
     found, solution = solved(fit.x)
-    block.method = "symbolic" if isinstance(solution, _exact.Exact) else "numeric"
+    exact = isinstance(solution, _exact.Exact)
+    block.method = "symbolic" if exact else "numeric"
+    _sources.record_software("SymPy", "solving differential equations" if exact else _REARRANGED)
+    _sources.record_software("SciPy", "fitting")
     fit.names, fit.apart = [v.name for v in scalars], fit.differences*measured.scales
     block.fitted = fit
     notes = _solution_note(solution, found[solution.name]), _fit_note(scalars, fits, fit, measured)
@@ -3561,6 +3590,9 @@ def _fit_functions(block, variables, namespace, registry, known, method, again=F
     if fit.differences.size < len(unknowns):
         return None, _too_few(fits, fit.differences.size - len(exact), listed, len(unknowns) - len(exact))
     block.method = "symbolic" if closed is not None else "numeric"
+    if closed is not None:  # (_shoot says so for one that's integrated)
+        _sources.record_software("SymPy", "solving differential equations")
+    _sources.record_software("SciPy", "fitting")
     fit.names, fit.apart = names, fit.differences[len(exact):]*measured.scales
     block.fitted = fit
     return solved(fit.x), _fit_note(scalars, fits, fit, measured)
@@ -3648,6 +3680,7 @@ def _fit_values(block, variables, namespace, registry, known):
     fit.names, fit.apart = [v.name for v in variables], fit.differences*measured.scales
     fit.scales = measured.scales
     block.fitted = fit
+    _sources.record_software("SciPy", "fitting")
     return solved(fit.x), _fit_note(variables, fits, fit, measured)
 
 
@@ -3775,7 +3808,8 @@ def _solution_note(solution, function) -> str:
         after = solution.alone_from()
         if after is None:
             return ""
-        return (f"a series, whose first term alone is good to 1% from {t} = "
+        what = "the product of two series" if isinstance(solution, _exact_field_time.Product) else "a series"
+        return (f"{what}, whose first term alone is good to 1% from {t} = "
                 f"{shown(solution.problem.start + after, units[along])} on")
     text = f"with {solution.intervals} intervals of {x}, closest together at its ends"
     try:
@@ -4087,6 +4121,7 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
         terms = np.max((np.abs(result.jac) @ np.abs(result.x)).reshape(n, 1 + both), axis=1) * scales
         if all(abs(d) <= max(display.check_tolerance * size, 1e-10 * term, 1e-300) or abs(d) < 1e-12
                for (d, size), term in zip(final, terms)):
+            _sources.record_software("SciPy", "solving equations")
             return trials(values_at(result.x)), several
     if nowhere is not None:
         return None, _Exact(nowhere)
@@ -4242,6 +4277,7 @@ def _write(block, namespace, registry, known, cell, add_column=None):
         before = registry.entries.pop(name, None)
         registry.solved[name] = Solved(name, stored, provenance, block.method, cell, before=before)
         logger.debug("solved %s = %s (%s)", name, value, block.method)
+    _sources.add(block.records)
 
 
 def _store(name, value, namespace, add_column=None):

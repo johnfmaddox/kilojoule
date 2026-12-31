@@ -320,7 +320,7 @@ hbar = Nubar_D*k_air/D  #[uncertainty=hide]
 > \end{aligned}
 > $$
 >
-> Dittus–Boelter, from Dittus and Boelter (1930); Winterton (1998). process = heating: $n = 0.4$. Properties at the mean temperature T\_m. Uncertainty: ±25 %.
+> Dittus–Boelter, from Dittus and Boelter (1930); Winterton (1998). process = heating: $n = 0.4$. Properties at the mean temperature $T_{m}$. Uncertainty: ±25 %.
 >
 > $$
 > \begin{aligned}
@@ -546,7 +546,7 @@ f_pipe = kj.formulas.moody_friction_factor(Re_D=Re_pipe, epsilon=Quantity(0, "mm
 > \end{aligned}
 > $$
 >
-> Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$: $f = \frac{ 64 }{ \mathrm{Re}_ D }$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, f = 64/Re\_D, up to the critical Reynolds number Re\_cr (2300 unless given); Colebrook above, implicit in f (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
+> Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$: $f = \frac{ 64 }{ \mathrm{Re}_ D }$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
 <!-- kj:end -->
 
 The warning compares the result with the average of what it would be with its inputs raised and lowered by their uncertainties. For a straight line the two are the same. It's given when they differ by a third of the ± or more: the range the result really covers is then off to one side of the ± by about that much. The usual reasons are:
@@ -605,7 +605,7 @@ f_mc = kj.formulas.moody_friction_factor(Re_D=Re_mc, epsilon=Quantity(0, "mm"), 
 > \end{aligned}
 > $$
 >
-> Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$: $f = \frac{ 64 }{ \mathrm{Re}_ D }$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, f = 64/Re\_D, up to the critical Reynolds number Re\_cr (2300 unless given); Colebrook above, implicit in f (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
+> Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$: $f = \frac{ 64 }{ \mathrm{Re}_ D }$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
 <!-- kj:end -->
 
 An interval that isn't even about its value is written by its two ends in place of a ±. This one leaves its value out: at 2300 the friction factor is the lowest it can be, since a lower Reynolds number raises the laminar one, and past 2300 the flow is turbulent. The factor is somewhere from 0.028 to 0.047, and 0.0278 alone would mislead.
@@ -973,7 +973,7 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 > \end{aligned}
 > $$
 >
-> Dittus–Boelter, from Dittus and Boelter (1930); Winterton (1998). process = heating: $n = 0.4$. Properties at the mean temperature T\_m. Uncertainty: ±25 %.
+> Dittus–Boelter, from Dittus and Boelter (1930); Winterton (1998). process = heating: $n = 0.4$. Properties at the mean temperature $T_{m}$. Uncertainty: ±25 %.
 >
 > $$
 > \begin{aligned}

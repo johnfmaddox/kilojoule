@@ -788,6 +788,11 @@ def _parameters():
             "the letter of the imaginary unit, 1j in the code: 'i', or 'j' as in electrical engineering; it's "
             "upright (ISO 80000-2), unlike a variable of that name",
             _attribute("kilojoule.display", "imaginary_unit")),
+        "display.inverse_functions": _Parameter(
+            "power", _choice("power", "arc"),
+            "how an inverse trigonometric or hyperbolic function is written, whatever the code calls it: 'power' "
+            "(sin⁻¹, sinh⁻¹) or 'arc' (arcsin, arcsinh)",
+            _attribute("kilojoule.display", "inverse_functions")),
         "display.equation_numbers": _Parameter(
             "calculation", _choice("calculation", "line", "labeled"),
             "what has an equation number, in VS Code and in a PDF: 'calculation' (one for each calculation, "

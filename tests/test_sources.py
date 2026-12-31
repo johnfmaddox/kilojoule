@@ -56,8 +56,8 @@ def test_building_an_object_records_nothing():
     kj.idealgas.Properties("Air")
     kj.humidair.Properties()
     assert _keys() == []
+    assert _sources._SOFTWARE == {}
     assert kj.Sources().software[0][0] == "kiloJoule"  # always listed
-    assert [s[0] for s in kj.Sources().software] == ["kiloJoule"]
 
 
 def test_coolprop_without_a_transport_model_cites_nasas_fit():
@@ -193,7 +193,8 @@ def test_it_is_a_snapshot():
 def test_software_choices():
     kj.realfluid.Properties("water").h(T=Quantity(100, "degC"), x=0)
     names = [s[0] for s in kj.Sources().software]
-    assert names == ["kiloJoule", "CoolProp"]
+    assert names[:2] == ["kiloJoule", "CoolProp"]
+    assert [s[0] for s in kj.Sources(software="data").software] == ["kiloJoule", "CoolProp"]
     everything = [s[0] for s in kj.Sources(software="all").software]
     assert everything[:2] == ["kiloJoule", "CoolProp"] and "NumPy" in everything \
         and "Pint" in everything

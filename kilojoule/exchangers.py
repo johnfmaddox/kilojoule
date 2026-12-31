@@ -62,6 +62,7 @@ from .formulas._exchangers import _MAX_PASSES, _Network
 from .formulas._exchangers import _SATURATED as SATURATED
 from .formulas._exchangers import _divided_flow_network as _divided_flow_shell
 from .formulas._exchangers import _one_pass_network as _one_pass_shell
+from .references import _libraries, _sources
 from .units import Quantity
 from typing import TYPE_CHECKING, Any, Callable, Sequence
 
@@ -173,13 +174,21 @@ def _used(*names):
     """The library's formulas by these names, each noted as used so that
     ``kj.Sources()`` lists its sources, as when a notebook evaluates it"""
     from . import formulas
-    from .references import _sources
 
     found = []
     for name in names:
         formula = formulas.get(name)
         _sources.record_formula(formula)
+        for case in formula.cases or (None,):
+            _libraries.note_functions(formula._functions_of(case))
         found.append(formula)
+    return found
+
+
+def _root(function, low, high, **tolerances):
+    """Where `function` is zero between `low` and `high`"""
+    found = float(scipy.optimize.brentq(function, low, high, **tolerances))
+    _sources.record_software("SciPy", "solving equations")
     return found
 
 
@@ -264,7 +273,7 @@ class _Arrangement:
         k = len(values) - 1
         if k == 0:
             return P*grid[0]/values[0]
-        return float(scipy.optimize.brentq(lambda N: self.P(N, R) - P, grid[k - 1], grid[k], xtol=1e-14, rtol=1e-12))
+        return _root(lambda N: self.P(N, R) - P, grid[k - 1], grid[k], xtol=1e-14, rtol=1e-12)
 
     def formulas(self, R):
         """The names of the library's formulas for this arrangement at the
@@ -875,7 +884,7 @@ class HeatExchanger:
         along the exchanger, `q_most` at the most"""
         if self._approach(q_most, counter) >= -1e-9:
             return q_most
-        return float(scipy.optimize.brentq(lambda q: self._approach(q, counter), 0.0, q_most, xtol=1e-12*q_most))
+        return _root(lambda q: self._approach(q, counter), 0.0, q_most, xtol=1e-12*q_most)
 
     def _conductance(self, q, coefficient=None):
         """UA (or, with a coefficient, the area) for the heat rate `q`, and
@@ -927,8 +936,7 @@ class HeatExchanger:
         elif "pinch" in values:
             if values["pinch"] >= hot._T_in - cold._T_in:
                 raise ValueError("the pinch must be less than the difference between the two inlet temperatures")
-            q = float(scipy.optimize.brentq(lambda q: self._approach(q) - values["pinch"], 0.0, q_limit,
-                                            xtol=1e-13*q_limit))
+            q = _root(lambda q: self._approach(q) - values["pinch"], 0.0, q_limit, xtol=1e-13*q_limit)
         else:
             target = values["UA"] if "UA" in values else values["A"]
             use = None if "UA" in values else coefficient
@@ -936,8 +944,7 @@ class HeatExchanger:
             if self._conductance(top, use)[0] <= target:
                 q = top
             else:
-                q = float(scipy.optimize.brentq(lambda q: self._conductance(q, use)[0] - target, 1e-12*q_limit, top,
-                                                xtol=1e-13*q_limit))
+                q = _root(lambda q: self._conductance(q, use)[0] - target, 1e-12*q_limit, top, xtol=1e-13*q_limit)
         UA, zones = self._conductance(q, None)
         area = None
         if coefficient is not None:
@@ -1115,6 +1122,7 @@ class HeatExchanger:
         ax.set_xlabel("Heat rate transferred (kW)")
         ax.set_ylabel(f"Temperature ({Quantity(1, y_units).units:~P})")
         ax.legend(frameon=False)
+        _sources.record_software("Matplotlib", "plots")
         return ax
 
     def _rows(self):
@@ -1293,7 +1301,7 @@ class CoolingTower:
         # saturation at the water's temperature somewhere in the tower
         floor = T_wb
         if closest(T_wb + 1e-9) < 0:
-            floor = float(scipy.optimize.brentq(closest, T_wb + 1e-9, T_in - 1e-9, xtol=1e-10))
+            floor = _root(closest, T_wb + 1e-9, T_in - 1e-9, xtol=1e-10)
         if NTU is not None:
             target = _number(NTU, "NTU")
             if not target > 0:
@@ -1302,8 +1310,8 @@ class CoolingTower:
             if self._transfer_units(low, T, h_s) <= target:
                 found = low
             else:
-                found = float(scipy.optimize.brentq(lambda T_out: self._transfer_units(T_out, T, h_s) - target, low,
-                                                    T_in - 1e-9, xtol=1e-11))
+                found = _root(lambda T_out: self._transfer_units(T_out, T, h_s) - target, low, T_in - 1e-9,
+                              xtol=1e-11)
         else:
             found = (_temperature(T_out, "the water's outlet temperature") if T_out is not None
                      else T_wb + _difference(approach, "the approach"))
@@ -1515,7 +1523,7 @@ class CoolingCoil:
 
             def unbalanced(T_s):
                 return (G_a*(T_a - T_s) + G_a/c_m*(omega - np.interp(T_s, T, omega_s))*latent - G_c*(T_s - T_c))
-            T_s = scipy.optimize.brentq(unbalanced, T_c, max(T_a, T_c + 1e-9), xtol=1e-10)
+            T_s = _root(unbalanced, T_c, max(T_a, T_c + 1e-9), xtol=1e-10)
             return T_s, max(G_a/c_m*(omega - float(np.interp(T_s, T, omega_s))), 0.0)
 
         def along(x, state):
@@ -1529,8 +1537,9 @@ class CoolingCoil:
             return scipy.integrate.solve_ivp(along, (0.0, 1.0), [T_in, omega_in, T_c_out, 0.0, 0.0, 0.0], rtol=1e-8,
                                              atol=1e-10, dense_output=True)
         # the coolant leaves where the air enters: find the outlet temperature that has it enter at T_c_in
-        T_c_out = scipy.optimize.brentq(lambda guess: march(guess).y[2, -1] - T_c_in, T_c_in, T_in - 1e-9, xtol=1e-9)
+        T_c_out = _root(lambda guess: march(guess).y[2, -1] - T_c_in, T_c_in, T_in - 1e-9, xtol=1e-9)
         found = march(T_c_out)
+        _sources.record_software("SciPy", "solving differential equations")
         T_a, omega, _, q, sensible, condensate = found.y[:, -1]
         x = np.linspace(0, 1, 401)
         wet = np.array([surface(*found.sol(point)[:3])[1] > 0 for point in x])

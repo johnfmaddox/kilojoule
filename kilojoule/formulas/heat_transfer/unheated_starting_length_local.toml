@@ -24,7 +24,7 @@ surface = ["isothermal", "isoflux"]
 
 [symbols]
 Nu_x = { quantity = "local Nusselt number", latex = '\mathrm{Nu}_x', positive = true }
-Nu_x_0 = { quantity = "local Nusselt number with heating from the leading edge", latex = '\mathrm{Nu}_x|_{\xi=0}', positive = true }
+Nu_x_0 = { quantity = "local Nusselt number with heating from the leading edge", latex = '\mathrm{Nu}_x\rvert_{\xi=0}', positive = true }
 xi = { quantity = "unheated starting length", units = "m", latex = '\xi' }
 x = { quantity = "distance from the leading edge", units = "m", positive = true }
 

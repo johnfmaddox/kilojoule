@@ -42,6 +42,7 @@ from .. import styles as _styles
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
 from ..organization import QuantityTable
+from ..references import _libraries
 from .. import _markers
 from .._markers import flat_targets as _flat_targets
 from . import IN_COLAB, _in_calculations, enable_mathjax_colab, logger
@@ -443,6 +444,7 @@ class Calculations:
                         self._keep_for_redraw(index, node, options.get(index), result, start)
                         self._mark_lines(start, node.lineno + 1, node.end_lineno + 1)
                         self._after_statement(options.get(index), last=index == last)
+                        _libraries.note_node(node, self.namespace)
                         if options.get(index) is not None and options[index].find:
                             self._found(node, options[index].find_rows)
                         if index in marked_stmts:

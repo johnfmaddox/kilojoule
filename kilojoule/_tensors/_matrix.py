@@ -487,7 +487,15 @@ def inv(matrix: Any) -> Any:
     :returns: its inverse
     """
     _square(matrix, "inv")
+    _record()
     return _carried(_inv, _inv(matrix), matrix)
+
+
+def _record():
+    """Note, for ``kj.Sources()``, that NumPy works it out"""
+    from ..references import _sources
+
+    _sources.record_software("NumPy", "linear algebra")
 
 
 def _inv(matrix):
@@ -512,6 +520,7 @@ def det(matrix: Any) -> Any:
     :returns: its determinant
     """
     _square(matrix, "det")
+    _record()
     return _carried(_det, _det(matrix), matrix)
 
 
@@ -536,6 +545,7 @@ def norm(vector: Any) -> Any:
     :param vector: the vector
     :returns: its length, in its units
     """
+    _record()
     return np.linalg.norm(vector)
 
 

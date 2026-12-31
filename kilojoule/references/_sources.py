@@ -5,7 +5,7 @@
     ``kj.Sources()``, which lists them at the end of a notebook::
 
         kj.Sources()                  # equations, properties and software used
-        kj.Sources(software="all")    # also pint, NumPy, SymPy, SciPy, ...
+        kj.Sources(software="data")   # of the software, only what gave property values
         print(kj.Sources().bibtex())  # the same as BibTeX entries
 
     kiloJoule keeps a record as the notebook runs, cleared by
@@ -21,8 +21,16 @@
     - **Equations and correlations:** each formula of
       :mod:`kilojoule.formulas` that's called, or shown by a ``#=`` line,
       with every source it cites, a course set's included.
-    - **Software**: kiloJoule, and the libraries that supplied
-      values (CoolProp, PYroMat), each with its version.
+    - **Software**: kiloJoule, and each library that worked out or drew
+      something the notebook keeps, with its version. A library that's
+      only been imported isn't listed. Neither is one that was tried and
+      given up, as SymPy is where an equation is solved numerically in
+      the end: kiloJoule records a library where it keeps the result
+      (:func:`record_software`), and what's recorded during an attempt
+      counts if it succeeds (:func:`attempt`). Its own bookkeeping, such
+      as checking and writing values, isn't a use. The libraries the
+      notebook's code uses itself are found from that code
+      (:mod:`kilojoule.references._libraries`).
     - **States table only**: a value ``states.fix()`` stores
       carries its sources, pending (:func:`capturing`, :func:`pending`).
       They're recorded as used once the notebook reads the entry (``h[2]``
@@ -130,7 +138,7 @@ def record(reference: Reference, subject: str, detail: str = "", kind: str = PRO
     """
     captured = _CAPTURE.get()
     if captured is not None:
-        captured.append((reference, str(subject), detail, kind))
+        _keep(captured, (reference, str(subject), detail, kind))
         return
     use = _USED.get(reference.key)
     if use is None:
@@ -138,12 +146,25 @@ def record(reference: Reference, subject: str, detail: str = "", kind: str = PRO
     use.add(str(subject), detail)
 
 
+def _keep(captured, item):
+    """Add `item` to the records `captured`, once: a search looks the same
+    property up many times"""
+    if item not in captured:
+        captured.append(item)
+
+
 def record_software(name: str, subject: str = "") -> None:
-    """Note that the notebook used the library `name` (one of
-    :data:`SOFTWARE`), for `subject` (a substance) if given"""
+    """Note that the notebook used the library `name`: that something it
+    worked out or drew is kept
+
+    :param name: one of :data:`SOFTWARE`, or the name another library is
+        imported by
+    :param subject: what it was used for: a substance (``"water"``) or a
+        task (``"integrals"``)
+    """
     captured = _CAPTURE.get()
     if captured is not None:
-        captured.append((name, str(subject)))
+        _keep(captured, (name, str(subject)))
         return
     subjects = _SOFTWARE.setdefault(name, {})
     if subject:
@@ -171,7 +192,7 @@ def record_property(obj: Any, name: str) -> None:
         for reference, detail in finder(obj, name):
             record(reference, subject, detail or symbol(name))
         for library in obj._sources_software(name):
-            record_software(library, subject)
+            record_software(library, NUMERICAL.get(library, subject))
     except Exception:  # recording never stops a calculation
         logger.debug("couldn't record the source of %s for %r", name, obj, exc_info=True)
 
@@ -229,6 +250,28 @@ def capturing() -> Iterator[list]:
         _CAPTURE.reset(token)
 
 
+@contextlib.contextmanager
+def attempt() -> Iterator[list]:
+    """Records made inside count once the ``with`` ends, and not at all if
+    it ends with an error: for a way of solving something that may be
+    given up. ``clear()`` on the list this yields drops those made so far."""
+    with capturing() as records:
+        yield records
+    add(records)
+
+
+def is_software(item: tuple) -> bool:
+    """Whether `item`, a record from :func:`capturing`, is a library's
+    (``(name, subject)``), not a source's"""
+    return len(item) == 2
+
+
+def add(records: Iterable[tuple]) -> None:
+    """Make `records`, from :func:`capturing`, now"""
+    for item in records:
+        (record_software if is_software(item) else record)(*item)
+
+
 def pending(column: Column, state: str, value: Quantity, records: list[tuple]) -> None:
     """`value`, stored in `column` for `state` by ``fix()``, has the sources
     in `records` (from :func:`capturing`), not yet used"""
@@ -270,11 +313,7 @@ def used_all(values: Iterable[Any]) -> None:
 def _replay(records):
     token = _CAPTURE.set(None)
     try:
-        for item in records:
-            if len(item) == 4:
-                record(*item)
-            else:
-                record_software(*item)
+        add(records)
     finally:
         _CAPTURE.reset(token)
 
@@ -322,10 +361,9 @@ def symbol(name: str) -> str:
 
 # ------------------------------------------------------------------ software
 
-#: what ``software=`` can list: name -> (distribution, module, reference key, group);
-#: kiloJoule's reference (key None) comes from CITATION.cff (kilojoule.references._citation)
-#: group "data" libraries are listed when they supplied values; "stack" ones
-#: only with ``software="all"``, when they're loaded
+#: the libraries kiloJoule uses: name -> (distribution, module, reference key, group), in the
+#: order they're listed; kiloJoule's reference (key None) comes from CITATION.cff
+#: (kilojoule.references._citation). Group "data" libraries supply property values, "stack" ones the rest
 SOFTWARE = {
     "kiloJoule": ("kilojoule", "kilojoule", None, "always"),
     "CoolProp": ("CoolProp", "CoolProp", "Bell2014", "data"),
@@ -336,7 +374,17 @@ SOFTWARE = {
     "SciPy": ("scipy", "scipy", "Virtanen2020", "stack"),
     "pandas": ("pandas", "pandas", "McKinney2010", "stack"),
     "Matplotlib": ("matplotlib", "matplotlib", "Hunter2007", "stack"),
+    "Schemdraw": ("schemdraw", "schemdraw", "Schemdraw", "stack"),
 }
+
+#: the name in :data:`SOFTWARE` of the library a module belongs to
+LIBRARIES = {module: name for name, (_, module, _, _) in SOFTWARE.items()}
+
+#: what a library that evaluates a fit of property values, but has none of its own, was used for
+NUMERICAL = {"NumPy": "property fits", "SciPy": "property fits"}
+
+#: what ``software=`` can be
+CHOICES = ("used", "data", "all")
 
 
 def _version(distribution, module):
@@ -368,20 +416,59 @@ def _software(which, table_software=None):
 
     if which in (None, False, "none"):
         return []
-    if which not in ("data", "all", True):
-        raise ValueError(f"software is 'data', 'all' or None, not {which!r}")
+    if which is True:
+        which = "used"
+    if which not in CHOICES:
+        raise ValueError(f"software is 'used', 'data', 'all' or None, not {which!r}")
     table_software = table_software or {}
-    found = []
-    for name, (dist, module, key, group) in SOFTWARE.items():
-        if group == "data" and name not in _SOFTWARE and name not in table_software:
-            continue
-        if group == "stack" and (which != "all" or module not in sys.modules):
-            continue
-        ref = _citation.reference() if key is None else get(key)
+    recorded = dict.fromkeys([*_SOFTWARE, *table_software])
+
+    def entry(name, version, reference):
         subjects = list(_SOFTWARE.get(name, ()))
         table = [s for s in table_software.get(name, ()) if s not in subjects]
-        found.append(Software(name, _version(dist, module), ref, subjects, table))
+        return Software(reference.key if name not in SOFTWARE else name, version, reference, subjects, table)
+
+    found = []
+    for name, (dist, module, key, group) in SOFTWARE.items():
+        if group != "always":
+            loaded = which == "all" and group == "stack" and module in sys.modules
+            if not (name in recorded or loaded) or which == "data" and group != "data":
+                continue
+        found.append(entry(name, _version(dist, module), _citation.reference() if key is None else get(key)))
+    if which != "data":
+        others = [(module, _installed(module)) for module in recorded if module not in SOFTWARE]
+        found += sorted((entry(module, _version(ref.key, module), ref) for module, ref in others if ref is not None),
+                        key=lambda s: s.name.lower())
     return found
+
+
+@lru_cache(maxsize=None)
+def _installed(module):
+    """The :class:`~kilojoule.references.Reference` for a library that's
+    imported as `module` and isn't in :data:`SOFTWARE`, from what its
+    installed package says of itself; ``None`` for a module that isn't an
+    installed package's, such as a file next to the notebook"""
+    from importlib import metadata
+
+    from . import Reference
+
+    try:
+        about = metadata.metadata(module)  # most have the name they're imported by
+    except metadata.PackageNotFoundError:
+        distributions = metadata.packages_distributions().get(module)  # reads every package's files: slow
+        if not distributions:
+            return None
+        about = metadata.metadata(distributions[0])
+    name = about["Name"] or module
+    links = {}
+    for line in about.get_all("Project-URL") or ():  # "Homepage, https://..."
+        label, _, link = line.partition(",")
+        links[label.strip().lower()] = link.strip()
+    url = about.get("Home-page") or next((links[k] for k in ("homepage", "home", "repository", "source", "source code",
+                                                             "documentation") if k in links), "")
+    summary = (about.get("Summary") or "").strip()
+    return Reference(key=name, authors=(), year="n.d.", title=summary or name, publication="Python package", url=url,
+                     label=name)
 
 
 # ------------------------------------------------------------------ CoolProp
@@ -550,18 +637,23 @@ class Sources:
     It lists what was used up to the moment it's made. ``str()`` gives the
     list as text.
 
-    :param software: which software to list: ``"data"`` for kiloJoule and
-        the libraries the values came from (CoolProp, PYroMat); ``"all"``
-        for those and the rest that's loaded (Pint, NumPy, SymPy, SciPy,
-        pandas, Matplotlib); ``None`` for none
+    :param software: which software to list: ``"used"`` for kiloJoule and
+        every library that worked out or drew something in the notebook;
+        ``"data"`` for kiloJoule and only the libraries property values
+        came from (CoolProp, PYroMat); ``"all"`` for those used and the
+        rest of the libraries kiloJoule has loaded; ``None`` for none
     """
 
-    def __init__(self, software: str | None = "data") -> None:
+    def __init__(self, software: str | None = "used") -> None:
+        if from_notebook():
+            from . import _libraries
+
+            _libraries.note_caller()
         entries = {key: _Use(u.reference, u.kind, {s: list(d) for s, d in u.uses.items()})
                    for key, u in _USED.items()}
         table_software = {}
         for item in _table_only():
-            if len(item) == 2:  # (library, subject)
+            if is_software(item):
                 table_software.setdefault(item[0], {})[item[1]] = None
                 continue
             reference, subject, detail, kind = item
@@ -579,6 +671,7 @@ class Sources:
         self.estimates = _properties.notes()
         #: the correlations used that no uncertainty was found for: name -> why
         self.unstated = _accuracy.notes()
+        self._unstated_markdown = _accuracy.notes_markdown()
         self.sections = {}
         for kind, heading in _SECTIONS.items():
             uses = [u for u in entries.values() if u.kind == kind and (u.uses or u.table)]
@@ -631,7 +724,7 @@ class Sources:
             lines.append("")
         if self.unstated:
             lines += [f"**{UNSTATED}**", "", UNSTATED_NOTE, ""]
-            lines += [f"- {_escape(name)}: {_escape(note)}" for name, note in self.unstated.items()]
+            lines += [f"- {name}: {note}" for name, note in self._unstated_markdown.items()]
             lines.append("")
         return "\n".join(lines).rstrip() + "\n"
 

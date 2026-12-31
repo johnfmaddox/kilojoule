@@ -293,6 +293,22 @@ A search table's thumbnail holds the whole file, once for each formula that show
 
 The library's own figures are all drawn with [`kj.figures`](figures.md), the course figure style, by `tools/build_formula_figures.py` in the repository: one function per figure, whose docstring is the caption. It writes each figure's SVG, with lettering as outlines so that it looks the same on any computer, and its small copy. `python tools/build_formula_figures.py nozzle` redraws one, and without a name all of them.
 
+### Math in the texts
+
+A formula's texts (its name, description, note, instructions, assumptions, captions, and what its symbols are) are plain text, with the math in them written as in a message to a colleague:
+
+```toml
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. The fin's heat rate is q_f = eta_f h A_f (T_b - T_inf)."
+```
+
+Where they're shown, the variables, expressions and units in them are set as math: "Properties at the film temperature, $T_f = (T_s + T_\infty)/2$. The fin's heat rate is $q_f = \eta_f\thinspace h\thinspace A_f\thinspace (T_b - T_\infty)$." In a comment of copied code, a tooltip or a terminal they stay as written.
+
+- **A variable** is one of the formula's own symbols, with the LaTeX it has there, a name with a subscript (`T_f`), a Greek letter's name, a dimensionless group (`Re`, `Nu`) or a single letter. "a", "A" and "I" are words unless the formula has the symbol, or an expression has it, and a symbol named as a word (`ratio`) is one only in an expression.
+- **An expression** is Python's (`h*A_s`, `Pr**0.4`), or has a space for a product and `^` for a power (`h A_s`, `Pr^0.4`). It's shown as it's written, so put parentheses around a denominator with two factors: `h/(k t)`.
+- **Units** are set upright after a number in an expression (`T_s = 300 K`), or where they have a power or a slash (`W/m^2/K`).
+- **Another formula's ID**, `fin_surface_area`, is set as code.
+- **For anything it reads another way than you mean**, put LaTeX between dollar signs, or code between backticks. A TOML string in single quotes, `'$\dot{m}$'`, takes a backslash as it is.
+
 ### A correlation's uncertainty
 
 A correlation's `uncertainty` says how closely the measurements it was fitted to follow it, in the source's own terms. Each statement is an `[[uncertainty]]` table, with one of these:

@@ -489,6 +489,9 @@ class Calibration:
             warnings.simplefilter("ignore")  # said below, in kiloJoule's words
             found, covariance = curve_fit(model, x, y, p0=np.asarray(start, dtype=float), sigma=sigma,
                                           absolute_sigma=sigma is not None)
+        from ..references import _sources
+
+        _sources.record_software("SciPy", "fitting")
         residuals = y - model(x, *found)
         scatter = float(np.sqrt(np.sum(residuals**2)/(x.size - count))) if x.size > count else None
         if not np.all(np.isfinite(covariance)):

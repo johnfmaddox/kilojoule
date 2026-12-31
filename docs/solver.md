@@ -422,7 +422,7 @@ A function of two variables, `T(t, x)`, has partial derivatives, $\partial T/\pa
 - **Second order in both,** a [steady field](#steady-fields): conduction in two directions, or the velocity in a duct.
 - **First order in one variable and second in two others,** a [field that changes with time](#fields-that-change-with-time): conduction in the cross section of a bar as it cools, or in a short cylinder.
 
-A wall, a cylinder or a sphere, solid or hollow, a thick solid or a rectangle with constant properties has an [exact solution](#exact-solutions-and-their-steps), which the report derives step by step. The others are solved numerically.
+A wall, a cylinder or a sphere, solid or hollow, a thick solid or a rectangle with constant properties has an [exact solution](#exact-solutions-and-their-steps), which the report derives step by step. So does a bar or a short cylinder that changes with time, where its sides are insulated or all at, or losing heat to, one temperature: it's [the product of two of them](#the-product-of-two-solutions). The others are solved numerically.
 
 A concrete wall 10 cm thick, at 200 °C and insulated on one side, cools in air:
 
@@ -677,9 +677,7 @@ kj.at(-k*kj.d(T)/kj.d(y), y=W) == h*(T(t, x=x, y=W) - T_inf)
 T_c = T(t=t_1, x=x_0, y=y_0)
 ```
 
-The center is at 109.6 °C after an hour, and the corner at 51.5 °C. The report says how it was solved:
-
-> **Solved** lines 14, 15, 16, 17, 18 and 19 for $T$, numerically (with 60 intervals of $x$ and of $y$, closest together at the sides; half as many change $T$ by at most 0.18 K from $t$ = 36.1 s to $3.61\times 10^{3}$ s)
+The center is at 109.6 °C after an hour, and the corner at 51.5 °C.
 
 The conditions are those of [a steady field](#steady-fields): a known temperature, a known flux, no flux, convection or radiation. Each can change along its side and with time. The equation can have a source, or the terms of a short cylinder, `T(t, r, z)`:
 
@@ -689,9 +687,64 @@ rho*c_p*kj.d(T(t, r, z))/kj.d(t) == k*(kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)/r + kj.d(
 
 Results come from the solution as they do with two variables: a value, `T(t=t_1, x=x_0, y=y_0)`; a profile or a history, with an array for one of the three; the flux, `q_x = -k*kj.d(T)/kj.d(x)`; an integral along a side, `kj.Integral(q_x(t=t_1, x=L), (y, y_0, W))`; an unknown time or place; and an unknown `h` or `k`, [from one measurement](#an-unknown-from-a-measurement) or [fitted to several](#fitting-unknowns-to-measurements).
 
-It's solved on a grid, always: the equation at each point of the grid is an ordinary differential equation in time, and they're integrated together. There are as many intervals each way as `solver.intervals` says, up to 60, since the equations at all the points take longer to integrate than those along one line: a cell with such a field takes several seconds. With uncertainties on, it's solved again for each uncertain value on a coarser grid, which the two solutions that are compared share.
+##### The product of two solutions
 
-Where every side is insulated or loses heat to the same surroundings, and the start is the same everywhere, the solution is also the product of two solutions in one direction, each of which the solver [derives](#exact-solutions-and-their-steps): for the bar above, that of a wall 20 cm thick times that of a wall 10 cm thick, each as the part of $T_i - T_\infty$ that's left.
+The bar above has an exact solution, and the report starts with it:
+
+> **Solved** lines 15, 16, 17, 18, 19 and 20 for $T$, symbolically (the product of two series, whose first term alone is good to 1% from $t$ = $3.22\times 10^{3}$ s on):
+
+Measured from the air's temperature, the bar's temperature is a solution along $x$ times a solution along $y$: that of a wall 20 cm thick times that of a wall 10 cm thick, each as the part of $T_i - T_\infty$ that's left. The steps say why, and then derive each of the two as they do [a wall's](#exact-solutions-and-their-steps), with each side's condition as it's written and as it is for its factor:
+
+> $\theta(t, x, y) = T - T_\infty$ (measured from $T_\infty$: each side's condition then has 0 on its right)
+>
+> $\dfrac{\partial \theta}{\partial t} = \alpha \left(\dfrac{\partial^2 \theta}{\partial x^2} + \dfrac{\partial^2 \theta}{\partial y^2}\right)$ (substituting)
+>
+> $\theta(t, x, y) = \left(T_i - T_\infty\right) P(t, x)\thinspace Q(t, y)$ (the product of a solution in each direction)
+>
+> $Q \left(\dfrac{\partial P}{\partial t} - \alpha \dfrac{\partial^2 P}{\partial x^2}\right) + P \left(\dfrac{\partial Q}{\partial t} - \alpha \dfrac{\partial^2 Q}{\partial y^2}\right) = 0$ (substituting)
+>
+> $\dfrac{\partial P}{\partial t} = \alpha \dfrac{\partial^2 P}{\partial x^2}$ (it holds if $P(t, x)$ meets the equation in $x$ alone)
+>
+> $\dfrac{\partial Q}{\partial t} = \alpha \dfrac{\partial^2 Q}{\partial y^2}$ (and $Q(t, y)$ the one in $y$)
+>
+> $P(0, x)\thinspace Q(0, y) = 1$ (from the start)
+>
+> …
+>
+> $-k \left.\dfrac{\partial P}{\partial x}\right|_ {x = L} = h\thinspace P(t, L)$ (for $P(t, x)$)
+>
+> …
+>
+> $P(t, x) = \displaystyle\sum_{n=1}^{\infty} \frac{4 \sin\left(\lambda_n L\right)}{2 \lambda_n L + \sin\left(2 \lambda_n L\right)}\thinspace e^{-\alpha \lambda_n^2 t} \cos\left(\lambda_n x\right)$ (putting the coefficient in)
+>
+> …
+>
+> $Q(t, y) = \displaystyle\sum_{m=1}^{\infty} \frac{4 \sin\left(\mu_m W\right)}{2 \mu_m W + \sin\left(2 \mu_m W\right)}\thinspace e^{-\alpha \mu_m^2 t} \cos\left(\mu_m y\right)$ (putting the coefficient in)
+>
+> $T(t, x, y) = T_\infty + \left(T_i - T_\infty\right) P(t, x)\thinspace Q(t, y)$ (the two together)
+>
+> $T(t, x, y) = 293.15 + 233.54\thinspace e^{-0.00026344 t} \cos\left(10.424 x\right) \cos\left(16.498 y\right) - 44.378\thinspace e^{-0.0010856 t} \cos\left(36.019 x\right) \cos\left(16.498 y\right) + \cdots \quad (T \text{ in K}, t \text{ in s}, x \text{ in m}, y \text{ in m})$
+
+The second solution has names of its own: $\mu_m$ and $D_m$ where the first has $\lambda_n$ and $C_n$. The last row has the two terms that die out most slowly, each a term of one sum times a term of the other.
+
+A field that changes with time is such a product when:
+
+| What | Has to be |
+| --- | --- |
+| the equation | linear, with constant coefficients and no source; each direction can have a conductivity of its own |
+| each side | insulated, or at one temperature, or losing heat by convection to it: the same temperature for all of them, each with its own `h` |
+| the start | the same everywhere, or a function of one direction times a function of the other above that temperature, such as `T_inf + DT*(1 - (x/L)**2)` |
+| a short cylinder, `T(t, r, z)` | from its center, where the slope is 0, or hollow, from its inner radius |
+
+A direction that's insulated on both sides, where the start is the same all along it, has 1 for its solution: nothing changes with it. With every side insulated, the temperature evens out to its average.
+
+Anything else is solved on a grid, and so is one of these with `%%kilojoule --solve numeric`, or `#[solve=numeric]` on its equation, to compare the two. With `symbolic`, the report says why there's no product: "no exact solution: line 18 and line 20 are at, or lose heat to, different temperatures".
+
+##### On a grid
+
+> **Solved** lines 15, 16, 17, 18, 19 and 20 for $T$, numerically (with 60 intervals of $x$ and of $y$, closest together at the sides; half as many change $T$ by at most 0.18 K from $t$ = 36.1 s to $3.61\times 10^{3}$ s)
+
+The equation at each point of the grid is an ordinary differential equation in time, and they're integrated together. There are as many intervals each way as `solver.intervals` says, up to 60, since the equations at all the points take longer to integrate than those along one line: a cell with such a field takes several seconds. With uncertainties on, it's solved again for each uncertain value on a coarser grid, which the two solutions that are compared share.
 
 #### How good a numerical solution is
 
@@ -714,7 +767,7 @@ With uncertainties on, the equation is solved again, exactly or numerically, for
 > - A wave, whose equation is of second order in time too.
 > - A steady field in a shape other than a rectangle or a cylinder. [`kj.conduction.Grid`](conduction.md) solves conduction in shapes made of rectangles, steady or changing with time.
 > - Flow with no conduction or diffusion: an equation with no second derivative.
-> - Three directions, an exact solution in two directions and time, or two partial differential equations that hold each other.
+> - Three directions, or two partial differential equations that hold each other.
 > - An end at infinity, where the equation has no [exact solution](#exact-solutions-and-their-steps), and a field with an end at infinity in both directions. Give the condition at a depth the change doesn't reach.
 
 ## Fitting unknowns to measurements

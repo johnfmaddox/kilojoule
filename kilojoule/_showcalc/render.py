@@ -73,6 +73,11 @@ _SPECIAL_FUNCTIONS = {
     "regenerator": "\\varepsilon_{\\mathrm{reg}}", "conducting_wall": "\\varepsilon_{\\lambda}",
 }
 
+#: the inverse functions, by the names math (``asin``) and numpy
+#: (``arcsin``) have for them -> the function each is the inverse of
+_INVERSE_FUNCTIONS = {prefix + name: name for name in ("sin", "cos", "tan", "sinh", "cosh", "tanh")
+                      for prefix in ("a", "arc")}
+
 # pint's methods that give a quantity in other units
 _CONVERSIONS = frozenset({"to", "to_base_units", "to_reduced_units", "to_root_units", "to_compact"})
 
@@ -1346,6 +1351,8 @@ class Renderer:
             opening, closing = "\\sqrt{", "}"
         elif name in _SPECIAL_FUNCTIONS and isinstance(node.func, ast.Name):
             opening, closing = f"{_SPECIAL_FUNCTIONS[name]}\\left( ", " \\right)"
+        elif name in _INVERSE_FUNCTIONS and self._is_mathematics(node.func):
+            opening, closing = f"{self._inverse_function(name, function_symbol)}\\left( ", " \\right)"
         else:
             if not isinstance(node.func, ast.Attribute):
                 # an attribute's symbol is already escaped
@@ -1386,6 +1393,29 @@ class Renderer:
         if unknowns.is_quantity_call(node, self.evaluator.namespace):
             symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
         return Rendered(symbolic, numeric)
+
+    @staticmethod
+    def _is_mathematics(function: ast.AST) -> bool:
+        """Whether a call's function is by its name alone (``arcsin``) or
+        from a module of mathematics (``np.arcsin``), not an object's own"""
+        return isinstance(function, ast.Name) or (
+            isinstance(function.value, ast.Name) and function.value.id in _MATH_MODULES)
+
+    @staticmethod
+    def _inverse_function(name: str, symbol: str) -> str:
+        """An inverse function's name as the ``display.inverse_functions``
+        setting has it: sin to the -1, or arcsin for ``asin`` too
+
+        :param name: its name in the code, ``arcsin`` or ``asin``
+        :param symbol: its name as shown, with the module it's from
+        """
+        from .. import display
+
+        of = _INVERSE_FUNCTIONS[name]
+        before, _, after = symbol.rpartition(name)
+        if display.inverse_functions == "arc":
+            return f"\\mathrm{{ {before}arc{of}{after} }}"
+        return f"\\mathrm{{ {before}{of}{after} }}^{{-1}}"
 
     def _property_lookup(self, node) -> tuple | None:
         """For a property object's lookup, ``water.density(T=T[1], p=p[1])``,

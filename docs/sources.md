@@ -1,7 +1,7 @@
 ---
 title: Sources
 status: draft
-updated: 2026-12-29
+updated: 2026-12-31
 ---
 
 # Sources
@@ -29,6 +29,9 @@ kj.Sources()
 >
 > - kiloJoule 0.7.0: J. F. Maddox (2027). kiloJoule, version 0.7.0. Python package. <https://github.com/johnfmaddox/kilojoule>
 > - CoolProp 8.1.0: I. H. Bell, J. Wronski, S. Quoilin and V. Lemort (2014). … *Used for: water.*
+> - Pint 0.26.2: Pint (2012-2026). … *Used for: units.*
+> - NumPy 2.5.5: C. R. Harris, K. J. Millman, S. J. van der Walt et al. (2020). … *Used for: property fits.*
+> - pandas 3.1.2: W. McKinney (2010). … *Used for: tables.*
 
 ## What's listed
 
@@ -36,7 +39,7 @@ kiloJoule keeps a record as the notebook runs. `kj.setup()` clears it, so a note
 
 - **Properties.** Each property a property object evaluated, with the source of that property. CoolProp fluids cite the papers CoolProp implements for each fluid: water's equation of state is Wagner and Pruß (2002), and its viscosity is Huber et al. (2009), listed only if a viscosity was evaluated. Ideal gases cite NASA Glenn's coefficients, solids and kiloJoule's own liquids cite the correlation for each property, and humid air cites ASHRAE RP-1485. Humid air's viscosity and conductivity cite the mixing rule CoolProp uses, from Tsilingiris (2008) and Wilke (1950), and the dry air (Lemmon and Jacobsen 2004) and water (Huber et al. 2009, 2012) papers behind it. CoolProp evaluates the water vapor in that mixture as saturated vapor at the total pressure rather than at the air's temperature; the difference is under 1% below 40 °C and up to about 3% for saturated air at 60 to 90 °C. A property kiloJoule works out from others (a Prandtl number, a kinematic viscosity) cites the sources of each part.
 - **Equations and correlations.** Each formula from `kj.formulas` that's called, inside `%%kilojoule` or out, or shown by a `#= formulas.NAME` line, with every source it cites. That includes those a course set adds, such as a textbook's equation number. Looking a formula up, with `kj.formulas.search(...)` or by displaying it, cites nothing.
-- **Software.** kiloJoule, plus CoolProp and PYroMat when they supplied values, each with its version and the paper its authors ask users to cite. `kj.Sources(software="all")` adds the rest of kiloJoule's stack that's loaded (Pint, NumPy, SymPy, SciPy, pandas, Matplotlib), and `software=None` leaves software out.
+- **Software.** kiloJoule, and each library that worked something out or drew something for the solution, with its version, the paper its authors ask users to cite, and what it was used for. A library that's only loaded isn't listed: see [below](#which-software-is-listed).
 
 ## Used, or only in the states table
 
@@ -55,6 +58,31 @@ Entries are sorted by first author within each section, and cited author–year,
 A value copied by hand from a table, or a constant typed into a cell, isn't recorded: cite it in the notebook's text.
 
 kiloJoule's own entry comes from `CITATION.cff` at the root of its repository, the file GitHub's "Cite this repository" button reads: its authors, and the version and date of the release it names. The build copies the file into the package, so an installed kiloJoule reads the same entry.
+
+## Which software is listed
+
+kiloJoule loads several libraries, and an `import` at the top of a notebook loads more. A library is listed only when the solution has something from it:
+
+- **The solver** lists what gave the solution. It tries symbols first, with SymPy, and goes on to a numeric method where that finds nothing: then SciPy is listed, and SymPy isn't. Equations it couldn't solve list nothing. For a differential equation that's integrated numerically, SymPy is listed too, for rearranging it.
+- **A property, a formula or a tool** lists what worked its value out: CoolProp for water, NumPy for an ideal gas's fit, SciPy where a formula is solved for a symbol that isn't alone on one side.
+- **The states and processes tables** are there from the start. pandas, which lays them out, is listed once a table with values in it is shown, or a state that `states.fix()` reports.
+- **The notebook's own code** lists the libraries it calls, any that's installed and not only those kiloJoule uses. `import scipy.optimize` alone lists nothing, and neither does a function that uses it until the function is called. A file of your own that the notebook imports isn't listed, but the libraries it uses are.
+
+Python itself, and what runs the notebook (IPython and Jupyter), aren't listed. Nor is what kiloJoule does beside the solution: checking a result, following its uncertainty to first order, laying out an equation. [Monte Carlo](uncertainty.md#monte-carlo) trials are listed, under NumPy.
+
+> [!note] Two things to know
+>
+> - What the notebook's own code uses is told from the names in it, so a call under an `if` that wasn't true is listed too.
+> - Changing a cell and running it again leaves what it used before in the list. Run the notebook from the top for a list of what it uses now.
+
+`software=` chooses otherwise:
+
+| Call | Lists |
+| --- | --- |
+| `kj.Sources()` | the libraries the solution used |
+| `kj.Sources(software="data")` | those that supplied property values only: CoolProp and PYroMat |
+| `kj.Sources(software="all")` | those used, and the rest of the ones kiloJoule works with that are loaded |
+| `kj.Sources(software=None)` | no software |
 
 ## Estimated uncertainties
 

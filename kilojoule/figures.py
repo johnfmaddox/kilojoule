@@ -49,6 +49,7 @@ import schemdraw.elements as elm
 from kilojoule import fonts, styles
 from kilojoule.display._latex import adjust_italics
 from kilojoule._uncertainty import _digits
+from kilojoule.references import _sources
 from typing import TYPE_CHECKING, Any, Sequence
 
 if TYPE_CHECKING:
@@ -226,6 +227,7 @@ def canvas(width_u: float, height_u: float) -> tuple[Figure, Axes]:
     """
     _check_style()
     fig = plt.figure(figsize=(width_u * UNIT, height_u * UNIT))
+    _sources.record_software("Matplotlib", "figures")
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, width_u)
     ax.set_ylim(0, height_u)
@@ -956,6 +958,8 @@ def drawing(ax: Axes | None = None, line: str = "outline", **options: Any) -> sc
     """
     _check_style()
     d = schemdraw.Drawing(canvas=ax, **options)
+    _sources.record_software("Schemdraw", "figures")
+    _sources.record_software("Matplotlib", "figures")  # it draws with it
     d.config(**schemdraw_style(line, "diagram" if ax is None else "size"))
     return d
 
@@ -994,6 +998,7 @@ def plot_axes(width: str | float = "full", height: float = 3.4) -> tuple[Figure,
     """
     _check_style()
     fig, ax = plt.subplots(figsize=(WIDTHS[width] if isinstance(width, str) else width, height))
+    _sources.record_software("Matplotlib", "plots")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):

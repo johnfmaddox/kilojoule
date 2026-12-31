@@ -37,6 +37,7 @@ from .._uncertainty import _core as _uncertainty
 from . import conditions as _conditions
 from . import exact as _exact
 from . import exact_field as _exact_field
+from . import exact_field_time as _exact_field_time
 from . import pde as _pde
 from . import steps as _steps
 from .conditions import Tex
@@ -90,8 +91,11 @@ def partial_steps(block: Block, namespace: dict[str, Any], registry: Registry, k
         raise NotWritten("a complex number")
 
     kind = _Work
-    if any(isinstance(getattr(value, "solution", None), _exact_field.Separated) for value in values.values()):
+    solutions = [getattr(value, "solution", None) for value in values.values()]
+    if any(isinstance(solution, _exact_field.Separated) for solution in solutions):
         from .exact_field_steps import FieldWork as kind
+    elif any(isinstance(solution, _exact_field_time.Product) for solution in solutions):
+        from .exact_field_time_steps import ProductWork as kind
 
     def work():
         return {"derivation": kind(reading, functions, equations, conditions, readings, {**reading.values, **found},
@@ -117,6 +121,9 @@ class _Work:
         in base units
     :param values: what the solver found, name -> solved function or value
     """
+
+    #: what its two constants' symbols end in, for steps that have the constants of two solutions
+    mark = ""
 
     def __init__(self, reading, functions, equations, conditions, readings, numbers, values, registry):
         import sympy
@@ -549,7 +556,7 @@ class _Work:
         shape, X_n = self._shape(X, u, length)
 
         # their sum, which the condition at the start gives the coefficients of
-        C = self._symbol(f"{letter}_n", "C", real=True)
+        C = self._symbol(f"{letter}_{self.names[self.n]}", "C", real=True)
         C0 = self._symbol(f"{letter}_0", "C", real=True) if self.keeps else sympy.Integer(0)
         dying = sympy.exp(-lam_n**2*a*self.after)
 
@@ -588,10 +595,10 @@ class _Work:
         import sympy
 
         self.lam = self._symbol(self._unused("lambda", "beta", "zeta", "mu", numbered=True))
-        self.lam_n = self._symbol(f"{self.names[self.lam]}_n")
         self.n = self._symbol(self._unused("n", "i", "j", "m"), integer=True, positive=True)
+        self.lam_n = self._symbol(f"{self.names[self.lam]}_{self.names[self.n]}")
         letter = self._unused("C", "B", "D", "K", numbered=True)
-        self.constants = tuple(sympy.Symbol(f"C{i}") for i in (1, 2))
+        self.constants = tuple(sympy.Symbol(f"C{i}{self.mark}") for i in (1, 2))
         self.names.update({symbol: f"{letter}_{i}" for i, symbol in enumerate(self.constants, 1)})
         return letter
 

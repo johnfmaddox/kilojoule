@@ -348,6 +348,9 @@ class Properties(_Temperature, PropertyNames):
         found = self.correlations
         return [(found[key].reference, key) for key in self._NEEDS.get(name, ()) if key in found]
 
+    def _sources_software(self, name):
+        return () if self._NEEDS.get(name) == ("rho",) else ("NumPy",)  # a density is one number
+
     @property
     def source(self) -> str:
         """Where each property comes from, with the range of temperature

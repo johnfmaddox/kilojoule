@@ -260,6 +260,7 @@ display(Markdown("\n".join(_rows)))
 | `display.equation_show` | how a shown equation (a `%%kilojoule` #= line, or Equation(...)) is shown (s, n letters), unless its #[show=...] or show= says otherwise | `'s'` |
 | `display.differential` | how the d of a differential on a `%%kilojoule` #= line (d(T)) is set: 'upright' (ISO 80000-2) or 'italic' | `'upright'` |
 | `display.imaginary_unit` | the letter of the imaginary unit, 1j in the code: 'i', or 'j' as in electrical engineering; it's upright (ISO 80000-2), unlike a variable of that name | `'i'` |
+| `display.inverse_functions` | how an inverse trigonometric or hyperbolic function is written, whatever the code calls it: 'power' (sin⁻¹, sinh⁻¹) or 'arc' (arcsin, arcsinh) | `'power'` |
 | `display.equation_numbers` | what has an equation number, in VS Code and in a PDF: 'calculation' (one for each calculation, on its last line, however many lines it's shown on), 'line' (every line) or 'labeled' (only an equation with a label, #[eq:name]) | `'calculation'` |
 | `display.note_marks` | the marks of footnotes, a line's (#[note=...]) and those in text: 'symbols' († ‡ § ¶ ‖ †† and on, then letters), 'letters' or 'numbers' | `'symbols'` |
 | `display.export_style` | how export_html() and export_pdf() make the notebook look: 'current' (as it is), 'report' (in black, with each ± at its value's size) or 'publication' (a report with no boxes or double underlines around results); or any of 'black', 'full-size' and 'unboxed', separated by commas; their style= says otherwise | `'current'` |

@@ -1,6 +1,6 @@
 \begin{align*}
   Re_{D} &=  \frac{  V  \cdot  D  }{ \underset{ \mathrm{air} }{ \mathrm{kinematic\ viscosity} }\left( T = T_{f}, p = p_{\mathrm{atm}} \right) } \\
-    &= \frac{ 6\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  25\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) }{ \underset{ \mathrm{air} }{ \nu }\left( T = 60\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) }\\
+    &= \frac{ 6\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  25\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) }{ \underset{ \mathrm{air} }{ \nu }\left( T = 60\ \mathrm{{}^{\circ}C}, p = 1\ \mathrm{atm} \right) } \\
     &= 7{\color{gray}{.91}}\times 10^{3}
 \end{align*}
 
@@ -9,9 +9,9 @@
 \end{align*}
 
 \begin{align*}
-  Nu_{D} &=  0.3 +  \frac{   0.62  \cdot  {Re_{D}}^{\frac{ 1 }{ 2 }}   \cdot  {Pr}^{\frac{ 1 }{ 3 }}  }{ {\left(1 + {\left(\frac{ 0.4 }{ Pr }\right)}^{\frac{ 2 }{ 3 }}\right)}^{\frac{ 1 }{ 4 }} }  \cdot  {\left(1 + {\left(\frac{ Re_{D} }{ 282000 }\right)}^{\frac{ 5 }{ 8 }}\right)}^{\frac{ 4 }{ 5 }}  \\
+  Nu_{D} &=  0.3 +  \frac{   0.62  \cdot  {Re_{D}}^{\frac{ 1 }{ 2 }}   \cdot  {Pr}^{\frac{ 1 }{ 3 }}  }{ {\left(1 + {\left(\frac{ 0.4 }{ Pr }\right)}^{\frac{ 2 }{ 3 }}\right)}^{\frac{ 1 }{ 4 }} }  \cdot  {\left(1 + {\left(\frac{ Re_{D} }{ 282000 }\right)}^{\frac{ 5 }{ 8 }}\right)}^{\frac{ 4 }{ 5 }} \\
     &= 0.3 +  \frac{   0.62  \cdot  {\left(7{\color{gray}{.91}}\times 10^{3} \right)}^{\frac{ 1 }{ 2 }}   \cdot  {0.7{\color{gray}{03}}}^{\frac{ 1 }{ 3 }}  }{ {\left(1 + {\left(\frac{ 0.4 }{ 0.7{\color{gray}{03}} }\right)}^{\frac{ 2 }{ 3 }}\right)}^{\frac{ 1 }{ 4 }} }  \cdot  {\left(1 + {\left(\frac{ 7{\color{gray}{.91}}\times 10^{3} }{ 282000 }\right)}^{\frac{ 5 }{ 8 }}\right)}^{\frac{ 4 }{ 5 }} \\
     &= 4{\color{gray}{7.0}}
 \end{align*}
 
-Churchill–Bernstein, from Churchill and Bernstein (1977). Properties at the film temperature, T\_f = (T\_s + T\_inf)/2. Uncertainty: ±10 %.
+Churchill–Bernstein, from Churchill and Bernstein (1977). Properties at the film temperature, $T_{f} = (T_{s} + T_{\infty})/2$. Uncertainty: ±10 %.

@@ -38,6 +38,7 @@ from collections.abc import Callable, Iterator
 
 from .. import _complex, _uncertainty as _package
 from .._uncertainty import _core as _uncertainty, _digits, _symbolic
+from ..references import _sources
 from . import unknowns as _unknowns
 
 if TYPE_CHECKING:
@@ -705,6 +706,7 @@ def derivative(of: Quantity | SolvedFunction | Indexed, variable: Quantity | Ind
     result = sympy.Derivative(magnitude, (symbol, order))
     if not _unknowns.is_unknown(magnitude):
         result = result.doit()
+        _sources.record_software("SymPy", "derivatives")
     of_units = getattr(of, "units", None)
     if of_units is None and units is None:
         return result
@@ -842,6 +844,8 @@ def _at_one(f, name, variable, value):
             result = float(result)
         elif result.is_number and result.is_finite is not False:
             result = _complex.number(result.evalf(), _complex.NOISE)
+        if isinstance(magnitude, sympy.Basic) and isinstance(result, (float, complex)):
+            _sources.record_software("SymPy", "values of a field")
     units = getattr(f, "units", None)
     if units is None:
         return result
@@ -1137,6 +1141,7 @@ class SolvedFunction:
             expression = function(*self.symbols)
         self.expression = sympy.sympify(expression)
         self._lambda = None
+        self._special = False  # whether that function calls scipy's special functions
         self._complex = complex if evaluate is None else bool(complex)
         self._changes = changes
         self._change_lambdas = {}
@@ -1321,6 +1326,9 @@ class SolvedFunction:
         points = [_complex.settled(point, part=0) for point in points]
         if self._lambda is None:
             self._lambda = self._lambdified(self.expression)
+            self._special = _has_special_functions(self.expression)
+        if self._special:
+            _sources.record_software("SciPy", "special functions")
         shape = np.broadcast_shapes(*(point.shape for point in points))
         values = np.broadcast_to(np.asarray(self._lambda(*points)), shape)
         if self._complex or (values.dtype.kind == "c" and self.complex):
@@ -1685,6 +1693,15 @@ def _implemented(expression) -> bool:
     return any(hasattr(f.func, "_imp_") for f in expression.atoms(AppliedUndef))
 
 
+def _has_special_functions(expression) -> bool:
+    """Whether `expression` has a function that numpy doesn't: a Bessel
+    function, erf and the like"""
+    import sympy
+
+    return any((type(f).__module__ or "").startswith("sympy.functions.special")
+               for f in expression.atoms(sympy.Function))
+
+
 def as_function(value: Quantity, variable: Quantity | tuple[Quantity, ...]) -> SolvedFunction:
     """`value`, a quantity whose magnitude is an expression in `variable`
     (or in some of a tuple of them), as a :class:`SolvedFunction`; a value
@@ -1828,6 +1845,7 @@ class _Integrated:
                                atol=self.atol)
             end = float(result.t[-1])
             if result.t.size > 1:
+                _sources.record_software("SciPy", "solving differential equations")
                 states = whole(result.y)
                 self.pieces[way].append((edge, end, lambda x, solution=result.sol: whole(solution(x))))
                 self.edges[way] = (end, states[:, -1])
@@ -1934,6 +1952,7 @@ def Integral(f: Any, limits: Any) -> Any:
             worked = _worked_out(lambda: integral.doit())
             if worked is not None and not worked.has(sympy.Integral):
                 integral = worked
+                _sources.record_software("SymPy", "integrals")
         found = _unknowns._with_units(integral, units)
         if changes and units is not None:  # an integral changes by the integral of the change
             _symbolic.attach(found, _symbolic.each(changes, lambda change: sympy.Integral(change, (symbol, a, b))))
@@ -1993,6 +2012,7 @@ def _quad(magnitude, symbol, a, b) -> float | complex:
             return limit
         function = sympy.lambdify(symbol, magnitude, ["scipy", "numpy"])
         return float(_on_grids(function, a, b, solutions_in(magnitude)))
+    _sources.record_software("SciPy", "integrals")
     function = sympy.lambdify(symbol, magnitude, "numpy")
     if _complex.is_complex(a) or _complex.is_complex(b) or not _complex.is_real(magnitude):
         def along(s, part):
@@ -2090,6 +2110,7 @@ def _on_grids(function, a, b, solutions):
 
     from . import pde
 
+    _sources.record_software("NumPy", "integrals")
     with _uncertainty.quietly():
         found = _panels(function, a, b)
     compared = [solution for solution, _ in solutions if solution.coarse is not None]
@@ -2177,6 +2198,7 @@ def _antiderivative(magnitude, variable, f_units, units, changes=None):
         dummy = sympy.Dummy("s")
         worked = _worked_out(lambda: sympy.integrate(magnitude.subs(symbol, dummy), (dummy, 0, symbol)))
         if worked is not None and not worked.has(sympy.Integral):
+            _sources.record_software("SymPy", "integrals")
             return SolvedFunction("Integral", variable, units, expression=worked, changes=changes)
 
     def evaluate(x):

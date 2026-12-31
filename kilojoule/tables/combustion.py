@@ -442,6 +442,7 @@ class Table(_table.Table):
     def _ln_kp_series(self, reaction, stacklevel):
         """Temperatures in K and ln Kp of a reaction at each, where every gas has ln Kf"""
         nu = resolve_reaction(reaction, tuple(self._kf), "ln Kf data", stacklevel + 1)
+        _table._record_libraries("NumPy")
         T = functools.reduce(np.intersect1d, (self._kf[name][0] for name in nu))
         ln_kp = sum(float(n) * np.interp(T, *self._kf[name]) for name, n in nu.items())
         return T, ln_kp
@@ -457,6 +458,7 @@ class Table(_table.Table):
         """ln Kf of a gas at T: the equilibrium constant of its formation
         from its elements in their reference states, for pressures in bar"""
         name = resolve_gas(species, tuple(self._kf), "ln Kf data", stacklevel=2)
+        _table._record_libraries("NumPy")
         return self._at(kelvin(T), *self._kf[name], f"ln Kf of {name}")
 
     def _ln_Kp(self, reaction, T, verbose=False):

@@ -44,8 +44,10 @@ hand or in results:
   bar, or in time and two directions, such as the cross section of a bar
   as it cools. With constant properties, a wall, a cylinder or a sphere,
   solid or hollow, a thick solid or a rectangle gets its exact solution,
-  derived step by step; the others, and a field that changes with time,
-  are solved numerically. An unknown in them, such as the
+  derived step by step, and so does a bar or a short cylinder that
+  changes with time and has its sides insulated or at one temperature,
+  as the product of a solution in each direction; the others are solved
+  numerically. An unknown in them, such as the
   convection coefficient, is found from a measured temperature. With more
   measurements than unknowns, on lines marked ``#[fit]``, the unknowns
   are fitted to all of them by least squares, in any kind of equation: a
@@ -128,7 +130,8 @@ hand or in results:
 - Conduction on a grid (``kj.conduction.Grid``), radiation in an
   enclosure (``kj.radiation.Enclosure``) and heat exchangers
   (``kj.exchangers.HeatExchanger``).
-- ``kj.Sources()`` lists the sources a solution used.
+- ``kj.Sources()`` lists the sources a solution used, and the software
+  that worked it out.
 
 **Working in a notebook**
 
@@ -295,6 +298,9 @@ makes them with ``--write`` (docs/migrating.md).
   a PDF, where every line of it had one. ``display.equation_numbers`` can be
   ``"line"``, for a number on every line, or ``"labeled"``, for a number only
   on an equation with a label.
+- An inverse trigonometric or hyperbolic function is written sin⁻¹ or
+  sinh⁻¹, whatever the code calls it. ``display.inverse_functions`` can be
+  ``"arc"``, for arcsin and arcsinh.
 - ``if``, ``for`` and ``while`` statements, ``x += y``, sums, products,
   comparisons and conditional expressions are shown. They showed nothing,
   or their code.
@@ -370,8 +376,9 @@ makes them with ``--write`` (docs/migrating.md).
 - ``kj.formulas``: 579 laws, definitions and correlations, each with its
   source, range and assumptions, to search, evaluate, rearrange, show and
   copy. They take arrays, warn outside their range, and can cite a
-  textbook's equation numbers. A course can add its own
-  (docs/formulas.md).
+  textbook's equation numbers. A course can add its own, and the
+  variables, expressions and units in a formula's plain-text notes are
+  shown as math (docs/formulas.md).
 - ``kj.radiation.Enclosure`` and ``kj.conduction.Grid`` solve radiation in
   an enclosure and conduction on a grid, and ``kj.radiation.view_factor``
   finds the view factor between any two polygons.
@@ -395,7 +402,9 @@ makes them with ``--write`` (docs/migrating.md).
   the solver. Property values have the uncertainty their sources report.
 - ``.source`` and ``.references`` say where a property comes from, and
   ``kj.Sources()`` lists what a notebook used, with BibTeX
-  (docs/sources.md).
+  (docs/sources.md). Its software is each library that gave the solution
+  something, the ones the notebook's own code calls included, and not one
+  that's only imported or that the solver tried and gave up on.
 
 **Settings, figures and editors**
 

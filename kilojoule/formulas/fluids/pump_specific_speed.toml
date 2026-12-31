@@ -5,7 +5,7 @@ kind = "definition"
 description = "Dimensionless group of a pump's speed, flow and head at its best efficiency point, which tells what kind of pump suits a duty"
 equation = "N_s = omega*sqrt(Vdot)/(g*h_pump)**(3/4)"
 output = "N_s"
-note = "Below about 1.5, a centrifugal (radial) pump is the efficient choice; from 1.5 to 3.5 a mixed-flow pump; above that an axial one. The US customary form, rpm sqrt(gpm)/ft^(3/4), is 2734 times this."
+note = "Below about 1.5, a centrifugal (radial) pump is the efficient choice; from 1.5 to 3.5 a mixed-flow pump; above that an axial one. The US customary form, in `rpm*sqrt(gpm)/ft^(3/4)`, is 2734 times this."
 see_also = ["pump_affinity_laws", "npsh_available"]
 
 [applies_to]

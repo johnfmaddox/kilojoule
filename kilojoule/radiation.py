@@ -51,6 +51,7 @@ import numpy as np
 
 from ._uncertainty import _digits
 from .formulas import _view_factors
+from .references import _sources
 from .units import Quantity
 from typing import Any, Sequence
 
@@ -298,6 +299,7 @@ class Enclosure:
                 raise ValueError(f"surface {s.name!r}: no temperature gives its net rate of {s.q_given:g} W")
             T[a] = (E_b / SIGMA) ** 0.25
         self._solution = (names, T, q, J)
+        _sources.record_software("NumPy", "solving equations")
         return self
 
     def _solved(self):
@@ -449,6 +451,7 @@ def area(polygon: Sequence | Quantity) -> Quantity | float:
     """
     points, units = _corners(polygon, "")
     A = float(np.linalg.norm(_view_factors._newell(points - points.mean(axis=0))))
+    _sources.record_software("NumPy", "linear algebra")
     return A if units is None else Quantity(A, "m^2")
 
 
@@ -486,6 +489,8 @@ def view_factor(i: Sequence | Quantity, j: Sequence | Quantity) -> float:
     if (units_i is None) != (units_j is None):
         raise TypeError("give both polygons' corners with units, or neither's")
     F, _, _ = _view_factors.polygons(points_i, points_j)
+    _sources.record_software("NumPy", "view factors")
+    _sources.record_software("SciPy", "view factors")
     return F
 
 

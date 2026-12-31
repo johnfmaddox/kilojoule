@@ -35,6 +35,7 @@ import numpy as np
 
 from . import styles
 from ._uncertainty import _digits
+from .references import _sources
 from .units import Quantity
 from typing import Any, Callable, Sequence
 
@@ -478,6 +479,9 @@ class Grid:
             T[free] = spsolve(G_ff.tocsc(), b) if free.sum() > 1 else b / G_ff.toarray()[0, 0]
         T[~self.nodes.ravel()] = np.nan
         self._T = T
+        _sources.record_software("NumPy", "solving equations")
+        if free.sum() > 1:
+            _sources.record_software("SciPy", "solving equations")
         logger.debug("solved %d nodes", free.sum())
         return self.T
 
@@ -598,6 +602,7 @@ class Grid:
         else:
             raise ValueError(f"method is 'explicit' or 'implicit', not {method!r}")
         self._T = T.copy()
+        _sources.record_software("SciPy" if method == "implicit" else "NumPy", "solving differential equations")
         times = Quantity(step * np.arange(steps + 1), "s")
         return Transient(times, self._shaped(np.array(history)), self)
 
@@ -636,6 +641,7 @@ class Grid:
         ax.set_xlabel(f"$x$ ({units})")
         ax.set_ylabel(f"$y$ ({units})")
         ax.figure.colorbar(filled, ax=ax, label=f"{label} ({T.units:~P})")
+        _sources.record_software("Matplotlib", "plots")
         return ax
 
     def __repr__(self):

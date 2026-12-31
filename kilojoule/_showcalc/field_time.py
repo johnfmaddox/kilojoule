@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .._uncertainty import _core as _uncertainty, _digits
+from ..references import _sources
 from . import field, pde
 from .pde import NotSolved, _and, _Condition, _latex, _number
 
@@ -131,6 +132,12 @@ class Parts:
     def variables(self) -> tuple:
         """The symbols of the variable along and the two across"""
         return (self.call.args[self.along], *(self.call.args[i] for i in self.across))
+
+    @property
+    def endless(self) -> bool:
+        """Whether a variable across goes to infinity"""
+        return any(not math.isfinite(float(condition.place[i])) for i, pair in zip(self.across, self.sides)
+                   for condition in pair)
 
     def slope(self, variable: int) -> tuple[int, int, int]:
         """The slope in the variable across number `variable` (0 or 1), as
@@ -473,6 +480,7 @@ class _Grid:
         end = float(result.t[-1])
         good = result.t.size > 1 and np.all(np.isfinite(result.y[:, -1]))
         if good:
+            _sources.record_software("SciPy", "solving differential equations")
             self.pieces.append((edge, end, result.sol))
             self.edge = end, result.y[:, -1]
             self.scale = max(self.scale, float(np.max(np.abs(result.y))))

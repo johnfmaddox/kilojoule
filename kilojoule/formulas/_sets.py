@@ -49,7 +49,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from collections.abc import Callable
 
-from . import _figures
+from . import _figures, _texts
 from ._formula import FIELDS, Formula, FormulaError, SCHEMA, _IDENTIFIER, _references, unknown_fields
 from typing import TYPE_CHECKING, Any, Sequence
 
@@ -282,7 +282,7 @@ class FormulaSet:
     def _repr_markdown_(self):
         lines = [f"**{self.title}** · `{self.name}` · {self.place}", ""]
         if self.description:
-            lines += [self.description, ""]
+            lines += [_texts.markdown(self.description), ""]
         if self.subsets:
             lines += ["| Subset | Title | Formulas | Adds to |", "|---|---|---|---|"]
             for s in self.subsets.values():
@@ -291,17 +291,22 @@ class FormulaSet:
         if self.formulas or not (self.subsets or self.additions):
             lines += ["| ID | Name | Kind | Description |", "|---|---|---|---|"]
             for f in self:
-                lines.append(f"| `{f.id}` | {f.name} | {f.kind} | {f.description} |")
+                name, description = (f._text_markdown(text).replace("|", "\\|") for text in (f.name, f.description))
+                lines.append(f"| `{f.id}` | {name} | {f.kind} | {description} |")
         if self.additions:
             lines += ["Adds to:", ""]
             for formula, fields in self.additions:
-                lines.append(f"- {formula.name} (`{formula.qualified_id}`): {additions_text(fields, self.references)}")
+                lines.append(f"- {formula._text_markdown(formula.name)} (`{formula.qualified_id}`): "
+                             + additions_markdown(formula, fields, self.references))
         return "\n".join(lines) + "\n"
 
 
-def additions_text(fields: dict[str, Any], references: dict | None = None) -> str:
-    """What an ``extends`` file adds: ``"Bergman et al. (2011), Eq. (7.52)"``
+def additions_markdown(formula: Formula, fields: dict[str, Any], references: dict | None = None) -> str:
+    """What an ``extends`` file adds to a formula, as Markdown: ``"Bergman
+    et al. (2011), Eq. (7.52)"``
 
+    :param formula: the formula it adds to
+    :param fields: what the file has
     :param references: key -> Reference, the set's own, for keys
         kiloJoule doesn't have
     """
@@ -315,8 +320,8 @@ def additions_text(fields: dict[str, Any], references: dict | None = None) -> st
                 reference = _refs.get(key)
             except KeyError:
                 pass
-        parts.append(", ".join(filter(None, (reference.short if reference else key, where))))
-    parts += [f"{name}: {fields[name]}" for name in ("note", "instructions") if fields.get(name)]
+        parts.append(_texts.escaped(", ".join(filter(None, (reference.short if reference else key, where)))))
+    parts += [f"{name}: {formula._text_markdown(fields[name])}" for name in ("note", "instructions") if fields.get(name)]
     if fields.get("figures"):
         parts.append(f"{len(fields['figures'])} figure(s)")
     return "; ".join(parts)
@@ -452,6 +457,11 @@ class Library:
         if self._sets is None:
             self._load()
         return self._sets
+
+    def loaded_ids(self) -> set[str]:
+        """The formulas' IDs, without their sets' names: none before the
+        sets are loaded, which this doesn't do"""
+        return {formula_id for s in (self._sets or {}).values() for formula_id in s.formulas}
 
     def reload(self, start: str | Path | None = None) -> dict[str, FormulaSet]:
         """Read every set again: after adding or editing a formula file,

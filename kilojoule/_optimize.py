@@ -141,6 +141,9 @@ class Front:
             units = getattr(values, "units", None)
             label = name + (f" [{units:~P}]" if units is not None and not values.dimensionless else "")
             data[label] = list(getattr(values, "magnitude", values))
+        from .references import _sources
+
+        _sources.record_software("pandas", "tables")
         return pd.DataFrame(data)
 
     def _repr_markdown_(self):

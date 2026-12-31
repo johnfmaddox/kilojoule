@@ -108,6 +108,9 @@ def draws_of(spread: _core.Spread | None, shape: tuple) -> Any:
     changes."""
     if spread is None:
         return 0.0
+    from ..references import _sources
+
+    _sources.record_software("NumPy", "Monte Carlo trials")
     count = _package.trials
     if spread.draws is not None and len(spread.draws) == count:
         return spread.draws

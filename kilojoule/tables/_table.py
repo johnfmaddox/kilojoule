@@ -35,6 +35,14 @@ logger = logging.getLogger(__name__)
 header_regex = re.compile(r"^#\s?(\w*):\s?(.*)")
 
 
+def _record_libraries(*names):
+    """Note, for ``kj.Sources()``, the libraries that looked a value up"""
+    from kilojoule.references import _sources
+
+    for name in names:
+        _sources.record_software(name, "looking up tables")
+
+
 class Table:
     """Interpolated or exact lookup in a property table stored as a
     metadata-annotated CSV.
@@ -150,6 +158,7 @@ class Table:
         ind_units = self.symbol_to_units[independent_property]
         dep_units = self.symbol_to_units[dependent_property]
         interp_func = interp1d(ind_series, dep_series)
+        _record_libraries("SciPy")
         logger.debug(
             "interpolating %s against %s=%s (%s -> %s)",
             dependent_property,
@@ -217,6 +226,7 @@ class Table:
             or a keyword that is not a column
         :raises ValueError: if an exact-match argument matches no row
         """
+        _record_libraries("pandas")
         if self._interp_table:
             df = self.df
             indep_syms = []

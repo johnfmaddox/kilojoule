@@ -103,7 +103,7 @@ class FieldWork(_Work):
         lam, lam_n = self.lam, self.lam_n
         rises = {i: rise.subs(lam, lam_n) for i, rise in rises.items()}
         letters = [letter] if len(live) == 1 else [letter, self._unused("D", "B", "E", "K", numbered=True)]
-        coefficients = [self._symbol(f"{name}_n", "C", real=True) for name in letters]
+        coefficients = [self._symbol(f"{name}_{self.names[self.n]}", "C", real=True) for name in letters]
         parts = [_times(C, rises[i]) for C, i in zip(coefficients, live)]
         whole = _plus(shown, self._summed(coefficients[0], X_n, rises[live[0]]) if len(live) == 1 else
                       self._summed(_plus(*parts), X_n))

@@ -5,7 +5,7 @@ kind = "model"
 description = "Ratio of the air's effective capacity rate to the water's in a cooling tower, for the effectiveness method"
 equation = "m_star = mdot_a*c_s/(mdot_w*c_pw)"
 output = "m_star"
-note = "c_s is the difference of the enthalpies of saturated air at the water's inlet and outlet temperatures over the difference of those temperatures: about 3 kJ/kg K near 20 C, 5 near 30 C and 8 near 40 C."
+note = "c_s is the difference of the enthalpies of saturated air at the water's inlet and outlet temperatures over the difference of those temperatures: about 3 kJ/kg/K near 20 C, 5 near 30 C and 8 near 40 C."
 references = [{ key = "Braun1989" }]
 see_also = ["cooling_tower_heat_rate", "counterflow_effectiveness", "capacity_rate_ratio"]
 

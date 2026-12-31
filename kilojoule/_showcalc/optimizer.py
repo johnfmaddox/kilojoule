@@ -57,6 +57,7 @@ from typing import Any, TYPE_CHECKING
 from . import solver as _solver
 from . import unknowns as _unknowns
 from .._uncertainty import _core as _uncertainty
+from ..references import _sources
 
 if TYPE_CHECKING:
     import pint
@@ -633,11 +634,14 @@ class Search:
 
     def run(self) -> Result | FrontResult:
         """:meth:`_run`, with no uncertainty followed while it searches: the designs it tries, and the one
-        it picks, are exact"""
+        it picks, are exact. The libraries used count if it found one."""
         from .._uncertainty._core import untracked
 
-        with untracked():
-            return self._run()
+        with untracked(), _sources.capturing() as records:
+            result = self._run()
+        found = result.front if isinstance(result, FrontResult) else result.best is not None
+        _sources.add(records if found else [r for r in records if not _sources.is_software(r)])
+        return result
 
     def _run(self) -> Result | FrontResult:
         """Search, and give what was found"""
@@ -732,6 +736,7 @@ class Search:
                                              popsize=15, tol=self._optimum_relative or (
                                                  0.0 if self._optimum_absolute is not None else 1e-8),
                                              atol=self._optimum_absolute or 0.0)
+        _sources.record_software("SciPy", "optimizing")
         tried = {tuple(_key(p.designs[d.name]) for d in self.lists) for p in self._cache.values()}
         best = point(outcome.x)
         method = (f"differential evolution over the {combinations} combinations of values"
@@ -1014,6 +1019,7 @@ class Search:
                 continue
             candidate = self._at(fixed, [root])
             if self.met(candidate):
+                _sources.record_software("SciPy", "solving equations")
                 meetings.append(candidate)
         method = f"a grid of {per} points" + ("" if not crossings else ", then Brent's method on " + (
             "the crossing" if crossings == 1 else "each crossing"))
@@ -1162,6 +1168,7 @@ class Search:
                                             "maxiter": 500})
                 method += "L-BFGS-B"
             candidate = self._at(fixed, np.clip(outcome.x, 0.0, 1.0))
+        _sources.record_software("SciPy", "optimizing")
         better = [p for p in (candidate, start) if ok(p)]
         if not better:
             return start, method
@@ -1365,6 +1372,7 @@ class Search:
                                                                        "a limit"))
         ties = [p for p in points if p is not best and abs(p.score - best.score) <= self._tie(best.score)
                 and p.feasible(self.tolerance)]
+        _sources.record_software("SymPy", "optimizing")
         self.derivations[_fixed_key(fixed)] = Derivation("optimum", expression, roots, points)
         return best, _symbolic_method(len(self.ranges)), ties
 
@@ -1427,11 +1435,13 @@ class Search:
         if kind == "roots":
             if not all(self.met(p) for p in points):
                 raise _NoSymbolic("a root sympy found doesn't meet the target, or misses a limit")
+            _sources.record_software("SymPy", "solving equations")
             self.derivations[_fixed_key(fixed)] = Derivation("target", every[0], [{x: r} for r in every[1:]], points)
             return points[0], "symbolically, solving for where it equals the target", points
         best = min(points, key=lambda p: p.score)
         if not best.feasible(self.tolerance):
             raise _NoSymbolic("the closest point misses a limit")
+        _sources.record_software("SymPy", "optimizing")
         return best, ("symbolically: it equals the target nowhere in the range, so the closest point, where the "
                       "miss's derivative is zero or at an end"), []
 

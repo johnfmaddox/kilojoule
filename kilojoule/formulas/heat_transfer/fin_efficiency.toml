@@ -5,7 +5,7 @@ kind = "model"
 description = "Efficiency of a straight, annular or pin fin of rectangular, triangular or parabolic profile: its heat rate over what it would transfer were all of it at the base temperature"
 output = "eta_f"
 note = "A rectangular profile (uniform thickness or diameter) includes tip convection through its corrected length L_c (or radius r_2c); the triangular and parabolic profiles end in a point."
-instructions = "Then q_f = eta_f*h*A_f*(T_b - T_inf) (fin_heat_rate_from_efficiency), A_f from fin_surface_area. A \"pin rectangular\" fin is a pin of uniform diameter. The charts plot each profile's efficiency against L_c^{3/2}(h/kA_p)^{1/2}, as textbooks do."
+instructions = "Then q_f = eta_f*h*A_f*(T_b - T_inf) (fin_heat_rate_from_efficiency), A_f from fin_surface_area. A \"pin rectangular\" fin is a pin of uniform diameter. The charts plot each profile's efficiency against L_c^(3/2) (h/(k A_p))^(1/2), as textbooks do."
 assumptions = ["steady, one-dimensional conduction along the fin", "constant thermal conductivity", "uniform convection coefficient", "a thin straight fin, w much larger than t", "no radiation or heat generation"]
 range = ["h*t/k <= 0.0625", "h*D/(2*k) <= 0.0625"]
 references = [{ key = "Gardner1945" }, { key = "Harper1922" }]

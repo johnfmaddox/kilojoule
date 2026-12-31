@@ -87,6 +87,9 @@ GROUPS = (
         Option("display.vectors", "Vectors and matrices", (
             Choice("plain", "plain"), Choice("bold", "bold"),
             Choice("arrow", "with an arrow", "An arrow over a vector, and a matrix in bold"))),
+        Option("display.inverse_functions", "Inverse sine and the like", (
+            Choice("power", "sin⁻¹", "With a -1, as on a calculator: sin⁻¹, cos⁻¹, tan⁻¹, sinh⁻¹"),
+            Choice("arc", "arcsin", "By name: arcsin, arccos, arctan, arcsinh"))),
         Option("display.index_start", "First index of an array", (
             Choice(0, "0, as in the code"), Choice(1, "1, as in most textbooks", "Only what's shown changes, not the code"))),
         Option("display.strict", "A name that isn't defined", (

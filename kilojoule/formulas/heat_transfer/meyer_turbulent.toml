@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Nusselt number for turbulent and quasi-turbulent flow in a smooth circular tube, fitted to data from Re_D = 2445 on"
 output = "Nu_D"
 note = "Properties at the mean fluid temperature, except Pr_s at the surface temperature. Quasi-turbulent is the stretch between the transition and fully turbulent flow, at a Reynolds number of a few thousand, where Gnielinski's correlation does worst."
-instructions = "Use tube = short to add the entrance's effect, a factor of 1 + (D/L)**(2/3)."
+instructions = "Use tube = \"short\" to add the entrance's effect, a factor of 1 + (D/L)**(2/3)."
 assumptions = ["smooth tube", "past the transition", "constant heat flux or surface temperature"]
 range = ["2445 <= Re_D <= 401600", "0.5 <= Pr <= 276", "0.85 <= (Pr/Pr_s)**0.11 <= 1.17"]
 references = [{ key = "Meyer2019" }]

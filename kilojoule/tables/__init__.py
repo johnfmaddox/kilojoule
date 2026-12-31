@@ -123,6 +123,9 @@ class Properties:
         dep_units = self.symbol_to_units[dependent_property]
         # Build interpolation function using scipy.interpolate.interp1d
         interp_func = interp1d(ind_series, dep_series)
+        from ._table import _record_libraries
+
+        _record_libraries("pandas", "SciPy")
         # Run the interp_func and apply the appropriate units
         result = Quantity(
             interp_func(independent_value.to(ind_units).magnitude), dep_units

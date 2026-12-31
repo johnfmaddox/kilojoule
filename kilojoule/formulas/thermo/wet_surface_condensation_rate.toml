@@ -6,7 +6,7 @@ description = "Rate at which water vapor condenses from humid air onto a surface
 equation = "mdot_w = hA*(omega - omega_s)/c_pm"
 output = "mdot_w"
 note = "With a Lewis number of 1 the mass transfer conductance, on the humidity ratio, is the heat transfer conductance over the humid air's specific heat: hA/c_pm. omega_s is the humidity ratio of saturated air at the surface's temperature. A negative result is evaporation from a wet surface."
-instructions = "The surface is wet where its temperature is below the air's dew point, which is where omega_s < omega; elsewhere nothing condenses and mdot_w = 0. c_pm is per mass of dry air: about 1.02 kJ/kg K at room conditions. For a whole coil the air's state and the surface's temperature change along it: kj.exchangers.CoolingCoil applies this at each point."
+instructions = "The surface is wet where its temperature is below the air's dew point, which is where omega_s < omega; elsewhere nothing condenses and mdot_w = 0. c_pm is per mass of dry air: about 1.02 kJ/kg/K at room conditions. For a whole coil the air's state and the surface's temperature change along it: kj.exchangers.CoolingCoil applies this at each point."
 assumptions = ["Lewis number of 1", "the air at the surface saturated at the surface's temperature", "a thin film of condensate, at the surface's temperature"]
 references = [{ key = "Threlkeld1970" }, { key = "Braun1989" }]
 see_also = ["cooling_coil_surface_balance", "humidity_ratio", "moist_air_enthalpy"]

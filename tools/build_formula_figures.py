@@ -3752,7 +3752,7 @@ def horizontal_plate_free_convection(ax):
 
 @figure("heat_transfer", 10.0, 4.8)
 def horizontal_plate_length(ax):
-    """The length in Ra_L is L = A_s/P, the surface area over the perimeter: ab/(2(a + b)) for an a by b rectangle, D/4 for a disk"""
+    """The length in Ra_L is L = A_s/P, the surface area over the perimeter: a*b/(2*(a + b)) for an a by b rectangle, D/4 for a disk"""
     note(ax, (5.0, 4.35), "$L = A_s/P$: the surface's area over its perimeter, seen from above", color=fs.INK)
     box(ax, 1.0, 1.9, 3.4, 1.7, fc=fs.FLUID["hot"], ec=fs.INK, z=2)
     dim(ax, (1.0, 1.9), (4.4, 1.9), -0.35, "a")
