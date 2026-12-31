@@ -452,7 +452,8 @@ makes them with ``--write`` (docs/migrating.md).
   could a fraction too wide for the page: its numerator or denominator now
   goes on over several lines. A long array was measured with all its values,
   not the few that are printed, and one with negative values could be cut
-  in two at a minus sign.
+  in two at a minus sign. A derivation longer than a page lost its last
+  lines.
 - ``export_html(show_code=True)`` hid the code.
 - ``store_solution`` and ``check_solution`` failed for a value in °C or °F.
 - A boxed ``Summary`` showed an error in VS Code and didn't compile in a

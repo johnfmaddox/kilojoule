@@ -924,6 +924,14 @@ def test_shorten_long_matrices_keeps_the_ends_of_a_long_row_or_column(tmp_path):
     assert r"\begin{pmatrix}1 & 2 \\ 3 & 4\end{pmatrix}" in content
 
 
+def test_a_long_derivation_can_go_on_over_a_page(tmp_path):
+    short, long = ("\\begin{align}\n" + " \\\\\n".join(f"x_{{{i}}} &= {i}" for i in range(n)) + "\n\\end{align}"
+                   for n in (15, 16))
+    tex = _write_tex(tmp_path, short + "\n\n" + long + "\n")
+    assert pdfx.allow_page_breaks(tex) == 1
+    assert tex.read_text(encoding="utf-8") == short + "\n\n{\\allowdisplaybreaks[1]%\n" + long + "}\n"
+
+
 def test_patch_cancel_package_warns_when_anchor_missing(tmp_path):
     tex = _write_tex(tmp_path, "no anchor here\n")
     with pytest.warns(UserWarning):

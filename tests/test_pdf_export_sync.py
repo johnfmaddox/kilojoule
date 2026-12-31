@@ -48,6 +48,7 @@ def standalone():
 _SHARED_NAMES = [
     "escape_latex",
     "shorten_long_matrices",
+    "allow_page_breaks",
     "escape_latex_outside_math",
     "captioned_block",
     "html_table_to_latex",

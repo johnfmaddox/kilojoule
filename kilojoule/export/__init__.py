@@ -797,6 +797,7 @@ def export_pdf(
         _pdf.patch_cancel_package(tex_path)
         _pdf.patch_table_captions(tex_path)
         _pdf.shorten_long_matrices(tex_path)
+        _pdf.allow_page_breaks(tex_path)
         _pdf.patch_margins(tex_path, margin=margin)
         _pdf.remove_title_block(tex_path)
         _pdf.convert_lettered_lists(tex_path)

@@ -35,6 +35,8 @@ broken output in several ways:
    `enumerate`.
 7. The PDF opens with nbconvert's generic title page -- the notebook's
    filename as a title, and the compile date.
+8. A derivation longer than a page loses what's past the bottom -- amsmath
+   keeps an `align` block on one page.
 
 This script fixes all of the above, using a real `.tex` intermediate (rather
 than letting nbconvert manage a hidden temp file) so failures are inspectable:
@@ -2271,6 +2273,28 @@ def shorten_long_matrices(tex_path, keep=4):
     return count
 
 
+def allow_page_breaks(tex_path, rows=15):
+    """Let an ``align`` block of more than `rows` rows, such as a long
+    derivation, go on over a page in a generated `.tex` file: amsmath keeps a
+    block on one page, and one that's longer loses what's past the bottom. A
+    short calculation still stays together, on the next page if it has to.
+    Returns the number of blocks that can break."""
+    content = tex_path.read_text(encoding="utf-8")
+    count = 0
+
+    def allow(m):
+        nonlocal count
+        if len(_split_rows(m.group(1))[0]) <= rows:
+            return m.group(0)
+        count += 1
+        return "{\\allowdisplaybreaks[1]%\n" + m.group(0) + "}"
+
+    content = _ALIGN_ENV_RE.sub(allow, content)
+    if count:
+        tex_path.write_text(content, encoding="utf-8")
+    return count
+
+
 def patch_table_captions(tex_path):
     """Re-enable normal caption rendering for `html_table_to_latex` (table)
     and `html_figure_to_latex` (figure) captions specifically, in a
@@ -2612,6 +2636,7 @@ def main():
     patch_cancel_package(tex_path)
     patch_table_captions(tex_path)
     shorten_long_matrices(tex_path)
+    allow_page_breaks(tex_path)
     patch_margins(tex_path, margin=args.margin)
     remove_title_block(tex_path)
     convert_lettered_lists(tex_path)

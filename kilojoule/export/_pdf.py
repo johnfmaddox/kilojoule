@@ -44,6 +44,8 @@
        :func:`footnotes_to_latex`.
     10. A Markdown cell's ``[^name]`` prints as it's written when its note
         is in another cell. See :func:`share_footnotes`.
+    11. A derivation longer than a page loses what's past the bottom. See
+        :func:`allow_page_breaks`.
 
     Full details for each of the above are in
     :func:`~kilojoule.export.export_pdf`'s docstring, which this module's
@@ -2240,6 +2242,28 @@ def shorten_long_matrices(tex_path: Path, keep: int = 4) -> int:
     and can exhaust TeX's memory. The notebook and its HTML keep every value.
     Returns the number shortened."""
     content, count = _shorten_matrices(tex_path.read_text(encoding="utf-8"), keep)
+    if count:
+        tex_path.write_text(content, encoding="utf-8")
+    return count
+
+
+def allow_page_breaks(tex_path: Path, rows: int = 15) -> int:
+    """Let an ``align`` block of more than `rows` rows, such as a long
+    derivation, go on over a page in a generated `.tex` file: amsmath keeps a
+    block on one page, and one that's longer loses what's past the bottom. A
+    short calculation still stays together, on the next page if it has to.
+    Returns the number of blocks that can break."""
+    content = tex_path.read_text(encoding="utf-8")
+    count = 0
+
+    def allow(m):
+        nonlocal count
+        if len(_split_rows(m.group(1))[0]) <= rows:
+            return m.group(0)
+        count += 1
+        return "{\\allowdisplaybreaks[1]%\n" + m.group(0) + "}"
+
+    content = _ALIGN_ENV_RE.sub(allow, content)
     if count:
         tex_path.write_text(content, encoding="utf-8")
     return count
