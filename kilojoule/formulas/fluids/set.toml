@@ -1,10 +1,10 @@
 schema = 1
 title = "Fluid mechanics"
-description = "Fluid statics, Bernoulli and the energy balance of pipe systems, friction and fittings, pumps, drag and lift, open channels, compressible flow, porous media and two-phase flow, with the dimensionless groups they use."
+description = "Fluid statics, flow fields and potential flow, Bernoulli and the energy balance of pipe systems, friction and fittings, pumps, drag and lift, open channels, compressible flow, porous media and two-phase flow, with the dimensionless groups they use."
 version = "2026.12"
 
 [applies_to]
-flow = ["internal", "external", "hydrostatic", "open channel", "compressible", "porous medium"]
+flow = ["internal", "external", "hydrostatic", "kinematics", "potential", "open channel", "compressible", "porous medium"]
 regime = ["laminar", "transition", "turbulent"]
 development = ["fully developed", "developing"]
 geometry = ["circular tube", "noncircular duct", "annulus", "parallel plates", "helical coil", "flat plate", "sphere", "tube bank", "noncircular cylinder", "chevron plate", "packed bed"]
@@ -32,6 +32,16 @@ ids = [
 name = "statics"
 title = "Fluid statics"
 description = "Hydrostatic pressure, manometers, forces on surfaces, buoyancy, surface tension and the standard atmosphere."
+
+[[pages]]
+name = "kinematics"
+title = "Flow fields: velocity, acceleration and vorticity"
+description = "The acceleration of a fluid particle, continuity, the stream function and the velocity potential, vorticity, strain and circulation, and Euler's equation."
+
+[[pages]]
+name = "potential-flow"
+title = "Potential flow"
+description = "A uniform stream, sources, vortices and doublets, and the flows they add up to: around a half body, an oval, a cylinder with and without lift, and a sphere."
 
 [[pages]]
 name = "pipe-flow"
@@ -63,6 +73,14 @@ ids = ["mach_number"]
 name = "two-phase-porous"
 title = "Two-phase flow and porous media"
 description = "Two-phase friction and void fraction, Darcy's law, packed beds and fluidization."
+
+[[page_rules]]
+page = "kinematics"
+where = { flow = "kinematics" }
+
+[[page_rules]]
+page = "potential-flow"
+where = { flow = "potential" }
 
 [[page_rules]]
 page = "two-phase-porous"

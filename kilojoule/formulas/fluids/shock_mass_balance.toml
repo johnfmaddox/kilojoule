@@ -1,0 +1,29 @@
+schema = 1
+name = "Mass balance across a shock"
+aliases = ["continuity across a shock", "Rankine-Hugoniot relations", "shock jump conditions"]
+kind = "law"
+description = "Density behind a normal shock, from the velocities on its two sides: the same mass leaves as enters"
+equation = "rho_2 = rho_1*V_1/V_2"
+display = "rho_1*V_1 = rho_2*V_2"
+output = "rho_2"
+note = "The first of the three balances that fix what is behind a shock. For an oblique shock the velocities are the parts normal to it."
+see_also = ["shock_momentum_balance", "shock_energy_balance", "normal_shock"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+rho_2 = { quantity = "density behind the shock", units = "kg/m^3", latex = '\rho_2', positive = true }
+rho_1 = { quantity = "density ahead of the shock", units = "kg/m^3", latex = '\rho_1', positive = true }
+V_1 = { quantity = "velocity ahead of the shock, normal to it", units = "m/s", latex = "V_1", positive = true }
+V_2 = { quantity = "velocity behind the shock, normal to it", units = "m/s", latex = "V_2", positive = true }
+
+[[examples]]
+given = { rho_1 = "1.2 kg/m^3", V_1 = "600 m/s", V_2 = "225 m/s" }
+expect = { rho_2 = 3.2 }
+
+[[figures]]
+file = "figures/shock_control_volume.svg"
+symbols = ["rho_1", "rho_2", "V_1", "V_2"]
+caption = "A control volume around a normal shock: what enters at 1 leaves at 2"
+credit = "Drawn for kiloJoule, MIT license"

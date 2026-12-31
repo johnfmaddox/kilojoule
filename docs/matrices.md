@@ -281,6 +281,8 @@ q_1 = kj.at(q, x=1*m, y=50*cm)
 
 With arrays it gives arrays, for a contour or a quiver plot. A vector's components come first: `kj.at(q, x=X, y=Y)[0]` is $q_x$ at each point.
 
+`kj.Integral(f, y)` of a field of x and y is its antiderivative in y with x held, an expression of both, and `np.arctan2(y, x)` is the angle of the point (x, y). A velocity field has a tool of its own, [`kj.flow.Field`](flow.md), which finds its stream function, vorticity and acceleration and draws its streamlines.
+
 ### Equations
 
 `kj.div(V, xy) == 0` checks a known field, everywhere at once. With one coordinate, an unknown field is solved as [any differential equation](solver.md#differential-equations) is:

@@ -1,0 +1,35 @@
+schema = 1
+name = "Flow in a corner: velocity potential"
+aliases = ["wedge flow", "stagnation point flow"]
+kind = "law"
+description = "Velocity potential of the potential flow between two walls that meet at the angle pi/n"
+equation = "phi = A*(r/r_ref)**n*cos(n*theta/rad_1)"
+output = "phi"
+note = "The speed is n A r^(n-1)/r_ref^n: zero at the corner when the walls meet at less than 180 degrees, as at a stagnation point."
+assumptions = ["constant density", "no vorticity"]
+range = ["n >= 0.5"]
+see_also = ["corner_flow_stream_function"]
+
+[applies_to]
+flow = "potential"
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+phi = { quantity = "velocity potential", units = "m^2/s", latex = '\phi' }
+A = { quantity = "strength of the flow: the stream function's largest value at the reference distance", units = "m^2/s" }
+r = { quantity = "distance from the corner", units = "m", positive = true }
+theta = { quantity = "angle from the wall along the x axis", units = "deg", latex = '\theta' }
+n = { quantity = "pi over the angle between the walls", positive = true }
+r_ref = { quantity = "reference distance", units = "m", latex = 'r_{\mathrm{ref}}', positive = true, default = "1 m" }
+
+[[examples]]
+given = { A = "3 m^2/s", r = "2 m", theta = "30 deg", n = 2 }
+expect = { phi = 6 }
+
+[[figures]]
+file = "figures/corner_flow.svg"
+symbols = ["n", "r", "theta"]
+caption = "Flow in a corner of angle pi/n: inside a right angle (n = 2), which is also half of the flow toward a wall at a stagnation point, and around the outside of one (n = 2/3)"
+credit = "Drawn for kiloJoule, MIT license"

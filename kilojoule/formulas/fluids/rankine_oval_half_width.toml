@@ -1,0 +1,29 @@
+schema = 1
+name = "Rankine oval: half width"
+aliases = ["source and sink in a uniform stream", "closed body"]
+kind = "law"
+description = "Half the width of the oval a source and a sink of equal strength make in a uniform stream, at its middle"
+equation = "U*h = m/pi*arctan(a/h)"
+output = "h"
+note = "The stream's flow below the top of the oval, U h, is the part of the source's flow that passes between the top and the centerline on its way to the sink. The half width appears on both sides, so it is solved for; textbooks also print the equation as h = (h^2 - a^2)/(2 a) tan(2 pi U h/m). It is always less than m/(2 U). A strong source and sink close together make an oval that is nearly a circle, and in the limit a doublet's cylinder."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["rankine_oval_half_length", "doublet_cylinder_radius"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+h = { quantity = "half the oval's width", units = "m", positive = true }
+a = { quantity = "distance of the source and of the sink from the center", units = "m", positive = true }
+m = { quantity = "strength of the source", units = "m^2/s", positive = true }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+
+[[examples]]
+given = { a = "1 m", m = "8 m^2/s", U = "5 m/s" }
+expect = { h = 0.54562 }
+
+[[figures]]
+file = "figures/rankine_oval.svg"
+symbols = ["h", "a", "m", "U"]
+caption = "A uniform stream, a source and a sink of the same strength make the flow around an oval"
+credit = "Drawn for kiloJoule, MIT license"

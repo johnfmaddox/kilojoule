@@ -1,0 +1,26 @@
+schema = 1
+name = "Acceleration of a fluid particle"
+aliases = ["material derivative", "substantial derivative", "convective acceleration", "local acceleration", "acceleration field"]
+kind = "law"
+description = "x component of the acceleration of a fluid particle, from the velocity field it moves through"
+display = "a_x = partial(u)/partial(t) + u*(partial(u)/partial(x)) + v*(partial(u)/partial(y))"
+note = "The first term is the local acceleration, the change of the velocity with time at one place, which a steady flow doesn't have. The others are the convective acceleration: the particle moves to where the velocity is different, so a steady flow still accelerates through a nozzle. The y component has v in place of u in each derivative: $a_y = \\partial v/\\partial t + u\\ \\partial v/\\partial x + v\\ \\partial v/\\partial y$."
+instructions = "`kj.flow.Field(...).acceleration` works it out for a velocity field."
+see_also = ["material_acceleration_polar", "euler_equation", "streamline_slope"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+a_x = { quantity = "x component of the acceleration", units = "m/s^2", latex = "a_x" }
+u = { quantity = "x component of the velocity", units = "m/s" }
+v = { quantity = "y component of the velocity", units = "m/s" }
+x = { quantity = "position along x", units = "m" }
+y = { quantity = "position along y", units = "m" }
+t = { quantity = "time", units = "s" }
+
+[[figures]]
+file = "figures/velocity_field.svg"
+symbols = ["u", "v"]
+caption = "The velocity at a point of a streamline, with its components u and v"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,23 @@
+schema = 1
+name = "Velocity potential, polar coordinates"
+aliases = ["potential flow in cylindrical coordinates"]
+kind = "definition"
+description = "The radial velocity of a flow without vorticity from its velocity potential, in polar coordinates"
+display = "V_r = partial(phi)/partial(r)"
+note = 'The component around the origin is $V_\theta = (1/r)\ \partial\phi/\partial\theta$, with the angle in radians.'
+assumptions = ["no vorticity"]
+see_also = ["velocity_potential", "stream_function_polar"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+phi = { quantity = "velocity potential", units = "m^2/s", latex = '\phi' }
+V_r = { quantity = "radial component of the velocity", units = "m/s", latex = "V_r" }
+r = { quantity = "distance from the origin", units = "m", positive = true }
+
+[[figures]]
+file = "figures/polar_velocity.svg"
+symbols = ["V_r", "r"]
+caption = "The velocity at a point in polar coordinates, with its components along r and around the origin"
+credit = "Drawn for kiloJoule, MIT license"

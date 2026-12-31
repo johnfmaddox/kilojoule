@@ -1,0 +1,29 @@
+schema = 1
+name = "Doublet: velocity potential"
+aliases = ["dipole", "source-sink pair"]
+kind = "law"
+description = "Velocity potential of a doublet"
+equation = "phi = K*cos(theta)/r"
+output = "phi"
+note = "The lines of constant potential are circles through the doublet that touch the line across its axis."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["doublet_stream_function"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+phi = { quantity = "velocity potential", units = "m^2/s", latex = '\phi' }
+K = { quantity = "strength of the doublet", units = "m^3/s", positive = true }
+r = { quantity = "distance from the doublet", units = "m", positive = true }
+theta = { quantity = "angle around the doublet, from its axis", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { K = "40 m^3/s", r = "2 m", theta = "30 deg" }
+expect = { phi = 17.3205 }
+
+[[figures]]
+file = "figures/doublet.svg"
+symbols = ["K", "r", "theta"]
+caption = "A doublet: its streamlines are circles through it that touch its axis"
+credit = "Drawn for kiloJoule, MIT license"

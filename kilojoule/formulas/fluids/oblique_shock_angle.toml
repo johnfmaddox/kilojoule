@@ -1,0 +1,57 @@
+schema = 1
+name = "Oblique shock: shock angle"
+aliases = ["theta-beta-Mach relation solved for the shock angle", "wedge shock angle", "weak shock", "strong shock", "supersonic ramp"]
+kind = "law"
+description = "Angle of the oblique shock that turns a supersonic flow through a given angle, from the Mach number ahead: the weak shock, or the strong one"
+output = "beta"
+note = "The relation between the deflection and the shock's angle is a cubic in the tangent of the shock's angle, and these are two of its roots, in trigonometric form. The weak shock is the one seen on a wedge in a free stream; the strong one needs a high pressure behind it. Beyond the largest deflection the roots aren't real: the shock stands off the body, curved."
+instructions = "oblique_shock_maximum_deflection gives the largest deflection. `kj.compressible.ObliqueShock(...)` solves the whole shock, and says when it is detached."
+assumptions = ["ideal gas with constant specific heats"]
+range = ["Ma_1 > 1", "theta > 0"]
+references = [{ key = "Ames1953" }]
+see_also = ["oblique_shock_deflection", "oblique_shock_maximum_deflection", "oblique_shock_mach_behind", "normal_shock", "mach_angle"]
+
+[applies_to]
+flow = ["compressible"]
+
+[constants]
+rad_1 = "1 rad"
+
+[intermediates]
+a_s = "1 + (gamma - 1)/2*Ma_1**2"
+lam = "sqrt((Ma_1**2 - 1)**2 - 3*a_s*(1 + (gamma + 1)/2*Ma_1**2)*tan(theta)**2)"
+chi = "((Ma_1**2 - 1)**3 - 9*a_s*(a_s + (gamma + 1)/4*Ma_1**4)*tan(theta)**2)/lam**3"
+
+[options]
+shock = ["weak", "strong"]
+
+[[cases]]
+when = { shock = "weak" }
+equation = "beta = rad_1*arctan((Ma_1**2 - 1 + 2*lam*cos((4*pi + arccos(chi))/3))/(3*a_s*tan(theta)))"
+
+[[cases]]
+when = { shock = "strong" }
+equation = "beta = rad_1*arctan((Ma_1**2 - 1 + 2*lam*cos(arccos(chi)/3))/(3*a_s*tan(theta)))"
+
+[symbols]
+beta = { quantity = "angle of the shock to the flow ahead of it", units = "deg", latex = '\beta', positive = true }
+theta = { quantity = "deflection of the flow", units = "deg", latex = '\theta', positive = true }
+Ma_1 = { quantity = "Mach number ahead of the shock", latex = '\mathrm{Ma}_1', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+a_s = { quantity = "stagnation over static temperature ahead of the shock", latex = "a" }
+lam = { quantity = "a group of the cubic's solution", latex = '\lambda' }
+chi = { quantity = "a group of the cubic's solution", latex = '\chi' }
+
+[[examples]]
+given = { theta = "10 deg", Ma_1 = 2, gamma = 1.4, shock = "weak" }
+expect = { beta = 39.3139 }
+
+[[examples]]
+given = { theta = "10 deg", Ma_1 = 2, gamma = 1.4, shock = "strong" }
+expect = { beta = 83.7001 }
+
+[[figures]]
+file = "figures/oblique_shock_geometry.svg"
+symbols = ["beta", "theta", "Ma_1"]
+caption = "The velocity ahead of an oblique shock and behind it, each in its parts along the shock and normal to it"
+credit = "Drawn for kiloJoule, MIT license"

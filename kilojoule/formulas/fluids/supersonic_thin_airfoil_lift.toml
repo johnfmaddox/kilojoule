@@ -1,0 +1,46 @@
+schema = 1
+name = "Thin airfoil in supersonic flow: lift and wave drag"
+aliases = ["Ackeret theory", "supersonic lift curve slope", "wave drag due to lift", "flat plate in supersonic flow"]
+kind = "model"
+description = "Lift coefficient of a thin airfoil in a supersonic flow, and the wave drag coefficient its lift costs, from its angle of attack"
+output = "C"
+note = "The lift depends on the angle of attack alone, not on the section's thickness or camber, and acts at the middle of the chord, not the quarter chord. A supersonic flow puts a drag on a body even without friction: the pressure on each surface is normal to it, so a flat plate's drag is its lift times its angle of attack. Thickness and camber add to the drag."
+assumptions = ["small deflections", "no shock strong enough to count", "ideal gas with constant specific heats"]
+range = ["Ma > 1"]
+see_also = ["ackeret_pressure_coefficient", "airfoil_lift_coefficient", "lift_coefficient"]
+
+[applies_to]
+flow = ["compressible"]
+
+[constants]
+rad_1 = "1 rad"
+
+[options]
+coefficient = ["lift", "wave drag of a flat plate"]
+
+[[cases]]
+when = { coefficient = "lift" }
+equation = "C = 4*alpha/(rad_1*sqrt(Ma**2 - 1))"
+
+[[cases]]
+when = { coefficient = "wave drag of a flat plate" }
+equation = "C = 4*(alpha/rad_1)**2/sqrt(Ma**2 - 1)"
+
+[symbols]
+C = { quantity = "lift coefficient, or wave drag coefficient, for a unit of span", latex = "C" }
+alpha = { quantity = "angle of attack", units = "deg", latex = '\alpha' }
+Ma = { quantity = "Mach number of the stream", latex = '\mathrm{Ma}', positive = true }
+
+[[examples]]
+given = { alpha = "5 deg", Ma = 2, coefficient = "lift" }
+expect = { C = 0.201533 }
+
+[[examples]]
+given = { alpha = "5 deg", Ma = 2, coefficient = "wave drag of a flat plate" }
+expect = { C = 0.0175871 }
+
+[[figures]]
+file = "figures/supersonic_plate.svg"
+symbols = ["alpha", "Ma"]
+caption = "A flat plate at an angle of attack in a supersonic flow: an expansion fan and a shock at each edge, and an even pressure on each side"
+credit = "Drawn for kiloJoule, MIT license"

@@ -992,6 +992,7 @@ psi = W.imag
 
 - `z = r*np.exp(1j*theta)`, with real variables `r` and `theta` (in `"rad"`), gives them in polar coordinates.
 - `kj.at` takes an array of positions, for a plot of the streamlines: `kj.at(psi, x=X, y=Y)` on a grid, then Matplotlib's `contour`.
+- [`kj.flow`](flow.md) has these flows ready-made, a uniform stream, sources, vortices and doublets that add, with their stagnation points, streamlines, pressures and pictures.
 - An integral around a closed curve is one over the curve's angle: `kj.Integral(w*1j*z, (theta, 0, Quantity(2*pi, "rad")))`, with `z = r*np.exp(1j*theta)`. Its real part is the circulation, and its imaginary part the flow out through the curve.
 
 ### Complex functions

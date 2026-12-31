@@ -1,0 +1,29 @@
+schema = 1
+name = "Slope of a streamline"
+aliases = ["streamline equation", "equation of a streamline", "flow direction"]
+kind = "definition"
+description = "Slope of the streamline through a point, from the velocity's components there"
+equation = "slope = v/u"
+display = "d(y)/d(x) = v/u"
+output = "slope"
+note = "A streamline has the velocity's direction at each of its points. Integrating this equation gives the streamlines of a flow; in a steady flow they are also the paths of the particles and the streaks of dye."
+instructions = "`kj.flow.Field(...).streamline(x=..., y=...)` gives the streamline through a point, as an equation where it can be solved and as points to plot."
+see_also = ["stream_function", "material_acceleration"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+slope = { quantity = "slope of the streamline, dy/dx", latex = '\mathrm{d}y/\mathrm{d}x' }
+u = { quantity = "x component of the velocity", units = "m/s" }
+v = { quantity = "y component of the velocity", units = "m/s" }
+
+[[examples]]
+given = { u = "14 m/s", v = "-3 m/s" }
+expect = { slope = -0.214286 }
+
+[[figures]]
+file = "figures/velocity_field.svg"
+symbols = ["u", "v"]
+caption = "The velocity at a point of a streamline, with its components u and v"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,71 @@
+schema = 1
+name = "Fanno flow: ratios to the sonic state"
+aliases = ["Fanno line", "adiabatic duct flow with friction", "Fanno tables", "gas pipeline"]
+kind = "law"
+description = "A property of an adiabatic ideal gas flow with friction in a duct of constant area, over its value where the flow is sonic, from the Mach number"
+output = "ratio"
+note = "The stagnation temperature is the same all along the duct, and so is the mass flow for a unit of area. The ratio of a property between two places is the ratio of its two values here. The stagnation pressure falls toward the sonic state from either side: friction always costs stagnation pressure."
+instructions = "fanno_length gives the Mach number at each place along the duct. `kj.compressible.Fanno(...)` solves a duct, a shock in it included."
+assumptions = ["ideal gas with constant specific heats", "adiabatic flow in a duct of constant area"]
+see_also = ["fanno_length", "rayleigh_flow_ratio", "normal_shock_entropy"]
+
+[applies_to]
+flow = ["compressible"]
+
+[options]
+property = ["pressure", "temperature", "density", "velocity", "stagnation pressure"]
+
+[[cases]]
+when = { property = "pressure" }
+equation = "ratio = 1/Ma*sqrt((gamma + 1)/(2 + (gamma - 1)*Ma**2))"
+
+[[cases]]
+when = { property = "temperature" }
+equation = "ratio = (gamma + 1)/(2 + (gamma - 1)*Ma**2)"
+
+[[cases]]
+when = { property = "density" }
+equation = "ratio = 1/Ma*sqrt(1/((gamma + 1)/(2 + (gamma - 1)*Ma**2)))"
+
+[[cases]]
+when = { property = "velocity" }
+equation = "ratio = Ma*sqrt((gamma + 1)/(2 + (gamma - 1)*Ma**2))"
+
+[[cases]]
+when = { property = "stagnation pressure" }
+equation = "ratio = 1/Ma*(1/((gamma + 1)/(2 + (gamma - 1)*Ma**2)))**((gamma + 1)/(2*(gamma - 1)))"
+
+[symbols]
+ratio = { quantity = "the property over its value at Mach 1: p/p*, T/T*, rho/rho*, V/V* or p_0/p_0*", latex = "r", positive = true }
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4, property = "pressure" }
+expect = { ratio = 2.13809 }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4, property = "temperature" }
+expect = { ratio = 1.14286 }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4, property = "density" }
+expect = { ratio = 1.87083 }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4, property = "velocity" }
+expect = { ratio = 0.534522 }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4, property = "stagnation pressure" }
+expect = { ratio = 1.33984 }
+
+[[examples]]
+given = { Ma = 2, gamma = 1.4, property = "stagnation pressure" }
+expect = { ratio = 1.6875 }
+
+[[figures]]
+file = "figures/fanno_line.svg"
+symbols = ["Ma"]
+caption = "The Fanno line: the states of an adiabatic flow with friction in a duct of constant area, on temperature-entropy axes"
+credit = "Drawn for kiloJoule, MIT license"

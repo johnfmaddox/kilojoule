@@ -1,0 +1,71 @@
+schema = 1
+name = "Rayleigh flow: ratios to the sonic state"
+aliases = ["Rayleigh line", "duct flow with heat addition", "Rayleigh tables", "combustor", "thermal choking"]
+kind = "law"
+description = "A property of a frictionless ideal gas flow with heating in a duct of constant area, over its value where the flow is sonic, from the Mach number"
+output = "ratio"
+note = "The momentum balance p + rho V^2 is the same all along the duct, and so is the mass flow for a unit of area. Heating a subsonic flow lowers its pressure and its stagnation pressure, and between Mach 1/sqrt(gamma) and Mach 1 it lowers its temperature too: the gas speeds up by more than the heat it is given."
+instructions = "rayleigh_stagnation_temperature gives the Mach number after a given heating. `kj.compressible.Rayleigh(...)` solves a duct."
+assumptions = ["ideal gas with constant specific heats", "no friction, constant area"]
+see_also = ["rayleigh_stagnation_temperature", "fanno_flow_ratio"]
+
+[applies_to]
+flow = ["compressible"]
+
+[options]
+property = ["pressure", "temperature", "density", "velocity", "stagnation pressure"]
+
+[[cases]]
+when = { property = "pressure" }
+equation = "ratio = (1 + gamma)/(1 + gamma*Ma**2)"
+
+[[cases]]
+when = { property = "temperature" }
+equation = "ratio = (Ma*(1 + gamma)/(1 + gamma*Ma**2))**2"
+
+[[cases]]
+when = { property = "density" }
+equation = "ratio = 1/(Ma**2*(1 + gamma)/(1 + gamma*Ma**2))"
+
+[[cases]]
+when = { property = "velocity" }
+equation = "ratio = Ma**2*(1 + gamma)/(1 + gamma*Ma**2)"
+
+[[cases]]
+when = { property = "stagnation pressure" }
+equation = "ratio = (1 + gamma)/(1 + gamma*Ma**2)*((2 + (gamma - 1)*Ma**2)/(gamma + 1))**(gamma/(gamma - 1))"
+
+[symbols]
+ratio = { quantity = "the property over its value at Mach 1: p/p*, T/T*, rho/rho*, V/V* or p_0/p_0*", latex = "r", positive = true }
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4, property = "pressure" }
+expect = { ratio = 1.77778 }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4, property = "temperature" }
+expect = { ratio = 0.790123 }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4, property = "density" }
+expect = { ratio = 2.25 }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4, property = "velocity" }
+expect = { ratio = 0.444444 }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4, property = "stagnation pressure" }
+expect = { ratio = 1.11405 }
+
+[[examples]]
+given = { Ma = 2, gamma = 1.4, property = "stagnation pressure" }
+expect = { ratio = 1.5031 }
+
+[[figures]]
+file = "figures/rayleigh_line.svg"
+symbols = ["Ma"]
+caption = "The Rayleigh line: the states of a frictionless flow with heating in a duct of constant area, on temperature-entropy axes"
+credit = "Drawn for kiloJoule, MIT license"

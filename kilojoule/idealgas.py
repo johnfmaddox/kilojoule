@@ -537,6 +537,21 @@ Use the long-form `(keyword = argument)` notation, i.e.
         T = self._T(args, kwargs)
         return self._result(self._gas.gamma(T), "", "dimensionless")
 
+    def speed_of_sound(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
+        """
+        speed of sound, sqrt(gamma R T), from one or two independent, intensive properties
+        {also accessible as .a()}
+
+        example:
+        >>> air.speed_of_sound(T=T1)
+        >>> air.a(h=h1)
+
+        :param **kwargs: one or two dimensional quantities of T,p,d,v,u,h,s
+        :returns: the speed of sound as a dimensional quantity
+        """
+        T = self._T(args, kwargs)
+        return self._result(np.sqrt(self._gas.gamma(T) * self._gas.R * 1000 * T), "m/s", "velocity")
+
     def density(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """
         density from two independent, intensive properties

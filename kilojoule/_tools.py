@@ -1,0 +1,97 @@
+"""What kiloJoule's tools share: the formulas a tool names as its own, the
+values it is given, and the uncertainty of what it finds
+
+A tool such as :class:`kilojoule.compressible.Nozzle` works with plain
+numbers: it chooses between cases, brackets roots and solves systems,
+none of which a value with an uncertainty can go through one operation
+at a time. Its results get their uncertainty afterwards, by sequential
+perturbation (:func:`propagated`): the whole solution is worked out again
+with each uncertain value raised and lowered by its uncertainty, and half
+the difference is that value's part in each result. With Monte Carlo on,
+it is worked out for each trial instead.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from . import _uncertainty as _package
+from ._uncertainty import _core as _uncertainty
+from .units import Quantity
+
+
+def used(*names: str) -> list:
+    """The library's formulas by these names, each noted as used so that
+    ``kj.Sources()`` lists its sources, as when a notebook evaluates it"""
+    from . import formulas
+    from .references import _sources
+
+    found = []
+    for name in names:
+        formula = formulas.get(name)
+        _sources.record_formula(formula)
+        found.append(formula)
+    return found
+
+
+def quantity(value: Any, units: str, what: str) -> Any:
+    """`value` as a quantity; a plain number is taken to be in `units`
+
+    :raises ValueError: for a quantity whose units don't convert
+    """
+    if hasattr(value, "units"):
+        try:
+            value.to(units or "dimensionless")
+        except Exception as error:
+            raise ValueError(f"{what} must be in {units or 'no units'} or units that convert ({error})") from None
+        return value
+    return Quantity(float(value), units)
+
+
+def number(value: Any, units: str | None = None) -> float:
+    """A quantity's number in `units` (its own if none are given), or a
+    plain number as it is"""
+    if hasattr(value, "units"):
+        value = value.to(units) if units is not None else value
+        return float(value.magnitude)
+    return float(value)
+
+
+def propagated(function: Callable, *args: Any, what: str | None = None, **kwargs: Any) -> Any:
+    """``function(*args, **kwargs)``, with the uncertainty that the
+    uncertainties of its arguments give each of its results
+
+    :param function: a function of quantities (or lists or dictionaries
+        of them) that gives a quantity, or a tuple, list or dictionary of
+        quantities and numbers; it works with their numbers
+    :param what: its name in a warning
+    :returns: its result, each value with its uncertainty
+    """
+    with _uncertainty.untracked():
+        result = function(*args, **kwargs)
+    if not _uncertainty.tracking() or not _uncertainty.tracked_in(*args, *kwargs.values()):
+        return result
+    return _uncertainty.through(function, args, kwargs, result, _package.dimensionless, what=what)
+
+
+def results(rows: list) -> str:
+    """A line of a tool's steps that shows results it doesn't work out
+    line by line, as a table
+
+    :param rows: ``(name, value)`` pairs, the value a quantity or text
+    """
+    body = "\n".join(f"| {name} | {value if isinstance(value, str) else said(value)} |" for name, value in rows)
+    return f'"""\n| Result | |\n| --- | --- |\n{body}\n"""'
+
+
+def said(value: Any, units: str | None = None) -> str:
+    """A quantity as short text, in `units` if given"""
+    if not hasattr(value, "units"):
+        return f"{float(value):.5g}"
+    value = value.to(units) if units else value
+    try:
+        number = f"{float(value.magnitude):.5g}"
+    except (TypeError, ValueError):
+        number = str(value.magnitude)
+    return f"{number} {value.units:~P}".strip()

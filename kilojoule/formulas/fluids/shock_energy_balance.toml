@@ -1,0 +1,30 @@
+schema = 1
+name = "Energy balance across a shock"
+aliases = ["Rankine-Hugoniot relations", "shock jump conditions", "stagnation enthalpy"]
+kind = "law"
+description = "Enthalpy behind a normal shock, from the velocities on its two sides: the kinetic energy the flow gives up"
+equation = "h_2 = h_1 + V_1**2/2 - V_2**2/2"
+display = "h_1 + V_1**2/2 = h_2 + V_2**2/2"
+output = "h_2"
+note = "The third of the three balances. The gas passes through a shock too quickly to exchange heat, so its stagnation enthalpy, and for an ideal gas its stagnation temperature, is the same on both sides."
+assumptions = ["adiabatic, with no work"]
+see_also = ["shock_mass_balance", "shock_momentum_balance", "normal_shock", "stagnation_temperature"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+h_2 = { quantity = "specific enthalpy behind the shock", units = "J/kg", latex = "h_2" }
+h_1 = { quantity = "specific enthalpy ahead of the shock", units = "J/kg", latex = "h_1" }
+V_1 = { quantity = "velocity ahead of the shock, normal to it", units = "m/s", latex = "V_1", positive = true }
+V_2 = { quantity = "velocity behind the shock, normal to it", units = "m/s", latex = "V_2", positive = true }
+
+[[examples]]
+given = { h_1 = "300 kJ/kg", V_1 = "600 m/s", V_2 = "225 m/s" }
+expect = { h_2 = 454688 }
+
+[[figures]]
+file = "figures/shock_control_volume.svg"
+symbols = ["h_1", "h_2", "V_1", "V_2"]
+caption = "A control volume around a normal shock: what enters at 1 leaves at 2"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,28 @@
+schema = 1
+name = "Half body: distance to the stagnation point"
+aliases = ["Rankine half body", "source in a uniform stream", "semi-infinite body"]
+kind = "law"
+description = "Distance ahead of a source in a uniform stream at which the two velocities cancel, the nose of the half body they form"
+equation = "b = m/(2*pi*U)"
+output = "b"
+note = "The streamline through this point divides the stream from the source's fluid and can be taken for the surface of a body that goes on downstream without end. Far downstream the body's full width is m/U, or 2 pi b: the source's flow moving at the stream's speed."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["rankine_half_body_surface", "rankine_half_body_speed", "source_velocity"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+b = { quantity = "distance from the source to the stagnation point", units = "m", positive = true }
+m = { quantity = "strength of the source", units = "m^2/s", positive = true }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+
+[[examples]]
+given = { m = "4 m^2/s", U = "10 m/s" }
+expect = { b = 0.063662 }
+
+[[figures]]
+file = "figures/half_body.svg"
+symbols = ["b", "m", "U"]
+caption = "A uniform stream and a source make the flow around a half body, which begins at the stagnation point a distance b ahead of the source"
+credit = "Drawn for kiloJoule, MIT license"

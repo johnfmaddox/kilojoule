@@ -394,6 +394,8 @@ Conduction on a grid <conduction>
 Radiation in an enclosure <radiation>
 Heat exchangers <exchangers>
 Compressors, turbines, pumps and other devices <devices>
+Flow fields and potential flow <flow>
+Compressible flow <compressible>
 Sources <sources>
 How uncertainty is calculated <uncertainty-theory>
 Uncertainty data <uncertainty-data>

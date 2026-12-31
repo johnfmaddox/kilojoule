@@ -1,0 +1,25 @@
+schema = 1
+name = "Acceleration of a fluid particle, polar coordinates"
+aliases = ["centripetal acceleration", "material derivative in cylindrical coordinates"]
+kind = "law"
+description = "Radial component of the acceleration of a fluid particle in a plane flow, from its velocity's components along r and around the origin"
+display = "a_r = partial(V_r)/partial(t) + V_r*(partial(V_r)/partial(r)) + (V_theta/r)*(partial(V_r)/partial(theta)) - V_theta**2/r"
+note = 'The last term is the acceleration toward the center of a particle that circles it. The component around the origin is $a_\theta = \partial V_\theta/\partial t + V_r\ \partial V_\theta/\partial r + (V_\theta/r)\ \partial V_\theta/\partial\theta + V_r V_\theta/r$.'
+see_also = ["material_acceleration"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+a_r = { quantity = "radial component of the acceleration", units = "m/s^2", latex = "a_r" }
+V_r = { quantity = "radial component of the velocity", units = "m/s", latex = "V_r" }
+V_theta = { quantity = "component of the velocity around the origin, positive counterclockwise", units = "m/s", latex = 'V_\theta' }
+r = { quantity = "distance from the origin", units = "m", positive = true }
+theta = { quantity = "angle from the x axis, counterclockwise", units = "deg", latex = '\theta' }
+t = { quantity = "time", units = "s" }
+
+[[figures]]
+file = "figures/polar_velocity.svg"
+symbols = ["V_r", "V_theta", "r", "theta"]
+caption = "The velocity at a point in polar coordinates, with its components along r and around the origin"
+credit = "Drawn for kiloJoule, MIT license"

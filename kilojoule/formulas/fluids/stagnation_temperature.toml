@@ -1,0 +1,29 @@
+schema = 1
+name = "Stagnation temperature"
+aliases = ["total temperature", "stagnation enthalpy", "total enthalpy", "recovery temperature", "ram temperature rise"]
+kind = "law"
+description = "Temperature a gas flow reaches when it is brought to rest with no heat transfer and no work"
+equation = "T_0 = T + V**2/(2*c_p)"
+output = "T_0"
+note = "The energy balance of a steady flow, h + V^2/2 the same before and after, with the enthalpy of an ideal gas of constant specific heat. It needs no assumption about losses: friction or a shock doesn't change it. Over the static temperature it is 1 + (gamma - 1)/2 Ma^2."
+assumptions = ["ideal gas with constant specific heats", "adiabatic, with no work"]
+see_also = ["isentropic_flow_ratio", "mach_number", "nozzle_exit_velocity"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+T_0 = { quantity = "stagnation temperature", units = "K", latex = "T_0", positive = true }
+T = { quantity = "static temperature, the temperature of the moving gas", units = "K", positive = true }
+V = { quantity = "velocity", units = "m/s" }
+c_p = { quantity = "specific heat at constant pressure", units = "J/kg/K", latex = "c_p", positive = true }
+
+[[examples]]
+given = { T = "300 K", V = "300 m/s", c_p = "1005 J/kg/K" }
+expect = { T_0 = 344.776 }
+
+[[figures]]
+file = "figures/stagnation_state.svg"
+symbols = ["T_0", "T", "V"]
+caption = "A flow brought to rest at the nose of a body, where it has its stagnation temperature and pressure; a supersonic flow passes through a shock first"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,30 @@
+schema = 1
+name = "Oblique shock: Mach number behind"
+aliases = ["downstream Mach number of an oblique shock"]
+kind = "law"
+description = "Mach number behind an oblique shock, from the Mach number of the velocity normal to the shock behind it"
+equation = "Ma_2 = Ma_n2/sin(beta - theta)"
+output = "Ma_2"
+note = "Only the velocity normal to the shock changes. Ahead of it that part's Mach number is Ma_1 sin(beta), which the normal shock relations take to Ma_n2; behind it the flow is at the angle beta - theta to the shock. Behind a weak shock the flow is still supersonic, but for a narrow range near the largest deflection."
+assumptions = ["ideal gas with constant specific heats"]
+references = [{ key = "Ames1953" }]
+see_also = ["oblique_shock_angle", "normal_shock"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+Ma_2 = { quantity = "Mach number behind the shock", latex = '\mathrm{Ma}_2', positive = true }
+Ma_n2 = { quantity = "Mach number behind the shock of the velocity normal to it", latex = '\mathrm{Ma}_{n2}', positive = true }
+beta = { quantity = "angle of the shock to the flow ahead of it", units = "deg", latex = '\beta', positive = true }
+theta = { quantity = "deflection of the flow", units = "deg", latex = '\theta', positive = true }
+
+[[examples]]
+given = { Ma_n2 = 0.803191, beta = "39.313932 deg", theta = "10 deg" }
+expect = { Ma_2 = 1.64052 }
+
+[[figures]]
+file = "figures/oblique_shock_geometry.svg"
+symbols = ["beta", "theta"]
+caption = "The velocity ahead of an oblique shock and behind it, each in its parts along the shock and normal to it"
+credit = "Drawn for kiloJoule, MIT license"

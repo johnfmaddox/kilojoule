@@ -1,0 +1,23 @@
+schema = 1
+name = "Laplace's equation for the velocity potential"
+aliases = ["potential flow equation", "harmonic function", "ideal flow"]
+kind = "law"
+description = "What the velocity potential of a flow of constant density satisfies: continuity, written with the potential's derivatives"
+display = "partial(phi, 2)/partial(x)**2 + partial(phi, 2)/partial(y)**2 = 0"
+note = "The equation is linear, so the potentials of two flows add to the potential of another: a uniform stream, sources, vortices and doublets are put together to make the flow around a body. The stream function of a plane flow without vorticity satisfies the same equation."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["velocity_potential", "continuity_incompressible"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+phi = { quantity = "velocity potential", units = "m^2/s", latex = '\phi' }
+x = { quantity = "position along x", units = "m" }
+y = { quantity = "position along y", units = "m" }
+
+[[figures]]
+file = "figures/equipotentials.svg"
+symbols = ["phi"]
+caption = "Streamlines and lines of constant velocity potential cross at right angles"
+credit = "Drawn for kiloJoule, MIT license"

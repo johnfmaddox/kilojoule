@@ -38,7 +38,7 @@ from .. import _broadcast, _math
 from .. import _uncertainty as _package
 from .._uncertainty import _core as _uncertainty, _digits, _symbolic as _expressions
 from ..references import _libraries, _sources
-from . import _exchangers, _spreading, _transient, _view_factors
+from . import _compressible, _exchangers, _spreading, _transient, _view_factors
 from typing import TYPE_CHECKING, Any, Sequence
 
 if TYPE_CHECKING:
@@ -113,6 +113,8 @@ FUNCTIONS = {
     # heat exchangers: the series of cross flow with neither fluid mixed, shells with any number of tube
     # passes, a regenerator, and a wall that conducts along its length (kilojoule.formulas._exchangers)
     **{name: (function, None, None) for name, function in _exchangers.FUNCTIONS.items()},
+    # the shock on a cone, from the Taylor-Maccoll equation (kilojoule.formulas._compressible)
+    **{name: (function, None, None) for name, function in _compressible.FUNCTIONS.items()},
 }
 
 #: the functions sympy and copied code don't spell as Python's math does:
@@ -162,6 +164,8 @@ SPECIAL_FUNCTIONS = {
        for name, function in _view_factors.FUNCTIONS.items()},
     **{name: (lambda sympy, name=name, function=function: _implemented(name, function), _exchangers.CODES[name])
        for name, function in _exchangers.FUNCTIONS.items()},
+    **{name: (lambda sympy, name=name, function=function: _implemented(name, function), _compressible.CODE)
+       for name, function in _compressible.FUNCTIONS.items()},
 }
 
 
@@ -916,6 +920,9 @@ class Formula:
             if case.condition is not None:
                 condition_names |= case.condition.names
         names |= self._check_intermediates(where)
+        if not self.computes and self.display:
+            # shown only: its symbols are the names its display shows (outside any raw LaTeX)
+            names |= set(re.findall(r"[A-Za-z_]\w*", re.sub(r"\$[^$]*\$", " ", self.display))) & self.symbols.keys()
         bad = sorted(condition_names - self.symbols.keys())
         if bad:
             raise FormulaError(f"{where}: a condition uses {', '.join(bad)}, which isn't a symbol")
@@ -2732,7 +2739,9 @@ class Formula:
 
         Each argument is a ``...`` to fill in, with what it is and its units
         in a comment. An option lists its choices. A symbol that has a
-        default, or that only a range check uses, is commented out.
+        default, or that only a range check uses, is commented out. A
+        formula that is only shown gives the line of a ``%%kilojoule`` cell
+        that shows it, ``#= kj.formulas.NAME``.
 
         :param target: the symbol to find (default: its output)
         :param prefix: how the notebook reaches the formulas

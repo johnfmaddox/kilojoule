@@ -1,0 +1,29 @@
+schema = 1
+name = "Line source: velocity potential"
+aliases = ["source flow", "sink flow"]
+kind = "law"
+description = "Velocity potential of a line source"
+equation = "phi = m/(2*pi)*ln(r/r_ref)"
+output = "phi"
+note = "The lines of constant potential are circles around the source. A potential is known up to a constant, which the reference distance sets."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["source_stream_function", "source_velocity"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+phi = { quantity = "velocity potential", units = "m^2/s", latex = '\phi' }
+m = { quantity = "strength of the source, the volume flow rate from it for a unit of depth; negative for a sink", units = "m^2/s" }
+r = { quantity = "distance from the source", units = "m", positive = true }
+r_ref = { quantity = "distance at which the function is zero", units = "m", latex = 'r_{\mathrm{ref}}', positive = true, default = "1 m" }
+
+[[examples]]
+given = { m = "4 m^2/s", r = "2 m" }
+expect = { phi = 0.441271 }
+
+[[figures]]
+file = "figures/line_source.svg"
+symbols = ["m", "r"]
+caption = "A line source: streamlines leave it along rays, and the lines of constant potential are circles"
+credit = "Drawn for kiloJoule, MIT license"

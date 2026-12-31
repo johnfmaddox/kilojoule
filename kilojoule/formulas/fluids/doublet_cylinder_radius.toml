@@ -1,0 +1,28 @@
+schema = 1
+name = "Cylinder made by a doublet in a stream"
+aliases = ["flow around a cylinder", "doublet strength"]
+kind = "law"
+description = "Radius of the cylinder around which a uniform stream flows when a doublet is added to it"
+equation = "R = sqrt(K/U)"
+output = "R"
+note = "The stream function of the two together is zero on this circle, so the circle is a streamline and can be taken for a solid surface."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["doublet_stream_function", "cylinder_stream_function"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+R = { quantity = "radius of the cylinder", units = "m", positive = true }
+K = { quantity = "strength of the doublet", units = "m^3/s", positive = true }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+
+[[examples]]
+given = { K = "40 m^3/s", U = "10 m/s" }
+expect = { R = 2 }
+
+[[figures]]
+file = "figures/cylinder_flow.svg"
+symbols = ["R", "U"]
+caption = "Potential flow around a cylinder: without circulation, and with a clockwise circulation, which moves the stagnation points down and lifts the cylinder"
+credit = "Drawn for kiloJoule, MIT license"

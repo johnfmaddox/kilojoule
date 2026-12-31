@@ -349,8 +349,10 @@ def call_snippet(formula: Formula, target: str | None = None, prefix: str = "kj.
     :param comments: a line for each argument, saying what it is; without
         them, the call on one line and the optional arguments left out
     """
-    from .formulas._code import call_parts
+    from .formulas._code import call_parts, shown_line
 
+    if not formula.computes:    # only shown: the line that shows it, in a %%kilojoule cell
+        return _escape(shown_line(formula, prefix)) + "$0"
     call = call_parts(formula, target=target, prefix=prefix, options=options)
     stop = iter(range(1, 1000))
     assigns = f"${{{next(stop)}:{_escape(call.target)}}} = {_escape(call.function)}("

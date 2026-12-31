@@ -1,0 +1,30 @@
+schema = 1
+name = "Uniform stream: velocity potential"
+aliases = ["uniform flow", "free stream"]
+kind = "law"
+description = "Velocity potential of a uniform stream"
+equation = "phi = U*(x*cos(alpha) + y*sin(alpha))"
+output = "phi"
+note = "Along x it is U x: the lines of constant potential cross the stream at right angles."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["uniform_flow_stream_function"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+phi = { quantity = "velocity potential", units = "m^2/s", latex = '\phi' }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+x = { quantity = "position along x", units = "m" }
+y = { quantity = "position along y", units = "m" }
+alpha = { quantity = "angle of the stream above the x axis", units = "deg", latex = '\alpha', default = "0 deg" }
+
+[[examples]]
+given = { U = "10 m/s", x = "1 m", y = "2 m", alpha = "30 deg" }
+expect = { phi = 18.6603 }
+
+[[figures]]
+file = "figures/uniform_flow.svg"
+symbols = ["U", "alpha"]
+caption = "A uniform stream at an angle: its streamlines, and dashed its lines of constant potential"
+credit = "Drawn for kiloJoule, MIT license"

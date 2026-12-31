@@ -1677,8 +1677,9 @@ def test_every_fluids_formula_is_on_a_topic_page():
     text = _docs.topic_page(fluids, page, {}, {}, _docs._files([fluids]))
     assert text.splitlines()[1] == 'title: "Fluid mechanics, External flow: drag, lift and boundary layers"'
     assert _docs._yaml("Heat transfer, Fins") == "Heat transfer, Fins" and _docs._yaml("- a") == '"- a"'
-    assert [page.name for page in fluids.pages] == ["basics", "statics", "pipe-flow", "pumps-meters", "external-flow",
-                                                    "open-channel", "compressible", "two-phase-porous"]
+    assert [page.name for page in fluids.pages] == ["basics", "statics", "kinematics", "potential-flow", "pipe-flow",
+                                                    "pumps-meters", "external-flow", "open-channel", "compressible",
+                                                    "two-phase-porous"]
     on = {i: fluids.page_of(fluids.formulas[i]).name for i in (
         "reynolds_number", "mach_number", "weir_flow_rate", "pump_power", "pumping_power", "ergun",
         "tube_bank_pressure_drop", "martin_chevron_friction", "capillary_rise")}

@@ -1,0 +1,28 @@
+schema = 1
+name = "Flow rate between two streamlines"
+aliases = ["volume flow rate from the stream function", "flow between streamlines"]
+kind = "law"
+description = "Volume flow rate between two streamlines of a plane flow, for a unit of depth, from the stream function on each"
+equation = "q = psi_2 - psi_1"
+output = "q"
+note = "The same through any line that joins the two streamlines, since no fluid crosses a streamline. Positive for a flow that crosses from right to left of someone who looks from the first streamline toward the second. Where streamlines drawn at even steps of the stream function crowd together, the flow is fast."
+assumptions = ["constant density", "plane flow"]
+see_also = ["stream_function"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+q = { quantity = "volume flow rate for a unit of depth", units = "m^2/s" }
+psi_1 = { quantity = "stream function on the first streamline", units = "m^2/s", latex = '\psi_1' }
+psi_2 = { quantity = "stream function on the second streamline", units = "m^2/s", latex = '\psi_2' }
+
+[[examples]]
+given = { psi_1 = "2 m^2/s", psi_2 = "3.5 m^2/s" }
+expect = { q = 1.5 }
+
+[[figures]]
+file = "figures/stream_function_flow.svg"
+symbols = ["psi_1", "psi_2", "q"]
+caption = "Streamlines are lines of constant stream function, and the flow between two of them is the difference of their values"
+credit = "Drawn for kiloJoule, MIT license"

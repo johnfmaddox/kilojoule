@@ -126,7 +126,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 598 formulas in heat transfer, fluid mechanics,
+- A library of 665 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
@@ -386,7 +386,7 @@ makes them with ``--write`` (docs/migrating.md).
 - ``tables.combustion`` has formation enthalpies, fuels, ideal-gas tables
   and Kp from public data, in place of the textbook's.
 - Property lookups take arrays, and lists of quantities.
-- ``kj.formulas``: 598 laws, definitions and correlations, each with its
+- ``kj.formulas``: 665 laws, definitions and correlations, each with its
   source, range and assumptions, to search, evaluate, rearrange, show and
   copy. They take arrays, warn outside their range, and can cite a
   textbook's equation numbers. A course can add its own, and the
@@ -438,6 +438,31 @@ makes them with ``--write`` (docs/migrating.md).
   isentropic outlet up from the liquid's properties; ``incompressible=``,
   a cell's ``--incompressible`` and the ``devices.incompressible``
   setting take the liquid as incompressible instead.
+- ``kj.flow.Field`` is the velocity field of a flow in a plane: from a
+  velocity, a stream function or a velocity potential it finds the
+  others, the vorticity, the acceleration, the rates of strain, the
+  stagnation points, the streamlines, the pressure and the force on a
+  body, and draws the flow (docs/flow.md). ``kj.flow.uniform``,
+  ``source``, ``sink``, ``vortex``, ``doublet`` and ``corner`` are
+  potential flows that add; ``HalfBody``, ``Oval`` and ``Cylinder`` are
+  three such sums with their bodies' dimensions; and ``kj.flow.Panels``
+  finds the flow around a body of any shape, an airfoil from
+  ``kj.flow.naca4`` for one, by the panel method.
+- ``kj.compressible`` has a ``Flow`` (a state with its stagnation
+  values), a ``NormalShock``, an ``ObliqueShock``, which says when a
+  shock is detached, an ``Expansion`` fan, a ``Cone``, a ``Nozzle`` at
+  any back pressure, a shock inside it included, and ``Fanno`` and
+  ``Rayleigh`` ducts (docs/compressible.md). Each draws itself, shows its
+  steps in a ``%%kilojoule`` cell, and follows the uncertainty of what it
+  is given into every result.
+- The fluids formulas have two more pages, flow fields and potential
+  flow, and more of compressible flow: the shock's angle from the
+  deflection in closed form, the largest deflection, cones, and Fanno and
+  Rayleigh ratios among them.
+- ``kj.Integral(u, y)`` of a field of several variables is its
+  antiderivative in one of them with the others held, and
+  ``np.arctan2(y, x)`` of two variables is the angle of the point.
+  ``kj.idealgas`` has ``speed_of_sound``.
 - ``erf``, ``erfc``, ``Gamma``, ``exp1`` and the Bessel functions, among
   others, take quantities and are written as mathematics.
 - ``x.plus_minus(u)`` gives a quantity that carries its uncertainty

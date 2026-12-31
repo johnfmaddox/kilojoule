@@ -213,9 +213,17 @@ def _number(value):
     return _plain_number(value)
 
 
+def shown_line(formula: Formula, prefix: str = "kj.formulas") -> str:
+    """The line of a ``%%kilojoule`` cell that shows `formula`: what there
+    is to paste for one that is only shown, with no equation to call"""
+    return f"#= {prefix}.{formula.id}"
+
+
 def template(formula: Formula, target: str | None = None, prefix: str = "kj.formulas",
              options: dict[str, str | int] | None = None) -> Code:
     """See :meth:`kilojoule.formulas.Formula.template`"""
+    if not formula.computes:
+        return Code(shown_line(formula, prefix) + "\n")
     call = call_parts(formula, target=target, prefix=prefix, options=options)
     width = max((len(a.text()) for a in call.arguments), default=0)
     lines = [*call.comments, f"{call.target} = {call.function}("]

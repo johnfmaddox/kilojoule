@@ -1,0 +1,48 @@
+schema = 1
+name = "Source panel: velocity"
+aliases = ["panel method", "Hess-Smith method", "source sheet", "line of sources"]
+kind = "law"
+description = "Velocity at a point from a straight panel that carries a source of even strength along its length"
+output = "V"
+note = "The sum of the velocities of line sources spread along the panel. Along the panel it is from the first end toward the second, and across it toward the panel's left. On the panel itself the panel subtends 180 degrees, so half its strength leaves each side. A body's outline made of such panels, with strengths that let no flow cross the middle of each, is the body in a potential flow."
+instructions = "`kj.flow.Panels(x, y, U=..., alpha=...)` sets up and solves the panels of an outline."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["vortex_panel_velocity", "source_velocity", "circulation_lift_coefficient"]
+
+[applies_to]
+flow = "potential"
+
+[constants]
+rad_1 = "1 rad"
+
+[options]
+component = ["along the panel", "across the panel"]
+
+[[cases]]
+when = { component = "along the panel" }
+equation = "V = sigma_s/(2*pi)*ln(r_1/r_2)"
+
+[[cases]]
+when = { component = "across the panel" }
+equation = "V = sigma_s*beta/(2*pi*rad_1)"
+
+[symbols]
+V = { quantity = "the velocity's component at the point, along the panel or across it", units = "m/s" }
+r_1 = { quantity = "distance from the panel's first end to the point", units = "m", latex = "r_1", positive = true }
+r_2 = { quantity = "distance from the panel's second end to the point", units = "m", latex = "r_2", positive = true }
+beta = { quantity = "angle the panel subtends at the point, positive for a point to the left of the panel's direction", units = "deg", latex = '\beta' }
+sigma_s = { quantity = "strength of the panel's source, the volume flow rate from a unit of its length for a unit of depth", units = "m/s", latex = '\sigma' }
+
+[[examples]]
+given = { sigma_s = "2 m/s", r_1 = "2 m", r_2 = "1 m", component = "along the panel" }
+expect = { V = 0.220636 }
+
+[[examples]]
+given = { sigma_s = "2 m/s", beta = "90 deg", component = "across the panel" }
+expect = { V = 0.5 }
+
+[[figures]]
+file = "figures/panel_method.svg"
+symbols = ["r_1", "r_2", "beta"]
+caption = "A body's outline as straight panels, and the distances and the angle that give the velocity one panel's source or vortex puts at a point"
+credit = "Drawn for kiloJoule, MIT license"

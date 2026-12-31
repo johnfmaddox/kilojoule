@@ -976,6 +976,37 @@ def _of_a_variable(name, quantity):
     return found
 
 
+def _angle_of_variables(y, x):
+    """``np.arctan2(y, x)`` where one of the two is an expression in a
+    ``kj.Variable``: the angle of the point (x, y) as an expression, a plain
+    number of radians, as ``np.arctan`` of one is. ``None`` for anything
+    else."""
+    if "sympy" not in _sys.modules:
+        return None
+    import sympy
+
+    from ._showcalc.unknowns import is_unknown
+
+    magnitudes = [getattr(value, "_magnitude", value) for value in (y, x)]
+    if not any(isinstance(m, sympy.Basic) for m in magnitudes) or any(is_unknown(value) for value in (y, x)):
+        return None
+    first = y if isinstance(y, pint.Quantity) else x
+    # the two in the same units: only their ratio matters
+    y, x = (value.to(first.units) if isinstance(value, pint.Quantity) else first.__class__(value, "").to(first.units)
+            for value in (y, x))
+    from ._uncertainty import _symbolic
+
+    up, across = sympy.sympify(y.magnitude), sympy.sympify(x.magnitude)
+    found = first.__class__(sympy.atan2(up, across), "")
+    changes_up, changes_across = _symbolic.changes_of(y), _symbolic.changes_of(x)
+    if changes_up or changes_across:
+        # the angle turns by (x dy - y dx)/(x**2 + y**2)
+        with _symbolic.guarded("arctan2(...)"):
+            square = up**2 + across**2
+            _symbolic.attach(found, _symbolic.plus([(across/square, changes_up), (-up/square, changes_across)]))
+    return found
+
+
 class SubstanceQuantity(TemperatureQuantity):
     """kiloJoule's Quantity: :class:`TemperatureQuantity`, with substance
     units
@@ -1112,6 +1143,10 @@ class SubstanceQuantity(TemperatureQuantity):
         name = getattr(ufunc, "__name__", "")
         if method == "__call__" and len(inputs) == 1 and not kwargs:
             symbolic = _of_a_variable(name, inputs[0])
+            if symbolic is not None:
+                return symbolic
+        if method == "__call__" and name == "arctan2" and len(inputs) == 2 and not kwargs:
+            symbolic = _angle_of_variables(*inputs)
             if symbolic is not None:
                 return symbolic
         if method == "__call__" and len(inputs) == 2 and all(

@@ -4927,6 +4927,849 @@ def view_factors_sphere(ax):
 
 # ==================================================================== main
 
+
+# ============================================== flow fields and potential flow
+
+def stream_lines(ax, psi, levels, region, mask=None, heads=True, n=321):
+    """Streamlines as the contours of the stream function `psi(x, y)` at `levels`,
+    in the region ``(x0, x1, y0, y1)``, each with an arrowhead the way the flow goes"""
+    x0, x1, y0, y1 = region
+    X, Y = np.meshgrid(np.linspace(x0, x1, n), np.linspace(y0, y1, n))
+    with np.errstate(all="ignore"):
+        P = psi(X, Y)
+    if mask is not None:
+        P = np.where(mask(X, Y), np.nan, P)
+    drawn = ax.contour(X, Y, P, levels=sorted(levels), colors=[fs.ROLE["flow"]], linewidths=fs.LW["flow"],
+                       linestyles="solid", zorder=2)
+    if heads:
+        step, count = 1e-4, 0
+        for segments in drawn.allsegs:
+            for segment in segments:
+                if len(segment) < 14:
+                    continue
+                i = int(len(segment)*(0.3, 0.5, 0.7)[count % 3])
+                count += 1
+                x, y = segment[i]
+                with np.errstate(all="ignore"):
+                    u, v = psi(x, y + step) - psi(x, y - step), -(psi(x + step, y) - psi(x - step, y))
+                way = segment[min(i + 1, len(segment) - 1)] - segment[i - 1]
+                if not np.all(np.isfinite([u, v])) or not np.any(way):
+                    continue
+                if way[0]*u + way[1]*v < 0:
+                    way = -way
+                way = way/np.hypot(*way)*0.3
+                flow(ax, (x - way[0], y - way[1]), (x, y))
+    return drawn
+
+
+def potential_lines(ax, phi, levels, region, mask=None, n=321):
+    """Lines of constant potential `phi(x, y)`: thin and dashed"""
+    x0, x1, y0, y1 = region
+    X, Y = np.meshgrid(np.linspace(x0, x1, n), np.linspace(y0, y1, n))
+    with np.errstate(all="ignore"):
+        P = phi(X, Y)
+    if mask is not None:
+        P = np.where(mask(X, Y), np.nan, P)
+    return ax.contour(X, Y, P, levels=sorted(levels), colors=[fs.INK2], linewidths=fs.LW["thin"],
+                      linestyles=[(0, (4, 3))], zorder=1.5)
+
+
+def head(ax, xy, angle):
+    """An arrowhead of a flow at `xy`, pointing at `angle` degrees"""
+    a = math.radians(angle)
+    return flow(ax, (xy[0] - 0.3*math.cos(a), xy[1] - 0.3*math.sin(a)), xy)
+
+
+def turning(ax, c, r, a0, a1, clockwise=False, color=None):
+    """A curved arrow around `c` from the angle a0 to a1, in degrees: the sense of a circulation"""
+    angles = np.radians(np.linspace(a0, a1, 48))
+    xs, ys = c[0] + r*np.cos(angles), c[1] + r*np.sin(angles)
+    ax.plot(xs[:-4], ys[:-4], color=color or fs.INK, lw=fs.LW["flow"], zorder=6, solid_capstyle="round")
+    return ax.add_patch(FancyArrowPatch((xs[-5], ys[-5]), (xs[-1], ys[-1]), arrowstyle="-|>,head_length=0.22,head_width=0.09",
+                                        mutation_scale=72*fs.UNIT, color=color or fs.INK, lw=fs.LW["flow"], zorder=6,
+                                        shrinkA=0, shrinkB=0))
+
+
+def inside_of(outline):
+    """A mask for stream_lines: True at the points inside the closed `outline`"""
+    from matplotlib.path import Path
+
+    path = Path(np.asarray(outline))
+    return lambda X, Y: path.contains_points(np.column_stack([X.ravel(), Y.ravel()])).reshape(X.shape)
+
+
+@figure("fluids", 8.4, 4.6)
+def velocity_field(ax):
+    """The velocity at a point of a streamline, with its components u and v"""
+    t = np.linspace(0, 1, 80)
+    for lift in (-1.1, 0.0, 1.1):
+        xs, ys = 0.6 + 7.2*t, 1.55 + lift + 1.5*np.sin(1.15*t*math.pi/2 + 0.1)**2
+        stream(ax, xs, ys)
+    xs, ys = 0.6 + 7.2*t, 1.55 + 1.5*np.sin(1.15*t*math.pi/2 + 0.1)**2
+    k = 30
+    p = np.array([xs[k], ys[k]])
+    slope = np.array([xs[k + 1] - xs[k - 1], ys[k + 1] - ys[k - 1]])
+    slope = slope/np.hypot(*slope)
+    tip = p + 2.2*slope
+    point(ax, tuple(p))
+    vector(ax, tuple(p), tuple(tip))
+    vector(ax, tuple(p), (tip[0], p[1]), color=fs.INK2, lw=fs.LW["thin"])
+    vector(ax, (tip[0], p[1]), tuple(tip), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, tuple(p + 1.25*slope + np.array([-0.28, 0.3])), "V")
+    sym(ax, ((p[0] + tip[0])/2, p[1] - 0.28), "u")
+    sym(ax, (tip[0] + 0.25, (p[1] + tip[1])/2), "v")
+    note(ax, (6.7, 4.25), "streamlines")
+    o = (6.6, 0.45)
+    fs.axis_arrow(ax, o, (o[0] + 0.9, o[1]))
+    fs.axis_arrow(ax, o, (o[0], o[1] + 0.9))
+    sym(ax, (o[0] + 1.1, o[1]), "x", size="small")
+    sym(ax, (o[0], o[1] + 1.1), "y", size="small")
+
+
+@figure("fluids", 7.0, 4.8)
+def polar_velocity(ax):
+    """The velocity at a point in polar coordinates, with its components along r and around the origin"""
+    o = (1.2, 0.9)
+    fs.axis_arrow(ax, o, (o[0] + 5.2, o[1]))
+    fs.axis_arrow(ax, o, (o[0], o[1] + 3.5))
+    sym(ax, (o[0] + 5.4, o[1]), "x", size="small")
+    sym(ax, (o[0], o[1] + 3.7), "y", size="small")
+    a = math.radians(33)
+    r = 3.5
+    p = np.array([o[0] + r*math.cos(a), o[1] + r*math.sin(a)])
+    e_r, e_t = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+    line(ax, o, tuple(p), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, tuple(o + 0.5*r*e_r + 0.26*e_t), "r")
+    arc(ax, o, 1.1, 0, 33)
+    sym(ax, (o[0] + 1.35, o[1] + 0.36), r"\theta", size="small")
+    point(ax, tuple(p))
+    tip = p + 1.5*e_r + 1.1*e_t
+    vector(ax, tuple(p), tuple(tip))
+    vector(ax, tuple(p), tuple(p + 1.5*e_r), color=fs.INK2, lw=fs.LW["thin"])
+    vector(ax, tuple(p), tuple(p + 1.1*e_t), color=fs.INK2, lw=fs.LW["thin"])
+    dash(ax, tuple(p + 1.5*e_r), tuple(tip))
+    dash(ax, tuple(p + 1.1*e_t), tuple(tip))
+    sym(ax, tuple(tip + np.array([0.28, 0.12])), "V")
+    sym(ax, tuple(p + 1.5*e_r + np.array([0.32, -0.18])), "V_r")
+    sym(ax, tuple(p + 1.1*e_t + np.array([-0.32, 0.18])), r"V_\theta")
+
+
+@figure("fluids", 11.2, 3.6)
+def fluid_element(ax):
+    """What a fluid element does in a short time: it moves, stretches, shears and turns"""
+    def square(cx, cy, s=0.75):
+        return np.array([(cx - s, cy - s), (cx + s, cy - s), (cx + s, cy + s), (cx - s, cy + s)])
+
+    def before(points):
+        ax.add_patch(Polygon(points, closed=True, facecolor="none", edgecolor=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=2))
+
+    def after(points):
+        ax.add_patch(Polygon(points, closed=True, facecolor=fs.FLUID["neutral"], edgecolor=fs.INK, lw=fs.LW["outline"], zorder=3))
+
+    y = 2.0
+    # moves
+    before(square(1.1, y - 0.2))
+    after(square(1.75, y + 0.25))
+    flow(ax, (1.1, y - 0.2), (1.75, y + 0.25))
+    note(ax, (1.45, 0.45), "moves")
+    # stretches
+    c = (4.4, y)
+    before(square(*c))
+    after(np.array([(c[0] - 1.05, c[1] - 0.54), (c[0] + 1.05, c[1] - 0.54), (c[0] + 1.05, c[1] + 0.54), (c[0] - 1.05, c[1] + 0.54)]))
+    note(ax, (4.4, 0.45), "stretches")
+    sym(ax, (4.4, 3.2), r"\partial u/\partial x,\ \partial v/\partial y", size="small")
+    # shears
+    c = (7.2, y)
+    before(square(*c))
+    k = 0.3
+    after(np.array([(c[0] - 0.75 - k*0.75, c[1] - 0.75 - k*0.75), (c[0] + 0.75 - k*0.75, c[1] - 0.75 + k*0.75),
+                    (c[0] + 0.75 + k*0.75, c[1] + 0.75 + k*0.75), (c[0] - 0.75 + k*0.75, c[1] + 0.75 - k*0.75)]))
+    note(ax, (7.2, 0.45), "shears")
+    sym(ax, (7.2, 3.2), r"\dot{\gamma}_{xy}", size="small")
+    # turns
+    c = (9.9, y)
+    before(square(*c))
+    a = math.radians(20)
+    turn = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+    after((square(0, 0) @ turn.T) + np.array(c))
+    turning(ax, c, 1.25, 8, 52)
+    note(ax, (9.9, 0.45), "turns")
+    sym(ax, (10.75, 3.2), r"\omega_z/2", size="small")
+
+
+@figure("fluids", 8.4, 4.4)
+def stream_function_flow(ax):
+    """Streamlines are lines of constant stream function, and the flow between two of them is the difference of their values"""
+    t = np.linspace(0, 1, 80)
+    lower = 1.0 + 0.5*np.sin(t*math.pi*0.9)
+    upper = 3.4 - 0.75*np.sin(t*math.pi*0.9)
+    xs = 0.6 + 7.0*t
+    poly(ax, [*zip(xs, lower), *zip(xs[::-1], upper[::-1])], fc=fs.FLUID["neutral"])
+    stream(ax, xs, lower)
+    stream(ax, xs, upper)
+    sym(ax, (7.95, lower[-1] - 0.05), r"\psi_1", ha="left")
+    sym(ax, (7.95, upper[-1] + 0.05), r"\psi_2", ha="left")
+    k = 22
+    a, b = (xs[k], lower[k]), (xs[k], upper[k])
+    dash(ax, a, b)
+    point(ax, a)
+    point(ax, b)
+    for f in (0.25, 0.5, 0.75):
+        y = a[1] + f*(b[1] - a[1])
+        flow(ax, (a[0] - 0.45, y), (a[0] + 0.55, y))
+    sym(ax, (a[0] - 1.25, (a[1] + b[1])/2), r"q = \psi_2 - \psi_1", size="small")
+    note(ax, (xs[52], (lower[52] + upper[52])/2), "closer together: faster")
+
+
+@figure("fluids", 7.6, 4.6)
+def equipotentials(ax):
+    """Streamlines and lines of constant velocity potential cross at right angles"""
+    cx, y0 = 3.8, 0.7
+    region = (0.5, 7.1, y0, 4.3)
+    stream_lines(ax, lambda X, Y: (X - cx)*(Y - y0), [-4.2, -2.6, -1.4, -0.5, 0.5, 1.4, 2.6, 4.2], region)
+    potential_lines(ax, lambda X, Y: ((X - cx)**2 - (Y - y0)**2)/2, [-4, -2.2, -0.9, 0, 0.9, 2.2, 4], region)
+    ground(ax, 0.5, 7.1, y0)
+    point(ax, (cx, y0))
+    sym(ax, (7.3, 1.2), r"\psi", size="small")
+    sym(ax, (7.3, 3.9), r"\phi", size="small")
+    note(ax, (cx, 0.22), "stagnation point")
+
+
+@figure("fluids", 7.4, 4.6)
+def circulation_curve(ax):
+    """The circulation around a closed curve adds up the velocity along it, and equals the vorticity inside"""
+    a = np.linspace(0, 2*math.pi, 121)
+    r = 1.55 + 0.25*np.cos(2*a + 0.6) + 0.12*np.sin(3*a)
+    xs, ys = 3.5 + 1.35*r*np.cos(a), 2.3 + 0.95*r*np.sin(a)
+    poly(ax, list(zip(xs, ys)), fc=fs.FLUID["neutral"], ec=fs.INK, z=2)
+    for k in (8, 48, 88):
+        way = math.degrees(math.atan2(ys[k + 1] - ys[k - 1], xs[k + 1] - xs[k - 1]))
+        ax.add_patch(FancyArrowPatch((xs[k - 1], ys[k - 1]), (xs[k + 1], ys[k + 1]), arrowstyle="-|>,head_length=0.22,head_width=0.09",
+                                     mutation_scale=72*fs.UNIT, color=fs.INK, lw=fs.LW["outline"], zorder=4))
+    k = 22
+    p = np.array([xs[k], ys[k]])
+    tangent = np.array([xs[k + 1] - xs[k - 1], ys[k + 1] - ys[k - 1]])
+    tangent = tangent/np.hypot(*tangent)
+    vector(ax, tuple(p), tuple(p + 1.6*np.array([math.cos(math.radians(160)), math.sin(math.radians(160))])), color=fs.ROLE["flow"])
+    vector(ax, tuple(p), tuple(p + 0.8*tangent))
+    point(ax, tuple(p))
+    sym(ax, tuple(p + np.array([-1.5, 0.95])), "V")
+    sym(ax, tuple(p + 0.8*tangent + np.array([-0.05, 0.32])), r"\mathrm{d}s", size="small")
+    turning(ax, (3.5, 2.3), 0.5, 20, 300)
+    sym(ax, (3.5, 2.3), r"\omega_z", size="small")
+    sym(ax, (6.3, 3.6), r"\Gamma")
+    thin(ax, (6.05, 3.45), (5.45, 3.0))
+
+
+@figure("fluids", 9.0, 4.8)
+def control_volume_force(ax):
+    """The pressure on a control surface and the momentum the flow carries through it balance the force on what is inside"""
+    for y in (1.2, 2.4, 3.6):
+        flow(ax, (0.2, y), (1.2, y))
+    c, r = (4.7, 2.3), 1.65
+    ax.add_patch(Circle(c, r, facecolor="none", edgecolor=fs.INK2, lw=fs.LW["thin"], ls=(0, (5, 3)), zorder=3))
+    _airfoil(ax, 3.6, 2.4, 2.1, 8)
+    for a in (150, 210, 30, -30):
+        e = np.array([math.cos(math.radians(a)), math.sin(math.radians(a))])
+        vector(ax, tuple(np.array(c) + (r + 0.75)*e), tuple(np.array(c) + (r + 0.05)*e), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, (c[0] - 2.35, c[1] + 1.55), "p", size="small")
+    e = np.array([math.cos(math.radians(55)), math.sin(math.radians(55))])
+    vector(ax, tuple(np.array(c) + r*e), tuple(np.array(c) + (r + 0.7)*e))
+    sym(ax, tuple(np.array(c) + (r + 0.92)*e), "n", size="small")
+    q = np.array(c) + r*np.array([math.cos(math.radians(-12)), math.sin(math.radians(-12))])
+    flow(ax, tuple(q - np.array([0.5, -0.12])), tuple(q + np.array([0.9, -0.3])))
+    sym(ax, tuple(q + np.array([1.2, -0.38])), "V", size="small")
+    vector(ax, (4.3, 2.5), (4.5, 3.55))
+    sym(ax, (4.78, 3.45), "F")
+    note(ax, (c[0], 0.18), "control surface")
+
+
+@figure("fluids", 7.0, 4.4)
+def uniform_flow(ax):
+    """A uniform stream at an angle: its streamlines, and dashed its lines of constant potential"""
+    a = math.radians(22)
+    region = (0.5, 6.5, 0.5, 3.9)
+    stream_lines(ax, lambda X, Y: Y*math.cos(a) - X*math.sin(a), np.arange(-2.2, 3.6, 0.6), region)
+    potential_lines(ax, lambda X, Y: X*math.cos(a) + Y*math.sin(a), np.arange(1.0, 8.0, 0.9), region)
+    o = (1.0, 0.9)
+    dash(ax, o, (3.4, 0.9))
+    arc(ax, o, 1.7, 0, 22)
+    sym(ax, (3.0, 1.25), r"\alpha", size="small")
+    sym(ax, (5.6, 3.6), "U")
+    sym(ax, (6.75, 2.6), r"\psi", size="small", ha="left")
+    sym(ax, (6.75, 0.8), r"\phi", size="small", ha="left")
+
+
+@figure("fluids", 6.0, 5.0)
+def line_source(ax):
+    """A line source: streamlines leave it along rays, and the lines of constant potential are circles"""
+    c = (3.0, 2.5)
+    for k in range(12):
+        a = math.radians(30*k)
+        e = np.array([math.cos(a), math.sin(a)])
+        line(ax, tuple(np.array(c) + 0.12*e), tuple(np.array(c) + 2.2*e), color=fs.ROLE["flow"], lw=fs.LW["flow"], z=2)
+        head(ax, tuple(np.array(c) + (1.3 if k % 2 else 1.75)*e), 30*k)
+    for r in (0.6, 1.15, 1.7):
+        ax.add_patch(Circle(c, r, facecolor="none", edgecolor=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=1.5))
+    disk(ax, c, 0.09, fc=fs.INK)
+    a = math.radians(30)
+    arc(ax, c, 0.85, 0, 30)
+    sym(ax, (c[0] + 1.02, c[1] + 0.22), r"\theta", size="small")
+    sym(ax, (c[0] + 1.45*math.cos(a) - 0.22, c[1] + 1.45*math.sin(a) + 0.26), "r", size="small")
+    sym(ax, (c[0] - 0.55, c[1] - 0.15), "m", size="small")
+    sym(ax, (5.6, 3.6), r"\psi", size="small")
+    sym(ax, (4.3, 4.45), r"\phi", size="small")
+
+
+@figure("fluids", 6.0, 5.0)
+def line_vortex(ax):
+    """A free vortex: the streamlines are circles, and the lines of constant potential are rays"""
+    c = (3.0, 2.5)
+    for k in range(12):
+        a = math.radians(30*k)
+        e = np.array([math.cos(a), math.sin(a)])
+        line(ax, tuple(np.array(c) + 0.12*e), tuple(np.array(c) + 2.2*e), color=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)), z=1.5)
+    for index, r in enumerate((0.45, 0.8, 1.25, 1.85)):         # even steps of ln r: closer near the vortex, where it is fast
+        ax.add_patch(Circle(c, r, facecolor="none", edgecolor=fs.ROLE["flow"], lw=fs.LW["flow"], zorder=2))
+        a = 40 + 95*index
+        head(ax, (c[0] + r*math.cos(math.radians(a)), c[1] + r*math.sin(math.radians(a))), a + 90)
+    disk(ax, c, 0.09, fc=fs.INK)
+    sym(ax, (c[0] + 0.2, c[1] + 0.2), r"\Gamma", size="small")
+    line(ax, c, (c[0] + 1.85*math.cos(math.radians(-15)), c[1] + 1.85*math.sin(math.radians(-15))), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, (c[0] + 1.5, c[1] - 0.6), "r", size="small")
+    sym(ax, (5.2, 4.2), r"\psi", size="small")
+    sym(ax, (5.55, 3.2), r"\phi", size="small")
+
+
+@figure("fluids", 6.4, 5.0)
+def doublet(ax):
+    """A doublet: its streamlines are circles through it that touch its axis"""
+    c = (3.2, 2.5)
+    region = (0.5, 5.9, 0.4, 4.6)
+
+    def psi(X, Y):
+        x, y = X - c[0], Y - c[1]
+        return -y/(x**2 + y**2)
+
+    stream_lines(ax, psi, [-1.6, -0.9, -0.55, 0.55, 0.9, 1.6], region, n=401)
+    potential_lines(ax, lambda X, Y: (X - c[0])/((X - c[0])**2 + (Y - c[1])**2), [-1.6, -0.9, -0.55, 0.55, 0.9, 1.6], region, n=401)
+    dash(ax, (0.5, c[1]), (5.9, c[1]))
+    disk(ax, c, 0.09, fc=fs.INK)
+    sym(ax, (c[0] + 0.3, c[1] - 0.25), "K", size="small")
+    note(ax, (5.2, c[1] + 0.22), "axis")
+
+
+@figure("fluids", 9.6, 4.4)
+def corner_flow(ax):
+    """Flow in a corner of angle pi/n: inside a right angle (n = 2), which is also half of the flow toward a wall at a stagnation point, and around the outside of one (n = 2/3)"""
+    # n = 2
+    o = (0.9, 0.8)
+    stream_lines(ax, lambda X, Y: (X - o[0])*(Y - o[1]), [0.35, 1.0, 2.0, 3.3, 5.0], (o[0], o[0] + 3.3, o[1], o[1] + 3.3))
+    line(ax, (o[0], o[1] + 3.3), o, (o[0] + 3.3, o[1]), lw=2)
+    for k in np.arange(0.15, 3.3, 0.3):
+        thin(ax, (o[0] + k, o[1]), (o[0] + k - 0.16, o[1] - 0.16), z=2)
+        thin(ax, (o[0], o[1] + k), (o[0] - 0.16, o[1] + k - 0.16), z=2)
+    note(ax, (o[0] + 1.7, 0.22), "$n = 2$")
+    arc(ax, o, 0.55, 0, 90)
+    sym(ax, (o[0] + 0.72, o[1] + 0.72), r"\pi/n", size="small")
+    # n = 2/3: around the outside of a right angle, the walls along +x and -y
+    q = (6.7, 2.4)
+
+    def outside(X, Y):
+        x, y = X - q[0], Y - q[1]
+        angle = np.mod(np.arctan2(y, x), 2*math.pi)
+        return np.where(angle <= 1.5*math.pi, (x**2 + y**2)**(1/3)*np.sin(2*angle/3), np.nan)
+
+    stream_lines(ax, outside, [0.35, 0.75, 1.15, 1.55], (q[0] - 2.4, q[0] + 2.4, q[1] - 2.0, q[1] + 1.9), n=401)
+    poly(ax, [q, (q[0] + 2.4, q[1]), (q[0] + 2.4, q[1] - 2.0), (q[0], q[1] - 2.0)], fc=SOLID, ec="none", z=2.5)
+    line(ax, (q[0] + 2.4, q[1]), q, (q[0], q[1] - 2.0), lw=2, z=3)
+    note(ax, (q[0], 0.22), "$n = 2/3$")
+    sym(ax, (q[0] + 0.4, q[1] + 0.5), "r", size="small")
+    thin(ax, q, (q[0] + 0.75, q[1] + 0.75))
+    arc(ax, q, 0.5, 0, 45)
+    sym(ax, (q[0] + 0.72, q[1] + 0.2), r"\theta", size="small")
+
+
+def _half_body_psi(X, Y, b=0.55, c=(3.0, 2.4)):
+    x, y = X - c[0], Y - c[1]
+    return y + b*np.mod(np.arctan2(y, x), 2*math.pi) - b*math.pi      # zero on the body, the step along the body's axis
+
+
+@figure("fluids", 9.4, 4.8)
+def half_body(ax):
+    """A uniform stream and a source make the flow around a half body, which begins at the stagnation point a distance b ahead of the source"""
+    b, c = 0.55, (3.0, 2.4)
+    region = (0.4, 9.0, 0.3, 4.5)
+    angles = np.linspace(0.02, 2*math.pi - 0.02, 240)
+    radius = b*(math.pi - angles)/np.sin(angles)
+    outline = [(c[0] + r*math.cos(a), c[1] + r*math.sin(a)) for r, a in zip(radius, angles) if c[0] + r*math.cos(a) <= region[1]]
+    poly(ax, [(region[1], c[1] + b*math.pi*0.94), *outline, (region[1], c[1] - b*math.pi*0.94)], fc=SOLID, ec="none", z=2.5)
+    ax.plot(*zip(*outline), color=fs.INK, lw=fs.LW["outline"], zorder=3)
+    body = [(region[1] + 0.5, c[1] + b*math.pi), *outline, (region[1] + 0.5, c[1] - b*math.pi)]
+    stream_lines(ax, lambda X, Y: _half_body_psi(X, Y, b, c), [-1.75, -1.25, -0.8, -0.4, 0.4, 0.8, 1.25, 1.75], region,
+                 mask=inside_of(body), n=401)
+    disk(ax, c, 0.08, fc=fs.INK, z=4)
+    point(ax, (c[0] - b, c[1]))
+    dim(ax, (c[0] - b, c[1]), c, -0.75, "b")
+    a = math.radians(55)
+    r = b*(math.pi - a)/math.sin(a)
+    p = (c[0] + r*math.cos(a), c[1] + r*math.sin(a))
+    line(ax, c, p, color=fs.INK2, lw=fs.LW["thin"], z=4)
+    sym(ax, (c[0] + 0.5*r*math.cos(a) + 0.24, c[1] + 0.5*r*math.sin(a) - 0.05), "r", size="small")
+    dash(ax, c, (c[0] + 1.5, c[1]), z=4)
+    arc(ax, c, 0.6, 0, 55, z=4)
+    sym(ax, (c[0] + 0.82, c[1] + 0.3), r"\theta", size="small")
+    dim(ax, (8.3, c[1] - b*math.pi*0.92), (8.3, c[1] + b*math.pi*0.92), 0, text="$m/U$", label_pad=0.5)
+    sym(ax, (c[0] + 0.05, c[1] - 0.32), "m", size="small")
+    sym(ax, (0.75, 4.4), "U", size="small")
+
+
+@figure("fluids", 9.0, 4.6)
+def rankine_oval(ax):
+    """A uniform stream, a source and a sink of the same strength make the flow around an oval"""
+    c, a, strength = (4.5, 2.3), 1.25, 0.6
+    region = (0.4, 8.6, 0.3, 4.3)
+
+    def psi(X, Y):
+        x, y = X - c[0], Y - c[1]
+        return y - strength*(np.arctan2(y, x - a) - np.arctan2(y, x + a))
+
+    half_length = math.sqrt(a*a + 2*strength*a)
+    grid_x, grid_y = np.meshgrid(np.linspace(c[0] - half_length - 0.1, c[0] + half_length + 0.1, 241), np.linspace(c[1], c[1] + 2, 121))
+    upper = ax.contour(grid_x, grid_y, psi(grid_x, grid_y), levels=[0.0], colors="none")
+    top = max(upper.allsegs[0], key=len)
+    top = top[np.argsort(top[:, 0])]
+    outline = np.vstack([top, np.column_stack([top[::-1, 0], 2*c[1] - top[::-1, 1]])])
+    poly(ax, list(map(tuple, outline)), fc=SOLID, ec=fs.INK, z=2.5)
+    stream_lines(ax, psi, [-1.6, -1.1, -0.65, -0.28, 0.28, 0.65, 1.1, 1.6], region, mask=inside_of(outline), n=401)
+    for x, name in ((-a, "source"), (a, "sink")):
+        disk(ax, (c[0] + x, c[1]), 0.08, fc=fs.INK, z=4)
+    half_width = float(top[:, 1].max() - c[1])
+    dim(ax, c, (c[0] + a, c[1]), -0.3, "a")
+    dim(ax, (c[0] - half_length, c[1]), c, 0.35, "l")
+    dim(ax, c, (c[0], c[1] + half_width), 0, "h", label_pad=0.22)
+    point(ax, (c[0] - half_length, c[1]))
+    point(ax, (c[0] + half_length, c[1]))
+    sym(ax, (0.7, 4.25), "U", size="small")
+    sym(ax, (c[0] - a, c[1] - 0.3), "m", size="small")
+    sym(ax, (c[0] + a + 0.12, c[1] + 0.3), "-m", size="small")
+
+
+@figure("fluids", 11.4, 4.8)
+def cylinder_flow(ax):
+    """Potential flow around a cylinder: without circulation, and with a clockwise circulation, which moves the stagnation points down and lifts the cylinder"""
+    R = 0.95
+    for c, turn, title in (((2.9, 2.4), 0.0, "no circulation"), ((8.5, 2.4), 1.25, "clockwise circulation")):
+        region = (c[0] - 2.6, c[0] + 2.6, 0.55, 4.25)
+
+        def psi(X, Y, c=c, turn=turn):
+            x, y = X - c[0], Y - c[1]
+            square = x**2 + y**2
+            return y*(1 - R**2/square) + turn*np.log(np.sqrt(square)/R)
+
+        levels = np.array([-1.6, -1.15, -0.75, -0.4, -0.12, 0.12, 0.4, 0.75, 1.15, 1.6]) + (0.45 if turn else 0.0)
+        stream_lines(ax, psi, levels, region, mask=lambda X, Y, c=c: (X - c[0])**2 + (Y - c[1])**2 < R**2, n=361)
+        disk(ax, c, R, z=3)
+        offset = -math.degrees(math.asin(turn/(2*R))) if turn else 0.0
+        for a in (180 - offset, offset):
+            point(ax, (c[0] + R*math.cos(math.radians(a)), c[1] + R*math.sin(math.radians(a))))
+        note(ax, (c[0], 0.22), title)
+        if turn:
+            turning(ax, c, 0.5, 200, -20, clockwise=True)
+            sym(ax, (c[0], c[1] - 0.05), r"\Gamma", size="small")
+            vector(ax, (c[0], c[1] + R), (c[0], c[1] + R + 1.0))
+            sym(ax, (c[0] + 0.3, c[1] + R + 0.9), "F_L", size="small")
+        else:
+            dim(ax, c, (c[0] + R*math.cos(math.radians(-40)), c[1] + R*math.sin(math.radians(-40))), 0, "R", label_pad=0.2)
+            line(ax, c, (c[0] + R*math.cos(math.radians(50)), c[1] + R*math.sin(math.radians(50))), color=fs.INK2, lw=fs.LW["thin"], z=4)
+            dash(ax, c, (c[0] + R, c[1]), z=4)
+            arc(ax, c, 0.45, 0, 50, z=4)
+            sym(ax, (c[0] + 0.62, c[1] + 0.25), r"\theta", size="small")
+    sym(ax, (0.6, 4.5), "U", size="small")
+
+
+@figure("fluids", 7.6, 4.6)
+def vortex_wall(ax):
+    """A vortex beside a wall moves along it as if carried by its image, a vortex of the opposite turn behind the wall"""
+    wall, h, cx = 2.2, 1.15, 3.8
+    region = (0.5, 7.1, wall, 4.4)
+
+    def psi(X, Y):
+        x = X - cx
+        return -np.log((x**2 + (Y - wall - h)**2)/(x**2 + (Y - wall + h)**2))
+
+    stream_lines(ax, psi, [0.35, 0.8, 1.4, 2.3, 3.6], region, n=401)
+    ground(ax, 0.5, 7.1, wall)
+    p, image = (cx, wall + h), (cx, wall - h)
+    disk(ax, p, 0.08, fc=fs.INK, z=4)
+    ax.add_patch(Circle(image, 0.08, facecolor="white", edgecolor=fs.INK2, lw=fs.LW["thin"], zorder=4))
+    turning(ax, image, 0.42, 200, -20, clockwise=True, color=fs.INK2)
+    turning(ax, p, 0.2, 20, 250)
+    sym(ax, (p[0] - 0.05, p[1] + 0.62), r"\Gamma", size="small")
+    sym(ax, (image[0] + 0.85, image[1] - 0.25), r"-\Gamma", size="small")
+    dim(ax, (cx, wall), p, 1.5, "h")
+    dim(ax, image, (cx, wall), 1.5, "h")
+    vector(ax, (p[0] + 0.2, p[1]), (p[0] + 1.3, p[1]))
+    sym(ax, (p[0] + 1.5, p[1] + 0.05), "V", ha="left")
+    note(ax, (image[0] - 0.9, image[1] + 0.3), "image")
+
+
+@figure("fluids", 7.6, 4.6)
+def sphere_flow(ax):
+    """Potential flow around a sphere, with the angle measured from the direction the stream comes from or goes to"""
+    c, R = (3.8, 2.3), 1.0
+    region = (0.5, 7.1, 0.4, 4.2)
+
+    def psi(X, Y):
+        x, y = X - c[0], Y - c[1]
+        r = np.sqrt(x**2 + y**2)
+        return np.sign(y)*0.5*y**2*(1 - R**3/r**3)                       # Stokes's stream function, in a plane through the axis
+
+    levels = [-1.25, -0.72, -0.34, -0.1, 0.1, 0.34, 0.72, 1.25]          # even steps of the flow through rings: r squared
+    stream_lines(ax, psi, levels, region, mask=lambda X, Y: (X - c[0])**2 + (Y - c[1])**2 < R**2, n=361)
+    disk(ax, c, R, z=3)
+    centerline(ax, (0.5, c[1]), (7.1, c[1]))
+    line(ax, c, (c[0] + R*math.cos(math.radians(125)), c[1] + R*math.sin(math.radians(125))), color=fs.INK2, lw=fs.LW["thin"], z=4)
+    arc(ax, c, 0.45, 125, 180, z=4)
+    sym(ax, (c[0] - 0.62, c[1] + 0.28), r"\theta", size="small")
+    sym(ax, (0.75, 4.3), "U", size="small")
+    sym(ax, (c[0] + 0.35, c[1] - 0.4), "r", size="small")
+    thin(ax, c, (c[0] + 0.7, c[1] - 0.7), z=4)
+
+
+@figure("fluids", 10.4, 4.6)
+def panel_method(ax):
+    """A body's outline as straight panels, and the distances and the angle that give the velocity one panel's source or vortex puts at a point"""
+    t = (1 - np.cos(np.linspace(0, math.pi, 9)))/2
+    half = 0.9*(0.2969*np.sqrt(t) - 0.1260*t - 0.3516*t**2 + 0.2843*t**3 - 0.1036*t**4)
+    camber = 0.04*4*t*(1 - t)
+    xs = np.concatenate([t[::-1], t[1:]])
+    ys = np.concatenate([(camber + half)[::-1], (camber - half)[1:]])
+    X, Y = 0.5 + 4.4*xs, 2.1 + 4.4*ys
+    poly(ax, list(zip(X, Y)), fc=SOLID, ec=fs.INK, z=3)
+    for x, y in zip(X, Y):
+        ax.add_patch(Circle((x, y), 0.055, facecolor="white", edgecolor=fs.INK, lw=fs.LW["thin"], zorder=4))
+    for x, y in zip((X[:-1] + X[1:])/2, (Y[:-1] + Y[1:])/2):
+        ax.plot([x], [y], marker="x", ms=3.5, color=fs.INK2, mew=fs.LW["thin"], zorder=4)
+    note(ax, (2.7, 0.6), "corners, and the middle of each panel")
+    for y in (3.9, 1.0):
+        flow(ax, (0.3, y), (1.3, y + 0.18))
+    sym(ax, (0.8, 4.35), "U", size="small")
+    # one panel and a point
+    a, b, p = np.array([6.4, 1.3]), np.array([9.0, 1.9]), np.array([7.9, 3.9])
+    line(ax, tuple(a), tuple(b), lw=2.4, z=3)
+    for end in (a, b):
+        ax.add_patch(Circle(tuple(end), 0.07, facecolor="white", edgecolor=fs.INK, lw=fs.LW["thin"], zorder=4))
+    thin(ax, tuple(a), tuple(p))
+    thin(ax, tuple(b), tuple(p))
+    point(ax, tuple(p))
+    sym(ax, tuple((a + p)/2 + np.array([-0.3, 0.1])), "r_1", size="small")
+    sym(ax, tuple((b + p)/2 + np.array([0.32, 0.1])), "r_2", size="small")
+    first, second = (math.degrees(math.atan2(*(end - p)[::-1])) for end in (a, b))
+    arc(ax, tuple(p), 0.7, first, second)
+    sym(ax, (p[0] + 0.08, p[1] - 0.95), r"\beta", size="small")
+    way = (b - a)/np.hypot(*(b - a))
+    vector(ax, tuple((a + b)/2 - 0.5*way + np.array([0.1, -0.42])), tuple((a + b)/2 + 0.5*way + np.array([0.1, -0.42])), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, tuple((a + b)/2 + np.array([0.35, -0.75])), r"\sigma,\ \gamma", size="small")
+
+
+# ========================================================= compressible flow
+
+def _gas_dynamics():
+    """The relations of compressible flow, in plain numbers"""
+    from kilojoule.formulas import _compressible
+
+    return _compressible
+
+
+@figure("fluids", 8.6, 4.4)
+def mach_cone(ax):
+    """A source of sound that moves faster than sound: the waves it has sent out lie inside a cone of half-angle mu, the Mach angle"""
+    tip, mach = np.array([7.6, 2.2]), 2.0
+    mu = math.asin(1/mach)
+    for back in (1.0, 2.0, 3.0, 4.0):
+        ax.add_patch(Circle((tip[0] - back, tip[1]), back/mach, facecolor="none", edgecolor=fs.INK2, lw=fs.LW["thin"], zorder=2))
+        point(ax, (tip[0] - back, tip[1]), r=0.04)
+    for sign in (1, -1):
+        line(ax, tuple(tip), (tip[0] - 4.4*math.cos(mu), tip[1] + sign*4.4*math.sin(mu)), lw=fs.LW["outline"])
+    dash(ax, (0.6, tip[1]), tuple(tip))
+    point(ax, tuple(tip))
+    vector(ax, tuple(tip), (tip[0] + 0.8, tip[1]))
+    sym(ax, (tip[0] + 0.5, tip[1] + 0.3), "V", size="small")
+    arc(ax, tuple(tip), 1.6, 180 - math.degrees(mu), 180)
+    sym(ax, (tip[0] - 1.9, tip[1] + 0.42), r"\mu", size="small")
+    back = 4.0
+    center = np.array([tip[0] - back, tip[1]])
+    touch = center + back/mach*np.array([math.sin(mu), math.cos(mu)])
+    thin(ax, tuple(center), tuple(touch))
+    sym(ax, tuple((center + touch)/2 + np.array([-0.32, 0.05])), "c\\,t", size="small")
+    dim(ax, tuple(center), tuple(tip), -1.55, text="$V\\,t$")
+    note(ax, (1.5, 4.15), "no sound outside the cone")
+
+
+@figure("fluids", 10.4, 4.2)
+def stagnation_state(ax):
+    """A flow brought to rest at the nose of a body, where it has its stagnation temperature and pressure; a supersonic flow passes through a shock first"""
+    # subsonic: a blunt nose
+    c = (3.6, 2.1)
+    poly(ax, [(c[0], c[1] + 0.9), (4.9, c[1] + 0.9), (4.9, c[1] - 0.9), (c[0], c[1] - 0.9),
+              *[(c[0] + 0.9*math.cos(a), c[1] + 0.9*math.sin(a)) for a in np.linspace(-math.pi/2, -3*math.pi/2, 40)]], fc=SOLID, ec=fs.INK, z=3)
+    t = np.linspace(0, 1, 50)
+    for lift in (0.5, 1.1):
+        for sign in (1, -1):
+            xs = 0.4 + 4.4*t
+            ys = c[1] + sign*(lift + (0.65 if lift < 1 else 0.35)*np.clip((t - 0.25)/0.45, 0, 1)**2*(3 - 2*np.clip((t - 0.25)/0.45, 0, 1)))
+            stream(ax, xs, ys)
+    flow(ax, (0.4, c[1]), (c[0] - 0.95, c[1]))
+    point(ax, (c[0] - 0.9, c[1]))
+    sym(ax, (1.0, c[1] + 0.3), "T,\\ V", size="small")
+    sym(ax, (c[0] - 0.25, c[1]), "T_0,\\ p_0", size="small")
+    note(ax, (2.6, 0.3), "subsonic")
+    # supersonic: a Pitot tube behind its own shock
+    q = (8.5, 2.1)
+    poly(ax, [(q[0], q[1] + 0.22), (10.0, q[1] + 0.22), (10.0, q[1] - 0.22), (q[0], q[1] - 0.22)], fc=SOLID, ec=fs.INK, z=3)
+    poly(ax, [(q[0], q[1] + 0.08), (10.0, q[1] + 0.08), (10.0, q[1] - 0.08), (q[0], q[1] - 0.08)], fc="white", ec=fs.INK2, lw=fs.LW["thin"], z=3.5)
+    bow = np.linspace(-1.5, 1.5, 60)
+    ax.plot(q[0] - 0.45 + 0.42*bow**2, q[1] + bow, color=fs.ROLE["heat"], lw=2, zorder=4)
+    for y in (-1.0, 0.0, 1.0):
+        flow(ax, (5.9, q[1] + y), (7.0, q[1] + y))
+    sym(ax, (6.45, q[1] + 1.45), r"\mathrm{Ma}_1,\ p_1", size="small")
+    sym(ax, (q[0] + 0.75, q[1] + 0.55), "p_{02}", size="small")
+    note(ax, (q[0] - 0.9, 0.3), "supersonic: a shock ahead of the tube")
+
+
+@figure("fluids", 8.4, 3.8)
+def shock_control_volume(ax):
+    """A control volume around a normal shock: what enters at 1 leaves at 2"""
+    box(ax, 0.5, 1.0, 7.4, 1.9, fc=fs.FLUID["neutral"])
+    line(ax, (0.5, 2.9), (7.9, 2.9))
+    line(ax, (0.5, 1.0), (7.9, 1.0))
+    line(ax, (4.2, 1.0), (4.2, 2.9), color=fs.ROLE["heat"], lw=2.2, z=4)
+    ax.add_patch(Rectangle((3.3, 0.75), 1.8, 2.4, facecolor="none", edgecolor=fs.INK2, lw=fs.LW["thin"], ls=(0, (5, 3)), zorder=5))
+    flow(ax, (1.3, 1.95), (3.0, 1.95))
+    flow(ax, (5.4, 1.95), (6.3, 1.95))
+    fs.marker(ax, (3.3, 3.42), "1", r=0.2)
+    fs.marker(ax, (5.1, 3.42), "2", r=0.2)
+    sym(ax, (1.9, 2.5), r"\rho_1,\ V_1,\ p_1,\ h_1", size="small")
+    sym(ax, (6.5, 2.5), r"\rho_2,\ V_2,\ p_2,\ h_2", size="small")
+    note(ax, (4.2, 0.35), "shock")
+
+
+@figure("fluids", 8.8, 5.0)
+def oblique_shock_geometry(ax):
+    """The velocity ahead of an oblique shock and behind it, each in its parts along the shock and normal to it"""
+    beta, theta = math.radians(48), math.radians(17)
+    foot = np.array([2.6, 0.7])
+    along = np.array([math.cos(beta), math.sin(beta)])
+    normal = np.array([math.sin(beta), -math.cos(beta)])
+    line(ax, tuple(foot), tuple(foot + 5.4*along), color=fs.ROLE["heat"], lw=2.2, z=3)
+    poly(ax, [tuple(foot), (8.4, foot[1]), (8.4, foot[1] + 5.8*math.tan(theta))], fc=SOLID, ec=fs.INK, z=2)
+    line(ax, (0.4, foot[1]), tuple(foot))
+    p = foot + 3.2*along
+    V1 = 2.3
+    start = p - np.array([V1, 0.0])
+    vector(ax, tuple(start), tuple(p))
+    n1, t1 = V1*math.sin(beta), V1*math.cos(beta)
+    vector(ax, tuple(start), tuple(start + t1*along), color=fs.INK2, lw=fs.LW["thin"])
+    vector(ax, tuple(start + t1*along), tuple(p), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, tuple(start + np.array([0.9, -0.28])), "V_1", size="small")
+    sym(ax, tuple(start + 0.5*t1*along + np.array([-0.38, 0.12])), "V_t", size="small")
+    sym(ax, tuple(start + t1*along + 0.5*n1*normal + np.array([0.2, 0.3])), "V_{n1}", size="small")
+    n2 = 0.45*n1
+    V2 = np.array([t1, 0])[0]*along + n2*normal
+    vector(ax, tuple(p), tuple(p + V2))
+    vector(ax, tuple(p), tuple(p + t1*along), color=fs.INK2, lw=fs.LW["thin"])
+    vector(ax, tuple(p + t1*along), tuple(p + V2), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, tuple(p + V2 + np.array([0.3, -0.1])), "V_2", size="small")
+    sym(ax, tuple(p + t1*along + 0.5*n2*normal + np.array([0.32, 0.22])), "V_{n2}", size="small")
+    sym(ax, tuple(p + 0.55*t1*along + np.array([-0.35, 0.1])), "V_t", size="small")
+    arc(ax, tuple(foot), 1.1, 0, 48)
+    sym(ax, (foot[0] + 1.35, foot[1] + 0.5), r"\beta", size="small")
+    arc(ax, tuple(foot), 2.6, 0, 17)
+    sym(ax, (foot[0] + 2.85, foot[1] + 0.36), r"\theta", size="small")
+    sym(ax, (1.1, 3.9), r"\mathrm{Ma}_1", size="small")
+    sym(ax, (7.6, 4.2), r"\mathrm{Ma}_2", size="small")
+
+
+@plot("fluids", 4.4, 3.0)
+def deflection_curve(ax):
+    """The deflection of the flow against the shock's angle, at four Mach numbers, with the largest deflection of each marked"""
+    c = _gas_dynamics()
+    for index, mach in enumerate((1.5, 2.0, 3.0, 5.0)):
+        angles = np.linspace(c.mach_angle(mach), math.pi/2, 200)
+        ax.plot(np.degrees(angles), [math.degrees(c.deflection(mach, a, 1.4)) for a in angles], color=fs.SERIES[index], lw=fs.LW["data"])
+        at = c.strongest_turn_angle(mach, 1.4)
+        ax.plot([math.degrees(at)], [math.degrees(c.max_deflection(mach, 1.4))], marker="o", ms=3.5, color=fs.INK, ls="none")
+        ax.text(math.degrees(at), math.degrees(c.max_deflection(mach, 1.4)) + 1.2, f"{mach:g}", ha="center", color=fs.SERIES[index], fontsize=fs.FONT["small"])
+    ax.set_xlim(0, 90)
+    ax.set_ylim(0, 48)
+    ax.set_xlabel(r"shock angle, $\beta$ (deg)", fontsize=fs.FONT["small"])
+    ax.set_ylabel(r"deflection, $\theta$ (deg)", fontsize=fs.FONT["small"])
+    ax.text(12, 42, r"$\mathrm{Ma}_1$ on each curve, $\gamma = 1.4$", color=fs.INK2, fontsize=fs.FONT["small"])
+
+
+def _duct_line(ax, ratios, entropy, places):
+    for machs, color, style, label, at in ((np.geomspace(0.12, 1, 120), fs.SERIES[0], "-", "subsonic", places[0]),
+                                           (np.geomspace(1, 4, 120), fs.SERIES[1], "--", "supersonic", places[1])):
+        ax.plot([entropy(m) for m in machs], [ratios(m)["T"] for m in machs], color=color, ls=style, lw=fs.LW["data"])
+        ax.text(*at, label, color=color, fontsize=fs.FONT["small"], ha="center")
+    ax.plot([0], [1], marker="o", ms=4, color=fs.INK, ls="none")
+    ax.text(0.06, 1.0, "Mach 1", fontsize=fs.FONT["small"], color=fs.INK, va="center")
+    ax.set_xlabel("entropy above the sonic state, $(s - s^*)/R$", fontsize=fs.FONT["small"])
+    ax.set_ylabel("temperature, $T/T^*$", fontsize=fs.FONT["small"])
+
+
+@plot("fluids", 4.4, 3.0)
+def fanno_line(ax):
+    """The Fanno line: the states of an adiabatic flow with friction in a duct of constant area, on temperature-entropy axes"""
+    c = _gas_dynamics()
+    _duct_line(ax, lambda m: c.fanno_ratios(m, 1.4), lambda m: -math.log(c.fanno_ratios(m, 1.4)["p_0"]), ((-1.0, 1.24), (-1.6, 0.62)))
+    ax.set_xlim(-2.4, 0.6)
+    ax.set_ylim(0.2, 1.3)
+    ax.annotate("", xy=(-0.25, 1.125), xytext=(-1.2, 1.18), arrowprops={"arrowstyle": "->", "color": fs.INK2, "lw": fs.LW["thin"]})
+    ax.annotate("", xy=(-0.25, 0.72), xytext=(-1.0, 0.47), arrowprops={"arrowstyle": "->", "color": fs.INK2, "lw": fs.LW["thin"]})
+    ax.text(-0.85, 0.27, "friction: toward Mach 1", color=fs.INK2, fontsize=fs.FONT["small"])
+
+
+@plot("fluids", 4.4, 3.0)
+def rayleigh_line(ax):
+    """The Rayleigh line: the states of a frictionless flow with heating in a duct of constant area, on temperature-entropy axes"""
+    c = _gas_dynamics()
+
+    def entropy(m):
+        return 1.4/0.4*math.log(m**2*(2.4/(1 + 1.4*m**2))**(2.4/1.4))
+
+    _duct_line(ax, lambda m: c.rayleigh_ratios(m, 1.4), entropy, ((-4.3, 0.6), (-1.3, 0.2)))
+    ax.set_xlim(-6.5, 0.9)
+    ax.set_ylim(0, 1.25)
+    ax.annotate("", xy=(-1.0, 0.82), xytext=(-3.0, 0.36), arrowprops={"arrowstyle": "->", "color": fs.INK2, "lw": fs.LW["thin"]})
+    ax.text(-6.3, 1.12, "heating moves the flow toward Mach 1", color=fs.INK2, fontsize=fs.FONT["small"])
+
+
+@plot("fluids", 4.6, 3.2)
+def nozzle_regimes(ax):
+    """The pressure along a converging-diverging nozzle as the back pressure is lowered: subsonic, a shock in the nozzle, and supersonic to the exit"""
+    c = _gas_dynamics()
+    g, exit_area, throat = 1.4, 2.5, 0.35
+    x = np.linspace(0, 1, 301)
+    s = np.clip((x - throat)/(1 - throat), 0, 1)
+    area = np.where(x <= throat, 1 + 1.4*np.cos(math.pi/2*np.clip(x/throat, 0, 1))**2, 1 + (exit_area - 1)*(1.5*s**2 - 0.5*s**3))
+    after = x > throat
+
+    def pressure(sonic=1.0, fast=False, stagnation=1.0):
+        return np.array([stagnation/c.pressure_ratio(c.mach_from_area(max(a/sonic, 1.0), g, bool(fast and far)), g)
+                         for a, far in zip(area, after)])
+
+    sub, sup = pressure(), pressure(fast=True)
+    ax.plot(x, pressure(sonic=0.8), color=fs.INK2, lw=fs.LW["thin"])                    # not choked
+    ax.plot(x, sub, color=fs.SERIES[0], lw=fs.LW["data"])
+    ax.plot(x, sup, color=fs.SERIES[0], lw=fs.LW["data"])
+    for at, color in ((1.5, fs.SERIES[1]), (2.1, fs.SERIES[2])):
+        ahead = c.mach_from_area(at, g, True)
+        loss = c.shock_stagnation_pressure(ahead, g)
+        behind = pressure(sonic=1/loss, stagnation=loss)
+        k = int(np.argmax(after & (area >= at)))
+        ax.plot([x[k], x[k]], [sup[k], behind[k]], color=color, lw=fs.LW["data"])
+        ax.plot(x[k:], behind[k:], color=color, lw=fs.LW["data"])
+    ax.axvline(throat, color=fs.RULE, lw=fs.LW["thin"], ls=":")
+    ax.text(throat, 1.03, "throat", ha="center", color=fs.INK2, fontsize=fs.FONT["small"])
+    ax.text(1.02, sub[-1] - 0.09, "choked,\nsubsonic", va="center", color=fs.SERIES[0], fontsize=fs.FONT["small"])
+    ax.text(1.02, sup[-1], "design", va="center", color=fs.SERIES[0], fontsize=fs.FONT["small"])
+    ax.text(1.02, 0.55, "shock\ninside", va="center", color=fs.SERIES[1], fontsize=fs.FONT["small"])
+    ax.text(1.02, 1.04, "not choked", va="center", color=fs.INK2, fontsize=fs.FONT["small"])
+    ax.set_xlim(0, 1.32)
+    ax.set_ylim(0, 1.1)
+    ax.set_xticks([])
+    ax.set_xlabel("distance along the nozzle", fontsize=fs.FONT["small"])
+    ax.set_ylabel("pressure, $p/p_0$", fontsize=fs.FONT["small"])
+
+
+@figure("fluids", 9.0, 4.4)
+def nozzle_thrust(ax):
+    """A nozzle's thrust: the momentum of its jet, and its exit's pressure above the surroundings' on the exit's area"""
+    t = np.linspace(0, 1, 80)
+    x, yc = 1.6 + 4.4*t, 2.2
+    hgt = np.where(t < 0.3, 0.5 + 0.7*np.cos(np.pi*t/0.6)**2, 0.5 + 0.75*np.clip((t - 0.3)/0.7, 0, None)**0.7)
+    poly(ax, [(1.0, yc + 1.2), (1.6, yc + 1.2), *zip(x, yc + hgt), *zip(x[::-1], (yc - hgt)[::-1]), (1.6, yc - 1.2), (1.0, yc - 1.2)], fc=fs.FLUID["neutral"])
+    ax.plot([1.0, 1.0, 1.6, *x], [yc - 1.2, yc + 1.2, yc + 1.2, *(yc + hgt)], color=fs.INK, lw=fs.LW["outline"], zorder=3)
+    ax.plot([1.0, 1.6, *x], [yc - 1.2, yc - 1.2, *(yc - hgt)], color=fs.INK, lw=fs.LW["outline"], zorder=3)
+    for y in (-0.6, 0.0, 0.6):
+        flow(ax, (6.2, yc + y), (7.7, yc + y))
+    sym(ax, (7.2, yc + 1.05), r"\dot{m},\ V_e", size="small")
+    dim(ax, (6.0, yc - hgt[-1]), (6.0, yc + hgt[-1]), -0.0, "A_e", label_pad=0.3)
+    sym(ax, (5.45, yc - 0.55), "p_e", size="small")
+    sym(ax, (7.6, 0.55), r"p_{\mathrm{amb}}", size="small")
+    vector(ax, (1.0, yc), (0.1, yc))
+    sym(ax, (0.45, yc + 0.32), "F", size="small")
+    note(ax, (2.3, yc), "$p_0,\\ T_0$")
+
+
+@figure("fluids", 8.8, 4.8)
+def cone_shock(ax):
+    """A cone in a supersonic flow: the shock is a cone too, and the flow goes on turning between the shock and the surface"""
+    tip, cone, shock = np.array([3.0, 2.4]), math.radians(20), math.radians(37.8)
+    poly(ax, [tuple(tip), (8.4, tip[1] + 5.4*math.tan(cone)), (8.4, tip[1] - 5.4*math.tan(cone))], fc=SOLID, ec=fs.INK, z=3)
+    for sign in (1, -1):
+        line(ax, tuple(tip), (tip[0] + 2.75, tip[1] + sign*2.75*math.tan(shock)), color=fs.ROLE["heat"], lw=2.2, z=4)
+    centerline(ax, (0.4, tip[1]), (8.6, tip[1]))
+    for height in (0.6, 1.15):
+        cross = tip[0] + height/math.tan(shock)
+        s = np.linspace(0, 1, 30)
+        run = 8.2 - cross
+        xs = cross + run*s
+        turn = math.radians(13) + (cone - math.radians(13))*s            # past the shock the flow turns on toward the cone's angle
+        ys = tip[1] + height + np.concatenate([[0], np.cumsum(np.tan(turn[:-1])*np.diff(xs))])
+        ax.plot([0.5, cross], [tip[1] + height, tip[1] + height], color=fs.ROLE["flow"], lw=fs.LW["flow"], zorder=2)
+        stream(ax, xs, ys)
+        flow(ax, (0.8, tip[1] + height), (1.8, tip[1] + height))
+    arc(ax, tuple(tip), 1.5, 0, 20)
+    sym(ax, (tip[0] + 1.85, tip[1] + 0.3), r"\theta_c", size="small")
+    arc(ax, tuple(tip), 0.9, 0, 37.8, z=5)
+    sym(ax, (tip[0] + 0.55, tip[1] + 0.62), r"\beta", size="small")
+    sym(ax, (1.2, 4.4), r"\mathrm{Ma}_1", size="small")
+    sym(ax, (6.2, tip[1] + 2.15), r"\mathrm{Ma}_s", size="small")
+    thin(ax, (6.3, tip[1] + 1.95), (6.6, tip[1] + 1.4))
+
+
+@figure("fluids", 9.0, 4.8)
+def supersonic_plate(ax):
+    """A flat plate at an angle of attack in a supersonic flow: an expansion fan and a shock at each edge, and an even pressure on each side"""
+    lead, alpha, chord = np.array([3.0, 2.9]), math.radians(12), 3.4
+    trail = lead + chord*np.array([math.cos(alpha), -math.sin(alpha)])
+    line(ax, tuple(lead), tuple(trail), lw=3, z=4)
+    for y in (4.0, 2.9, 1.3):
+        flow(ax, (0.4, y), (1.6, y))
+    sym(ax, (1.0, 4.4), r"\mathrm{Ma}", size="small")
+    for a in (62, 52, 42):                                             # fans: above the leading edge, below the trailing edge
+        thin(ax, tuple(lead), tuple(lead + 1.7*np.array([math.cos(math.radians(a)), math.sin(math.radians(a))])))
+        thin(ax, tuple(trail), tuple(trail + 1.5*np.array([math.cos(math.radians(a + 6)), -math.sin(math.radians(a + 6))])))
+    line(ax, tuple(lead), tuple(lead + 2.1*np.array([math.cos(math.radians(46)), -math.sin(math.radians(46))])), color=fs.ROLE["heat"], lw=2, z=3)
+    line(ax, tuple(trail), tuple(trail + 1.7*np.array([math.cos(math.radians(40)), math.sin(math.radians(40))])), color=fs.ROLE["heat"], lw=2, z=3)
+    dash(ax, tuple(lead), (lead[0] + 3.9, lead[1]))
+    arc(ax, tuple(lead), 2.6, -12, 0)
+    sym(ax, (lead[0] + 2.95, lead[1] - 0.3), r"\alpha", size="small")
+    middle = (lead + trail)/2
+    note(ax, tuple(middle + np.array([0.5, 0.75])), "lower pressure")
+    note(ax, tuple(middle + np.array([-0.35, -0.85])), "higher pressure")
+    vector(ax, tuple(middle), tuple(middle + 1.5*np.array([math.sin(alpha), math.cos(alpha)])))
+    sym(ax, tuple(middle + 1.75*np.array([math.sin(alpha), math.cos(alpha)]) + np.array([0.25, 0])), "F", size="small")
+    note(ax, (lead[0] + 0.9, 4.45), "fan")
+    note(ax, (lead[0] + 1.6, 0.75), "shock")
+
+
+@plot("fluids", 4.0, 2.8)
+def compressibility_correction(ax):
+    """How the pressure coefficient of a thin body grows with the Mach number of a subsonic flow"""
+    mach = np.linspace(0, 0.9, 120)
+    ax.plot(mach, 1/np.sqrt(1 - mach**2), color=fs.SERIES[0], lw=fs.LW["data"])
+    ax.axvspan(0.7, 0.9, color=fs.RULE, alpha=0.35, lw=0)
+    ax.text(0.8, 1.08, "shocks\nappear", ha="center", color=fs.INK2, fontsize=fs.FONT["small"])
+    ax.set_xlim(0, 0.9)
+    ax.set_ylim(1, 2.4)
+    ax.set_xlabel("Mach number of the stream", fontsize=fs.FONT["small"])
+    ax.set_ylabel("$C_p/C_{p,0}$", fontsize=fs.FONT["small"])
+
+
 def own_ids(svg, name):
     """`svg` with each ``id`` that something refers to renamed
     ``kj-<name>-<n>`` and the others dropped: a notebook page holds every

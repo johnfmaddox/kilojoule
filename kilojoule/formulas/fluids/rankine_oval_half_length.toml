@@ -1,0 +1,29 @@
+schema = 1
+name = "Rankine oval: half length"
+aliases = ["source and sink in a uniform stream", "closed body"]
+kind = "law"
+description = "Half the length of the oval a source and a sink of equal strength make in a uniform stream along the line through them"
+equation = "l = sqrt(a**2 + m*a/(pi*U))"
+output = "l"
+note = "The distance from the center to each stagnation point, where the stream's velocity cancels those of the source and the sink."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["rankine_oval_half_width", "rankine_half_body_stagnation"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+l = { quantity = "half the oval's length", units = "m", positive = true }
+a = { quantity = "distance of the source and of the sink from the center", units = "m", positive = true }
+m = { quantity = "strength of the source", units = "m^2/s", positive = true }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+
+[[examples]]
+given = { a = "1 m", m = "8 m^2/s", U = "5 m/s" }
+expect = { l = 1.22853 }
+
+[[figures]]
+file = "figures/rankine_oval.svg"
+symbols = ["l", "a", "m", "U"]
+caption = "A uniform stream, a source and a sink of the same strength make the flow around an oval"
+credit = "Drawn for kiloJoule, MIT license"

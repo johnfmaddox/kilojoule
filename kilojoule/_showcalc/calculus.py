@@ -1900,11 +1900,17 @@ def Integral(f: Any, limits: Any) -> Any:
 
         kj.Integral(f, (t, a, b))     # from t = a to t = b: a value
         kj.Integral(f, t)             # a function of t, zero at t = 0
+        kj.Integral(u, y)             # of a field u(x, y): its antiderivative in y, x held
 
     A definite integral of known values is worked out numerically. One
     with an unknown in it (in the function, or in a limit) is left for
     the solver, as one side of an equation. It's shown as an integral
     sign with its limits.
+
+    A known field of several variables, integrated over one of them with
+    no limits, gives an expression of them all: its antiderivative with
+    the others held, to which a function of the others can be added, as
+    when a stream function is found from a velocity.
 
     :param f: what's integrated: a quantity, or an expression of the
         variable and of unknown or solved functions of it
@@ -1941,6 +1947,8 @@ def Integral(f: Any, limits: Any) -> Any:
             raise TypeError("kj.Integral(f, t), with no limits, is a function of t once f is known: f has an "
                             "unknown in it. Give limits, kj.Integral(f, (t, a, b)), or write it after the "
                             "unknown is solved")
+        if any(isinstance(other, _CLASSES[0]) and other != symbol for other in magnitude.free_symbols):
+            return _held_antiderivative(magnitude, symbol, units, changes)
         return _antiderivative(magnitude, variable, f_units, units, changes)
     a = argument(low, variable, "kj.Integral(f, (t, a, b))'s a")
     b = argument(high, variable, "kj.Integral(f, (t, a, b))'s b")
@@ -2173,6 +2181,30 @@ def _over_one(magnitude, symbol, a, b, variables, f_units, units, changes):
     found = SolvedFunction("Integral", left if len(left) > 1 else left[0], units, evaluate=evaluate, how="integrated",
                            changes=moved if changes else None)
     found.of_solutions = tuple(solutions_in(magnitude))
+    return found
+
+
+def _held_antiderivative(magnitude, symbol, units, changes=None):
+    """``kj.Integral(f, y)`` of a field of several variables: its
+    antiderivative in `symbol` with the others held, an expression of
+    them all, with no constant added
+
+    :raises TypeError: if sympy finds no closed form in time
+    """
+    import sympy
+
+    def integrated(expression):
+        worked = _worked_out(lambda: sympy.integrate(sympy.sympify(expression), symbol))
+        if worked is None or worked.has(sympy.Integral):
+            raise TypeError(f"no antiderivative in {symbol} was found for this field: give limits, "
+                            f"kj.Integral(f, ({symbol}, a, b))")
+        return worked
+
+    found = _unknowns._with_units(integrated(magnitude), units)
+    _sources.record_software("SymPy", "integrals")
+    if changes and units is not None:  # an integral changes by the integral of the change
+        with _symbolic.guarded("an integral"):
+            _symbolic.attach(found, _symbolic.each(changes, integrated))
     return found
 
 

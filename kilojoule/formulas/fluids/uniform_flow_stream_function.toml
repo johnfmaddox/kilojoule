@@ -1,0 +1,34 @@
+schema = 1
+name = "Uniform stream: stream function"
+aliases = ["uniform flow", "free stream", "parallel flow"]
+kind = "law"
+description = "Stream function of a uniform stream, the same velocity everywhere"
+equation = "psi = U*(y*cos(alpha) - x*sin(alpha))"
+output = "psi"
+note = "Along x it is U y: the streamlines are evenly spaced lines along the stream."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["uniform_flow_potential", "source_stream_function", "doublet_stream_function"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+psi = { quantity = "stream function", units = "m^2/s", latex = '\psi' }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+x = { quantity = "position along x", units = "m" }
+y = { quantity = "position along y", units = "m" }
+alpha = { quantity = "angle of the stream above the x axis", units = "deg", latex = '\alpha', default = "0 deg" }
+
+[[examples]]
+given = { U = "10 m/s", x = "1 m", y = "2 m" }
+expect = { psi = 20 }
+
+[[examples]]
+given = { U = "10 m/s", x = "1 m", y = "2 m", alpha = "30 deg" }
+expect = { psi = 12.3205 }
+
+[[figures]]
+file = "figures/uniform_flow.svg"
+symbols = ["U", "alpha"]
+caption = "A uniform stream at an angle: its streamlines, and dashed its lines of constant potential"
+credit = "Drawn for kiloJoule, MIT license"

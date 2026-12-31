@@ -1,0 +1,38 @@
+schema = 1
+name = "Flow around a cylinder: pressure on the surface"
+aliases = ["potential flow past a circular cylinder", "pressure distribution on a cylinder"]
+kind = "law"
+description = "Pressure coefficient on the surface of a circular cylinder in a uniform stream, by potential flow"
+equation = "C_p = 1 - (2*sin(theta) - Gamma_c/(2*pi*R*U))**2"
+output = "C_p"
+note = "Bernoulli's equation with the surface velocity. Without circulation it is 1 at the front and the back and -3 at the top and the bottom, the same fore and aft, so the pressure gives no drag (d'Alembert's paradox). Measured pressures follow it over the front and stay low over the back, behind the separation."
+assumptions = ["constant density", "no vorticity", "no separation"]
+see_also = ["cylinder_surface_velocity", "pressure_coefficient", "bernoulli"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+C_p = { quantity = "pressure coefficient, on the stream's dynamic pressure", latex = "C_p" }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+R = { quantity = "radius of the cylinder", units = "m", positive = true }
+theta = { quantity = "angle around the cylinder, from the downstream direction", units = "deg", latex = '\theta' }
+Gamma_c = { quantity = "circulation around the cylinder, positive counterclockwise", units = "m^2/s", latex = '\Gamma', default = "0 m^2/s" }
+
+[[examples]]
+given = { U = "10 m/s", R = "2 m", theta = "90 deg" }
+expect = { C_p = -3 }
+
+[[examples]]
+given = { U = "10 m/s", R = "2 m", theta = "45 deg" }
+expect = { C_p = -1 }
+
+[[examples]]
+given = { U = "10 m/s", R = "2 m", theta = "90 deg", Gamma_c = "-50 m^2/s" }
+expect = { C_p = -4.74986 }
+
+[[figures]]
+file = "figures/cylinder_flow.svg"
+symbols = ["U", "R", "theta", "Gamma_c"]
+caption = "Potential flow around a cylinder: without circulation, and with a clockwise circulation, which moves the stagnation points down and lifts the cylinder"
+credit = "Drawn for kiloJoule, MIT license"

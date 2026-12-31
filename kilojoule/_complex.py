@@ -239,8 +239,10 @@ def expression_latex(expression: sympy.Basic, **settings: Any) -> str:
 
 
 #: functions sympy names in another way than the rest of kiloJoule: the parts
-#: of a complex number, and the inverse hyperbolic functions by name
-_SYMPY_NAMES = {"re": "Re", "im": "Im", "arsinh": "arcsinh", "arcosh": "arccosh", "artanh": "arctanh"}
+#: of a complex number, the inverse hyperbolic functions by name, and the
+#: angle of a point, which keeps numpy's name
+_SYMPY_NAMES = {"re": "Re", "im": "Im", "arsinh": "arcsinh", "arcosh": "arccosh", "artanh": "arctanh",
+                "atan_{2}": "arctan2"}
 
 
 def with_kilojoule_names(text: str) -> str:

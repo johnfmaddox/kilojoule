@@ -1,0 +1,29 @@
+schema = 1
+name = "Prandtl-Glauert compressibility correction"
+aliases = ["Prandtl-Glauert rule", "compressibility correction", "subsonic similarity rule"]
+kind = "model"
+description = "Pressure coefficient on a thin body in a subsonic compressible flow, from its value in an incompressible flow"
+equation = "C_p = C_p0/sqrt(1 - Ma**2)"
+output = "C_p"
+note = "The same factor raises the lift coefficient and the lift curve slope. It is within a few percent up to about Mach 0.7 for a thin airfoil, and fails as Mach 1 nears, where it grows without bound: by then the flow over the body is supersonic in places, with shocks."
+assumptions = ["thin body at a small angle", "no shocks: the flow is subsonic everywhere", "ideal gas with constant specific heats"]
+range = ["Ma < 1"]
+see_also = ["pressure_coefficient", "airfoil_lift_coefficient", "ackeret_pressure_coefficient", "mach_number"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+C_p = { quantity = "pressure coefficient in the compressible flow", latex = "C_p" }
+C_p0 = { quantity = "pressure coefficient at the same point in an incompressible flow", latex = "C_{p,0}" }
+Ma = { quantity = "Mach number of the stream", latex = '\mathrm{Ma}', positive = true }
+
+[[examples]]
+given = { C_p0 = -0.5, Ma = 0.6 }
+expect = { C_p = -0.625 }
+
+[[figures]]
+file = "figures/compressibility_correction.svg"
+symbols = ["Ma"]
+caption = "How the pressure coefficient of a thin body grows with the Mach number of a subsonic flow"
+credit = "Drawn for kiloJoule, MIT license"

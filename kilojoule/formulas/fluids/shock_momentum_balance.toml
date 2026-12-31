@@ -1,0 +1,31 @@
+schema = 1
+name = "Momentum balance across a shock"
+aliases = ["Rankine-Hugoniot relations", "shock jump conditions", "impulse function"]
+kind = "law"
+description = "Pressure behind a normal shock, from the densities and velocities on its two sides: the pressure's rise is the momentum the flow gives up"
+equation = "p_2 = p_1 + rho_1*V_1**2 - rho_2*V_2**2"
+display = "p_1 + rho_1*V_1**2 = p_2 + rho_2*V_2**2"
+output = "p_2"
+note = "The second of the three balances. No wall is long enough in a shock's thickness for friction to count, so pressure is the only force."
+see_also = ["shock_mass_balance", "shock_energy_balance", "normal_shock"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+p_2 = { quantity = "pressure behind the shock", units = "Pa", latex = "p_2" }
+p_1 = { quantity = "pressure ahead of the shock", units = "Pa", latex = "p_1" }
+rho_1 = { quantity = "density ahead of the shock", units = "kg/m^3", latex = '\rho_1', positive = true }
+V_1 = { quantity = "velocity ahead of the shock, normal to it", units = "m/s", latex = "V_1", positive = true }
+rho_2 = { quantity = "density behind the shock", units = "kg/m^3", latex = '\rho_2', positive = true }
+V_2 = { quantity = "velocity behind the shock, normal to it", units = "m/s", latex = "V_2", positive = true }
+
+[[examples]]
+given = { p_1 = "100 kPa", rho_1 = "1.2 kg/m^3", V_1 = "600 m/s", rho_2 = "3.2 kg/m^3", V_2 = "225 m/s" }
+expect = { p_2 = 370000 }
+
+[[figures]]
+file = "figures/shock_control_volume.svg"
+symbols = ["p_1", "p_2", "V_1", "V_2"]
+caption = "A control volume around a normal shock: what enters at 1 leaves at 2"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,35 @@
+schema = 1
+name = "Rayleigh Pitot tube formula"
+aliases = ["supersonic Pitot tube", "Pitot pressure", "Mach number from a Pitot tube", "bow shock"]
+kind = "law"
+description = "Pressure a Pitot tube reads in a supersonic stream, over the stream's static pressure, from its Mach number"
+equation = "ratio = ((gamma + 1)*Ma_1**2/2)**(gamma/(gamma - 1))*((gamma + 1)/(2*gamma*Ma_1**2 - (gamma - 1)))**(1/(gamma - 1))"
+output = "ratio"
+note = "A shock stands ahead of the tube's mouth, normal to the flow there, and the tube reads the stagnation pressure behind it, which is lower than the stream's. Solved for the Mach number, it is how a supersonic airspeed is measured."
+instructions = "Below Mach 1 there is no shock, and the tube reads the stream's own stagnation pressure: isentropic_flow_ratio."
+assumptions = ["ideal gas with constant specific heats"]
+range = ["Ma_1 >= 1"]
+references = [{ key = "Ames1953" }]
+see_also = ["normal_shock", "isentropic_flow_ratio", "pitot_tube"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+ratio = { quantity = "stagnation pressure behind the shock over the stream's static pressure, p_02/p_1", latex = "p_{02}/p_1", positive = true }
+Ma_1 = { quantity = "Mach number of the stream", latex = '\mathrm{Ma}_1', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma_1 = 2, gamma = 1.4 }
+expect = { ratio = 5.64044 }
+
+[[examples]]
+given = { Ma_1 = 1, gamma = 1.4 }
+expect = { ratio = 1.89293 }
+
+[[figures]]
+file = "figures/stagnation_state.svg"
+symbols = ["Ma_1"]
+caption = "A flow brought to rest at the nose of a body, where it has its stagnation temperature and pressure; a supersonic flow passes through a shock first"
+credit = "Drawn for kiloJoule, MIT license"

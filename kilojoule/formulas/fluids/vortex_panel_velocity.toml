@@ -1,0 +1,47 @@
+schema = 1
+name = "Vortex panel: velocity"
+aliases = ["panel method", "Hess-Smith method", "vortex sheet"]
+kind = "law"
+description = "Velocity at a point from a straight panel that carries a vortex of even strength along its length"
+output = "V"
+note = "A source panel's velocity turned a quarter turn, as a vortex's is a source's. On the panel itself the fluid on its two sides slides past at half the strength each way: a vortex sheet is a jump in the velocity along it. The vortex strength an airfoil's panels share is what gives it circulation and lift."
+assumptions = ["constant density", "no vorticity but on the panel"]
+see_also = ["source_panel_velocity", "vortex_velocity", "circulation_lift_coefficient"]
+
+[applies_to]
+flow = "potential"
+
+[constants]
+rad_1 = "1 rad"
+
+[options]
+component = ["along the panel", "across the panel"]
+
+[[cases]]
+when = { component = "along the panel" }
+equation = "V = -gamma_s*beta/(2*pi*rad_1)"
+
+[[cases]]
+when = { component = "across the panel" }
+equation = "V = gamma_s/(2*pi)*ln(r_1/r_2)"
+
+[symbols]
+V = { quantity = "the velocity's component at the point, along the panel or across it", units = "m/s" }
+r_1 = { quantity = "distance from the panel's first end to the point", units = "m", latex = "r_1", positive = true }
+r_2 = { quantity = "distance from the panel's second end to the point", units = "m", latex = "r_2", positive = true }
+beta = { quantity = "angle the panel subtends at the point, positive for a point to the left of the panel's direction", units = "deg", latex = '\beta' }
+gamma_s = { quantity = "strength of the panel's vortex, the circulation of a unit of its length, positive counterclockwise", units = "m/s", latex = '\gamma' }
+
+[[examples]]
+given = { gamma_s = "2 m/s", beta = "90 deg", component = "along the panel" }
+expect = { V = -0.5 }
+
+[[examples]]
+given = { gamma_s = "2 m/s", r_1 = "2 m", r_2 = "1 m", component = "across the panel" }
+expect = { V = 0.220636 }
+
+[[figures]]
+file = "figures/panel_method.svg"
+symbols = ["r_1", "r_2", "beta"]
+caption = "A body's outline as straight panels, and the distances and the angle that give the velocity one panel's source or vortex puts at a point"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,31 @@
+schema = 1
+name = "Line source: stream function"
+aliases = ["source flow", "sink flow", "line sink", "radial flow"]
+kind = "law"
+description = "Stream function of a line source, from which fluid leaves evenly in every direction of the plane"
+equation = "psi = m*theta/(2*pi*rad_1)"
+output = "psi"
+note = "The streamlines are rays from the source. Going once around the source the stream function rises by m, the flow that leaves it, so the angle is kept between -180 and 180 degrees and the function has a step along the negative x axis."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["source_potential", "source_velocity", "rankine_half_body_stagnation"]
+
+[applies_to]
+flow = "potential"
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+psi = { quantity = "stream function", units = "m^2/s", latex = '\psi' }
+m = { quantity = "strength of the source, the volume flow rate from it for a unit of depth; negative for a sink", units = "m^2/s" }
+theta = { quantity = "angle around the source, from the x axis", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { m = "4 m^2/s", theta = "90 deg" }
+expect = { psi = 1 }
+
+[[figures]]
+file = "figures/line_source.svg"
+symbols = ["m", "theta"]
+caption = "A line source: streamlines leave it along rays, and the lines of constant potential are circles"
+credit = "Drawn for kiloJoule, MIT license"

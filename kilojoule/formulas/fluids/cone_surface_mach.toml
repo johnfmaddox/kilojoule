@@ -1,0 +1,38 @@
+schema = 1
+name = "Shock on a cone: Mach number on the surface"
+aliases = ["Taylor-Maccoll solution", "conical flow"]
+kind = "model"
+description = "Mach number on the surface of a cone that points into a supersonic flow at no angle of attack"
+equation = "Ma_s = cone_surface_mach(Ma_1, theta_c/rad_1, gamma)"
+output = "Ma_s"
+note = "Lower than the Mach number just behind the shock: the flow slows without loss between the shock and the surface, and its pressure rises. With the shock's loss of stagnation pressure it gives the pressure on the cone."
+assumptions = ["ideal gas with constant specific heats", "no angle of attack", "attached shock, the weak solution"]
+range = ["Ma_1 > 1"]
+references = [{ key = "Ames1953" }]
+see_also = ["cone_shock_angle"]
+
+[applies_to]
+flow = ["compressible"]
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+Ma_s = { quantity = "Mach number on the cone's surface", latex = '\mathrm{Ma}_s', positive = true }
+Ma_1 = { quantity = "Mach number of the flow", latex = '\mathrm{Ma}_1', positive = true }
+theta_c = { quantity = "half-angle of the cone", units = "deg", latex = '\theta_c', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma_1 = 2, theta_c = "10 deg", gamma = 1.4 }
+expect = { Ma_s = 1.834 }
+
+[[examples]]
+given = { Ma_1 = 3, theta_c = "20 deg", gamma = 1.4 }
+expect = { Ma_s = 2.28996 }
+
+[[figures]]
+file = "figures/cone_shock.svg"
+symbols = ["theta_c", "Ma_1"]
+caption = "A cone in a supersonic flow: the shock is a cone too, and the flow goes on turning between the shock and the surface"
+credit = "Drawn for kiloJoule, MIT license"
