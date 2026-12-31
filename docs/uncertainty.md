@@ -1243,6 +1243,8 @@ rate = kj.at(kj.d(T_block)/kj.d(t), t=Quantity(10, "min"))
 > \end{gathered}
 > $$
 >
+> **Checked** line 9 by putting the solution back in. Each side is worked out by itself, and $\checkmark$ means they agree:
+>
 > $$
 > \begin{aligned}
 >   T_{\mathrm{block}}\left( 0\ \mathrm{min} \right) &= T_{i} \\
@@ -1339,6 +1341,8 @@ K @ d == F
 > 4{\color{gray}{.50}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.34}}}\end{pmatrix}\ \mathrm{mm}
 > \end{aligned}
 > $$
+>
+> **Checked** line 7 by putting the solution back in. Each side is worked out by itself, and $\checkmark$ means they agree:
 >
 > $$
 > \begin{aligned}
