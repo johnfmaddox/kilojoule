@@ -119,7 +119,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 592 formulas in heat transfer, fluid mechanics,
+- A library of 594 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
@@ -373,7 +373,7 @@ makes them with ``--write`` (docs/migrating.md).
 - ``tables.combustion`` has formation enthalpies, fuels, ideal-gas tables
   and Kp from public data, in place of the textbook's.
 - Property lookups take arrays, and lists of quantities.
-- ``kj.formulas``: 592 laws, definitions and correlations, each with its
+- ``kj.formulas``: 594 laws, definitions and correlations, each with its
   source, range and assumptions, to search, evaluate, rearrange, show and
   copy. They take arrays, warn outside their range, and can cite a
   textbook's equation numbers. A course can add its own, and the
@@ -410,6 +410,12 @@ makes them with ``--write`` (docs/migrating.md).
   is an energy recovery wheel between a building's supply and exhaust
   air, from its rated sensible and latent effectivenesses. Both show
   their steps in a ``%%kilojoule`` cell.
+- ``off_design`` solves a heat exchanger, cooling tower, cooling coil,
+  evaporative cooler or enthalpy wheel again at the same size as one
+  input changes (a flow rate, an inlet temperature, the air's wet-bulb
+  temperature), for its results off the design point as arrays, a table
+  and a plot. ``share=`` and ``exponent=`` let a conductance change with
+  the flow rate, and ``size=`` takes a function for anything else.
 - ``erf``, ``erfc``, ``Gamma``, ``exp1`` and the Bessel functions, among
   others, take quantities and are written as mathematics.
 - ``x.plus_minus(u)`` gives a quantity that carries its uncertainty

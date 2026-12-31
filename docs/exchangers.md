@@ -151,6 +151,7 @@ Then:
 | `hx.A`, `hx.U` | its area and its overall coefficient, when it was solved with `U=` |
 | `hx.cleanliness`, `hx.over_surface`, `hx.A_clean`, `hx.clean()` | what fouling costs it ([Fouling](#fouling)) |
 | `hx.hot.h_out`, `hx.hot.x_out` | a looked-up fluid's outlet enthalpy and quality |
+| `hx.off_design(...)` | the exchanger at the same size as one input changes ([Off the design point](#off-the-design-point)) |
 | `hx.table()` | the streams and the solution, as text |
 | `hx.steps()` | the lines that find the same by hand, shown as calculations ([Showing the steps](#showing-the-steps)) |
 
@@ -1429,6 +1430,179 @@ wheel.solve(sensible=0.75, latent=0.70)
 - **A stream that would leave past saturation gets a warning.** In cold weather the exhaust air can be cooled below its dew point, and water condenses or frost forms in the wheel, which rated effectivenesses don't describe.
 - **Leakage between the streams is left out.** The standard's net effectiveness and its transfer ratios account for it.
 
+## Off the design point
+
+A solved exchanger is one operating point, usually the one it was sized for: its design point. In service the flow rates and the inlet temperatures move away from it, while the exchanger stays the size it was built. `off_design` solves it again at that size as one input changes, and gives the results at each value.
+
+Here is the shell-and-tube exchanger sized with a fouling allowance [above](#fouling), as its cold stream's flow rate goes from a third of the 1.5 kg/s it was sized for to twice that:
+
+```python
+curves = service.off_design('cold', m_dot=Quantity([0.5, 1.0, 1.5, 2.0, 2.5, 3.0], 'kg/s'))
+curves
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> | cold stream's mass flow rate (kg/s) | heat rate (kW) | hot outlet (°C) | cold outlet (°C) | effectiveness |
+> | --- | --- | --- | --- | --- |
+> | 0.5 | 193.38 | 103.96 | 112.53 | 0.71175 |
+> | 1 | 263.32 | 87.306 | 82.994 | 0.48457 |
+> | 1.5 | 294 | 80 | 66.89 | 0.53846 |
+> | 2 | 310.93 | 75.969 | 57.193 | 0.56947 |
+> | 2.5 | 321.61 | 73.425 | 50.776 | 0.58903 |
+> | 3 | 328.96 | 71.677 | 46.233 | 0.60249 |
+<!-- kj:end -->
+
+You name the stream, and give the one input that changes by the name `stream` takes it by (`m_dot=`, `C=`, `T_in=`, `x_in=` and the others), with its values: a quantity that holds an array, or a list. The exchanger keeps its area and its overall coefficient when it was solved with `U=`, and its `UA` otherwise, deposits and all.
+
+| | |
+| --- | --- |
+| `curves['q']`, `curves['hot.T_out']` | a result at each value, as an array: any result of the exchanger, a stream's with the stream in front |
+| `curves.values` | the values of the input that changes |
+| `curves.table()`, `curves.table('q', 'NTU')` | the results as text: the main ones, or the ones you name |
+| `curves.plot()`, `curves.plot('hot.T_out', 'cold.T_out')` | results against the input, with the design point marked. Results on one plot need the same units; `x_units=` and `y_units=` change the axes' |
+| `curves.points` | the exchanger solved at each value, for anything else of it: `curves.points[0].steps()` |
+| `curves.design` | the exchanger at its design point |
+| `curves.steps()`, `curves.formulas` | the curves' steps, and the library's formulas behind them |
+
+### A coefficient that changes with the flow rate
+
+That exchanger kept its coefficient `U` at every flow rate. A stream's convection coefficient rises with its flow rate, though. A correlation of the form $\mathrm{Nu} = C \mathrm{Re}^n \mathrm{Pr}^m$ makes it go with the flow rate to the power $n$: 0.8 for turbulent flow in a tube, about 0.6 for flow across a bank of tubes.
+
+![A convection coefficient over its design value against the flow rate over its design value, for three exponents](../kilojoule/formulas/heat_transfer/figures/coefficient_flow_factor.svg)
+
+Only that stream's part of the resistance between the two streams changes. The wall, the deposits and the other stream's convection stay as they are, so the overall conductance changes less than the coefficient does. How much less depends on the share $s$ of the design resistance $1/UA$ that is on that stream's side:
+
+![The overall conductance over its design value against one stream's flow rate over its design value, for four shares of the design resistance on that stream's side, with an exponent of 0.8](../kilojoule/formulas/heat_transfer/figures/off_design_conductance.svg)
+
+`share=` and `exponent=` are $s$ and $n$. With the cold stream in the tubes, in turbulent flow, and 40 % of the resistance on its side:
+
+```python
+import numpy as np
+
+flows = Quantity(np.linspace(0.5, 3, 26), 'kg/s')
+curves = service.off_design('cold', m_dot=flows, share=0.4, exponent=0.8)
+curves.plot('hot.T_out', 'cold.T_out');
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/exchangers-25.png)
+<!-- kj:end -->
+
+In a `%%kilojoule` cell, a line that ends in the curves shows their steps: the conductance worked at the last value, and the results at each value (12 of them when there are more).
+
+```python
+%%kilojoule
+curves
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> Off its design point the exchanger keeps its size, and only the cold stream's mass flow rate changes. Its conductance changes because that stream's convection coefficient does, with the flow rate to the power n. At the design point that stream's side has the share s of the resistance between the two streams:
+>
+> $$
+> \begin{aligned}
+>   \mathrm{UA} &=  \frac{ \mathrm{UA}_{d} }{   s  \cdot  {\left(\frac{ \dot{m} }{ \dot{m}_{d} }\right)}^{-n}  + 1 - s  } \\
+>     &= \frac{ 4715.8\ \frac{\mathrm{W}}{\mathrm{K}} }{    0.4   \cdot  {\left(\frac{ 3.0\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}} }\right)}^{-\left(  0.8  \right)}  + 1 -  0.4   } \\
+>     &= 56{\color{gray}{84}}\ \frac{\mathrm{W}}{\mathrm{K}}
+> \end{aligned}
+> $$
+>
+> Overall conductance off the design flow rate. The resistances between the two streams are in series: 1/UA is the varied stream's convection resistance plus the rest (the wall, any deposits and the other stream's convection). At the design point the first is the share s of 1/UA\_d. Off it, that stream's coefficient goes as mdot\*\*n (coefficient\_flow\_factor), so its resistance is multiplied by (mdot/mdot\_d)\*\*(-n) while the rest stays. With s = 0 the conductance stays UA\_d; with s = 1 it follows the coefficient.
+>
+> With that, the exchanger is solved as at its design point. With the cold stream's mass flow rate at 3 kg/s:
+>
+> | Result | |
+> | --- | --- |
+> | heat rate | 357.38 kW |
+> | hot outlet | 64.91 °C |
+> | cold outlet | 48.499 °C |
+> | effectiveness | 0.65454 |
+> | UA | 5683.5 W/K |
+>
+> The same at 12 of the 26 values of the cold stream's mass flow rate:
+>
+> | cold stream's mass flow rate (kg/s) | heat rate (kW) | hot outlet (°C) | cold outlet (°C) | effectiveness | UA (W/K) |
+> | --- | --- | --- | --- | --- | --- |
+> | 0.5 | 171.36 | 109.2 | 101.99 | 0.63068 | 3016.6 |
+> | 0.7 | 208.83 | 100.28 | 91.371 | 0.54901 | 3529.9 |
+> | 1 | 249.59 | 90.574 | 79.71 | 0.45931 | 4089.1 |
+> | 1.2 | 270.01 | 85.713 | 73.829 | 0.49452 | 4373.9 |
+> | 1.4 | 286.73 | 81.732 | 68.996 | 0.52514 | 4611.2 |
+> | 1.6 | 300.67 | 78.412 | 64.957 | 0.55068 | 4812.7 |
+> | 1.9 | 317.73 | 74.35 | 60.007 | 0.58193 | 5064.9 |
+> | 2.1 | 327.16 | 72.106 | 57.27 | 0.59919 | 5207.4 |
+> | 2.3 | 335.37 | 70.149 | 54.884 | 0.61424 | 5333.7 |
+> | 2.5 | 342.6 | 68.428 | 52.785 | 0.62748 | 5446.7 |
+> | 2.8 | 351.95 | 66.202 | 50.071 | 0.6446 | 5595.6 |
+> | 3 | 357.38 | 64.91 | 48.499 | 0.65454 | 5683.5 |
+<!-- kj:end -->
+
+- **`share` comes from the design point.** It is $1/(hA)$ of that stream over $1/UA$, both at the design flow rate: work the stream's coefficient out there with its correlation. A gas against a liquid has nearly all of the resistance on the gas's side.
+- **The deposits stay.** An exchanger solved with `fouling=` keeps that resistance at every flow rate, so `share` can be no more than what the deposits leave.
+- **The exponent holds within one flow regime.** A flow that drops from turbulent to laminar changes it. For that, or for properties that change, give `size=` a function, as below.
+- **A stream given as `C`** changes by `C=`; with `share` and `exponent` it is taken to change through the flow rate, the specific heat staying the same.
+
+### A size worked out at each value
+
+`size=` takes a function of the changed input's value that gives `solve`'s arguments there, for anything the two numbers above don't describe. The [fluid cooler](#a-fluid-cooler-from-its-tubes) got its two conductances from Mizushina's fits, and the spray water's flow rate is in both of them. This function works them out again for another flow rate, and `off_design` solves the cooler with them:
+
+```python
+def conductances(m_dot_w):
+    """The cooler's two conductances with m_dot_w of water sprayed over its tubes"""
+    Gamma_w = (m_dot_w/(2*20*L_t)).to('kg/m/s')
+    h_w = kj.formulas.mizushina_film_coefficient(Gamma_w=Gamma_w, d_o=d_o)
+    U = kj.formulas.tube_overall_heat_transfer_coefficient(basis='outer surface', h_i=h_i, h_o=h_w, D_i=d_i, D_o=d_o, k=k_t)
+    Ka = kj.formulas.mizushina_evaporative_mass_transfer(Re_a=Re_a, Re_w=(4*Gamma_w/mu_w).to(''), d_o=d_o)
+    return {'UA': U*pi*d_o*L_t*20*13, 'KA': Ka*W*L_t*13*(W/20)*sin(Quantity(60, 'deg'))}
+
+sprays = cooler.off_design('water', m_dot=Quantity([3.0, 4.0, 4.5833, 5.0, 6.0], 'kg/s'), size=conductances)
+print(sprays.table('q', 'fluid_T_out', 'water_T'))
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> water's mass flow rate (kg/s)  heat rate (kW)  fluid outlet (°C)  spray water (°C)
+>                             3          180.11             34.489            31.285
+>                             4          181.15               34.4            31.527
+>                        4.5833          181.65             34.357            31.642
+>                             5          181.98             34.329            31.713
+>                             6          182.68             34.268            31.856
+> ```
+<!-- kj:end -->
+
+More water wets the tubes with a thicker, faster film, and the cooler rejects a little more heat for it.
+
+### The tower, the coil, the cooler and the wheel
+
+Each of the other tools has `off_design` too, with its own streams. A cooling tower's cold water temperature against the air's wet-bulb temperature is the curve a tower is bought by:
+
+```python
+tower.off_design('air', wet_bulb_temperature=Quantity(np.linspace(14, 28, 15), 'degC')).plot();
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/exchangers-28.png)
+<!-- kj:end -->
+
+| Tool | Its streams | What it keeps | With `exponent=` |
+| --- | --- | --- | --- |
+| `HeatExchanger` | `'hot'`, `'cold'` | its area and `U`, or its `UA` | with `share=`, the stream's part of the resistance changes |
+| `CoolingTower` | `'water'`, `'air'` | its mass transfer coefficient times its surface, so its transfer units change with the water's flow rate | that product goes with the stream's flow rate to that power, from the fill's data |
+| `CoolingCoil` | `'air'`, `'coolant'` | `hA_air` and `hA_coolant` | the stream's own conductance changes |
+| `EvaporativeCooler` | `'air'`, `'water'`, `'fluid'` | `UA` and `KA` | for the air, `KA` changes |
+| `EnthalpyWheel` | `'supply'`, `'exhaust'` | its two rated effectivenesses | |
+
+All of them take `size=`. The air's state can change by `relative_humidity=` or `wet_bulb_temperature=` (and `humidity_ratio=` for the wheel), whichever of them the design point was given.
+
 ## The formulas behind it, and their sources
 
 Every relation these tools use is a formula of the library too, with its source, its assumptions and its range. A solved exchanger, tower or coil names the ones it used, and `kj.Sources()` at the end of a notebook lists their sources with the rest, as it does for a formula that a cell evaluates.
@@ -1476,6 +1650,7 @@ The log mean temperature difference is a definition, and the library gives it no
 | `EnthalpyWheel` | `energy_recovery_sensible_effectiveness`, `energy_recovery_latent_effectiveness` and `energy_recovery_total_effectiveness` |
 | `fouling=` | `fouled_overall_coefficient`, `cleanliness_factor` and `fouling_over_surface` |
 | `Passage` | `tube_pass_velocity`, `moody_friction_factor`, `tube_passes_pressure_drop` and `pumping_power` |
+| `off_design` with `share=` and `exponent=` | `off_design_conductance` for an exchanger, and `coefficient_flow_factor` for the others |
 
 More formulas for heat exchangers:
 

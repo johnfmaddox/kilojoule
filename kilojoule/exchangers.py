@@ -53,6 +53,15 @@ exchanger's, and the solved exchanger says what they cost it. A
 :class:`Passage` is the tubes or channels a stream goes through, for
 its pressure drop and the power to pump it.
 
+Each of these, once solved, is a design point. ``off_design`` solves it
+again at the same size as one input changes (a flow rate, an inlet
+temperature, the air's wet-bulb temperature), and gives the results as an
+:class:`OffDesign`: arrays, a table and a plot. ::
+
+    curves = hx.off_design("cold", m_dot=Quantity([0.5, 1.0, 1.5, 2.0], "kg/s"))
+    curves["q"], curves["hot.T_out"]
+    curves.plot("hot.T_out", "cold.T_out")
+
 Every relation used here is a formula of :mod:`kilojoule.formulas` too, with
 its source. A solved exchanger names the ones it used (``hx.formulas``),
 and they are listed by ``kj.Sources()`` as a formula's are when a notebook
@@ -61,6 +70,7 @@ evaluates it.
 
 from __future__ import annotations
 
+import inspect
 import logging
 import math
 
@@ -82,7 +92,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["ARRANGEMENTS", "CoolingCoil", "CoolingTower", "EnthalpyWheel", "EvaporativeCooler", "HeatExchanger", "Passage", "Stream",
+__all__ = ["ARRANGEMENTS", "CoolingCoil", "CoolingTower", "EnthalpyWheel", "EvaporativeCooler", "HeatExchanger", "OffDesign",
+           "Passage", "Stream",
            "axial_conduction_effectiveness", "correction_factor", "regenerator_effectiveness", "temperature_effectiveness",
            "transfer_units"]
 
@@ -874,6 +885,7 @@ class HeatExchanger:
         self.arrangement = arrangement
         self._options = dict(arrangement=arrangement, mixed=mixed, shell=shell, tube_passes=tube_passes, shells=shells,
                              shell_fluid=shell_fluid)
+        self._made = self._options
         self.hot = None
         self.cold = None
         self._given = None
@@ -916,6 +928,7 @@ class HeatExchanger:
             raise ValueError("a stream is 'hot' or 'cold'")
         found = self._stream(side, C=C, m_dot=m_dot, c_p=c_p, fluid=fluid, p=p, T_in=T_in, x_in=x_in, h_in=h_in,
                              T_out=T_out, x_out=x_out, h_out=h_out)
+        _note(self, side, "stream", side=side, **found._arguments)
         setattr(self, side, found)
         return found
 
@@ -1265,6 +1278,71 @@ class HeatExchanger:
                     profile=(Q, T_hot, T_cold), pinch=(float(difference[at]), float(Q[at]/q) if q else 0.0))
 
     # -------------------------------------------------------------- results
+
+    _NOUN, _SCALED, _SHARE = "the exchanger", ("hot", "cold"), True
+    _SHOWN = ("q", "hot.T_out", "cold.T_out", "effectiveness")
+
+    def off_design(self, stream: str, *, share: float | None = None, exponent: float | None = None,
+                   size: Callable[[Any], dict[str, Any]] | None = None, **varied: Any) -> OffDesign:
+        """Solve the exchanger again at the same size as one input of a
+        stream changes: what it does off its design point
+
+        The solved exchanger is the design point. Give the stream, and
+        the input that changes with its values: ``m_dot=``, ``C=``,
+        ``T_in=``, or another of what :meth:`stream` takes. Its size stays
+        what the design point has: its area and overall coefficient when it
+        was solved with `U`, its conductance ``UA`` otherwise, deposits
+        and all.
+
+        A flow rate that changes also changes that stream's convection
+        coefficient. `share` and `exponent` allow for that with the
+        library's ``off_design_conductance``: the conductance changes as
+        if `share` of the design resistance were that stream's convection,
+        which goes with the flow rate to the power `exponent`.
+
+        :param stream: the stream whose input changes: ``"hot"`` or ``"cold"``
+        :param share: the share of the design resistance ``1/UA`` on that
+            stream's side, 0 to 1, with `exponent`
+        :param exponent: the Reynolds number's exponent in that stream's
+            convection correlation, such as 0.8 for turbulent flow in a
+            tube, with `share`
+        :param size: in place of those, a function of the changed input's
+            value that gives :meth:`solve`'s arguments there, such as
+            ``lambda m_dot: {"A": A, "U": U_at(m_dot)}``
+        :param varied: the one input that changes, by name, with its values:
+            a quantity that holds an array, or a list
+        :returns: the results at each value
+        """
+        return _off_design(self, stream, size, share, exponent, varied)
+
+    def _same_size(self, other, stream, factor, share):
+        """The arguments that solve `other` at this exchanger's size, a
+        stream's convection coefficient multiplied by `factor`"""
+        solution, fouling = self._solved(), self._asked["fouling"]
+        with_area = solution["A"] is not None and self._coefficient is not None
+        if share is None:
+            if with_area:
+                return dict(A=self.A, U=self._coefficient, fouling=fouling)
+            if fouling is not None:
+                return dict(UA=self.UA_clean, fouling=fouling)
+            return dict(UA=self.UA)
+        if callable(self._coefficient):
+            raise TypeError("share and exponent are for one overall coefficient throughout; with a coefficient for "
+                            "each phase, give size a function that makes the coefficient for each flow rate")
+        deposits = (solution["fouling"] or 0.0)*(solution["U"] if with_area else solution["UA"])
+        if share > 1.0 - deposits + 1e-12:
+            raise ValueError(f"the deposits are {deposits:.3f} of the design resistance, which leaves at most "
+                             f"{1.0 - deposits:.3f} for one stream's share")
+        change = 1.0/(share/factor + 1.0 - share)
+        if with_area:
+            service = solution["U"]*change
+            if fouling is None:
+                return dict(A=self.A, U=Quantity(service, "W/m^2/K"))
+            return dict(A=self.A, U=Quantity(1.0/(1.0/service - solution["fouling"]), "W/m^2/K"), fouling=fouling)
+        service = solution["UA"]*change
+        if fouling is None:
+            return dict(UA=Quantity(service, "W/K"))
+        return dict(UA=Quantity(1.0/(1.0/service - solution["fouling"]), "W/K"), fouling=fouling)
 
     def _solved(self):
         if self._solution is None:
@@ -1840,6 +1918,7 @@ class CoolingTower:
         self._pressure = None if pressure is None else _magnitude(pressure, "Pa", "the pressure")
         self._air = humidair.Properties() if pressure is None else humidair.Properties(pressure=Quantity(self._pressure, "Pa"))
         self._c = _magnitude(c_p, "J/kg/K", "the water's specific heat")
+        self._made = dict(pressure=pressure, c_p=c_p)
         self._water_given = None
         self._air_given = None
         self._solution = None
@@ -1857,6 +1936,7 @@ class CoolingTower:
         """
         self._water_given = (_magnitude(m_dot, "kg/s", "the water's mass flow rate"),
                              _temperature(T_in, "the water's inlet temperature"))
+        _note(self, "water", "water", m_dot=m_dot, T_in=T_in)
         self._solution = None
         return self
 
@@ -1885,6 +1965,8 @@ class CoolingTower:
             h=float(self._humid("specific_enthalpy", "J/kg", **state)),
             omega=float(self._humid("humidity_ratio", "", **state)),
             T_wb=float(self._humid("wet_bulb_temperature", "K", **state)))
+        _note(self, "air", "air", m_dot=m_dot, T_in=T_in, relative_humidity=relative_humidity,
+              wet_bulb_temperature=wet_bulb_temperature)
         self._solution = None
         return self
 
@@ -1970,6 +2052,41 @@ class CoolingTower:
                               q_max=m_w*self._c*(T_in - floor))
         self._formulas = _used("thermo.merkel_number")
         return self
+
+    _NOUN, _SCALED, _SHARE = "the tower", ("water", "air"), False
+    _SHOWN = ("T_out", "approach", "q", "NTU")
+
+    def off_design(self, stream: str, *, exponent: float | None = None,
+                   size: Callable[[Any], dict[str, Any]] | None = None, **varied: Any) -> OffDesign:
+        """Solve the tower again at the same size as one input of the water
+        or the air changes: what it does off its design point
+
+        The solved tower is the design point. Give the stream, and the
+        input that changes with its values: ``m_dot=``, ``T_in=``, or for
+        the air ``wet_bulb_temperature=`` or ``relative_humidity=``. The
+        tower keeps the product of its mass transfer coefficient and its
+        surface, so its transfer units, which are that product over the
+        water's flow rate, change when the water's flow rate does.
+
+        :param stream: the stream whose input changes: ``"water"`` or ``"air"``
+        :param exponent: with a flow rate that changes, the power of it
+            that the mass transfer coefficient goes with, from the fill's
+            data (the library's ``coefficient_flow_factor``); without it
+            the coefficient stays the same
+        :param size: in place of that, a function of the changed input's
+            value that gives :meth:`solve`'s arguments there, such as
+            ``lambda m_dot: {"NTU": NTU_at(m_dot)}``
+        :param varied: the one input that changes, by name, with its values:
+            a quantity that holds an array, or a list
+        :returns: the results at each value
+        """
+        return _off_design(self, stream, size, None, exponent, varied)
+
+    def _same_size(self, other, stream, factor, share):
+        return dict(NTU=self._solved()["NTU"]*factor*self._water_given[0]/other._water_given[0])
+
+    def _scaled_name(self, stream):
+        return "KA", "kg/s", self._solved()["NTU"]*self._water_given[0]
 
     def _solved(self):
         if self._solution is None:
@@ -2115,6 +2232,7 @@ class CoolingCoil:
 
         self._air = humidair.Properties() if pressure is None else humidair.Properties(
             pressure=Quantity(_magnitude(pressure, "Pa", "the pressure"), "Pa"))
+        self._made = dict(pressure=pressure)
         self._air_given = None
         self._coolant = None
         self._solution = None
@@ -2155,6 +2273,7 @@ class CoolingCoil:
             C = _magnitude(C, "W/K", "the coolant's heat capacity rate")
         if not C > 0:
             raise ValueError("the coolant's heat capacity rate must be positive")
+        _note(self, "coolant", "coolant", C=None if m_dot is not None else C, m_dot=m_dot, c_p=c_p, T_in=T_in)
         self._coolant = (C, _temperature(T_in, "the coolant's inlet temperature"))
         self._solution = None
         return self
@@ -2221,8 +2340,42 @@ class CoolingCoil:
         relative = float(self._humid("relative_humidity", "", temperature=Quantity(T_a, "K"), humidity_ratio=omega))
         self._solution = dict(q=q, sensible=sensible, condensate=condensate, T_air=T_a, omega=omega, T_coolant=T_c_out,
                               wet=float(np.mean(wet)), relative_humidity=min(relative, 1.0))
+        self._size = dict(hA_air=G_a, hA_coolant=G_c)
         self._formulas = _used("thermo.cooling_coil_surface_balance", "thermo.wet_surface_condensation_rate")
         return self
+
+    _NOUN, _SCALED, _SHARE = "the coil", ("air", "coolant"), False
+    _SHOWN = ("q", "q_sensible", "q_latent", "air_T_out")
+
+    def off_design(self, stream: str, *, exponent: float | None = None,
+                   size: Callable[[Any], dict[str, Any]] | None = None, **varied: Any) -> OffDesign:
+        """Solve the coil again at the same size as one input of the air or
+        the coolant changes: what it does off its design point
+
+        The solved coil is the design point. Give the stream, and the
+        input that changes with its values: ``m_dot=``, ``T_in=``, ``C=``
+        for the coolant, or for the air ``wet_bulb_temperature=`` or
+        ``relative_humidity=``. The coil keeps its two conductances.
+
+        :param stream: the stream whose input changes: ``"air"`` or ``"coolant"``
+        :param exponent: with a flow rate that changes, the power of it
+            that the stream's own conductance goes with (the library's
+            ``coefficient_flow_factor``); without it the conductance stays
+            the same
+        :param size: in place of that, a function of the changed input's
+            value that gives :meth:`solve`'s arguments there
+        :param varied: the one input that changes, by name, with its values:
+            a quantity that holds an array, or a list
+        :returns: the results at each value
+        """
+        return _off_design(self, stream, size, None, exponent, varied)
+
+    def _same_size(self, other, stream, factor, share):
+        key = "hA_air" if stream == "air" else "hA_coolant"
+        return {**self._size, key: self._size[key]*factor}
+
+    def _scaled_name(self, stream):
+        return ("hA_a", "W/K", self._size["hA_air"]) if stream == "air" else ("hA_c", "W/K", self._size["hA_coolant"])
 
     def _solved(self):
         if self._solution is None:
@@ -2395,6 +2548,7 @@ class EvaporativeCooler:
         self._water_flow = _magnitude(m_dot, "kg/s", "the water's mass flow rate")
         if not self._water_flow > 0:
             raise ValueError("the water's mass flow rate must be positive")
+        _note(self, "water", "water", m_dot=m_dot)
         self._solution = None
         return self
 
@@ -2423,6 +2577,7 @@ class EvaporativeCooler:
             C = _magnitude(C, "W/K", "the fluid's heat capacity rate")
         if not C > 0:
             raise ValueError("the fluid's heat capacity rate must be positive")
+        _note(self, "fluid", "fluid", C=None if m_dot is not None else C, m_dot=m_dot, c_p=c_p, T_in=T_in, flow=flow)
         self._fluid = (C, _temperature(T_in, "the fluid's inlet temperature"), flow)
         self._solution = None
         return self
@@ -2536,6 +2691,43 @@ class EvaporativeCooler:
                               q_max=m_a*(float(saturated(T_in)) - h_in))
         self._formulas = _used("thermo.evaporative_cooler_film_balance", "thermo.enthalpy_potential_heat_flux")
         return self
+
+    _NOUN, _SCALED, _SHARE = "the cooler", ("air",), False
+    _SHOWN = ("q", "water_T", "fluid_T_out", "evaporation")
+
+    def off_design(self, stream: str, *, exponent: float | None = None,
+                   size: Callable[[Any], dict[str, Any]] | None = None, **varied: Any) -> OffDesign:
+        """Solve the cooler again at the same size as one input of the air,
+        the water or the fluid changes: what it does off its design point
+
+        The solved cooler is the design point. Give the stream, and the
+        input that changes with its values: ``m_dot=``, ``T_in=`` (the
+        condensing temperature of a condenser), ``C=`` for the fluid, or
+        for the air ``wet_bulb_temperature=`` or ``relative_humidity=``.
+        The cooler keeps its two conductances, ``UA`` and ``KA``.
+
+        :param stream: the stream whose input changes: ``"air"``,
+            ``"water"`` or ``"fluid"``
+        :param exponent: with the air's flow rate changing, the power of
+            it that ``KA`` goes with (the library's
+            ``coefficient_flow_factor``); without it ``KA`` stays the same.
+            The water's flow rate changes both conductances, and the
+            fluid's a part of ``UA``: `size` allows for those
+        :param size: in place of that, a function of the changed input's
+            value that gives :meth:`solve`'s arguments there, such as
+            ``lambda m_dot: {"UA": UA_at(m_dot), "KA": KA_at(m_dot)}``
+        :param varied: the one input that changes, by name, with its values:
+            a quantity that holds an array, or a list
+        :returns: the results at each value
+        """
+        return _off_design(self, stream, size, None, exponent, varied)
+
+    def _same_size(self, other, stream, factor, share):
+        solution = self._solved()
+        return dict(UA=solution["UA"], KA=solution["KA"]*factor)
+
+    def _scaled_name(self, stream):
+        return "KA", "kg/s", self._solved()["KA"]
 
     def _solved(self):
         if self._solution is None:
@@ -2732,6 +2924,7 @@ class EnthalpyWheel:
 
         self._air = humidair.Properties() if pressure is None else humidair.Properties(
             pressure=Quantity(_magnitude(pressure, "Pa", "the pressure"), "Pa"))
+        self._made = dict(pressure=pressure)
         self._streams = {}
         self._solution = None
 
@@ -2754,6 +2947,8 @@ class EnthalpyWheel:
         flow = _magnitude(m_dot, "kg/s", f"the {name} air's mass flow rate")
         if not flow > 0:
             raise ValueError(f"the {name} air's mass flow rate must be positive")
+        _note(self, name, name, m_dot=m_dot, T_in=T_in, relative_humidity=relative_humidity,
+              wet_bulb_temperature=wet_bulb_temperature, humidity_ratio=humidity_ratio)
         self._streams[name] = dict(m_dot=flow, T=T, omega=float(self._humid("humidity_ratio", "", **state)),
                                    h=float(self._humid("specific_enthalpy", "J/kg", **state)), given=dict(m_dot=m_dot, T_in=T_in))
         self._solution = None
@@ -2846,6 +3041,36 @@ class EnthalpyWheel:
         self._formulas = _used("thermo.energy_recovery_sensible_effectiveness", "thermo.energy_recovery_latent_effectiveness",
                                "thermo.energy_recovery_total_effectiveness")
         return self
+
+    _NOUN, _SCALED, _SHARE = "the wheel", (), False
+    _SHOWN = ("supply_T_out", "supply_humidity_ratio_out", "q", "effectiveness")
+
+    def off_design(self, stream: str, *, size: Callable[[Any], dict[str, Any]] | None = None,
+                   **varied: Any) -> OffDesign:
+        """Solve the wheel again as one input of the supply or the exhaust
+        air changes: what it does off its design point
+
+        The solved wheel is the design point. Give the stream, and the
+        input that changes with its values: ``m_dot=``, ``T_in=``,
+        ``relative_humidity=``, ``wet_bulb_temperature=`` or
+        ``humidity_ratio=``. The wheel keeps its two rated
+        effectivenesses.
+
+        :param stream: the stream whose input changes: ``"supply"`` or
+            ``"exhaust"``
+        :param size: a function of the changed input's value that gives
+            :meth:`solve`'s arguments there, for effectivenesses that
+            change with it, such as ``lambda m_dot: {"sensible":
+            rated(m_dot), "latent": 0.6}``
+        :param varied: the one input that changes, by name, with its values:
+            a quantity that holds an array, or a list
+        :returns: the results at each value
+        """
+        return _off_design(self, stream, size, None, None, varied)
+
+    def _same_size(self, other, stream, factor, share):
+        solution = self._solved()
+        return dict(sensible=solution["sensible"], latent=solution["latent"])
 
     def _solved(self):
         if self._solution is None:
@@ -2985,6 +3210,445 @@ class EnthalpyWheel:
             f"q = {solution['q']:.6g} W (sensible {solution['q_sensible']:.6g} W, latent "
             f"{solution['q'] - solution['q_sensible']:.6g} W)",
             f"moisture = {solution['moisture']:.4g} kg/s"])
+
+
+# -------------------------------------------------------------- off design
+
+#: inputs of which a stream is given one: a changed one takes the others' place
+_ALTERNATIVES = (("T_in", "x_in", "h_in"), ("relative_humidity", "wet_bulb_temperature", "humidity_ratio"))
+
+#: the inputs that can change, with the units a plain number of each stands for
+_INPUT_UNITS = {"m_dot": "kg/s", "C": "W/K", "c_p": "J/kg/K", "T_in": "K", "p": "Pa", "h_in": "J/kg", "x_in": "",
+                "wet_bulb_temperature": "K", "relative_humidity": "", "humidity_ratio": ""}
+
+_INPUT_LABELS = {"m_dot": "mass flow rate", "C": "heat capacity rate", "c_p": "specific heat", "T_in": "inlet temperature",
+                 "p": "pressure", "h_in": "inlet enthalpy", "x_in": "inlet quality",
+                 "wet_bulb_temperature": "wet-bulb temperature", "relative_humidity": "relative humidity",
+                 "humidity_ratio": "humidity ratio"}
+
+_RESULT_LABELS = {"q": "heat rate", "hot.T_out": "hot outlet", "cold.T_out": "cold outlet", "UA": "UA", "U": "U",
+                  "T_out": "water outlet", "NTU": "transfer units", "q_sensible": "sensible", "q_latent": "latent",
+                  "air_T_out": "air outlet", "coolant_T_out": "coolant outlet", "water_T": "spray water",
+                  "water_T_max": "warmest water", "fluid_T_out": "fluid outlet", "evaporation": "water evaporated",
+                  "supply_T_out": "supply outlet", "exhaust_T_out": "exhaust outlet",
+                  "supply_humidity_ratio_out": "supply humidity ratio", "exhaust_humidity_ratio_out": "exhaust humidity ratio",
+                  "humidity_ratio_out": "humidity ratio out", "q_max": "most heat possible",
+                  "mean_temperature_difference": "mean temperature difference"}
+
+
+def _note(tool, stream, method, **arguments):
+    """Keep what a stream was given, to solve the tool again with one input changed"""
+    tool.__dict__.setdefault("_inputs", {})[stream] = (method, arguments)
+
+
+def _owner(stream):
+    """Whose input it is, in words"""
+    return f"the {stream} stream's" if stream in ("hot", "cold") else (
+        f"the {stream} air's" if stream in ("supply", "exhaust") else f"the {stream}'s")
+
+
+def _swept(values, name):
+    """The values an input takes, as a list of quantities (plain numbers,
+    for an input without units)"""
+    units = _INPUT_UNITS[name]
+    if hasattr(values, "units"):
+        return [Quantity(float(one), values.units) for one in np.atleast_1d(values.magnitude)]
+    if isinstance(values, (str, bytes)):
+        raise TypeError(f"give {name} its values as a quantity that holds an array, or a list")
+    values = [values] if np.ndim(values) == 0 else list(values)
+    return [one if hasattr(one, "units") else Quantity(float(one), units) if units else float(one) for one in values]
+
+
+def _said(value):
+    return f"{value:.5g~P}" if hasattr(value, "units") else f"{value:.5g}"
+
+
+def _design_input(tool, stream, name):
+    """What the design point has for an input, where that is known"""
+    arguments = tool._inputs[stream][1]
+    units = _INPUT_UNITS[name]
+    found = arguments.get(name)
+    if found is not None:
+        return found if hasattr(found, "units") else Quantity(float(found), units) if units else float(found)
+    if name == "C" and arguments.get("m_dot") is not None and arguments.get("c_p") is not None:
+        return Quantity(_magnitude(arguments["m_dot"], "kg/s", "m_dot")*_magnitude(arguments["c_p"], "J/kg/K", "c_p"),
+                        "W/K")
+    if name == "wet_bulb_temperature" and stream == "air" and getattr(tool, "_air_given", None):
+        return Quantity(tool._air_given["T_wb"], "K")
+    if name == "humidity_ratio" and stream in getattr(tool, "_streams", {}):
+        return tool._streams[stream]["omega"]
+    return None
+
+
+def _rebuilt(tool, stream, name, value):
+    """The same tool, unsolved, with one input of one stream changed"""
+    other = type(tool)(**tool._made)
+    for key, (method, arguments) in tool._inputs.items():
+        arguments = dict(arguments)
+        if key == stream:
+            for group in _ALTERNATIVES:
+                if name in group:
+                    arguments.update({one: None for one in group if one in arguments})
+            if name == "C":
+                arguments.update({one: None for one in ("m_dot", "c_p") if one in arguments})
+            arguments[name] = value
+        getattr(other, method)(**arguments)
+    return other
+
+
+def _off_design(tool, stream, size, share, exponent, varied):
+    """A solved tool, solved again at its size for each value of one input"""
+    tool._solved()
+    inputs = tool._inputs
+    if stream not in inputs:
+        raise ValueError(f"the streams are {' and '.join(repr(one) for one in inputs)}; not {stream!r}")
+    if len(varied) != 1:
+        raise TypeError("give the one input that changes, with its values: m_dot=..., T_in=...")
+    (name, values), = varied.items()
+    method, arguments = inputs[stream]
+    can = [key for key in inspect.signature(getattr(tool, method)).parameters if key in _INPUT_UNITS]
+    if name not in can:
+        raise TypeError(f"{_owner(stream)} inputs that can change are {', '.join(can)}; not {name}")
+    values = _swept(values, name)
+    if not values:
+        raise ValueError(f"give {name} one value at least")
+    if name == "m_dot" and arguments.get("m_dot") is None:
+        raise TypeError(f"{_owner(stream)} flow was given as its heat capacity rate: change C")
+    if name == "C" and (arguments.get("fluid") is not None or not math.isfinite(
+            _magnitude(_design_input(tool, stream, "C"), "W/K", "C"))):
+        raise TypeError(f"{_owner(stream)} heat capacity rate isn't a number to change: "
+                        + ("its properties are looked up, so change m_dot" if arguments.get("fluid") is not None
+                           else "it stays at one temperature"))
+    design = _design_input(tool, stream, name)
+    scaled = share is not None or exponent is not None
+    if size is not None and (scaled or not callable(size)):
+        raise TypeError("size is a function of the changed input's value that gives solve()'s arguments, in place of "
+                        "share and exponent")
+    if scaled:
+        if name not in ("m_dot", "C"):
+            raise TypeError("share and exponent say how a conductance changes with a flow rate: they go with m_dot or C")
+        if stream not in tool._SCALED:
+            raise TypeError(f"{_owner(stream)} flow rate changes more than one conductance of {tool._NOUN}: give size a "
+                            "function that makes them for each flow rate")
+        if exponent is None or (tool._SHARE and share is None):
+            raise TypeError("give share and exponent together: the share of the design resistance on that stream's "
+                            "side, and the power of the flow rate its convection coefficient goes with")
+        share, exponent = None if share is None else _number(share, "share"), _number(exponent, "exponent")
+        if share is not None and not 0 <= share <= 1:
+            raise ValueError("share is between 0 and 1")
+        tool._same_size(tool, stream, 1.0, share)
+    units = _INPUT_UNITS[name]
+    at_design = _magnitude(design, units, name) if scaled else None
+    points = []
+    for value in values:
+        try:
+            other = _rebuilt(tool, stream, name, value)
+            if size is not None:
+                held = size(value)
+                if not isinstance(held, dict):
+                    raise TypeError("size must give solve()'s arguments as a dict, such as {'UA': ...}")
+            else:
+                factor = (_magnitude(value, units, name)/at_design)**exponent if scaled else 1.0
+                held = tool._same_size(other, stream, factor, share)
+            points.append(other.solve(**held))
+        except (TypeError, ValueError, RuntimeError) as error:
+            raise type(error)(f"at {name} = {_said(value)}: {error}") from error
+    return OffDesign(tool, stream, name, values, points, design, share, exponent, size is not None)
+
+
+def _display(values, units=None):
+    """Values in the units the curves show them in, with those units'
+    name and the units themselves: °C for temperatures and kW for heat
+    rates of 1 kW or more, unless `units` says otherwise"""
+    if not hasattr(values, "units"):
+        return np.asarray(values, dtype=float), "", None
+    if units is not None:
+        values = values.to(units)
+    elif values.units == Quantity(1.0, "K").units:
+        values = values.to("degC")
+    elif values.units == Quantity(1.0, "W").units and np.max(np.abs(values.magnitude)) >= 1000:
+        values = values.to("kW")
+    # an overall coefficient's units the way they are written: W/m²/K
+    name = f"{values.units:~P}".replace("W/K/m²", "W/m²/K")
+    return np.asarray(values.magnitude, dtype=float), name, values.units
+
+
+def _point(value, units):
+    """One value in the units a curve is shown in"""
+    return np.array([value.to(units).magnitude if hasattr(value, "units") else float(value)])
+
+
+def _result(tool, name):
+    """A result of a solved tool by its name, such as ``q`` or ``hot.T_out``"""
+    found = tool
+    try:
+        for part in name.split("."):
+            found = getattr(found, part)
+    except AttributeError as error:
+        if str(error).startswith(("'", "type object")):
+            raise AttributeError(f"{type(tool).__name__} has no result {name!r}") from None
+        raise
+    if callable(found):
+        raise AttributeError(f"{name!r} of {type(tool).__name__} is not a number or a quantity")
+    return found
+
+
+class OffDesign:
+    """What a solved exchanger, tower, coil, cooler or wheel does off its
+    design point: its results as one input changes, its size held
+
+    A tool's ``off_design`` makes one::
+
+        curves = hx.off_design("cold", m_dot=Quantity([0.5, 1.0, 1.5, 2.0], "kg/s"))
+        curves["q"], curves["hot.T_out"], curves["effectiveness"]
+        curves.plot("hot.T_out", "cold.T_out")
+        print(curves.table())
+
+    A result is named as on the tool, a stream's with the stream in front
+    (``"hot.T_out"``). ``design`` is the tool at its design point, and
+    ``points`` the tool solved at each value, for anything else of it:
+    ``curves.points[0].steps()``.
+
+    :param design: the tool at its design point
+    :param stream: the stream whose input changes
+    :param name: the input that changes
+    :param values: its values
+    :param points: the tool, solved at each value
+    :param at_design: the input's value at the design point, where that
+        is known
+    :param share: the share of the design resistance on the stream's
+        side, when one was given
+    :param exponent: the power of the flow rate a conductance goes with,
+        when one was given
+    :param by_size: whether a function gave the size at each value
+    """
+
+    def __init__(self, design: Any, stream: str, name: str, values: list[Any], points: list[Any], at_design: Any,
+                 share: float | None, exponent: float | None, by_size: bool) -> None:
+        #: the tool at its design point
+        self.design = design
+        #: the stream whose input changes
+        self.stream = stream
+        #: the input that changes
+        self.name = name
+        #: the tool, solved at each value
+        self.points = points
+        #: the share of the design resistance on the stream's side, when one was given
+        self.share = share
+        #: the power of the flow rate a conductance goes with, when one was given
+        self.exponent = exponent
+        self._values, self._at_design, self._by_size = values, at_design, by_size
+
+    @property
+    def values(self) -> Quantity | np.ndarray:
+        """The values of the input that changes, as an array"""
+        first = self._values[0]
+        if not hasattr(first, "units"):
+            return np.array(self._values, dtype=float)
+        return Quantity(np.array([one.to(first.units).magnitude for one in self._values], dtype=float), first.units)
+
+    def __getitem__(self, result: str) -> Quantity | np.ndarray:
+        found = [_result(point, result) for point in self.points]
+        first = found[0]
+        if not hasattr(first, "units"):
+            return np.array(found, dtype=float)
+        return Quantity(np.array([one.to(first.units).magnitude for one in found], dtype=float), first.units)
+
+    def __len__(self) -> int:
+        return len(self.points)
+
+    @property
+    def formulas(self) -> list[Formula]:
+        """The formulas of :mod:`kilojoule.formulas` that the curves rest on,
+        each with its source: the design point's, and the ones that say how
+        a conductance changes with a flow rate when `share` or `exponent`
+        was given"""
+        added = []
+        if self.exponent is not None:
+            added = ["heat_transfer.off_design_conductance"] if self.share is not None else []
+            added.append("heat_transfer.coefficient_flow_factor")
+        found = list(self.design.formulas)
+        return found + [formula for formula in _used(*added) if formula not in found]
+
+    def _shown(self):
+        names = list(self.design._SHOWN)
+        if self.share is not None:
+            names.append("UA")
+        return names
+
+    def _input_label(self):
+        return f"{_owner(self.stream)[4:]} {_INPUT_LABELS[self.name]}"
+
+    def _columns(self, results):
+        x, units, _ = _display(self.values)
+        columns = [(self._input_label(), units, x)]
+        for name in results or self._shown():
+            y, units, _ = _display(self[name])
+            columns.append((_RESULT_LABELS.get(name, name), units, y))
+        return columns
+
+    def table(self, *results: str) -> str:
+        """The results at each value, as text to print
+
+        :param results: the results to list, by name (default: the tool's
+            main ones)
+        :returns: a table, a row for each value
+        """
+        columns = self._columns(results)
+        heads = [f"{label} ({units})" if units else label for label, units, _ in columns]
+        cells = [[f"{value:.5g}" for value in values] for _, _, values in columns]
+        widths = [max(len(head), *(len(cell) for cell in column)) for head, column in zip(heads, cells)]
+        lines = ["  ".join(head.rjust(width) for head, width in zip(heads, widths))]
+        lines += ["  ".join(column[row].rjust(width) for column, width in zip(cells, widths))
+                  for row in range(len(self.points))]
+        return "\n".join(lines)
+
+    def _markdown_table(self, results=(), most=12):
+        """The table as Markdown, `most` rows of it at the most, evenly spread"""
+        columns = self._columns(results)
+        rows = range(len(self.points))
+        if len(rows) > most:
+            rows = sorted({round(k*(len(self.points) - 1)/(most - 1)) for k in range(most)})
+        heads = [f"{label} ({units})" if units else label for label, units, _ in columns]
+        lines = ["| " + " | ".join(heads) + " |", "|" + " --- |"*len(heads)]
+        lines += ["| " + " | ".join(f"{values[row]:.5g}" for _, _, values in columns) + " |" for row in rows]
+        return "\n".join(lines), len(rows)
+
+    def _repr_markdown_(self):
+        return self._markdown_table(most=len(self.points))[0]
+
+    def __repr__(self):
+        return (f"OffDesign({self.design!r}, {_owner(self.stream)[4:]} {self.name}, {len(self.points)} "
+                f"value{'s' if len(self.points) != 1 else ''})")
+
+    def plot(self, *results: str, ax: Any = None, x_units: str | None = None, y_units: str | None = None) -> Any:
+        """Plot results against the input that changes, in the colors and
+        line weights of :mod:`kilojoule.figures`, with the design point
+        marked
+
+        :param results: the results to plot, by name; they share one axis,
+            so they need the same units (default: the tool's first result)
+        :param ax: Matplotlib axes to draw on (default: a new figure)
+        :param x_units: the units of the input that changes (default: as
+            it was given; °C for a temperature)
+        :param y_units: the results' units (default: °C for temperatures,
+            kW for heat rates of 1 kW or more)
+        :returns: the Matplotlib axes
+        """
+        import matplotlib.pyplot as plt
+
+        from . import figures, styles
+
+        names = list(results) or self._shown()[:1]
+        x, x_shown, x_unit = _display(self.values, x_units)
+        curves = [(name, *_display(self[name], y_units)) for name in names]
+        if len({units for _, _, units, _ in curves}) > 1:
+            raise ValueError("results on one plot need the same units: " + ", ".join(
+                f"{name} is in {units or 'no units'}" for name, _, units, _ in curves) + "; plot them one at a time")
+        if ax is None:
+            _, ax = plt.subplots(figsize=(4.8, 3.4))
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+            for side in ("left", "bottom"):
+                ax.spines[side].set_linewidth(figures.LW["thin"])
+                ax.spines[side].set_color(figures.INK2)
+            ax.tick_params(width=figures.LW["thin"], length=3)
+            ax.grid(True, color="#e6e6e6", lw=figures.LW["grid"], zorder=0)
+            ax.set_axisbelow(True)
+        plain = styles.no_color
+        colors = [figures.ROLE["flow"], figures.ROLE["heat"], figures.ROLE["radiation"], figures.INK2]
+        dashes = ["-", "--", "-.", ":"]
+        for k, (name, y, _, _) in enumerate(curves):
+            color = figures.ROLE["heat"] if name.startswith("hot") else (
+                figures.ROLE["flow"] if name.startswith("cold") else colors[k % 4])
+            ax.plot(x, y, color=figures.INK if plain else color, ls=dashes[k % 4] if plain else "-",
+                    lw=figures.LW["data"], label=_RESULT_LABELS.get(name, name))
+        marked = self._at_design is not None
+        for k, (name, _, _, unit) in enumerate(curves if marked else ()):
+            ax.plot(_point(self._at_design, x_unit), _point(_result(self.design, name), unit), ls="", marker="o", ms=5,
+                    mfc="white", mec=figures.INK, mew=figures.LW["thin"], zorder=5, label=None if k else "design")
+        label = self._input_label()
+        ax.set_xlabel(f"{label[0].upper()}{label[1:]}" + (f" ({x_shown})" if x_shown else ""))
+        units = curves[0][2]
+        if len(curves) == 1:
+            label = _RESULT_LABELS.get(names[0], names[0])
+            ax.set_ylabel(f"{label[0].upper()}{label[1:]}" + (f" ({units})" if units else ""))
+        else:
+            kind = {"°C": "Temperature", "K": "Temperature", "kW": "Heat rate", "W": "Heat rate"}.get(units, "")
+            ax.set_ylabel(f"{kind} ({units})" if kind and units else kind or units)
+        if len(curves) > 1 or marked:
+            ax.legend(frameon=False, fontsize="small")
+        return ax
+
+    def steps(self, point: int = -1) -> Steps:
+        """The curves' steps, shown as a ``%%kilojoule`` cell shows
+        calculations: what is held, how a conductance changes with the
+        flow rate when `share` or `exponent` was given, worked at one
+        value, and the results at each value
+
+        In a ``%%kilojoule`` cell, a line that ends in the curves shows
+        them. ``curves.points[k].steps()`` has every step of the tool at
+        one value.
+
+        :param point: which value the lines are worked at, by its place
+            in the values (default: the last)
+        :returns: the steps; ``.source`` has the lines
+        """
+        from .display._steps import Steps
+
+        design, stream, name = self.design, self.stream, self.name
+        noun, what = design._NOUN, f"{_owner(stream)} {_INPUT_LABELS[name]}"
+        chosen, value = self.points[point], self._values[point]
+        lines, given = [], {}
+        flow = "m_dot" if name == "m_dot" else "C"
+        if self._by_size:
+            lines.append(f'"Off its design point, {noun} has at each value of {what} the size that the function '
+                         'given as size says."')
+        elif self.exponent is None:
+            lines.append(f'"Off its design point {noun} keeps its size, and only {what} changes."')
+        else:
+            given.update({flow: value, f"{flow}_d": self._at_design, "n": self.exponent})
+            ratio = "the flow rate" if name == "m_dot" else "the heat capacity rate (the specific heat staying the same)"
+            if self.share is not None:
+                given.update(UA_d=design.UA, s=self.share)
+                lines.append(
+                    f'"Off its design point {noun} keeps its size, and only {what} changes. Its conductance changes '
+                    f'because that stream\'s convection coefficient does, with {ratio} to the power n. At the design '
+                    'point that stream\'s side has the share s of the resistance between the two streams:"')
+                if name == "m_dot":
+                    lines.append("UA = kj.formulas.off_design_conductance(UA_d=UA_d, s=s, mdot=m_dot, mdot_d=m_dot_d, n=n)")
+                else:
+                    lines += ["#= formulas.off_design_conductance",
+                              "UA = (UA_d/(s*(C/C_d)**(-n) + 1 - s)).to('W/K')"]
+            else:
+                symbol, units, magnitude = design._scaled_name(stream)
+                given[f"{symbol}_d"] = Quantity(magnitude, units)
+                lines.append(
+                    f'"Off its design point {noun} keeps its size, and only {what} changes. The conductance that '
+                    f'depends on it changes with {ratio} to the power n:"')
+                if name == "m_dot":
+                    lines.append("h_ratio = kj.formulas.coefficient_flow_factor(mdot=m_dot, mdot_d=m_dot_d, n=n)")
+                else:
+                    lines += ["#= formulas.coefficient_flow_factor", "h_ratio = ((C/C_d)**n).to('')"]
+                lines.append(f"{symbol} = {symbol}_d*h_ratio")
+                if hasattr(chosen, "_water_given") and isinstance(chosen._water_given, tuple):
+                    given["m_dot_w"] = Quantity(chosen._water_given[0], "kg/s")
+                    lines += ['"The tower\'s transfer units are that conductance over the water\'s flow rate:"',
+                              "Me = (KA/m_dot_w).to('')"]
+        rows = []
+        for result in self._shown():
+            found = _result(chosen, result)
+            y, units, _ = _display(Quantity(np.array([found.magnitude]), found.units) if hasattr(found, "units")
+                                   else np.array([found]))
+            rows.append((_RESULT_LABELS.get(result, result), f"{y[0]:.5g} {units}".strip()))
+        table, shown = self._markdown_table()
+        every = "each value" if shown == len(self.points) else f"{shown} of the {len(self.points)} values"
+        lines += [f'"With that, {noun} is solved as at its design point. With {what} at {_said(value)}:"', _results(rows),
+                  f'"The same at {every} of {what}:"', f'"""\n{table}\n"""']
+        return Steps("\n".join(lines), given)
+
+    def _kj_steps_(self, stages):
+        return self.steps()._kj_steps_(stages)
 
 
 # ------------------------------------------------------------- regenerators

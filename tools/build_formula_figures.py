@@ -2610,6 +2610,42 @@ def fouling_cleanliness(ax):
     ax.grid(True, color="#e6e6e6", lw=fs.LW["grid"], zorder=0)
 
 
+@plot("heat_transfer", 4.2, 2.8)
+def coefficient_flow_factor(ax):
+    """A convection coefficient over its design value against the flow rate over its design value, for three exponents"""
+    x = np.linspace(0.25, 2.0, 80)
+    for n, label, ls, at in ((0.8, "$n = 0.8$", "-", 1.02), (0.6, "0.6", "--", 0.0), (1/3, "1/3", ":", -0.02)):
+        ax.plot(x, x**n, color=fs.ROLE["flow"], lw=fs.LW["data"], ls=ls)
+        ax.text(2.03, 2.0**n, label, fontsize=fs.FONT["small"], color=fs.INK, ha="left", va="center")
+    ax.plot([1], [1], marker="o", ms=5, mfc="white", mec=fs.INK, mew=fs.LW["thin"], zorder=5)
+    ax.text(1.04, 0.93, "design", fontsize=fs.FONT["small"], color=fs.INK, ha="left", va="top")
+    ax.set_xlabel(r"$\dot{m}/\dot{m}_d$", fontsize=fs.FONT["small"])
+    ax.set_ylabel(r"$h/h_d$", fontsize=fs.FONT["small"])
+    ax.set_xlim(0.25, 2.4)
+    ax.set_ylim(0.25, 1.8)
+    ax.set_xticks([0.5, 1.0, 1.5, 2.0])
+    ax.set_yticks([0.5, 1.0, 1.5])
+    ax.grid(True, color="#e6e6e6", lw=fs.LW["grid"], zorder=0)
+
+
+@plot("heat_transfer", 4.2, 2.8)
+def off_design_conductance(ax):
+    """The overall conductance over its design value against one stream's flow rate over its design value, for four shares of the design resistance on that stream's side, with an exponent of 0.8"""
+    x = np.linspace(0.25, 2.0, 80)
+    for s, label, ls in ((1.0, "$s = 1$", "-"), (0.8, "0.8", "--"), (0.5, "0.5", "-."), (0.2, "0.2", ":")):
+        ax.plot(x, 1/(s*x**-0.8 + 1 - s), color=fs.ROLE["flow"], lw=fs.LW["data"], ls=ls)
+        ax.text(2.03, 1/(s*2.0**-0.8 + 1 - s), label, fontsize=fs.FONT["small"], color=fs.INK, ha="left", va="center")
+    ax.plot([1], [1], marker="o", ms=5, mfc="white", mec=fs.INK, mew=fs.LW["thin"], zorder=5)
+    ax.text(1.04, 0.93, "design", fontsize=fs.FONT["small"], color=fs.INK, ha="left", va="top")
+    ax.set_xlabel(r"$\dot{m}/\dot{m}_d$", fontsize=fs.FONT["small"])
+    ax.set_ylabel(r"$UA/UA_d$", fontsize=fs.FONT["small"])
+    ax.set_xlim(0.25, 2.4)
+    ax.set_ylim(0.25, 1.8)
+    ax.set_xticks([0.5, 1.0, 1.5, 2.0])
+    ax.set_yticks([0.5, 1.0, 1.5])
+    ax.grid(True, color="#e6e6e6", lw=fs.LW["grid"], zorder=0)
+
+
 @figure("heat_transfer", 8.4, 4.8)
 def semi_infinite_fluxes(ax):
     """A semi-infinite solid with a heat flux on its surface that swings back and forth, and one that starts with a temperature that rises steadily with depth and then gets a steady flux"""
