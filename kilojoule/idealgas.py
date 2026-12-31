@@ -7,10 +7,11 @@
 
     The values come from NASA's 9-coefficient fits (McBride, Zehe and
     Gordon, NASA/TP-2002-211556), evaluated by kiloJoule
-    (:mod:`kilojoule._backends._nasa`). The gases whose NASA fits start at 298.15 K,
-    where PYroMat's start lower (ethane, propane, n-butane and 145 others),
-    use PYroMat instead, so no temperature range is lost. Each substance has one source, fixed when
-    the registry is built; ``.source`` names it.
+    (:mod:`kilojoule._backends._nasa`). For 17 gases whose NASA fits start at
+    298.15 K (ethane, propane, n-butane, benzene and others), the ideal-gas
+    part of CoolProp's equation of state gives the values below that
+    (:mod:`kilojoule._backends._nasa_coolprop`). ``.source`` names each
+    gas's.
 
     Where h and s are zero follows the convention
     (:mod:`kilojoule.conventions`): under ``"standard"``, the default, a
@@ -38,11 +39,10 @@ from .common import (
 )
 from .units import Quantity, SubstanceUnits
 from .plotting import PropertyPlot
-from ._lazy import LazyModule
 from ._logging import verbose_logging
 from ._setup import session_unit_system
 from . import conventions, substances
-from ._backends import _nasa
+from ._backends import _nasa, _nasa_coolprop
 
 if TYPE_CHECKING:
     from .references import Reference
@@ -50,11 +50,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-pm = LazyModule("pyromat")  # loads for the first gas that uses it
-
 # universal gas constant
 R_u = R_bar = Quantity(8.31446261815324, "kJ/kmol/K")
-R_u_si = 8.31446261815324
 
 # the properties that fix a state, in the units kilojoule works in:
 # K, kPa, kJ/kg, kJ/(kg K), m^3/kg, kg/m^3 and their molar forms
@@ -95,75 +92,14 @@ def _molar_entropy_type(unit_system):
     return "molar specific heat"
 
 
-class _PyromatGas:
-    """A PYroMat ideal gas with the interface of :class:`kilojoule._backends._nasa.IdealGas`:
-    K, kPa, kJ/kmol and kJ/(kmol K), floats or arrays"""
-
-    def __init__(self, key):
-        self.key = key
-        self._pm = pm.get(key)
-        self.M = float(self._pm.mw())
-        self.R = R_u_si / self.M  # kJ/(kg K)
-        T_lim = self._pm.Tlim() if callable(getattr(self._pm, "Tlim", None)) else self._pm.data["Tlim"]
-        self.T_min, self.T_max = float(T_lim[0]), float(T_lim[-1])
-        self.y = {key: 1.0}
-
-    def __repr__(self):
-        return f"PYroMat {self.key}"
-
-    def _check(self, T):
-        T = np.asarray(T, float)
-        if np.any(T < self.T_min - 1e-9) or np.any(T > self.T_max + 1e-9):
-            bad = T.min() if np.any(T < self.T_min - 1e-9) else T.max()
-            raise ValueError(f"PYroMat's fits for {self.key} cover {self.T_min:g} to "
-                             f"{self.T_max:g} K, not {bad:g} K")
-        return T
-
-    def _call(self, method, **kwargs):
-        result = np.asarray(getattr(self._pm, method)(**kwargs), float)
-        if np.any(np.isnan(result)):
-            raise ValueError(f"PYroMat gave no {method} for {self.key} at {kwargs}")
-        return float(result.ravel()[0]) if result.size == 1 else result
-
-    def cp_molar(self, T):
-        return self._call("cp", T=self._check(T)) * self.M
-
-    def cv_molar(self, T):
-        return self._call("cv", T=self._check(T)) * self.M
-
-    def gamma(self, T):
-        return self._call("gam", T=self._check(T))
-
-    def h_molar(self, T):
-        return self._call("h", T=self._check(T)) * self.M
-
-    def u_molar(self, T):
-        return self._call("e", T=self._check(T)) * self.M
-
-    def s_molar(self, T, p):
-        return self._call("s", T=self._check(T), p=np.asarray(p, float) / 100) * self.M
-
-    def T_from_h_molar(self, h):
-        return self._call("T", h=np.asarray(h, float) / self.M)
-
-    def T_from_u_molar(self, u):
-        return self._call("T", e=np.asarray(u, float) / self.M)
-
-    def T_from_s_molar(self, s, p):
-        return self._call("T", s=np.asarray(s, float) / self.M, p=np.asarray(p, float) / 100)
-
-    def p_from_s_molar(self, s, T):
-        return self._call("p", T=self._check(T), s=np.asarray(s, float) / self.M) * 100
-
-
 def _backend(substance):
     """The ideal gas behind a registry substance
 
     :raises ValueError: if the registry has no ideal-gas data for it
     """
     source = substance.ideal_gas
-    if source == "pyromat":
-        return _PyromatGas(substance.sources["pyromat"])
+    if source == "nasa+coolprop":
+        return _nasa_coolprop.IdealGas(substance.nasa("g"), substance.sources["coolprop"])
     if source is None and getattr(substance, "mole_fractions", None) is not None:
         missing = [sub.name for sub in substance.mole_fractions if sub.nasa("g") is None]
         raise ValueError(f"kiloJoule has no ideal-gas data for {', '.join(missing)}, a component "
@@ -313,25 +249,41 @@ class Properties(PropertyNames, SubstanceUnits):
         if self._dynamic:
             return f"{self.substance}, ideal gas, NASA Glenn 2002, from state " \
                    f"{self.substance.species_state}'s species rows"
-        source = "PYroMat" if isinstance(self._native, _PyromatGas) else "NASA Glenn 2002"
-        return f"{self.substance}, ideal gas, {source}"
+        below = ", CoolProp below 298.15 K" if isinstance(self._native, _nasa_coolprop.IdealGas) else ""
+        return f"{self.substance}, ideal gas, NASA Glenn 2002{below}"
 
     @property
     def references(self) -> list[Reference]:
         """The papers and databases this gas's properties come from"""
         from .references import get
 
-        return [get("Martin2015" if isinstance(self._native, _PyromatGas) else "McBride2002")]
+        return [get("McBride2002"), *self._references_below()]
+
+    def _references_below(self):
+        """The paper of CoolProp's equation of state, for a gas that comes
+        from it below 298.15 K"""
+        if not isinstance(self._native, _nasa_coolprop.IdealGas):
+            return []
+        from .references._sources import coolprop_reference
+
+        reference = coolprop_reference(self._native.key, "EOS")
+        return [] if reference is None else [reference]
 
     def _sources_for(self, name):
         """The sources of property `name`, for ``kj.Sources()``: NASA
-        Glenn's fits; a PYroMat gas is listed under its software only"""
+        Glenn's fits, or the equation of state behind the state just asked
+        for, if it was below them"""
         from .references import get
 
-        return [] if isinstance(self._native, _PyromatGas) else [(get("McBride2002"), "")]
+        below = self._references_below() if self._below() else []
+        return [(reference, "") for reference in below or [get("McBride2002")]]
 
     def _sources_software(self, name):
-        return ("PYroMat",) if isinstance(self._native, _PyromatGas) else ("NumPy",)
+        return ("CoolProp",) if self._below() else ("NumPy",)
+
+    def _below(self):
+        """Whether the last state asked for was below NASA's fits"""
+        return getattr(self._native, "below", False)
 
     @property
     def source(self) -> str:
@@ -339,15 +291,15 @@ class Properties(PropertyNames, SubstanceUnits):
         and entropy are zero, as text to print"""
         from .references import get
 
-        if isinstance(self._native, _PyromatGas):
-            nasa = self.substance.nasa("g")
-            text = (f"{self._description()}: {get('Martin2015').short}, {self._gas.key}, "
-                    f"{self._gas.T_min:g} to {self._gas.T_max:g} K (NASA's fits for {nasa} "
-                    f"start at {_nasa.species(nasa).fits[0][0]:g} K)")
+        species = ", ".join(self._gas.y)
+        text = f"{self._description()}: {get('McBride2002').short}, NASA's {species}, "
+        if isinstance(self._native, _nasa_coolprop.IdealGas):
+            cited = ", ".join(reference.short for reference in self._references_below())
+            text += (f"{_nasa_coolprop.T_JOIN:g} to {self._gas.T_max:g} K, and the ideal-gas part of CoolProp's "
+                     f"equation of state for {self._native.key}{f' ({cited})' if cited else ''}, "
+                     f"{self._gas.T_min:g} to {_nasa_coolprop.T_JOIN:g} K")
         else:
-            species = ", ".join(self._gas.y)
-            text = (f"{self._description()}: {get('McBride2002').short}, NASA's {species}, "
-                    f"{self._gas.T_min:g} to {self._gas.T_max:g} K")
+            text += f"{self._gas.T_min:g} to {self._gas.T_max:g} K"
         zero = conventions.describe(self.substance, self._convention)
         return f"{text}\nZero of h and s: {zero} (convention {self.convention!r})"
 
@@ -772,7 +724,7 @@ Use the long-form `(keyword = argument)` notation, i.e.
 
     def _components(self):
         """Each component's registry name and mole fraction"""
-        if isinstance(self._native, _PyromatGas) or len(self._gas.y) == 1:
+        if len(self._gas.y) == 1:
             return {self.substance.name: 1.0}
         return {substances.get(name).name: y for name, y in self._gas.y.items()}
 

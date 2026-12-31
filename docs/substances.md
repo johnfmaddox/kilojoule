@@ -1,7 +1,7 @@
 ---
 title: Substances
 status: draft
-updated: 2026-12-23
+updated: 2026-12-31
 ---
 
 # Substances
@@ -43,7 +43,7 @@ co2.ho_f_molar, co2.M     # the substance's constants
 co2.source                # "carbon dioxide (CO2), ideal gas, NASA Glenn 2002: ..."
 ```
 
-Values come from NASA's fits, evaluated by kiloJoule. The 148 gases whose NASA fits start at 298.15 K, where PYroMat's start at 200 K (ethane, propane, n-butane, benzene, ...), use PYroMat instead (`ideal_gas` below). A substance without ideal-gas data, such as R134a, is an error that points to `realfluid`, and a gas CoolProp lacks, such as OH, an error in `realfluid` that points to `idealgas`. NASA's name of a liquid or solid (`"H2O(L)"`) is an error in `idealgas`, not the gas.
+Values come from NASA's fits, evaluated by kiloJoule. Each gas has a range, `T_min` to `T_max`, and a temperature outside it is an error. NASA's fits start at 200 K for most common gases, and at 298.15 K for many fuels, refrigerants and radicals. For 17 of those, the ideal-gas part of CoolProp's equation of state gives the values below 298.15 K, down to where that equation starts, usually the triple point (85.5 K for propane, 278.7 K for benzene): benzene, chlorine, cyclohexane, cyclopentane, cyclopropane, deuterium, ethane, ethanol, ethylbenzene, fluorine, n-butane, n-heptane, n-octane, nitrous oxide, propane, R14 and toluene. Enthalpy and entropy have no step there, and the two specific heats agree within 1 % (`ideal_gas` below). A substance without ideal-gas data, such as R134a, is an error that points to `realfluid`, and a gas CoolProp lacks, such as OH, an error in `realfluid` that points to `idealgas`. NASA's name of a liquid or solid (`"H2O(L)"`) is an error in `idealgas`, not the gas.
 
 Where h and s are zero is the same for a substance in every module, and set by the convention ([Property conventions](conventions.md)).
 
@@ -159,8 +159,8 @@ kj.states.fix('P', gas)                         # fills y, mf, p_i, …; N stays
 | `id` | the InChIKey, or for a substance without one (mixtures, blends, NASA's species no other source has) its name |
 | `cas`, `inchi`, `inchikey` | identifiers, from CoolProp or PubChem |
 | `kind` | `"pure"`, `"mixture"` (air, humid air, refrigerant blends) or `"blend"` (fuels per carbon atom: gasoline, diesel, Jet-A) |
-| `sources` | the key each source uses: `coolprop`, `pyromat`, and `nasa` by phase |
-| `ideal_gas` | the source `kilojoule.idealgas` uses: `"nasa"`, or `"pyromat"` for the 148 gases whose NASA fits start at 298.15 K and PYroMat's at 200 K; None without ideal-gas data |
+| `sources` | the key each source uses: `coolprop`, and `nasa` by phase |
+| `ideal_gas` | the source `kilojoule.idealgas` uses: `"nasa"`, or `"nasa+coolprop"` for the 17 gases with CoolProp's values below 298.15 K; None without ideal-gas data |
 | `M` | molar mass |
 | `ho_f_molar`, `go_f_molar`, `so_molar` | enthalpy and Gibbs function of formation and absolute entropy of the gas at 25 °C and 1 bar; `formation("l")` for another phase |
 | `HHV`, `LHV` | heating values of fuels |

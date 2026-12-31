@@ -186,6 +186,8 @@ class IdealGas:
         mole fractions (normalized here)
     """
 
+    _data = "NASA's fits"  # how an error names what the values come from
+
     def __init__(self, components: str | dict[str, float]) -> None:
         if isinstance(components, str):
             components = {components: 1.0}
@@ -237,7 +239,7 @@ class IdealGas:
         T = np.asarray(T, float)
         if np.any(T < self.T_min - 1e-9) or np.any(T > self.T_max + 1e-9):
             bad = T.min() if np.any(T < self.T_min - 1e-9) else T.max()
-            raise ValueError(f"NASA's fits for {self} cover {self.T_min:g} to "
+            raise ValueError(f"{self._data} for {self} cover {self.T_min:g} to "
                              f"{self.T_max:g} K, not {bad:g} K")
         return T
 

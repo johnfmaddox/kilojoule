@@ -1,6 +1,6 @@
 ---
 title: Calculations with %%kilojoule
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # Calculations with `%%kilojoule`

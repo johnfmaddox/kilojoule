@@ -53,7 +53,9 @@ hand or in results:
   are fitted to all of them by least squares, in any kind of equation: a
   cooling curve gives a convection coefficient, and scattered data the
   constants of a correlation. The scatter of the measurements is the
-  fitted values' uncertainty. The
+  fitted values' uncertainty. ``--fit``, or ``solver={"fit": True}`` for
+  a notebook, fits every equation that has a list of measurements, with
+  no marker. The
   equations stay in symbols, and the solution is written out after a note
   of which lines it combined (docs/solver.md).
   ``Unknown(..., complex=True)`` and ``kj.Variable(..., complex=True)``
@@ -61,9 +63,16 @@ hand or in results:
   circuit; an unknown is real otherwise.
 - An optimizer, which picks the best values for a design, with targets and
   trade-offs (docs/optimizer.md). Both work in plain Python too.
-- Uncertainty carried through a calculation, from the digits a value is
-  typed with and from what property sources report (docs/uncertainty.md;
-  the method and its sources are in docs/uncertainty-theory.md). It can
+- Uncertainty carried through a calculation, from what you state, from the
+  digits a value is typed with and from what property sources report
+  (docs/uncertainty.md; the method and its sources are in
+  docs/uncertainty-theory.md). Each result shows its ±, which holds 95 %
+  of its distribution; ``display={"uncertainty": "hide"}`` leaves it out.
+  A number typed with a decimal point is uncertain by what rounding it
+  loses, as the GUM has it: 2.5 is ±0.057. ``uncertainty.typed`` can be
+  ``"last digit"``, ``"half digit"`` or ``"exact"`` instead. A standard
+  uncertainty is converted to a 95 % interval, given as
+  ``standard_uncertainty=`` or by the ``uncertainties`` package. It can
   be turned off for a course or a notebook (``uncertainty.track``), a
   cell (``--no-uncertainty``) or a line (``#[uncertainty=off]``), and
   ``uncertainty.slow``, ``--uncertainty quick`` and
@@ -88,8 +97,6 @@ hand or in results:
   or a line, with ``uncertainty.trials`` and ``uncertainty.level``.
   It also follows an uncertainty that reaches farther one way than the
   other, given by its two sides: ``uncertainty=(+0.05, -0.02)``.
-  ``uncertainty.typed = "GUM"`` gives a typed number the standard
-  uncertainty of a rounded one, 0.29 of its last digit.
 - ``display={"no_color": True}`` puts a notebook's output, plots and
   figures in black and grays, with underlines, marks and dashes where
   colors told things apart (docs/styles.md).
@@ -225,9 +232,14 @@ makes them with ``--write`` (docs/migrating.md).
   (docs/conventions.md).
 - Ideal gases come from NASA's 2002 data, evaluated by kiloJoule, in place
   of PYroMat's 1993 data: results differ in the fourth or fifth
-  significant figure. PYroMat still supplies 148 gases, where its range
-  starts lower. ``X`` and ``Y`` are keyed by the gases' names
+  significant figure. ``X`` and ``Y`` are keyed by the gases' names
   (``"nitrogen"``, not ``"ig.N2"``).
+- Some ideal gases start at a higher temperature. NASA's 2002 data for
+  many fuels, refrigerants and radicals starts at 298.15 K, where PYroMat's
+  started at 200 K. For 17 of them, propane, ethane, n-butane and benzene
+  among them, CoolProp's equations of state give the values below that.
+  For 131 others, such as acetaldehyde and 2-propanol, a temperature
+  below 298.15 K is now an error (docs/substances.md).
 - A formula several gases share means the usual one, with a warning that
   names the others: ``"C2H2"`` is acetylene, ``"C3H6"`` propylene and
   ``"C5H12"`` n-pentane. They were vinylidene, cyclopropane and neopentane.
@@ -242,11 +254,12 @@ makes them with ``--write`` (docs/migrating.md).
   kiloJoule knows it's a temperature; the error gives both readings and how
   to write each. It was read one way or the other without a word.
 - USCS tables have US units in every column.
-- Results are rounded where their uncertainty is, to two digits of it,
-  from the digits the given values are typed with, not always to five
-  figures: ``Quantity(2.5, "m")*Quantity(1.25, "m")`` shows 3.13 m². The
-  value itself is unchanged. ``kj.setup(..., display={"significant_figures": 5})`` shows
-  five for all of them (docs/uncertainty.md).
+- Results show their uncertainty and are rounded where it is, to two digits
+  of it, not always to five figures: ``Quantity(2.5, "m")*Quantity(1.25,
+  "m")`` shows 3.125 ± 0.072 m². The value itself is unchanged.
+  ``kj.setup(..., display={"uncertainty": "hide"})`` leaves out the ±, and
+  ``display={"significant_figures": 5}`` shows five figures for all of
+  them (docs/uncertainty.md).
 - A five is rounded up, as by hand, wherever a value is shown: 318.15 K
   to four figures is 318.2 K. It was 318.1, since Python rounds the binary
   number nearest it.
@@ -318,7 +331,7 @@ makes them with ``--write`` (docs/migrating.md).
   of the values on its line: a formula with its partial derivatives,
   written out and with numbers. The letters are a line's
   ``#[show=SNruU]``, a cell's ``%%kilojoule --show``, or the
-  ``display.show`` setting, ``SNr`` to start with. Keywords say the same
+  ``display.show`` setting, ``SNru`` to start with. Keywords say the same
   in words, one stage at a time: ``symbolic=steps``, ``numeric=factors``,
   ``result=hide``, ``uncertainty=result,details`` (docs/calculations.md).
 - ``t"The exit temperature {T[2]=} …"`` is text with live values, and
@@ -460,14 +473,14 @@ makes them with ``--write`` (docs/migrating.md).
   ``export_pdf()`` headers and footers. ``export_html(embed_images=True)``
   makes one file to send. A PDF is built beside the notebook and replaces
   the old one only when it's done (docs/exporting.md).
-- One command, ``kilojoule``, for everything done from a terminal
-  (docs/command-line.md).
+- One command, ``kilojoule``, or ``kj`` for short, for everything done
+  from a terminal (docs/command-line.md).
 - Importing kiloJoule takes about 1 s, down from 5 to 7 s, and leaves
   CoolProp, SymPy, pandas and Matplotlib until they're used.
 - ``verbose=True``, ``%%kilojoule -v`` and ``kj.debug_logging()`` show
   messages through Python's ``logging``.
-- kiloJoule no longer needs ``regex``, ``rich``, ``icecream``, ``seaborn`` or
-  ``emoji``.
+- kiloJoule no longer needs PYroMat, ``regex``, ``rich``, ``icecream``,
+  ``seaborn`` or ``emoji``.
 
 **Teaching**
 

@@ -1,45 +1,38 @@
 # -*- coding: utf-8 -*-
 """Tests for kilojoule._backends._nasa, the native ideal-gas backend: values agree
-with PYroMat where both use NASA's data, inverse functions round-trip,
-mixtures add their entropy of mixing, and the range is enforced."""
+with CoolProp's ideal-gas parts, which come from other data, inverse functions
+round-trip, mixtures add their entropy of mixing, and the range is enforced."""
 
 import numpy as np
 import pytest
 
-from kilojoule._backends import _nasa
+from kilojoule._backends import _nasa, _nasa_coolprop
 
-pm = pytest.importorskip("pyromat")
-
-T_GRID = np.array([300.0, 500.0, 1000.0, 1500.0, 2500.0])
+T_GRID = np.array([300.0, 500.0, 750.0, 1000.0, 1500.0])
 
 
-@pytest.mark.parametrize("name, key, tolerance", [
-    # kJ/kmol: PYroMat adapted NASA's 1993 data (TM-4513), kiloJoule uses 2002's
-    ("nitrogen", "ig.N2", 50),
-    ("oxygen", "ig.O2", 50),
-    ("carbon dioxide", "ig.CO2", 100),
-    ("water", "ig.H2O", 100),
-    ("argon", "ig.Ar", 1),
+@pytest.mark.parametrize("name, key", [
+    ("nitrogen", "Nitrogen"), ("oxygen", "Oxygen"), ("carbon dioxide", "CarbonDioxide"), ("water", "Water"),
+    ("argon", "Argon"),
 ])
-def test_agrees_with_pyromat(name, key, tolerance):
+def test_agrees_with_coolprop(name, key):
+    """Changes from 300 K, since each has zeros of its own"""
     gas = _nasa.IdealGas.of(name)
-    ref = pm.get(key)
-    h_ref = ref.h(T=T_GRID) * ref.mw()
-    s_ref = ref.s(T=T_GRID, p=1.0) * ref.mw()
-    assert np.max(np.abs(gas.h_molar(T_GRID) - h_ref)) < tolerance
-    assert np.max(np.abs(gas.s_molar(T_GRID, 100.0) - s_ref)) < tolerance / 100
-    assert gas.M == pytest.approx(ref.mw(), rel=1e-4)
+    cp, h, s = (_nasa_coolprop._part(key, method, T_GRID) for method in ("cp", "h", "s"))
+    assert gas.cp_molar(T_GRID) == pytest.approx(cp, rel=6e-3)  # water's two differ by 0.5 % at 1500 K
+    assert gas.h_molar(T_GRID) - gas.h_molar(300.0) == pytest.approx(h - h[0], rel=1e-3)
+    assert gas.s_molar(T_GRID, 100.0) - gas.s_molar(300.0, 100.0) == pytest.approx(s - s[0], rel=1e-3)
 
 
-def test_air_agrees_with_pyromat():
-    air = _nasa.IdealGas.of("air")
-    ref = pm.get("ig.air")
-    T = np.array([200.0, 300.0, 1000.0, 2000.0])
-    dh = air.h_molar(T) / air.M - ref.h(T=T)
-    ds = air.s_molar(T, 100.0) / air.M - ref.s(T=T, p=1.0)
-    assert np.max(np.abs(dh[:2])) < 0.1  # kJ/kg
-    assert np.max(np.abs(dh)) < 2
-    assert np.max(np.abs(ds)) < 2e-3
+@pytest.mark.parametrize("name, h, s", [
+    # NIST-JANAF Thermochemical Tables, 4th ed.: h(1000 K) - h(298.15 K) in kJ/mol, s(1000 K, 1 bar) in J/(mol K)
+    ("nitrogen", 21.463, 228.170), ("oxygen", 22.703, 243.578), ("carbon dioxide", 33.397, 269.299),
+    ("water", 26.000, 232.738),
+])
+def test_agrees_with_the_janaf_tables(name, h, s):
+    gas = _nasa.IdealGas.of(name)
+    assert (gas.h_molar(1000.0) - gas.h_molar(298.15))/1000 == pytest.approx(h, abs=0.02)
+    assert gas.s_molar(1000.0, 100.0) == pytest.approx(s, abs=0.05)
 
 
 def test_air_starts_at_200_K():

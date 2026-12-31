@@ -155,6 +155,7 @@ In the thermo and fluids templates the `k` column is dimensionless again, as the
 
 **What changes when a migrated notebook runs.**
 
+- Results show their uncertainty, and stop at its second digit: `Quantity(2.5, "m")*Quantity(1.25, "m")` is 3.125 ± 0.072 m². It comes from the digits you type and from the sources of the properties ([Uncertainty](uncertainty.md)). `kj.setup(..., display={"uncertainty": "hide"})` leaves out the ±, and `display={"significant_figures": 5}` shows five figures for every result.
 - Temperatures are stored absolute. With `T="degC"`, `T[1]` is in K and shown in °C, and `T[1].magnitude` is in K. Property objects return absolute temperatures shown in the display unit. Specific heats, entropies and conductivities are per K (per °R) in every unit system, `kSI_C` and `USCS_F` included, where they used to be per Δ°C (Δ°F). The difference of two temperatures is in Δ°C, which cancels against K, so `c_p*(T[2] - T[1])` needs no `.to('K')`. A value in K added to a temperature in °C is read as a difference.
 - Property diagrams follow the object's units, and a temperature axis is in the display unit: a T–s diagram in a `units="kSI", T="degC"` notebook has its temperature axis in °C, and in K with `T="K"`. Limits set with `Ts.ax.set_ylim(bottom=-30, top=80)` are in the axis's units: in the wrong unit they hide every line, and labeling one raises an error saying it is outside the diagram.
 - USCS tables have US units in every column (mdot in lb/s, Vdot in ft³/s, M in lb/lbmol, N in lbmol, R, c_p and c_v in Btu/(lb·°R)).

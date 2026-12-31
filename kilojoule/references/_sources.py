@@ -367,7 +367,6 @@ def symbol(name: str) -> str:
 SOFTWARE = {
     "kiloJoule": ("kilojoule", "kilojoule", None, "always"),
     "CoolProp": ("CoolProp", "CoolProp", "Bell2014", "data"),
-    "PYroMat": ("PYroMat", "pyromat", "Martin2015", "data"),
     "Pint": ("Pint", "pint", "Pint", "stack"),
     "NumPy": ("numpy", "numpy", "Harris2020", "stack"),
     "SymPy": ("sympy", "sympy", "Meurer2017", "stack"),
@@ -640,7 +639,7 @@ class Sources:
     :param software: which software to list: ``"used"`` for kiloJoule and
         every library that worked out or drew something in the notebook;
         ``"data"`` for kiloJoule and only the libraries property values
-        came from (CoolProp, PYroMat); ``"all"`` for those used and the
+        came from (CoolProp); ``"all"`` for those used and the
         rest of the libraries kiloJoule has loaded; ``None`` for none
     """
 

@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.14"
-# dependencies = ["coolprop>=6.6", "pyromat>=2.2"]
+# dependencies = ["coolprop>=6.6"]
 # ///
 """
     build_substances
@@ -43,12 +43,8 @@
     formation from NASA's reference elements; heating values from the
     same data; critical points from CoolProp.
 
-    PYroMat (GPL) is not a source of any value: only its species keys are
-    stored, for comparing kiloJoule's native backend with it.
-
-    Each NASA gas is matched to PYroMat's species with its composition, and
-    where PYroMat has isomers, to the one whose enthalpy is within 4 kJ/mol
-    at 25 degC (or 300 K, where PYroMat's fit starts there).
+    ``COOLPROP_BELOW`` lists the gases whose ideal-gas values below
+    298.15 K, where NASA's fits for them start, come from CoolProp.
 
     Names: every alias that is a formula is dropped, since formulas are
     looked up as formulas, case-sensitively. A formula several pure
@@ -64,7 +60,6 @@ import argparse
 import csv
 import json
 import logging
-import math
 import re
 import tempfile
 import urllib.request
@@ -291,6 +286,14 @@ DEFAULTS = {
 }
 
 # Short names shown as a subscript in substance units (kg_w).
+# gases whose NASA fits start at 298.15 or 300 K, with values below that from the ideal-gas part of
+# CoolProp's equation of state (kilojoule/_backends/_nasa_coolprop.py). The build checks that the c_p of
+# the two agree within 1 % at 298.15 K
+COOLPROP_BELOW = [
+    "R14", "benzene", "chlorine", "cyclohexane", "cyclopentane", "cyclopropane", "deuterium", "ethane", "ethanol",
+    "ethylbenzene", "fluorine", "n-butane", "n-heptane", "n-octane", "nitrous oxide", "propane", "toluene",
+]
+
 ABBREVIATIONS = {"water": "w", "air": "a", "humid air": "ha"}
 
 AIR = bct.AIR  # NASA's dry air (Gordon 1982), mole fractions
@@ -382,8 +385,7 @@ class Sub:
     inchikey: str | None = None
     identifier_source: str | None = None
     coolprop: str | None = None
-    pyromat: str | None = None
-    ideal_gas: str | None = None  # "pyromat" where its range starts lower than NASA's fits
+    ideal_gas: str | None = None  # "nasa+coolprop" for COOLPROP_BELOW
     nasa: dict = field(default_factory=dict)  # phase label -> NASA species
     combustion: object = None  # build_combustion_tables.Substance
     curated: bool = False
@@ -663,7 +665,7 @@ def assemble(thermo):
     return subs, nasa
 
 
-# ---- identifiers, PYroMat keys and constants
+# ---- identifiers, gases below their NASA fits, and constants
 
 
 def inchi_composition(inchi):
@@ -704,69 +706,18 @@ def add_identifiers(subs):
         sub.identifier_source = f"PubChem CID {row['cid']}"
 
 
-def add_pyromat_keys(subs, nasa):
-    try:
-        import pyromat as pm
-    except ImportError:
-        log.warning("PYroMat isn't installed: no PYroMat keys")
-        return
-    groups = {}
-    for sub in subs:
-        if "g" in sub.nasa and nasa[sub.nasa["g"]].fits and sub.composition is not None:
-            groups.setdefault(composition_key(sub.composition, sub.charge), []).append(sub)
-    unmatched = 0
-    # sorted: PYroMat lists some species under two keys (ig.HF, ig.FH), and
-    # its search order isn't fixed; the first key in order is kept
-    for species in sorted(pm.search(collection="ig"), key=lambda sp: sp.data["id"]):
-        data = species.data
-        if data["class"] not in ("ig", "ig2"):
-            continue
-        atoms = dict(data["atoms"])
-        charge = -int(atoms.pop("e", 0))
-        candidates = groups.get(composition_key(atoms, charge), [])
-        T = max(T0, float(data["Tlim"][0]))  # 300 K where PYroMat's fit starts there
-        try:
-            h = float(species.h(T=T)[0]) * float(species.mw())  # kJ/kmol
-        except Exception as error:
-            log.debug("PYroMat %s: %s", data["id"], error)
-            continue
-
-        def gap(s):
-            sp = nasa[s.nasa["g"]]
-            return abs(sp.h(T) - h) if sp.covers(T) else math.inf
-
-        # one candidate is that molecule, whatever data revision either uses;
-        # among isomers the nearest enthalpy, within 4 kJ/mol, says which
-        best = min(candidates, key=gap, default=None)
-        if best is not None and len(candidates) == 1 and gap(best) < math.inf:
-            if gap(best) > 4000:
-                log.debug("PYroMat %s is NASA's %s, %.0f kJ/kmol apart at %g K",
-                          data["id"], best.nasa["g"], gap(best), T)
-        elif best is None or gap(best) > 4000:
-            unmatched += 1
-            log.debug("PYroMat %s matches no NASA gas", data["id"])
-            continue
-        if best.pyromat is None:
-            best.pyromat = data["id"]
-            # idealgas uses PYroMat where
-            # its fits start lower than the native ones
-            if float(data["Tlim"][0]) < native_T_min(nasa[best.nasa["g"]]) - 0.5:
-                best.ideal_gas = "pyromat"
-    log.info("PYroMat: %d species matched no NASA gas", unmatched)
-    log.info("PYroMat for idealgas, where its range starts lower: %d substances",
-             sum(s.ideal_gas == "pyromat" for s in subs))
+def add_coolprop_below(subs, nasa):
+    """Mark the gases whose values below NASA's fits come from CoolProp, after checking that the two agree
+    where they join"""
     by_name = {s.name: s for s in subs}
-    by_name["air"].pyromat = "ig.air"
-
-
-def native_T_min(sp):
-    """The lowest temperature kilojoule._backends._nasa evaluates a gas at: 10 K for a
-    constant c_p = 5/2 R first fit, else its first fit's, or 298.15 K if lower"""
-    from kilojoule._backends import _nasa
-
-    if tuple(sp.fits[0][2]) == _nasa._MONATOMIC:
-        return _nasa.T_MONATOMIC
-    return min(sp.fits[0][0], _nasa.T_STANDARD)
+    for name in COOLPROP_BELOW:
+        sub = by_name[name]
+        gas = CP.AbstractState("HEOS", sub.coolprop)
+        gas.update(CP.DmolarT_INPUTS, 1e-3 / (R * T0), T0)  # mol/m3 at 1 mPa: c_p of the ideal gas
+        cp = float(nasa[sub.nasa["g"]].cp(T0))
+        if abs(gas.cp0molar() / cp - 1) > 0.01:
+            raise ValueError(f"CoolProp's ideal-gas c_p of {name} at {T0} K is {gas.cp0molar():.4g}, NASA's {cp:.4g}")
+        sub.ideal_gas = "nasa+coolprop"
 
 
 def element_refs(nasa, comments):
@@ -942,8 +893,6 @@ def entry(sub):
         sources["nasa"] = sub.nasa
     if sub.coolprop:
         sources["coolprop"] = sub.coolprop
-    if sub.pyromat:
-        sources["pyromat"] = sub.pyromat
     if sources:
         e["sources"] = sources
     if sub.ideal_gas:
@@ -984,8 +933,9 @@ HEADER = {
               "for the fuel in the phase given", "critical": "[T K, p kPa]"},
     "notes": "One substance per line. id is the InChIKey, or the name for a substance without "
              "one. sources.nasa maps phase labels to NASA species (g gas, l liquid, others NASA's "
-             "own condensed-phase labels). ideal_gas: \"pyromat\" where idealgas uses PYroMat, "
-             "whose fits start at a lower temperature than NASA's; otherwise NASA's. "
+             "own condensed-phase labels). ideal_gas: \"nasa+coolprop\" where the ideal-gas part "
+             "of CoolProp's equation of state gives the values below 298.15 K, where NASA's fits start; "
+             "otherwise NASA's. "
              "defaults maps each formula several pure substances share to the id of its default.",
 }
 
@@ -1061,7 +1011,7 @@ def build(thermo, out, docs=DOCS):
     comments = read_comments(thermo)
     add_identifiers(subs)
     add_constants(subs, nasa, thermo, comments)
-    add_pyromat_keys(subs, nasa)
+    add_coolprop_below(subs, nasa)
     clean_names(subs)
     groups = defaults(subs, nasa)
     ids = [s.id for s in subs]

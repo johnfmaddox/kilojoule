@@ -316,7 +316,7 @@ These blends have no enthalpy of vaporization or specific heat in the tables. He
 
 > [!note] Ideal-gas isomers
 >
-> `kilojoule.idealgas` names gases through the substance registry ([substances.md](substances.md)). A formula several isomers share is taken as its default, the one a combustion problem means (`Properties("C2H2")` is acetylene and `Properties("C3H6")` propylene), with an `AmbiguousSubstanceWarning` that names the others. Write the name (`"cyclopropane"`) for another isomer. kiloJoule 0.6 used PYroMat's species, which are named by formula alone: its C2H2 was vinylidene, C3H6 cyclopropane and C5H12 neopentane.
+> `kilojoule.idealgas` names gases through the substance registry ([substances.md](substances.md)). A formula several isomers share is taken as its default, the one a combustion problem means (`Properties("C2H2")` is acetylene and `Properties("C3H6")` propylene), with an `AmbiguousSubstanceWarning` that names the others. Write the name (`"cyclopropane"`) for another isomer. In kiloJoule 0.6 some formulas meant another isomer: C2H2 was vinylidene, C3H6 cyclopropane and C5H12 neopentane.
 
 ## Rebuilding the tables
 

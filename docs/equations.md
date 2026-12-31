@@ -1,6 +1,6 @@
 ---
 title: Equations and text
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # Equations and text

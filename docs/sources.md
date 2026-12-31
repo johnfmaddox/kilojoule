@@ -80,7 +80,7 @@ Python itself, and what runs the notebook (IPython and Jupyter), aren't listed. 
 | Call | Lists |
 | --- | --- |
 | `kj.Sources()` | the libraries the solution used |
-| `kj.Sources(software="data")` | those that supplied property values only: CoolProp and PYroMat |
+| `kj.Sources(software="data")` | those that supplied property values only: CoolProp |
 | `kj.Sources(software="all")` | those used, and the rest of the ones kiloJoule works with that are loaded |
 | `kj.Sources(software=None)` | no software |
 

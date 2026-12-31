@@ -66,13 +66,19 @@ def test_coolprop_without_a_transport_model_cites_nasas_fit():
     assert _uses("Svehla1995") == {"carbon monoxide": ["mu"]}
 
 
-def test_ideal_gases_cite_nasa_glenn_or_pyromat_as_software():
+def test_ideal_gases_cite_nasa_glenn_and_below_its_fits_coolprops_equation():
     kj.idealgas.Properties("Air").h(T=Quantity(300, "K"))
     assert _uses("McBride2002") == {"air": ["h"]}
-    kj.idealgas.Properties("N2O").h(T=Quantity(400, "K"))
-    software = {s.name: s.used for s in kj.Sources().software}
-    assert software["PYroMat"] == ["nitrous oxide"]
-    assert "Martin2015" not in _keys()  # under Software only
+    propane = kj.idealgas.Properties("propane")
+    propane.cp(T=Quantity(400, "K"))
+    assert _uses("McBride2002") == {"air": ["h"], "propane": ["c_p"]}
+    assert "CoolProp" not in {s.name for s in kj.Sources().software}
+    # below 298.15 K: the paper of CoolProp's equation of state for it
+    propane.h(T=Quantity(250, "K"))
+    assert _uses("McBride2002") == {"air": ["h"], "propane": ["c_p"]}
+    equation, = propane.references[1:]
+    assert _uses(equation.key) == {"propane": ["h"]}
+    assert {s.name: s.used for s in kj.Sources().software}["CoolProp"] == ["propane"]
 
 
 def test_solids_and_humid_air():

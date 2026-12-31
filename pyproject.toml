@@ -35,7 +35,6 @@ dependencies = [
     "pint-pandas",
     "uncertainties",
     "coolprop",
-    "pyromat>=3",  # PYroMat 3 removed T_s/T_h; kilojoule uses T(s=..., p=...)
     "schemdraw",   # required to use the drawing library
     "sigfig",      # required to check solutions
     "ipython",

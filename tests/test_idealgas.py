@@ -3,8 +3,8 @@
 same answer, a lookup that doesn't fix the state says so instead of
 returning nan, and keys that aren't properties of the gas are ignored.
 Gases are named through the substance registry, evaluated natively from
-NASA's fits (PYroMat where its range starts lower), with molar methods
-and the substance's constants."""
+NASA's fits (CoolProp's ideal-gas part below them for some), with molar
+methods and the substance's constants."""
 
 import warnings
 
@@ -25,7 +25,7 @@ p1 = Quantity(300, "kPa")
 @pytest.fixture(scope="module", params=["Air", "N2", "CO2", "propane"])
 def gas(request):
     """Air is a mixture of NASA species, N2 and CO2 single NASA species,
-    and propane a PYroMat species"""
+    and propane one with CoolProp's values below 298.15 K"""
     return Properties(request.param)
 
 
@@ -48,7 +48,7 @@ def state(gas):
 )
 def test_temperature_from_any_properties_that_fix_it(gas, state, given):
     """T from any two properties that fix the state, or one that depends only
-    on T, for NASA's fits and for PYroMat's gases"""
+    on T"""
     T = gas.T(**{k: state[k] for k in given})
     assert T.to("K").magnitude == pytest.approx(500, rel=1e-9)
 
@@ -110,8 +110,8 @@ def test_any_name_the_registry_takes(name):
 
 
 @pytest.mark.parametrize("formula, name, other", [
-    ("C3H6", "propylene", "cyclopropane"),  # PYroMat's C3H6 was cyclopropane
-    ("C2H2", "acetylene", "vinylidene"),    # and its C2H2 vinylidene
+    ("C3H6", "propylene", "cyclopropane"),
+    ("C2H2", "acetylene", "vinylidene"),
     ("C4H10", "n-butane", "isobutane"),
 ])
 def test_a_formula_isomers_share_gives_the_default_and_warns(formula, name, other):
@@ -137,23 +137,56 @@ def test_a_name_without_ideal_gas_data_says_why(name, error, match):
 
 @pytest.mark.parametrize("name, source", [
     ("air", "NASA Glenn 2002"), ("nitrogen", "NASA Glenn 2002"), ("helium", "NASA Glenn 2002"),
-    ("propylene", "NASA Glenn 2002"), ("propane", "PYroMat"), ("ethane", "PYroMat"),
+    ("propylene", "NASA Glenn 2002"), ("propane", "NASA Glenn 2002, CoolProp below 298.15 K"),
 ])
 def test_each_gas_names_its_source(name, source):
     gas = Properties(name)
     assert source in repr(gas)
     assert gas.source.startswith(f"{gas.substance}, ideal gas, {source}")
-    key = "Martin2015" if source == "PYroMat" else "McBride2002"
-    assert [r.key for r in gas.references] == [key]
+    cited = [r.key for r in gas.references]
+    assert cited[0] == "McBride2002" and len(cited) == (2 if "CoolProp" in source else 1)
 
 
-def test_pyromat_keeps_the_range_below_nasas_fits():
-    """NASA's propane fits start at 300 K (298.15 K here), PYroMat's at 200 K"""
-    propane = Properties("propane")
-    assert mag(propane.T_min, "K") == 200
-    assert "NASA's fits for C3H8 start at 300 K" in propane.source
-    T = Quantity(250, "K")
-    assert mag(propane.T(h=propane.h(T=T)), "K") == pytest.approx(250, rel=1e-9)
+BELOW = {sub.name: sub for sub in substances.all_substances() if sub.ideal_gas == "nasa+coolprop"}
+
+
+def test_seventeen_gases_go_on_below_nasas_fits():
+    assert len(BELOW) == 17 and {"propane", "ethane", "benzene", "R14", "nitrous oxide"} <= set(BELOW)
+    assert mag(Properties("propane").T_min, "K") == pytest.approx(85.525, abs=0.01)
+    assert mag(Properties("benzene").T_min, "K") == pytest.approx(278.67, abs=0.01)  # where CoolProp's equation starts
+    assert "NASA's C3H8, 298.15 to 6000 K, and the ideal-gas part of CoolProp's equation of state for " \
+           "n-Propane (" in Properties("propane").source
+    # and the other gases NASA starts at 298.15 K stop there
+    with pytest.raises(ValueError, match="cover 298.15 to 6000 K, not 250 K"):
+        Properties("acetaldehyde").h(T=Quantity(250, "K"))
+
+
+@pytest.mark.parametrize("name", sorted(BELOW))
+def test_a_gas_below_nasas_fits_joins_them(name):
+    gas = Properties(name, convention="formation")
+    native = _nasa.IdealGas.of(name)
+    join, below = Quantity(298.15, "K", exact=True), Quantity(298.15 - 1e-6, "K", exact=True)
+    at_1_bar = Quantity(100, "kPa")
+    # at the join and above it, NASA's
+    for T in (298.15, 500.0):
+        assert mag(gas.h_molar(T=Quantity(T, "K")), "kJ/kmol") == pytest.approx(native.h_molar(T), rel=1e-12)
+    # no step in h or s, and one of less than 1 % in c_p
+    assert mag(gas.h_molar(T=below) - gas.h_molar(T=join), "kJ/kmol") == pytest.approx(0, abs=1e-2)
+    assert mag(gas.s_molar(T=below, p=at_1_bar) - gas.s_molar(T=join, p=at_1_bar), "kJ/kmol/K") == pytest.approx(0, abs=1e-4)
+    assert mag(gas.cp_molar(T=below), "kJ/kmol/K") == pytest.approx(native.cp_molar(298.15), rel=0.01)
+    # dh = c_p dT = T ds, at a temperature below it, and every way back to that temperature
+    T = 0.5*(mag(gas.T_min, "K") + 298.15)
+    h = [mag(gas.h_molar(T=Quantity(T + dT, "K")), "kJ/kmol") for dT in (-0.5, 0.5)]
+    s = [mag(gas.s_molar(T=Quantity(T + dT, "K"), p=at_1_bar), "kJ/kmol/K") for dT in (-0.5, 0.5)]
+    cp = mag(gas.cp_molar(T=Quantity(T, "K")), "kJ/kmol/K")
+    assert h[1] - h[0] == pytest.approx(cp, rel=1e-4) and T*(s[1] - s[0]) == pytest.approx(cp, rel=1e-4)
+    state = Quantity(T, "K")
+    assert mag(gas.T(h=gas.h(T=state)), "K") == pytest.approx(T, rel=1e-9)
+    assert mag(gas.T(s=gas.s(T=state, p=p1), p=p1), "K") == pytest.approx(T, rel=1e-9)
+    # an array across the join
+    across = gas.h_molar(T=Quantity(np.array([T, 298.15, 400.0]), "K"))
+    assert mag(across, "kJ/kmol") == pytest.approx(
+        [mag(gas.h_molar(T=Quantity(t, "K")), "kJ/kmol") for t in (T, 298.15, 400.0)])
 
 
 def test_values_are_nasas_fits():
@@ -169,8 +202,8 @@ def test_values_are_nasas_fits():
 def test_out_of_range_is_an_error():
     with pytest.raises(ValueError, match="cover 200 to 20000 K, not 150 K"):
         Properties("air").h(T=Quantity(150, "K"))
-    with pytest.raises(ValueError, match="cover 200 to 6000 K, not 100 K"):
-        Properties("propane").h(T=Quantity(100, "K"))
+    with pytest.raises(ValueError, match="cover 85.525 to 6000 K, not 80 K"):
+        Properties("propane").h(T=Quantity(80, "K"))
 
 
 def test_h_includes_the_enthalpy_of_formation_under_formation():

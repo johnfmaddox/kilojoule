@@ -1,6 +1,6 @@
 ---
 title: Your first notebook
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # Your first notebook
@@ -87,7 +87,7 @@ c_p = water.isobaric_specific_heat(temperature=T_1, pressure=p_atm)
 > $$
 <!-- kj:end -->
 
-Each lookup shows the substance, the state it was asked for, and the value that came back.
+Each lookup shows the substance, the state it was asked for, and the value that came back. The small gray ± after a value is its uncertainty: here, how well the density and the specific heat of water are known. The digits it reaches are gray too. kiloJoule carries it into every result, and [Uncertainty](uncertainty.md) says where it comes from and how to hide it.
 
 - **Names become symbols.** `rho` is shown as ρ, and `c_p` and `T_1` with their subscripts ([Names and symbols](names.md)).
 - **The small w under kg** says these are kilograms of water. A property carries its substance, which keeps a problem with two substances straight ([Substances](substances.md#units-of-a-substance)).

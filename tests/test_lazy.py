@@ -12,7 +12,7 @@ import pytest
 
 from kilojoule._lazy import LazyModule, call_after_import
 
-HEAVY = ["CoolProp", "pyromat", "sympy", "pandas", "matplotlib", "scipy.special"]
+HEAVY = ["CoolProp", "sympy", "pandas", "matplotlib", "scipy.special"]
 
 
 @pytest.fixture
