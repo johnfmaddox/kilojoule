@@ -298,7 +298,7 @@ class _Work:
         from . import solver
 
         alone = Derivation([Row(sympy.Integer(0), part)], self.names, self.call.args, self.sympy_functions, across=self.x)
-        return can_be_read(_steps.latex_rows(alone, solver.name_latex)[0].partition("&=")[2])
+        return can_be_read(_steps.written_lines(alone, solver.name_latex)[0].right)
 
     def _that_can_be_read(self) -> list:
         """The rows without what's too wide for a page"""

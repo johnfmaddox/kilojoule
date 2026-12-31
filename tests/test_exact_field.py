@@ -249,7 +249,7 @@ def test_the_steps_of_the_plate_in_textbooks():
         rf"T( x, y ) = T_{{1}} + ( T_{{2}} - T_{{1}} ) \cdot \sum_{{ n = 1}}^{{\infty}} {size} \cdot {sin} \cdot "
         rf"\frac{{{sinh}}}{{{above}}} (putting the coefficient in)",
         # with numbers
-        r"T( x, y ) = 293.15 + 44.262 \sin{(31.416 x )} \sinh{(31.416 y )} + 0.61007 \sin{(94.248 x )} "
+        r"= 293.15 + 44.262 \sin{(31.416 x )} \sinh{(31.416 y )} + 0.61007 \sin{(94.248 x )} "
         r"\sinh{(94.248 y )} + \cdots ( T\ in\ \mathrm{K},\ x\ in\ m,\ y\ in\ m )"]
 
 
@@ -290,7 +290,7 @@ T(r=r, z=H) == T_2
         r"T( x, y ) = T_{1} + T_{m} \cdot \sin{(\frac{\pi \cdot x}{L} )} \cdot \frac{\sinh{(\frac{\pi \cdot y}{L} )}}"
         r"{\sinh{(\frac{\pi \cdot W}{L} )}} (putting the coefficient in)",
         # which is the whole solution, with no more terms
-        r"T( x, y ) = ( 293.15 + 21.727 \sin{(31.416 x )} \sinh{(31.416 y )} )\ \mathrm{K} ( x\ in\ m,\ y\ in\ m )"),
+        r"= ( 293.15 + 21.727 \sin{(31.416 x )} \sinh{(31.416 y )} )\ \mathrm{K} ( x\ in\ m,\ y\ in\ m )"),
         id="a sine"),
     pytest.param(HEAT + LEFT + RIGHT + BOTTOM.replace("T_1", "T_2") + "T(x=x, y=np.inf) == T_1\n", (
         r"Y( y ) = C_{3} \cdot e^{\lambda \cdot y} + C_{4} \cdot e^{- \lambda \cdot y} (solution in y)",
@@ -308,7 +308,7 @@ T(r=r, z=H) == T_2
         r"= \frac{2}{\pi \cdot n} \cdot ( T_{3} - T_{2} - (-1)^{n} \cdot ( T_{3} - T_{1} ) ) \cdot "
         r"\frac{1}{\sinh{(\lambda_{n} \cdot W )}}",
         # a term that's 0 but for rounding isn't there
-        r"T( x, y ) = 373.15 - 800.0 x - 22.131 \sin{(31.416 x )} \sinh{(31.416 (0.05 - y) )} + \sin{(62.832 x )} "
+        r"= 373.15 - 800.0 x - 22.131 \sin{(31.416 x )} \sinh{(31.416 (0.05 - y) )} + \sin{(62.832 x )} "
         r"(- 2.205 \sinh{(62.832 y )} - 2.205 \sinh{(62.832 (0.05 - y) )}) + \cdots "
         r"( T\ in\ \mathrm{K},\ x\ in\ m,\ y\ in\ m )"), id="four temperatures"),
     pytest.param(ROD, (
@@ -319,7 +319,7 @@ T(r=r, z=H) == T_2
         r"Z( z ) = C_{3} \cdot \cosh{(\lambda \cdot z )} + C_{4} \cdot \sinh{(\lambda \cdot z )} (solution in z)",
         r"= ( T_{2} - T_{1} ) \cdot \frac{2}{\lambda_{n} \cdot R \cdot J_{1}(\lambda_{n} \cdot R)} \cdot "
         r"\frac{1}{\sinh{(\lambda_{n} \cdot H )}}",
-        r"T( r, z ) = 293.15 + 0.017028 \sinh{(48.097 z )} J_{0}(0.48097 r) - 4.3856 \cdot 10^{-8} "
+        r"= 293.15 + 0.017028 \sinh{(48.097 z )} J_{0}(0.48097 r) - 4.3856 \cdot 10^{-8} "
         r"\sinh{(110.4 z )} J_{0}(1.104 r) + \cdots ( T\ in\ \mathrm{K},\ r\ in\ cm,\ z\ in\ m )"), id="a rod"),
     pytest.param("k_x*kj.d(T(x, y), 2)/kj.d(x)**2 + k_y*kj.d(T, 2)/kj.d(y)**2 == 0\n" + LEFT + RIGHT + BOTTOM + TOP, (
         r"\frac{k_{x}}{k_{y}} \cdot \frac{ \partial^{ 2 } \theta }{ {\partial x}^{2} } + "
@@ -377,7 +377,7 @@ def test_the_steps_use_no_name_twice():
         "T_2", "T_1 + theta"), _namespace(X=Quantity(10, "cm"), Y=Quantity(5, "cm"), theta=Quantity(80, "K"))))
     assert r"\phi( x, y ) = F( x ) \cdot G( y ) (separating the variables)" in rows
     assert not any(row.startswith((r"\theta(", "X(", "Y(")) for row in rows)
-    assert any(row.startswith("T( x, y ) = 293.15 + 44.262 ") for row in rows)
+    assert any(row.startswith("= 293.15 + 44.262 ") for row in rows)
 
 
 def test_the_uncertainty_of_an_exact_field():
