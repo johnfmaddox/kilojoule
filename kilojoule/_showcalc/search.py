@@ -12,6 +12,8 @@ What's known is what a trial gives: how far each equation is from holding
   coarse trials.
 - :func:`polished` goes from either's result to where the exact trials
   hold.
+- :func:`fitted` finds the values that more equations than unknowns hold
+  for most nearly: the least sum of the squares of their differences.
 """
 
 from __future__ import annotations
@@ -311,3 +313,175 @@ def polished(differences: Callable[[np.ndarray], tuple[np.ndarray, np.ndarray]],
         slope = slope + np.outer(after - values - slope @ step, step)/(step @ step)
         x, values = x + step, after
     return x, bool(np.all(np.abs(values) <= enough))
+
+
+@dataclass
+class Fit:
+    """Values that more equations than unknowns hold for as nearly as they
+    can
+
+    :ivar x: the values
+    :ivar differences: each equation's difference there
+    :ivar slopes: how the differences change with the values: a row for
+        each difference
+    :ivar covariance: the values' covariance, from how far the differences
+        scatter: ``None`` with no more equations than values, or where the
+        equations don't tell the values apart
+    """
+
+    x: np.ndarray
+    differences: np.ndarray
+    slopes: np.ndarray
+    covariance: np.ndarray | None = None
+
+    @property
+    def scatter(self) -> float:
+        """The root of the mean square of the differences, with a value
+        taken from their number for each unknown found from them; ``nan``
+        with no more equations than values"""
+        free = self.differences.size - self.x.size
+        return math.sqrt(float(self.differences @ self.differences)/free) if free > 0 else math.nan
+
+
+def fitted(differences: Callable[[np.ndarray], np.ndarray], within: Sequence[Range],
+           rough: Callable[[np.ndarray], np.ndarray] | None = None, start: np.ndarray | None = None) -> Fit | None:
+    """The values of the unknowns that make the sum of the squares of
+    `differences` least, or ``None`` if no values tried give any
+
+    :param differences: every equation's difference for the values, by an
+        exact trial; it raises an exception for values that can't be
+    :param within: where each unknown is looked for
+    :param rough: the same by a coarse trial, to look for where to start
+    :param start: values to start from, near the ones to find: then
+        nowhere else is looked
+    """
+    import warnings
+
+    import numpy as np
+    from scipy.optimize import least_squares
+
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        # values far from the ones to find overflow, or leave a function's range: they aren't the fit
+        warnings.simplefilter("ignore", RuntimeWarning)
+        return _fitted(differences, within, rough, start, least_squares)
+
+
+def _fitted(differences, within, rough, start, least_squares) -> Fit | None:
+    """:func:`fitted`, with the warnings of trial values quiet"""
+    import numpy as np
+
+    def close(by_ratio, values_at, put, trial, tolerance):
+        """The least squares from `put`, and the sum there; ``None`` if no
+        trial there gives the differences"""
+        size = None
+
+        def residuals(s):
+            # as parts of their size at the start: the search stops by how small they've become
+            nonlocal size
+            try:
+                found = np.asarray(trial(values_at(s)), dtype=float)/scale
+            except Exception as error:
+                if size is None:
+                    raise
+                logger.debug("no differences at %s: %s", values_at(s), error)
+                return np.full(size, 1e6)
+            size = found.size
+            return np.where(np.isfinite(found), found, 1e6)
+
+        try:
+            first = np.asarray(trial(values_at(put)), dtype=float)
+        except Exception as error:
+            logger.debug("no differences at %s to start from: %s", values_at(put), error)
+            return None
+        if not np.all(np.isfinite(first)):
+            return None
+        scale = float(np.sqrt(np.mean(np.square(first)))) or 1.0
+        bounds = [], []
+        for r, ratio in zip(within, by_ratio):
+            for side, limit in zip(bounds, (r.low, r.high)):
+                side.append(limit if not ratio else -math.inf if limit <= 0 else math.log(limit)
+                            if math.isfinite(limit) else limit)
+        put = np.clip(put, np.nextafter(bounds[0], np.inf), np.nextafter(bounds[1], -np.inf))
+        try:
+            found = least_squares(residuals, put, bounds=bounds, x_scale="jac", diff_step=1e-4, xtol=tolerance,
+                                  ftol=tolerance, gtol=tolerance, max_nfev=60)
+        except Exception as error:
+            logger.debug("the least squares from %s failed: %s", values_at(put), error)
+            return None
+        return values_at(found.x), float(found.fun @ found.fun)*scale**2
+
+    def transformed(x):
+        """Whether each unknown is searched by its ratio (one that stays
+        positive), how the values come from what's searched, and what's
+        searched for `x`"""
+        by_ratio = np.array([r.low >= 0 and xi > 0 for r, xi in zip(within, x)])
+
+        def values_at(s):
+            return np.where(by_ratio, np.exp(np.where(by_ratio, np.clip(s, -700, 700), 0.0)), s)
+
+        return by_ratio, values_at, np.where(by_ratio, np.log(np.where(by_ratio, x, 1.0)), x)
+
+    coarse = rough or differences
+    if start is None:
+        table = []
+        for point in _table(within):
+            try:
+                values = np.asarray(coarse(point), dtype=float)
+            except Exception as error:
+                logger.debug("no differences at %s: %s", point, error)
+                continue
+            if np.all(np.isfinite(values)):
+                table.append((float(values @ values), point))
+        if not table:
+            return None
+        table.sort(key=lambda item: item[0])
+        best, started = None, []
+        for total, point in table:
+            # the sum can have more than one low place: the next best start is tried too, unless it's
+            # far worse, or on the same level as one tried (where the unknowns change nothing)
+            if len(started) == 3 or started and total > 100*started[0]:
+                break
+            if any(abs(total - other) <= 1e-9*other for other in started):
+                continue
+            started.append(total)
+            found = close(*transformed(point), coarse, 1e-6)
+            if found is not None and (best is None or found[1] < best[1]):
+                best = found
+        if best is None:
+            return None
+        start = best[0]
+    found = close(*transformed(np.array(start, dtype=float)), differences, 1e-10)
+    if found is None:
+        return None
+    x = found[0]
+    values = np.asarray(differences(x), dtype=float)
+    slope = slopes(differences, x, within)
+    covariance = None
+    free = values.size - x.size
+    if free > 0 and np.all(np.isfinite(slope)):
+        normal = slope.T @ slope
+        if np.linalg.matrix_rank(normal) == x.size:
+            covariance = float(values @ values)/free*np.linalg.inv(normal)
+    return Fit(x, values, slope, covariance)
+
+
+def _table(within: Sequence[Range]) -> list[np.ndarray]:
+    """The values tried first for unknowns looked for `within`: every one
+    of an unknown's on its own, and a few of each for several"""
+    import numpy as np
+
+    each = None if len(within) == 1 else max(3, int(round(_COMBINATIONS**(1/len(within)))))
+    axes = []
+    for r in within:
+        if r.guess is not None:
+            axes.append([r.guess*f for f in (1.0, 0.3, 3.0)] if r.guess else [0.0])
+            continue
+        stage = r.stages()[0]
+        stage = stage[stage != 0] if len(stage) > 1 else stage
+        if each is None:
+            axes.append(list(stage))
+            continue
+        # the orders of magnitude around the units' own first
+        middle = [x for x in stage if 1e-3 <= abs(x) <= 1e5] or list(stage)
+        axes.append([middle[int(i)] for i in np.unique(np.linspace(0, len(middle) - 1, each).round())])
+    return [np.array(point, dtype=float) for point in itertools.product(*axes)]

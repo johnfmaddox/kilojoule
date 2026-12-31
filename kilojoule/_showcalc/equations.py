@@ -876,6 +876,31 @@ def _in_units(value, units):
         return value
 
 
+def fit_row(values: list[Quantity | np.ndarray | float], value_text: Callable) -> str:
+    """The row with each side's value for an equation its unknowns were
+    fitted to (``#[fit]``), which holds as nearly as it can, and how far
+    apart the sides are: for arrays, the root of the mean of the square of
+    their differences, on a row after it
+
+    :param value_text: formats a value as LaTeX
+    """
+    values, units = _common_units(values)
+    texts = [value_text(_unsigned(v)).strip() for v in values]
+    row = f"{texts[0]} &\\approx " + " \\approx ".join(texts[1:])
+    try:
+        residual = values[0] - values[1]
+        apart = np.asarray(_magnitude(residual, None), dtype=float)
+    except Exception:
+        return row
+    if apart.size > 1:
+        # on a row of its own: two arrays side by side leave no room beside them
+        root = float(np.sqrt(np.mean(np.square(apart))))
+        root = type(residual)(root, residual.units) if hasattr(residual, "units") else root
+        return row + (f" \\\\\n  &\\qquad \\left( \\text{{apart by }} {value_text(root).strip()} "
+                      "\\text{, root mean square} \\right)")
+    return row + f" \\qquad \\left( \\text{{apart by }} {value_text(abs(_in_units(residual, units))).strip()} \\right)"
+
+
 def check_row(values: list[Quantity | MixedArray | np.ndarray | float], relations: list[Relation],
               value_text: Callable) -> str:
     """The row with each side's value, then ✓ if every pair agrees, else

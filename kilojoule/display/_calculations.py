@@ -422,6 +422,7 @@ class Calculations:
         self._finds = []
         self._find_targets = []  # (entry, target node): an answer the solver finds is read again
         self._marked_values = {}  # statement index -> what it assigned, for its rubric item
+        last = max((part.index for part in cell.parts if isinstance(part, Statement)), default=None)
         try:
             for part in cell.parts:
                 match part:
@@ -432,7 +433,7 @@ class Calculations:
                             captured[index] = result
                         self._keep_for_redraw(index, node, options.get(index), result, start)
                         self._mark_lines(start, node.lineno + 1, node.end_lineno + 1)
-                        self._after_statement(options.get(index))
+                        self._after_statement(options.get(index), last=index == last)
                         if options.get(index) is not None and options[index].find:
                             self._found(node, options[index].find_rows)
                         if index in marked_stmts:
@@ -665,10 +666,15 @@ class Calculations:
                 found.append((target, self._target_value(target), find))
         return found or None
 
-    def _after_statement(self, options):
+    def _after_statement(self, options, last=True):
         """Keep the equations the statement made for the solver, with its
         label's number and the cell, and solve what can be solved now if
-        the solver is on, adding the report"""
+        the solver is on, adding the report
+
+        :param last: whether it's the cell's last statement: unknowns are
+            fitted to the equations marked ``#[fit]`` then, when all of
+            them are there
+        """
         lenient = self.lenient
         if lenient is None:
             return
@@ -686,6 +692,10 @@ class Calculations:
         if condition is not None and not any(_solver.is_condition(rel, registry) for rel in lenient.pending):
             logger.warning("%%%%kilojoule cell, line %s: `condition=` applies to no condition of a differential "
                            "equation: the line has no unknown function's value at a point", lenient.line)
+        fit = options is not None and options.fit
+        if fit and not any(rel.given is None and rel.op is None for rel in lenient.pending):
+            logger.warning("%%%%kilojoule cell, line %s: `fit` applies to no equation the solver uses: the line "
+                           "has no unknown", lenient.line)
         if lenient.pending:
             # the report names a hidden equation by its line: its number isn't shown
             label = options.label if options is not None and not options.hide else None
@@ -697,6 +707,7 @@ class Calculations:
                 rel.cell, rel.label, rel.method = self._cell, number, method
                 rel.details = self._asked_details(options)
                 rel.condition = condition
+                rel.fit = fit and rel.given is None and rel.op is None
                 if rel.op is not None:
                     registry.limits.append(rel)  # a limit, for the optimizer
                 elif rel.given is not None:
@@ -717,7 +728,7 @@ class Calculations:
                   _checked(options.check_uncertainty if options is not None else None)):
                 blocks = _solver.solve(registry, self.namespace, self.solve_method, self._cell,
                                        add_column=lambda base, value, index: lenient.add_column(
-                                           base, value, f"{base}[{index!r}] (solved)", index))
+                                           base, value, f"{base}[{index!r}] (solved)", index), fits=last)
         except Exception as error:
             # a fault in the solver: shown, and the cell goes on
             logger.exception("the solver failed after line %s", lenient.line)
@@ -1970,7 +1981,11 @@ class Calculations:
                 if depends:
                     lenient.relate(a, b, depends=depends, op=_LIMIT_OPS[type(node.value.ops[i])])
         check = None
-        if values is not None and not unknown:
+        fit = options is not None and options.fit and not limit and not bare and len(sides) == 2
+        if values is not None and not unknown and fit:
+            # its unknowns were fitted to it: it holds as nearly as it can
+            check = _equations.fit_row(values, numeric_to_string)
+        elif values is not None and not unknown:
             size = _equations.scale(evaluator, sides, values)
             if limit:
                 relations = [_equations.check_limit(a, op, b, size, _package.check_tolerance)
@@ -1991,11 +2006,11 @@ class Calculations:
             emph=options is not None and options.emph,
             expanded=self._expanded(node, sides, sides_values, evaluator, lenient)
             if options is not None and options.expand and not bare and not limit else (),
-            operators=[_equations.LIMITS[type(op)] for op in compare.ops] if limit else None,
+            operators=[_equations.LIMITS[type(op)] for op in compare.ops] if limit else ["\\approx"] if fit else None,
         )
         equation.unknown = unknown
         # whether it holds, if it was checked
-        equation.holds = all(r.holds for r in relations) if check is not None else None
+        equation.holds = all(r.holds for r in relations) if check is not None and not fit else None
         return equation
 
     def _expanded(self, node, sides, values, evaluator, lenient) -> list:

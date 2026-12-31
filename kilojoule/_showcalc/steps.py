@@ -981,16 +981,20 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
     from . import solver
 
     group = block.group[0]
-    reading = _Reading(namespace, known)
+    # unknowns fitted to measurements are names with values here, and the measurements aren't conditions:
+    # the report has them
+    fitted = {name: values[name] for name in getattr(block.fitted, "names", ())}
+    relations = [rel for rel in block.relations if not rel.fit]
+    reading = _Reading(namespace, {**known, **fitted})
     try:
         with reading.reading(group.names, registry) as (parts, x):
-            sides = [reading.sides(rel) for rel in block.relations]
+            sides = [reading.sides(rel) for rel in relations]
     except NotWritten:
         raise
     except Exception as error:
         raise NotWritten(f"a side couldn't be read with symbols: {error}") from None
     equations, conditions = sides[:len(group.odes)], sides[len(group.odes):]
-    references = block.relations[len(group.odes):]
+    references = relations[len(group.odes):]
     applied = [call for _, _, call in parts]
     scalars = [s for s in reading.unknowns if any(s in (a - b).free_symbols for a, b in sides)]
     taken = set(reading.names.values()) | {str(s) for s in scalars}

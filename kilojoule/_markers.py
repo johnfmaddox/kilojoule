@@ -67,7 +67,7 @@ _PART_RE = re.compile(r"^@\(?([A-Za-z0-9]{1,4})\)?$")
 #: themselves (``#[hide]``) or after a rubric item's tokens (``#[3 box]``).
 #: None of these words is a pint unit, so a unit comment such as
 #: ``# [kPa]`` is never read as one (tests/test_rubric.py checks this).
-_FLAGS = ("hide", "box", "emph", "plot", "table", "expand")
+_FLAGS = ("hide", "box", "emph", "plot", "table", "expand", "fit")
 #: Words that keep a cell or statement in the student version
 #: (:mod:`kilojoule.assignments`), and lock it there. They aren't display
 #: options: ``%%kilojoule`` and the rubric ignore them. Not pint units either.
@@ -311,6 +311,9 @@ class Marker:
         (:mod:`kilojoule._showcalc.optimizer_views`)
     :ivar table: ``table``: on an optimizer's call, list the points it
         evaluated
+    :ivar fit: ``fit``: the equation holds as nearly as it can, not
+        exactly: the solver fits its unknowns to the equations marked,
+        which are more than the unknowns
     :ivar show: ``show=sr``: the stages the calculation shows, as display
         letters, or ``None`` for the cell's
     :ivar words: ``symbolic=steps``, ``numeric=factors``, ``result=hide``,
@@ -379,6 +382,7 @@ class Marker:
     plot: bool = False
     table: bool = False
     expand: bool = False
+    fit: bool = False
     show: Optional[str] = None
     details: Optional[str] = None
     words: dict = field(default_factory=dict)
@@ -412,7 +416,7 @@ class Marker:
     def has_options(self) -> bool:
         """Whether the marker sets any display option"""
         return (
-            self.hide or self.box or self.emph or self.plot or self.table or self.expand
+            self.hide or self.box or self.emph or self.plot or self.table or self.expand or self.fit
             or self.show is not None
             or self.passes is not None or self.factors is not None or self.solve is not None
             or bool(self.words) or self.uncertainty_form is not None or self.sigfigs is not None
@@ -1608,7 +1612,7 @@ def scan_code(source: str) -> Tuple[Optional[ast.Module], List[CodeMarker]]:
 class DisplayOptions:
     """How a ``%%kilojoule`` statement is displayed, from its markers'
     options (``#[hide]``, ``#[box]``, ``#[emph]``, ``#[show=sr]``,
-    ``#[passes=8]``, ``#[solve=numeric]``, ``#[eq:first-law]``, ``#[note="…"]``,
+    ``#[passes=8]``, ``#[solve=numeric]``, ``#[fit]``, ``#[eq:first-law]``, ``#[note="…"]``,
     ``#[condition="…"]``, ``#[tex.after="…"]``, and on an optimizer's call ``#[plot]`` and ``#[table]``)"""
 
     hide: bool = False
@@ -1617,6 +1621,9 @@ class DisplayOptions:
     plot: bool = False
     table: bool = False
     expand: bool = False
+    fit: bool = False
+    """the solver fits its unknowns to the statement's equation, with the
+    others marked: it holds as nearly as it can"""
     show: Optional[str] = None
     details: Optional[str] = None
     """what of `show` is in detail (its capitals), or None with no
@@ -1801,6 +1808,11 @@ def scan_options(source: str) -> Tuple[dict, List[Tuple[int, str]]]:
         current.plot = current.plot or marker.plot
         current.table = current.table or marker.table
         current.expand = current.expand or marker.expand
+        if marker.fit and not isinstance(key, int):
+            problems.append((row, "`fit` marks a statement whose equation the solver uses, not a `#=` line or a "
+                                  "loop in a body"))
+        else:
+            current.fit = current.fit or marker.fit
         if marker.show is not None:
             if current.show is not None and current.show != marker.show:
                 problems.append((row, f"`show={written_show(marker.show, marker.details, marker.uncertainty)}` replaces "

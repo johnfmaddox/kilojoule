@@ -1,7 +1,7 @@
 ---
 title: Solving equations
 status: draft
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Solving equations
@@ -567,7 +567,7 @@ T(t=t_1, x=x_0) == Quantity(142, 'degC')
 
 Then `h` is 25.3 W/(m²·K). The solver solves the partial differential equation again for each value it tries. It looks from $10^{-6}$ to $10^6$ of the unknown's units, and past them if nothing there fits.
 
-The same works for a conductivity, an emissivity, a heat flux, a temperature or a thickness, and for anything measured that comes from the solution: a flux, an average, or the time a temperature is reached. Two unknowns take two measurements, and so on. A measurement more than that is compared with the solution.
+The same works for a conductivity, an emissivity, a heat flux, a temperature or a thickness, and for anything measured that comes from the solution: a flux, an average, or the time a temperature is reached. Two unknowns take two measurements, and so on. A measurement more than that is compared with the solution, unless the measurements are marked `#[fit]`: then the unknowns are [fitted to all of them](#fitting-unknowns-to-measurements).
 
 The report says how far to trust the value:
 
@@ -650,8 +650,83 @@ With uncertainties on, the equation is solved again, exactly or numerically, for
 > - A steady field in a shape other than a rectangle or a cylinder. [`kj.conduction.Grid`](conduction.md) solves conduction in shapes made of rectangles, steady or changing with time.
 > - Flow with no conduction or diffusion: an equation with no second derivative.
 > - More than two variables, or two partial differential equations that hold each other.
-> - A fit to more measurements than there are unknowns.
 > - An end at infinity, where the equation has no [exact solution](#exact-solutions-and-their-steps), and a field with an end at infinity in both directions. Give the condition at a depth the change doesn't reach.
+
+## Fitting unknowns to measurements
+
+Measured values never agree with each other exactly, so an unknown can't be found from each of them in turn. Mark the lines that have the measurements `#[fit]`, and the solver finds the values of the unknowns that the measurements hold for most nearly: the ones that make the sum of the squares of their differences least.
+
+A block of aluminum cools in air, and a thermocouple in it is read every few minutes. What's the convection coefficient?
+
+```python
+%%kilojoule --solve
+m = Quantity(0.50, 'kg')
+c = Quantity(900, 'J/kg/K')
+A = Quantity(0.0100, 'm^2')
+T_inf = Quantity(20, 'degC')
+T_i = Quantity(90, 'degC')
+t_0 = Quantity(0, 's')
+t_m = Quantity(np.array([5, 10, 15, 20, 30, 40, 50]), 'min')
+T_m = Quantity(np.array([83.3, 77.4, 71.7, 67.1, 58.8, 50.9, 46.0]), 'degC')
+h = Unknown('W/m^2/K')
+
+m*c*kj.d(T(t))/kj.d(t) == -h*A*(T - T_inf)
+T(t=t_0) == T_i
+T(t=t_m) == T_m   #[fit]
+```
+
+`h` is 14.98 W/(m²·K). The marked line is shown with ≈ in place of =, and once it's solved, with how far apart its two sides are. The report says how well the measurements hold:
+
+> **Solved** lines 12, 13 and 14 for $T$, $h$, symbolically ($h$ fitted to the 7 measurements of line 14, by least squares; they differ from the solution by 0.29 K (root mean square), 0.58 K at most, a scatter that leaves an uncertainty of 0.22 W/K/m² in $h$ (a 95 % interval))
+
+The steps that follow are those of the differential equation with `h` as a name, and end with its value.
+
+What can be fitted:
+
+| The unknowns of | For example |
+| --- | --- |
+| a differential equation and its conditions | the cell above, or a fin's `h` from temperatures along it |
+| a [partial differential equation](#an-unknown-from-a-measurement) and its conditions | a wall's `h` and `k` from thermocouples at its center and its surface |
+| equations with no derivative | the constants of a correlation, `Nu_m == C*Re_m**n   #[fit]` |
+
+How the measurements are written:
+
+- **As arrays,** one line for a whole set, as above, **or a line for each:** `T(t=Quantity(5, 'min')) == Quantity(83.3, 'degC')   #[fit]`. Several marked lines with the same unknowns are fitted together: two thermocouples, or temperatures and a heat flux.
+- **All in one cell.** The fit is made when the cell ends, so that every measurement in it is counted. A line after them that uses `h` is worked out then too.
+- **At least as many as there are unknowns.** With exactly as many, the unknowns are found and nothing is left over to say how sure they are.
+
+The conditions of a differential equation aren't marked: they hold exactly. A condition whose value isn't known takes an unknown, which is fitted with the rest. If the thermocouple was first read after the block had started to cool:
+
+```python
+T_i = Unknown('degC')
+```
+
+Then `h` is 14.99 W/(m²·K) and the block started at 90.0 °C.
+
+How far to trust a fitted value:
+
+- **The scatter** of the measurements about the solution gives each unknown an uncertainty, the one in the report. It's the interval that holds 95 %, or the part [`uncertainty.level`](uncertainty.md#monte-carlo) says, so that it means what any other ± does: the standard error of the fit times the factor of Student's t distribution for the number of measurements, 1.96 for many and more for a few. With uncertainties on, it's part of the unknown's ±, and of the ± of anything read from the solution. Two unknowns fitted together share it, so what's calculated from both has the uncertainty their covariance gives.
+- **The digits** a measurement is typed with aren't counted as well: the scatter already says how good the measurements are.
+- **The other values** in the equations give their uncertainty as they do for any solution. The unknowns are fitted again with each raised and lowered.
+- **Measurements that say little** about an unknown leave it a large uncertainty: a wall's center, late in its cooling, is about as warm with any large `h`. Where they can't tell two unknowns apart at all, the report says so and gives no uncertainty.
+
+Measurements of different kinds, fitted together, are each divided by how far that kind's values are spread, so that temperatures in kelvins and fluxes in watts per square meter count alike.
+
+A correlation's constants are fitted as they're written. `Nu_m == C*Re_m**n   #[fit]` makes the differences in `Nu` least, so the largest values count most. Written with logarithms, `ln(Nu_m) == ln(C) + n*ln(Re_m)   #[fit]`, it's the differences in proportion that are least, and every point counts alike.
+
+To see the fit, plot the measurements and the solution:
+
+```python
+times = Quantity(np.linspace(0, 60, 121), 'min')
+plt.plot(t_m, T_m, 'o')
+plt.plot(times, T(t=times).to('degC'))
+```
+
+> [!note] Fits that aren't made yet
+>
+> - Measurements weighted by an uncertainty of their own, where some are better than others.
+> - An equation that holds exactly together with marked ones, for the same unknowns. A differential equation's conditions are the exception.
+> - Measurements in more than one cell.
 
 ## Integrals
 

@@ -205,6 +205,10 @@ class Relation:
     method: str | None = None
     """its line's ``#[solve=…]`` marker: how the equations solved with it
     are solved, rather than the cell's method"""
+    fit: bool = False
+    """its line's ``#[fit]`` marker: it holds as nearly as it can, with the
+    others marked, and not exactly: a measurement, of more than there are
+    unknowns to find from them"""
     condition: str | None = None
     """its line's ``#[condition="..."]`` marker: what it says as a condition
     of a differential equation, in place of the words the steps have for it"""
@@ -399,9 +403,14 @@ def _vector_elements(vectors) -> dict:
 def expand(rel: Relation, namespace: dict[str, Any]) -> list:
     """`rel` as scalar equations: each element of a matrix equation, with
     the elements it has as its variables. One with no
-    vector in it is as it is."""
+    vector in it is as it is, unless its unknowns are fitted to it
+    (``#[fit]``) and its sides are arrays of measurements: then it's an
+    equation for each."""
     if not rel.vectors and rel.residuals is None:
-        return [rel]
+        indices = _trial_indices(rel, namespace) if rel.fit else [None]
+        if indices == [None]:
+            return [rel]
+        return [replace(rel, residual=None, parent=rel, index=index) for index in indices]
     elements = _vector_elements(rel.vectors)
     if rel.residuals is not None:
         residuals = rel.residuals
@@ -413,7 +422,8 @@ def expand(rel: Relation, namespace: dict[str, Any]) -> list:
     scalars = {name: (symbol, units) for name, (symbol, units) in rel.symbols.items()}
     found = []
     for index, residual in residuals:
-        if residual is None:
+        if residual is None or rel.fit:
+            # (a measurement at 0 has no slope in it, and is still fitted with the others for both)
             symbols = {**scalars, **elements}
         else:
             free = residual.free_symbols
@@ -517,7 +527,8 @@ def _gathered(tried, registry, namespace, known) -> list:
     for block in tried:
         keys = {id(rel.parent) for rel in block.relations if rel.parent is not None}
         keys |= {v.base for rel in block.relations for v in rel.variables if isinstance(v, Element)}
-        if not keys:
+        if not keys or block.fits:
+            # (measurements given as arrays are one block already, with all it found)
             out.append(block)
             continue
         together = [g for g in groups if g[0] & keys]
@@ -764,7 +775,8 @@ def _follow_functions(block, namespace, registry, known):
     moving = {}
     conditions = {id(rel) for rel in block.relations} - {id(rel) for group in block.group for rel in group.odes}
     for rel in block.relations:
-        changes = rel.changes or {}
+        # (a fitted measurement's own digits aren't followed: the scatter says how good the measurements are)
+        changes = {} if rel.fit else rel.changes or {}
         if id(rel) in conditions and block.group[0].partial and not _is_reading(rel, block.group[0].names):
             if (found := _places_and_changes(rel, block, namespace, registry, known)) is not None:
                 moving[id(rel)], held[id(rel)] = found
@@ -807,6 +819,8 @@ def _follow_functions(block, namespace, registry, known):
             with _uncertainty.untracked(), _uncertainty.quietly():
                 if block.group[0].partial:
                     return _march(block, variables, namespace, registry, known, block.method, again=True)
+                if block.fits:
+                    return _fit_functions(block, variables, namespace, registry, known, block.method, again=True)
                 values = None
                 if numerically:  # which is quick, whichever way the solution itself was found
                     values, why = _shoot(block, variables, namespace, registry, known)
@@ -872,6 +886,97 @@ def _follow_functions(block, namespace, registry, known):
     return None
 
 
+def _follow_scatter(block, namespace, registry, known):
+    """Add to a block's fitted unknowns, and to the functions solved with
+    them, the uncertainty that the scatter of the measurements leaves: the
+    fit's covariance (:attr:`.search.Fit.covariance`), as causes of its
+    own, so that what's calculated from two of the unknowns has what they
+    share"""
+    import numpy as np
+
+    fit = block.fitted
+    if fit is None or fit.covariance is None:
+        return
+    try:
+        factor = _interval_factor(fit)*np.linalg.cholesky(fit.covariance)
+    except np.linalg.LinAlgError:
+        return
+    variables = {v.name: v for v in block.unknowns}
+    label = f"the fit of {_join([str(name) for name in fit.names if name is not None])}"
+    causes = [_uncertainty.Cause(kind="fit", label=label, basis="the scatter of the measurements about the solution")
+              for _ in fit.names]
+    found = {name: {} for name in block.values}
+    functions = [name for name, value in block.values.items() if isinstance(value, _calculus.SolvedFunction)]
+    for i, name in enumerate(fit.names):
+        if name is not None:
+            value, variable = block.values[name], variables[name]
+            if hasattr(value, "units"):
+                # how the value shown changes with the number that was fitted
+                sides = [float(variable.quantity(fit.x[i] + part).to(value.units).magnitude) for part in (1.0, -1.0)]
+                per = (sides[0] - sides[1])/2
+            else:
+                per = 1.0
+            for j, cause in enumerate(causes):
+                if factor[i, j] != 0:
+                    found[name][cause] = float(per*factor[i, j])
+        if not functions:
+            continue
+        step = float(np.sqrt(fit.covariance[i, i]))  # (the functions' changes are divided by it again)
+        sides = []
+        for part in (step, -step):
+            x = np.array(fit.x, dtype=float)
+            x[i] += part
+            token = _HELD.set(x)
+            try:
+                with _uncertainty.untracked(), _uncertainty.quietly():
+                    again = _march if block.group[0].partial else _fit_functions
+                    values, _ = again(block, block.unknowns, namespace, registry, known, block.method, again=True)
+            except Exception as error:
+                logger.debug("a block wasn't solved again for its fit's scatter: %s", error, exc_info=True)
+                values = None
+            finally:
+                _HELD.reset(token)
+            if values is None:
+                return
+            sides.append(values)
+        for function in functions:
+            value = block.values[function]
+            above, below = (side[function] for side in sides)
+            if value.units is not None:
+                above = above if above.units == value.units else above.to(value.units)
+                below = below if below.units == value.units else below.to(value.units)
+            change = _calculus.half_difference(above, below).expression/step
+            for j, cause in enumerate(causes):
+                if factor[i, j] != 0:
+                    found[function][cause] = found[function].get(cause, 0) + change*float(factor[i, j])
+    from ..units import Quantity
+
+    for name, value in list(block.values.items()):
+        if not found[name]:
+            continue
+        if isinstance(value, _calculus.SolvedFunction):
+            value._changes = {**value.changes, **found[name]}
+            continue
+        if not hasattr(value, "units"):
+            value = Quantity(value, "")
+        spread = _uncertainty.spread_of(value)
+        shared = {**(spread.shared if spread is not None else {}), **found[name]}
+        block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None),
+                                                 _uncertainty.Spread(shared, (), _uncertainty.UNKNOWN, linear=True))
+
+
+def _interval_factor(fit) -> float:
+    """How many standard errors a fitted value's ± is: those of the
+    interval that holds the part ``uncertainty.level`` of Student's t
+    distribution for the measurements a fit has more than it takes, so
+    that it means what any other ± does. That's 1.96 for 95 % of many
+    measurements, and more for a few."""
+    from scipy.stats import t
+
+    level = _uncertainty._monte_carlo._package.level
+    return float(t.ppf((1 + level)/2, fit.differences.size - fit.x.size))
+
+
 def _no_uncertainty(block, moved=None, why=None) -> str:
     """What the notebook is told of a block of solved functions whose
     uncertainty couldn't be found
@@ -922,6 +1027,8 @@ def _follow_uncertainty(block, namespace, registry, known):
             missing = _no_uncertainty(block)  # unless it gets to the end
             with _expressions.guarded("a solved function"):
                 missing = _follow_functions(block, namespace, registry, known)
+                if not missing:
+                    _follow_scatter(block, namespace, registry, known)
             if missing and not _uncertainty.trying():
                 where = block.group[0].odes[0].whole
                 with answer(where.cell, where.line):
@@ -934,6 +1041,25 @@ def _follow_uncertainty(block, namespace, registry, known):
         return
     if any(map(_complex.is_complex, block.values.values())):
         return  # not followed, which the equations say when they're worked out with the values
+    _follow_values(block, namespace, registry, known)
+    if block.fits:
+        try:
+            _follow_scatter(block, namespace, registry, known)
+        except Exception as error:  # an uncertainty never stops a solution
+            logger.debug("the uncertainty of a fit couldn't be followed: %s", error, exc_info=True)
+
+
+def _follow_values(block, namespace, registry, known):
+    """:func:`_follow_uncertainty` for a block of equations with no unknown
+    function. Where its unknowns are fitted to them (``#[fit]``), the
+    change is the one that keeps the sum of the squares least, and a
+    measurement's own digits aren't a cause: the scatter says how good the
+    measurements are (:func:`_follow_scatter`)."""
+    import numpy as np
+
+    variables = block.unknowns
+    relations = _whole_fits(block) if block.fits else block.relations
+    scales = getattr(block.fitted, "scales", None)
     quiet = _uncertainty._perturbing.set(True)  # evaluated again for the uncertainty alone: no notes of its own
     try:
         names = [v.name for v in variables]
@@ -946,27 +1072,31 @@ def _follow_uncertainty(block, namespace, registry, known):
         changes = {}
         sizes = []
         told = linear = False
-        typed = [[] for _ in block.relations]  # the causes of the numbers typed in each
-        for rel, keys in zip(block.relations, typed):
+        typed = [[] for _ in relations]  # the causes of the numbers typed in each
+        for rel, keys in zip(relations, typed):
             with _uncertainty.same_causes(keys):
                 difference, spread = _followed(*_evaluate(rel, namespace, registry, known, trial(x)))
             size = int(np.size(difference))
             if spread is not None:
                 told = told or spread.told
                 linear = linear or spread.linear
-                if spread.own:
+                if spread.own and not block.fits:
                     return  # an array whose elements each have their own: not followed through a solution
                 for cause, change in spread.shared.items():
+                    if block.fits and cause.kind == "typed" and cause in (rel.changes or {}):
+                        continue  # a measurement's own digits
                     changes.setdefault(cause, {})[len(sizes)] = np.ravel(np.broadcast_to(change, np.shape(difference)))
             sizes.append(size)
         if not changes:
             return
         starts = np.concatenate(([0], np.cumsum(sizes)))
+        if scales is None or np.size(scales) != int(starts[-1]):
+            scales = np.ones(int(starts[-1]))
 
         def residuals(values):
             with _uncertainty.untracked():
                 return np.concatenate([np.ravel(np.asarray(_difference(
-                    *_evaluate(rel, namespace, registry, known, trial(values))), dtype=float)) for rel in block.relations])
+                    *_evaluate(rel, namespace, registry, known, trial(values))), dtype=float)) for rel in relations])/scales
 
         jacobian = np.empty((int(starts[-1]), len(x)))
         for j, xj in enumerate(x):
@@ -984,6 +1114,7 @@ def _follow_uncertainty(block, namespace, registry, known):
             dF = np.zeros(int(starts[-1]))
             for i, change in by_relation.items():
                 dF[starts[i]:starts[i + 1]] = change
+            dF = dF/scales
             dx = np.linalg.lstsq(jacobian, -dF, rcond=None)[0]
             # an unknown that this one's changes to the equations cancel in
             dx = np.atleast_1d(_uncertainty.settled(dx, weights @ np.abs(dF), _uncertainty._CANCELLED))
@@ -1000,7 +1131,7 @@ def _follow_uncertainty(block, namespace, registry, known):
                 moving = {v.name: _uncertainty.attach(v.quantity(float(xi)), _uncertainty.Spread({}, draws=change))
                           for v, xi, change in zip(variables, x, changes.T)}
                 parts = []
-                for rel, keys in zip(block.relations, typed):
+                for rel, keys in zip(relations, typed):
                     with _uncertainty.same_causes(keys):
                         difference, spread = _followed(*_evaluate(rel, namespace, registry, known, moving))
                     its = np.broadcast_to(monte_carlo.draws_of(spread, np.shape(difference)),
@@ -1012,6 +1143,8 @@ def _follow_uncertainty(block, namespace, registry, known):
             return monte_carlo.solved(off, start, sizes)
 
         draws = [None]*len(x)
+        if block.fits:
+            linear = True  # (a fit isn't made again in every trial: its uncertainty is to first order)
         if _uncertainty.drawing() and not linear:
             try:
                 draws = list(drawn().T)
@@ -1025,7 +1158,7 @@ def _follow_uncertainty(block, namespace, registry, known):
             moving = {v.name: _uncertainty.attach(v.quantity(float(xi)), _uncertainty.Spread(shared) if shared else None)
                       for v, xi, shared in zip(variables, x, found)}
             bent = []
-            for rel, keys in zip(block.relations, typed):
+            for rel, keys in zip(relations, typed):
                 with _uncertainty.every_bend(), _uncertainty.same_causes(keys):
                     difference, spread = _followed(*_evaluate(rel, namespace, registry, known, moving))
                 bend = 0.0 if spread is None else spread.bend
@@ -1033,7 +1166,7 @@ def _follow_uncertainty(block, namespace, registry, known):
             return np.concatenate(bent)
 
         bends = np.full(len(x), _uncertainty.UNKNOWN)
-        if _uncertainty.checking():
+        if _uncertainty.checking() and not block.fits:
             # the equations hold for the averages over the causes too, so what they bend by moves the unknowns
             try:
                 bent = equations_bend()
@@ -1359,6 +1492,13 @@ class Block:
     slopes: object = None
     """for unknowns found with a partial differential equation, how its
     readings (:func:`_is_reading`) change with them: a row for each"""
+    fits: list = field(default_factory=list)
+    """its equations that hold as nearly as they can (``#[fit]``): those
+    among its relations, and the others with its unknowns alone, which are
+    more than it has unknowns for"""
+    fitted: object = None
+    """for unknowns fitted to them, the fit (:class:`.search.Fit`), with
+    the unknowns' names in the order of its values as ``names``"""
 
     @property
     def solved(self) -> bool:
@@ -1965,7 +2105,7 @@ def decomposed(relations: list[Relation], registry: Registry,
 
 
 def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", cell: CellRef | None = None,
-          add_column: Callable | None = None) -> list:
+          add_column: Callable | None = None, fits: bool = True) -> list:
     """Solve what the registry's relations can give: the blocks tried,
     solved or not, in order. Solved values are written to the namespace
     or their tables, and the registry keeps where they came from
@@ -1977,6 +2117,9 @@ def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", c
     :param add_column: ``add_column(name, value, index)`` adds a column
         for an element of an undefined name (``cp[3]``) to be stored in,
         as an assignment would, and gives it, or ``None``
+    :param fits: whether unknowns are fitted to the equations marked
+        ``#[fit]`` now. A cell waits until its last statement, so that
+        every measurement in it is there.
     """
     relations = [part for rel in active(registry, namespace) for part in expand(rel, namespace)]
     registry.needs = {}
@@ -1987,12 +2130,15 @@ def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", c
     waiting |= _short_of_conditions(groups, relations, registry)
     relations = [rel for rel in relations if rel not in waiting and rel not in odes]
     # the matching takes the conditions first, and a value at a point only for what they leave
+    # and an equation that holds exactly before one that's fitted
     partial = {name for name, group in groups.items() if group.partial}
-    relations.sort(key=lambda rel: _at_points_only(rel, partial))
+    relations.sort(key=lambda rel: (rel.fit, _at_points_only(rel, partial)))
     adjacency = {rel: _expanded(rel, registry, groups) for rel in relations}
+    _fitted_together(relations, adjacency)
     over, square, checks = decomposed(relations, registry, adjacency)
     for block in over + square:
         _function_block(block, groups)
+    checks = _fits(over + square, checks, registry)
     square = _plain_systems(groups, over + square) + square
     known = {}
     tried = []
@@ -2008,6 +2154,8 @@ def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", c
                    frozenset((v, id(_known_value(v, namespace, known))) for v in uses))
             if any(is_open(v, registry) and v not in known for v in uses):
                 continue  # a block it needs wasn't solved
+            if block.fits and not fits:
+                continue  # more measurements can follow
             if key in registry.failed:
                 continue
             block.key = key
@@ -2118,14 +2266,53 @@ def _plain_systems(groups, blocks) -> list:
     return found
 
 
+def _fitted_together(relations, adjacency):
+    """Give each equation to fit (``#[fit]``) the unknowns of all those it
+    shares one with, in `adjacency`: the matching then puts them in one
+    block, fitted together, and doesn't find one unknown from the first
+    and the next from the second"""
+    together = []  # [(unknowns, relations)]
+    for rel in relations:
+        if not rel.fit:
+            continue
+        mine = list(adjacency[rel])
+        joined = [group for group in together if set(group[0]) & set(mine)]
+        together = [group for group in together if group not in joined]
+        together.append((list(dict.fromkeys([v for group in joined for v in group[0]] + mine)),
+                         [r for group in joined for r in group[1]] + [rel]))
+    for variables, fitted in together:
+        for rel in fitted:
+            adjacency[rel] = list(variables)
+
+
+def _fits(blocks, checks, registry) -> list:
+    """Give each block that has an equation to fit (``#[fit]``) all of
+    them that have its unknowns alone (:attr:`Block.fits`): the matching
+    gave it as many as it has unknowns for, and left the others to be
+    checked. They join its relations. Returns `checks` less those."""
+    left = list(checks)
+    for block in blocks:
+        mine = [rel for rel in block.relations if rel.fit]
+        if not mine:
+            continue
+        variables = set(block.variables)
+        more = [rel for rel in left
+                if rel.fit and all(not is_open(v, registry) or v in variables for v in rel.variables)]
+        block.fits = mine + more
+        block.relations = block.relations + more
+        taken = {id(rel) for rel in more}
+        left = [rel for rel in left if id(rel) not in taken]
+    return left
+
+
 def _check(relations, namespace, registry, known):
     """``None`` if each relation holds with the values solved, else why
     not"""
     from .. import display
 
     for rel in relations:
-        if any(is_open(v, registry) and v not in known for v in rel.variables):
-            continue
+        if rel.fit or any(is_open(v, registry) and v not in known for v in rel.variables):
+            continue  # (a measurement that nothing is fitted to is shown beside the solution)
         try:
             with _uncertainty.trials():
                 lhs, rhs = _evaluate(rel, namespace, registry, known, {})
@@ -2135,7 +2322,8 @@ def _check(relations, namespace, registry, known):
             return f"{rel.reference()} couldn't be checked: {error}"
         if difference > display.check_tolerance * size and difference > 1e-12:
             return (f"{rel.reference()} doesn't hold with that solution: there are more equations than "
-                    "unknowns, and they disagree")
+                    "unknowns, and they disagree. To fit the unknowns to measurements, mark each "
+                    "measurement's line `#[fit]`")
     return None
 
 
@@ -2167,12 +2355,18 @@ def _solve_block(block, namespace, registry, known, method):
                           + " together, whose differential equations are apart, which the solver doesn't do yet")
             return
         symbolic, numeric = _dsolve, _shoot
-        if block.group[0].partial:
-            values, block.note = _march(block, variables, namespace, registry, known, method)
+        if block.group[0].partial or block.fits:
+            solved = _march if block.group[0].partial else _fit_functions
+            values, block.note = solved(block, variables, namespace, registry, known, method)
             if values is not None:
                 block.values = values
                 _add_steps(block, namespace, registry, known)
             return
+    elif block.fits:
+        values, block.note = _fit_values(block, variables, namespace, registry, known)
+        if values is not None:
+            block.values, block.method = values, "numeric"
+        return
     reasons = []
     if method in ("auto", "symbolic"):
         values, reason = symbolic(block, variables, namespace, registry, known)
@@ -2589,22 +2783,32 @@ def _eliminated(group, parts, equations):
     return [p for p in parts if p[0] not in flat], rest, forms, None
 
 
-def _dsolve(block, variables, namespace, registry, known):
+def _dsolve(block, variables, namespace, registry, known, held=()):
     """``(values, note)``: the block's unknown functions solved with
     ``sympy.dsolve``, their conditions then giving the constants and any
-    unknowns with them; or ``(None, why not)``"""
+    unknowns with them; or ``(None, why not)``
+
+    :param held: those of its unknowns that are fitted to measurements
+        (:func:`_fit_functions`), and not found here. Then the
+        measurements are left out, and what comes back is ``((forms,
+        free), note)``: each function as an expression in its variable,
+        those unknowns' symbols, and the constants of integration `free`
+        that the conditions don't give.
+    """
     import sympy
 
     group, parts, symbol = _function_parts(block, registry)
-    scalars = [v for v in variables if v.name not in group.names]
+    kept = {v.symbol for v in held}
+    relations = [rel for rel in block.relations if not (held and rel.fit)]
+    scalars = [v for v in variables if v.name not in group.names and v.symbol not in kept]
     where = references(group.odes)
     expressions = []
-    for rel in block.relations:
+    for rel in relations:
         expression, reason = _substituted(rel, block.variables, namespace, known)
         if expression is None:
             return None, reason
         expressions.append(expression)
-    if (reason := _real_functions(group, registry, block.relations, expressions)) is not None:
+    if (reason := _real_functions(group, registry, relations, expressions)) is not None:
         return None, reason
     complex_values = any(_is_complex_function(name, registry) for name in group.names)
     equations, conditions = expressions[:len(group.odes)], expressions[len(group.odes):]
@@ -2641,7 +2845,7 @@ def _dsolve(block, variables, namespace, registry, known):
         for call, form in flat.items():
             forms[call] = form.subs({a: forms[a] for a in applied})
         constants = sorted(set().union(*(f.free_symbols for f in forms.values())) - {symbol}
-                           - {v.symbol for v in scalars}, key=str)
+                           - {v.symbol for v in scalars} - kept, key=str)
         found = []
         for condition in conditions:
             for _, function, call in parts:
@@ -2662,17 +2866,30 @@ def _dsolve(block, variables, namespace, registry, known):
     if "many" in outcome:
         return None, f"sympy found more than one general solution of {where}"
     constants = [Variable(str(c), c, complex=complex_values) for c in outcome["constants"]]
-    values, note = _choose(constants + scalars, outcome["solutions"], name_them=False)
-    if values is None:
-        return None, note
-    numbers = dict(zip([v.symbol for v in constants + scalars], values))
+    free = []
+    if held:
+        # the constants in terms of the unknowns to fit: there's no number yet to choose a solution by
+        solutions = outcome["solutions"] if conditions else [{}]
+        if complex_values or len(solutions) != 1 or any(v.symbol not in solutions[0] for v in scalars):
+            return None, f"the conditions of {where} don't give its constants in one way"
+        numbers, note = dict(solutions[0]), None
+        free = [v.symbol for v in constants if v.symbol not in numbers]
+    else:
+        values, note = _choose(constants + scalars, outcome["solutions"], name_them=False)
+        if values is None:
+            return None, note
+        numbers = dict(zip([v.symbol for v in constants + scalars], values))
     found = {}
     for name, _, call in parts:
         closed = outcome["forms"][call].subs(numbers)
-        closed = _complex.with_numbers_combined(closed) if complex_values else _complex.real_form(closed)
-        if closed.free_symbols - {symbol}:
-            return None, f"sympy's solution of {where} keeps " + ", ".join(map(str, closed.free_symbols - {symbol}))
-        found[name] = _solved_function(name, registry, expression=closed)
+        if not held:
+            closed = _complex.with_numbers_combined(closed) if complex_values else _complex.real_form(closed)
+        if closed.free_symbols - {symbol} - kept - set(free):
+            return None, f"sympy's solution of {where} keeps " + ", ".join(
+                map(str, closed.free_symbols - {symbol} - kept - set(free)))
+        found[name] = closed if held else _solved_function(name, registry, expression=closed)
+    if held:
+        return (found, free), note
     found.update((v.name, v.quantity(x)) for v, x in zip(scalars, values[len(constants):]))
     return found, note
 
@@ -2761,13 +2978,22 @@ def _points(expression):
     return expression.replace(lambda e: isinstance(e, sympy.Subs), at)
 
 
-def _shoot(block, variables, namespace, registry, known):
+def _shoot(block, variables, namespace, registry, known, built=False, start=None):
     """``(values, None)``: the block's unknown functions solved
     numerically, by shooting: integrated together from a condition's
     point, with their values there (and any unknowns with them) found so
     that the conditions hold; or ``(None, why not)``. Functions with no
     derivative are taken out first, symbolically, and follow from
-    the others."""
+    the others.
+
+    :param built: give ``((unknowns, trials), None)`` in place of the
+        values: the functions' values at that point and the block's other
+        unknowns, as :class:`Variable`, and ``trials(x)``, the solution for
+        numbers `x` of them (:func:`_fit_functions` looks for those)
+    :param start: where it's integrated from if no condition is at a
+        known point, as a number in the variable's base units: a fit's
+        first measurement
+    """
     import sympy
     from sympy.core.function import AppliedUndef
 
@@ -2791,7 +3017,7 @@ def _shoot(block, variables, namespace, registry, known):
     orders = [group.orders[name] for name, _, _ in remaining]
     offsets = [sum(orders[:i]) for i in range(len(orders))]
     size = sum(orders)
-    start, slopes = None, None
+    slopes = None
     if remaining:
         highest = [sympy.Derivative(call, (symbol, n)) for (_, _, call), n in zip(remaining, orders)]
         outcome = _timed(lambda: {"solutions": sympy.solve(equations, highest, dict=True)})
@@ -2871,6 +3097,8 @@ def _shoot(block, variables, namespace, registry, known):
         found.update((v.name, v.quantity(xi)) for v, xi in zip(scalars, parameters))
         return found
 
+    if built:
+        return (unknowns + scalars, trials), None
     if not unknowns and not scalars:
         return trials([]), None  # nothing to find: the functions follow from known values
     return _numeric(block, unknowns + scalars, namespace, registry, known,
@@ -2904,7 +3132,19 @@ def _march(block, variables, namespace, registry, known, method, again=False):
         if expression is None:
             return None, reason
         residuals.append((expression, rel.reference()))
-    if len(readings) != len(scalars):
+    fits = _whole_fits(block)
+    if fits:
+        marked = [rel for rel in conditions if rel.fit]
+        if marked:
+            return None, (f"{references(marked)} {'is a condition' if len(marked) == 1 else 'are conditions'} of the "
+                          "differential equation, which holds exactly: `fit` marks a measurement, at one "
+                          f"{' and '.join(f'${name_latex(n)}$' for n in group.partial)}")
+        exact = [rel for rel in readings if not rel.fit]
+        if exact:
+            return None, (f"{references(exact)} {'holds' if len(exact) == 1 else 'hold'} exactly and "
+                          f"{references(fits)} as nearly as can be, which the solver doesn't do together yet: mark "
+                          "every measurement `#[fit]`, or none")
+    elif len(readings) != len(scalars):
         x, t = (f"${name_latex(n)}$" for n in reversed(group.partial))
         return None, (f"{_join([f'${v.latex()}$' for v in scalars])} {'is' if len(scalars) == 1 else 'are'} unknown "
                       f"too, and each needs an equation of its own, such as ${name_latex(group.constants[0].function)}$ "
@@ -2938,6 +3178,9 @@ def _march(block, variables, namespace, registry, known, method, again=False):
         return found, solution
 
     try:
+        if scalars and fits:
+            return _fit_readings(block, scalars, fits, residuals, list(calls), solved, namespace, registry, known,
+                                 again)
         if scalars:
             return _from_readings(block, scalars, readings, residuals, list(calls), solved, namespace, registry,
                                   known, again)
@@ -3062,6 +3305,393 @@ def _from_readings(block, scalars, readings, residuals, calls, solved, namespace
     notes = _solution_note(solution, found[solution.name]), _readings_note(
         scalars, x, readings, halved, slopes, looked, multiply[0], solution)
     return found, "; ".join(filter(None, notes))
+
+
+def _whole_fits(block) -> list:
+    """The equations `block`'s unknowns are fitted to, each as it was
+    written: one of arrays once, for all its elements"""
+    return list({id(rel.whole): rel.whole for rel in block.fits}.values())
+
+
+#: the values a block's unknowns are held at while it's solved again
+#: (:func:`_follow_scatter`): they aren't fitted then
+_HELD = contextvars.ContextVar("kilojoule_solver_held", default=None)
+
+
+class _Measured:
+    """What equations to fit give for a trial: their differences, each
+    kind's divided by how far its values are spread, so that temperatures
+    and heat fluxes fitted together count alike
+
+    :ivar kinds: for each kind of quantity, in the order met: its
+        dimensions, a side that has its units, and which differences are
+        of it
+    :ivar scales: what each difference is divided by, in base units
+    :ivar first: the differences of the first trial, divided so
+    """
+
+    def __init__(self, relations, namespace, registry, known):
+        self.relations, self.namespace, self.registry, self.known = relations, namespace, registry, known
+        self.kinds, self.scales, self.counts, self.first = None, None, None, None
+
+    def differences(self, found) -> "np.ndarray":
+        """Every equation's difference, in base units, with solved values
+        `found`"""
+        import numpy as np
+
+        each, sides = [], []
+        with _uncertainty.trials(), _uncertainty.untracked():
+            for rel in self.relations:
+                lhs, rhs = _evaluate(rel, self.namespace, self.registry, self.known, found)
+                try:
+                    a, b = _magnitudes(lhs, rhs)
+                except Exception as error:
+                    if _is_dimension_error(error):
+                        error.relation = rel
+                    raise
+                shape = np.broadcast_shapes(np.shape(a), np.shape(b))
+                each.append(np.ravel(np.broadcast_to(np.asarray(a, dtype=float) - np.asarray(b, dtype=float), shape)))
+                sides.append((lhs, rhs, np.ravel(np.asarray(a, dtype=float)), np.ravel(np.asarray(b, dtype=float))))
+        if self.kinds is None:
+            self._sort(each, sides)
+            self.first = np.concatenate(each)/self.scales
+        return np.concatenate(each)
+
+    def scaled(self, found) -> "np.ndarray":
+        """The differences, each divided by its kind's scale"""
+        return self.differences(found)/self.scales
+
+    def _sort(self, each, sides):
+        import numpy as np
+
+        self.counts = [values.size for values in each]
+        starts = np.concatenate(([0], np.cumsum(self.counts)))
+        kinds = {}
+        for i, (lhs, rhs, a, b) in enumerate(sides):
+            side = lhs if hasattr(lhs, "units") else rhs
+            dimensions = str(side.dimensionality) if hasattr(side, "dimensionality") else ""
+            kind = kinds.setdefault(dimensions, {"side": side, "where": [], "values": []})
+            kind["where"].extend(range(starts[i], starts[i + 1]))
+            kind["values"].extend([a, b])
+        self.kinds = list(kinds.values())
+        self.scales = np.ones(int(starts[-1]))
+        if len(self.kinds) > 1:
+            for kind in self.kinds:
+                spread = max(float(np.ptp(values)) for values in kind["values"])
+                size = max(float(np.max(np.abs(values))) for values in kind["values"])
+                self.scales[kind["where"]] = spread or size or 1.0
+
+
+def _fit_readings(block, scalars, fits, residuals, calls, solved, namespace, registry, known, again):
+    """``(values, note)`` or ``(None, why not)``, as :func:`_march` gives:
+    unknowns `scalars` of a partial differential equation or its
+    conditions fitted to measurements `fits`, more than there are
+    unknowns: the values that make the sum of the squares of the
+    measurements' differences from the solution least
+
+    :param fits: the measurements, each as it was written
+    :param residuals: the equation's and its conditions' residuals
+    :param calls: its functions, applied to their variables
+    :param solved: ``solved(x, **how)``, the solution for values `x`
+    """
+    import numpy as np
+
+    held = _HELD.get()
+    if held is not None:
+        return solved(held, compared=False, beyond=True)[0], None
+    measured = _Measured(fits, namespace, registry, known)
+    last = {}
+
+    def tried(x, **how):
+        found, _ = solved(x, **how)
+        try:
+            return measured.scaled(found)
+        except Exception as error:
+            if _is_dimension_error(error):
+                last["units"] = f"the units in {error.relation.reference()} don't match ({error})"
+            raise
+
+    def exactly(x):
+        return tried(x, compared=False, beyond=again)
+
+    multiply = [_multiplies(v.symbol, residuals, calls) for v in scalars]
+    within = [_search.Range(max(v.low, 0.0) if positive else v.low, v.high, v.guess if v.guessed else None)
+              for v, positive in zip(scalars, multiply)]
+    listed = _join([f"${v.latex()}$" for v in scalars])
+    if again:
+        x = np.array([_magnitude_in(block.values[v.name], v.units) for v in scalars], dtype=float)
+        fit = _search.fitted(exactly, within, start=x)
+        if fit is None:
+            return None, f"no value of {_join([str(v.name) for v in scalars])} was found again"
+        if np.any(np.abs(fit.x - x)[multiply] > _FAR*np.abs(x[multiply])):
+            return None, f"{_join([str(v.name) for v in scalars])} would change by more than half"
+        return solved(fit.x, compared=False, beyond=True)[0], None
+    fit = _search.fitted(exactly, within, rough=lambda x: tried(x, compared=False, rough=True))
+    if fit is None:
+        return None, last.get("units") or (
+            f"no value of {listed} could be tried with {references(fits)}: give a guess, as Unknown(..., guess=...)")
+    if fit.differences.size < len(scalars):
+        return None, _too_few(fits, fit.differences.size, listed, len(scalars))
+    found, solution = solved(fit.x)
+    block.method = "symbolic" if isinstance(solution, _exact.Exact) else "numeric"
+    fit.names, fit.apart = [v.name for v in scalars], fit.differences*measured.scales
+    block.fitted = fit
+    notes = _solution_note(solution, found[solution.name]), _fit_note(scalars, fits, fit, measured)
+    return found, "; ".join(filter(None, notes))
+
+
+def _fit_functions(block, variables, namespace, registry, known, method, again=False):
+    """``(values, note)`` or ``(None, why not)``: the block's unknown
+    functions of one variable, with the unknowns in their equations and
+    conditions fitted to measurements (:attr:`Block.fits`), more than
+    there are unknowns: the values that make the sum of the squares of the
+    measurements' differences from the solution least
+
+    The conditions hold exactly. A constant of integration they don't
+    give, as where the function starts from an unknown value, is fitted
+    with the unknowns. The solution is in closed form where sympy finds
+    one with the unknowns as symbols, and else it's integrated again for
+    each value tried.
+
+    :param method: ``"auto"``, or ``"symbolic"`` or ``"numeric"`` for one
+        of them only
+    :param again: whether it's solved again for its uncertainty: the
+        unknowns are near those found
+    """
+    import numpy as np
+
+    group = block.group[0]
+    scalars = [v for v in variables if v.name not in group.names]
+    fits = _whole_fits(block)
+    exact = [rel for rel in block.relations[len(group.odes):] if not rel.fit]
+    listed = _join([f"${v.latex()}$" for v in scalars])
+    if any(v.complex for v in variables):
+        return None, "unknowns are fitted to measurements as real numbers only"
+    if len(exact) > len(group.constants):
+        return None, (f"{references(exact)} hold exactly and {references(fits)} as nearly as can be, which the "
+                      "solver doesn't do together yet: mark every measurement `#[fit]`, or none")
+    # the functions, for the numbers looked for: in closed form, or else integrated for each
+    closed, why = None, None
+    if method != "numeric" and block.method != "numeric":
+        try:
+            closed, why = _dsolve(block, variables, namespace, registry, known, held=scalars)
+        except Exception as error:
+            logger.debug("no closed form with %s as symbols: %s", [v.name for v in scalars], error, exc_info=True)
+            closed, why = None, "sympy found no symbolic solution"
+        if closed is None and method == "symbolic":
+            return None, why
+    if closed is not None:
+        forms, free = closed
+        # a constant of integration that no condition gives is one of the numbers looked for
+        unknowns = [Variable(str(c), c) for c in free] + scalars
+        names = [None]*len(free) + [v.name for v in scalars]
+        exact = []
+
+        def solved(x):
+            put = {v.symbol: float(xi) for v, xi in zip(unknowns, x)}
+            found = {name: _solved_function(name, registry, expression=_complex.real_form(form.subs(put)))
+                     for name, form in forms.items()}
+            found.update((v.name, v.quantity(float(xi))) for v, xi in zip(unknowns[len(free):], x[len(free):]))
+            return found
+    else:
+        apart = Block(list(group.odes) + exact, list(block.variables))
+        apart.group = block.group
+        made, reason = _shoot(apart, variables, namespace, registry, known, built=True,
+                              start=_first_place(fits, group.names, namespace, registry, known))
+        if made is None:
+            return None, reason
+        unknowns, solved = made
+        names = [None]*(len(unknowns) - len(scalars)) + [v.name for v in scalars]
+    if not unknowns:
+        return None, (f"{references(fits)} {'has' if len(fits) == 1 else 'have'} no unknown to fit: `fit` marks "
+                      "measurements that an unknown in the equations is found from")
+
+    held = _HELD.get()
+    if held is not None:
+        return solved(held), None
+    measured = _Measured(fits, namespace, registry, known)
+    last = {}
+
+    def differences(x):
+        """The conditions that hold exactly, each weighted so that it does, then the measurements"""
+        try:
+            found = solved(x)
+            rows = measured.scaled(found)
+            if not exact:
+                return rows
+            weight = _HOLDS*max(1.0, float(np.max(np.abs(measured.first))))
+            held_to = []
+            for rel in exact:
+                difference, size = _sized(*_evaluate(rel, namespace, registry, known, found))
+                if _MOVED.get() is not None:
+                    difference += _typed_change(rel, namespace, known)
+                held_to.append(weight*difference/(size or 1.0))
+            return np.concatenate([np.array(held_to, dtype=float), rows])
+        except Exception as error:
+            if _is_dimension_error(error) and hasattr(error, "relation"):
+                last["units"] = f"the units in {error.relation.reference()} don't match ({error})"
+            last["why"] = error
+            raise
+
+    within = [_search.Range(v.low, v.high, v.guess if v.guessed else None) for v in unknowns]
+    if again:
+        fit = _search.fitted(differences, within, start=block.fitted.x)
+        if fit is None:
+            return None, f"no value of {_join([str(v.name) for v in scalars])} was found again"
+        return solved(fit.x), None
+    fit = _search.fitted(differences, within)
+    if fit is None:
+        return None, last.get("units") or (
+            f"no value of {listed} could be tried with {references(fits)} ({last.get('why')}): give a guess, as "
+            "Unknown(..., guess=...)")
+    if fit.differences.size < len(unknowns):
+        return None, _too_few(fits, fit.differences.size - len(exact), listed, len(unknowns) - len(exact))
+    block.method = "symbolic" if closed is not None else "numeric"
+    fit.names, fit.apart = names, fit.differences[len(exact):]*measured.scales
+    block.fitted = fit
+    return solved(fit.x), _fit_note(scalars, fits, fit, measured)
+
+
+#: how much more a condition that holds exactly counts than a measurement, in a fit of both
+_HOLDS = 1e4
+
+
+class _Probe:
+    """In place of an unknown function where a measurement is worked out:
+    keeps the points the function is taken at, and gives zeros"""
+
+    def __init__(self, units):
+        self.units, self.points = units, []
+
+    def __call__(self, *args, **kwargs):
+        import numpy as np
+
+        from ..units import Quantity
+
+        point = args[0] if args else next(iter(kwargs.values()))
+        self.points.append(point)
+        zeros = np.zeros(np.shape(getattr(point, "magnitude", point)))
+        zeros = zeros if zeros.shape else 0.0
+        return zeros if self.units is None else Quantity(zeros, self.units)
+
+
+def _first_place(fits, names, namespace, registry, known) -> float | None:
+    """The first point that measurements `fits` take one of functions
+    `names` at, as a number in the variable's base units; ``None`` if none
+    of them takes one plainly, as ``T(t=t_m)``"""
+    import numpy as np
+
+    probes = {name: _Probe(getattr(registry.entries[name].value, "units", None)) for name in names}
+    for rel in fits:
+        try:
+            with _uncertainty.trials(), _uncertainty.untracked():
+                _evaluate(rel, namespace, registry, known, probes)
+        except Exception as error:
+            logger.debug("%s doesn't say where it's measured: %s", rel.reference(), error)
+    points = [point for probe in probes.values() for point in probe.points]
+    if not points:
+        return None
+    first = points[0].to_base_units().magnitude if hasattr(points[0], "to_base_units") else points[0]
+    return float(np.min(first))
+
+
+def _fit_values(block, variables, namespace, registry, known):
+    """``(values, note)`` or ``(None, why not)``: the block's unknowns
+    fitted to its equations, all marked ``#[fit]`` and more than the
+    unknowns: the values that make the sum of the squares of the
+    equations' differences least"""
+    fits = _whole_fits(block)
+    exact = [rel for rel in block.relations if not rel.fit]
+    listed = _join([f"${v.latex()}$" for v in variables])
+    if exact:
+        return None, (f"{references(exact)} {'holds' if len(exact) == 1 else 'hold'} exactly and {references(fits)} "
+                      "as nearly as can be, which the solver doesn't do together yet: mark every equation that "
+                      f"{listed} {'is' if len(variables) == 1 else 'are'} found from `#[fit]`, or none")
+    if any(v.complex for v in variables) or any(isinstance(v.name, Element) for v in variables):
+        return None, "unknowns are fitted to measurements as real numbers, one name each"
+    measured = _Measured(fits, namespace, registry, known)
+    last = {}
+
+    def solved(x):
+        return {v.name: v.quantity(float(xi)) for v, xi in zip(variables, x)}
+
+    def differences(x):
+        try:
+            return measured.scaled(solved(x))
+        except Exception as error:
+            if _is_dimension_error(error) and hasattr(error, "relation"):
+                last["units"] = f"the units in {error.relation.reference()} don't match ({error})"
+            last["why"] = error
+            raise
+
+    fit = _search.fitted(differences, [_search.Range(v.low, v.high, v.guess if v.guessed else None) for v in variables])
+    if fit is None:
+        return None, last.get("units") or (
+            f"no value of {listed} could be tried with {references(fits)} ({last.get('why')}): give a guess, as "
+            "Unknown(..., guess=...)")
+    if fit.differences.size < len(variables):
+        return None, _too_few(fits, fit.differences.size, listed, len(variables))
+    fit.names, fit.apart = [v.name for v in variables], fit.differences*measured.scales
+    fit.scales = measured.scales
+    block.fitted = fit
+    return solved(fit.x), _fit_note(variables, fits, fit, measured)
+
+
+def _too_few(fits, have, listed, count) -> str:
+    """Why unknowns `listed` aren't fitted to `fits`: they have `have`
+    measurements, fewer than the `count` numbers to find from them"""
+    return (f"{references(fits)} {'has' if len(fits) == 1 else 'have'} {have} measurement{'' if have == 1 else 's'}, "
+            f"and it takes {count} to find {listed}")
+
+
+def _fit_note(variables, fits, fit, measured) -> str:
+    """What to know about unknowns `variables` fitted to measurements
+    `fits`, for the report: how many measurements, how far they are from
+    the solution, and how sure that leaves each unknown"""
+    import numpy as np
+
+    from ..units import Quantity
+
+    count = fit.apart.size
+    free = fit.differences.size - fit.x.size  # the measurements more than it takes
+    listed = _join([f"${v.latex()}$" for v in variables])
+    text = (f"{listed} fitted to the {count} measurements of {references(fits)}, by least squares" if free > 0
+            else f"{listed} from the measurement{'' if count == 1 else 's'} of {references(fits)}")
+    apart = fit.apart
+    parts = []
+    for kind in measured.kinds:
+        its = apart[kind["where"]]
+        side = kind["side"]
+
+        def shown(value, side=side):
+            if not hasattr(side, "units"):
+                return _pde.described(value, 2)
+            base = Quantity(value, side.to_base_units().units)
+            if not side.check("[temperature]"):
+                try:
+                    base = base.to(side.units)
+                except Exception:
+                    pass
+            return f"{_pde.described(float(base.magnitude), 2)} {base.units:~P}".strip()
+
+        root = float(np.sqrt(np.mean(its**2)))
+        parts.append(f"{shown(root)} (root mean square), {shown(float(np.max(np.abs(its))))} at most" if its.size > 1
+                     else shown(float(np.abs(its[0]))))
+    if free > 0:
+        text += f"; they differ from the solution by {_join(parts)}"
+    if fit.covariance is not None:
+        where = [fit.names.index(v.name) for v in variables]
+        times = _interval_factor(fit)
+        each = [f"{_change_text(v, times*float(np.sqrt(fit.covariance[i, i])))} in ${v.latex()}$"
+                for i, v in zip(where, variables)]
+        level = f"{100*_uncertainty._monte_carlo._package.level:g} %"
+        text += (f", a scatter that leaves an uncertainty of {_join(each)} "
+                 f"({'a ' + level + ' interval' if len(each) == 1 else level + ' intervals'})")
+    elif free > 0:
+        text += (". **The measurements don't tell " + ("its value" if len(variables) == 1 else "their values apart")
+                 + "**: they barely change with " + ("it" if len(variables) == 1 else "one of them, or with a "
+                                                     "combination of them"))
+    return text
 
 
 #: a coefficient found again for an uncertainty can't be farther off than this part of itself: past that it
@@ -3212,7 +3842,7 @@ def _change_text(variable, change) -> str:
     found = Quantity(change, variable.units)
     if variable.display and not found.check("[temperature]"):
         found = found.to(variable.display)
-    return f"{_pde.described(float(found.magnitude), 2)} {found.units:~P}"
+    return f"{_pde.described(float(found.magnitude), 2)} {found.units:~P}".strip()
 
 
 def _no_value_note(variable, rel, looked, sides) -> str:

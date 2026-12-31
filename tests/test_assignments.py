@@ -173,6 +173,7 @@ def test_a_kept_line_loses_its_rubric_item_but_keeps_display_options():
     ("y**2 == a   #[student solve=numeric]\ny_1 = y", "y**2 == a  #[solve=numeric]"),
     ("#[student]\ny**2 == a   #[3 solve=symbolic box]", "y**2 == a  #[box solve=symbolic]"),
     ("#[student solve=numeric]\ny**2 == a", "#[solve=numeric]\ny**2 == a"),
+    ("y_m == a*x_m   #[student fit]", "y_m == a*x_m  #[fit]"),
 ])
 def test_a_kept_line_keeps_how_it_is_solved(body, kept):
     out = student(md("# T"), code(f"%%kilojoule --solve\n{body}"))[0]
@@ -181,7 +182,8 @@ def test_a_kept_line_keeps_how_it_is_solved(body, kept):
 
 #: a marker's display options, each one at least once
 DISPLAY_OPTIONS = [
-    "hide", "box", "emph", "plot", "table", "expand", "show=Snr", "symbolic=steps", "uncertainty=result,relative,quick",
+    "hide", "box", "emph", "plot", "table", "expand", "fit", "show=Snr", "symbolic=steps",
+    "uncertainty=result,relative,quick",
     "passes=8", "factors=off", "sigfigs=3", "correlations=separate", "check_uncertainty=off", "digit_style=plain",
     "solve=numeric", "eq:first-law", 'tex.after="\\quad"', 'note="From the table."', 'condition="insulated face"',
 ]

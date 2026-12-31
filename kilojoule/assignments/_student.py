@@ -357,7 +357,7 @@ def _clean_markdown(source) -> str:
 def _options_text(mk: Marker) -> str:
     """A marker's display options alone, written as a marker's tokens
     (``box show=sr``), or ``""``"""
-    tokens = [flag for flag in ("hide", "box", "emph", "plot", "table", "expand") if getattr(mk, flag)]
+    tokens = [flag for flag in ("hide", "box", "emph", "plot", "table", "expand", "fit") if getattr(mk, flag)]
     if mk.show:
         tokens.append(f"show={written_show(mk.show, mk.details, mk.uncertainty)}")
     tokens += [f"{stage}={word}" for stage, word in mk.words.items() if stage != "uncertainty"]

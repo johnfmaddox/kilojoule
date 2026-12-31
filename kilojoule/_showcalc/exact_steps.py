@@ -75,7 +75,8 @@ def partial_steps(block: Block, namespace: dict[str, Any], registry: Registry, k
     reading = _steps._Reading(namespace, known)
     try:
         with reading.reading(group.names, registry) as (functions, _):
-            sides = [(rel, *map(_with_pi, reading.sides(rel))) for rel in block.relations]
+            # (measurements an unknown was fitted to aren't steps of the solution: the report has them)
+            sides = [(rel, *map(_with_pi, reading.sides(rel))) for rel in block.relations if not rel.fit]
     except NotWritten:
         raise
     except Exception as error:

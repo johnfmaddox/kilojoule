@@ -44,7 +44,12 @@ hand or in results:
   bar. With constant properties, a wall, a cylinder, a sphere, a thick
   solid or a rectangle gets its exact solution, derived step by step; the
   others are solved numerically. An unknown in them, such as the
-  convection coefficient, is found from a measured temperature. The
+  convection coefficient, is found from a measured temperature. With more
+  measurements than unknowns, on lines marked ``#[fit]``, the unknowns
+  are fitted to all of them by least squares, in any kind of equation: a
+  cooling curve gives a convection coefficient, and scattered data the
+  constants of a correlation. The scatter of the measurements is the
+  fitted values' uncertainty. The
   equations stay in symbols, and the solution is written out after a note
   of which lines it combined (docs/solver.md).
   ``Unknown(..., complex=True)`` and ``kj.Variable(..., complex=True)``
