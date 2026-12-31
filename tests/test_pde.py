@@ -540,6 +540,19 @@ def test_a_reading_that_says_little(method):
     assert spread_of(h).size() > 0.02*h.magnitude  # from the reading's last digit alone
 
 
+@BOTH
+def test_a_reading_that_can_be_anything_says_enough(method):
+    # with less and less conductivity a heat flux makes any temperature; 60 °C still tells which it is
+    namespace = _namespace(k=Unknown("W/m/K"), q_s=Quantity(5000, "W/m^2"), T_1=Quantity(60, "degC"))
+    output = _solve("""rho*c_p*kj.d(T(t, x))/kj.d(t) == k*kj.d(T, 2)/kj.d(x)**2
+T(t=t_0, x=x) == T_inf
+T(t, x=x_0) == T_inf
+kj.at(k*kj.d(T)/kj.d(x), x=L) == q_s
+""" + _reading("L"), namespace, method)
+    assert namespace["k"].to("W/m/K").magnitude == pytest.approx(12.5, abs=0.01)
+    assert "0.31 W/K/m for an error of 1 K in line 6" in output and "barely" not in output
+
+
 def test_no_reading_yet():
     output = _solve(WALL, _namespace(h=Unknown("W/m^2/K")))
     assert ("with $h$ unknown too, it takes an equation more for each unknown, such as what $T$ is at one $t$ and $x$"

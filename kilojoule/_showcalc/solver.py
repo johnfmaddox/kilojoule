@@ -3064,8 +3064,9 @@ def _solution_note(solution, function) -> str:
             f"from {t} = {shown(first, units[along])} to {shown(last, units[along])}")
 
 
-#: a reading barely depends on an unknown when a change of 1% of all that the
-#: unknown can change it by goes with one of more than this part of the unknown
+#: a reading barely depends on an unknown when an error in it, or 1% of all that
+#: the unknown can change it by if that's less, changes the unknown by more than
+#: this part of it
 _BARELY = 0.2
 
 
@@ -3106,7 +3107,8 @@ def _readings_note(scalars, x, readings, halved, slopes, looked, multiplies, sol
     if looked is None:
         return text
     name, where = f"${scalars[0].latex()}$", readings[0].reference()
-    if multiplies and 0.01*looked.span()*abs(inverse[0, 0]) > _BARELY*x[0]:
+    # as a conductivity goes to 0 a heat flux makes any temperature, so all it can change isn't enough to go by
+    if multiplies and min(0.01*looked.span(), errors[0][0])*abs(inverse[0, 0]) > _BARELY*x[0]:
         text += f". **{where[0].upper()}{where[1:]} barely depends on {name} there**, so it says little about its value"
     if len(looked.roots) > 1:
         text += (f". {where[0].upper()}{where[1:]} holds for {len(looked.roots)} values of {name}: another is near "
