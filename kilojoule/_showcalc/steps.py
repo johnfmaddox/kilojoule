@@ -40,7 +40,7 @@ from collections.abc import Callable
 from typing import Any, TYPE_CHECKING
 
 from .. import _complex
-from .._uncertainty import _core as _uncertainty
+from .._uncertainty import _core as _uncertainty, _digits
 from . import calculus as _calculus
 from . import conditions as _conditions
 from . import unknowns as _unknowns
@@ -1424,7 +1424,9 @@ def _shown(expression, significant_figures):
     import sympy
 
     floats = expression.atoms(sympy.Float)
-    return expression.xreplace({f: sympy.Float(f, significant_figures) for f in floats}) if floats else expression
+    if not floats:
+        return expression
+    return expression.xreplace({f: _digits.sympy_float(f, significant_figures) for f in floats})
 
 
 def _is_sum(part) -> bool:

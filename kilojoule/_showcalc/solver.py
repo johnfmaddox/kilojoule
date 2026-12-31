@@ -61,7 +61,7 @@ from typing import Any, TYPE_CHECKING
 
 from .. import _complex
 from .._tensors import _index, _matrix
-from .._uncertainty import _core as _uncertainty, _symbolic as _expressions
+from .._uncertainty import _core as _uncertainty, _digits, _symbolic as _expressions
 from . import calculus as _calculus
 from . import exact as _exact
 from . import pde as _pde
@@ -364,7 +364,8 @@ def _element_residuals(lhs, rhs) -> tuple:
 
 def _number_text(value) -> str:
     number = _complex.number(getattr(value, "magnitude", value), _complex.NOISE)
-    return f"{number:.5g} {value.units:~P}".strip() if hasattr(value, "units") else f"{number:.5g}"
+    text = _digits.as_text(number, 5)
+    return f"{text} {value.units:~P}".strip() if hasattr(value, "units") else text
 
 
 # --------------------------------------------------------- vectors' elements
@@ -3357,10 +3358,10 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
 def _magnitude_text(variable, value) -> str:
     """`value` of a :class:`Variable` as text, in the units it's shown in"""
     if variable.units is None:
-        return f"{value:.4g}"
+        return _digits.as_text(value, 4)
     shown = variable.quantity(value)
     shown = shown.to(variable.display) if variable.display else shown
-    return f"{float(shown.magnitude):.4g} {shown.units:~P}"
+    return f"{_digits.as_text(float(shown.magnitude), 4)} {shown.units:~P}"
 
 
 def _crossings(rel, variable, namespace, known, sides):

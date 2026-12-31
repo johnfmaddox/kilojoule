@@ -43,7 +43,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any, TYPE_CHECKING
 
-from .._uncertainty import _core as _uncertainty
+from .._uncertainty import _core as _uncertainty, _digits
 
 if TYPE_CHECKING:
     import numpy as np
@@ -926,7 +926,7 @@ class Solution(Evaluated):
         if part[worst] > COARSE:
             along, unit = self.names[self.problem.along], self.units[self.problem.along]
             what = self.name if not (order or slope) else f"{self.name}'s derivative"
-            warn_coarse(f"{what} at {along} = {times[worst]:.4g}{unit}", part[worst], self)
+            warn_coarse(f"{what} at {along} = {_digits.as_text(times[worst], 4)}{unit}", part[worst], self)
 
     def span(self) -> float:
         """The range across squared, over the coefficient of u_xx"""
@@ -957,5 +957,5 @@ def described(value: float, digits: int = 3) -> str:
     """A number for a message in the report: ``0.02``, ``1.4 × 10⁶``"""
     from ..display import times_ten
 
-    text = times_ten(f"{value:.{digits}g}")
+    text = times_ten(_digits.as_text(value, digits))
     return f"${text}$" if "\\" in text else text

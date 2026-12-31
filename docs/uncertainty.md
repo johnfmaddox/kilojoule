@@ -259,7 +259,7 @@ q_flux = Quantity(0.72, "W/m/K")*(Quantity(22.5, "degC") - Quantity(4.0, "degC")
 > $$
 <!-- kj:end -->
 
-Printing a value follows the same settings (`print(L)`), and a format of your own is used as it is (`f"{L:.4f~P}"`). A five is rounded up, as by hand: 318.15 K to one decimal is 318.2 K, in a calculation and in a table. Python's own format gives 318.1.
+Printing a value follows the same settings (`print(L)`), and a format of your own is used as it is (`f"{L:.4f~P}"`). A five is rounded up, as by hand: 318.15 K to one decimal is 318.2 K, in a calculation, a table and the solution of a differential equation. Python's own format gives 318.1.
 
 ### In tables
 

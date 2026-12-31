@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING, Any
 from collections.abc import Callable, Iterator
 
 from .. import _complex, _uncertainty as _package
-from .._uncertainty import _core as _uncertainty, _symbolic
+from .._uncertainty import _core as _uncertainty, _digits, _symbolic
 from . import unknowns as _unknowns
 
 if TYPE_CHECKING:
@@ -1433,7 +1433,7 @@ class SolvedFunction:
         if self.start is not None and not self.symbolic:
             from ..display import times_ten
 
-            point = times_ten(f"{self.start:.{significant_figures}g}")
+            point = times_ten(_digits.as_text(self.start, significant_figures))
             if variable_units is not None:
                 point += f"\\ {Quantity(1, variable_units).units:~L}"
             return f"\\text{{{self.how} numerically, from }} {variable} = {point}"
@@ -1451,8 +1451,7 @@ class SolvedFunction:
         floats = expression.atoms(sympy.Float)
         largest = max((abs(f) for f in floats), default=0)
         # a float's leftover (1.4e-12 from 293.15 - 293.15) is 0
-        rounded = expression.xreplace({f: sympy.Float(f, significant_figures) if abs(f) > 1e-10 * largest else 0
-                                       for f in floats})
+        rounded = expression.xreplace({f: _rounded(f, significant_figures, 1e-10*largest) for f in floats})
         text = _complex.expression_latex(rounded, symbol_names={self.symbol: variable})
         unit_text = f"{units:~L}" if units is not None else ""
         if unit_text:
@@ -1519,7 +1518,8 @@ class SolvedFunction:
 
         def point(value, i):
             units = getattr(self.variables[i], "units", None)
-            return times_ten(f"{value:.5g}") + (f"\\ {Quantity(1, units).units:~L}" if units is not None else "")
+            text = times_ten(_digits.as_text(value, 5))
+            return text if units is None else f"{text}\\ {Quantity(1, units).units:~L}"
 
         along, across = problem.along, 1 - problem.along
         return (f"\\text{{{self.how} numerically, from }} {names[along]} = {point(problem.start, along)}"
@@ -1597,7 +1597,7 @@ def _rounded(number, significant_figures, least=0.0):
     """sympy float `number` rounded for reading, 0 if it's below `least`"""
     import sympy
 
-    return sympy.Float(number, significant_figures) if abs(number) > least else sympy.Integer(0)
+    return _digits.sympy_float(number, significant_figures) if abs(number) > least else sympy.Integer(0)
 
 
 def half_difference(above: SolvedFunction, below: SolvedFunction) -> SolvedFunction:

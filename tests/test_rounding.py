@@ -1,11 +1,13 @@
 """Tests for how a number is rounded where it's shown: by the digits it's
-written with, a five up, the same in a calculation and in a table."""
+written with, a five up, the same in a calculation, a table and a solution."""
 
 import pytest
+import sympy
 
 import kilojoule as kj
 from kilojoule import Quantity, params
-from kilojoule._uncertainty._digits import figures_of, half_up
+from kilojoule._showcalc import unknowns
+from kilojoule._uncertainty._digits import figures_of, half_up, rounded, sympy_float
 from kilojoule.display import Calculations, numeric_to_string
 from kilojoule.display._latex import complex_latex
 from kilojoule.organization import QuantityTable, _format_number
@@ -20,14 +22,14 @@ def clean(tmp_path, monkeypatch):
     params.reset(user_file=False)
 
 
-@pytest.mark.parametrize("value, given, rounded", [
+@pytest.mark.parametrize("value, given, expected", [
     (318.15, {"figures": 4}, 318.2), (318.15, {"place": -1}, 318.2), (-318.15, {"figures": 4}, -318.2),
     (318.14, {"figures": 4}, 318.1), (1.005, {"figures": 3}, 1.01), (2.675e-7, {"figures": 3}, 2.68e-7),
     (9999.5, {"figures": 4}, 10000.0), (0.0, {"figures": 4}, 0.0), (1e25, {"place": -6}, 1e25),
     (12, {"figures": 1}, 12), (318.15, {"figures": 15}, 318.15),
 ])
-def test_a_five_rounds_up(value, given, rounded):
-    assert half_up(value, **given) == rounded
+def test_a_five_rounds_up(value, given, expected):
+    assert half_up(value, **given) == expected
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), 1 + 2j, "text", None])
@@ -65,3 +67,65 @@ def test_numbers_without_units_and_arrays():
 def test_the_parts_of_a_complex_number_are_rounded_the_same_way():
     with params.context(display={"significant_figures": 4}):
         assert complex_latex(complex(318.15, 0.10005)) == complex_latex(complex(318.2, 0.1001))
+
+
+# ---------------------------------------------------------------- numbers left over from a calculation
+
+
+@pytest.mark.parametrize("value", [318.15, 318.15000000000003, 318.1499999996873, -318.1499999996873])
+def test_what_a_calculation_leaves_doesnt_decide_a_five(value):
+    assert abs(half_up(value, 4)) == 318.2 and figures_of(abs(value), 4) == ("318.2", None)
+    assert rounded(abs(value), 0.5, digits=1) == ("318.2", "0.5", None)
+    assert half_up(value, 12) == pytest.approx(value, rel=1e-12)  # where they're asked for, all its digits are its own
+
+
+def test_a_number_below_a_five_is_rounded_down():
+    assert half_up(318.1499999, 4) == 318.1 and figures_of(318.1499999, 4) == ("318.1", None)
+
+
+# ---------------------------------------------------------------- solutions
+
+
+def _solved(source, figures=4, **names):
+    unknowns.reset()
+    params["display.significant_figures"] = figures
+    try:
+        return Calculations(namespace={"kj": kj, "Unknown": kj.Unknown, "Quantity": Quantity, **names},
+                            input_string=source, solve=True).cell_output
+    finally:
+        unknowns.reset()
+
+
+def test_a_number_in_an_expression():
+    assert str(sympy_float(sympy.Float(318.15), 4)) == "318.2" and str(sympy_float(sympy.Float(-0.1), 4)) == "-0.1000"
+    assert float(sympy_float(sympy.Float(0.0), 4)) == 0
+    assert sympy_float(sympy.Float("1e400"), 4) == sympy.Float("1e400", 4)  # too large for a float
+
+
+def test_a_differential_equations_solution_is_rounded_like_the_values_in_it():
+    shown = _solved('''x = kj.Variable("m")
+T = Unknown("K", of=x)
+k*A_c*kj.d(T, 2)/kj.d(x)**2 == h*P*(T - T_inf)
+T(x_b) == T_b
+kj.at(kj.d(T)/kj.d(x), x=L) == 0
+T_far = T_inf
+''', k=Quantity(200, "W/m/K"), h=Quantity(25, "W/m^2/K"), P=Quantity(0.04, "m"), A_c=Quantity(1e-4, "m^2"),
+                    L=Quantity(0.1, "m"), x_b=Quantity(0, "m"), T_b=Quantity(373.15, "K"), T_inf=Quantity(293.15, "K"))
+    assert "+ 293.2 +" in shown and "= 293.2\\ " in shown and "293.1" not in shown
+
+
+def test_a_numeric_solution_agrees_with_its_condition():
+    shown = _solved('''t = kj.Variable("s")
+T = Unknown("K", of=t)
+kj.d(T)/kj.d(t) == -a*(T**4 - T_s**4)
+T(t_0) == T_0
+''', a=Quantity(1e-12, "1/s/K^3"), T_s=Quantity(293.15, "K"), T_0=Quantity(318.15, "K"), t_0=Quantity(100.25, "s"))
+    assert "t = 100.3\\ \\mathrm{s}" in shown and "318.2\\ \\mathrm{K} &= 318.2\\ \\mathrm{K}" in shown
+    assert "318.1" not in shown
+
+
+def test_an_expression_of_a_variable_agrees_with_its_numbers():
+    shown = _solved('''y = kj.Variable("m")
+u = c*y + T_0
+''', c=Quantity(30.125, "K/m"), T_0=Quantity(318.15, "K"))
+    assert "30.13 y + 318.2" in shown and "318.1" not in shown

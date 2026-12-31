@@ -28,6 +28,10 @@ import numpy as np
 #: the most significant figures a value is shown with
 MAX_FIGURES = 15
 
+#: the significant digits of a calculated number that count when it's rounded. Those after them are left over from the
+#: calculation: a conversion of units leaves 318.15 as 318.15000000000003, and a numeric solution as 318.1499999997
+_COUNTED = 11
+
 
 class Parts(NamedTuple):
     """The uncertainty of one number, as it's written"""
@@ -65,8 +69,13 @@ class Written:
 
 def _decimal(number, place):
     """`number` rounded at `place`, half away from zero, as it's written:
-    1.25 at -1 is 1.3, where the float's own rounding gives 1.2"""
-    return Decimal(repr(float(number))).quantize(Decimal(1).scaleb(place), rounding=ROUND_HALF_UP)
+    1.25 at -1 is 1.3, where the float's own rounding gives 1.2. So is
+    1.2499999999999, a 1.25 that was calculated."""
+    written = Decimal(repr(float(number)))
+    counted = written.adjusted() - _COUNTED + 1
+    if counted < place:
+        written = written.quantize(Decimal(1).scaleb(counted))
+    return written.quantize(Decimal(1).scaleb(place), rounding=ROUND_HALF_UP)
 
 
 def half_up(value: Any, figures: int | None = None, place: int | None = None) -> Any:
@@ -83,7 +92,23 @@ def half_up(value: Any, figures: int | None = None, place: int | None = None) ->
         place = number.adjusted() - figures + 1
     if number.as_tuple().exponent >= place:
         return value  # it has no digits past there
-    return float(number.quantize(Decimal(1).scaleb(place), rounding=ROUND_HALF_UP))
+    return float(_decimal(value, place))
+
+
+def as_text(value: float | complex, figures: int) -> str:
+    """A number to so many significant `figures`, a five rounded up, as
+    Python's ``g`` format writes it: ``318.2``, ``1.2e-07``"""
+    return f"{half_up(value, figures):.{figures}g}"
+
+
+def sympy_float(number: Any, figures: int) -> Any:
+    """:func:`half_up` for a sympy ``Float``, a number in an expression"""
+    import sympy
+
+    value = float(number)
+    if not math.isfinite(value) or value == 0:  # 0 is also one too small for a float
+        return sympy.Float(number, figures)
+    return sympy.Float(repr(float(half_up(value, figures))), figures)
 
 
 def last_place(size: float, digits: int = 2) -> int | None:

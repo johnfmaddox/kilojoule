@@ -83,7 +83,7 @@ from collections.abc import Callable, Collection
 
 from .. import _complex
 from .._tensors import _index, _matrix
-from .._uncertainty import _infer
+from .._uncertainty import _digits, _infer
 from . import indices
 
 if TYPE_CHECKING:
@@ -2761,7 +2761,7 @@ def value_latex(value: Quantity | MixedArray | sympy.Basic, significant_figures:
              for s in _unknown_symbols(magnitude)}
     if isinstance(magnitude, _classes()[0]):
         return names[magnitude]
-    rounded = magnitude.xreplace({f: sympy.Float(f, significant_figures) for f in magnitude.atoms(sympy.Float)})
+    rounded = magnitude.xreplace({f: _digits.sympy_float(f, significant_figures) for f in magnitude.atoms(sympy.Float)})
     if not names and calculus.of_variables(value):
         # a coefficient of 1.0 isn't written: x, not 1.0 x
         rounded = rounded.xreplace({f: sympy.Integer(int(f)) for f in rounded.atoms(sympy.Float) if abs(float(f)) == 1})
