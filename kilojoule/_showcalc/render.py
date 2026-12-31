@@ -411,9 +411,11 @@ class Renderer:
         return get_node_source(node, self.lines)
 
     def _function_code(self, call: ast.Call) -> str:
-        if isinstance(call.func, ast.Attribute):
-            return self.code(call.func)
-        return call.func.id
+        """The function a call calls, as code: ``f``, ``water.h``,
+        ``adder(1)``, ``functions[0]``"""
+        code = self.code(call.func)
+        named = isinstance(call.func, (ast.Name, ast.Attribute, ast.Call, ast.Subscript))
+        return code if named else f"({code})"
 
     def code(self, node: ast.AST) -> str:
         """The node as code text: the source as written, except that sums,
@@ -431,7 +433,8 @@ class Renderer:
                     return self.code(node.func.value)
                 function = self._function_code(node)
                 parts = [self.code(arg) for arg in node.args]
-                parts += [f"{kw.arg} = {self.code(kw.value)}" for kw in node.keywords]
+                parts += [f"**{self.code(kw.value)}" if kw.arg is None else f"{kw.arg} = {self.code(kw.value)}"
+                          for kw in node.keywords]
                 return f"{function}(" + ", ".join(parts) + ")"
             case ast.Attribute():
                 return f"{self.code(node.value)}.{node.attr}"
@@ -1340,12 +1343,19 @@ class Renderer:
             return self._render_reduction(*reduction)
         if _is_plus_minus(node):
             return self._render_plus_minus(node)
+        called = None
         if isinstance(node.func, ast.Attribute):
             function_symbol = self.render(node.func, in_fn_call=True).symbolic
-        else:
+        elif isinstance(node.func, ast.Name):
             function_symbol = node.func.id
-        name = self._function_code(node).split(".")[-1]
-        if name == "abs":
+        else:
+            # what another call gives, an element of a list, a lambda:
+            # adder(1)(x), functions[0](x)
+            called = self._called(node.func)
+        name = self._function_code(node).split(".")[-1] if called is None else ""
+        if called is not None:
+            opening, closing = f"{called}\\left( ", " \\right)"
+        elif name == "abs":
             opening, closing = " \\left| ", " \\right|"
         elif name == "sqrt":
             opening, closing = "\\sqrt{", "}"
@@ -1379,11 +1389,17 @@ class Renderer:
             symbolic_parts.append(rendered.symbolic)
             numeric_parts.append(rendered.numeric)
         for kw in node.keywords:
+            if kw.arg is None:
+                # f(**options): as written
+                options = _code_latex(f"**{self.code(kw.value)}")
+                symbolic_parts.append(options)
+                numeric_parts.append(options)
+                continue
             value = self.render(kw.value)
             if lookup:
                 value = self.displayed(kw.value, value)
             keyword = f"\\mathrm{{ {kw.arg.replace('_', '\\_')} }}"
-            if property_lookup is not None and kw.arg is not None:
+            if property_lookup is not None:
                 keyword = self._keyword_symbol(kw.arg) or keyword
             symbolic_parts.append(f"{keyword} = {value.symbolic}")
             numeric_parts.append(f"{keyword} = {value.numeric}")
@@ -1393,6 +1409,15 @@ class Renderer:
         if unknowns.is_quantity_call(node, self.evaluator.namespace):
             symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
         return Rendered(symbolic, numeric)
+
+    def _called(self, function: ast.expr) -> str:
+        """A called function that isn't a name or an object's own, as
+        LaTeX: what another call gives as that call, ``adder(1)``, and
+        anything else as it's written, ``functions[0]``"""
+        if isinstance(function, ast.Call):
+            return self.render(function).symbolic
+        code = self.code(function)
+        return _code_latex(code if isinstance(function, ast.Subscript) else f"({code})")
 
     @staticmethod
     def _is_mathematics(function: ast.AST) -> bool:

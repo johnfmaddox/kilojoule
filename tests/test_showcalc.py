@@ -1601,3 +1601,22 @@ def test_factors_marker_option_is_parsed():
     assert parse_marker("[3 factors=on]").factors is True
     assert "on or off" in marker_problem("[factors=maybe]")
 
+
+@pytest.mark.parametrize("call, shown, value", [
+    ("adder(1)(k)", r"\mathrm{ adder }\left( 1 \right)\left( k \right)", 4),
+    ("adder(1.5)(k)", r"\mathrm{ adder }\left( 1.5 \right)\left( k \right)", 4.5),
+    ("functions[0](k)", r"\mathtt{functions[0]}\left( k \right)", 6),
+    ("table['f_x'](k)", r"\mathtt{table['f\_x']}\left( k \right)", 9),
+    ("(lambda t: t + 1)(k)", r"\mathtt{(lambda\ t:\ t\ +\ 1)}\left( k \right)", 4),
+    ("total(a=k, **others)", r"\mathrm{ total }\left( \mathrm{ a } = k, \mathtt{**others} \right)", 10),
+    ("total(**others)", r"\mathrm{ total }\left( \mathtt{**others} \right)", 7),
+])
+def test_a_call_of_something_other_than_a_name(call, shown, value):
+    """What another call gives, an element of a list or a dict, a lambda;
+    and a call that unpacks a dict of arguments"""
+    namespace = dict(adder=lambda a: lambda b: a + b, functions=[lambda x: 2*x], table={"f_x": lambda x: 3*x}, k=3,
+                     total=lambda **given: sum(given.values()), others={"b": 5, "c": 2})
+    output = _calc(f"x = {call}\n", namespace).cell_output
+    assert shown in output and namespace["x"] == value
+    # inside another calculation, where its code names it
+    assert shown in _calc(f"y = 2*{call}\n", namespace).cell_output

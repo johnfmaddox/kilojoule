@@ -2276,6 +2276,8 @@ class Formula:
             fields["function_of"] = None
         fields["charts"] = ()
         formula = Formula(f"{self.id}_for_{target}", set=self.set, source=self.source_file, **fields)
+        # what's found isn't given by its default, which a call would check it against
+        formula.defaults.pop(target, None)
         formula._annotations = list(self._annotations)
         formula._set_references = self._set_references
         formula._uncertain = self._uncertain

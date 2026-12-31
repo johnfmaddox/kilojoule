@@ -41,6 +41,7 @@ import ast
 import builtins
 import contextlib
 import copy
+import functools
 import math
 import numbers
 import textwrap
@@ -64,12 +65,46 @@ _UNDECIDED = object()
 _MISSING = object()
 
 
+@functools.lru_cache(maxsize=64)
+def _solved_for(formula, target):
+    """`formula` solved for `target`: worked out once, since a line looks
+    its formulas up several times while it's shown"""
+    return formula.solved_for(target)
+
+
+def _rearranged(func, namespace):
+    """The formula that ``NAME.solved_for("x")`` gives, or that
+    ``NAME.solved_for("x")[0]`` picks from its roots; ``None`` for any
+    other code, or where it fails: running the line then says why"""
+    root = None
+    if isinstance(func, ast.Subscript):
+        func, root = func.value, func.slice
+    match func:
+        case ast.Call(func=ast.Attribute(value=owner, attr="solved_for"),
+                      args=[ast.Constant(value=str() as target)], keywords=[]):
+            formula = resolve(owner, namespace)
+        case _:
+            return None
+    if formula is None:
+        return None
+    try:
+        found = _solved_for(formula, target)
+        return found if root is None else found[ast.literal_eval(root)]
+    except Exception:
+        return None
+
+
 def resolve(func: ast.expr, namespace: dict[str, Any]) -> Formula | None:
     """The formula a call's function is (``formulas.hilpert``,
-    ``formulas.heat_transfer.hilpert``, ``f``), or ``None``
+    ``formulas.heat_transfer.hilpert``, ``f``), rearranged or not
+    (``formulas.newton_cooling.solved_for("T_s")``), or ``None``
 
-    Only a name, or attributes of one, is looked at; nothing is called.
+    Only a name, or attributes of one, is looked at, and nothing is called
+    but a formula's ``solved_for``.
     """
+    if isinstance(func, (ast.Call, ast.Subscript)):
+        found = _rearranged(func, namespace)
+        return found if getattr(found, "_kj_formula", False) else None
     root = func
     while isinstance(root, ast.Attribute):
         root = root.value

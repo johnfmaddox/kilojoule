@@ -502,6 +502,9 @@ makes them with ``--write`` (docs/migrating.md).
 - Text could run into the equation or heading after it, a call that returns
   ``None`` showed ``None``, and an error in a calculation hid the output of
   the lines before it.
+- A calculation that calls what another call gives (``f(1)(x)``), an
+  element of a list (``functions[0](x)``) or a ``lambda``, or unpacks its
+  arguments (``f(**options)``), stopped the cell with an error.
 - An ideal gas's temperature from entropy, enthalpy or internal energy
   failed with PYroMat 3.
 - A psychrometric chart drawn before humid air's pressure was changed was

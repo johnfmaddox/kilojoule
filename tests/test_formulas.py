@@ -233,6 +233,11 @@ def test_a_symbol_with_a_default_needn_t_be_given():
     assert f.solved_for("x").defaults == f.defaults
     assert "| $b$ | default 1 m | $\\mathrm{m}$ |" in f.markdown()
     assert "| $b$ | length; default 1 m | $\\mathrm{m}$ |" in _line(b={"quantity": "length"}).markdown()
+    # but not the default of the symbol it's solved for, which it finds
+    for_b = f.solved_for("b")
+    assert for_b.defaults == {}
+    assert for_b(y=Quantity(7, "m"), a=Quantity(2, "m/s"), x=Quantity(3, "s")).magnitude == pytest.approx(1)
+    assert for_b.solved_for("x").defaults == f.defaults
     code = f.code()
     assert "b = 1  # b, its default; change it if needed" in code and "Inputs: a (a), x (x)\n" in code
     assert _run(code, a=2, x=3)["y"] == 7
@@ -1239,6 +1244,59 @@ def test_a_calculation_expands_a_formula_reached_through_the_package(notebook):
     exec("import kilojoule as kj", notebook)
     output = _cell("Nu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
     assert "0.193" in output and "Hilpert, from" in output
+
+
+POWER = "Pdot=Quantity(10, 'W'), Delta_p=Quantity(5, 'Pa')"
+
+
+@pytest.mark.parametrize("line", [
+    f"kj.formulas.pumping_power.solved_for('Vdot')({POWER})",
+    f"kj.formulas.fluids.pumping_power.solved_for('Vdot')({POWER})",
+    f"2*kj.formulas.pumping_power.solved_for('Vdot')({POWER})/2",
+    f"kj.formulas.pumping_power.solved_for('Vdot')({POWER}).to('m^3/s')",
+])
+def test_a_calculation_expands_a_formula_solved_for_a_symbol(notebook, line):
+    output = _cell(f"V = {line}\n", notebook)
+    assert notebook["V"].to("m^3/s").magnitude == pytest.approx(2.0)
+    assert r"\frac{ 10\ \mathrm{W} }{ 5\ \mathrm{Pa} }" in output
+    assert r"Pumping power, solved for $\dot{V}$" in output and r"solved\_for" not in output
+
+
+def test_a_formula_solved_for_a_symbol_on_the_line_shows_as_one_with_a_name(notebook):
+    """With its case, its sources and its correlation's uncertainty"""
+    given = "(Nu_D=100, Pr=0.7, process='heating')"
+    on_the_line = _cell(f"Re = kj.formulas.dittus_boelter.solved_for('Re_D'){given}\n", notebook)
+    notebook["rearranged"] = kj.formulas.dittus_boelter.solved_for("Re_D")
+    named = _cell(f"Re = rearranged{given}\n", notebook)
+    assert on_the_line == named and "Winterton" in named and "process = heating" in named and "Uncertainty" in named
+
+
+def test_a_calculation_picks_one_of_a_formulas_roots(notebook):
+    roots = kj.formulas.nozzle_exit_velocity.solved_for("Vel_i")
+    given = "(Vel_e=Quantity(300, 'm/s'), h_i=Quantity(500, 'kJ/kg'), h_e=Quantity(480, 'kJ/kg'))"
+    assert len(roots) == 2
+    for index in (0, 1, -1):
+        output = _cell(f"Vel = kj.formulas.nozzle_exit_velocity.solved_for('Vel_i')[{index}]{given}\n", notebook)
+        assert r"\sqrt{" in output and "solved for" in output
+        assert notebook["Vel"].to("m/s").magnitude == pytest.approx((-1 if index == 0 else 1)*50000**0.5)
+
+
+def test_a_formula_solved_for_a_symbol_is_compared_and_kept_for_the_solver(notebook):
+    notebook["V"] = kj.Quantity(2, "m^3/s")
+    output = _cell(f"V == kj.formulas.pumping_power.solved_for('Vdot')({POWER})\n", notebook)
+    assert r"\quad \checkmark" in output and r"\frac{ 10\ \mathrm{W} }{ 5\ \mathrm{Pa} }" in output
+    output = _cell("Q = kj.formulas.pumping_power.solved_for('Vdot')(Pdot=P_new, Delta_p=Quantity(5, 'Pa'))\n", notebook)
+    assert "P_{\\mathrm{new}}" in output and "solved for" in output
+
+
+def test_a_formula_solved_for_a_symbol_the_code_works_out_shows_as_the_call(notebook):
+    output = _cell(f"name = 'Vdot'\nV = kj.formulas.pumping_power.solved_for(name)({POWER})\n", notebook)
+    assert r"solved\_for" in output and notebook["V"].to("m^3/s").magnitude == pytest.approx(2.0)
+
+
+def test_a_formula_without_a_closed_form_says_so_from_a_calculation(notebook):
+    with pytest.raises(ValueError, match="no closed form"):
+        _cell("Re = kj.formulas.churchill_bernstein.solved_for('Re_D')(Nubar_D=50, Pr=0.7)\n", notebook)
 
 
 def test_an_equation_line_shows_a_formula_solved_for_a_symbol(notebook):
