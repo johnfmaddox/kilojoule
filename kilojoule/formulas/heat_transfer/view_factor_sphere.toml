@@ -8,7 +8,7 @@ note = "The sphere's radius doesn't appear: a sphere sends to any surface the fr
 instructions = "A rectangle centered on the perpendicular is four of the quarter rectangles; one anywhere in the plane is sums and differences of rectangles that each have a corner at the foot of the perpendicular. A coaxial ring is the difference of two disks. F_ji follows by reciprocity with the sphere's area pi D^2."
 assumptions = ["diffuse surfaces, uniform radiosity", "the whole sphere on the front side of the surface's plane", "nothing between the surfaces"]
 references = [{ key = "HowellCatalog" }]
-see_also = ["view_factor_3d", "view_factor_element", "view_factor_reciprocity"]
+see_also = ["view_factor_3d", "view_factor_element", "view_factor_reciprocity", "view_factor_spheres", "view_factor_between_angles"]
 
 [applies_to]
 mode = ["radiation"]

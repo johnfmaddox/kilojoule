@@ -1,0 +1,35 @@
+schema = 1
+name = "View factor, parts of the inside of a sphere"
+aliases = ["spherical cavity", "integrating sphere", "hemisphere to itself", "spherical cap to itself", "dome"]
+kind = "law"
+description = "Fraction of the radiation leaving any part of the inside of a sphere that reaches another part of it, or the same part again"
+equation = "F_ij = A_j/(4*pi*r**2)"
+output = "F_ij"
+note = "On the inside of a sphere the distance between two points and the two angles always combine to the same number, 1/(4 pi r^2): every part of the inside gets the same flux from a point of it. So F_ij is part j's share of the whole sphere, wherever part i is and whatever its shape, and F_ii is part i's own share: 1/2 for a hemisphere. That's what makes an integrating sphere even."
+instructions = "A cap of height h_cap has the area 2 pi r h_cap. The view factor to a flat opening closing a cap is what's left: 1 less the cap's own share."
+assumptions = ["diffuse surfaces, uniform radiosity", "nothing between the surfaces"]
+references = [{ key = "HowellCatalog", where = "C-148 (a part of a hemisphere to itself)" }]
+see_also = ["cavity_view_factor", "view_factor_enclosed_surface", "view_factor_spheres"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[symbols]
+F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }
+A_j = { quantity = "area of part j of the sphere's inside", units = "m^2", latex = "A_j", positive = true }
+r = { quantity = "radius of the sphere", units = "m", positive = true }
+
+[[figures]]
+file = "figures/view_factors_spheres.svg"
+symbols = ["A_j", "r"]
+caption = "A convex surface inside another, two parts of the inside of a sphere, and two separate spheres"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { A_j = 6.283185307, r = 1 }
+expect = { F_ij = 0.5 }
+
+[[examples]]
+given = { A_j = 1, r = 2 }
+expect = { F_ij = 0.0198943679 }

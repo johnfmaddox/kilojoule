@@ -7,7 +7,7 @@ output = "F_ij"
 note = "The surfaces are infinitely long normal to the page. Widths, radii and spacings need only be in the same units; the view factor is a ratio. F_ji follows by reciprocity."
 assumptions = ["diffuse surfaces, uniform radiosity", "surfaces infinitely long normal to the page"]
 references = [{ key = "HamiltonMorgan1952" }, { key = "HowellCatalog" }]
-see_also = ["view_factor_3d", "crossed_strings", "view_factor_reciprocity", "blackbody_exchange"]
+see_also = ["view_factor_3d", "crossed_strings", "view_factor_reciprocity", "blackbody_exchange", "view_factor_tube_rows", "view_factor_between_angles", "view_factor_enclosed_surface"]
 
 [applies_to]
 mode = ["radiation"]

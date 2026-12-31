@@ -1,0 +1,46 @@
+schema = 1
+name = "View factor, a convex surface inside another"
+aliases = ["concentric spheres", "concentric cylinders, infinitely long", "small object in large surroundings", "enclosed body", "outer surface to itself"]
+kind = "law"
+description = "View factors from an enclosure's inside surface to the convex surface it holds, and to itself: concentric spheres, long concentric cylinders, a pipe in a duct, an object in a room"
+output = "F_ij"
+note = "Everything that leaves a convex surface 1 wholly inside surface 2 reaches surface 2, so F_12 = 1. Reciprocity gives F_21 = A_1/A_2, and what's left of surface 2's radiation lands on surface 2 again. The two shapes and where the inner one sits don't matter. For concentric spheres A_1/A_2 = (r_1/r_2)**2, and for long concentric cylinders r_1/r_2."
+instructions = "The inner surface must be convex, or be measured by the convex surface stretched over it. For concentric cylinders of a finite length use view_factor_concentric_cylinders."
+assumptions = ["diffuse surfaces, uniform radiosity", "surface 1 convex, wholly inside surface 2 and seeing nothing else"]
+range = ["A_1 <= A_2"]
+references = [{ key = "HowellCatalog", where = "C-135 (concentric spheres)" }]
+see_also = ["view_factor_concentric_cylinders", "view_factor_reciprocity", "cavity_view_factor", "two_surface_enclosure"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[options]
+pair = ["outer to inner", "outer to itself"]
+
+[[cases]]
+when = { pair = "outer to inner" }
+equation = "F_ij = A_1/A_2"
+
+[[cases]]
+when = { pair = "outer to itself" }
+equation = "F_ij = 1 - A_1/A_2"
+
+[symbols]
+F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }
+A_1 = { quantity = "area of the inner, convex surface", units = "m^2", latex = "A_1", positive = true }
+A_2 = { quantity = "area of the outer surface's inside", units = "m^2", latex = "A_2", positive = true }
+
+[[figures]]
+file = "figures/view_factors_spheres.svg"
+symbols = ["A_1", "A_2"]
+caption = "A convex surface inside another, two parts of the inside of a sphere, and two separate spheres"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { A_1 = 1, A_2 = 4, pair = "outer to inner" }
+expect = { F_ij = 0.25 }
+
+[[examples]]
+given = { A_1 = 1, A_2 = 4, pair = "outer to itself" }
+expect = { F_ij = 0.75 }

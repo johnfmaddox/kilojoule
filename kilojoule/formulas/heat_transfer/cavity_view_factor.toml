@@ -8,7 +8,7 @@ output = "F_ii"
 note = "All the radiation through the flat opening reaches the cavity, so the opening's factor to the cavity is 1, and reciprocity gives the cavity's factor to the opening, A_o/A_i. The rest lands on the cavity itself. It holds for a cavity of any shape: a groove, a hole, a hemisphere (1/2), a deep cylinder."
 assumptions = ["diffuse surface, uniform radiosity over the whole inside of the cavity", "a flat opening"]
 references = [{ key = "HowellCatalog" }]
-see_also = ["cavity_apparent_emissivity", "view_factor_reciprocity", "view_factor_cylinder"]
+see_also = ["cavity_apparent_emissivity", "view_factor_reciprocity", "view_factor_cylinder", "view_factor_inside_sphere", "view_factor_cone"]
 
 [applies_to]
 mode = ["radiation"]

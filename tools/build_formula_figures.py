@@ -4793,8 +4793,8 @@ def _element(ax, p, name_at=(0.45, -0.22)):
 
 @figure("heat_transfer", 10.5, 6.9)
 def view_factors_element(ax):
-    """A small surface di and the surface j it sees: a rectangle in a parallel plane, one in a perpendicular plane, a disk on its normal, a disk off it, and a sphere"""
-    names = ("parallel rectangle", "perpendicular rectangle", "coaxial disk", "offset disk", "sphere")
+    """A small surface di and the surface j it sees: a rectangle in a parallel plane, one in a perpendicular plane, a disk on its normal, a disk off it, a disk in a perpendicular plane, and a sphere"""
+    names = ("parallel rectangle", "perpendicular rectangle", "coaxial disk", "offset disk", "perpendicular disk", "sphere")
     at = []
     for k, name in enumerate(names):
         at.append((0.2 + 3.4*(k % 3), 6.8 - 3.35*(k//3 + 1)))
@@ -4837,6 +4837,17 @@ def view_factors_element(ax):
     thin(ax, (foot[0] + 0.08, foot[1]), (right + 0.08, foot[1]))
     dim(ax, cd, (cd[0] + 0.9, cd[1]), 0, "r", label_pad=0.17, zorder=6)
     x, y = at[4]
+    p, s, h = (x + 2.5, y + 0.6), 1.55, 1.35
+    foot, cd = (p[0] - s, p[1]), (p[0] - s, p[1] + h)
+    _element(ax, p, name_at=(0.35, 0.34))
+    _oval(ax, cd, 0.72, 1.6, False, "j", dx=-0.17)
+    dash(ax, foot, cd, z=4)
+    dim(ax, foot, p, -0.3, "s")
+    dim(ax, (foot[0] + 0.75, foot[1]), (foot[0] + 0.75, cd[1]), 0, "h", label_pad=0.2, label_side=-1)
+    thin(ax, (cd[0] + 0.05, cd[1]), (foot[0] + 0.83, cd[1]), z=6)
+    thin(ax, (foot[0], foot[1]), (foot[0] + 0.83, foot[1]))
+    dim(ax, cd, (cd[0], cd[1] + 0.8), 0, "r", label_pad=0.17, zorder=6)
+    x, y = at[5]
     p, h, t = (x + 0.85, y + 0.6), 2.05, math.radians(42)
     c = (p[0] + h*math.sin(t), p[1] + h*math.cos(t))
     _element(ax, p)
@@ -4923,6 +4934,252 @@ def view_factors_sphere(ax):
     dim(ax, f, c, 0.75, "h")
     sym(ax, (f[0] + a/2, f[1] - 0.25), "a", size="small")
     sym(ax, (_P(f, a, b/2)[0] + 0.22, _P(f, a, b/2)[1] - 0.05), "b", size="small")
+
+
+def _can(ax, c, r, L, color, e=0.34, fc="#f4f4f4", front="full"):
+    """An upright cylinder seen from a little above, its bottom's center at c"""
+    box(ax, c[0] - r, c[1], 2*r, L, fc=fc, z=1)
+    ax.add_patch(Ellipse(c, 2*r, 2*r*e, facecolor=fc, edgecolor="none", zorder=1))
+    ax.add_patch(Arc(c, 2*r, 2*r*e, theta1=180, theta2=360, color=color, lw=fs.LW["outline"], zorder=2))
+    ax.add_patch(Arc(c, 2*r, 2*r*e, theta1=0, theta2=180, color=color, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=2))
+    ax.add_patch(Ellipse((c[0], c[1] + L), 2*r, 2*r*e, facecolor="white", edgecolor=color, lw=fs.LW["outline"], zorder=2))
+    for s in (-1, 1):
+        line(ax, (c[0] + s*r, c[1]), (c[0] + s*r, c[1] + L), color=color, z=2)
+
+
+@figure("heat_transfer", 11.0, 5.0)
+def view_factors_element_curved(ax):
+    """A small surface di and a sphere partly below its plane, and a small surface at the level of a cylinder's end, facing the cylinder or facing along its axis"""
+    panel(ax, 0.2, 0.15, 4.9, 4.7, "a sphere at any tilt")
+    panel(ax, 5.2, 0.15, 5.6, 4.7, "a cylinder")
+    p, h, tilt, r = (1.15, 1.5), 2.55, math.radians(74), 1.05
+    c = (p[0] + h*math.sin(tilt), p[1] + h*math.cos(tilt))
+    _cold(ax, c, r)
+    dash(ax, (0.45, p[1]), (4.95, p[1]), z=6)
+    note(ax, (1.55, p[1] - 0.95), "plane of di")
+    thin(ax, (1.35, p[1] - 0.75), (0.85, p[1] - 0.05))
+    line(ax, (p[0] - 0.26, p[1]), (p[0] + 0.26, p[1]), color=HOT, lw=3.2, z=7)
+    sym(ax, (p[0] - 0.42, p[1] + 0.25), "di", size="small")
+    dash(ax, p, (p[0], p[1] + 2.0))
+    vector(ax, p, c, color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, (p[0] + 1.05, p[1] + 0.52), "h", size="small")
+    arc(ax, p, 0.85, 90 - math.degrees(tilt), 90)
+    sym(ax, (p[0] + 0.72, p[1] + 0.98), r"\theta", size="small")
+    _radius(ax, c, r, 50, "r", back=0.45)
+    sym(ax, (c[0] - 0.45, c[1] + 0.5), "j", size="small")
+    c, r, L = (6.75, 1.35), 0.8, 2.4
+    _can(ax, c, r, L, COLD, fc=fs.FLUID["cold"])
+    sym(ax, (c[0], c[1] + 1.35), "j", size="small")
+    q = (9.35, 1.35)
+    dash(ax, c, (10.5, c[1]), z=4)
+    dim(ax, (c[0] - r, c[1]), (c[0] - r, c[1] + L), 0.3, "L")
+    dim(ax, (c[0], c[1] - 0.28), (q[0], c[1] - 0.28), -0.42, "s")
+    top = (c[0], c[1] + L)
+    thin(ax, top, (top[0] + r, top[1]), z=6)
+    point(ax, top, r=0.035)
+    thin(ax, (top[0] + 0.45, top[1]), (top[0] + 1.05, top[1] + 0.32), z=6)
+    sym(ax, (top[0] + 1.2, top[1] + 0.36), "r", size="small")
+    line(ax, (q[0], q[1] - 0.24), (q[0], q[1] + 0.24), color=HOT, lw=3.2, z=7)
+    vector(ax, q, (q[0] - 0.85, q[1]), color=HOT, lw=fs.LW["thin"])
+    note(ax, (q[0] - 0.62, q[1] + 0.62), "facing the\ncylinder", color=fs.INK)
+    a = (10.25, 1.35)
+    line(ax, (a[0] - 0.24, a[1]), (a[0] + 0.24, a[1]), color=HOT, lw=3.2, z=7)
+    vector(ax, a, (a[0], a[1] + 0.85), color=HOT, lw=fs.LW["thin"])
+    note(ax, (a[0] - 0.15, a[1] + 1.35), "along\nthe axis", color=fs.INK)
+    sym(ax, (q[0] + 0.24, q[1] + 0.2), "di", size="small")
+    sym(ax, (a[0], a[1] - 0.3), "di", size="small")
+
+
+@figure("heat_transfer", 10.4, 4.6)
+def view_factor_angles(ax):
+    """A long strip and a long surface of any shape seen between two angles from the strip's normal, and a sphere and a surface around its axis seen between two angles from the axis"""
+    panel(ax, 0.2, 0.15, 4.9, 4.3, "long strip")
+    panel(ax, 5.2, 0.15, 5.0, 4.3, "sphere")
+    p, a1, a2 = (2.3, 0.7), math.radians(-24), math.radians(47)
+    at = lambda a, d: (p[0] + d*math.sin(a), p[1] + d*math.cos(a))
+    s = np.linspace(0, 1, 60)
+    d = 2.75 + 0.32*np.sin(2.3*math.pi*s) - 0.35*s
+    curve = [at(a1 + (a2 - a1)*u, w) for u, w in zip(s, d)]
+    ax.plot(*zip(*curve), color=COLD, lw=2.4, zorder=5)
+    dash(ax, p, curve[0])
+    dash(ax, p, curve[-1])
+    thin(ax, p, at(0, 2.3))
+    line(ax, (p[0] - 0.24, p[1]), (p[0] + 0.24, p[1]), color=HOT, lw=3.2, z=7)
+    sym(ax, (p[0] - 0.42, p[1] - 0.05), "i", size="small")
+    sym(ax, (at(0.32, 3.2)[0], at(0.32, 3.2)[1] + 0.02), "j", size="small")
+    arc(ax, p, 1.15, 90, 90 - math.degrees(a1))
+    arc(ax, p, 0.85, 90 - math.degrees(a2), 90)
+    sym(ax, (at(a1/2, 1.45)[0], at(a1/2, 1.45)[1]), r"\phi_1", size="small")
+    sym(ax, (at(a2/2, 1.13)[0], at(a2/2, 1.13)[1]), r"\phi_2", size="small")
+    note(ax, (p[0] + 1.35, p[1] - 0.12), r"$\phi_1 < 0$ here")
+    c, a1, a2 = (6.5, 2.0), math.radians(17), math.radians(48)
+    centerline(ax, (5.45, c[1]), (10.0, c[1]))
+    _hot(ax, c, 0.4)
+    sym(ax, (c[0] - 0.62, c[1] + 0.25), "i", size="small")
+    for side in (1, -1):
+        near, far = (c[0] + 1.62*math.cos(a2)/math.cos(0.28), c[1] + side*1.62*math.sin(a2)/math.cos(0.28)), \
+            (c[0] + 3.1*math.cos(a1), c[1] + side*3.1*math.sin(a1))
+        edge(ax, near, far, color=COLD)
+        dash(ax, c, near)
+        dash(ax, c, far)
+    e = 0.16
+    for q in (near, far):
+        w = abs(q[1] - c[1])
+        ax.add_patch(Ellipse((q[0], c[1]), 2*w*e, 2*w, facecolor="none", edgecolor=COLD, lw=fs.LW["thin"], zorder=3))
+    sym(ax, (8.75, 3.42), "j", size="small")
+    arc(ax, c, 1.75, 0, math.degrees(a1))
+    arc(ax, c, 0.8, 0, math.degrees(a2))
+    sym(ax, (c[0] + 2.05, c[1] + 0.27), r"\phi_1", size="small")
+    sym(ax, (c[0] + 0.36, c[1] + 0.95), r"\phi_2", size="small")
+
+
+@figure("heat_transfer", 11.4, 4.2)
+def view_factors_cylinder_sections(ax):
+    """The inside of a cylinder: a section i and a section j a distance d from it, and a narrow ring di at a distance x from an end or from another ring dj"""
+    panel(ax, 0.2, 0.15, 5.9, 3.9, "sections")
+    panel(ax, 6.2, 0.15, 5.0, 3.9, "rings")
+    r, e = 0.85, 0.3
+
+    def tube(x0, x1, yc):
+        box(ax, x0, yc - r, x1 - x0, 2*r, fc="#f4f4f4", z=1)
+        for s in (-1, 1):
+            line(ax, (x0, yc + s*r), (x1, yc + s*r), z=2)
+        ax.add_patch(Arc((x0, yc), 2*r*e, 2*r, theta1=90, theta2=270, color=fs.INK, lw=fs.LW["outline"], zorder=2))
+        ax.add_patch(Ellipse((x0, yc), 2*r*e, 2*r, facecolor="#f4f4f4", edgecolor="none", zorder=1))
+        ax.add_patch(Ellipse((x1, yc), 2*r*e, 2*r, facecolor="white", edgecolor=fs.INK, lw=fs.LW["outline"], zorder=2))
+
+    def band(xa, xb, yc, hot):
+        """A length of the wall, drawn as the part of the side that faces the reader"""
+        s = np.linspace(-math.pi/2, math.pi/2, 40)
+        left = [(xa - r*e*math.cos(u), yc + r*math.sin(u)) for u in s]
+        right = [(xb - r*e*math.cos(u), yc + r*math.sin(u)) for u in s[::-1]]
+        poly(ax, left + right, fc=fs.FLUID["hot" if hot else "cold"], ec=HOT if hot else COLD, lw=1.6, z=3)
+
+    yc = 2.15
+
+    def end(x):
+        """The open end: its name above the tube, and its radius"""
+        point(ax, (x, yc), r=0.035)
+        thin(ax, (x, yc), (x, yc - r), z=6)
+        sym(ax, (x + 0.11, yc - 0.4), "r", size="small")
+        note(ax, (x, yc + r + 0.2), "end", color=fs.INK)
+
+    tube(0.8, 5.5, yc)
+    band(1.45, 2.75, yc, True)
+    band(3.65, 4.55, yc, False)
+    sym(ax, (1.88, yc), "i", size="small")
+    sym(ax, (3.85, yc), "j", size="small")
+    for x in (1.45, 2.75, 3.65, 4.55):
+        fs.guide(ax, (x, yc - r), (x, yc - r - 0.6))
+    for a, b, s in ((1.45, 2.75, "l_i"), (2.75, 3.65, "d"), (3.65, 4.55, "l_j")):
+        dim(ax, (a, yc - r - 0.45), (b, yc - r - 0.45), 0, s, label_pad=-0.24)
+    end(5.5)
+    tube(6.9, 10.45, yc)
+    band(7.95, 8.08, yc, True)
+    band(9.1, 9.23, yc, False)
+    sym(ax, (7.48, yc + 0.1), "di", size="small")
+    sym(ax, (8.64, yc + 0.1), "dj", size="small")
+    end(10.45)
+    for x, y in ((8.0, 0.95), (9.17, 0.35), (10.45, 0.95)):
+        fs.guide(ax, (x, yc - r), (x, yc - r - y))
+    dim(ax, (8.0, yc - r - 0.28), (9.17, yc - r - 0.28), 0, "x", label_pad=-0.2)
+    dim(ax, (8.0, yc - r - 0.82), (10.45, yc - r - 0.82), 0, "x", label_pad=0.18)
+
+
+@figure("heat_transfer", 10.2, 5.0)
+def view_factors_coaxial(ax):
+    """Two coaxial rings in parallel planes, and the inside of a cone's frustum with its two ends"""
+    panel(ax, 0.2, 0.15, 4.9, 4.7, "coaxial rings")
+    panel(ax, 5.2, 0.15, 4.8, 4.7, "inside of a frustum")
+    e, ci, cj = 0.4, (2.35, 1.5), (2.35, 3.25)
+    for c, a, b, hot, name in ((ci, 0.6, 1.5, True, "i"), (cj, 0.45, 1.1, False, "j")):
+        _oval(ax, c, 2*b, 2*b*e, hot)
+        ax.add_patch(Ellipse(c, 2*a, 2*a*e, facecolor="white", edgecolor=HOT if hot else COLD, lw=1.6, zorder=3.5))
+        sym(ax, (c[0] - (a + b)/2, c[1]), name, size="small")
+    centerline(ax, (ci[0], ci[1] - 0.93), (cj[0], cj[1] + 0.7))
+    dim(ax, (ci[0] + 1.5, ci[1]), (ci[0] + 1.5, cj[1]), -0.45, "L")
+    dash(ax, (cj[0] + 1.1, cj[1]), (ci[0] + 1.95, cj[1]))
+    dim(ax, (ci[0], ci[1] - 0.85), (ci[0] - 0.6, ci[1] - 0.85), 0, "r_{i1}", label_pad=0.24)
+    dim(ax, (ci[0], ci[1] - 0.85), (ci[0] + 1.5, ci[1] - 0.85), 0, "r_{i2}", label_pad=-0.22)
+    fs.guide(ax, (ci[0] - 0.6, ci[1]), (ci[0] - 0.6, ci[1] - 0.93))
+    fs.guide(ax, (ci[0] + 1.5, ci[1]), (ci[0] + 1.5, ci[1] - 0.93))
+    dim(ax, (cj[0], cj[1] + 0.62), (cj[0] - 0.45, cj[1] + 0.62), 0, "r_{j1}", label_pad=0.24, label_side=-1)
+    dim(ax, (cj[0], cj[1] + 0.62), (cj[0] + 1.1, cj[1] + 0.62), 0, "r_{j2}", label_pad=0.22)
+    fs.guide(ax, (cj[0] - 0.45, cj[1]), (cj[0] - 0.45, cj[1] + 0.7))
+    fs.guide(ax, (cj[0] + 1.1, cj[1]), (cj[0] + 1.1, cj[1] + 0.7))
+    c, r1, r2, L, e = (7.45, 1.3), 1.5, 0.75, 2.2, 0.34
+    poly(ax, [(c[0] - r1, c[1]), (c[0] + r1, c[1]), (c[0] + r2, c[1] + L), (c[0] - r2, c[1] + L)], fc="#f4f4f4", z=1)
+    ax.add_patch(Ellipse(c, 2*r1, 2*r1*e, facecolor="#f4f4f4", edgecolor="none", zorder=1))
+    ax.add_patch(Arc(c, 2*r1, 2*r1*e, theta1=180, theta2=360, color=fs.INK, lw=fs.LW["outline"], zorder=2))
+    ax.add_patch(Arc(c, 2*r1, 2*r1*e, theta1=0, theta2=180, color=fs.INK, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=2))
+    ax.add_patch(Ellipse((c[0], c[1] + L), 2*r2, 2*r2*e, facecolor="white", edgecolor=fs.INK, lw=fs.LW["outline"], zorder=2))
+    for s in (-1, 1):
+        line(ax, (c[0] + s*r1, c[1]), (c[0] + s*r2, c[1] + L), z=2)
+    note(ax, (c[0] - 0.6, c[1] - 0.08), "base", color=fs.INK)
+    note(ax, (c[0] - 0.36, c[1] + L), "top", color=fs.INK)
+    note(ax, (c[0], c[1] + 1.15), "side", color=fs.INK)
+    dim(ax, c, (c[0] + r1, c[1]), 0, "r_1", label_pad=0.18, zorder=6)
+    dim(ax, (c[0], c[1] + L), (c[0] + r2, c[1] + L), 0, "r_2", label_pad=0.42, zorder=6)
+    dim(ax, (c[0] + r1, c[1]), (c[0] + r1, c[1] + L), -0.35, "L")
+    dash(ax, (c[0] + r2, c[1] + L), (c[0] + r1 + 0.4, c[1] + L))
+
+
+@figure("heat_transfer", 12.6, 4.4)
+def view_factors_spheres(ax):
+    """A convex surface inside another, two parts of the inside of a sphere, and two separate spheres"""
+    panel(ax, 0.2, 0.15, 3.9, 4.1, "one inside the other")
+    panel(ax, 4.2, 0.15, 3.9, 4.1, "inside of a sphere")
+    panel(ax, 8.2, 0.15, 4.2, 4.1, "separate spheres")
+    c = (2.15, 1.95)
+    ax.add_patch(Ellipse(c, 3.1, 2.7, facecolor=fs.FLUID["cold"], edgecolor=COLD, lw=1.8, zorder=2))
+    ax.add_patch(Ellipse((c[0] - 0.25, c[1] - 0.15), 1.25, 0.9, angle=25, facecolor=fs.FLUID["hot"], edgecolor=HOT, lw=1.8, zorder=3))
+    sym(ax, (c[0] - 0.25, c[1] - 0.15), "A_1", size="small")
+    sym(ax, (c[0] + 0.95, c[1] + 0.45), "A_2", size="small")
+    c, r = (6.15, 1.95), 1.35
+    ax.add_patch(Circle(c, r, facecolor="#f4f4f4", edgecolor=fs.INK, lw=fs.LW["thin"], zorder=2))
+    for a0, a1, color in ((195, 265, HOT), (20, 95, COLD)):
+        ax.add_patch(Arc(c, 2*r, 2*r, theta1=a0, theta2=a1, color=color, lw=3.0, zorder=4))
+    sym(ax, (c[0] - 0.72, c[1] - 0.78), "i", size="small")
+    sym(ax, (c[0] + 0.55, c[1] + 0.82), "A_j", size="small")
+    _radius(ax, c, r, -20, "r", back=0.65)
+    ci, cj, ri, rj = (9.15, 1.75), (11.25, 1.75), 0.55, 0.9
+    _hot(ax, ci, ri)
+    _cold(ax, cj, rj)
+    dash(ax, ci, cj, z=6)
+    _radius(ax, ci, ri, 90, "r_i", back=0.2)
+    _radius(ax, cj, rj, 90, "r_j", back=0.4)
+    sym(ax, (ci[0] - 0.25, ci[1] - 0.22), "i", size="small")
+    sym(ax, (cj[0] + 0.45, cj[1] - 0.3), "j", size="small")
+    for q in (ci, cj):
+        fs.guide(ax, q, (q[0], 0.62))
+    dim(ax, (ci[0], 0.7), (cj[0], 0.7), 0, "s", label_pad=-0.2)
+
+
+@figure("heat_transfer", 10.8, 5.0)
+def view_factor_tube_rows(ax):
+    """A plane and the rows of long tubes in front of it, aligned and staggered"""
+    for k, name in enumerate(("aligned", "staggered")):
+        x = 0.2 + 5.25*k
+        panel(ax, x, 0.15, 5.15, 4.7, name)
+        y0, S_T, S_L, D = 0.65, 1.15, 1.0, 0.56
+        edge(ax, (x + 0.35, y0), (x + 4.75, y0), color=HOT)
+        sym(ax, (x + 0.55, y0 + 0.22), "i", size="small")
+        for row in range(3):
+            shift = 0.5*S_T*(row % 2)*k
+            for j in range(4 - (1 if shift else 0)):
+                q = (x + 0.75 + shift + j*S_T, y0 + 0.75 + row*S_L)
+                _cold(ax, q, D/2)
+        first = (x + 0.75, y0 + 0.75)
+        for j in (2, 3):
+            fs.guide(ax, (first[0] + j*S_T, first[1]), (first[0] + j*S_T, first[1] - 0.5))
+        dim(ax, (first[0] + 2*S_T, first[1] - 0.45), (first[0] + 3*S_T, first[1] - 0.45), 0, "S_T", label_pad=0.17)
+        right = first[0] + 3*S_T
+        for row in (1, 2):
+            fs.guide(ax, (right - (0.5*S_T if k and row == 1 else 0), first[1] + row*S_L), (right + 0.62, first[1] + row*S_L))
+        dim(ax, (right + 0.52, first[1] + S_L), (right + 0.52, first[1] + 2*S_L), 0, "S_L", label_pad=0.2, label_side=1)
+        q = (first[0] + S_T, first[1] + 2*S_L)
+        dim(ax, (q[0] - D/2, q[1]), (q[0] + D/2, q[1]), 0.48, "D")
+        sym(ax, first, "j", size="small")
 
 
 # ==================================================================== main

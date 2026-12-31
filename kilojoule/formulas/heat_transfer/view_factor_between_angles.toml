@@ -1,0 +1,50 @@
+schema = 1
+name = "View factor, a surface seen between two angles"
+aliases = ["sine rule for view factors", "strip to a long surface", "sphere to a coaxial surface", "sphere to a coaxial ring", "sphere to a coaxial cylinder"]
+kind = "law"
+description = "View factor from a narrow strip to a long surface of any shape, and from a sphere to a surface around an axis through it, from the angles they're seen between"
+output = "F_ij"
+note = "What shape the surface has doesn't matter, only the edges of the view. A long strip sends equal shares into equal steps of sin(phi), which is the unit-circle construction; a sphere sends equal shares into equal steps of cos(phi), the solid angle's share of all directions."
+instructions = "Long strip: phi is from the strip's normal in the plane of the cross-section, positive to one side and negative to the other, between -90 and 90 degrees. Sphere: phi is from the axis, 0 to 180 degrees; a coaxial disk of radius r at the distance h ends at arctan(r/h)."
+assumptions = ["diffuse surfaces, uniform radiosity", "long strip: the strip is narrow, and both surfaces are long and keep their cross-section", "sphere: surface j goes all the way around the axis", "nothing between the surfaces"]
+range = ["phi_1 < phi_2"]
+references = [{ key = "HowellCatalog" }, { key = "SiegelHowell1968" }]
+see_also = ["view_factor_2d", "view_factor_sphere", "crossed_strings", "view_factor_element"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[options]
+source = ["long strip", "sphere"]
+
+[[cases]]
+when = { source = "long strip" }
+equation = "F_ij = (sin(phi_2) - sin(phi_1))/2"
+
+[[cases]]
+when = { source = "sphere" }
+equation = "F_ij = (cos(phi_1) - cos(phi_2))/2"
+
+[symbols]
+F_ij = { quantity = "view factor from the strip or the sphere, i, to surface j", latex = "F_{ij}" }
+phi_1 = { quantity = "angle of the edge of surface j where the view of it starts", units = "deg", latex = "\\phi_1" }
+phi_2 = { quantity = "angle of the edge where it ends", units = "deg", latex = "\\phi_2" }
+
+[[figures]]
+file = "figures/view_factor_angles.svg"
+symbols = ["phi_1", "phi_2", "source"]
+caption = "A long strip and a long surface of any shape seen between two angles from the strip's normal, and a sphere and a surface around its axis seen between two angles from the axis"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { phi_1 = -30, phi_2 = 45, source = "long strip" }
+expect = { F_ij = 0.6035534 }
+
+[[examples]]
+given = { phi_1 = 0, phi_2 = 45, source = "sphere" }
+expect = { F_ij = 0.1464466 }
+
+[[examples]]
+given = { phi_1 = 60, phi_2 = 120, source = "sphere" }
+expect = { F_ij = 0.5 }

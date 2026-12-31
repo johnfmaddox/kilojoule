@@ -2,10 +2,11 @@
     _view_factors
     ~~~~~~~~~~~~~
     View factors that take a sum or an integral: rectangles of any size
-    and offset in parallel or perpendicular planes, for the formula
-    library's equations to call, and two flat polygons anywhere in space,
-    for :func:`kilojoule.radiation.view_factor`. Not star-exported: the
-    names would clash with a notebook's own.
+    and offset in parallel or perpendicular planes, two spheres, and a
+    plane and the rows of tubes in front of it, for the formula library's
+    equations to call, and two flat polygons anywhere in space, for
+    :func:`kilojoule.radiation.view_factor`. Not star-exported: the names
+    would clash with a notebook's own.
 
     The rectangles are the closed forms of Gross, Spindler and Hahne
     (1981) as Ehlert and Smith (1993) wrote them: sixteen terms, one for
@@ -14,6 +15,12 @@
     with the inner integral along each straight edge in closed form, as
     Mitalas and Stephenson (1966) took it, and the outer one by adaptive
     quadrature.
+
+    A sphere's view factor to another is the mean over its surface of a
+    small surface's closed-form view factor to a sphere. The rows of tubes
+    are taken one direction at a time: seen along a direction, each tube
+    hides a strip of the plane D/cos(phi) wide, and what gets past the rows
+    is what no strip covers.
 """
 
 from __future__ import annotations
@@ -77,6 +84,51 @@ def _perpendicular(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2):
     return float(_corners(_perpendicular_term, (x_1, x_2), (y_1, y_2), (eta_1, eta_2), (xi_1, xi_2)))
 
 
+def _to_sphere(H, c):
+    """View factor of a small surface to a sphere H radii away, c the
+    cosine of the angle from its normal to the sphere's center"""
+    if H*c >= 1:
+        return c/H**2
+    if H*c <= -1:
+        return 0.0
+    s, w = np.sqrt(1 - c*c), np.sqrt(H*H - 1)
+    part = c*np.arccos(np.clip(-w*c/s, -1, 1)) - w*np.sqrt(max(0.0, 1 - H*H*c*c))
+    return 0.5 - np.arcsin(min(w/(H*s), 1.0))/np.pi + part/(np.pi*H*H)
+
+
+def _spheres(R, S):
+    if not (R > 0 and S >= (1 + R)*(1 - 1e-12)):
+        return float("nan")
+    # over the cosine of the angle from the line of centers, in the two ranges
+    # where a point sees all of the other sphere and a part of it
+    marks = (1.0, min(1.0, (1 + R)/S), (1 - R)/S)
+    x, weight = np.polynomial.legendre.leggauss(64)
+    t = (1 + x)/2
+    share, slope = t*t*(3 - 2*t), 6*t*(1 - t)  # closer together at the ends, where the view changes
+    total = 0.0
+    for high, low in zip(marks, marks[1:]):
+        for u, g, w in zip(share, slope, weight):
+            c = low + (high - low)*u
+            h = np.sqrt(1 + S*S - 2*S*c)
+            total += w/2*g*(high - low)*_to_sphere(h/R, (S*c - 1)/h)
+    return float(total/2)
+
+
+def _tube_rows(d, b, shift, n):
+    if n == 0:
+        return 0.0
+    if not (0 < d <= 1 and b > 0 and n > 0 and n == int(n) and n <= 1000):
+        return float("nan")
+    # beyond this sine of the angle the tubes of one row hide everything
+    end = np.sqrt(1 - d*d)
+    s = (np.arange(20000) + 0.5)/20000*end
+    cosine = np.sqrt(1 - s*s)
+    row = np.arange(int(n))[:, None]
+    centers = np.sort(np.mod(row*(b*s/cosine + shift), 1), axis=0)
+    gaps = np.diff(np.vstack([centers, centers[:1] + 1]), axis=0)
+    return float(1 - np.maximum(gaps - d/cosine, 0).sum(axis=0).mean()*end)
+
+
 def parallel_rectangles(x_1: Quantity | float, x_2: Quantity | float, y_1: Quantity | float, y_2: Quantity | float,
                         xi_1: Quantity | float, xi_2: Quantity | float, eta_1: Quantity | float,
                         eta_2: Quantity | float, z: float) -> float | np.ndarray:
@@ -95,6 +147,20 @@ def perpendicular_rectangles(x_1: Quantity | float, x_2: Quantity | float, y_1: 
     and xi are each rectangle's distances from the line where the planes
     meet, y and eta the positions along that line, from the same origin"""
     return _broadcast(_perpendicular, x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2)
+
+
+def separate_spheres(R: Quantity | float, S: Quantity | float) -> float | np.ndarray:
+    """View factor from a sphere to another outside it: `R` the other's
+    radius and `S` the distance between their centers, over its radius"""
+    return _broadcast(_spheres, R, S)
+
+
+def tube_rows(d: Quantity | float, b: Quantity | float, shift: float, n: int) -> float | np.ndarray:
+    """View factor from a plane to the first `n` rows of the long tubes in
+    front of it: `d` the tubes' diameter and `b` the distance between rows,
+    over the pitch along a row, and `shift` how far each row is moved along
+    from the one before, in pitches (0 aligned, 1/2 staggered)"""
+    return _broadcast(_tube_rows, d, b, shift, n)
 
 
 #: code that copied formulas import their sums from: the functions above,
@@ -134,12 +200,57 @@ def perpendicular_rectangles(x_1, x_2, y_1, y_2, xi_1, xi_2, eta_1, eta_2):
     """F between rectangles in perpendicular planes; x and xi are from the line where they meet"""
     return float(_corners(_perpendicular_term, (x_1, x_2), (y_1, y_2), (eta_1, eta_2), (xi_1, xi_2)))
 
+
+def _to_sphere(H, c):
+    """View factor of a small surface to a sphere H radii away, c the
+    cosine of the angle from its normal to the sphere's center"""
+    if H*c >= 1:
+        return c/H**2
+    if H*c <= -1:
+        return 0.0
+    s, w = _np.sqrt(1 - c*c), _np.sqrt(H*H - 1)
+    part = c*_np.arccos(_np.clip(-w*c/s, -1, 1)) - w*_np.sqrt(max(0.0, 1 - H*H*c*c))
+    return 0.5 - _np.arcsin(min(w/(H*s), 1.0))/_np.pi + part/(_np.pi*H*H)
+
+
+def separate_spheres(R, S):
+    """F from a sphere to another outside it: R its radius and S the distance between centers, over the first's radius"""
+    # over the cosine of the angle from the line of centers, in the two ranges
+    # where a point sees all of the other sphere and a part of it
+    marks = (1.0, min(1.0, (1 + R)/S), (1 - R)/S)
+    x, weight = _np.polynomial.legendre.leggauss(64)
+    t = (1 + x)/2
+    share, slope = t*t*(3 - 2*t), 6*t*(1 - t)  # closer together at the ends, where the view changes
+    total = 0.0
+    for high, low in zip(marks, marks[1:]):
+        for u, g, w in zip(share, slope, weight):
+            c = low + (high - low)*u
+            h = _np.sqrt(1 + S*S - 2*S*c)
+            total += w/2*g*(high - low)*_to_sphere(h/R, (S*c - 1)/h)
+    return float(total/2)
+
+
+def tube_rows(d, b, shift, n):
+    """F from a plane to the first n rows of tubes: diameter d and row spacing b over the pitch, each row moved by shift"""
+    if n == 0:
+        return 0.0
+    # beyond this sine of the angle the tubes of one row hide everything
+    end = _np.sqrt(1 - d*d)
+    s = (_np.arange(20000) + 0.5)/20000*end
+    cosine = _np.sqrt(1 - s*s)
+    row = _np.arange(int(n))[:, None]
+    centers = _np.sort(_np.mod(row*(b*s/cosine + shift), 1), axis=0)
+    gaps = _np.diff(_np.vstack([centers, centers[:1] + 1]), axis=0)
+    return float(1 - _np.maximum(gaps - d/cosine, 0).sum(axis=0).mean()*end)
+
 '''
 
 #: the sums, by the name the formula grammar knows them by
 FUNCTIONS = {
     "parallel_rectangles": parallel_rectangles,
     "perpendicular_rectangles": perpendicular_rectangles,
+    "separate_spheres": separate_spheres,
+    "tube_rows": tube_rows,
 }
 
 

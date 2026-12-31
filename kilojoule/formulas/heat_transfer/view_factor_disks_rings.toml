@@ -1,0 +1,49 @@
+schema = 1
+name = "View factor, coaxial rings and disks"
+aliases = ["annular ring to annular ring", "disk to ring", "coaxial annular disks", "washer to disk", "burner ring to pan"]
+kind = "model"
+description = "Fraction of the radiation leaving a flat ring that reaches a coaxial ring in a parallel plane; a ring with no hole is a disk"
+equation = "F_ij = (G_22 - G_21 - G_12 + G_11)/(r_i2**2 - r_i1**2)"
+output = "F_ij"
+note = "Each ring is a disk less a smaller one. G(a, b) = pi a^2 F for two coaxial disks of radii a and b is the same from either side, so the four pairs of disks add and subtract without any more reciprocity. The intermediates are G over pi for the outer (2) and inner (1) circles of rings i and j."
+instructions = "For a disk give 0 as the inner radius. Nothing may block the view between the planes, such as a pipe through the holes."
+assumptions = ["diffuse surfaces, uniform radiosity", "nothing between the surfaces"]
+range = ["r_i1 < r_i2", "r_j1 < r_j2"]
+references = [{ key = "HowellCatalog", where = "C-47 and C-52" }, { key = "HamiltonMorgan1952" }]
+see_also = ["view_factor_3d", "view_factor_cone", "view_factor_cylinder_sections", "view_factor_reciprocity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[intermediates]
+G_22 = "(r_i2**2 + r_j2**2 + L**2 - sqrt((r_i2**2 + r_j2**2 + L**2)**2 - 4*r_i2**2*r_j2**2))/2"
+G_21 = "(r_i2**2 + r_j1**2 + L**2 - sqrt((r_i2**2 + r_j1**2 + L**2)**2 - 4*r_i2**2*r_j1**2))/2"
+G_12 = "(r_i1**2 + r_j2**2 + L**2 - sqrt((r_i1**2 + r_j2**2 + L**2)**2 - 4*r_i1**2*r_j2**2))/2"
+G_11 = "(r_i1**2 + r_j1**2 + L**2 - sqrt((r_i1**2 + r_j1**2 + L**2)**2 - 4*r_i1**2*r_j1**2))/2"
+
+[symbols]
+F_ij = { quantity = "view factor from ring i to ring j", latex = "F_{ij}" }
+r_i1 = { quantity = "inner radius of ring i (0 for a disk)", units = "m", latex = "r_{i1}", default = "0 m" }
+r_i2 = { quantity = "outer radius of ring i", units = "m", latex = "r_{i2}", positive = true }
+r_j1 = { quantity = "inner radius of ring j (0 for a disk)", units = "m", latex = "r_{j1}", default = "0 m" }
+r_j2 = { quantity = "outer radius of ring j", units = "m", latex = "r_{j2}", positive = true }
+L = { quantity = "distance between the planes", units = "m", positive = true }
+G_22 = { quantity = "disk of radius r_i2 to disk of radius r_j2: area over pi times view factor", units = "m^2", latex = "G_{22}" }
+G_21 = { quantity = "the same, radii r_i2 and r_j1", units = "m^2", latex = "G_{21}" }
+G_12 = { quantity = "the same, radii r_i1 and r_j2", units = "m^2", latex = "G_{12}" }
+G_11 = { quantity = "the same, radii r_i1 and r_j1", units = "m^2", latex = "G_{11}" }
+
+[[figures]]
+file = "figures/view_factors_coaxial.svg"
+symbols = ["r_i1", "r_i2", "r_j1", "r_j2", "L"]
+caption = "Two coaxial rings in parallel planes, and the inside of a cone's frustum with its two ends"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { r_i1 = 0.5, r_i2 = 1, r_j1 = 1, r_j2 = 1.5, L = 0.7 }
+expect = { F_ij = 0.27504 }
+
+[[examples]]
+given = { r_i2 = 1, r_j1 = 0.5, r_j2 = 2, L = 1 }
+expect = { F_ij = 0.64671 }

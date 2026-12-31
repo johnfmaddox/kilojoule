@@ -8,7 +8,7 @@ output = "F_ji"
 note = "With the summation rule (the view factors from a surface of an enclosure add to 1), reciprocity gives the view factors a table doesn't. kj.radiation.Enclosure fills them in."
 assumptions = ["diffuse surfaces, uniform radiosity"]
 references = [{ key = "SiegelHowell1968" }]
-see_also = ["view_factor_2d", "view_factor_3d"]
+see_also = ["view_factor_2d", "view_factor_3d", "view_factor_enclosed_surface"]
 
 [applies_to]
 mode = ["radiation"]

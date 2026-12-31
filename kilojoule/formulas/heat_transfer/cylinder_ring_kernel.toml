@@ -1,0 +1,43 @@
+schema = 1
+name = "Radiation between two rings of a cylinder's inside"
+aliases = ["ring to ring view factor", "kernel of the tube radiation integral equation", "exchange kernel in a tube", "isoflux tube radiation"]
+kind = "model"
+description = "View factor between two narrow rings of a cylinder's inside wall, for a unit length of the second one"
+equation = "K = (1 - X*(2*X**2 + 3)/(2*(X**2 + 1)**(3/2)))/(2*r)"
+output = "K"
+note = "The view factor from a ring to a ring of width dx is K dx. It's the kernel of the integral equation for a tube whose radiosity changes along it: J(x) = epsilon sigma T(x)**4 + (1 - epsilon) (the integral of J(x') K dx' over the length, and what comes in through the ends, view_factor_cylinder_ring). Its integral over a tube without end is 1, half on each side."
+instructions = "x is the distance between the rings, on either side: give its size, or abs(x_1 - x_2)."
+assumptions = ["diffuse surfaces, uniform radiosity", "nothing inside the cylinder"]
+references = [{ key = "HowellCatalog", where = "A-20" }]
+see_also = ["view_factor_cylinder_ring", "view_factor_cylinder_sections", "cavity_apparent_emissivity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[intermediates]
+X = "abs(x)/(2*r)"
+
+[symbols]
+K = { quantity = "view factor from a ring to another, for a unit of the other's width", units = "1/m" }
+x = { quantity = "distance between the rings along the axis", units = "m" }
+r = { quantity = "radius of the cylinder", units = "m", positive = true }
+X = { quantity = "abs(x)/(2 r)" }
+
+[[figures]]
+file = "figures/view_factors_cylinder_sections.svg"
+symbols = ["x", "r"]
+caption = "The inside of a cylinder: a section i and a section j a distance d from it, and a narrow ring di at a distance x from an end or from another ring dj"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { x = 0, r = 1 }
+expect = { K = 0.5 }
+
+[[examples]]
+given = { x = 1, r = 1 }
+expect = { K = 0.1869515 }
+
+[[examples]]
+given = { x = -2, r = 1 }
+expect = { K = 0.0580583 }

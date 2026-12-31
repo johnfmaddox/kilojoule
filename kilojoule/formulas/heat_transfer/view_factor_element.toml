@@ -5,17 +5,17 @@ kind = "model"
 description = "Fraction of the radiation leaving a small flat surface (a differential element) that reaches a rectangle, a disk or a sphere"
 output = "F_dij"
 note = "It's also what the small surface receives: a diffuse surface j of radiosity J_j sends it the flux F J_j (W/m^2 of the small surface), which is how the irradiation of a sensor, a patch of skin or a spot on a wall is found from a heater, a flame or a window."
-instructions = "For the rectangles one corner is on the line named in the figure: the element's normal (parallel), or the foot of the perpendicular from the element to the rectangle's plane (perpendicular). A rectangle elsewhere is sums and differences of such ones. The sphere must be wholly above the element's plane: h cos(theta) at least r."
+instructions = "For the rectangles one corner is on the line named in the figure: the element's normal (parallel), or the foot of the perpendicular from the element to the rectangle's plane (perpendicular). A rectangle elsewhere is sums and differences of such ones. The perpendicular disk must be wholly above the element's plane, h at least r, and so must the sphere, h cos(theta) at least r: view_factor_element_sphere has a sphere at any tilt."
 assumptions = ["diffuse surfaces, uniform radiosity over surface j", "the small surface is flat and much smaller than the distances", "nothing between the surfaces"]
 references = [{ key = "HamiltonMorgan1952" }, { key = "HowellCatalog" }]
-see_also = ["view_factor_3d", "view_factor_sphere", "view_factor_reciprocity"]
+see_also = ["view_factor_element_sphere", "view_factor_element_cylinder", "view_factor_3d", "view_factor_sphere", "view_factor_reciprocity"]
 
 [applies_to]
 mode = ["radiation"]
 radiation = ["view factors"]
 
 [options]
-geometry = ["parallel rectangle", "perpendicular rectangle", "coaxial disk", "offset disk", "sphere"]
+geometry = ["parallel rectangle", "perpendicular rectangle", "coaxial disk", "offset disk", "perpendicular disk", "sphere"]
 
 [[cases]]
 when = { geometry = "parallel rectangle" }
@@ -37,6 +37,11 @@ intermediates = { H = "h/s", R = "r/s", Z = "1 + H**2 + R**2" }
 equation = "F_dij = (1 - (1 + H**2 - R**2)/sqrt(Z**2 - 4*R**2))/2"
 
 [[cases]]
+when = { geometry = "perpendicular disk" }
+intermediates = { H = "s/h", R = "r/h", Z = "1 + H**2 + R**2" }
+equation = "F_dij = H/2*(Z/sqrt(Z**2 - 4*R**2) - 1)"
+
+[[cases]]
 when = { geometry = "sphere" }
 equation = "F_dij = (r/h)**2*cos(theta)"
 
@@ -44,22 +49,22 @@ equation = "F_dij = (r/h)**2*cos(theta)"
 F_dij = { quantity = "view factor from the small surface, di, to surface j", latex = "F_{\\mathrm{d}i\\text{-}j}" }
 a = { quantity = "side of the rectangle (perpendicular rectangle: the side parallel to the small surface's plane)", units = "m", positive = true }
 b = { quantity = "the other side of the rectangle (perpendicular rectangle: its height above the small surface's plane)", units = "m", positive = true }
-h = { quantity = "distance from the small surface to the plane of the rectangle or disk, along its normal; to the center of the sphere", units = "m", positive = true }
-s = { quantity = "distance from the small surface to the perpendicular rectangle's plane; to the offset disk's axis", units = "m", positive = true }
+h = { quantity = "distance from the small surface to the plane of the rectangle or disk, along its normal; to the center of the sphere; height of the perpendicular disk's center above the small surface's plane", units = "m", positive = true }
+s = { quantity = "distance from the small surface to the perpendicular rectangle's or disk's plane; to the offset disk's axis", units = "m", positive = true }
 r = { quantity = "radius of the disk or sphere", units = "m", positive = true }
 theta = { quantity = "angle from the small surface's normal to the sphere's center", units = "deg", latex = "\\theta" }
 A = { quantity = "a/h", positive = true }
 B = { quantity = "b/h", positive = true }
 X = { quantity = "a/s", positive = true }
 Y = { quantity = "b/s", positive = true }
-H = { quantity = "h/s", positive = true }
-R = { quantity = "r/s", positive = true }
+H = { quantity = "h/s (perpendicular disk: s/h)", positive = true }
+R = { quantity = "r/s (perpendicular disk: r/h)", positive = true }
 Z = { quantity = "1 + H^2 + R^2", positive = true }
 
 [[figures]]
 file = "figures/view_factors_element.svg"
 symbols = ["a", "b", "h", "s", "r", "theta", "geometry"]
-caption = "A small surface di and the surface j it sees: a rectangle in a parallel plane, one in a perpendicular plane, a disk on its normal, a disk off it, and a sphere"
+caption = "A small surface di and the surface j it sees: a rectangle in a parallel plane, one in a perpendicular plane, a disk on its normal, a disk off it, a disk in a perpendicular plane, and a sphere"
 credit = "Drawn for kiloJoule, MIT license"
 
 [[examples]]
@@ -77,6 +82,10 @@ expect = { F_dij = 0.692308 }
 [[examples]]
 given = { r = 0.5, h = 0.7, s = 1, geometry = "offset disk" }
 expect = { F_dij = 0.0645879 }
+
+[[examples]]
+given = { r = 0.5, h = 0.8, s = 1, geometry = "perpendicular disk" }
+expect = { F_dij = 0.0648496 }
 
 [[examples]]
 given = { r = 0.5, h = 2, theta = 30, geometry = "sphere" }

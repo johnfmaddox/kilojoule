@@ -1,0 +1,65 @@
+schema = 1
+name = "View factor, a plane to rows of tubes"
+aliases = ["furnace wall to tubes", "boiler tubes", "water wall", "tube bank radiation", "plane to two rows of tubes", "tubes in front of a wall"]
+kind = "model"
+description = "Fraction of the radiation leaving a large plane that reaches the rows of long parallel tubes in front of it: the first rows together, or one row by itself, in line or staggered"
+output = "F_ij"
+note = "The first row alone has a closed form, view_factor_2d's plane and row of cylinders. Further rows get what passes between the tubes in front of them. Seen along a direction phi from the normal each tube hides a strip of the plane D/cos(phi) wide; what no strip covers gets through, and F is the mean of the rest over the directions, taken numerically. What isn't caught by the rows given goes past them, to whatever is behind."
+instructions = "The plane is as wide and as long as the bank, and the tubes are long. A row counts from the plane."
+assumptions = ["diffuse surfaces, uniform radiosity", "a large plane, and long parallel tubes", "nothing between the plane and the tubes"]
+range = ["D <= S_T"]
+references = [{ key = "HowellCatalog", where = "C-8 (staggered, two rows)" }, { key = "Hottel1954" }]
+see_also = ["view_factor_2d", "crossed_strings", "zukauskas_tube_bank"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[options]
+arrangement = ["aligned", "staggered"]
+rows = ["the first N together", "row N alone"]
+
+[[cases]]
+when = { arrangement = "aligned", rows = "the first N together" }
+equation = "F_ij = tube_rows(D/S_T, S_L/S_T, 0, N)"
+
+[[cases]]
+when = { arrangement = "aligned", rows = "row N alone" }
+equation = "F_ij = tube_rows(D/S_T, S_L/S_T, 0, N) - tube_rows(D/S_T, S_L/S_T, 0, N - 1)"
+
+[[cases]]
+when = { arrangement = "staggered", rows = "the first N together" }
+equation = "F_ij = tube_rows(D/S_T, S_L/S_T, 1/2, N)"
+
+[[cases]]
+when = { arrangement = "staggered", rows = "row N alone" }
+equation = "F_ij = tube_rows(D/S_T, S_L/S_T, 1/2, N) - tube_rows(D/S_T, S_L/S_T, 1/2, N - 1)"
+
+[symbols]
+F_ij = { quantity = "view factor from the plane, i, to the tubes, j", latex = "F_{ij}" }
+D = { quantity = "outside diameter of the tubes", units = "m", positive = true }
+S_T = { quantity = "distance between the tubes' centers along a row", units = "m", latex = "S_T", positive = true }
+S_L = { quantity = "distance between the rows' centers", units = "m", latex = "S_L", positive = true }
+N = { quantity = "number of rows, or which row from the plane", positive = true }
+
+[[figures]]
+file = "figures/view_factor_tube_rows.svg"
+symbols = ["D", "S_T", "S_L", "arrangement"]
+caption = "A plane and the rows of long tubes in front of it, aligned and staggered"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { D = 1, S_T = 2, S_L = 1.7320508, N = 1, arrangement = "staggered", rows = "the first N together" }
+expect = { F_ij = 0.6576 }
+
+[[examples]]
+given = { D = 1, S_T = 2, S_L = 1.7320508, N = 2, arrangement = "staggered", rows = "row N alone" }
+expect = { F_ij = 0.1953 }
+
+[[examples]]
+given = { D = 1, S_T = 3, S_L = 2.5980762, N = 2, arrangement = "staggered", rows = "row N alone" }
+expect = { F_ij = 0.2149 }
+
+[[examples]]
+given = { D = 1, S_T = 2, S_L = 2, N = 3, arrangement = "aligned", rows = "the first N together" }
+expect = { F_ij = 0.92356 }

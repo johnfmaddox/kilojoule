@@ -126,7 +126,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 665 formulas in heat transfer, fluid mechanics,
+- A library of 677 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
@@ -386,7 +386,7 @@ makes them with ``--write`` (docs/migrating.md).
 - ``tables.combustion`` has formation enthalpies, fuels, ideal-gas tables
   and Kp from public data, in place of the textbook's.
 - Property lookups take arrays, and lists of quantities.
-- ``kj.formulas``: 665 laws, definitions and correlations, each with its
+- ``kj.formulas``: 677 laws, definitions and correlations, each with its
   source, range and assumptions, to search, evaluate, rearrange, show and
   copy. They take arrays, warn outside their range, and can cite a
   textbook's equation numbers. A course can add its own, and the
@@ -395,6 +395,10 @@ makes them with ``--write`` (docs/migrating.md).
 - ``kj.radiation.Enclosure`` and ``kj.conduction.Grid`` solve radiation in
   an enclosure and conduction on a grid, and ``kj.radiation.view_factor``
   finds the view factor between any two polygons.
+- View factors for the geometries a radiation problem usually has: one
+  surface inside another, coaxial rings, cones and frustums, sections and
+  rings of a tube's wall, two spheres, rows of tubes in front of a wall,
+  and a small surface beside a cylinder or a sphere (docs/radiation.md).
 - ``kj.exchangers.HeatExchanger`` sizes and rates a heat exchanger:
   counterflow, parallel flow, cross flow, or a shell (one pass, split
   flow, double split flow or divided flow) with its tube passes, each

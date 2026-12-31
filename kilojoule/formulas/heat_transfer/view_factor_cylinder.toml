@@ -8,7 +8,7 @@ note = "The four factors are the coaxial disks' factor between the ends and what
 instructions = "An open end is a surface too: a black one at the temperature of the surroundings. For a cavity closed at one end, the side's factor to the opening is the one to an end."
 assumptions = ["diffuse surfaces, uniform radiosity", "nothing inside the cylinder"]
 references = [{ key = "HamiltonMorgan1952" }, { key = "HowellCatalog" }]
-see_also = ["view_factor_3d", "view_factor_concentric_cylinders", "cavity_view_factor", "view_factor_reciprocity"]
+see_also = ["view_factor_3d", "view_factor_concentric_cylinders", "cavity_view_factor", "view_factor_reciprocity", "view_factor_cylinder_sections", "view_factor_cone"]
 
 [applies_to]
 mode = ["radiation"]

@@ -1,7 +1,7 @@
 ---
 title: Radiation in an enclosure
 status: draft
-updated: 2026-12-26
+updated: 2026-12-31
 ---
 
 # Radiation in an enclosure
@@ -79,6 +79,41 @@ kj.radiation.area(floor)*F == kj.radiation.area(window)*kj.radiation.view_factor
 
 The method is Sparrow's contour integral, $A_i F_{ij} = \frac{1}{2\pi}\oint\oint \ln r\thinspace d\mathbf{r}_ i \cdot d\mathbf{r}_ j$, around the two outlines. The integral along each straight side is taken in closed form and the other numerically, as in Walton's NIST report (2002). Results agree with the closed forms to six digits or better.
 
+## View factors from the library
+
+The formula library has the geometries that come up most. Each formula's page has a figure that shows what its symbols measure.
+
+| You have | Formula |
+| --- | --- |
+| one surface wholly inside another: concentric spheres, a pipe in a duct, an object in a room | `view_factor_enclosed_surface` |
+| long surfaces that keep their cross-section: plates, cylinders | `view_factor_2d`, or `crossed_strings` for any two |
+| rectangles in parallel or perpendicular planes | `view_factor_3d` where they line up, `view_factor_rectangles` anywhere |
+| coaxial disks and rings | `view_factor_disks_rings` |
+| the inside of a cylinder, a cone or a frustum, with its ends | `view_factor_cylinder`, `view_factor_cone` |
+| sections of a tube's wall, each at its own temperature | `view_factor_cylinder_sections` |
+| a tube's wall whose temperature changes smoothly along it | `view_factor_cylinder_ring` and `cylinder_ring_kernel`, for an integral equation |
+| the gap between two concentric cylinders of finite length | `view_factor_concentric_cylinders` |
+| parts of the inside of a sphere, a dome | `view_factor_inside_sphere` |
+| a sphere and a disk, a rectangle, a surface around its axis, or another sphere | `view_factor_sphere`, `view_factor_between_angles`, `view_factor_spheres` |
+| a wall and the rows of tubes in front of it | `view_factor_tube_rows` |
+| a small surface and a rectangle or a disk | `view_factor_element` |
+| a small surface and a sphere, whichever way it faces | `view_factor_element_sphere` |
+| a small surface beside a cylinder, such as a target near a flame | `view_factor_element_cylinder` |
+| a cavity and itself | `cavity_view_factor` |
+
+![Two coaxial rings in parallel planes, and the inside of a cone's frustum with its two ends](../kilojoule/formulas/heat_transfer/figures/view_factors_coaxial.svg)
+
+A formula that covers several pairs of surfaces takes the pair as an option. The inside of a furnace shaped like a frustum, 2 m across at the base, 1 m across at the top and 1.2 m tall:
+
+```python
+shape = dict(r_1=qty(1, "m"), r_2=qty(0.5, "m"), L=qty(1.2, "m"))
+F_side_base = kj.formulas.view_factor_cone(**shape, pair="side to base")      # 0.463
+F_side_top = kj.formulas.view_factor_cone(**shape, pair="side to top")        # 0.079
+F_side_side = kj.formulas.view_factor_cone(**shape, pair="side to itself")    # 0.458, and the three add to 1
+```
+
+Two of these have no closed form, two separate spheres and more than one row of tubes: the formula works them out numerically, to six digits.
+
 ## What the enclosure solves
 
 Each surface's radiosity $J_i$ is unknown. Between two surfaces is a space resistance $1/(A_i F_{ij})$ (Bergman Eq. 13.21). Between a surface's blackbody emissive power and its radiosity is a surface resistance $(1 - \varepsilon_i)/(\varepsilon_i A_i)$ (Eq. 13.19). For each surface:
@@ -106,9 +141,5 @@ The net rates add to zero over the enclosure.
 - `surface_radiative_resistance`, `space_radiative_resistance`: the network's resistances
 - `surface_radiation_rate`: a surface's net rate from its temperature and radiosity
 - `two_surface_enclosure`, `radiation_shield`, `reradiating_surface_enclosure`: the closed forms of Table 13.3 and Eqs. 13.23–13.30
-- `view_factor_2d`, `view_factor_3d`, `view_factor_reciprocity`: view factors
-- `view_factor_rectangles`: rectangles of any size and offset in parallel or perpendicular planes
-- `view_factor_cylinder`, `view_factor_concentric_cylinders`: the inside of a cylinder; the gap between two concentric cylinders of finite length
-- `view_factor_sphere`, `view_factor_element`: a sphere to a disk or a rectangle; a small surface to a rectangle, a disk or a sphere
-- `crossed_strings`: any two long surfaces, from four lengths in their cross-section
-- `cavity_view_factor`, `cavity_apparent_emissivity`: a cavity's view factor to itself and the emissivity its opening appears to have
+- `view_factor_reciprocity`, and the view factors [listed above](#view-factors-from-the-library)
+- `cavity_apparent_emissivity`: the emissivity a cavity's opening appears to have

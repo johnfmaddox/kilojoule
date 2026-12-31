@@ -1,0 +1,68 @@
+schema = 1
+name = "View factor, sections along the inside of a cylinder"
+aliases = ["tube wall bands", "zones of a tube furnace", "cylinder section to section", "tube section to its end", "axial zones"]
+kind = "model"
+description = "View factors between two sections of a cylinder's inside wall, a distance apart along it, and between a section and a cross-section or an end"
+output = "F_ij"
+note = "A tube whose temperature changes along it is solved as a stack of sections, each at one temperature. Radiation from section i to section j is what crosses j's near end less what crosses its far end, and each of those is a view factor between coaxial disks. Q_z = z sqrt(z^2 + 4 r^2) is their common part, at the four distances between the sections' ends."
+instructions = "Sections that touch have d = 0. A section's factor to itself is view_factor_cylinder's, with the section's length. F_ji follows by reciprocity: F_ij l_i/l_j."
+assumptions = ["diffuse surfaces, uniform radiosity", "nothing inside the cylinder"]
+references = [{ key = "HowellCatalog" }, { key = "HamiltonMorgan1952" }]
+see_also = ["view_factor_cylinder", "view_factor_cylinder_ring", "cylinder_ring_kernel", "view_factor_disks_rings"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[options]
+pair = ["section to section", "section to end", "end to section"]
+
+[intermediates]
+Q_0 = "d*sqrt(d**2 + 4*r**2)"
+Q_i = "(d + l_i)*sqrt((d + l_i)**2 + 4*r**2)"
+
+[[cases]]
+when = { pair = "section to section" }
+intermediates = { Q_j = "(d + l_j)*sqrt((d + l_j)**2 + 4*r**2)", Q_ij = "(d + l_i + l_j)*sqrt((d + l_i + l_j)**2 + 4*r**2)" }
+equation = "F_ij = (2*l_i*l_j + Q_i + Q_j - Q_0 - Q_ij)/(4*r*l_i)"
+
+[[cases]]
+when = { pair = "section to end" }
+equation = "F_ij = (Q_i - Q_0 - l_i**2 - 2*d*l_i)/(4*r*l_i)"
+
+[[cases]]
+when = { pair = "end to section" }
+equation = "F_ij = (Q_i - Q_0 - l_i**2 - 2*d*l_i)/(2*r**2)"
+
+[symbols]
+F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }
+r = { quantity = "radius of the cylinder", units = "m", positive = true }
+l_i = { quantity = "length of the section (section i, where there are two)", units = "m", latex = "l_i", positive = true }
+l_j = { quantity = "length of section j", units = "m", latex = "l_j", positive = true }
+d = { quantity = "distance between the two sections, or between the section and the end", units = "m", default = "0 m" }
+Q_0 = { quantity = "z sqrt(z^2 + 4 r^2) at z = d", units = "m^2", latex = "Q_0" }
+Q_i = { quantity = "the same at z = d + l_i", units = "m^2", latex = "Q_i" }
+Q_j = { quantity = "the same at z = d + l_j", units = "m^2", latex = "Q_j" }
+Q_ij = { quantity = "the same at z = d + l_i + l_j", units = "m^2", latex = "Q_{ij}" }
+
+[[figures]]
+file = "figures/view_factors_cylinder_sections.svg"
+symbols = ["r", "l_i", "l_j", "d", "pair"]
+caption = "The inside of a cylinder: a section i and a section j a distance d from it, and a narrow ring di at a distance x from an end or from another ring dj"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { r = 1, l_i = 1, l_j = 0.5, d = 0, pair = "section to section" }
+expect = { F_ij = 0.129211 }
+
+[[examples]]
+given = { r = 1, l_i = 0.5, l_j = 2, d = 0.7, pair = "section to section" }
+expect = { F_ij = 0.156124 }
+
+[[examples]]
+given = { r = 1, l_i = 2, pair = "section to end" }
+expect = { F_ij = 0.2071068 }
+
+[[examples]]
+given = { r = 1, l_i = 2, pair = "end to section" }
+expect = { F_ij = 0.8284271 }

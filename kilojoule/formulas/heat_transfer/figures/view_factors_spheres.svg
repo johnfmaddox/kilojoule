@@ -1,0 +1,938 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="453.6pt" height="158.4pt" viewBox="0 0 453.6 158.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 158.4 
+L 453.6 158.4 
+L 453.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 7.2 153 
+L 147.6 153 
+L 147.6 5.4 
+L 7.2 5.4 
+L 7.2 153 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke: #c4c4c4; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 151.2 153 
+L 291.6 153 
+L 291.6 5.4 
+L 151.2 5.4 
+L 151.2 153 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke: #c4c4c4; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 295.2 153 
+L 446.4 153 
+L 446.4 5.4 
+L 295.2 5.4 
+L 295.2 153 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke: #c4c4c4; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 329.4 95.4 
+L 329.4 136.08 
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke-dasharray: 0.5,1; stroke-dashoffset: 0; stroke: #c4c4c4; stroke-width: 0.5"/>
+   </g>
+   <g>
+    <path d="M 405 95.4 
+L 405 136.08 
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke-dasharray: 0.5,1; stroke-dashoffset: 0; stroke: #c4c4c4; stroke-width: 0.5"/>
+   </g>
+   <g>
+    <path d="M 77.4 136.8 
+C 92.198333 136.8 106.392557 131.679197 116.856558 122.56539 
+C 127.32056 113.451582 133.2 101.088871 133.2 88.2 
+C 133.2 75.311129 127.32056 62.948418 116.856558 53.83461 
+C 106.392557 44.720803 92.198333 39.6 77.4 39.6 
+C 62.601667 39.6 48.407443 44.720803 37.943442 53.83461 
+C 27.47944 62.948418 21.6 75.311129 21.6 88.2 
+C 21.6 101.088871 27.47944 113.451582 37.943442 122.56539 
+C 48.407443 131.679197 62.601667 136.8 77.4 136.8 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: #e1ecf8; stroke: #2a6fbd; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 221.4 136.8 
+C 234.288871 136.8 246.651582 131.679197 255.76539 122.56539 
+C 264.879197 113.451582 270 101.088871 270 88.2 
+C 270 75.311129 264.879197 62.948418 255.76539 53.83461 
+C 246.651582 44.720803 234.288871 39.6 221.4 39.6 
+C 208.511129 39.6 196.148418 44.720803 187.03461 53.83461 
+C 177.920803 62.948418 172.8 75.311129 172.8 88.2 
+C 172.8 101.088871 177.920803 113.451582 187.03461 122.56539 
+C 196.148418 131.679197 208.511129 136.8 221.4 136.8 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: #f4f4f4; stroke: #1a1a1a; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- one inside the other -->
+    <g style="fill: #1a1a1a" transform="translate(40.53125 18.011) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-view_factors_spheres-2" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-3" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-4" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-5" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-6" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-7" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-8" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-9" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-10" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-11" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-view_factors_spheres-2"/>
+     <use xlink:href="#kj-view_factors_spheres-3" transform="translate(50 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(105.59375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-5" transform="translate(150 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-6" transform="translate(183.296875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-3" transform="translate(211.09375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-7" transform="translate(266.6875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-6" transform="translate(306.09375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-8" transform="translate(333.890625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(389.484375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-5" transform="translate(433.890625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-9" transform="translate(467.1875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-10" transform="translate(506.09375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(561.6875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-5" transform="translate(606.09375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-2" transform="translate(639.390625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-9" transform="translate(689.390625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-10" transform="translate(728.296875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(783.890625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-11" transform="translate(828.296875 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- inside of a sphere -->
+    <g style="fill: #1a1a1a" transform="translate(189.113281 18.011) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-view_factors_spheres-12" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-13" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-14" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-view_factors_spheres-6"/>
+     <use xlink:href="#kj-view_factors_spheres-3" transform="translate(27.796875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-7" transform="translate(83.390625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-6" transform="translate(122.796875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-8" transform="translate(150.59375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(206.1875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-5" transform="translate(250.59375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-2" transform="translate(283.890625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-12" transform="translate(333.890625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-5" transform="translate(364.484375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-13" transform="translate(397.78125 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-5" transform="translate(447.78125 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-7" transform="translate(481.078125 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-14" transform="translate(520.484375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-10" transform="translate(576.078125 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(631.671875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-11" transform="translate(676.078125 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(715.28125 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- separate spheres -->
+    <g style="fill: #1a1a1a" transform="translate(340.487539 18.011) scale(0.085 -0.085)">
+     <use xlink:href="#kj-view_factors_spheres-7"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(39.40625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-14" transform="translate(83.8125 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-13" transform="translate(139.40625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-11" transform="translate(189.40625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-13" transform="translate(228.609375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-9" transform="translate(278.609375 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(317.515625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-5" transform="translate(361.921875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-7" transform="translate(395.21875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-14" transform="translate(434.625 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-10" transform="translate(490.21875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(545.8125 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-11" transform="translate(590.21875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-4" transform="translate(629.421875 0)"/>
+     <use xlink:href="#kj-view_factors_spheres-7" transform="translate(673.828125 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 75.246416 108.282186 
+C 80.654418 105.760394 85.120268 101.79454 87.660416 97.258058 
+C 90.200563 92.721576 90.607616 87.98485 88.791925 84.091089 
+C 86.976235 80.197328 83.086043 77.46444 77.978122 76.494311 
+C 72.8702 75.524183 66.961586 76.396021 61.553584 78.917814 
+C 56.145582 81.439606 51.679732 85.40546 49.139584 89.941942 
+C 46.599437 94.478424 46.192384 99.21515 48.008075 103.108911 
+C 49.823765 107.002672 53.713957 109.73556 58.821878 110.705689 
+C 63.9298 111.675817 69.838414 110.803979 75.246416 108.282186 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: #fbe4df; stroke: #c8362d; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $A_1$ -->
+    <g style="fill: #1a1a1a" transform="translate(63.47 96.201) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-view_factors_spheres-15" d="M 288 0 
+Q 225 0 225 84 
+Q 250 225 306 225 
+Q 566 225 755 328 
+Q 944 431 1081 647 
+Q 1094 659 1094 659 
+L 3378 4513 
+Q 3428 4581 3500 4581 
+L 3584 4581 
+Q 3603 4581 3622 4573 
+Q 3641 4566 3655 4548 
+Q 3669 4531 3669 4513 
+L 4056 378 
+Q 4056 350 4084 294 
+Q 4147 225 4563 225 
+Q 4628 225 4628 141 
+Q 4606 56 4592 28 
+Q 4578 0 4519 0 
+L 2919 0 
+Q 2859 0 2859 84 
+Q 2894 225 2944 225 
+Q 3450 225 3481 397 
+L 3384 1453 
+L 1806 1453 
+L 1294 594 
+Q 1247 525 1247 434 
+Q 1247 322 1355 273 
+Q 1463 225 1594 225 
+Q 1656 225 1656 141 
+Q 1634 50 1621 25 
+Q 1609 0 1550 0 
+L 288 0 
+z
+M 1931 1678 
+L 3359 1678 
+L 3169 3750 
+L 1931 1678 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-view_factors_spheres-16" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-view_factors_spheres-15" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-view_factors_spheres-16" transform="translate(75 -14.578087) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $A_2$ -->
+    <g style="fill: #1a1a1a" transform="translate(106.67 74.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-view_factors_spheres-17" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-view_factors_spheres-15" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-view_factors_spheres-17" transform="translate(75 -14.578087) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $i$ -->
+    <g style="fill: #1a1a1a" transform="translate(193.9925 118.881) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-view_factors_spheres-18" d="M 500 459 
+Q 500 578 550 709 
+L 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+L 997 672 
+Q 909 459 909 288 
+Q 909 97 1056 97 
+Q 1306 97 1473 364 
+Q 1641 631 1709 941 
+Q 1722 978 1759 978 
+L 1838 978 
+Q 1863 978 1878 961 
+Q 1894 944 1894 922 
+Q 1894 916 1888 903 
+Q 1800 541 1583 234 
+Q 1366 -72 1044 -72 
+Q 819 -72 659 83 
+Q 500 238 500 459 
+z
+M 1222 3878 
+Q 1222 4013 1334 4122 
+Q 1447 4231 1581 4231 
+Q 1691 4231 1761 4164 
+Q 1831 4097 1831 3994 
+Q 1831 3850 1717 3742 
+Q 1603 3634 1466 3634 
+Q 1363 3634 1292 3704 
+Q 1222 3775 1222 3878 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-view_factors_spheres-18" transform="translate(0 0.890625)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $A_j$ -->
+    <g style="fill: #1a1a1a" transform="translate(236.525 60.8305) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-view_factors_spheres-19" d="M -84 -909 
+Q -84 -753 23 -639 
+Q 131 -525 288 -525 
+Q 391 -525 461 -589 
+Q 531 -653 531 -756 
+Q 531 -878 454 -976 
+Q 378 -1075 263 -1106 
+Q 375 -1147 488 -1147 
+Q 759 -1147 959 -895 
+Q 1159 -644 1241 -331 
+L 1844 2075 
+Q 1888 2259 1888 2388 
+Q 1888 2663 1697 2663 
+Q 1416 2663 1205 2408 
+Q 994 2153 863 1819 
+Q 850 1778 813 1778 
+L 738 1778 
+Q 684 1778 684 1838 
+L 684 1856 
+Q 828 2241 1093 2534 
+Q 1359 2828 1709 2828 
+Q 1975 2828 2145 2662 
+Q 2316 2497 2316 2241 
+Q 2316 2150 2297 2059 
+L 1691 -372 
+Q 1625 -631 1440 -847 
+Q 1256 -1063 1000 -1188 
+Q 744 -1313 475 -1313 
+Q 259 -1313 87 -1209 
+Q -84 -1106 -84 -909 
+z
+M 1941 3878 
+Q 1941 4019 2050 4125 
+Q 2159 4231 2297 4231 
+Q 2406 4231 2476 4164 
+Q 2547 4097 2547 3994 
+Q 2547 3850 2433 3742 
+Q 2319 3634 2181 3634 
+Q 2078 3634 2009 3706 
+Q 1941 3778 1941 3878 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-view_factors_spheres-15" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-view_factors_spheres-19" transform="translate(75 -14.578087) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $r$ -->
+    <g style="fill: #1a1a1a" transform="translate(245.587799 92.654121) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-view_factors_spheres-20" d="M 494 109 
+Q 494 147 500 166 
+L 978 2075 
+Q 1025 2253 1025 2388 
+Q 1025 2663 838 2663 
+Q 638 2663 541 2423 
+Q 444 2184 353 1819 
+Q 353 1800 334 1789 
+Q 316 1778 300 1778 
+L 225 1778 
+Q 203 1778 187 1801 
+Q 172 1825 172 1844 
+Q 241 2122 305 2315 
+Q 369 2509 505 2668 
+Q 641 2828 844 2828 
+Q 1066 2828 1233 2700 
+Q 1400 2572 1441 2363 
+Q 1603 2575 1811 2701 
+Q 2019 2828 2266 2828 
+Q 2469 2828 2623 2709 
+Q 2778 2591 2778 2388 
+Q 2778 2225 2676 2104 
+Q 2575 1984 2406 1984 
+Q 2303 1984 2233 2048 
+Q 2163 2113 2163 2216 
+Q 2163 2356 2266 2467 
+Q 2369 2578 2503 2578 
+Q 2400 2663 2253 2663 
+Q 1978 2663 1775 2467 
+Q 1572 2272 1409 1972 
+L 953 141 
+Q 931 53 854 -9 
+Q 778 -72 684 -72 
+Q 606 -72 550 -22 
+Q 494 28 494 109 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-view_factors_spheres-20" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 329.4 115.2 
+C 334.651021 115.2 339.687681 113.113747 343.400714 109.400714 
+C 347.113747 105.687681 349.2 100.651021 349.2 95.4 
+C 349.2 90.148979 347.113747 85.112319 343.400714 81.399286 
+C 339.687681 77.686253 334.651021 75.6 329.4 75.6 
+C 324.148979 75.6 319.112319 77.686253 315.399286 81.399286 
+C 311.686253 85.112319 309.6 90.148979 309.6 95.4 
+C 309.6 100.651021 311.686253 105.687681 315.399286 109.400714 
+C 319.112319 113.113747 324.148979 115.2 329.4 115.2 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: #fbe4df; stroke: #c8362d; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 405 127.8 
+C 413.59258 127.8 421.834388 124.386132 427.91026 118.31026 
+C 433.986132 112.234388 437.4 103.99258 437.4 95.4 
+C 437.4 86.80742 433.986132 78.565612 427.91026 72.48974 
+C 421.834388 66.413868 413.59258 63 405 63 
+C 396.40742 63 388.165612 66.413868 382.08974 72.48974 
+C 376.013868 78.565612 372.6 86.80742 372.6 95.4 
+C 372.6 103.99258 376.013868 112.234388 382.08974 118.31026 
+C 388.165612 124.386132 396.40742 127.8 405 127.8 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: #e1ecf8; stroke: #2a6fbd; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $r_i$ -->
+    <g style="fill: #1a1a1a" transform="translate(319.0125 85.401) scale(0.085 -0.085)">
+     <use xlink:href="#kj-view_factors_spheres-20" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-view_factors_spheres-18" transform="translate(45.117188 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $r_j$ -->
+    <g style="fill: #1a1a1a" transform="translate(394.4 79.5505) scale(0.085 -0.085)">
+     <use xlink:href="#kj-view_factors_spheres-20" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-view_factors_spheres-19" transform="translate(45.117188 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $i$ -->
+    <g style="fill: #1a1a1a" transform="translate(318.9125 105.921) scale(0.085 -0.085)">
+     <use xlink:href="#kj-view_factors_spheres-18" transform="translate(0 0.890625)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $j$ -->
+    <g style="fill: #1a1a1a" transform="translate(419.415 108.733) scale(0.085 -0.085)">
+     <use xlink:href="#kj-view_factors_spheres-19" transform="translate(0 0.890625)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $s$ -->
+    <g style="fill: #1a1a1a" transform="translate(365.2025 143.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-view_factors_spheres-21" d="M 556 391 
+Q 728 97 1247 97 
+Q 1472 97 1675 173 
+Q 1878 250 2011 403 
+Q 2144 556 2144 775 
+Q 2144 941 2025 1047 
+Q 1906 1153 1734 1191 
+L 1388 1259 
+Q 1150 1319 997 1481 
+Q 844 1644 844 1875 
+Q 844 2159 998 2378 
+Q 1153 2597 1406 2712 
+Q 1659 2828 1931 2828 
+Q 2222 2828 2451 2689 
+Q 2681 2550 2681 2278 
+Q 2681 2131 2598 2018 
+Q 2516 1906 2369 1906 
+Q 2284 1906 2223 1961 
+Q 2163 2016 2163 2100 
+Q 2163 2175 2205 2245 
+Q 2247 2316 2317 2358 
+Q 2388 2400 2463 2400 
+Q 2406 2538 2251 2600 
+Q 2097 2663 1919 2663 
+Q 1756 2663 1593 2597 
+Q 1431 2531 1332 2404 
+Q 1234 2278 1234 2106 
+Q 1234 1991 1315 1903 
+Q 1397 1816 1516 1778 
+L 1888 1703 
+Q 2066 1666 2214 1570 
+Q 2363 1475 2448 1329 
+Q 2534 1184 2534 997 
+Q 2534 759 2401 528 
+Q 2269 297 2075 159 
+Q 1734 -72 1241 -72 
+Q 900 -72 615 84 
+Q 331 241 331 550 
+Q 331 725 432 854 
+Q 534 984 709 984 
+Q 813 984 883 921 
+Q 953 859 953 756 
+Q 953 609 843 500 
+Q 734 391 588 391 
+L 556 391 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-view_factors_spheres-21" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 174.456005 100.778606 
+C 177.037024 110.411099 182.521304 119.019695 190.160522 125.42976 
+C 197.799741 131.839825 207.229887 135.74592 217.164231 136.615062 
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke: #c8362d; stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 267.069061 71.577821 
+C 263.410621 61.526339 256.534151 52.958435 247.512761 47.211176 
+C 238.491371 41.463916 227.820091 38.852671 217.164231 39.784938 
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 221.4 88.2 
+L 267.069061 104.822179 
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 329.4 95.4 
+L 405 95.4 
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 329.4 95.4 
+L 329.4 75.6 
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 405 95.4 
+L 405 63 
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 330.308127 133.2 
+Q 367.2 133.2 404.091873 133.2 
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 337.508127 135.72 
+L 330.308127 133.2 
+L 337.508127 130.68 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 396.891873 130.68 
+L 404.091873 133.2 
+L 396.891873 135.72 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 221.4 89.46 
+C 221.734156 89.46 222.054671 89.327238 222.290955 89.090955 
+C 222.527238 88.854671 222.66 88.534156 222.66 88.2 
+C 222.66 87.865844 222.527238 87.545329 222.290955 87.309045 
+C 222.054671 87.072762 221.734156 86.94 221.4 86.94 
+C 221.065844 86.94 220.745329 87.072762 220.509045 87.309045 
+C 220.272762 87.545329 220.14 87.865844 220.14 88.2 
+C 220.14 88.534156 220.272762 88.854671 220.509045 89.090955 
+C 220.745329 89.327238 221.065844 89.46 221.4 89.46 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: #1a1a1a"/>
+   </g>
+   <g>
+    <path d="M 329.4 96.66 
+C 329.734156 96.66 330.054671 96.527238 330.290955 96.290955 
+C 330.527238 96.054671 330.66 95.734156 330.66 95.4 
+C 330.66 95.065844 330.527238 94.745329 330.290955 94.509045 
+C 330.054671 94.272762 329.734156 94.14 329.4 94.14 
+C 329.065844 94.14 328.745329 94.272762 328.509045 94.509045 
+C 328.272762 94.745329 328.14 95.065844 328.14 95.4 
+C 328.14 95.734156 328.272762 96.054671 328.509045 96.290955 
+C 328.745329 96.527238 329.065844 96.66 329.4 96.66 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: #1a1a1a"/>
+   </g>
+   <g>
+    <path d="M 405 96.66 
+C 405.334156 96.66 405.654671 96.527238 405.890955 96.290955 
+C 406.127238 96.054671 406.26 95.734156 406.26 95.4 
+C 406.26 95.065844 406.127238 94.745329 405.890955 94.509045 
+C 405.654671 94.272762 405.334156 94.14 405 94.14 
+C 404.665844 94.14 404.345329 94.272762 404.109045 94.509045 
+C 403.872762 94.745329 403.74 95.065844 403.74 95.4 
+C 403.74 95.734156 403.872762 96.054671 404.109045 96.290955 
+C 404.345329 96.527238 404.665844 96.66 405 96.66 
+z
+" clip-path="url(#kj-view_factors_spheres-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-view_factors_spheres-1">
+   <rect x="0" y="0" width="453.6" height="158.4"/>
+  </clipPath>
+ </defs>
+</svg>

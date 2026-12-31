@@ -9,7 +9,7 @@ instructions = "'end' is one of the two annular ends, open or closed. An open en
 assumptions = ["diffuse surfaces, uniform radiosity", "nothing in the gap"]
 range = ["r_2 > r_1"]
 references = [{ key = "HowellCatalog" }]
-see_also = ["view_factor_cylinder", "view_factor_2d", "concentric_gap_heat_rate", "view_factor_reciprocity"]
+see_also = ["view_factor_cylinder", "view_factor_2d", "concentric_gap_heat_rate", "view_factor_reciprocity", "view_factor_enclosed_surface"]
 
 [applies_to]
 mode = ["radiation"]

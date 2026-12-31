@@ -67,6 +67,7 @@ _SPECIAL_FUNCTIONS = {
     "disk_spreading": "\\psi_{\\mathrm{disk}}", "ellipk": "K", "ellipe": "E",
     # view factors between rectangles (kilojoule.formulas._view_factors)
     "parallel_rectangles": "F_{\\parallel}", "perpendicular_rectangles": "F_{\\perp}",
+    "separate_spheres": "F_{\\mathrm{spheres}}", "tube_rows": "F_{\\mathrm{rows}}",
     # heat exchangers solved by a series or numerically (kilojoule.formulas._exchangers)
     "cross_flow_unmixed": "\\varepsilon_{\\times}",
     "one_pass_shell": "P_{\\mathrm{E}}", "divided_flow_shell": "P_{\\mathrm{J}}",
