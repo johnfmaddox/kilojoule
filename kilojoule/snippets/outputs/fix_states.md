@@ -29,7 +29,7 @@ Fixing state $1$ as Water from ${ T }_{ 1 }$ and ${ p }_{ 1 }$ <table border="1"
     <tr>
       <th>1</th>
       <td>water</td>
-      <td>673.1</td>
+      <td>673.2</td>
       <td>3000</td>
       <td>0.0993<span style="color: gray">8</span></td>
       <td>293<span style="color: gray">4</span></td>
