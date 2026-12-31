@@ -645,28 +645,28 @@ test("a setting is picked from a list and written into the setup() line", async 
   await settingsOf("set3");
   const { settings } = api;
   const step = settings.view.step("option:display.uncertainty");
-  assert.strictEqual(step.note, "nowhere");
+  assert.strictEqual(step.note, "on results");
   // a click asks which: the one picked, in place of asking
   const { showQuickPick } = vscode.window;
   let offered;
-  vscode.window.showQuickPick = async (items) => (offered = items).find((i) => i.label === "On results");
+  vscode.window.showQuickPick = async (items) => (offered = items).find((i) => i.label === "Nowhere");
   try {
     await settings.view.run(step);
   } finally {
     vscode.window.showQuickPick = showQuickPick;
   }
-  assert.deepStrictEqual([offered[0].label, offered[0].description, offered.length], ["Nowhere", "now", 5]);
-  assert.strictEqual(textOf(editor, 1), `${SETUP.slice(0, -1)}, display={"uncertainty": "result"})  # the course's`);
-  await until(() => settings.view.step("option:display.uncertainty").note === "on results · setup()", "the pick to be listed");
+  assert.deepStrictEqual([offered[1].label, offered[1].description, offered.length], ["On results", "now", 5]);
+  assert.strictEqual(textOf(editor, 1), `${SETUP.slice(0, -1)}, display={"uncertainty": "hide"})  # the course's`);
+  await until(() => settings.view.step("option:display.uncertainty").note === "nowhere · setup()", "the pick to be listed");
   // another in the same section, then both out: the line is as it was
   const { document } = settings.target;
   await settings.act({ do: "put", key: "display.numeric", value: "values" }, document);
-  assert.match(textOf(editor, 1), /display=\{"uncertainty": "result", "numeric": "values"\}\)/);
+  assert.match(textOf(editor, 1), /display=\{"uncertainty": "hide", "numeric": "values"\}\)/);
   await hold("options");
   for (const key of ["display.uncertainty", "display.numeric"]) await settings.act({ do: "put", key, value: null }, document);
   assert.strictEqual(textOf(editor, 1), `${SETUP}  # the course's`);
   await settings.view.refresh(true);
-  await until(() => settings.view.step("option:display.uncertainty").note === "nowhere", "the setting to go");
+  await until(() => settings.view.step("option:display.uncertainty").note === "on results", "the setting to go");
 });
 
 test("your own settings file is made, and never written over", async () => {
