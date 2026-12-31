@@ -896,6 +896,11 @@ def _parameters():
             "if there isn't one, 'symbolic' only symbolically, 'numeric' only numerically; "
             "%%kilojoule --solve METHOD says otherwise for one cell, a #[solve=METHOD] marker "
             "for the equations solved with its line"),
+        "solver.fit": _Parameter(
+            False, _boolean,
+            "whether a solved cell fits its unknowns to each equation that holds a list of measured values, "
+            "Nu_m == C*Re_m**n, without a #[fit] marker on it, and takes the others as exact; a cell's "
+            "--fit or --no-fit says otherwise"),
         "solver.solved_lines": _Parameter(
             "in report", _choice(*SOLVED_LINES),
             "where the solution goes once the solver, or the optimizer, has given a line's unknowns "

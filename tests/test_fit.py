@@ -434,6 +434,62 @@ def test_an_exact_equation_with_fitted_ones_is_not_solved():
     assert "holds exactly and line 2 as nearly as can be, which the solver doesn't do together yet" in output
 
 
+# ---------------------------------------------------------------- a whole cell
+
+
+@pytest.mark.parametrize("setting, flag, fits", [
+    (False, None, False), (False, True, True), (True, None, True), (True, False, False)])
+def test_a_cell_fits_its_lists_of_measurements(setting, flag, fits):
+    params["uncertainty.typed"] = "exact"
+    params["solver.fit"] = setting
+    names = {"Quantity": Quantity, "Unknown": Unknown, "kj": kj, "np": np, "Re_m": Quantity(REYNOLDS, ""),
+             "Nu_m": Quantity(NUSSELT, ""), "C": Unknown(""), "n": Unknown("")}
+    output = _solve("Nu_m == C*Re_m**n\n", names, fit=flag)
+    assert ("$C$ and $n$ fitted to the 6 measurements of line 2, by least squares" in output) is fits
+    assert ("\\approx" in output) is fits
+    if fits:
+        expected, _ = curve_fit(lambda Re, C, n: C*Re**n, REYNOLDS, NUSSELT, p0=(0.2, 0.6))
+        assert [float(names[name].magnitude) for name in ("C", "n")] == pytest.approx(expected, rel=1e-4)
+
+
+def test_a_cell_that_fits_takes_its_other_equations_as_exact():
+    namespace = _body(h=Unknown("W/m^2/K"), T_m=Quantity(cooling(SECONDS, 15) + SCATTER, "degC"))
+    output = _solve(COOLING + "T(t=t_0) == T_i\nT(t=t_m) == T_m\n", namespace, fit=True)
+    assert "$h$ fitted to the 8 measurements of line 4" in output
+    # a single reading is exact too: it gives h by itself, and nothing is left to fit
+    unknowns.reset()
+    one = _body(h=Unknown("W/m^2/K"), T_1=Quantity(77.4, "degC"), t_1=Quantity(10, "min"))
+    output = _solve(COOLING + "T(t=t_0) == T_i\nT(t=t_1) == T_1\n", one, fit=True)
+    assert "**Solved**" in output and "fitted" not in output and "\\approx" not in output
+
+
+@pytest.mark.parametrize("source", [
+    "x = Unknown('', size=2)\nK @ x == b\n",
+    "p, q = Unknown(''), Unknown('')\nv = np.array([p, q])\nK @ v == b\n"], ids=["one unknown", "a list of them"])
+def test_a_system_of_equations_is_not_measurements(source):
+    namespace = {"Quantity": Quantity, "Unknown": Unknown, "kj": kj, "np": np,
+                 "K": np.array([[2.0, 1.0], [1.0, 3.0]]), "b": np.array([3.0, 5.0])}
+    output = _solve(source, namespace, fit=True)
+    assert "**Solved**" in output and "fitted" not in output and "\\approx" not in output
+
+
+@pytest.mark.parametrize("marker, flag", [("  #[fit]", None), ("", True)])
+def test_a_model_on_a_line_of_its_own_is_not_fitted_as_one_number(marker, flag):
+    namespace = {"Quantity": Quantity, "Unknown": Unknown, "kj": kj, "np": np, "Re_m": Quantity(REYNOLDS, ""),
+                 "Nu_m": Quantity(NUSSELT, ""), "C": Unknown(""), "n": Unknown("")}
+    output = _solve(f"Nu = C*Re_m**n\nNu_m == Nu{marker}\n", namespace, fit=flag)
+    assert "**Solved**" not in output
+    assert "line 2 makes $Nu$ a list with unknowns of its own" in output
+    assert "write the right side of line 2 in place of $Nu$" in output
+
+
+def test_the_flag_in_a_cell_that_is_not_solved(caplog):
+    namespace = {"Quantity": Quantity, "Unknown": Unknown, "kj": kj, "np": np}
+    with caplog.at_level(logging.WARNING, logger="kilojoule"):
+        _solve("a = Quantity(2, 'm')\n", namespace, solve=False, fit=True)
+    assert "%%kilojoule --fit: nothing is fitted in a cell that isn't solved. Add --solve" in caplog.text
+
+
 # ---------------------------------------------------------------- the marker
 
 

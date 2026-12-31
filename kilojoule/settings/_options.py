@@ -104,6 +104,9 @@ GROUPS = (
             Choice(False, "only where a cell asks", "In cells that start with %%kilojoule --solve"),
             Choice(True, "in every cell", "A cell that starts with %%kilojoule --no-solve is left as it is"))),
         Option("solver.method", "Solver's method", _METHODS),
+        Option("solver.fit", "Fit to a list of measurements", (
+            Choice(False, "only where it's asked", "On a line marked #[fit], or in a cell with --fit"),
+            Choice(True, "in every solved cell", "An equation that holds a list of measured values is fitted, and the others are exact"))),
         Option("solver.solved_lines", "Solution", (
             Choice("in report", "after the solver's report", "The equations stay in symbols where they are"),
             Choice("in place", "in the equations", "Each is drawn again where it is, with the values, in an earlier cell's output too"))),

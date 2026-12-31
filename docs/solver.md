@@ -807,10 +807,20 @@ What can be fitted:
 | a [partial differential equation](#an-unknown-from-a-measurement) and its conditions | a wall's `h` and `k` from thermocouples at its center and its surface |
 | equations with no derivative | the constants of a correlation, `Nu_m == C*Re_m**n   #[fit]` |
 
+Where the measurements are lists, as here, `--fit` does it for the whole cell, without a marker:
+
+```python
+%%kilojoule --solve --fit
+Nu_m == C*Re_m**n
+```
+
+Each equation that holds a list of measured values is fitted, and every other one holds exactly: a differential equation, its conditions, a single reading on a line of its own. A system of equations for a list of unknowns, `A @ x == b`, is exact too. `#[fit]` still marks one line, with the flag or without it. To fit in every solved cell of a notebook, set `kj.params["solver.fit"] = True`; `--no-fit` then leaves a cell out. Nothing is fitted unless one of the three asks for it.
+
 How the measurements are written:
 
 - **As arrays,** one line for a whole set, as above, **or a line for each:** `T(t=Quantity(5, 'min')) == Quantity(83.3, 'degC')   #[fit]`. Several marked lines with the same unknowns are fitted together: two thermocouples, or temperatures and a heat flux.
 - **All in one cell.** The fit is made when the cell ends, so that every measurement in it is counted. A line after them that uses `h` is worked out then too.
+- **With the model written in the line.** `Nu = C*Re_m**n` and then `Nu_m == Nu` isn't fitted yet: write `Nu_m == C*Re_m**n`.
 - **At least as many as there are unknowns.** With exactly as many, the unknowns are found and nothing is left over to say how sure they are.
 
 The conditions of a differential equation aren't marked: they hold exactly. A condition whose value isn't known takes an unknown, which is fitted with the rest. If the thermocouple was first read after the block had started to cool:

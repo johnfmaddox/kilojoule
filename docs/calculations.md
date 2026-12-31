@@ -297,6 +297,7 @@ Flags go after the magic's name and apply to the whole cell. Each has a setting 
 | --- | --- | --- |
 | `--solve`, `--no-solve` | solve this cell's equations for its unknowns, or don't | `solver.enabled` |
 | `--solve numeric` | solve them that way: `auto`, `symbolic` or `numeric` ([How it solves](solver.md#how-it-solves)) | `solver.method` |
+| `--fit`, `--no-fit` | fit this cell's unknowns to its lists of measured values, or only to lines marked `#[fit]` ([Fitting unknowns to measurements](solver.md#fitting-unknowns-to-measurements)) | `solver.fit` |
 | `--strict`, `--no-strict` | stop at the first undefined name, as Python does, or take it as an unknown | `display.strict` |
 | `--show SNru` | the stages this cell's calculations show, and what of each ([Stages in detail](#stages-in-detail)) | `display.show` |
 | `--symbolic steps` | what it shows of the symbolic stage, in words ([In words](#in-words)) | `display.symbolic` |

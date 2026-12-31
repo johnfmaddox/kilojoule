@@ -459,6 +459,22 @@ def _trial_indices(rel, namespace) -> list:
     return [None] if side is None else [index for index, _ in _matrix.elements(side)]
 
 
+def holds_measurements(rel: Relation, namespace: dict[str, Any]) -> bool:
+    """Whether `rel` says the same of each value in a list of them, as
+    ``Nu_m == C*Re_m**n`` and ``T(t=t_m) == T_m`` do: a list of
+    measurements to fit its unknowns to. An equation of a list of
+    unknowns, ``A @ x == b``, is a system of equations instead, which
+    holds exactly."""
+    if rel.given is not None or rel.op is not None or rel.vectors:
+        return False
+    names = {n.id for side in (rel.lhs, rel.rhs) if side is not None for n in ast.walk(side) if isinstance(n, ast.Name)}
+    for value in (namespace.get(name) for name in names):
+        if _matrix.is_array(value) and any(getattr(_unknowns._magnitude(item), "is_Symbol", False)
+                                           for _, item in _matrix.elements(getattr(value, "magnitude", value))):
+            return False
+    return rel.residuals is not None or _trial_indices(rel, namespace) != [None]
+
+
 def is_open(name: str | Element | Cell | Indexed, registry: Registry) -> bool:
     """Whether variable `name` has no value yet: a vector's element, while
     the vector is an unknown"""
@@ -2341,7 +2357,7 @@ def _check(relations, namespace, registry, known):
         if difference > display.check_tolerance * size and difference > 1e-12:
             return (f"{rel.reference()} doesn't hold with that solution: there are more equations than "
                     "unknowns, and they disagree. To fit the unknowns to measurements, mark each "
-                    "measurement's line `#[fit]`")
+                    "measurement's line `#[fit]`, or, for lists of them, add `--fit` to the cell's first line")
     return None
 
 
@@ -3655,6 +3671,13 @@ def _fit_values(block, variables, namespace, registry, known):
                       f"{listed} {'is' if len(variables) == 1 else 'are'} found from `#[fit]`, or none")
     if any(v.complex for v in variables) or any(isinstance(v.name, Element) for v in variables):
         return None, "unknowns are fitted to measurements as real numbers, one name each"
+    for v in variables:  # Nu = C*Re_m**n, then Nu_m == Nu: no one value of Nu is what's wanted
+        made = next((rel for rel in registry.relations if rel.target == v.name and not rel.closed and not rel.fit
+                     and _trial_indices(rel, namespace) != [None]), None)
+        if made is not None:
+            name, line = f"${v.latex()}$", made.reference()
+            return None, (f"{line} makes {name} a list with unknowns of its own, which the solver doesn't fit "
+                          f"through a name yet: write the right side of {line} in place of {name}")
     measured = _Measured(fits, namespace, registry, known)
     last = {}
 

@@ -202,6 +202,23 @@ _ARGUMENTS = [
         help="Don't solve this cell's equations, whatever the solver.enabled setting says",
     ),
     argument(
+        "--fit",
+        dest="fit",
+        default=None,
+        action="store_true",
+        help=(
+            "Fit this cell's unknowns to the equations that hold a list of measured values, whatever the "
+            "solver.fit setting says, as #[fit] on each of those lines does; the others hold exactly"
+        ),
+    ),
+    argument(
+        "--no-fit",
+        dest="fit",
+        default=None,
+        action="store_false",
+        help="Fit this cell's unknowns only to the lines marked #[fit], whatever the solver.fit setting says",
+    ),
+    argument(
         "--uncertainty",
         dest="uncertainty",
         default=None,

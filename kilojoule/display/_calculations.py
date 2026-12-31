@@ -163,6 +163,7 @@ class Calculations:
         passes: str | int | None = None,
         strict: bool | None = None,
         solve: str | bool | None = None,
+        fit: bool | None = None,
         solved_lines: str | None = None,
         show: str | None = None,
         shown: dict[str, str] | None = None,
@@ -259,6 +260,11 @@ class Calculations:
             equations with unknowns that can be solved are, and the output
             says which and gives the values (see
             :mod:`kilojoule._showcalc.solver`). (Default value = None)
+        :param fit: fit the cell's unknowns to the measurements in its
+            equations that hold a list of them, such as ``Nu_m ==
+            C*Re_m**n``, as ``#[fit]`` on each would; every other equation
+            holds exactly. ``None`` is as the ``solver.fit`` setting says.
+            The cell magic's ``--fit`` and ``--no-fit``
         :param **kwargs: passed through to :class:`FormatCalculation` for each statement
         :raises TypeError: for `repeat_for` or `repeat_n`, which were
             removed: a ``for`` loop in the cell does what they did
@@ -328,6 +334,11 @@ class Calculations:
         # whether the solver runs on this cell, and how
         self.solve = params["solver.enabled"] if solve is None else bool(solve)
         self.solve_method = solve if isinstance(solve, str) else params["solver.method"]
+        # whether an equation that holds a list of measured values is fitted, with no #[fit]
+        self.fit = params["solver.fit"] if fit is None else fit
+        self._fitted_nodes = set()  # the ids of the statements that are, for drawing them again
+        if fit and not self.solve:
+            logger.warning("%%kilojoule --fit: nothing is fitted in a cell that isn't solved. Add --solve")
         # whether a solved line is drawn after the report, not in its place
         if solved_lines is not None and solved_lines not in SOLVED_LINES:
             raise TypeError(f"solved_lines must be one of {', '.join(map(repr, SOLVED_LINES))}, not {solved_lines!r}")
@@ -703,8 +714,9 @@ class Calculations:
         if condition is not None and not any(_solver.is_condition(rel, registry) for rel in lenient.pending):
             logger.warning("%%%%kilojoule cell, line %s: `condition=` applies to no condition of a differential "
                            "equation: the line has no unknown function's value at a point", lenient.line)
-        fit = options is not None and options.fit
-        if fit and not any(rel.given is None and rel.op is None for rel in lenient.pending):
+        marked = options is not None and options.fit
+        fit = marked or id(lenient.node) in self._fitted_nodes
+        if marked and not any(rel.given is None and rel.op is None for rel in lenient.pending):
             logger.warning("%%%%kilojoule cell, line %s: `fit` applies to no equation the solver uses: the line "
                            "has no unknown", lenient.line)
         if lenient.pending:
@@ -2043,6 +2055,9 @@ class Calculations:
                 depends = lenient.missing(a) | lenient.missing(b)
                 pair = (values[i], values[i + 1]) if values is not None else None
                 lenient.relate(a, b, value=pair, depends=depends)
+            if self.fit and len(sides) == 2 and lenient.pending and _solver.holds_measurements(
+                    lenient.pending[-1], self.namespace):
+                self._fitted_nodes.add(id(node))
         elif unknown and lenient is not None and limit and not bare:
             # x[6] >= 0.88 with unknowns: a limit for the optimizer
             written = [node.value.left, *node.value.comparators]
@@ -2051,7 +2066,8 @@ class Calculations:
                 if depends:
                     lenient.relate(a, b, depends=depends, op=_LIMIT_OPS[type(node.value.ops[i])])
         check = None
-        fit = options is not None and options.fit and not limit and not bare and len(sides) == 2
+        fit = ((options is not None and options.fit or id(node) in self._fitted_nodes)
+               and not limit and not bare and len(sides) == 2)
         if values is not None and not unknown and fit:
             # its unknowns were fitted to it: it holds as nearly as it can
             check = _equations.fit_row(values, numeric_to_string)

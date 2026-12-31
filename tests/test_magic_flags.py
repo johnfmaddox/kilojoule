@@ -117,6 +117,7 @@ def test_the_help_leaves_the_deprecated_flags_out(name):
 #: each flag, as it's written with what it says, and the setting that says it for every cell
 FLAGS = [
     ("--solve", "solver.enabled"), ("--no-solve", "solver.enabled"), ("--solve", "solver.method"),
+    ("--fit", "solver.fit"), ("--no-fit", "solver.fit"),
     ("--strict", "display.strict"), ("--no-strict", "display.strict"),
     ("--show", "display.show"), ("--symbolic", "display.symbolic"), ("--numeric", "display.numeric"),
     ("--result", "display.result"), ("--progression", "display.numeric"), ("--no-progression", "display.numeric"),
