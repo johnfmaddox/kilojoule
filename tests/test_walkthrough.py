@@ -365,6 +365,22 @@ def test_an_installed_browser_is_used_before_a_chromium(monkeypatch):
     assert _page.browser() == "/usr/bin/chromium" and _page.browser("chromium") == "/usr/bin/chromium"
 
 
+def test_the_browser_is_given_the_pdfs_whole_path(tmp_path, monkeypatch):
+    """A relative one it would read from a folder of its own"""
+    class Asked(Exception):
+        pass
+
+    def browse(program, options, *_):
+        raise Asked(*options)
+
+    monkeypatch.setattr(_page, "browse", browse)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(Asked) as asked:
+        _page.handout(Path("notes.html"), 1, "browser")
+    (printed,) = [option.partition("=")[2] for option in asked.value.args if option.startswith("--print-to-pdf")]
+    assert Path(printed) == tmp_path / "notes.pdf"
+
+
 def test_the_pdfs_paper_is_asked_of_the_page(tool):
     assert tool.PAPERS == {"letter": "?print", "a4": "?print=a4"}
     player = tool.PLAYER.read_text(encoding="utf-8")

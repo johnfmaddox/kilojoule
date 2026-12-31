@@ -1331,7 +1331,8 @@ def handout(path: Path, count: int, program: str, paper: str = "letter") -> tupl
     The note says when the PDF hasn't a page for each step: a step taller than the paper runs on."""
     target = path.with_suffix(".pdf")
     target.unlink(missing_ok=True)  # so one from an earlier build isn't taken for this one's
-    browse(program, ["--no-pdf-header-footer", "--virtual-time-budget=20000", f"--print-to-pdf={target}"],
+    # the whole path: a browser reads a relative one from a folder of its own
+    browse(program, ["--no-pdf-header-footer", "--virtual-time-budget=20000", f"--print-to-pdf={target.resolve()}"],
            path.resolve().as_uri() + PAPERS[paper], target, lambda data: b"%%EOF" in data[-32:])
     note = None
     try:  # pypdf comes with kiloJoule's grading and test requirements, not with kiloJoule
