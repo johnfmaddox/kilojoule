@@ -6,7 +6,7 @@ description = "Average Nusselt number for a bank of tubes in cross flow, aligned
 equation = "Nubar_D = C_2*C_1*Re_D_max**m*Pr**0.36*(Pr/Pr_s)**(1/4)"
 output = "Nubar_D"
 note = "Properties at the mean of the inlet and outlet temperatures, (T_i + T_o)/2, except Pr_s at the surface temperature. Re_D_max uses the largest velocity in the bank, in the narrowest gap between tubes."
-instructions = "C_2 corrects for a bank fewer than 20 rows deep (Re_D_max >= 1000): for N_L = 1, 2, 3, 4, 5, 7, 10, 13, 16 it is 0.70, 0.80, 0.86, 0.90, 0.92, 0.95, 0.97, 0.98, 0.99 aligned and 0.64, 0.76, 0.84, 0.89, 0.92, 0.95, 0.97, 0.98, 0.99 staggered; C_2 = 1 for N_L >= 20. For 100 < Re_D_max < 1000, treat each tube as a single cylinder (zukauskas). Aligned tubes with S_T/S_L <= 0.7 transfer heat poorly and aren't covered."
+instructions = "C_2 corrects for a bank fewer than 20 rows deep (Re_D_max >= 1000): for N_L = 1, 2, 3, 4, 5, 7, 10, 13, 16 it is 0.70, 0.80, 0.86, 0.90, 0.92, 0.95, 0.97, 0.98, 0.99 aligned and 0.64, 0.76, 0.84, 0.89, 0.92, 0.95, 0.97, 0.98, 0.99 staggered; C_2 = 1 for N_L >= 20. For 100 < Re_D_max < 1000, treat each tube as a single cylinder (zukauskas). Aligned tubes with S_T/S_L <= 0.7 transfer heat poorly and aren't covered. Where the gaps are only a few percent of the diameter, the largest velocity acts on little of the surface, and this equation doesn't hold. It rests on 49 banks, with fluids from air to oils."
 assumptions = ["circular tubes", "uniform surface temperature", "cross flow"]
 range = ["10 <= Re_D_max <= 100 or 1000 <= Re_D_max <= 2e6", "0.7 <= Pr <= 500", "0 < C_2 <= 1"]
 references = [{ key = "Zukauskas1972" }]
@@ -79,4 +79,4 @@ caption = "A bank of tubes in cross flow, with the rows aligned and staggered, a
 credit = "Drawn for kiloJoule, MIT license"
 
 [[uncertainty]]
-unstated = "none is given in the texts searched; the original paper may state one"
+unstated = "the paper gives none; it says only that the results of its tests correlate well"

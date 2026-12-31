@@ -47,4 +47,4 @@ caption = "A circular cylinder of diameter D at surface temperature T_s in a cro
 credit = "Drawn for kiloJoule, MIT license"
 
 [[uncertainty]]
-unstated = "none is given in the texts searched; the original paper may state one"
+unstated = "the paper gives none; it says only that the results of its tests correlate well"

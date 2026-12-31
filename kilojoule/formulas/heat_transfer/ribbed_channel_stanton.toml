@@ -1,0 +1,61 @@
+schema = 1
+name = "Ribbed channel, Stanton number (Han, Glicksman and Rohsenow)"
+aliases = ["Han ribs heat transfer", "rib-roughened channel", "angled ribs"]
+kind = "correlation"
+description = "Stanton number of fully rough turbulent flow between two parallel plates with ribs, across the flow or at an angle"
+equation = "St = f/((H_plus - R_plus)*(2*f)**(1/2) + 2)"
+output = "St"
+note = "St is on the total area, ribs included. f is the Fanning friction factor, from fluids.ribbed_channel_friction. e_plus is the roughness Reynolds number, R_plus the roughness function and H_plus the heat transfer function; theta is 90°. D_h is the channel's hydraulic diameter, twice the distance between wide plates."
+instructions = "For St on the plates' area without the ribs, the paper has 8 in place of 10 in H_plus; that suits tall, thin ribs that conduct poorly. The measurements are for air: the effect of Pr is taken from Webb, Eckert and Goldstein's tubes."
+assumptions = ["fully developed turbulent flow", "fully rough", "both plates ribbed and heated"]
+range = ["e/D_h*Re*(f/2)**(1/2) >= 35", "3000 <= Re <= 3e4", "0.032 <= e/D_h <= 0.102", "5 <= p/e <= 20", "20 <= alpha <= 90", "0.71 <= Pr <= 37.6"]
+references = [{ key = "Han1978" }]
+see_also = ["fluids.ribbed_channel_friction", "ribbed_tube_stanton", "liou_ribbed_wall", "stanton_number"]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "turbulent"
+development = "fully developed"
+geometry = "noncircular duct"
+
+[constants]
+theta = "90 deg"
+
+[[cases]]
+when = "alpha < 45"
+intermediates = { e_plus = "e/D_h*Re*(f/2)**(1/2)", R_plus = "(2/f)**(1/2) + 2.5*ln(2*e/D_h) + 3.75", H_plus = "10*(e_plus/35)**0.28*(2*alpha/theta)**(-0.5)*(Pr/0.72)**0.57" }
+
+[[cases]]
+when = "alpha >= 45"
+intermediates = { e_plus = "e/D_h*Re*(f/2)**(1/2)", R_plus = "(2/f)**(1/2) + 2.5*ln(2*e/D_h) + 3.75", H_plus = "10*(e_plus/35)**0.28*(2*alpha/theta)**(0.45)*(Pr/0.72)**0.57" }
+
+[symbols]
+St = { quantity = "Stanton number", latex = '\mathrm{St}', positive = true }
+f = { quantity = "Fanning friction factor", positive = true }
+Re = { quantity = "Reynolds number on the hydraulic diameter", latex = '\mathrm{Re}', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+D_h = { quantity = "hydraulic diameter of the channel", units = "m", latex = 'D_h', positive = true }
+e = { quantity = "height of the ribs", units = "m", positive = true }
+p = { quantity = "pitch of the ribs along the flow", units = "m", positive = true }
+alpha = { quantity = "angle of the ribs to the flow, 90° across it", units = "deg", latex = '\alpha', positive = true, default = "90 deg" }
+e_plus = { quantity = "roughness Reynolds number", latex = 'e^{+}', positive = true }
+R_plus = { quantity = "roughness function", latex = 'R_e^{+}', positive = true }
+H_plus = { quantity = "heat transfer function", latex = 'H_e^{+}', positive = true }
+
+[[figures]]
+file = "figures/ribbed_channel.svg"
+symbols = ["e", "p", "alpha", "St"]
+caption = "A channel between two ribbed plates H apart: ribs of height e and pitch p, whose sides rise at angle phi and which lie at angle alpha to the flow"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "the authors give none for the equation; their Stanton numbers are measured within 5.8 %"
+
+[[examples]]
+given = { Re = 1e4, Pr = 0.72, f = 0.0754, D_h = "60 mm", e = "6 mm", p = "60 mm", alpha = "45 deg" }
+expect = { St = 0.0118176 }
+
+[[examples]]
+given = { Re = 1e4, Pr = 0.72, f = 0.031, D_h = "60 mm", e = "6 mm", p = "60 mm", alpha = "20 deg" }
+expect = { St = 0.00574447 }

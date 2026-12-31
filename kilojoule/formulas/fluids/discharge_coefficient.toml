@@ -7,7 +7,7 @@ output = "C_d"
 note = "An orifice passes about 0.61 of the ideal flow because the jet contracts past the plate; nozzles and venturis, which guide the flow, pass nearly all of it. A venturi's is between 0.95 and 0.99; 0.98 is a usual value without a calibration."
 range = ["0.25 <= beta <= 0.75", "1e4 <= Re_D <= 1e7"]
 references = [{ key = "Miller1983" }]
-see_also = ["obstruction_flow_meter"]
+see_also = ["orifice_discharge_coefficient", "obstruction_flow_meter"]
 
 [applies_to]
 flow = ["internal"]

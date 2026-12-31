@@ -441,6 +441,29 @@ def flow_meters(ax):
             dim(ax, (xm + 0.75, y - d/2), (xm + 0.75, y + d/2), 0, "d", label_pad=0.2)
 
 
+@figure("fluids", 12.2, 4.8)
+def orifice_taps(ax):
+    """An orifice plate of bore d in a pipe of diameter D, with its corner taps, flange taps, and D and D/2 taps"""
+    y, D, d, x0, x1, xp, t = 2.1, 2.0, 1.0, 2.2, 10.4, 5.6, 0.16
+    _pipe(ax, x0, x1, y, D)
+    for s in (1, -1):
+        box(ax, xp, y + d/2 if s > 0 else y - D/2, t, (D - d)/2, fc=fs.INK, z=4)
+    flow(ax, (0.5, y), (1.9, y))
+    top = y + D/2
+    # each pair's lines rise to a height of their own, where it's named
+    for up, down, h, name in ((0.0, t, 0.45, "corner"), (0.55, t + 0.55, 0.95, "flange"), (D, D/2, 1.45, "$D$ and $D/2$")):
+        a, b = xp - up, xp + down
+        for x in (a, b):
+            thin(ax, (x, top), (x, top + h))
+            point(ax, (x, top + h), 0.05)
+        note(ax, (xp + D/2 + 0.3, top + h), name, ha="left")
+        thin(ax, (b + 0.12, top + h), (xp + D/2 + 0.2, top + h), ls=(0, (1, 3)))
+    dim(ax, (3.0, y - D/2), (3.0, y + D/2), 0, "D", label_pad=0.22, label_side=-1)
+    dim(ax, (xp + 0.7, y - d/2), (xp + 0.7, y + d/2), 0, "d", label_pad=0.2)
+    dim(ax, (xp - D, y - D/2), (xp, y - D/2), -0.45, "D")
+    dim(ax, (xp, y - D/2), (xp + D/2, y - D/2), -0.45, "D/2")
+
+
 @figure("fluids", 10.6, 6.0)
 def pipe_system(ax):
     """A pump lifting liquid from one reservoir to another"""
@@ -3539,6 +3562,93 @@ def tube_flow(ax):
     sym(ax, (6.95, yc + 0.5), "D", size="small")
     dim(ax, (x0, yc - r - t), (x1, yc - r - t), -0.45, "L")
     note(ax, ((x0 + x1)/2, yc + r + t + 0.38), "Wall at $T_s$, or with a heat flux $q_s''$")
+
+
+def _ribs(ax, x0, x1, y, t, e, p, up=True, first=0.7):
+    """A plate cut along the flow, with square ribs of height e and pitch p on
+    its side toward the fluid; returns the ribs' left edges"""
+    s = 1 if up else -1
+    solid(ax, x0, y - t if up else y, x1 - x0, t)
+    edges = np.arange(x0 + first, x1 - e, p)
+    for x in edges:
+        solid(ax, x, y if up else y - e, e, e, z=3)
+        # the rib and its plate are one piece: no line between them
+        line(ax, (x + 0.03, y), (x + e - 0.03, y), color=fs.MATERIALS["metal"]["fill"], lw=1.6*fs.LW["outline"], z=4)
+    return edges, s
+
+
+@figure("heat_transfer fluids", 10.6, 4.6)
+def ribbed_tube(ax):
+    """A tube with ribs of height e, a pitch p apart, around its inside wall of diameter D"""
+    x0, x1, yc, r, t, e, p = 2.2, 8.4, 2.5, 1.2, 0.18, 0.26, 1.7
+    box(ax, x0, yc - r, x1 - x0, 2*r, fc=fs.FLUID["neutral"])
+    lower, _ = _ribs(ax, x0, x1, yc - r, t, e, p)
+    _ribs(ax, x0, x1, yc + r, t, e, p, up=False)
+    centerline(ax, (x0 - 0.3, yc), (x1 + 0.3, yc))
+    for x in lower:                                  # the ribs go around the wall, seen beyond the cut
+        for a in (x, x + e):
+            thin(ax, (a, yc - r + e), (a, yc + r - e), z=1.5)
+    for y in (yc - 0.55, yc + 0.55):
+        flow(ax, (0.5, y), (1.9, y))
+    dim(ax, (lower[1], yc - r - t), (lower[2], yc - r - t), -0.45, "p")
+    dim(ax, (x1, yc - r), (x1, yc + r), -0.5, "D")
+    fs.dimension(ax, (lower[0], yc - r), (lower[0], yc - r + e), 0.35, "e", arrows="outside")
+
+
+@figure("heat_transfer fluids", 13.0, 5.2)
+def ribbed_channel(ax):
+    """A channel between two ribbed plates H apart: ribs of height e and pitch p, whose sides rise at angle phi and which lie at angle alpha to the flow"""
+    # cut along the flow
+    x0, x1, y0, H, t, e, p, phi = 1.7, 6.9, 1.5, 2.4, 0.18, 0.6, 1.85, math.radians(60)
+    box(ax, x0, y0, x1 - x0, H, fc=fs.FLUID["neutral"])
+    solid(ax, x0, y0 - t, x1 - x0, t)
+    solid(ax, x0, y0 + H, x1 - x0, t)
+    metal, slant, w = fs.MATERIALS["metal"]["fill"], e/math.tan(phi), 1.05
+    feet = [x0 + 0.2 + k*p for k in range(3)]
+    for x in feet:
+        for y, s in ((y0, 1), (y0 + H, -1)):
+            rib = [(x, y), (x + slant, y + s*e), (x + w - slant, y + s*e), (x + w, y)]
+            poly(ax, rib, fc=metal, z=3)
+            line(ax, *rib, z=4)
+            line(ax, (x + 0.03, y), (x + w - 0.03, y), color=metal, lw=1.6*fs.LW["outline"], z=4)
+    for y in (y0 + 0.95, y0 + H - 0.95):
+        flow(ax, (0.3, y), (1.45, y))
+    dim(ax, (feet[0], y0 - t), (feet[1], y0 - t), -0.42, "p")
+    dim(ax, (x1, y0), (x1, y0 + H), -0.4, "H")
+    dim(ax, (feet[1] + w - slant, y0), (feet[1] + w - slant, y0 + e), -0.65, "e", arrows="outside")
+    arc(ax, (feet[2], y0), 0.34, 0, 60)
+    # a plate seen from above
+    a0, a1, b0, b1, al = 9.4, 12.7, 1.4, 4.0, math.radians(50)
+    ax.add_patch(Rectangle((a0, b0), a1 - a0, b1 - b0, facecolor=fs.FLUID["neutral"], edgecolor=fs.INK, lw=fs.LW["outline"], zorder=1))
+    clip = Rectangle((a0, b0), a1 - a0, b1 - b0, transform=ax.transData)
+    run, width = (b1 - b0)/math.tan(al), 0.3
+    for x in (a0 - 1.35, a0 + 0.05, a0 + 1.45, a0 + 2.85):
+        strip = poly(ax, [(x, b0), (x + width, b0), (x + width + run, b1), (x + run, b1)], fc=metal, ec=fs.INK, z=2)
+        strip.set_clip_path(clip)
+    flow(ax, (8.05, (b0 + b1)/2), (9.2, (b0 + b1)/2))
+    c = (a0 + 1.45 + width, b0)
+    arc(ax, c, 0.75, 0, 50)
+    sym(ax, (c[0] + 1.02*math.cos(al/2), c[1] + 1.02*math.sin(al/2)), r"\alpha", size="small")
+    sym(ax, (feet[2] + 0.54, y0 + 0.26), r"\phi", size="small")
+    note(ax, ((x0 + x1)/2, 4.55), "Cut along the flow")
+    note(ax, ((a0 + a1)/2, 4.55), "A plate from above")
+
+
+@figure("heat_transfer", 10.6, 4.4)
+def ribbed_wall(ax):
+    """A channel with square ribs of height e, a pitch p apart, on its heated wall; the other wall is smooth"""
+    x0, x1, y0, H, t, e, p = 2.2, 8.8, 1.5, 1.9, 0.18, 0.32, 2.0
+    box(ax, x0, y0, x1 - x0, H, fc=fs.FLUID["neutral"])
+    edges, _ = _ribs(ax, x0, x1, y0, t, e, p)
+    solid(ax, x0, y0 + H, x1 - x0, t)
+    for y in (y0 + 0.6, y0 + 1.3):
+        flow(ax, (0.5, y), (1.9, y))
+    dim(ax, (edges[1], y0 - t), (edges[2], y0 - t), -0.45, "p")
+    fs.dimension(ax, (edges[0], y0), (edges[0], y0 + e), 0.35, "e", arrows="outside")
+    note(ax, ((x0 + x1)/2, y0 + H + t + 0.35), "Smooth wall")
+    for x in np.arange(edges[2] + 0.3, x1 - 0.1, 0.45):
+        vector(ax, (x, y0 - t - 0.6), (x, y0 - t - 0.08), color=fs.ROLE["heat"])
+    sym(ax, (x1 + 0.05, y0 - t - 0.4), "q_s''", size="small", ha="left")
 
 
 @figure("fluids", 10.6, 6.2)

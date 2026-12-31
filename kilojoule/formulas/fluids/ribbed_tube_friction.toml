@@ -1,0 +1,40 @@
+schema = 1
+name = "Ribbed tube, friction factor (Webb, Eckert and Goldstein)"
+aliases = ["Webb repeated ribs friction", "repeated-rib roughness", "transverse ribs"]
+kind = "correlation"
+description = "Fanning friction factor of fully rough turbulent flow in a tube with ribs across the flow"
+equation = "sqrt(2/f) = 2.5*ln(D/(2*e)) - 3.75 + 0.95*(p/e)**0.53"
+output = "f"
+note = "A Fanning friction factor, a quarter of the Darcy one. D is the inside diameter to the base of the ribs. The flow is fully rough, and f no longer depends on Re_D, when the roughness Reynolds number (e/D)*Re_D*(f/2)**0.5 is above 35."
+instructions = "The ribs of the tests were narrow, sharp-edged and at a right angle to the flow, in one tube diameter. heat_transfer.ribbed_tube_stanton goes with it."
+assumptions = ["fully developed turbulent flow", "fully rough", "ribs across the flow"]
+range = ["0.01 <= e/D <= 0.04", "10 <= p/e <= 40"]
+references = [{ key = "Webb1971" }]
+see_also = ["heat_transfer.ribbed_tube_stanton", "ribbed_channel_friction", "moody_friction_factor"]
+
+[applies_to]
+flow = "internal"
+regime = "turbulent"
+development = "fully developed"
+geometry = "circular tube"
+
+[symbols]
+f = { quantity = "Fanning friction factor", positive = true }
+D = { quantity = "inside diameter, to the base of the ribs", units = "m", positive = true }
+e = { quantity = "height of the ribs", units = "m", positive = true }
+p = { quantity = "pitch of the ribs along the flow", units = "m", positive = true }
+
+[[figures]]
+file = "figures/ribbed_tube.svg"
+symbols = ["D", "e", "p"]
+caption = "A tube with ribs of height e, a pitch p apart, around its inside wall of diameter D"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 6
+source = "Webb1971"
+note = "With f and Re_D on the diameter D - e; on D, the tube with the smallest ribs is about 7 % lower"
+
+[[examples]]
+given = { D = "36.83 mm", e = "0.7366 mm", p = "7.366 mm" }
+expect = { f = 0.0354024 }

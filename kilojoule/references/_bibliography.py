@@ -849,6 +849,39 @@ REFERENCES = (
         publication="Adv. Heat Transfer", volume="11", pages="199-264",
         doi="10.1016/S0065-2717(08)70075-3", access=_PAYWALLED,
     ),
+    Reference(
+        key="Gnielinski2013", authors=("V. Gnielinski",), year=2013,
+        title="On heat transfer in tubes",
+        publication="Int. J. Heat Mass Transfer", volume="63", pages="134-140",
+        doi="10.1016/j.ijheatmasstransfer.2013.04.015", access=_PAYWALLED,
+        note="with the corrigendum of 2015, which adds the exponent -2 missing from Eqs. 5 and 6",
+    ),
+    Reference(
+        key="Notter1972", authors=("R. H. Notter", "C. A. Sleicher"), year=1972,
+        title="A solution to the turbulent Graetz problem—III Fully developed and entry region "
+              "heat transfer rates",
+        publication="Chem. Eng. Sci.", volume="27", pages="2073-2093",
+        doi="10.1016/0009-2509(72)87065-9", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Webb1971", authors=("R. L. Webb", "E. R. G. Eckert", "R. J. Goldstein"), year=1971,
+        title="Heat transfer and friction in tubes with repeated-rib roughness",
+        publication="Int. J. Heat Mass Transfer", volume="14", pages="601-617",
+        doi="10.1016/0017-9310(71)90009-3", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Han1978", authors=("J. C. Han", "L. R. Glicksman", "W. M. Rohsenow"), year=1978,
+        title="An investigation of heat transfer and friction for rib-roughened surfaces",
+        publication="Int. J. Heat Mass Transfer", volume="21", pages="1143-1156",
+        doi="10.1016/0017-9310(78)90113-8", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Liou1993", authors=("T.-M. Liou", "J.-J. Hwang", "S.-H. Chen"), year=1993,
+        title="Simulation and measurement of enhanced turbulent heat transfer in a channel with "
+              "periodic ribs on one principal wall",
+        publication="Int. J. Heat Mass Transfer", volume="36", pages="507-517",
+        doi="10.1016/0017-9310(93)80025-P", access=_PAYWALLED,
+    ),
     # ---- more convection correlations from Bergman et al., Fundamentals of Heat
     # and Mass Transfer (the sources its chapters cite)
     Reference(
@@ -1476,6 +1509,12 @@ REFERENCES = (
         title="A Generalized Method for Predicting the Minimum Fluidization Velocity",
         publication="AIChE Journal", volume="12", pages="610-612",
         doi="10.1002/aic.690120343", access=_PAYWALLED,
+    ),
+    Reference(
+        key="ReaderHarris1990", authors=("M. J. Reader-Harris", "J. A. Sattary"), year=1990,
+        title="The orifice plate discharge coefficient equation",
+        publication="Flow Meas. Instrum.", volume="1", pages="67-76",
+        doi="10.1016/0955-5986(90)90031-2", access=_PAYWALLED,
     ),
     # ---- compact surfaces, two-phase flow, heat sinks
     Reference(
