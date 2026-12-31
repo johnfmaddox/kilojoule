@@ -6,17 +6,14 @@ import pytest
 
 import kilojoule
 from kilojoule import _property_finder as finder
-from kilojoule import params, realfluid, solid
+from kilojoule import realfluid, solid
 from kilojoule.snippets._syntax import stops, text_of
 from kilojoule.units import Quantity
 
 
 @pytest.fixture(autouse=True)
-def units():
-    saved = params._snapshot()
+def units(setup_undone):
     kilojoule.setup("thermo", T="degC", quiet=True)
-    yield
-    params._restore(saved)
 
 
 def one(name, kind):

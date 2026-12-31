@@ -722,17 +722,6 @@ def test_extends_adds_notes_and_references(tmp_path, monkeypatch):
     assert "Use $n = 0.4$ in homework" in f.markdown()
 
 
-@pytest.fixture
-def setup_undone():
-    """For a test that calls kj.setup(): kiloJoule's settings and the states
-    and processes tables as they were, after it"""
-    saved = params._snapshot()
-    yield
-    params._restore(saved)
-    kj._setup.configure_states(kj.states, "thermo", "kSI", "K")
-    kj._setup.configure_processes(kj.processes, "thermo", "kSI", "K")
-
-
 def test_a_textbook_is_cited_only_in_a_notebook_that_names_it(setup_undone):
     hilpert = formulas.hilpert
     assert "Bergman" not in hilpert.source and "Bergman" not in hilpert.markdown()

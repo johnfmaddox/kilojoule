@@ -18,16 +18,11 @@ from kilojoule.formulas._sets import library
 
 
 @pytest.fixture
-def session(monkeypatch, tmp_path, restore_formula_library):
+def session(monkeypatch, tmp_path, setup_undone, restore_formula_library):
     """A session whose changes of folder and settings are undone"""
     folder = os.getcwd()
-    saved = params._snapshot()
     yield editor.Session()
     os.chdir(folder)
-    params._restore(saved)
-    # a session's setup also sets the tables' units: back to the ones kiloJoule starts with
-    kilojoule._setup.configure_states(kilojoule.states, "thermo", "kSI", "K")
-    kilojoule._setup.configure_processes(kilojoule.processes, "thermo", "kSI", "K")
     restore_formula_library()
 
 
@@ -375,7 +370,7 @@ class _Comm:
 
 
 @pytest.fixture
-def kernel_comm(monkeypatch):
+def kernel_comm(monkeypatch, setup_undone):
     """The comm JupyterLab opens, after ``listen()``"""
     import comm
 

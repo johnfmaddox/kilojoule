@@ -6,7 +6,7 @@ from kilojoule.units import Quantity
 
 
 @pytest.mark.parametrize("prop", ["T_dp", "omega", "h", "T_wb"])
-def test_rel_hum_in_percent(prop):
+def test_rel_hum_in_percent(prop, setup_undone):
     kj.setup("humid air", units="kSI", T="degC")
     air = kj.humidair.Properties()
     T, p = Quantity(24, "degC"), Quantity(1, "atm")

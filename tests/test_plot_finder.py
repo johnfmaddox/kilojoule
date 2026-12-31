@@ -7,7 +7,7 @@ import pytest
 
 import kilojoule
 from kilojoule import _plot_finder as plots
-from kilojoule import params, snippets
+from kilojoule import snippets
 from kilojoule.snippets._syntax import stops, text_of
 from kilojoule.units import Quantity
 
@@ -15,14 +15,11 @@ PNG = b"\x89PNG\r\n\x1a\n"
 
 
 @pytest.fixture(autouse=True)
-def units():
+def units(setup_undone):
     import matplotlib
 
     matplotlib.use("Agg")
-    saved = params._snapshot()
     kilojoule.setup("thermo", T="degC", quiet=True)
-    yield
-    params._restore(saved)
 
 
 def picture(told):

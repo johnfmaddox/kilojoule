@@ -43,6 +43,22 @@ def _restore_formula_library():
 
 
 @pytest.fixture
+def setup_undone():
+    """For a test that calls kj.setup(): kiloJoule's settings and the states
+    and processes tables as they were, after it. The tables' units aren't
+    among the settings, and a test file run later would have its
+    temperatures in °C."""
+    import kilojoule
+    from kilojoule import params
+
+    saved = params._snapshot()
+    yield
+    params._restore(saved)
+    kilojoule._setup.configure_states(kilojoule.states, "thermo", "kSI", "K")
+    kilojoule._setup.configure_processes(kilojoule.processes, "thermo", "kSI", "K")
+
+
+@pytest.fixture
 def plain_digits():
     """Values written with their digits in one color, so a test of
     something else reads the number as it's written. It has to run after a

@@ -347,7 +347,7 @@ def test_the_profile_names_the_style_and_the_preamble(tmp_path):
     assert "engrpaper" not in tex
 
 
-def test_setup_accepts_a_profile_with_a_worksheet_table(tmp_path, monkeypatch):
+def test_setup_accepts_a_profile_with_a_worksheet_table(tmp_path, monkeypatch, setup_undone):
     import kilojoule as kj
 
     (tmp_path / "kilojoule.toml").write_text(
