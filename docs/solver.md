@@ -121,7 +121,7 @@ h = Quantity(100, 'kJ/kg')
 **The solution.** An unknown solved symbolically is written alone on the left: equal to an expression of the names its equations use, then that expression with their values, then its value. The equations it came from aren't drawn again.
 
 - The expression is worked out from the equations as written, with every name a symbol, and it's written only if it gives the solver's value with the known values put in. Where an equation has more than one root, it's the root the solver chose.
-- Some solutions can't be written this way: unknowns solved numerically, a group of more than three unknowns, a cubic or higher equation with the unknown in more than one term (radiation with convection, a quartic in the temperature), a matrix equation, or an equation with the unknown inside a property lookup or a formula from the library. The report then gives the values, followed by each of those equations drawn with the values and checked (✓). A differential equation has [its own steps](#the-steps).
+- Some solutions can't be written this way: unknowns solved numerically, a group of more than three unknowns, a cubic or higher equation with the unknown in more than one term (radiation with convection, a quartic in the temperature), a matrix equation, or an equation with the unknown inside a property lookup or a formula from the library. The report then gives the values, and [checks each of those equations](#the-check) with them. A differential equation has [its own steps](#the-steps).
 - A value an equation gives outright, as in `q == Quantity(100, 'kJ/kg')`, is shown as its value alone.
 - When one statement lets the solver find several groups of unknowns, each group's solution follows its own note.
 
@@ -133,6 +133,22 @@ h = Quantity(100, 'kJ/kg')
 - The optimizer's lines follow its report the same way ([Optimizing a design](optimizer.md)). A design variable keeps its blue diamond where it's declared.
 
 A line drawn with values has the values its other names had when it ran. If a later line gives `c_p` a new value, an earlier line that read `c_p` is still drawn with the old one, which is also the one its equation was solved with. Drawing it doesn't run its assignment again: a solved value stays the one the solver found, with where it came from.
+
+### The check
+
+An equation whose solution isn't written out is drawn again after the report with the values found, and so is each condition of a differential equation. A note says what they are:
+
+> [!example] Output
+>
+> **Checked** lines 5 and 6 by putting the solution back in. Each side is worked out by itself, and ✓ means they agree:
+>
+> $T(r_i) = T_i$, so $T(11.1\ \mathrm{mm}) = 60\ \mathrm{^\circ C}$, and $60.0\ \mathrm{^\circ C} = 60\ \mathrm{^\circ C}$ ✓
+
+- The explanation is given once in a cell. Another solution's check in it says "**Checked** line 8 the same way".
+- A side that doesn't agree has ≠ and the residual, and the note says what ≠ means.
+- A calculation has nothing to compare its value with, so its note is "**Worked out** line 3 with the solution".
+- After the optimizer's report, a limit's note says that ✓ means the limit is met.
+- A line whose check isn't shown (`#[hide]`, `#[show=s]`) has no note, and neither has a line drawn [in place](#in-place).
 
 ### In place
 
@@ -226,7 +242,7 @@ The solved function is an ordinary function in the namespace:
 - A numeric solution is integrated only as far as it's used, in either direction from its starting point, and the result is kept. Evaluating it further away extends it.
 - In arithmetic it's a function too: `q = UA*(T - T_inf)` is a function of t, shown in closed form, so a line reads the same before and after T is solved. A function built on a numeric solution is shown as "a function of t, from a numeric solution".
 
-The differential equation and its conditions stay in symbols, and the report gives the solution, then each condition with the values, checked.
+The differential equation and its conditions stay in symbols, and the report gives the solution, then [checks each condition](#the-check) with it.
 
 ### The steps
 

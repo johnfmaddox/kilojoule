@@ -261,8 +261,10 @@ makes them with ``--write`` (docs/migrating.md).
 - ``--solve``, or ``kj.setup(..., solver={"enabled": True})``, solves for the
   unknowns, symbolically where it can and numerically otherwise, and draws
   the lines again with their values. It solves systems, differential
-  equations and integrals, and shows their steps. ``kj.solve()`` does it
-  outside the cell (docs/solver.md).
+  equations and integrals, and shows their steps. A note before the
+  equations it checks says that the solution is put back into them, and
+  what the ✓ means. ``kj.solve()`` does it outside the cell
+  (docs/solver.md).
 - The steps of a differential equation's solution show each condition as
   it's written, and say what it is: "initial condition: known
   temperature", "boundary condition at x = L: convection".

@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import contextlib
 import inspect
+import itertools
 import logging
 import uuid
 from string.templatelib import Template
@@ -86,6 +87,12 @@ class _Redraw:
     solved: str = ""
     """it drawn with the values, where that goes after the solver's
     report and its place keeps its symbolic form"""
+    kind: str | None = None
+    """what it is drawn with the values: ``"checked"``, an equation with
+    ✓ or ≠ after its sides' values; ``"limit"``, one with a limit instead;
+    ``"worked out"``, a calculation; ``None`` if it shows no value"""
+    holds: bool = True
+    """whether it holds, for an equation or a limit"""
     relations: list = field(default_factory=list)
     """the equations and limits it made"""
     marks_only: bool = False
@@ -326,6 +333,7 @@ class Calculations:
         # the relations whose solutions the report has written out; here, not where a cell's
         # parts are run, since a plain call (kj.solve) runs its equations its own way
         self._written_relations = []
+        self._check_explained = False  # whether a note has said how equations are checked
         # --no-solve: the optimizer doesn't search either
         self._no_search = solve is False
         self._optimizing = False  # whether the cell calls maximize(...) or minimize(...)
@@ -832,17 +840,19 @@ class Calculations:
 
         return _styles.restyled("unknown", text, restyled)
 
-    def _show_solved_lines(self, own=True, others=True) -> str:
+    def _show_solved_lines(self, own=True, others=True, found="the solution") -> str:
         """Draw the lines that values just found complete: this cell's
         and earlier cells'. In place, each where it was shown,
         the earlier cells' outputs updated. In the report
         (``solver.solved_lines``), each keeps its symbols where it is,
         the solved ones no longer marked as unknowns, and what's
         returned is the lines drawn with the values, earlier cells' first,
-        to go after the report of what was solved.
+        to go after the report of what was solved, after a note that says
+        what they are.
 
         :param own: whether this cell's own lines are drawn too
         :param others: whether earlier cells' are
+        :param found: what the values are, for the note
         :returns: the solved lines as Markdown, for the report; empty in
             place
         """
@@ -856,12 +866,44 @@ class Calculations:
             if (drawn or unmarked) and not mine:
                 self._touch(output)  # drawn again there, or its marks taken off
             # an equation whose solution the report wrote out isn't drawn again in it
-            solved += [redraw.solved for redraw in drawn
+            solved += [(output, redraw) for redraw in drawn
                        if redraw.solved and not any(
                            any(rel is its.whole for its in redraw.relations)
                            or rel.line == redraw.node.lineno + 1 and output._cell.same(rel.cell, rel.statement)
                            for rel in written)]
-        return "\n\n".join(solved)
+        parts = []
+        for kind, lines in itertools.groupby(solved, key=lambda line: line[1].kind):
+            lines = list(lines)
+            if kind is not None:
+                parts.append(_labels.linked(self._drawn_as(kind, lines, found), self._labels))
+            parts += [redraw.solved for _, redraw in lines]
+        return "\n\n".join(parts)
+
+    def _drawn_as(self, kind, lines, found) -> str:
+        """The note before `lines` drawn with the values just found, as
+        Markdown: which they are, and what's done with them. How an
+        equation is checked is said once in a cell.
+
+        :param kind: what they all are (:attr:`_Redraw.kind`)
+        :param lines: ``(output, redraw)`` for each
+        :param found: what the values are: ``the solution``
+        """
+        relations = [rel for output, redraw in lines for rel in redraw.relations or [_solver.Relation(
+            None, None, (), {}, line=redraw.node.lineno + 1, statement=ast.unparse(redraw.node), cell=output._cell)]]
+        refs = _solver.references(relations, self._cell)
+        if kind == "worked out":
+            return f"**Worked out** {refs} with {found}:"
+        held = {redraw.holds for _, redraw in lines}
+        if kind == "limit":
+            marks = [r"$\checkmark$ means the limit is met"]*(True in held)
+            marks += ["a crossed-out sign means it isn't"]*(False in held)
+            return f"**Checked** {refs} with {found}. Here {', and '.join(marks)}:"
+        if self._check_explained and held == {True}:
+            return f"**Checked** {refs} the same way:"
+        self._check_explained = True
+        marks = [r"$\checkmark$ means they agree"]*(True in held) + [r"$\neq$ means they don't agree"]*(False in held)
+        return (f"**Checked** {refs} by putting {found} back in. Each side is worked out by itself, "
+                f"and {', and '.join(marks)}:")
 
     def _redraw_ready(self, by=None, in_report=False) -> list:
         """Draw again each line kept for it whose unknowns all have values
@@ -924,12 +966,25 @@ class Calculations:
             if in_report:
                 redraw.solved = _notes.unmarked(drawn).rstrip("\n")  # a note is marked where its line is
                 redraw.markdown = redraw.first if symbolic is None else symbolic.rstrip("\n")
+                redraw.kind, redraw.holds = self._drawn_kind(value, redraw.options)
             else:
                 redraw.markdown, redraw.solved = drawn.rstrip("\n"), ""
             drew.append(redraw)
             if redraw.index in self._captured:
                 self._captured[redraw.index] = value
         return drew
+
+    def _drawn_kind(self, value, options) -> tuple:
+        """What a line drawn with its values is (:attr:`_Redraw.kind`), and
+        whether it holds
+
+        :param value: what showing it gave
+        :param options: its display options
+        """
+        stages = self._line_stages(options, self._default_stages())
+        if "r" in stages and isinstance(value, _CheckedEquation) and getattr(value, "holds", None) is not None:
+            return "checked" if set(value.operators) == {"="} else "limit", value.holds
+        return "worked out" if set("nr") & set(stages) else None, True
 
     def _undraw(self) -> bool:
         """Show each line drawn again whose values have since been cleared
@@ -2194,7 +2249,7 @@ class Calculations:
         if notes:
             text += "\n\n" + "\n".join(f"- {n}" for n in notes)
         # the lines the optimum completes: in their places, or here
-        solved = self._show_solved_lines()
+        solved = self._show_solved_lines(found="the values found")
         search.close()
         if solved:
             text += "\n\n" + solved
