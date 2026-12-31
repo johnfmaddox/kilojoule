@@ -42,6 +42,11 @@ periodic operation, and :func:`axial_conduction_effectiveness` a
 counterflow exchanger whose wall conducts heat along its length.
 :class:`CoolingTower` cools water with air by evaporation, by Merkel's
 method, and :class:`CoolingCoil` cools and dries air with a coolant.
+
+Every relation used here is a formula of :mod:`kilojoule.formulas` too, with
+its source. A solved exchanger names the ones it used (``hx.formulas``),
+and they are listed by ``kj.Sources()`` as a formula's are when a notebook
+evaluates it.
 """
 
 from __future__ import annotations
@@ -53,8 +58,15 @@ import numpy as np
 
 from ._lazy import scipy
 from .formulas import _exchangers
+from .formulas._exchangers import _MAX_PASSES, _Network
+from .formulas._exchangers import _SATURATED as SATURATED
+from .formulas._exchangers import _divided_flow_network as _divided_flow_shell
+from .formulas._exchangers import _one_pass_network as _one_pass_shell
 from .units import Quantity
-from typing import Any, Callable, Sequence
+from typing import TYPE_CHECKING, Any, Callable, Sequence
+
+if TYPE_CHECKING:
+    from .formulas import Formula
 
 logger = logging.getLogger(__name__)
 
@@ -105,118 +117,6 @@ def _difference(value, what):
 
 # ------------------------------------------------- exact shell arrangements
 
-class _Network:
-    """The energy balances of an exchanger's streams, solved exactly
-
-    An exchanger is a row of zones. In a zone each stream has a heat
-    capacity rate and a direction along the zone (+1 or -1), and pairs of
-    streams exchange heat through a conductance spread evenly along it.
-    The balances are linear with constant coefficients, so a zone's two
-    ends are related by a matrix exponential; each stream's inlet (a given
-    temperature, or other streams' outlets, mixed) then closes a linear
-    system for the temperatures at one end of every zone.
-    """
-
-    #: the most transfer units, of any one stream, in a part of a zone
-    PART = 6.0
-
-    def __init__(self):
-        self.zones = []     # each (streams, conductances): [(C, direction)], {(i, j): UA}
-        self.inlets = {}    # (zone, stream) -> temperature, or [(weight, (zone, stream))]
-
-    def zone(self, streams, conductances):
-        self.zones.append((streams, conductances))
-        return len(self.zones) - 1
-
-    def inlet(self, where, source):
-        self.inlets[where] = source
-
-    def solve(self):
-        # A long zone's two ends are related by exponentials too large and
-        # too small to solve with together, so each zone is cut into parts
-        # short enough (PART transfer units at the most), joined end to end.
-        parts, matrices, offsets, n = [], [], [], 0
-        for streams, conductances in self.zones:
-            A = np.zeros((len(streams), len(streams)))
-            for (i, j), UA in conductances.items():
-                for a, b in ((i, j), (j, i)):
-                    C, direction = streams[a]
-                    A[a, a] -= UA/(direction*C)
-                    A[a, b] += UA/(direction*C)
-            count = max(1, math.ceil(np.abs(np.diag(A)).max()/self.PART))
-            parts.append(count)
-            matrices.append(scipy.linalg.expm(A/count))     # across one part
-            offsets.append(n)
-            n += count*len(streams)
-
-        def end(zone, stream, which):
-            """The row that gives a stream's temperature where it enters or leaves a zone"""
-            row = np.zeros(n)
-            m = len(self.zones[zone][0])
-            if (which == "in") == (self.zones[zone][0][stream][1] > 0):
-                row[offsets[zone] + stream] = 1
-            else:
-                last = offsets[zone] + (parts[zone] - 1)*m
-                row[last:last + m] = matrices[zone][stream]
-            return row
-
-        matrix, known = np.zeros((n, n)), np.zeros(n)
-        row = 0
-        for zone, (streams, _) in enumerate(self.zones):
-            m = len(streams)
-            for part in range(parts[zone] - 1):             # each part starts where the one before ends
-                here = offsets[zone] + part*m
-                matrix[row:row + m, here:here + m] = matrices[zone]
-                matrix[row:row + m, here + m:here + 2*m] = -np.eye(m)
-                row += m
-            for stream in range(m):
-                source = self.inlets[(zone, stream)]
-                matrix[row] = end(zone, stream, "in")
-                if isinstance(source, (int, float)):
-                    known[row] = source
-                else:
-                    for weight, (other_zone, other) in source:
-                        matrix[row] -= weight*end(other_zone, other, "out")
-                row += 1
-        self._end, self._solution = end, np.linalg.solve(matrix, known)
-        return self
-
-    def out(self, zone, stream):
-        return float(self._end(zone, stream, "out") @ self._solution)
-
-
-def _one_pass_shell(NTU, R, passes):
-    """One shell pass, its fluid mixed across each section; the first tube
-    pass runs against it"""
-    net = _Network()
-    net.zone([(1.0, 1)] + [(1/R, -(-1)**i) for i in range(passes)], {(0, i + 1): NTU/passes for i in range(passes)})
-    net.inlet((0, 0), 1.0)
-    net.inlet((0, 1), 0.0)
-    for i in range(1, passes):
-        net.inlet((0, i + 1), [(1.0, (0, i))])
-    net.solve()
-    return 1 - net.out(0, 0)
-
-
-def _divided_flow_shell(NTU, R, passes):
-    """The shell fluid enters at the middle and half leaves at each end;
-    the tube passes run the whole length"""
-    net = _Network()
-    for half, direction in ((0, -1), (1, 1)):
-        net.zone([(0.5, direction)] + [(1/R, (-1)**i) for i in range(passes)],
-                 {(0, i + 1): NTU/passes/2 for i in range(passes)})
-        net.inlet((half, 0), 1.0)
-    for i in range(passes):
-        first, second = (0, 1) if i % 2 == 0 else (1, 0)    # the half the pass enters, then the other
-        if i == 0:
-            net.inlet((first, 1), 0.0)
-        else:
-            net.inlet((first, i + 1), [(1.0, (first, i))])  # the pass before leaves from this half
-        net.inlet((second, i + 1), [(1.0, (first, i + 1))])
-    net.solve()
-    return 1 - (net.out(0, 0) + net.out(1, 0))/2
-
-
 def _split_flow_shell(NTU, R, passes, cells=2):
     """The shell fluid enters at the middle of a long baffle, runs to its
     ends on one side and back on the other. `cells` half-lengths: two for
@@ -251,23 +151,36 @@ def _split_flow_shell(NTU, R, passes, cells=2):
     return 1 - sum(net.out(zone, 1) for zone in zones)/cells
 
 
-#: transfer units of either fluid past which a shell with more than one
-#: pass is at the effectiveness it tends to, to every digit
-SATURATED = 500.0
-
-
 def _shell(shell, passes, NTU, R):
     """The shell fluid's temperature effectiveness in one shell"""
     if shell == "E" and passes == 1:
         return _counterflow(NTU, R)
     if shell in ("G", "H") and passes not in (1, 2):
         raise ValueError(f"a {SHELLS[shell]} shell ({shell}) is solved for one or two tube passes, not {passes}")
+    if passes > _MAX_PASSES:
+        raise ValueError(f"a shell is solved for up to {_MAX_PASSES} tube passes, not {passes}")
     NTU = min(NTU, SATURATED/max(1.0, R))
     if shell == "E":
         return _one_pass_shell(NTU, R, passes)
     if shell == "J":
         return _divided_flow_shell(NTU, R, passes)
     return _split_flow_shell(NTU, R, passes, cells=2 if shell == "G" else 4)
+
+
+# ---------------------------------------------------------------- sources
+
+def _used(*names):
+    """The library's formulas by these names, each noted as used so that
+    ``kj.Sources()`` lists its sources, as when a notebook evaluates it"""
+    from . import formulas
+    from .references import _sources
+
+    found = []
+    for name in names:
+        formula = formulas.get(name)
+        _sources.record_formula(formula)
+        found.append(formula)
+    return found
 
 
 # ------------------------------------------------------- P-NTU relations
@@ -353,6 +266,34 @@ class _Arrangement:
             return P*grid[0]/values[0]
         return float(scipy.optimize.brentq(lambda N: self.P(N, R) - P, grid[k - 1], grid[k], xtol=1e-14, rtol=1e-12))
 
+    def formulas(self, R):
+        """The names of the library's formulas for this arrangement at the
+        heat capacity rate ratio `R` (fluid 1's over fluid 2's)"""
+        HT = "heat_transfer."
+        if R <= 1e-12 or math.isinf(R):
+            return [HT + "single_stream_effectiveness"]     # one fluid at one temperature: any arrangement
+        if self.name == "counterflow":
+            return [HT + "counterflow_effectiveness"]
+        if self.name == "parallel flow":
+            return [HT + "parallel_flow_effectiveness"]
+        if self.name == "cross flow":
+            if self.mixed == "neither":
+                return [HT + "cross_flow_unmixed_series_effectiveness"]
+            if self.mixed == "both":
+                return [HT + "cross_flow_both_mixed_effectiveness"]
+            larger_mixed = (R >= 1) == (self.mixed == "1")  # the mixed fluid has the larger heat capacity rate
+            return [HT + ("cross_flow_cmax_mixed_effectiveness" if larger_mixed else "cross_flow_cmin_mixed_effectiveness")]
+        if self.shell == "E":
+            one = {1: "counterflow_effectiveness", 2: "shell_and_tube_effectiveness",
+                   3: "three_tube_pass_shell_effectiveness",
+                   4: "four_tube_pass_shell_effectiveness"}.get(self.tube_passes, "tube_passes_shell_effectiveness")
+        elif self.shell == "J":
+            one = ("divided_flow_shell_effectiveness" if self.tube_passes in (1, 2, 4)
+                   else "tube_passes_divided_flow_shell_effectiveness")
+        else:
+            one = "split_flow_shell_effectiveness" if self.shell == "G" else "double_split_flow_shell_effectiveness"
+        return [HT + one] + ([HT + "multiple_shell_pass_effectiveness"] if self.shells > 1 else [])
+
     def describe(self):
         if self.name == "cross flow":
             mixed = {"neither": "neither fluid mixed", "both": "both fluids mixed",
@@ -401,7 +342,9 @@ def temperature_effectiveness(arrangement: str, NTU_1: Quantity | float, R_1: Qu
     :returns: P_1, between 0 and 1
     """
     spec = _Arrangement(arrangement, _fluid_option(mixed), shell, tube_passes, shells)
-    return spec.P(_number(NTU_1, "NTU_1"), _number(R_1, "R_1"))
+    NTU, R = _number(NTU_1, "NTU_1"), _number(R_1, "R_1")
+    _used(*spec.formulas(R))
+    return spec.P(NTU, R)
 
 
 def transfer_units(arrangement: str, P_1: Quantity | float, R_1: Quantity | float, *, mixed: str = "neither",
@@ -423,7 +366,9 @@ def transfer_units(arrangement: str, P_1: Quantity | float, R_1: Quantity | floa
     :raises ValueError: when the arrangement can't reach `P_1` at any size
     """
     spec = _Arrangement(arrangement, _fluid_option(mixed), shell, tube_passes, shells)
-    return spec.NTU(_number(P_1, "P_1"), _number(R_1, "R_1"))
+    P, R = _number(P_1, "P_1"), _number(R_1, "R_1")
+    _used(*spec.formulas(R))
+    return spec.NTU(P, R)
 
 
 def _correction(P, R, NTU):
@@ -451,6 +396,7 @@ def correction_factor(arrangement: str, P_1: Quantity | float, R_1: Quantity | f
     """
     spec = _Arrangement(arrangement, _fluid_option(mixed), shell, tube_passes, shells)
     P, R = _number(P_1, "P_1"), _number(R_1, "R_1")
+    _used(*spec.formulas(R), "heat_transfer.lmtd_correction_from_ntu")
     return _correction(P, R, spec.NTU(P, R))
 
 
@@ -848,6 +794,7 @@ class HeatExchanger:
         if outlets:
             values["q"] = self._outlet_heat(outlets[0])
         self._solution = (self._follow if followed else self._lump)(values, coefficient)
+        self._formulas = _used(*self._solution["formulas"])
         return self
 
     def _outlet_heat(self, stream):
@@ -894,7 +841,8 @@ class HeatExchanger:
                  "cold": cold._T_in + (q/cold.C if math.isfinite(cold.C) else 0.0)}
         P = q/(first.C*difference)
         return dict(q=q, UA=UA, q_max=q_max, T_out=T_out, F=_correction(P, R, UA/first.C), profile=None, zones=None,
-                    pinch=None, A=None if coefficient is None else UA/coefficient(hot._phase(0.0), cold._phase(0.0)))
+                    pinch=None, A=None if coefficient is None else UA/coefficient(hot._phase(0.0), cold._phase(0.0)),
+                    formulas=relation.formulas(R))
 
     # the two temperatures, followed from end to end --------------------------
 
@@ -998,11 +946,15 @@ class HeatExchanger:
         difference = T_hot - T_cold
         at = int(np.argmin(difference))
         F = None
+        # the conductance is each part's heat rate over its log mean temperature difference
+        formulas = ["heat_transfer.log_mean_temperature_difference", "heat_transfer.lmtd_rate_equation"]
         if not hot.looked_up and not cold.looked_up:
             first, second = (hot, cold) if math.isfinite(hot.C) else (cold, hot)
             R = first.C/second.C if math.isfinite(second.C) else 0.0
             F = _correction(q/(first.C*(hot._T_in - cold._T_in)), R, UA/first.C) if math.isfinite(UA) else None
-        return dict(q=q, UA=UA, q_max=q_max, F=F, A=area, zones=zones,
+            # with heat capacity rates that stay the same, that is the arrangement's own relation
+            formulas = self._arrangement.formulas(R) + formulas
+        return dict(q=q, UA=UA, q_max=q_max, F=F, A=area, zones=zones, formulas=formulas,
                     T_out={"hot": float(T_hot[-1]), "cold": float(T_cold[0] if counter else T_cold[-1])},
                     profile=(Q, T_hot, T_cold), pinch=(float(difference[at]), float(Q[at]/q) if q else 0.0))
 
@@ -1012,6 +964,15 @@ class HeatExchanger:
         if self._solution is None:
             raise RuntimeError("solve the exchanger first: solve(UA=...), or with what else is known of it")
         return self._solution
+
+    @property
+    def formulas(self) -> list[Formula]:
+        """The formulas of :mod:`kilojoule.formulas` that the solution rests
+        on, each with its source: the arrangement's relation, and for
+        temperatures followed from end to end the log mean temperature
+        difference"""
+        self._solved()
+        return list(self._formulas)
 
     @property
     def q(self) -> Quantity:
@@ -1357,12 +1318,21 @@ class CoolingTower:
         self._solution = dict(T_out=found, q=q, NTU=self._transfer_units(found, T, h_s), h_out=h_out, T_air=T_air,
                               evaporation=self._air_given["m_dot"]*(omega_out - self._air_given["omega"]),
                               q_max=m_w*self._c*(T_in - floor))
+        self._formulas = _used("thermo.merkel_number")
         return self
 
     def _solved(self):
         if self._solution is None:
             raise RuntimeError("solve the tower first: solve(NTU=...), or with the water's outlet temperature")
         return self._solution
+
+    @property
+    def formulas(self) -> list[Formula]:
+        """The formulas of :mod:`kilojoule.formulas` that the solution rests
+        on, each with its source: Merkel's integral, which is taken here
+        over many more temperatures than the formula's four"""
+        self._solved()
+        return list(self._formulas)
 
     @property
     def T_out(self) -> Quantity:
@@ -1567,12 +1537,22 @@ class CoolingCoil:
         relative = float(self._humid("relative_humidity", "", temperature=Quantity(T_a, "K"), humidity_ratio=omega))
         self._solution = dict(q=q, sensible=sensible, condensate=condensate, T_air=T_a, omega=omega, T_coolant=T_c_out,
                               wet=float(np.mean(wet)), relative_humidity=min(relative, 1.0))
+        self._formulas = _used("thermo.cooling_coil_surface_balance", "thermo.wet_surface_condensation_rate")
         return self
 
     def _solved(self):
         if self._solution is None:
             raise RuntimeError("solve the coil first: solve(hA_air=..., hA_coolant=...)")
         return self._solution
+
+    @property
+    def formulas(self) -> list[Formula]:
+        """The formulas of :mod:`kilojoule.formulas` that the solution rests
+        on, each with its source: the energy balance of the coil's surface
+        and the rate at which vapor condenses on it, applied at every point
+        along the coil"""
+        self._solved()
+        return list(self._formulas)
 
     @property
     def q(self) -> Quantity:
@@ -1640,17 +1620,18 @@ class CoolingCoil:
 # ------------------------------------------------------------- regenerators
 
 def regenerator_effectiveness(NTU_o: Quantity | float, C_r: Quantity | float, *, C_ratio: Quantity | float = 1.0,
-                              hA_ratio: Quantity | float = 1.0, cells: int = 120) -> float:
+                              hA_ratio: Quantity | float = 1.0, cells: int | None = None) -> float:
     """Effectiveness of a counterflow regenerator, a matrix heated by one
     stream and cooled by the other in turn: a rotary wheel, or a pair of
     fixed beds switched over
 
     The matrix's periodic operation is solved numerically: it is divided
-    along the flow into `cells`, each at one temperature, and the heating
+    along the flow into cells, each at one temperature, and the heating
     and the cooling period are each integrated exactly in time; the
     temperatures the matrix returns to after both are found from a linear
     system. The matrix conducts no heat along the flow, and the gas it
-    holds is neglected.
+    holds is neglected. It is the formula
+    ``periodic_regenerator_effectiveness`` of :mod:`kilojoule.formulas`.
 
     :param NTU_o: number of transfer units, 1/(C_min (1/(h A)_h + 1/(h A)_c)),
         each stream's coefficient times the matrix surface it sees
@@ -1659,54 +1640,33 @@ def regenerator_effectiveness(NTU_o: Quantity | float, C_r: Quantity | float, *,
     :param C_ratio: C_min/C_max of the two streams
     :param hA_ratio: (h A) on the side of the smaller heat capacity rate over
         (h A) on the other
-    :param cells: how many parts the matrix is divided into along the flow
+    :param cells: how many parts the matrix is divided into along the flow.
+        Left out, it is solved twice, the second time with twice the cells,
+        and the two are combined so that the cells' error cancels, as the
+        formula does
     :returns: the effectiveness
     """
     NTU_o, C_r = _number(NTU_o, "NTU_o"), _number(C_r, "C_r")
     C_ratio, hA_ratio = _number(C_ratio, "C_ratio"), _number(hA_ratio, "hA_ratio")
+    _used("heat_transfer.periodic_regenerator_effectiveness")
     if NTU_o <= 0:
         return 0.0
     if not (C_r > 0 and 0 < C_ratio <= 1 and hA_ratio > 0):
         raise ValueError("C_r and hA_ratio must be positive, and C_ratio above 0 and at most 1")
-    n = int(cells)
-    hA_min = NTU_o*(1 + hA_ratio)               # with C_min = 1
-    periods = []
-    for hA, C, gas_in, forward in ((hA_min, 1.0, 1.0, True), (hA_min/hA_ratio, 1/C_ratio, 0.0, False)):
-        # a cell passes its gas on at T_cell + (t_in - T_cell) exp(-NTU of the cell)
-        keep = math.exp(-hA/C/n)
-        # the gas entering each cell, from the inlet and the cells upstream of it
-        from_cells, from_inlet = np.zeros((n, n)), np.zeros(n)
-        for i in range(n):
-            from_inlet[i] = keep**i
-            for j in range(i):
-                from_cells[i, j] = (1 - keep)*keep**(i - 1 - j)
-        # a cell's temperature rises at n C (t_in - t_out)/C_r per rotation; the
-        # stream sees it for the share of a rotation that makes h A what it is
-        rate = n*C*(1 - keep)/C_r
-        A = rate*(from_cells - np.eye(n))
-        b = rate*from_inlet*gas_in
-        augmented = np.zeros((n + 1, n + 1))
-        augmented[:n, :n], augmented[:n, n] = A, b
-        step = scipy.linalg.expm(augmented)
-        E, g = step[:n, :n], step[:n, n]
-        if not forward:                         # the other stream runs the other way through the matrix
-            E, g = E[::-1, ::-1], g[::-1]
-        periods.append((E, g))
-    (E_h, g_h), (E_c, g_c) = periods
-    # the matrix returns to where it began: T = E_c (E_h T + g_h) + g_c
-    start = np.linalg.solve(np.eye(n) - E_c @ E_h, E_c @ g_h + g_c)
-    heated = E_h @ start + g_h
-    return float(C_r*np.mean(heated - start))
+    if cells is None:
+        return float(_exchangers.regenerator(NTU_o, C_r, C_ratio, hA_ratio))
+    return _exchangers._regenerator_cells(NTU_o, C_r, C_ratio, hA_ratio, int(cells))
 
 
 def axial_conduction_effectiveness(NTU: Quantity | float, C_ratio: Quantity | float, conduction: Quantity | float, *,
-                                   hA_ratio: Quantity | float = 1.0, cells: int = 400) -> float:
+                                   hA_ratio: Quantity | float = 1.0, cells: int | None = None) -> float:
     """Effectiveness of a counterflow heat exchanger whose wall conducts
     heat along its length, from the hot end to the cold end
 
     The energy balances of the two streams and of the wall are solved
-    numerically, the exchanger divided along its length into `cells`. The
-    wall's ends are insulated.
+    numerically, the exchanger divided along its length into cells. The
+    wall's ends are insulated. It is the formula
+    ``conducting_wall_effectiveness`` of :mod:`kilojoule.formulas`.
 
     :param NTU: number of transfer units, 1/(C_min (1/(h A)_h + 1/(h A)_c))
     :param C_ratio: C_min/C_max of the two streams
@@ -1715,42 +1675,19 @@ def axial_conduction_effectiveness(NTU: Quantity | float, C_ratio: Quantity | fl
         over the smaller heat capacity rate
     :param hA_ratio: (h A) on the side of the smaller heat capacity rate over
         (h A) on the other
-    :param cells: how many parts the exchanger is divided into along its length
+    :param cells: how many parts the exchanger is divided into along its
+        length. Left out, it is solved twice, the second time with twice the
+        cells, and the two are combined so that the cells' error cancels, as
+        the formula does
     :returns: the effectiveness
     """
     NTU, C_ratio = _number(NTU, "NTU"), _number(C_ratio, "C_ratio")
     lam, hA_ratio = _number(conduction, "conduction"), _number(hA_ratio, "hA_ratio")
+    _used("heat_transfer.conducting_wall_effectiveness")
     if NTU <= 0:
         return 0.0
     if not (0 < C_ratio <= 1 and lam >= 0 and hA_ratio > 0):
         raise ValueError("C_ratio must be above 0 and at most 1, hA_ratio positive and conduction 0 or more")
-    n = int(cells)
-    hA_min = NTU*(1 + hA_ratio)                 # with C_min = 1, the hot stream
-    C_hot, C_cold = 1.0, 1/C_ratio
-    keep_hot = math.exp(-hA_min/C_hot/n)
-    keep_cold = math.exp(-hA_min/hA_ratio/C_cold/n)
-    # unknowns: the hot stream at the n + 1 faces, the cold stream at the
-    # faces, and the wall in the n cells
-    hot, cold, wall = 0, n + 1, 2*n + 2
-    size = 3*n + 2
-    M, known = np.zeros((size, size)), np.zeros(size)
-    M[0, hot] = 1
-    known[0] = 1.0                              # the hot stream enters at 1
-    M[1, cold + n] = 1                          # and the cold stream at 0, at the far end
-    row = 2
-    for i in range(n):
-        # each stream leaves a cell nearer the wall's temperature there
-        M[row, [hot + i + 1, hot + i, wall + i]] = 1, -keep_hot, -(1 - keep_hot)
-        row += 1
-        M[row, [cold + i, cold + i + 1, wall + i]] = 1, -keep_cold, -(1 - keep_cold)
-        row += 1
-        # the wall cell: what the hot stream gives, less what the cold one takes, plus conduction along it
-        M[row, [hot + i, hot + i + 1]] = C_hot, -C_hot
-        M[row, [cold + i, cold + i + 1]] = -C_cold, C_cold
-        for j in (i - 1, i + 1):
-            if 0 <= j < n:
-                M[row, wall + j] += lam*n
-                M[row, wall + i] -= lam*n
-        row += 1
-    solution = np.linalg.solve(M, known)
-    return float(1 - solution[hot + n])
+    if cells is None:
+        return float(_exchangers.conducting_wall(NTU, C_ratio, lam, hA_ratio))
+    return _exchangers._wall_cells(NTU, C_ratio, lam, hA_ratio, int(cells))

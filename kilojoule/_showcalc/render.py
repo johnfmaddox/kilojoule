@@ -67,8 +67,10 @@ _SPECIAL_FUNCTIONS = {
     "disk_spreading": "\\psi_{\\mathrm{disk}}", "ellipk": "K", "ellipe": "E",
     # view factors between rectangles (kilojoule.formulas._view_factors)
     "parallel_rectangles": "F_{\\parallel}", "perpendicular_rectangles": "F_{\\perp}",
-    # cross flow with neither fluid mixed (kilojoule.formulas._exchangers)
+    # heat exchangers solved by a series or numerically (kilojoule.formulas._exchangers)
     "cross_flow_unmixed": "\\varepsilon_{\\times}",
+    "one_pass_shell": "P_{\\mathrm{E}}", "divided_flow_shell": "P_{\\mathrm{J}}",
+    "regenerator": "\\varepsilon_{\\mathrm{reg}}", "conducting_wall": "\\varepsilon_{\\lambda}",
 }
 
 # pint's methods that give a quantity in other units

@@ -527,3 +527,189 @@ def test_a_wet_cooling_coil_conserves_energy_and_water():
         coil.solve(hA_air=1, hA_coolant=1)
     with pytest.raises(TypeError, match="or m_dot and c_p"):
         coil.coolant(T_in=280)
+
+
+# ------------------------------------------- the library's formulas, and sources
+
+def test_shells_with_any_number_of_tube_passes_are_formulas_too():
+    """The general entries, against the closed forms for the pass counts
+    that have one, and against the limit of many passes"""
+    for NTU, R in CASES:
+        assert value(HT.tube_passes_shell_effectiveness, NTU_s=NTU, R_s=R, N=1) == pytest.approx(
+            exchangers.temperature_effectiveness("counterflow", NTU, R), rel=1e-10)
+        assert value(HT.tube_passes_shell_effectiveness, NTU_s=NTU, R_s=R, N=3) == pytest.approx(
+            value(HT.three_tube_pass_shell_effectiveness, NTU_s=NTU, R_s=R), rel=1e-9)
+        assert value(HT.tube_passes_shell_effectiveness, NTU_s=NTU, R_s=R, N=4) == pytest.approx(
+            value(HT.four_tube_pass_shell_effectiveness, NTU_s=NTU, R_s=R), rel=1e-9)
+        assert value(HT.tube_passes_divided_flow_shell_effectiveness, NTU_s=NTU, R_s=R, N=4) == pytest.approx(
+            value(HT.divided_flow_shell_effectiveness, NTU_s=NTU, R_s=R, tube_passes="four"), rel=1e-9)
+        for shell, formula in (("E", HT.tube_passes_shell_effectiveness), ("J", HT.tube_passes_divided_flow_shell_effectiveness)):
+            for passes in (5, 6, 9):
+                assert value(formula, NTU_s=NTU, R_s=R, N=passes) == exchangers.temperature_effectiveness(
+                    "shell and tube", NTU, R, shell=shell, tube_passes=passes)
+    # many tube passes: cross flow with both fluids mixed
+    many = value(HT.tube_passes_shell_effectiveness, NTU_s=2, R_s=0.8, N=16)
+    assert many == pytest.approx(exchangers.temperature_effectiveness("cross flow", 2, 0.8, mixed="both"), abs=1e-3)
+    with pytest.raises(ValueError, match="up to 16 tube passes"):
+        exchangers.temperature_effectiveness("shell and tube", 2, 0.8, tube_passes=17)
+
+
+def test_the_solved_functions_do_bounded_work_whatever_they_are_given():
+    """A root finder tries arguments far outside any exchanger's"""
+    import time
+    from kilojoule.formulas import _exchangers
+    start = time.perf_counter()
+    # a shell with two tube passes, without end: short of 1/R, at 2/(1 + R + sqrt(1 + R**2))
+    assert _exchangers.one_pass_shell(1e12, 3.0, 2) == pytest.approx(2/(4 + math.sqrt(10)), rel=1e-6)
+    assert math.isnan(_exchangers.one_pass_shell(2, 0.8, 40)) and math.isnan(_exchangers.divided_flow_shell(2, 0.8, 0))
+    assert math.isnan(_exchangers.regenerator(-1, 2, 1, 1)) and math.isnan(_exchangers.conducting_wall(5, 2, 0.1, 1))
+    assert 0 <= _exchangers.regenerator(1e12, 1e-12, 1, 1) <= 1e-3
+    assert _exchangers.regenerator(1e12, 1e12, 0.5, 1e9) == pytest.approx(1, abs=1e-3)
+    assert _exchangers.conducting_wall(1e12, 1, 1e12, 1e-9) == pytest.approx(0.5, abs=1e-3)
+    assert list(_exchangers.regenerator([1, 5], 2, 1, 1)) == [_exchangers.regenerator(1, 2, 1, 1), _exchangers.regenerator(5, 2, 1, 1)]
+    assert time.perf_counter() - start < 60
+
+
+def test_the_regenerator_and_the_conducting_wall_are_formulas_too():
+    assert value(HT.periodic_regenerator_effectiveness, NTU_o=5, C_r=2) == exchangers.regenerator_effectiveness(5, 2)
+    assert value(HT.periodic_regenerator_effectiveness, NTU_o=8, C_r=1.2, C_ratio=0.7, hA_ratio=2) == \
+        exchangers.regenerator_effectiveness(8, 1.2, C_ratio=0.7, hA_ratio=2)
+    assert value(HT.conducting_wall_effectiveness, NTU=20, C_r=1, lambda_w=0.02) == exchangers.axial_conduction_effectiveness(20, 1, 0.02)
+    # the two solutions combined are closer than either: against many more cells
+    assert exchangers.regenerator_effectiveness(6, 1.2) == pytest.approx(exchangers.regenerator_effectiveness(6, 1.2, cells=400), abs=5e-5)
+    assert exchangers.axial_conduction_effectiveness(30, 0.9, 0.05) == pytest.approx(
+        exchangers.axial_conduction_effectiveness(30, 0.9, 0.05, cells=4000), abs=5e-5)
+    assert exchangers.axial_conduction_effectiveness(300, 1, 0) == pytest.approx(300/301, abs=1e-5)
+    # the formula goes the other way too: the size for an effectiveness
+    NTU = HT.conducting_wall_effectiveness.evaluate("NTU", epsilon=0.9, C_r=1, lambda_w=0.02)
+    assert exchangers.axial_conduction_effectiveness(float(NTU), 1, 0.02) == pytest.approx(0.9, abs=1e-6)
+
+
+def test_a_copied_formula_carries_the_solutions():
+    """The code a copied formula imports them from stands alone, and gives what the library's does"""
+    from kilojoule.formulas import _exchangers
+    space = {}
+    exec(_exchangers.CODES["one_pass_shell"], space)
+    assert "kilojoule" not in _exchangers.CODES["one_pass_shell"]
+    assert space["one_pass_shell"](2, 0.8, 6) == _exchangers.one_pass_shell(2, 0.8, 6)
+    assert space["divided_flow_shell"](1.5, 1.2, 3) == _exchangers.divided_flow_shell(1.5, 1.2, 3)
+    assert space["regenerator"](5, 2, 1, 1) == _exchangers.regenerator(5, 2, 1, 1)
+    assert space["conducting_wall"](20, 1, 0.02, 1) == _exchangers.conducting_wall(20, 1, 0.02, 1)
+    assert "cross_flow_unmixed" in _exchangers.CODES and "one_pass_shell" not in _exchangers.CODES["cross_flow_unmixed"]
+
+
+def names(result):
+    return [formula.id for formula in result.formulas]
+
+
+@pytest.mark.parametrize("options, C_hot, C_cold, expected", [
+    (dict(arrangement="shell and tube"), 4200, 6270, ["shell_and_tube_effectiveness"]),
+    (dict(arrangement="shell and tube", tube_passes=1), 4200, 6270, ["counterflow_effectiveness"]),
+    (dict(arrangement="shell and tube", tube_passes=3), 4200, 6270, ["three_tube_pass_shell_effectiveness"]),
+    (dict(arrangement="shell and tube", tube_passes=4, shells=2), 4200, 6270,
+     ["four_tube_pass_shell_effectiveness", "multiple_shell_pass_effectiveness"]),
+    (dict(arrangement="shell and tube", tube_passes=6), 4200, 6270, ["tube_passes_shell_effectiveness"]),
+    (dict(arrangement="shell and tube", shell="J"), 4200, 6270, ["divided_flow_shell_effectiveness"]),
+    (dict(arrangement="shell and tube", shell="J", tube_passes=3), 4200, 6270, ["tube_passes_divided_flow_shell_effectiveness"]),
+    (dict(arrangement="shell and tube", shell="G"), 4200, 6270, ["split_flow_shell_effectiveness"]),
+    (dict(arrangement="shell and tube", shell="H"), 4200, 6270, ["double_split_flow_shell_effectiveness"]),
+    (dict(arrangement="cross flow"), 4200, 6270, ["cross_flow_unmixed_series_effectiveness"]),
+    (dict(arrangement="cross flow", mixed="both"), 4200, 6270, ["cross_flow_both_mixed_effectiveness"]),
+    (dict(arrangement="cross flow", mixed="hot"), 4200, 6270, ["cross_flow_cmin_mixed_effectiveness"]),
+    (dict(arrangement="cross flow", mixed="cold"), 4200, 6270, ["cross_flow_cmax_mixed_effectiveness"]),
+    (dict(arrangement="cross flow", mixed="cold"), 6270, 4200, ["cross_flow_cmin_mixed_effectiveness"]),
+    (dict(arrangement="cross flow"), math.inf, 6270, ["single_stream_effectiveness"]),
+    (dict(arrangement="counterflow"), 4200, 6270,
+     ["counterflow_effectiveness", "log_mean_temperature_difference", "lmtd_rate_equation"]),
+    (dict(arrangement="parallel flow"), 4200, 6270,
+     ["parallel_flow_effectiveness", "log_mean_temperature_difference", "lmtd_rate_equation"]),
+])
+def test_an_exchanger_names_the_formulas_it_used(options, C_hot, C_cold, expected):
+    """And each of them gives the exchanger's own answer"""
+    options = dict(options)
+    hx = HeatExchanger(options.pop("arrangement"), **options)
+    with pytest.raises(RuntimeError, match="solve the exchanger first"):
+        hx.formulas
+    hx.stream("hot", C=C_hot, T_in=400)
+    hx.stream("cold", C=C_cold, T_in=300)
+    hx.solve(UA=5000)
+    assert names(hx) == expected
+    relation = hx.formulas[0]
+    assert relation.references, "the arrangement's relation has its source"
+    if "epsilon" in relation.symbols and "NTU" in relation.symbols:      # on the smaller heat capacity rate
+        given = dict(NTU=hx.NTU) if "C_r" not in relation.symbols else dict(NTU=hx.NTU, C_r=hx.C_r)
+        assert value(relation, **given) == pytest.approx(hx.effectiveness, rel=1e-9)
+
+
+def test_what_an_exchanger_used_is_in_the_sources():
+    from kilojoule.references import _sources
+    _sources.clear()
+    try:
+        hx = HeatExchanger("shell and tube", shell="G")
+        hx.stream("hot", C=4200, T_in=400)
+        hx.stream("cold", C=6270, T_in=300)
+        assert "Shah" not in str(kj.Sources())
+        hx.solve(UA=5000)
+        listed = str(kj.Sources())
+        assert "Equations and correlations" in listed and "Shah" in listed
+        assert "Temperature effectiveness, split-flow shell" in listed
+        exchangers.regenerator_effectiveness(5, 2)
+        exchangers.axial_conduction_effectiveness(20, 1, 0.02)
+        exchangers.correction_factor("cross flow", 0.6, 0.8)
+        listed = str(kj.Sources())
+        for words in ("Lambertson", "Kroeger", "Regenerator effectiveness, periodic operation solved",
+                      "Effectiveness, cross flow, both fluids unmixed, exact"):
+            assert words in listed
+        # a formula evaluated by hand is listed the same way
+        _sources.clear()
+        HT.split_flow_shell_effectiveness.evaluate("P_s", NTU_s=1.2, R_s=0.7, tube_passes="two")
+        by_hand = str(kj.Sources())
+        _sources.clear()
+        hx.solve(UA=5000)
+        assert str(kj.Sources()) == by_hand
+    finally:
+        _sources.clear()
+
+
+def test_a_fluid_followed_from_end_to_end_names_the_log_mean_temperature_difference():
+    water, r134a = kj.realfluid.Properties("Water"), kj.realfluid.Properties("R134a")
+    condenser = HeatExchanger("counterflow")
+    condenser.stream("hot", fluid=r134a, m_dot=0.05, p=Quantity(1, "MPa"), T_in=Quantity(70, "degC"))
+    condenser.stream("cold", fluid=water, m_dot=0.4, p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
+    condenser.solve(pinch=Quantity(3, "delta_degC"))
+    assert names(condenser) == ["log_mean_temperature_difference", "lmtd_rate_equation"]
+
+
+def test_the_tower_and_the_coil_name_their_formulas():
+    TH = F.thermo
+    tower = exchangers.CoolingTower()
+    tower.water(m_dot=10, T_in=Quantity(40, "degC"))
+    tower.air(m_dot=9, T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+    tower.solve(NTU=1.5)
+    assert names(tower) == ["merkel_number"]
+    # the formula's four points against the tower's many
+    air = kj.humidair.Properties()
+    h_in = air.specific_enthalpy(temperature=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+    T_o, T_i = tower.T_out, Quantity(40, "degC").to("K")
+    differences = {}
+    for k, share in enumerate((0.1027, 0.4062, 0.5938, 0.8973), start=1):
+        T = T_o + share*(T_i - T_o)
+        differences[f"Dh_{k}"] = (air.specific_enthalpy(temperature=T, relative_humidity=1)
+                                  - (h_in + Quantity(10*4.186/9, "kJ/kg/K")*(T - T_o)))
+    assert value(TH.merkel_number, T_wi=T_i, T_wo=T_o, **differences) == pytest.approx(1.5, rel=5e-3)
+
+    coil = exchangers.CoolingCoil()
+    coil.air(m_dot=2, T_in=Quantity(27, "degC"), relative_humidity=0.5)
+    coil.coolant(m_dot=1.5, c_p=4190, T_in=Quantity(6, "degC"))
+    coil.solve(hA_air=8000, hA_coolant=12000)
+    assert names(coil) == ["cooling_coil_surface_balance", "wet_surface_condensation_rate"]
+    # at the coil's far end, where the coolant enters: the two formulas give a surface between the air and the
+    # coolant, and vapor condensing on it
+    omega_s = float(air.humidity_ratio(temperature=Quantity(9, "degC"), relative_humidity=1).magnitude)
+    rate = TH.wet_surface_condensation_rate.evaluate("mdot_w", hA=Quantity(8, "kW/K"), omega=coil.humidity_ratio_out,
+                                                     omega_s=omega_s, c_pm=Quantity(1.02, "kJ/kg/K"))
+    assert rate.to("kg/s").magnitude > 0
+    T_s = TH.cooling_coil_surface_balance.evaluate("T_s", hA_a=Quantity(8, "kW/K"), T_a=coil.air_T_out, mdot_w=rate,
+                                                   Dh_w=Quantity(2480, "kJ/kg"), hA_c=Quantity(12, "kW/K"),
+                                                   T_c=Quantity(6, "degC"))
+    assert Quantity(6, "degC").to("K").magnitude < T_s.to("K").magnitude < coil.air_T_out.to("K").magnitude

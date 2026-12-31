@@ -63,7 +63,7 @@ T_c_out = hx.cold.T_out.to('degC')
 > $$
 <!-- kj:end -->
 
-For one exchanger with constant specific heats, the formulas give the same answers a line at a time, and show the work: `counterflow_effectiveness`, `shell_and_tube_effectiveness`, `divided_flow_shell_effectiveness` and the others listed [below](#related-formulas). The exchanger object is for the rest: finding the size from the duty without rearranging a relation by hand, arrangements whose relations are long, and fluids whose properties change along the way or that change phase.
+For one exchanger with constant specific heats, the formulas give the same answers a line at a time, and show the work: `counterflow_effectiveness`, `shell_and_tube_effectiveness`, `divided_flow_shell_effectiveness` and the others listed [below](#the-formulas-behind-it-and-their-sources). The exchanger object is for the rest: finding the size from the duty without rearranging a relation by hand, arrangements whose relations are long, and fluids whose properties change along the way or that change phase.
 
 ## The arrangement
 
@@ -86,8 +86,8 @@ The shells are:
 
 | `shell=` | Shell | Tube passes |
 | --- | --- | --- |
-| `'E'` | one pass, the usual shell | any number |
-| `'J'` | divided flow: the shell fluid enters at the middle and half leaves at each end | any number |
+| `'E'` | one pass, the usual shell | 1 to 16 |
+| `'J'` | divided flow: the shell fluid enters at the middle and half leaves at each end | 1 to 16 |
 | `'G'` | split flow: in at the middle, out to both ends on one side of a long baffle and back on the other | 1 or 2 |
 | `'H'` | double split flow: two split-flow shells end to end | 1 or 2 |
 
@@ -343,7 +343,7 @@ Markdown("\n".join(rows))
 
 Two more functions solve cases no closed form covers.
 
-`kj.exchangers.regenerator_effectiveness(NTU_o, C_r, C_ratio=1, hA_ratio=1)` is for a counterflow regenerator: a matrix that one stream heats and the other cools in turn, as a rotary wheel or a pair of switched beds. `C_r` is the matrix's heat capacity rate (its mass times its specific heat times its rotations per time) over the smaller stream's. The matrix's periodic operation is solved numerically.
+`kj.exchangers.regenerator_effectiveness(NTU_o, C_r, C_ratio=1, hA_ratio=1)` is for a counterflow regenerator: a matrix that one stream heats and the other cools in turn, as a rotary wheel or a pair of switched beds. `C_r` is the matrix's heat capacity rate (its mass times its specific heat times its rotations per time) over the smaller stream's. The matrix's periodic operation is solved numerically; the formula `periodic_regenerator_effectiveness` is the same solution.
 
 ![A rotary regenerator: a wheel of matrix that turns through the hot stream and then the cold stream](../kilojoule/formulas/heat_transfer/figures/regenerator_wheel.svg)
 
@@ -357,13 +357,13 @@ print(f"{slow:.4f}   {fast:.4f}")
 > [!example] Output
 >
 > ```text
-> 0.8085   0.8333
+> 0.8086   0.8333
 > ```
 <!-- kj:end -->
 
 The second, whose matrix hardly changes temperature in a turn, is a counterflow exchanger's 5/6.
 
-`kj.exchangers.axial_conduction_effectiveness(NTU, C_ratio, conduction)` is for a counterflow exchanger whose wall conducts heat from its hot end to its cold end, which matters in compact, very effective exchangers. `conduction` is the wall's conductivity times its cross-section over its length, over the smaller heat capacity rate.
+`kj.exchangers.axial_conduction_effectiveness(NTU, C_ratio, conduction)` is for a counterflow exchanger whose wall conducts heat from its hot end to its cold end, which matters in compact, very effective exchangers. `conduction` is the wall's conductivity times its cross-section over its length, over the smaller heat capacity rate. The formula `conducting_wall_effectiveness` is the same solution.
 
 ```python
 print(f"{kj.exchangers.axial_conduction_effectiveness(20, 1, 0.02):.4f}")
@@ -537,16 +537,58 @@ f_wet = coil.wet_fraction
 - **Where the surface is above the dew point the coil is dry** and is an ordinary counterflow exchanger; `wet_fraction` is the share of the surface that is wet.
 - **The air's flow is of dry air**, as in the humid air properties.
 
-## Related formulas
+## The formulas behind it, and their sources
+
+Every relation these tools use is a formula of the library too, with its source, its assumptions and its range. A solved exchanger, tower or coil names the ones it used, and `kj.Sources()` at the end of a notebook lists their sources with the rest, as it does for a formula that a cell evaluates.
+
+```python
+for solved in (hx, condenser, tower, coil):
+    for formula in solved.formulas:
+        print(formula.id, [citation.short for citation in formula.citations])
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> shell_and_tube_effectiveness ['Kays and London (1984)']
+> log_mean_temperature_difference []
+> lmtd_rate_equation []
+> merkel_number ['Merkel (1925)', 'Kloppers and Kröger (2005)']
+> cooling_coil_surface_balance ['Threlkeld (1970)', 'Braun et al. (1989)']
+> wet_surface_condensation_rate ['Threlkeld (1970)', 'Braun et al. (1989)']
+> ```
+<!-- kj:end -->
+
+The log mean temperature difference is a definition, and the library gives it no source.
+
+| The tool | Its formula |
+| --- | --- |
+| `'counterflow'`, `'parallel flow'` | `counterflow_effectiveness`, `parallel_flow_effectiveness`; followed from end to end, `log_mean_temperature_difference` and `lmtd_rate_equation` on each part |
+| `'cross flow'`, neither mixed | `cross_flow_unmixed_series_effectiveness` |
+| `'cross flow'`, both mixed | `cross_flow_both_mixed_effectiveness` |
+| `'cross flow'`, one mixed | `cross_flow_cmax_mixed_effectiveness` or `cross_flow_cmin_mixed_effectiveness`, by which stream is the mixed one |
+| shell `'E'` with 1, 2, 3 or 4 tube passes | `counterflow_effectiveness`, `shell_and_tube_effectiveness`, `three_tube_pass_shell_effectiveness`, `four_tube_pass_shell_effectiveness` |
+| shell `'E'` with 5 to 16 | `tube_passes_shell_effectiveness` |
+| shell `'J'` with 1, 2 or 4 tube passes | `divided_flow_shell_effectiveness` |
+| shell `'J'` with any other number | `tube_passes_divided_flow_shell_effectiveness` |
+| shells `'G'` and `'H'` | `split_flow_shell_effectiveness`, `double_split_flow_shell_effectiveness` |
+| `shells=2` and more | with the shell's own, `multiple_shell_pass_effectiveness` |
+| a stream at one temperature (`C=math.inf`) | `single_stream_effectiveness` |
+| `correction_factor` | the arrangement's, and `lmtd_correction_from_ntu` |
+| `regenerator_effectiveness` | `periodic_regenerator_effectiveness` |
+| `axial_conduction_effectiveness` | `conducting_wall_effectiveness` |
+| `CoolingTower` | `merkel_number`, whose integral the tower takes over many more temperatures than the formula's four |
+| `CoolingCoil` | `cooling_coil_surface_balance` and `wet_surface_condensation_rate`, at each point along the coil |
+
+More formulas for heat exchangers:
 
 | Formula | Gives |
 | --- | --- |
 | `heat_exchanger_effectiveness`, `number_of_transfer_units`, `capacity_rate_ratio` | the definitions of the effectiveness method |
 | `temperature_effectiveness`, `fluid_transfer_units`, `fluid_capacity_rate_ratio`, `effectiveness_from_temperature_effectiveness` | the same on one fluid: P, NTU and R |
-| `counterflow_effectiveness`, `parallel_flow_effectiveness` | the two simple arrangements |
-| `cross_flow_unmixed_effectiveness`, `cross_flow_unmixed_series_effectiveness`, `cross_flow_both_mixed_effectiveness`, `cross_flow_cmax_mixed_effectiveness`, `cross_flow_cmin_mixed_effectiveness` | cross flow |
-| `shell_and_tube_effectiveness`, `three_tube_pass_shell_effectiveness`, `four_tube_pass_shell_effectiveness`, `multiple_shell_pass_effectiveness` | one-pass shells |
-| `divided_flow_shell_effectiveness`, `split_flow_shell_effectiveness`, `double_split_flow_shell_effectiveness` | the J, G and H shells |
+| `cross_flow_unmixed_effectiveness` | the one-line approximation for cross flow with neither fluid mixed |
 | `series_exchangers_effectiveness` | two exchangers that both fluids pass through in turn |
-| `log_mean_temperature_difference`, `lmtd_correction_factor`, `lmtd_correction_from_ntu` | the log mean temperature difference and its correction for any arrangement |
-| `regenerator_effectiveness`, `matrix_nusselt_number`, `matrix_friction_factor` | a regenerator, and the screens and felts its matrix is made of |
+| `lmtd_correction_factor` | the correction for a shell with two tube passes, from the terminal temperatures |
+| `regenerator_effectiveness`, `matrix_nusselt_number`, `matrix_friction_factor` | a one-line fit for a regenerator, and the screens and felts its matrix is made of |
+| `cooling_tower_heat_rate`, `cooling_tower_capacity_ratio` | a cooling tower by the effectiveness method |

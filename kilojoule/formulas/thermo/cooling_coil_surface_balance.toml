@@ -1,0 +1,28 @@
+schema = 1
+name = "Energy balance of a cooling coil's surface"
+aliases = ["wet coil", "dehumidifying coil", "cooling and dehumidifying", "surface temperature of a coil", "sensible and latent heat"]
+kind = "law"
+description = "Energy balance at a point of a cooling coil's surface: the heat the air gives it by convection, and the heat the vapor condensing on it gives up, pass through to the coolant"
+equation = "hA_a*(T_a - T_s) + mdot_w*Dh_w = hA_c*(T_s - T_c)"
+note = "The first term is the sensible heat and the second the latent heat. Where the surface is warmer than the air's dew point nothing condenses, mdot_w = 0, and the balance is two conductances in series. mdot_w is from wet_surface_condensation_rate."
+instructions = "Solve it for the surface temperature T_s, on which mdot_w depends through the humidity ratio of saturated air there. Dh_w is the enthalpy each mass of water gives up as it condenses: the vapor's at the air's temperature less the liquid's at the surface's, close to the latent heat h_fg. For a whole coil the air and the coolant change along it: kj.exchangers.CoolingCoil applies this at each point, in counterflow."
+assumptions = ["steady state", "the surface at one temperature through the metal at each point", "condensate leaves at the surface's temperature"]
+references = [{ key = "Threlkeld1970" }, { key = "Braun1989" }]
+see_also = ["wet_surface_condensation_rate", "counterflow_effectiveness", "moist_air_enthalpy"]
+
+[applies_to]
+topic = "psychrometrics"
+device = "heat exchanger"
+
+[symbols]
+hA_a = { quantity = "air-side conductance: convection coefficient times surface, fins at their efficiency", units = "W/K", latex = '(hA)_a', positive = true }
+T_a = { quantity = "air temperature", units = "K", latex = 'T_a' }
+T_s = { quantity = "surface temperature", units = "K", latex = 'T_s' }
+mdot_w = { quantity = "rate at which water condenses on the surface", units = "kg/s", latex = '\dot{m}_w' }
+Dh_w = { quantity = "enthalpy given up by the water that condenses, per mass", units = "J/kg", latex = '\Delta h_w', positive = true }
+hA_c = { quantity = "conductance from the surface to the coolant: the tube wall and the coolant's convection, in series", units = "W/K", latex = '(hA)_c', positive = true }
+T_c = { quantity = "coolant temperature", units = "K", latex = 'T_c' }
+
+[[examples]]
+given = { hA_a = "8 kW/K", T_a = "27 degC", mdot_w = "0.02 kg/s", Dh_w = "2480 kJ/kg", hA_c = "12 kW/K", T_c = "8 degC" }
+expect = { T_s = 291.23 }

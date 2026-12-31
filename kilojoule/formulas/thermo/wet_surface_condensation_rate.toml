@@ -1,0 +1,27 @@
+schema = 1
+name = "Condensation rate on a cold surface in humid air"
+aliases = ["dehumidification rate", "Lewis relation", "mass transfer to a wet surface", "cooling coil condensate", "humidity ratio driving force"]
+kind = "model"
+description = "Rate at which water vapor condenses from humid air onto a surface colder than the air's dew point, from the convection coefficient of heat transfer, with heat and vapor taken to diffuse alike"
+equation = "mdot_w = hA*(omega - omega_s)/c_pm"
+output = "mdot_w"
+note = "With a Lewis number of 1 the mass transfer conductance, on the humidity ratio, is the heat transfer conductance over the humid air's specific heat: hA/c_pm. omega_s is the humidity ratio of saturated air at the surface's temperature. A negative result is evaporation from a wet surface."
+instructions = "The surface is wet where its temperature is below the air's dew point, which is where omega_s < omega; elsewhere nothing condenses and mdot_w = 0. c_pm is per mass of dry air: about 1.02 kJ/kg K at room conditions. For a whole coil the air's state and the surface's temperature change along it: kj.exchangers.CoolingCoil applies this at each point."
+assumptions = ["Lewis number of 1", "the air at the surface saturated at the surface's temperature", "a thin film of condensate, at the surface's temperature"]
+references = [{ key = "Threlkeld1970" }, { key = "Braun1989" }]
+see_also = ["cooling_coil_surface_balance", "humidity_ratio", "moist_air_enthalpy"]
+
+[applies_to]
+topic = "psychrometrics"
+device = "heat exchanger"
+
+[symbols]
+mdot_w = { quantity = "rate at which water condenses on the surface", units = "kg/s", latex = '\dot{m}_w' }
+hA = { quantity = "air-side heat transfer conductance: convection coefficient times surface, fins at their efficiency", units = "W/K", latex = '(hA)_a', positive = true }
+omega = { quantity = "humidity ratio of the air", latex = '\omega' }
+omega_s = { quantity = "humidity ratio of saturated air at the surface temperature", latex = '\omega_s' }
+c_pm = { quantity = "specific heat of the humid air, per mass of dry air", units = "J/kg/K", latex = 'c_{pm}', positive = true }
+
+[[examples]]
+given = { hA = "8 kW/K", omega = 0.0112, omega_s = 0.0080, c_pm = "1.02 kJ/kg/K" }
+expect = { mdot_w = 0.025098 }

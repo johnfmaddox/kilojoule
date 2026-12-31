@@ -423,6 +423,19 @@ REFERENCES = (
         access="print book (libraries)",
     ),
     Reference(
+        key="Lambertson1958", authors=("T. J. Lambertson",), year=1958,
+        title="Performance Factors of a Periodic-Flow Heat Exchanger",
+        publication="Trans. ASME", volume="80", pages="586-592",
+        url="https://search.worldcat.org/search?q=Lambertson+Performance+factors+of+a+periodic-flow+heat+exchanger",
+        access="print journal (libraries)",
+    ),
+    Reference(
+        key="Kroeger1967", authors=("P. G. Kroeger",), year=1967,
+        title="Performance Deterioration in High Effectiveness Heat Exchangers Due to Axial Heat Conduction Effects",
+        publication="Advances in Cryogenic Engineering", volume="12", pages="363-372",
+        doi="10.1007/978-1-4757-0489-1_38", access=_PAYWALLED,
+    ),
+    Reference(
         key="Jaw1964", authors=("L. Jaw",), year=1964,
         title="Temperature Relations in Shell and Tube Exchangers Having One-Pass Split-Flow Shells",
         publication="J. Heat Transfer", volume="86", pages="408-415",
@@ -1341,6 +1354,24 @@ REFERENCES = (
         publication="ASHRAE Transactions", volume="95 (2)", pages="164-174",
         url="https://search.worldcat.org/search?q=ASHRAE+Transactions+1989+Braun+Klein+Mitchell+Effectiveness+models+for+cooling+towers+and+cooling+coils",
         access="print (libraries)",
+    ),
+    Reference(
+        key="Merkel1925", authors=("F. Merkel",), year=1925,
+        title="Verdunstungskühlung", publication="VDI-Forschungsheft 275, VDI-Verlag, Berlin",
+        url="https://search.worldcat.org/search?q=Merkel+Verdunstungsk%C3%BChlung+1925",
+        access="print (libraries)",
+    ),
+    Reference(
+        key="Kloppers2005", authors=("J. C. Kloppers", "D. G. Kröger"), year=2005,
+        title="A Critical Investigation into the Heat and Mass Transfer Analysis of Counterflow Wet-Cooling Towers",
+        publication="Int. J. Heat Mass Transfer", volume="48", pages="765-777",
+        doi="10.1016/j.ijheatmasstransfer.2004.09.004", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Threlkeld1970", authors=("J. L. Threlkeld",), year=1970,
+        title="Thermal Environmental Engineering", publication="2nd ed., Prentice-Hall, Englewood Cliffs, NJ",
+        url="https://search.worldcat.org/search?q=Thermal+Environmental+Engineering+Threlkeld",
+        access="print book (libraries)",
     ),
     # ---- fluid mechanics
     Reference(
