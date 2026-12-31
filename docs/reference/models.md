@@ -72,6 +72,7 @@ Three models for problems a formula doesn't cover: conduction in two dimensions 
 | `kj.exchangers.CoolingTower` | a counterflow cooling tower, by Merkel's method: `.water()`, `.air()`, `.solve()`, `.T_out`, `.range`, `.approach` | [A cooling tower](../exchangers.md#a-cooling-tower) |
 | `kj.exchangers.CoolingCoil` | a counterflow coil that cools and dries humid air: `.air()`, `.coolant()`, `.solve()`, `.q`, `.condensate`, `.air_T_out` | [A cooling coil](../exchangers.md#a-cooling-coil) |
 | `.formulas` | the library's formulas a solved exchanger, tower or coil used, each with its source | [The formulas behind it, and their sources](../exchangers.md#the-formulas-behind-it-and-their-sources) |
+| `.steps()` | the solution's steps, as a `%%kilojoule` cell shows calculations | [Showing the steps](../exchangers.md#showing-the-steps) |
 
 ```{eval-rst}
 .. autoclass:: kilojoule.exchangers.HeatExchanger

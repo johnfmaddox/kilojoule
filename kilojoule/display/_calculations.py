@@ -1610,7 +1610,9 @@ class Calculations:
                 if isinstance(value, Equation):
                     # Equation(...) or e = Equation(...): its markers apply
                     return self._show_equation(value, options, node.lineno + 1)
-                if displayed and isinstance(node, ast.Expr):
+                if displayed and isinstance(node, ast.Expr) and not (
+                        hasattr(type(value), "_kj_steps_") and not (options.box or options.emph)):
+                    # a tool's steps take show=, as the calculations they are made of do
                     self._warn_box_show(node)
                 if texed and isinstance(node, ast.Expr):
                     self._warn_tex(node.lineno + 1)
@@ -1877,6 +1879,10 @@ class Calculations:
             if isinstance(result, str) and isinstance(node.value, (ast.Constant, ast.JoinedStr)):
                 # \eqref{eq:...} in it: the label's number
                 return _labels.references(inspect.cleandoc(result), self._labels), result
+            steps = getattr(type(result), "_kj_steps_", None)
+            if steps is not None:
+                # a tool that shows its work, such as a solved heat exchanger: its steps, with the stages this line shows
+                return steps(result, self._line_shown(options)) or str(result), result
             formatted = getattr(type(result), "_repr_markdown_", None)
             if formatted is not None:
                 # an object with a formatted view, such as kj.Sources(): as a cell of its own shows it

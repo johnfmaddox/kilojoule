@@ -394,7 +394,9 @@ makes them with ``--write`` (docs/migrating.md).
   ``kj.exchangers.CoolingCoil`` a coil that cools and dries humid air
   (docs/exchangers.md). Every relation these use is a formula of the
   library too: a solved exchanger names the ones it used
-  (``hx.formulas``), and ``kj.Sources()`` lists their sources.
+  (``hx.formulas``), and ``kj.Sources()`` lists their sources. In a
+  ``%%kilojoule`` cell a solved exchanger shows its steps, with the
+  stages the cell shows (``hx.steps()`` anywhere).
 - ``erf``, ``erfc``, ``Gamma``, ``exp1`` and the Bessel functions, among
   others, take quantities and are written as mathematics.
 - ``x.plus_minus(u)`` gives a quantity that carries its uncertainty

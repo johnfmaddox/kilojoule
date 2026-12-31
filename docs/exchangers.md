@@ -148,6 +148,7 @@ Then:
 | `hx.zones` | its parts between changes of phase |
 | `hx.hot.h_out`, `hx.hot.x_out` | a looked-up fluid's outlet enthalpy and quality |
 | `hx.table()` | the streams and the solution, as text |
+| `hx.steps()` | the lines that find the same by hand, shown as calculations ([Showing the steps](#showing-the-steps)) |
 
 Sizing the exchanger above for a hot outlet of 80 °C:
 
@@ -182,6 +183,110 @@ F = hx.F
 
 An arrangement can't always reach a duty at any size: parallel flow stops when the two outlets meet, and a shell with two tube passes well before counterflow does. `solve` then raises an error that says the most it can reach.
 
+## Showing the steps
+
+A solved exchanger can show how its answer is found: the lines that do the same by hand with the library's formulas, each with its equation, its numbers and its result. In a `%%kilojoule` cell, a line that ends in the solved exchanger shows them:
+
+```python
+%%kilojoule
+hx.solve()
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   C_{c} &=   \dot{m}_{c}  \cdot  c_{p,c} \\
+>     &= 1{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  4.1{\color{gray}{8}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
+>     &= 6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   C_{\mathrm{min}} &=  C_{h}  = 4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   C_{\mathrm{max}} &=  C_{c}  = 6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   C_{r} &=  \frac{ C_{\mathrm{min}} }{ C_{\mathrm{max}} } \\
+>     &= \frac{ 4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}} }{ 6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}} } \\
+>     &= 0.6{\color{gray}{70}}
+> \end{aligned}
+> $$
+>
+> Heat capacity rate ratio. 0 <= C\_r <= 1. C\_r = 0 when one stream boils or condenses, since its heat capacity rate is then infinite.
+>
+> $$
+> \begin{aligned}
+>   q_{\mathrm{max}} &=   C_{\mathrm{min}}  \cdot  \left(  T_{h,\mathrm{in}} - T_{c,\mathrm{in}}  \right) \\
+>     &=  4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}}  \cdot  \left(  150\ \mathrm{{}^{\circ}C} - 20\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 5{\color{gray}{46}}\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   q &=   C_{h}  \cdot  \left(  T_{h,\mathrm{in}} - T_{h,\mathrm{out}}  \right) \\
+>     &=  4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}}  \cdot  \left(  150\ \mathrm{{}^{\circ}C} - 80\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= 29{\color{gray}{4}}\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \epsilon &=  \frac{ q }{ q_{\mathrm{max}} } \\
+>     &= \frac{ 29{\color{gray}{4}}\ \mathrm{kW} }{ 5{\color{gray}{46}}\ \mathrm{kW} } \\
+>     &= 0.53846
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \epsilon_{1} &= \frac{ 2 }{ 1 + C_{r} + \frac{  \sqrt{1 + {C_{r}}^{2}}  \cdot  \left( 1 + \mathrm{ exp }\left(  -\mathrm{NTU}_1  \cdot  \sqrt{1 + {C_{r}}^{2}}  \right) \right)  }{  1 - \mathrm{ exp }\left(  -\mathrm{NTU}_1  \cdot  \sqrt{1 + {C_{r}}^{2}}  \right)  } }
+> \end{aligned}
+> $$
+>
+> Effectiveness, shell and tube, one shell pass, from Kays and London (1984). For one shell pass, epsilon = epsilon\_1 and NTU = NTU\_1. For n shell passes, NTU\_1 = NTU/n, from the area of one shell, and multiple\_shell\_pass\_effectiveness combines them.
+>
+> Solved for the number of transfer units:
+>
+> $$
+> \begin{aligned}
+>   \mathrm{NTU}_{1} &=  1.1{\color{gray}{23}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{UA} &=   \mathrm{NTU}_{1}  \cdot  C_{\mathrm{min}} \\
+>     &=  1.1{\color{gray}{23}}  \cdot  4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}} \\
+>     &= 4{\color{gray}{.72}}\ \frac{\mathrm{kW}}{\mathrm{K}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{c,\mathrm{out}} &=  T_{c,\mathrm{in}} + \frac{ q }{ C_{c} } \\
+>     &= 20\ \mathrm{{}^{\circ}C} + \frac{ 29{\color{gray}{4}}\ \mathrm{kW} }{ 6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}} } \\
+>     &= 6{\color{gray}{6.9}}\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **The stages shown are the cell's**, as for any calculation: `#[show=r]` on the line gives the results alone, and `%%kilojoule --show sr` leaves out the numbers for the whole cell.
+- **`hx.steps()`** gives the same anywhere, and `print(hx.steps())` the lines themselves, to copy into a cell of your own and change.
+- **Sizing** shows the arrangement's relation, then the number of transfer units it gives when solved for it. The arrangements that have no closed form (the exact cross-flow series, a shell with five or more tube passes) show their relation as one function.
+- **A fluid whose properties are looked up** is followed through many short parts, so its steps are a part's equations and a table of the zones. A cooling tower and a cooling coil show their governing equations and their results the same way.
+
 ## A fluid that changes phase
 
 A condenser that takes R-134a vapor at 1 MPa and 70 °C to subcooled liquid, with water that it may approach within 3 °C:
@@ -200,7 +305,7 @@ condenser.plot();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/exchangers-3.png)
+> ![What the cell draws](_static/guides/exchangers-4.png)
 <!-- kj:end -->
 
 The plot has the two temperatures against the heat transferred, from the refrigerant's inlet on the left. The refrigerant is cooled as a vapor, condenses along the level part, and is cooled as a liquid. The two come closest at the right end, where the refrigerant leaves 3 °C above the entering water.
