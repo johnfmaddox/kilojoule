@@ -404,9 +404,13 @@ def _finish_text(fig: Figure) -> None:
     def style(text):
         return _MATH_RE.sub(lambda m: f"${_upright_subscripts(m[1])}$", text)
 
+    wider = []
     for ax in fig.axes:
         for axis in (ax.xaxis, ax.yaxis):
-            axis.label.set_text(_capitalized(axis.label.get_text()))
+            written = axis.label.get_text()
+            axis.label.set_text(_capitalized(written))
+            if axis.label.get_text() != written:
+                wider.append((ax, axis))
             # matplotlib writes the tick labels again each time it draws, from their formatter
             for ticks in (axis.get_major_formatter(), axis.get_minor_formatter()):
                 ticks.format_ticks = lambda values, plain=ticks.format_ticks: [style(text) for text in plain(values)]
@@ -415,6 +419,23 @@ def _finish_text(fig: Figure) -> None:
         styled = style(written)
         if styled != written:
             text.set_text(styled)
+    if wider:
+        _keep_inside(fig, wider)
+
+
+def _keep_inside(fig: Figure, labels: list) -> None:
+    """Move an axis label that its capital letters have pushed past the
+    figure's edge back inside, when the figure has room for it"""
+    fig.draw_without_rendering()
+    for ax, axis in labels:
+        box, along = axis.label.get_window_extent(), 0 if axis is ax.xaxis else 1
+        low, high = (box.x0, box.x1) if along == 0 else (box.y0, box.y1)
+        room, span = (fig.bbox.width, ax.bbox.width) if along == 0 else (fig.bbox.height, ax.bbox.height)
+        if high - low > room or (low >= 0 and high <= room):
+            continue
+        at = list(axis.label.get_position())  # along its axis, a part of the axes' length
+        at[along] += (room - high if high > room else -low) / span
+        axis.label.set_position(at)
 
 
 def label(ax: Axes, xy: tuple[float, float] | np.ndarray, sym: str | None = None, value: Quantity | str | None = None,

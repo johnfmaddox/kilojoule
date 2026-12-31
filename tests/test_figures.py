@@ -190,6 +190,17 @@ def test_words_in_subscripts_are_upright(written, shown):
     assert fs.label(ax, (1, 1), written).get_text() == f"${shown}$"
 
 
+def test_a_capitalized_axis_label_stays_inside_the_figure(tmp_path):
+    fig, ax = fs.plot_axes("half", 2)
+    ax.set_xlabel("distance from the wall, m")
+    ax.xaxis.label.set_x(0.95)   # as written it reaches the edge, or past it
+    fs._finish_text(fig)
+    fig.draw_without_rendering()
+    box = ax.xaxis.label.get_window_extent()
+    assert ax.xaxis.label.get_text() == "Distance from the Wall, m"
+    assert box.x0 >= -0.5 and box.x1 <= fig.bbox.width + 0.5
+
+
 def test_a_coordinates_arrow_is_not_drawn_as_a_flow():
     fig, ax = fs.canvas(6, 3)
     arrow = fs.axis_arrow(ax, (1, 1), (2, 1))
