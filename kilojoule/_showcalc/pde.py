@@ -265,8 +265,8 @@ class _Condition:
         the function's variables
     :ivar expression: its residual in those symbols
     :ivar function: the symbol for the function there
-    :ivar slopes: ``{(derivatives in the first variable, in the second):
-        symbol}`` for each derivative it has
+    :ivar slopes: ``{(derivatives in the first variable, in the second, and
+        in the third if there is one): symbol}`` for each derivative it has
     :param known: the symbols in it that stand for values
     """
 
@@ -277,6 +277,7 @@ class _Condition:
         self.name = _latex(call.func.__name__)
         self._call, self._forms, self._known = call, forms, known
         self._found = {}
+        self._itself = (0,)*len(call.args)  # the order of no derivative
         self.expression = self._take(sympy.sympify(residual), {})
         places = {place for place, _ in self._found}
         if not places:
@@ -285,8 +286,8 @@ class _Condition:
             raise NotSolved(f"{where} uses ${self.name}$ at more than one place, which a partial differential "
                             "equation isn't solved with yet")
         self.place, = places
-        self.function = self._found.get((self.place, (0, 0)))
-        self.slopes = {order: symbol for (_, order), symbol in self._found.items() if order != (0, 0)}
+        self.function = self._found.get((self.place, self._itself))
+        self.slopes = {order: symbol for (_, order), symbol in self._found.items() if order != self._itself}
         if not self.expression.free_symbols & set(self._found.values()):
             # r*dT/dr at r = 0: that it's 0 says no heat crosses there, so the slope is 0
             if self.expression != 0 or self.function is not None or len(self.slopes) != 1:
@@ -335,7 +336,7 @@ class _Condition:
         if isinstance(expression, AppliedUndef):
             place = tuple(a.subs(fixed) for a in expression.args)
             if expression.func == call.func:
-                return self._symbol(place, (0, 0))
+                return self._symbol(place, self._itself)
             for other, form in self._forms.items():
                 if other.func == expression.func:  # q(t, x=L), with q == -k*dT/dx
                     inside = {s: a for s, a in zip(call.args, place) if a != s}

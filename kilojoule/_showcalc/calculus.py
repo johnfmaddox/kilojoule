@@ -1544,6 +1544,11 @@ class SolvedFunction:
             return f"\\text{{{self.how} numerically, for }} " + " \\text{ and } ".join(
                 f"{names[i]} \\text{{ from }} {point(low.at, i)} \\text{{ to }} {point(high.at, i)}"
                 for i, (low, high) in enumerate(problem.sides))
+        if len(names) == 3:
+            return (f"\\text{{{self.how} numerically, from }} {names[problem.along]} = "
+                    f"{point(problem.start, problem.along)} \\text{{, for }} " + " \\text{ and } ".join(
+                        f"{names[i]} \\text{{ from }} {point(low.at, i)} \\text{{ to }} {point(high.at, i)}"
+                        for i, (low, high) in zip(problem.across, problem.sides)))
         along, across = problem.along, 1 - problem.along
         return (f"\\text{{{self.how} numerically, from }} {names[along]} = {point(problem.start, along)}"
                 f" \\text{{, for }} {names[across]} \\text{{ from }} {point(problem.low.at, across)}"
@@ -1701,14 +1706,16 @@ def as_function(value: Quantity, variable: Quantity | tuple[Quantity, ...]) -> S
                           expression=magnitude, changes=_symbolic.changes_of(value))
 
 
-def pde_function(name: str, variables: tuple[Quantity, Quantity], units: pint.Unit, display: str | None,
-                 solution: Solution, orders: tuple[int, int] = (0, 0)) -> SolvedFunction:
+def pde_function(name: str, variables: tuple[Quantity, ...], units: pint.Unit, display: str | None,
+                 solution: Solution, orders: tuple[int, ...] | None = None) -> SolvedFunction:
     """A partial differential equation's numeric `solution`, or its
-    derivative of `orders` in its two variables, as a
-    :class:`SolvedFunction`"""
+    derivative of `orders` in its two or three variables (default: the
+    function itself), as a :class:`SolvedFunction`"""
     from ..units import Quantity
 
     own = units
+    if orders is None:
+        orders = (0,)*len(variables)
     for order, variable in zip(orders, variables):
         variable_units = getattr(variable, "units", None)
         if order and variable_units is not None:
@@ -1717,8 +1724,9 @@ def pde_function(name: str, variables: tuple[Quantity, Quantity], units: pint.Un
     def derivative(more):
         total = tuple(a + b for a, b in zip(orders, more))
         if (of := solution.not_kept(total)) is not None:
-            raise TypeError(f"{name}'s derivative of order {total[0]} in {solution.names[0]} and {total[1]} in "
-                            f"{solution.names[1]} isn't kept: its partial differential equation is {of}")
+            asked = " and ".join(f"{order} in {variable}" for order, variable in zip(total, solution.names))
+            raise TypeError(f"{name}'s derivative of order {asked} isn't kept: its partial differential equation is "
+                            f"{of}")
         return pde_function(name, variables, own, display, solution, total)
 
     found = SolvedFunction(name if not any(orders) else f"d{name}", variables, units,

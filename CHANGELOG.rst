@@ -41,10 +41,11 @@ hand or in results:
   and solves differential equations and integrals, and partial
   differential equations in time and one direction, such as conduction in
   a wall that cools, or steady in two directions, such as conduction in a
-  bar. With constant properties, a wall, a cylinder or a sphere, solid or
-  hollow, a thick solid or a rectangle gets its exact solution, derived
-  step by step; the
-  others are solved numerically. An unknown in them, such as the
+  bar, or in time and two directions, such as the cross section of a bar
+  as it cools. With constant properties, a wall, a cylinder or a sphere,
+  solid or hollow, a thick solid or a rectangle gets its exact solution,
+  derived step by step; the others, and a field that changes with time,
+  are solved numerically. An unknown in them, such as the
   convection coefficient, is found from a measured temperature. With more
   measurements than unknowns, on lines marked ``#[fit]``, the unknowns
   are fitted to all of them by least squares, in any kind of equation: a

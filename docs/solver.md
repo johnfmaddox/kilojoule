@@ -399,10 +399,11 @@ A function of two variables is made the same way: `T(t, x)`. `T(t=0, x=x)` and `
 
 ### Partial differential equations
 
-A function of two variables, `T(t, x)`, has partial derivatives, $\partial T/\partial t$. The solver finds it for two kinds of equation:
+A function of two variables, `T(t, x)`, has partial derivatives, $\partial T/\partial t$. The solver finds it for three kinds of equation:
 
 - **First order in one variable and second in the other:** conduction that changes with time, diffusion, or heating along a pipe, where the distance down the pipe takes the place of time.
 - **Second order in both,** a [steady field](#steady-fields): conduction in two directions, or the velocity in a duct.
+- **First order in one variable and second in two others,** a [field that changes with time](#fields-that-change-with-time): conduction in the cross section of a bar as it cools, or in a short cylinder.
 
 A wall, a cylinder or a sphere, solid or hollow, a thick solid or a rectangle with constant properties has an [exact solution](#exact-solutions-and-their-steps), which the report derives step by step. The others are solved numerically.
 
@@ -630,6 +631,51 @@ plt.colorbar(filled, label='T [°C]')
 
 Where two sides meet at different temperatures, as at the top corners of the bar, the flux grows without limit toward the corner. The heat that crosses the whole top is then infinite, and the result says so, $-\infty$, with a warning. The heat that crosses the bottom, or a part of the top that ends before the corners, is finite.
 
+#### Fields that change with time
+
+A temperature that changes with time and in two directions is a function of three variables, `T(t, x, y)`. Its equation has the first derivative in time and the second in each direction. It needs five conditions: the start, everywhere, and one on each of the four sides, for every time. A long concrete bar, 20 cm by 10 cm and at 200 °C, cools in air. By symmetry, a quarter of its cross section is enough:
+
+```python
+%%kilojoule --solve
+k = Quantity(1.4, 'W/m/K')
+rho = Quantity(2300, 'kg/m^3')
+c_p = Quantity(880, 'J/kg/K')
+h = Quantity(25, 'W/m^2/K')
+L = Quantity(10, 'cm')
+W = Quantity(5, 'cm')
+T_i = Quantity(200, 'degC')
+T_inf = Quantity(20, 'degC')
+t_0 = Quantity(0, 's')
+t_1 = Quantity(1, 'hr')
+x_0 = Quantity(0, 'm')
+y_0 = Quantity(0, 'm')
+
+rho*c_p*kj.d(T(t, x, y))/kj.d(t) == k*(kj.d(T, 2)/kj.d(x)**2 + kj.d(T, 2)/kj.d(y)**2)
+T(t=t_0, x=x, y=y) == T_i
+kj.at(kj.d(T)/kj.d(x), x=x_0) == 0
+kj.at(-k*kj.d(T)/kj.d(x), x=L) == h*(T(t, x=L, y=y) - T_inf)
+kj.at(kj.d(T)/kj.d(y), y=y_0) == 0
+kj.at(-k*kj.d(T)/kj.d(y), y=W) == h*(T(t, x=x, y=W) - T_inf)
+
+T_c = T(t=t_1, x=x_0, y=y_0)
+```
+
+The center is at 109.6 °C after an hour, and the corner at 51.5 °C. The report says how it was solved:
+
+> **Solved** lines 14, 15, 16, 17, 18 and 19 for $T$, numerically (with 60 intervals of $x$ and of $y$, closest together at the sides; half as many change $T$ by at most 0.18 K from $t$ = 36.1 s to $3.61\times 10^{3}$ s)
+
+The conditions are those of [a steady field](#steady-fields): a known temperature, a known flux, no flux, convection or radiation. Each can change along its side and with time. The equation can have a source, or the terms of a short cylinder, `T(t, r, z)`:
+
+```python
+rho*c_p*kj.d(T(t, r, z))/kj.d(t) == k*(kj.d(r*kj.d(T)/kj.d(r))/kj.d(r)/r + kj.d(T, 2)/kj.d(z)**2)
+```
+
+Results come from the solution as they do with two variables: a value, `T(t=t_1, x=x_0, y=y_0)`; a profile or a history, with an array for one of the three; the flux, `q_x = -k*kj.d(T)/kj.d(x)`; an integral along a side, `kj.Integral(q_x(t=t_1, x=L), (y, y_0, W))`; an unknown time or place; and an unknown `h` or `k`, [from one measurement](#an-unknown-from-a-measurement) or [fitted to several](#fitting-unknowns-to-measurements).
+
+It's solved on a grid, always: the equation at each point of the grid is an ordinary differential equation in time, and they're integrated together. There are as many intervals each way as `solver.intervals` says, up to 60, since the equations at all the points take longer to integrate than those along one line: a cell with such a field takes several seconds. With uncertainties on, it's solved again for each uncertain value on a coarser grid, which the two solutions that are compared share.
+
+Where every side is insulated or loses heat to the same surroundings, and the start is the same everywhere, the solution is also the product of two solutions in one direction, each of which the solver [derives](#exact-solutions-and-their-steps): for the bar above, that of a wall 20 cm thick times that of a wall 10 cm thick, each as the part of $T_i - T_\infty$ that's left.
+
 #### How good a numerical solution is
 
 An equation with no exact solution, such as one for a wall that loses heat by radiation, is solved on a grid. The range of the second variable is divided into 100 intervals, closest together at the ends, where a sudden change starts. The equation at each point between them is then an ordinary differential equation, and they're integrated together as far as the solution is used. The solver does it again with half as many intervals and reports how much that changes the solution. For the wall above, solved with `--solve numeric`:
@@ -651,7 +697,7 @@ With uncertainties on, the equation is solved again, exactly or numerically, for
 > - A wave, whose equation is of second order in time too.
 > - A steady field in a shape other than a rectangle or a cylinder. [`kj.conduction.Grid`](conduction.md) solves conduction in shapes made of rectangles, steady or changing with time.
 > - Flow with no conduction or diffusion: an equation with no second derivative.
-> - More than two variables, or two partial differential equations that hold each other.
+> - Three directions, an exact solution in two directions and time, or two partial differential equations that hold each other.
 > - An end at infinity, where the equation has no [exact solution](#exact-solutions-and-their-steps), and a field with an end at infinity in both directions. Give the condition at a depth the change doesn't reach.
 
 ## Fitting unknowns to measurements

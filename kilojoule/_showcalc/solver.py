@@ -66,6 +66,7 @@ from . import calculus as _calculus
 from . import exact as _exact
 from . import exact_field as _exact_field
 from . import field as _field
+from . import field_time as _field_time
 from . import pde as _pde
 from . import search as _search
 from . import unknowns as _unknowns
@@ -1809,17 +1810,21 @@ def _integral_note(held, names) -> str:
 
 def _partial_orders(names, equations) -> tuple[dict, tuple]:
     """``(orders, along)``: how many conditions each of functions `names`
-    of two variables needs, from their partial differential equations:
-    three for the one that's solved for, or four for a steady field, and
-    none for one given in terms of it; and the names of the variables it's
-    solved along and across
+    of two or three variables needs, from their partial differential
+    equations: three for the one that's solved for, four for a steady
+    field, or five for a field that changes with time, and none for one
+    given in terms of it; and the names of the variables it's solved along
+    and across
 
     :raises pde.NotSolved: if the equations aren't of a kind that's solved
     """
     calls = {rel.symbols[n][0]: n for rel in equations for n in names if n in rel.symbols}
     call, equation, _ = _pde.reduced([(rel.residual, rel.reference()) for rel in equations], list(calls))
     count, places = 3, (0, 1)
-    if _field.is_one(equation, call):
+    if len(call.args) == 3:
+        along, across = _field_time.check(equation, call, references(equations))
+        count, places = 5, (along, *across)
+    elif _field.is_one(equation, call):
         _field.check(equation, call, references(equations))
         count = 4
     else:
@@ -1838,17 +1843,19 @@ def _short_of_conditions(groups, relations, registry) -> set:
         points = [rel for rel in mine if _at_points_only(rel, group.names)]
         have = len(mine) - len(points)
         name = group.constants[0].function
-        f, t, x = (f"${name_latex(n)}$" for n in (name, *group.partial))
+        f, t, x, *more = (f"${name_latex(n)}$" for n in (name, *group.partial))
         if have >= (count := len(group.constants)):
             if len(points) < len(group.scalars):
                 others = _join([f"${name_latex(n)}$" for n in group.scalars])
                 registry.needs[name] = (
                     f"with {others} unknown too, it takes an equation more for each unknown, such as what {f} is at one "
-                    f"{t} and {x}")
+                    f"{_join([t, x, *more])}")
             continue
         waiting.update(points)
         registry.needs[name] = (
             f"its partial differential equation needs {count} conditions and has {have or 'none'}: " + (
+                f"{f} at the start of {t}, for every {x} and {more[0]}, and one at each end of {x} and of {more[0]}, "
+                f"for every {t}" if more else
                 f"one at each end of {t}, for every {x}, and one at each end of {x}, for every {t}" if count == 4 else
                 f"{f} at the start of {t}, for every {x}, and one at each end of {x}, for every {t}"))
         unread = [rel for rel in points if rel.residual is None]
@@ -3157,7 +3164,7 @@ def _march(block, variables, namespace, registry, known, method, again=False):
         put = {v.symbol: float(xi) for v, xi in zip(scalars, x)}
         given = [(e.subs(put) if put else e, where) for e, where in residuals]
         call, equation, forms = _pde.reduced(given[:count], list(calls))
-        module = _field if _field.is_one(equation, call) else _pde
+        module = _field_time if len(call.args) == 3 else _field if _field.is_one(equation, call) else _pde
         parts = module.taken_apart(call, equation, forms, references(group.odes), given[count:])
         name = calls[call]
         value = registry.entries[name].value
@@ -3165,8 +3172,15 @@ def _march(block, variables, namespace, registry, known, method, again=False):
         texts = tuple("" if getattr(v, "units", None) is None else f" {Quantity(1, v.units).units:~P}" for v in of)
         names = tuple(str(s) for s in call.args)
         exactly = _exact_field if module is _field else _exact
-        solution = None if method == "numeric" else _exactly(exactly, parts, name, names, texts,
-                                                             how.get("beyond", False), method)
+        if module is _field_time:
+            if method == "symbolic":
+                raise _pde.NotSolved("no exact solution: a field that changes with time is solved numerically only")
+            # solved again for an uncertainty, a coarser grid will do: the two it's the difference of share it
+            how = {**how, "rough": how.get("rough", False) or again}
+            solution = None
+        else:
+            solution = None if method == "numeric" else _exactly(exactly, parts, name, names, texts,
+                                                                 how.get("beyond", False), method)
         if solution is None:
             solution = module.Solution(module.read(parts), name, names, texts, **how)
         found = {name: _calculus.pde_function(name, of, getattr(value, "units", None), display_units(value) or None,
@@ -3743,6 +3757,20 @@ def _solution_note(solution, function) -> str:
 
     if isinstance(solution, _field.Field):
         return _field_note(solution, function)
+    if isinstance(solution, _field_time.Solution):
+        t, x, y = (f"${name_latex(solution.names[i])}$" for i in (along, *solution.problem.across))
+        text = f"with {solution.intervals} intervals of {x} and of {y}, closest together at the sides"
+        if solution.coarse is None:
+            return text
+        try:
+            apart, first, last = solution.checked()
+        except ValueError as error:
+            logger.debug("a partial differential equation's grid couldn't be checked: %s", error)
+            return text + f"; the solution grows without limit before {t} = {_pde.described(solution.span())}{solution.units[along]}"
+        return (f"{text}; half as many change ${name_latex(solution.name)}$ by "
+                f"{'less than ' if apart == 0 else 'at most '}{_pde.described(max(apart, 1e-12), 2)}"
+                f"{'' if function.units is None else f' {Quantity(1, function.units).units:~P}'} "
+                f"from {t} = {shown(first, units[along])} to {shown(last, units[along])}")
     if isinstance(solution, _exact.Exact):
         after = solution.alone_from()
         if after is None:
