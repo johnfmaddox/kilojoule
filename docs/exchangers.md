@@ -89,7 +89,7 @@ Then:
 | `hx.NTU`, `hx.C_r`, `hx.F` | transfer units, capacity rate ratio and LMTD correction factor, for heat capacity rates that stay the same |
 | `hx.mean_temperature_difference` | `q/UA` |
 | `hx.pinch`, `hx.pinch_location` | the smallest temperature difference along it, and where (counterflow and parallel flow) |
-| `hx.profile`, `hx.plot()` | the two temperatures against the heat transferred (counterflow and parallel flow) |
+| `hx.profile`, `hx.plot()` | the two temperatures against the heat transferred (counterflow and parallel flow). The plot is in °C; `hx.plot(y_units='K')` for another unit |
 | `hx.zones` | its parts between changes of phase |
 | `hx.hot.h_out`, `hx.hot.x_out` | a looked-up fluid's outlet enthalpy and quality |
 | `hx.table()` | the streams and the solution, as text |

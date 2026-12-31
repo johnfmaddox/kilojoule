@@ -1120,12 +1120,13 @@ class HeatExchanger:
 
     # -------------------------------------------------------------- showing
 
-    def plot(self, ax: Any = None) -> Any:
+    def plot(self, ax: Any = None, *, y_units: str = "degC") -> Any:
         """Plot the two temperatures against the heat rate transferred, from
         the hot stream's inlet to its outlet (counterflow and parallel
         flow), in the colors and line weights of :mod:`kilojoule.figures`
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
+        :param y_units: the temperature axis's units, such as ``"K"``
         :returns: the Matplotlib axes
         """
         import matplotlib.pyplot as plt
@@ -1146,12 +1147,12 @@ class HeatExchanger:
             ax.set_axisbelow(True)
         Q = profile["q"].to("kW").magnitude
         plain = styles.no_color
-        ax.plot(Q, profile["T_hot"].magnitude, color=figures.INK if plain else figures.ROLE["heat"], ls="-",
+        ax.plot(Q, profile["T_hot"].to(y_units).magnitude, color=figures.INK if plain else figures.ROLE["heat"], ls="-",
                 lw=figures.LW["data"], label="hot")
-        ax.plot(Q, profile["T_cold"].magnitude, color=figures.INK if plain else figures.ROLE["flow"],
+        ax.plot(Q, profile["T_cold"].to(y_units).magnitude, color=figures.INK if plain else figures.ROLE["flow"],
                 ls="--" if plain else "-", lw=figures.LW["data"], label="cold")
         ax.set_xlabel("Heat rate transferred (kW)")
-        ax.set_ylabel("Temperature (K)")
+        ax.set_ylabel(f"Temperature ({Quantity(1, y_units).units:~P})")
         ax.legend(frameon=False)
         return ax
 

@@ -276,7 +276,11 @@ def test_counterflow_and_parallel_flow_follow_the_temperatures():
     ax = counter.plot()
     hot, cold = ax.get_lines()
     assert hot.get_color() == figures.ROLE["heat"] and cold.get_color() == figures.ROLE["flow"]
-    assert list(hot.get_ydata()[[0, -1]]) == [400, counter.hot.T_out.magnitude]
+    assert ax.get_ylabel() == "Temperature (°C)"
+    assert list(hot.get_ydata()[[0, -1]]) == pytest.approx([126.85, counter.hot.T_out.to("degC").magnitude])
+    kelvin = counter.plot(y_units="K")
+    assert kelvin.get_ylabel() == "Temperature (K)"
+    assert list(kelvin.get_lines()[0].get_ydata()[[0, -1]]) == pytest.approx([400, counter.hot.T_out.magnitude])
 
 
 def test_what_must_be_given():
