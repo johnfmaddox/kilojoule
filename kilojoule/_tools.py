@@ -16,6 +16,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+import numpy as np
+
 from . import _uncertainty as _package
 from ._uncertainty import _core as _uncertainty
 from .units import Quantity
@@ -72,7 +74,28 @@ def propagated(function: Callable, *args: Any, what: str | None = None, **kwargs
         result = function(*args, **kwargs)
     if not _uncertainty.tracking() or not _uncertainty.tracked_in(*args, *kwargs.values()):
         return result
-    return _uncertainty.through(function, args, kwargs, result, _package.dimensionless, what=what)
+    return _settled(_uncertainty.through(function, args, kwargs, result, _package.dimensionless, what=what))
+
+
+def _settled(result: Any) -> Any:
+    """`result` with the changes that are only rounding left out: a
+    solution found again with one value raised gives the results that
+    don't depend on that value back to the last digit or two, not exactly"""
+    values = result.values() if isinstance(result, dict) else result if isinstance(result, (list, tuple)) else [result]
+    for value in values:
+        spread = _uncertainty.spread_of(value)
+        if spread is None or spread.own or spread.draws is not None:
+            continue
+        size = np.abs(np.asarray(value.magnitude, dtype=float))
+        kept = {}
+        for cause, change in spread.shared.items():
+            change = _uncertainty.settled(change, size)
+            if np.any(change):
+                kept[cause] = change
+        if len(kept) < len(spread.shared):
+            _uncertainty.attach(value, _uncertainty.Spread(kept, (), spread.bend, spread.told, None, spread.linear)
+                                if kept else None)
+    return result
 
 
 def results(rows: list) -> str:

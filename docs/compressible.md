@@ -45,25 +45,25 @@ Ma_1 = nozzle.Ma_shock_1
 >
 > $$
 > \begin{aligned}
->   \dot{m} &=  \underset{ nozzle }{ \verb!m_dot! }  = 1.16{\color{gray}{67}}\ \frac{\mathrm{kg}}{\mathrm{s}} 
+>   \dot{m} &=  \underset{ nozzle }{ \verb!m_dot! }  = \left(1.16{\color{gray}{67}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0040}}}\right)\ \frac{\mathrm{kg}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   Ma_{e} &=  \underset{ nozzle }{ \verb!Ma_exit! }  = 0.380{\color{gray}{34}} 
+>   Ma_{e} &=  \underset{ nozzle }{ \verb!Ma_exit! }  = 0.380{\color{gray}{34}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00075}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   A_{s} &=  \underset{ nozzle }{ \verb!A_shock! }  = 23.3{\color{gray}{98}}\ \mathrm{cm}^{2} 
+>   A_{s} &=  \underset{ nozzle }{ \verb!A_shock! }  = \left(23.3{\color{gray}{98}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.072}}}\right)\ \mathrm{cm}^{2} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   Ma_{1} &=  \underset{ nozzle }{ \verb!Ma_shock_1! }  = 2.37{\color{gray}{09}} 
+>   Ma_{1} &=  \underset{ nozzle }{ \verb!Ma_shock_1! }  = 2.37{\color{gray}{09}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0096}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -129,7 +129,7 @@ jet
 > \begin{aligned}
 >   T_{\mathrm{ratio}} &=  1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma}^{2} \\
 >     &= 1 +  \frac{  1.4{\color{gray}{01}} - 1  }{ 2 }  \cdot  {2.0}^{2} \\
->     &= 1.8{\color{gray}{02}}
+>     &= 1.8{\color{gray}{02}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.028}}}
 > \end{aligned}
 > $$
 >
@@ -139,7 +139,7 @@ jet
 > \begin{aligned}
 >   p_{\mathrm{ratio}} &=  {\left(1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma}^{2} \right)}^{\frac{ \gamma }{  \gamma - 1  }} \\
 >     &= {\left(1 +  \frac{  1.4{\color{gray}{01}} - 1  }{ 2 }  \cdot  {2.0}^{2} \right)}^{\frac{ 1.4{\color{gray}{01}} }{  1.4{\color{gray}{01}} - 1  }} \\
->     &= 7.8{\color{gray}{26}}
+>     &= 7.8{\color{gray}{26}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.024}}}
 > \end{aligned}
 > $$
 >
@@ -149,7 +149,7 @@ jet
 > \begin{aligned}
 >   T_{0} &=   T_{\mathrm{ratio}}  \cdot  T \\
 >     &=  1.8{\color{gray}{02}}  \cdot  220.0\ \mathrm{K} \\
->     &= 39{\color{gray}{6.5}}\ \mathrm{K}
+>     &= \left(39{\color{gray}{6.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 6.2}}}\right)\ \mathrm{K}
 > \end{aligned}
 > $$
 >
@@ -157,7 +157,7 @@ jet
 > \begin{aligned}
 >   p_{0} &=   p_{\mathrm{ratio}}  \cdot  p \\
 >     &=  7.8{\color{gray}{26}}  \cdot  30.0\ \mathrm{kPa} \\
->     &= 234{\color{gray}{.79}}\ \mathrm{kPa}
+>     &= \left(234{\color{gray}{.79}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.71}}}\right)\ \mathrm{kPa}
 > \end{aligned}
 > $$
 >
@@ -165,7 +165,7 @@ jet
 > \begin{aligned}
 >   c &=  \sqrt{  \gamma  \cdot  R   \cdot  T } \\
 >     &= \sqrt{  1.4{\color{gray}{01}}  \cdot  287.05\ \frac{\mathrm{J}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  220.0\ \mathrm{K} } \cdot \left( \frac{ 1\ \mathrm{m}/\mathrm{s} }{ 1\ \mathrm{J}^{0.5}/\mathrm{kg}^{0.5} } \right) \\
->     &= 29{\color{gray}{7.5}}\ \frac{\mathrm{m}}{\mathrm{s}}
+>     &= \left(29{\color{gray}{7.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.5}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -175,7 +175,7 @@ jet
 > \begin{aligned}
 >   V &=   Ma  \cdot  c \\
 >     &=  2.0  \cdot  29{\color{gray}{7.5}}\ \frac{\mathrm{m}}{\mathrm{s}} \\
->     &= 59{\color{gray}{4.9}}\ \frac{\mathrm{m}}{\mathrm{s}}
+>     &= \left(59{\color{gray}{4.9}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 3.0}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -185,7 +185,7 @@ jet
 > \begin{aligned}
 >   A_{\mathrm{ratio}} &=   \frac{ 1 }{ Ma }  \cdot  {\left( \frac{ 2 }{ \gamma + 1 }  \cdot  \left( 1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma}^{2}  \right) \right)}^{\frac{ \gamma + 1 }{  2  \cdot  \left(  \gamma - 1  \right)  }} \\
 >     &=  \frac{ 1 }{ 2.0 }  \cdot  {\left( \frac{ 2 }{ 1.4{\color{gray}{01}} + 1 }  \cdot  \left( 1 +  \frac{  1.4{\color{gray}{01}} - 1  }{ 2 }  \cdot  {2.0}^{2}  \right) \right)}^{\frac{ 1.4{\color{gray}{01}} + 1 }{  2  \cdot  \left(  1.4{\color{gray}{01}} - 1  \right)  }} \\
->     &= 1.6{\color{gray}{87}}
+>     &= 1.6{\color{gray}{87}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.011}}}
 > \end{aligned}
 > $$
 >
@@ -272,7 +272,7 @@ shock
 > \begin{aligned}
 >   Ma_{2} &=  \sqrt{\frac{ {Ma_{1}}^{2} + \frac{ 2 }{  \gamma - 1  } }{  \frac{   2  \cdot  \gamma   \cdot  {Ma_{1}}^{2}  }{  \gamma - 1  } - 1  }} \\
 >     &= \sqrt{\frac{ {2.0}^{2} + \frac{ 2 }{  1.4{\color{gray}{00}} - 1  } }{  \frac{   2  \cdot  1.4{\color{gray}{00}}   \cdot  {2.0}^{2}  }{  1.4{\color{gray}{00}} - 1  } - 1  }} \\
->     &= 0.57{\color{gray}{73}}
+>     &= 0.57{\color{gray}{73}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0019}}}
 > \end{aligned}
 > $$
 >
@@ -282,7 +282,7 @@ shock
 > \begin{aligned}
 >   p_{\mathrm{ratio}} &=  1 +  \frac{  2  \cdot  \gamma  }{ \gamma + 1 }  \cdot  \left(  {Ma_{1}}^{2} - 1  \right) \\
 >     &= 1 +  \frac{  2  \cdot  1.4{\color{gray}{00}}  }{ 1.4{\color{gray}{00}} + 1 }  \cdot  \left(  {2.0}^{2} - 1  \right) \\
->     &= 4.5{\color{gray}{00}}
+>     &= 4.5{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.015}}}
 > \end{aligned}
 > $$
 >
@@ -292,7 +292,7 @@ shock
 > \begin{aligned}
 >   \rho_{\mathrm{ratio}} &=  \frac{  \left( \gamma + 1 \right)  \cdot  {Ma_{1}}^{2}  }{  \left(  \gamma - 1  \right)  \cdot  {Ma_{1}}^{2}  + 2 } \\
 >     &= \frac{  \left( 1.4{\color{gray}{00}} + 1 \right)  \cdot  {2.0}^{2}  }{  \left(  1.4{\color{gray}{00}} - 1  \right)  \cdot  {2.0}^{2}  + 2 } \\
->     &= 2.6{\color{gray}{67}}
+>     &= 2.6{\color{gray}{67}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.026}}}
 > \end{aligned}
 > $$
 >
@@ -302,7 +302,7 @@ shock
 > \begin{aligned}
 >   T_{\mathrm{ratio}} &=  \frac{ 1 +  \frac{  2  \cdot  \gamma  }{ \gamma + 1 }  \cdot  \left(  {Ma_{1}}^{2} - 1  \right)  }{ \frac{  \left( \gamma + 1 \right)  \cdot  {Ma_{1}}^{2}  }{  \left(  \gamma - 1  \right)  \cdot  {Ma_{1}}^{2}  + 2 } } \\
 >     &= \frac{ 1 +  \frac{  2  \cdot  1.4{\color{gray}{00}}  }{ 1.4{\color{gray}{00}} + 1 }  \cdot  \left(  {2.0}^{2} - 1  \right)  }{ \frac{  \left( 1.4{\color{gray}{00}} + 1 \right)  \cdot  {2.0}^{2}  }{  \left(  1.4{\color{gray}{00}} - 1  \right)  \cdot  {2.0}^{2}  + 2 } } \\
->     &= 1.6{\color{gray}{87}}
+>     &= 1.6{\color{gray}{87}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.022}}}
 > \end{aligned}
 > $$
 >
@@ -314,7 +314,7 @@ shock
 > \begin{aligned}
 >   p_{0,\mathrm{ratio}} &=   {\left(\frac{ \frac{  \left( \gamma + 1 \right)  \cdot  {Ma_{1}}^{2}  }{ 2 } }{ 1 + \frac{  \left(  \gamma - 1  \right)  \cdot  {Ma_{1}}^{2}  }{ 2 } }\right)}^{\frac{ \gamma }{  \gamma - 1  }}  \cdot  {\left(1 +  \frac{  2  \cdot  \gamma  }{ \gamma + 1 }  \cdot  \left(  {Ma_{1}}^{2} - 1  \right) \right)}^{\frac{ -1 }{  \gamma - 1  }} \\
 >     &=  {\left(\frac{ \frac{  \left( 1.4{\color{gray}{00}} + 1 \right)  \cdot  {2.0}^{2}  }{ 2 } }{ 1 + \frac{  \left(  1.4{\color{gray}{00}} - 1  \right)  \cdot  {2.0}^{2}  }{ 2 } }\right)}^{\frac{ 1.4{\color{gray}{00}} }{  1.4{\color{gray}{00}} - 1  }}  \cdot  {\left(1 +  \frac{  2  \cdot  1.4{\color{gray}{00}}  }{ 1.4{\color{gray}{00}} + 1 }  \cdot  \left(  {2.0}^{2} - 1  \right) \right)}^{\frac{ -1 }{  1.4{\color{gray}{00}} - 1  }} \\
->     &= 0.72{\color{gray}{09}}
+>     &= 0.72{\color{gray}{09}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0026}}}
 > \end{aligned}
 > $$
 >
@@ -326,7 +326,7 @@ shock
 > \begin{aligned}
 >   p_{2} &=   p_{\mathrm{ratio}}  \cdot  p_{1} \\
 >     &=  4.5{\color{gray}{00}}  \cdot  100.0\ \mathrm{kPa} \\
->     &= 45{\color{gray}{0.0}}\ \mathrm{kPa}
+>     &= \left(45{\color{gray}{0.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.5}}}\right)\ \mathrm{kPa}
 > \end{aligned}
 > $$
 >
@@ -334,7 +334,7 @@ shock
 > \begin{aligned}
 >   T_{2} &=   T_{\mathrm{ratio}}  \cdot  T_{1} \\
 >     &=  1.6{\color{gray}{87}}  \cdot  300.0\ \mathrm{K} \\
->     &= 50{\color{gray}{6.2}}\ \mathrm{K}
+>     &= \left(50{\color{gray}{6.2}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 6.6}}}\right)\ \mathrm{K}
 > \end{aligned}
 > $$
 >
@@ -342,7 +342,7 @@ shock
 > \begin{aligned}
 >   c_{2} &=  \sqrt{  \gamma  \cdot  R   \cdot  T_{2} } \\
 >     &= \sqrt{  1.4{\color{gray}{00}}  \cdot  287.05\ \frac{\mathrm{J}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  50{\color{gray}{6.2}}\ \mathrm{K} } \cdot \left( \frac{ 1\ \mathrm{m}/\mathrm{s} }{ 1\ \mathrm{J}^{0.5}/\mathrm{kg}^{0.5} } \right) \\
->     &= 45{\color{gray}{1.0}}\ \frac{\mathrm{m}}{\mathrm{s}}
+>     &= \left(45{\color{gray}{1.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 5.2}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -352,7 +352,7 @@ shock
 > \begin{aligned}
 >   V_{2} &=   Ma_{2}  \cdot  c_{2} \\
 >     &=  0.57{\color{gray}{73}}  \cdot  45{\color{gray}{1.0}}\ \frac{\mathrm{m}}{\mathrm{s}} \\
->     &= 26{\color{gray}{0.4}}\ \frac{\mathrm{m}}{\mathrm{s}}
+>     &= \left(26{\color{gray}{0.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 3.8}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -362,7 +362,7 @@ shock
 > \begin{aligned}
 >   \Delta{}s &=   -R  \cdot  \mathrm{ ln }\left( p_{0,\mathrm{ratio}} \right) \\
 >     &=  -\left( 287.05\ \frac{\mathrm{J}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} \right)  \cdot  \mathrm{ ln }\left( 0.72{\color{gray}{09}} \right) \\
->     &= 9{\color{gray}{4.0}}\ \frac{\mathrm{J}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}
+>     &= \left(9{\color{gray}{4.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.0}}}\right)\ \frac{\mathrm{J}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}
 > \end{aligned}
 > $$
 >
@@ -457,19 +457,19 @@ p_s = tip.p_surface_ratio
 >
 > $$
 > \begin{aligned}
->   \beta_{c} &=  \underset{ tip }{ beta }  = 31.2{\color{gray}{06}}\ \mathrm{deg} 
+>   \beta_{c} &=  \underset{ tip }{ beta }  = \left(31.2{\color{gray}{06}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.010}}}\right)\ \mathrm{deg} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   Ma_{s} &=  \underset{ tip }{ \verb!Ma_surface! }  = 1.83{\color{gray}{40}} 
+>   Ma_{s} &=  \underset{ tip }{ \verb!Ma_surface! }  = 1.83{\color{gray}{40}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0023}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   p_{s} &=  \underset{ tip }{ \verb!p_surface_ratio! }  = 1.29{\color{gray}{25}} 
+>   p_{s} &=  \underset{ tip }{ \verb!p_surface_ratio! }  = 1.29{\color{gray}{25}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0030}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -521,7 +521,7 @@ nozzle
 >
 > $$
 > \begin{aligned}
->   Ma_{\mathrm{sub}} &=  \mathrm{ \underset{ formulas }{ \verb!nozzle_mach_subsonic! } }\left( \mathrm{ \verb!A_ratio! } = A_{\mathrm{ratio}}, \mathrm{ gamma } = \gamma \right)  = \mathrm{ \underset{ formulas }{ \verb!nozzle_mach_subsonic! } }\left( \mathrm{ \verb!A_ratio! } = 3.0, \mathrm{ gamma } = 1.4{\color{gray}{00}} \right) = 0.197{\color{gray}{45}}
+>   Ma_{\mathrm{sub}} &=  \mathrm{ \underset{ formulas }{ \verb!nozzle_mach_subsonic! } }\left( \mathrm{ \verb!A_ratio! } = A_{\mathrm{ratio}}, \mathrm{ gamma } = \gamma \right)  = \mathrm{ \underset{ formulas }{ \verb!nozzle_mach_subsonic! } }\left( \mathrm{ \verb!A_ratio! } = 3.0, \mathrm{ gamma } = 1.4{\color{gray}{00}} \right) = 0.197{\color{gray}{45}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00029}}}
 > \end{aligned}
 > $$
 >
@@ -529,7 +529,7 @@ nozzle
 >
 > $$
 > \begin{aligned}
->   Ma_{\mathrm{sup}} &=  \mathrm{ \underset{ formulas }{ \verb!nozzle_mach_supersonic! } }\left( \mathrm{ \verb!A_ratio! } = A_{\mathrm{ratio}}, \mathrm{ gamma } = \gamma \right)  = \mathrm{ \underset{ formulas }{ \verb!nozzle_mach_supersonic! } }\left( \mathrm{ \verb!A_ratio! } = 3.0, \mathrm{ gamma } = 1.4{\color{gray}{00}} \right) = 2.6{\color{gray}{37}}
+>   Ma_{\mathrm{sup}} &=  \mathrm{ \underset{ formulas }{ \verb!nozzle_mach_supersonic! } }\left( \mathrm{ \verb!A_ratio! } = A_{\mathrm{ratio}}, \mathrm{ gamma } = \gamma \right)  = \mathrm{ \underset{ formulas }{ \verb!nozzle_mach_supersonic! } }\left( \mathrm{ \verb!A_ratio! } = 3.0, \mathrm{ gamma } = 1.4{\color{gray}{00}} \right) = 2.6{\color{gray}{37}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.018}}}
 > \end{aligned}
 > $$
 >
@@ -541,7 +541,7 @@ nozzle
 > \begin{aligned}
 >   p_{\mathrm{first}} &=  \frac{ p_{0} }{ {\left(1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma_{\mathrm{sub}}}^{2} \right)}^{\frac{ \gamma }{  \gamma - 1  }} } \\
 >     &= \frac{ 500\ \mathrm{kPa} }{ {\left(1 +  \frac{  1.4{\color{gray}{00}} - 1  }{ 2 }  \cdot  {0.197{\color{gray}{45}}}^{2} \right)}^{\frac{ 1.4{\color{gray}{00}} }{  1.4{\color{gray}{00}} - 1  }} } \\
->     &= 486.5{\color{gray}{91}}\ \mathrm{kPa}
+>     &= \left(486.5{\color{gray}{91}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.091}}}\right)\ \mathrm{kPa}
 > \end{aligned}
 > $$
 >
@@ -551,7 +551,7 @@ nozzle
 > \begin{aligned}
 >   p_{\mathrm{design}} &=  \frac{ p_{0} }{ {\left(1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma_{\mathrm{sup}}}^{2} \right)}^{\frac{ \gamma }{  \gamma - 1  }} } \\
 >     &= \frac{ 500\ \mathrm{kPa} }{ {\left(1 +  \frac{  1.4{\color{gray}{00}} - 1  }{ 2 }  \cdot  {2.6{\color{gray}{37}}}^{2} \right)}^{\frac{ 1.4{\color{gray}{00}} }{  1.4{\color{gray}{00}} - 1  }} } \\
->     &= 23{\color{gray}{.65}}\ \mathrm{kPa}
+>     &= \left(23{\color{gray}{.65}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.53}}}\right)\ \mathrm{kPa}
 > \end{aligned}
 > $$
 >
@@ -563,7 +563,7 @@ nozzle
 > \begin{aligned}
 >   p_{\mathrm{second}} &=   p_{\mathrm{design}}  \cdot  \left( 1 +  \frac{  2  \cdot  \gamma  }{ \gamma + 1 }  \cdot  \left(  {Ma_{\mathrm{sup}}}^{2} - 1  \right)  \right) \\
 >     &=  23{\color{gray}{.65}}\ \mathrm{kPa}  \cdot  \left( 1 +  \frac{  2  \cdot  1.4{\color{gray}{00}}  }{ 1.4{\color{gray}{00}} + 1 }  \cdot  \left(  {2.6{\color{gray}{37}}}^{2} - 1  \right)  \right) \\
->     &= 187{\color{gray}{.98}}\ \mathrm{kPa}
+>     &= \left(187{\color{gray}{.98}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.94}}}\right)\ \mathrm{kPa}
 > \end{aligned}
 > $$
 >
@@ -577,7 +577,7 @@ nozzle
 > \begin{aligned}
 >   Ma_{e} &=  \sqrt{\frac{ -1 + \sqrt{1 +   2  \cdot  \left(  \gamma - 1  \right)   \cdot  {\left(\frac{ {\left(\frac{ 2 }{ \gamma + 1 }\right)}^{\frac{ \gamma + 1 }{  2  \cdot  \left(  \gamma - 1  \right)  }} }{ \frac{  p_{b}  \cdot  A_{e}  }{  p_{0}  \cdot  A_{t}  } }\right)}^{2} } }{  \gamma - 1  }} \\
 >     &= \sqrt{\frac{ -1 + \sqrt{1 +   2  \cdot  \left(  1.4{\color{gray}{00}} - 1  \right)   \cdot  {\left(\frac{ {\left(\frac{ 2 }{ 1.4{\color{gray}{00}} + 1 }\right)}^{\frac{ 1.4{\color{gray}{00}} + 1 }{  2  \cdot  \left(  1.4{\color{gray}{00}} - 1  \right)  }} }{ \frac{  250\ \mathrm{kPa}  \cdot  30\ \mathrm{cm}^{2}  }{  500\ \mathrm{kPa}  \cdot  10\ \mathrm{cm}^{2}  } }\right)}^{2} } }{  1.4{\color{gray}{00}} - 1  }} \\
->     &= 0.380{\color{gray}{34}}
+>     &= 0.380{\color{gray}{34}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00075}}}
 > \end{aligned}
 > $$
 >
@@ -595,7 +595,7 @@ nozzle
 > \begin{aligned}
 >   p_{02} &=   p_{b}  \cdot  {\left(1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma_{e}}^{2} \right)}^{\frac{ \gamma }{  \gamma - 1  }} \\
 >     &=  250\ \mathrm{kPa}  \cdot  {\left(1 +  \frac{  1.4{\color{gray}{00}} - 1  }{ 2 }  \cdot  {0.380{\color{gray}{34}}}^{2} \right)}^{\frac{ 1.4{\color{gray}{00}} }{  1.4{\color{gray}{00}} - 1  }} \\
->     &= 276{\color{gray}{.24}}\ \mathrm{kPa}
+>     &= \left(276{\color{gray}{.24}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.15}}}\right)\ \mathrm{kPa}
 > \end{aligned}
 > $$
 >
@@ -607,7 +607,7 @@ nozzle
 > \begin{aligned}
 >   Ma_{1} &=  \mathrm{ \underset{ formulas.\verb!normal_shock! }{ evaluate } }\left( Ma_1, \mathrm{ ratio } = \frac{ p_{02} }{ p_{0} }, \mathrm{ gamma } = \gamma, \mathrm{ property } = stagnation pressure \right) \\
 >     &= \mathrm{ \underset{ formulas.\verb!normal_shock! }{ evaluate } }\left( Ma_1, \mathrm{ ratio } = \frac{ 276{\color{gray}{.24}}\ \mathrm{kPa} }{ 500\ \mathrm{kPa} }, \mathrm{ gamma } = 1.4{\color{gray}{00}}, \mathrm{ property } = stagnation pressure \right) \\
->     &= 2.37{\color{gray}{09}}
+>     &= 2.37{\color{gray}{09}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0096}}}
 > \end{aligned}
 > $$
 >
@@ -617,7 +617,7 @@ nozzle
 > \begin{aligned}
 >   A_{s} &=   A_{t}  \cdot   \frac{ 1 }{ Ma_{1} }  \cdot  {\left( \frac{ 2 }{ \gamma + 1 }  \cdot  \left( 1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma_{1}}^{2}  \right) \right)}^{\frac{ \gamma + 1 }{  2  \cdot  \left(  \gamma - 1  \right)  }} \\
 >     &=  10\ \mathrm{cm}^{2}  \cdot   \frac{ 1 }{ 2.37{\color{gray}{09}} }  \cdot  {\left( \frac{ 2 }{ 1.4{\color{gray}{00}} + 1 }  \cdot  \left( 1 +  \frac{  1.4{\color{gray}{00}} - 1  }{ 2 }  \cdot  {2.37{\color{gray}{09}}}^{2}  \right) \right)}^{\frac{ 1.4{\color{gray}{00}} + 1 }{  2  \cdot  \left(  1.4{\color{gray}{00}} - 1  \right)  }} \\
->     &= 23.3{\color{gray}{98}}\ \mathrm{cm}^{2}
+>     &= \left(23.3{\color{gray}{98}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.072}}}\right)\ \mathrm{cm}^{2}
 > \end{aligned}
 > $$
 >
@@ -629,7 +629,7 @@ nozzle
 > \begin{aligned}
 >   T_{e} &=  \frac{ T_{0} }{ 1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma_{e}}^{2}  } \\
 >     &= \frac{ 300\ \mathrm{K} }{ 1 +  \frac{  1.4{\color{gray}{00}} - 1  }{ 2 }  \cdot  {0.380{\color{gray}{34}}}^{2}  } \\
->     &= 291{\color{gray}{.57}}\ \mathrm{K}
+>     &= \left(291{\color{gray}{.57}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.25}}}\right)\ \mathrm{K}
 > \end{aligned}
 > $$
 >
@@ -639,7 +639,7 @@ nozzle
 > \begin{aligned}
 >   V_{e} &=   Ma_{e}  \cdot  \sqrt{  \gamma  \cdot  R   \cdot  T_{e} } \\
 >     &= 0.380{\color{gray}{34}}  \cdot  \sqrt{  1.4{\color{gray}{00}}  \cdot  287.05\ \frac{\mathrm{J}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  291{\color{gray}{.57}}\ \mathrm{K} } \cdot \left( \frac{ 1\ \mathrm{m}/\mathrm{s} }{ 1\ \mathrm{J}^{0.5}/\mathrm{kg}^{0.5} } \right) \\
->     &= 130{\color{gray}{.19}}\ \frac{\mathrm{m}}{\mathrm{s}}
+>     &= \left(130{\color{gray}{.19}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.34}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -651,7 +651,7 @@ nozzle
 > \begin{aligned}
 >   \dot{m} &=     A_{t}  \cdot  p_{0}   \cdot  \sqrt{\frac{ \gamma }{  R  \cdot  T_{0}  }}   \cdot  {\left(\frac{ 2 }{ \gamma + 1 }\right)}^{\frac{ \gamma + 1 }{  2  \cdot  \left(  \gamma - 1  \right)  }} \\
 >     &=    10\ \mathrm{cm}^{2}  \cdot  500\ \mathrm{kPa}   \cdot  \sqrt{\frac{ 1.4{\color{gray}{00}} }{  287.05\ \frac{\mathrm{J}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}  \cdot  300\ \mathrm{K}  }}   \cdot  {\left(\frac{ 2 }{ 1.4{\color{gray}{00}} + 1 }\right)}^{\frac{ 1.4{\color{gray}{00}} + 1 }{  2  \cdot  \left(  1.4{\color{gray}{00}} - 1  \right)  }} \\
->     &= 1.16{\color{gray}{67}}\ \frac{\mathrm{kg}}{\mathrm{s}}
+>     &= \left(1.16{\color{gray}{67}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0040}}}\right)\ \frac{\mathrm{kg}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -663,7 +663,7 @@ nozzle
 > \begin{aligned}
 >   F &=   \dot{m}  \cdot  V_{e}  +  \left(  p_{e} - p_{b}  \right)  \cdot  A_{e} \\
 >     &= \left( 1.16{\color{gray}{67}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  130{\color{gray}{.19}}\ \frac{\mathrm{m}}{\mathrm{s}}  + \left(  250\ \mathrm{kPa} - 250\ \mathrm{kPa}  \right)  \cdot  30\ \mathrm{cm}^{2} \cdot \left( \frac{ 1\ \mathrm{kg} \cdot \mathrm{m}/\mathrm{s}^{2} }{ 10\ \mathrm{cm}^{2} \cdot \mathrm{kPa} } \right) \right) \cdot \left( \frac{ 1\ \mathrm{N} }{ 1\ \mathrm{kg} \cdot \mathrm{m}/\mathrm{s}^{2} } \right) \\
->     &= 151{\color{gray}{.89}}\ \mathrm{N}
+>     &= \left(151{\color{gray}{.89}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.92}}}\right)\ \mathrm{N}
 > \end{aligned}
 > $$
 >
@@ -733,7 +733,7 @@ pipe
 > \begin{aligned}
 >   \mathrm{fL}_{\mathrm{star},1} &=  \frac{  1 - {Ma_{1}}^{2}  }{  \gamma  \cdot  {Ma_{1}}^{2}  } +  \frac{ \gamma + 1 }{  2  \cdot  \gamma  }  \cdot  \mathrm{ ln }\left( \frac{  \left( \gamma + 1 \right)  \cdot  {Ma_{1}}^{2}  }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {Ma_{1}}^{2}  } \right) \\
 >     &= \frac{  1 - {0.3}^{2}  }{  1.4{\color{gray}{00}}  \cdot  {0.3}^{2}  } +  \frac{ 1.4{\color{gray}{00}} + 1 }{  2  \cdot  1.4{\color{gray}{00}}  }  \cdot  \mathrm{ ln }\left( \frac{  \left( 1.4{\color{gray}{00}} + 1 \right)  \cdot  {0.3}^{2}  }{ 2 +  \left(  1.4{\color{gray}{00}} - 1  \right)  \cdot  {0.3}^{2}  } \right) \\
->     &= 5.3{\color{gray}{00}}
+>     &= 5.3{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.060}}}
 > \end{aligned}
 > $$
 >
@@ -745,13 +745,13 @@ pipe
 > \begin{aligned}
 >   \mathrm{fL}_{\mathrm{star},2} &=   \mathrm{fL}_{\mathrm{star},1} - \mathrm{fL}_{D} \\
 >     &=  5.3{\color{gray}{00}} - 4.0 \\
->     &= 1.3{\color{gray}{00}}
+>     &= 1.3{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.060}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   Ma_{2} &=  \mathrm{ \underset{ formulas.\verb!fanno_length! }{ evaluate } }\left( Ma, \mathrm{ \verb!fL_D! } = \mathrm{fL}_{\mathrm{star},2}, \mathrm{ gamma } = \gamma, \mathrm{ bounds } = \left( 0.0001, 1 \right) \right)  = \mathrm{ \underset{ formulas.\verb!fanno_length! }{ evaluate } }\left( Ma, \mathrm{ \verb!fL_D! } = 1.3{\color{gray}{00}}, \mathrm{ gamma } = 1.4{\color{gray}{00}}, \mathrm{ bounds } = \left( 0.0001, 1 \right) \right) = 0.47{\color{gray}{44}}
+>   Ma_{2} &=  \mathrm{ \underset{ formulas.\verb!fanno_length! }{ evaluate } }\left( Ma, \mathrm{ \verb!fL_D! } = \mathrm{fL}_{\mathrm{star},2}, \mathrm{ gamma } = \gamma, \mathrm{ bounds } = \left( 0.0001, 1 \right) \right)  = \mathrm{ \underset{ formulas.\verb!fanno_length! }{ evaluate } }\left( Ma, \mathrm{ \verb!fL_D! } = 1.3{\color{gray}{00}}, \mathrm{ gamma } = 1.4{\color{gray}{00}}, \mathrm{ bounds } = \left( 0.0001, 1 \right) \right) = 0.47{\color{gray}{44}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0044}}}
 > \end{aligned}
 > $$
 >
@@ -761,7 +761,7 @@ pipe
 > \begin{aligned}
 >   p_{\mathrm{ratio}} &=  \frac{  \frac{ 1 }{ Ma_{2} }  \cdot  \sqrt{\frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {Ma_{2}}^{2}  }}  }{  \frac{ 1 }{ Ma_{1} }  \cdot  \sqrt{\frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {Ma_{1}}^{2}  }}  } \\
 >     &= \frac{  \frac{ 1 }{ 0.47{\color{gray}{44}} }  \cdot  \sqrt{\frac{ 1.4{\color{gray}{00}} + 1 }{ 2 +  \left(  1.4{\color{gray}{00}} - 1  \right)  \cdot  {0.47{\color{gray}{44}}}^{2}  }}  }{  \frac{ 1 }{ 0.3 }  \cdot  \sqrt{\frac{ 1.4{\color{gray}{00}} + 1 }{ 2 +  \left(  1.4{\color{gray}{00}} - 1  \right)  \cdot  {0.3}^{2}  }}  } \\
->     &= 0.62{\color{gray}{41}}
+>     &= 0.62{\color{gray}{41}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0063}}}
 > \end{aligned}
 > $$
 >
@@ -771,7 +771,7 @@ pipe
 > \begin{aligned}
 >   T_{\mathrm{ratio}} &=  \frac{ \frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {Ma_{2}}^{2}  } }{ \frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {Ma_{1}}^{2}  } } \\
 >     &= \frac{ \frac{ 1.4{\color{gray}{00}} + 1 }{ 2 +  \left(  1.4{\color{gray}{00}} - 1  \right)  \cdot  {0.47{\color{gray}{44}}}^{2}  } }{ \frac{ 1.4{\color{gray}{00}} + 1 }{ 2 +  \left(  1.4{\color{gray}{00}} - 1  \right)  \cdot  {0.3}^{2}  } } \\
->     &= 0.97{\color{gray}{42}}
+>     &= 0.97{\color{gray}{42}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0016}}}
 > \end{aligned}
 > $$
 >
@@ -781,7 +781,7 @@ pipe
 > \begin{aligned}
 >   p_{0,\mathrm{ratio}} &=  \frac{  \frac{ 1 }{ Ma_{2} }  \cdot  {\left(\frac{ 1 }{ \frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {Ma_{2}}^{2}  } }\right)}^{\frac{ \gamma + 1 }{  2  \cdot  \left(  \gamma - 1  \right)  }}  }{  \frac{ 1 }{ Ma_{1} }  \cdot  {\left(\frac{ 1 }{ \frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {Ma_{1}}^{2}  } }\right)}^{\frac{ \gamma + 1 }{  2  \cdot  \left(  \gamma - 1  \right)  }}  } \\
 >     &= \frac{  \frac{ 1 }{ 0.47{\color{gray}{44}} }  \cdot  {\left(\frac{ 1 }{ \frac{ 1.4{\color{gray}{00}} + 1 }{ 2 +  \left(  1.4{\color{gray}{00}} - 1  \right)  \cdot  {0.47{\color{gray}{44}}}^{2}  } }\right)}^{\frac{ 1.4{\color{gray}{00}} + 1 }{  2  \cdot  \left(  1.4{\color{gray}{00}} - 1  \right)  }}  }{  \frac{ 1 }{ 0.3 }  \cdot  {\left(\frac{ 1 }{ \frac{ 1.4{\color{gray}{00}} + 1 }{ 2 +  \left(  1.4{\color{gray}{00}} - 1  \right)  \cdot  {0.3}^{2}  } }\right)}^{\frac{ 1.4{\color{gray}{00}} + 1 }{  2  \cdot  \left(  1.4{\color{gray}{00}} - 1  \right)  }}  } \\
->     &= 0.68{\color{gray}{40}}
+>     &= 0.68{\color{gray}{40}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0045}}}
 > \end{aligned}
 > $$
 >
@@ -793,7 +793,7 @@ pipe
 > \begin{aligned}
 >   p_{2} &=   p_{\mathrm{ratio}}  \cdot  p_{1} \\
 >     &=  0.62{\color{gray}{41}}  \cdot  200.0\ \mathrm{kPa} \\
->     &= 12{\color{gray}{4.8}}\ \mathrm{kPa}
+>     &= \left(12{\color{gray}{4.8}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.3}}}\right)\ \mathrm{kPa}
 > \end{aligned}
 > $$
 >
@@ -801,7 +801,7 @@ pipe
 > \begin{aligned}
 >   T_{2} &=   T_{\mathrm{ratio}}  \cdot  T_{1} \\
 >     &=  0.97{\color{gray}{42}}  \cdot  300.0\ \mathrm{K} \\
->     &= 292{\color{gray}{.25}}\ \mathrm{K}
+>     &= \left(292{\color{gray}{.25}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.49}}}\right)\ \mathrm{K}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -839,25 +839,25 @@ q_max = burner.q_max
 >
 > $$
 > \begin{aligned}
->   Ma_{2} &=  \underset{ burner }{ \verb!Ma_2! }  = 0.31{\color{gray}{47}} 
+>   Ma_{2} &=  \underset{ burner }{ \verb!Ma_2! }  = 0.31{\color{gray}{47}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0030}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{2} &=  \underset{ burner }{ \verb!T_2! }  = 10{\color{gray}{66}}\ \mathrm{K} 
+>   T_{2} &=  \underset{ burner }{ \verb!T_2! }  = \left(10{\color{gray}{66}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 14}}}\right)\ \mathrm{K} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   p_{\mathrm{ratio}} &=  \underset{ burner }{ \verb!p_0_ratio! }  = 0.96{\color{gray}{63}} 
+>   p_{\mathrm{ratio}} &=  \underset{ burner }{ \verb!p_0_ratio! }  = 0.96{\color{gray}{63}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0013}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{max}} &=  \underset{ burner }{ \verb!q_max! }  = 24{\color{gray}{85}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
+>   q_{\mathrm{max}} &=  \underset{ burner }{ \verb!q_max! }  = \left(24{\color{gray}{85}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 79}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->

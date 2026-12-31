@@ -312,6 +312,11 @@ def test_an_uncertain_value_is_followed_into_every_result():
     found = nozzle(250, p_0=Quantity(500, "kPa", uncertainty=10))
     assert all(uncertainty.spread_of(value) is not None for value in (found.A_shock, found.m_dot, found.Ma_exit))
     assert uncertainty.spread_of(nozzle(250).A_shock) is None
+    # a result that doesn't depend on the uncertain value stays exact: the shock's angle on the gas constant
+    ramp = ObliqueShock(G, Ma=2.0, theta=Quantity(10, "deg"), T=Quantity(300, "K"), p=Quantity(100, "kPa"),
+                        R=Quantity(287.05, "J/kg/K", uncertainty=0.5))
+    assert uncertainty.spread_of(ramp.beta) is None and uncertainty.spread_of(ramp.p_2) is None
+    assert uncertainty.spread_of(ramp.V_2) is not None
     pipe = Fanno(G, Ma=0.3, f=Quantity(0.02, "", uncertainty=0.002), L=Quantity(10, "m"), D=Quantity(5, "cm"))
     assert uncertainty.spread_of(pipe.Ma_2) is not None
     closed(found.plot())

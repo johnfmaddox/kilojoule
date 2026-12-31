@@ -271,13 +271,13 @@ y_1 = line.equation[0]
 >
 > $$
 > \begin{aligned}
->   \mathrm{line} &=  \mathrm{ \underset{ flow }{ streamline } }\left( \mathrm{ x } = 2{\color{gray}{.0}}\ \mathrm{m}, \mathrm{ y } = 1{\color{gray}{.0}}\ \mathrm{m} \right)  =  <kilojoule.flow.Streamline object at 0x000002633BDC8A50>  
+>   \mathrm{line} &=  \mathrm{ \underset{ flow }{ streamline } }\left( \mathrm{ x } = 2.0\ \mathrm{m}, \mathrm{ y } = 1.0\ \mathrm{m} \right)  =  <kilojoule.flow.Streamline object at 0x0000016569E8CCD0>  
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \psi_{1} &=  \underset{ line }{ psi }  = 1{\color{gray}{4.0}}\ \frac{\mathrm{m}^{2}}{\mathrm{s}} 
+>   \psi_{1} &=  \underset{ line }{ psi }  = \left(14{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.82}}}\right)\ \frac{\mathrm{m}^{2}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
@@ -333,13 +333,13 @@ p_gage = turning.pressure(rho_w, at={'x': Quantity(0, 'm'), 'y': Quantity(0, 'm'
 >
 > $$
 > \begin{aligned}
->   \omega &=  3{\color{gray}{.0}}\ \frac{1}{\mathrm{s}} 
+>   \omega &=  \left(3.0{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.06}}}\right)\ \frac{1}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \rho_{w} &=  1000{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}} 
+>   \rho_{w} &=  \left(1000.0{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.06}}}\right)\ \frac{\mathrm{kg}}{\mathrm{m}^{3}} 
 > \end{aligned}
 > $$
 >
@@ -355,7 +355,7 @@ p_gage = turning.pressure(rho_w, at={'x': Quantity(0, 'm'), 'y': Quantity(0, 'm'
 >
 > $$
 > \begin{aligned}
->   p_{\mathrm{gage}} &=  \mathrm{ \underset{ turning }{ pressure } }\left( \rho_{w}, \mathrm{ at } = \left\lbrace\mathtt{'x'}: 0\ \mathrm{m}, \mathtt{'y'}: 0\ \mathrm{m} \right\rbrace\right)  = \mathrm{ \underset{ turning }{ pressure } }\left( 1000{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}, \mathrm{ at } = \left\lbrace\mathtt{'x'}: 0\ \mathrm{m}, \mathtt{'y'}: 0\ \mathrm{m} \right\rbrace\right) = 4500 \left(x^{2} + y^{2}\right)\ \mathrm{Pa}
+>   p_{\mathrm{gage}} &=  \mathrm{ \underset{ turning }{ pressure } }\left( \rho_{w}, \mathrm{ at } = \left\lbrace\mathtt{'x'}: 0\ \mathrm{m}, \mathtt{'y'}: 0\ \mathrm{m} \right\rbrace\right)  = \mathrm{ \underset{ turning }{ pressure } }\left( 1000.0\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}, \mathrm{ at } = \left\lbrace\mathtt{'x'}: 0\ \mathrm{m}, \mathtt{'y'}: 0\ \mathrm{m} \right\rbrace\right) = 4500 \left(x^{2} + y^{2}\right)\ \mathrm{Pa}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -412,7 +412,7 @@ nose
 >
 > $$
 > \begin{aligned}
->   \mathrm{nose} &=  \mathrm{ \underset{ flow }{ HalfBody } }\left( \mathrm{ U } = 10{\color{gray}{.0}}\ \frac{\mathrm{m}}{\mathrm{s}}, \mathrm{ m } = 4{\color{gray}{.0}}\ \frac{\mathrm{m}^{2}}{\mathrm{s}} \right)  =  HalfBody(U=10 m/s, m=4 m²/s)  
+>   \mathrm{nose} &=  \mathrm{ \underset{ flow }{ HalfBody } }\left( \mathrm{ U } = 10.0\ \frac{\mathrm{m}}{\mathrm{s}}, \mathrm{ m } = 4.0\ \frac{\mathrm{m}^{2}}{\mathrm{s}} \right)  =  HalfBody(U=10 m/s, m=4 m²/s)  
 > \end{aligned}
 > $$
 >
@@ -447,8 +447,8 @@ nose
 > $$
 > \begin{aligned}
 >   b &=  \frac{ m }{   2  \cdot  \pi   \cdot  U  } \\
->     &= \frac{ 4{\color{gray}{.0}}\ \frac{\mathrm{m}^{2}}{\mathrm{s}} }{   2  \cdot   3.1416    \cdot  10{\color{gray}{.0}}\ \frac{\mathrm{m}}{\mathrm{s}}  } \\
->     &= 0.06{\color{gray}{37}}\ \mathrm{m}
+>     &= \frac{ 4.0\ \frac{\mathrm{m}^{2}}{\mathrm{s}} }{   2  \cdot   3.1416    \cdot  10.0\ \frac{\mathrm{m}}{\mathrm{s}}  } \\
+>     &= \left(0.063{\color{gray}{66}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00097}}}\right)\ \mathrm{m}
 > \end{aligned}
 > $$
 >
@@ -459,8 +459,8 @@ nose
 > $$
 > \begin{aligned}
 >   \psi_{s} &=  \frac{ m }{ 2 } \\
->     &= \frac{ 4{\color{gray}{.0}}\ \frac{\mathrm{m}^{2}}{\mathrm{s}} }{ 2 } \\
->     &= 2.0{\color{gray}{0}}\ \frac{\mathrm{m}^{2}}{\mathrm{s}}
+>     &= \frac{ 4.0\ \frac{\mathrm{m}^{2}}{\mathrm{s}} }{ 2 } \\
+>     &= \left(2.0{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.028}}}\right)\ \frac{\mathrm{m}^{2}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -479,8 +479,8 @@ nose
 > $$
 > \begin{aligned}
 >   w &=  \frac{ m }{ U } \\
->     &= \frac{ 4{\color{gray}{.0}}\ \frac{\mathrm{m}^{2}}{\mathrm{s}} }{ 10{\color{gray}{.0}}\ \frac{\mathrm{m}}{\mathrm{s}} } \\
->     &= 0.4{\color{gray}{00}}\ \mathrm{m}
+>     &= \frac{ 4.0\ \frac{\mathrm{m}^{2}}{\mathrm{s}} }{ 10.0\ \frac{\mathrm{m}}{\mathrm{s}} } \\
+>     &= \left(0.40{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0061}}}\right)\ \mathrm{m}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -522,32 +522,32 @@ theta_s = cylinder.stagnation_angle
 >
 > $$
 > \begin{aligned}
->   \rho_{\mathrm{air}} &=  1.2{\color{gray}{0}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}} 
+>   \rho_{\mathrm{air}} &=  \left(1.20{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.006}}}\right)\ \frac{\mathrm{kg}}{\mathrm{m}^{3}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   F_{L} &=  \mathrm{ \underset{ cylinder }{ lift } }\left( \rho_{\mathrm{air}} \right)  = \mathrm{ \underset{ cylinder }{ lift } }\left( 1.2{\color{gray}{0}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}} \right) = 18{\color{gray}{00}}\ \frac{\mathrm{N}}{\mathrm{m}}
+>   F_{L} &=  \mathrm{ \underset{ cylinder }{ lift } }\left( \rho_{\mathrm{air}} \right)  = \mathrm{ \underset{ cylinder }{ lift } }\left( 1.20\ \frac{\mathrm{kg}}{\mathrm{m}^{3}} \right) = \left(18{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 13}}}\right)\ \frac{\mathrm{N}}{\mathrm{m}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   F &=  \mathrm{ \underset{ cylinder }{ force } }\left( \rho_{\mathrm{air}}, 3{\color{gray}{.0}}\ \mathrm{m} \right)  = \mathrm{ \underset{ cylinder }{ force } }\left( 1.2{\color{gray}{0}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}, 3{\color{gray}{.0}}\ \mathrm{m} \right) = \begin{pmatrix}2{\color{gray}{.49}}\times 10^{-14}\\ 
-> 18{\color{gray}{00}}\end{pmatrix}\ \frac{\mathrm{N}}{\mathrm{m}}
+>   F &=  \mathrm{ \underset{ cylinder }{ force } }\left( \rho_{\mathrm{air}}, 3.0\ \mathrm{m} \right)  = \mathrm{ \underset{ cylinder }{ force } }\left( 1.20\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}, 3.0\ \mathrm{m} \right) = \begin{pmatrix}\left(2{\color{gray}{.49}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}}\right)\times 10^{-14}\\ 
+> 18{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 13}}}\end{pmatrix}\ \frac{\mathrm{N}}{\mathrm{m}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   V_{\mathrm{top}} &=  \mathrm{ \underset{ cylinder }{ \verb!surface_velocity! } }\left( 90\ \mathrm{deg} \right)  = -31{\color{gray}{.94}}\ \frac{\mathrm{m}}{\mathrm{s}} 
+>   V_{\mathrm{top}} &=  \mathrm{ \underset{ cylinder }{ \verb!surface_velocity! } }\left( 90\ \mathrm{deg} \right)  = \left(-31{\color{gray}{.94}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.36}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \theta_{s} &=  \underset{ cylinder }{ \verb!stagnation_angle! }  = -3{\color{gray}{6.6}}\ \mathrm{deg} 
+>   \theta_{s} &=  \underset{ cylinder }{ \verb!stagnation_angle! }  = \left(-3{\color{gray}{6.6}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.2}}}\right)\ \mathrm{deg} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -611,19 +611,19 @@ Gamma_w = wing.circulation
 >
 > $$
 > \begin{aligned}
->   C_{l} &=  \underset{ wing }{ \verb!C_l! }  = 0.7{\color{gray}{37}} 
+>   C_{l} &=  \underset{ wing }{ \verb!C_l! }  = 0.7{\color{gray}{37}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.060}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   C_{m} &=  \underset{ wing }{ \verb!C_m! }  = -0.059{\color{gray}{80}} 
+>   C_{m} &=  \underset{ wing }{ \verb!C_m! }  = -0.059{\color{gray}{80}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00070}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \Gamma_{w} &=  \underset{ wing }{ circulation }  = -1{\color{gray}{4.7}}\ \frac{\mathrm{m}^{2}}{\mathrm{s}} 
+>   \Gamma_{w} &=  \underset{ wing }{ circulation }  = \left(-1{\color{gray}{4.7}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.2}}}\right)\ \frac{\mathrm{m}^{2}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
