@@ -408,6 +408,7 @@ REFERENCES = (
         key="Westwater1962", authors=("J. W. Westwater", "B. P. Breen"), year=1962,
         title="Effect of Diameter of Horizontal Tubes on Film Boiling Heat Transfer",
         publication="Chem. Eng. Prog.", volume="58", pages="67-72",
+        url="https://search.worldcat.org/search?q=Chemical+Engineering+Progress+1962+Westwater+Breen+film+boiling",
         access="print journal (libraries)",
     ),
     Reference(
@@ -445,7 +446,7 @@ REFERENCES = (
         key="Domingos1969", authors=("J. D. Domingos",), year=1969,
         title="Analysis of Complex Assemblies of Heat Exchangers",
         publication="Int. J. Heat Mass Transfer", volume="12", pages="537-548",
-        access=_PAYWALLED,
+        doi="10.1016/0017-9310(69)90037-4", access=_PAYWALLED,
     ),
     Reference(
         key="Bowman1940", authors=("R. A. Bowman", "A. C. Mueller", "W. M. Nagle"), year=1940,
