@@ -719,6 +719,8 @@ nozzle
 > [!warning] The nozzle's shape is not looked at
 >
 > A nozzle that only narrows can't bring a gas past the speed of sound, however low the pressure it discharges to: the flow chokes, and the pressure at its outlet stays above the surroundings'. Give `p_out` as the pressure at the nozzle's outlet, and check the outlet's Mach number where it may be near 1.
+>
+> [`kj.compressible.Nozzle`](compressible.md#a-nozzle) is the one for that. From the throat's and the exit's areas and the pressure outside, it finds whether the flow chokes, how much passes, and where a shock stands. It takes the gas as ideal with constant specific heats, and the flow as free of losses except across a shock.
 
 ## A diffuser
 

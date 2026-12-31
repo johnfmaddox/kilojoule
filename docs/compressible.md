@@ -497,6 +497,8 @@ Results: `beta`, `Ma_2` (just behind the shock), `Ma_surface`, `p_shock_ratio`, 
 
 The three back pressures between them are `p_first`, `p_second` and `p_design`.
 
+The flow has no losses except across a shock. For a nozzle known by its efficiency instead of its shape, or for steam or a refrigerant, use [`kj.devices.Nozzle`](devices.md#a-nozzle).
+
 ```python
 %%kilojoule
 nozzle
