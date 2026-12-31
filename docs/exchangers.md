@@ -67,12 +67,20 @@ For one exchanger with constant specific heats, the formulas give the same answe
 
 ## The arrangement
 
+![Parallel flow, counterflow, cross flow, and a shell with one shell pass and two tube passes](../kilojoule/formulas/heat_transfer/figures/heat_exchangers.svg)
+
 | Arrangement | Options |
 | --- | --- |
 | `'counterflow'` | |
 | `'parallel flow'` | |
 | `'cross flow'` | `mixed='neither'` (the default), `'both'`, `'hot'` or `'cold'`: the streams that are mixed across their flow. A stream in separate passages, such as air between fins, is unmixed |
 | `'shell and tube'` | `shell=`, the shell's TEMA letter; `tube_passes=`; `shells=`, how many in series; `shell_fluid='hot'` or `'cold'` |
+
+Cross flow, by which streams are mixed:
+
+![Cross flow with neither fluid mixed, with one mixed, and with both mixed](../kilojoule/formulas/heat_transfer/figures/cross_flow_mixing.svg)
+
+Fins keep the fluid between them from mixing, and so do tubes the fluid inside them. As drawn, with the hot stream in the tubes, the three are `mixed='neither'`, `'cold'` and `'both'`.
 
 The shells are:
 
@@ -82,6 +90,14 @@ The shells are:
 | `'J'` | divided flow: the shell fluid enters at the middle and half leaves at each end | any number |
 | `'G'` | split flow: in at the middle, out to both ends on one side of a long baffle and back on the other | 1 or 2 |
 | `'H'` | double split flow: two split-flow shells end to end | 1 or 2 |
+
+The shell fluid's path through each:
+
+![The shell fluid's path through a one-pass shell (E), a split-flow shell (G), a double split-flow shell (H) and a divided-flow shell (J)](../kilojoule/formulas/heat_transfer/figures/shell_types.svg)
+
+And two shells in series, `shells=2`:
+
+![Two shells in series, each with two tube passes: the tube fluid goes through one and then the other, and the shell fluid the other way](../kilojoule/formulas/heat_transfer/figures/shells_in_series.svg)
 
 - **A shell's relation is solved, not looked up.** The energy balances of the shell fluid and of each tube pass are solved exactly for the arrangement, with the shell fluid mixed across each section and the same area in each tube pass. The formula library's closed forms agree with it to nine digits or more.
 - **It matters which fluid is in the shell.** The split-flow and divided-flow shells, and a one-pass shell with an odd number of tube passes, give a different effectiveness when the two fluids trade places. `shell_fluid` says which stream is in the shell.
@@ -329,6 +345,8 @@ Two more functions solve cases no closed form covers.
 
 `kj.exchangers.regenerator_effectiveness(NTU_o, C_r, C_ratio=1, hA_ratio=1)` is for a counterflow regenerator: a matrix that one stream heats and the other cools in turn, as a rotary wheel or a pair of switched beds. `C_r` is the matrix's heat capacity rate (its mass times its specific heat times its rotations per time) over the smaller stream's. The matrix's periodic operation is solved numerically.
 
+![A rotary regenerator: a wheel of matrix that turns through the hot stream and then the cold stream](../kilojoule/formulas/heat_transfer/figures/regenerator_wheel.svg)
+
 ```python
 slow = kj.exchangers.regenerator_effectiveness(5, 2)
 fast = kj.exchangers.regenerator_effectiveness(5, 1e4)
@@ -364,6 +382,8 @@ Without conduction it would be 20/21, or 0.9524.
 ## A cooling tower
 
 `kj.exchangers.CoolingTower` is a counterflow tower: water falls through rising air and is cooled by evaporation, toward the air's wet-bulb temperature. It uses Merkel's method, with the saturation curve of `kj.humidair` and no straight-line approximation of it.
+
+![A counterflow cooling tower: warm water falls through fill, and air rises through it](../kilojoule/formulas/thermo/figures/cooling_tower.svg)
 
 ```python
 tower = kj.exchangers.CoolingTower()
@@ -445,6 +465,8 @@ The formulas `cooling_tower_heat_rate` and `cooling_tower_capacity_ratio` do the
 ## A cooling coil
 
 `kj.exchangers.CoolingCoil` cools humid air with chilled water or brine in counterflow, and dries the air wherever the coil's surface is below the air's dew point.
+
+![A cooling coil in a duct: air crosses finned tubes whose coolant goes row by row against it, and water condenses on the part of the surface below the dew point](_static/figures/cooling-coil.svg)
 
 ```python
 coil = kj.exchangers.CoolingCoil()

@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="338.4pt" height="223.2pt" viewBox="0 0 338.4 223.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 223.2 
+L 338.4 223.2 
+L 338.4 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 108 90 
+L 244.8 90 
+L 244.8 39.6 
+L 108 39.6 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #e1ecf8; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 108 187.2 
+L 244.8 187.2 
+L 244.8 136.8 
+L 108 136.8 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #e1ecf8; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 95.4 79.92 
+L 232.2 79.92 
+L 232.2 71.28 
+L 95.4 71.28 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 95.4 58.32 
+L 232.2 58.32 
+L 232.2 49.68 
+L 95.4 49.68 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 95.4 177.12 
+L 232.2 177.12 
+L 232.2 168.48 
+L 95.4 168.48 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 95.4 155.52 
+L 232.2 155.52 
+L 232.2 146.88 
+L 95.4 146.88 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 232.2 79.92 
+C 236.208535 79.92 240.056992 78.325917 242.891455 75.491455 
+C 245.725917 72.656992 247.32 68.808535 247.32 64.8 
+C 247.32 60.791465 245.725917 56.943008 242.891455 54.108545 
+C 240.056992 51.274083 236.208535 49.68 232.2 49.68 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 232.2 71.28 
+C 233.917944 71.28 235.567282 70.596822 236.782052 69.382052 
+C 237.996822 68.167282 238.68 66.517944 238.68 64.8 
+C 238.68 63.082056 237.996822 61.432718 236.782052 60.217948 
+C 235.567282 59.003178 233.917944 58.32 232.2 58.32 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 232.2 177.12 
+C 236.208535 177.12 240.056992 175.525917 242.891455 172.691455 
+C 245.725917 169.856992 247.32 166.008535 247.32 162 
+C 247.32 157.991465 245.725917 154.143008 242.891455 151.308545 
+C 240.056992 148.474083 236.208535 146.88 232.2 146.88 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 232.2 168.48 
+C 233.917944 168.48 235.567282 167.796822 236.782052 166.582052 
+C 237.996822 165.367282 238.68 163.717944 238.68 162 
+C 238.68 160.282056 237.996822 158.632718 236.782052 157.417948 
+C 235.567282 156.203178 233.917944 155.52 232.2 155.52 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- tube fluid -->
+    <g style="fill: #5f5f5f" transform="translate(14.260391 56.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-shells_in_series-2" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-shells_in_series-3" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-shells_in_series-4" d="M 3334 1382 
+C 3334 2195 2707 2829 1978 2829 
+C 1478 2829 1203 2528 1101 2413 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 0 
+L 838 0 
+L 1069 397 
+C 1165 250 1434 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1389 
+C 2803 1152 2790 768 2605 480 
+C 2470 282 2227 70 1882 70 
+C 1594 70 1363 224 1210 461 
+C 1120 595 1120 614 1120 730 
+L 1120 2048 
+C 1120 2170 1120 2176 1190 2278 
+C 1440 2637 1792 2688 1946 2688 
+C 2234 2688 2464 2522 2618 2278 
+C 2784 2016 2803 1651 2803 1389 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-shells_in_series-5" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-shells_in_series-6" transform="scale(0.015625)"/>
+      <path id="kj-shells_in_series-7" d="M 3373 0 
+L 3373 198 
+C 2944 198 2874 198 2874 486 
+L 2874 4442 
+L 2643 4403 
+C 2618 4403 2611 4410 2586 4422 
+C 2381 4512 2118 4512 2048 4512 
+C 1376 4512 678 4154 678 3488 
+L 678 2758 
+L 173 2758 
+L 173 2560 
+L 678 2560 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 890 19 
+L 1600 0 
+L 1600 198 
+C 1171 198 1101 198 1101 486 
+L 1101 2560 
+L 2451 2560 
+L 2451 486 
+C 2451 198 2381 198 1952 198 
+L 1952 0 
+L 2662 19 
+L 3373 0 
+z
+M 2451 2758 
+L 1082 2758 
+L 1082 3482 
+C 1082 4077 1568 4371 2042 4371 
+C 2099 4371 2272 4371 2451 4314 
+C 2394 4288 2291 4224 2291 4058 
+C 2291 3942 2342 3846 2451 3808 
+L 2451 2758 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-shells_in_series-8" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-shells_in_series-9" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-shells_in_series-2"/>
+     <use xlink:href="#kj-shells_in_series-3" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-shells_in_series-4" transform="translate(94.5 0)"/>
+     <use xlink:href="#kj-shells_in_series-5" transform="translate(152.890625 0)"/>
+     <use xlink:href="#kj-shells_in_series-6" transform="translate(197.296875 0)"/>
+     <use xlink:href="#kj-shells_in_series-7" transform="translate(230.59375 0)"/>
+     <use xlink:href="#kj-shells_in_series-3" transform="translate(286.1875 0)"/>
+     <use xlink:href="#kj-shells_in_series-8" transform="translate(341.78125 0)"/>
+     <use xlink:href="#kj-shells_in_series-9" transform="translate(369.578125 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- shell fluid -->
+    <g style="fill: #5f5f5f" transform="translate(232.2 204.201) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-shells_in_series-10" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-shells_in_series-11" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-shells_in_series-12" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-shells_in_series-10"/>
+     <use xlink:href="#kj-shells_in_series-11" transform="translate(39.40625 0)"/>
+     <use xlink:href="#kj-shells_in_series-5" transform="translate(95 0)"/>
+     <use xlink:href="#kj-shells_in_series-12" transform="translate(139.40625 0)"/>
+     <use xlink:href="#kj-shells_in_series-12" transform="translate(167.203125 0)"/>
+     <use xlink:href="#kj-shells_in_series-6" transform="translate(195 0)"/>
+     <use xlink:href="#kj-shells_in_series-7" transform="translate(228.296875 0)"/>
+     <use xlink:href="#kj-shells_in_series-3" transform="translate(283.890625 0)"/>
+     <use xlink:href="#kj-shells_in_series-8" transform="translate(339.484375 0)"/>
+     <use xlink:href="#kj-shells_in_series-9" transform="translate(367.28125 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 54 54 
+Q 73.8 54 92.316764 54 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 82.956764 50.04 
+L 92.316764 54 
+L 82.956764 57.96 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 93.6 75.6 
+L 72 75.6 
+L 72 151.2 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 72 151.2 
+Q 82.8 151.2 92.316764 151.2 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 82.956764 147.24 
+L 92.316764 151.2 
+L 82.956764 155.16 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 93.6 172.8 
+Q 73.8 172.8 55.283236 172.8 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 64.643236 176.76 
+L 55.283236 172.8 
+L 64.643236 168.84 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 223.2 212.4 
+Q 223.2 200.7 223.2 190.283236 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 219.24 199.643236 
+L 223.2 190.283236 
+L 227.16 199.643236 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 129.6 135 
+Q 129.6 113.4 129.6 93.083236 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 125.64 102.443236 
+L 129.6 93.083236 
+L 133.56 102.443236 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 223.2 37.8 
+Q 223.2 26.1 223.2 15.683236 
+" clip-path="url(#kj-shells_in_series-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 219.24 25.043236 
+L 223.2 15.683236 
+L 227.16 25.043236 
+z
+" clip-path="url(#kj-shells_in_series-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-shells_in_series-1">
+   <rect x="0" y="0" width="338.4" height="223.2"/>
+  </clipPath>
+ </defs>
+</svg>

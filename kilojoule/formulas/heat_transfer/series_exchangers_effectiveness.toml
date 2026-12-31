@@ -48,3 +48,8 @@ expect = { P_1 = 0.522727 }
 [[examples]]
 given = { P_A = 0.4, P_B = 0.3, R_1 = 0.7, coupling = "parallel flow" }
 expect = { P_1 = 0.496 }
+
+[[figures]]
+file = "figures/shells_in_series.svg"
+caption = "Two shells in series, each with two tube passes: the tube fluid goes through one shell and then the other, and the shell fluid the other way"
+credit = "Drawn for kiloJoule, MIT license"

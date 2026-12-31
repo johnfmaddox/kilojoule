@@ -1,5 +1,7 @@
 """Draw the pictures in docs/figures.md: the style card, and what the
-page's own examples give (they're run as written).
+page's own examples give (they're run as written). And a schematic that
+another guide shows and no formula does: the cooling coil of
+docs/exchangers.md.
 
     python tools/build_figure_docs.py
 """
@@ -13,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
 matplotlib.rcParams["svg.hashsalt"] = "kilojoule"
@@ -67,12 +70,63 @@ def style_card():
     return fig
 
 
+def cooling_coil():
+    """A cooling coil in a duct: air crosses finned tubes whose coolant goes row by row against it, and
+    water condenses on the part of the surface that is below the air's dew point"""
+    from matplotlib.patches import Circle
+
+    fig, ax = fs.canvas(11.4, 5.6)
+
+    def line(*points, lw="outline", color=None, ls="-", zorder=3):
+        xs, ys = zip(*points)
+        ax.plot(xs, ys, color=color or fs.INK, lw=fs.LW[lw], ls=ls, zorder=zorder, solid_capstyle="round")
+
+    def caption(x, y, text, **kw):
+        fs.label(ax, (x, y), text=text, size="small", **kw)
+
+    left, right, floor, roof = 3.7, 7.5, 1.5, 4.1
+    # the duct, its floor open to a pan under the coil
+    line((0.7, roof), (10.7, roof))
+    line((0.7, floor), (left, floor), (left, 1.0), (right, 1.0), (right, floor), (10.7, floor))
+    fs.fluid(ax, left, 1.0, right - left, 0.22, "water")
+    line((right, 1.1), (8.5, 1.1), lw="thin", color=fs.INK2)
+    caption(8.6, 1.1, "condensate", ha="left")
+    # the fins, and the tubes cut across
+    for x in np.arange(left, right + 0.01, 0.2):
+        line((x, floor), (x, roof), lw="thin", color=fs.INK2, zorder=1.5)
+    columns = np.linspace(left + 0.45, right - 0.45, 4)
+    for n, x in enumerate(columns):
+        for y in np.arange(floor + 0.45 + (0.3 if n % 2 else 0), roof - 0.2, 0.62):
+            ax.add_patch(Circle((x, y), 0.17, facecolor=fs.FLUID["water"], edgecolor=fs.INK, lw=fs.LW["outline"],
+                                zorder=3))
+    # the coolant: in at the row the air leaves by, out at the row it enters by
+    fs.flow_arrow(ax, (columns[-1], 5.1), (columns[-1], roof + 0.08))
+    caption(columns[-1] + 0.2, 4.8, "coolant in", ha="left")
+    fs.flow_arrow(ax, (columns[0], roof + 0.08), (columns[0], 5.1))
+    caption(columns[0] - 0.2, 4.8, "coolant out", ha="right")
+    # the air
+    fs.flow_arrow(ax, (1.0, 2.8), (3.2, 2.8))
+    caption(2.1, 3.25, "warm, humid air")
+    fs.flow_arrow(ax, (8.0, 2.8), (10.2, 2.8))
+    caption(9.1, 3.25, "cooler, drier air")
+    # where the surface reaches the dew point
+    edge = (columns[0] + columns[1])/2
+    line((edge, 0.35), (edge, roof), lw="thin", color=fs.INK2, ls=(0, (4, 3)), zorder=4)
+    caption((left + edge)/2, 0.6, "dry")
+    caption((edge + right)/2, 0.6, "wet")
+    for x in columns[1:]:
+        for dx in (-0.25, 0.1):
+            line((x + dx, floor - 0.05), (x + dx, 1.27), lw="thin", color=fs.ROLE["flow"], ls=(0, (1, 2)), zorder=4)
+    return fig
+
+
 def main():
     page = (ROOT / "docs" / "figures.md").read_text(encoding="utf-8")
     OUT.mkdir(parents=True, exist_ok=True)
     fs.use_style()
     with tempfile.TemporaryDirectory() as folder:
         fs.save(style_card(), "style-card", folder)
+        fs.save(cooling_coil(), "cooling-coil", folder)
         here = os.getcwd()
         os.chdir(folder)
         try:

@@ -2306,6 +2306,59 @@ def shell_types(ax):
         stream((right + w/2 + 0.2*sign, bottom + h/2), (right + w/2 + (w/2 - 0.5)*sign, bottom + h/2))
 
 
+@figure("heat_transfer", 12.6, 4.0)
+def cross_flow_mixing(ax):
+    """Cross flow with neither fluid mixed (tubes with fins), with the fluid outside the tubes mixed (bare tubes), and with both mixed"""
+    hot, red, blue = fs.FLUID["hot"], fs.ROLE["heat"], fs.ROLE["flow"]
+    w, h, y0 = 2.5, 1.9, 1.5
+
+    def stream(start, end, color):
+        vector(ax, start, end, color=color, lw=fs.LW["flow"])
+
+    for x0, tubes, fins, name in ((1.3, True, True, "neither mixed"), (5.5, True, False, "one mixed"),
+                                  (9.7, False, False, "both mixed")):
+        box(ax, x0, y0, w, h, fc="white", ec=fs.INK, z=1)
+        if fins:
+            for x in np.arange(x0 + 0.25, x0 + w - 0.1, 0.25):
+                thin(ax, (x, y0), (x, y0 + h), z=1.5)
+        for k in range(3):
+            y = y0 + 0.35 + 0.6*k
+            if tubes:
+                box(ax, x0 - 0.3, y - 0.12, w + 0.6, 0.24, fc=hot, ec=fs.INK, z=2)
+            stream((x0 - 1.0, y), (x0 - (0.35 if tubes else 0.05), y), red)
+            stream((x0 + 0.5 + 0.75*k, y0 - 0.7), (x0 + 0.5 + 0.75*k, y0 - 0.05), blue)
+        note(ax, (x0 + w/2, y0 + h + 0.35), name)
+
+
+@figure("heat_transfer", 9.4, 6.2)
+def shells_in_series(ax):
+    """Two shells in series, each with two tube passes: the tube fluid goes through one shell and then the other, and the shell fluid the other way"""
+    cold, hot, red, blue = fs.FLUID["cold"], fs.FLUID["hot"], fs.ROLE["heat"], fs.ROLE["flow"]
+    x0, w, h, upper, lower = 3.0, 3.8, 1.4, 3.7, 1.0
+
+    def stream(start, end, color):
+        vector(ax, start, end, color=color, lw=fs.LW["flow"])
+
+    for y0 in (upper, lower):
+        box(ax, x0, y0, w, h, fc=cold, ec=fs.INK, z=1)
+        for y in (y0 + 0.4, y0 + 1.0):
+            box(ax, x0 - 0.35, y - 0.12, w, 0.24, fc=hot, ec=fs.INK, z=2)
+        for d in (0.84, 0.36):
+            ax.add_patch(Arc((x0 + w - 0.35, y0 + 0.7), d, d, theta1=-90, theta2=90, color=fs.INK,
+                             lw=fs.LW["outline"], zorder=3))
+    # the tube fluid: through the upper shell, then the lower
+    stream((x0 - 1.5, upper + 1.0), (x0 - 0.4, upper + 1.0), red)
+    line(ax, (x0 - 0.4, upper + 0.4), (x0 - 1.0, upper + 0.4), (x0 - 1.0, lower + 1.0), color=red, lw=fs.LW["flow"], z=6)
+    stream((x0 - 1.0, lower + 1.0), (x0 - 0.4, lower + 1.0), red)
+    stream((x0 - 0.4, lower + 0.4), (x0 - 1.5, lower + 0.4), red)
+    note(ax, (x0 - 1.6, upper + 1.0), "tube fluid", ha="right")
+    # the shell fluid: through the lower shell, then the upper
+    stream((x0 + w - 0.6, lower - 0.7), (x0 + w - 0.6, lower - 0.05), blue)
+    stream((x0 + 0.6, lower + h + 0.05), (x0 + 0.6, upper - 0.05), blue)
+    stream((x0 + w - 0.6, upper + h + 0.05), (x0 + w - 0.6, upper + h + 0.7), blue)
+    note(ax, (x0 + w - 0.35, lower - 0.4), "shell fluid", ha="left")
+
+
 @plot("heat_transfer", 5.8, 2.7, panels=2)
 def exchanger_temperatures(axes):
     """The two fluids' temperatures along a parallel-flow and a counterflow heat exchanger"""
