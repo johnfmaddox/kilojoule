@@ -218,11 +218,12 @@ _MODULES = frozenset({
 })
 
 # Names that load on first use, and the module each one loads:
-# kj.reactions and kj.equilibrium, kj.conduction, kj.radiation and
-# kj.exchangers
+# kj.reactions and kj.equilibrium, kj.conduction, kj.radiation,
+# kj.exchangers and kj.devices
 # bring in scipy, kj.figures matplotlib, kj.problems the banks
 _ON_FIRST_USE = {
     "conduction": "kilojoule.conduction",
+    "devices": "kilojoule.devices",
     "equilibrium": "kilojoule.reactions",  # the function in it
     "exchangers": "kilojoule.exchangers",
     "figures": "kilojoule.figures",

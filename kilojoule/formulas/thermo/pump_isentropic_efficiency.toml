@@ -34,3 +34,9 @@ file = "figures/isentropic_efficiencies.svg"
 symbols = ["h_i", "h_e"]
 caption = "Actual and isentropic paths between two pressures on enthalpy-entropy axes: an expansion and a compression"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/liquid_pump.svg"
+symbols = ["h_i", "h_e", "p_i", "p_e"]
+caption = "A pump: the work it takes raises a liquid's pressure, and its enthalpy a little"
+credit = "Drawn for kiloJoule, MIT license"

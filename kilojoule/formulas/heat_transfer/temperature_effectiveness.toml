@@ -25,3 +25,8 @@ expect = { P_1 = 0.6 }
 [[examples]]
 given = { T_1i = 300, T_1o = 325, T_2i = 400 }
 expect = { P_1 = 0.25 }
+
+[[figures]]
+file = "figures/two_fluid_exchanger.svg"
+caption = "A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each"
+credit = "Drawn for kiloJoule, MIT license"

@@ -12,7 +12,7 @@ import json
 from typing import Any
 
 #: the sections ``setup()`` takes a dict of settings for
-SECTIONS = ("display", "styles", "solver", "optimize", "uncertainty")
+SECTIONS = ("display", "styles", "solver", "optimize", "uncertainty", "devices")
 
 
 class _Source:

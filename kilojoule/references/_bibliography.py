@@ -839,6 +839,18 @@ REFERENCES = (
         doi="10.1016/S0306-2619(00)00061-1", access=_PAYWALLED,
     ),
     Reference(
+        key="Rich1953", authors=("B. R. Rich",), year=1953,
+        title="An Investigation of Heat Transfer from an Inclined Flat Plate in Free Convection",
+        publication="Trans. ASME", volume="75", pages="489-499",
+        doi="10.1115/1.4015329", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Fujii1972", authors=("T. Fujii", "H. Imura"), year=1972,
+        title="Natural Convection Heat Transfer from a Plate with Arbitrary Inclination",
+        publication="Int. J. Heat Mass Transfer", volume="15", pages="755-767",
+        doi="10.1016/0017-9310(72)90118-4", access=_PAYWALLED,
+    ),
+    Reference(
         key="Morgan1975", authors=("V. T. Morgan",), year=1975,
         title="The Overall Convective Heat Transfer from Smooth Circular Cylinders",
         publication="Adv. Heat Transfer", volume="11", pages="199-264",
@@ -1367,6 +1379,34 @@ REFERENCES = (
         title="A Critical Investigation into the Heat and Mass Transfer Analysis of Counterflow Wet-Cooling Towers",
         publication="Int. J. Heat Mass Transfer", volume="48", pages="765-777",
         doi="10.1016/j.ijheatmasstransfer.2004.09.004", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Erens1989", authors=("P. J. Erens", "A. A. Dreyer"), year=1989,
+        title="A General Approach for the Rating of Evaporative Closed Circuit Coolers",
+        publication="R&D Journal", volume="5", pages="1-10",
+        url="https://scielo.org.za/scielo.php?script=sci_arttext&pid=S2309-89881989000100001",
+        access="free to read",
+    ),
+    Reference(
+        key="Mizushina1967", authors=("T. Mizushina", "R. Ito", "H. Miyashita"), year=1967,
+        title="Experimental Study of an Evaporative Cooler",
+        publication="International Chemical Engineering", volume="7 (4)",
+        url="https://search.worldcat.org/search?q=Mizushina+Ito+Miyashita+Experimental+study+of+an+evaporative+cooler",
+        access="print (libraries)",
+    ),
+    Reference(
+        key="Parker1961", authors=("R. O. Parker", "R. E. Treybal"), year=1961,
+        title="The Heat, Mass Transfer Characteristics of Evaporative Coolers",
+        publication="Chemical Engineering Progress Symposium Series", volume="57 (32)",
+        url="https://search.worldcat.org/search?q=Parker+Treybal+heat+mass+transfer+characteristics+of+evaporative+coolers",
+        access="print (libraries)",
+    ),
+    Reference(
+        key="AHRI2018", authors=("AHRI",), year=2018,
+        title="Performance Rating of Air-to-Air Exchangers for Energy Recovery Ventilation Equipment",
+        publication="AHRI Standard 1060 (I-P), Air-Conditioning, Heating, and Refrigeration Institute, Arlington, VA",
+        url="https://www.ahrinet.org/system/files/2023-06/AHRI_Standard_1060_I-P_2018_0.pdf",
+        access="free to read",
     ),
     Reference(
         key="Threlkeld1970", authors=("J. L. Threlkeld",), year=1970,

@@ -103,6 +103,7 @@ kiloJoule looks for the profile in the notebook's folder and the folders above i
 | `names=` | the symbol a name is shown as ([Names and symbols](names.md)) | `names={"eff": r"\varepsilon"}` |
 | `solver=` | the solver's settings ([Solving equations](solver.md)) | `solver={"enabled": True}` |
 | `optimize=` | the optimizer's settings ([Optimizing a design](optimizer.md)) | `optimize={"grid_points": 41}` |
+| `devices=` | how the devices of `kj.devices` work ([Compressors, turbines, pumps and other devices](devices.md)) | `devices={"incompressible": True}` |
 | `matplotlib=` | Matplotlib's `rcParams`, for the notebook's plots | `matplotlib={"figure.dpi": 150}` |
 | `config=` | a settings file to look in for the profile | `config="../kilojoule.toml"` |
 
@@ -291,6 +292,7 @@ display(Markdown("\n".join(_rows)))
 | `optimize.grid_points` | how many points across a design variable's range the optimizer evaluates before it refines the best: this many for one variable, fewer each for more | `21` |
 | `optimize.method` | how the optimizer searches: 'auto' symbolically where the objective works out to a formula in the design variables (no property calls) over at most three ranges, and numerically otherwise; 'symbolic' only symbolically; 'numeric' only numerically; method= says otherwise for one call | `'auto'` |
 | `optimize.max_combinations` | the most combinations of listed design values (Design(..., values=[...])) the optimizer tries one by one, each with a search over the ranges; past it, maximize and minimize search by differential evolution, and target and tradeoff stop | `1000` |
+| `devices.incompressible` | whether a pump of kj.devices takes its liquid as incompressible, its isentropic work being the specific volume times the pressure rise; off, the isentropic outlet is looked up from the liquid's properties, at the outlet pressure and the inlet entropy; a pump's incompressible= and a cell's --incompressible or --no-incompressible say otherwise | `False` |
 | `styles.unknown` | how a name or table entry with no value yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | mark filled circle, color gray |
 | `styles.design` | how a design variable (Design(...)) the optimizer hasn't picked yet, in `%%kilojoule` output is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | mark filled diamond, color gray |
 | `styles.known` | how a name or table entry with a value, in a calculation's symbolic form is highlighted: a Style, or a dict with mark, mark_color, mark_position, color, decoration and size (kilojoule.styles) | plain |

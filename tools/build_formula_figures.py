@@ -1325,6 +1325,19 @@ def adiabatic_nozzle(ax):
     note(ax, (3.1, 0.3), "no heat, no work")
 
 
+@figure("thermo", 6.6, 3.6)
+def adiabatic_diffuser(ax):
+    """An adiabatic diffuser: the fluid slows down, and its kinetic energy becomes enthalpy and a higher pressure"""
+    poly(ax, [(1.2, 2.05), (5.0, 2.7), (5.0, 0.7), (1.2, 1.35)], fc=fs.FLUID["neutral"])
+    line(ax, (1.2, 2.05), (5.0, 2.7))
+    line(ax, (1.2, 1.35), (5.0, 0.7))
+    flow(ax, (0.1, 1.7), (1.7, 1.7))
+    flow(ax, (4.6, 1.7), (5.5, 1.7))
+    sym(ax, (1.0, 2.6), r"h_i,\ p_i,\ \mathrm{Vel}_i", size="small")
+    sym(ax, (5.5, 3.1), r"h_e,\ p_e,\ \mathrm{Vel}_e", size="small")
+    note(ax, (3.1, 0.25), "no heat, no work")
+
+
 @figure("thermo", 9.4, 4.2)
 def exergy_stream(ax):
     """A stream brought reversibly to the state of its environment: the work is its flow exergy"""
@@ -1512,6 +1525,96 @@ def cooling_tower(ax):
     note(ax, (0.3, 0.95), "air in", ha="left")
     flow(ax, (3.5, 4.7), (3.5, 5.4))
     note(ax, (3.8, 5.15), "moist air out", ha="left")
+
+
+@figure("thermo", 9.4, 6.4)
+def evaporative_cooler(ax):
+    """An evaporative cooler: water sprayed over a coil of tubes falls to a sump and is pumped back, while air rises through the coil and carries off the heat of the fluid in the tubes"""
+    x0, x1, y0, y1 = 3.0, 6.4, 0.6, 5.2
+    box(ax, x0, y0, x1 - x0, 0.6)                                  # the sump
+    line(ax, (x0, y1), (x0, 1.9))
+    line(ax, (x0, 1.5), (x0, y0), (x1, y0), (x1, 1.5))
+    line(ax, (x1, 1.9), (x1, y1))
+    # the coil: rows of tubes, joined at the ends into one path
+    rows = [4.0, 3.5, 3.0, 2.5]
+    for k, y in enumerate(rows):
+        line(ax, (x0 + 0.55, y), (x1 - 0.55, y), color=fs.ROLE["heat"], lw=2.2)
+        if k < len(rows) - 1:
+            side = x1 - 0.55 if k % 2 == 0 else x0 + 0.55
+            ax.add_patch(Arc((side, y - 0.25), 0.5, 0.5, theta1=-90 if k % 2 == 0 else 90, theta2=90 if k % 2 == 0 else 270,
+                             color=fs.ROLE["heat"], lw=2.2, zorder=3))
+    line(ax, (x0 - 1.3, rows[0]), (x0 + 0.55, rows[0]), color=fs.ROLE["heat"], lw=2.2)
+    line(ax, (x0 - 1.3, rows[-1]), (x0 + 0.55, rows[-1]), color=fs.ROLE["heat"], lw=2.2)
+    vector(ax, (x0 - 1.3, rows[0]), (x0 - 0.5, rows[0]), color=fs.ROLE["heat"])
+    vector(ax, (x0 - 0.5, rows[-1]), (x0 - 1.3, rows[-1]), color=fs.ROLE["heat"])
+    sym(ax, (x0 - 1.4, rows[0] + 0.3), "T_{p,i}", ha="right", size="small")
+    sym(ax, (x0 - 1.4, rows[-1] - 0.3), "T_{p,o}", ha="right", size="small")
+    note(ax, (x0 - 1.4, (rows[0] + rows[-1])/2), "fluid in\nthe tubes", ha="right")
+    # the sprays, and the pump that feeds them from the sump
+    line(ax, (x0 + 0.4, 4.7), (x1 + 0.9, 4.7), lw=2)
+    for x in (3.6, 4.7, 5.8):
+        thin(ax, (x, 4.7), (x - 0.14, 4.35), ls=(0, (1, 2)))
+        thin(ax, (x, 4.7), (x + 0.14, 4.35), ls=(0, (1, 2)))
+    line(ax, (x1, 0.9), (x1 + 0.9, 0.9), (x1 + 0.9, 4.7), lw=2)
+    disk(ax, (x1 + 0.9, 1.6), 0.22, fc="white")
+    note(ax, (x1 + 1.25, 1.6), "pump", ha="left")
+    sym(ax, (x1 + 1.1, 3.3), r"\dot{m}_w,\ T_w", ha="left", size="small")
+    note(ax, (x1 + 1.1, 2.85), "water", ha="left")
+    # air in below the coil, out at the top
+    flow(ax, (x0 - 1.2, 1.7), (x0 + 0.5, 1.7))
+    sym(ax, (x0 - 1.3, 1.7), r"\dot{m}_a,\ h_{a,i}", ha="right", size="small")
+    flow(ax, ((x0 + x1)/2, y1 + 0.05), ((x0 + x1)/2, y1 + 0.85))
+    note(ax, ((x0 + x1)/2 + 0.3, y1 + 0.55), "moist air out", ha="left")
+
+
+@figure("thermo", 11.6, 5.0)
+def energy_wheel(ax):
+    """An energy recovery wheel between the supply air and the exhaust air, with the stations numbered as the rating standard numbers them"""
+    x0, x1, xw, w = 2.9, 8.7, 5.55, 0.5
+    upper, lower, h = 2.9, 1.1, 1.3
+    box(ax, x0, upper, x1 - x0, h, fc=fs.FLUID["hot"])
+    box(ax, x0, lower, x1 - x0, h, fc=fs.FLUID["cold"])
+    for y in (upper, upper + h, lower, lower + h):
+        line(ax, (x0, y), (x1, y))
+    # the wheel, seen edge on, through both ducts
+    box(ax, xw, lower - 0.25, w, upper + h - lower + 0.5, fc=SOLID, ec=fs.INK, z=4)
+    for y in np.arange(lower - 0.1, upper + h + 0.25, 0.2):
+        thin(ax, (xw, y), (xw + w, y), z=5)
+    centerline(ax, (xw - 0.5, (upper + lower + h)/2), (xw + w + 0.5, (upper + lower + h)/2))
+    for a, b, y in ((x0 - 1.1, x0 + 1.5, upper + h/2), (xw + w + 0.6, x1 + 1.1, upper + h/2)):
+        flow(ax, (a, y), (b, y))
+    for a, b, y in ((x1 + 1.1, xw + w + 0.6, lower + h/2), (x0 + 1.5, x0 - 1.1, lower + h/2)):
+        flow(ax, (a, y), (b, y))
+    for x, y, number, name, ha in ((x0 - 1.25, upper + h/2, "1", "outdoor air", "right"), (x1 + 1.25, upper + h/2, "2", "supply air", "left"),
+                                   (x1 + 1.25, lower + h/2, "3", "return air", "left"), (x0 - 1.25, lower + h/2, "4", "exhaust air", "right")):
+        note(ax, (x, y), f"{number}  {name}", ha=ha)
+    vector(ax, (xw + w/2, upper + 0.35), (xw + w/2, lower + h - 0.35), color=fs.INK, lw=fs.LW["flow"], z=7)
+    note(ax, (xw + w/2, upper + h + 0.5), "the wheel turns through both streams")
+    note(ax, (xw + w/2, lower - 0.6), "heat and moisture go from one stream to the other")
+
+
+@figure("thermo", 9.6, 5.0)
+def wet_surface(ax):
+    """A cold surface in humid air, with coolant behind it: the air gives the surface heat by convection, vapor condenses on it, and both pass through to the coolant"""
+    y0, h = 0.7, 3.6
+    box(ax, 0.6, y0, 2.4, h, fc=LIQUID)                       # the coolant
+    solid(ax, 3.0, y0, 0.45, h)                               # the wall
+    box(ax, 3.45, y0, 0.14, h, fc=LIQUID, z=3)                # the film of condensate
+    thin(ax, (3.59, y0), (3.59, y0 + h), z=4)
+    note(ax, (1.8, y0 + h + 0.3), "coolant")
+    note(ax, (6.6, y0 + h + 0.3), "humid air")
+    sym(ax, (1.8, 3.6), "T_c")
+    sym(ax, (7.9, 3.75), r"T_a,\ \omega")
+    # the surface, saturated at its own temperature
+    thin(ax, (3.59, 0.95), (4.3, 0.55))
+    sym(ax, (4.4, 0.42), r"T_s,\ \omega_s", ha="left", size="small")
+    heat(ax, (6.3, 3.0), (3.75, 3.0))
+    sym(ax, (6.45, 3.0), r"(hA)_a\,(T_a - T_s)", ha="left", size="small")
+    flow(ax, (6.3, 1.9), (3.75, 1.9))
+    sym(ax, (6.45, 1.9), r"\dot{m}_w", ha="left", size="small")
+    note(ax, (7.2, 1.9), "vapor that condenses", ha="left")
+    heat(ax, (2.85, 2.45), (1.2, 2.45))
+    sym(ax, (1.9, 1.75), r"(hA)_c\,(T_s - T_c)", size="small")
 
 
 # =========================================================== heat transfer
@@ -1706,6 +1809,39 @@ def finned_tubes(ax):
     dim(ax, (5.3, 1.0), (6.6, 1.0), -0.3, text="$2M$")
     dim(ax, (5.3, 1.0), (5.3, 2.4), 0.3, text="$2L$")
     note(ax, (8.1, 4.2), "the piece of fin that belongs to one tube", ha="center")
+
+
+@figure("heat_transfer mass_transfer", 8.6, 6.0)
+def wetted_tubes(ax):
+    """Water falling as a film over a bank of horizontal tubes, with air rising between them"""
+    r, film, pitch = 0.5, 0.11, 2.0
+    centers = [(2.6 + pitch*i, 4.0) for i in range(3)] + [(2.6 + pitch*(i + 0.5), 4.0 - 0.866*pitch) for i in range(2)]
+    for c in centers:
+        disk(ax, c, r + film, fc=fs.FLUID["water"], ec=fs.ROLE["flow"], lw=fs.LW["thin"])
+        disk(ax, c, r)
+    # the film leaves each tube of the upper row and falls to the row below
+    for x, y in centers[:3]:
+        for dx in (-0.12, 0.12):
+            thin(ax, (x + dx, y - r - film), (x + dx, y - r - 0.75), ls=(0, (2, 2)))
+    for x, y in centers[:3]:
+        thin(ax, (x, y + r + 0.75), (x, y + r + film), ls=(0, (2, 2)))
+    x, y = centers[0]
+    for side in (-1, 1):
+        ax.add_patch(FancyArrowPatch((x + side*0.25, y + r + 0.42), (x + side*(r + 0.42), y - 0.05), connectionstyle=f"arc3,rad={-0.45*side}",
+                                     arrowstyle="-|>,head_length=0.2,head_width=0.08", mutation_scale=72*fs.UNIT,
+                                     color=fs.ROLE["flow"], lw=fs.LW["flow"], zorder=6))
+    sym(ax, (x - r - 0.55, y + 0.55), r"\Gamma", ha="right", size="small")
+    sym(ax, (x + r + 0.55, y + 0.55), r"\Gamma", ha="left", size="small")
+    note(ax, (centers[1][0], 5.55), "water from the sprays")
+    dim(ax, (centers[2][0] - r, centers[2][1]), (centers[2][0] + r, centers[2][1]), 0)
+    sym(ax, (centers[2][0], centers[2][1] + 0.22), "d_o", size="small")
+    for x in (centers[3][0] - pitch/2 - 0.05, centers[4][0] + pitch/2 + 0.05):
+        flow(ax, (x, 0.5), (x, 1.5))
+    note(ax, (centers[1][0], 0.55), "air")
+    sym(ax, (centers[3][0], centers[3][1]), "T_p", size="small")
+    at = (centers[3][0] + 0.707*(r + film/2), centers[3][1] - 0.707*(r + film/2))
+    thin(ax, at, (at[0] + 0.5, at[1] - 0.5), z=6)
+    sym(ax, (at[0] + 0.58, at[1] - 0.62), "T_w", ha="left", size="small")
 
 
 @figure(HT, 8.6, 4.8)
@@ -2452,6 +2588,198 @@ def shells_in_series(ax):
     note(ax, (x0 + w - 0.35, lower - 0.4), "shell fluid", ha="left")
 
 
+@figure("heat_transfer", 9.0, 4.6)
+def two_fluid_exchanger(ax):
+    """A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each"""
+    red, blue = fs.ROLE["heat"], fs.ROLE["flow"]
+    x0, y0, w, h = 3.0, 1.4, 3.0, 1.8
+    box(ax, x0, y0, w, h, fc="white", ec=fs.INK, z=1)
+    sym(ax, (x0 + w/2, y0 + h/2), "U A")
+    vector(ax, (x0 - 1.5, y0 + h/2), (x0 - 0.05, y0 + h/2), color=red, lw=fs.LW["flow"])
+    vector(ax, (x0 + w + 0.05, y0 + h/2), (x0 + w + 1.5, y0 + h/2), color=red, lw=fs.LW["flow"])
+    sym(ax, (x0 - 1.6, y0 + h/2 + 0.4), r"T_{1,i},\ C_1", ha="right", size="small")
+    sym(ax, (x0 + w + 1.6, y0 + h/2 + 0.4), "T_{1,o}", ha="left", size="small")
+    note(ax, (x0 - 1.6, y0 + h/2 - 0.05), "fluid 1", ha="right")
+    vector(ax, (x0 + w/2, y0 - 1.1), (x0 + w/2, y0 - 0.05), color=blue, lw=fs.LW["flow"])
+    vector(ax, (x0 + w/2, y0 + h + 0.05), (x0 + w/2, y0 + h + 1.1), color=blue, lw=fs.LW["flow"])
+    sym(ax, (x0 + w/2 + 0.25, y0 - 0.75), r"T_{2,i},\ C_2", ha="left", size="small")
+    sym(ax, (x0 + w/2 + 0.25, y0 + h + 0.75), "T_{2,o}", ha="left", size="small")
+    note(ax, (x0 + w/2 - 0.25, y0 - 0.75), "fluid 2", ha="right")
+
+
+@plot("heat_transfer", 4.2, 2.8)
+def single_stream_exchanger(ax):
+    """The temperatures along a heat exchanger in which one fluid stays at one temperature, as it does while it condenses or boils"""
+    x = np.linspace(0, 1, 60)
+    other = 1.0 - 0.72*np.exp(-2.6*x)
+    ax.plot(x, np.full_like(x, 1.0), color=fs.ROLE["heat"], lw=fs.LW["data"])
+    ax.plot(x, other, color=fs.ROLE["flow"], lw=fs.LW["data"])
+    ax.text(0.5, 1.04, "one fluid at one temperature", fontsize=fs.FONT["small"], color=fs.INK2, ha="center", va="bottom")
+    ax.text(0.03, other[0] - 0.05, r"$T_i$", fontsize=fs.FONT["small"], va="top")
+    ax.text(0.97, other[-1] - 0.05, r"$T_o$", fontsize=fs.FONT["small"], va="top", ha="right")
+    ax.text(0.45, 0.6, "the other fluid", fontsize=fs.FONT["small"], color=fs.INK2, ha="left", va="top")
+    _bare(ax, "position along the exchanger", "temperature")
+    ax.set_xlim(-0.04, 1.04)
+    ax.set_ylim(0, 1.25)
+
+
+@figure("heat_transfer", 10.0, 4.6)
+def conducting_wall(ax):
+    """A counterflow heat exchanger whose wall conducts heat along its length, from its hot end to its cold end"""
+    red, blue = fs.ROLE["heat"], fs.ROLE["flow"]
+    x0, w, y = 2.0, 6.0, 2.3
+    box(ax, x0, y + 0.3, w, 0.8, fc=fs.FLUID["hot"])
+    box(ax, x0, y - 1.1, w, 0.8, fc=fs.FLUID["cold"])
+    solid(ax, x0, y - 0.3, w, 0.6)
+    line(ax, (x0, y + 1.1), (x0 + w, y + 1.1))
+    line(ax, (x0, y - 1.1), (x0 + w, y - 1.1))
+    vector(ax, (x0 - 1.3, y + 0.7), (x0 + 1.2, y + 0.7), color=red, lw=fs.LW["flow"])
+    vector(ax, (x0 + w + 1.3, y - 0.7), (x0 + w - 1.2, y - 0.7), color=blue, lw=fs.LW["flow"])
+    note(ax, (x0 - 1.4, y + 1.05), "hot fluid in", ha="left")
+    note(ax, (x0 + w + 1.4, y - 1.05), "cold fluid in", ha="right")
+    heat(ax, (x0 + 1.8, y), (x0 + w - 1.8, y), width=0.1)
+    sym(ax, (x0 + w + 0.2, y), r"k,\ A_w", ha="left", size="small")
+    note(ax, (x0 + w/2, y + 1.45), "heat conducted along the wall")
+    thin(ax, (x0 + w/2, y + 1.25), (x0 + w/2, y + 0.12), z=6)
+    dim(ax, (x0, y - 1.1), (x0 + w, y - 1.1), -0.5, "L")
+
+
+@figure("heat_transfer fluids", 9.4, 4.4)
+def screen_matrix(ax):
+    """A matrix of woven wire screens: one screen from the front, and the stack from the side with the gas passing through it"""
+    # one screen, from the front
+    x0, y0, side, d = 0.8, 0.9, 2.8, 0.14
+    for k in range(6):
+        at = 0.25 + 0.46*k
+        box(ax, x0 + at - d/2, y0, d, side, fc=SOLID, ec=fs.INK2, z=2)
+        box(ax, x0, y0 + at - d/2, side, d, fc=SOLID, ec=fs.INK2, z=3)
+    dim(ax, (x0 + 0.25 - d/2, y0 + side), (x0 + 0.25 + d/2, y0 + side), 0.3, "d_w")
+    note(ax, (x0 + side/2, 0.4), "a screen, from the front")
+    # the stack, from the side: the wires cut across
+    x1, r = 5.2, 0.09
+    box(ax, x1, y0, 2.4, side, fc=fs.FLUID["neutral"])
+    line(ax, (x1 - 0.9, y0), (x1 + 3.3, y0))
+    line(ax, (x1 - 0.9, y0 + side), (x1 + 3.3, y0 + side))
+    for j, x in enumerate(np.arange(x1 + 0.2, x1 + 2.3, 0.3)):
+        for y in np.arange(y0 + 0.2 + (0.2 if j % 2 else 0), y0 + side - 0.05, 0.4):
+            disk(ax, (x, y), r, fc=SOLID, lw=fs.LW["thin"], z=3)
+    for y in (y0 + 0.7, y0 + 1.4, y0 + 2.1):
+        flow(ax, (x1 - 0.85, y), (x1 - 0.1, y))
+    sym(ax, (x1 + 2.9, y0 + side/2), r"\phi,\ d_h", size="small")
+    note(ax, (x1 + 1.2, 0.4), "screens stacked, from the side")
+
+
+@figure("heat_transfer", 9.6, 4.6)
+def fouled_tube(ax):
+    """A tube when clean and after a time in service, with deposits on its inner and outer surfaces"""
+    deposit = "#cfc6b0"
+    metal = fs.MATERIALS["metal"]["fill"]
+    y, r_o, r_i, t = 2.5, 1.25, 1.0, 0.17
+    # clean
+    disk(ax, (2.3, y), r_o, fc=metal)
+    disk(ax, (2.3, y), r_i, fc=fs.FLUID["neutral"])
+    note(ax, (2.3, 0.55), "clean")
+    sym(ax, (2.3, y), "U_c")
+    # in service
+    x = 6.6
+    disk(ax, (x, y), r_o + t, fc=deposit, ec=fs.INK2, lw=fs.LW["thin"])
+    disk(ax, (x, y), r_o, fc=metal)
+    disk(ax, (x, y), r_i, fc=deposit)
+    disk(ax, (x, y), r_i - t, fc=fs.FLUID["neutral"], ec=fs.INK2, lw=fs.LW["thin"])
+    note(ax, (x, 0.55), "in service")
+    sym(ax, (x, y), "U_f")
+    for angle, radius, label in ((35, r_o + t/2, "R''_{f,o}"), (-30, r_i - t/2, "R''_{f,i}")):
+        a = math.radians(angle)
+        at = (x + radius*math.cos(a), y + radius*math.sin(a))
+        end = (x + 2.0, y + (1.0 if angle > 0 else -1.0))
+        thin(ax, at, end, z=6)
+        point(ax, at, r=0.04)
+        sym(ax, (end[0] + 0.1, end[1]), label, ha="left", size="small")
+    vector(ax, (3.85, y), (4.85, y), color=fs.INK2, lw=fs.LW["thin"])
+
+
+@plot("heat_transfer", 4.2, 2.8)
+def fouling_cleanliness(ax):
+    """The cleanliness factor and the extra area that fouling calls for, against the clean coefficient times the fouling resistance"""
+    x = np.linspace(0, 1.5, 80)
+    plain = fs.ROLE["flow"]
+    ax.plot(x, 1/(1 + x), color=plain, lw=fs.LW["data"])
+    ax.plot(x, x, color=fs.INK, lw=fs.LW["data"], ls="--")
+    ax.text(1.02, 0.36, r"cleanliness factor, $U_f/U_c$", fontsize=fs.FONT["small"], color=plain, ha="center", va="top")
+    ax.text(0.86, 1.02, r"extra area, $A_f/A_c - 1$", fontsize=fs.FONT["small"], color=fs.INK, ha="right", va="bottom")
+    ax.set_xlabel(r"$U_c R''_f$", fontsize=fs.FONT["small"])
+    ax.set_xlim(0, 1.5)
+    ax.set_ylim(0, 1.5)
+    ax.set_xticks([0, 0.5, 1.0, 1.5])
+    ax.set_yticks([0, 0.5, 1.0, 1.5])
+    ax.grid(True, color="#e6e6e6", lw=fs.LW["grid"], zorder=0)
+
+
+@plot("heat_transfer", 4.2, 2.8)
+def coefficient_flow_factor(ax):
+    """A convection coefficient over its design value against the flow rate over its design value, for three exponents"""
+    x = np.linspace(0.25, 2.0, 80)
+    for n, label, ls, at in ((0.8, "$n = 0.8$", "-", 1.02), (0.6, "0.6", "--", 0.0), (1/3, "1/3", ":", -0.02)):
+        ax.plot(x, x**n, color=fs.ROLE["flow"], lw=fs.LW["data"], ls=ls)
+        ax.text(2.03, 2.0**n, label, fontsize=fs.FONT["small"], color=fs.INK, ha="left", va="center")
+    ax.plot([1], [1], marker="o", ms=5, mfc="white", mec=fs.INK, mew=fs.LW["thin"], zorder=5)
+    ax.text(1.04, 0.93, "design", fontsize=fs.FONT["small"], color=fs.INK, ha="left", va="top")
+    ax.set_xlabel(r"$\dot{m}/\dot{m}_d$", fontsize=fs.FONT["small"])
+    ax.set_ylabel(r"$h/h_d$", fontsize=fs.FONT["small"])
+    ax.set_xlim(0.25, 2.4)
+    ax.set_ylim(0.25, 1.8)
+    ax.set_xticks([0.5, 1.0, 1.5, 2.0])
+    ax.set_yticks([0.5, 1.0, 1.5])
+    ax.grid(True, color="#e6e6e6", lw=fs.LW["grid"], zorder=0)
+
+
+@plot("heat_transfer", 4.2, 2.8)
+def off_design_conductance(ax):
+    """The overall conductance over its design value against one stream's flow rate over its design value, for four shares of the design resistance on that stream's side, with an exponent of 0.8"""
+    x = np.linspace(0.25, 2.0, 80)
+    for s, label, ls in ((1.0, "$s = 1$", "-"), (0.8, "0.8", "--"), (0.5, "0.5", "-."), (0.2, "0.2", ":")):
+        ax.plot(x, 1/(s*x**-0.8 + 1 - s), color=fs.ROLE["flow"], lw=fs.LW["data"], ls=ls)
+        ax.text(2.03, 1/(s*2.0**-0.8 + 1 - s), label, fontsize=fs.FONT["small"], color=fs.INK, ha="left", va="center")
+    ax.plot([1], [1], marker="o", ms=5, mfc="white", mec=fs.INK, mew=fs.LW["thin"], zorder=5)
+    ax.text(1.04, 0.93, "design", fontsize=fs.FONT["small"], color=fs.INK, ha="left", va="top")
+    ax.set_xlabel(r"$\dot{m}/\dot{m}_d$", fontsize=fs.FONT["small"])
+    ax.set_ylabel(r"$UA/UA_d$", fontsize=fs.FONT["small"])
+    ax.set_xlim(0.25, 2.4)
+    ax.set_ylim(0.25, 1.8)
+    ax.set_xticks([0.5, 1.0, 1.5, 2.0])
+    ax.set_yticks([0.5, 1.0, 1.5])
+    ax.grid(True, color="#e6e6e6", lw=fs.LW["grid"], zorder=0)
+
+
+@figure("heat_transfer", 8.4, 4.8)
+def semi_infinite_fluxes(ax):
+    """A semi-infinite solid with a heat flux on its surface that swings back and forth, and one that starts with a temperature that rises steadily with depth and then gets a steady flux"""
+    for k, name in enumerate(("periodic heat flux", "a gradient to start with")):
+        x0, ys = 0.5 + 4.0*k, 2.9
+        note(ax, (x0 + 1.6, 4.45), name, color=fs.INK)
+        box(ax, x0, 0.4, 3.2, ys - 0.4, fc=MEDIUM)
+        edge(ax, (x0, ys), (x0 + 3.2, ys))
+        vector(ax, (x0 + 0.4, ys), (x0 + 0.4, ys - 1.2), lw=fs.LW["thin"])
+        sym(ax, (x0 + 0.62, ys - 1.1), "x", size="small")
+        for j in range(2):
+            heat(ax, (x0 + 1.0 + 0.6*j, ys + 0.75), (x0 + 1.0 + 0.6*j, ys + 0.1), width=0.1)
+        depth = np.linspace(0, ys - 0.55, 80)
+        if k == 0:
+            sym(ax, (x0 + 1.95, ys + 0.5), r"q''_a \sin \omega t", ha="left", size="small")
+            # the temperature swing, which dies away with depth
+            swing = 0.55*np.exp(-1.5*depth)*np.cos(5.2*depth)
+            ax.plot(x0 + 2.2 + swing, ys - depth, color=fs.ROLE["heat"], lw=fs.LW["thin"], zorder=4)
+            dash(ax, (x0 + 2.2, ys), (x0 + 2.2, 0.55), z=3)
+            sym(ax, (x0 + 1.95, 0.75), "T_i", size="small", ha="right")
+        else:
+            sym(ax, (x0 + 1.95, ys + 0.5), "q''_o", ha="left", size="small")
+            # the temperature it starts with, a straight line in depth
+            ax.plot(x0 + 1.5 + 0.5*depth, ys - depth, color=fs.ROLE["heat"], lw=fs.LW["thin"], zorder=4)
+            dash(ax, (x0 + 1.5, ys), (x0 + 1.5, 0.55), z=3)
+            sym(ax, (x0 + 1.42, ys - 0.25), "T_{i,s}", size="small", ha="right")
+            sym(ax, (x0 + 2.45, 1.35), "T_{i,s} + b\\,x", size="small", ha="left")
+
+
 @plot("heat_transfer", 5.8, 2.7, panels=2)
 def exchanger_temperatures(axes):
     """The two fluids' temperatures along a parallel-flow and a counterflow heat exchanger"""
@@ -3019,6 +3347,108 @@ def energy_balances(ax):
     note(ax, (7.4, 0.6), "control volume,\nsteady flow")
 
 
+def _ports(ax, inlet, outlet, y_in, y_out=None):
+    """The streams into and out of a machine, with their states named above them"""
+    y_out = y_in if y_out is None else y_out
+    flow(ax, (inlet - 1.9, y_in), (inlet - 0.1, y_in))
+    flow(ax, (outlet + 0.1, y_out), (outlet + 1.9, y_out))
+    sym(ax, (inlet - 1.05, y_in + 0.42), "h_i,\\ p_i")
+    sym(ax, (outlet + 1.05, y_out + 0.42), "h_e,\\ p_e")
+
+
+@figure("thermo", 8.0, 4.4)
+def adiabatic_compressor(ax):
+    """An adiabatic compressor: the work it takes raises the fluid's pressure and its enthalpy"""
+    x0, x1, ym = 2.8, 5.2, 2.5
+    # the cycle diagrams' own shape: the stream enters the wide end
+    poly(ax, [(x0, ym - 1.3), (x0, ym + 1.3), (x1, ym + 0.55), (x1, ym - 0.55)], fc=SOLID, ec=fs.INK, z=3)
+    _ports(ax, x0, x1, ym)
+    vector(ax, (4.0, 0.35), (4.0, ym - 0.95))
+    sym(ax, (4.25, 0.75), "\\dot{W}_{in}", ha="left", size="small")
+    note(ax, (4.0, ym + 1.6), "no heat transfer")
+    sym(ax, (4.0, ym), "p_e > p_i", size="small")
+
+
+@figure("thermo", 8.0, 4.4)
+def adiabatic_turbine(ax):
+    """An adiabatic turbine: the fluid's pressure and its enthalpy drop, and the difference leaves as work"""
+    x0, x1, ym = 2.8, 5.2, 2.5
+    # the cycle diagrams' own shape: the stream enters the narrow end
+    poly(ax, [(x0, ym - 0.55), (x0, ym + 0.55), (x1, ym + 1.3), (x1, ym - 1.3)], fc=SOLID, ec=fs.INK, z=3)
+    _ports(ax, x0, x1, ym)
+    vector(ax, (4.0, ym - 0.95), (4.0, 0.35))
+    sym(ax, (4.25, 0.75), "\\dot{W}_{out}", ha="left", size="small")
+    note(ax, (4.0, ym + 1.6), "no heat transfer")
+    sym(ax, (4.0, ym), "p_e < p_i", size="small")
+
+
+@figure("thermo", 8.0, 4.4)
+def liquid_pump(ax):
+    """A pump: the work it takes raises a liquid's pressure, and its enthalpy a little"""
+    c, r = (3.6, 2.1), 1.0
+    # the cycle diagrams' own shape: a round casing with its discharge off the top
+    poly(ax, [(c[0], c[1] + r), (c[0] + 2*r, c[1] + r), (c[0] + 2*r, c[1]), (c[0], c[1])], fc=SOLID, z=2)
+    disk(ax, c, r, ec=SOLID, z=2)
+    ax.add_patch(Arc(c, 2*r, 2*r, theta1=90, theta2=360, color=fs.INK, lw=fs.LW["outline"], zorder=4))
+    line(ax, (c[0] + r, c[1]), (c[0] + 2*r, c[1]), (c[0] + 2*r, c[1] + r), (c[0], c[1] + r), z=4)
+    _ports(ax, c[0] - r, c[0] + 2*r, c[1], c[1] + r/2)
+    vector(ax, (c[0], 0.2), (c[0], c[1] - r))
+    sym(ax, (c[0] + 0.25, 0.55), "\\dot{W}_{in}", ha="left", size="small")
+    sym(ax, (c[0], c[1]), "p_e > p_i", size="small")
+    note(ax, (c[0] + 0.3, c[1] + r + 0.45), "a liquid: its volume hardly changes")
+
+
+@figure("thermo", 8.0, 3.4)
+def throttling_valve(ax):
+    """A throttling valve in a pipe: the pressure drops across it, and the enthalpy at the exit is the enthalpy at the inlet"""
+    y0, y1, xv = 1.3, 2.1, 4.0
+    # the pipe and the fluid in it stop at the valve's two faces
+    for x0, x1 in ((0.5, xv - 0.6), (xv + 0.6, 7.5)):
+        box(ax, x0, y0, x1 - x0, y1 - y0)
+        line(ax, (x0, y1), (x1, y1))
+        line(ax, (x0, y0), (x1, y0))
+    # the valve: two triangles that meet at a point, and its stem
+    ym = (y0 + y1)/2
+    poly(ax, [(xv - 0.6, y0 - 0.25), (xv - 0.6, y1 + 0.25), (xv, ym)], fc=SOLID, ec=fs.INK, z=4)
+    poly(ax, [(xv + 0.6, y0 - 0.25), (xv + 0.6, y1 + 0.25), (xv, ym)], fc=SOLID, ec=fs.INK, z=4)
+    line(ax, (xv, ym), (xv, y1 + 0.75), z=5)
+    line(ax, (xv - 0.35, y1 + 0.75), (xv + 0.35, y1 + 0.75), z=5)
+    flow(ax, (0.9, ym), (1.9, ym))
+    flow(ax, (6.0, ym), (7.0, ym))
+    for x in (2.4, 5.6):
+        dash(ax, (x, y0 - 0.3), (x, y1 + 0.3))
+    sym(ax, (2.4, y1 + 0.55), "h_i,\\ p_i")
+    sym(ax, (5.6, y1 + 0.55), "h_e,\\ p_e")
+    note(ax, (2.4, y0 - 0.6), "inlet")
+    note(ax, (5.6, y0 - 0.6), "exit")
+    sym(ax, (xv, y0 - 0.75), "h_e = h_i,\\quad p_e < p_i", size="small")
+
+
+@figure("thermo", 8.0, 3.6)
+def fan_in_duct(ax):
+    """A fan in a duct: it raises the air's pressure, and the power it takes warms the air"""
+    y0, y1, xf = 1.2, 2.6, 4.0
+    box(ax, 0.5, y0, 7.0, y1 - y0, fc="none")
+    line(ax, (0.5, y1), (7.5, y1))
+    line(ax, (0.5, y0), (7.5, y0))
+    ym = (y0 + y1)/2
+    # the rotor: a hub and two blades, seen from the side
+    for sign in (1, -1):
+        ax.add_patch(Polygon([(xf - 0.1, ym), (xf - 0.24, ym + sign*0.62), (xf + 0.24, ym + sign*0.62), (xf + 0.1, ym)],
+                             closed=True, facecolor=SOLID, edgecolor=fs.INK, lw=fs.LW["outline"], zorder=4))
+    disk(ax, (xf, ym), 0.16, z=5)
+    centerline(ax, (xf - 0.9, ym), (xf + 0.9, ym))
+    flow(ax, (0.9, ym), (1.9, ym))
+    flow(ax, (6.0, ym), (7.0, ym))
+    for x in (2.4, 5.6):
+        dash(ax, (x, y0 - 0.25), (x, y1 + 0.25))
+    sym(ax, (2.4, y1 + 0.5), "p,\\ T")
+    sym(ax, (5.6, y1 + 0.5), "p + \\Delta p,\\ T + \\Delta T")
+    sym(ax, (1.4, ym + 0.38), "\\dot{V}", size="small")
+    vector(ax, (xf, y0 - 0.85), (xf, y0 - 0.1))
+    sym(ax, (xf + 0.25, y0 - 0.6), "\\dot{W}_{in}", ha="left", size="small")
+
+
 @plot("thermo", 5.8, 2.8, panels=2)
 def isentropic_efficiencies(axes):
     """Actual and isentropic paths between two pressures on enthalpy-entropy axes: an expansion and a compression"""
@@ -3109,6 +3539,48 @@ def tube_flow(ax):
     sym(ax, (6.95, yc + 0.5), "D", size="small")
     dim(ax, (x0, yc - r - t), (x1, yc - r - t), -0.45, "L")
     note(ax, ((x0 + x1)/2, yc + r + t + 0.38), "Wall at $T_s$, or with a heat flux $q_s''$")
+
+
+@figure("fluids", 10.6, 6.2)
+def tube_passes(ax):
+    """A stream's path through the tubes of an exchanger with two passes: in at one header, along half the tubes, around in the far header and back along the rest"""
+    fluid = fs.FLUID["neutral"]
+    x0, x1, y0, y1, w, d = 2.6, 8.0, 1.2, 5.0, 1.1, 0.3
+    middle = (y0 + y1)/2
+    # the headers, and the plate that parts the first one into two
+    for x in (x0 - w, x1):
+        box(ax, x, y0, w, y1 - y0, fc=fluid)
+        line(ax, (x, y0), (x + w, y0))
+        line(ax, (x, y1), (x + w, y1))
+    line(ax, (x0 - w, y0), (x0 - w, y1))
+    line(ax, (x1 + w, y0), (x1 + w, y1))
+    line(ax, (x0 - w, middle), (x0, middle))
+    # the tubes, between the two tube sheets
+    centers = (y1 - 0.45, y1 - 1.2, y0 + 1.2, y0 + 0.45)
+    edges = [y0] + [y + s*d/2 for y in reversed(centers) for s in (-1, 1)] + [y1]
+    for x in (x0, x1):
+        for a, b in zip(edges[::2], edges[1::2]):
+            line(ax, (x, a), (x, b))
+    for y in centers:
+        box(ax, x0, y - d/2, x1 - x0, d, fc=fluid)
+        line(ax, (x0, y - d/2), (x1, y - d/2))
+        line(ax, (x0, y + d/2), (x1, y + d/2))
+    for y in centers[:2]:
+        flow(ax, (4.3, y), (5.5, y))
+    for y in centers[2:]:
+        flow(ax, (6.3, y), (5.1, y))
+    # in, around and out
+    flow(ax, (x0 - w/2, y1 + 0.85), (x0 - w/2, y1 + 0.1))
+    flow(ax, (x0 - w/2, y0 - 0.1), (x0 - w/2, y0 - 0.85))
+    sym(ax, (x0 - w/2 - 0.2, y1 + 0.5), r"\dot{m}", ha="right", size="small")
+    flow(ax, (x1 + w/2 + 0.1, middle + 0.75), (x1 + w/2 + 0.1, middle - 0.75))
+    sym(ax, (5.9, centers[0] - 0.38), "V", size="small")
+    dim(ax, (x0, y0), (x1, y0), -0.45, "L")
+    dim(ax, (7.2, centers[1] - d/2), (7.2, centers[1] + d/2), 0)
+    sym(ax, (7.2, centers[1] - d/2 - 0.3), "D", size="small")
+    note(ax, ((x0 + x1)/2, middle), "$N_t$ tubes in $N_p$ passes")
+    note(ax, (x1 + w + 0.15, middle + 0.25), "in, out and", ha="left")
+    note(ax, (x1 + w + 0.15, middle - 0.2), "around: $K_p$", ha="left")
 
 
 @figure("fluids", 10.8, 4.6)
@@ -3781,6 +4253,55 @@ def vertical_plate_free_convection(ax):
     note(ax, (5.5, 0.6), r"$T_\infty$, still", color=fs.INK)
     vector(ax, (6.6, 5.6), (6.6, 4.6))
     sym(ax, (6.85, 5.1), "g", ha="left", size="small")
+
+
+@figure("heat_transfer", 8.4, 6.6)
+def inclined_plate_free_convection(ax):
+    """Free convection from a hot plate tilted by theta from the vertical: the boundary layer on its lower surface stays attached, the one on its upper surface breaks away as the tilt grows, and the component of gravity along the plate, g cos theta, drives both"""
+    tilt = math.radians(35)
+    foot, L, t = np.array([2.8, 1.6]), 4.6, 0.22
+    along = np.array([math.sin(tilt), math.cos(tilt)])          # up the plate
+    out = np.array([-math.cos(tilt), math.sin(tilt)])           # normal, on the upper side
+    top = foot + L*along
+    slope = 90 - math.degrees(tilt)
+    poly(ax, [foot, top, top - t*out, foot - t*out], fc=fs.MATERIALS["metal"]["fill"], ec=fs.INK, z=2)
+    edge(ax, tuple(foot), tuple(top), color=HOT)
+    edge(ax, tuple(foot - t*out), tuple(top - t*out), color=HOT)
+    s = np.linspace(0, 1, 50)
+    # the lower surface: an attached boundary layer that thickens up the plate
+    under = foot - t*out + np.outer(s*L, along) - np.outer(0.75*s**0.5, out)
+    ax.plot(under[:, 0], under[:, 1], color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+    for at in (0.3, 0.65):
+        a = foot - (t + 0.3)*out + at*L*along
+        flow(ax, tuple(a), tuple(a + 0.8*along))
+    note(ax, tuple(foot + 0.5*L*along - (t + 1.2)*out), "stays attached", color=fs.INK, rotation=slope)
+    # the upper surface: the layer leaves the plate part of the way up
+    over = foot + np.outer(s[:26]*L, along) + np.outer(0.55*s[:26]**0.5, out)
+    ax.plot(over[:, 0], over[:, 1], color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+    a = foot + 0.28*out + 0.2*L*along
+    flow(ax, tuple(a), tuple(a + 0.8*along))
+    for at in (0.58, 0.86):
+        a = foot + 0.35*out + at*L*along
+        flow(ax, tuple(a), tuple(a + np.array([-0.2, 0.95])))
+    note(ax, tuple(top + np.array([-2.3, 0.45])), "breaks away", color=fs.INK)
+    # the tilt, from the vertical: shown below the plate's foot, clear of the flow
+    dash(ax, tuple(foot), (foot[0], foot[1] - 1.15))
+    dash(ax, tuple(foot), tuple(foot - 1.25*along))
+    ax.add_patch(Arc(tuple(foot), 1.8, 1.8, theta1=270 - math.degrees(tilt), theta2=270, color=fs.INK2,
+                     lw=fs.LW["thin"], zorder=4))
+    mid = math.radians(270 - math.degrees(tilt)/2)
+    sym(ax, (foot[0] + 1.18*math.cos(mid), foot[1] + 1.18*math.sin(mid)), r"\theta", size="small")
+    dim(ax, tuple(foot - t*out), tuple(top - t*out), -1.75, "L")
+    sym(ax, tuple(top + np.array([0.3, 0.1])), "T_s", ha="left")
+    note(ax, (7.3, 6.0), r"$T_\infty$, still", color=fs.INK)
+    # gravity, and its component along the plate
+    g0 = np.array([1.7, 6.0])
+    part = g0 - 1.5*math.cos(tilt)*along
+    vector(ax, tuple(g0), tuple(g0 + np.array([0, -1.5])))
+    sym(ax, (g0[0] + 0.22, g0[1] - 0.85), "g", ha="left", size="small")
+    vector(ax, tuple(g0), tuple(part), color=fs.INK2)
+    dash(ax, tuple(g0 + np.array([0, -1.5])), tuple(part))
+    sym(ax, (part[0] - 0.1, part[1] - 0.32), r"g\cos\theta", size="small")
 
 
 @figure("heat_transfer", 7.0, 4.8)

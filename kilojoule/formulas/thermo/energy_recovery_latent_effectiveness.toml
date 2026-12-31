@@ -1,0 +1,33 @@
+schema = 1
+name = "Energy recovery ventilator, latent effectiveness"
+aliases = ["latent effectiveness", "moisture effectiveness", "enthalpy wheel", "energy wheel", "desiccant wheel"]
+kind = "definition"
+description = "Latent effectiveness of an air-to-air energy recovery exchanger: the change of the supply air's humidity ratio over the largest possible, the difference between the two entering humidity ratios"
+equation = "epsilon_l = mdot_2*(omega_1 - omega_2)/(mdot_min*(omega_1 - omega_3))"
+output = "epsilon_l"
+note = "The stations are those of the standard: 1 is the supply (outdoor) air entering and 2 leaving, 3 the exhaust (return) air entering and 4 leaving. The capacity rates of the standard are mdot c_p for sensible heat and mdot h_fg for moisture, with one c_p and one h_fg for both streams, so their ratio is the ratio of the dry air flows."
+instructions = "Solved for omega_2 it gives the supply air's leaving humidity ratio from a rated effectiveness. The exhaust air's leaving state follows from balances of energy and of water between the two streams. A wheel without a desiccant, or a plate of metal, transfers moisture only where water condenses, and has a latent effectiveness of 0."
+assumptions = ["no leakage between the two streams"]
+references = [{ key = "AHRI2018", where = "Eq. C1" }]
+see_also = ["energy_recovery_sensible_effectiveness", "energy_recovery_total_effectiveness", "moist_air_enthalpy", "humidity_ratio"]
+
+[applies_to]
+topic = "psychrometrics"
+device = "heat exchanger"
+
+[symbols]
+epsilon_l = { quantity = "latent effectiveness", latex = '\varepsilon_l' }
+mdot_2 = { quantity = "mass flow rate of dry air in the supply stream", units = "kg/s", latex = '\dot{m}_2', positive = true }
+mdot_min = { quantity = "the smaller of the supply and exhaust flows of dry air", units = "kg/s", latex = '\dot{m}_{\min}', positive = true }
+omega_1 = { quantity = "humidity ratio of the supply air entering (outdoor air)", latex = '\omega_1' }
+omega_2 = { quantity = "humidity ratio of the supply air leaving", latex = '\omega_2' }
+omega_3 = { quantity = "humidity ratio of the exhaust air entering (return air)", latex = '\omega_3' }
+
+[[examples]]
+given = { mdot_2 = "1 kg/s", mdot_min = "1 kg/s", omega_1 = 0.018, omega_2 = 0.0124, omega_3 = 0.010 }
+expect = { epsilon_l = 0.7 }
+
+[[figures]]
+file = "figures/energy_wheel.svg"
+caption = "An energy recovery wheel between the supply air and the exhaust air, with the stations numbered as the rating standard numbers them"
+credit = "Drawn for kiloJoule, MIT license"

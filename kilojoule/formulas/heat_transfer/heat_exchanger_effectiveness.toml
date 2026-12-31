@@ -20,3 +20,8 @@ q_max = { quantity = "maximum possible heat transfer rate", units = "W", positiv
 [[examples]]
 given = { q = 72000, q_max = 90000 }
 expect = { epsilon = 0.8 }
+
+[[figures]]
+file = "figures/exchanger_temperatures.svg"
+caption = "The two fluids' temperatures along a parallel-flow and a counterflow heat exchanger"
+credit = "Drawn for kiloJoule, MIT license"

@@ -131,7 +131,7 @@ def cross_flow_unmixed(NTU, C_r):
 #
 # The functions from here to COPIED are also what a copied formula carries
 # (CODES): they use numpy as _np, math as _math and scipy's matrix
-# exponential and banded solver as _expm and _solve_banded, and nothing else of this module.
+# exponential, banded solver and sparse solver as _expm, _solve_banded and _solve_sparse, and nothing else of this module.
 
 _np, _math = np, math
 
@@ -142,6 +142,10 @@ def _expm(matrix):
 
 def _solve_banded(bands, matrix, known):
     return scipy.linalg.solve_banded(bands, matrix, known)
+
+
+def _solve_sparse(matrix, known):
+    return scipy.sparse.linalg.spsolve(scipy.sparse.csc_matrix(matrix), known)
 
 
 #: transfer units of either fluid past which a shell with more than one
@@ -230,7 +234,8 @@ class _Network:
                     for weight, (other_zone, other) in source:
                         matrix[row] -= weight*end(other_zone, other, "out")
                 row += 1
-        self._end, self._solution = end, _np.linalg.solve(matrix, known)
+        # a long exchanger has many parts, each linked only to the next: few of the matrix's entries are filled
+        self._end, self._solution = end, (_solve_sparse if n > 100 else _np.linalg.solve)(matrix, known)
         return self
 
     def out(self, zone, stream):
@@ -468,7 +473,10 @@ def _copied():
     """The lines a copied formula needs for the solutions above: their own
     source, standalone (numpy and scipy only)"""
     header = ("import math as _math\n\nimport numpy as _np\n"
-              "from scipy.linalg import expm as _expm, solve_banded as _solve_banded\n\n"
+              "from scipy.linalg import expm as _expm, solve_banded as _solve_banded\n"
+              "from scipy.sparse import csc_matrix as _csc_matrix\n"
+              "from scipy.sparse.linalg import spsolve as _spsolve\n\n\n"
+              "def _solve_sparse(matrix, known):\n    return _spsolve(_csc_matrix(matrix), known)\n\n\n"
               f"_SATURATED, _MAX_PASSES = {_SATURATED}, {_MAX_PASSES}\n"
               f"_REGENERATOR_CELLS, _WALL_CELLS = {_REGENERATOR_CELLS}, {_WALL_CELLS}\n\n\n")
     try:

@@ -19,3 +19,8 @@ C_2 = { quantity = "heat capacity rate of fluid 2", units = "W/K", positive = tr
 [[examples]]
 given = { C_1 = 4000, C_2 = 2500 }
 expect = { R_1 = 1.6 }
+
+[[figures]]
+file = "figures/two_fluid_exchanger.svg"
+caption = "A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,41 @@
+schema = 1
+name = "Water film on horizontal tubes, heat transfer coefficient (Mizushina)"
+aliases = ["falling film on tubes", "evaporative cooler film coefficient", "spray water film", "deluge water film"]
+kind = "correlation"
+description = "Heat transfer coefficient between a horizontal tube and the film of water that falls over it, in the coil of an evaporative cooler or condenser"
+equation = "h_w = C*(Gamma_w/d_o)**(1/3)"
+output = "h_w"
+note = "A dimensional fit, with h_w in W/m^2 K when Gamma is in kg/m s and d_o in m. Gamma is the flow of water down one side of a tube per length of tube: with the water spread over N tubes side by side, each of length L, Gamma = mdot_w/(2 N L). Parker and Treybal's fit has the same form with a somewhat smaller constant."
+instructions = "Use it as the outer coefficient in tube_overall_heat_transfer_coefficient, for the U between the fluid in the tubes and the water film. The source at hand gives the fit without the ranges of the tests, which are in the original paper: it applies it to banks of 34 and 38 mm tubes."
+assumptions = ["water spread evenly along the tubes", "the tubes fully wetted"]
+references = [{ key = "Mizushina1967" }, { key = "Erens1989", where = "Eq. 29" }]
+see_also = ["tube_overall_heat_transfer_coefficient", "thermo.evaporative_cooler_film_balance", "mass_transfer.mizushina_evaporative_mass_transfer"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = ["tube bank", "horizontal cylinder"]
+equipment = "heat exchanger"
+mode = "convection"
+
+[constants]
+C = "2103 W*s^(1/3)/(m^(4/3)*K*kg^(1/3))"
+
+[symbols]
+h_w = { quantity = "heat transfer coefficient between the tube and the water film", units = "W/m^2/K", latex = 'h_w', positive = true }
+Gamma_w = { quantity = "flow of water down one side of a tube, per length of tube", units = "kg/m/s", latex = '\Gamma', positive = true }
+d_o = { quantity = "tube outer diameter", units = "m", latex = 'd_o', positive = true }
+
+[[uncertainty]]
+unstated = "none is given in the source read; the original paper may state one"
+
+[[examples]]
+given = { Gamma_w = "0.0827 kg/m/s", d_o = "0.034 m" }
+expect = { h_w = 2828.5 }
+tolerance = 0.001
+
+[[figures]]
+file = "figures/wetted_tubes.svg"
+symbols = ["Gamma_w", "d_o"]
+caption = "Water falling as a film over a bank of horizontal tubes, with air rising between them"
+credit = "Drawn for kiloJoule, MIT license"

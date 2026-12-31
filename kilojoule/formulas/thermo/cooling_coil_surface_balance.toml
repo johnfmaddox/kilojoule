@@ -26,3 +26,8 @@ T_c = { quantity = "coolant temperature", units = "K", latex = 'T_c' }
 [[examples]]
 given = { hA_a = "8 kW/K", T_a = "27 degC", mdot_w = "0.02 kg/s", Dh_w = "2480 kJ/kg", hA_c = "12 kW/K", T_c = "8 degC" }
 expect = { T_s = 291.23 }
+
+[[figures]]
+file = "figures/wet_surface.svg"
+caption = "A cold surface in humid air, with coolant behind it: the air gives the surface heat by convection, vapor condenses on it, and both pass through to the coolant"
+credit = "Drawn for kiloJoule, MIT license"

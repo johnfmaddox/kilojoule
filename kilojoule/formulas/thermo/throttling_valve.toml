@@ -1,0 +1,31 @@
+schema = 1
+name = "Throttling valve"
+aliases = ["throttling process", "throttle", "isenthalpic expansion", "expansion valve", "capillary tube", "porous plug"]
+kind = "law"
+description = "Enthalpy at the exit of a valve or another restriction that drops a fluid's pressure with no work and no heat transfer"
+equation = "h_e = h_i"
+output = "h_e"
+note = "The steady-flow energy balance (steady_flow_energy) with no heat transfer, no work and no change of kinetic or potential energy. An ideal gas leaves at the temperature it entered at, since its enthalpy depends on temperature alone. A real fluid's temperature changes, by its Joule-Thomson coefficient (joule_thomson_coefficient). A liquid that leaves below its saturation pressure flashes: part of it evaporates and the mixture leaves colder, which is how a refrigerator's expansion valve works. The process is irreversible, and the fluid's entropy rises."
+instructions = "Look the exit state up from h_e and the exit pressure: its temperature, and its quality if it is a mixture of liquid and vapor."
+assumptions = ["steady flow", "no heat transfer", "no work", "changes in kinetic and potential energy neglected"]
+see_also = ["steady_flow_energy", "joule_thomson_coefficient", "second_law_steady_flow"]
+
+[applies_to]
+law = "first law"
+system = "control volume"
+operation = "steady"
+device = "valve"
+
+[symbols]
+h_e = { quantity = "specific enthalpy at the exit", units = "kJ/kg" }
+h_i = { quantity = "specific enthalpy at the inlet", units = "kJ/kg" }
+
+[[examples]]
+given = { h_i = 255.5 }
+expect = { h_e = 255.5 }
+
+[[figures]]
+file = "figures/throttling_valve.svg"
+symbols = ["h_i", "h_e"]
+caption = "A throttling valve in a pipe: the pressure drops across it, and the enthalpy at the exit is the enthalpy at the inlet"
+credit = "Drawn for kiloJoule, MIT license"

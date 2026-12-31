@@ -3229,7 +3229,7 @@ Seen at: <https://iifiir.org/en/fridoc/a-generalized-model-for-viscosity-and-the
 
 ## Correlations
 
-What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 196, 52 have a published figure, for 99 none was found, and 45 add none.
+What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 199, 52 have a published figure, for 102 none was found, and 45 add none.
 
 **Used** is the interval that holds about 95 % of the data, worked out from what's **stated** ([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a textbook or a review and not the paper the correlation comes from.
 
@@ -3304,6 +3304,8 @@ These add nothing, and say so where they're used.
 
 **No figure was found for this form:** Flat plate, mixed boundary layer, average Sherwood number (`mass_transfer.flat_plate_mixed_average_sherwood`); Flat plate, turbulent, local Sherwood number (`mass_transfer.flat_plate_turbulent_local_sherwood`).
 
+**None is given in the source read; the original paper may state one:** Water film on horizontal tubes, heat transfer coefficient (Mizushina) (`heat_transfer.mizushina_film_coefficient`); Wetted tube bank, mass transfer to air (Mizushina) (`mass_transfer.mizushina_evaporative_mass_transfer`).
+
 **No figure was found; it's for low and moderate pressures only:** Compressibility factor from the second virial coefficient (Pitzer) (`thermo.pitzer_virial`).
 
 **Only a comparison with boiling liquid hydrogen was found, a mean absolute deviation of 37 %:** Cooper, nucleate pool boiling (`heat_transfer.cooper_pool_boiling`).
@@ -3315,6 +3317,8 @@ These add nothing, and say so where they're used.
 **No figure was found for this form; lienhard_flat_plate_average has one, 11 % in air:** Flat plate, mixed boundary layer, average (`heat_transfer.flat_plate_mixed_average`).
 
 **No figure was found for this form; lienhard_flat_plate_local has one, 11 % in air and 15 % in liquids:** Flat plate, turbulent, local (`heat_transfer.flat_plate_turbulent_local`).
+
+**None is given in the text read; the original papers may state one:** Inclined plate, free convection (`heat_transfer.inclined_plate_free_convection`).
 
 **The paper gives a figure only for the equation that joins it to turbulent flow (meyer_tube):** Meyer et al., laminar flow in a horizontal tube with free convection (`heat_transfer.meyer_laminar_mixed_convection`).
 

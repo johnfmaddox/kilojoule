@@ -20,3 +20,8 @@ NTU = { quantity = "number of transfer units", latex = '\mathrm{NTU}', positive 
 [[examples]]
 given = { NTU = 2 }
 expect = { epsilon = 0.864665 }
+
+[[figures]]
+file = "figures/single_stream_exchanger.svg"
+caption = "The temperatures along a heat exchanger in which one fluid stays at one temperature, as it does while it condenses or boils"
+credit = "Drawn for kiloJoule, MIT license"

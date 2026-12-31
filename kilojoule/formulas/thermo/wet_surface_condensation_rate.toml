@@ -25,3 +25,8 @@ c_pm = { quantity = "specific heat of the humid air, per mass of dry air", units
 [[examples]]
 given = { hA = "8 kW/K", omega = 0.0112, omega_s = 0.0080, c_pm = "1.02 kJ/kg/K" }
 expect = { mdot_w = 0.025098 }
+
+[[figures]]
+file = "figures/wet_surface.svg"
+caption = "A cold surface in humid air, with coolant behind it: the air gives the surface heat by convection, vapor condenses on it, and both pass through to the coolant"
+credit = "Drawn for kiloJoule, MIT license"

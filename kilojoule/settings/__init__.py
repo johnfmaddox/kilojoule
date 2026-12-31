@@ -752,7 +752,7 @@ def _sources(arguments, options):
         return found
 
     given = {}
-    for section in ("display", "styles", "solver", "optimize", "uncertainty"):
+    for section in ("display", "styles", "solver", "optimize", "uncertainty", "devices"):
         given.update({f"{section}.{k}": v for k, v in (options.get(section) or {}).items()})
     for option, key in (("names", "names"), ("nomenclature", "nomenclature"), ("matplotlib", "matplotlib"),
                         ("aliases", "properties.aliases"),
@@ -1153,6 +1153,10 @@ units = { system = "kSI", T = "degC" }
 # steps_time_limit = 30          # seconds to work out the steps of a differential equation's solution
 # [profiles.course.optimize]
 # method = "auto"
+
+# The compressors, pumps and turbines of kj.devices.
+# [profiles.course.devices]
+# incompressible = true          # a pump's liquid as incompressible: its isentropic work is v times the pressure rise
 
 # Where uncertainty comes from. These change the uncertainties, not the values.
 # [profiles.course.uncertainty]

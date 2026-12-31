@@ -1,0 +1,51 @@
+schema = 1
+name = "Inclined plate, free convection"
+aliases = ["tilted plate natural convection", "inclined surface natural convection", "Rich inclined plate", "Fujii–Imura inclined plate"]
+kind = "correlation"
+description = "Average Nusselt number for free convection from a plate tilted from the vertical, from the vertical plate's correlation with the component of gravity along the plate"
+equation = "Nubar_L = 0.68 + C*(Ra_L*cos(theta))**(1/4)/(1 + (0.492/Pr)**(9/16))**(4/9)"
+output = "Nubar_L"
+note = "The buoyancy that drives the boundary layer along the plate is the component of gravity in that direction, g*cos(theta), so the laminar vertical plate's correlation (churchill_chu_vertical_plate_laminar) holds with Ra_L*cos(theta) in place of Ra_L. Ra_L itself is worked out with the whole of g and the length L of the plate along its slope. Properties at the film temperature, T_f = (T_s + T_inf)/2. The heat transfer falls off as cos(theta)**(1/4)."
+instructions = "theta is measured from the vertical. The lower surface of a hot plate (or the upper surface of a cold one) has a stable boundary layer, and the formula holds almost to the horizontal. On the upper surface of a hot plate (or the lower of a cold one) the boundary layer breaks away, and the formula holds for tilts up to about 45 degrees; past that, work out the heat flow from this formula and from the horizontal plate's (horizontal_plate_free_convection) with g*sin(theta), the component normal to the plate, and take the larger."
+assumptions = ["uniform surface temperature", "quiescent surroundings", "laminar boundary layer", "flow not blocked at the plate's edges"]
+range = ["1e5 <= Ra_L <= 1e11"]
+references = [{ key = "LienhardLienhard2024", where = "Sec. 8.4, pp. 434-436" }, { key = "Rich1953" }, { key = "Fujii1972" }]
+see_also = ["churchill_chu_vertical_plate_laminar", "horizontal_plate_free_convection", "rayleigh_number"]
+
+examples = [
+  { given = { Ra_L = 1e7, Pr = 0.7, theta = "0 deg", orientation = "hot facing down" }, expect = { Nubar_L = 29.552 } },
+  { given = { Ra_L = 1e7, Pr = 0.7, theta = "60 deg", orientation = "hot facing down" }, expect = { Nubar_L = 24.958 } },
+  { given = { Ra_L = 1e7, Pr = 0.7, theta = "30 deg", orientation = "hot facing up" }, expect = { Nubar_L = 28.531 } },
+]
+
+[applies_to]
+convection = "free"
+geometry = "inclined plate"
+regime = "laminar"
+surface = "isothermal"
+
+[symbols]
+Nubar_L = { quantity = "average Nusselt number", latex = '\overline{\mathrm{Nu}}_L', positive = true }
+Ra_L = { quantity = "Rayleigh number, with g and the plate's length along its slope", latex = '\mathrm{Ra}_L', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+theta = { quantity = "tilt of the plate from the vertical", units = "deg", latex = '\theta' }
+
+[options]
+orientation = ["hot facing down", "hot facing up"]
+
+[[cases]]
+when = { orientation = "hot facing down", condition = "1e5 <= Ra_L <= 1e11 and 0 <= theta < 88" }
+C = 0.670
+
+[[cases]]
+when = { orientation = "hot facing up", condition = "1e5 <= Ra_L <= 1e9 and 0 <= theta <= 45" }
+C = 0.670
+
+[[figures]]
+file = "figures/inclined_plate_free_convection.svg"
+symbols = ["theta", "Ra_L", "orientation"]
+caption = "Free convection from a hot plate tilted by theta from the vertical: the boundary layer on its lower surface stays attached, the one on its upper surface breaks away as the tilt grows, and the component of gravity along the plate, g cos theta, drives both"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the text read; the original papers may state one"

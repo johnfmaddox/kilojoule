@@ -1,0 +1,1138 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="302.4pt" height="201.6pt" viewBox="0 0 302.4 201.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 201.6 
+L 302.4 201.6 
+L 302.4 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 22.3 167.52 
+L 292 167.52 
+L 292 8.4255 
+L 22.3 8.4255 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 22.3 167.52 
+L 22.3 8.4255 
+" clip-path="url(#kj-fouling_cleanliness-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-fouling_cleanliness-2" d="M 0 0 
+L 0 3 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-fouling_cleanliness-2" x="22.3" y="167.52" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0.0 -->
+      <g style="fill: #1a1a1a" transform="translate(16.868633 180.871) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-fouling_cleanliness-3" d="M 2944 2048 
+C 2944 2560 2912 3072 2688 3546 
+C 2394 4160 1869 4262 1600 4262 
+C 1216 4262 749 4096 486 3501 
+C 282 3059 250 2560 250 2048 
+C 250 1568 275 992 538 506 
+C 813 -13 1280 -141 1594 -141 
+C 1939 -141 2426 -6 2707 602 
+C 2912 1043 2944 1542 2944 2048 
+z
+M 2413 2125 
+C 2413 1645 2413 1210 2342 800 
+C 2246 192 1882 0 1594 0 
+C 1344 0 966 160 851 774 
+C 781 1158 781 1747 781 2125 
+C 781 2534 781 2957 832 3302 
+C 954 4064 1434 4122 1594 4122 
+C 1805 4122 2227 4006 2349 3373 
+C 2413 3014 2413 2528 2413 2125 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-fouling_cleanliness-4" d="M 1229 339 
+C 1229 525 1075 678 890 678 
+C 704 678 550 525 550 339 
+C 550 154 704 0 890 0 
+C 1075 0 1229 154 1229 339 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-fouling_cleanliness-3"/>
+       <use xlink:href="#kj-fouling_cleanliness-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-fouling_cleanliness-3" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 112.2 167.52 
+L 112.2 8.4255 
+" clip-path="url(#kj-fouling_cleanliness-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-fouling_cleanliness-2" x="112.2" y="167.52" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0.5 -->
+      <g style="fill: #1a1a1a" transform="translate(106.768633 180.871) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-fouling_cleanliness-5" d="M 2874 1286 
+C 2874 2048 2349 2688 1658 2688 
+C 1350 2688 1075 2586 845 2362 
+L 845 3610 
+C 973 3571 1184 3526 1389 3526 
+C 2176 3526 2624 4109 2624 4192 
+C 2624 4230 2605 4262 2560 4262 
+C 2560 4262 2541 4262 2509 4243 
+C 2381 4186 2067 4058 1638 4058 
+C 1382 4058 1088 4102 787 4237 
+C 736 4256 710 4256 710 4256 
+C 646 4256 646 4205 646 4102 
+L 646 2208 
+C 646 2093 646 2042 736 2042 
+C 781 2042 794 2061 819 2099 
+C 890 2202 1126 2547 1645 2547 
+C 1978 2547 2138 2253 2189 2138 
+C 2291 1901 2304 1651 2304 1331 
+C 2304 1107 2304 723 2150 454 
+C 1997 205 1760 38 1466 38 
+C 998 38 634 378 525 755 
+C 544 749 563 742 634 742 
+C 845 742 954 902 954 1056 
+C 954 1210 845 1370 634 1370 
+C 544 1370 320 1325 320 1030 
+C 320 480 762 -141 1478 -141 
+C 2221 -141 2874 474 2874 1286 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-fouling_cleanliness-3"/>
+       <use xlink:href="#kj-fouling_cleanliness-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-fouling_cleanliness-5" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 202.1 167.52 
+L 202.1 8.4255 
+" clip-path="url(#kj-fouling_cleanliness-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-fouling_cleanliness-2" x="202.1" y="167.52" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 1.0 -->
+      <g style="fill: #1a1a1a" transform="translate(196.668633 180.871) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-fouling_cleanliness-6" d="M 2682 0 
+L 2682 198 
+L 2477 198 
+C 1901 198 1882 269 1882 506 
+L 1882 4096 
+C 1882 4250 1882 4262 1734 4262 
+C 1338 3853 774 3853 570 3853 
+L 570 3654 
+C 698 3654 1075 3654 1408 3821 
+L 1408 506 
+C 1408 275 1389 198 813 198 
+L 608 198 
+L 608 0 
+C 832 19 1389 19 1645 19 
+C 1901 19 2458 19 2682 0 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-fouling_cleanliness-6"/>
+       <use xlink:href="#kj-fouling_cleanliness-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-fouling_cleanliness-3" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 292 167.52 
+L 292 8.4255 
+" clip-path="url(#kj-fouling_cleanliness-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-fouling_cleanliness-2" x="292" y="167.52" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 1.5 -->
+      <g style="fill: #1a1a1a" transform="translate(286.568633 180.871) scale(0.085 -0.085)">
+       <use xlink:href="#kj-fouling_cleanliness-6"/>
+       <use xlink:href="#kj-fouling_cleanliness-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-fouling_cleanliness-5" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- $U_c R''_f$ -->
+     <g style="fill: #1a1a1a" transform="translate(145.0375 193.405) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-fouling_cleanliness-7" d="M 941 891 
+Q 941 656 1033 472 
+Q 1125 288 1300 186 
+Q 1475 84 1709 84 
+Q 1984 84 2245 196 
+Q 2506 309 2715 509 
+Q 2925 709 3073 965 
+Q 3222 1222 3284 1472 
+L 3859 3781 
+Q 3872 3850 3872 3878 
+Q 3872 4147 3378 4147 
+Q 3316 4147 3316 4231 
+Q 3338 4313 3350 4342 
+Q 3363 4372 3425 4372 
+L 4813 4372 
+Q 4841 4372 4859 4344 
+Q 4878 4316 4878 4288 
+Q 4878 4284 4865 4239 
+Q 4853 4194 4836 4170 
+Q 4819 4147 4794 4147 
+Q 4181 4147 4084 3756 
+L 3506 1447 
+Q 3434 1147 3264 864 
+Q 3094 581 2845 351 
+Q 2597 122 2298 -9 
+Q 2000 -141 1691 -141 
+Q 1338 -141 1045 14 
+Q 753 169 587 447 
+Q 422 725 422 1088 
+Q 422 1297 469 1472 
+L 1088 3956 
+Q 1100 4019 1100 4044 
+Q 1100 4113 1025 4122 
+Q 903 4147 563 4147 
+Q 500 4147 500 4231 
+Q 522 4313 534 4342 
+Q 547 4372 609 4372 
+L 2328 4372 
+Q 2394 4372 2394 4288 
+Q 2391 4272 2381 4234 
+Q 2372 4197 2356 4172 
+Q 2341 4147 2309 4147 
+Q 1919 4147 1766 4103 
+Q 1681 4072 1644 3928 
+L 1025 1447 
+Q 941 1109 941 891 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-fouling_cleanliness-8" d="M 750 763 
+Q 750 484 892 290 
+Q 1034 97 1300 97 
+Q 1681 97 2032 272 
+Q 2384 447 2606 756 
+Q 2625 775 2656 775 
+Q 2688 775 2720 739 
+Q 2753 703 2753 672 
+Q 2753 647 2741 634 
+Q 2506 306 2109 117 
+Q 1713 -72 1288 -72 
+Q 981 -72 747 73 
+Q 513 219 384 462 
+Q 256 706 256 1013 
+Q 256 1444 497 1869 
+Q 738 2294 1138 2561 
+Q 1538 2828 1978 2828 
+Q 2266 2828 2495 2689 
+Q 2725 2550 2725 2278 
+Q 2725 2103 2623 1979 
+Q 2522 1856 2350 1856 
+Q 2247 1856 2176 1920 
+Q 2106 1984 2106 2088 
+Q 2106 2238 2215 2344 
+Q 2325 2450 2472 2450 
+L 2484 2450 
+Q 2409 2559 2267 2611 
+Q 2125 2663 1972 2663 
+Q 1597 2663 1315 2342 
+Q 1034 2022 892 1576 
+Q 750 1131 750 763 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-fouling_cleanliness-9" d="M 313 0 
+Q 250 0 250 84 
+Q 253 100 262 139 
+Q 272 178 289 201 
+Q 306 225 331 225 
+Q 722 225 878 269 
+Q 959 297 997 441 
+L 1875 3956 
+Q 1888 4019 1888 4044 
+Q 1888 4113 1813 4122 
+Q 1691 4147 1350 4147 
+Q 1288 4147 1288 4231 
+Q 1291 4247 1300 4286 
+Q 1309 4325 1326 4348 
+Q 1344 4372 1369 4372 
+L 3309 4372 
+Q 3541 4372 3791 4319 
+Q 4041 4266 4250 4152 
+Q 4459 4038 4593 3848 
+Q 4728 3659 4728 3406 
+Q 4728 3084 4515 2831 
+Q 4303 2578 3978 2408 
+Q 3653 2238 3347 2169 
+Q 3597 2078 3756 1879 
+Q 3916 1681 3916 1422 
+Q 3916 1388 3914 1370 
+Q 3913 1353 3909 1331 
+L 3859 763 
+Q 3853 638 3847 550 
+Q 3841 463 3841 409 
+Q 3841 234 3892 129 
+Q 3944 25 4097 25 
+Q 4297 25 4448 211 
+Q 4600 397 4647 616 
+Q 4675 672 4709 672 
+L 4769 672 
+Q 4831 672 4831 588 
+Q 4784 403 4682 237 
+Q 4581 72 4426 -34 
+Q 4272 -141 4091 -141 
+Q 3716 -141 3452 26 
+Q 3188 194 3188 550 
+Q 3188 684 3213 788 
+L 3353 1356 
+Q 3378 1434 3378 1538 
+Q 3378 1803 3198 1954 
+Q 3019 2106 2747 2106 
+L 1959 2106 
+L 1538 416 
+Q 1522 363 1522 325 
+Q 1522 259 1600 250 
+Q 1722 225 2059 225 
+Q 2125 225 2125 141 
+Q 2103 50 2090 25 
+Q 2078 0 2016 0 
+L 313 0 
+z
+M 1997 2272 
+L 2706 2272 
+Q 3403 2272 3756 2625 
+Q 3919 2788 4014 3039 
+Q 4109 3291 4109 3541 
+Q 4109 3778 3970 3912 
+Q 3831 4047 3626 4097 
+Q 3422 4147 3175 4147 
+L 2747 4147 
+Q 2572 4147 2515 4117 
+Q 2459 4088 2413 3928 
+L 1997 2272 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-fouling_cleanliness-10" d="M 225 347 
+Q 184 359 184 409 
+L 966 3316 
+Q 1003 3434 1093 3506 
+Q 1184 3578 1300 3578 
+Q 1450 3578 1564 3479 
+Q 1678 3381 1678 3231 
+Q 1678 3166 1644 3084 
+L 488 319 
+Q 466 275 428 275 
+Q 394 275 320 306 
+Q 247 338 225 347 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-fouling_cleanliness-11" d="M 622 -1056 
+Q 741 -1147 909 -1147 
+Q 1138 -1147 1281 -641 
+Q 1341 -397 1606 966 
+L 1900 2534 
+L 1350 2534 
+Q 1288 2534 1288 2619 
+Q 1313 2759 1369 2759 
+L 1941 2759 
+L 2016 3175 
+Q 2053 3369 2084 3508 
+Q 2116 3647 2152 3765 
+Q 2188 3884 2259 4031 
+Q 2369 4241 2555 4377 
+Q 2741 4513 2956 4513 
+Q 3097 4513 3230 4461 
+Q 3363 4409 3447 4306 
+Q 3531 4203 3531 4063 
+Q 3531 3900 3423 3779 
+Q 3316 3659 3163 3659 
+Q 3059 3659 2986 3723 
+Q 2913 3788 2913 3891 
+Q 2913 4031 3008 4136 
+Q 3103 4241 3244 4256 
+Q 3125 4347 2950 4347 
+Q 2853 4347 2767 4256 
+Q 2681 4166 2656 4063 
+Q 2616 3900 2478 3181 
+L 2400 2759 
+L 3059 2759 
+Q 3122 2759 3122 2675 
+Q 3119 2659 3109 2620 
+Q 3100 2581 3083 2557 
+Q 3066 2534 3041 2534 
+L 2356 2534 
+L 2059 972 
+Q 2003 631 1929 279 
+Q 1856 -72 1723 -442 
+Q 1591 -813 1384 -1063 
+Q 1178 -1313 897 -1313 
+Q 681 -1313 511 -1189 
+Q 341 -1066 341 -863 
+Q 341 -700 445 -579 
+Q 550 -459 709 -459 
+Q 816 -459 887 -523 
+Q 959 -588 959 -691 
+Q 959 -828 857 -942 
+Q 756 -1056 622 -1056 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-fouling_cleanliness-7" transform="translate(0 0.576391)"/>
+      <use xlink:href="#kj-fouling_cleanliness-8" transform="translate(68.212891 -14.423571) scale(0.7)"/>
+      <use xlink:href="#kj-fouling_cleanliness-9" transform="translate(104.18233 0.576391)"/>
+      <use xlink:href="#kj-fouling_cleanliness-10" transform="translate(196.387668 41.865625) scale(0.7)"/>
+      <use xlink:href="#kj-fouling_cleanliness-10" transform="translate(215.630832 41.865625) scale(0.7)"/>
+      <use xlink:href="#kj-fouling_cleanliness-11" transform="translate(244.598702 -14.423571) scale(0.7)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 22.3 167.52 
+L 292 167.52 
+" clip-path="url(#kj-fouling_cleanliness-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-fouling_cleanliness-12" d="M 0 0 
+L -3 0 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-fouling_cleanliness-12" x="22.3" y="167.52" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0.0 -->
+      <g style="fill: #1a1a1a" transform="translate(4.937266 170.9455) scale(0.085 -0.085)">
+       <use xlink:href="#kj-fouling_cleanliness-3"/>
+       <use xlink:href="#kj-fouling_cleanliness-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-fouling_cleanliness-3" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 22.3 114.4885 
+L 292 114.4885 
+" clip-path="url(#kj-fouling_cleanliness-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-fouling_cleanliness-12" x="22.3" y="114.4885" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0.5 -->
+      <g style="fill: #1a1a1a" transform="translate(4.937266 117.914) scale(0.085 -0.085)">
+       <use xlink:href="#kj-fouling_cleanliness-3"/>
+       <use xlink:href="#kj-fouling_cleanliness-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-fouling_cleanliness-5" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 22.3 61.457 
+L 292 61.457 
+" clip-path="url(#kj-fouling_cleanliness-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-fouling_cleanliness-12" x="22.3" y="61.457" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 1.0 -->
+      <g style="fill: #1a1a1a" transform="translate(4.937266 64.8825) scale(0.085 -0.085)">
+       <use xlink:href="#kj-fouling_cleanliness-6"/>
+       <use xlink:href="#kj-fouling_cleanliness-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-fouling_cleanliness-3" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 22.3 8.4255 
+L 292 8.4255 
+" clip-path="url(#kj-fouling_cleanliness-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-fouling_cleanliness-12" x="22.3" y="8.4255" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 1.5 -->
+      <g style="fill: #1a1a1a" transform="translate(4.937266 11.851) scale(0.085 -0.085)">
+       <use xlink:href="#kj-fouling_cleanliness-6"/>
+       <use xlink:href="#kj-fouling_cleanliness-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-fouling_cleanliness-5" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 22.3 61.457 
+L 25.713924 63.433329 
+L 29.127848 65.337354 
+L 32.541772 67.17297 
+L 35.955696 68.9438 
+L 39.36962 70.653214 
+L 42.783544 72.304352 
+L 46.197468 73.900145 
+L 49.611392 75.44333 
+L 53.025316 76.936465 
+L 56.439241 78.381947 
+L 59.853165 79.782021 
+L 63.267089 81.138794 
+L 66.681013 82.454244 
+L 70.094937 83.73023 
+L 73.508861 84.968502 
+L 76.922785 86.170709 
+L 80.336709 87.338402 
+L 83.750633 88.473047 
+L 87.164557 89.576028 
+L 90.578481 90.648651 
+L 93.992405 91.692154 
+L 97.406329 92.707705 
+L 100.820253 93.696414 
+L 104.234177 94.65933 
+L 107.648101 95.597451 
+L 111.062025 96.51172 
+L 114.475949 97.403038 
+L 117.889873 98.272256 
+L 121.303797 99.120188 
+L 124.717722 99.947605 
+L 128.131646 100.755243 
+L 131.54557 101.543803 
+L 134.959494 102.313953 
+L 138.373418 103.066331 
+L 141.787342 103.801544 
+L 145.201266 104.520173 
+L 148.61519 105.222773 
+L 152.029114 105.909875 
+L 155.443038 106.581985 
+L 158.856962 107.23959 
+L 162.270886 107.883153 
+L 165.68481 108.51312 
+L 169.098734 109.129916 
+L 172.512658 109.733952 
+L 175.926582 110.325618 
+L 179.340506 110.905291 
+L 182.75443 111.473331 
+L 186.168354 112.030086 
+L 189.582278 112.575889 
+L 192.996203 113.111058 
+L 196.410127 113.635904 
+L 199.824051 114.15072 
+L 203.237975 114.655792 
+L 206.651899 115.151394 
+L 210.065823 115.637789 
+L 213.479747 116.115233 
+L 216.893671 116.58397 
+L 220.307595 117.044235 
+L 223.721519 117.496257 
+L 227.135443 117.940254 
+L 230.549367 118.37644 
+L 233.963291 118.805017 
+L 237.377215 119.226184 
+L 240.791139 119.640131 
+L 244.205063 120.047042 
+L 247.618987 120.447096 
+L 251.032911 120.840462 
+L 254.446835 121.227309 
+L 257.860759 121.607797 
+L 261.274684 121.982082 
+L 264.688608 122.350313 
+L 268.102532 122.712636 
+L 271.516456 123.069194 
+L 274.93038 123.420121 
+L 278.344304 123.765551 
+L 281.758228 124.105611 
+L 285.172152 124.440427 
+L 288.586076 124.770117 
+L 292 125.0948 
+" clip-path="url(#kj-fouling_cleanliness-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 22.3 167.52 
+L 25.713924 165.506146 
+L 29.127848 163.492291 
+L 32.541772 161.478437 
+L 35.955696 159.464582 
+L 39.36962 157.450728 
+L 42.783544 155.436873 
+L 46.197468 153.423019 
+L 49.611392 151.409165 
+L 53.025316 149.39531 
+L 56.439241 147.381456 
+L 59.853165 145.367601 
+L 63.267089 143.353747 
+L 66.681013 141.339892 
+L 70.094937 139.326038 
+L 73.508861 137.312184 
+L 76.922785 135.298329 
+L 80.336709 133.284475 
+L 83.750633 131.27062 
+L 87.164557 129.256766 
+L 90.578481 127.242911 
+L 93.992405 125.229057 
+L 97.406329 123.215203 
+L 100.820253 121.201348 
+L 104.234177 119.187494 
+L 107.648101 117.173639 
+L 111.062025 115.159785 
+L 114.475949 113.14593 
+L 117.889873 111.132076 
+L 121.303797 109.118222 
+L 124.717722 107.104367 
+L 128.131646 105.090513 
+L 131.54557 103.076658 
+L 134.959494 101.062804 
+L 138.373418 99.048949 
+L 141.787342 97.035095 
+L 145.201266 95.021241 
+L 148.61519 93.007386 
+L 152.029114 90.993532 
+L 155.443038 88.979677 
+L 158.856962 86.965823 
+L 162.270886 84.951968 
+L 165.68481 82.938114 
+L 169.098734 80.924259 
+L 172.512658 78.910405 
+L 175.926582 76.896551 
+L 179.340506 74.882696 
+L 182.75443 72.868842 
+L 186.168354 70.854987 
+L 189.582278 68.841133 
+L 192.996203 66.827278 
+L 196.410127 64.813424 
+L 199.824051 62.79957 
+L 203.237975 60.785715 
+L 206.651899 58.771861 
+L 210.065823 56.758006 
+L 213.479747 54.744152 
+L 216.893671 52.730297 
+L 220.307595 50.716443 
+L 223.721519 48.702589 
+L 227.135443 46.688734 
+L 230.549367 44.67488 
+L 233.963291 42.661025 
+L 237.377215 40.647171 
+L 240.791139 38.633316 
+L 244.205063 36.619462 
+L 247.618987 34.605608 
+L 251.032911 32.591753 
+L 254.446835 30.577899 
+L 257.860759 28.564044 
+L 261.274684 26.55019 
+L 264.688608 24.536335 
+L 268.102532 22.522481 
+L 271.516456 20.508627 
+L 274.93038 18.494772 
+L 278.344304 16.480918 
+L 281.758228 14.467063 
+L 285.172152 12.453209 
+L 288.586076 10.439354 
+L 292 8.4255 
+" clip-path="url(#kj-fouling_cleanliness-1)" style="fill: none; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #1a1a1a; stroke-width: 1.5"/>
+   </g>
+   <g>
+    <path d="M 22.3 167.52 
+L 22.3 8.4255 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 22.3 167.52 
+L 292 167.52 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <!-- cleanliness factor, $U_f/U_c$ -->
+    <g style="fill: #2a6fbd" transform="translate(160.3485 136.18832) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-fouling_cleanliness-13" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-14" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-15" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-16" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-17" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-18" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-19" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-20" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-21" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-22" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-23" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-24" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-25" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-26" d="M 359 -1472 
+Q 359 -1453 366 -1447 
+L 2591 4722 
+Q 2603 4759 2634 4779 
+Q 2666 4800 2706 4800 
+Q 2763 4800 2798 4765 
+Q 2834 4731 2834 4672 
+L 2834 4647 
+L 609 -1522 
+Q 572 -1600 488 -1600 
+Q 434 -1600 396 -1562 
+Q 359 -1525 359 -1472 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-fouling_cleanliness-13"/>
+     <use xlink:href="#kj-fouling_cleanliness-14" transform="translate(44.399963 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-15" transform="translate(72.199936 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-16" transform="translate(116.599899 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-17" transform="translate(166.599854 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-14" transform="translate(222.199799 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-18" transform="translate(249.999771 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-17" transform="translate(277.799744 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-15" transform="translate(333.399689 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-19" transform="translate(377.799652 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-19" transform="translate(417.199615 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-20" transform="translate(456.599579 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-21" transform="translate(489.899551 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-16" transform="translate(520.499527 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-13" transform="translate(570.499481 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-22" transform="translate(614.899445 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-23" transform="translate(653.799408 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-24" transform="translate(703.799362 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-25" transform="translate(742.999329 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-20" transform="translate(770.799301 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-7" transform="translate(804.099274 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-11" transform="translate(872.312164 -14.999962) scale(0.7)"/>
+     <use xlink:href="#kj-fouling_cleanliness-26" transform="translate(912.246447 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-7" transform="translate(962.246447 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-8" transform="translate(1030.459338 -14.999962) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- extra area, $A_f/A_c - 1$ -->
+    <g style="fill: #1a1a1a" transform="translate(96.433 56.78574) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-fouling_cleanliness-27" d="M 3302 0 
+L 3302 198 
+C 2957 198 2842 211 2694 397 
+L 1837 1504 
+C 2029 1747 2272 2061 2426 2227 
+C 2624 2458 2886 2554 3187 2560 
+L 3187 2758 
+C 3021 2746 2829 2739 2662 2739 
+C 2470 2739 2131 2752 2048 2758 
+L 2048 2560 
+C 2182 2547 2234 2464 2234 2362 
+C 2234 2259 2170 2176 2138 2138 
+L 1741 1638 
+L 1242 2285 
+C 1184 2349 1184 2362 1184 2400 
+C 1184 2496 1280 2554 1408 2560 
+L 1408 2758 
+L 717 2739 
+C 582 2739 282 2746 109 2758 
+L 109 2560 
+C 557 2560 563 2554 864 2170 
+L 1498 1344 
+C 1197 960 1197 947 896 582 
+C 589 211 211 198 77 198 
+L 77 0 
+C 243 13 442 19 608 19 
+L 1216 0 
+L 1216 198 
+C 1075 218 1030 301 1030 397 
+C 1030 538 1216 749 1606 1210 
+L 2093 570 
+C 2144 499 2227 397 2227 358 
+C 2227 301 2170 205 1997 198 
+L 1997 0 
+L 2688 19 
+C 2861 19 3110 13 3302 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-28" d="M 288 0 
+Q 225 0 225 84 
+Q 250 225 306 225 
+Q 566 225 755 328 
+Q 944 431 1081 647 
+Q 1094 659 1094 659 
+L 3378 4513 
+Q 3428 4581 3500 4581 
+L 3584 4581 
+Q 3603 4581 3622 4573 
+Q 3641 4566 3655 4548 
+Q 3669 4531 3669 4513 
+L 4056 378 
+Q 4056 350 4084 294 
+Q 4147 225 4563 225 
+Q 4628 225 4628 141 
+Q 4606 56 4592 28 
+Q 4578 0 4519 0 
+L 2919 0 
+Q 2859 0 2859 84 
+Q 2894 225 2944 225 
+Q 3450 225 3481 397 
+L 3384 1453 
+L 1806 1453 
+L 1294 594 
+Q 1247 525 1247 434 
+Q 1247 322 1355 273 
+Q 1463 225 1594 225 
+Q 1656 225 1656 141 
+Q 1634 50 1621 25 
+Q 1609 0 1550 0 
+L 288 0 
+z
+M 1931 1678 
+L 3359 1678 
+L 3169 3750 
+L 1931 1678 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-29" d="M 653 1472 
+Q 600 1472 565 1512 
+Q 531 1553 531 1600 
+Q 531 1647 565 1687 
+Q 600 1728 653 1728 
+L 4325 1728 
+Q 4375 1728 4408 1687 
+Q 4441 1647 4441 1600 
+Q 4441 1553 4408 1512 
+Q 4375 1472 4325 1472 
+L 653 1472 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-fouling_cleanliness-30" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-fouling_cleanliness-15"/>
+     <use xlink:href="#kj-fouling_cleanliness-27" transform="translate(44.399963 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-22" transform="translate(97.199921 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-24" transform="translate(136.099884 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-16" transform="translate(175.29985 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-20" transform="translate(225.299805 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-16" transform="translate(258.599777 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-24" transform="translate(308.599731 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-15" transform="translate(347.799698 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-16" transform="translate(392.199661 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-25" transform="translate(442.199615 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-20" transform="translate(469.999588 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-28" transform="translate(503.299561 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-11" transform="translate(578.299561 -14.999962) scale(0.7)"/>
+     <use xlink:href="#kj-fouling_cleanliness-26" transform="translate(618.233843 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-28" transform="translate(668.233843 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-8" transform="translate(743.233843 -14.999962) scale(0.7)"/>
+     <use xlink:href="#kj-fouling_cleanliness-29" transform="translate(799.203339 0)"/>
+     <use xlink:href="#kj-fouling_cleanliness-30" transform="translate(896.888943 0)"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-fouling_cleanliness-1">
+   <rect x="22.3" y="8.4255" width="269.7" height="159.0945"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -127,6 +127,7 @@ FLAGS = [
     ("--digit-style", "display.digit_style"), ("--rubric", "display.rubric"),
     ("--traceback", "display.traceback"), ("--no-traceback", "display.traceback"),
     ("--verbose", "display.verbose"), ("--no-verbose", "display.verbose"),
+    ("--incompressible", "devices.incompressible"), ("--no-incompressible", "devices.incompressible"),
 ]
 
 

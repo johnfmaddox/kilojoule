@@ -22,3 +22,8 @@ phi = { quantity = "porosity, the void volume over the total volume", latex = '\
 [[examples]]
 given = { d_w = "55.9 um", phi = 0.781 }
 expect = { d_h = 1.99351e-4 }
+
+[[figures]]
+file = "figures/screen_matrix.svg"
+caption = "A matrix of woven wire screens: one screen from the front, and the stack from the side with the gas passing through it"
+credit = "Drawn for kiloJoule, MIT license"

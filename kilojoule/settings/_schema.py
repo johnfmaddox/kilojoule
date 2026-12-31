@@ -103,6 +103,7 @@ _ABOUT = {
     "solver": "how equations are solved for their unknowns",
     "optimize": "how kj.maximize, kj.minimize and the others search",
     "uncertainty": "which values carry an uncertainty through calculations",
+    "devices": "how the devices of kj.devices work",
 }
 
 

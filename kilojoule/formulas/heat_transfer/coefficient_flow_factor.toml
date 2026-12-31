@@ -1,0 +1,30 @@
+schema = 1
+name = "Convection coefficient off its design flow rate"
+aliases = ["flow scaling", "off-design coefficient", "part-load coefficient", "coefficient ratio", "flow exponent"]
+kind = "model"
+description = "Factor by which a convection coefficient changes when the flow rate moves off its design value, the passage and the fluid's properties staying the same"
+equation = "h_ratio = (mdot/mdot_d)**n"
+output = "h_ratio"
+note = "A correlation of the form Nu = C*Re**n*Pr**m gives h in proportion to Re**n, and so to mdot**n, in one passage with the same properties. The exponent is the correlation's: 0.8 for turbulent flow in a tube (dittus_boelter), about 0.6 for flow across a bank of tubes (zukauskas_tube_bank), 1/3 for laminar flow that is still developing in a tube (sieder_tate_laminar), and 0 for fully developed laminar flow. It scales a conductance h*A the same way, and a mass transfer coefficient by the analogy between heat and mass transfer."
+instructions = "Multiply the design coefficient, or the design conductance h*A, by it. It holds while the flow stays in the correlation's range: a flow that goes from turbulent to laminar changes the exponent."
+assumptions = ["the same passage", "the same fluid properties", "the flow stays in one regime"]
+see_also = ["off_design_conductance", "dittus_boelter", "zukauskas_tube_bank", "sieder_tate_laminar"]
+
+[applies_to]
+mode = "convection"
+equipment = "heat exchanger"
+
+[symbols]
+h_ratio = { quantity = "convection coefficient over its value at the design flow rate", latex = 'h/h_d', positive = true }
+mdot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}', positive = true }
+mdot_d = { quantity = "mass flow rate at the design point", units = "kg/s", latex = '\dot{m}_d', positive = true }
+n = { quantity = "exponent of the Reynolds number in the convection correlation", latex = 'n' }
+
+[[examples]]
+given = { mdot = "1 kg/s", mdot_d = "2 kg/s", n = 0.8 }
+expect = { h_ratio = 0.5743492 }
+
+[[figures]]
+file = "figures/coefficient_flow_factor.svg"
+caption = "A convection coefficient over its design value against the flow rate over its design value, for three exponents"
+credit = "Drawn for kiloJoule, MIT license"

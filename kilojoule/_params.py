@@ -56,7 +56,7 @@ CONFIG_FILE = "kilojoule.toml"
 AUTO_SECTIONS = ("display", "styles", "names", "nomenclature", "abbreviations", "matplotlib",
                  "formulas")
 # sections that change values or their units: only in a profile
-PROFILE_ONLY_SECTIONS = ("properties", "units", "solver", "optimize", "uncertainty")
+PROFILE_ONLY_SECTIONS = ("properties", "units", "solver", "optimize", "uncertainty", "devices")
 # sections that hold definitions, applied only when a notebook names one
 DEFINITION_SECTIONS = ("profiles", "conventions")
 # sections read by kiloJoule's tools, not by notebooks: [problems] lists
@@ -941,6 +941,13 @@ def _parameters():
             "optimizer tries one by one, each with a search over the ranges; past it, maximize and "
             "minimize search by differential evolution, and target and tradeoff stop",
             _attribute("kilojoule._showcalc.optimizer", "max_combinations")),
+        # -- the devices (kilojoule.devices)
+        "devices.incompressible": _Parameter(
+            False, _boolean,
+            "whether a pump of kj.devices takes its liquid as incompressible, its isentropic work being the "
+            "specific volume times the pressure rise; off, the isentropic outlet is looked up from the liquid's "
+            "properties, at the outlet pressure and the inlet entropy; a pump's incompressible= and a cell's "
+            "--incompressible or --no-incompressible say otherwise"),
         # -- styles
         **{
             f"styles.{role}": _Parameter(

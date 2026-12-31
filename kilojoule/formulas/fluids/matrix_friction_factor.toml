@@ -50,3 +50,8 @@ expect = { f = 3.10089 }
 [[examples]]
 given = { Re_dh = 20, matrix = "metal felt" }
 expect = { f = 13.3062 }
+
+[[figures]]
+file = "figures/screen_matrix.svg"
+caption = "A matrix of woven wire screens: one screen from the front, and the stack from the side with the gas passing through it"
+credit = "Drawn for kiloJoule, MIT license"

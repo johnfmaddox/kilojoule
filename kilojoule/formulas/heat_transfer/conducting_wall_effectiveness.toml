@@ -34,3 +34,8 @@ expect = { epsilon = 0.905554 }
 [[examples]]
 given = { NTU = 50, C_r = 1, lambda_w = 0.01, hA_ratio = 2 }
 expect = { epsilon = 0.97103 }
+
+[[figures]]
+file = "figures/conducting_wall.svg"
+caption = "A counterflow heat exchanger whose wall conducts heat along its length, from its hot end to its cold end"
+credit = "Drawn for kiloJoule, MIT license"

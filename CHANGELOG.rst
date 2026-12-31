@@ -119,7 +119,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 579 formulas in heat transfer, fluid mechanics,
+- A library of 598 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
@@ -373,7 +373,7 @@ makes them with ``--write`` (docs/migrating.md).
 - ``tables.combustion`` has formation enthalpies, fuels, ideal-gas tables
   and Kp from public data, in place of the textbook's.
 - Property lookups take arrays, and lists of quantities.
-- ``kj.formulas``: 579 laws, definitions and correlations, each with its
+- ``kj.formulas``: 598 laws, definitions and correlations, each with its
   source, range and assumptions, to search, evaluate, rearrange, show and
   copy. They take arrays, warn outside their range, and can cite a
   textbook's equation numbers. A course can add its own, and the
@@ -394,7 +394,37 @@ makes them with ``--write`` (docs/migrating.md).
   ``kj.exchangers.CoolingCoil`` a coil that cools and dries humid air
   (docs/exchangers.md). Every relation these use is a formula of the
   library too: a solved exchanger names the ones it used
-  (``hx.formulas``), and ``kj.Sources()`` lists their sources.
+  (``hx.formulas``), and ``kj.Sources()`` lists their sources. In a
+  ``%%kilojoule`` cell a solved exchanger shows its steps, with the
+  stages the cell shows (``hx.steps()`` anywhere).
+- ``hx.solve(U=..., fouling=...)`` solves a heat exchanger in service,
+  with deposits on its surfaces: the extra area they call for, its
+  cleanliness factor, and what it does when clean (``hx.clean()``).
+  ``kj.exchangers.Passage`` finds a stream's pressure drop through the
+  tubes or channels of an exchanger, and the power to pump it. Both show
+  their steps in a ``%%kilojoule`` cell.
+- ``kj.exchangers.EvaporativeCooler`` is an evaporative condenser or a
+  closed-circuit fluid cooler: a coil wetted by sprayed water in rising
+  air, solved by Merkel's method for its heat rate, the water's
+  temperature and the water evaporated. ``kj.exchangers.EnthalpyWheel``
+  is an energy recovery wheel between a building's supply and exhaust
+  air, from its rated sensible and latent effectivenesses. Both show
+  their steps in a ``%%kilojoule`` cell.
+- ``off_design`` solves a heat exchanger, cooling tower, cooling coil,
+  evaporative cooler or enthalpy wheel again at the same size as one
+  input changes (a flow rate, an inlet temperature, the air's wet-bulb
+  temperature), for its results off the design point as arrays, a table
+  and a plot. ``share=`` and ``exponent=`` let a conductance change with
+  the flow rate, and ``size=`` takes a function for anything else.
+- ``kj.devices`` has a ``Compressor``, a ``Turbine``, a ``Pump``, a
+  ``Fan``, a ``Nozzle``, a ``Diffuser`` and a ``Valve``: from the fluid's
+  state at the inlet and an efficiency, each finds the outlet state, and
+  the work and the power or the velocity, to go with the heat exchangers
+  in a cycle and with the states table (docs/devices.md). In a
+  ``%%kilojoule`` cell a solved device shows its steps. A pump looks its
+  isentropic outlet up from the liquid's properties; ``incompressible=``,
+  a cell's ``--incompressible`` and the ``devices.incompressible``
+  setting take the liquid as incompressible instead.
 - ``erf``, ``erfc``, ``Gamma``, ``exp1`` and the Bessel functions, among
   others, take quantities and are written as mathematics.
 - ``x.plus_minus(u)`` gives a quantity that carries its uncertainty

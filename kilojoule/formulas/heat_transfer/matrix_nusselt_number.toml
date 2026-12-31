@@ -46,3 +46,8 @@ expect = { Nu_dh = 14.1678 }
 [[examples]]
 given = { Re_dh = 50, Pr = 0.7, phi = 0.8, matrix = "metal felt" }
 expect = { Nu_dh = 7.32885 }
+
+[[figures]]
+file = "figures/screen_matrix.svg"
+caption = "A matrix of woven wire screens: one screen from the front, and the stack from the side with the gas passing through it"
+credit = "Drawn for kiloJoule, MIT license"
