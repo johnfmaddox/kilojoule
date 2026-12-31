@@ -77,6 +77,8 @@ The fluid is a property object, `kj.realfluid.Properties('R134a')` or `kj.idealg
 
 ## A compressor
 
+![An adiabatic compressor: the work it takes raises the fluid's pressure and its enthalpy](../kilojoule/formulas/thermo/figures/adiabatic_compressor.svg)
+
 An adiabatic compressor takes the least work when the compression is isentropic: the outlet then has the inlet's entropy. A real one takes more, and its isentropic efficiency is the isentropic work over the work it takes.
 
 ![Actual and isentropic paths between two pressures on enthalpy-entropy axes: an expansion and a compression](../kilojoule/formulas/thermo/figures/isentropic_efficiencies.svg)
@@ -214,7 +216,9 @@ An outlet colder than the isentropic one would need an efficiency above 1, and `
 
 ## A turbine
 
-An adiabatic turbine gives the most work when the expansion is isentropic, the left-hand path of the figure above, and its isentropic efficiency is the work it gives over that. Here is the turbine of a steam power plant, taking steam at 8 MPa and 450 °C down to a condenser at 10 kPa:
+![An adiabatic turbine: the fluid's pressure and its enthalpy drop, and the difference leaves as work](../kilojoule/formulas/thermo/figures/adiabatic_turbine.svg)
+
+An adiabatic turbine gives the most work when the expansion is isentropic, the left-hand path of the enthalpy-entropy figure above, and its isentropic efficiency is the work it gives over that. Here is the turbine of a steam power plant, taking steam at 8 MPa and 450 °C down to a condenser at 10 kPa:
 
 ```python
 water = kj.realfluid.Properties('Water')
@@ -308,6 +312,8 @@ It is solved as a compressor is, with these differences:
 - **`x_out`** is the quality at the outlet, `None` when it leaves as one phase.
 
 ## A pump
+
+![A pump: the work it takes raises a liquid's pressure, and its enthalpy a little](../kilojoule/formulas/thermo/figures/liquid_pump.svg)
 
 A pump is solved as a compressor is: an isentropic pump would leave the liquid with the entropy it entered with, and the efficiency is that pump's work over the work this one takes. Here is the feed pump of the same power plant, taking saturated liquid from the condenser at 10 kPa to 8 MPa:
 

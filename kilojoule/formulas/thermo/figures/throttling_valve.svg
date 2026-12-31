@@ -30,9 +30,17 @@ z
   <g>
    <g>
     <path d="M 18 75.6 
+L 122.4 75.6 
+L 122.4 46.8 
+L 18 46.8 
+z
+" clip-path="url(#kj-throttling_valve-1)" style="fill: #c8e8ee"/>
+   </g>
+   <g>
+    <path d="M 165.6 75.6 
 L 270 75.6 
 L 270 46.8 
-L 18 46.8 
+L 165.6 46.8 
 z
 " clip-path="url(#kj-throttling_valve-1)" style="fill: #c8e8ee"/>
    </g>
@@ -48,11 +56,21 @@ L 201.6 36
    </g>
    <g>
     <path d="M 18 46.8 
-L 270 46.8 
+L 122.4 46.8 
 " clip-path="url(#kj-throttling_valve-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 18 75.6 
+L 122.4 75.6 
+" clip-path="url(#kj-throttling_valve-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 165.6 46.8 
+L 270 46.8 
+" clip-path="url(#kj-throttling_valve-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 165.6 75.6 
 L 270 75.6 
 " clip-path="url(#kj-throttling_valve-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
    </g>

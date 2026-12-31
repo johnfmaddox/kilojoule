@@ -30,3 +30,9 @@ file = "figures/isentropic_efficiencies.svg"
 symbols = ["h_i", "h_e", "h_e_s"]
 caption = "Actual and isentropic paths between two pressures on enthalpy-entropy axes: an expansion and a compression"
 credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/adiabatic_compressor.svg"
+symbols = ["h_i", "h_e"]
+caption = "An adiabatic compressor: the work it takes raises the fluid's pressure and its enthalpy"
+credit = "Drawn for kiloJoule, MIT license"

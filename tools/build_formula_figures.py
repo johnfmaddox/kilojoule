@@ -3237,13 +3237,66 @@ def energy_balances(ax):
     note(ax, (7.4, 0.6), "control volume,\nsteady flow")
 
 
+def _ports(ax, inlet, outlet, y_in, y_out=None):
+    """The streams into and out of a machine, with their states named above them"""
+    y_out = y_in if y_out is None else y_out
+    flow(ax, (inlet - 1.9, y_in), (inlet - 0.1, y_in))
+    flow(ax, (outlet + 0.1, y_out), (outlet + 1.9, y_out))
+    sym(ax, (inlet - 1.05, y_in + 0.42), "h_i,\\ p_i")
+    sym(ax, (outlet + 1.05, y_out + 0.42), "h_e,\\ p_e")
+
+
+@figure("thermo", 8.0, 4.4)
+def adiabatic_compressor(ax):
+    """An adiabatic compressor: the work it takes raises the fluid's pressure and its enthalpy"""
+    x0, x1, ym = 2.8, 5.2, 2.5
+    # the cycle diagrams' own shape: the stream enters the wide end
+    poly(ax, [(x0, ym - 1.3), (x0, ym + 1.3), (x1, ym + 0.55), (x1, ym - 0.55)], fc=SOLID, ec=fs.INK, z=3)
+    _ports(ax, x0, x1, ym)
+    vector(ax, (4.0, 0.35), (4.0, ym - 0.95))
+    sym(ax, (4.25, 0.75), "\\dot{W}_{in}", ha="left", size="small")
+    note(ax, (4.0, ym + 1.6), "no heat transfer")
+    sym(ax, (4.0, ym), "p_e > p_i", size="small")
+
+
+@figure("thermo", 8.0, 4.4)
+def adiabatic_turbine(ax):
+    """An adiabatic turbine: the fluid's pressure and its enthalpy drop, and the difference leaves as work"""
+    x0, x1, ym = 2.8, 5.2, 2.5
+    # the cycle diagrams' own shape: the stream enters the narrow end
+    poly(ax, [(x0, ym - 0.55), (x0, ym + 0.55), (x1, ym + 1.3), (x1, ym - 1.3)], fc=SOLID, ec=fs.INK, z=3)
+    _ports(ax, x0, x1, ym)
+    vector(ax, (4.0, ym - 0.95), (4.0, 0.35))
+    sym(ax, (4.25, 0.75), "\\dot{W}_{out}", ha="left", size="small")
+    note(ax, (4.0, ym + 1.6), "no heat transfer")
+    sym(ax, (4.0, ym), "p_e < p_i", size="small")
+
+
+@figure("thermo", 8.0, 4.4)
+def liquid_pump(ax):
+    """A pump: the work it takes raises a liquid's pressure, and its enthalpy a little"""
+    c, r = (3.6, 2.1), 1.0
+    # the cycle diagrams' own shape: a round casing with its discharge off the top
+    poly(ax, [(c[0], c[1] + r), (c[0] + 2*r, c[1] + r), (c[0] + 2*r, c[1]), (c[0], c[1])], fc=SOLID, z=2)
+    disk(ax, c, r, ec=SOLID, z=2)
+    ax.add_patch(Arc(c, 2*r, 2*r, theta1=90, theta2=360, color=fs.INK, lw=fs.LW["outline"], zorder=4))
+    line(ax, (c[0] + r, c[1]), (c[0] + 2*r, c[1]), (c[0] + 2*r, c[1] + r), (c[0], c[1] + r), z=4)
+    _ports(ax, c[0] - r, c[0] + 2*r, c[1], c[1] + r/2)
+    vector(ax, (c[0], 0.2), (c[0], c[1] - r))
+    sym(ax, (c[0] + 0.25, 0.55), "\\dot{W}_{in}", ha="left", size="small")
+    sym(ax, (c[0], c[1]), "p_e > p_i", size="small")
+    note(ax, (c[0] + 0.3, c[1] + r + 0.45), "a liquid: its volume hardly changes")
+
+
 @figure("thermo", 8.0, 3.4)
 def throttling_valve(ax):
     """A throttling valve in a pipe: the pressure drops across it, and the enthalpy at the exit is the enthalpy at the inlet"""
     y0, y1, xv = 1.3, 2.1, 4.0
-    box(ax, 0.5, y0, 7.0, y1 - y0)
-    line(ax, (0.5, y1), (7.5, y1))
-    line(ax, (0.5, y0), (7.5, y0))
+    # the pipe and the fluid in it stop at the valve's two faces
+    for x0, x1 in ((0.5, xv - 0.6), (xv + 0.6, 7.5)):
+        box(ax, x0, y0, x1 - x0, y1 - y0)
+        line(ax, (x0, y1), (x1, y1))
+        line(ax, (x0, y0), (x1, y0))
     # the valve: two triangles that meet at a point, and its stem
     ym = (y0 + y1)/2
     poly(ax, [(xv - 0.6, y0 - 0.25), (xv - 0.6, y1 + 0.25), (xv, ym)], fc=SOLID, ec=fs.INK, z=4)
