@@ -1077,22 +1077,128 @@ def test_where_a_slope_is_given():
     assert float(u(n["T_m"])) == pytest.approx(5000*(0.10 - 0.05)*0.004, rel=1e-3)
 
 
+def _cylinder(first="center"):
+    """A solid cylinder that generates heat, whose equation divides by zero
+    at the center, where one of its conditions is"""
+    conditions = ["kj.at(r*kj.d(T)/kj.d(r), r=Quantity(0, 'mm')) == Quantity(0, 'K')", "T(r=r_o) == T_s"]
+    if first == "edge":
+        conditions.reverse()
+    return ('r = kj.Variable("mm")\nT = Unknown("K", of=r)\nr_o = Quantity(0.50, "mm", uncertainty=0.02)\n'
+            'k = Quantity(12, "W/m/K", uncertainty=0.6)\nqdot = Quantity(5e9, "W/m^3", uncertainty=0)\n'
+            'T_s = Quantity(400, "K", uncertainty=1)\nk/r*kj.d(r*kj.d(T)/kj.d(r))/kj.d(r) + qdot == 0\n'
+            + "\n".join(conditions) + '\nT_c = T(r=Quantity(0, "mm"))\n')
+
+
 @pytest.mark.parametrize("first", ["center", "edge"])
 def test_a_solid_cylinder(first):
     from kilojoule._showcalc.unknowns import Unknown
 
-    # its equation divides by zero at the center, where one of its conditions is
-    conditions = ["kj.at(r*kj.d(T)/kj.d(r), r=Quantity(0, 'mm')) == Quantity(0, 'K')", "T(r=r_o) == T_s"]
-    if first == "edge":
-        conditions.reverse()
-    source = ('r = kj.Variable("mm")\nT = Unknown("K", of=r)\nr_o = Quantity(0.50, "mm", uncertainty=0.02)\n'
-              'k = Quantity(12, "W/m/K", uncertainty=0.6)\nqdot = Quantity(5e9, "W/m^3", uncertainty=0)\n'
-              'T_s = Quantity(400, "K", uncertainty=1)\nk/r*kj.d(r*kj.d(T)/kj.d(r))/kj.d(r) + qdot == 0\n'
-              + "\n".join(conditions) + '\nT_c = T(r=Quantity(0, "mm"))\n')
-    _, n = _latex(source, {"Unknown": Unknown}, solve=True)
+    params["solver.time_limit"] = 60  # on a busy computer too
+    _, n = _latex(_cylinder(first), {"Unknown": Unknown}, solve=True)
     rise = 5e9*0.5e-3**2/(4*12)
     assert float(n["T_c"].magnitude) == pytest.approx(400 + rise)
     assert float(u(n["T_c"])) == pytest.approx(math.hypot(1, rise*0.05, rise*2*0.04), rel=5e-3)
+
+
+def _told(source, namespace, **options):
+    """Run a cell that solves: the uncertainty warnings it gives"""
+    from kilojoule._showcalc.unknowns import Unknown
+
+    namespace.update(Quantity=Quantity, np=np, kj=kj, Unknown=Unknown)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        Calculations(namespace=namespace, input_string=source, return_latex=True, solve=True, **options).cell_output
+    return [str(w.message) for w in caught if issubclass(w.category, kj.UncertaintyWarning)]
+
+
+def _out_of_time(monkeypatch, namespace, name):
+    """Have each symbolic step of solving again with `name` moved run out
+    of time: the causes solved again for, in order"""
+    from kilojoule._showcalc import solver
+
+    real, tried = solver._timed, []
+
+    def timed(work, *args, **options):
+        moved = solver._MOVED.get()
+        if moved is None:
+            return real(work, *args, **options)
+        tried.append(moved[0])
+        return None if moved[0] in _core.spread_of(namespace[name]).causes() else real(work, *args, **options)
+
+    monkeypatch.setattr(solver, "_timed", timed)
+    return tried
+
+
+@pytest.mark.parametrize("late", ["r_o", "k", "T_s"])
+@pytest.mark.parametrize("first", ["center", "edge"])
+def test_an_input_that_cannot_be_solved_again_for(first, late, monkeypatch):
+    params["solver.time_limit"] = 60
+    n = {}
+    tried = _out_of_time(monkeypatch, n, late)
+    message, = _told(_cylinder(first), n)
+    assert message.startswith(f"The uncertainty of T couldn't be found: the differential equation couldn't be solved "
+                              f"again with {late} raised or lowered by its uncertainty (no symbolic solution within 60 s).")
+    assert "It's left out of T and of what's calculated from it." in message and "{'time_limit': 120}" in message
+    # no part of it is shown as if it were the whole
+    assert not n["T"].changes and n["T_c"].is_exact
+    assert float(n["T_c"].magnitude) == pytest.approx(400 + 5e9*0.5e-3**2/(4*12))
+    # and the others aren't waited for
+    late, = _core.spread_of(n[late]).causes()
+    assert tried[-1] == late and tried.count(late) <= 2
+
+
+def test_an_input_that_cannot_be_solved_again_for_numerically(monkeypatch):
+    n = {}
+    _out_of_time(monkeypatch, n, "r_o")
+    message, = _told(_SHELL.format(place="r_i", value="T_i", marker="  #[solve=numeric]"), n)
+    assert "with r_o raised or lowered by its uncertainty" in message and "within 5 s)" in message
+    assert "'time_limit': 10" in message and "$" not in message
+    assert n["T_m"].is_exact
+
+
+def test_a_typed_value_that_cannot_be_solved_again_for(monkeypatch):
+    from kilojoule._showcalc import solver
+
+    real = solver._shoot
+    monkeypatch.setattr(solver, "_shoot", lambda *args: real(*args) if solver._MOVED.get() is None else (None, "$T$"))
+    source = _SHELL.format(place='Quantity(0.25, "m", uncertainty=0.05)', value='Quantity(100, "K", uncertainty=3)',
+                           marker="  #[solve=numeric]").replace(', uncertainty=0.02', ', uncertainty=0')
+    message, = _told(source, {})
+    assert "with a given value raised or lowered by its uncertainty. It's left out" in message
+    assert "time_limit" not in message
+
+
+def test_an_uncertainty_that_fails_for_another_reason(monkeypatch):
+    from kilojoule._showcalc import calculus
+
+    def broken(*args):
+        raise ArithmeticError("no difference")
+
+    monkeypatch.setattr(calculus, "half_difference", broken)
+    n = {}
+    message, = _told(_SHELL.format(place="r_i", value="T_i", marker=""), n)
+    assert message == "The uncertainty of T couldn't be found. It's left out of T and of what's calculated from it."
+    assert n["T_m"].is_exact
+
+
+def test_a_solved_function_says_nothing_of_an_uncertainty_it_has():
+    source = _SHELL.format(place="r_i", value="T_i", marker="")
+    assert not _told(source, {})
+    assert not _told(source, {}, uncertainty="quick") and not _told(source, {}, uncertainty="off")
+
+
+def test_where_a_missing_uncertainty_is_told(monkeypatch):
+    from kilojoule._showcalc import solver
+
+    r = kj.Variable("m")
+    T = kj.Unknown("K", of=r)  # noqa: F841
+    T_i = Quantity(100.0, "K", uncertainty=3)  # noqa: F841
+    real = solver._shoot
+    monkeypatch.setattr(solver, "_shoot", lambda *args: real(*args) if solver._MOVED.get() is None else (None, "no"))
+    monkeypatch.setattr(solver, "_dsolve", lambda *args: (None, "no"))
+    with pytest.warns(kj.UncertaintyWarning, match="with T_i raised or lowered") as told:
+        kj.solve("kj.d(T)/kj.d(r) = Quantity(5, 'K/m')", "T(r=Quantity(0, 'm')) = T_i")
+    assert [w.filename for w in told] == [__file__]
 
 
 @pytest.mark.parametrize("how", ["numeric", "symbolic"])

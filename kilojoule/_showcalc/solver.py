@@ -738,7 +738,14 @@ def _follow_functions(block, namespace, registry, known):
     their uncertainty, by sequential perturbation: the block is solved
     again with each cause of the uncertainty of its equations' values
     raised and then lowered, and half the difference of the two solutions
-    is that cause's part"""
+    is that cause's part
+
+    :returns: ``None``, or where it can't be solved again for one of them,
+        what to tell the notebook. Then the values have no uncertainty: one
+        with a part missing would look complete. The rest aren't tried. A
+        symbolic solution that ran out of time is still being worked on,
+        which slows the next one.
+    """
     causes = {}
     places = {}
     held = {}
@@ -775,45 +782,58 @@ def _follow_functions(block, namespace, registry, known):
             else:
                 causes.update(dict.fromkeys(_expressions.changes_of(value) or ()))
     if not causes:
-        return
+        return None
     variables = block.unknowns
     numerically = True
 
     def solved(cause, part):
+        """``(values, None)``, or ``(None, why not)``, ``(None, None)`` for
+        an error"""
         nonlocal numerically
         token = _MOVED.set((cause, part, held, moving))
         try:
             with _uncertainty.untracked(), _uncertainty.quietly():
                 if block.group[0].partial:
-                    return _march(block, variables, namespace, registry, known, again=True)[0]
+                    return _march(block, variables, namespace, registry, known, again=True)
                 values = None
                 if numerically:  # which is quick, whichever way the solution itself was found
-                    values, _ = _shoot(block, variables, namespace, registry, known)
+                    values, why = _shoot(block, variables, namespace, registry, known)
                 if values is None and block.method == "symbolic":
                     # one that can't be integrated, dividing by zero at a cylinder's center, can't be with
                     # another value moved either
                     numerically = False
-                    values, _ = _dsolve(block, variables, namespace, registry, known)
-                return values
+                    values, why = _dsolve(block, variables, namespace, registry, known)
+                return values, why
         except Exception as error:
             logger.debug("a block wasn't solved again for its uncertainty: %s", error, exc_info=True)
-            return None
+            return None, None
         finally:
             _MOVED.reset(token)
+
+    def moved(cause, step):
+        """The solutions with `cause` raised and lowered by `step`, as
+        :func:`solved` gives them; the second isn't tried without the first"""
+        sides = []
+        for part in (step, -step):
+            values, why = solved(cause, part)
+            if values is None or not values.keys() >= block.values.keys():
+                return None, why
+            sides.append(values)
+        return sides, None
 
     found = {name: {} for name in block.values}
     for cause in causes:
         step = _PLACE_STEP if cause in places else 1
-        up, down = solved(cause, step), solved(cause, -step)
-        if (up is None or down is None) and step == 1 and block.slopes is not None:
+        sides, why = moved(cause, step)
+        if sides is None and step == 1 and block.slopes is not None:
             step = _PLACE_STEP
-            up, down = solved(cause, step), solved(cause, -step)
-        if up is None or down is None:
-            continue
+            sides, why = moved(cause, step)
+        if sides is None:
+            called = _uncertainty.called(cause, _uncertainty.names_of({**namespace, **known}))
+            return _no_uncertainty(block, called, why)
+        up, down = sides
         for name, value in block.values.items():
-            above, below = up.get(name), down.get(name)
-            if above is None or below is None:
-                continue
+            above, below = up[name], down[name]
             if isinstance(value, _calculus.SolvedFunction):
                 if value.units is not None:
                     above = above if above.units == value.units else above.to(value.units)
@@ -836,6 +856,33 @@ def _follow_functions(block, namespace, registry, known):
                 value = Quantity(value, "")
             block.values[name] = _uncertainty.attach(_uncertainty.shifted(value, None),
                                                      _uncertainty.Spread(changes, (), _uncertainty.UNKNOWN))
+    return None
+
+
+def _no_uncertainty(block, moved=None, why=None) -> str:
+    """What the notebook is told of a block of solved functions whose
+    uncertainty couldn't be found
+
+    :param moved: the input it couldn't be solved again for
+    :param why: the solver's note of why not
+    """
+    names = _join([str(name) for name in block.values])
+    odes = block.group[0].odes
+    text = f"The uncertainty of {names} couldn't be found"
+    if moved is not None:
+        text += (f": the differential equation{'s' if len(odes) > 1 else ''} couldn't be solved again with {moved} raised "
+                 "or lowered by its uncertainty")
+        if why and "$" not in why:  # a note for the report can have math in it
+            text += f" ({why})"
+    text += f". It's left out of {names} and of what's calculated from {'it' if len(block.values) == 1 else 'them'}."
+    if why and _within() in why:
+        text += f" To give the solver longer: kj.setup(..., solver={{'time_limit': {2*time_limit:g}}})"
+    return text
+
+
+def _within() -> str:
+    """The time limit, as the solver's notes give it"""
+    return f"within {time_limit:g} s"
 
 
 def _follow_uncertainty(block, namespace, registry, known):
@@ -859,8 +906,13 @@ def _follow_uncertainty(block, namespace, registry, known):
         return
     if block.group is not None:
         if _uncertainty.slow():  # each cause takes solving the block twice more
+            missing = _no_uncertainty(block)  # unless it gets to the end
             with _expressions.guarded("a solved function"):
-                _follow_functions(block, namespace, registry, known)
+                missing = _follow_functions(block, namespace, registry, known)
+            if missing and not _uncertainty.trying():
+                where = block.group[0].odes[0].whole
+                with answer(where.cell, where.line):
+                    warnings.warn_explicit(missing, _uncertainty.UncertaintyWarning, "<solver>", 1)
         return
     if any(map(_complex.is_complex, block.values.values())):
         return  # not followed, which the equations say when they're worked out with the values
@@ -2660,7 +2712,9 @@ def _shoot(block, variables, namespace, registry, known):
     if remaining:
         highest = [sympy.Derivative(call, (symbol, n)) for (_, _, call), n in zip(remaining, orders)]
         outcome = _timed(lambda: {"solutions": sympy.solve(equations, highest, dict=True)})
-        if outcome is None or "error" in outcome or len(outcome["solutions"]) != 1 or \
+        if outcome is None:
+            return None, f"{where} couldn't be written with the highest derivatives alone {_within()}"
+        if "error" in outcome or len(outcome["solutions"]) != 1 or \
                 set(outcome["solutions"][0]) != set(highest):
             listed = _join([f"${name_latex(name)}$" for name, _, _ in remaining])
             return None, f"{where} couldn't be written with the highest derivatives of {listed} alone"
@@ -2846,9 +2900,10 @@ def _from_readings(block, scalars, readings, residuals, calls, solved, namespace
         x = np.array([_magnitude_in(block.values[v.name], v.units) for v in scalars], dtype=float)
         step = np.linalg.solve(block.slopes, tried(x, compared=False, beyond=True)[0])
         if np.any(np.abs(step[multiply]) > _FAR*np.abs(x[multiply])):
-            return None, "it's too far from the first solution"
+            return None, f"{_join([str(v.name) for v in scalars])} would change by more than half"
         _, holds = _search.polished(exactly, x - step, block.slopes, part=1e-3)
-        return (last["found"], None) if holds else (None, "it wasn't found again")
+        return (last["found"], None) if holds else (
+            None, f"no value of {_join([str(v.name) for v in scalars])} was found again")
     within = [_search.Range(max(v.low, 0.0) if positive else v.low, v.high, v.guess if v.guessed else None)
               for v, positive in zip(scalars, multiply)]
     listed = _join([f"${v.latex()}$" for v in scalars])

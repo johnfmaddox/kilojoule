@@ -15,7 +15,7 @@ from scipy.special import erfc, j0, j1, jn_zeros
 import kilojoule as kj
 from kilojoule import Unknown, params
 from kilojoule._params import ParameterError
-from kilojoule._showcalc import calculus, pde, unknowns
+from kilojoule._showcalc import calculus, pde, solver, unknowns
 from kilojoule._uncertainty._core import spread_of
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
@@ -369,6 +369,22 @@ def test_uncertainty_of_an_end_typed_in_its_condition():
     assert spread_of(typed["T_c"]).size() == pytest.approx(8.24, abs=0.01)
 
 
+def test_an_input_it_cannot_be_solved_again_for(monkeypatch):
+    params["uncertainty.typed"] = "exact"
+    namespace = _namespace(h=Quantity(25, "W/m^2/K").plus_minus(2), L=Quantity(10, "cm").plus_minus(0.5))
+    late, = spread_of(namespace["h"]).causes()
+    real = solver._march
+
+    def march(*args, **options):
+        moved = solver._MOVED.get()
+        return (None, "it stopped early") if moved is not None and moved[0] == late else real(*args, **options)
+
+    monkeypatch.setattr(solver, "_march", march)
+    with pytest.warns(kj.UncertaintyWarning, match=r"with h raised or lowered by its uncertainty \(it stopped early\)"):
+        _solve(WALL + "T_c = T(t=t_1, x=x_0)\n", namespace)
+    assert not namespace["T"].changes and namespace["T_c"].is_exact
+
+
 # ---------------------------------------------------------------- the report
 
 
@@ -522,6 +538,45 @@ def test_uncertainty_of_an_unknown(name, value, plus, units):
     for found, high, low in zip(followed, higher, lower):
         change = (high.magnitude - low.magnitude)*5
         assert spread_of(found).size() == pytest.approx(abs(change), rel=5e-3)
+
+
+@pytest.mark.parametrize("smallest", [False, True])
+def test_uncertainty_of_an_unknown_that_changes_too_much(smallest, monkeypatch):
+    """Solved again with a smaller change where the whole one is too much
+    for it; with no uncertainty, and a warning, where that fails too"""
+    params["uncertainty.typed"] = "exact"
+
+    def solved():
+        namespace = _namespace(h=Unknown("W/m^2/K"), T_1=Quantity(142.4, "degC").plus_minus(1.0))
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            _solve(WALL + _reading("x_0") + "T_s = T(t=t_1, x=L)\n", namespace)
+        return namespace, [str(w.message) for w in caught if issubclass(w.category, kj.UncertaintyWarning)]
+
+    whole, told = solved()
+    assert not told
+    real, parts = solver._march, []
+
+    def march(*args, **options):
+        moved = solver._MOVED.get()
+        if moved is None:
+            return real(*args, **options)
+        parts.append(moved[1])
+        if smallest or abs(moved[1]) == 1:
+            return None, f"h would change by more than {'a little' if abs(moved[1]) < 1 else 'half'}"
+        return real(*args, **options)
+
+    monkeypatch.setattr(solver, "_march", march)
+    namespace, told = solved()
+    if smallest:
+        message, = told  # with the smaller change's reason
+        assert "with T_1 raised or lowered by its uncertainty (h would change by more than a little)" in message
+        assert namespace["h"].is_exact and namespace["T_s"].is_exact and not namespace["T"].changes
+        assert parts == [1, solver._PLACE_STEP]
+    else:
+        assert not told and parts == [1, solver._PLACE_STEP, -solver._PLACE_STEP]
+        for name in ("h", "T_s"):
+            assert spread_of(namespace[name]).size() == pytest.approx(spread_of(whole[name]).size(), rel=0.01)
 
 
 def _warned(work):

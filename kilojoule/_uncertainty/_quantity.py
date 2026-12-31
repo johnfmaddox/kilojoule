@@ -317,11 +317,7 @@ class Uncertain:
         if namespace is None:
             frame = sys._getframe(1)
             namespace = {**frame.f_globals, **frame.f_locals}
-        names = {}
-        for name, value in namespace.items():
-            its = _get(value)
-            if its is not None and not name.startswith("_") and len(its.causes()) == 1:
-                names.setdefault(next(iter(its.causes())), name)
+        names = _core.names_of(namespace)
         parts = {cause: float(np.sqrt(np.sum(np.square(part)))) for cause, part in spread.causes().items()}
         total = sum(part * part for part in parts.values()) or 1.0
         rows = []
@@ -330,9 +326,7 @@ class Uncertain:
             if cause.kind == "correlated":
                 together[cause.label] = (together.get(cause.label, (0.0, ""))[0] + part * part, cause.basis)
                 continue
-            label = cause.label if cause.kind in ("property", "correlation") else names.get(cause) or cause.label or {
-                "typed": "a typed value", "given": "a given value"}.get(cause.kind, cause.kind)
-            rows.append((label, part, part * part / total, cause.basis))
+            rows.append((_core.called(cause, names), part, part * part / total, cause.basis))
         rows += [(label, math.sqrt(square), square / total, basis) for label, (square, basis) in together.items()]
         return Budget(sorted(rows, key=lambda row: -row[1]), units)
 

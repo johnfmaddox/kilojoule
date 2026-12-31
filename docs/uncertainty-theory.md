@@ -487,6 +487,7 @@ As implemented:
 - A condition $B = 0$ is moved by $\delta_l B$, found by evaluating it at the solution (Sections 4 and 8). That takes in the values it reads by name, the numbers typed in it, and the place it's at: for $y(t_1) = y_1$, $\delta_l B = y'(t_1) \ \delta_l t_1 - \delta_l y_1$.
 - A cause that moves the place of a condition is raised and lowered by a hundredth of its uncertainty, and the difference is scaled up. $\delta_l B$ has the slope of the solution that was found, so it's right for a small move.
 - The perturbed problems are solved numerically, whichever way the solution itself was found: integrated with LSODA [18, 19] to a relative tolerance of $10^{-10}$, with a boundary-value problem solved by shooting. Each cause takes two solutions. If that fails for a problem whose solution was found in closed form, the perturbed problems are solved in closed form too.
+- If a perturbed problem can't be solved either way, or not within `solver.time_limit`, the solution is given no uncertainty, and an `UncertaintyWarning` names the cause. The rest of the causes aren't tried.
 - A difference below $10^{-9}$ of the solution's own size is rounding, and is taken as zero.
 - $\delta_l y(t)$ is kept as a function of $t$, so Section 8 applies to the solution: its value at an uncertain time, its derivative and its integral have their uncertainty.
 - An unknown number found along with the function (a time constant, a heat rate) gets half the difference of its two values.

@@ -310,6 +310,25 @@ def _restored_cause(key, kind, label, basis, estimated):
     return Cause(key, kind=kind, label=label, basis=basis, estimated=estimated)
 
 
+def names_of(namespace: dict) -> dict[Cause, str]:
+    """The variable that holds each cause in `namespace`: the first whose
+    uncertainty is that cause's alone"""
+    names = {}
+    for name, value in namespace.items():
+        its = spread_of(value)
+        if its is not None and not str(name).startswith("_") and len(its.causes()) == 1:
+            names.setdefault(next(iter(its.causes())), str(name))
+    return names
+
+
+def called(cause: Cause, names: dict[Cause, str]) -> str:
+    """What the notebook calls `cause`, by the `names` :func:`names_of`
+    gives: its variable, its label, or what kind it is"""
+    if cause.kind in ("property", "correlation"):
+        return cause.label
+    return names.get(cause) or cause.label or {"typed": "a typed value", "given": "a given value"}.get(cause.kind, cause.kind)
+
+
 class Spread:
     """How a value changes with each cause of its uncertainty, in the
     value's units (a temperature in °C changes by Δ°C)
