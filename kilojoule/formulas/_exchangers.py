@@ -14,7 +14,10 @@
 
     where ``P(n, x) = 1 - exp(-x) (1 + x + ... + x**(n-1)/(n-1)!)`` is the
     regularized lower incomplete gamma function. Every term is positive
-    and at most 1, so the sum loses no digits at large NTU.
+    and at most 1, so the sum loses no digits at large NTU. A term is 1
+    until n nears the smaller of the two arguments and then falls away, so
+    past a set number of terms the flat start is counted and only the
+    falling end is integrated: a root finder may ask for any NTU at all.
 """
 
 from __future__ import annotations
@@ -35,19 +38,37 @@ def _plain(x):
     return np.asarray(x, dtype=float)
 
 
+#: the most terms summed one by one; past this the sum's flat start is
+#: counted and only its falling end is integrated
+MAX_TERMS = 20000
+
+
+def _series(first, second, gammainc, np):
+    """Sum over n >= 1 of P(n, first) P(n, second), for first <= second
+
+    A term is 1 while n is well below `first` and falls to nothing within a
+    few times sqrt(first) above it, so the work doesn't grow with the size
+    of the arguments."""
+    spread = 12*np.sqrt(first) + 40
+    top = first + spread
+    if top <= MAX_TERMS:
+        n = np.arange(1, int(top) + 1)
+        return float(np.sum(gammainc(n, first)*gammainc(n, second)))
+    flat = np.floor(first - spread)             # every term up to here is 1 to the last digit
+    n = np.linspace(flat + 0.5, top, MAX_TERMS)
+    terms = gammainc(n, first)*gammainc(n, second)
+    return float(flat + np.sum((terms[1:] + terms[:-1])/2*np.diff(n)))
+
+
 def _cross_flow_unmixed(NTU, C_r):
-    if not (NTU >= 0 and C_r >= 0):
+    if not (NTU >= 0 and C_r >= 0 and np.isfinite(NTU) and np.isfinite(C_r)):
         return float("nan")
     if NTU == 0:
         return 0.0
-    if C_r*NTU < 1e-12:
+    other = C_r*NTU                             # the other fluid's number of transfer units
+    if other < 1e-12:
         return float(-np.expm1(-NTU))
-    # the terms are near 1 while n is below both arguments, then fall away
-    # faster than any power
-    top = max(NTU, C_r*NTU)
-    n = np.arange(1, int(top + 12*np.sqrt(top) + 40))
-    gammainc = scipy.special.gammainc
-    return float(np.sum(gammainc(n, NTU)*gammainc(n, C_r*NTU))/(C_r*NTU))
+    return _series(min(NTU, other), max(NTU, other), scipy.special.gammainc, np)/other
 
 
 def cross_flow_unmixed(NTU: Quantity | float, C_r: Quantity | float) -> float | np.ndarray:
@@ -74,11 +95,19 @@ def cross_flow_unmixed(NTU, C_r):
     """Effectiveness of single-pass cross flow with neither fluid mixed"""
     if NTU == 0:
         return 0.0
-    if C_r*NTU < 1e-12:
+    other = C_r*NTU
+    if other < 1e-12:
         return float(-_np.expm1(-NTU))
-    top = max(NTU, C_r*NTU)
-    n = _np.arange(1, int(top + 12*_np.sqrt(top) + 40))
-    return float(_np.sum(_gammainc(n, NTU)*_gammainc(n, C_r*NTU))/(C_r*NTU))
+    first, second = min(NTU, other), max(NTU, other)
+    spread = 12*_np.sqrt(first) + 40
+    top = first + spread
+    if top <= 20000:
+        n = _np.arange(1, int(top) + 1)
+        return float(_np.sum(_gammainc(n, first)*_gammainc(n, second)))/other
+    flat = _np.floor(first - spread)
+    n = _np.linspace(flat + 0.5, top, 20000)
+    terms = _gammainc(n, first)*_gammainc(n, second)
+    return float(flat + _np.sum((terms[1:] + terms[:-1])/2*_np.diff(n)))/other
 
 '''
 

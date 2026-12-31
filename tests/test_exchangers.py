@@ -96,6 +96,16 @@ def test_cross_flow_unmixed_against_a_grid_of_small_exchangers():
     low = value(HT.cross_flow_unmixed_effectiveness, NTU=0.25, C_r=1)/value(HT.cross_flow_unmixed_series_effectiveness, NTU=0.25, C_r=1)
     assert 0.96 < low < 0.97
     assert value(HT.cross_flow_unmixed_series_effectiveness, NTU=2, C_r=0) == pytest.approx(1 - math.exp(-2))
+    # solved for NTU, which has a root finder ask for sizes of any magnitude: bounded work each time
+    NTU = HT.cross_flow_unmixed_series_effectiveness.evaluate("NTU", epsilon=0.6, C_r=0.8)
+    assert value(HT.cross_flow_unmixed_series_effectiveness, NTU=float(NTU), C_r=0.8) == pytest.approx(0.6, rel=1e-6)
+    from kilojoule.formulas import _exchangers
+    assert _exchangers.cross_flow_unmixed(1e12, 0.5) == pytest.approx(1, abs=1e-6)
+    assert _exchangers.cross_flow_unmixed(1e9, 1.0) == pytest.approx(1 - 1/math.sqrt(math.pi*1e9), abs=1e-7)
+    # the counted-and-integrated form meets the term-by-term sum where one takes over from the other
+    below, above = _exchangers.cross_flow_unmixed(18400, 1.0), _exchangers.cross_flow_unmixed(18500, 1.0)
+    assert above > below and above - below < 2e-5
+    assert _exchangers.cross_flow_unmixed(18500, 1.0) == pytest.approx(1 - 1/math.sqrt(math.pi*18500), abs=2e-5)
     assert value(HT.cross_flow_unmixed_series_effectiveness, NTU=500, C_r=1) == pytest.approx(1, abs=0.03)
 
 
