@@ -76,7 +76,7 @@ volumetric_flow_rate_in = mass_flow_rate_in/density[1]
 
 A property lookup written with the full name is shown in two steps: the property by name, over the substance, with the symbols of what it's given; then as its symbol, with the values.
 
-A full name at the start of a longer name is shown as its symbol too: `mass_flow_rate_in` is $\dot{m}_ {\mathrm{in}}$, and `Delta_temperature` is $\Delta T$. The rest of the name follows the usual [rules for names](names.md).
+A full name at the start of a longer name is shown as its symbol too: `mass_flow_rate_in` is $\dot{m}_ {\mathrm{in}}$, and `Delta_temperature` is $\Delta T$. The rest of the name follows the usual [rules for names](names.md). A name that starts with a full name but is another quantity is shown in words: `temperature_ratio`, `quality_factor` and `heat_transfer_coefficient`, and any that goes on with *coefficient*, *efficiency*, *exponent*, *factor*, *fraction*, *index*, *number* or *ratio*.
 
 ## Short names in code
 

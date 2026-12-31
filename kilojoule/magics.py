@@ -415,6 +415,9 @@ class KilojouleMagics(Magics):
     (see the bottom of this module).
     """
 
+    #: whether ``showcalc`` has warned in this session, which it does once
+    _warned_of_old_name = False
+
     @_flags(_magic.NAME)
     @needs_local_scope
     @line_cell_magic
@@ -467,17 +470,20 @@ class KilojouleMagics(Magics):
     def showcalc(self, line: str | None = None, cell: str | None = None,
                  local_ns: dict[str, Any] | None = None) -> None:
         """``%%showcalc``: the old name of ``%%kilojoule``. Deprecated, and
-        removed in kiloJoule 1.0: it warns, then does what ``%%kilojoule``
-        does"""
-        percents = "%" if cell is None else "%%"
-        warnings.warn_explicit(
-            f"{percents}showcalc is now {percents}kilojoule (or {percents}kj for short): the old name "
-            "is deprecated and will be removed in kiloJoule 1.0. "
-            "`kilojoule migrate --write notebook.ipynb` renames it in a notebook's cells.",
-            KilojouleDeprecationWarning,
-            # the cell's first line, where the name is; a magic has no frame in the notebook to point at
-            filename=f"{percents}showcalc", lineno=1, module="__main__",
-        )
+        removed in kiloJoule 1.0: it does what ``%%kilojoule`` does, and
+        warns the first time it runs in a session"""
+        if not self._warned_of_old_name:
+            self._warned_of_old_name = True
+            percents = "%" if cell is None else "%%"
+            warnings.warn_explicit(
+                f"{percents}showcalc is now {percents}kilojoule (or {percents}kj for short): the old name "
+                "is deprecated and will be removed in kiloJoule 1.0. "
+                "`kilojoule migrate --write notebook.ipynb` renames it in a notebook's cells. "
+                "This is said once a session.",
+                KilojouleDeprecationWarning,
+                # the cell's first line, where the name is; a magic has no frame in the notebook to point at
+                filename=f"{percents}showcalc", lineno=1, module="__main__",
+            )
         self._run(_magic.OLD, line, cell, local_ns)
 
     def _run(self, name, line, cell, local_ns):

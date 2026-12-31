@@ -118,9 +118,12 @@ def test_an_augmented_assignment():
 
 
 def test_a_side_canceled_whole():
-    with pytest.raises(ValueError, match=r"cancel\(x, 0\)") as error:
-        _run("y = cancel(b)\n")
-    assert "y = cancel(b)" in error.value.__notes__[0]
+    # nothing is left of the right side, so it's 0, whatever was canceled
+    for right in ["cancel(b)", "-cancel(a*b)", "cancel(a)*cancel(b)", "cancel(b).to('W')", "cancel(undefined)"]:
+        names, output = _run(f"y = {right}\n")
+        assert names["y"] == 0 and "\\cancel{" in output and "Unknowns" not in output
+    names, output = _run("y = cancel(b)\n")
+    assert r"y&=\cancel{b}=0" in output
     names, output = _run("y = cancel(b, 0)\n")
     assert names["y"] == 0 and r"y&=\overset{0}{\cancel{b}}=0" in output
     _, output = _run("cancel(b) == a - Quantity(5, 'kW')\n")

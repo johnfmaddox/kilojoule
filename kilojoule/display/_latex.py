@@ -161,12 +161,18 @@ def _symbol(name, named=True):
     (:mod:`kilojoule.nomenclature`) is written with its short name:
     `specific_enthalpy_in` as `h_in` is, `Delta_temperature` as `Delta_T`.
     Where the nomenclature gives LaTeX of its own, that is the base, and
-    the parts after it are its subscripts as usual.
+    the parts after it are its subscripts as usual. A name that starts with
+    a full name and is another quantity is written in words:
+    `quality_factor`, `temperature_ratio_1`.
 
     :param named: look the name up in the nomenclature (Default value = True)
     """
     own_base = None
-    found = _nomenclature.match(name) if named else None
+    words = _nomenclature.in_words(name) if named else None
+    if words is not None:
+        own_base = "\\mathrm{" + words[0].replace(" ", "\\ ") + "}"
+        name = _OWN_BASE + words[1]
+    found = _nomenclature.match(name) if named and words is None else None
     if found is not None:
         start, short, own_base = found
         if own_base is None:

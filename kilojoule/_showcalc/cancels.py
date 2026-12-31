@@ -6,7 +6,7 @@ of the calculation::
 
 The line runs without its canceled terms, as the substituted form of a
 ``#=`` line has them (:func:`.forms.without_cancels`): 0 in a sum, 1 in a
-product, or the value given. Its symbolic form has them struck through.
+product, or the value given. A right side that's canceled whole is 0. Its symbolic form has them struck through.
 What a canceled term reads doesn't have to be defined.
 
 :func:`kilojoule.cancel` is the function outside a ``%%kilojoule`` line.
@@ -66,8 +66,6 @@ def read(node: ast.stmt, source: str, namespace: dict[str, Any]) -> Statement | 
     nothing
 
     :raises TypeError: for a ``cancel`` that isn't written as one is
-    :raises ValueError: for a right side that's canceled whole, with no
-        value given
     """
     if not isinstance(node, (ast.Assign, ast.AugAssign, ast.Expr)) or isinstance(node.value, ast.TemplateStr):
         return None
@@ -83,7 +81,8 @@ def read(node: ast.stmt, source: str, namespace: dict[str, Any]) -> Statement | 
 
 
 def _stripped(node):
-    """A copy of statement `node` without its canceled terms"""
+    """A copy of statement `node` without its canceled terms: 0 if they're
+    its whole right side"""
     new = copy.copy(node)
     new.value = forms._strip(copy.deepcopy(node.value))
     if new.value is not None:
@@ -91,8 +90,8 @@ def _stripped(node):
     if isinstance(node, ast.AugAssign):
         # x += cancel(y): x stays as it is
         return _stripped(as_assignment(node))
-    raise ValueError("the whole right side is canceled, so it has no value: give the one it cancels to, "
-                     "as in cancel(x, 0)")
+    new.value = forms._constant(0, node.value)
+    return new
 
 
 def without(node: ast.stmt, namespace: dict[str, Any]) -> ast.stmt:
@@ -101,7 +100,7 @@ def without(node: ast.stmt, namespace: dict[str, Any]) -> ast.stmt:
     if not isinstance(node, (ast.If, ast.For, ast.While)):
         try:
             statement = read(node, "", namespace)
-        except (TypeError, ValueError):
+        except TypeError:
             return node  # raised when the line runs
         return node if statement is None else statement.node
     new = copy.copy(node)

@@ -54,7 +54,7 @@ h = c_p*(T_2 - T_1)
 
 - The flags and the cell's code stay as they are.
 - A line magic, `%showcalc x = 2*y`, becomes `%kilojoule x = 2*y`.
-- `%%showcalc` still works until kiloJoule 1.0, and warns each time it runs.
+- `%%showcalc` still works until kiloJoule 1.0, and warns the first time it runs in a session.
 - The rule writes `%%kilojoule`. Use `%%kj` where you'd rather type less: the two do the same thing.
 
 ### `comments-flag`: the comments `--comments` showed become strings

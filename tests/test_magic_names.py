@@ -99,8 +99,11 @@ def test_the_old_name_still_works_and_warns(shell):
     assert "kilojoule migrate" in message and "1.0" in message
     # it points at the cell's first line, where the name is
     assert (warned.filename, warned.lineno) == ("%%showcalc", 1)
-    # and comes every time the cell runs, so a run again shows the same thing
-    assert [w for w in _run(shell, "%%showcalc\nb = 3*a\n")[1] if issubclass(w.category, KilojouleDeprecationWarning)]
+    # and comes once a session: not for the next old cell, nor for a line
+    for again in ("%%showcalc\nb = 3*a\n", "%showcalc b = 3*a"):
+        shown, caught = _run(shell, again)
+        assert "b &= " in shown
+        assert not [w for w in caught if issubclass(w.category, KilojouleDeprecationWarning)]
 
 
 @pytest.mark.parametrize("magic, warns", [("%kilojoule", False), ("%kj", False), ("%showcalc", True)])

@@ -360,14 +360,60 @@ def full_name(short: str, among: dict[str, str | tuple[str, tuple]] | frozenset[
     return names[0] if names else None
 
 
+#: words that make a name after a quantity another quantity:
+#: ``temperature_ratio`` isn't a temperature, nor ``quality_factor`` a
+#: quality
+OTHER_QUANTITIES = frozenset({"coefficient", "efficiency", "exponent", "factor", "fraction", "index", "number", "ratio"})
+
+
+def other_quantity(rest: str) -> int | None:
+    """Whether what follows a quantity in a name makes it another
+    quantity, by a word of :data:`OTHER_QUANTITIES`: the length of `rest`
+    through that word (6 for ``_ratio_1``, 11 for ``_drop_ratio``), or
+    ``None``
+
+    :param rest: the name's rest, with the ``_`` it starts with
+    """
+    end = 0
+    while end < len(rest) and rest[end] == "_":
+        word = rest[end + 1:].partition("_")[0]
+        if not word.isalpha():
+            return None  # a number, or a `__`: the subscripts have begun
+        end += 1 + len(word)
+        if word in OTHER_QUANTITIES:
+            return end
+    return None
+
+
+def in_words(name: str) -> tuple[str, str] | None:
+    """A name that starts with a full name and is another quantity
+    (:func:`other_quantity`), which is shown in words
+
+    :returns: ``(words, rest)``: ``("quality factor", "")`` for
+        ``quality_factor``, ``("temperature ratio", "_1")`` for
+        ``temperature_ratio_1``; or ``None``
+    """
+    end = len(name)
+    while end > 0:
+        if name[:end] in _entries:
+            length = other_quantity(name[end:])
+            return None if length is None else (name[:end + length].replace("_", " "), name[end + length:])
+        end = name.rfind("_", 0, end)
+    return None
+
+
 def match(name: str) -> tuple[str, str, str | None] | None:
     """The start of the name `name` that the nomenclature writes another
     way: a full name, an alias, or a symbol with LaTeX of its own, alone
-    or followed by ``_`` and more (``specific_enthalpy_in``)
+    or followed by ``_`` and more (``specific_enthalpy_in``). A name that
+    only starts like a full name (``temperature_ratio``,
+    :func:`in_words`) has none.
 
     :returns: ``(start, short name, LaTeX or None)``, the longest such
         start, or ``None``
     """
+    if in_words(name) is not None:
+        return None
     end = len(name)
     while end > 0:
         start = name[:end]

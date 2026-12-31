@@ -7,8 +7,9 @@
     kilojoule assignments build "Cylinder in Crossflow"
 
 ``kilojoule`` alone lists the commands, and ``kilojoule COMMAND --help``
-says what one takes. ``python -m kilojoule ...`` is the same command, for
-a Python whose programs aren't on the path.
+says what one takes. ``kj`` is the same command for short, as in ``kj
+course update``, and so is ``python -m kilojoule ...``, for a Python whose
+programs aren't on the path.
 
 Each command belongs to a module, which reads its own arguments
 (``kilojoule course ...`` is :func:`kilojoule.course.main`). This file
@@ -98,7 +99,7 @@ def usage() -> str:
               "  -h, --help     show this and exit",
               "  -V, --version  show kiloJoule's version and exit",
               "",
-              "python -m kilojoule ... is the same command."]
+              "kj ... and python -m kilojoule ... are the same command."]
     return "\n".join(lines)
 
 

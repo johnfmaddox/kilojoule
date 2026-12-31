@@ -53,6 +53,7 @@ Changelog = "https://github.com/johnfmaddox/kilojoule/blob/main/CHANGELOG.rst"
 # The one command, `kilojoule course update` (kilojoule/_cli.py says which module answers to which name)
 [project.scripts]
 kilojoule = "kilojoule._cli:main"
+kj = "kilojoule._cli:main"  # the same command, for short
 
 [project.optional-dependencies]
 jupyter = ["jupyter-resource-usage"]

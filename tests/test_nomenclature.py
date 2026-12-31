@@ -245,6 +245,18 @@ def test_aliases_come_from_a_courses_file(tmp_path):
     ("temperature_bar", r"\overline{T}"),
     ("temperatures", r"\mathrm{temperatures}"),  # another word, not temperature and an s
     ("T_surface", r"T_{\mathrm{surface}}"),
+    ("pressure_drop", r"p_{\mathrm{drop}}"),
+    # a name that starts with a full name and is another quantity is shown in words
+    ("quality_factor", r"{\mathrm{quality\ factor}}"),
+    ("power_factor", r"{\mathrm{power\ factor}}"),
+    ("heat_transfer_coefficient", r"{\mathrm{heat\ transfer\ coefficient}}"),
+    ("temperature_ratio_1", r"{\mathrm{temperature\ ratio}}_{1}"),
+    ("pressure_drop_ratio", r"{\mathrm{pressure\ drop\ ratio}}"),
+    ("Delta_temperature_ratio", r"\Delta{}{\mathrm{temperature\ ratio}}"),
+    # but not where that's a full name itself, or the word comes after a subscript
+    ("humidity_ratio_1", r"\omega_{1}"),
+    ("temperature_1_ratio", r"T_{1,\mathrm{ratio}}"),
+    ("T_ratio", r"T_{\mathrm{ratio}}"),  # a symbol, written as one
 ])
 def test_a_full_name_is_shown_as_its_symbol(name, latex):
     assert to_latex(name) == latex
@@ -430,6 +442,9 @@ def test_a_name_starting_like_a_column_has_its_units():
     assert str(units_from_name("rho_air")[0]) == str(kilojoule.density.units)
     assert units_from_name("temperature_s")[0] == kilojoule.T.units
     assert units_from_name("specific_work_net")[0] == kilojoule.w.units
+    # a ratio of temperatures isn't one
+    for name in ("temperature_ratio", "T_ratio", "pressure_ratio_1", "heat_transfer_coefficient"):
+        assert units_from_name(name) == (None, None)
 
 
 # ----------------------------------------------------------------- setup

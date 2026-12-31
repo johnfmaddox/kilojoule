@@ -136,7 +136,7 @@ cancel(d(E_cv)/d(t)) == Qdot - Wdot     # the solver has 0 == Qdot - Wdot
 ```
 
 - `cancel(x)` counts as 0 in a sum and 1 in a product, and `cancel(x, v)` as `v`, as on a `#=` line. `x` isn't read, so `Delta_KE` doesn't have to be defined, and a misspelled name inside `cancel` isn't reported.
-- A right side that's canceled whole has no value to give: `W = cancel(m*w)` is an error, and `W = cancel(m*w, 0)` is 0.
+- A right side that's canceled whole is 0: `W = cancel(m*w)` is the same as `W = cancel(m*w, 0)`, a plain 0 with no units, since `m*w` isn't read. If what's left should be another value, give it: `eta = cancel(W_a/W_s, 1)`.
 - `cancel` is also a function in plain Python (`kj.cancel`, and `from kilojoule.symbols import *` has it), with the same value: `5*kW + cancel(b)` is 5 kW. There `b` has to be defined, as in any call. An `if`'s condition and a function's body in a `%%kilojoule` cell use it this way.
 - If a notebook uses the name `cancel` for something else, that's what it means there; `kj.cancel(…)` still works.
 

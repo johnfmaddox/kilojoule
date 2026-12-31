@@ -8,7 +8,7 @@ kilojoule homework export "HW1.1a.ipynb"   # make the files to turn in
 kilojoule migrate --write "Ex13.1 Mass Fractions.ipynb"
 ```
 
-`kilojoule` alone lists what it can do. `--help` after any part of a command says what comes next: `kilojoule homework --help`, `kilojoule homework export --help`.
+`kj` is short for `kilojoule`: `kj course update` is the first of these. `kilojoule` alone lists what it can do. `--help` after any part of a command says what comes next: `kilojoule homework --help`, `kilojoule homework export --help`.
 
 ## The commands
 
@@ -45,6 +45,6 @@ The [VS Code](editor.md) and [JupyterLab](jupyterlab.md) extensions run the stud
 
 Installing kiloJoule puts `kilojoule` among that Python's programs. A terminal finds it when that Python's environment is the one in use:
 
-- **In a course folder set up with uv:** `uv run kilojoule course update`. uv uses the folder's environment without your activating it.
+- **In a course folder set up with uv:** `uv run kilojoule course update`. uv uses the folder's environment without your activating it. `uv run kj course update` is the same.
 - **In an environment you've activated** (a virtual environment, or conda's): `kilojoule course update`.
 - **Anywhere else,** ask a Python that has kiloJoule: `python -m kilojoule course update` is the same command.

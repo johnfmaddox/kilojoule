@@ -595,9 +595,11 @@ def units_from_name(name: str) -> tuple[str | None, str | None]:
     on; a first part's trailing digits (``T2``) are dropped. ``Q`` and
     ``W`` (``Qdot``, ``Wdot``) take the energy (power) column's units,
     and a name that starts like a column the ``processes`` table shows
-    (``q_in``, ``w_net``) that column's.
+    (``q_in``, ``w_net``) that column's. A name that is another quantity
+    (``temperature_ratio``, ``T_ratio``) takes none.
     """
     import kilojoule
+    from ..nomenclature import other_quantity
 
     columns = getattr(kilojoule, "states", None)
     columns = columns.dict if columns is not None else {}
@@ -613,6 +615,8 @@ def units_from_name(name: str) -> tuple[str | None, str | None]:
         if column is None:
             column = columns.get(_ENERGY_NAMES.get(base, base))
         if column is not None and base not in _NOT_QUANTITIES and column.units is not None:
+            if other_quantity(name[len(base):]) is not None:
+                return None, None
             return column.units, column.display_units
     return None, None
 

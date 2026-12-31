@@ -22,8 +22,10 @@ STEPS = [(command.name, step) for command in COMMANDS for step in command.steps]
 
 def test_pyproject_installs_the_command():
     scripts = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["scripts"]
-    module, _, function = scripts["kilojoule"].partition(":")
-    assert getattr(importlib.import_module(module), function) is _cli.main
+    assert set(scripts) == {"kilojoule", "kj"}  # the name, and its short form
+    for script in scripts.values():
+        module, _, function = script.partition(":")
+        assert getattr(importlib.import_module(module), function) is _cli.main
 
 
 @pytest.mark.parametrize("command", COMMANDS, ids=lambda c: c.name)
