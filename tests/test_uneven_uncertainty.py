@@ -35,6 +35,14 @@ def monte_carlo():
         yield
 
 
+@pytest.fixture
+def many_trials():
+    """For a result compared with another evaluation of it. Which trials it gets depends on how many values the tests
+    before it made, and by chance 10,000 of them can be further off than the comparison allows"""
+    with params.context(uncertainty={"monte_carlo": True, "trials": 100_000}):
+        yield
+
+
 def _uneven(value=1.00, up=0.02, down=0.01, units="m"):
     return Quantity(value, units, uncertainty=(+up, -down))
 
@@ -150,7 +158,7 @@ class TestItsTrials:
 
 @pytest.mark.usefixtures("monte_carlo")
 class TestWhatFollows:
-    def test_a_sum_of_four(self):
+    def test_a_sum_of_four(self, many_trials):
         four = [_uneven() for _ in range(4)]
         total = four[0] + four[1] + four[2] + four[3]
         check = sum(_lognormal(0.02, 0.01, seed=seed) for seed in range(4))
@@ -174,12 +182,12 @@ class TestWhatFollows:
         assert (x - x).magnitude == 0 and (x - x).is_exact
         assert _ends(x + x) == pytest.approx([1.98, 2.04], abs=5e-5)
 
-    def test_with_an_even_one(self):
+    def test_with_an_even_one(self, many_trials):
         total = _uneven() + Quantity(2.00, "m", uncertainty=0.03)
         check = _lognormal(0.02, 0.01) + 0.03/TWO_SIDED*np.random.default_rng(9).standard_normal(2_000_000)
         assert _ends(total) == pytest.approx(3 + np.quantile(check, [0.025, 0.975]), abs=1.5e-3)
 
-    def test_a_value_calculated_before_monte_carlo_was_on(self):
+    def test_a_value_calculated_before_monte_carlo_was_on(self, many_trials):
         with params.context(uncertainty={"monte_carlo": False}), warnings.catch_warnings():
             warnings.simplefilter("ignore")
             x = _uneven()
