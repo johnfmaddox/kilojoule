@@ -4058,6 +4058,55 @@ def vertical_plate_free_convection(ax):
     sym(ax, (6.85, 5.1), "g", ha="left", size="small")
 
 
+@figure("heat_transfer", 8.4, 6.6)
+def inclined_plate_free_convection(ax):
+    """Free convection from a hot plate tilted by theta from the vertical: the boundary layer on its lower surface stays attached, the one on its upper surface breaks away as the tilt grows, and the component of gravity along the plate, g cos theta, drives both"""
+    tilt = math.radians(35)
+    foot, L, t = np.array([2.8, 1.6]), 4.6, 0.22
+    along = np.array([math.sin(tilt), math.cos(tilt)])          # up the plate
+    out = np.array([-math.cos(tilt), math.sin(tilt)])           # normal, on the upper side
+    top = foot + L*along
+    slope = 90 - math.degrees(tilt)
+    poly(ax, [foot, top, top - t*out, foot - t*out], fc=fs.MATERIALS["metal"]["fill"], ec=fs.INK, z=2)
+    edge(ax, tuple(foot), tuple(top), color=HOT)
+    edge(ax, tuple(foot - t*out), tuple(top - t*out), color=HOT)
+    s = np.linspace(0, 1, 50)
+    # the lower surface: an attached boundary layer that thickens up the plate
+    under = foot - t*out + np.outer(s*L, along) - np.outer(0.75*s**0.5, out)
+    ax.plot(under[:, 0], under[:, 1], color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+    for at in (0.3, 0.65):
+        a = foot - (t + 0.3)*out + at*L*along
+        flow(ax, tuple(a), tuple(a + 0.8*along))
+    note(ax, tuple(foot + 0.5*L*along - (t + 1.2)*out), "stays attached", color=fs.INK, rotation=slope)
+    # the upper surface: the layer leaves the plate part of the way up
+    over = foot + np.outer(s[:26]*L, along) + np.outer(0.55*s[:26]**0.5, out)
+    ax.plot(over[:, 0], over[:, 1], color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+    a = foot + 0.28*out + 0.2*L*along
+    flow(ax, tuple(a), tuple(a + 0.8*along))
+    for at in (0.58, 0.86):
+        a = foot + 0.35*out + at*L*along
+        flow(ax, tuple(a), tuple(a + np.array([-0.2, 0.95])))
+    note(ax, tuple(top + np.array([-2.3, 0.45])), "breaks away", color=fs.INK)
+    # the tilt, from the vertical: shown below the plate's foot, clear of the flow
+    dash(ax, tuple(foot), (foot[0], foot[1] - 1.15))
+    dash(ax, tuple(foot), tuple(foot - 1.25*along))
+    ax.add_patch(Arc(tuple(foot), 1.8, 1.8, theta1=270 - math.degrees(tilt), theta2=270, color=fs.INK2,
+                     lw=fs.LW["thin"], zorder=4))
+    mid = math.radians(270 - math.degrees(tilt)/2)
+    sym(ax, (foot[0] + 1.18*math.cos(mid), foot[1] + 1.18*math.sin(mid)), r"\theta", size="small")
+    dim(ax, tuple(foot - t*out), tuple(top - t*out), -1.75, "L")
+    sym(ax, tuple(top + np.array([0.3, 0.1])), "T_s", ha="left")
+    note(ax, (7.3, 6.0), r"$T_\infty$, still", color=fs.INK)
+    # gravity, and its component along the plate
+    g0 = np.array([1.7, 6.0])
+    part = g0 - 1.5*math.cos(tilt)*along
+    vector(ax, tuple(g0), tuple(g0 + np.array([0, -1.5])))
+    sym(ax, (g0[0] + 0.22, g0[1] - 0.85), "g", ha="left", size="small")
+    vector(ax, tuple(g0), tuple(part), color=fs.INK2)
+    dash(ax, tuple(g0 + np.array([0, -1.5])), tuple(part))
+    sym(ax, (part[0] - 0.1, part[1] - 0.32), r"g\cos\theta", size="small")
+
+
 @figure("heat_transfer", 7.0, 4.8)
 def cavity(ax):
     """A cavity of inside area A_i and emissivity epsilon behind a flat opening of area A_o"""

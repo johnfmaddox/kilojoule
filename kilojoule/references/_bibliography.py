@@ -839,6 +839,18 @@ REFERENCES = (
         doi="10.1016/S0306-2619(00)00061-1", access=_PAYWALLED,
     ),
     Reference(
+        key="Rich1953", authors=("B. R. Rich",), year=1953,
+        title="An Investigation of Heat Transfer from an Inclined Flat Plate in Free Convection",
+        publication="Trans. ASME", volume="75", pages="489-499",
+        doi="10.1115/1.4015329", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Fujii1972", authors=("T. Fujii", "H. Imura"), year=1972,
+        title="Natural Convection Heat Transfer from a Plate with Arbitrary Inclination",
+        publication="Int. J. Heat Mass Transfer", volume="15", pages="755-767",
+        doi="10.1016/0017-9310(72)90118-4", access=_PAYWALLED,
+    ),
+    Reference(
         key="Morgan1975", authors=("V. T. Morgan",), year=1975,
         title="The Overall Convective Heat Transfer from Smooth Circular Cylinders",
         publication="Adv. Heat Transfer", volume="11", pages="199-264",
