@@ -39,3 +39,8 @@ expect = { T = 363.597 }
 [[examples]]
 given = { alpha = 1.2e-05, t = 300.0, T_is = 293.15, b = 300.0, q_o = -12000.0, k = 40.0, x = 0.02 }
 expect = { T = 299.15 }
+
+[[figures]]
+file = "figures/semi_infinite_fluxes.svg"
+caption = "A semi-infinite solid with a heat flux on its surface that swings back and forth, and one that starts with a temperature that rises steadily with depth and then gets a steady flux"
+credit = "Drawn for kiloJoule, MIT license"

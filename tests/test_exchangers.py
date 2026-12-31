@@ -713,3 +713,31 @@ def test_the_tower_and_the_coil_name_their_formulas():
                                                    Dh_w=Quantity(2480, "kJ/kg"), hA_c=Quantity(12, "kW/K"),
                                                    T_c=Quantity(6, "degC"))
     assert Quantity(6, "degC").to("K").magnitude < T_s.to("K").magnitude < coil.air_T_out.to("K").magnitude
+
+
+# ------------------------------------------------------------------ figures
+
+def test_every_heat_exchanger_formula_has_a_figure():
+    """Each formula for a heat exchanger, and each one the exchanger tools
+    name whatever it is filed under, shows a figure"""
+    from kilojoule.exchangers import _Arrangement
+
+    def about_exchangers(formula):
+        values = formula.applies_to.values()
+        return any("heat exchanger" in (value if isinstance(value, (list, tuple)) else [value]) for value in values)
+
+    named = {"lmtd_correction_from_ntu", "log_mean_temperature_difference", "lmtd_rate_equation",
+             "periodic_regenerator_effectiveness", "conducting_wall_effectiveness", "merkel_number",
+             "cooling_coil_surface_balance", "wet_surface_condensation_rate"}
+    options = [dict(name="counterflow"), dict(name="parallel flow")]
+    options += [dict(name="cross flow", mixed=mixed) for mixed in ("neither", "both", "1", "2")]
+    options += [dict(name="shell and tube", shell=shell, tube_passes=passes, shells=shells)
+                for shell, most in (("E", 6), ("J", 6), ("G", 2), ("H", 2)) for passes in range(1, most + 1) for shells in (1, 2)]
+    for option in options:
+        for R in (0.0, 0.5, 2.0):
+            named.update(name.split(".")[1] for name in _Arrangement(**option).formulas(R))
+    checked = {formula_id: F.get(formula_id) for formula_id in F.ids() if about_exchangers(F.get(formula_id))}
+    checked.update({name: F.get(name) for name in named})
+    assert len(checked) >= 55
+    without = sorted(name for name, formula in checked.items() if not formula.figures)
+    assert not without, f"no figure: {', '.join(without)}"

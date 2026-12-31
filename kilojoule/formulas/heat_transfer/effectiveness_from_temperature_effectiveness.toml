@@ -30,3 +30,8 @@ expect = { epsilon = 0.64 }
 [[examples]]
 given = { P_1 = 0.4, R_1 = 0.5 }
 expect = { epsilon = 0.4 }
+
+[[figures]]
+file = "figures/two_fluid_exchanger.svg"
+caption = "A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each"
+credit = "Drawn for kiloJoule, MIT license"

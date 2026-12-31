@@ -19,3 +19,8 @@ C_min = { quantity = "smaller heat capacity rate", units = "W/K", positive = tru
 [[examples]]
 given = { UA = 10000, C_min = 3000 }
 expect = { NTU = 3.333333 }
+
+[[figures]]
+file = "figures/two_fluid_exchanger.svg"
+caption = "A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each"
+credit = "Drawn for kiloJoule, MIT license"

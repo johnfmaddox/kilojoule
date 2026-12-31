@@ -303,6 +303,8 @@ The function is called with `'liquid'`, `'two-phase'` or `'vapor'` for a looked-
 
 Three functions give an arrangement's relation without building an exchanger. They are written with one fluid's temperature effectiveness, `P_1`, its number of transfer units `NTU_1 = UA/C_1` and `R_1 = C_1/C_2`; fluid 1 is the shell fluid of a shell-and-tube exchanger, and either fluid of the others.
 
+![A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each](../kilojoule/formulas/heat_transfer/figures/two_fluid_exchanger.svg)
+
 ```python
 P_1 = kj.exchangers.temperature_effectiveness('shell and tube', 2.0, 0.8, shell='G', tube_passes=2)
 NTU_1 = kj.exchangers.transfer_units('cross flow', 0.6, 0.8)
@@ -364,6 +366,8 @@ print(f"{slow:.4f}   {fast:.4f}")
 The second, whose matrix hardly changes temperature in a turn, is a counterflow exchanger's 5/6.
 
 `kj.exchangers.axial_conduction_effectiveness(NTU, C_ratio, conduction)` is for a counterflow exchanger whose wall conducts heat from its hot end to its cold end, which matters in compact, very effective exchangers. `conduction` is the wall's conductivity times its cross-section over its length, over the smaller heat capacity rate. The formula `conducting_wall_effectiveness` is the same solution.
+
+![A counterflow heat exchanger whose wall conducts heat along its length, from its hot end to its cold end](../kilojoule/formulas/heat_transfer/figures/conducting_wall.svg)
 
 ```python
 print(f"{kj.exchangers.axial_conduction_effectiveness(20, 1, 0.02):.4f}")

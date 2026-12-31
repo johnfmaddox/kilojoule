@@ -1453,6 +1453,30 @@ def cooling_tower(ax):
     note(ax, (3.8, 5.15), "moist air out", ha="left")
 
 
+@figure("thermo", 9.6, 5.0)
+def wet_surface(ax):
+    """A cold surface in humid air, with coolant behind it: the air gives the surface heat by convection, vapor condenses on it, and both pass through to the coolant"""
+    y0, h = 0.7, 3.6
+    box(ax, 0.6, y0, 2.4, h, fc=LIQUID)                       # the coolant
+    solid(ax, 3.0, y0, 0.45, h)                               # the wall
+    box(ax, 3.45, y0, 0.14, h, fc=LIQUID, z=3)                # the film of condensate
+    thin(ax, (3.59, y0), (3.59, y0 + h), z=4)
+    note(ax, (1.8, y0 + h + 0.3), "coolant")
+    note(ax, (6.6, y0 + h + 0.3), "humid air")
+    sym(ax, (1.8, 3.6), "T_c")
+    sym(ax, (7.9, 3.75), r"T_a,\ \omega")
+    # the surface, saturated at its own temperature
+    thin(ax, (3.59, 0.95), (4.3, 0.55))
+    sym(ax, (4.4, 0.42), r"T_s,\ \omega_s", ha="left", size="small")
+    heat(ax, (6.3, 3.0), (3.75, 3.0))
+    sym(ax, (6.45, 3.0), r"(hA)_a\,(T_a - T_s)", ha="left", size="small")
+    flow(ax, (6.3, 1.9), (3.75, 1.9))
+    sym(ax, (6.45, 1.9), r"\dot{m}_w", ha="left", size="small")
+    note(ax, (7.2, 1.9), "vapor that condenses", ha="left")
+    heat(ax, (2.85, 2.45), (1.2, 2.45))
+    sym(ax, (1.9, 1.75), r"(hA)_c\,(T_s - T_c)", size="small")
+
+
 # =========================================================== heat transfer
 
 HT = "heat_transfer"
@@ -2358,6 +2382,116 @@ def shells_in_series(ax):
     stream((x0 + 0.6, lower + h + 0.05), (x0 + 0.6, upper - 0.05), blue)
     stream((x0 + w - 0.6, upper + h + 0.05), (x0 + w - 0.6, upper + h + 0.7), blue)
     note(ax, (x0 + w - 0.35, lower - 0.4), "shell fluid", ha="left")
+
+
+@figure("heat_transfer", 9.0, 4.6)
+def two_fluid_exchanger(ax):
+    """A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each"""
+    red, blue = fs.ROLE["heat"], fs.ROLE["flow"]
+    x0, y0, w, h = 3.0, 1.4, 3.0, 1.8
+    box(ax, x0, y0, w, h, fc="white", ec=fs.INK, z=1)
+    sym(ax, (x0 + w/2, y0 + h/2), "U A")
+    vector(ax, (x0 - 1.5, y0 + h/2), (x0 - 0.05, y0 + h/2), color=red, lw=fs.LW["flow"])
+    vector(ax, (x0 + w + 0.05, y0 + h/2), (x0 + w + 1.5, y0 + h/2), color=red, lw=fs.LW["flow"])
+    sym(ax, (x0 - 1.6, y0 + h/2 + 0.4), r"T_{1,i},\ C_1", ha="right", size="small")
+    sym(ax, (x0 + w + 1.6, y0 + h/2 + 0.4), "T_{1,o}", ha="left", size="small")
+    note(ax, (x0 - 1.6, y0 + h/2 - 0.05), "fluid 1", ha="right")
+    vector(ax, (x0 + w/2, y0 - 1.1), (x0 + w/2, y0 - 0.05), color=blue, lw=fs.LW["flow"])
+    vector(ax, (x0 + w/2, y0 + h + 0.05), (x0 + w/2, y0 + h + 1.1), color=blue, lw=fs.LW["flow"])
+    sym(ax, (x0 + w/2 + 0.25, y0 - 0.75), r"T_{2,i},\ C_2", ha="left", size="small")
+    sym(ax, (x0 + w/2 + 0.25, y0 + h + 0.75), "T_{2,o}", ha="left", size="small")
+    note(ax, (x0 + w/2 - 0.25, y0 - 0.75), "fluid 2", ha="right")
+
+
+@plot("heat_transfer", 4.2, 2.8)
+def single_stream_exchanger(ax):
+    """The temperatures along a heat exchanger in which one fluid stays at one temperature, as it does while it condenses or boils"""
+    x = np.linspace(0, 1, 60)
+    other = 1.0 - 0.72*np.exp(-2.6*x)
+    ax.plot(x, np.full_like(x, 1.0), color=fs.ROLE["heat"], lw=fs.LW["data"])
+    ax.plot(x, other, color=fs.ROLE["flow"], lw=fs.LW["data"])
+    ax.text(0.5, 1.04, "one fluid at one temperature", fontsize=fs.FONT["small"], color=fs.INK2, ha="center", va="bottom")
+    ax.text(0.03, other[0] - 0.05, r"$T_i$", fontsize=fs.FONT["small"], va="top")
+    ax.text(0.97, other[-1] - 0.05, r"$T_o$", fontsize=fs.FONT["small"], va="top", ha="right")
+    ax.text(0.45, 0.6, "the other fluid", fontsize=fs.FONT["small"], color=fs.INK2, ha="left", va="top")
+    _bare(ax, "position along the exchanger", "temperature")
+    ax.set_xlim(-0.04, 1.04)
+    ax.set_ylim(0, 1.25)
+
+
+@figure("heat_transfer", 10.0, 4.6)
+def conducting_wall(ax):
+    """A counterflow heat exchanger whose wall conducts heat along its length, from its hot end to its cold end"""
+    red, blue = fs.ROLE["heat"], fs.ROLE["flow"]
+    x0, w, y = 2.0, 6.0, 2.3
+    box(ax, x0, y + 0.3, w, 0.8, fc=fs.FLUID["hot"])
+    box(ax, x0, y - 1.1, w, 0.8, fc=fs.FLUID["cold"])
+    solid(ax, x0, y - 0.3, w, 0.6)
+    line(ax, (x0, y + 1.1), (x0 + w, y + 1.1))
+    line(ax, (x0, y - 1.1), (x0 + w, y - 1.1))
+    vector(ax, (x0 - 1.3, y + 0.7), (x0 + 1.2, y + 0.7), color=red, lw=fs.LW["flow"])
+    vector(ax, (x0 + w + 1.3, y - 0.7), (x0 + w - 1.2, y - 0.7), color=blue, lw=fs.LW["flow"])
+    note(ax, (x0 - 1.4, y + 1.05), "hot fluid in", ha="left")
+    note(ax, (x0 + w + 1.4, y - 1.05), "cold fluid in", ha="right")
+    heat(ax, (x0 + 1.8, y), (x0 + w - 1.8, y), width=0.1)
+    sym(ax, (x0 + w + 0.2, y), r"k,\ A_w", ha="left", size="small")
+    note(ax, (x0 + w/2, y + 1.45), "heat conducted along the wall")
+    thin(ax, (x0 + w/2, y + 1.25), (x0 + w/2, y + 0.12), z=6)
+    dim(ax, (x0, y - 1.1), (x0 + w, y - 1.1), -0.5, "L")
+
+
+@figure("heat_transfer fluids", 9.4, 4.4)
+def screen_matrix(ax):
+    """A matrix of woven wire screens: one screen from the front, and the stack from the side with the gas passing through it"""
+    # one screen, from the front
+    x0, y0, side, d = 0.8, 0.9, 2.8, 0.14
+    for k in range(6):
+        at = 0.25 + 0.46*k
+        box(ax, x0 + at - d/2, y0, d, side, fc=SOLID, ec=fs.INK2, z=2)
+        box(ax, x0, y0 + at - d/2, side, d, fc=SOLID, ec=fs.INK2, z=3)
+    dim(ax, (x0 + 0.25 - d/2, y0 + side), (x0 + 0.25 + d/2, y0 + side), 0.3, "d_w")
+    note(ax, (x0 + side/2, 0.4), "a screen, from the front")
+    # the stack, from the side: the wires cut across
+    x1, r = 5.2, 0.09
+    box(ax, x1, y0, 2.4, side, fc=fs.FLUID["neutral"])
+    line(ax, (x1 - 0.9, y0), (x1 + 3.3, y0))
+    line(ax, (x1 - 0.9, y0 + side), (x1 + 3.3, y0 + side))
+    for j, x in enumerate(np.arange(x1 + 0.2, x1 + 2.3, 0.3)):
+        for y in np.arange(y0 + 0.2 + (0.2 if j % 2 else 0), y0 + side - 0.05, 0.4):
+            disk(ax, (x, y), r, fc=SOLID, lw=fs.LW["thin"], z=3)
+    for y in (y0 + 0.7, y0 + 1.4, y0 + 2.1):
+        flow(ax, (x1 - 0.85, y), (x1 - 0.1, y))
+    sym(ax, (x1 + 2.9, y0 + side/2), r"\phi,\ d_h", size="small")
+    note(ax, (x1 + 1.2, 0.4), "screens stacked, from the side")
+
+
+@figure("heat_transfer", 8.4, 4.8)
+def semi_infinite_fluxes(ax):
+    """A semi-infinite solid with a heat flux on its surface that swings back and forth, and one that starts with a temperature that rises steadily with depth and then gets a steady flux"""
+    for k, name in enumerate(("periodic heat flux", "a gradient to start with")):
+        x0, ys = 0.5 + 4.0*k, 2.9
+        note(ax, (x0 + 1.6, 4.45), name, color=fs.INK)
+        box(ax, x0, 0.4, 3.2, ys - 0.4, fc=MEDIUM)
+        edge(ax, (x0, ys), (x0 + 3.2, ys))
+        vector(ax, (x0 + 0.4, ys), (x0 + 0.4, ys - 1.2), lw=fs.LW["thin"])
+        sym(ax, (x0 + 0.62, ys - 1.1), "x", size="small")
+        for j in range(2):
+            heat(ax, (x0 + 1.0 + 0.6*j, ys + 0.75), (x0 + 1.0 + 0.6*j, ys + 0.1), width=0.1)
+        depth = np.linspace(0, ys - 0.55, 80)
+        if k == 0:
+            sym(ax, (x0 + 1.95, ys + 0.5), r"q''_a \sin \omega t", ha="left", size="small")
+            # the temperature swing, which dies away with depth
+            swing = 0.55*np.exp(-1.5*depth)*np.cos(5.2*depth)
+            ax.plot(x0 + 2.2 + swing, ys - depth, color=fs.ROLE["heat"], lw=fs.LW["thin"], zorder=4)
+            dash(ax, (x0 + 2.2, ys), (x0 + 2.2, 0.55), z=3)
+            sym(ax, (x0 + 1.95, 0.75), "T_i", size="small", ha="right")
+        else:
+            sym(ax, (x0 + 1.95, ys + 0.5), "q''_o", ha="left", size="small")
+            # the temperature it starts with, a straight line in depth
+            ax.plot(x0 + 1.5 + 0.5*depth, ys - depth, color=fs.ROLE["heat"], lw=fs.LW["thin"], zorder=4)
+            dash(ax, (x0 + 1.5, ys), (x0 + 1.5, 0.55), z=3)
+            sym(ax, (x0 + 1.42, ys - 0.25), "T_{i,s}", size="small", ha="right")
+            sym(ax, (x0 + 2.45, 1.35), "T_{i,s} + b\\,x", size="small", ha="left")
 
 
 @plot("heat_transfer", 5.8, 2.7, panels=2)
