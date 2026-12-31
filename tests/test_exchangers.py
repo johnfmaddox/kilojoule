@@ -1,0 +1,407 @@
+"""
+kj.exchangers: the flow arrangements' relations against the formula
+library's closed forms and against their limits; an exchanger sized and
+rated each way round; streams whose properties are looked up, through a
+change of phase; a regenerator and a wall that conducts along its length
+against the cases with known answers.
+"""
+
+import math
+
+import numpy as np
+import pytest
+
+import kilojoule as kj
+from kilojoule import Quantity, exchangers, formulas as F
+from kilojoule.exchangers import HeatExchanger
+
+HT = F.heat_transfer
+
+CASES = [(0.4, 0.3), (1.5, 0.7), (2.5, 1.0), (1.0, 2.0), (3.0, 4.0), (0.8, 1.6)]
+
+
+def value(formula, **given):
+    out = formula.evaluate(formula.output, **given)
+    return float(out.to("").magnitude) if hasattr(out, "to") else float(out)
+
+
+# ------------------------------------------------------- the arrangements
+
+@pytest.mark.parametrize("NTU, R", CASES)
+@pytest.mark.parametrize("shell, passes, formula, option", [
+    ("E", 3, "three_tube_pass_shell_effectiveness", None),
+    ("E", 4, "four_tube_pass_shell_effectiveness", None),
+    ("J", 1, "divided_flow_shell_effectiveness", "one"),
+    ("J", 2, "divided_flow_shell_effectiveness", "two"),
+    ("J", 4, "divided_flow_shell_effectiveness", "four"),
+    ("G", 1, "split_flow_shell_effectiveness", "one"),
+    ("G", 2, "split_flow_shell_effectiveness", "two"),
+    ("H", 1, "double_split_flow_shell_effectiveness", "one"),
+    ("H", 2, "double_split_flow_shell_effectiveness", "two"),
+])
+def test_a_shells_closed_form_is_the_solution_of_its_energy_balances(shell, passes, formula, option, NTU, R):
+    """The library's closed forms, special cases of R included, against the
+    streams' balances solved exactly"""
+    given = dict(NTU_s=NTU, R_s=R) | ({} if option is None else {"tube_passes": option})
+    solved = exchangers.temperature_effectiveness("shell and tube", NTU, R, shell=shell, tube_passes=passes)
+    assert value(getattr(HT, formula), **given) == pytest.approx(solved, rel=1e-9)
+
+
+@pytest.mark.parametrize("NTU, R", CASES)
+def test_two_tube_passes_and_the_simple_arrangements(NTU, R):
+    P = exchangers.temperature_effectiveness
+    C_r = min(R, 1/R)
+    NTU_min = NTU*max(R, 1)          # on the smaller heat capacity rate
+    as_effectiveness = lambda P_1: P_1*max(R, 1)       # noqa: E731
+    two = as_effectiveness(P("shell and tube", NTU, R, tube_passes=2))
+    assert two == pytest.approx(value(HT.shell_and_tube_effectiveness, NTU_1=NTU_min, C_r=C_r), rel=1e-9)
+    assert as_effectiveness(P("counterflow", NTU, R)) == pytest.approx(
+        value(HT.counterflow_effectiveness, NTU=NTU_min, C_r=C_r), rel=1e-9)
+    assert as_effectiveness(P("parallel flow", NTU, R)) == pytest.approx(
+        value(HT.parallel_flow_effectiveness, NTU=NTU_min, C_r=C_r), rel=1e-9)
+    assert as_effectiveness(P("cross flow", NTU, R, mixed="both")) == pytest.approx(
+        value(HT.cross_flow_both_mixed_effectiveness, NTU=NTU_min, C_r=C_r), rel=1e-9)
+    assert as_effectiveness(P("cross flow", NTU, R)) == pytest.approx(
+        value(HT.cross_flow_unmixed_series_effectiveness, NTU=NTU_min, C_r=C_r), rel=1e-9)
+    # one fluid mixed: the library's two forms say which heat capacity rate is the mixed one
+    mixed_is_min = HT.cross_flow_cmin_mixed_effectiveness if R <= 1 else HT.cross_flow_cmax_mixed_effectiveness
+    mixed_is_max = HT.cross_flow_cmax_mixed_effectiveness if R <= 1 else HT.cross_flow_cmin_mixed_effectiveness
+    assert as_effectiveness(P("cross flow", NTU, R, mixed="fluid 1")) == pytest.approx(
+        value(mixed_is_min, NTU=NTU_min, C_r=C_r), rel=1e-9)
+    assert as_effectiveness(P("cross flow", NTU, R, mixed="fluid 2")) == pytest.approx(
+        value(mixed_is_max, NTU=NTU_min, C_r=C_r), rel=1e-9)
+
+
+def test_cross_flow_unmixed_against_a_grid_of_small_exchangers():
+    """The series against the two balances marched cell by cell"""
+    def grid(NTU, C_r, m=240):
+        T_2 = np.zeros(m)
+        ua, c_1, c_2 = NTU/m/m, 1/m, 1/C_r/m
+        out = 0.0
+        for _ in range(m):
+            t = 1.0
+            for j in range(m):
+                q = ua*(t - T_2[j])/(1 + ua/(2*c_1) + ua/(2*c_2))
+                t -= q/c_1
+                T_2[j] += q/c_2
+            out += t/m
+        return 1 - out
+    for NTU, C_r in ((1.0, 0.5), (2.0, 1.0), (4.0, 0.25)):
+        assert value(HT.cross_flow_unmixed_series_effectiveness, NTU=NTU, C_r=C_r) == pytest.approx(grid(NTU, C_r), abs=2e-5)
+    # the one-line approximation is within 2% of it from NTU = 1 up, and up to 4% low below that
+    for NTU in (1, 2, 4, 7, 10):
+        for C_r in (0.25, 0.5, 1.0):
+            exact = value(HT.cross_flow_unmixed_series_effectiveness, NTU=NTU, C_r=C_r)
+            assert value(HT.cross_flow_unmixed_effectiveness, NTU=NTU, C_r=C_r) == pytest.approx(exact, rel=0.02)
+    low = value(HT.cross_flow_unmixed_effectiveness, NTU=0.25, C_r=1)/value(HT.cross_flow_unmixed_series_effectiveness, NTU=0.25, C_r=1)
+    assert 0.96 < low < 0.97
+    assert value(HT.cross_flow_unmixed_series_effectiveness, NTU=2, C_r=0) == pytest.approx(1 - math.exp(-2))
+    assert value(HT.cross_flow_unmixed_series_effectiveness, NTU=500, C_r=1) == pytest.approx(1, abs=0.03)
+
+
+def test_limits_of_the_shells():
+    P = exchangers.temperature_effectiveness
+    for shell, passes in (("E", 1), ("E", 2), ("E", 5), ("J", 3), ("G", 1), ("H", 2)):
+        # a tube fluid of endless capacity, a small exchanger, and energy conserved
+        assert P("shell and tube", 1.3, 0, shell=shell, tube_passes=passes) == pytest.approx(1 - math.exp(-1.3))
+        assert P("shell and tube", 1e-3, 0.7, shell=shell, tube_passes=passes) == pytest.approx(1e-3, rel=2e-3)
+        # no arrangement does better than counterflow, which one tube pass against the shell fluid is
+        assert P("shell and tube", 2.0, 0.7, shell=shell, tube_passes=passes) <= P("counterflow", 2.0, 0.7) + 1e-12
+    # one tube pass against the shell fluid is counterflow
+    assert P("shell and tube", 2.0, 0.7, shell="E", tube_passes=1) == pytest.approx(P("counterflow", 2.0, 0.7))
+    # an even number of passes is nearly the two-pass shell
+    assert P("shell and tube", 2.0, 0.7, tube_passes=6) == pytest.approx(P("shell and tube", 2.0, 0.7), rel=0.01)
+    with pytest.raises(ValueError, match="one or two tube passes"):
+        P("shell and tube", 1, 1, shell="G", tube_passes=4)
+    # a very large exchanger is at the effectiveness it tends to, and still solved
+    for shell, passes, R in (("E", 2, 0.7), ("J", 2, 1.0), ("G", 2, 3.0), ("H", 1, 0.2)):
+        large = P("shell and tube", 600, R, shell=shell, tube_passes=passes)
+        assert large == pytest.approx(P("shell and tube", 3000, R, shell=shell, tube_passes=passes), abs=1e-9)
+        assert large == pytest.approx(P("shell and tube", 150, R, shell=shell, tube_passes=passes), abs=1e-4)
+        assert 0 < large < 1 and large*R < 1 + 1e-9
+    limit = 2/(1 + 0.7 + math.sqrt(1 + 0.7**2))
+    assert P("shell and tube", 5000, 0.7) == pytest.approx(limit, abs=1e-9)
+    with pytest.raises(ValueError, match="no flow arrangement"):
+        P("spiral", 1, 1)
+
+
+def test_shells_in_series_and_the_library_formulas_that_combine_them():
+    P = exchangers.temperature_effectiveness
+    one = P("shell and tube", 0.9, 0.6)
+    three = P("shell and tube", 2.7, 0.6, shells=3)
+    pair = value(HT.series_exchangers_effectiveness, P_A=one, P_B=one, R_1=0.6, coupling="counterflow")
+    assert value(HT.series_exchangers_effectiveness, P_A=pair, P_B=one, R_1=0.6, coupling="counterflow") == pytest.approx(three)
+    # the library's multiple-shell relation, written with the effectiveness
+    assert value(HT.multiple_shell_pass_effectiveness, epsilon_1=one, C_r=0.6, n=3) == pytest.approx(three)
+    # two in overall parallel flow: both fluids through a parallel-flow unit, then a counterflow one
+    a, b = P("parallel flow", 0.8, 0.6), P("counterflow", 1.1, 0.6)
+    assert value(HT.series_exchangers_effectiveness, P_A=a, P_B=b, R_1=0.6, coupling="parallel flow") == pytest.approx(
+        (1 - (1 - 1.6*a)*(1 - 1.6*b))/1.6)
+
+
+def test_inverse_and_correction_factor():
+    for name, options in (("counterflow", {}), ("parallel flow", {}), ("cross flow", {}),
+                          ("cross flow", {"mixed": "fluid 1"}), ("shell and tube", {"shell": "J", "tube_passes": 2}),
+                          ("shell and tube", {"shells": 2})):
+        P = exchangers.temperature_effectiveness(name, 1.4, 0.8, **options)
+        assert exchangers.transfer_units(name, P, 0.8, **options) == pytest.approx(1.4, rel=1e-8)
+    assert exchangers.correction_factor("counterflow", 0.6, 0.8) == pytest.approx(1)
+    # one shell pass, two tube passes: the classical closed form, with P and R of the tube fluid
+    P_shell = exchangers.temperature_effectiveness("shell and tube", 1.2, 0.8)
+    classical = value(HT.lmtd_correction_factor, P=P_shell*0.8, R=1/0.8)
+    assert exchangers.correction_factor("shell and tube", P_shell, 0.8) == pytest.approx(classical, rel=1e-8)
+    assert value(HT.lmtd_correction_from_ntu, P_1=P_shell, R_1=0.8, NTU_1=1.2) == pytest.approx(classical, rel=1e-8)
+    # past what an arrangement can reach
+    with pytest.raises(ValueError, match="can't reach"):
+        exchangers.transfer_units("parallel flow", 0.6, 1.0)
+    with pytest.raises(ValueError, match="past the other's inlet"):
+        exchangers.transfer_units("counterflow", 0.9, 1.5)
+
+
+# --------------------------------------------------------- the exchanger
+
+def shell_and_tube():
+    hx = HeatExchanger("shell and tube", tube_passes=2)
+    hx.stream("hot", C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+    hx.stream("cold", m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+    return hx
+
+
+def test_rating_and_sizing_agree():
+    hx = shell_and_tube().solve(UA=Quantity(9, "kW/K"))
+    C_min, C_max = 4200.0, 1.5*4180
+    assert hx.C_r == pytest.approx(C_min/C_max) and hx.NTU == pytest.approx(9000/C_min)
+    epsilon = value(HT.shell_and_tube_effectiveness, NTU_1=hx.NTU, C_r=hx.C_r)
+    assert hx.effectiveness == pytest.approx(epsilon, rel=1e-9)
+    assert hx.q.to("W").magnitude == pytest.approx(epsilon*C_min*130)
+    assert hx.hot.T_out.to("K").magnitude == pytest.approx(423.15 - hx.q.magnitude/C_min)
+    assert hx.cold.T_out.to("K").magnitude == pytest.approx(293.15 + hx.q.magnitude/C_max)
+    assert hx.q_max.magnitude == pytest.approx(C_min*130)
+    # F times the counterflow log mean difference times UA is the heat rate
+    d_1, d_2 = (hx.hot.T_in - hx.cold.T_out).magnitude, (hx.hot.T_out - hx.cold.T_in).magnitude
+    lmtd = (d_1 - d_2)/math.log(d_1/d_2)
+    assert hx.F*lmtd*9000 == pytest.approx(hx.q.magnitude, rel=1e-9)
+    assert hx.mean_temperature_difference.magnitude == pytest.approx(hx.F*lmtd, rel=1e-9)
+    q = hx.q
+    # the same exchanger from its heat rate, its effectiveness, and an outlet
+    assert shell_and_tube().solve(q=q).UA.magnitude == pytest.approx(9000, rel=1e-8)
+    assert shell_and_tube().solve(effectiveness=epsilon).UA.magnitude == pytest.approx(9000, rel=1e-8)
+    again = HeatExchanger("shell and tube", tube_passes=2)
+    again.stream("hot", C=4200, T_in=423.15, T_out=hx.hot.T_out)
+    again.stream("cold", C=C_max, T_in=293.15)
+    assert again.solve().UA.magnitude == pytest.approx(9000, rel=1e-8)
+    # with a coefficient, the area
+    sized = shell_and_tube().solve(A=Quantity(18, "m^2"), U=Quantity(500, "W/m^2/K"))
+    assert sized.q.magnitude == pytest.approx(q.magnitude) and sized.A.magnitude == pytest.approx(18)
+    assert "two" not in hx.table() and "2 tube passes" in hx.table() and "<table>" in hx._repr_html_()
+
+
+def test_which_fluid_is_in_the_shell_and_which_is_mixed():
+    def solved(**options):
+        hx = HeatExchanger(**options)
+        hx.stream("hot", C=1000, T_in=400)
+        hx.stream("cold", C=2500, T_in=300)
+        return hx.solve(UA=1800).effectiveness
+    P = exchangers.temperature_effectiveness
+    # divided flow isn't the same with the fluids exchanged
+    hot_in_shell = solved(arrangement="shell and tube", shell="J", tube_passes=1, shell_fluid="hot")
+    cold_in_shell = solved(arrangement="shell and tube", shell="J", tube_passes=1, shell_fluid="cold")
+    assert hot_in_shell == pytest.approx(P("shell and tube", 1.8, 0.4, shell="J", tube_passes=1))
+    assert cold_in_shell == pytest.approx(2.5*P("shell and tube", 1800/2500, 2.5, shell="J", tube_passes=1))
+    assert abs(hot_in_shell - cold_in_shell) > 1e-3
+    assert solved(arrangement="cross flow", mixed="hot") == pytest.approx(
+        value(HT.cross_flow_cmin_mixed_effectiveness, NTU=1.8, C_r=0.4))
+    assert solved(arrangement="cross flow", mixed="cold") == pytest.approx(
+        value(HT.cross_flow_cmax_mixed_effectiveness, NTU=1.8, C_r=0.4))
+    assert solved(arrangement="cross flow") == pytest.approx(value(HT.cross_flow_unmixed_series_effectiveness, NTU=1.8, C_r=0.4))
+
+
+def test_a_stream_at_one_temperature():
+    for arrangement in ("counterflow", "parallel flow", "cross flow", "shell and tube"):
+        hx = HeatExchanger(arrangement)
+        hx.stream("hot", C=math.inf, T_in=Quantity(100, "degC"))           # condensing
+        hx.stream("cold", C=2000, T_in=Quantity(20, "degC"))
+        hx.solve(UA=3000)
+        assert hx.effectiveness == pytest.approx(1 - math.exp(-1.5), rel=1e-6), arrangement
+        assert hx.hot.T_out.magnitude == pytest.approx(373.15) and hx.C_r == 0
+    with pytest.raises(ValueError, match="both streams stay at one temperature"):
+        both = HeatExchanger()
+        both.stream("hot", C=math.inf, T_in=400)
+        both.stream("cold", C=math.inf, T_in=300)
+        both.solve(UA=10)
+
+
+def test_counterflow_and_parallel_flow_follow_the_temperatures():
+    def build(arrangement):
+        hx = HeatExchanger(arrangement)
+        hx.stream("hot", C=1000, T_in=400)
+        hx.stream("cold", C=1600, T_in=300)
+        return hx
+    counter = build("counterflow").solve(UA=2200)
+    assert counter.effectiveness == pytest.approx(value(HT.counterflow_effectiveness, NTU=2.2, C_r=0.625), rel=1e-9)
+    assert counter.F == pytest.approx(1, abs=1e-9)
+    profile = counter.profile
+    assert profile["T_hot"].magnitude[0] == 400 and profile["T_cold"].magnitude[-1] == 300
+    # the smaller stream's temperatures close up toward its outlet end
+    assert counter.pinch.magnitude == pytest.approx((counter.hot.T_out - counter.cold.T_in).magnitude)
+    assert counter.pinch_location == 1
+    parallel = build("parallel flow").solve(UA=2200)
+    assert parallel.effectiveness == pytest.approx(value(HT.parallel_flow_effectiveness, NTU=2.2, C_r=0.625)/1, rel=1e-9)
+    assert parallel.F < 1 and parallel.q_max.magnitude == pytest.approx(1000*100)
+    assert parallel.pinch.magnitude == pytest.approx((parallel.hot.T_out - parallel.cold.T_out).magnitude)
+    # sized from the closest approach
+    tight = build("counterflow").solve(pinch=Quantity(5, "delta_degC"))
+    assert tight.pinch.magnitude == pytest.approx(5) and tight.hot.T_out.magnitude == pytest.approx(305)
+    with pytest.raises(ValueError, match="more than the most possible"):
+        build("counterflow").solve(q=1.2e5)
+    with pytest.raises(ValueError, match="pinch is for counterflow"):
+        other = HeatExchanger("cross flow")
+        other.stream("hot", C=1000, T_in=400)
+        other.stream("cold", C=1600, T_in=300)
+        other.solve(pinch=5)
+    assert len(counter.zones) == 1 and counter.zones[0]["UA"].magnitude == pytest.approx(2200)
+    import matplotlib
+    matplotlib.use("Agg")
+    from kilojoule import figures
+    ax = counter.plot()
+    hot, cold = ax.get_lines()
+    assert hot.get_color() == figures.ROLE["heat"] and cold.get_color() == figures.ROLE["flow"]
+    assert list(hot.get_ydata()[[0, -1]]) == [400, counter.hot.T_out.magnitude]
+
+
+def test_what_must_be_given():
+    hx = HeatExchanger()
+    with pytest.raises(TypeError, match="a hot stream and a cold stream"):
+        hx.solve(UA=1)
+    hx.stream("hot", C=1000, T_in=400)
+    hx.stream("cold", C=1000, T_in=300)
+    with pytest.raises(TypeError, match="give one of"):
+        hx.solve()
+    with pytest.raises(TypeError, match="give one of"):
+        hx.solve(UA=1, q=2)
+    with pytest.raises(TypeError, match="together"):
+        hx.solve(A=1)
+    with pytest.raises(RuntimeError, match="solve the exchanger first"):
+        hx.q
+    with pytest.raises(TypeError, match="or m_dot and c_p"):
+        hx.stream("cold", T_in=300)
+    with pytest.raises(ValueError, match="no warmer"):
+        hx.stream("cold", C=1000, T_in=450)
+        hx.solve(UA=1)
+    with pytest.raises(ValueError, match="'hot' or 'cold'"):
+        hx.stream("warm", C=1, T_in=300)
+
+
+# ----------------------------------------- properties looked up on the way
+
+def test_water_to_water_with_looked_up_properties():
+    water = kj.realfluid.Properties("Water")
+    hx = HeatExchanger("counterflow")
+    hx.stream("hot", fluid=water, m_dot=Quantity(0.5, "kg/s"), p=Quantity(2, "bar"), T_in=Quantity(90, "degC"))
+    hx.stream("cold", fluid=water, m_dot=Quantity(0.8, "kg/s"), p=Quantity(2, "bar"), T_in=Quantity(15, "degC"))
+    hx.solve(UA=Quantity(4, "kW/K"))
+    # energy is conserved, and it is close to constant specific heats at the mean temperatures
+    gained = 0.8*(hx.cold.h_out - hx.cold.h_in).to("J/kg").magnitude
+    lost = 0.5*(hx.hot.h_in - hx.hot.h_out).to("J/kg").magnitude
+    assert gained == pytest.approx(hx.q.magnitude, rel=1e-9) and lost == pytest.approx(hx.q.magnitude, rel=1e-9)
+    simple = HeatExchanger("counterflow")
+    simple.stream("hot", C=0.5*4190, T_in=Quantity(90, "degC"))
+    simple.stream("cold", C=0.8*4182, T_in=Quantity(15, "degC"))
+    simple.solve(UA=4000)
+    assert hx.q.magnitude == pytest.approx(simple.q.magnitude, rel=5e-3)
+    assert hx.hot.x_out is None and hx.effectiveness == pytest.approx(simple.effectiveness, rel=5e-3)
+    with pytest.raises(AttributeError, match="heat capacity rates that stay the same"):
+        hx.NTU
+    with pytest.raises(ValueError, match="needs counterflow or parallel flow"):
+        other = HeatExchanger("cross flow")
+        other.stream("hot", fluid=water, m_dot=0.5, p=2e5, T_in=360)
+        other.stream("cold", C=1000, T_in=300)
+        other.solve(UA=10)
+
+
+def test_a_condenser_in_three_zones():
+    water, r134a = kj.realfluid.Properties("Water"), kj.realfluid.Properties("R134a")
+
+    def condenser():
+        hx = HeatExchanger("counterflow")
+        hx.stream("hot", fluid=r134a, m_dot=Quantity(0.05, "kg/s"), p=Quantity(1, "MPa"), T_in=Quantity(70, "degC"))
+        hx.stream("cold", fluid=water, m_dot=Quantity(0.4, "kg/s"), p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
+        return hx
+    hx = condenser()
+    hx.stream("hot", fluid=r134a, m_dot=Quantity(0.05, "kg/s"), p=Quantity(1, "MPa"), T_in=Quantity(70, "degC"),
+              T_out=Quantity(30, "degC"))
+    hx.solve()
+    zones = hx.zones
+    assert [zone["hot"] for zone in zones] == ["vapor", "two-phase", "liquid"]
+    assert sum(zone["q"].magnitude for zone in zones) == pytest.approx(hx.q.magnitude)
+    assert sum(zone["UA"].magnitude for zone in zones) == pytest.approx(hx.UA.magnitude)
+    # the condensing zone's heat rate is the latent heat
+    h_fg = (r134a.h(p=Quantity(1, "MPa"), x=1) - r134a.h(p=Quantity(1, "MPa"), x=0)).to("J/kg").magnitude
+    assert zones[1]["q"].magnitude == pytest.approx(0.05*h_fg, rel=1e-6)
+    # each zone is a counterflow exchanger between its own end temperatures
+    profile = hx.profile
+    T_sat = r134a.T(p=Quantity(1, "MPa"), x=0.5).to("K").magnitude
+    inside = profile["T_hot"].magnitude[np.isclose(profile["T_hot"].magnitude, T_sat, atol=1e-6)]
+    assert len(inside) > 50
+    assert hx.pinch.magnitude > 0 and 0 < hx.pinch_location <= 1
+    # the same exchanger found from its conductance, and the area from a coefficient in each zone
+    again = condenser().solve(UA=hx.UA)
+    assert again.q.magnitude == pytest.approx(hx.q.magnitude, rel=1e-6)
+    assert again.hot.T_out.to("degC").magnitude == pytest.approx(30, abs=1e-3)
+    U = {"vapor": 400.0, "two-phase": 1500.0, "liquid": 700.0}
+    area = sum(zone["UA"].magnitude/U[zone["hot"]] for zone in zones)
+    rated = condenser().solve(A=area, U=lambda hot, cold: Quantity(U[hot], "W/m^2/K"))
+    assert rated.q.magnitude == pytest.approx(hx.q.magnitude, rel=1e-6)
+    assert rated.A.magnitude == pytest.approx(area) and [zone["U"].magnitude for zone in rated.zones] == [400, 1500, 700]
+    # stopped part-way through condensing
+    partly = condenser()
+    partly.stream("hot", fluid=r134a, m_dot=0.05, p=1e6, T_in=Quantity(70, "degC"), x_out=0.4)
+    partly.solve()
+    assert partly.hot.x_out == pytest.approx(0.4) and partly.hot.T_out.magnitude == pytest.approx(T_sat, abs=1e-6)
+    # the most it can do: the water can't be brought to the refrigerant's inlet
+    assert 0 < hx.effectiveness < 1 and hx.q_max.magnitude > hx.q.magnitude
+
+
+def test_an_ideal_gas_stream():
+    air = kj.idealgas.Properties("Air")
+    hx = HeatExchanger("counterflow")
+    hx.stream("hot", fluid=air, m_dot=1.0, T_in=600)
+    hx.stream("cold", fluid=air, m_dot=1.0, T_in=300)
+    hx.solve(effectiveness=0.8)
+    # equal flows of one gas: the hot stream gives up what the cold one gains
+    assert (hx.hot.h_in - hx.hot.h_out).magnitude == pytest.approx((hx.cold.h_out - hx.cold.h_in).magnitude)
+    assert 530 < hx.cold.T_out.magnitude < 545
+
+
+# -------------------------------------------- regenerators, a conducting wall
+
+def test_regenerator():
+    counter = lambda NTU, C: exchangers.temperature_effectiveness("counterflow", NTU, C)       # noqa: E731
+    # a matrix of endless capacity is a counterflow exchanger
+    assert exchangers.regenerator_effectiveness(3, 1e4) == pytest.approx(counter(3, 1), abs=2e-3)
+    assert exchangers.regenerator_effectiveness(3, 1e4, C_ratio=0.7) == pytest.approx(counter(3, 0.7), abs=2e-3)
+    # a matrix that turns slowly carries little
+    assert exchangers.regenerator_effectiveness(3, 0.2) == pytest.approx(0.2, rel=0.02)
+    # the library's fit to such solutions
+    for NTU, C_r, C_ratio in ((2, 1.5, 1.0), (5, 2, 1.0), (4, 3, 0.8), (8, 5, 0.9)):
+        fit = value(HT.regenerator_effectiveness, epsilon_cf=counter(NTU, C_ratio), C_r=C_r)
+        assert exchangers.regenerator_effectiveness(NTU, C_r, C_ratio=C_ratio) == pytest.approx(fit, rel=0.02)
+    # finer cells change little
+    coarse = exchangers.regenerator_effectiveness(6, 1.2, cells=120)
+    assert exchangers.regenerator_effectiveness(6, 1.2, cells=240) == pytest.approx(coarse, abs=1e-3)
+    # which side has the better coefficient matters little when the streams are balanced
+    assert exchangers.regenerator_effectiveness(4, 2, hA_ratio=3) == pytest.approx(
+        exchangers.regenerator_effectiveness(4, 2, hA_ratio=1/3), abs=1e-9)
+
+
+def test_a_wall_that_conducts_along_the_exchanger():
+    counter = lambda NTU, C: exchangers.temperature_effectiveness("counterflow", NTU, C)       # noqa: E731
+    axial = exchangers.axial_conduction_effectiveness
+    assert axial(5, 1, 0) == pytest.approx(counter(5, 1), abs=1e-4)
+    assert axial(5, 0.6, 0) == pytest.approx(counter(5, 0.6), abs=1e-4)
+    # more conduction, less effect; a wall at one temperature halves a large balanced exchanger
+    assert axial(20, 1, 0.01) > axial(20, 1, 0.05) > axial(20, 1, 0.5)
+    assert axial(200, 1, 1e4, cells=200) == pytest.approx(0.5, abs=5e-3)
+    # a small conduction parameter costs about that much in a large balanced exchanger
+    loss = counter(50, 1) - axial(50, 1, 0.01, cells=800)
+    assert loss == pytest.approx(0.01, rel=0.35)

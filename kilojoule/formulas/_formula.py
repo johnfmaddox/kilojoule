@@ -38,7 +38,7 @@ from .. import _broadcast, _math
 from .. import _uncertainty as _package
 from .._uncertainty import _core as _uncertainty, _digits, _symbolic as _expressions
 from ..references import _sources
-from . import _spreading, _transient, _view_factors
+from . import _exchangers, _spreading, _transient, _view_factors
 from typing import TYPE_CHECKING, Any, Sequence
 
 if TYPE_CHECKING:
@@ -107,6 +107,8 @@ FUNCTIONS = {
     "ellipe": (_spreading.ellipe, None, None),
     # the sums of the view factors between rectangles (kilojoule.formulas._view_factors)
     **{name: (function, None, None) for name, function in _view_factors.FUNCTIONS.items()},
+    # the series of cross flow with neither fluid mixed (kilojoule.formulas._exchangers)
+    **{name: (function, None, None) for name, function in _exchangers.FUNCTIONS.items()},
 }
 
 #: the functions sympy and copied code don't spell as Python's math does:
@@ -154,6 +156,8 @@ SPECIAL_FUNCTIONS = {
     "ellipe": (lambda sympy: sympy.elliptic_e, "from scipy.special import ellipe"),
     **{name: (lambda sympy, name=name, function=function: _implemented(name, function), _view_factors.CODE)
        for name, function in _view_factors.FUNCTIONS.items()},
+    **{name: (lambda sympy, name=name, function=function: _implemented(name, function), _exchangers.CODE)
+       for name, function in _exchangers.FUNCTIONS.items()},
 }
 
 

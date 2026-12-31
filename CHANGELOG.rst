@@ -105,7 +105,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 544 formulas in heat transfer, fluid mechanics,
+- A library of 571 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
@@ -113,8 +113,9 @@ hand or in results:
   ``realfluid``.
 - A table of processes beside the states, mixtures, reactions and chemical
   equilibrium.
-- Conduction on a grid (``kj.conduction.Grid``) and radiation in an
-  enclosure (``kj.radiation.Enclosure``).
+- Conduction on a grid (``kj.conduction.Grid``), radiation in an
+  enclosure (``kj.radiation.Enclosure``) and heat exchangers
+  (``kj.exchangers.HeatExchanger``).
 - ``kj.Sources()`` lists the sources a solution used.
 
 **Working in a notebook**
@@ -347,7 +348,7 @@ makes them with ``--write`` (docs/migrating.md).
 - ``tables.combustion`` has formation enthalpies, fuels, ideal-gas tables
   and Kp from public data, in place of the textbook's.
 - Property lookups take arrays, and lists of quantities.
-- ``kj.formulas``: 544 laws, definitions and correlations, each with its
+- ``kj.formulas``: 571 laws, definitions and correlations, each with its
   source, range and assumptions, to search, evaluate, rearrange, show and
   copy. They take arrays, warn outside their range, and can cite a
   textbook's equation numbers. A course can add its own
@@ -355,6 +356,14 @@ makes them with ``--write`` (docs/migrating.md).
 - ``kj.radiation.Enclosure`` and ``kj.conduction.Grid`` solve radiation in
   an enclosure and conduction on a grid, and ``kj.radiation.view_factor``
   finds the view factor between any two polygons.
+- ``kj.exchangers.HeatExchanger`` sizes and rates a heat exchanger:
+  counterflow, parallel flow, cross flow, or a shell (one pass, split
+  flow, double split flow or divided flow) with its tube passes, each
+  solved exactly. A stream can be a fluid whose properties are looked up
+  along the way, through a change of phase, which gives the pinch and
+  the exchanger's zones. ``regenerator_effectiveness`` and
+  ``axial_conduction_effectiveness`` solve a regenerator and a wall that
+  conducts along the exchanger (docs/exchangers.md).
 - ``erf``, ``erfc``, ``Gamma``, ``exp1`` and the Bessel functions, among
   others, take quantities and are written as mathematics.
 - ``x.plus_minus(u)`` gives a quantity that carries its uncertainty

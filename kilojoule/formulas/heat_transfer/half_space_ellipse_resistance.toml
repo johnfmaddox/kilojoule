@@ -1,0 +1,60 @@
+schema = 1
+name = "Spreading resistance, elliptical source on a large body"
+aliases = ["elliptical contact on a half-space", "Hertz contact spreading resistance", "constriction resistance"]
+kind = "model"
+description = "Thermal resistance from an elliptical heat source on the surface of a body much larger than the source to the body far away, the rest of the surface insulated"
+output = "R_s"
+note = "a is the longer semi-axis and b the shorter. K is the complete elliptic integral of the first kind, of the parameter m = 1 - (b/a)^2; for a circle it is pi/2, and these are the circular source's. All three are exact."
+instructions = "The contact of two curved bodies pressed together (a ball on a race, crossed cylinders) is an ellipse. A long thin source spreads heat better than a circle of the same area: at b/a = 0.1 its resistance is 0.74 of the circle's."
+assumptions = ["steady conduction", "a body much larger than the source in every direction", "the surface around the source insulated", "constant properties"]
+range = ["b <= a"]
+references = [{ key = "CarslawJaeger1959" }, { key = "Yovanovich1998" }]
+see_also = ["half_space_disk_resistance", "half_space_rectangle_resistance", "contact_resistance"]
+
+[applies_to]
+mode = "conduction"
+conduction = ["three-dimensional", "steady"]
+geometry = ["heat spreader"]
+
+[intermediates]
+m = "1 - (b/a)**2"
+
+[options]
+source = ["isothermal", "isoflux, average", "isoflux, center"]
+
+[[cases]]
+when = { source = "isothermal" }
+equation = "R_s = ellipk(m)/(2*pi*k*a)"
+
+[[cases]]
+when = { source = "isoflux, average" }
+equation = "R_s = 16*ellipk(m)/(3*pi**3*k*a)"
+
+[[cases]]
+when = { source = "isoflux, center" }
+equation = "R_s = 2*ellipk(m)/(pi**2*k*a)"
+
+[symbols]
+R_s = { quantity = "spreading resistance", units = "K/W", latex = 'R_s', positive = true }
+k = { quantity = "thermal conductivity of the body", units = "W/m/K", positive = true }
+a = { quantity = "longer semi-axis of the source", units = "m", positive = true }
+b = { quantity = "shorter semi-axis of the source", units = "m", positive = true }
+m = { quantity = "parameter of the elliptic integral, 1 - (b/a)^2" }
+
+[[figures]]
+file = "figures/half_space_sources.svg"
+symbols = ["a", "b", "source"]
+caption = "Heat sources on the surface of a body much larger than they are, the rest of the surface insulated: a disk, an ellipse, a rectangle and a regular polygon"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { k = 150.0, a = 0.006, b = 0.0025, source = "isothermal" }
+expect = { R_s = 0.41058 }
+
+[[examples]]
+given = { k = 150.0, a = 0.006, b = 0.0025, source = "isoflux, average" }
+expect = { R_s = 0.443738 }
+
+[[examples]]
+given = { k = 150.0, a = 0.006, b = 0.0025, source = "isoflux, center" }
+expect = { R_s = 0.522766 }

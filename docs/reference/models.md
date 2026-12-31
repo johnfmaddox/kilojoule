@@ -1,11 +1,11 @@
 ---
-title: Conduction and radiation
-updated: 2026-12-27
+title: Conduction, radiation and heat exchangers
+updated: 2026-12-30
 ---
 
-# Conduction and radiation
+# Conduction, radiation and heat exchangers
 
-Two numerical models for problems a formula doesn't cover: conduction in two dimensions on a grid, and radiation between the surfaces of an enclosure.
+Three models for problems a formula doesn't cover: conduction in two dimensions on a grid, radiation between the surfaces of an enclosure, and a heat exchanger with its two streams.
 
 ## Conduction on a grid
 
@@ -55,4 +55,35 @@ Two numerical models for problems a formula doesn't cover: conduction in two dim
 .. autofunction:: kilojoule.radiation.rectangle
 
 .. autofunction:: kilojoule.radiation.area
+```
+
+## Heat exchangers
+
+[Heat exchangers](../exchangers.md) is the guide.
+
+| Name | What it does | Guide |
+| --- | --- | --- |
+| `kj.exchangers.HeatExchanger` | a heat exchanger of a given flow arrangement | [The arrangement](../exchangers.md#the-arrangement) |
+| `.stream()` | says what the hot or the cold stream is: a heat capacity rate, or a fluid | [The streams](../exchangers.md#the-streams) |
+| `.solve()`, `.q`, `.UA`, `.effectiveness`, `.F`, `.pinch`, `.table()` | the solution, and what's read from it | [Solving](../exchangers.md#solving) |
+| `.profile`, `.zones`, `.plot()` | the two temperatures along it, and its parts between changes of phase | [A fluid that changes phase](../exchangers.md#a-fluid-that-changes-phase) |
+| `kj.exchangers.temperature_effectiveness()`, `kj.exchangers.transfer_units()`, `kj.exchangers.correction_factor()` | an arrangement's relation, its inverse and its LMTD correction factor | [The relations by themselves](../exchangers.md#the-relations-by-themselves) |
+| `kj.exchangers.regenerator_effectiveness()`, `kj.exchangers.axial_conduction_effectiveness()` | a counterflow regenerator, and a wall that conducts along the exchanger | [Regenerators and conducting walls](../exchangers.md#regenerators-and-conducting-walls) |
+
+```{eval-rst}
+.. autoclass:: kilojoule.exchangers.HeatExchanger
+   :members: stream, solve, q, q_max, effectiveness, UA, A, mean_temperature_difference, C_r, NTU, F, pinch, pinch_location, profile, zones, plot, table
+
+.. autoclass:: kilojoule.exchangers.Stream
+   :members: T_in, T_out, h_in, h_out, x_out, looked_up
+
+.. autofunction:: kilojoule.exchangers.temperature_effectiveness
+
+.. autofunction:: kilojoule.exchangers.transfer_units
+
+.. autofunction:: kilojoule.exchangers.correction_factor
+
+.. autofunction:: kilojoule.exchangers.regenerator_effectiveness
+
+.. autofunction:: kilojoule.exchangers.axial_conduction_effectiveness
 ```

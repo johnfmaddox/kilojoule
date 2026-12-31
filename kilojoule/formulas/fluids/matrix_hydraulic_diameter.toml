@@ -1,0 +1,24 @@
+schema = 1
+name = "Hydraulic diameter of a wire matrix"
+aliases = ["screen hydraulic diameter", "felt hydraulic diameter", "regenerator matrix"]
+kind = "definition"
+description = "Hydraulic diameter of the passages through a stack of wire screens or a felt of round wires: four times the void volume over the wires' surface"
+equation = "d_h = d_w*phi/(1 - phi)"
+output = "d_h"
+note = "Wires of diameter d_w have a surface of 4/d_w per volume of wire, so the surface per void volume is 4 (1 - phi)/(d_w phi), and d_h is 4 over that. The mean velocity in the voids is the velocity ahead of the matrix over phi."
+range = ["0 < phi < 1"]
+references = [{ key = "Gedeon1996", where = "Appendix A" }]
+see_also = ["matrix_friction_factor", "heat_transfer.matrix_nusselt_number", "hydraulic_diameter"]
+
+[applies_to]
+flow = ["porous medium"]
+geometry = ["packed bed"]
+
+[symbols]
+d_h = { quantity = "hydraulic diameter of the matrix", units = "m", latex = 'd_h', positive = true }
+d_w = { quantity = "wire diameter", units = "m", latex = 'd_w', positive = true }
+phi = { quantity = "porosity, the void volume over the total volume", latex = '\phi', positive = true }
+
+[[examples]]
+given = { d_w = "55.9 um", phi = 0.781 }
+expect = { d_h = 1.99351e-4 }

@@ -1,0 +1,22 @@
+schema = 1
+name = "Number of transfer units of one fluid"
+aliases = ["NTU of a fluid", "P-NTU method"]
+kind = "definition"
+description = "Number of transfer units of a heat exchanger on one fluid's heat capacity rate, whether or not it is the smaller"
+equation = "NTU_1 = U*A/C_1"
+output = "NTU_1"
+note = "The usual NTU is on the smaller heat capacity rate: NTU = NTU_1 when C_1 <= C_2, and NTU_1 R_1 otherwise. U and A are for the same side of the wall."
+see_also = ["number_of_transfer_units", "fluid_capacity_rate_ratio", "temperature_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+NTU_1 = { quantity = "number of transfer units of fluid 1", latex = '\mathrm{NTU}_1', positive = true }
+U = { quantity = "overall heat transfer coefficient", units = "W/m^2/K", positive = true }
+A = { quantity = "heat transfer area that U is for", units = "m^2", positive = true }
+C_1 = { quantity = "heat capacity rate of fluid 1, its mass flow rate times its specific heat", units = "W/K", positive = true }
+
+[[examples]]
+given = { U = 500, A = 12, C_1 = 4000 }
+expect = { NTU_1 = 1.5 }

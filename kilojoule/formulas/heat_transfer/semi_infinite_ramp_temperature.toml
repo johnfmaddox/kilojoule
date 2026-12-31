@@ -1,0 +1,45 @@
+schema = 1
+name = "Semi-infinite solid, surface temperature rising steadily"
+aliases = ["ramp surface temperature", "linearly rising surface temperature"]
+kind = "model"
+description = "Temperature in a semi-infinite solid, initially at T_i, whose surface temperature rises at a steady rate from t = 0"
+equation = "T = T_i + b*t*((1 + 2*eta**2)*erfc(eta) - 2*eta*exp(-eta**2)/sqrt(pi))"
+output = "T"
+function_of = "x"
+note = "The surface is at T_i + b t. The heat flux into it grows as 2 k b sqrt(t/(pi alpha)). Leave out x to get T as a function of depth."
+instructions = "A falling surface temperature has a negative b. A surface temperature that follows any curve in time is a sum of ramps that start one after another."
+assumptions = ["one-dimensional transient conduction", "constant properties", "uniform initial temperature"]
+range = ["x >= 0", "t > 0"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["semi_infinite_solid_temperature", "periodic_heating_temperature"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+geometry = ["semi-infinite solid"]
+
+[intermediates]
+eta = "x/(2*sqrt(alpha*t))"
+
+[symbols]
+T = { quantity = "temperature at depth x and time t", units = "K" }
+x = { quantity = "depth below the surface", units = "m" }
+t = { quantity = "time since the start", units = "s", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+T_i = { quantity = "initial temperature", units = "K" }
+eta = { quantity = "similarity variable, x/(2 sqrt(alpha t))", latex = "\\eta" }
+b = { quantity = "rate at which the surface temperature rises", units = "K/s" }
+
+[[figures]]
+file = "figures/semi_infinite_more.svg"
+symbols = ["x", "T_i", "b"]
+caption = "More starts for a semi-infinite solid: an energy pulse at its surface, a surface temperature that rises steadily, a layer at the surface that starts warmer than the rest, and the solid outside a spherical cavity"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_i = 293.15, b = 0.2, x = 0.02 }
+expect = { T = 333.707 }
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_i = 293.15, b = 0.2, x = 0 }
+expect = { T = 353.15 }

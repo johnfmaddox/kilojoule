@@ -1,0 +1,42 @@
+schema = 1
+name = "Semi-infinite solid, energy pulse at the surface"
+aliases = ["instantaneous plane source", "pulse heating", "laser pulse", "flash heating"]
+kind = "model"
+description = "Temperature in a semi-infinite solid, initially at T_i, after an amount of energy is released at its surface all at once, the surface insulated afterward"
+equation = "T = T_i + E_s/(k*sqrt(pi*t/alpha))*exp(-x**2/(4*alpha*t))"
+output = "T"
+function_of = "x"
+note = "The surface is hottest and cools as 1/sqrt(t): T(0, t) = T_i + E_s/(k sqrt(pi t/alpha)), with k/sqrt(alpha) the solid's effusivity. Leave out x to get T as a function of depth."
+instructions = "For a pulse of duration t_p, use it for times several t_p after the pulse, measured from its middle. In an infinite solid with the source on a plane inside it, half the energy goes each way: use E_s/2."
+assumptions = ["one-dimensional transient conduction", "constant properties", "uniform initial temperature", "all the energy released at the surface at t = 0", "no loss from the surface afterward"]
+range = ["x >= 0", "t > 0"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["semi_infinite_solid_temperature", "thermal_effusivity", "penetration_depth"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+geometry = ["semi-infinite solid"]
+
+[symbols]
+T = { quantity = "temperature at depth x and time t", units = "K" }
+x = { quantity = "depth below the surface", units = "m" }
+t = { quantity = "time since the start", units = "s", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+T_i = { quantity = "initial temperature", units = "K" }
+E_s = { quantity = "energy released at the surface, per area", units = "J/m^2", latex = "E''_s" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+
+[[figures]]
+file = "figures/semi_infinite_more.svg"
+symbols = ["x", "T_i", "E_s"]
+caption = "More starts for a semi-infinite solid: an energy pulse at its surface, a surface temperature that rises steadily, a layer at the surface that starts warmer than the rest, and the solid outside a spherical cavity"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_i = 293.15, k = 40.0, E_s = 2000000.0, x = 0.02 }
+expect = { T = 298.637 }
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_i = 293.15, k = 40.0, E_s = 2000000.0, x = 0 }
+expect = { T = 298.792 }

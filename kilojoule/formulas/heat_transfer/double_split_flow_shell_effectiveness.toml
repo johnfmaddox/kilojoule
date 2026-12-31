@@ -1,0 +1,73 @@
+schema = 1
+name = "Temperature effectiveness, double-split-flow shell"
+aliases = ["TEMA H shell", "H shell", "double split flow", "P-NTU shell and tube"]
+kind = "model"
+description = "Temperature effectiveness of the shell fluid in a double-split-flow shell (TEMA H): two split-flow shells end to end in one shell, each with half the shell fluid, past one or two tube passes"
+output = "P_s"
+note = "NTU_s = U A/C_s and R_s = C_s/C_t, with s for the shell fluid and t for the tube fluid, whichever is hot. The tube fluid's temperature effectiveness is P_t = P_s R_s, and the exchanger's effectiveness is the larger of the two (effectiveness_from_temperature_effectiveness). With one tube pass, half the tubes are on each side of the long baffles. With two, each pass is on one side, and the tube fluid enters the pass on the side the shell fluid leaves from."
+instructions = "Its correction factor F is nearly the split-flow shell's. An exact solution of the streams' energy balances."
+assumptions = ["no heat transfer to the surroundings", "constant U and specific heats", "shell fluid well mixed across each section", "the same area in each tube pass"]
+range = ["R_s >= 0"]
+references = [{ key = "Shah2003" }]
+see_also = ["lmtd_correction_from_ntu", "effectiveness_from_temperature_effectiveness", "temperature_effectiveness", "shell_and_tube_effectiveness", "split_flow_shell_effectiveness", "divided_flow_shell_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "shell and tube"
+
+[options]
+tube_passes = ["one", "two"]
+
+[[cases]]
+when = { tube_passes = "one", condition = "R_s < 2 or R_s > 2" }
+equation = "P_s = E*(1 + (1 - B*R_s/2)*(1 - A*R_s/2 + A*B*R_s)) - A*B*(1 - B*R_s/2)"
+intermediates = { A = "(1 - exp(-NTU_s*(1 + R_s/2)/2))/(1 + R_s/2)", D = "exp(-NTU_s*(1 - R_s/2)/2)", B = "(1 - D)/(1 - R_s*D/2)", E = "(A + B - A*B*R_s/2)/2" }
+
+[[cases]]
+when = { tube_passes = "one", condition = "R_s == 2" }
+equation = "P_s = E*(1 + (1 - B)*(1 - A + 2*A*B)) - A*B*(1 - B)"
+intermediates = { A = "(1 - exp(-NTU_s))/2", B = "NTU_s/(2 + NTU_s)", E = "(A + B - A*B)/2" }
+
+[[cases]]
+when = { tube_passes = "two", condition = "R_s < 4 or R_s > 4" }
+equation = "P_s = (1/R_s)*(1 - (1 - D)**4/(B - 4*G/R_s))"
+intermediates = { alpha = "NTU_s*(4 + R_s)/8", beta = "NTU_s*(4 - R_s)/8", D = "(1 - exp(-alpha))/(4/R_s + 1)", E = "(1 - exp(-beta))/(4/R_s - 1)", H = "(1 - exp(-2*beta))/(4/R_s - 1)", G = "(1 - D)**2*(D**2 + E**2) + D**2*(1 + E)**2", B = "(1 + H)*(1 + E)**2" }
+
+[[cases]]
+when = { tube_passes = "two", condition = "R_s == 4" }
+equation = "P_s = (1/4)*(1 - (1 - D)**4/(B - G))"
+intermediates = { D = "(1 - exp(-NTU_s))/2", E = "NTU_s/2", H = "NTU_s", G = "(1 - D)**2*(D**2 + E**2) + D**2*(1 + E)**2", B = "(1 + H)*(1 + E)**2" }
+
+[symbols]
+P_s = { quantity = "temperature effectiveness of the shell fluid", positive = true }
+NTU_s = { quantity = "number of transfer units of the shell fluid, U A/C_s", latex = '\mathrm{NTU}_s', positive = true }
+R_s = { quantity = "heat capacity rate of the shell fluid over the tube fluid's, C_s/C_t", positive = true }
+A = { quantity = "group of the equation" }
+B = { quantity = "group of the equation" }
+D = { quantity = "group of the equation" }
+E = { quantity = "group of the equation" }
+G = { quantity = "group of the equation" }
+H = { quantity = "group of the equation" }
+alpha = { quantity = "group of the equation" }
+beta = { quantity = "group of the equation" }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 0.7, tube_passes = "one" }
+expect = { P_s = 0.613173 }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 2, tube_passes = "one" }
+expect = { P_s = 0.405693 }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 0.7, tube_passes = "two" }
+expect = { P_s = 0.636923 }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 4, tube_passes = "two" }
+expect = { P_s = 0.244952 }
+
+[[figures]]
+file = "figures/shell_types.svg"
+caption = "Shells of a shell-and-tube heat exchanger, with the path of the shell fluid: one pass (TEMA E), split flow (G), double split flow (H) and divided flow (J)"
+credit = "Drawn for kiloJoule, MIT license"

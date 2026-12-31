@@ -67,6 +67,8 @@ _SPECIAL_FUNCTIONS = {
     "disk_spreading": "\\psi_{\\mathrm{disk}}", "ellipk": "K", "ellipe": "E",
     # view factors between rectangles (kilojoule.formulas._view_factors)
     "parallel_rectangles": "F_{\\parallel}", "perpendicular_rectangles": "F_{\\perp}",
+    # cross flow with neither fluid mixed (kilojoule.formulas._exchangers)
+    "cross_flow_unmixed": "\\varepsilon_{\\times}",
 }
 
 # pint's methods that give a quantity in other units

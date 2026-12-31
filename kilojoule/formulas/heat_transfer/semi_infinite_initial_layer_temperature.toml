@@ -1,0 +1,68 @@
+schema = 1
+name = "Semi-infinite solid, a layer that starts at another temperature"
+aliases = ["initial temperature layer", "heated layer", "non-uniform initial temperature"]
+kind = "model"
+description = "Temperature in a semi-infinite solid with an insulated surface, when a layer at the surface starts at a different temperature from the rest"
+output = "T"
+function_of = "x"
+note = "The solid deeper than a starts at T_i. With start = \"warm layer\" the layer starts at T_i + Delta_T; with \"linear layer\" it starts at T_i + Delta_T at the surface, falling in a straight line to T_i at x = a; with \"cool layer\" the layer starts at T_i and the rest at T_i + Delta_T. Leave out x to get T as a function of depth."
+instructions = "A negative Delta_T makes the layer colder. Long after the start, the warm layer's energy has spread as an energy pulse's does: semi_infinite_energy_pulse_temperature with E_s = rho c Delta_T a."
+assumptions = ["one-dimensional transient conduction", "constant properties", "no heat transfer at the surface"]
+range = ["x >= 0", "t > 0", "a > 0"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["semi_infinite_energy_pulse_temperature", "semi_infinite_solid_temperature"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+geometry = ["semi-infinite solid"]
+
+[intermediates]
+s = "2*sqrt(alpha*t)"
+
+[options]
+start = ["warm layer", "cool layer", "linear layer"]
+
+[[cases]]
+when = { start = "warm layer" }
+equation = "T = T_i + (Delta_T/2)*(erf((a - x)/s) + erf((a + x)/s))"
+
+[[cases]]
+when = { start = "cool layer" }
+equation = "T = T_i + Delta_T*(1 - (erf((a - x)/s) + erf((a + x)/s))/2)"
+
+[[cases]]
+when = { start = "linear layer" }
+equation = "T = T_i + Delta_T/(2*a)*(F_1 + F_2 - 2*F_0)"
+intermediates = { F_1 = "(a - x)*erf((a - x)/s) + s*exp(-(a - x)**2/s**2)/sqrt(pi)", F_2 = "(a + x)*erf((a + x)/s) + s*exp(-(a + x)**2/s**2)/sqrt(pi)", F_0 = "x*erf(x/s) + s*exp(-x**2/s**2)/sqrt(pi)" }
+
+[symbols]
+T = { quantity = "temperature at depth x and time t", units = "K" }
+x = { quantity = "depth below the surface", units = "m" }
+t = { quantity = "time since the start", units = "s", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+T_i = { quantity = "initial temperature", units = "K" }
+s = { quantity = "diffusion length, 2 sqrt(alpha t)", units = "m" }
+a = { quantity = "thickness of the layer", units = "m", positive = true }
+Delta_T = { quantity = "how much warmer the layer (or, for a cool layer, the rest) starts", units = "K", latex = "\\Delta T" }
+F_0 = { quantity = "group of the equation", units = "m" }
+F_1 = { quantity = "group of the equation", units = "m" }
+F_2 = { quantity = "group of the equation", units = "m" }
+
+[[figures]]
+file = "figures/semi_infinite_more.svg"
+symbols = ["x", "T_i", "a", "Delta_T", "start"]
+caption = "More starts for a semi-infinite solid: an energy pulse at its surface, a surface temperature that rises steadily, a layer at the surface that starts warmer than the rest, and the solid outside a spherical cavity"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_i = 293.15, a = 0.02, Delta_T = 80.0, x = 0.005, start = "warm layer" }
+expect = { T = 308.032 }
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_i = 293.15, a = 0.02, Delta_T = 80.0, x = 0.03, start = "cool layer" }
+expect = { T = 359.13 }
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_i = 293.15, a = 0.02, Delta_T = 80.0, x = 0.005, start = "linear layer" }
+expect = { T = 300.625 }

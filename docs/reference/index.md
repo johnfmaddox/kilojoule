@@ -28,7 +28,7 @@ from kilojoule.symbols import *
 | [Solving and optimizing](solving.md) | `Unknown`, `kj.solve`, derivatives and integrals, `kj.Design`, `kj.minimize` and the rest |
 | [Matrices, index notation and vector calculus](matrices.md) | `kj.matrix`, `kj.vector`, `kj.Index`, `kj.grad`, `kj.div`, `kj.curl` |
 | [Formulas and sources](formulas.md) | `kj.formulas`, `kj.Formula`, `kj.Sources`, references |
-| [Conduction and radiation](models.md) | `kj.conduction.Grid`, `kj.radiation.Enclosure`, view factors |
+| [Conduction, radiation and heat exchangers](models.md) | `kj.conduction.Grid`, `kj.radiation.Enclosure`, view factors, `kj.exchangers.HeatExchanger` |
 | [Figures, parts and snippets](figures.md) | `kj.figures`, `kj.gallery`, `kj.snippets` |
 | [Exporting, homework and teaching](teaching.md) | `export_html`, `export_pdf`, answer checks, and the tools a course is built with |
 
@@ -52,7 +52,7 @@ Mixtures, reactions and equilibrium <reactions>
 Solving and optimizing <solving>
 Matrices, index notation and vector calculus <matrices>
 Formulas and sources <formulas>
-Conduction and radiation <models>
+Conduction, radiation and heat exchangers <models>
 Figures, parts and snippets <figures>
 Exporting, homework and teaching <teaching>
 ```

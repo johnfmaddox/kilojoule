@@ -397,6 +397,38 @@ REFERENCES = (
         access="print book (libraries)",
     ),
     Reference(
+        key="Gedeon1996", authors=("D. Gedeon", "J. G. Wood"), year=1996,
+        title="Oscillating-Flow Regenerator Test Rig: Hardware and Theory With Derived Correlations "
+              "for Screens and Felts",
+        publication="Gedeon Associates, Athens, OH, for NASA Lewis Research Center",
+        volume="NASA CR-198442", url="https://ntrs.nasa.gov/citations/19960015878", label="NASA CR-198442",
+        access="public (NASA NTRS: government public use permitted)",
+    ),
+    Reference(
+        key="Westwater1962", authors=("J. W. Westwater", "B. P. Breen"), year=1962,
+        title="Effect of Diameter of Horizontal Tubes on Film Boiling Heat Transfer",
+        publication="Chem. Eng. Prog.", volume="58", pages="67-72",
+        access="print journal (libraries)",
+    ),
+    Reference(
+        key="Shah2003", authors=("R. K. Shah", "D. P. Sekulić"), year=2003,
+        title="Fundamentals of Heat Exchanger Design", publication="Wiley, Hoboken, NJ",
+        url="https://search.worldcat.org/search?q=Fundamentals+of+Heat+Exchanger+Design+Shah+Sekulic",
+        access="print book (libraries)",
+    ),
+    Reference(
+        key="Jaw1964", authors=("L. Jaw",), year=1964,
+        title="Temperature Relations in Shell and Tube Exchangers Having One-Pass Split-Flow Shells",
+        publication="J. Heat Transfer", volume="86", pages="408-415",
+        doi="10.1115/1.3688709", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Domingos1969", authors=("J. D. Domingos",), year=1969,
+        title="Analysis of Complex Assemblies of Heat Exchangers",
+        publication="Int. J. Heat Mass Transfer", volume="12", pages="537-548",
+        access=_PAYWALLED,
+    ),
+    Reference(
         key="Bowman1940", authors=("R. A. Bowman", "A. C. Mueller", "W. M. Nagle"), year=1940,
         title="Mean Temperature Difference in Design",
         publication="Trans. ASME", volume="62", pages="283-293",

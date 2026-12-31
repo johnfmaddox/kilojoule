@@ -2262,6 +2262,50 @@ def heat_exchangers(ax):
     note(ax, (x0 + 1.35, y0 - 0.4), "one shell pass, two tube passes")
 
 
+@figure("heat_transfer", 11.6, 6.6)
+def shell_types(ax):
+    """Shells of a shell-and-tube heat exchanger, with the path of the shell fluid: one pass (TEMA E), split flow (G), double split flow (H) and divided flow (J)"""
+    blue = fs.ROLE["flow"]
+    w, h = 4.4, 1.3
+
+    def stream(start, end):
+        vector(ax, start, end, color=blue, lw=fs.LW["flow"])
+
+    def shell(x0, y0, inlets, outlets, name):
+        box(ax, x0, y0, w, h, fc=fs.FLUID["cold"], ec=fs.INK, z=1)
+        for x in inlets:
+            stream((x0 + x, y0 + h + 0.6), (x0 + x, y0 + h + 0.04))
+        for x in outlets:
+            stream((x0 + x, y0 - 0.04), (x0 + x, y0 - 0.6))
+        note(ax, (x0 + w/2, y0 - 0.85), name)
+
+    def split(x0, y0, a, b):
+        """A long baffle from a to b and the fluid's path around it: out
+        above it from the middle, back below it"""
+        m, up, low = (a + b)/2, y0 + 0.75*h, y0 + 0.25*h
+        line(ax, (x0 + a + 0.3, y0 + h/2), (x0 + b - 0.3, y0 + h/2))
+        for end, sign in ((a, -1), (b, 1)):
+            stream((x0 + m + 0.15*sign, up), (x0 + end - 0.05*sign, up))
+            stream((x0 + end - 0.05*sign, low), (x0 + m + 0.15*sign, low))
+            ax.add_patch(Arc((x0 + end - 0.05*sign, y0 + h/2), 0.3, h/2, theta1=-90 if sign > 0 else 90,
+                             theta2=90 if sign > 0 else 270, color=blue, lw=fs.LW["flow"], zorder=5))
+
+    top, bottom, left, right = 4.45, 1.05, 0.9, 6.3
+    shell(left, top, [0.5], [w - 0.5], "one pass (E)")
+    stream((left + 0.7, top + h/2), (left + w - 0.7, top + h/2))
+
+    shell(right, top, [w/2], [w/2], "split flow (G)")
+    split(right, top, 0.25, w - 0.25)
+
+    shell(left, bottom, [w/4, 3*w/4], [w/4, 3*w/4], "double split flow (H)")
+    split(left, bottom, 0.2, w/2 - 0.14)
+    split(left, bottom, w/2 + 0.14, w - 0.2)
+
+    shell(right, bottom, [w/2], [0.45, w - 0.45], "divided flow (J)")
+    for sign in (-1, 1):
+        stream((right + w/2 + 0.2*sign, bottom + h/2), (right + w/2 + (w/2 - 0.5)*sign, bottom + h/2))
+
+
 @plot("heat_transfer", 5.8, 2.7, panels=2)
 def exchanger_temperatures(axes):
     """The two fluids' temperatures along a parallel-flow and a counterflow heat exchanger"""
@@ -3361,6 +3405,77 @@ def semi_infinite_solid(ax):
         else:
             flow(ax, (x0 + 0.5, ys + 0.45), (x0 + 2.7, ys + 0.45))
             sym(ax, (x0 + 1.6, ys + 0.85), r"T_\infty,\ h")
+
+
+@figure("heat_transfer", 15.4, 4.8)
+def semi_infinite_more(ax):
+    """More starts for a semi-infinite solid: an energy pulse at its surface, a surface temperature that rises steadily, a layer at the surface that starts warmer than the rest, and the solid outside a spherical cavity"""
+    names = ("energy pulse", "rising surface temperature", "a warmer layer", "spherical cavity")
+    for k, name in enumerate(names):
+        x0, ys = 0.4 + 3.8*k, 2.9
+        note(ax, (x0 + 1.6, 4.45), name, color=fs.INK)
+        if k == 3:
+            box(ax, x0, 0.4, 3.2, 3.6, fc=MEDIUM)
+            c, ro = (x0 + 1.6, 2.2), 0.7
+            disk(ax, c, ro, fc="white")
+            vector(ax, c, (c[0] + 1.35, c[1] + 0.55), lw=fs.LW["thin"])
+            sym(ax, (c[0] + 1.3, c[1] + 0.85), "r", size="small")
+            dim(ax, c, (c[0], c[1] - ro), 0, "r_o", label_pad=0.22)
+            sym(ax, (x0 + 0.5, 0.8), "T_i")
+            continue
+        box(ax, x0, 0.4, 3.2, ys - 0.4, fc=MEDIUM)
+        if k == 2:
+            a = 0.8
+            box(ax, x0, ys - a, 3.2, a, fc=fs.FLUID["hot"], z=2)
+            dash(ax, (x0, ys - a), (x0 + 3.2, ys - a), z=3)
+            dim(ax, (x0 + 2.9, ys), (x0 + 2.9, ys - a), 0, "a", label_pad=-0.2)
+            sym(ax, (x0 + 1.75, ys - a/2), r"T_i + \Delta T", size="small")
+            note(ax, (x0 + 1.6, ys + 0.3), "insulated")
+        edge(ax, (x0, ys), (x0 + 3.2, ys))
+        vector(ax, (x0 + 0.5, ys), (x0 + 0.5, ys - 1.2), lw=fs.LW["thin"])
+        sym(ax, (x0 + 0.72, ys - 1.1), "x", size="small")
+        sym(ax, (x0 + 2.2, 1.0), "T_i")
+        if k == 0:
+            for j in range(3):
+                heat(ax, (x0 + 1.0 + 0.6*j, ys + 0.75), (x0 + 1.0 + 0.6*j, ys + 0.1), width=0.1)
+            sym(ax, (x0 + 2.55, ys + 0.5), "E''_s", ha="left")
+        elif k == 1:
+            sym(ax, (x0 + 1.6, ys + 0.38), r"T_i + b\,t")
+
+
+@figure("heat_transfer", 12.6, 3.9)
+def half_space_sources(ax):
+    """Heat sources on the surface of a body much larger than they are, the rest of the surface insulated: a disk, an ellipse, a rectangle and a regular polygon"""
+    hot, y = fs.FLUID["hot"], 2.15
+    box(ax, 0.2, 0.75, 12.2, 2.9, fc=MEDIUM)
+    # a disk of radius a
+    c = (1.7, y)
+    disk(ax, c, 1.0, fc=hot)
+    point(ax, c, r=0.04)
+    dim(ax, c, (c[0] + 1.0, c[1]), 0, "a", label_pad=0.2)
+    note(ax, (c[0], 0.4), "disk")
+    # an ellipse of semi-axes a and b
+    c = (4.75, y)
+    ax.add_patch(Ellipse(c, 2.7, 1.5, facecolor=hot, edgecolor=fs.INK, lw=fs.LW["outline"], zorder=3))
+    point(ax, c, r=0.04)
+    dim(ax, c, (c[0] + 1.35, c[1]), 0, "a", label_pad=0.2)
+    dim(ax, c, (c[0], c[1] + 0.75), 0, "b", label_pad=0.2)
+    note(ax, (c[0], 0.4), "ellipse")
+    # a rectangle 2a by 2b
+    c, a, b = (8.0, y), 1.25, 0.7
+    box(ax, c[0] - a, c[1] - b, 2*a, 2*b, fc=hot, ec=fs.INK, z=3)
+    dim(ax, (c[0] - a, c[1] - b), (c[0] + a, c[1] - b), -0.3, "2a")
+    dim(ax, (c[0] + a, c[1] - b), (c[0] + a, c[1] + b), -0.3, "2b")
+    note(ax, (c[0], 0.4), "rectangle")
+    # a regular polygon, here with six sides
+    c, ri, n = (11.1, y), 0.9, 6
+    ro = ri/math.cos(math.pi/n)
+    corners = [(c[0] + ro*math.cos(2*math.pi*j/n), c[1] + ro*math.sin(2*math.pi*j/n)) for j in range(n)]
+    poly(ax, corners, fc=hot, ec=fs.INK, z=3)
+    point(ax, c, r=0.04)
+    middle = (c[0] + ri*math.cos(math.pi/n), c[1] + ri*math.sin(math.pi/n))
+    dim(ax, c, middle, 0, "r_i", label_pad=0.22)
+    note(ax, (c[0], 0.4), "polygon of N sides")
 
 
 @figure("heat_transfer", 11.8, 4.6)

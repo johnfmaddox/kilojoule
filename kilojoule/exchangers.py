@@ -1,0 +1,1313 @@
+"""Heat exchangers, sized and rated: ``kj.exchangers.HeatExchanger``
+
+A :class:`HeatExchanger` has a flow arrangement, a hot stream and a cold
+stream. Give each stream what is known of it, then one more fact about
+the exchanger (its ``UA``, its effectiveness, its heat rate, a stream's
+outlet, or the closest the two temperatures may come), and
+:meth:`~HeatExchanger.solve` finds the rest. ::
+
+    hx = kj.exchangers.HeatExchanger("shell and tube", shell="E", tube_passes=2)
+    hx.stream("hot", C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+    hx.stream("cold", m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+    hx.solve(UA=Quantity(9, "kW/K"))
+    hx.q, hx.effectiveness, hx.F, hx.hot.T_out, hx.cold.T_out
+
+A stream is a heat capacity rate that stays the same (``C``, or ``m_dot``
+and ``c_p``; ``C=inf`` for a fluid that condenses or evaporates at one
+temperature), or a fluid whose properties kiloJoule looks up along the
+way (``fluid=``, with ``m_dot`` and ``p``), which may change phase part of
+the way through: ::
+
+    water, r134a = kj.realfluid.Properties("Water"), kj.realfluid.Properties("R134a")
+    condenser = kj.exchangers.HeatExchanger("counterflow")
+    condenser.stream("hot", fluid=r134a, m_dot=Quantity(0.05, "kg/s"), p=Quantity(1, "MPa"), T_in=Quantity(70, "degC"))
+    condenser.stream("cold", fluid=water, m_dot=Quantity(0.4, "kg/s"), p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
+    condenser.solve(pinch=Quantity(3, "delta_degC"))
+    condenser.UA, condenser.zones, condenser.plot()
+
+The arrangements are counterflow, parallel flow, cross flow (neither
+fluid mixed, both, or one) and shell and tube: a one-pass shell (TEMA E),
+split flow (G), double split flow (H) or divided flow (J), with one or
+more tube passes, and several shells in series. For a shell the energy
+balances of the shell fluid and of every tube pass are solved exactly;
+cross flow uses its exact series. A fluid with looked-up properties needs
+counterflow or parallel flow, where the two temperatures are followed
+from end to end.
+
+:func:`temperature_effectiveness`, :func:`transfer_units` and
+:func:`correction_factor` give an arrangement's P-NTU relation, its
+inverse and its LMTD correction factor without building an exchanger.
+:func:`regenerator_effectiveness` solves a counterflow regenerator's
+periodic operation, and :func:`axial_conduction_effectiveness` a
+counterflow exchanger whose wall conducts heat along its length.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+
+import numpy as np
+
+from ._lazy import scipy
+from .formulas import _exchangers
+from .units import Quantity
+from typing import Any, Callable, Sequence
+
+logger = logging.getLogger(__name__)
+
+__all__ = ["ARRANGEMENTS", "HeatExchanger", "Stream", "axial_conduction_effectiveness", "correction_factor",
+           "regenerator_effectiveness", "temperature_effectiveness", "transfer_units"]
+
+#: the flow arrangements, by name
+ARRANGEMENTS = ("counterflow", "parallel flow", "cross flow", "shell and tube")
+
+#: the shells of a shell-and-tube exchanger, by TEMA letter
+SHELLS = {"E": "one pass", "G": "split flow", "H": "double split flow", "J": "divided flow"}
+
+
+def _magnitude(value, units, what):
+    """`value` as a float in `units`; a plain number is taken to be in them"""
+    if hasattr(value, "to"):
+        try:
+            return float(value.to(units).magnitude)
+        except Exception as error:
+            raise ValueError(f"{what} must be in {units} or units that convert ({error})") from None
+    return float(value)
+
+
+def _temperature(value, what):
+    if hasattr(value, "to"):
+        try:
+            T = float(value.to("K").magnitude)
+        except Exception as error:
+            raise ValueError(f"{what} must be a temperature ({error})") from None
+    else:
+        T = float(value)
+    if T <= 0:
+        raise ValueError(f"{what} must be above absolute zero")
+    return T
+
+
+def _difference(value, what):
+    """A temperature difference in K; a plain number is taken to be in K"""
+    if hasattr(value, "to"):
+        for units in ("delta_degC", "K"):
+            try:
+                return float(value.to(units).magnitude)
+            except Exception:
+                continue
+        raise ValueError(f"{what} must be a temperature difference")
+    return float(value)
+
+
+# ------------------------------------------------- exact shell arrangements
+
+class _Network:
+    """The energy balances of an exchanger's streams, solved exactly
+
+    An exchanger is a row of zones. In a zone each stream has a heat
+    capacity rate and a direction along the zone (+1 or -1), and pairs of
+    streams exchange heat through a conductance spread evenly along it.
+    The balances are linear with constant coefficients, so a zone's two
+    ends are related by a matrix exponential; each stream's inlet (a given
+    temperature, or other streams' outlets, mixed) then closes a linear
+    system for the temperatures at one end of every zone.
+    """
+
+    #: the most transfer units, of any one stream, in a part of a zone
+    PART = 6.0
+
+    def __init__(self):
+        self.zones = []     # each (streams, conductances): [(C, direction)], {(i, j): UA}
+        self.inlets = {}    # (zone, stream) -> temperature, or [(weight, (zone, stream))]
+
+    def zone(self, streams, conductances):
+        self.zones.append((streams, conductances))
+        return len(self.zones) - 1
+
+    def inlet(self, where, source):
+        self.inlets[where] = source
+
+    def solve(self):
+        # A long zone's two ends are related by exponentials too large and
+        # too small to solve with together, so each zone is cut into parts
+        # short enough (PART transfer units at the most), joined end to end.
+        parts, matrices, offsets, n = [], [], [], 0
+        for streams, conductances in self.zones:
+            A = np.zeros((len(streams), len(streams)))
+            for (i, j), UA in conductances.items():
+                for a, b in ((i, j), (j, i)):
+                    C, direction = streams[a]
+                    A[a, a] -= UA/(direction*C)
+                    A[a, b] += UA/(direction*C)
+            count = max(1, math.ceil(np.abs(np.diag(A)).max()/self.PART))
+            parts.append(count)
+            matrices.append(scipy.linalg.expm(A/count))     # across one part
+            offsets.append(n)
+            n += count*len(streams)
+
+        def end(zone, stream, which):
+            """The row that gives a stream's temperature where it enters or leaves a zone"""
+            row = np.zeros(n)
+            m = len(self.zones[zone][0])
+            if (which == "in") == (self.zones[zone][0][stream][1] > 0):
+                row[offsets[zone] + stream] = 1
+            else:
+                last = offsets[zone] + (parts[zone] - 1)*m
+                row[last:last + m] = matrices[zone][stream]
+            return row
+
+        matrix, known = np.zeros((n, n)), np.zeros(n)
+        row = 0
+        for zone, (streams, _) in enumerate(self.zones):
+            m = len(streams)
+            for part in range(parts[zone] - 1):             # each part starts where the one before ends
+                here = offsets[zone] + part*m
+                matrix[row:row + m, here:here + m] = matrices[zone]
+                matrix[row:row + m, here + m:here + 2*m] = -np.eye(m)
+                row += m
+            for stream in range(m):
+                source = self.inlets[(zone, stream)]
+                matrix[row] = end(zone, stream, "in")
+                if isinstance(source, (int, float)):
+                    known[row] = source
+                else:
+                    for weight, (other_zone, other) in source:
+                        matrix[row] -= weight*end(other_zone, other, "out")
+                row += 1
+        self._end, self._solution = end, np.linalg.solve(matrix, known)
+        return self
+
+    def out(self, zone, stream):
+        return float(self._end(zone, stream, "out") @ self._solution)
+
+
+def _one_pass_shell(NTU, R, passes):
+    """One shell pass, its fluid mixed across each section; the first tube
+    pass runs against it"""
+    net = _Network()
+    net.zone([(1.0, 1)] + [(1/R, -(-1)**i) for i in range(passes)], {(0, i + 1): NTU/passes for i in range(passes)})
+    net.inlet((0, 0), 1.0)
+    net.inlet((0, 1), 0.0)
+    for i in range(1, passes):
+        net.inlet((0, i + 1), [(1.0, (0, i))])
+    net.solve()
+    return 1 - net.out(0, 0)
+
+
+def _divided_flow_shell(NTU, R, passes):
+    """The shell fluid enters at the middle and half leaves at each end;
+    the tube passes run the whole length"""
+    net = _Network()
+    for half, direction in ((0, -1), (1, 1)):
+        net.zone([(0.5, direction)] + [(1/R, (-1)**i) for i in range(passes)],
+                 {(0, i + 1): NTU/passes/2 for i in range(passes)})
+        net.inlet((half, 0), 1.0)
+    for i in range(passes):
+        first, second = (0, 1) if i % 2 == 0 else (1, 0)    # the half the pass enters, then the other
+        if i == 0:
+            net.inlet((first, 1), 0.0)
+        else:
+            net.inlet((first, i + 1), [(1.0, (first, i))])  # the pass before leaves from this half
+        net.inlet((second, i + 1), [(1.0, (first, i + 1))])
+    net.solve()
+    return 1 - (net.out(0, 0) + net.out(1, 0))/2
+
+
+def _split_flow_shell(NTU, R, passes, cells=2):
+    """The shell fluid enters at the middle of a long baffle, runs to its
+    ends on one side and back on the other. `cells` half-lengths: two for
+    split flow, four for double split flow, each with an equal share of
+    the shell fluid. One tube pass has half its tubes on each side of the
+    baffle; with two, the tube fluid enters on the side the shell fluid
+    leaves from."""
+    net = _Network()
+    C_shell, UA = 1/cells, NTU/(2*cells)
+    C_tube = 1/R/2 if passes == 1 else 1/R
+    zones = []
+    for k in range(cells):
+        outward = -1 if k % 2 == 0 else 1
+        tubes = (1, 1) if passes == 1 else (-1, 1)        # above the baffle, below it
+        # streams: shell above the baffle, shell below it, tubes above, tubes below
+        zones.append(net.zone([(C_shell, outward), (C_shell, -outward), (C_tube, tubes[0]), (C_tube, tubes[1])],
+                              {(0, 2): UA, (1, 3): UA}))
+        net.inlet((zones[-1], 0), 1.0)
+        net.inlet((zones[-1], 1), [(1.0, (zones[-1], 0))])
+    net.inlet((zones[0], 3), 0.0)
+    for a, b in zip(zones, zones[1:]):
+        net.inlet((b, 3), [(1.0, (a, 3))])
+    if passes == 1:
+        net.inlet((zones[0], 2), 0.0)
+        for a, b in zip(zones, zones[1:]):
+            net.inlet((b, 2), [(1.0, (a, 2))])
+    else:
+        net.inlet((zones[-1], 2), [(1.0, (zones[-1], 3))])
+        for a, b in zip(zones[::-1], zones[-2::-1]):
+            net.inlet((b, 2), [(1.0, (a, 2))])
+    net.solve()
+    return 1 - sum(net.out(zone, 1) for zone in zones)/cells
+
+
+#: transfer units of either fluid past which a shell with more than one
+#: pass is at the effectiveness it tends to, to every digit
+SATURATED = 500.0
+
+
+def _shell(shell, passes, NTU, R):
+    """The shell fluid's temperature effectiveness in one shell"""
+    if shell == "E" and passes == 1:
+        return _counterflow(NTU, R)
+    if shell in ("G", "H") and passes not in (1, 2):
+        raise ValueError(f"a {SHELLS[shell]} shell ({shell}) is solved for one or two tube passes, not {passes}")
+    NTU = min(NTU, SATURATED/max(1.0, R))
+    if shell == "E":
+        return _one_pass_shell(NTU, R, passes)
+    if shell == "J":
+        return _divided_flow_shell(NTU, R, passes)
+    return _split_flow_shell(NTU, R, passes, cells=2 if shell == "G" else 4)
+
+
+# ------------------------------------------------------- P-NTU relations
+
+def _counterflow(NTU, R):
+    if abs(R - 1) < 1e-12:
+        return NTU/(1 + NTU)
+    grow = math.exp(-NTU*(1 - R)) if NTU*(R - 1) < 700 else math.inf
+    return 1/R if math.isinf(grow) else (1 - grow)/(1 - R*grow)
+
+
+def _in_series(P, R, n):
+    """n alike in series, the two fluids in overall counterflow"""
+    if n == 1:
+        return P
+    if abs(R - 1) < 1e-12:
+        return n*P/(1 + (n - 1)*P)
+    X = ((1 - P*R)/(1 - P))**n
+    return (X - 1)/(X - R)
+
+
+class _Arrangement:
+    """A flow arrangement and its options, checked once"""
+
+    def __init__(self, name, mixed="neither", shell="E", tube_passes=2, shells=1):
+        if name not in ARRANGEMENTS:
+            raise ValueError(f"no flow arrangement {name!r}; the arrangements are {', '.join(ARRANGEMENTS)}")
+        if mixed not in ("neither", "both", "1", "2"):
+            raise ValueError("mixed says which fluids of a cross-flow exchanger are mixed: 'neither', 'both', "
+                             "or one of the two")
+        shell = str(shell).upper()
+        if shell not in SHELLS:
+            raise ValueError(f"no shell {shell!r}; the shells are " + ", ".join(f"{k} ({v})" for k, v in SHELLS.items()))
+        if int(tube_passes) != tube_passes or tube_passes < 1:
+            raise ValueError("tube_passes is a whole number, 1 or more")
+        if int(shells) != shells or shells < 1:
+            raise ValueError("shells is a whole number, 1 or more")
+        self.name, self.mixed, self.shell = name, mixed, shell
+        self.tube_passes, self.shells = int(tube_passes), int(shells)
+        if name == "shell and tube":
+            _shell(shell, self.tube_passes, 1.0, 1.0)       # an arrangement that isn't solved says so now
+
+    def P(self, NTU, R):
+        """Fluid 1's temperature effectiveness: the shell fluid's, or in
+        cross flow with one fluid mixed the fluid the option names"""
+        if NTU <= 0:
+            return 0.0
+        if R <= 1e-12:
+            return -math.expm1(-NTU)
+        if self.name == "counterflow":
+            return _counterflow(NTU, R)
+        if self.name == "parallel flow":
+            return -math.expm1(-NTU*(1 + R))/(1 + R)
+        if self.name == "cross flow":
+            if self.mixed == "neither":
+                return float(_exchangers.cross_flow_unmixed(NTU, R))
+            if self.mixed == "both":
+                return 1/(1/-math.expm1(-NTU) + R/-math.expm1(-R*NTU) - 1/NTU)
+            if self.mixed == "1":
+                return -math.expm1(math.expm1(-R*NTU)/R)
+            return -math.expm1(R*math.expm1(-NTU))/R
+        return _in_series(_shell(self.shell, self.tube_passes, NTU/self.shells, R), R, self.shells)
+
+    def NTU(self, P, R):
+        """The smallest number of transfer units that gives fluid 1 the
+        temperature effectiveness `P`"""
+        if P <= 0:
+            return 0.0
+        if P >= 1 or P*R >= 1:
+            raise ValueError(f"a temperature effectiveness of {P:.4g} with a heat capacity rate ratio of {R:.4g} "
+                             "would take one fluid past the other's inlet temperature")
+        grid = np.logspace(-4, 4, 81)
+        values = []
+        for N in grid:                  # in order, to stop at the first size that reaches it
+            values.append(self.P(N, R))
+            if values[-1] >= P:
+                break
+        else:
+            raise ValueError(f"{self.describe()} can't reach a temperature effectiveness of {P:.4g} at a heat "
+                             f"capacity rate ratio of {R:.4g}: the most it reaches is {max(values):.4g}")
+        k = len(values) - 1
+        if k == 0:
+            return P*grid[0]/values[0]
+        return float(scipy.optimize.brentq(lambda N: self.P(N, R) - P, grid[k - 1], grid[k], xtol=1e-14, rtol=1e-12))
+
+    def describe(self):
+        if self.name == "cross flow":
+            mixed = {"neither": "neither fluid mixed", "both": "both fluids mixed",
+                     "1": "one fluid mixed", "2": "one fluid mixed"}[self.mixed]
+            return f"cross flow, {mixed}"
+        if self.name == "shell and tube":
+            shells = "" if self.shells == 1 else f"{self.shells} shells in series, each "
+            passes = "1 tube pass" if self.tube_passes == 1 else f"{self.tube_passes} tube passes"
+            return f"shell and tube, {shells}{SHELLS[self.shell]} ({self.shell}) with {passes}"
+        return self.name
+
+
+def _number(value, what):
+    return _magnitude(value, "", what)
+
+
+def _fluid_option(mixed):
+    try:
+        return {"neither": "neither", "both": "both", "fluid 1": "1", "fluid 2": "2", "1": "1", "2": "2"}[str(mixed)]
+    except KeyError:
+        raise ValueError("mixed is 'neither', 'both', 'fluid 1' or 'fluid 2'") from None
+
+
+def temperature_effectiveness(arrangement: str, NTU_1: Quantity | float, R_1: Quantity | float, *,
+                              mixed: str = "neither", shell: str = "E", tube_passes: int = 2,
+                              shells: int = 1) -> float:
+    """One fluid's temperature effectiveness in a flow arrangement: its
+    temperature change over the difference between the two inlet
+    temperatures
+
+    Fluid 1 is the shell fluid of a shell-and-tube exchanger, and either
+    fluid of the others.
+
+    :param arrangement: ``"counterflow"``, ``"parallel flow"``, ``"cross flow"``
+        or ``"shell and tube"``
+    :param NTU_1: fluid 1's number of transfer units, U A/C_1
+    :param R_1: fluid 1's heat capacity rate over fluid 2's, C_1/C_2
+    :param mixed: for cross flow, the fluids that are mixed: ``"neither"``,
+        ``"both"``, ``"fluid 1"`` or ``"fluid 2"``
+    :param shell: for shell and tube, the shell's TEMA letter: ``"E"`` (one
+        pass), ``"G"`` (split flow), ``"H"`` (double split flow) or ``"J"``
+        (divided flow)
+    :param tube_passes: for shell and tube, how many tube passes each shell has
+    :param shells: for shell and tube, how many shells in series, the two
+        fluids in overall counterflow
+    :returns: P_1, between 0 and 1
+    """
+    spec = _Arrangement(arrangement, _fluid_option(mixed), shell, tube_passes, shells)
+    return spec.P(_number(NTU_1, "NTU_1"), _number(R_1, "R_1"))
+
+
+def transfer_units(arrangement: str, P_1: Quantity | float, R_1: Quantity | float, *, mixed: str = "neither",
+                   shell: str = "E", tube_passes: int = 2, shells: int = 1) -> float:
+    """The number of transfer units a flow arrangement needs for a
+    temperature effectiveness: :func:`temperature_effectiveness`, inverted
+
+    Where two sizes give the same effectiveness (cross flow with both
+    fluids mixed, past its peak), it is the smaller.
+
+    :param arrangement: the flow arrangement, as for :func:`temperature_effectiveness`
+    :param P_1: fluid 1's temperature effectiveness
+    :param R_1: fluid 1's heat capacity rate over fluid 2's
+    :param mixed: for cross flow, the fluids that are mixed
+    :param shell: for shell and tube, the shell's TEMA letter
+    :param tube_passes: for shell and tube, how many tube passes each shell has
+    :param shells: for shell and tube, how many shells in series
+    :returns: NTU_1 = U A/C_1
+    :raises ValueError: when the arrangement can't reach `P_1` at any size
+    """
+    spec = _Arrangement(arrangement, _fluid_option(mixed), shell, tube_passes, shells)
+    return spec.NTU(_number(P_1, "P_1"), _number(R_1, "R_1"))
+
+
+def _correction(P, R, NTU):
+    if P <= 0 or NTU <= 0:
+        return 1.0
+    counter = P/(1 - P) if abs(R - 1) < 1e-9 else math.log((1 - R*P)/(1 - P))/(1 - R)
+    return counter/NTU
+
+
+def correction_factor(arrangement: str, P_1: Quantity | float, R_1: Quantity | float, *, mixed: str = "neither",
+                      shell: str = "E", tube_passes: int = 2, shells: int = 1) -> float:
+    """The LMTD correction factor F of a flow arrangement: the transfer
+    units counterflow needs for the same duty, over the number this
+    arrangement needs
+
+    :param arrangement: the flow arrangement, as for :func:`temperature_effectiveness`
+    :param P_1: fluid 1's temperature effectiveness
+    :param R_1: fluid 1's heat capacity rate over fluid 2's
+    :param mixed: for cross flow, the fluids that are mixed
+    :param shell: for shell and tube, the shell's TEMA letter
+    :param tube_passes: for shell and tube, how many tube passes each shell has
+    :param shells: for shell and tube, how many shells in series
+    :returns: F, 1 for counterflow and less for the others
+    :raises ValueError: when the arrangement can't reach `P_1` at any size
+    """
+    spec = _Arrangement(arrangement, _fluid_option(mixed), shell, tube_passes, shells)
+    P, R = _number(P_1, "P_1"), _number(R_1, "R_1")
+    return _correction(P, R, spec.NTU(P, R))
+
+
+# ------------------------------------------------------------------ streams
+
+#: how many values of the enthalpy a fluid's temperature is looked up at
+TABLE_POINTS = 240
+
+#: how many steps the two temperatures are followed in from end to end
+STEPS = 200
+
+
+def _lookup(fluid, name, **given):
+    """A property of `fluid` as a float array in SI units; a fluid that
+    takes no pressure (an ideal gas's enthalpy) is asked without it"""
+    units = {"T": "K", "h": "J/kg"}[name]
+    arguments = {key: Quantity(value, {"T": "K", "h": "J/kg", "p": "Pa", "x": ""}[key]) for key, value in given.items()}
+    try:
+        found = getattr(fluid, name)(**arguments)
+    except Exception:
+        if "p" not in arguments or len(arguments) < 2:
+            raise
+        arguments.pop("p")
+        found = getattr(fluid, name)(**arguments)
+    return np.asarray(found.to(units).magnitude, dtype=float)
+
+
+class Stream:
+    """One of a :class:`HeatExchanger`'s two streams: what
+    :meth:`HeatExchanger.stream` gives back
+
+    After the exchanger is solved, :attr:`T_out` is its outlet temperature,
+    and for a fluid whose properties are looked up :attr:`h_out` and
+    :attr:`x_out` are its outlet enthalpy and quality.
+
+    :param exchanger: the exchanger it is in
+    :param side: ``"hot"`` or ``"cold"``
+    """
+
+    def __init__(self, exchanger: HeatExchanger, side: str) -> None:
+        self.exchanger = exchanger
+        self.side = side
+        self.C = None           # W/K, math.inf for one temperature throughout
+        self.fluid = None
+        self.m_dot = None       # kg/s
+        self.p = None           # Pa
+        self._T_in = None       # K
+        self._h_in = None       # J/kg
+        self._outlet = None     # ("T", K), ("h", J/kg) or ("x", quality), as given
+        self._saturation = None  # (h_f, h_g) at p, or () when the fluid has none there
+
+    # what the fluid is, along the way --------------------------------------
+
+    @property
+    def looked_up(self) -> bool:
+        """Whether its temperature comes from a fluid's properties"""
+        return self.fluid is not None
+
+    def _saturated(self):
+        if self._saturation is None:
+            try:
+                h_f = float(_lookup(self.fluid, "h", p=self.p, x=0.0))
+                h_g = float(_lookup(self.fluid, "h", p=self.p, x=1.0))
+                self._saturation = (h_f, h_g) if h_g > h_f else ()
+            except Exception:
+                self._saturation = ()
+        return self._saturation
+
+    def _enthalpy(self, **given):
+        return float(_lookup(self.fluid, "h", p=self.p, **given))
+
+    def _heat_to(self, T):
+        """The heat rate that would bring it to the temperature `T`, W"""
+        if not self.looked_up:
+            return self.C*abs(self._T_in - T)
+        low, high = sorted((self._T_in, T))
+        # the fluid may not exist all the way to T (water below freezing):
+        # go as far toward it as its properties do
+        for fraction in np.linspace(1, 0, 41):
+            reach = self._T_in + fraction*(T - self._T_in)
+            try:
+                h = self._enthalpy(T=reach)
+            except Exception:
+                continue
+            if math.isfinite(h):
+                break
+        else:
+            return 0.0
+        change = self._h_in - h if self.side == "hot" else h - self._h_in
+        return max(self.m_dot*change, 0.0)
+
+    def _tabulate(self, q_most):
+        """Look its temperature up over the enthalpies it can reach"""
+        if not self.looked_up:
+            return
+        span = q_most/self.m_dot
+        low, high = (self._h_in - span, self._h_in) if self.side == "hot" else (self._h_in, self._h_in + span)
+        h = np.linspace(low, high, TABLE_POINTS)
+        h = np.unique(np.concatenate([h, [b for b in self._saturated() if low < b < high]]))
+        try:
+            T = _lookup(self.fluid, "T", h=h, p=self.p)
+            if T.shape != h.shape:
+                raise ValueError
+        except Exception:
+            T = np.array([float(_lookup(self.fluid, "T", h=value, p=self.p)) for value in h])
+        self._table = (h, T)
+
+    def _temperatures(self, change):
+        """Its temperature after gaining the heat rate `change` (an array, W;
+        negative for the hot stream)"""
+        if not self.looked_up:
+            return self._T_in + (change/self.C if math.isfinite(self.C) else 0.0*change)
+        return np.interp(self._h_in + change/self.m_dot, *self._table)
+
+    def _breaks(self):
+        """The heat rates gained at which it starts or stops changing phase"""
+        if not self.looked_up:
+            return []
+        return [self.m_dot*(h - self._h_in) for h in self._saturated()]
+
+    def _phase(self, change):
+        """What it is after gaining the heat rate `change`"""
+        if not self.looked_up:
+            return "single phase" if math.isfinite(self.C) else "two-phase"
+        bounds = self._saturated()
+        if not bounds:
+            return "single phase"
+        h = self._h_in + change/self.m_dot
+        return "liquid" if h <= bounds[0] else "vapor" if h >= bounds[1] else "two-phase"
+
+    # results ----------------------------------------------------------------
+
+    @property
+    def T_in(self) -> Quantity:
+        """Its inlet temperature"""
+        return Quantity(self._T_in, "K")
+
+    @property
+    def T_out(self) -> Quantity:
+        """Its outlet temperature"""
+        return Quantity(self.exchanger._solved()["T_out"][self.side], "K")
+
+    @property
+    def h_in(self) -> Quantity:
+        """Its inlet enthalpy, for a fluid whose properties are looked up"""
+        self._needs_fluid("h_in")
+        return Quantity(self._h_in, "J/kg")
+
+    @property
+    def h_out(self) -> Quantity:
+        """Its outlet enthalpy, for a fluid whose properties are looked up"""
+        self._needs_fluid("h_out")
+        q = self.exchanger._solved()["q"]
+        return Quantity(self._h_in + (-q if self.side == "hot" else q)/self.m_dot, "J/kg")
+
+    @property
+    def x_out(self) -> float | None:
+        """Its outlet quality, for a fluid that leaves as a mixture of
+        liquid and vapor; ``None`` when it leaves as one or the other"""
+        self._needs_fluid("x_out")
+        bounds = self._saturated()
+        h = float(self.h_out.magnitude)
+        if not bounds or not bounds[0] < h < bounds[1]:
+            return None
+        return (h - bounds[0])/(bounds[1] - bounds[0])
+
+    def _needs_fluid(self, name):
+        if not self.looked_up:
+            raise AttributeError(f"the {self.side} stream has no {name}: it was given a heat capacity rate, not a fluid")
+
+    def __repr__(self):
+        if self.looked_up:
+            what = f"fluid, m_dot={self.m_dot:g} kg/s, p={self.p:g} Pa"
+        else:
+            what = f"C={self.C:g} W/K"
+        return f"Stream({self.side!r}, {what}, T_in={self._T_in:g} K)"
+
+
+def _log_mean(a, b):
+    """The log mean of two positive differences, arrays"""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        mean = np.where(np.abs(a - b) > 1e-12*np.maximum(a, b), (a - b)/np.log(a/b), (a + b)/2)
+    return mean
+
+
+class HeatExchanger:
+    """A heat exchanger with two streams::
+
+        hx = kj.exchangers.HeatExchanger("counterflow")
+        hx.stream("hot", C=C_h, T_in=T_hi)
+        hx.stream("cold", C=C_c, T_in=T_ci)
+        hx.solve(UA=UA)
+        hx.q, hx.hot.T_out, hx.cold.T_out
+
+    :param arrangement: ``"counterflow"``, ``"parallel flow"``, ``"cross flow"``
+        or ``"shell and tube"``
+    :param mixed: for cross flow, the streams that are mixed across their
+        flow: ``"neither"``, ``"both"``, ``"hot"`` or ``"cold"``
+    :param shell: for shell and tube, the shell's TEMA letter: ``"E"`` (one
+        pass), ``"G"`` (split flow), ``"H"`` (double split flow) or ``"J"``
+        (divided flow)
+    :param tube_passes: for shell and tube, how many tube passes each shell has
+    :param shells: for shell and tube, how many shells in series, the two
+        fluids in overall counterflow
+    :param shell_fluid: for shell and tube, the stream in the shell:
+        ``"hot"`` or ``"cold"``
+    """
+
+    def __init__(self, arrangement: str = "counterflow", *, mixed: str = "neither", shell: str = "E",
+                 tube_passes: int = 2, shells: int = 1, shell_fluid: str = "hot") -> None:
+        if mixed not in ("neither", "both", "hot", "cold"):
+            raise ValueError("mixed is 'neither', 'both', 'hot' or 'cold'")
+        if shell_fluid not in ("hot", "cold"):
+            raise ValueError("shell_fluid is 'hot' or 'cold'")
+        # fluid 1 of the arrangement's relation: the shell fluid, or the
+        # mixed one of a cross-flow exchanger with one fluid mixed
+        self._first = shell_fluid if arrangement == "shell and tube" else "cold" if mixed == "cold" else "hot"
+        self._arrangement = _Arrangement(arrangement, {"hot": "1", "cold": "1"}.get(mixed, mixed), shell, tube_passes,
+                                         shells)
+        self.arrangement = arrangement
+        self.hot = None
+        self.cold = None
+        self._given = None
+        self._solution = None
+
+    # ------------------------------------------------------------ building
+
+    def stream(self, side: str, C: Quantity | float | None = None, *, m_dot: Quantity | float | None = None,
+               c_p: Quantity | float | None = None, fluid: Any = None, p: Quantity | float | None = None,
+               T_in: Quantity | float | None = None, x_in: float | None = None,
+               h_in: Quantity | float | None = None, T_out: Quantity | float | None = None,
+               x_out: float | None = None, h_out: Quantity | float | None = None) -> Stream:
+        """Say what the hot or the cold stream is
+
+        Give its heat capacity rate, as `C` or as `m_dot` and `c_p`, and
+        its inlet temperature. Or give a fluid, with `m_dot`, `p` and its
+        inlet state (`T_in`, or `x_in` for a mixture of liquid and vapor,
+        or `h_in`): its temperature is then looked up along the exchanger,
+        through any change of phase. An outlet, if one is known, takes the
+        place of what :meth:`solve` would be given.
+
+        :param side: ``"hot"`` or ``"cold"``
+        :param C: its heat capacity rate; ``math.inf`` for a fluid that
+            condenses or evaporates at one temperature
+        :param m_dot: its mass flow rate
+        :param c_p: its specific heat, with `m_dot` in place of `C`
+        :param fluid: a property object (``kj.realfluid.Properties("Water")``,
+            ``kj.idealgas.Properties("Air")``) in place of `C`
+        :param p: its pressure, with `fluid`; taken to be the same throughout
+            (default: 1 atm)
+        :param T_in: its inlet temperature
+        :param x_in: in place of `T_in`, its inlet quality
+        :param h_in: in place of `T_in`, its inlet enthalpy
+        :param T_out: its outlet temperature, if that is known
+        :param x_out: its outlet quality, if that is known
+        :param h_out: its outlet enthalpy, if that is known
+        :returns: the stream, which is also ``hot`` or ``cold``
+        """
+        if side not in ("hot", "cold"):
+            raise ValueError("a stream is 'hot' or 'cold'")
+        found = self._stream(side, C=C, m_dot=m_dot, c_p=c_p, fluid=fluid, p=p, T_in=T_in, x_in=x_in, h_in=h_in,
+                             T_out=T_out, x_out=x_out, h_out=h_out)
+        setattr(self, side, found)
+        return found
+
+    def _stream(self, side, C=None, m_dot=None, c_p=None, fluid=None, p=None, T_in=None, x_in=None, h_in=None,
+                T_out=None, x_out=None, h_out=None):
+        stream = Stream(self, side)
+        name = f"the {side} stream"
+        if fluid is not None:
+            if C is not None or c_p is not None:
+                raise TypeError(f"{name}: give a fluid, or a heat capacity rate, not both")
+            if m_dot is None:
+                raise TypeError(f"{name}: a fluid needs its mass flow rate, m_dot")
+            stream.fluid = fluid
+            stream.m_dot = _magnitude(m_dot, "kg/s", f"the mass flow rate of {name}")
+            stream.p = 101325.0 if p is None else _magnitude(p, "Pa", f"the pressure of {name}")
+            if sum(value is not None for value in (T_in, x_in, h_in)) != 1:
+                raise TypeError(f"{name}: give its inlet as one of T_in, x_in and h_in")
+            if h_in is not None:
+                stream._h_in = _magnitude(h_in, "J/kg", f"the inlet enthalpy of {name}")
+            elif x_in is not None:
+                stream._h_in = stream._enthalpy(x=_number(x_in, f"the inlet quality of {name}"))
+            else:
+                stream._h_in = stream._enthalpy(T=_temperature(T_in, f"the inlet temperature of {name}"))
+            stream._T_in = float(_lookup(fluid, "T", h=stream._h_in, p=stream.p))
+            if stream.m_dot <= 0:
+                raise ValueError(f"{name}: its mass flow rate must be positive")
+            given = [("T", T_out), ("x", x_out), ("h", h_out)]
+        else:
+            if x_in is not None or h_in is not None or x_out is not None or h_out is not None or p is not None:
+                raise TypeError(f"{name}: a quality, an enthalpy or a pressure needs a fluid")
+            if C is None:
+                if m_dot is None or c_p is None:
+                    raise TypeError(f"{name}: give its heat capacity rate C, or m_dot and c_p, or a fluid")
+                C = _magnitude(m_dot, "kg/s", f"the mass flow rate of {name}")*_magnitude(
+                    c_p, "J/kg/K", f"the specific heat of {name}")
+            elif m_dot is not None or c_p is not None:
+                raise TypeError(f"{name}: give C, or m_dot and c_p, not both")
+            else:
+                C = _magnitude(C, "W/K", f"the heat capacity rate of {name}")
+            if not C > 0:
+                raise ValueError(f"{name}: its heat capacity rate must be positive")
+            if T_in is None:
+                raise TypeError(f"{name}: give its inlet temperature, T_in")
+            stream.C = C
+            stream._T_in = _temperature(T_in, f"the inlet temperature of {name}")
+            given = [("T", T_out)]
+        given = [(kind, value) for kind, value in given if value is not None]
+        if len(given) > 1:
+            raise TypeError(f"{name}: give one outlet at most")
+        if given:
+            kind, value = given[0]
+            value = (_temperature(value, f"the outlet temperature of {name}") if kind == "T"
+                     else _number(value, f"the outlet quality of {name}") if kind == "x"
+                     else _magnitude(value, "J/kg", f"the outlet enthalpy of {name}"))
+            stream._outlet = (kind, value)
+        self._solution = None
+        return stream
+
+    # -------------------------------------------------------------- solving
+
+    def solve(self, *, UA: Quantity | float | None = None, effectiveness: float | None = None,
+              q: Quantity | float | None = None, pinch: Quantity | float | None = None,
+              A: Quantity | float | None = None,
+              U: Quantity | float | Callable[[str, str], Quantity | float] | None = None) -> HeatExchanger:
+        """Find the heat rate and the outlets from one fact about the
+        exchanger
+
+        Give one of `UA`, `effectiveness`, `q`, `pinch`, or `A` with `U`;
+        or none of them, when a stream was given its outlet.
+
+        :param UA: its overall conductance, the overall coefficient times the area
+        :param effectiveness: its heat rate over the most that is possible
+        :param q: its heat rate
+        :param pinch: the smallest difference between the two streams'
+            temperatures along it (counterflow and parallel flow)
+        :param A: its area, with `U`
+        :param U: its overall heat transfer coefficient, with `A`. For
+            counterflow and parallel flow it can be a function of what the
+            hot and the cold stream are (``"liquid"``, ``"two-phase"``,
+            ``"vapor"`` or ``"single phase"``) that gives the coefficient
+            where they are that, for an exchanger whose streams change phase
+        :returns: the exchanger
+        """
+        if self.hot is None or self.cold is None:
+            raise TypeError("give the exchanger a hot stream and a cold stream first: stream(\"hot\", ...), stream(\"cold\", ...)")
+        if (A is None) != (U is None):
+            raise TypeError("give the area A and the overall coefficient U together")
+        given = {"UA": UA, "effectiveness": effectiveness, "q": q, "pinch": pinch, "A": A}
+        given = {name: value for name, value in given.items() if value is not None}
+        outlets = [stream for stream in (self.hot, self.cold) if stream._outlet is not None]
+        if len(given) + len(outlets) != 1:
+            raise TypeError("give one of UA, effectiveness, q, pinch, or A with U, or one stream's outlet: "
+                            f"{len(given) + len(outlets)} were given")
+        if self.hot._T_in <= self.cold._T_in:
+            raise ValueError(f"the hot stream enters at {self.hot._T_in:.2f} K, no warmer than the cold stream's "
+                             f"{self.cold._T_in:.2f} K")
+        if callable(U):
+            coefficient = lambda hot, cold: _magnitude(U(hot, cold), "W/m^2/K", "the overall coefficient")  # noqa: E731
+        elif U is not None:
+            uniform = _magnitude(U, "W/m^2/K", "the overall coefficient")
+            coefficient = lambda hot, cold: uniform  # noqa: E731
+        else:
+            coefficient = None
+        followed = self.arrangement in ("counterflow", "parallel flow")
+        if not followed:
+            for stream in (self.hot, self.cold):
+                if stream.looked_up:
+                    raise ValueError(
+                        f"a fluid whose properties are looked up needs counterflow or parallel flow; for "
+                        f"{self._arrangement.describe()}, give the {stream.side} stream a heat capacity rate")
+            if "pinch" in given:
+                raise ValueError("pinch is for counterflow and parallel flow, where the two temperatures are "
+                                 "followed from end to end")
+            if callable(U):
+                raise ValueError("an overall coefficient that depends on the streams' phases is for counterflow and "
+                                 "parallel flow")
+        values = {}
+        if "UA" in given:
+            values["UA"] = _magnitude(given["UA"], "W/K", "UA")
+        if "A" in given:
+            values["A"] = _magnitude(given["A"], "m^2", "the area")
+        if "q" in given:
+            values["q"] = _magnitude(given["q"], "W", "the heat rate")
+        if "effectiveness" in given:
+            values["effectiveness"] = _number(given["effectiveness"], "the effectiveness")
+            if not 0 < values["effectiveness"] <= 1:
+                raise ValueError("the effectiveness must be above 0 and at most 1")
+        if "pinch" in given:
+            values["pinch"] = _difference(given["pinch"], "the pinch")
+        for name, value in values.items():
+            if name != "effectiveness" and not value > 0:
+                raise ValueError(f"{name} must be positive")
+        if outlets:
+            values["q"] = self._outlet_heat(outlets[0])
+        self._solution = (self._follow if followed else self._lump)(values, coefficient)
+        return self
+
+    def _outlet_heat(self, stream):
+        """The heat rate a stream's given outlet means"""
+        kind, value = stream._outlet
+        if not stream.looked_up:
+            if not math.isfinite(stream.C):
+                raise ValueError(f"the {stream.side} stream stays at one temperature: its outlet says nothing of the "
+                                 "heat rate")
+            change = stream.C*(value - stream._T_in)
+        else:
+            h = value if kind == "h" else stream._enthalpy(**{kind: value})
+            change = stream.m_dot*(h - stream._h_in)
+        q = -change if stream.side == "hot" else change
+        if q <= 0:
+            raise ValueError(f"the {stream.side} stream's outlet is {'warmer' if stream.side == 'hot' else 'colder'} "
+                             "than its inlet")
+        return q
+
+    def _lump(self, values, coefficient):
+        """Constant heat capacity rates, any arrangement: its P-NTU relation"""
+        hot, cold = self.hot, self.cold
+        difference = hot._T_in - cold._T_in
+        first, second = (hot, cold) if self._first == "hot" else (cold, hot)
+        relation = self._arrangement
+        if not math.isfinite(first.C):
+            if not math.isfinite(second.C):
+                raise ValueError("both streams stay at one temperature: the heat rate is U A times their difference")
+            # the other fluid sees one temperature whatever the arrangement
+            first, second, relation = second, first, _Arrangement("counterflow")
+        R = first.C/second.C if math.isfinite(second.C) else 0.0
+        q_max = min(hot.C, cold.C)*difference
+        if "A" in values:
+            values = {"UA": values["A"]*coefficient(hot._phase(0.0), cold._phase(0.0))}
+        if "UA" in values:
+            UA = values["UA"]
+            q = relation.P(UA/first.C, R)*first.C*difference
+        else:
+            q = values["q"] if "q" in values else values["effectiveness"]*q_max
+            if q > q_max*(1 + 1e-12):
+                raise ValueError(f"a heat rate of {q:.6g} W is more than the most possible, {q_max:.6g} W")
+            UA = relation.NTU(q/(first.C*difference), R)*first.C
+        T_out = {"hot": hot._T_in - (q/hot.C if math.isfinite(hot.C) else 0.0),
+                 "cold": cold._T_in + (q/cold.C if math.isfinite(cold.C) else 0.0)}
+        P = q/(first.C*difference)
+        return dict(q=q, UA=UA, q_max=q_max, T_out=T_out, F=_correction(P, R, UA/first.C), profile=None, zones=None,
+                    pinch=None, A=None if coefficient is None else UA/coefficient(hot._phase(0.0), cold._phase(0.0)))
+
+    # the two temperatures, followed from end to end --------------------------
+
+    def _stations(self, q, counter=None):
+        """Heat rates given up by the hot stream, from its inlet to its
+        outlet, where the temperatures are found: evenly spaced, and where
+        either stream starts or stops changing phase"""
+        if counter is None:
+            counter = self.arrangement == "counterflow"
+        points = [-change for change in self.hot._breaks()]
+        points += [q - change if counter else change for change in self.cold._breaks()]
+        inside = [point for point in points if 1e-12*q < point < q*(1 - 1e-12)]
+        return np.unique(np.concatenate([np.linspace(0.0, q, STEPS + 1), inside])), sorted(inside)
+
+    def _profile(self, q, counter=None):
+        if counter is None:
+            counter = self.arrangement == "counterflow"
+        Q, breaks = self._stations(q, counter)
+        T_hot = self.hot._temperatures(-Q)
+        T_cold = self.cold._temperatures(q - Q if counter else Q)
+        return Q, T_hot, T_cold, breaks
+
+    def _approach(self, q, counter=None):
+        """The smallest difference between the two temperatures"""
+        _, T_hot, T_cold, _ = self._profile(q, counter)
+        return float(np.min(T_hot - T_cold))
+
+    def _meeting(self, q_most, counter):
+        """The heat rate at which the two temperatures first meet somewhere
+        along the exchanger, `q_most` at the most"""
+        if self._approach(q_most, counter) >= -1e-9:
+            return q_most
+        return float(scipy.optimize.brentq(lambda q: self._approach(q, counter), 0.0, q_most, xtol=1e-12*q_most))
+
+    def _conductance(self, q, coefficient=None):
+        """UA (or, with a coefficient, the area) for the heat rate `q`, and
+        its parts between the changes of phase"""
+        Q, T_hot, T_cold, breaks = self._profile(q)
+        difference = T_hot - T_cold
+        if np.any(difference <= 0):
+            return 1e300, []
+        UA = np.diff(Q)/_log_mean(difference[:-1], difference[1:])
+        counter = self.arrangement == "counterflow"
+        zones, total = [], 0.0
+        for start, stop in zip([0.0] + breaks, breaks + [q]):
+            inside = (Q[:-1] >= start - 1e-9*q) & (Q[1:] <= stop + 1e-9*q)
+            middle = (start + stop)/2
+            hot = self.hot._phase(-middle)
+            cold = self.cold._phase(q - middle if counter else middle)
+            part = float(np.sum(UA[inside]))
+            zone = dict(hot=hot, cold=cold, q=stop - start, UA=part)
+            if coefficient is not None:
+                zone["U"] = coefficient(hot, cold)
+                zone["A"] = part/zone["U"]
+            total += zone["A"] if coefficient is not None else part
+            zones.append(zone)
+        return total, zones
+
+    def _follow(self, values, coefficient):
+        """Counterflow or parallel flow: the two temperatures from end to end"""
+        hot, cold = self.hot, self.cold
+        if not hot.looked_up and not cold.looked_up and not math.isfinite(hot.C) and not math.isfinite(cold.C):
+            raise ValueError("both streams stay at one temperature: the heat rate is U A times their difference")
+        counter = self.arrangement == "counterflow"
+        # the most either stream could exchange were it brought to the other's inlet temperature
+        limits = [stream._heat_to(other._T_in) for stream, other in ((hot, cold), (cold, hot))]
+        q_most = min(limit for limit in limits if math.isfinite(limit))
+        hot._tabulate(q_most)
+        cold._tabulate(q_most)
+        # the most any exchanger could transfer is what counterflow does when
+        # the temperatures meet, inside it or at an end; parallel flow stops
+        # sooner, when they meet at the outlet
+        q_max = self._meeting(q_most, True)
+        q_limit = q_max if counter else self._meeting(q_most, False)
+        if "q" in values or "effectiveness" in values:
+            q = values["q"] if "q" in values else values["effectiveness"]*q_max
+            if q > q_limit*(1 + 1e-9):
+                most = "the most possible" if counter else "the most parallel flow can transfer"
+                raise ValueError(f"a heat rate of {q:.6g} W is more than {most}, {q_limit:.6g} W: the two "
+                                 "temperatures would cross")
+            q = min(q, q_limit)
+        elif "pinch" in values:
+            if values["pinch"] >= hot._T_in - cold._T_in:
+                raise ValueError("the pinch must be less than the difference between the two inlet temperatures")
+            q = float(scipy.optimize.brentq(lambda q: self._approach(q) - values["pinch"], 0.0, q_limit,
+                                            xtol=1e-13*q_limit))
+        else:
+            target = values["UA"] if "UA" in values else values["A"]
+            use = None if "UA" in values else coefficient
+            top = q_limit*(1 - 1e-10)
+            if self._conductance(top, use)[0] <= target:
+                q = top
+            else:
+                q = float(scipy.optimize.brentq(lambda q: self._conductance(q, use)[0] - target, 1e-12*q_limit, top,
+                                                xtol=1e-13*q_limit))
+        UA, zones = self._conductance(q, None)
+        area = None
+        if coefficient is not None:
+            area, zones = self._conductance(q, coefficient)
+        Q, T_hot, T_cold, _ = self._profile(q)
+        difference = T_hot - T_cold
+        at = int(np.argmin(difference))
+        F = None
+        if not hot.looked_up and not cold.looked_up:
+            first, second = (hot, cold) if math.isfinite(hot.C) else (cold, hot)
+            R = first.C/second.C if math.isfinite(second.C) else 0.0
+            F = _correction(q/(first.C*(hot._T_in - cold._T_in)), R, UA/first.C) if math.isfinite(UA) else None
+        return dict(q=q, UA=UA, q_max=q_max, F=F, A=area, zones=zones,
+                    T_out={"hot": float(T_hot[-1]), "cold": float(T_cold[0] if counter else T_cold[-1])},
+                    profile=(Q, T_hot, T_cold), pinch=(float(difference[at]), float(Q[at]/q) if q else 0.0))
+
+    # -------------------------------------------------------------- results
+
+    def _solved(self):
+        if self._solution is None:
+            raise RuntimeError("solve the exchanger first: solve(UA=...), or with what else is known of it")
+        return self._solution
+
+    @property
+    def q(self) -> Quantity:
+        """Its heat rate, from the hot stream to the cold one"""
+        return Quantity(self._solved()["q"], "W")
+
+    @property
+    def q_max(self) -> Quantity:
+        """The most heat it could transfer were it endlessly large: until
+        the two temperatures meet somewhere along it"""
+        return Quantity(self._solved()["q_max"], "W")
+
+    @property
+    def effectiveness(self) -> float:
+        """Its heat rate over the most possible"""
+        solution = self._solved()
+        return solution["q"]/solution["q_max"]
+
+    @property
+    def UA(self) -> Quantity:
+        """Its overall conductance"""
+        return Quantity(self._solved()["UA"], "W/K")
+
+    @property
+    def A(self) -> Quantity:
+        """Its area, when it was solved with an overall coefficient `U`"""
+        area = self._solved()["A"]
+        if area is None:
+            raise AttributeError("the area needs an overall coefficient: solve(A=..., U=...)")
+        return Quantity(area, "m^2")
+
+    @property
+    def mean_temperature_difference(self) -> Quantity:
+        """The mean difference between the two streams' temperatures: its
+        heat rate over its overall conductance"""
+        solution = self._solved()
+        return Quantity(solution["q"]/solution["UA"], "delta_degC")
+
+    def _constant(self, name):
+        for stream in (self.hot, self.cold):
+            if stream.looked_up:
+                raise AttributeError(f"{name} is defined for heat capacity rates that stay the same; the "
+                                     f"{stream.side} stream's properties are looked up")
+
+    @property
+    def C_r(self) -> float:
+        """The smaller heat capacity rate over the larger"""
+        self._constant("C_r")
+        low, high = sorted((self.hot.C, self.cold.C))
+        return low/high if math.isfinite(high) else 0.0
+
+    @property
+    def NTU(self) -> float:
+        """Its number of transfer units, UA over the smaller heat capacity rate"""
+        self._constant("NTU")
+        return self._solved()["UA"]/min(self.hot.C, self.cold.C)
+
+    @property
+    def F(self) -> float:
+        """Its LMTD correction factor: 1 for counterflow, less for the others"""
+        self._constant("F")
+        return self._solved()["F"]
+
+    @property
+    def pinch(self) -> Quantity:
+        """The smallest difference between the two streams' temperatures
+        along it (counterflow and parallel flow)"""
+        found = self._solved()["pinch"]
+        if found is None:
+            raise AttributeError("the pinch is found for counterflow and parallel flow")
+        return Quantity(found[0], "delta_degC")
+
+    @property
+    def pinch_location(self) -> float:
+        """Where the pinch is: the fraction of the heat rate the hot stream
+        has given up by then, 0 at its inlet and 1 at its outlet"""
+        found = self._solved()["pinch"]
+        if found is None:
+            raise AttributeError("the pinch is found for counterflow and parallel flow")
+        return found[1]
+
+    @property
+    def profile(self) -> dict[str, Quantity]:
+        """The two temperatures along it (counterflow and parallel flow):
+        ``q``, the heat rate the hot stream has given up from its inlet,
+        with ``T_hot`` and ``T_cold`` there, as arrays"""
+        found = self._solved()["profile"]
+        if found is None:
+            raise AttributeError("the temperatures are followed for counterflow and parallel flow")
+        Q, T_hot, T_cold = found
+        return {"q": Quantity(Q, "W"), "T_hot": Quantity(T_hot, "K"), "T_cold": Quantity(T_cold, "K")}
+
+    @property
+    def zones(self) -> list[dict[str, Any]]:
+        """Its parts between the points where a stream starts or stops
+        changing phase, from the hot stream's inlet (counterflow and
+        parallel flow): for each, what the ``hot`` and the ``cold`` stream
+        are there, its heat rate ``q`` and its conductance ``UA``; and its
+        ``U`` and area ``A`` when it was solved with a coefficient"""
+        found = self._solved()["zones"]
+        if found is None:
+            raise AttributeError("the zones are found for counterflow and parallel flow")
+        units = {"q": "W", "UA": "W/K", "U": "W/m^2/K", "A": "m^2"}
+        return [{key: Quantity(value, units[key]) if key in units else value for key, value in zone.items()}
+                for zone in found]
+
+    # -------------------------------------------------------------- showing
+
+    def plot(self, ax: Any = None) -> Any:
+        """Plot the two temperatures against the heat rate transferred, from
+        the hot stream's inlet to its outlet (counterflow and parallel
+        flow), in the colors and line weights of :mod:`kilojoule.figures`
+
+        :param ax: Matplotlib axes to draw on (default: a new figure)
+        :returns: the Matplotlib axes
+        """
+        import matplotlib.pyplot as plt
+
+        from . import figures, styles
+
+        profile = self.profile
+        if ax is None:
+            # the figure style's axes; its fonts too after kj.figures.use_style()
+            _, ax = plt.subplots(figsize=(4.8, 3.4))
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+            for side in ("left", "bottom"):
+                ax.spines[side].set_linewidth(figures.LW["thin"])
+                ax.spines[side].set_color(figures.INK2)
+            ax.tick_params(width=figures.LW["thin"], length=3)
+            ax.grid(True, color="#e6e6e6", lw=figures.LW["grid"], zorder=0)
+            ax.set_axisbelow(True)
+        Q = profile["q"].to("kW").magnitude
+        plain = styles.no_color
+        ax.plot(Q, profile["T_hot"].magnitude, color=figures.INK if plain else figures.ROLE["heat"], ls="-",
+                lw=figures.LW["data"], label="hot")
+        ax.plot(Q, profile["T_cold"].magnitude, color=figures.INK if plain else figures.ROLE["flow"],
+                ls="--" if plain else "-", lw=figures.LW["data"], label="cold")
+        ax.set_xlabel("Heat rate transferred (kW)")
+        ax.set_ylabel("Temperature (K)")
+        ax.legend(frameon=False)
+        return ax
+
+    def _rows(self):
+        solution = self._solved()
+        rows = []
+        for stream in (self.hot, self.cold):
+            if stream.looked_up:
+                what = f"fluid, {stream.m_dot:.4g} kg/s"
+            else:
+                what = f"C = {stream.C:.5g} W/K" if math.isfinite(stream.C) else "one temperature"
+            rows.append((stream.side, what, stream._T_in, solution["T_out"][stream.side]))
+        facts = [("q", f"{solution['q']:.6g} W"), ("UA", f"{solution['UA']:.6g} W/K"),
+                 ("effectiveness", f"{self.effectiveness:.4f}")]
+        if solution["F"] is not None:
+            facts.append(("F", f"{solution['F']:.4f}"))
+        if solution["pinch"] is not None:
+            facts.append(("pinch", f"{solution['pinch'][0]:.3f} K"))
+        if solution["A"] is not None:
+            facts.append(("A", f"{solution['A']:.5g} m²"))
+        return rows, facts
+
+    def __repr__(self):
+        return f"HeatExchanger({self._arrangement.describe()})"
+
+    def table(self) -> str:
+        """The streams and the solution, as text to print"""
+        rows, facts = self._rows()
+        lines = [self._arrangement.describe(), f"{'stream':<8} {'':<26} {'T in (K)':>10} {'T out (K)':>10}"]
+        lines += [f"{side:<8} {what:<26} {T_in:>10.2f} {T_out:>10.2f}" for side, what, T_in, T_out in rows]
+        lines += [f"{name} = {value}" for name, value in facts]
+        return "\n".join(lines)
+
+    def _repr_html_(self):
+        if self._solution is None:
+            return None
+        rows, facts = self._rows()
+        streams = "".join(f"<tr><td>{side}</td><td>{what}</td><td>{T_in:.2f}</td><td>{T_out:.2f}</td></tr>"
+                          for side, what, T_in, T_out in rows)
+        found = "".join(f"<tr><td>{name}</td><td colspan='3'>{value}</td></tr>" for name, value in facts)
+        return (f"<table><caption>{self._arrangement.describe()}</caption><thead><tr><th>stream</th><th></th>"
+                f"<th>T in (K)</th><th>T out (K)</th></tr></thead><tbody>{streams}{found}</tbody></table>")
+
+
+# ------------------------------------------------------------- regenerators
+
+def regenerator_effectiveness(NTU_o: Quantity | float, C_r: Quantity | float, *, C_ratio: Quantity | float = 1.0,
+                              hA_ratio: Quantity | float = 1.0, cells: int = 120) -> float:
+    """Effectiveness of a counterflow regenerator, a matrix heated by one
+    stream and cooled by the other in turn: a rotary wheel, or a pair of
+    fixed beds switched over
+
+    The matrix's periodic operation is solved numerically: it is divided
+    along the flow into `cells`, each at one temperature, and the heating
+    and the cooling period are each integrated exactly in time; the
+    temperatures the matrix returns to after both are found from a linear
+    system. The matrix conducts no heat along the flow, and the gas it
+    holds is neglected.
+
+    :param NTU_o: number of transfer units, 1/(C_min (1/(h A)_h + 1/(h A)_c)),
+        each stream's coefficient times the matrix surface it sees
+    :param C_r: the matrix's heat capacity rate over C_min: its mass times
+        its specific heat times its rotations (or switching cycles) per time
+    :param C_ratio: C_min/C_max of the two streams
+    :param hA_ratio: (h A) on the side of the smaller heat capacity rate over
+        (h A) on the other
+    :param cells: how many parts the matrix is divided into along the flow
+    :returns: the effectiveness
+    """
+    NTU_o, C_r = _number(NTU_o, "NTU_o"), _number(C_r, "C_r")
+    C_ratio, hA_ratio = _number(C_ratio, "C_ratio"), _number(hA_ratio, "hA_ratio")
+    if NTU_o <= 0:
+        return 0.0
+    if not (C_r > 0 and 0 < C_ratio <= 1 and hA_ratio > 0):
+        raise ValueError("C_r and hA_ratio must be positive, and C_ratio above 0 and at most 1")
+    n = int(cells)
+    hA_min = NTU_o*(1 + hA_ratio)               # with C_min = 1
+    periods = []
+    for hA, C, gas_in, forward in ((hA_min, 1.0, 1.0, True), (hA_min/hA_ratio, 1/C_ratio, 0.0, False)):
+        # a cell passes its gas on at T_cell + (t_in - T_cell) exp(-NTU of the cell)
+        keep = math.exp(-hA/C/n)
+        # the gas entering each cell, from the inlet and the cells upstream of it
+        from_cells, from_inlet = np.zeros((n, n)), np.zeros(n)
+        for i in range(n):
+            from_inlet[i] = keep**i
+            for j in range(i):
+                from_cells[i, j] = (1 - keep)*keep**(i - 1 - j)
+        # a cell's temperature rises at n C (t_in - t_out)/C_r per rotation; the
+        # stream sees it for the share of a rotation that makes h A what it is
+        rate = n*C*(1 - keep)/C_r
+        A = rate*(from_cells - np.eye(n))
+        b = rate*from_inlet*gas_in
+        augmented = np.zeros((n + 1, n + 1))
+        augmented[:n, :n], augmented[:n, n] = A, b
+        step = scipy.linalg.expm(augmented)
+        E, g = step[:n, :n], step[:n, n]
+        if not forward:                         # the other stream runs the other way through the matrix
+            E, g = E[::-1, ::-1], g[::-1]
+        periods.append((E, g))
+    (E_h, g_h), (E_c, g_c) = periods
+    # the matrix returns to where it began: T = E_c (E_h T + g_h) + g_c
+    start = np.linalg.solve(np.eye(n) - E_c @ E_h, E_c @ g_h + g_c)
+    heated = E_h @ start + g_h
+    return float(C_r*np.mean(heated - start))
+
+
+def axial_conduction_effectiveness(NTU: Quantity | float, C_ratio: Quantity | float, conduction: Quantity | float, *,
+                                   hA_ratio: Quantity | float = 1.0, cells: int = 400) -> float:
+    """Effectiveness of a counterflow heat exchanger whose wall conducts
+    heat along its length, from the hot end to the cold end
+
+    The energy balances of the two streams and of the wall are solved
+    numerically, the exchanger divided along its length into `cells`. The
+    wall's ends are insulated.
+
+    :param NTU: number of transfer units, 1/(C_min (1/(h A)_h + 1/(h A)_c))
+    :param C_ratio: C_min/C_max of the two streams
+    :param conduction: the wall's conduction parameter, k A_w/(L C_min): its
+        conductivity times its cross-section over the exchanger's length,
+        over the smaller heat capacity rate
+    :param hA_ratio: (h A) on the side of the smaller heat capacity rate over
+        (h A) on the other
+    :param cells: how many parts the exchanger is divided into along its length
+    :returns: the effectiveness
+    """
+    NTU, C_ratio = _number(NTU, "NTU"), _number(C_ratio, "C_ratio")
+    lam, hA_ratio = _number(conduction, "conduction"), _number(hA_ratio, "hA_ratio")
+    if NTU <= 0:
+        return 0.0
+    if not (0 < C_ratio <= 1 and lam >= 0 and hA_ratio > 0):
+        raise ValueError("C_ratio must be above 0 and at most 1, hA_ratio positive and conduction 0 or more")
+    n = int(cells)
+    hA_min = NTU*(1 + hA_ratio)                 # with C_min = 1, the hot stream
+    C_hot, C_cold = 1.0, 1/C_ratio
+    keep_hot = math.exp(-hA_min/C_hot/n)
+    keep_cold = math.exp(-hA_min/hA_ratio/C_cold/n)
+    # unknowns: the hot stream at the n + 1 faces, the cold stream at the
+    # faces, and the wall in the n cells
+    hot, cold, wall = 0, n + 1, 2*n + 2
+    size = 3*n + 2
+    M, known = np.zeros((size, size)), np.zeros(size)
+    M[0, hot] = 1
+    known[0] = 1.0                              # the hot stream enters at 1
+    M[1, cold + n] = 1                          # and the cold stream at 0, at the far end
+    row = 2
+    for i in range(n):
+        # each stream leaves a cell nearer the wall's temperature there
+        M[row, [hot + i + 1, hot + i, wall + i]] = 1, -keep_hot, -(1 - keep_hot)
+        row += 1
+        M[row, [cold + i, cold + i + 1, wall + i]] = 1, -keep_cold, -(1 - keep_cold)
+        row += 1
+        # the wall cell: what the hot stream gives, less what the cold one takes, plus conduction along it
+        M[row, [hot + i, hot + i + 1]] = C_hot, -C_hot
+        M[row, [cold + i, cold + i + 1]] = -C_cold, C_cold
+        for j in (i - 1, i + 1):
+            if 0 <= j < n:
+                M[row, wall + j] += lam*n
+                M[row, wall + i] -= lam*n
+        row += 1
+    solution = np.linalg.solve(M, known)
+    return float(1 - solution[hot + n])

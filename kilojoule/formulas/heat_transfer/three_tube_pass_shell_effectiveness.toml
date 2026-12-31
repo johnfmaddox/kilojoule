@@ -1,0 +1,69 @@
+schema = 1
+name = "Temperature effectiveness, one shell pass, three tube passes"
+aliases = ["1-3 shell and tube", "TEMA E shell, three tube passes", "P-NTU shell and tube"]
+kind = "model"
+description = "Temperature effectiveness of the shell fluid in a shell-and-tube heat exchanger with one shell pass and three tube passes, two of them counter to the shell fluid"
+output = "P_s"
+note = "NTU_s = U A/C_s and R_s = C_s/C_t, with s for the shell fluid and t for the tube fluid, whichever is hot. The tube fluid's temperature effectiveness is P_t = P_s R_s, and the exchanger's effectiveness is the larger of the two (effectiveness_from_temperature_effectiveness). The first and third tube passes run counter to the shell fluid and the second with it."
+instructions = "With an odd number of tube passes the tube fluid leaves at the far end, and it matters which way it enters: this is the better way, with the first pass against the shell fluid. An exact solution of the streams' energy balances."
+assumptions = ["no heat transfer to the surroundings", "constant U and specific heats", "shell fluid well mixed across each section", "the same area in each tube pass"]
+range = ["R_s >= 0"]
+references = [{ key = "Shah2003" }]
+see_also = ["lmtd_correction_from_ntu", "effectiveness_from_temperature_effectiveness", "temperature_effectiveness", "shell_and_tube_effectiveness", "four_tube_pass_shell_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "shell and tube"
+
+[intermediates]
+S = "sqrt(9/4 + R_s*(R_s - 1))"
+lambda_1 = "-3/2 + S"
+lambda_2 = "-3/2 - S"
+delta = "lambda_1 - lambda_2"
+X_1 = "exp(lambda_1*NTU_s/3)/(2*delta)"
+X_2 = "exp(lambda_2*NTU_s/3)/(2*delta)"
+X_3 = "exp(R_s*NTU_s/3)/(2*delta)"
+B = "X_1*(R_s - lambda_2) - X_2*(R_s - lambda_1) + X_3*delta"
+C = "X_2*(3*R_s + lambda_1) - X_1*(3*R_s + lambda_2) + X_3*delta"
+
+[[cases]]
+when = "R_s < 1 or R_s > 1"
+equation = "P_s = (1/R_s)*(1 - C/(A*C + B**2))"
+intermediates = { A = "X_1*(R_s + lambda_1)*(R_s - lambda_2)/(2*lambda_1) - X_3*delta - X_2*(R_s + lambda_2)*(R_s - lambda_1)/(2*lambda_2) + 1/(1 - R_s)" }
+
+[[cases]]
+when = "R_s == 1"
+equation = "P_s = 1 - C/(A*C + B**2)"
+intermediates = { A = "-exp(-NTU_s)/18 - exp(NTU_s/3)/2 + (NTU_s + 5)/9" }
+
+[symbols]
+P_s = { quantity = "temperature effectiveness of the shell fluid", positive = true }
+NTU_s = { quantity = "number of transfer units of the shell fluid, U A/C_s", latex = '\mathrm{NTU}_s', positive = true }
+R_s = { quantity = "heat capacity rate of the shell fluid over the tube fluid's, C_s/C_t", positive = true }
+S = { quantity = "group of the equation" }
+lambda_1 = { quantity = "group of the equation", latex = '\lambda_1' }
+lambda_2 = { quantity = "group of the equation", latex = '\lambda_2' }
+delta = { quantity = "group of the equation" }
+X_1 = { quantity = "group of the equation" }
+X_2 = { quantity = "group of the equation" }
+X_3 = { quantity = "group of the equation" }
+A = { quantity = "group of the equation" }
+B = { quantity = "group of the equation" }
+C = { quantity = "group of the equation" }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 0.7 }
+expect = { P_s = 0.596643 }
+
+[[examples]]
+given = { NTU_s = 2, R_s = 1 }
+expect = { P_s = 0.567071 }
+
+[[examples]]
+given = { NTU_s = 1, R_s = 2.5 }
+expect = { P_s = 0.308895 }
+
+[[figures]]
+file = "figures/shell_types.svg"
+caption = "Shells of a shell-and-tube heat exchanger, with the path of the shell fluid: one pass (TEMA E), split flow (G), double split flow (H) and divided flow (J)"
+credit = "Drawn for kiloJoule, MIT license"
