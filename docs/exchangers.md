@@ -16,13 +16,52 @@ hx = kj.exchangers.HeatExchanger('shell and tube', shell='E', tube_passes=2)
 hx.stream('hot', C=Quantity(4.2, 'kW/K'), T_in=Quantity(150, 'degC'))
 hx.stream('cold', m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
 hx.solve(UA=Quantity(9, 'kW/K'))
-hx.q.to('kW')                # 355.58 kW
-hx.effectiveness             # 0.6513
-hx.F                         # 0.6789
-hx.hot.T_out.to('degC')      # 65.34 °C
-hx.cold.T_out.to('degC')     # 76.71 °C
-hx.table()
 ```
+
+The results are read from the exchanger. In a [`%%kilojoule` cell](calculations.md) each one shows with its units:
+
+```python
+%%kilojoule
+q = hx.q.to('kW')
+epsilon = hx.effectiveness
+F = hx.F
+T_h_out = hx.hot.T_out.to('degC')
+T_c_out = hx.cold.T_out.to('degC')
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   q &=  \underset{ hx }{ q }  = 3.5558\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 355.58\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \epsilon &=  \underset{ hx }{ effectiveness }  =  0.65125  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   F &=  \underset{ hx }{ F }  =  0.67887  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{h,\mathrm{out}} &=  \underset{ hx.hot }{ \verb!T_out! }  = 338.49\ \mathrm{K} = 65.337\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{c,\mathrm{out}} &=  \underset{ hx.cold }{ \verb!T_out! }  = 349.86\ \mathrm{K} = 76.712\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+<!-- kj:end -->
 
 For one exchanger with constant specific heats, the formulas give the same answers a line at a time, and show the work: `counterflow_effectiveness`, `shell_and_tube_effectiveness`, `divided_flow_shell_effectiveness` and the others listed [below](#related-formulas). The exchanger object is for the rest: finding the size from the duty without rearranging a relation by hand, arrangements whose relations are long, and fluids whose properties change along the way or that change phase.
 
@@ -101,9 +140,29 @@ hx = kj.exchangers.HeatExchanger('shell and tube', shell='E', tube_passes=2)
 hx.stream('hot', C=Quantity(4.2, 'kW/K'), T_in=Quantity(150, 'degC'), T_out=Quantity(80, 'degC'))
 hx.stream('cold', m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
 hx.solve()
-hx.UA.to('kW/K')             # 4.716 kW/K
-hx.F                         # 0.879
 ```
+
+```python
+%%kilojoule
+UA = hx.UA.to('kW/K')
+F = hx.F
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \mathrm{UA} &=  \underset{ hx }{ UA }  = 4715.8\ \frac{\mathrm{W}}{\mathrm{K}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 4.7158\ \frac{\mathrm{kW}}{\mathrm{K}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   F &=  \underset{ hx }{ F }  =  0.87896  
+> \end{aligned}
+> $$
+<!-- kj:end -->
 
 An arrangement can't always reach a duty at any size: parallel flow stops when the two outlets meet, and a shell with two tube passes well before counterflow does. `solve` then raises an error that says the most it can reach.
 
@@ -119,25 +178,70 @@ condenser = kj.exchangers.HeatExchanger('counterflow')
 condenser.stream('hot', fluid=r134a, m_dot=Quantity(0.05, 'kg/s'), p=Quantity(1, 'MPa'), T_in=Quantity(70, 'degC'))
 condenser.stream('cold', fluid=water, m_dot=Quantity(0.4, 'kg/s'), p=Quantity(1, 'atm'), T_in=Quantity(20, 'degC'))
 condenser.solve(pinch=Quantity(3, 'delta_degC'))
-condenser.q.to('kW')             # 11.01 kW
-condenser.UA                     # 709.6 W/K
-condenser.hot.T_out.to('degC')   # 23.0 °C
 condenser.plot();
 ```
 
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/exchangers-1.png)
+> ![What the cell draws](_static/guides/exchangers-3.png)
 <!-- kj:end -->
 
-The plot has the two temperatures against the heat transferred, from the refrigerant's inlet on the left. The refrigerant is cooled as a vapor, condenses along the level part, and is cooled as a liquid. The two come closest at the right end, where the refrigerant leaves at 23 °C and the water enters at 20 °C. `condenser.zones` has the three parts, from the hot stream's inlet:
+The plot has the two temperatures against the heat transferred, from the refrigerant's inlet on the left. The refrigerant is cooled as a vapor, condenses along the level part, and is cooled as a liquid. The two come closest at the right end, where the refrigerant leaves 3 °C above the entering water.
 
+The heat rate, the size it takes and the refrigerant's outlet temperature:
+
+```python
+%%kilojoule
+q = condenser.q.to('kW')
+UA = condenser.UA
+T_h_out = condenser.hot.T_out.to('degC')
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   q &=  \underset{ condenser }{ q }  = 1.1014\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 11.014\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{UA} &=  \underset{ condenser }{ UA }  = 709.64\ \frac{\mathrm{W}}{\mathrm{K}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{h,\mathrm{out}} &=  \underset{ condenser.hot }{ \verb!T_out! }  = 296.15\ \mathrm{K} = 23.0\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+`condenser.zones` has the three parts, from the hot stream's inlet:
+
+<!-- kj:setup
+from IPython.display import Markdown
+
+def zones_table(exchanger, **columns):
+    rows = ["| " + " | ".join(f"`{name}`" for name in ("hot", "cold", *columns)) + " |",
+            "|" + " --- |"*(2 + len(columns))]
+    for zone in exchanger.zones:
+        values = (f"{zone[name].to(units):{form}~P}" for name, (units, form) in columns.items())
+        rows.append("| " + " | ".join((zone["hot"], zone["cold"], *values)) + " |")
+    return Markdown("\n".join(rows))
+
+zones_table(condenser, q=("kW", ".2f"), UA=("W/K", ".1f"))
+-->
+<!-- kj:output plain -->
 | `hot` | `cold` | `q` | `UA` |
 | --- | --- | --- | --- |
 | vapor | liquid | 1.64 kW | 64.1 W/K |
 | two-phase | liquid | 8.18 kW | 508.0 W/K |
 | liquid | liquid | 1.19 kW | 137.5 W/K |
+<!-- kj:end -->
 
 Each zone has its own overall coefficient, since condensing transfers heat far better than cooling a vapor does. Give `U` as a function of what the two streams are, and `solve` works with the area: each zone's `UA` over its `U`.
 
@@ -145,9 +249,35 @@ Each zone has its own overall coefficient, since condensing transfers heat far b
 U = {'vapor': 400, 'two-phase': 1500, 'liquid': 700}        # W/m²/K, by what the refrigerant is
 
 condenser.solve(A=Quantity(1.2, 'm^2'), U=lambda hot, cold: Quantity(U[hot], 'W/m^2/K'))
-condenser.q.to('kW')             # 11.22 kW
-[zone['A'] for zone in condenser.zones]      # 0.161, 0.341 and 0.698 m²
 ```
+
+```python
+%%kilojoule
+q = condenser.q.to('kW')
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   q &=  \underset{ condenser }{ q }  = 1.1223\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 11.223\ \mathrm{kW}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+Each zone now has its area too, `zone['A']`:
+
+<!-- kj:setup
+zones_table(condenser, q=("kW", ".2f"), UA=("W/K", ".1f"), A=("m^2", ".3f"))
+-->
+<!-- kj:output plain -->
+| `hot` | `cold` | `q` | `UA` | `A` |
+| --- | --- | --- | --- | --- |
+| vapor | liquid | 1.64 kW | 64.5 W/K | 0.161 m² |
+| two-phase | liquid | 8.18 kW | 512.0 W/K | 0.341 m² |
+| liquid | liquid | 1.40 kW | 488.2 W/K | 0.697 m² |
+<!-- kj:end -->
 
 The function is called with `'liquid'`, `'two-phase'` or `'vapor'` for a looked-up fluid, and `'single phase'` for a stream with a heat capacity rate (or a fluid above its critical pressure). The coefficients themselves come from the convection, boiling and condensation formulas.
 
@@ -158,12 +288,40 @@ The function is called with `'liquid'`, `'two-phase'` or `'vapor'` for a looked-
 Three functions give an arrangement's relation without building an exchanger. They are written with one fluid's temperature effectiveness, `P_1`, its number of transfer units `NTU_1 = UA/C_1` and `R_1 = C_1/C_2`; fluid 1 is the shell fluid of a shell-and-tube exchanger, and either fluid of the others.
 
 ```python
-kj.exchangers.temperature_effectiveness('shell and tube', 2.0, 0.8, shell='G', tube_passes=2)   # 0.6798
-kj.exchangers.transfer_units('cross flow', 0.6, 0.8)                                            # 1.514
-kj.exchangers.correction_factor('cross flow', 0.6, 0.8)                                         # 0.866
+P_1 = kj.exchangers.temperature_effectiveness('shell and tube', 2.0, 0.8, shell='G', tube_passes=2)
+NTU_1 = kj.exchangers.transfer_units('cross flow', 0.6, 0.8)
+F = kj.exchangers.correction_factor('cross flow', 0.6, 0.8)
+print(f"P_1 = {P_1:.4f}   NTU_1 = {NTU_1:.3f}   F = {F:.3f}")
 ```
 
-At `NTU_1 = 2` and `R_1 = 0.8`, a one-pass shell with two tube passes reaches 0.607, a divided-flow shell 0.603, a split-flow shell 0.680 and counterflow 0.711.
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> P_1 = 0.6798   NTU_1 = 1.514   F = 0.866
+> ```
+<!-- kj:end -->
+
+What the arrangements reach at `NTU_1 = 2` and `R_1 = 0.8`:
+
+<!-- kj:setup
+rows = ["| Arrangement | `P_1` |", "| --- | --- |"]
+for name, arrangement, options in [
+        ("one-pass shell, two tube passes", "shell and tube", dict(shell="E", tube_passes=2)),
+        ("divided-flow shell, two tube passes", "shell and tube", dict(shell="J", tube_passes=2)),
+        ("split-flow shell, two tube passes", "shell and tube", dict(shell="G", tube_passes=2)),
+        ("counterflow", "counterflow", {})]:
+    rows.append(f"| {name} | {kj.exchangers.temperature_effectiveness(arrangement, 2.0, 0.8, **options):.3f} |")
+Markdown("\n".join(rows))
+-->
+<!-- kj:output plain -->
+| Arrangement | `P_1` |
+| --- | --- |
+| one-pass shell, two tube passes | 0.607 |
+| divided-flow shell, two tube passes | 0.603 |
+| split-flow shell, two tube passes | 0.680 |
+| counterflow | 0.711 |
+<!-- kj:end -->
 
 ## Regenerators and conducting walls
 
@@ -172,15 +330,36 @@ Two more functions solve cases no closed form covers.
 `kj.exchangers.regenerator_effectiveness(NTU_o, C_r, C_ratio=1, hA_ratio=1)` is for a counterflow regenerator: a matrix that one stream heats and the other cools in turn, as a rotary wheel or a pair of switched beds. `C_r` is the matrix's heat capacity rate (its mass times its specific heat times its rotations per time) over the smaller stream's. The matrix's periodic operation is solved numerically.
 
 ```python
-kj.exchangers.regenerator_effectiveness(5, 2)        # 0.8085
-kj.exchangers.regenerator_effectiveness(5, 1e4)      # 0.8333, a counterflow exchanger's 5/6
+slow = kj.exchangers.regenerator_effectiveness(5, 2)
+fast = kj.exchangers.regenerator_effectiveness(5, 1e4)
+print(f"{slow:.4f}   {fast:.4f}")
 ```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> 0.8085   0.8333
+> ```
+<!-- kj:end -->
+
+The second, whose matrix hardly changes temperature in a turn, is a counterflow exchanger's 5/6.
 
 `kj.exchangers.axial_conduction_effectiveness(NTU, C_ratio, conduction)` is for a counterflow exchanger whose wall conducts heat from its hot end to its cold end, which matters in compact, very effective exchangers. `conduction` is the wall's conductivity times its cross-section over its length, over the smaller heat capacity rate.
 
 ```python
-kj.exchangers.axial_conduction_effectiveness(20, 1, 0.02)    # 0.9352, against 0.9524 without conduction
+print(f"{kj.exchangers.axial_conduction_effectiveness(20, 1, 0.02):.4f}")
 ```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> 0.9352
+> ```
+<!-- kj:end -->
+
+Without conduction it would be 20/21, or 0.9524.
 
 ## A cooling tower
 
@@ -191,12 +370,50 @@ tower = kj.exchangers.CoolingTower()
 tower.water(m_dot=Quantity(10, 'kg/s'), T_in=Quantity(40, 'degC'))
 tower.air(m_dot=Quantity(9, 'kg/s'), T_in=Quantity(30, 'degC'), wet_bulb_temperature=Quantity(24, 'degC'))
 tower.solve(NTU=1.5)
-tower.T_out.to('degC')       # 29.2 °C
-tower.range                  # 10.8 °C
-tower.approach               # 5.2 °C
-tower.q.to('kW')             # 451.5 kW
-tower.evaporation            # 0.162 kg/s
 ```
+
+```python
+%%kilojoule
+T_w_out = tower.T_out.to('degC')
+Delta_T_range = tower.range
+Delta_T_approach = tower.approach
+q = tower.q.to('kW')
+m_dot_evap = tower.evaporation
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   T_{w,\mathrm{out}} &=  \underset{ tower }{ \verb!T_out! }  = 302.37\ \mathrm{K} = 29.215\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \Delta{}T_{\mathrm{range}} &=  \underset{ tower }{ range }  = 10.785\ \mathrm{\Delta {}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \Delta{}T_{\mathrm{approach}} &=  \underset{ tower }{ approach }  = 5.2151\ \mathrm{\Delta {}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   q &=  \underset{ tower }{ q }  = 4.5146\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 451.46\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{m}_{\mathrm{evap}} &=  \underset{ tower }{ evaporation }  = 0.16212\ \frac{\mathrm{kg}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
 
 - **The air** is given by its temperature and either `relative_humidity=` or `wet_bulb_temperature=`; its flow is of dry air.
 - **The size** is `NTU`, the tower's number of transfer units on the water, `K a V/m_dot_w` (the Merkel number). Give `T_out=` or `approach=` instead to find the size a duty needs.
@@ -215,14 +432,64 @@ coil = kj.exchangers.CoolingCoil()
 coil.air(m_dot=Quantity(2, 'kg/s'), T_in=Quantity(27, 'degC'), relative_humidity=0.5)
 coil.coolant(m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.19, 'kJ/kg/K'), T_in=Quantity(6, 'degC'))
 coil.solve(hA_air=Quantity(8, 'kW/K'), hA_coolant=Quantity(12, 'kW/K'))
-coil.q.to('kW')              # 46.4 kW
-coil.q_sensible.to('kW')     # 32.1 kW
-coil.q_latent.to('kW')       # 14.3 kW
-coil.condensate              # 0.00576 kg/s
-coil.air_T_out.to('degC')    # 11.4 °C
-coil.humidity_ratio_out      # 0.00832
-coil.wet_fraction            # 0.81
 ```
+
+```python
+%%kilojoule
+q = coil.q.to('kW')
+q_sensible = coil.q_sensible.to('kW')
+q_latent = coil.q_latent.to('kW')
+m_dot_condensate = coil.condensate
+T_a_out = coil.air_T_out.to('degC')
+omega_out = coil.humidity_ratio_out
+f_wet = coil.wet_fraction
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   q &=  \underset{ coil }{ q }  = 4.6397\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 46.397\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   q_{\mathrm{sensible}} &=  \underset{ coil }{ \verb!q_sensible! }  = 3.211\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 32.11\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   q_{\mathrm{latent}} &=  \underset{ coil }{ \verb!q_latent! }  = 1.4287\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 14.287\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{m}_{\mathrm{condensate}} &=  \underset{ coil }{ condensate }  = 0.0057583\ \frac{\mathrm{kg}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{a,\mathrm{out}} &=  \underset{ coil }{ \verb!air_T_out! }  = 284.52\ \mathrm{K} = 11.374\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \omega_{\mathrm{out}} &=  \underset{ coil }{ \verb!humidity_ratio_out! }  =  0.0083164  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   f_{\mathrm{wet}} &=  \underset{ coil }{ \verb!wet_fraction! }  =  0.80798  
+> \end{aligned}
+> $$
+<!-- kj:end -->
 
 - **`hA_air`** is the air side's conductance: its convection coefficient times its surface, with fins counted at their efficiency. **`hA_coolant`** is the conductance from the surface to the coolant: the tube wall and the coolant's coefficient times its surface, in series.
 - **The surface temperature is found at each point** of the coil, where what the air gives the surface, by convection and by the vapor that condenses, is what the coolant takes from it. Vapor is taken to diffuse to the surface as heat does (a Lewis number of 1).
