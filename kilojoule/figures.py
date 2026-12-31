@@ -402,6 +402,8 @@ def _finish_text(fig: Figure) -> None:
     """Set the words in the subscripts of all of a figure's math upright, and
     capitalize its axis labels"""
     def style(text):
+        if not isinstance(text, str):   # a tick label can be anything a formatter gives
+            return text
         return _MATH_RE.sub(lambda m: f"${_upright_subscripts(m[1])}$", text)
 
     wider = []

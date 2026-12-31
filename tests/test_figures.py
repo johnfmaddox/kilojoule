@@ -190,6 +190,13 @@ def test_words_in_subscripts_are_upright(written, shown):
     assert fs.label(ax, (1, 1), written).get_text() == f"${shown}$"
 
 
+def test_tick_labels_that_are_not_text_are_left_alone(tmp_path):
+    fig, ax = fs.plot_axes("half", 2)
+    ax.set_xticks([0, 1], [b"a", b"b"])
+    fs.save(fig, "ticks", tmp_path)
+    assert (tmp_path / "ticks.svg").exists()
+
+
 def test_a_capitalized_axis_label_stays_inside_the_figure(tmp_path):
     fig, ax = fs.plot_axes("half", 2)
     ax.set_xlabel("distance from the wall, m")
