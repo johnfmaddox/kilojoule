@@ -68,14 +68,18 @@ class FieldWork(_Work):
         if not any(A != 0 for A, _, _ in self.ends):
             raise NotWritten("both ends of the variable whose functions make the series give the slope")
         self.keeps = False
+        self.hollow = isinstance(self.solution.series, _exact.Hollow)
         steady, _ = self._steady_part()
         length = sympy.simplify(self.high - self.low)
         u, shown = call, steady
         if steady != 0:
             if steady.has(x):
                 shown = self._function(self._unused(f"{self.name}_p", f"{self.name}_part"), x)
-                self._row(shown, self._written(steady, sympy.diff(steady, x, 2)/2),
-                          "meets the equation, and the conditions at both ends of ", x)
+                note = "meets the equation, and the conditions at both ends of ", x
+                if self.hollow:
+                    self._steady_rows(shown, *note)
+                else:
+                    self._row(shown, self._written(steady, sympy.diff(steady, x, 2)/2), *note)
         live = [i for i in (0, 1) if self._left(i, steady) != 0]
         if not live:
             self._compare_field(steady, [], None)

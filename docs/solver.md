@@ -404,7 +404,7 @@ A function of two variables, `T(t, x)`, has partial derivatives, $\partial T/\pa
 - **First order in one variable and second in the other:** conduction that changes with time, diffusion, or heating along a pipe, where the distance down the pipe takes the place of time.
 - **Second order in both,** a [steady field](#steady-fields): conduction in two directions, or the velocity in a duct.
 
-A wall, a solid cylinder, a sphere, a thick solid or a rectangle with constant properties has an [exact solution](#exact-solutions-and-their-steps), which the report derives step by step. The others are solved numerically.
+A wall, a cylinder or a sphere, solid or hollow, a thick solid or a rectangle with constant properties has an [exact solution](#exact-solutions-and-their-steps), which the report derives step by step. The others are solved numerically.
 
 A concrete wall 10 cm thick, at 200 °C and insulated on one side, cools in air:
 
@@ -484,6 +484,7 @@ An equation has an exact solution here when it's linear and its coefficients, it
 | --- | --- |
 | a wall | between any two ends: a known temperature, a known flux, an insulated face or convection |
 | a solid cylinder or a sphere | from its center to its surface, with any of those |
+| a hollow cylinder or sphere, such as a pipe's wall | from its inner radius to its outer one, with any of those at each |
 | a source that's the same everywhere, `... + qdot` | in any of the above |
 | a start that depends on place, `T(t=t_0, x=x) == T_i + a*x` | in any of the above |
 | a thick solid, with `T(t, x=np.inf) == T_i` or a zero slope there | below a surface with a known temperature, a known flux or convection; it starts at one temperature and has no source |
@@ -518,6 +519,7 @@ How the steps are written:
 - The names are the notebook's own. The diffusivity gets a row of its own when the equation has $\rho$, $c_p$ and $k$: as $\alpha$, or as $a$ if the notebook's `alpha` is something else. A name the steps need that the notebook has a value for, such as `n` or `C`, is replaced by another.
 - $\theta$ is measured from the steady solution, so that its conditions have nothing on the right side. Where heat is supplied and has no way out there's no steady solution, and it's measured from one that keeps its shape as it warms.
 - Where both ends have convection, the function of $x$ has two terms, and the sums have it by its name, $X_n(x)$.
+- A hollow cylinder's function of $r$ keeps both Bessel functions, $J_0$ and $Y_0$, in the ratio that the condition at the inner radius gives, and the condition at the outer radius leaves an equation whose roots are the $\lambda_n$. A hollow sphere's is written from its inner radius, $\sin\left(\lambda\thinspace (r - r_i)\right)/r$, as a wall's is from its first face. For both, the steady solution has $\ln r$ or $1/r$ in it, with its two constants under names of their own, and each coefficient is left as its two integrals: worked out, they'd be wider than the page.
 - They're checked against the solver's own values before they're shown, like [those of an ordinary differential equation](#the-steps), and `#[show=s]` leaves them out the same way.
 
 `%%kilojoule --solve numeric`, or `#[solve=numeric]` on one of the equations, solves the same equations numerically, to compare the two. With `symbolic`, an equation with no exact solution stays unsolved, and the report says why: "no exact solution: line 16 isn't linear in $T$".
@@ -613,7 +615,7 @@ with $\lambda_n = \pi n/L$.
 Each side can have a known temperature, a known flux, no flux, or convection. The equation can have a source, `... + qdot/k`, a conductivity for each direction, `k_x*kj.d(T(x, y), 2)/kj.d(x)**2 + k_y*...`, or the terms of a cylinder, `kj.d(r*kj.d(T(r, z))/kj.d(r))/kj.d(r)/r + kj.d(T, 2)/kj.d(z)**2`. With `kj.Cartesian`, it can be [`kj.laplacian(T, xy) == 0`](matrices.md#equations). The solution is a series when
 
 - the equation is linear, with no term in `T` itself, and its coefficients and its source are constants,
-- a solid cylinder goes from its center to its surface, and
+- a cylinder goes from its center, or from an inner radius, to its surface, and
 - two facing sides have a condition that doesn't change along them. On the other two it can: `T(x=x, y=W) == T_1 + T_m*kj.sin(np.pi*x/L)`. One of those two can be at infinity: `T(x=x, y=np.inf) == T_1`.
 
 The steps are left out where two facing sides both give the slope and one of the others changes along its side. Everything else is solved on a grid, in a rectangle or a cylinder: radiation from a side, `k` that changes with the temperature, or values that change along sides in both directions. [`kj.conduction.Grid`](conduction.md) solves other shapes, such as a corner or a chimney.

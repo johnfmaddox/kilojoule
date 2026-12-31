@@ -376,6 +376,8 @@ class _Work:
         x, low, high = self.x, self.low, self.high
         (A0, B0, C0), (A1, B1, C1) = self.ends
         two = 2*(self.m + 1)
+        if self.hollow:
+            return self._hollow_steady()
         if self.keeps:
             if self.m:
                 square, linear = C1/B1/(2*high), 0
@@ -397,6 +399,73 @@ class _Work:
         if found[c1] == square == 0:
             return _steps._tidy(found[c0]), sympy.Integer(0)
         return steady.subs(found), sympy.Integer(0)
+
+    def _hollow_steady(self):
+        """:meth:`_steady_part` for a cylinder or a sphere with a hole in
+        it, whose steady part has ``ln x`` or ``1/x`` besides a polynomial.
+        Written out with the conditions' values in it, it's wider than a
+        page, so its two constants get names (`steady_rows`: its form with
+        them, each one's row, and the rate with them)."""
+        import sympy
+
+        x, two = self.x, 2*(self.m + 1)
+        other = sympy.log(x) if self.m == 1 else 1/x
+        c0, c1, c2 = sympy.symbols("c0 c1 c2", cls=sympy.Dummy)
+        ends = list(zip(self.ends, (self.low, self.high)))
+        letter = self._unused("A", "B", "D", "K", numbered=True)
+        first, second = (self._symbol(f"{letter}_{i}", "C", real=True) for i in (1, 2))
+
+        def met(steady, wanted):
+            slope = sympy.diff(steady, x)
+            found, = sympy.solve([(A*steady + B*slope).subs(x, at) - C for (A, B, C), at in ends], wanted, dict=True)
+            return steady.subs(found), found
+
+        def tidy(value):
+            """The shortest of a few ways to write it, its logarithms as one"""
+            forms = [sympy.cancel(value), sympy.factor(sympy.cancel(value)), sympy.expand(sympy.cancel(value))]
+            forms += [sympy.logcombine(form, force=True) for form in forms]
+            return _steps._signed(min(forms, key=lambda form: len(sympy.latex(form))))
+
+        def left_over(end, rest):
+            """What an end's condition leaves for a constant, the other one being in `rest`"""
+            (A, B, C), at = end
+            return C - A*rest.subs(x, at) - B*sympy.diff(rest, x).subs(x, at)
+
+        def named(form, rows, rising=sympy.Integer(0)):
+            """Keep the form and its constants' rows; one that's 0 is written as 0, with no row"""
+            zero = {symbol: 0 for symbol, value in rows if sympy.simplify(value) == 0}
+            while True:  # (one can be 0 because the other is)
+                rows = [(symbol, sympy.simplify(value.subs(zero)) if value.subs(zero) != value else value)
+                        for symbol, value in rows if symbol not in zero]
+                more = {symbol: 0 for symbol, value in rows if value == 0}
+                if not more:
+                    break
+                zero.update(more)
+            self.steady_rows = form.subs(zero), rows, sympy.simplify(rising.subs(zero))
+
+        if self.keeps:
+            steady, found = met(c1*other + c2*x**2, [c1, c2])
+            # the second from the inner radius, with the first in it
+            (_, B, _), at = ends[0]
+            named(first*other + second*x**2,
+                  [(first, tidy(found[c1])), (second, tidy(left_over(ends[0], first*other)/(2*B*at)))],
+                  self.source + two*self.a*second)
+            return steady, sympy.simplify(self.source + two*self.a*found[c2])
+        square = sympy.simplify(-self.source/(two*self.a))
+        steady, found = met(c0 + c1*other + square*x**2, [c0, c1])
+        # the first from an end that gives the value, or else has convection, with the second in it
+        end = min((end for end in ends if end[0][0] != 0), key=lambda end: end[0][1] != 0)
+        named(first + second*other + square*x**2,
+              [(second, tidy(found[c1])), (first, tidy(left_over(end, second*other + square*x**2)/end[0][0]))])
+        return steady, sympy.Integer(0)
+
+    def _steady_rows(self, shown, *note, rate=False):
+        """The rows of a hollow body's steady part `shown`, and of its two
+        constants"""
+        form, rows, rising = self.steady_rows
+        self._row(shown, _plus(_steps._tidy(rising)*self.after, form) if rate else form, *note)
+        for symbol, value in rows:
+            self._row(symbol, value, "from the conditions at the ends")
 
     def _written(self, steady, square):
         """The steady part as it's written by hand: from its value at an
@@ -432,6 +501,7 @@ class _Work:
 
         t, x, a, m, call = self.t, self.x, self.alpha, self.m, self.call
         self.keeps = not any(A != 0 for A, _, _ in self.ends)
+        self.hollow = _exact.is_hollow(self.solution.problem)
         steady, rate = self._steady_part()
         moving = steady + rate*self.after
         length = sympy.simplify(self.high - self.low)
@@ -443,14 +513,20 @@ class _Work:
             theta = self._function(self._unused("theta", "phi", "psi", "vartheta"), *call.args)
             if rate != 0:
                 part = self._function(self._unused(f"{self.name}_p", f"{self.name}_part"), *call.args)
-                self._row(part, _plus(_steps._tidy(rate)*self.after, _steps._tidy(steady, x)),
-                          "a solution that meets the conditions at the ends")
+                if self.hollow:
+                    self._steady_rows(part, "a solution that meets the conditions at the ends", rate=True)
+                else:
+                    self._row(part, _plus(_steps._tidy(rate)*self.after, _steps._tidy(steady, x)),
+                              "a solution that meets the conditions at the ends")
                 shown, left = part, self.initial - part.subs(t, self.start)
             elif steady.has(x):
                 shown = self._function(self._unused(f"{self.name}_ss", f"{self.name}_steady"), x)
                 left = self.initial - shown
-                self._row(shown, self._written(steady, sympy.diff(steady, x, 2)/2),
-                          "steady solution, which meets the conditions at the ends")
+                if self.hollow:
+                    self._steady_rows(shown, "steady solution, which meets the conditions at the ends")
+                else:
+                    self._row(shown, self._written(steady, sympy.diff(steady, x, 2)/2),
+                              "steady solution, which meets the conditions at the ends")
             self._row(theta, call - shown, "what dies out" if shown is not moving else
                       "measured from the steady solution")
             u = theta
@@ -541,6 +617,8 @@ class _Work:
 
         x, m, lam = self.x, self.m, self.lam
         one, two = self.constants
+        if self.hollow:
+            return self._hollow_shape(X, u, length)
         kinds = [_kind(end) for end in self.ends]
         flipped = kinds[0] == "convection" and kinds[1] != "convection"
         order = (1, 0) if flipped else (0, 1)
@@ -575,6 +653,92 @@ class _Work:
         self.met = flipped, first, second, H1, H2, explicit
         shape = shape.subs(lam, self.lam_n)
         if not shape.is_Add:
+            return shape, shape
+        X_n = self._function(f"{self.sympy_functions[X.func]}_{self.names[self.n]}", x)
+        self._row(X_n, shape, "the function for each ", self.lam_n)
+        return shape, X_n
+
+    def _hollow_shape(self, X, u, length):
+        """:meth:`_shape` for a cylinder or a sphere with a hole in it: the
+        function of x keeps both of its parts, in the ratio that the
+        condition at the inner radius gives, and the one at the outer
+        radius leaves the numbers lambda"""
+        import sympy
+
+        x, m, lam, lam_n, n = self.x, self.m, self.lam, self.lam_n, self.n
+        one, two = self.constants
+        low, high = self.low, self.high
+        self.width = width = sympy.Dummy("L", positive=True)
+        # a sphere's is written from the inner radius, as a wall's is from its first face: `depth` stands
+        # for x less that radius, so that nothing here turns the difference around
+        depth = sympy.Dummy("w", positive=True)
+        if m == 1:
+            basic = sympy.besselj(0, lam*x), sympy.bessely(0, lam*x)
+            places = [{x: low}, {x: high}]
+        else:
+            basic = sympy.sin(lam*depth)/x, sympy.cos(lam*depth)/x
+            places = [{depth: 0, x: low}, {depth: width, x: high}]
+
+        def written(expression):
+            """`expression` in x and the two radii, without the names that stand for them here"""
+            return expression.subs({depth: x - low, width: high - low}, simultaneous=True)
+
+        kinds = [_kind(end) for end in self.ends]
+        H = [_outflow(end, side) for end, side in zip(self.ends, (-1, 1))]
+
+        def unmet(i, function):
+            """What's left of the condition at end `i` for a function of x"""
+            slope = sympy.diff(function, x) + (sympy.diff(function, depth) if m == 2 else 0)
+            value, slope = function.subs(places[i]), slope.subs(places[i])
+            return {"value": value, "slope": slope, "convection": slope + (-1, 1)[i]*H[i]*value}[kinds[i]]
+
+        def without_factors(expression, keep):
+            """`expression` less the factors that don't have one of `keep`
+            in them, or are a power of lambda alone: what's 0 where it is,
+            or changes with x as it does. Its sines and cosines, or Bessel
+            functions, are each in front of what multiplies them."""
+            whole = sympy.factor_terms(sympy.together(sympy.expand(expression)))
+            kept = [part for part in sympy.Mul.make_args(whole)
+                    if part.has(*keep) and not (part.is_Pow and part.base == lam) and part != lam]
+            found = sympy.Mul(*kept)
+            if m == 2:
+                top, bottom = sympy.fraction(found)
+                waves = sorted(top.atoms(sympy.sin, sympy.cos), key=str, reverse=True)
+                top = sympy.collect(sympy.expand(top), waves, sympy.factor)
+                return top/bottom
+            return _steps._signed(found)
+
+        self._row(X, written(sum(c*part*x for c, part in zip((one, two), basic))/x if m == 2 else
+                             one*basic[0] + two*basic[1]), "solution in ", x)
+        self._end_rows(0, u)
+        from_x = "from the solution in ", x
+        first, second = (sympy.simplify(unmet(0, part)) for part in basic)
+        if first == 0:
+            self._row(two, sympy.Integer(0), *from_x)
+            shape = basic[0]
+        else:
+            self._row(two, _steps._signed(sympy.simplify(-one*first/second)), *from_x)
+            shape = without_factors(second*basic[0] - first*basic[1], (x, depth))
+        self._end_rows(1, u)
+        # in braces: its own equals sign is no place to break the row
+        counted = Tex(",\\quad {"), n, Tex("= 1, 2, \\ldots}")
+        explicit = None
+        if m == 2 and kinds == ["value", "value"]:
+            explicit = n*sympy.pi/width
+            shown = _times(explicit*width, 1/length) if length.is_Add else explicit.subs(width, length)
+            self._row(lam_n, Pieces((shown, *counted)), "where it holds")
+            lhs, rhs = lam_n, explicit.subs(width, length)
+        else:
+            lhs, rhs = written(without_factors(unmet(1, shape), (lam,)).subs(lam, lam_n)), sympy.Integer(0)
+            self._row(lhs, Pieces((rhs, *counted)), "its roots are ", lam_n)
+        z = self.solution.terms(5)[0]/_unit(self.values[self.name].variables[self.across])
+        for i, value in enumerate(z, 1):
+            both = [float(sympy.N(side.subs(self.numbers).subs({lam_n: value, n: i}))) for side in (lhs, rhs)]
+            if abs(both[0] - both[1]) > 1e-6*max(abs(both[0]), abs(both[1]), 1.0):
+                raise NotWritten("the steps don't give the solver's numbers lambda")
+        self.met = False, kinds[0], kinds[1], H[0], H[1], explicit
+        shape = written(shape.subs(lam, lam_n))
+        if not any(part.is_Add for part in sympy.Mul.make_args(shape)):
             return shape, shape
         X_n = self._function(f"{self.sympy_functions[X.func]}_{self.names[self.n]}", x)
         self._row(X_n, shape, "the function for each ", self.lam_n)
@@ -667,6 +831,8 @@ class _Work:
         import sympy
 
         lam, n, m = self.lam_n, self.n, self.m
+        if self.hollow:
+            return None  # written as its two integrals: worked out, they're longer than a row
         flipped, first, second, H1, H2, explicit = self.met
         y = sympy.Dummy("y", positive=True)  # from the first end
         f = sympy.expand(begin.subs(self.x, self.high - y if flipped else self.low + y if not m else y))

@@ -1,5 +1,5 @@
 """Exact solutions of a steady field that's linear, with constant
-coefficients, in a rectangle or a solid cylinder::
+coefficients, in a rectangle or a cylinder, solid or with a hole in it::
 
     a (d²T/dx² + (m/x) dT/dx) + d²T/dy² + s = 0        m = 0 a rectangle, 1 a cylinder of radius x
 
@@ -182,9 +182,9 @@ def linear(parts: field.Parts, across: int, again: bool = False) -> Linear:
                 raise NotExact(f"with the signs of {condition.where}, {name}'s slope there is the wrong way around")
     if m:
         (low, edge, condition), (high, _, _) = edges[0]
-        if abs(low) > exact._ROUNDING*high:
-            raise NotExact(f"{parts.where} is for a cylinder with a hole in it, from {x_name} = {low:g}")
-        if edge.A or edge.C:
+        if low < -exact._ROUNDING*high:
+            raise Mistaken(f"{parts.where} is for a cylinder, and {x_name} starts below 0, at {low:g}")
+        if abs(low) <= exact._ROUNDING*high and (edge.A or edge.C):
             raise NotExact(f"{condition.where} isn't that the slope is 0 at the center")
     if all(edge.A == 0 for pair in edges for _, edge, _ in pair):
         raise Mistaken(field.any_constant(name))
@@ -225,9 +225,10 @@ def _series(problem, name, names, units):
     import sympy
 
     low, high = problem.across
-    return exact.Series(exact.Linear(
+    across = exact.Linear(
         problem.along, 0.0, pde.End(low.at), pde.End(high.at), problem.m, problem.a, problem.source, problem.y,
-        problem.x, sympy.Integer(0), ((low.A, low.B, low.C), (high.A, high.B, high.C))), name, names, units)
+        problem.x, sympy.Integer(0), ((low.A, low.B, low.C), (high.A, high.B, high.C)))
+    return (exact.Hollow if exact.is_hollow(across) else exact.Series)(across, name, names, units)
 
 
 def solution(parts: field.Parts, name: str, names: tuple[str, str], units: tuple[str, str],
@@ -283,7 +284,8 @@ class Separated(exact.Exact, field.Field):
         out, and Q its average, an expression in x: 0 if that's all there
         is"""
         self.average = self._average(means)
-        self._most = min(_MOST, *(exact.most(left, problem.x, problem.m) for left in self.left))
+        self._most = min(_MOST, *(exact._MOST if self.series._chain(left) is not None else exact._MOST_INTEGRATED
+                                  for left in self.left))
         self._found = None
 
     def _left(self, edge):
@@ -421,7 +423,7 @@ class Separated(exact.Exact, field.Field):
         low, high = (edge.at for edge in self.problem.ends)
         found = np.zeros((places.size, y.size))
         if order == 0:
-            found += np.polynomial.polynomial.polyval(places, _derivative(self.series.steady, slope))[:, None]
+            found += self.series._steady_at(places, slope)[:, None]
         if slope == 0:
             found += np.polynomial.polynomial.polyval(y - (low if math.isfinite(low) else high),
                                                       _derivative(self.average, order))
@@ -504,8 +506,12 @@ class Separated(exact.Exact, field.Field):
         for zi, pi, qi in there[:count]:
             along = since(x, problem.across[0].at)
             turn = math.atan2(series.outflow[0], zi) if problem.m == 0 else 0
-            X = sympy.besselj(0, zi*x) if problem.m else sympy.cos(zi*along) if turn == 0 else \
-                sympy.sin(zi*along) if series.outflow[0] == math.inf else sympy.cos(zi*along - turn)
+            if isinstance(series, exact.Hollow):
+                front, X = series.shown(zi)
+                pi, qi = front*pi, front*qi
+            else:
+                X = sympy.besselj(0, zi*x) if problem.m else sympy.cos(zi*along) if turn == 0 else \
+                    sympy.sin(zi*along) if series.outflow[0] == math.inf else sympy.cos(zi*along - turn)
             total.append(X*self._along_shown(zi*math.sqrt(problem.a), pi, qi, since, 1e-12*size))
         return total, len(there) <= count
 

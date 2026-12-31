@@ -1,8 +1,8 @@
 """Tests for the exact solutions of a linear partial differential equation:
-a wall's, a cylinder's and a sphere's series, and what happens under the
-surface of a thick solid, each checked against its equation, its conditions
-and the solution in textbooks; why an equation has none; and the steps that
-lead to one, in the notebook's names.
+a wall's, a cylinder's and a sphere's series, solid or with a hole, and what
+happens under the surface of a thick solid, each checked against its
+equation, its conditions and the solution in textbooks; why an equation has
+none; and the steps that lead to one, in the notebook's names.
 
 What a solved function does in a cell, whichever way it's solved, is tested
 in test_pde.py."""
@@ -14,6 +14,7 @@ import re
 import numpy as np
 import pytest
 import sympy as sp
+from scipy.integrate import quad
 from scipy.optimize import brentq
 from scipy.special import erfc, j0, j1, jn_zeros
 
@@ -122,6 +123,64 @@ def test_a_cylinder_and_a_sphere(m):
         assert body.evaluate((0, 0), 1e-7, inside) == pytest.approx(10 + inside**2, abs=1e-4)
 
 
+@pytest.mark.parametrize("m", [1, 2], ids=["cylinder", "sphere"])
+@pytest.mark.parametrize("low, high", list(itertools.product(LOW, HIGH)))
+def test_a_hollow_cylinder_and_sphere_with_any_two_ends(m, low, high):
+    # from a radius of 1 to one of 3, with a source
+    ends = {1.0: LOW[low], 3.0: HIGH[high]}
+    spread = sp.Derivative(x**m*f_x, x)/x**m
+    body = exactly(2*f_t - 1.3*spread - 0.8, T(0, x) - 10 - x,
+                   *(A*T(t, place) + B*at(f_x, place) - C for place, (A, B, C) in ends.items()))
+    assert isinstance(body, exact.Hollow)
+    inside = np.linspace(1.05, 2.95, 15)
+    for time in (0.003, 0.05, 0.4, 2.0, 30.0):
+        slope, curve = (body.evaluate((0, order), time, inside) for order in (1, 2))
+        assert 2*body.evaluate((1, 0), time, inside) == pytest.approx(1.3*(curve + m*slope/inside) + 0.8, abs=1e-6)
+        for place, (A, B, C) in ends.items():
+            left = A*body.evaluate((0, 0), time, place) + B*body.evaluate((0, 1), time, place)
+            assert left == pytest.approx(C, abs=1e-6)
+    assert body.evaluate((0, 0), 1e-6, inside) == pytest.approx(10 + inside, abs=1e-4)
+
+
+@pytest.mark.parametrize("m", [1, 2], ids=["cylinder", "sphere"])
+def test_a_hollow_body_goes_to_its_steady_solution(m):
+    # between two temperatures, as in textbooks: a logarithm in a pipe's wall, 1/r in a shell
+    body = exactly(f_t - sp.Derivative(x**m*f_x, x)/x**m, T(0, x) - 7, T(t, 2) - 5, T(t, 5) - 1)
+    r = np.linspace(2, 5, 13)
+    steady = 5 - 4*np.log(r/2)/math.log(5/2) if m == 1 else 5 - 4*(1/2 - 1/r)/(1/2 - 1/5)
+    assert body.evaluate((0, 0), 200.0, r) == pytest.approx(steady, abs=1e-10)
+    assert body.evaluate((0, 0), 0.4, r[1:-1]) != pytest.approx(steady[1:-1], abs=1e-3)
+
+
+@pytest.mark.parametrize("m", [1, 2], ids=["cylinder", "sphere"])
+def test_a_thin_shell_is_a_wall(m):
+    # a wall 1 thick at a radius of 1000: the curvature changes it by a part in a thousand
+    conditions = lambda low: (T(0, x) - 1, at(f_x, low), at(f_x, low + 1) + 1.7*T(t, low + 1))  # noqa: E731
+    wall = exactly(f_t - f_xx, *conditions(0))
+    shell = exactly(f_t - sp.Derivative(x**m*f_x, x)/x**m, *conditions(1000))
+    for time in (0.01, 0.1, 1.0):
+        assert shell.evaluate((0, 0), time, 1000 + ACROSS) == pytest.approx(wall.evaluate((0, 0), time, ACROSS), abs=2e-3)
+    assert shell.terms(5)[0] == pytest.approx(wall.terms(5)[0], rel=1e-3)
+
+
+@pytest.mark.parametrize("m", [1, 2], ids=["cylinder", "sphere"])
+def test_a_hollow_bodys_terms(m):
+    body = exactly(f_t - sp.Derivative(x**m*f_x, x)/x**m, T(0, x) - 1, 2*T(t, 1) - at(f_x, 1), at(f_x, 3) + 0.7*T(t, 3))
+    z, c = body.terms(6)
+    for zi, size in zip(z, body.sizes(z)):
+        def shape(r, order=0, zi=zi):
+            return float(body.shapes(np.array([zi]), np.array([r]), order)[0, 0])
+
+        # each meets both conditions, and the integral of its square is the one a formula gives
+        assert 2*shape(1.0) - shape(1.0, 1) == pytest.approx(0, abs=1e-9)
+        assert shape(3.0, 1) + 0.7*shape(3.0) == pytest.approx(0, abs=1e-9)
+        assert size == pytest.approx(quad(lambda r: r**m*shape(r)**2, 1, 3, epsabs=1e-13, epsrel=1e-12)[0], rel=1e-9)
+    # a term for every number there is: none is passed over, and far on the next is pi/length away
+    apart = np.diff(body.numbers(400))/2
+    assert apart.size == 399 and 0.7*math.pi/2 < apart.min() and apart.max() < 1.01*math.pi/2
+    assert apart[-5:] == pytest.approx(math.pi/2, rel=1e-4)
+
+
 @pytest.mark.parametrize("start, conditions, exact_one", [
     # one term, whose coefficient is integrated numerically
     (sp.sin(sp.pi*x), (T(t, 0), T(t, 1)), sp.exp(-sp.pi**2*t)*sp.sin(sp.pi*x)),
@@ -227,7 +286,7 @@ def test_under_the_surface_of_a_thick_solid(side):
     (f_t - f_xx, (T(0, x) - 1, T(t, 0), T(t, 1)**4 + at(f_x, 1)), "line 4 isn't linear in"),
     (f_t - f_xx, (T(0, x) - 1, T(t, 0) - t, T(t, 1)), r"line 3 changes with \$t\$"),
     (f_t - f_xx, (T(0, x) - 1, T(t, 0), at(f_x, 1) - T(t, 1)), "with the signs of line 4, .* would grow without limit"),
-    (f_t - f_xx - f_x/x, (T(0, x) - 1, T(t, 0.5), T(t, 1)), "with a hole in it"),
+    (f_t - f_xx - f_x/x, (T(0, x) - 1, T(t, -0.5), T(t, 1)), "starts below 0"),
     (f_t - f_xx - f_x/x, (T(0, x) - 1, at(f_x, 1), T(t, sp.oo) - 1), "a cylinder or a sphere, and .* goes to infinity"),
     (f_t - f_xx - 1, (T(0, x) - 1, T(t, 0), T(t, sp.oo) - 1), "has a source, and .* goes to infinity"),
     (f_t - f_xx, (T(0, x) - x, T(t, 0), at(f_x, sp.oo)), "starts at values that change with"),
@@ -406,6 +465,71 @@ def test_the_steps_that_differ(source, some):
     rows = _steps(_solve(source, _namespace()))
     for row in some:
         assert row in rows, "\n".join(rows)
+
+
+PIPE = """rho*c_p*kj.d(T(t, r))/kj.d(t) == 1/r*kj.d(k*r*kj.d(T)/kj.d(r))/kj.d(r)
+T(t=t_0, r=r) == T_i
+"""
+SHELL = PIPE.replace("1/r*kj.d(k*r*", "1/r**2*kj.d(k*r**2*")
+BETWEEN = "T(t, r=r_i) == T_s\nT(t, r=r_o) == T_inf\n"
+HEATED = ("kj.at(-k*kj.d(T)/kj.d(r), r=r_i) == q_s\n"
+          "kj.at(-k*kj.d(T)/kj.d(r), r=r_o) == h*(T(t, r=r_o) - T_inf)\n")
+
+
+@pytest.mark.parametrize("source, some", [
+    pytest.param(PIPE + BETWEEN, (
+        # the steady part has a logarithm, and its two constants have names
+        r"T_{ss}( r ) = A_{2} \cdot \ln{(r )} + A_{1} (steady solution, which meets the conditions at the ends)",
+        r"A_{2} = \frac{T_{s} - T_{\infty}}{\ln{(\frac{r_{i}}{r_{o}} )}} (from the conditions at the ends)",
+        r"A_{1} = T_{s} - A_{2} \cdot \ln{(r_{i} )} (from the conditions at the ends)",
+        # both Bessel functions stay, in the ratio the inner radius gives
+        r"R( r ) = C_{1} \cdot J_{0}(\lambda \cdot r) + C_{2} \cdot Y_{0}(\lambda \cdot r) (solution in r)",
+        r"C_{2} = - \frac{C_{1} \cdot J_{0}(\lambda \cdot r_{i})}{Y_{0}(\lambda \cdot r_{i})} (from the solution in r)",
+        r"J_{0}(\lambda_{n} \cdot r_{o}) \cdot Y_{0}(\lambda_{n} \cdot r_{i}) - J_{0}(\lambda_{n} \cdot r_{i}) \cdot "
+        r"Y_{0}(\lambda_{n} \cdot r_{o}) = 0 , n = 1, 2, \ldots (its roots are \lambda_{n})",
+        r"R_{n}( r ) = J_{0}(\lambda_{n} \cdot r) \cdot Y_{0}(\lambda_{n} \cdot r_{i}) - J_{0}(\lambda_{n} \cdot r_{i}) "
+        r"\cdot Y_{0}(\lambda_{n} \cdot r) (the function for each \lambda_{n})",
+        r"C_{n} = \frac{\int_{ r_{i} }^{ r_{o} } r \cdot (T_{i} - T_{ss}( r )) \cdot R_{n}( r ) d r}"
+        r"{\int_{ r_{i} }^{ r_{o} } r \cdot {R_{n}( r )}^{2} d r} "
+        r"(multiplied by r \cdot R_{n}( r ) and integrated, every other term is 0)"), id="a pipe's wall"),
+    pytest.param(PIPE + HEATED, (
+        r"A_{2} = - \frac{r_{i} \cdot q_{s}}{k} (from the conditions at the ends)",
+        r"C_{2} = - \frac{C_{1} \cdot J_{1}(\lambda \cdot r_{i})}{Y_{1}(\lambda \cdot r_{i})} (from the solution in r)",
+        r"R_{n}( r ) = J_{1}(\lambda_{n} \cdot r_{i}) \cdot Y_{0}(\lambda_{n} \cdot r) - J_{0}(\lambda_{n} \cdot r) "
+        r"\cdot Y_{1}(\lambda_{n} \cdot r_{i}) (the function for each \lambda_{n})"), id="a pipe heated inside"),
+    pytest.param(SHELL + BETWEEN, (
+        r"T_{ss}( r ) = \frac{A_{2}}{r} + A_{1} (steady solution, which meets the conditions at the ends)",
+        r"A_{1} = T_{s} - \frac{A_{2}}{r_{i}} (from the conditions at the ends)",
+        # from the inner radius on, it's a wall's
+        r"R( r ) = \frac{C_{1} \cdot \sin{(\lambda \cdot (r - r_{i}) )} + C_{2} \cdot \cos{(\lambda \cdot (r - r_{i}) )}}{r} "
+        "(solution in r)",
+        r"C_{2} = 0 (from the solution in r)",
+        r"\lambda_{n} = \pi \cdot n \cdot \frac{1}{r_{o} - r_{i}} , n = 1, 2, \ldots (where it holds)"), id="a shell"),
+    pytest.param(SHELL + HEATED.replace("== q_s", "== 0*q_s"), (
+        r"C_{2} = C_{1} \cdot \lambda \cdot r_{i} (from the solution in r)",
+        r"R_{n}( r ) = \frac{\lambda_{n} \cdot r_{i} \cdot \cos{(\lambda_{n} \cdot (r - r_{i}) )} + "
+        r"\sin{(\lambda_{n} \cdot (r - r_{i}) )}}{r} (the function for each \lambda_{n})"), id="a shell insulated inside"),
+])
+def test_the_steps_of_a_hollow_cylinder_and_sphere(source, some):
+    rows = _steps(_solve(source, _namespace(r_i=Quantity(5, "cm"), r_o=Quantity(10, "cm"))))
+    for row in some:
+        assert row in rows, "\n".join(rows)
+    # the last row has the numbers of the same functions, from the inner radius for a shell
+    assert ("(r - 5.0)" in rows[-1]) == ("r**2" in source)
+
+
+@pytest.mark.parametrize("source", [PIPE + BETWEEN, SHELL + HEATED], ids=["pipe", "shell"])
+def test_a_hollow_body_in_a_cell(source):
+    results = "T_m = T(t=Quantity(np.array([5, 60, 600, 3600]), 's'), r=Quantity(7, 'cm'))\n"
+    found = []
+    for method in (True, "numeric"):
+        params.reset(user_file=False)
+        unknowns.reset()
+        namespace = _namespace(r_i=Quantity(5, "cm"), r_o=Quantity(10, "cm"))
+        output = _solve(source + results, namespace, method)
+        assert ("symbolically (a series" in output) == (method is True)
+        found.append(namespace["T_m"].to("K").magnitude)
+    assert found[0] == pytest.approx(found[1], abs=0.05)
 
 
 def test_the_steps_with_convection_at_both_ends():

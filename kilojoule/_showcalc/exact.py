@@ -5,7 +5,8 @@ coefficients::
 
 - :class:`Series`, between two ends (or from the center of a cylinder or a
   sphere to its surface): a steady part, and a sum of terms that each die
-  out in their own time, by separating the variables.
+  out in their own time, by separating the variables. :class:`Hollow` is
+  the one for a cylinder or a sphere with a hole in it.
 - :class:`Penetration`, from a surface on without an end: in terms of
   ``erfc(x/(2 sqrt(a t)))``.
 
@@ -193,11 +194,12 @@ def linear(parts: pde.Parts, again: bool = False) -> Linear:
     problem = Linear(parts.along, float(parts.begin.place[parts.along]), pde.End(low), pde.End(high), m, a, source, t,
                      x, initial, (at_low, at_high))
     if problem.finite:
-        if m and abs(low) > _ROUNDING*high:
-            raise NotExact(f"{parts.where} is for a cylinder or a sphere with a hole in it, from {x_name} = {low:g}")
-        if m and at_low[0]*1.0 != 0:
+        if m and low < -_ROUNDING*high:
+            raise Mistaken(f"{parts.where} is for a cylinder or a sphere, and {x_name} starts below 0, at {low:g}")
+        solid = m and not is_hollow(problem)
+        if solid and at_low[0]*1.0 != 0:
             raise NotExact(f"{ends[0][2].where} isn't that the slope is 0 at the center")
-        if m and abs(at_low[2]) > 0:
+        if solid and abs(at_low[2]) > 0:
             raise NotExact(f"{ends[0][2].where} gives a slope at the center")
         for (A, B, _), side, (_, _, condition) in zip(problem.conditions, (-1, 1), ends):
             if A*B*side < 0:
@@ -234,7 +236,14 @@ def solution(parts: pde.Parts, name: str, names: tuple[str, str], units: tuple[s
     :raises NotExact: if there's none here
     """
     problem = linear(parts, again=beyond)
-    return (Series if problem.finite else Penetration)(problem, name, names, units, beyond)
+    kind = Penetration if not problem.finite else Hollow if is_hollow(problem) else Series
+    return kind(problem, name, names, units, beyond)
+
+
+def is_hollow(problem: Linear) -> bool:
+    """Whether `problem` is for a cylinder or a sphere with a hole in it:
+    one that starts at a radius, not at its center"""
+    return bool(problem.m) and problem.finite and problem.low.at > _ROUNDING*problem.high.at
 
 
 class Exact(pde.Evaluated):
@@ -362,6 +371,20 @@ class Series(Exact):
     def _expression(self, coefficients):
         return sum(c*self.problem.x**n for n, c in enumerate(coefficients))
 
+    def _steady_at(self, places, slope):
+        """The steady part, or its derivative of order `slope`, at each of
+        `places`"""
+        import numpy as np
+
+        c0, c1, c2 = self.steady
+        return (np.polyval((c2, c1, c0), places) if slope == 0 else 2*c2*places + c1 if slope == 1 else
+                np.full(places.size, 2*c2 if slope == 2 else 0.0))
+
+    def _chain(self, f):
+        """`f` and what the equation's second-order part makes of it again
+        and again, up to 0 (:func:`_chain`), or ``None``"""
+        return _chain(f, self.problem.x, self.problem.m)
+
     def _steady_part(self):
         """``(coefficients, rate)``: P's, of 1, x and x²; and how fast it
         rises"""
@@ -470,7 +493,7 @@ class Series(Exact):
 
         problem, x = self.problem, self.problem.x
         total, factor = 0.0, 1.0
-        if (chain := _chain(f, x, problem.m)) is not None:
+        if (chain := self._chain(f)) is not None:
             places = np.array([problem.low.at, problem.high.at])
             weights = np.array([-1.0, 1.0])*(places**problem.m if problem.m else 1.0)
             X, slopes = self.shapes(z, places), self.shapes(z, places, 1)
@@ -496,7 +519,7 @@ class Series(Exact):
 
     def most(self) -> int:
         """The most terms it can have"""
-        return most(self._begin, self.problem.x, self.problem.m)
+        return _MOST if self._chain(self._begin) is not None else _MOST_INTEGRATED
 
     def terms(self, n: int) -> tuple[np.ndarray, np.ndarray]:
         """``(z_n, c_n)`` of the first `n` terms that die out"""
@@ -534,9 +557,7 @@ class Series(Exact):
         problem = self.problem
         found = np.zeros((places.size, after.size))
         if order == 0:
-            c0, c1, c2 = self.steady
-            found += (np.polyval((c2, c1, c0), places) if slope == 0 else 2*c2*places + c1 if slope == 1 else
-                      np.full(places.size, 2*c2 if slope == 2 else 0.0))[:, None]
+            found += self._steady_at(places, slope)[:, None]
             if slope == 0:
                 found += self.rate*after + self.constant()
         elif order == 1 and slope == 0:
@@ -597,6 +618,179 @@ class Series(Exact):
         return total, len(there) <= count
 
 
+class Hollow(Series):
+    """A :class:`Series` for a cylinder or a sphere with a hole in it, from
+    an inner radius to an outer one
+
+    Each term's function of the radius has two parts: ``b_n J0(z_n r) + c_n
+    Y0(z_n r)`` for a cylinder, ``(b_n sin(z_n r) + c_n cos(z_n r))/r`` for
+    a sphere, in the ratio that meets the condition at the inner radius.
+    The numbers z_n are where it meets the one at the outer radius too.
+    The steady part has ``ln r``, or ``1/r``, besides 1 and ``r²``.
+    """
+
+    def _other(self, x, slope=0):
+        """``ln x`` for a cylinder and ``1/x`` for a sphere, what the steady
+        part has that a polynomial doesn't; or its derivative of order
+        `slope`"""
+        if self.problem.m == 1:
+            return (lambda: _log(x), lambda: 1/x, lambda: -1/x**2)[slope]()
+        return (1/x, -1/x**2, 2/x**3)[slope]
+
+    def _expression(self, coefficients):
+        import sympy
+
+        x = self.problem.x
+        c0, c1, c2 = coefficients
+        return c0 + c1*(sympy.log(x) if self.problem.m == 1 else 1/x) + c2*x**2
+
+    def _steady_part(self):
+        """``(coefficients, rate)``: P's, of 1, ``ln x`` or ``1/x``, and
+        x²; and how fast it rises"""
+        import numpy as np
+
+        p, two = self.problem, 2*(self.problem.m + 1)
+        ends = np.array([p.low.at, p.high.at])
+        (A0, B0, C0), (A1, B1, C1) = p.conditions
+        other, rise = self._other(ends), self._other(ends, 1)
+        if self.keeps:
+            c1, c2 = np.linalg.solve(np.column_stack([rise, 2*ends]), [C0/B0, C1/B1])
+            return (0.0, float(c1), float(c2)), p.source + two*p.a*float(c2)
+        square = -p.source/(two*p.a)
+        A, B, C = np.array([A0, A1]), np.array([B0, B1]), np.array([C0, C1])
+        c0, c1 = np.linalg.solve(np.column_stack([A, A*other + B*rise]), C - square*(A*ends**2 + 2*B*ends))
+        return (float(c0), float(c1), square), 0.0
+
+    def _steady_at(self, places, slope):
+        import numpy as np
+
+        c0, c1, c2 = self.steady
+        if slope > 2:
+            raise ValueError(f"{self.name}'s derivative of order {slope} isn't kept")
+        polynomial = (c0 + c2*places**2, 2*c2*places, np.full(places.size, 2*c2))[slope]
+        return polynomial + c1*self._other(places, slope)
+
+    def _chain(self, f):
+        return _chain(f, self.problem.x, self.problem.m, hollow=True)
+
+    # -- its terms
+
+    def _pair(self, z, x, slope=0):
+        """The two parts of a term's function of the radius, or their
+        slopes, for each of `z` at each of `x`"""
+        import numpy as np
+        from scipy.special import j0, j1, y0, y1
+
+        angle = z*x
+        if self.problem.m == 1:
+            return (j0(angle), y0(angle)) if slope == 0 else (-z*j1(angle), -z*y1(angle))
+        sin, cos = np.sin(angle), np.cos(angle)
+        if slope == 0:
+            return sin/x, cos/x
+        return (angle*cos - sin)/x**2, -(angle*sin + cos)/x**2
+
+    def _mix(self, z):
+        """How much of each part a term has, so that it meets the condition
+        at the inner radius with 0 on its right side"""
+        A, B, _ = self.problem.conditions[0]
+        low = self.problem.low.at
+        (first, second), (first_slope, second_slope) = self._pair(z, low), self._pair(z, low, 1)
+        return -(A*second + B*second_slope), A*first + B*first_slope
+
+    def _unmet(self, z):
+        """What's left of the condition at the outer radius for a term with
+        the number `z`: 0 at the numbers a term can have"""
+        A, B, _ = self.problem.conditions[1]
+        high = self.problem.high.at
+        b, c = self._mix(z)
+        (first, second), (first_slope, second_slope) = self._pair(z, high), self._pair(z, high, 1)
+        return A*(b*first + c*second) + B*(b*first_slope + c*second_slope)
+
+    def numbers(self, n: int) -> np.ndarray:
+        import numpy as np
+
+        length = self.problem.length
+        # the numbers are about pi/length apart: where the sign changes, looked for eight times as closely
+        step, found, done = np.pi/(8*length), np.empty(0), 0
+        while found.size < n:
+            count = 8*(n + 2)
+            z = step*(done + 1e-3 + np.arange(count + 1))
+            done += count
+            values = self._unmet(z)
+            turns = np.flatnonzero(np.sign(values[:-1])*np.sign(values[1:]) < 0)
+            if turns.size:
+                found = np.concatenate([found, _between(self._unmet, self._unmet_slope, z[turns], z[turns + 1])])
+        return found[:n]*length
+
+    def _unmet_slope(self, z):
+        step = 1e-7*z
+        return (self._unmet(z + step) - self._unmet(z - step))/(2*step)
+
+    def shapes(self, z: np.ndarray, x: np.ndarray, slope: int = 0) -> np.ndarray:
+        import numpy as np
+
+        x = np.asarray(x, dtype=float)[:, None]
+        if slope > 2:
+            raise ValueError(f"{self.name}'s derivative of order {slope} isn't kept")
+        if slope == 2:
+            return -z**2*self.shapes(z, x[:, 0]) - self.problem.m*self.shapes(z, x[:, 0], 1)/x
+        b, c = self._mix(z)
+        first, second = self._pair(z, x, slope)
+        return b*first + c*second
+
+    def sizes(self, z: np.ndarray) -> np.ndarray:
+        import numpy as np
+
+        # for a function with X'' + (m/x) X' = -z² X: twice z² times the integral of x^m X² is
+        # x^(m+1) (X'² + z² X²) + (m - 1) x^m X X', between the limits
+        m = self.problem.m
+        ends = np.array([self.problem.low.at, self.problem.high.at])
+        X, slopes = self.shapes(z, ends), self.shapes(z, ends, 1)
+        at = ends[:, None]**(m + 1)*(slopes**2 + z**2*X**2) + (m - 1)*ends[:, None]**m*X*slopes
+        return (at[1] - at[0])/(2*z**2)
+
+    def shown(self, z: float) -> tuple[float, sympy.Basic]:
+        """``(front, X)``: the function of the radius of the term with the
+        number `z` as the report has it, `front` times `X`: the larger of
+        its two parts with 1 in front of it, and a sphere's from the inner
+        radius, as its steps are"""
+        import numpy as np
+        import sympy
+
+        x, low = self.problem.x, self.problem.low.at
+        b, d = (float(part[0]) for part in self._mix(np.array([z])))
+        if self.problem.m == 1:
+            parts = sympy.besselj(0, z*x), sympy.bessely(0, z*x)
+        else:
+            turn = z*low
+            b, d = b*math.cos(turn) - d*math.sin(turn), b*math.sin(turn) + d*math.cos(turn)
+            along = sympy.UnevaluatedExpr(x - low)
+            parts = sympy.sin(z*along)/x, sympy.cos(z*along)/x
+        # (the other is left out where it's rounding alone)
+        b, d = (0.0 if abs(part) < 1e-9*max(abs(b), abs(d)) else part for part in (b, d))
+        return (b, parts[0] + d/b*parts[1]) if abs(b) >= abs(d) else (d, b/d*parts[0] + parts[1])
+
+    def terms_shown(self, count: int = 2) -> tuple[list, bool]:
+        import sympy
+
+        problem, t = self.problem, self.problem.t
+        after = sympy.UnevaluatedExpr(t - problem.start) if problem.start else t
+        total = [self._expression(self.steady) + self.rate*after + self.constant()]
+        z, c = self.terms(max(count, 40))
+        shown = [(float(zi), float(ci), *self.shown(float(zi))) for zi, ci in zip(z, c)]
+        size = max(abs(ci*front) for _, ci, front, _ in shown)
+        there = [term for term in shown if abs(term[1]*term[2]) > 1e-12*size]
+        for zi, ci, front, X in there[:count]:
+            total.append(ci*front*X*sympy.exp(-problem.a*zi**2*after))
+        return total, len(there) <= count
+
+
+def _log(x):
+    import numpy as np
+
+    return np.log(x)
+
+
 def at_places(f: sympy.Basic, x: sympy.Symbol, places: np.ndarray) -> np.ndarray:
     """The values of `f`, an expression in `x`, at each of `places`; not
     finite where it has none"""
@@ -611,16 +805,21 @@ def at_places(f: sympy.Basic, x: sympy.Symbol, places: np.ndarray) -> np.ndarray
         return np.broadcast_to(np.asarray(pde._number((x,), f)(places), dtype=float), np.shape(places)).copy()
 
 
-def _chain(f, x, m):
+def _chain(f, x, m, hollow=False):
     """`f` and what the equation's second-order part makes of it again and
     again, up to 0: what integrating `f` times a term by parts leaves.
     ``None`` if that isn't a few polynomials, as of ``x`` in a cylinder,
-    which gives ``1/x``."""
+    which gives ``1/x``.
+
+    :param hollow: whether the body has no center, so that ``ln x`` and
+        ``1/x`` are as good as polynomials: whatever comes to 0 in a few
+        steps
+    """
     import sympy
 
     f, found = sympy.expand(f), []
     while f != 0:
-        if len(found) == 8 or not f.is_polynomial(x):
+        if len(found) == 8 or not (hollow or f.is_polynomial(x)):
             return None
         found.append(f)
         f = _spread(f, x, m)

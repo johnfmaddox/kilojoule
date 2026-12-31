@@ -287,7 +287,7 @@ kj.at(r*kj.d(T)/kj.d(r), r=0) == 0
 T(R) == T_s
 ```
 
-An undefined `T` in `kj.grad(T, xy)` or `kj.laplacian(T, xy)` is made a function of the coordinates. With two coordinates, `kj.laplacian(T, xy) == 0` and a condition on each side is [a steady field](solver.md#steady-fields), which is solved in a rectangle or a solid cylinder:
+An undefined `T` in `kj.grad(T, xy)` or `kj.laplacian(T, xy)` is made a function of the coordinates. With two coordinates, `kj.laplacian(T, xy) == 0` and a condition on each side is [a steady field](solver.md#steady-fields), which is solved in a rectangle or a cylinder:
 
 ```python
 %%kilojoule --solve

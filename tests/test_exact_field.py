@@ -88,6 +88,46 @@ def test_a_rectangle_with_any_four_sides(across):
             assert left == pytest.approx(C, abs=1e-3), (along, v, place)
 
 
+@pytest.mark.parametrize("across", list(itertools.product(LOW, HIGH)))
+def test_a_hollow_cylinder_with_any_four_sides(across):
+    # its radius x from 1 to 3 and its height y from -0.5 to 1, with a source
+    ends = {x: (1.0, 3.0), y: (-0.5, 1.0)}
+    X, Y = (ends[v][0] + (ends[v][1] - ends[v][0])*INSIDE for v in (x, y))
+    for along in (("value", "convection"), ("insulated", "value"), ("convection", "slope")):
+        sides = [(v, place, *_side(kinds, end)) for v, kinds in ((x, across), (y, along))
+                 for end, place in enumerate(ends[v])]
+        sleeve = exactly(1.3*(f_xx + f_x/x) + 2*f_yy + 0.8, *(
+            A*f.subs(v, place) + B*at(sp.Derivative(f, v), v, place) - C for v, place, A, B, C in sides))
+        assert isinstance(sleeve.series, exact.Hollow)
+        u = {order: sleeve.evaluate(order, X[:, None], Y) for order in ((0, 0), (1, 0), (2, 0), (0, 2))}
+        size = max(np.max(np.abs(values)) for values in u.values())
+        assert 1.3*(u[2, 0] + u[1, 0]/X[:, None]) + 2*u[0, 2] + 0.8 == pytest.approx(0, abs=1e-7*size), along
+        for v, place, A, B, C in sides:
+            points, order = ((place, Y), (1, 0)) if v is x else ((X, place), (0, 1))
+            left = A*sleeve.evaluate((0, 0), *points) + B*sleeve.evaluate(order, *points)
+            assert left == pytest.approx(C, abs=1e-3), (along, v, place)
+
+
+def test_a_hollow_cylinder_on_a_grid_agrees():
+    equation = f_xx + f_x/x + f_yy + 4
+    conditions = T(0.4, y) - 2, at(f_x, x, 1) + 5*T(1, y), T(x, 0) - 9*x, at(f_y, y, 1) + 3*T(x, 1)
+    series = exactly(equation, *conditions)
+    grid = field.Solution(field.read(_parts(equation, *conditions)), "T", ("x", "y"), (" m", " m"), compared=False)
+    radii = 0.4 + 0.6*INSIDE
+    for order, good in (((0, 0), 5e-4), ((1, 0), 5e-3), ((0, 1), 5e-3)):
+        expected = grid.evaluate(order, radii[:, None], INSIDE)
+        assert series.evaluate(order, radii[:, None], INSIDE) == pytest.approx(
+            expected, abs=good*float(np.max(np.abs(expected))))
+
+
+def test_a_long_sleeve_is_a_pipes_wall():
+    # far from its two ends, between two temperatures: the logarithm in textbooks
+    sleeve = exactly(f_xx + f_x/x + f_yy, T(2, y) - 5, T(5, y) - 1, T(x, 0) - 3, T(x, 60) - 3)
+    r = np.linspace(2, 5, 13)
+    assert sleeve.evaluate((0, 0), r, 30.0) == pytest.approx(5 - 4*np.log(r/2)/math.log(5/2), abs=1e-9)
+    assert sleeve.evaluate((0, 0), r[1:-1], 0.5) != pytest.approx(5 - 4*np.log(r[1:-1]/2)/math.log(5/2), abs=1e-2)
+
+
 def test_the_plate_in_textbooks():
     # one side at 1 and the others at 0
     n = np.arange(1, 100, 2)
@@ -178,7 +218,7 @@ VALUES = T(0, y), T(1, y), T(x, 0), T(x, 1) - 1
     (LAPLACE, (*VALUES[:3], at(f_y, y, 1) + T(x, 1)**4), "line 5 isn't linear in"),
     (LAPLACE, (*VALUES[:3], at(f_y, y, 1) + (1 + x)*T(x, 1)), "line 5 has a coefficient that changes along its side"),
     (LAPLACE, (T(0, y) - y, T(1, y), T(x, 0) - x, T(x, 1)), "changes along its side"),
-    (f_xx + f_x/x + f_yy, (T(0.5, y), T(1, y), T(x, 0), T(x, 1) - 1), "for a cylinder with a hole in it"),
+    (f_xx + f_x/x + f_yy, (T(-0.5, y), T(1, y), T(x, 0), T(x, 1) - 1), "starts below 0"),
     (LAPLACE, (*VALUES[:3], at(f_y, y, 1) - T(x, 1)), "slope there is the wrong way around"),
     (LAPLACE, (T(0, y), T(sp.oo, y), T(x, 0) - 1, T(x, sp.oo)), "both go to infinity"),
     (LAPLACE, (T(0, y), T(1, y), T(x, 0) - 1, T(x, sp.oo) - 3), "line 5"),
@@ -331,6 +371,24 @@ def test_the_steps_that_differ(source, some):
     rows = [row.removeprefix("& ").replace(" = ", " = ", 1) if row.startswith("& ") else row
             for row in _steps(_solve(source, _namespace()))]
     for row in some:
+        assert row in rows, "\n".join(rows)
+
+
+def test_the_steps_of_a_hollow_cylinder():
+    source = ROD.splitlines()[0] + """
+T(r=r_i, z=z) == T_2
+T(r=R, z=z) == T_1
+T(r=r, z=z_0) == T_1
+T(r=r, z=H) == T_1
+"""
+    rows = _steps(_solve(source, _namespace(r_i=Quantity(2, "cm"), z_0=Quantity(0, "cm"))))
+    for row in (
+            # what meets the conditions at the two radii has a logarithm, and its constants have names
+            r"T_{p}( r ) = A_{2} \cdot \ln{(r )} + A_{1} (meets the equation, and the conditions at both ends of r)",
+            r"A_{1} = T_{2} - A_{2} \cdot \ln{(r_{i} )} (from the conditions at the ends)",
+            r"C_{2} = - \frac{C_{1} \cdot J_{0}(\lambda \cdot r_{i})}{Y_{0}(\lambda \cdot r_{i})} (from the solution in r)",
+            r"J_{0}(\lambda_{n} \cdot R) \cdot Y_{0}(\lambda_{n} \cdot r_{i}) - J_{0}(\lambda_{n} \cdot r_{i}) \cdot "
+            r"Y_{0}(\lambda_{n} \cdot R) = 0 , n = 1, 2, \ldots (its roots are \lambda_{n})"):
         assert row in rows, "\n".join(rows)
 
 
