@@ -2,6 +2,7 @@
 its scaffolds for `find` answers, and the migrate rule for nbgrader metadata"""
 
 import json
+from dataclasses import fields
 
 import pytest
 
@@ -11,9 +12,11 @@ from kilojoule.assignments import (
     export_student,
     student_notebook,
 )
-from kilojoule.assignments._student import statement_cells
+from kilojoule.assignments._student import _options_text, statement_cells
 from kilojoule.migrate import describe, migrate_file, migrate_notebook
 from kilojoule._markers import (
+    DisplayOptions,
+    Marker,
     comment_problems,
     is_marker_comment_line,
     marker_problem,
@@ -164,6 +167,42 @@ def test_a_kept_line_loses_its_rubric_item_but_keeps_display_options():
         "#= q = h*A*(T_s - T_inf)  #[show=sn]"
     )
     assert len(warnings) == 3 and all("rubric item" in w for w in warnings)
+
+
+@pytest.mark.parametrize("body, kept", [
+    ("y**2 == a   #[student solve=numeric]\ny_1 = y", "y**2 == a  #[solve=numeric]"),
+    ("#[student]\ny**2 == a   #[3 solve=symbolic box]", "y**2 == a  #[box solve=symbolic]"),
+    ("#[student solve=numeric]\ny**2 == a", "#[solve=numeric]\ny**2 == a"),
+])
+def test_a_kept_line_keeps_how_it_is_solved(body, kept):
+    out = student(md("# T"), code(f"%%kilojoule --solve\n{body}"))[0]
+    assert sources(out)[1] == f"%%kilojoule --solve\n{kept}"
+
+
+#: a marker's display options, each one at least once
+DISPLAY_OPTIONS = [
+    "hide", "box", "emph", "plot", "table", "expand", "show=Snr", "symbolic=steps", "uncertainty=result,relative,quick",
+    "passes=8", "factors=off", "sigfigs=3", "correlations=separate", "check_uncertainty=off", "digit_style=plain",
+    "solve=numeric", "eq:first-law", 'tex.after="\\quad"', 'note="From the table."', 'condition="insulated face"',
+]
+
+
+def _set_by(marker) -> set[str]:
+    """The names of the fields of `marker` that aren't as in one with no options"""
+    plain = Marker(None)
+    return {f.name for f in fields(Marker) if getattr(marker, f.name) != getattr(plain, f.name)}
+
+
+@pytest.mark.parametrize("text", DISPLAY_OPTIONS)
+def test_a_marker_without_its_points_keeps_each_display_option(text):
+    assert parse_marker(f"[{_options_text(parse_marker(f'[3 {text}]'))}]") == parse_marker(f"[{text}]")
+
+
+def test_no_display_option_is_left_out_of_that_check():
+    # a new option has to be in the list above, and so is written by _options_text
+    options = {f.name for f in fields(DisplayOptions)} & {f.name for f in fields(Marker)}
+    checked = set().union(*(_set_by(parse_marker(f"[{text}]")) for text in DISPLAY_OPTIONS))
+    assert options - checked == {"find", "script"}  # which aren't about how a line looks
 
 
 def test_a_note_in_a_removed_cell_goes_with_its_mark():

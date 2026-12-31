@@ -378,6 +378,8 @@ def _options_text(mk: Marker) -> str:
         tokens.append(f"check_uncertainty={mk.check_uncertainty}")
     if mk.digit_style is not None:
         tokens.append(f"digit_style={mk.digit_style}")
+    if mk.solve is not None:
+        tokens.append(f"solve={mk.solve}")
     if mk.label:
         tokens.append(mk.label)
     quoted = {f"tex.{key}": value for key, value in mk.tex.items()}
