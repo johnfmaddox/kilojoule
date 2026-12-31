@@ -470,15 +470,8 @@ class Series(Exact):
         import sympy
 
         problem, x = self.problem, self.problem.x
-        f, total, factor = sympy.expand(self._begin), 0.0, 1.0
-        chain = []
-        while f != 0 and len(chain) < 8:
-            if not f.is_polynomial(x):
-                chain = None
-                break
-            chain.append(f)
-            f = _spread(f, x, problem.m)
-        if chain is not None and f == 0:
+        total, factor = 0.0, 1.0
+        if (chain := _chain(self._begin, x, problem.m)) is not None:
             places = np.array([problem.low.at, problem.high.at])
             weights = np.array([-1.0, 1.0])*(places**problem.m if problem.m else 1.0)
             X, slopes = self.shapes(z, places), self.shapes(z, places, 1)
@@ -506,7 +499,7 @@ class Series(Exact):
 
     def most(self) -> int:
         """The most terms it can have"""
-        return _MOST if self._begin.is_polynomial(self.problem.x) else _MOST_INTEGRATED
+        return _MOST if _chain(self._begin, self.problem.x, self.problem.m) is not None else _MOST_INTEGRATED
 
     def terms(self, n: int) -> tuple[np.ndarray, np.ndarray]:
         """``(z_n, c_n)`` of the first `n` terms that die out"""
@@ -603,6 +596,22 @@ class Series(Exact):
                 ci = ci/zi if problem.m == 2 else ci
             total.append(ci*X*sympy.exp(-problem.a*zi**2*after))
         return total, not kept
+
+
+def _chain(f, x, m):
+    """`f` and what the equation's second-order part makes of it again and
+    again, up to 0: what integrating `f` times a term by parts leaves.
+    ``None`` if that isn't a few polynomials, as of ``x`` in a cylinder,
+    which gives ``1/x``."""
+    import sympy
+
+    f, found = sympy.expand(f), []
+    while f != 0:
+        if len(found) == 8 or not f.is_polynomial(x):
+            return None
+        found.append(f)
+        f = _spread(f, x, m)
+    return found
 
 
 def _ratio(h, z):

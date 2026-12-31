@@ -146,6 +146,16 @@ def test_soon_after_a_sudden_change():
         assert wall.evaluate((0, 0), time, 1.0) == pytest.approx(erfcx(3*math.sqrt(time)), abs=2e-5)
 
 
+def test_a_start_whose_coefficients_are_integrated_uses_fewer_terms():
+    # by parts, r in a cylinder leaves 1/r, so its coefficients aren't in closed form: soon after the start, with as
+    # many terms as for a uniform one, it would never be done
+    rod = exactly(f_t - f_xx - f_x/x, T(0, x) - 20 - 30*x, at(f_x, 0), T(t, 1) - 20)
+    assert rod.most() == exact._MOST_INTEGRATED
+    inside = np.linspace(0.1, 0.9, 5)
+    assert rod.evaluate((0, 0), 1e-7, inside) == pytest.approx(20 + 30*inside, abs=0.01)
+    assert exactly(f_t - f_xx - f_x/x, T(0, x) - 20 - 30*x**2, at(f_x, 0), T(t, 1) - 20).most() == exact._MOST
+
+
 def test_the_numeric_solution_agrees():
     conditions = (T(0, x) - 10, -at(f_x, 0) + 2*(T(t, 0) - 5), at(f_x, 1) + 1.5)
     parts = _parts(f_t - 0.3*f_xx - 0.8, *conditions)
