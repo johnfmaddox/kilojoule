@@ -260,20 +260,17 @@ The integral in them is one this page added to kiloJoule: `kj.Integral(u, y)` of
 The streamline through a point has the stream function's value there. Where the equation can be solved for one coordinate, `equation` gives it, and `points` follows the line through a window for a plot:
 
 ```python
-%%kilojoule
 line = flow.streamline(x=Quantity(2.0, 'm'), y=Quantity(1.0, 'm'))
+```
+
+```python
+%%kilojoule
 psi_1 = line.psi
 y_1 = line.equation[0]
 ```
 
 <!-- kj:output -->
 > [!example] Output
->
-> $$
-> \begin{aligned}
->   \mathrm{line} &=  \mathrm{ \underset{ flow }{ streamline } }\left( \mathrm{ x } = 2.0\ \mathrm{m}, \mathrm{ y } = 1.0\ \mathrm{m} \right)  =  <kilojoule.flow.Streamline object at 0x0000016569E8CCD0>  
-> \end{aligned}
-> $$
 >
 > $$
 > \begin{aligned}

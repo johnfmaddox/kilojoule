@@ -1462,6 +1462,10 @@ class Streamline:
             return {}
         return {str(_calculus._variable_parts(self.field.time)[0]): self.t}
 
+    def __repr__(self):
+        where = ", ".join(f"{name} = {_said(value)}" for name, value in self.point.items())
+        return f"<streamline through {where}>"
+
     @property
     def equation(self) -> list[Quantity]:
         """The streamline as one coordinate in terms of the other, y(x)

@@ -93,6 +93,7 @@ def test_a_streamline_is_a_line_of_one_stream_function():
     xs, ys = line.points(x=(0, 10), y=(-5, 5))
     values = [at(flow.psi, px, py) for px, py in zip(xs.magnitude[::15], ys.magnitude[::15])]
     assert values == pytest.approx([14.0]*len(values), rel=1e-6)
+    assert repr(line) == "<streamline through x = 2 m, y = 1 m>"
     branch, = line.equation
     assert float(kj.at(branch, x=Quantity(4.0, "m")).magnitude) == pytest.approx(14/(3*4 + 8))
 
