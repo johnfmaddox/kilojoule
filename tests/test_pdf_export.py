@@ -3,7 +3,7 @@
 export_pdf() applies to a notebook before/after nbconvert --to latex.
 
 These exercise pure string/data transforms; only the tests of Greek letters in
-units and of a wide fraction's real width, skipped without the engine, shell
+units and of the real width of a wide row, skipped without the engine, shell
 out to an actual LaTeX engine (see test_measure_latex_widths_* for how that's
 tested without one).
 """
@@ -502,13 +502,25 @@ def test_the_signs_in_a_matrix_split_nothing():
     assert pdfx._factors(rf"- {array} \cdot c") == [f"- {array} ", r"\cdot c"]
 
 
-def test_fractions_are_found_whole():
-    s = r"a \cdot \left( \frac{ b_{\frac{1}{2}} }{ \frac{c}{d} } \right)^{\frac{1}{3}} + { \dfrac{e}{\{f\}} }"
-    assert [(s[start:end], top, bottom) for start, top, bottom, end in pdfx._fractions(s)] == [
-        (r"\frac{ b_{\frac{1}{2}} }{ \frac{c}{d} }", r" b_{\frac{1}{2}} ", r" \frac{c}{d} "),
-        (r"\dfrac{e}{\{f\}}", "e", r"\{f\}")]
-    # none in a matrix, an exponent or a subscript, and none that isn't finished
-    assert pdfx._fractions(r"\begin{pmatrix}\frac{1}{2} & 3\end{pmatrix}^\frac12 x^{\frac{1}{2}}_{\frac{a}{b}} \frac{1}") == []
+def _found(s):
+    return [(s[start:end], *(s[first:last] for first, last in spans)) for start, end, spans in pdfx._nested(s)]
+
+
+def test_fractions_and_brackets_are_found_whole():
+    s = r"a \cdot \sqrt{ \frac{ b_{\frac{1}{2}} }{ \frac{c}{d} } }^{\frac{1}{3}} + { \dfrac{e}{\{f\}} } \cdot f\left( \left[ g \right] \right)_0^h"
+    assert _found(s) == [(r"\frac{ b_{\frac{1}{2}} }{ \frac{c}{d} }", r" b_{\frac{1}{2}} ", r" \frac{c}{d} "),
+                         (r"\dfrac{e}{\{f\}}", "e", r"\{f\}"), (r"\left( \left[ g \right] \right)", r" \left[ g \right] ")]
+    assert _found(r"\left\{ \frac{a}{b} \right\rangle x") == [(r"\left\{ \frac{a}{b} \right\rangle", r" \frac{a}{b} ")]
+    # none in a matrix, an exponent or a subscript, none that isn't finished, and an arrow isn't a bracket
+    assert _found(r"\begin{pmatrix}\frac{1}{2} & 3\end{pmatrix}^\frac12 x^{\frac{1}{2}}_{\left( a \right)} \frac{1}") == []
+    assert _found(r"\left( a") == [] and _found(r"a \leftarrow b \rightarrow c") == []
+
+
+def test_what_is_in_brackets_is_split_at_its_commas_or_signs():
+    assert pdfx._bracket_terms(r" T = -5\,\mathrm{K}, x_{1,2} = \left( a, b \right), h = c + d ") == [
+        r" T = -5\,\mathrm{K},", r" x_{1,2} = \left( a, b \right),", " h = c + d "]
+    assert pdfx._bracket_terms("a + b \\cdot c - d") == ["a ", "+ b \\cdot c ", "- d"]
+    assert pdfx._bracket_terms("a, ") == ["a, "]
 
 
 def test_block_lhs_extracts_column_one_content():
@@ -672,22 +684,86 @@ def test_both_sides_of_a_long_fraction_are_measured():
     assert WIDE in requests and unit not in requests
 
 
+LISTED = [rf"\mathrm{{{name}}} = 12.5" for name in ("diameter", "roughness", "velocity", "density", "viscosity")]
+
+
+def _list_widths(name, items, each):
+    """The widths of a call `name` pt wide of the `items`, `each` pt wide"""
+    inside = ", ".join(items)
+    total = each*len(items)
+    return {f"&= f\\left( {inside} \\right)": name + total + 10, rf"\left( {inside} \right)": total + 10, inside: total,
+            **{item + ("," if item != items[-1] else ""): each for item in items}}
+
+
+def test_a_wide_list_goes_on_over_lines_in_its_brackets():
+    row = rf"&= f\left( {', '.join(LISTED)} \right)"
+    broken, = pdfx.wrap_row_using_widths(row, _list_widths(100.0, LISTED, 120.0), 500.0)
+    # 500 pt less the name, the brackets and the margin: three to a line
+    first, second = ", ".join(LISTED[:3]) + ",", ", ".join(LISTED[3:])
+    assert broken == rf"&= f\left(\begin{{aligned}}& {first} \\ &{second}\end{{aligned}}\right)"
+    assert pdfx.wrap_row_using_widths(row, _list_widths(100.0, LISTED, 120.0), 900.0) == [row]
+
+
+def test_a_long_list_isnt_measured_run_by_run():
+    row = r"\left[ " + ", ".join(f"{n}.25" for n in range(300)) + r" \right]"
+    nb = {"cells": [{"cell_type": "markdown", "source": rf"\begin{{align}} x &= {row} \end{{align}}"}]}
+    assert len(pdfx.collect_width_measurement_requests(nb)) < 320
+    pieces = ["a, ", "b, ", "c"]
+    assert pdfx._run_width(pieces, {"a,": 10.0, "b,": 20.0, "c": 30.0}) == 60.0 + 2*pdfx._COMMA_SPACE_PT
+    assert pdfx._run_width(pieces, {"a,": 10.0, "c": 30.0}) is None
+    assert pdfx._run_width(["a", "+ b"], {"a": 10.0, "+ b": 20.0}) is None
+
+
+def test_a_wide_sum_goes_on_over_lines_in_its_brackets():
+    one, two = r"\frac{\mathrm{first}}{\mathrm{one}}", r"\frac{\mathrm{second}}{\mathrm{two}}"
+    row = rf"&= \left( {one} + {two} \right)^{{2}}"
+    widths = {row: 600.0, rf"\left( {one} + {two} \right)": 580.0, f"{one} + {two}": 560.0, one: 270.0, f"+ {two}": 290.0}
+    broken, = pdfx.wrap_row_using_widths(row, widths, 500.0)
+    assert broken == rf"&= \left(\begin{{aligned}}& {one} \\ &+ {two}\end{{aligned}}\right)^{{2}}"
+
+
+def test_brackets_round_one_wide_fraction_are_left_to_the_fraction():
+    row = rf"&= \left( {WIDE} \right)^{{2}}"
+    widths = {**_wide_fraction_widths(200.0, 400.0, 0.9), row: 640.0, rf"\left( {WIDE} \right)": 620.0}
+    broken, = pdfx.wrap_row_using_widths(row, widths, 520.0)
+    assert broken.count(r"\begin{aligned}") == 1 and rf"\frac{{{TOP}}}{{\begin{{aligned}}& {FIRST}" in broken
+
+
+def test_a_formula_in_the_text_can_break_in_its_brackets():
+    long = " + ".join(rf"\mathrm{{part_{n}}}" for n in range(8))
+    math = rf"F = 2 \cdot \left( {long} \right)^2 \cdot \left( a \right)"
+    text = f"From a book: ${math}$, and $\\left( x \\right)$ for \\$5.\n\n$$\\left( {long} \\right)$$\n"
+    nb = {"cells": [{"cell_type": "code", "outputs": [{"data": {"text/markdown": text}}]}]}
+    asked, = pdfx.collect_width_measurement_requests(nb)
+    assert asked == SMALL + math
+    assert pdfx.convert_notebook_long_rows(nb, {asked: 400.0}, 500.0) == 0
+    assert pdfx.convert_notebook_long_rows(nb, {asked: 600.0}, 500.0) == 1
+    assert nb["cells"][0]["outputs"][0]["data"]["text/markdown"] == text.replace(
+        rf"2 \cdot \left( {long} \right)^2", rf"2 \cdot \Bigl( {long} \Bigr)^2")
+
+
+_ARRAY = r"\begin{pmatrix}-0.2601 & 0.82512 & 1.8974 & 2.1\end{pmatrix}"
+_UNIT = r"\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}"
+
+
 @pytest.mark.parametrize("engine", ["xelatex", "pdflatex"])
-def test_a_wide_fraction_fits_the_page(tmp_path, engine):
+def test_a_wide_fraction_or_bracket_fits_the_page(tmp_path, engine):
     if shutil.which(engine) is None:
         pytest.skip(f"{engine} isn't installed")
-    array = r"\begin{pmatrix}-0.2601 & 0.82512 & 1.8974 & 2.1\end{pmatrix}"
-    unit = r"\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}"
-    row = rf"&= \frac{{ {array} }}{{ \cosh\left( {array} \right) + \frac{{ 12{unit} }}{{ {array} \cdot {array}{unit} }} \cdot \sinh\left( {array} \right) }}"
-    nb = {"cells": [{"cell_type": "markdown", "source": f"\\begin{{align}} \\theta &= x \\\\ {row} \\end{{align}}"}]}
+    rows = [
+        rf"&= \frac{{ {_ARRAY} }}{{ \cosh\left( {_ARRAY} \right) + \frac{{ 12{_UNIT} }}{{ {_ARRAY} \cdot {_ARRAY}{_UNIT} }} \cdot \sinh\left( {_ARRAY} \right) }}",
+        rf"&= \mathrm{{friction\_factor}}\left( " + ", ".join(rf"\mathrm{{{name}}} = {_ARRAY}{_UNIT}" for name in "abcde") + r" \right)",
+        rf"&= \left( {_ARRAY}{_UNIT} + {_ARRAY}{_UNIT} - {_ARRAY} \cdot \left[ 1, 2 \right] \right)^{{2}}",
+    ]
+    nb = {"cells": [{"cell_type": "markdown", "source": rf"\begin{{align}} \theta &= x \\ {row} \end{{align}}"} for row in rows]}
     requests = pdfx.collect_width_measurement_requests(nb)
     room, widths = pdfx.measure_latex_widths(requests, engine, cwd=tmp_path)
-    assert set(widths) == set(requests) and widths[row] > room
-    assert pdfx.convert_notebook_long_rows(nb, widths, room) == 1
-    body = nb["cells"][0]["source"]
-    broken = body[body.index("&= \\frac"):body.index(r"\end{align}")].strip()
-    assert "aligned" in broken
-    assert pdfx.measure_latex_widths([broken], engine, cwd=tmp_path)[1][broken] < room - widths["\\theta"]
+    assert set(widths) == set(requests) and all(widths[row] > room for row in rows)
+    assert pdfx.convert_notebook_long_rows(nb, widths, room) == 3
+    broken = [cell["source"].split(r"x \notag \\")[-1].split(r"x \\", 1)[-1].replace(r"\end{align}", "").strip() for cell in nb["cells"]]
+    assert all("aligned" in row for row in broken)
+    found = pdfx.measure_latex_widths(broken, engine, cwd=tmp_path)[1]
+    assert set(found) == set(broken) and max(found.values()) < room - widths[r"\theta"]
 
 
 def test_wrap_row_using_widths_missing_width_leaves_row_alone():

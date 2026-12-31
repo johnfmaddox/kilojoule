@@ -924,11 +924,9 @@ def _split_at_positions(s, positions):
     return fragments
 
 
-def _top_level_cdot_positions(s):
-    """Indices of every top-level ``\\cdot`` in `s` (outside any
-    ``{...}``/``\\left...\\right`` nesting) -- the fallback split point
-    for a term with no top-level ``+``/``-`` of its own (e.g. a single,
-    very wide product chain like ``a \\cdot (\\text{...}) \\cdot b``)."""
+def _top_level_positions(s, token):
+    """Indices of every `token` in `s`, a command or a character, outside any
+    ``{...}``, ``\\left...\\right`` or matrix"""
     depth = 0
     positions = []
     i = 0
@@ -948,18 +946,29 @@ def _top_level_cdot_positions(s):
             depth += 1 if _command_at(s, "\\begin", i) else -1
             i = _group_end(s, s.find("{", i))
             continue
-        if _command_at(s, "\\cdot", i):
+        if _command_at(s, token, i) if token.startswith("\\") else s[i] == token:
             if depth == 0:
                 positions.append(i)
-            i += len("\\cdot")
+            i += len(token)
             continue
         c = s[i]
+        if c == "\\" and not s[i + 1:i + 2].isalpha():
+            i += 2  # control symbol: \, isn't a comma, nor \{ a group
+            continue
         if c == "{":
             depth += 1
         elif c == "}":
             depth -= 1
         i += 1
     return positions
+
+
+def _top_level_cdot_positions(s):
+    """Indices of every top-level ``\\cdot`` in `s` (outside any
+    ``{...}``/``\\left...\\right`` nesting) -- the fallback split point
+    for a term with no top-level ``+``/``-`` of its own (e.g. a single,
+    very wide product chain like ``a \\cdot (\\text{...}) \\cdot b``)."""
+    return _top_level_positions(s, "\\cdot")
 
 
 def _right_side(row):
@@ -995,20 +1004,36 @@ def _factors(term):
 
 _FRACTION_RE = re.compile(r"\\d?frac\s*(?=\{)")
 
-#: A fraction with less LaTeX than this is never as wide as a page, so what's
-#: in it isn't measured: most are units, ``\frac{\mathrm{W}}{\mathrm{m}}``.
-_SHORT_FRACTION = 60
+#: what a bracket is, after \left or \right: ``(``, ``\{``, ``\langle``
+_DELIMITER_RE = re.compile(r"\s*(?:\\(?:[A-Za-z]+|.)|.)", re.S)
+
+#: A fraction or a pair of brackets with less LaTeX than this is never as wide
+#: as a page, so what's in it isn't measured: most are units,
+#: ``\frac{\mathrm{W}}{\mathrm{m}}``.
+_SHORT_GROUP = 60
 
 #: How TeX sets both sides of a fraction in a displayed equation: smaller than
 #: a row of its own, for the fractions in them
 _TEXT_STYLE = "\\textstyle "
 
 
-def _fractions(s):
-    """The fractions in `s`, each ``(start, top, bottom, end)``, with
-    ``s[start:end]`` the whole of it. Not the ones inside another fraction,
-    nor those in an exponent, a subscript or a matrix, which are set too
-    small or too close to go on over lines."""
+def _right_of(s, start):
+    """The index of the ``\\right`` that goes with the ``\\left`` before
+    `start`, or the length of `s` if none does"""
+    depth = 1
+    for i in range(start, len(s)):
+        depth += _command_at(s, "\\left", i) - _command_at(s, "\\right", i)
+        if depth == 0:
+            return i
+    return len(s)
+
+
+def _nested(s):
+    """The fractions and the pairs of brackets in `s` that aren't inside
+    another: ``(start, end, spans)``, with ``s[start:end]`` the whole of it
+    and `spans` where what's inside it begins and ends, two of them for a
+    fraction and one for brackets. None in an exponent, a subscript or a
+    matrix, which are set too small or too close to go on over lines."""
     found = []
     matrices = 0
     i = 0
@@ -1019,10 +1044,19 @@ def _fractions(s):
             bottom = top_end + len(s[top_end:]) - len(s[top_end:].lstrip())
             if s[bottom:bottom + 1] == "{":
                 end = _group_end(s, bottom)
-                found.append((i, s[fraction.end() + 1:top_end - 1], s[bottom + 1:end - 1], end))
+                found.append((i, end, [(fraction.end() + 1, top_end - 1), (bottom + 1, end - 1)]))
                 i = end
             else:
                 i = top_end
+        elif _command_at(s, "\\left", i) and not matrices:
+            inside = _DELIMITER_RE.match(s, i + len("\\left"))
+            right = _right_of(s, i + len("\\left"))
+            closing = _DELIMITER_RE.match(s, right + len("\\right"))
+            if inside and closing:
+                found.append((i, closing.end(), [(inside.end(), right)]))
+                i = closing.end()
+            else:
+                i += len("\\left")
         elif _command_at(s, "\\begin", i):
             matrices += 1
             i += len("\\begin")
@@ -1037,6 +1071,18 @@ def _fractions(s):
     return found
 
 
+def _bracket_terms(s):
+    """What's in a pair of brackets, `s`, in pieces: the items of a list,
+    each with its comma, or else the terms of a sum"""
+    items = _split_at_positions(s, [at + 1 for at in _top_level_positions(s, ",") if s[at + 1:].strip()])
+    return items if len(items) > 1 else _row_terms(s)
+
+
+def _is_list(pieces):
+    """Whether `pieces` are the items of a list: each but the last ends with a comma"""
+    return len(pieces) > 1 and all(piece.rstrip().endswith(",") for piece in pieces[:-1])
+
+
 def _row_lhs(row):
     """The left side of an ``align`` row, before its first ``&``, or ``""``
     if it has no ``&`` or nothing before it. The widest one in a block
@@ -1045,10 +1091,9 @@ def _row_lhs(row):
     return lhs.strip() if sep else ""
 
 
-def _iter_align_blocks(nb):
-    """Yield the ``\\\\``-split rows of every ``align`` block in `nb` (before
-    :func:`split_progression_row`): every markdown cell's source and every
-    code cell's ``text/markdown`` or ``text/latex`` output."""
+def _math_texts(nb):
+    """The text of `nb` that can have math in it: every markdown cell's
+    source and every code cell's ``text/markdown`` or ``text/latex`` output"""
     for cell in nb.get("cells", []):
         if cell.get("cell_type") == "markdown":
             texts = [cell.get("source", "")]
@@ -1062,11 +1107,43 @@ def _iter_align_blocks(nb):
         else:
             continue
         for source in texts:
-            text = "".join(source) if isinstance(source, list) else source
-            for m in _ALIGN_ENV_RE.finditer(text):
-                raw_rows, _ = _split_notags(_split_rows(m.group(1))[0])
-                if raw_rows:
-                    yield raw_rows
+            yield "".join(source) if isinstance(source, list) else source
+
+
+def _iter_align_blocks(nb):
+    """Yield the ``\\\\``-split rows of every ``align`` block in `nb` (before
+    :func:`split_progression_row`)."""
+    for text in _math_texts(nb):
+        for m in _ALIGN_ENV_RE.finditer(text):
+            raw_rows, _ = _split_notags(_split_rows(m.group(1))[0])
+            if raw_rows:
+                yield raw_rows
+
+
+# math in a line of text, $...$, with brackets that LaTeX sizes
+_INLINE_BRACKETS_RE = re.compile(r"(?<![\\$])\$(?!\$)((?:\\.|[^$\\\n])*?\\left(?![A-Za-z])(?:\\.|[^$\\\n])*)\$(?!\$)")
+
+
+def _open_inline_brackets(text, widths, row_width):
+    """`text` with the brackets of each formula in it that's wider than a
+    line at a fixed size, and how many were changed: LaTeX starts a new line
+    at a sign in a formula, but never between ``\\left`` and ``\\right``."""
+    count = 0
+
+    def replace(m):
+        nonlocal count
+        math = m.group(1)
+        if row_width is None or widths.get(_TEXT_STYLE + math.strip(), 0.0) <= row_width:
+            return m.group(0)
+        for start, end, spans in reversed(_nested(math)):
+            if len(spans) == 1 and end - start >= _SHORT_GROUP and "\\middle" not in math[start:end]:
+                right = spans[0][1]
+                math = (math[:start] + "\\Bigl" + math[start + len("\\left"):right] + "\\Bigr"
+                        + math[right + len("\\right"):])
+        count += math != m.group(1)
+        return f"${math}$"
+
+    return _INLINE_BRACKETS_RE.sub(replace, text), count
 
 
 def _all_contiguous_concats(pieces):
@@ -1078,22 +1155,27 @@ def _all_contiguous_concats(pieces):
 
 
 def _width_requests(terms, styles=("",)):
-    """The snippets whose widths decide where a row, or one side of a
-    fraction, goes on over: every run of its `terms`, every run of a term's
-    factors, and the same for both sides of each long fraction in them, in
-    both sizes that they can have (see :func:`_side_on_lines`)."""
-    runs = _all_contiguous_concats(terms)
+    """The snippets whose widths decide where a row goes on over: every run
+    of its `terms`, every run of a term's factors, and the same for what's in
+    each long fraction or pair of brackets in them. The sides of a fraction
+    can have two sizes (see :func:`_side_on_lines`). For the items of a list,
+    each one is enough (see :func:`_run_width`)."""
+    runs = [*terms, "".join(terms)] if _is_list(terms) else _all_contiguous_concats(terms)
     for term in terms:
         factors = _factors(term)
         if len(factors) > 1:
             runs += _all_contiguous_concats(factors)
     yield from (style + run.strip() for style in styles for run in runs)
     for term in terms:
-        for start, top, bottom, end in _fractions(term):
-            if end - start >= _SHORT_FRACTION:
-                yield term[start:end]
-                for side in (top, bottom):
-                    yield from _width_requests(_row_terms(side), ("", _TEXT_STYLE))
+        for start, end, spans in _nested(term):
+            if end - start < _SHORT_GROUP:
+                continue
+            yield term[start:end]
+            for first, last in spans:
+                if len(spans) == 2:
+                    yield from _width_requests(_row_terms(term[first:last]), ("", _TEXT_STYLE))
+                else:
+                    yield from _width_requests(_bracket_terms(term[first:last]))
 
 
 def collect_width_measurement_requests(nb: dict[str, Any]) -> list[str]:
@@ -1110,9 +1192,9 @@ def collect_width_measurement_requests(nb: dict[str, Any]) -> list[str]:
     individually-measured pieces -- plus, for a term with no +/- of its
     own (so it can't be split any other way), every contiguous
     concatenation of its own top-level ``\\cdot`` sub-pieces, the fallback
-    split point for a single, very wide product chain, and the same for the
-    numerator and denominator of a long fraction, which go on over lines of
-    their own if the fraction is too wide (see :func:`_break_fraction`). A
+    split point for a single, very wide product chain, and the same for
+    what's in a long fraction or pair of brackets, which goes on over lines
+    of its own if that's too wide (see :func:`_break_inside`). A
     multi-column block (see :func:`_is_multicolumn_block`) instead gets one
     ``aligned`` snippet per layout :func:`wrap_multicolumn_block` might pick.
 
@@ -1131,6 +1213,10 @@ def collect_width_measurement_requests(nb: dict[str, Any]) -> list[str]:
             for row in split_progression_row(raw_row):
                 for snippet in _width_requests(_row_terms(row.strip())):
                     seen.setdefault(snippet.strip(), None)
+    for text in _math_texts(nb):
+        for m in _INLINE_BRACKETS_RE.finditer(text):
+            if len(m.group(1)) >= _SHORT_GROUP:
+                seen.setdefault(_TEXT_STYLE + m.group(1).strip(), None)
     return list(seen)
 
 
@@ -1324,6 +1410,22 @@ _TAG_RESERVE_PT = 30.0
 # The space before a line that a row goes on over: \quad, 1 em of 11 pt type
 _QUAD_PT = 11.0
 
+# The space after a comma in math, and the room for a pair of brackets that is
+# several lines tall: such brackets are wider than the ones beside one line
+_COMMA_SPACE_PT = 2.0
+_TALL_BRACKETS_PT = 20.0
+
+
+def _run_width(pieces, widths, style=""):
+    """The width of `pieces` one after the other, or None if it wasn't
+    measured. The items of a list are added up, with the space after each
+    comma: a long list has too many runs to measure them all."""
+    width = widths.get(style + "".join(pieces).strip())
+    if width is not None or not _is_list(pieces):
+        return width
+    each = [widths.get(style + piece.strip()) for piece in pieces]
+    return None if None in each else sum(each) + _COMMA_SPACE_PT*(len(each) - 1)
+
 
 def _pack_greedy(pieces, widths, safe_width, later_width=None, style=""):
     """Greedily accumulate `pieces` onto as few lines as possible without
@@ -1348,7 +1450,7 @@ def _pack_greedy(pieces, widths, safe_width, later_width=None, style=""):
     while i < n:
         end = i + 1
         for candidate_end in range(i + 2, n + 1):
-            w = widths.get(style + "".join(pieces[i:candidate_end]).strip())
+            w = _run_width(pieces[i:candidate_end], widths, style)
             if w is None or w > (later_width if lines and later_width is not None else safe_width):
                 break
             end = candidate_end
@@ -1360,13 +1462,13 @@ def _pack_greedy(pieces, widths, safe_width, later_width=None, style=""):
 def _on_lines(terms, widths, room, later, style="", whole=False):
     """`terms`, those of a row or of one side of a fraction, on as few lines
     as they fit on: a term that's too wide is split at its ``\\cdot``s, and a
-    piece that's still too wide has its fraction broken (see
-    :func:`_break_fraction`).
+    piece that's still too wide has what's in its fraction or brackets on
+    lines of its own (see :func:`_break_inside`).
 
     :param room: the width there is for the first line, in points
     :param later: the same for the other lines
     :param style: what sets the size of the lines, as in `widths`
-    :param whole: keep every fraction whole
+    :param whole: keep every fraction and pair of brackets whole
     """
     def too_wide(piece, room):
         width = widths.get(style + piece.strip())
@@ -1377,30 +1479,48 @@ def _on_lines(terms, widths, room, later, style="", whole=False):
         pieces.extend(_factors(term) if too_wide(term, min(room, later)) else [term])
     for index, piece in enumerate(pieces):
         if not whole and too_wide(piece, later if index else room):
-            pieces[index] = _break_fraction(piece, widths, later if index else room)
+            pieces[index] = _break_inside(piece, widths, later if index else room)
     return [line.strip() for line in _pack_greedy(pieces, widths, room, later, style)]
 
 
-def _break_fraction(piece, widths, room):
+def _break_inside(piece, widths, room):
     """`piece`, which is too wide for `room` and has no place to split it,
-    with its widest fraction's numerator or denominator, or both, over
-    several lines. Unchanged if that doesn't help."""
-    fractions = [(widths.get(piece[start:end].strip(), 0.0), start, top, bottom, end)
-                 for start, top, bottom, end in _fractions(piece)]
-    if not fractions:
+    with what's in its widest fraction or pair of brackets over several
+    lines. Unchanged if that doesn't help."""
+    nested = [(widths.get(piece[start:end].strip(), 0.0), start, spans) for start, end, spans in _nested(piece)]
+    if not nested:
         return piece
-    width, start, top, bottom, end = max(fractions)
-    room -= widths[piece.strip()] - width  # what's beside the fraction keeps its width
-    new_top, new_bottom = (_side_on_lines(side, widths, room) for side in (top, bottom))
-    if (new_top, new_bottom) == (top, bottom):
-        return piece
-    return f"{piece[:start]}\\frac{{{new_top}}}{{{new_bottom}}}{piece[end:]}"
+    width, _, spans = max(nested)
+    whole = widths[piece.strip()]
+    for first, last in reversed(spans):
+        inner = piece[first:last]
+        if len(spans) == 2:
+            new = _side_on_lines(inner, widths, room - (whole - width))
+        else:
+            inside = widths.get(inner.strip(), width)
+            new = _bracket_on_lines(inner, widths, room - (whole - width) - max(width - inside, _TALL_BRACKETS_PT))
+        piece = piece[:first] + new + piece[last:]
+    return piece
+
+
+def _aligned_lines(lines, style="", indent=""):
+    """`lines` one under the other, as one piece of a row"""
+    return f"\\begin{{aligned}}& {style}" + f" \\\\ &{indent}{style}".join(lines) + "\\end{aligned}"
+
+
+def _bracket_on_lines(inner, widths, room):
+    """What's in a pair of brackets, over several lines"""
+    lines = _on_lines(_bracket_terms(inner), widths, room, room)
+    if lines == [inner.strip()]:
+        return inner
+    return lines[0] if len(lines) == 1 else _aligned_lines(lines)
 
 
 def _side_on_lines(side, widths, room):
     """The numerator or denominator `side`, over several lines if it's wider
     than `room`: at a row's own size if it fits like that, or as small as a
-    fraction sets it. Only if neither does is a fraction in it broken too."""
+    fraction sets it. Only if neither does is a fraction or a pair of brackets
+    in it broken too."""
     if widths.get(_TEXT_STYLE + side.strip(), 0.0) <= room:
         return side
     terms, later = _row_terms(side), room - _QUAD_PT
@@ -1412,7 +1532,7 @@ def _side_on_lines(side, widths, room):
         style, lines = "", _on_lines(terms, widths, room, later)
     if lines == [side.strip()]:
         return side
-    return f"\\begin{{aligned}}& {style}" + f" \\\\ &\\quad{{}}{style}".join(lines) + "\\end{aligned}"
+    return _aligned_lines(lines, style, "\\quad{}")
 
 
 def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float,
@@ -1425,9 +1545,9 @@ def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float,
     :func:`_row_terms`); a term that's still too wide standalone is
     further broken at its top-level ``\\cdot`` boundaries (see
     :func:`_top_level_cdot_positions`) -- the fallback for a single, very
-    wide product chain with no ``+``/``-`` to split at all. A fraction
-    that's too wide by itself has its long side over several lines (see
-    :func:`_break_fraction`).
+    wide product chain with no ``+``/``-`` to split at all. A fraction or
+    a pair of brackets that's too wide by itself has what's in it over
+    several lines (see :func:`_break_inside`).
 
     Leaves `row` unchanged if its width (or `row_width`) wasn't
     successfully measured, if it already fits within `row_width` (less
@@ -1550,9 +1670,11 @@ def convert_notebook_long_rows(nb: dict[str, Any], widths: dict[str, float], row
             source = cell.get("source", "")
             was_list = isinstance(source, list)
             text = "".join(source) if was_list else source
-            if "\\begin{align" not in text:
+            if "\\begin{align" not in text and "\\left" not in text:
                 continue
             new_text, n = convert_long_rows_to_multiline(text, widths, row_width)
+            new_text, opened = _open_inline_brackets(new_text, widths, row_width)
+            n += opened
             if n:
                 n_split += n
                 cell["source"] = new_text.splitlines(keepends=True) if was_list else new_text
@@ -1565,9 +1687,11 @@ def convert_notebook_long_rows(nb: dict[str, Any], widths: dict[str, float], row
                     src = data[key]
                     was_list = isinstance(src, list)
                     joined = "".join(src) if was_list else src
-                    if "\\begin{align" not in joined:
+                    if "\\begin{align" not in joined and "\\left" not in joined:
                         continue
                     new_text, n = convert_long_rows_to_multiline(joined, widths, row_width)
+                    new_text, opened = _open_inline_brackets(new_text, widths, row_width)
+                    n += opened
                     if n:
                         n_split += n
                         data[key] = new_text.splitlines(keepends=True) if was_list else new_text

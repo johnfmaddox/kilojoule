@@ -41,7 +41,7 @@ export_pdf()
 
 ## A PDF
 
-`export_pdf()` writes `<notebook name>.pdf` beside the notebook. The equations are typeset by LaTeX, a states table is a real table, and an equation too long for the page goes on over several lines: it's broken at its `=` signs, then between its terms and factors. A fraction too wide for the page has its numerator or denominator broken the same way. A calculation stays on one page, but a long one, such as a derivation of more than 15 lines, can go on over the next.
+`export_pdf()` writes `<notebook name>.pdf` beside the notebook. The equations are typeset by LaTeX, a states table is a real table, and an equation too long for the page goes on over several lines: it's broken at its `=` signs, then between its terms and factors. A fraction too wide for the page has its numerator or denominator broken the same way, and so has what's in a wide pair of brackets: a sum, or a function's arguments. A calculation stays on one page, but a long one, such as a derivation of more than 15 lines, can go on over the next.
 
 It needs pandoc and a LaTeX installation, and [installing LaTeX](install.md#latex) has the steps for each system:
 

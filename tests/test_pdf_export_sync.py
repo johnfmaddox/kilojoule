@@ -78,10 +78,20 @@ _SHARED_NAMES = [
     "_row_terms",
     "_factors",
     "_group_end",
-    "_fractions",
+    "_command_at",
+    "_top_level_positions",
+    "_right_of",
+    "_nested",
+    "_bracket_terms",
+    "_is_list",
+    "_run_width",
+    "_math_texts",
+    "_open_inline_brackets",
     "_width_requests",
     "_on_lines",
-    "_break_fraction",
+    "_break_inside",
+    "_aligned_lines",
+    "_bracket_on_lines",
     "_side_on_lines",
     "_shorten_matrices",
     "collect_width_measurement_requests",
@@ -239,6 +249,22 @@ def test_wide_fractions_match(standalone):
         assert results[-1] == standalone.convert_long_rows_to_multiline(text, widths, row_width)
     assert results[0] == (text, 0) or "aligned" not in results[0][0]
     assert all("aligned" in new for new, _ in results[1:])
+
+
+def test_wide_brackets_match(standalone):
+    items = ", ".join(rf"\mathrm{{item_{n}}} = {n} \rightarrow \left[ {n}, {n + 1} \right]" for n in range(9))
+    text = (rf"\begin{{align}} x &= f\left( {items} \right) \\ &= \left( a \cdot \left\{{ {items} \right\}} + b \right) \end{{align}}"
+            f"\n\nIn text, $x = \\left( {items} \\right)$.")
+    nb = {"cells": [{"cell_type": "markdown", "source": text}]}
+    requests = module_impl.collect_width_measurement_requests(nb)
+    assert requests == standalone.collect_width_measurement_requests(nb)
+    widths = {request: 5.0*len(request) for request in requests}
+    for row_width in (5000.0, 900.0, 400.0):
+        results = []
+        for module in (module_impl, standalone):
+            copy = {"cells": [{"cell_type": "markdown", "source": text}]}
+            results.append((module.convert_notebook_long_rows(copy, widths, row_width), copy))
+        assert results[0] == results[1] and (results[0][0] == 0) == (row_width == 5000.0)
 
 
 def test_top_level_term_positions_matches(standalone):
