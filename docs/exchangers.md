@@ -421,7 +421,26 @@ m_dot_evap = tower.evaporation
 - **The leaving air is taken as saturated**, which gives its temperature (`air_T_out`) and the water evaporated (`evaporation`), the make-up the tower needs apart from drift and blowdown.
 - **With too little air** the water can't reach the wet-bulb temperature at any size: the air becomes saturated at the water's temperature first. `effectiveness` is the heat rate over the most that the air flow allows.
 
+<!-- kj:setup
+# the same tower by the two formulas, with the saturation specific heat over the range found above
+humid_air = kj.humidair.Properties()
+mdot_a, mdot_w = Quantity(9, 'kg/s'), Quantity(10, 'kg/s')
+h_a = humid_air.specific_enthalpy(temperature=Quantity(30, 'degC'), wet_bulb_temperature=Quantity(24, 'degC'))
+h_sw = humid_air.specific_enthalpy(temperature=Quantity(40, 'degC'), relative_humidity=1)
+h_so = humid_air.specific_enthalpy(temperature=tower.T_out, relative_humidity=1)
+m_star = kj.formulas.cooling_tower_capacity_ratio(mdot_a=mdot_a, c_s=(h_sw - h_so)/tower.range, mdot_w=mdot_w,
+                                                  c_pw=Quantity(4.186, 'kJ/kg/K'))
+assert m_star > 1  # so the effectiveness is found on the water, as the formula's instructions say
+epsilon_a = kj.formulas.counterflow_effectiveness(NTU=m_star*1.5*mdot_w/mdot_a, C_r=1/m_star)/m_star
+Qdot = kj.formulas.cooling_tower_heat_rate(epsilon_a=epsilon_a, mdot_a=mdot_a, h_sw=h_sw, h_a=h_a)
+assert Qdot > tower.q
+Markdown("The formulas `cooling_tower_heat_rate` and `cooling_tower_capacity_ratio` do the same with saturated air's "
+         "enthalpy taken as a straight line in temperature; for this tower they give "
+         f"{Qdot.to('kW'):.1f~P}, {float(Qdot/tower.q) - 1:.0%} more.")
+-->
+<!-- kj:output plain -->
 The formulas `cooling_tower_heat_rate` and `cooling_tower_capacity_ratio` do the same with saturated air's enthalpy taken as a straight line in temperature; for this tower they give 465.5 kW, 3% more.
+<!-- kj:end -->
 
 ## A cooling coil
 
