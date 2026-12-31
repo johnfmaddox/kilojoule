@@ -122,10 +122,16 @@ condenser.solve(pinch=Quantity(3, 'delta_degC'))
 condenser.q.to('kW')             # 11.01 kW
 condenser.UA                     # 709.6 W/K
 condenser.hot.T_out.to('degC')   # 23.0 °C
-condenser.plot()
+condenser.plot();
 ```
 
-The refrigerant is cooled as a vapor, condenses, and is cooled as a liquid. `condenser.zones` has the three parts, from the hot stream's inlet:
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/exchangers-1.png)
+<!-- kj:end -->
+
+The plot has the two temperatures against the heat transferred, from the refrigerant's inlet on the left. The refrigerant is cooled as a vapor, condenses along the level part, and is cooled as a liquid. The two come closest at the right end, where the refrigerant leaves at 23 °C and the water enters at 20 °C. `condenser.zones` has the three parts, from the hot stream's inlet:
 
 | `hot` | `cold` | `q` | `UA` |
 | --- | --- | --- | --- |
