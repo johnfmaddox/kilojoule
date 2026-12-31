@@ -3224,6 +3224,55 @@ def energy_balances(ax):
     note(ax, (7.4, 0.6), "control volume,\nsteady flow")
 
 
+@figure("thermo", 8.0, 3.4)
+def throttling_valve(ax):
+    """A throttling valve in a pipe: the pressure drops across it, and the enthalpy at the exit is the enthalpy at the inlet"""
+    y0, y1, xv = 1.3, 2.1, 4.0
+    box(ax, 0.5, y0, 7.0, y1 - y0)
+    line(ax, (0.5, y1), (7.5, y1))
+    line(ax, (0.5, y0), (7.5, y0))
+    # the valve: two triangles that meet at a point, and its stem
+    ym = (y0 + y1)/2
+    poly(ax, [(xv - 0.6, y0 - 0.25), (xv - 0.6, y1 + 0.25), (xv, ym)], fc=SOLID, ec=fs.INK, z=4)
+    poly(ax, [(xv + 0.6, y0 - 0.25), (xv + 0.6, y1 + 0.25), (xv, ym)], fc=SOLID, ec=fs.INK, z=4)
+    line(ax, (xv, ym), (xv, y1 + 0.75), z=5)
+    line(ax, (xv - 0.35, y1 + 0.75), (xv + 0.35, y1 + 0.75), z=5)
+    flow(ax, (0.9, ym), (1.9, ym))
+    flow(ax, (6.0, ym), (7.0, ym))
+    for x in (2.4, 5.6):
+        dash(ax, (x, y0 - 0.3), (x, y1 + 0.3))
+    sym(ax, (2.4, y1 + 0.55), "h_i,\\ p_i")
+    sym(ax, (5.6, y1 + 0.55), "h_e,\\ p_e")
+    note(ax, (2.4, y0 - 0.6), "inlet")
+    note(ax, (5.6, y0 - 0.6), "exit")
+    sym(ax, (xv, y0 - 0.75), "h_e = h_i,\\quad p_e < p_i", size="small")
+
+
+@figure("thermo", 8.0, 3.6)
+def fan_in_duct(ax):
+    """A fan in a duct: it raises the air's pressure, and the power it takes warms the air"""
+    y0, y1, xf = 1.2, 2.6, 4.0
+    box(ax, 0.5, y0, 7.0, y1 - y0, fc="none")
+    line(ax, (0.5, y1), (7.5, y1))
+    line(ax, (0.5, y0), (7.5, y0))
+    ym = (y0 + y1)/2
+    # the rotor: a hub and two blades, seen from the side
+    for sign in (1, -1):
+        ax.add_patch(Polygon([(xf - 0.1, ym), (xf - 0.24, ym + sign*0.62), (xf + 0.24, ym + sign*0.62), (xf + 0.1, ym)],
+                             closed=True, facecolor=SOLID, edgecolor=fs.INK, lw=fs.LW["outline"], zorder=4))
+    disk(ax, (xf, ym), 0.16, z=5)
+    centerline(ax, (xf - 0.9, ym), (xf + 0.9, ym))
+    flow(ax, (0.9, ym), (1.9, ym))
+    flow(ax, (6.0, ym), (7.0, ym))
+    for x in (2.4, 5.6):
+        dash(ax, (x, y0 - 0.25), (x, y1 + 0.25))
+    sym(ax, (2.4, y1 + 0.5), "p,\\ T")
+    sym(ax, (5.6, y1 + 0.5), "p + \\Delta p,\\ T + \\Delta T")
+    sym(ax, (1.4, ym + 0.38), "\\dot{V}", size="small")
+    vector(ax, (xf, y0 - 0.85), (xf, y0 - 0.1))
+    sym(ax, (xf + 0.25, y0 - 0.6), "\\dot{W}_{in}", ha="left", size="small")
+
+
 @plot("thermo", 5.8, 2.8, panels=2)
 def isentropic_efficiencies(axes):
     """Actual and isentropic paths between two pressures on enthalpy-entropy axes: an expansion and a compression"""

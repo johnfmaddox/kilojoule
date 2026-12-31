@@ -1,0 +1,589 @@
+---
+title: Compressors, pumps, fans and valves
+status: draft
+updated: 2026-12-31
+---
+
+# Compressors, pumps, fans and valves
+
+`kj.devices` has four steady-flow devices: a `Compressor`, a `Pump`, a `Fan` and a `Valve`. You say what the fluid is as it enters and what is known of the device (its outlet pressure, its efficiency), and it finds the outlet state, the work and the power.
+
+```python
+import kilojoule as kj
+from kilojoule.symbols import *
+
+r134a = kj.realfluid.Properties('R134a')
+compressor = kj.devices.Compressor(r134a)
+compressor.inlet(p=Quantity(200, 'kPa'), x=1)
+compressor.solve(p_out=Quantity(1, 'MPa'), efficiency=0.8, m_dot=Quantity(0.05, 'kg/s'))
+```
+
+The results are read from the device. In a [`%%kilojoule` cell](calculations.md) each one shows with its units:
+
+```python
+%%kilojoule
+T_out = compressor.T_out.to('degC')
+h_out = compressor.h_out
+w_in = compressor.w_in
+Wdot_in = compressor.power
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   T_{\mathrm{out}} &=  \underset{ compressor }{ \verb!T_out! }  = 53.3{\color{gray}{97}}\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{\mathrm{out}} &=  \underset{ compressor }{ \verb!h_out! }  = 43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   w_{\mathrm{in}} &=  \underset{ compressor }{ \verb!w_in! }  = 41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{W}_{\mathrm{in}} &=  \underset{ compressor }{ power }  = 2{\color{gray}{.10}}\ \mathrm{kW} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+These are the calculations a thermodynamics problem works a line at a time, and each device shows them that way ([below](#showing-the-steps)). The device is for what comes after: the same lines for every machine in a cycle, an outlet that goes straight into a [heat exchanger](exchangers.md), and a design to change and solve again.
+
+> [!note] The efficiency is yours to give
+>
+> There are no maps of a particular machine here. The efficiency comes from the maker's data or the problem's statement, and it stays what you gave when the flow or the pressures change.
+
+## The inlet
+
+The fluid is a property object, `kj.realfluid.Properties('R134a')` or `kj.idealgas.Properties('Air')`. `inlet(...)` takes any two of its properties that fix the state:
+
+| Given | For |
+| --- | --- |
+| `T=`, `p=` | a gas, a superheated vapor or a compressed liquid |
+| `p=`, `x=1` or `T=`, `x=1` | saturated vapor, as it leaves an evaporator |
+| `p=`, `x=0` | saturated liquid, as it leaves a condenser |
+| `p=`, `h=` | a state another device or an exchanger found |
+
+`s`, `v`, `rho` and `u` work too. A plain number is in SI units (Pa, K, J/kg). The device then has `p_in`, `T_in`, `h_in` and `s_in`.
+
+## A compressor
+
+An adiabatic compressor takes the least work when the compression is isentropic: the outlet then has the inlet's entropy. A real one takes more, and its isentropic efficiency is the isentropic work over the work it takes.
+
+![Actual and isentropic paths between two pressures on enthalpy-entropy axes: an expansion and a compression](../kilojoule/formulas/thermo/figures/isentropic_efficiencies.svg)
+
+`compressor.solve(...)` takes the outlet pressure and one more fact:
+
+| Given | Finds |
+| --- | --- |
+| `p_out=` or `pressure_ratio=` | the pressure it compresses to |
+| `efficiency=` | the outlet state, from the isentropic efficiency |
+| `T_out=` or `h_out=` | the efficiency, from a measured outlet |
+| `m_dot=` | the power too |
+
+| Result | What it is |
+| --- | --- |
+| `p_out`, `T_out`, `h_out`, `s_out` | the outlet state |
+| `h_out_s`, `T_out_s` | where an isentropic compression would end |
+| `w_in`, `w_in_s` | the work it takes for a unit mass, and the isentropic work |
+| `power` | the power it takes, with `m_dot=` |
+| `efficiency`, `pressure_ratio` | given or found |
+| `entropy_generated` | the entropy it generates for a unit mass, `s_out - s_in` |
+| `table()`, `steps()`, `formulas` | the solution as text, its steps, and the library's formulas behind it |
+
+### Showing the steps
+
+In a `%%kilojoule` cell, a line that ends in a solved device shows its steps: the lines that find the same by hand, with the property lookups and the library's formulas. The stages follow the cell's [show letters](calculations.md), and `#[show=r]` on the line shows results only.
+
+```python
+%%kilojoule
+compressor
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 200\ \mathrm{kPa}, x =  1.0  \right) = 39{\color{gray}{2.6}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( p = 200\ \mathrm{kPa}, x =  1.0  \right) = 1.7{\color{gray}{33}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
+> \end{aligned}
+> $$
+>
+> An isentropic compression to the outlet pressure would end with the inlet's entropy:
+>
+> $$
+> \begin{aligned}
+>   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 1\ \mathrm{MPa}, s = 1.7{\color{gray}{33}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)} \right) = 42{\color{gray}{6.1}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+> \end{aligned}
+> $$
+>
+> The efficiency is the isentropic work over the work the compressor takes, which gives the outlet's enthalpy:
+>
+> $$
+> \begin{aligned}
+>   \eta_{c} &= \frac{  h_{e,s} - h_{i}  }{  h_{e} - h_{i}  }
+> \end{aligned}
+> $$
+>
+> Isentropic efficiency, compressor. h\_e\_s is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
+>
+> $$
+> \begin{aligned}
+>   h_{e} &=  h_{i} + \frac{  h_{e,s} - h_{i}  }{ \eta_{c} } \\
+>     &= 39{\color{gray}{2.6}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} + \frac{  42{\color{gray}{6.1}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} - 39{\color{gray}{2.6}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}  }{  0.8  } \\
+>     &= 43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}, p = 1\ \mathrm{MPa} \right) = 53.3{\color{gray}{97}}\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> With no heat transfer and no change of kinetic or potential energy, the work it takes is the rise in enthalpy:
+>
+> $$
+> \begin{aligned}
+>   w_{\mathrm{in}} &=   h_{e} - h_{i} \\
+>     &=  43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} - 39{\color{gray}{2.6}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \\
+>     &= 41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{W}_{\mathrm{in}} &=   \dot{m}  \cdot  w_{\mathrm{in}} \\
+>     &= 0.0{\color{gray}{5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
+>     &= 2{\color{gray}{.10}}\ \mathrm{kW}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+`compressor.steps()` gives the same anywhere, and `print(compressor.steps().source)` the lines themselves, to copy into a cell of your own and change.
+
+### From a measured outlet
+
+Given the outlet's temperature in place of the efficiency, the compressor finds the efficiency. Air enters at 27 °C and 100 kPa, and leaves a compressor with a pressure ratio of 8 at 320 °C:
+
+```python
+air = kj.idealgas.Properties('Air')
+tested = kj.devices.Compressor(air)
+tested.inlet(T=Quantity(27, 'degC'), p=Quantity(100, 'kPa'))
+tested.solve(pressure_ratio=8, T_out=Quantity(320, 'degC'))
+```
+
+```python
+%%kilojoule
+eta_c = tested.efficiency
+T_out_s = tested.T_out_s
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \eta_{c} &=  \underset{ tested }{ efficiency }  =  0.81499  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{\mathrm{out},s} &=  \underset{ tested }{ \verb!T_out_s! }  = 266.881{\color{gray}{46}}\ \mathrm{{}^{\circ}C} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+An outlet colder than the isentropic one would need an efficiency above 1, and `solve` raises an error that says so.
+
+## A pump
+
+A liquid hardly changes volume as its pressure rises, so a pump's isentropic work is the liquid's specific volume times the pressure rise, and its efficiency is that over the work it takes. Here is the feed pump of a steam power plant, taking saturated liquid from a condenser at 10 kPa to 8 MPa:
+
+```python
+water = kj.realfluid.Properties('Water')
+pump = kj.devices.Pump(water)
+pump.inlet(p=Quantity(10, 'kPa'), x=0)
+pump.solve(p_out=Quantity(8, 'MPa'), efficiency=0.85, m_dot=Quantity(20, 'kg/s'))
+```
+
+```python
+%%kilojoule
+pump
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   v_{i} &=  \underset{ \mathrm{fluid} }{ v }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ v }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = 0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \Delta{}p &=   p_{e} - p_{i} \\
+>     &=  8000.0\ \mathrm{kPa} - 10\ \mathrm{kPa} \\
+>     &= 7990.0\ \mathrm{kPa}
+> \end{aligned}
+> $$
+>
+> A liquid hardly changes volume, so the isentropic work is its specific volume times the pressure rise. The efficiency is that work over the work the pump takes:
+>
+> $$
+> \begin{aligned}
+>   \eta_{p} &= \frac{  v  \cdot  \left(  p_{e} - p_{i}  \right)  }{  h_{e} - h_{i}  }
+> \end{aligned}
+> $$
+>
+> Isentropic efficiency, pump. v is the specific volume of the liquid at the inlet, taken as constant.
+>
+> $$
+> \begin{aligned}
+>   w_{\mathrm{in}} &=  \frac{  v_{i}  \cdot  \Delta{}p  }{ \eta_{p} } \\
+>     &= \frac{  0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{  0.85  } \cdot \left( \frac{ 1\ \mathrm{kJ} }{ 1\ \mathrm{kPa} \cdot \mathrm{m}^{3} } \right) \\
+>     &= 9.49{\color{gray}{65}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   H &=  \frac{  v_{i}  \cdot  \Delta{}p  }{ g } \\
+>     &= \frac{  0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{ 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}} } \cdot \left( \frac{ 1000\ \mathrm{kg} }{ 1\ \mathrm{kPa} \cdot \mathrm{m} \cdot \mathrm{s}^{2} } \right) \\
+>     &= 823{\color{gray}{.12}}\ \mathrm{m}
+> \end{aligned}
+> $$
+>
+> With no heat transfer, the work it takes is the rise in enthalpy:
+>
+> $$
+> \begin{aligned}
+>   h_{e} &=  h_{i} + w_{\mathrm{in}} \\
+>     &= 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} + 9.49{\color{gray}{65}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
+>     &= 201{\color{gray}{.30}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 201{\color{gray}{.30}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 8000.0\ \mathrm{kPa} \right) = 46.41{\color{gray}{66}}\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{W}_{\mathrm{in}} &=   \dot{m}  \cdot  w_{\mathrm{in}} \\
+>     &= 20\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  9.49{\color{gray}{65}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
+>     &= 189.9{\color{gray}{31}}\ \mathrm{kW}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+`solve` takes `p_out=` or `pressure_rise=`, the `efficiency=`, and `m_dot=` or `V_dot=` for the power. The pump has `w_in`, `w_in_s`, `head`, `pressure_rise` and `power`, and the outlet state as a compressor does.
+
+A pump made with a density in place of a fluid finds the work, the head and the power from a pressure rise, with no outlet state. That is the pump for a stream's [pressure drop through an exchanger](exchangers.md#pressure-drop-and-pumping-power):
+
+```python
+passage = kj.exchangers.Passage(D=Quantity(16, 'mm'), L=Quantity(3, 'm'), tubes=20, passes=2)
+passage.solve(m_dot=Quantity(4, 'kg/s'), rho=Quantity(990, 'kg/m^3'), mu=Quantity(6e-4, 'Pa*s'))
+
+circulator = kj.devices.Pump(rho=Quantity(990, 'kg/m^3'))
+circulator.solve(pressure_rise=passage.pressure_drop, efficiency=0.7, m_dot=Quantity(4, 'kg/s'))
+```
+
+```python
+%%kilojoule
+Delta_p = circulator.pressure_rise
+H = circulator.head
+Wdot_in = circulator.power.to('W')
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \Delta{}p &=  \underset{ circulator }{ \verb!pressure_rise! }  = 15.455\ \mathrm{kPa} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   H &=  \underset{ circulator }{ head }  = 1.5919\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{W}_{\mathrm{in}} &=  \underset{ circulator }{ power }  = 0.089207\ \mathrm{kW} \cdot \left( \frac{ 1000\ \mathrm{W} }{ 1\ \mathrm{kW} } \right) = 89.207\ \mathrm{W}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+## A fan
+
+A fan raises air's pressure so little that the air's density hardly changes. The power it gives the air is the volume flow rate times the pressure rise, and the power it takes is that over its efficiency. All of that power ends up in the air, which warms a little.
+
+![A fan in a duct: it raises the air's pressure, and the power it takes warms the air](../kilojoule/formulas/thermo/figures/fan_in_duct.svg)
+
+```python
+fan = kj.devices.Fan(rho=Quantity(1.2, 'kg/m^3'), c_p=Quantity(1.006, 'kJ/kg/K'))
+fan.solve(pressure_rise=Quantity(500, 'Pa'), efficiency=0.6, V_dot=Quantity(2, 'm^3/s'))
+```
+
+```python
+%%kilojoule
+fan
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> The power the fan gives the air is the volume flow rate times the pressure rise, and the power it takes is that over its efficiency:
+>
+> $$
+> \begin{aligned}
+>   \dot{W}_{\mathrm{air}} &=   \Delta{}p  \cdot  \dot{V} \\
+>     &= 500\ \mathrm{Pa}  \cdot  2\ \frac{\mathrm{m}^{3}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{W} }{ 1\ \mathrm{m}^{3} \cdot \mathrm{Pa}/\mathrm{s} } \right) \\
+>     &= 1000.0\ \mathrm{W}
+> \end{aligned}
+> $$
+>
+> Pumping power. Vdot is the volume flow rate, mdot/rho. Divide by the pump's efficiency for the shaft power.
+>
+> $$
+> \begin{aligned}
+>   \dot{W}_{\mathrm{in}} &=  \frac{ \dot{W}_{\mathrm{air}} }{ \eta_{f} } \\
+>     &= \frac{ 1000.0\ \mathrm{W} }{  0.6  } \\
+>     &= 1666.7\ \mathrm{W}
+> \end{aligned}
+> $$
+>
+> All of that power ends up in the air, which warms by:
+>
+> $$
+> \begin{aligned}
+>   \Delta{}T &=  \frac{ \Delta{}p }{   \rho  \cdot  c_{p}   \cdot  \eta_{f}  } \\
+>     &= \frac{ 500\ \mathrm{Pa} }{   1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  1.00{\color{gray}{6}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot   0.6   } \cdot \left( \frac{ 1\ \mathrm{kJ} }{ 1000\ \mathrm{m}^{3} \cdot \mathrm{Pa} } \right) \\
+>     &= 0.6{\color{gray}{90}}\ \mathrm{K}
+> \end{aligned}
+> $$
+>
+> Temperature rise of air through a fan. The steady-flow energy balance (steady\_flow\_energy) for an adiabatic fan: the work for a unit mass of air, Delta\_p/(rho\*eta), is its rise in enthalpy, c\_p\*Delta\_T. The part of the work that raises the pressure becomes heat too, further along the duct, as friction brings the pressure back down. Air near room conditions warms by about 1 K for each kPa of pressure rise at an efficiency of 0.8.
+<!-- kj:end -->
+
+- **`V_dot=` or `m_dot=`** gives the flow rate; the fan has both afterward, with `air_power`, `power`, `w_in` and `temperature_rise`.
+- **The pressure rise and the efficiency go together:** the total pressure rise with the total efficiency, or the static with the static.
+- **`c_p=` is for the temperature rise.** Leave it out for the power alone.
+- **A motor in the air stream** adds its losses to the air: use the fan's efficiency times the motor's.
+
+## A valve
+
+A throttling valve drops a fluid's pressure with no work and no heat transfer, so the fluid leaves with the enthalpy it entered with.
+
+![A throttling valve in a pipe: the pressure drops across it, and the enthalpy at the exit is the enthalpy at the inlet](../kilojoule/formulas/thermo/figures/throttling_valve.svg)
+
+A liquid that leaves below its saturation pressure flashes: part of it evaporates, and the mixture leaves colder. That is how a refrigerator's expansion valve makes its cold:
+
+```python
+valve = kj.devices.Valve(r134a)
+valve.inlet(p=Quantity(1, 'MPa'), x=0)
+valve.solve(p_out=Quantity(200, 'kPa'))
+```
+
+```python
+%%kilojoule
+valve
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 1\ \mathrm{MPa}, x =  0.0  \right) = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( p = 1\ \mathrm{MPa}, x =  0.0  \right) = 1.1{\color{gray}{88}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
+> \end{aligned}
+> $$
+>
+> A valve does no work and is too small to exchange much heat, so the enthalpy stays the same:
+>
+> $$
+> \begin{aligned}
+>   h_{e} &=  h_{i}  = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}
+> \end{aligned}
+> $$
+>
+> Throttling valve. The steady-flow energy balance (steady\_flow\_energy) with no heat transfer, no work and no change of kinetic or potential energy. An ideal gas leaves at the temperature it entered at, since its enthalpy depends on temperature alone. A real fluid's temperature changes, by its Joule-Thomson coefficient (joule\_thomson\_coefficient). A liquid that leaves below its saturation pressure flashes: part of it evaporates and the mixture leaves colder, which is how a refrigerator's expansion valve works. The process is irreversible, and the fluid's entropy rises.
+>
+> $$
+> \begin{aligned}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 200\ \mathrm{kPa} \right) = -10.076\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   x_{e} &=  \underset{ \mathrm{fluid} }{ x }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ x }\left( h = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 200\ \mathrm{kPa} \right) = 0.3344{\color{gray}{28}}
+> \end{aligned}
+> $$
+>
+> The entropy it generates, for a unit mass:
+>
+> $$
+> \begin{aligned}
+>   s_{e} &=  \underset{ \mathrm{fluid} }{ s }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ s }\left( h = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 200\ \mathrm{kPa} \right) = 1.2{\color{gray}{12}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{\mathrm{gen}} &=   s_{e} - s_{i} \\
+>     &=  1.2{\color{gray}{12}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)} - 1.1{\color{gray}{88}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)} \\
+>     &= 0.024{\color{gray}{57}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+`solve` takes `p_out=` or `pressure_drop=`. The valve has the outlet state, `x_out` (the quality at the outlet, `None` for one phase), `temperature_change`, `pressure_drop` and `entropy_generated`. An ideal gas leaves at the temperature it entered at, since its enthalpy depends on temperature alone.
+
+## In a cycle
+
+The devices take a state's values and give the next state's, so they chain with each other, with the [states table](tables.md) and with the heat exchangers. Here is a refrigerator: the compressor above, a condenser that leaves saturated liquid, the valve, and an evaporator that leaves saturated vapor.
+
+```python
+kj.setup('thermo')
+from kilojoule.symbols import *
+
+kj.states.fix(1, r134a, pressure=Quantity(200, 'kPa'), quality=1)
+compressor = kj.devices.Compressor(r134a).inlet(p=p[1], h=h[1])
+compressor.solve(p_out=Quantity(1, 'MPa'), efficiency=0.8, m_dot=Quantity(0.05, 'kg/s'))
+kj.states.fix(2, r134a, pressure=compressor.p_out, specific_enthalpy=compressor.h_out)
+kj.states.fix(3, r134a, pressure=p[2], quality=0)
+valve = kj.devices.Valve(r134a).inlet(p=p[3], h=h[3]).solve(p_out=p[1])
+kj.states.fix(4, r134a, pressure=valve.p_out, specific_enthalpy=valve.h_out)
+```
+
+```python
+%%kilojoule
+w[1, 2] = -compressor.w_in
+q[2, 3] = h[3] - h[2]
+q[4, 1] = h[1] - h[4]
+COP = q[4, 1]/(-w[1, 2])
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   {w}_{ 1\to{}2 } &=  -\underset{ compressor }{ \verb!w_in! }  = -\left( 41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \right) = -41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {q}_{ 2\to{}3 } &=   {h}_{ 3 } - {h}_{ 2 } \\
+>     &=  25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} - 43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \\
+>     &= -17{\color{gray}{9.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {q}_{ 4\to{}1 } &=   {h}_{ 1 } - {h}_{ 4 } \\
+>     &=  39{\color{gray}{2.6}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} - 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \\
+>     &= 13{\color{gray}{7.1}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{COP} &=  \frac{ {q}_{ 4\to{}1 } }{ -{w}_{ 1\to{}2 } } \\
+>     &= \frac{ 13{\color{gray}{7.1}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} }{ -\left( -41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \right) } \\
+>     &= 3.27{\color{gray}{17}}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **A device writes nothing to the tables.** You pass a state's values in (`p[1]`, `h[1]`) and put the outlet's in the next state with `kj.states.fix`, so every entry of the table has a line of yours behind it.
+- **Work in the processes table is work done by the fluid,** so a compressor's or a pump's is `-w_in`.
+
+The condenser itself can be sized as a heat exchanger. The compressor's outlet is its hot stream's inlet, and the valve takes whatever the condenser leaves:
+
+```python
+condenser = kj.exchangers.HeatExchanger('counterflow')
+condenser.stream('hot', fluid=r134a, m_dot=Quantity(0.05, 'kg/s'), p=compressor.p_out, h_in=compressor.h_out, x_out=0)
+condenser.stream('cold', fluid=water, m_dot=Quantity(0.4, 'kg/s'), p=Quantity(1, 'atm'), T_in=Quantity(20, 'degC'))
+condenser.solve()
+```
+
+```python
+%%kilojoule
+Qdot_cond = condenser.q.to('kW')
+UA = condenser.UA
+T_water_out = condenser.cold.T_out.to('degC')
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \dot{Q}_{\mathrm{cond}} &=  \underset{ condenser }{ q }  = 8951.7\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 8.9517\ \mathrm{kW}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{UA} &=  \underset{ condenser }{ UA }  = 523.97\ \frac{\mathrm{W}}{\mathrm{K}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{\mathrm{water},\mathrm{out}} &=  \underset{ condenser.cold }{ \verb!T_out! }  = 298.5\ \mathrm{K} = 25.351\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+## The formulas behind them
+
+Every relation these devices use is a formula of the library too, with its source and its assumptions. A solved device names the ones it used (`compressor.formulas`), and `kj.Sources()` at the end of a notebook lists their sources with the rest.
+
+| The device | Its formulas |
+| --- | --- |
+| `Compressor` | `compressor_isentropic_efficiency`, and `steady_flow_energy` for the work |
+| `Pump` | `pump_isentropic_efficiency`, `steady_flow_energy`, and `pump_power` from the head |
+| `Fan` | `pumping_power`, and `fan_temperature_rise` |
+| `Valve` | `throttling_valve` |
+
+The library also has `turbine_isentropic_efficiency` and `nozzle_isentropic_efficiency` for the devices that aren't here, `pump_affinity_laws` for a pump or a fan at another speed, and `npsh_available` for a pump's inlet.

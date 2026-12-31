@@ -1,0 +1,34 @@
+schema = 1
+name = "Temperature rise of air through a fan"
+aliases = ["fan heat", "fan heat gain", "fan temperature rise", "blower temperature rise"]
+kind = "model"
+description = "How much air warms as it passes through a fan, all of the power the fan takes ending up in the air"
+equation = "Delta_T = Delta_p/(rho*c_p*eta)"
+output = "Delta_T"
+note = "The steady-flow energy balance (steady_flow_energy) for an adiabatic fan: the work for a unit mass of air, Delta_p/(rho*eta), is its rise in enthalpy, c_p*Delta_T. The part of the work that raises the pressure becomes heat too, further along the duct, as friction brings the pressure back down. Air near room conditions warms by about 1 K for each kPa of pressure rise at an efficiency of 0.8."
+instructions = "eta is the efficiency of what is in the air stream. With the motor outside the stream, use the fan's own efficiency; with the motor in the stream, the fan's times the motor's."
+assumptions = ["steady flow", "no heat transfer", "the air's density hardly changes through the fan", "constant specific heat"]
+see_also = ["steady_flow_energy", "pumping_power"]
+
+[applies_to]
+law = "first law"
+system = "control volume"
+operation = "steady"
+device = "fan"
+
+[symbols]
+Delta_T = { quantity = "temperature rise of the air", units = "K", latex = '\Delta T' }
+Delta_p = { quantity = "pressure rise across the fan", units = "Pa", latex = '\Delta p', positive = true }
+rho = { quantity = "density of the air", units = "kg/m^3", latex = '\rho', positive = true }
+c_p = { quantity = "specific heat of the air", units = "J/kg/K", positive = true }
+eta = { quantity = "efficiency of the fan", latex = '\eta', positive = true }
+
+[[examples]]
+given = { Delta_p = "500 Pa", rho = "1.2 kg/m^3", c_p = "1006 J/kg/K", eta = 0.6 }
+expect = { Delta_T = 0.6903137 }
+
+[[figures]]
+file = "figures/fan_in_duct.svg"
+symbols = ["Delta_p", "Delta_T"]
+caption = "A fan in a duct: it raises the air's pressure, and the power it takes warms the air"
+credit = "Drawn for kiloJoule, MIT license"
