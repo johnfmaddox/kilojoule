@@ -254,7 +254,8 @@ html:not(.js) .kj-step { margin-bottom: 28px; padding-bottom: 20px; border-botto
 html.print { font-size: 12px; }
 html.print.a4 { font-size: 11.6px; }
 .print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.print #kj-app { max-width: none; padding: 0; }
+.print #kj-app { max-width: none; padding: 0; width: 7.5in; }  /* what the paper has between its margins, so an */
+.print.a4 #kj-app { width: 184.6mm; }                         /* equation is fitted to the panel it's printed in */
 .print .kj-bar, .print .kj-hear, .print .kj-given:not([open]), .print .kj-notes { display: none; }
 .print .kj-step { break-after: page; break-inside: avoid; }
 .print .kj-step:last-of-type { break-after: auto; }
@@ -391,24 +392,272 @@ window.MathJax = {
     part.hidden = false;
   }
 
-  // An equation wider than its panel is drawn smaller, down to 60%, so it's
-  // all in view; past that the panel scrolls sideways.
+  // the width there is for what's in an element
+  function within(element) {
+    const { paddingLeft, paddingRight } = getComputedStyle(element);
+    return element.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+  }
+
+  // An equation wider than its panel is drawn smaller, down to 60%, so it's all in view. One that would have
+  // to be smaller still is broken over lines (`broken`). Where that isn't enough the panel scrolls sideways,
+  // and what can't be scrolled, a page or a picture, has the equation as small as it takes.
+  const SMALLEST = 0.6, ON_LINES = 0.8;
   function fit(part) {
+    const least = root.classList.contains("print") || root.classList.contains("still") ? 0 : SMALLEST;
     for (const box of part.querySelectorAll(".kj-out-box")) {
       if (!box.clientWidth) continue;
-      const style = getComputedStyle(box);
-      const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      for (const equation of box.querySelectorAll('mjx-container[display="true"]')) {
-        const inside = equation.querySelector("mjx-math");
-        if (!inside) continue;
-        if (!equation.dataset.size) equation.dataset.size = getComputedStyle(equation).fontSize;
-        equation.style.fontSize = equation.dataset.size;
-        const width = inside.getBoundingClientRect().width;
-        if (width > room) {
-          equation.style.fontSize = parseFloat(equation.dataset.size) * Math.max(0.6, room / width) + "px";
+      for (let equation of box.querySelectorAll("mjx-container")) {
+        // one in a sentence or in a list's item has the width of that; a table is as wide as what's in it
+        const room = within(!equation.hasAttribute("display") && equation.closest("p, li, td, th, .kj-out-box").matches("p, li")
+          ? equation.closest("p, li") : box);
+        if (equation.dataset.room === String(room)) continue;  // on lines already, for this much room
+        if (equation.dataset.room) equation = whole(equation);
+        let width = natural(equation);
+        if (width > room && room / width < SMALLEST) {
+          equation = broken(equation, room);
+          width = natural(equation);
         }
+        if (width > room) equation.style.fontSize = parseFloat(equation.dataset.size) * Math.max(least, room / width) + "px";
       }
     }
+  }
+
+  // how wide an equation is at its full size, which it's then drawn at
+  function natural(equation) {
+    const inside = equation.querySelector("mjx-math");
+    if (!inside) return 0;
+    if (!equation.dataset.size) equation.dataset.size = getComputedStyle(equation).fontSize;
+    equation.style.fontSize = equation.dataset.size;
+    return inside.getBoundingClientRect().width;
+  }
+
+  // MathJax's own record of the equation, which has its tree
+  const record = (equation) => [...MathJax.startup.document.math].find((item) => item.typesetRoot === equation);
+
+  // draw an equation again from another tree
+  function redraw(equation, item, tree) {
+    const { size } = equation.dataset;
+    tree.setInheritedAttributes({}, item.display, 0, false);
+    item.root = tree;
+    item.rerender(MathJax.startup.document);
+    item.typesetRoot.dataset.size = size;
+    return item.typesetRoot;
+  }
+
+  function whole(equation) {
+    const item = record(equation);
+    return redraw(equation, item, item.kjWhole);
+  }
+
+  // The equation on as many lines as it takes for a panel this wide, as a notebook's PDF has it: broken at its
+  // equals signs, then between its terms, then its factors. A fraction or a pair of brackets too wide for a line
+  // has what's in it broken the same way, a function's arguments after their commas.
+  function broken(equation, room) {
+    try {
+      const item = record(equation);
+      item.kjWhole = item.kjWhole || item.root;
+      const tree = onLines(item, room / parseFloat(equation.dataset.size) / ON_LINES);
+      equation = redraw(equation, item, tree);
+      equation.dataset.room = room;
+    } catch (error) { console.warn("An equation couldn't be broken over lines:", error); }
+    return equation;
+  }
+
+  // A tree like the equation's, with no line wider than `room` where that can be. Widths are in the equation's own
+  // ems, as MathJax has them.
+  function onLines(item, room) {
+    const REL = 3, BIN = 2, OPEN = 4, CLOSE = 5, COMMA = 6;  // TeX's classes of what's in a row
+    const QUAD = 1, TALL = 0.9;                              // a later line's indent, and a tall bracket's width
+    const tree = copy(item.kjWhole), factory = tree.factory, boxes = new Map();
+    {  // MathJax's own measure of every node
+      const jax = MathJax.startup.document.outputJax;
+      tree.setInheritedAttributes({}, item.display, 0, false);
+      tree.setTeXclass(null);
+      jax.setDocument(MathJax.startup.document);
+      jax.math = item;
+      jax.nodeMap = boxes;
+      try { jax.factory.wrap(tree).getOuterBBox(); } finally { jax.nodeMap = null; }
+    }
+    const box = (node) => boxes.has(node) ? boxes.get(node).getOuterBBox() : { L: 0, w: 0, R: 0, rscale: 1 };
+    const wide = (node) => { const { L, w, R, rscale } = box(node); return rscale * (L + w + R); };
+    const total = (line) => line.reduce((sum, part) => sum + part.width, 0);
+    const widest = (lines) => Math.max(...lines.map(({ line, indent }) => indent + total(line)));
+
+    // a node with the same properties, and these in it
+    function like(node, inside) {
+      const made = factory.create(node.kind);
+      made.properties = { ...node.properties };
+      if (node.getProperty("texClass") !== undefined) made.texClass = node.texClass;
+      Object.entries(node.attributes.getAllAttributes()).forEach(([name, value]) => made.attributes.set(name, value));
+      inside.forEach((kid) => made.appendChild(kid));
+      return made;
+    }
+    function copy(node) {
+      const made = node.copy();
+      (function classes(from, to) {  // which MathJax's copy leaves out
+        if (from.getProperty && from.getProperty("texClass") !== undefined) to.texClass = from.texClass;
+        (from.childNodes || []).forEach((kid, n) => kid && classes(kid, to.childNodes[n]));
+      })(node, made);
+      return made;
+    }
+    const kids = ({ childNodes }) => childNodes.length === 1 && childNodes[0].isInferred ? childNodes[0].childNodes : childNodes;
+    const bracketed = (node) => node.isKind("mrow") && node.getProperty("open") !== undefined && kids(node).length > 2;
+    const group = (node) => ["mrow", "inferredMrow", "TeXAtom", "mstyle"].includes(node.kind) && !bracketed(node);
+    // a table that lays out rows of an equation, not a matrix
+    const rowed = (node) => node.isKind("mtable") && node.attributes.getExplicit("displaystyle");
+
+    // What's in a row, one part after the other, out of the groups around them (a mark, a color). `regrouped` puts
+    // each group back around what a line has of it.
+    function parts(nodes, groups = []) {
+      return nodes.flatMap((node) => group(node) && (wide(node) > room / 2 || node.attributes.getExplicit("class"))
+        ? parts(kids(node), [...groups, node]) : [{ node, groups, width: wide(node) }]);
+    }
+    function regrouped(line, depth = 0) {
+      const made = [];
+      for (let i = 0, j; i < line.length; i = j) {
+        const around = line[i].groups[depth];
+        for (j = i + 1; around && j < line.length && line[j].groups[depth] === around;) j++;
+        made.push(around ? like(around, regrouped(line.slice(i, j), depth + 1)) : line[i].node);
+      }
+      return made;
+    }
+
+    // Where a line can be broken: whether another can start at its part `i`
+    const sign = ({ node }, of, signs) => node.isKind("mo") && node.texClass === of && (!signs || signs.includes(node.getText()));
+    const alone = (node) => group(node) && kids(node).length === 1 ? alone(kids(node)[0]) : node;  // in groups of its own
+    const closed = ({ node }) => {  // in brackets, or a power of what is
+      const held = alone(node);
+      return held.isKind("msup") ? closed({ node: held.childNodes[0] }) : bracketed(held);
+    };
+    const relations = (line, i) => sign(line[i], REL);
+    const notes = (line, i) => alone(line[i].node).isKind("mspace") && line[i].width > 1.9;
+    const terms = (line, i) => sign(line[i], BIN, "+\u2212\u00b1");
+    const factors = (line, i) => sign(line[i], BIN, "\u22c5") || closed(line[i]) && closed(line[i - 1]);
+    const items = (line, i) => sign(line[i - 1], COMMA);
+    const IN_ROW = [notes, terms, factors], IN_BRACKETS = [items, terms, factors, relations];
+
+    function cut(line, at) {
+      const found = [[]];
+      let depth = 0;  // in brackets that are only signs in the row
+      line.forEach((part, i) => {
+        if (!depth && total(found.at(-1)) && at(line, i)) found.push([]);
+        depth += sign(part, OPEN) - sign(part, CLOSE);
+        found.at(-1).push(part);
+      });
+      return found;
+    }
+
+    // `line` on as few lines as it fits on, those after the first set in by `indent`
+    function pack(line, places, room, indent) {
+      const lines = [{ line: [], indent: 0 }];
+      let used = 0;
+      const put = (piece) => { lines.at(-1).line.push(...piece); used += total(piece); };
+      const turn = () => { lines.push({ line: [], indent }); used = indent; };
+      (function place(piece, level) {
+        const width = total(piece), some = used > lines.at(-1).indent;
+        if (used + width <= room) { put(piece); return; }
+        if (some && indent + width <= room) { turn(); put(piece); return; }
+        while (level < places.length && cut(piece, places[level]).length < 2) level++;
+        if (level < places.length) { cut(piece, places[level]).forEach((one) => place(one, level + 1)); return; }
+        // it has no place to be broken. After a short start, such as "= 0.62", it stays on the line
+        if (some && used > room / 4) turn();
+        put(narrower(piece, room - used));
+      })(line, 0);
+      return lines;
+    }
+
+    // a piece with what's in its widest part on lines of its own
+    function narrower(piece, room) {
+      const most = piece.reduce((one, part) => part.width > one.width ? part : one);
+      const left = room - (total(piece) - most.width);
+      return left < 4 ? piece : piece.map((part) => part === most ? { ...part, ...inside(part.node, left) } : part);
+    }
+
+    // a node with what's in it on lines, for this much room, and how wide that is
+    function inside(node, room) {
+      const { rscale, w } = box(node), all = room / rscale;
+      const made = (node, width) => ({ node, width: rscale * width });
+      if (bracketed(node)) {
+        const [open, ...held] = kids(node), close = held.pop();
+        const signs = Math.max(wide(open) + wide(close), 2 * TALL);
+        const lines = pack(parts(held), IN_BRACKETS, all - signs, 0);
+        // as tall as what's in them, not as far below the middle of the line as above it
+        for (const mark of [open, close]) mark.attributes.set("symmetric", false);
+        return made(like(node, [open, ...stacked(lines), close]), widest(lines) + signs);
+      }
+      if (group(node)) {
+        const lines = pack(parts(kids(node)), IN_ROW, all, QUAD);
+        return made(like(node, stacked(lines)), widest(lines));
+      }
+      if (node.isKind("msqrt")) {
+        const rest = w - wide(node.childNodes[0]), lines = pack(parts(kids(node)), IN_ROW, all - rest, QUAD);
+        return made(like(node, stacked(lines)), widest(lines) + rest);
+      }
+      // a fraction's two sides, or what has the exponent or the subscript
+      const sides = node.isKind("mfrac") ? [...node.childNodes] : /^msu/.test(node.kind) ? [node.childNodes[0]] : [];
+      if (!sides.length) return made(node, wide(node) / rscale);
+      const rest = w - Math.max(...sides.map(wide));
+      return made(node, rest + Math.max(...sides.map((side) => {
+        if (wide(side) <= all - rest) return wide(side);
+        const now = inside(side, all - rest);
+        if (now.node !== side) node.replaceChild(now.node, side);
+        return now.width;
+      })));
+    }
+
+    // Lines one under the other, as one node, with the `align`th on the line it's in. A single line is as it was
+    function stacked(lines, align = "axis") {
+      if (lines.length < 2) return regrouped(lines[0].line);
+      const displaystyle = lines[0].line[0].node.attributes.get("displaystyle");  // a fraction in it stays the size it was
+      return [factory.create("mtable", { align, displaystyle, columnalign: "left", columnspacing: "0em", rowspacing: "3pt" },
+        lines.map(({ line, indent }) => {
+          // a note has a space of its own before it. A sign that starts a line is still between two things: after an
+          // empty one, it has the space it would have
+          const set = indent && !notes(line, line.findIndex(({ width }) => width)) ? [factory.create("mspace", { width: indent + "em" })] : [];
+          return factory.create("mtr", {}, [factory.create("mtd", {}, [...set, factory.create("mi"), ...regrouped(line)])]);
+        }))];
+    }
+
+    // one side of a row, or a row with no sides: each step of it (= ...) starts a line, and goes on over as many as it takes
+    function side(line, room, align) {
+      const steps = cut(line, relations), first = line.find(({ width }) => width);
+      const whole = steps.length > 1 && !sign(first, REL);  // what's left of the first sign is here too, and stays with it
+      if (whole) steps.splice(0, 2, [...steps[0], ...steps[1]]);
+      return stacked(steps.flatMap((step, n) => {
+        const set = whole && n ? QUAD : 0;
+        return pack(step, IN_ROW, room - set, QUAD).map(({ line, indent }) => ({ line, indent: indent + set }));
+      }), align);
+    }
+
+    // An equation's rows. Their columns share the room: one that needs less than its share leaves the rest to the others
+    function layout(table, room) {
+      const cells = (row) => row.isKind("mlabeledtr") ? row.childNodes.slice(1) : [...row.childNodes];
+      const needs = [];
+      for (const row of table.childNodes) cells(row).forEach((cell, n) => { needs[n] = Math.max(needs[n] || 0, wide(cell)); });
+      const number = boxes.get(table).getTableData().L;  // a numbered row's: as much room is kept on the other side
+      let left = room - (number ? 2 * (number + 0.8) : 0) - Math.max(0, number ? 0 : box(table).w - needs.reduce((a, b) => a + b));
+      const has = [];
+      needs.map((need, n) => [need, n]).sort(([a], [b]) => a - b).forEach(([need, n], k) => {
+        has[n] = Math.min(need, left / (needs.length - k));
+        left -= has[n];
+      });
+      const aligned = String(table.attributes.get("columnalign")).split(" ");
+      for (const row of table.childNodes) {
+        cells(row).forEach((cell, n) => {
+          if (wide(cell) <= has[n] + 0.01) return;
+          const line = parts(kids(cell)), held = line.filter(({ width }) => width);
+          if (held.length === 1 && rowed(held[0].node)) { layout(held[0].node, has[n]); return; }
+          // the two sides meet at the left one's last line and the right one's first
+          const align = aligned[n % aligned.length] === "right" ? "baseline -1" : "baseline 1";
+          row.replaceChild(like(cell, side(line, has[n], align)), cell);
+        });
+      }
+    }
+
+    const line = parts(kids(tree)), held = line.filter(({ width }) => width);
+    if (held.length !== 1 || !rowed(held[0].node)) return like(tree, side(line, room, "baseline 1"));
+    layout(held[0].node, room);
+    return tree;
   }
 
   // With `fit`, what kiloJoule shows reaches the window's foot, no further, and

@@ -140,7 +140,8 @@ hand or in results:
   scoring of correct answers (docs/grading.md).
 - Walkthroughs, which play a solution a step at a time, from markers in its
   notebook or from a Markdown file (docs/walkthroughs.md). A built page is one
-  file that needs no internet: it carries MathJax, which sets its equations.
+  file that needs no internet: it carries MathJax, which sets its equations,
+  and one too wide for its panel or the PDF's page goes on over several lines.
 - Course files handed out with git, and updated by students with
   ``kilojoule course update`` (docs/course-files.md).
 
