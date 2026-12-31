@@ -377,14 +377,14 @@ Qdot_kW = Qdot.to("kW")           #[factors=off emph]
 >
 > $$
 > \begin{aligned}
->   q &=   c_{p}  \cdot  \Delta{}T   = 155{\color{gray}{.77}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
+>   q &=   c_{p}  \cdot  \Delta{}T   = 155{\color{gray}{.78}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \dot{Q} &=   \dot{m}  \cdot  q \\
->     &=  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  155{\color{gray}{.77}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
+>     &=  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  155{\color{gray}{.78}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
 >     &= \boxed{ 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} }
 > \end{aligned}
 > $$

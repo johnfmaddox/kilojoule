@@ -211,7 +211,7 @@ T_ratio = T_2.to("K")/T_1.to("K")
 > \begin{aligned}
 >   q &=   c_{p}  \cdot  \left(  T_{2} - T_{1}  \right) \\
 >     &=  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}  \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 155{\color{gray}{.77}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}
+>     &= 155{\color{gray}{.78}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}
 > \end{aligned}
 > $$
 >
