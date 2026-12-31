@@ -673,6 +673,8 @@ def derivation_markdown(search: Search, best: Point, objective: str, numeric_to_
         others = [p for p in derivation.points if p is not best and p.score is not None]
         word = "largest" if search.kind == "maximize" else "smallest"
         if others and len(others) <= 4:
+            for p in others:
+                search.follow(p)
             listed = _solver._join([f"${objective} = {numeric_to_string(p.value).strip()}$ at "
                                     f"${_point_at(p, ranges, names, numeric_to_string)}$" for p in others])
             where = "the ends of the range" if len(ranges) == 1 else "the boundary of the ranges"

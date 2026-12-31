@@ -13,10 +13,10 @@
   \frac{d \mathrm{cost}}{d {\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}} &= 0.8 - \frac{0.4 {{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}}^{2} + 8415}{{{\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}}^{2}} = 0 \notag
 \end{align}
 
-It's zero at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 145.05\ \mathrm{mm}$. The formula has $\mathrm{cost}$ in USD/m² and ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}$ in mm. Compared with the ends of the range, where $\mathrm{cost} = 428.77\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}$ at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 20.0\ \mathrm{mm}$ and $\mathrm{cost} = 148.05\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}$ at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 300.0\ \mathrm{mm}$, it's the smallest.
+It's zero at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 145.05\ \mathrm{mm}$. The formula has $\mathrm{cost}$ in USD/m² and ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}}$ in mm. Compared with the ends of the range, where $\mathrm{cost} = \left(4{\color{gray}{29}}\,{\color{gray}{{\scriptstyle \pm\,72}}}\right)\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}$ at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 20.0\ \mathrm{mm}$ and $\mathrm{cost} = \left(14{\color{gray}{8.1}}\,{\color{gray}{{\scriptstyle \pm\,4.8}}}\right)\ \frac{\mathrm{USD}}{\mathrm{m}^{2}}$ at ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu L_{\mathrm{ins}}}}} = 300.0\ \mathrm{mm}$, it's the smallest.
 
 \begin{align}
-  \mathrm{cost} &= 116.04\ \frac{\mathrm{USD}}{\mathrm{m}^{2}} \\
+  \mathrm{cost} &= \left(11{\color{gray}{6.0}}\,{\color{gray}{{\scriptstyle \pm\,9.9}}}\right)\ \frac{\mathrm{USD}}{\mathrm{m}^{2}} \\
   L_{\mathrm{ins}} &= 145.05\ \mathrm{mm} \notag
 \end{align}
 

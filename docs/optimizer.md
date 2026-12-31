@@ -23,9 +23,9 @@ kj.maximize(rho)
 >
 > **Maximized** $\rho$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu T}}} \in [0.01\ \mathrm{^\circ C},\ 10.0\ \mathrm{^\circ C}]$: a grid of 21 points, then Brent's method; 39 points evaluated.
 >
-> $\rho = 999.97\ \mathrm{kg/m^3}$, $T = 3.9782\ \mathrm{^\circ C}$
+> $\rho = \left(999.97{\color{gray}{49}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0010}}}\right)\ \mathrm{kg/m^3}$, $T = 3.9782\ \mathrm{^\circ C}$
 >
-> $\rho = \mathrm{density}(T = T,\ p = 1\ \mathrm{atm}) = \mathrm{density}(T = 3.9782\ \mathrm{^\circ C},\ p = 1\ \mathrm{atm}) = 999.97\ \mathrm{kg/m^3}$
+> $\rho = \mathrm{density}(T = T,\ p = 1\ \mathrm{atm}) = \mathrm{density}(T = 3.9782\ \mathrm{^\circ C},\ p = 1\ \mathrm{atm}) = \left(999.97{\color{gray}{49}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0010}}}\right)\ \mathrm{kg/m^3}$
 
 The line for $\rho$ stays in symbols where it is, and is drawn with the optimum after the report. With `solver.solved_lines` set to `"in place"`, it's drawn again where it is instead, as the solver's lines are ([Where the solution goes](solver.md#where-the-solution-goes)).
 
@@ -73,9 +73,9 @@ kj.target(dp, Quantity(10, 'kPa'))
 >
 > **Closest to the target** $\mathrm{dp} = 10\ \mathrm{kPa}$ over ${\color{gray}{{{}^{{\color{#3B82C4}{\scriptscriptstyle \blacklozenge}}}\mkern-2mu D}}} \in \lbrace 0.5\ \mathrm{in}, 0.75\ \mathrm{in}, 1\ \mathrm{in}, 1.25\ \mathrm{in}, 1.5\ \mathrm{in}\rbrace$: each of the 5 values tried; 5 points evaluated.
 >
-> $\mathrm{dp} = 6.321\ \mathrm{kPa}$, $D = 0.75\ \mathrm{in}$
+> $\mathrm{dp} = \left(6{\color{gray}{.32}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.24}}}\right)\ \mathrm{kPa}$, $D = 0.75\ \mathrm{in}$
 >
-> $\mathrm{dp}$ is $3.679\ \mathrm{kPa}$ (37 %) below the target; the nearest result above it is $48.0\ \mathrm{kPa}$, at $D = 0.5\ \mathrm{in}$.
+> $\mathrm{dp}$ is $\left(3{\color{gray}{.68}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.24}}}\right)\ \mathrm{kPa}$ (37 %) below the target; the nearest result above it is $\left(4{\color{gray}{8.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.8}}}\right)\ \mathrm{kPa}$, at $D = 0.5\ \mathrm{in}$.
 
 - **Met.** Over a range, the target is usually met exactly: the report says "**Met the target**", with a ✓ by the value. The search scans the grid for the places where `expr` crosses the target and refines each with Brent's method.
 - **Missed.** Otherwise the closest design is chosen. The report says how far it misses and on which side, and gives the nearest result on the other side, if the search found one. A closest design at the end of a range is warned about: the target may be met outside it.
@@ -249,7 +249,7 @@ Both go into the PDF export: the plot as a numbered figure with its caption, and
 
 ## Values written
 
-The design variables and every value solved on the way are written to the namespace or their table, as the solver writes its values. Later lines and cells use them as ordinary values. They're tagged with the call. Running its cell again, or the cell with the equations, clears them, and the design variables are design variables again before the search runs again.
+The design variables and every value solved on the way are written to the namespace or their table, as the solver writes its values. Later lines and cells use them as ordinary values. The design variables are exact, as choices are, and what's calculated at them has the [uncertainty](uncertainty.md) of the values it's calculated from. They're tagged with the call. Running its cell again, or the cell with the equations, clears them, and the design variables are design variables again before the search runs again.
 
 To compare designs, copy the cell and change the copy: a limit, a range, a price. The copy declares its design variables again, so it uses its own equations and limits, and the first cell's output stays as it was. Copy the equations too, not only the declarations. A quantity the first search worked out is a number afterwards, and doesn't change with the copy's design variables: the report warns about one that the copy uses, and an objective that's such a number is an error.
 

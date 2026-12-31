@@ -930,7 +930,7 @@ q == h_bar*A_s*(T_surface - T_inf)
 > $$
 <!-- kj:end -->
 
-A [formula](formulas.md) carries it whichever symbol it's asked for, a root found numerically included. A design the [optimizer](optimizer.md) picks is exact: it's a choice, not a measurement.
+A [formula](formulas.md) carries it whichever symbol it's asked for, a root found numerically included. A design the [optimizer](optimizer.md) picks is exact: it's a choice, not a measurement. What's calculated at that design, the objective included, has the uncertainty of the values it's calculated from.
 
 ## Correlations
 

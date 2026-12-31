@@ -535,6 +535,12 @@ def test_a_target_at_the_end_of_its_range_says_so():
     assert "is the upper end of its range: the target may be met outside it" in output
 
 
+def _shown(certain, gray, spread):
+    """A result as it's written: its uncertain digits in gray, and its ±"""
+    return (f"\\left({certain}{{\\color{{gray}}{{{gray}}}}}\\,"
+            f"{{\\color{{gray}}{{{{\\scriptstyle \\pm\\,{spread}}}}}}}\\right)")
+
+
 def test_a_target_from_a_list_and_the_nearest_on_the_other_side():
     namespace = _namespace()
     source = ("D = Design('in', values=[0.5, 0.75, 1, 1.25, 1.5])\ndp = Quantity(1.5, 'kPa*in**5')/D**5\n"
@@ -542,8 +548,9 @@ def test_a_target_from_a_list_and_the_nearest_on_the_other_side():
     output = _calc(source, namespace).cell_output
     assert _magnitude(namespace["D"], "in") == 0.75
     assert "**Closest to the target** $\\mathrm{dp} = 10\\ \\mathrm{kPa}$" in output
-    assert ("$\\mathrm{dp}$ is $3.679\\ \\mathrm{kPa}$ (37 %) below the target; the nearest result above it is "
-            "$48.0\\ \\mathrm{kPa}$, at $D = 0.5\\ \\mathrm{in}$.") in output
+    # 1.5, as it's typed, is known to 3.8 %
+    assert (f"$\\mathrm{{dp}}$ is ${_shown('3', '.68', '0.24')}\\ \\mathrm{{kPa}}$ (37 %) below the target; the nearest "
+            f"result above it is ${_shown('4', '8.0', '1.8')}\\ \\mathrm{{kPa}}$, at $D = 0.5\\ \\mathrm{{in}}$.") in output
 
 
 def test_a_target_met_by_two_listed_values_is_an_error():
@@ -587,10 +594,10 @@ def test_a_temperature_target_in_its_units():
     source = ("p = Design('kPa', bounds=(100, 1000))\nT = water.T(p=p, x=0)\n"
               "target(T, Quantity(250, 'degC'))  #[table]\n")
     output = _calc(source, namespace).cell_output
-    assert "T &= 179.88\\ \\mathrm{{}^{\\circ}C}" in output
+    assert f"T &= {_shown('179.8', '78', '0.011')}\\ \\mathrm{{{{}}^{{\\circ}}C}}" in output
     # the miss is a difference, 70 Δ°C, not 343 °C; no percentage of a
     # temperature in °C
-    assert "$T$ is $70.122\\ \\mathrm{\\Delta {}^{\\circ}C}$ below the target." in output
+    assert f"$T$ is ${_shown('70.1', '22', '0.011')}\\ \\mathrm{{\\Delta {{}}^{{\\circ}}C}}$ below the target." in output
     _, header, rows = _table(output)
     assert header[2] == "miss [Δ°C]"
 
@@ -1146,3 +1153,90 @@ def test_a_temperature_objective_is_written_in_celsius():
     output = _calc(source, namespace).cell_output
     assert "T_{w} &= 31.0\\ \\mathrm{{}^{\\circ}C}" in output
     assert "304.15" not in output
+
+
+# ------------------------------------------------------------------ the uncertainty of what's found
+
+
+def _insulation():
+    """Heat lost through insulation, its price and conductivity known to about 2 %"""
+    return _namespace(price_ins=Quantity(400, "USD/m^3"), price_heat=Quantity(0.060, "USD/kWh", uncertainty=0.001),
+                      k_ins=Quantity(0.040, "W/m/K", uncertainty=0.001), Delta_T=Quantity(40, "delta_degC"),
+                      t_life=Quantity(10, "yr"))
+
+
+INSULATION = ("L_ins = Design('mm', bounds=(20, 300))\n"
+              "heat = (price_heat*t_life*k_ins*Delta_T/L_ins).to('USD/m^2')\n"
+              "cost = heat + price_ins*L_ins\n")
+
+
+@pytest.mark.parametrize("method", ["symbolic", "numeric"])
+def test_what_follows_from_a_design_has_its_uncertainty(method):
+    namespace = _insulation()
+    output = _calc(INSULATION + f"minimize(cost, method='{method}')\ndouble = 2*cost\n", namespace).cell_output
+    relative = math.hypot(0.001/0.060, 0.001/0.040)
+    heat, cost = namespace["heat"], namespace["cost"]
+    assert _magnitude(heat.uncertainty) == pytest.approx(relative*_magnitude(heat), rel=1e-6)
+    assert _magnitude(cost.uncertainty) == pytest.approx(_magnitude(heat.uncertainty), rel=1e-6)
+    # what's calculated from it afterwards too
+    assert _magnitude(namespace["double"].uncertainty) == pytest.approx(2*_magnitude(cost.uncertainty), rel=1e-6)
+    # the design is a choice
+    assert _magnitude(namespace["L_ins"].uncertainty) == 0
+    # and the report shows the digits and the ± the line worked out after it does
+    result = f"&= {_shown('11', '6.0', '1.7')}\\ \\frac{{\\mathrm{{USD}}}}{{\\mathrm{{m}}^{{2}}}}"
+    assert output.count("\\mathrm{cost} " + result) == 1
+    assert output.count(result) == 2
+
+
+def test_the_designs_compared_with_the_best_show_their_uncertain_digits():
+    output = _calc(INSULATION + "minimize(cost)\n", _insulation()).cell_output
+    compared = output.split("Compared with the ends of the range")[1].split("it's the smallest")[0]
+    assert f"= {_shown('4', '29', '13')}" in compared and f"= {_shown('148', '.05', '0.84')}" in compared
+
+
+def test_equations_solved_at_a_design_give_its_values_their_uncertainty():
+    # q is solved for at each design, and cost depends on it
+    namespace = _insulation()
+    source = ("L_ins = Design('mm', bounds=(20, 300))\nq = Unknown('W/m^2')\nq*L_ins == k_ins*Delta_T\n"
+              "cost = (price_heat*t_life*q + price_ins*L_ins).to('USD/m^2')\nminimize(cost)\n")
+    _calc(source, namespace)
+    q, cost = namespace["q"], namespace["cost"]
+    assert _magnitude(q.uncertainty) == pytest.approx(_magnitude(q)*0.001/0.040, rel=1e-5)
+    heat = _magnitude(cost, "USD/m^2") - _magnitude(400*namespace["L_ins"], "m")
+    assert _magnitude(cost.uncertainty) == pytest.approx(heat*math.hypot(0.001/0.060, 0.001/0.040), rel=1e-5)
+
+
+def test_a_missed_target_is_missed_by_an_uncertain_amount():
+    # a size from a list is exact however it's typed
+    namespace = _namespace(K=Quantity(1.50, "kPa*in**5", uncertainty=0.01))
+    source = ("D = Design('in', values=[Quantity(0.5, 'in'), Quantity(0.75, 'in'), 1])\ndp = K/D**5\n"
+              "target(dp, Quantity(10, 'kPa'))\n")
+    output = _calc(source, namespace).cell_output
+    dp = namespace["dp"]
+    assert _magnitude(dp.uncertainty) == pytest.approx(0.01/0.75**5, rel=1e-6)
+    assert _magnitude(namespace["D"].uncertainty) == 0
+    assert f"is ${_shown('3.6', '79', '0.042')}\\ \\mathrm{{kPa}}$ (37 %) below the target" in output
+    assert (f"the nearest result above it is ${_shown('48', '.00', '0.32')}\\ \\mathrm{{kPa}}$, "
+            "at $D = 0.5\\ \\mathrm{in}$") in output
+
+
+def test_a_trade_offs_front_has_its_uncertainty():
+    namespace = _insulation()
+    source = ("L_ins = Design('mm', values=[50, 100, 200])\n"
+              "heat = (price_heat*t_life*k_ins*Delta_T/L_ins).to('USD/m^2')\n"
+              "insulation = (price_ins*L_ins).to('USD/m^2')\nfront = tradeoff(minimize=[heat, insulation])\n")
+    _calc(source, namespace)
+    front = namespace["front"]
+    heat = front["heat"]
+    relative = math.hypot(0.001/0.060, 0.001/0.040)
+    assert heat.uncertainty.magnitude == pytest.approx(relative*heat.magnitude, rel=1e-6)
+    assert _magnitude(front[0]["heat"].uncertainty) == pytest.approx(relative*_magnitude(front[0]["heat"]), rel=1e-6)
+    assert not front["L_ins"].uncertainty.magnitude.any()
+
+
+def test_uncertainty_turned_off_is_off_for_a_design_too():
+    params["uncertainty.track"] = False
+    namespace = _insulation()
+    output = _calc(INSULATION + "minimize(cost)\n", namespace).cell_output
+    assert _magnitude(namespace["cost"].uncertainty) == 0
+    assert "\\mathrm{cost} &= 116.04" in output

@@ -2370,7 +2370,7 @@ class Calculations:
         other = [p for p in search._cache.values() if p.miss is not None and p.feasible(search.tolerance)
                  and (p.miss > 0) != (best.miss > 0)]
         if other:
-            near = min(other, key=lambda p: p.score)
+            near = search.follow(min(other, key=lambda p: p.score))
             design = ", ".join(f"${_solver.name_latex(d.name)} = "
                                f"{_optimizer._value_latex(near.designs[d.name], numeric_to_string)}$"
                                for d in search.designs)

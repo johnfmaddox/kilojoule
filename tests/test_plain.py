@@ -283,6 +283,14 @@ def test_minimize_a_function(script):
     assert callable(names["cost"])
 
 
+def test_an_optimum_has_the_uncertainty_of_what_its_worked_out_from(script):
+    names = script("k = Quantity(3, 'mm**2', uncertainty=0.1)\nr = kj.Design('mm', bounds=(1, 50))\n"
+                   "best = kj.minimize('C', 'C = (r - 20*mm)**2 + k')\ntwice = 2*C")
+    assert _m(names["best"].objective.uncertainty, "mm**2") == pytest.approx(0.1)
+    assert _m(names["twice"].uncertainty, "mm**2") == pytest.approx(0.2)
+    assert _m(names["r"].uncertainty, "mm") == 0
+
+
 def test_a_function_with_a_known_argument_and_a_lambda(script):
     names = script("r = kj.Design('mm', bounds=(1, 50))\nr_0 = Quantity(30, 'mm')\n"
                    "best = kj.maximize(lambda r, r_0, n=2: -(r - r_0)**n)")

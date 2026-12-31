@@ -4,8 +4,8 @@ from kilojoule.symbols import *
 kj.setup("heat transfer", T="degC", quiet=True)
 %config InlineBackend.figure_formats = ['png']
 price_ins = Quantity(400, "USD/m^3")     # insulation, installed
-price_heat = Quantity(0.06, "USD/kWh")   # heat lost, over its life
-k_ins = Quantity(0.04, "W/m/K")
+price_heat = Quantity(0.060, "USD/kWh")  # heat lost, over its life
+k_ins = Quantity(0.040, "W/m/K")
 Delta_T = Quantity(40, "delta_degC")
 t_life = Quantity(10, "yr")
 # %% show: optimize

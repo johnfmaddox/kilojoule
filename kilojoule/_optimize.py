@@ -157,12 +157,16 @@ def _column(values):
     """A column's values as one quantity array, a numpy array, or a list"""
     import numpy as np
 
+    from ._uncertainty import _core as _uncertainty
     from .units import Quantity
 
     if values and all(isinstance(v, Quantity) for v in values):
         units = values[0].units
         try:
-            return Quantity(np.array([v.to(units).magnitude for v in values], dtype=float), units)
+            converted = [v.to(units) for v in values]
+            column = Quantity(np.array([v.magnitude for v in converted], dtype=float), units)
+            return _uncertainty.attach(column, _uncertainty.gathered([_uncertainty.spread_of(v) for v in converted],
+                                                                     (len(converted),)))
         except Exception:
             return values
     if values and all(isinstance(v, numbers.Real) and not isinstance(v, bool) for v in values):

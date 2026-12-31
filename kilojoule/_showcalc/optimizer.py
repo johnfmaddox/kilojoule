@@ -160,6 +160,8 @@ class Point:
     grid: bool = False
     """whether it's one of the grid's points, rather than the local
     search's"""
+    followed: bool = False
+    """whether its values have their uncertainty (:meth:`Search.follow`)"""
 
     def feasible(self, tolerance: float) -> bool:
         return self.score is not None and all(m >= -tolerance * max(s, 1e-300) or m >= -1e-12
@@ -581,15 +583,14 @@ class Search:
     def _solve(self, block, known):
         """Solve `block` with the values `known`, adding its values"""
         registry = self.registry
-        if len(block.relations) == 1 and len(block.variables) == 1:
-            rel, name = block.relations[0], block.variables[0]
-            if rel.target == name and rel.lhs is not None and not _reads(rel.rhs, name):
-                # an assignment: its right side, worked out
-                value = _solver.evaluate_codes((rel.codes()[1],), rel.bindings, self.namespace, known)[0]
-                if _unknowns.contains_unknown(value):
-                    raise _Infeasible(f"{rel.reference()} gave no value")
-                known[name] = _like(value, registry.entries.get(name))
-                return
+        name = self._assigned(block)
+        if name is not None:
+            rel = block.relations[0]
+            value = _solver.evaluate_codes((rel.codes()[1],), rel.bindings, self.namespace, known)[0]
+            if _unknowns.contains_unknown(value):
+                raise _Infeasible(f"{rel.reference()} gave no value")
+            known[name] = _like(value, registry.entries.get(name))
+            return
         variables = [_solver._variable(name, registry) for name in block.variables]
         for v in variables:
             last = self._guesses.get(v.name)
@@ -633,15 +634,68 @@ class Search:
     # ------------------------------------------------------------ the search
 
     def run(self) -> Result | FrontResult:
-        """:meth:`_run`, with no uncertainty followed while it searches: the designs it tries, and the one
-        it picks, are exact. The libraries used count if it found one."""
-        from .._uncertainty._core import untracked
-
-        with untracked(), _sources.capturing() as records:
+        """:meth:`_run`, with no uncertainty followed while it searches, then the values of what it found
+        given theirs (:meth:`follow`). The libraries used count if it found something."""
+        with _uncertainty.untracked(), _sources.capturing() as records:
             result = self._run()
-        found = result.front if isinstance(result, FrontResult) else result.best is not None
+        found = result.front if isinstance(result, FrontResult) else [result.best]
+        found = [point for point in found if point is not None]
         _sources.add(records if found else [r for r in records if not _sources.is_software(r)])
+        for point in found:
+            self.follow(point)
         return result
+
+    def follow(self, point: Point) -> Point:
+        """Give the values of `point`, one the search evaluated, the
+        uncertainty that what they're calculated from gives them
+
+        A design is exact: it's a choice, not a measurement. What's
+        calculated with it isn't, so the point's equations are worked out
+        once more at the values found, with uncertainties followed. A
+        block that can't be followed keeps its values as they are."""
+        if point.followed or point.score is None or not _uncertainty.tracking():
+            return point
+        point.followed = True
+        known = {d.name: _exact(point.designs[d.name]) for d in self.designs if d.name in point.designs}
+        try:
+            with _quiet(), _sources.capturing() as records:
+                for block in self.blocks:
+                    known.update(self._follow_block(block, known, point.known))
+                values = _solver.evaluate_codes(tuple(g.code for g in self.goals), self.bindings, self.namespace, known)
+        except Exception as error:  # an uncertainty never stops a search
+            logger.debug("the uncertainty of an optimum couldn't be followed: %s", error, exc_info=True)
+            return point
+        # working them out again for the uncertainty isn't what found the design
+        _sources.add([record for record in records if not _sources.is_software(record)])
+        point.known = known
+        point.designs = {name: known.get(name, value) for name, value in point.designs.items()}
+        point.values = tuple(self._in_units(v, g) for v, g in zip(values, self.goals))
+        point.value = point.values[0]
+        return point
+
+    def _follow_block(self, block, known, found):
+        """The values of `block`'s variables, those of `found`, with the
+        uncertainty that the values `known` give them"""
+        name = self._assigned(block)
+        if name is not None:
+            rel = block.relations[0]
+            value = _solver.evaluate_codes((rel.codes()[1],), rel.bindings, self.namespace, known)[0]
+            return {name: _like(value, self.registry.entries.get(name))}
+        values = {name: found[name] for name in block.variables}
+        solved = _solver.Block(list(block.relations), list(block.variables), values=values,
+                               unknowns=[_solver._variable(name, self.registry) for name in block.variables])
+        _solver._follow_uncertainty(solved, self.namespace, self.registry, known)
+        return solved.values
+
+    @staticmethod
+    def _assigned(block) -> str | Cell | None:
+        """The variable that `block` gives a value by assignment, its right
+        side worked out; ``None`` for equations to solve"""
+        if len(block.relations) == 1 and len(block.variables) == 1:
+            rel, name = block.relations[0], block.variables[0]
+            if rel.target == name and rel.lhs is not None and not _reads(rel.rhs, name):
+                return name
+        return None
 
     def _run(self) -> Result | FrontResult:
         """Search, and give what was found"""
@@ -1061,7 +1115,12 @@ class Search:
 
         if self._units is None or point.miss is None:
             return point.miss
-        return Quantity(point.miss, _difference_units(self._units))
+        miss = Quantity(point.miss, _difference_units(self._units))
+        try:
+            spread = _uncertainty.spread_of((point.value - self.value).to(miss.units))
+        except Exception:
+            spread = None
+        return _uncertainty.attach(miss, spread)
 
     def _closest(self, point) -> str:
         failed = [(rel, m, s) for rel, (m, s) in zip(self.limits, point.margins) if m < -self.tolerance * s]
@@ -1779,6 +1838,12 @@ def _key(value):
         return float(value)
     except Exception:
         return repr(value)
+
+
+def _exact(value):
+    """A design's `value` with no uncertainty, whatever digits a listed one
+    was typed with"""
+    return value if _uncertainty.spread_of(value) is None else _uncertainty.without(value)
 
 
 def _like(value, entry):
