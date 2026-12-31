@@ -40,6 +40,8 @@ inverse and its LMTD correction factor without building an exchanger.
 :func:`regenerator_effectiveness` solves a counterflow regenerator's
 periodic operation, and :func:`axial_conduction_effectiveness` a
 counterflow exchanger whose wall conducts heat along its length.
+:class:`CoolingTower` cools water with air by evaporation, by Merkel's
+method.
 """
 
 from __future__ import annotations
@@ -56,7 +58,7 @@ from typing import Any, Callable, Sequence
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["ARRANGEMENTS", "HeatExchanger", "Stream", "axial_conduction_effectiveness", "correction_factor",
+__all__ = ["ARRANGEMENTS", "CoolingTower", "HeatExchanger", "Stream", "axial_conduction_effectiveness", "correction_factor",
            "regenerator_effectiveness", "temperature_effectiveness", "transfer_units"]
 
 #: the flow arrangements, by name
@@ -1192,6 +1194,241 @@ class HeatExchanger:
         found = "".join(f"<tr><td>{name}</td><td colspan='3'>{value}</td></tr>" for name, value in facts)
         return (f"<table><caption>{self._arrangement.describe()}</caption><thead><tr><th>stream</th><th></th>"
                 f"<th>T in (K)</th><th>T out (K)</th></tr></thead><tbody>{streams}{found}</tbody></table>")
+
+
+# ------------------------------------------------------------ cooling towers
+
+class CoolingTower:
+    """A counterflow cooling tower, by Merkel's method: water falls through
+    air that rises, and is cooled toward the air's wet-bulb temperature by
+    evaporation::
+
+        tower = kj.exchangers.CoolingTower()
+        tower.water(m_dot=Quantity(10, "kg/s"), T_in=Quantity(40, "degC"))
+        tower.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+        tower.solve(NTU=1.5)
+        tower.T_out, tower.range, tower.approach, tower.q
+
+    At each height the water gives up heat in proportion to the difference
+    between the enthalpy of saturated air at the water's temperature and
+    the enthalpy of the air there (a Lewis number of 1), and the water lost
+    to evaporation is left out of the energy balance. The tower's size is
+    its number of transfer units on the water, ``K a V/m_dot_w`` (the
+    Merkel number), the integral of ``c_w dT/(h_s - h_a)`` over the water's
+    cooling, which is integrated numerically with the humid air's own
+    saturation curve.
+
+    :param pressure: the pressure of the air (default: 1 atm)
+    :param c_p: the water's specific heat (default: 4186 J/kg/K)
+    """
+
+    def __init__(self, pressure: Quantity | float | None = None, c_p: Quantity | float = 4186.0) -> None:
+        from . import humidair
+
+        self._pressure = None if pressure is None else _magnitude(pressure, "Pa", "the pressure")
+        self._air = humidair.Properties() if pressure is None else humidair.Properties(pressure=Quantity(self._pressure, "Pa"))
+        self._c = _magnitude(c_p, "J/kg/K", "the water's specific heat")
+        self._water_given = None
+        self._air_given = None
+        self._solution = None
+
+    def _humid(self, name, units, **given):
+        found = getattr(self._air, name)(**given)
+        return np.asarray(found.to(units).magnitude, dtype=float)
+
+    def water(self, m_dot: Quantity | float, T_in: Quantity | float) -> CoolingTower:
+        """Say what the water is
+
+        :param m_dot: its mass flow rate
+        :param T_in: the temperature it arrives at, to be cooled
+        :returns: the tower
+        """
+        self._water_given = (_magnitude(m_dot, "kg/s", "the water's mass flow rate"),
+                             _temperature(T_in, "the water's inlet temperature"))
+        self._solution = None
+        return self
+
+    def air(self, m_dot: Quantity | float, T_in: Quantity | float, *, relative_humidity: float | None = None,
+            wet_bulb_temperature: Quantity | float | None = None) -> CoolingTower:
+        """Say what the entering air is: its temperature, and its relative
+        humidity or its wet-bulb temperature
+
+        :param m_dot: the mass flow rate of dry air
+        :param T_in: its temperature
+        :param relative_humidity: its relative humidity, 0 to 1
+        :param wet_bulb_temperature: in place of that, its wet-bulb temperature
+        :returns: the tower
+        """
+        if (relative_humidity is None) == (wet_bulb_temperature is None):
+            raise TypeError("give the air's relative humidity or its wet-bulb temperature, one of them")
+        T = _temperature(T_in, "the air's inlet temperature")
+        if relative_humidity is not None:
+            moisture = {"relative_humidity": _number(relative_humidity, "the relative humidity")}
+        else:
+            moisture = {"wet_bulb_temperature": Quantity(
+                _temperature(wet_bulb_temperature, "the wet-bulb temperature"), "K")}
+        state = dict(temperature=Quantity(T, "K"), **moisture)
+        self._air_given = dict(
+            m_dot=_magnitude(m_dot, "kg/s", "the air's mass flow rate"), T=T,
+            h=float(self._humid("specific_enthalpy", "J/kg", **state)),
+            omega=float(self._humid("humidity_ratio", "", **state)),
+            T_wb=float(self._humid("wet_bulb_temperature", "K", **state)))
+        self._solution = None
+        return self
+
+    #: how many temperatures the saturation curve is looked up at
+    POINTS = 121
+
+    def _curves(self):
+        """Saturated air's enthalpy and humidity ratio against temperature,
+        from the entering air's wet-bulb temperature to the entering water's"""
+        T = np.linspace(self._air_given["T_wb"], self._water_given[1], self.POINTS)
+        state = dict(temperature=Quantity(T, "K"), relative_humidity=1.0)
+        return T, self._humid("specific_enthalpy", "J/kg", **state), self._humid("humidity_ratio", "", **state)
+
+    def _driving(self, T_out, T, h_s):
+        """The enthalpy difference that drives the cooling, at the
+        temperatures the water passes through on its way down to `T_out`"""
+        m_w, T_in = self._water_given
+        along = np.linspace(T_out, T_in, 400)
+        h_air = self._air_given["h"] + m_w*self._c*(along - T_out)/self._air_given["m_dot"]
+        return along, np.interp(along, T, h_s) - h_air
+
+    def _transfer_units(self, T_out, T, h_s):
+        along, difference = self._driving(T_out, T, h_s)
+        if np.any(difference <= 0):
+            return 1e300
+        inverse = self._c/difference
+        return float(np.sum((inverse[1:] + inverse[:-1])/2*np.diff(along)))
+
+    def solve(self, *, NTU: Quantity | float | None = None, T_out: Quantity | float | None = None,
+              approach: Quantity | float | None = None) -> CoolingTower:
+        """Find the cooled water's temperature from the tower's size, or the
+        size from the temperature
+
+        Give one of `NTU`, `T_out` and `approach`.
+
+        :param NTU: its number of transfer units on the water, K a V/m_dot_w
+        :param T_out: the temperature the water leaves at
+        :param approach: in place of that, how far above the entering air's
+            wet-bulb temperature the water leaves
+        :returns: the tower
+        """
+        if self._water_given is None or self._air_given is None:
+            raise TypeError("say what the water and the air are first: water(...), air(...)")
+        if sum(value is not None for value in (NTU, T_out, approach)) != 1:
+            raise TypeError("give one of NTU, T_out and approach")
+        m_w, T_in = self._water_given
+        T_wb = self._air_given["T_wb"]
+        if T_in <= T_wb:
+            raise ValueError(f"the water arrives at {T_in:.2f} K, no warmer than the air's wet-bulb temperature, "
+                             f"{T_wb:.2f} K: the tower can't cool it")
+        T, h_s, omega_s = self._curves()
+
+        def closest(T_out):
+            return float(np.min(self._driving(T_out, T, h_s)[1]))
+        # the coldest the water can leave: where the air would reach
+        # saturation at the water's temperature somewhere in the tower
+        floor = T_wb
+        if closest(T_wb + 1e-9) < 0:
+            floor = float(scipy.optimize.brentq(closest, T_wb + 1e-9, T_in - 1e-9, xtol=1e-10))
+        if NTU is not None:
+            target = _number(NTU, "NTU")
+            if not target > 0:
+                raise ValueError("NTU must be positive")
+            low = floor + 1e-7*(T_in - floor)
+            if self._transfer_units(low, T, h_s) <= target:
+                found = low
+            else:
+                found = float(scipy.optimize.brentq(lambda T_out: self._transfer_units(T_out, T, h_s) - target, low,
+                                                    T_in - 1e-9, xtol=1e-11))
+        else:
+            found = (_temperature(T_out, "the water's outlet temperature") if T_out is not None
+                     else T_wb + _difference(approach, "the approach"))
+            if not floor < found < T_in:
+                raise ValueError(f"the water can leave between {floor:.2f} K, the coldest this air flow can bring it "
+                                 f"to, and {T_in:.2f} K, its inlet temperature; not at {found:.2f} K")
+        q = m_w*self._c*(T_in - found)
+        h_out = self._air_given["h"] + q/self._air_given["m_dot"]
+        # the leaving air taken as saturated, as Merkel's method does
+        T_air = float(np.interp(h_out, h_s, T)) if h_out <= h_s[-1] else float("nan")
+        omega_out = float(np.interp(h_out, h_s, omega_s)) if h_out <= h_s[-1] else float("nan")
+        self._solution = dict(T_out=found, q=q, NTU=self._transfer_units(found, T, h_s), h_out=h_out, T_air=T_air,
+                              evaporation=self._air_given["m_dot"]*(omega_out - self._air_given["omega"]),
+                              q_max=m_w*self._c*(T_in - floor))
+        return self
+
+    def _solved(self):
+        if self._solution is None:
+            raise RuntimeError("solve the tower first: solve(NTU=...), or with the water's outlet temperature")
+        return self._solution
+
+    @property
+    def T_out(self) -> Quantity:
+        """The temperature the water leaves at"""
+        return Quantity(self._solved()["T_out"], "K")
+
+    @property
+    def q(self) -> Quantity:
+        """The heat rate taken from the water"""
+        return Quantity(self._solved()["q"], "W")
+
+    @property
+    def NTU(self) -> float:
+        """Its number of transfer units on the water, K a V/m_dot_w"""
+        return self._solved()["NTU"]
+
+    @property
+    def range(self) -> Quantity:
+        """How much the water is cooled: its inlet temperature less its outlet's"""
+        return Quantity(self._water_given[1] - self._solved()["T_out"], "delta_degC")
+
+    @property
+    def approach(self) -> Quantity:
+        """How far above the entering air's wet-bulb temperature the water leaves"""
+        return Quantity(self._solved()["T_out"] - self._air_given["T_wb"], "delta_degC")
+
+    @property
+    def effectiveness(self) -> float:
+        """The heat rate over the most this air flow could take from the
+        water, in a tower without end"""
+        solution = self._solved()
+        return solution["q"]/solution["q_max"]
+
+    @property
+    def air_enthalpy_out(self) -> Quantity:
+        """The leaving air's enthalpy, per mass of dry air"""
+        return Quantity(self._solved()["h_out"], "J/kg")
+
+    @property
+    def air_T_out(self) -> Quantity:
+        """The leaving air's temperature, taking it to be saturated"""
+        return Quantity(self._solved()["T_air"], "K")
+
+    @property
+    def evaporation(self) -> Quantity:
+        """The water evaporated, to be made up, taking the leaving air to
+        be saturated"""
+        return Quantity(self._solved()["evaporation"], "kg/s")
+
+    def __repr__(self):
+        return "CoolingTower(counterflow)"
+
+    def table(self) -> str:
+        """The streams and the solution, as text to print"""
+        solution = self._solved()
+        m_w, T_in = self._water_given
+        air = self._air_given
+        return "\n".join([
+            "counterflow cooling tower",
+            f"water  {m_w:.4g} kg/s   in {T_in:.2f} K   out {solution['T_out']:.2f} K",
+            f"air    {air['m_dot']:.4g} kg/s   in {air['T']:.2f} K, wet bulb {air['T_wb']:.2f} K   "
+            f"out {solution['T_air']:.2f} K, saturated",
+            f"q = {solution['q']:.6g} W",
+            f"NTU = {solution['NTU']:.4f}",
+            f"range = {T_in - solution['T_out']:.3f} K",
+            f"approach = {solution['T_out'] - air['T_wb']:.3f} K",
+            f"evaporation = {solution['evaporation']:.4g} kg/s"])
 
 
 # ------------------------------------------------------------- regenerators

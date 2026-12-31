@@ -189,3 +189,19 @@ def test_film_boiling_on_a_small_cylinder_joins_bromley():
     wire = value(HT.film_boiling_small_cylinder, Nubar_Bromley=20, D=1e-3, **water)
     R = 0.5e-3/capillary
     assert wire == pytest.approx(20*(0.715 + 0.263/R)*R**0.25) and wire > 20
+
+
+def test_flow_boiling_in_a_micro_fin_tube_against_the_reports_data():
+    """Rows of NISTIR 7243's Appendix A: the measured Nusselt number, then
+    what it was measured at. The fit holds 95% of such points within 9%."""
+    rows = [  # Nu, Re, quality, Bo, p/p_c, M, Pr
+        (265.7, 8024, 0.161, 1.79e-4, 0.088, 102.03, 3.76),      # R134a
+        (341.4, 7997, 0.259, 2.70e-4, 0.087, 102.03, 3.77),
+        (127.5, 8368, 0.047, 4.10e-5, 0.119, 86.47, 2.61),       # R22
+    ]
+    for Nu, Re, X, Bo, p_r, M, Pr in rows:
+        found = value(HT.hamilton_microfin_boiling, Re_lo=Re, Pr_l=Pr, p_r=p_r, Bo=Bo, M=M, X=X)
+        assert found == pytest.approx(Nu, rel=0.15)
+    # at zero quality only the Reynolds number, the boiling number, the pressure and the molar mass remain
+    found = value(HT.hamilton_microfin_boiling, Re_lo=8000, Pr_l=3.0, p_r=0.1, Bo=1e-4, M=100.0, X=0.0)
+    assert found == pytest.approx(482.18*8000**0.3*1e-4**0.54*100**0.25, rel=1e-9)

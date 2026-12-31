@@ -69,6 +69,7 @@ Three models for problems a formula doesn't cover: conduction in two dimensions 
 | `.profile`, `.zones`, `.plot()` | the two temperatures along it, and its parts between changes of phase | [A fluid that changes phase](../exchangers.md#a-fluid-that-changes-phase) |
 | `kj.exchangers.temperature_effectiveness()`, `kj.exchangers.transfer_units()`, `kj.exchangers.correction_factor()` | an arrangement's relation, its inverse and its LMTD correction factor | [The relations by themselves](../exchangers.md#the-relations-by-themselves) |
 | `kj.exchangers.regenerator_effectiveness()`, `kj.exchangers.axial_conduction_effectiveness()` | a counterflow regenerator, and a wall that conducts along the exchanger | [Regenerators and conducting walls](../exchangers.md#regenerators-and-conducting-walls) |
+| `kj.exchangers.CoolingTower` | a counterflow cooling tower, by Merkel's method: `.water()`, `.air()`, `.solve()`, `.T_out`, `.range`, `.approach` | [A cooling tower](../exchangers.md#a-cooling-tower) |
 
 ```{eval-rst}
 .. autoclass:: kilojoule.exchangers.HeatExchanger
@@ -76,6 +77,9 @@ Three models for problems a formula doesn't cover: conduction in two dimensions 
 
 .. autoclass:: kilojoule.exchangers.Stream
    :members: T_in, T_out, h_in, h_out, x_out, looked_up
+
+.. autoclass:: kilojoule.exchangers.CoolingTower
+   :members: water, air, solve, T_out, q, NTU, range, approach, effectiveness, air_enthalpy_out, air_T_out, evaporation, table
 
 .. autofunction:: kilojoule.exchangers.temperature_effectiveness
 

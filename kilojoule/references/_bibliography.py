@@ -411,6 +411,12 @@ REFERENCES = (
         access="print journal (libraries)",
     ),
     Reference(
+        key="Hamilton2005", authors=("L. J. Hamilton", "M. A. Kedzierski", "M. P. Kaul"), year=2005,
+        title="Horizontal Convective Boiling of Refrigerants and Refrigerant Mixtures within a Micro-Fin Tube",
+        publication="National Institute of Standards and Technology, Gaithersburg, MD",
+        volume="NISTIR 7243", doi="10.6028/NIST.IR.7243", label="NISTIR 7243", access=_PUBLIC,
+    ),
+    Reference(
         key="Shah2003", authors=("R. K. Shah", "D. P. Sekulić"), year=2003,
         title="Fundamentals of Heat Exchanger Design", publication="Wiley, Hoboken, NJ",
         url="https://search.worldcat.org/search?q=Fundamentals+of+Heat+Exchanger+Design+Shah+Sekulic",

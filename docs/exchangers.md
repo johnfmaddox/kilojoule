@@ -6,7 +6,7 @@ updated: 2026-12-30
 
 # Heat exchangers
 
-`kj.exchangers.HeatExchanger` sizes and rates a heat exchanger. You choose its flow arrangement, say what is known of the hot stream and of the cold stream, and give one more fact about the exchanger: its `UA`, its effectiveness, its heat rate, one stream's outlet, or the closest the two temperatures may come. It finds the rest, with units.
+`kj.exchangers.HeatExchanger` sizes and rates a heat exchanger, and `kj.exchangers.CoolingTower` a cooling tower. You choose its flow arrangement, say what is known of the hot stream and of the cold stream, and give one more fact about the exchanger: its `UA`, its effectiveness, its heat rate, one stream's outlet, or the closest the two temperatures may come. It finds the rest, with units.
 
 ```python
 import kilojoule as kj
@@ -175,6 +175,30 @@ kj.exchangers.regenerator_effectiveness(5, 1e4)      # 0.8333, a counterflow exc
 ```python
 kj.exchangers.axial_conduction_effectiveness(20, 1, 0.02)    # 0.9352, against 0.9524 without conduction
 ```
+
+## A cooling tower
+
+`kj.exchangers.CoolingTower` is a counterflow tower: water falls through rising air and is cooled by evaporation, toward the air's wet-bulb temperature. It uses Merkel's method, with the saturation curve of `kj.humidair` and no straight-line approximation of it.
+
+```python
+tower = kj.exchangers.CoolingTower()
+tower.water(m_dot=Quantity(10, 'kg/s'), T_in=Quantity(40, 'degC'))
+tower.air(m_dot=Quantity(9, 'kg/s'), T_in=Quantity(30, 'degC'), wet_bulb_temperature=Quantity(24, 'degC'))
+tower.solve(NTU=1.5)
+tower.T_out.to('degC')       # 29.2 °C
+tower.range                  # 10.8 °C
+tower.approach               # 5.2 °C
+tower.q.to('kW')             # 451.5 kW
+tower.evaporation            # 0.162 kg/s
+```
+
+- **The air** is given by its temperature and either `relative_humidity=` or `wet_bulb_temperature=`; its flow is of dry air.
+- **The size** is `NTU`, the tower's number of transfer units on the water, `K a V/m_dot_w` (the Merkel number). Give `T_out=` or `approach=` instead to find the size a duty needs.
+- **The range** is how much the water is cooled, and **the approach** how far above the wet-bulb temperature it leaves.
+- **The leaving air is taken as saturated**, which gives its temperature (`air_T_out`) and the water evaporated (`evaporation`), the make-up the tower needs apart from drift and blowdown.
+- **With too little air** the water can't reach the wet-bulb temperature at any size: the air becomes saturated at the water's temperature first. `effectiveness` is the heat rate over the most that the air flow allows.
+
+The formulas `cooling_tower_heat_rate` and `cooling_tower_capacity_ratio` do the same with saturated air's enthalpy taken as a straight line in temperature; for this tower they give 465.5 kW, 3% more.
 
 ## Related formulas
 

@@ -415,3 +415,64 @@ def test_a_wall_that_conducts_along_the_exchanger():
     # a small conduction parameter costs about that much in a large balanced exchanger
     loss = counter(50, 1) - axial(50, 1, 0.01, cells=800)
     assert loss == pytest.approx(0.01, rel=0.35)
+
+
+# ----------------------------------------------------------- cooling tower
+
+def tower():
+    found = exchangers.CoolingTower()
+    found.water(m_dot=Quantity(10, "kg/s"), T_in=Quantity(40, "degC"))
+    found.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+    return found
+
+
+def test_a_cooling_tower_by_merkels_method():
+    air = kj.humidair.Properties()
+    cooled = tower().solve(NTU=1.5)
+    T_out = cooled.T_out.to("K").magnitude
+    assert 297.15 < T_out < 313.15 and cooled.NTU == pytest.approx(1.5, rel=1e-6)
+    assert cooled.range.magnitude + cooled.approach.magnitude == pytest.approx(16)
+    assert cooled.q.magnitude == pytest.approx(10*4186*(313.15 - T_out))
+    # the air's enthalpy rises by what the water loses
+    h_in = air.specific_enthalpy(temperature=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC")).to("J/kg").magnitude
+    assert 9*(cooled.air_enthalpy_out.magnitude - h_in) == pytest.approx(cooled.q.magnitude)
+    # the integral it is defined by, taken another way
+    from scipy import integrate
+    h_s = lambda T: float(air.specific_enthalpy(temperature=Quantity(T, "K"), relative_humidity=1.0).to("J/kg").magnitude)   # noqa: E731
+    merkel = integrate.quad(lambda T: 4186/(h_s(T) - h_in - 10*4186*(T - T_out)/9), T_out, 313.15)[0]
+    assert merkel == pytest.approx(1.5, rel=2e-3)
+    # the same tower from the outlet it gives, and from its approach
+    assert tower().solve(T_out=cooled.T_out).NTU == pytest.approx(1.5, rel=1e-6)
+    assert tower().solve(approach=cooled.approach).NTU == pytest.approx(1.5, rel=1e-6)
+    # a larger tower cools further, toward the wet-bulb temperature and no farther
+    sizes = [tower().solve(NTU=n).approach.magnitude for n in (0.5, 1.5, 4, 50)]
+    assert sizes == sorted(sizes, reverse=True) and 0 < sizes[-1] < 0.5
+    assert tower().solve(NTU=50).effectiveness == pytest.approx(1, abs=0.01)
+    # close to the effectiveness method, which takes saturated air's enthalpy as linear in temperature
+    h_sw, h_so = h_s(313.15), h_s(T_out)
+    m_star = 9*(h_sw - h_so)/(313.15 - T_out)/(10*4186)
+    epsilon = exchangers.temperature_effectiveness("counterflow", 1.5*10/9, m_star)
+    assert epsilon*9*(h_sw - h_in) == pytest.approx(cooled.q.magnitude, rel=0.05)
+    # the leaving air is taken as saturated, and carries off the water that evaporated
+    assert 0.1 < cooled.evaporation.magnitude < 0.25 and 303 < cooled.air_T_out.magnitude < 313.15
+    assert "approach" in cooled.table()
+
+
+def test_a_cooling_tower_short_of_air():
+    """With little air, the air is saturated at the water's temperature before the water is cooled to the wet bulb"""
+    starved = exchangers.CoolingTower()
+    starved.water(m_dot=10, T_in=Quantity(40, "degC"))
+    starved.air(m_dot=3, T_in=Quantity(30, "degC"), relative_humidity=0.6)
+    starved.solve(NTU=200)
+    assert starved.approach.magnitude > 3 and starved.effectiveness == pytest.approx(1, abs=0.02)
+    with pytest.raises(ValueError, match="the coldest this air flow can bring it"):
+        starved.solve(approach=0.5)
+    with pytest.raises(TypeError, match="one of NTU, T_out and approach"):
+        starved.solve()
+    with pytest.raises(TypeError, match="relative humidity or its wet-bulb"):
+        starved.air(m_dot=3, T_in=300)
+    with pytest.raises(ValueError, match="can't cool it"):
+        cold = exchangers.CoolingTower()
+        cold.water(m_dot=1, T_in=Quantity(15, "degC"))
+        cold.air(m_dot=1, T_in=Quantity(30, "degC"), relative_humidity=0.9)
+        cold.solve(NTU=1)

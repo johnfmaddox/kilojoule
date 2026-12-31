@@ -1,0 +1,63 @@
+schema = 1
+name = "Hamilton, Kedzierski and Kaul, flow boiling in a micro-fin tube"
+aliases = ["Hamilton", "micro-fin tube evaporation", "internally grooved tube", "enhanced tube flow boiling"]
+kind = "correlation"
+description = "Local Nusselt number of a refrigerant evaporating in a horizontal micro-fin tube, a tube with many small helical fins inside"
+equation = "Nu_Dh = 482.18*Re_lo**0.3*Pr_l**C_1*p_r**C_2*Bo**C_3*(-log10(p_r))**C_4*(M/M_0)**C_5"
+output = "Nu_Dh"
+note = "Nu_Dh = h D_h/k_l, with h on the tube's actual inside surface, fins included, and D_h its hydraulic diameter, four times the flow area over the wetted perimeter. Re_lo = G D_h/mu_l is for all the flow as liquid, Bo = q''/(G h_fg), and p_r is the pressure over the critical pressure. The liquid's properties are at the saturation temperature."
+instructions = "For one refrigerant, or a mixture that boils at nearly one temperature. The report's equation has one more factor for mixtures whose temperature glides, which lowers the coefficient; it is left out here. Fitted to R22, R32, R125, R134a and R410B in one tube of 8.9 mm root diameter with 60 fins 0.2 mm high (a hydraulic diameter of 5.45 mm), at mass fluxes G of 70 to 370 kg/m^2/s, and within 20% of other tubes' published data."
+assumptions = ["horizontal tube", "saturated flow boiling", "a pure refrigerant or a near-azeotrope"]
+range = ["0 <= X <= 0.7", "0 < p_r < 1"]
+references = [{ key = "Hamilton2005", where = "Eq. (6)" }]
+see_also = ["shah_flow_boiling", "gungor_winterton", "kandlikar_flow_boiling", "cooper_pool_boiling"]
+
+[applies_to]
+flow = "internal"
+phase = "flow boiling"
+geometry = "circular tube"
+
+[constants]
+M_0 = "1 kg/kmol"
+
+[intermediates]
+C_1 = "0.51*X"
+C_2 = "5.57*X - 5.21*X**2"
+C_3 = "0.54 - 1.56*X + 1.42*X**2"
+C_4 = "-0.81 + 12.56*X - 11.00*X**2"
+C_5 = "0.25 - 0.035*X**2"
+
+[symbols]
+Nu_Dh = { quantity = "local Nusselt number on the hydraulic diameter and the actual inside surface", latex = '\mathrm{Nu}_{D_h}', positive = true }
+Re_lo = { quantity = "Reynolds number of all the flow as liquid, on the hydraulic diameter", latex = '\mathrm{Re}_{lo}', positive = true }
+Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', positive = true }
+p_r = { quantity = "reduced pressure, the saturation pressure over the critical pressure", latex = 'p_r', positive = true }
+Bo = { quantity = "boiling number, the heat flux over the mass flux times the latent heat", latex = '\mathrm{Bo}', positive = true }
+M = { quantity = "molar mass of the refrigerant", units = "kg/kmol", positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+C_1 = { quantity = "exponent of the Prandtl number" }
+C_2 = { quantity = "exponent of the reduced pressure" }
+C_3 = { quantity = "exponent of the boiling number" }
+C_4 = { quantity = "exponent of the logarithm of the reduced pressure" }
+C_5 = { quantity = "exponent of the molar mass" }
+
+[[uncertainty]]
+within = 9
+covers = 95
+source = "Hamilton2005"
+where = "p. 11"
+note = "of the report's own measurements on pure refrigerants and near-azeotropes"
+
+[[examples]]
+# a row of the report's Appendix A for R134a, where 265.7 was measured
+given = { Re_lo = 8024, Pr_l = 3.76, p_r = 0.088, Bo = 1.79e-4, M = "102.03 kg/kmol", X = 0.161 }
+expect = { Nu_Dh = 250.962 }
+
+[[examples]]
+given = { Re_lo = 6898, Pr_l = 2.62, p_r = 0.118, Bo = 4.77e-5, M = "86.47 kg/kmol", X = 0.3 }
+expect = { Nu_Dh = 215.805 }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"
