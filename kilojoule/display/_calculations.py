@@ -1093,7 +1093,8 @@ class Calculations:
             how = _solver.HOW[block.method]
             text = f"**Solved** {refs} for {names}, {how}"
             stepped = "s" in self._block_details(block)
-            notes = [note for note in (block.note, block.no_steps if stepped else None) if note]
+            too_wide = "steps wider than a page are left out" if block.steps is not None and block.steps.left_out else None
+            notes = [note for note in (block.note, *((block.no_steps, too_wide) if stepped else ())) if note]
             if notes:
                 text += f" ({'; '.join(notes)})"
             rows = self._step_rows(block.steps) if block.steps is not None and stepped else []
@@ -1165,7 +1166,7 @@ class Calculations:
 
         try:
             return steps.latex_rows(derivation, name_latex, symbol, d, _package.significant_figures,
-                                    reference=lambda rel: rel.reference(self._cell), written=written)
+                                    reference=lambda rel: rel.reference(self._cell), written=written, on_a_page=True)
         except Exception:
             logger.debug("the steps couldn't be drawn", exc_info=True)
             return []

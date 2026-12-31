@@ -72,7 +72,10 @@ _SHARED_NAMES = [
     "_top_level_term_positions",
     "_top_level_cdot_positions",
     "_row_terms",
-    "_block_lhs",
+    "_row_lhs",
+    "_note_start",
+    "_row_terms",
+    "_factors",
     "collect_width_measurement_requests",
     "measure_latex_widths",
     "_pack_greedy",
@@ -196,6 +199,19 @@ def test_multicolumn_wrapping_matches(standalone):
     assert requests == standalone.collect_width_measurement_requests(nb)
     widths = dict(zip(requests, [300.0, 200.0, 100.0]))
     for row_width in (400.0, 250.0, 50.0):
+        assert module_impl.convert_long_rows_to_multiline(
+            text, widths, row_width
+        ) == standalone.convert_long_rows_to_multiline(text, widths, row_width)
+
+
+def test_rows_with_notes_match(standalone):
+    text = (r"\begin{align} T(L) &= T_s + a \qquad \text{(boundary condition at }x = L\text{: line 5)} \notag \\"
+            r" a - b &= c \cdot d = e \end{align}")
+    nb = {"cells": [{"cell_type": "markdown", "source": text}]}
+    requests = module_impl.collect_width_measurement_requests(nb)
+    assert requests == standalone.collect_width_measurement_requests(nb)
+    widths = {request: 5.0*len(request) for request in requests}
+    for row_width in (900.0, 400.0, 200.0):
         assert module_impl.convert_long_rows_to_multiline(
             text, widths, row_width
         ) == standalone.convert_long_rows_to_multiline(text, widths, row_width)

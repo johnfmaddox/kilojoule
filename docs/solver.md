@@ -276,6 +276,15 @@ The steps are worked out again from the equations as written, apart from the sol
 
 Steps that take too long are left out too, and the report says so: "**Solved** lines 4 and 5 for $T$, symbolically (its steps took longer than 30 s and are left out)". `solver.steps_time_limit` is how long the steps of each solution may take, in seconds, 30 to start with: `kj.setup(..., solver={"steps_time_limit": 45})`. Most take a few seconds, and longer on a busy computer, so running the cell again can be enough. When a notebook is checked for a grade, a cell is stopped after 60 s unless the grading folder's [`timeout`](grading.md) is longer, so keep the limit below that.
 
+A solution can also be too long to read. A formula wider than a page is written as one fraction. If it's still too wide, it's left out, and the report says "steps wider than a page are left out". A name for a group of symbols keeps the steps short. A fin's equation written with $m = \sqrt{h\thinspace P/(k\thinspace A_c)}$ shows every step:
+
+```python
+m = sqrt(h*P/(k*A_c)).to("1/m")
+kj.d(T, 2)/kj.d(x)**2 == m**2*(T - T_inf)
+```
+
+Written as `k*A_c*kj.d(T, 2)/kj.d(x)**2 == h*P*(T - T_inf)`, with convection at the tip, the same fin has $\sqrt{h\thinspace P/(k\thinspace A_c)}$ in every exponent, and its solution is left out.
+
 The steps are the symbolic stage shown in detail, the `S` of the show letters ([Stages in detail](calculations.md#stages-in-detail)), which the `display.show` setting has as a capital. A lowercase `s` leaves them out and the report then gives the closed form alone:
 
 ```python

@@ -495,8 +495,8 @@ def test_an_arrow_does_not_close_a_group():
 
 
 def test_block_lhs_extracts_column_one_content():
-    assert pdfx._block_lhs(["x &= a + b"]) == "x"
-    assert pdfx._block_lhs(["no ampersand here"]) == ""
+    assert pdfx._row_lhs("x &= a + b") == "x"
+    assert pdfx._row_lhs("no ampersand here") == ""
 
 
 def test_collect_width_measurement_requests_covers_lhs_and_terms():
@@ -546,6 +546,49 @@ def test_wrap_row_using_widths_splits_too_wide_row():
     # every continuation line is prefixed for the align environment
     for cont in result[1:]:
         assert cont.startswith(r"&\quad{}")
+
+
+NOTED = r"T(L) &= T_s + a \qquad \text{(boundary condition at }x = L + b\text{: known temperature, line 5)}"
+
+
+def test_a_rows_note_stays_whole():
+    # its "=" isn't a step of the calculation, nor its "+" a term
+    assert pdfx.split_progression_row(NOTED) == [NOTED]
+    body, note = NOTED[:NOTED.index(r"\qquad")], NOTED[NOTED.index(r"\qquad"):]
+    assert pdfx._row_terms(NOTED) == ["T(L) &= T_s ", "+ a ", note]
+    first, last = pdfx.split_progression_row(r"x &= a = b \qquad \text{(at }y = 0\text{)}")
+    assert (first, last) == ("x &= a", r"&= b \qquad \text{(at }y = 0\text{)}")
+    # nor is a note split at a product in it
+    assert pdfx._factors(r"\qquad \text{(at }y = 2 \cdot L\text{)}") == [r"\qquad \text{(at }y = 2 \cdot L\text{)}"]
+
+
+def test_a_note_with_no_room_has_a_line_of_its_own():
+    body, note = NOTED[:NOTED.index(r"\qquad")].strip(), NOTED[NOTED.index(r"\qquad"):]
+    widths = {NOTED: 520.0, body: 100.0, "T(L) &= T_s": 60.0, note: 400.0, "+ a " + note: 420.0}
+    assert pdfx.wrap_row_using_widths(NOTED, widths, 500.0) == [body, "&" + note]
+    assert pdfx.wrap_row_using_widths(NOTED, widths, 530.0) == [NOTED]
+
+
+def test_a_left_side_isnt_split():
+    # a second "&" would start another pair of columns, off the page
+    row = r"a \cdot b - c &= d \cdot e + f"
+    assert pdfx._row_terms(row) == [r"a \cdot b - c &= d \cdot e ", "+ f"]
+    assert pdfx._factors(r"a \cdot b - c &= d \cdot e ") == [r"a \cdot b - c &= d ", r"\cdot e "]
+    widths = {row: 600.0, r"a \cdot b - c &= d \cdot e": 550.0, "+ f": 20.0, r"a \cdot b - c &= d": 300.0, r"\cdot e": 250.0}
+    pieces = pdfx.wrap_row_using_widths(row, widths, 500.0)
+    assert len(pieces) == 3 and all(piece.count("&") == 1 for piece in pieces)
+
+
+def test_the_widest_left_side_sets_every_rows_room():
+    rows = ["x &= a + b", "wide &= c", "&= d + e"]
+    text = "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}"
+    widths = {"x": 10.0, "wide": 200.0, "x &= a + b": 330.0, "x &= a": 150.0, "+ b": 170.0, "wide &= c": 400.0,
+              "&= d + e": 300.0, "&= d": 150.0, "+ e": 150.0}
+    new, _ = pdfx.convert_long_rows_to_multiline(text, widths, 500.0)
+    # 330 pt with a left side of 10 has no room beside one of 200, and neither has 300 pt with none
+    assert [line.strip() for line in new.splitlines()][1:-1] == [
+        r"x &= a \notag \\", r"&\quad{}+ b \\", r"wide &= c \\", r"&= d \notag \\", r"&\quad{}+ e"]
+    assert pdfx.convert_long_rows_to_multiline(text, widths, 560.0)[1] == 0
 
 
 def test_wrap_row_using_widths_missing_width_leaves_row_alone():

@@ -252,7 +252,8 @@ makes them with ``--write`` (docs/migrating.md).
   it's written, and say what it is: "initial condition: known
   temperature", "boundary condition at x = L: convection".
   ``#[condition="insulated face"]`` says it in your own words
-  (docs/solver.md).
+  (docs/solver.md). A solution wider than a page is written as one
+  fraction, or left out with a note when that's too wide as well.
 - ``complex=True`` for an unknown, an unknown function or a
   ``kj.Variable``, whose solution is then a complex number, with a
   differential equation's in complex exponentials. ``W.real``,
@@ -446,7 +447,8 @@ makes them with ``--write`` (docs/migrating.md).
 - ``export_pdf()``: equations in several columns were scrambled, and a
   humid-air table, a subscripted name with an index, or a plot in a folder
   with spaces in its name could stop it. Greek letters in units were left
-  out with xelatex and lualatex.
+  out with xelatex and lualatex. An equation too wide for the page, with a
+  sum on its left side, could lose its right side off the edge.
 - ``export_html(show_code=True)`` hid the code.
 - ``store_solution`` and ``check_solution`` failed for a value in °C or °F.
 - A boxed ``Summary`` showed an error in VS Code and didn't compile in a

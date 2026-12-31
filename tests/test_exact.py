@@ -247,10 +247,11 @@ def _solve(source, namespace, solve=True):
 
 def _steps(output) -> list:
     """The rows of the solver's report, without the marks and spaces that
-    don't change what's read"""
+    don't change what's read, and with a note that's under its row beside it"""
     report = output[output.rindex("**Solved**"):]
     block = report[report.index("\\begin{align}") + len("\\begin{align}"):report.index("\\end{align}")]
     block = re.sub(r"\{\\color\{gray\}\{\{\{\}\^\{\{\\color\{#E07A2F\}\{\\bullet\}\}\}\\mkern-1mu (.*?)\}\}\}", r"\1", block)
+    block = re.sub(r"(?:\\notag )?\\\\\s*& \\qquad (?=\\text\{\()", "", block)
     for mark in (r"\notag", r"\left.", r"\left", r"\right", r"\,", r"\qquad", r"\quad"):
         block = block.replace(mark, "")
     block = re.sub(r"\\mathrm\{([a-z]+)\}", r"\1", block)

@@ -4,12 +4,15 @@ and the solution in the notebook's names; an integral's antiderivative
 between its limits. Steps that can't be written leave the report as it
 was, and those that run out of time are named in it."""
 
+import re
+
 import pytest
 import sympy
 
 import kilojoule as kj
 from kilojoule import params
 from kilojoule._showcalc import calculus, steps, unknowns
+from kilojoule._showcalc.width import PAGE, printed_width
 from kilojoule._showcalc.render import NEXT_ROW
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
@@ -560,3 +563,76 @@ def test_without_threads_the_steps_have_no_time_limit(monkeypatch):
     params["solver.steps_time_limit"] = 1e-9
     output = _run(MUG, _namespace())
     assert "general solution" in output and "left out" not in output
+
+
+# ---------------------------------------------------------------- steps that fit on a page
+
+
+FIN = """x = kj.Variable("m")
+T = Unknown("degC", of=x)
+{equation}
+T(x_0) == T_b
+-k*kj.at(kj.d(T)/kj.d(x), x=L) == h*(T(L) - T_inf)
+"""
+
+
+def _fin(equation) -> str:
+    h, k, D = Quantity(12, "W/m^2/K"), Quantity(3, "W/m/K"), Quantity(4, "mm")
+    return _run(FIN.format(equation=equation), _namespace(
+        h=h, k=k, D=D, A_c=3.14159*D**2/4, P=3.14159*D, m_f=((4*h/(k*D))**0.5).to("1/m"), L=Quantity(30, "mm"),
+        x_0=Quantity(0, "m"), T_b=Quantity(100, "degC")))
+
+
+def test_a_fins_steps_fit_on_a_page():
+    output = _fin("kj.d(T, 2)/kj.d(x)**2 == m_f**2*(T - T_inf)")
+    rows = [row.replace("\\notag", "").strip() for row in _report(output)]
+    assert "left out" not in output
+    column = max(printed_width(row.split("&")[0]) for row in rows)
+    assert all(column + printed_width(row.split("&", 1)[1]) <= PAGE for row in rows)
+    # the solution is one fraction, above the air's temperature
+    solution, = (row for row in rows if row.startswith("T\\left( x \\right) &= \\frac"))
+    assert solution.count("\\frac{") == 1 and solution.endswith("+ T_{\\infty}")
+    assert rows[rows.index(solution) + 1] == "& \\qquad \\text{(putting the constants in)}"
+
+
+def test_a_solution_too_wide_for_a_page_is_left_out_and_the_report_says_so():
+    output = _fin("k*A_c*kj.d(T, 2)/kj.d(x)**2 == h*P*(T - T_inf)")
+    assert "symbolically (steps wider than a page are left out):" in output
+    rows = _report(output)
+    # the constants fit, and the solution with them in it doesn't
+    assert any("(solving for the constants)" in row for row in rows)
+    assert not any("(putting the constants in)" in row for row in rows)
+    assert re.match(r"T\\left\( x \\right\) &= \\left\( .*e\^", rows[-1])  # with the numbers
+
+
+def test_a_lone_name_is_kept_out_of_the_fraction():
+    a, b, c, d, T = sympy.symbols("k000_a k001_b k002_c k003_d k004_T_inf", positive=True)
+    long = T + sum(n*a*b**n/(c + d*b) - n*c**n*d/(c + d*b) for n in range(1, 7))
+    found = steps._tidy_on_a_page(sympy.expand(long))
+    assert T in found.args and len(found.args) == 2
+    assert sympy.simplify(found - long) == 0
+    assert steps._width(found) < steps._width(steps._tidy(sympy.expand(long)))
+    assert steps._tidy_on_a_page(a + b/c) == a + b/c  # what fits is as it was
+
+
+def test_the_width_of_a_formula():
+    assert printed_width("a b") == printed_width("{a} { b }") == printed_width("\\color{red}{ab}") == 2
+    assert printed_width(r"\frac{abc}{d}") == printed_width(r"\frac{d}{abc}") == 3.5
+    assert printed_width("x^{ab}") == printed_width("x_{ab}") < printed_width("xab")
+    assert printed_width(r"\text{(abc)}") == 3 + 2*0.6
+    # an unfinished formula has a width too
+    assert printed_width("{a") == printed_width("a}") == 1 and printed_width(r"\frac{a}") == 1.5 and printed_width("x^") == 1
+
+
+def test_rows_that_dont_fit_side_by_side():
+    long, wide = " ".join("abcdefghijklmnopqrstuvwxyz"*2), " ".join("abcdefghijklmnopqrstuvwxyz"*3)
+    assert steps._on_a_page([("x", "y", r"\text{(short)}", []), ("z", wide, r"\text{(its note)}", ["w"])]) == [
+        r"  x &= y \qquad \text{(short)}", f"  z &= {wide}", r"    & \qquad \text{(its note)}", "    &= w"]
+    # a long left side is in the right column, with its right side under it if there's no room beside it
+    assert steps._on_a_page([("x", wide, "", []), (long, "y", "", [])]) == [
+        f"  x &= {wide}", f"    & {long} = y"]
+    assert steps._on_a_page([("x", "y", "", []), (long, long, "", [])]) == [
+        "  x &= y", f"    & {long}", rf"    & \quad = {long}"]
+    # and stays in its own where everything fits
+    assert steps._on_a_page([("x", "y", "", []), (long, "z", "", [])]) == ["  x &= y", f"  {long} &= z"]
+    assert steps._on_a_page([]) == []

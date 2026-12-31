@@ -34,6 +34,7 @@ import itertools
 import logging
 import math
 import numbers
+import re
 from dataclasses import dataclass, field, replace
 from collections.abc import Callable
 from typing import Any, TYPE_CHECKING
@@ -43,6 +44,7 @@ from .._uncertainty import _core as _uncertainty
 from . import calculus as _calculus
 from . import conditions as _conditions
 from . import unknowns as _unknowns
+from .width import PAGE, printed_width
 
 if TYPE_CHECKING:
     from ..units import Quantity
@@ -114,6 +116,8 @@ class Derivation:
     across: object = None
     """of several variables, the one that says which of a sum's terms are
     first"""
+    left_out: bool = False
+    """whether a formula too wide to read has no row"""
 
 
 # ---------------------------------------------------------------- reading
@@ -715,6 +719,65 @@ def _tidy(expression, x=None, exponentials=False):
     return best
 
 
+_NUMBERED = re.compile(r"^k\d+_")
+
+
+def _width(expression) -> float:
+    """About how wide `expression` is on one line, in letters"""
+    import sympy
+
+    # a known name's symbol is numbered, k001_T_inf, which isn't written
+    names = {s: sympy.latex(sympy.Symbol(_NUMBERED.sub("", s.name))) for s in expression.atoms(sympy.Symbol)}
+    return printed_width(sympy.latex(expression, mul_symbol="dot", symbol_names=names))
+
+
+def _stands_alone(symbol, expression) -> bool:
+    """Whether `expression` is `symbol` plus terms without it, as far as
+    two sets of numbers tell: simplifying it can take minutes"""
+    slope, symbols = expression.diff(symbol), sorted(expression.free_symbols, key=str)
+    return all(abs(complex(slope.subs({s: first + 0.13*n for n, s in enumerate(symbols)}).evalf()) - 1) < 1e-9
+               for first in (0.7, 1.1))
+
+
+def _tidy_on_a_page(expression, x=None, apart=0, exponentials=False):
+    """`expression` as :func:`_tidy` has it or, if that's wider than a
+    page and it's narrower, as one fraction, with the terms of `apart`
+    beside it: ``T_inf + (T_b - T_inf)*(...)/(...)``, not a sum of
+    fractions that all have the same denominator
+
+    :param apart: terms that don't belong in the fraction, such as a
+        solution's without its constants
+    """
+    import sympy
+
+    best = _tidy(expression, x, exponentials)
+    if _width(best) <= PAGE:
+        return best
+    try:
+        rest = expression - apart
+        # a level that everything else is above, T_inf, is a term by itself too
+        level = sympy.Add(*(s for s in sorted(rest.free_symbols, key=str) if _stands_alone(s, rest)))
+        fraction = sympy.factor(rest - level)
+        # (m*k - h)*e^(2*m*x) + (m*k + h)*e^(2*m*L), not four terms
+        gathered = fraction.replace(
+            lambda part: part.is_Add and part.has(sympy.exp),
+            lambda part: sympy.collect(part, sorted(part.atoms(sympy.exp), key=str), sympy.factor))
+        fraction = min((_signed(_exponents_factored(form, x), x) for form in (fraction, gathered)), key=_width)
+    except Exception:
+        logger.debug("%s couldn't be factored", expression, exc_info=True)
+        return best
+    return min(best, apart + level + fraction, key=_width)
+
+
+def _can_be_read(expression) -> bool:
+    """Whether `expression` isn't too wide to read: a sum goes on over a
+    second line of a page, but a fraction or a product can't"""
+    import sympy
+
+    beside = 0.9*PAGE  # with the left side, T(x) =, before it
+    return _width(expression) <= 2*PAGE and all(_width(term) <= beside for term in sympy.Add.make_args(expression))
+
+
 def _tidied_once(expression, x, functions, measure, exponentials=False):
     import sympy
 
@@ -994,7 +1057,8 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
                     continue
                 # with the constants put in; an unknown found with them (UA) keeps its name
                 found_constants = {c: solution[c] for c in constants}
-                particular = {call: _tidy(form.subs(found_constants), x, exponentials=can_be_complex)
+                without = {c: 0 for c in constants}
+                particular = {call: _tidy_on_a_page(form.subs(found_constants), x, form.subs(without), can_be_complex)
                               for call, form in mine.items()}
                 numbers = dict(known_numbers)
                 try:
@@ -1026,19 +1090,27 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
                         continue
                 except (TypeError, ValueError):
                     continue
-                more = list(shown)
+                more, left_out = list(shown), False
+
+                def add(rows, note):
+                    nonlocal more, left_out
+                    kept = [row for row in rows if _can_be_read(row.rhs)]
+                    left_out = left_out or len(kept) < len(rows)
+                    more += _noted(kept, note)
+
                 for these, noun in ((constants, "constant"), (scalars, "unknown")):
-                    worked_out = [row for row in (Row(s, _tidy(solution[s], x, can_be_complex)) for s in these)
+                    worked_out = [row for row in (Row(s, _tidy_on_a_page(solution[s], x, 0, can_be_complex))
+                                                  for s in these)
                                   if not any(row.lhs == seen.lhs and row.rhs == seen.rhs for seen in shown)]
                     other = "other " if len(worked_out) < len(these) else ""  # a condition gave the rest
-                    more += _noted(worked_out, f"solving for the {other}{noun}{'s'*(len(worked_out) > 1)}")
+                    add(worked_out, f"solving for the {other}{noun}{'s'*(len(worked_out) > 1)}")
                 if constants or zero:
-                    more += _noted([Row(call, particular[call]) for call in wanted_calls],
-                                   f"putting the constant{'s'*(len(constants) > 1)} in" if constants else "")
-                more += _noted([Row(call, particular[call]) for call in flat],
-                               "putting the solution into its equation" if len(flat) == 1 else
-                               "putting the solution into their equations")
-                return more, particular, numbers
+                    add([Row(call, particular[call]) for call in wanted_calls],
+                        f"putting the constant{'s'*(len(constants) > 1)} in" if constants else "")
+                add([Row(call, particular[call]) for call in flat],
+                    "putting the solution into its equation" if len(flat) == 1 else
+                    "putting the solution into their equations")
+                return more, particular, numbers, left_out
             return None
 
         try:
@@ -1063,8 +1135,8 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
             done = attempt({})
         if done is None:
             return {"why": "the steps don't give the solver's solution"}
-        more, particular, numbers = done
-        return {"rows": rows + more, "particular": particular, "numbers": numbers}
+        more, particular, numbers, left_out = done
+        return {"rows": rows + more, "particular": particular, "numbers": numbers, "left_out": left_out}
 
     outcome = timed(work)
     if outcome is None:
@@ -1078,7 +1150,7 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
     for form in forms.values():
         for symbol in reading.values:
             form.values.setdefault(symbol, reading.values[symbol])
-    return Derivation(outcome["rows"], names, x, dict(reading.functions), forms)
+    return Derivation(outcome["rows"], names, x, dict(reading.functions), forms, left_out=outcome["left_out"])
 
 
 # ---------------------------------------------------------------- integrals
@@ -1370,7 +1442,7 @@ def _is_function(part) -> bool:
 
 def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "dot", d: str = "\\mathrm{d}",
                significant_figures: int = 5, reference: Callable | None = None,
-               written: Callable | None = None) -> list:
+               written: Callable | None = None, on_a_page: bool = False) -> list:
     """The rows of `derivation` as lines of a LaTeX ``align``
 
     :param name_latex: a name's LaTeX, in its style
@@ -1380,6 +1452,8 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
         its own way if not given
     :param written: a condition's two sides as the cell shows them, as
         LaTeX, from its relation, or ``None`` to write them as the steps are
+    :param on_a_page: lay the rows out to fit on a page
+        (:func:`_on_a_page`): a row can then be more than one line
     """
     import sympy
 
@@ -1456,21 +1530,60 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
                 parts.append(piece if isinstance(piece, _conditions.Tex) else " = ".join(text(side) for side in sides))
         return "".join(parts)
 
-    lines = []
+    rows = []
     for row in derivation.rows:
         sides = written(row.relation) if written is not None and row.relation is not None else None
         printer.bare = row.bare
         left, right = sides if sides is not None else (
             text(row.lhs, whole=_is_function(row.lhs) and not row.bare), text(row.rhs))
-        line = f"  {left} &= {right}"
+        note = ""
         if row.relation is not None:
-            line += f" \\qquad {note_latex(words(row))}"
+            note = note_latex(words(row))
         elif isinstance(row.note, tuple):
-            line += f" \\qquad {note_latex(row.note)}"
+            note = note_latex(row.note)
         elif row.note:
-            line += f" \\qquad \\text{{({row.note})}}"
-        lines.append(line)
-        lines.extend(f"    &= {text(more)}" for more in row.chain)
+            note = f"\\text{{({row.note})}}"
+        rows.append((left, right, note, [text(more) for more in row.chain]))
+    if on_a_page:
+        return _on_a_page(rows)
+    lines = []
+    for left, right, note, chain in rows:
+        lines.append(f"  {left} &= {right}" + (f" \\qquad {note}" if note else ""))
+        lines.extend(f"    &= {more}" for more in chain)
+    return lines
+
+
+def _on_a_page(rows) -> list:
+    """The lines of an ``align`` for `rows`, each a left side, a right
+    side, a note and more right sides, with none wider than a page where
+    that can be helped
+
+    A left side sets the width of its column for every row. Where that
+    leaves too little room for the right sides, a long one is written in
+    the right column instead, with its right side after it. A note that
+    has no room after its formula is on the line under it."""
+    lefts = [printed_width(left) for left, *_ in rows]
+    rights = [max(map(printed_width, (right, *chain))) for _, right, _, chain in rows]
+    column, equals = max(lefts, default=0.0), printed_width("=")
+    long = set()
+    if column + equals + max(rights, default=0.0) > PAGE:
+        long = {index for index, left in enumerate(lefts) if left > PAGE/4}
+        column = max((left for index, left in enumerate(lefts) if index not in long), default=0.0)
+    lines = []
+    for index, (left, right, note, chain) in enumerate(rows):
+        end = column + equals + printed_width(right)
+        if index not in long:
+            lines.append(f"  {left} &= {right}")
+        elif end + lefts[index] <= PAGE:
+            lines.append(f"    & {left} = {right}")
+            end += lefts[index]
+        else:
+            lines += [f"    & {left}", f"    & \\quad = {right}"]
+        if note and end + printed_width(f"\\qquad {note}") <= PAGE:
+            lines[-1] += f" \\qquad {note}"
+        elif note:
+            lines.append(f"    & \\qquad {note}")
+        lines.extend(f"    &= {more}" for more in chain)
     return lines
 
 

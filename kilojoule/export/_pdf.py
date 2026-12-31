@@ -773,6 +773,18 @@ def wrap_multicolumn_block(raw_rows: list[str], widths: dict[str, float], row_wi
     return candidates[-1][1]
 
 
+#: the note at the end of a row, "(from the general solution)", which can have
+#: math in it: "(boundary condition at x = L: convection, line 6)"
+_ROW_NOTE_RE = re.compile(r"\\qquad\s*\\text\{\((?:(?!\\qquad).)*\)\}\s*(?:\\(?:label|tag)\{[^{}]*\}\s*)*$", re.S)
+
+
+def _note_start(row):
+    """Where the note at the end of `row` begins, or the row's length if it
+    has none. A note stays whole: its "=" and "+" aren't the formula's."""
+    note = _ROW_NOTE_RE.search(row)
+    return note.start() if note else len(row)
+
+
 def split_progression_row(row: str) -> list[str]:
     """Split one ``align`` row at each top-level ``=`` beyond the first
     into multiple ``&=``-prefixed rows -- turning a single-line
@@ -790,7 +802,8 @@ def split_progression_row(row: str) -> list[str]:
     stripped = row.strip()
     if _is_multicolumn_row(stripped):
         return [stripped]
-    positions = _top_level_equals_positions(stripped)
+    note = _note_start(stripped)
+    positions = [at for at in _top_level_equals_positions(stripped) if at < note]
     if len(positions) <= 1:
         return [stripped]
     segments = []
@@ -920,34 +933,49 @@ def _top_level_cdot_positions(s):
     return positions
 
 
+def _right_side(row):
+    """Where the right side of `row` begins: after its ``&``, or at 0 if it
+    has none. A row is only split there: a left side goes on in its own
+    column, and a second ``&`` would start another one."""
+    tabs = _alignment_tab_positions(row)
+    return tabs[0] + 1 if tabs else 0
+
+
 def _row_terms(row):
-    """Split one row into its top-level +/- terms (see
-    :func:`_top_level_term_positions`); each fragment keeps its own
-    leading operator/spacing, so ``"".join(terms) == row``.
+    """Split one row into the top-level +/- terms of its right side (see
+    :func:`_top_level_term_positions`), with its left side in the first and
+    its note, if it has one, as the last (see :func:`_note_start`); each
+    fragment keeps its own leading operator/spacing, so
+    ``"".join(terms) == row``.
 
-    :returns: a 1-element list, `[row]`, if there's no top-level +/- to
-        split at
+    :returns: a 1-element list, `[row]`, if there's nothing to split at
     """
-    return _split_at_positions(row, _top_level_term_positions(row))
+    first, note = _right_side(row), _note_start(row)
+    positions = [at for at in _top_level_term_positions(row) if first < at < note]
+    return _split_at_positions(row, positions + [note] if 0 < note < len(row) else positions)
 
 
-def _block_lhs(raw_rows):
-    """The text before the first row's first top-level ``&`` in an
-    ``align`` block's raw (``\\\\``-split, pre-:func:`split_progression_row`)
-    rows -- its column-1 content in amsmath's 2-column layout, which every
-    row in the block shares the width of (even a continuation row with
-    nothing of its own before ``&``) -- or ``""`` if the first row has no
-    ``&`` at all."""
-    lhs, sep, _ = raw_rows[0].partition("&")
+def _factors(term):
+    """A term split at the top-level ``\\cdot``s of its right side; a note
+    stays whole"""
+    if not _note_start(term):
+        return [term]
+    first = _right_side(term)
+    return _split_at_positions(term, [at for at in _top_level_cdot_positions(term) if at >= first])
+
+
+def _row_lhs(row):
+    """The left side of an ``align`` row, before its first ``&``, or ``""``
+    if it has no ``&`` or nothing before it. The widest one in a block
+    sets the width of its left column, which every row has."""
+    lhs, sep, _ = row.partition("&")
     return lhs.strip() if sep else ""
 
 
 def _iter_align_blocks(nb):
-    """Yield ``(lhs, raw_rows)`` for every ``align`` block in `nb` --
-    every markdown cell's source and every code cell's ``text/markdown``
-    or ``text/latex`` output -- where `raw_rows` are the block's ``\\\\``-split rows (before
-    :func:`split_progression_row`) and `lhs` is its shared column-1
-    content (see :func:`_block_lhs`)."""
+    """Yield the ``\\\\``-split rows of every ``align`` block in `nb` (before
+    :func:`split_progression_row`): every markdown cell's source and every
+    code cell's ``text/markdown`` or ``text/latex`` output."""
     for cell in nb.get("cells", []):
         if cell.get("cell_type") == "markdown":
             texts = [cell.get("source", "")]
@@ -965,7 +993,7 @@ def _iter_align_blocks(nb):
             for m in _ALIGN_ENV_RE.finditer(text):
                 raw_rows, _ = _split_notags(_split_rows(m.group(1))[0])
                 if raw_rows:
-                    yield _block_lhs(raw_rows), raw_rows
+                    yield raw_rows
 
 
 def _all_contiguous_concats(pieces):
@@ -979,7 +1007,7 @@ def _all_contiguous_concats(pieces):
 def collect_width_measurement_requests(nb: dict[str, Any]) -> list[str]:
     """Collect every LaTeX snippet whose real rendered width is needed to
     decide how :func:`convert_notebook_long_rows` should wrap a row: each
-    ``align`` block's shared column-1 content (see :func:`_block_lhs` --
+    ``align`` block's shared column-1 content (see :func:`_row_lhs` --
     every row in the block, even an empty-column-1 continuation row,
     loses this much width to it once amsmath lays out the 2-column
     environment), and, for each of its rows, every contiguous
@@ -997,13 +1025,13 @@ def collect_width_measurement_requests(nb: dict[str, Any]) -> list[str]:
     :returns: a list of distinct snippets, in first-seen order
     """
     seen = {}
-    for lhs, raw_rows in _iter_align_blocks(nb):
+    for raw_rows in _iter_align_blocks(nb):
         if _is_multicolumn_block(raw_rows):
             # every layout wrap_multicolumn_block might pick
             for _, rows in _grid_candidates(raw_rows):
                 seen.setdefault(_aligned_snippet(rows), None)
             continue
-        if lhs:
+        for lhs in filter(None, map(_row_lhs, raw_rows)):
             seen.setdefault(lhs, None)
         for raw_row in raw_rows:
             for row in split_progression_row(raw_row):
@@ -1012,7 +1040,7 @@ def collect_width_measurement_requests(nb: dict[str, Any]) -> list[str]:
                 for concat in _all_contiguous_concats(terms):
                     seen.setdefault(concat.strip(), None)
                 for term in terms:
-                    cdot_pieces = _split_at_positions(term, _top_level_cdot_positions(term))
+                    cdot_pieces = _factors(term)
                     if len(cdot_pieces) > 1:
                         for concat in _all_contiguous_concats(cdot_pieces):
                             seen.setdefault(concat.strip(), None)
@@ -1194,7 +1222,7 @@ _WIDTH_SAFETY_MARGIN_PT = 5.0
 # default) -- not exposed as a single documented length, and not
 # practical to measure directly: the narrowing it causes only shows up
 # once a *second* row shares the block's column-1 width (see
-# _block_lhs), which a single measured row can't exercise on its own. So
+# _row_lhs), which a single measured row can't exercise on its own. So
 # it's approximated with this constant rather than measured.
 _INTERCOLUMN_GAP_PT = 10.0
 
@@ -1204,8 +1232,11 @@ _INTERCOLUMN_GAP_PT = 10.0
 # onto a line of its own.
 _TAG_RESERVE_PT = 30.0
 
+# The space before a line that a row goes on over: \quad, 1 em of 11 pt type
+_QUAD_PT = 11.0
 
-def _pack_greedy(pieces, widths, safe_width):
+
+def _pack_greedy(pieces, widths, safe_width, later_width=None):
     """Greedily accumulate `pieces` onto as few lines as possible without
     a line's cumulative width exceeding `safe_width`, extending each line
     as far as the *real measured width of that exact combination*
@@ -1219,6 +1250,7 @@ def _pack_greedy(pieces, widths, safe_width):
     further, so a piece wider than `safe_width` on its own (or with an
     unmeasured combination) still ends up alone on its own line.
 
+    :param later_width: the same for the lines after the first, if they have less room
     :returns: a list of joined-piece strings, one per resulting line
     """
     lines = []
@@ -1227,7 +1259,7 @@ def _pack_greedy(pieces, widths, safe_width):
         end = i + 1
         for candidate_end in range(i + 2, n + 1):
             w = widths.get("".join(pieces[i:candidate_end]).strip())
-            if w is None or w > safe_width:
+            if w is None or w > (later_width if lines and later_width is not None else safe_width):
                 break
             end = candidate_end
         lines.append("".join(pieces[i:end]))
@@ -1235,7 +1267,8 @@ def _pack_greedy(pieces, widths, safe_width):
     return lines
 
 
-def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float) -> list[str]:
+def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float,
+                          later_width: float | None = None) -> list[str]:
     """Break one ``align`` row (already past :func:`split_progression_row`)
     onto multiple continuation lines, greedily packing pieces by their
     real measured width (from :func:`measure_latex_widths`, via
@@ -1251,8 +1284,13 @@ def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float) 
     :data:`_WIDTH_SAFETY_MARGIN_PT`), if it has no split point at any
     level, or if it's a multi-column row (see :func:`_is_multicolumn_row`).
 
+    A note at the end of the row stays whole, and has a line of its own if
+    there's no room for it after the last term.
+
     :param row_width: usable width of one numbered ``align`` row, in
         points, from :func:`measure_latex_widths`
+    :param later_width: the same for the lines the row goes on over,
+        which don't have the left column's width; `row_width` if not given
     :returns: a list of row fragments (`[row]` unchanged if no wrap is needed)
     """
     if _is_multicolumn_row(row):
@@ -1263,25 +1301,24 @@ def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float) 
     safe_width = row_width - _WIDTH_SAFETY_MARGIN_PT
     if full_width <= safe_width:
         return [row]
+    later = safe_width if later_width is None else later_width - _WIDTH_SAFETY_MARGIN_PT - _QUAD_PT
 
     # Expand any +/- term that's still too wide on its own into its
     # \cdot sub-pieces, so the greedy pack below can break it up too.
     expanded = []
     for term in _row_terms(row):
         term_width = widths.get(term.strip())
-        if term_width is not None and term_width > safe_width:
-            cdot_positions = _top_level_cdot_positions(term)
-            if cdot_positions:
-                expanded.extend(_split_at_positions(term, cdot_positions))
-                continue
-        expanded.append(term)
+        if term_width is not None and term_width > min(safe_width, later):
+            expanded.extend(_factors(term))
+        else:
+            expanded.append(term)
     if len(expanded) == 1:
         return [row]  # too wide, but nothing to split at -- leave it be
 
-    lines = _pack_greedy(expanded, widths, safe_width)
+    lines = [line.strip() for line in _pack_greedy(expanded, widths, safe_width, later)]
     if len(lines) == 1:
         return [row]
-    return [lines[0].strip()] + ["&\\quad{}" + l.strip() for l in lines[1:]]
+    return [lines[0]] + [("&" if _note_start(line) == 0 else "&\\quad{}") + line for line in lines[1:]]
 
 
 def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_width: float) -> tuple[str, int]:
@@ -1329,30 +1366,27 @@ def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_widt
                 out_rows += _one_number(pieces, has_number, env)
                 out_ends += ["\\\\"] * (len(pieces) - 1) + [row_end]
             return f"\\begin{{{env}}}\n{_joined_rows(out_rows, out_ends)}\n\\end{{{env}}}"
-        # Every row in this block -- even a continuation row with nothing
-        # of its own before "&" -- loses this same amount of width to the
-        # block's shared column-1 content once amsmath lays out the
-        # 2-column align environment (see _block_lhs).
-        lhs = _block_lhs(raw_rows)
-        continuation_width = row_width
-        if row_width is not None and lhs:
-            continuation_width = row_width - widths.get(lhs, 0.0) - _INTERCOLUMN_GAP_PT
+        # The widest left side in the block sets the width of its left
+        # column, which every row has: a row loses what its own left side
+        # doesn't fill of it, and a line with none (another step, or one a
+        # row goes on over) loses all of it.
+        lefts = [_row_lhs(raw_row) for raw_row in raw_rows]
+        column = max((widths.get(left, 0.0) for left in lefts if left), default=0.0)
+
+        def room(own):
+            if row_width is None or own == column:
+                return row_width
+            return row_width - (column - own) - _INTERCOLUMN_GAP_PT
 
         out_rows, out_ends = [], []
-        is_first_piece = True
-        for raw_row, row_end, has_number in zip(raw_rows, ends, numbered):
+        for raw_row, left, row_end, has_number in zip(raw_rows, lefts, ends, numbered):
             pieces = []
             split_rows = split_progression_row(raw_row)
             if len(split_rows) > 1:
                 n_split += 1
-            for sr in split_rows:
-                # Only the very first resulting piece of the block's very
-                # first row keeps that row's own (non-empty) column-1
-                # content -- everything else, including later pieces
-                # split out of that same first row, is a continuation.
-                effective_width = row_width if is_first_piece else continuation_width
-                is_first_piece = False
-                wrapped_rows = wrap_row_using_widths(sr, widths, effective_width)
+            for index, sr in enumerate(split_rows):
+                own = widths.get(left, 0.0) if left and index == 0 else 0.0
+                wrapped_rows = wrap_row_using_widths(sr, widths, room(own), room(0.0))
                 if len(wrapped_rows) > 1:
                     n_split += 1
                 pieces.extend(wrapped_rows)
