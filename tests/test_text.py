@@ -46,6 +46,7 @@ def test_a_value_is_shown_as_a_result_is():
     assert output.strip() == r"The limit is $600\ \mathrm{K}$."
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_x_equals_shows_the_symbol_and_the_value():
     output = _calc('t"The exit temperature {T[2]=} is fine."\n')
     assert r"${T}_{ 2 } = 549.123\ \mathrm{K}$" in output and "T[2]=" not in output
@@ -61,6 +62,12 @@ def test_text_ending_with_the_expression_and_equals_reads_the_same():
 )
 def test_a_format_spec_gives_figures_and_units(spec, expected):
     assert f"${expected}$" in _calc(f't"{{p:{spec}}}"\n')
+
+
+def test_figures_asked_for_have_no_uncertainty_beside_them():
+    p = Quantity(101.325, "kPa", uncertainty=0.2)
+    assert r"\pm" in _calc('t"{p}"\n', _namespace(p=p)) and r"\pm" in _calc('t"{p:MPa}"\n', _namespace(p=p))
+    assert r"\pm" not in _calc('t"{p:.3}"\n', _namespace(p=p))
 
 
 def test_a_format_spec_kilojoule_cant_read_is_an_error():

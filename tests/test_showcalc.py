@@ -449,15 +449,47 @@ def test_plus_minus_shows_the_symbols_then_the_measurement(source, symbolic, num
 def test_a_value_with_an_uncertainty_is_shown_as_latex():
     """It was shown as text: (20.000 +/- 2.500) mile_per_hour"""
     namespace = _syntax_namespace()
-    output = _calc("V = Quantity(20.0, 'mph').plus_minus(2.5)\nW = 2*V", namespace).cell_output
+    with params.context(display={"show": "SNr"}):
+        output = _calc("V = Quantity(20.0, 'mph').plus_minus(2.5)\nW = 2*V", namespace).cell_output
     # as written, then as the value is shown from there on: to its last certain digit, without the
-    # uncertainty unless display.uncertainty says to show it
+    # uncertainty where display.show says so
     assert "V &=  \\left( 20.0 \\pm 2.5 \\right)\\ \\mathrm{mph}  = 20.0\\ \\mathrm{mph} \n\\end{align}" in output
     assert r"&= 40\ \mathrm{mph}" in output
     assert "+/-" not in output and "mile_per_hour" not in output
     with params.context(display={"show": "SNru"}, styles={"uncertainty": None}):
         output = _calc("V = Quantity(20.0, 'mph').plus_minus(2.5)\nW = 2*V", _syntax_namespace()).cell_output
+    # with it, the value is what was written: once
+    assert "V &=  \\left(20.0 \\pm 2.5\\right)\\ \\mathrm{mph} \n\\end{align}" in output
     assert r"&= \left(40 \pm 5\right)\ \mathrm{mph}" in output
+
+
+def _plus_minuses(source, **names):
+    """Each of a cell's equations as its stages, with a ± written `±`"""
+    with params.context(display={"show": "SNru"}, styles={"uncertainty": None}, uncertainty={"typed": "last digit"}):
+        output = _calc(source, {**_syntax_namespace(), **names}).cell_output
+    lines = re.findall(r"\\begin\{align\}(.*?)\\end\{align\}", output, re.S)
+    return [[stage.replace("\\pm", "±").replace(" ", "") for stage in line.split("=")[1:]] for line in lines]
+
+
+def test_the_values_a_line_uses_have_no_uncertainty():
+    """Only its result does, by default: a sum's terms had theirs too"""
+    masses = Quantity([1.0, 2.0, 3.0], "kg")
+    (stages,) = _plus_minuses("s = masses.sum()", masses=masses)
+    assert "±" not in stages[0] + stages[1] and stages[1].count("+") == 2 and "±" in stages[2]
+    (stages,) = _plus_minuses("s = sum(m[i] for i in 'ab')", m={"a": Quantity(1.5, "kg"), "b": Quantity(0.5, "kg")})
+    assert "±" not in stages[-2] and "±" in stages[-1]
+    # in other units, the uncertainty is with the result
+    (stages,) = _plus_minuses("L = W.to('cm')", W=Quantity(2.5, "m"))
+    assert "±" not in "".join(stages[:-1]) and "±" in stages[-1]
+
+
+def test_a_line_with_nothing_to_calculate_shows_its_values_once():
+    a, b = Quantity(2.5, "m"), Quantity(3.5, "s")
+    for source in ["x = [a, b]", "x = (a, b)", "x = a", "x = a.plus_minus(0.2)", "x = {'a': a}"]:
+        (stages,) = _plus_minuses(source, a=a, b=b)
+        assert len(stages) == 2 and "±" in stages[1], source
+    (stages,) = _plus_minuses("x = Quantity(2.5, 'm').plus_minus(0.2)")
+    assert len(stages) == 1 and "2.5±0.2" in stages[0]
 
 
 def test_a_string_result_is_shown_whole():
@@ -474,6 +506,7 @@ def test_a_function_of_ones_own_named_plus_minus_is_a_call():
     assert symbolic == r"\mathrm{ plus\_minus }\left( a, b \right)"
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 @pytest.mark.parametrize(
     "value, shown",
     [
@@ -517,6 +550,7 @@ def test_hide_runs_a_statement_without_showing_it():
     assert output.strip() == "shown"
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_box_boxes_the_last_stage_shown():
     output = _equation("Q = m*c*dT  #[box]")
     assert r"&=\boxed{80.0\mathrm{kJ}}" in output
@@ -597,6 +631,7 @@ def test_an_augmented_assignment_runs_as_written():
     assert r"L&=L+\left[2\right]" in output and r"\left[1\right]+\left[2\right]" in output
 
 
+@pytest.mark.usefixtures("whole_last_digit", "no_plus_minus")
 def test_an_augmented_subscript_shows_the_old_and_new_values():
     namespace = {"T": {2: Quantity(300.0, "K")}, "dT": Quantity(10.0, "delta_degC")}
     output = _calc("T[2] += dT", namespace).cell_output.replace("\\ ", "").replace(" ", "")

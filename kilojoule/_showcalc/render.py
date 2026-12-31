@@ -212,7 +212,7 @@ def _unsigned(latex: str) -> str:
     return latex
 
 
-def _is_plus_minus(node: ast.AST) -> bool:
+def is_plus_minus(node: ast.AST) -> bool:
     """Whether `node` is pint's ``x.plus_minus(u)`` with an uncertainty"""
     return (
         isinstance(node, ast.Call)
@@ -332,8 +332,8 @@ class Renderer:
         self.roles = roles
         self._not_known = 0  # rendering a target or an index: no known role
         #: whether the values rendered are the line's own, not ones substituted into it: a right side
-        #: that is one value (L = Quantity(2.50, "m"), T_2 = T_1) is shown with its uncertainty where
-        #: only results are
+        #: that is one value (L = Quantity(2.50, "m"), T_2 = T_1) or a list of them is shown with its
+        #: uncertainty where only results are
         self.as_result = False
         self._partial = False  # a derivative of a function of more than one variable: ∂
         # names a comprehension or a loop around the statement binds: not known
@@ -429,7 +429,7 @@ class Renderer:
             case ast.BinOp(left=left, op=ast.Mult(), right=right):
                 return f"({self.code(left)})*({self.code(right)})"
             case ast.Call():
-                if _is_conversion(node) or _is_plus_minus(node):
+                if _is_conversion(node) or is_plus_minus(node):
                     return self.code(node.func.value)
                 function = self._function_code(node)
                 parts = [self.code(arg) for arg in node.args]
@@ -777,8 +777,8 @@ class Renderer:
                 n_latex = display.to_latex("N" + index_code, namespace={})
                 value_latex = display.to_latex(symbol + index_code, namespace={})
                 symbolic.append(f"{n_latex} {display.multiplication_symbol} {value_latex}")
-                n_text = display.numeric_to_string(amount)
-                value_text = display.numeric_to_string(molar)
+                n_text = self._substituted(amount)
+                value_text = self._substituted(molar)
                 if value_text.lstrip().startswith("-"):
                     value_text = f"\\left( {value_text} \\right)"
                 numeric.append(f"{n_text} {display.multiplication_symbol} {value_text}")
@@ -1305,7 +1305,7 @@ class Renderer:
         for pid in ids:
             symbol = f"{{{base}}}_{{ {display.process_subscript(*process_states(pid))} }}"
             if pid in column.dict:
-                value = display.numeric_to_string(column.dict[pid])
+                value = self._substituted(column.dict[pid])
                 symbol = styles.apply("known", symbol)
             elif (entry := entries.get(unknowns.Cell(column, pid))) is not None:
                 value = unknowns.value_latex(entry.value, display.significant_figures)
@@ -1341,7 +1341,7 @@ class Renderer:
             return self._render_conversion(node)
         if (reduction := _reduction(node)) is not None:
             return self._render_reduction(*reduction)
-        if _is_plus_minus(node):
+        if is_plus_minus(node):
             return self._render_plus_minus(node)
         called = None
         if isinstance(node.func, ast.Attribute):
@@ -1595,12 +1595,18 @@ class Renderer:
         number is shown as a percentage, ``x ± 2.5%``, and anything else as
         ``x (1 ± u)``. If `x` and `u` are both written as values
         (``Quantity(20.0, 'mph').plus_minus(2.5)``), the symbolic form is
-        the measurement too.
+        the measurement too. Where results are shown with their
+        uncertainty, the values of a line that is only this are its
+        result, which isn't repeated.
         """
+        from ..display._latex import uncertainty_shown
+
         receiver = node.func.value
         error_node, relative_node = _plus_minus_arguments(node)
+        as_result, self.as_result = self.as_result, False
         x = self.render(receiver)
         u = self.render(error_node)
+        self.as_result = as_result
         relative = False
         if relative_node is not None:
             outcome = self.evaluator.outcome(relative_node)
@@ -1617,8 +1623,11 @@ class Renderer:
             return f"{value} \\left( 1 \\pm {error} \\right)"
 
         symbolic = written(x.symbolic, u.symbolic)
-        # values pint can't take are substituted as written
-        numeric = self._measurement(receiver, error_node, relative) or written(x.numeric, u.numeric)
+        if as_result and not relative and "result" in uncertainty_shown() and self.evaluator.outcome(node).ok:
+            numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node), shown=True)
+        else:
+            # values pint can't take are substituted as written
+            numeric = self._measurement(receiver, error_node, relative) or written(x.numeric, u.numeric)
         if x.symbolic == x.numeric and u.symbolic == u.numeric:
             symbolic = numeric
         return Rendered(symbolic, numeric)
@@ -1880,7 +1889,15 @@ class Renderer:
             return _code_latex(value).replace("\\mathtt", "\\mathrm", 1)
         if is_absolute_temperature(value):
             self._absolute_other = True
-        return self._display.numeric_to_string(value, absolute=True).strip()
+        return self._substituted(value, absolute=True).strip()
+
+    def _substituted(self, value, **options) -> str:
+        """A value that isn't an expression of the line, such as a term of
+        a sum, as :func:`kilojoule.display.numeric_to_string` writes one
+        substituted into it, or as a result if the line is only values
+        (`as_result`)"""
+        with self._display.as_operand(not self.as_result):
+            return self._display.numeric_to_string(value, **options)
 
 
 def _parenthesize_negative(text: str) -> str:

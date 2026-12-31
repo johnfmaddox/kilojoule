@@ -33,25 +33,25 @@ Wdot_in = compressor.power
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{out}} &=  \underset{ compressor }{ \verb!T_out! }  = 53.3{\color{gray}{97}}\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{out}} &=  \underset{ compressor }{ \verb!T_out! }  = \left(53.3{\color{gray}{97}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.073}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{\mathrm{out}} &=  \underset{ compressor }{ \verb!h_out! }  = 43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} 
+>   h_{\mathrm{out}} &=  \underset{ compressor }{ \verb!h_out! }  = \left(43{\color{gray}{4.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 4.4}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   w_{\mathrm{in}} &=  \underset{ compressor }{ \verb!w_in! }  = 41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} 
+>   w_{\mathrm{in}} &=  \underset{ compressor }{ \verb!w_in! }  = \left(41{\color{gray}{.91}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.47}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{W}_{\mathrm{in}} &=  \underset{ compressor }{ power }  = 2{\color{gray}{.10}}\ \mathrm{kW} 
+>   \dot{W}_{\mathrm{in}} &=  \underset{ compressor }{ power }  = \left(2{\color{gray}{.10}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.24}}}\right)\ \mathrm{kW} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -116,13 +116,13 @@ compressor
 >
 > $$
 > \begin{aligned}
->   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 200\ \mathrm{kPa}, x =  1.0  \right) = 39{\color{gray}{2.6}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 200\ \mathrm{kPa}, x =  1.0  \right) = \left(39{\color{gray}{2.6}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 3.9}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( p = 200\ \mathrm{kPa}, x =  1.0  \right) = 1.7{\color{gray}{33}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( p = 200\ \mathrm{kPa}, x =  1.0  \right) = \left(1.7{\color{gray}{33}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.017}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
 > \end{aligned}
 > $$
 >
@@ -130,7 +130,7 @@ compressor
 >
 > $$
 > \begin{aligned}
->   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 1\ \mathrm{MPa}, s = 1.7{\color{gray}{33}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)} \right) = 42{\color{gray}{6.1}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+>   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 1\ \mathrm{MPa}, s = 1.7{\color{gray}{33}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)} \right) = \left(42{\color{gray}{6.1}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 4.3}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
 > \end{aligned}
 > $$
 >
@@ -148,13 +148,13 @@ compressor
 > \begin{aligned}
 >   h_{e} &=  h_{i} + \frac{  h_{e,s} - h_{i}  }{ \eta_{c} } \\
 >     &= 39{\color{gray}{2.6}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} + \frac{  42{\color{gray}{6.1}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} - 39{\color{gray}{2.6}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}  }{  0.8  } \\
->     &= 43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+>     &= \left(43{\color{gray}{4.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 4.4}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}, p = 1\ \mathrm{MPa} \right) = 53.3{\color{gray}{97}}\ \mathrm{{}^{\circ}C}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}, p = 1\ \mathrm{MPa} \right) = \left(53.3{\color{gray}{97}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.073}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
@@ -164,15 +164,15 @@ compressor
 > \begin{aligned}
 >   w_{\mathrm{in}} &=   h_{e} - h_{i} \\
 >     &=  43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} - 39{\color{gray}{2.6}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \\
->     &= 41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+>     &= \left(41{\color{gray}{.91}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.47}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \dot{W}_{\mathrm{in}} &=   \dot{m}  \cdot  w_{\mathrm{in}} \\
->     &= 0.0{\color{gray}{5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
->     &= 2{\color{gray}{.10}}\ \mathrm{kW}
+>     &= 0.05\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
+>     &= \left(2{\color{gray}{.10}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.24}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -207,7 +207,7 @@ T_out_s = tested.T_out_s
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{out},s} &=  \underset{ tested }{ \verb!T_out_s! }  = 266.881{\color{gray}{46}}\ \mathrm{{}^{\circ}C} 
+>   T_{\mathrm{out},s} &=  \underset{ tested }{ \verb!T_out_s! }  = \left(266.881{\color{gray}{46}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00022}}}\right)\ \mathrm{{}^{\circ}C} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -237,13 +237,13 @@ turbine
 >
 > $$
 > \begin{aligned}
->   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( T = 450\ \mathrm{{}^{\circ}C}, p = 8\ \mathrm{MPa} \right) = 327{\color{gray}{3.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( T = 450\ \mathrm{{}^{\circ}C}, p = 8\ \mathrm{MPa} \right) = \left(327{\color{gray}{3.3}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 6.5}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( T = 450\ \mathrm{{}^{\circ}C}, p = 8\ \mathrm{MPa} \right) = 6.5{\color{gray}{58}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( T = 450\ \mathrm{{}^{\circ}C}, p = 8\ \mathrm{MPa} \right) = \left(6.5{\color{gray}{58}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.013}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
 > \end{aligned}
 > $$
 >
@@ -251,7 +251,7 @@ turbine
 >
 > $$
 > \begin{aligned}
->   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 10\ \mathrm{kPa}, s = 6.5{\color{gray}{58}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} \right) = 207{\color{gray}{6.4}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 10\ \mathrm{kPa}, s = 6.5{\color{gray}{58}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} \right) = \left(207{\color{gray}{6.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 4.2}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
@@ -269,7 +269,7 @@ turbine
 > \begin{aligned}
 >   h_{e} &=   h_{i} -  \eta_{t}  \cdot  \left(  h_{i} - h_{e,s}  \right) \\
 >     &=  327{\color{gray}{3.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} -   0.87   \cdot  \left(  327{\color{gray}{3.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 207{\color{gray}{6.4}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}  \right) \\
->     &= 223{\color{gray}{2.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>     &= \left(223{\color{gray}{2.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 4.5}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
@@ -291,7 +291,7 @@ turbine
 > \begin{aligned}
 >   w_{\mathrm{out}} &=   h_{i} - h_{e} \\
 >     &=  327{\color{gray}{3.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 223{\color{gray}{2.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \\
->     &= 104{\color{gray}{1.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>     &= \left(104{\color{gray}{1.3}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 2.1}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
@@ -299,7 +299,7 @@ turbine
 > \begin{aligned}
 >   \dot{W}_{\mathrm{out}} &=   \dot{m}  \cdot  w_{\mathrm{out}} \\
 >     &= 20\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  104{\color{gray}{1.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
->     &= 208{\color{gray}{26}}\ \mathrm{kW}
+>     &= \left(208{\color{gray}{26}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 42}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -333,19 +333,19 @@ pump
 >
 > $$
 > \begin{aligned}
->   v_{i} &=  \underset{ \mathrm{fluid} }{ v }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ v }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = 0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}
+>   v_{i} &=  \underset{ \mathrm{fluid} }{ v }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ v }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = \left(0.0010102{\color{gray}{71}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000000030}}}\right)\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = \left(191{\color{gray}{.81}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.38}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = 0.64{\color{gray}{92}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = \left(0.64{\color{gray}{92}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0013}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
 > \end{aligned}
 > $$
 >
@@ -361,7 +361,7 @@ pump
 >
 > $$
 > \begin{aligned}
->   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 8000.0\ \mathrm{kPa}, s = 0.64{\color{gray}{92}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} \right) = 199{\color{gray}{.86}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 8000.0\ \mathrm{kPa}, s = 0.64{\color{gray}{92}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} \right) = \left(199{\color{gray}{.86}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.40}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
@@ -379,13 +379,13 @@ pump
 > \begin{aligned}
 >   h_{e} &=  h_{i} + \frac{  h_{e,s} - h_{i}  }{ \eta_{p} } \\
 >     &= 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} + \frac{  199{\color{gray}{.86}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}  }{  0.85  } \\
->     &= 201{\color{gray}{.29}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>     &= \left(201{\color{gray}{.29}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.40}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 201{\color{gray}{.29}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 8000.0\ \mathrm{kPa} \right) = 46.41{\color{gray}{27}}\ \mathrm{{}^{\circ}C}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 201{\color{gray}{.29}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 8000.0\ \mathrm{kPa} \right) = \left(46.41{\color{gray}{27}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0049}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
@@ -395,15 +395,15 @@ pump
 > \begin{aligned}
 >   w_{\mathrm{in}} &=   h_{e} - h_{i} \\
 >     &=  201{\color{gray}{.29}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \\
->     &= 9.4{\color{gray}{80}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>     &= \left(9.4{\color{gray}{80}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.019}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   H &=  \frac{  v_{i}  \cdot  \Delta{}p  }{ g } \\
->     &= \frac{  0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{ 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}} } \cdot \left( \frac{ 1000\ \mathrm{kg} }{ 1\ \mathrm{kPa} \cdot \mathrm{m} \cdot \mathrm{s}^{2} } \right) \\
->     &= 823{\color{gray}{.12}}\ \mathrm{m}
+>     &= \frac{  0.0010102{\color{gray}{71}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{ 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}} } \cdot \left( \frac{ 1000\ \mathrm{kg} }{ 1\ \mathrm{kPa} \cdot \mathrm{m} \cdot \mathrm{s}^{2} } \right) \\
+>     &= \left(823.1{\color{gray}{22}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.025}}}\right)\ \mathrm{m}
 > \end{aligned}
 > $$
 >
@@ -411,7 +411,7 @@ pump
 > \begin{aligned}
 >   \dot{W}_{\mathrm{in}} &=   \dot{m}  \cdot  w_{\mathrm{in}} \\
 >     &= 20\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  9.4{\color{gray}{80}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
->     &= 189{\color{gray}{.61}}\ \mathrm{kW}
+>     &= \left(189{\color{gray}{.61}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.38}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -438,13 +438,13 @@ by_hand
 >
 > $$
 > \begin{aligned}
->   v_{i} &=  \underset{ \mathrm{fluid} }{ v }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ v }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = 0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}
+>   v_{i} &=  \underset{ \mathrm{fluid} }{ v }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ v }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = \left(0.0010102{\color{gray}{71}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000000030}}}\right)\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = \left(191{\color{gray}{.81}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.38}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
@@ -469,8 +469,8 @@ by_hand
 > $$
 > \begin{aligned}
 >   w_{\mathrm{in}} &=  \frac{  v_{i}  \cdot  \Delta{}p  }{ \eta_{p} } \\
->     &= \frac{  0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{  0.85  } \cdot \left( \frac{ 1\ \mathrm{kJ} }{ 1\ \mathrm{kPa} \cdot \mathrm{m}^{3} } \right) \\
->     &= 9.49{\color{gray}{65}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}
+>     &= \frac{  0.0010102{\color{gray}{71}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{  0.85  } \cdot \left( \frac{ 1\ \mathrm{kJ} }{ 1\ \mathrm{kPa} \cdot \mathrm{m}^{3} } \right) \\
+>     &= \left(9.496{\color{gray}{55}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00029}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}}
 > \end{aligned}
 > $$
 >
@@ -479,30 +479,30 @@ by_hand
 > $$
 > \begin{aligned}
 >   h_{e} &=  h_{i} + w_{\mathrm{in}} \\
->     &= 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} + 9.49{\color{gray}{65}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
->     &= 201{\color{gray}{.30}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>     &= 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} + 9.496{\color{gray}{55}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
+>     &= \left(201{\color{gray}{.30}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.38}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 201{\color{gray}{.30}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 8000.0\ \mathrm{kPa} \right) = 46.41{\color{gray}{66}}\ \mathrm{{}^{\circ}C}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 201{\color{gray}{.30}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 8000.0\ \mathrm{kPa} \right) = \left(46.41{\color{gray}{66}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0067}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   H &=  \frac{  v_{i}  \cdot  \Delta{}p  }{ g } \\
->     &= \frac{  0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{ 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}} } \cdot \left( \frac{ 1000\ \mathrm{kg} }{ 1\ \mathrm{kPa} \cdot \mathrm{m} \cdot \mathrm{s}^{2} } \right) \\
->     &= 823{\color{gray}{.12}}\ \mathrm{m}
+>     &= \frac{  0.0010102{\color{gray}{71}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{ 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}} } \cdot \left( \frac{ 1000\ \mathrm{kg} }{ 1\ \mathrm{kPa} \cdot \mathrm{m} \cdot \mathrm{s}^{2} } \right) \\
+>     &= \left(823.1{\color{gray}{22}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.025}}}\right)\ \mathrm{m}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \dot{W}_{\mathrm{in}} &=   \dot{m}  \cdot  w_{\mathrm{in}} \\
->     &= 20\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  9.49{\color{gray}{65}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
->     &= 189.9{\color{gray}{31}}\ \mathrm{kW}
+>     &= 20\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  9.496{\color{gray}{55}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
+>     &= \left(189.93{\color{gray}{10}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0057}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -604,8 +604,8 @@ fan
 > $$
 > \begin{aligned}
 >   \Delta{}T &=  \frac{ \Delta{}p }{   \rho  \cdot  c_{p}   \cdot  \eta_{f}  } \\
->     &= \frac{ 500\ \mathrm{Pa} }{   1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  1.00{\color{gray}{6}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot   0.6   } \cdot \left( \frac{ 1\ \mathrm{kJ} }{ 1000\ \mathrm{m}^{3} \cdot \mathrm{Pa} } \right) \\
->     &= 0.6{\color{gray}{90}}\ \mathrm{K}
+>     &= \frac{ 500\ \mathrm{Pa} }{   1.2\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  1.006\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot   0.6   } \cdot \left( \frac{ 1\ \mathrm{kJ} }{ 1000\ \mathrm{m}^{3} \cdot \mathrm{Pa} } \right) \\
+>     &= \left(0.6{\color{gray}{90}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.033}}}\right)\ \mathrm{K}
 > \end{aligned}
 > $$
 >
@@ -639,13 +639,13 @@ nozzle
 >
 > $$
 > \begin{aligned}
->   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( T = 500\ \mathrm{K}, p = 300\ \mathrm{kPa} \right) = 23{\color{gray}{0.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( T = 500\ \mathrm{K}, p = 300\ \mathrm{kPa} \right) = \left(23{\color{gray}{0.2}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 2.0}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( T = 500\ \mathrm{K}, p = 300\ \mathrm{kPa} \right) = 0.30{\color{gray}{13}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( T = 500\ \mathrm{K}, p = 300\ \mathrm{kPa} \right) = \left(0.30{\color{gray}{13}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0030}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)}
 > \end{aligned}
 > $$
 >
@@ -653,7 +653,7 @@ nozzle
 >
 > $$
 > \begin{aligned}
->   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 200\ \mathrm{kPa}, s = 0.30{\color{gray}{13}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)} \right) = 17{\color{gray}{5.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 200\ \mathrm{kPa}, s = 0.30{\color{gray}{13}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)} \right) = \left(17{\color{gray}{5.2}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.5}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
@@ -671,7 +671,7 @@ nozzle
 > \begin{aligned}
 >   h_{e} &=   h_{i} -  \eta_{N}  \cdot  \left(  h_{i} - h_{e,s}  \right) \\
 >     &=  23{\color{gray}{0.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} -   0.95   \cdot  \left(  23{\color{gray}{0.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 17{\color{gray}{5.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
->     &= 17{\color{gray}{7.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>     &= \left(17{\color{gray}{7.9}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.5}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
@@ -681,7 +681,7 @@ nozzle
 > \begin{aligned}
 >   \mathrm{Vel}_{e} &=  \sqrt{{\mathrm{Vel}_{i}}^{2} +  2  \cdot  \left(  h_{i} - h_{e}  \right) } \\
 >     &= \sqrt{{\left(0.0\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2} + 2  \cdot  \left(  23{\color{gray}{0.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 17{\color{gray}{7.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \cdot \left( \frac{ 1000\ \mathrm{m}^{2}/\mathrm{s}^{2} }{ 1\ \mathrm{kJ}/\mathrm{kg} } \right)} \\
->     &= 32{\color{gray}{3.3}}\ \frac{\mathrm{m}}{\mathrm{s}}
+>     &= \left(32{\color{gray}{3.3}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.6}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -689,7 +689,7 @@ nozzle
 >
 > $$
 > \begin{aligned}
->   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 17{\color{gray}{7.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, p = 200\ \mathrm{kPa} \right) = 449.00{\color{gray}{36}}\ \mathrm{K}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 17{\color{gray}{7.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, p = 200\ \mathrm{kPa} \right) = \left(449.00{\color{gray}{36}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0017}}}\right)\ \mathrm{K}
 > \end{aligned}
 > $$
 >
@@ -697,7 +697,7 @@ nozzle
 >
 > $$
 > \begin{aligned}
->   v_{e} &=  \underset{ \mathrm{fluid} }{ v }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ v }\left( h = 17{\color{gray}{7.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, p = 200\ \mathrm{kPa} \right) = 0.64443{\color{gray}{52}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}
+>   v_{e} &=  \underset{ \mathrm{fluid} }{ v }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ v }\left( h = 17{\color{gray}{7.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, p = 200\ \mathrm{kPa} \right) = \left(0.64443{\color{gray}{52}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0000024}}}\right)\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
@@ -705,7 +705,7 @@ nozzle
 > \begin{aligned}
 >   A_{e} &=  \frac{  \dot{m}  \cdot  v_{e}  }{ \mathrm{Vel}_{e} } \\
 >     &= \frac{  2\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  0.64443{\color{gray}{52}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}  }{ 32{\color{gray}{3.3}}\ \frac{\mathrm{m}}{\mathrm{s}} } \cdot \left( \frac{ 10000\ \mathrm{cm}^{2} }{ 1\ \mathrm{m}^{2} } \right) \\
->     &= 39{\color{gray}{.86}}\ \mathrm{cm}^{2}
+>     &= \left(39{\color{gray}{.86}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.20}}}\right)\ \mathrm{cm}^{2}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -743,13 +743,13 @@ diffuser
 >
 > $$
 > \begin{aligned}
->   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( T = 250\ \mathrm{K}, p = 60\ \mathrm{kPa} \right) = -22{\color{gray}{.95}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( T = 250\ \mathrm{K}, p = 60\ \mathrm{kPa} \right) = \left(-22{\color{gray}{.95}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.48}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( T = 250\ \mathrm{K}, p = 60\ \mathrm{kPa} \right) = 0.062{\color{gray}{42}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( T = 250\ \mathrm{K}, p = 60\ \mathrm{kPa} \right) = \left(0.062{\color{gray}{42}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00062}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)}
 > \end{aligned}
 > $$
 >
@@ -759,7 +759,7 @@ diffuser
 > \begin{aligned}
 >   h_{e} &=  h_{i} + \frac{  {\mathrm{Vel}_{i}}^{2} - {\mathrm{Vel}_{e}}^{2}  }{ 2 } \\
 >     &= -22{\color{gray}{.95}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} + \frac{  {\left(220\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2} - {\left(0.0\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2}  }{ 2 } \cdot \left( \frac{ 1\ \mathrm{kJ}/\mathrm{kg} }{ 1000\ \mathrm{m}^{2}/\mathrm{s}^{2} } \right) \\
->     &= 1{\color{gray}{.25}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}
+>     &= \left(1{\color{gray}{.25}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.48}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}}
 > \end{aligned}
 > $$
 >
@@ -777,19 +777,19 @@ diffuser
 > \begin{aligned}
 >   h_{e,s} &=  h_{i} +  \eta_{D}  \cdot  \left(  h_{e} - h_{i}  \right) \\
 >     &= -22{\color{gray}{.95}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} +   0.9   \cdot  \left(  1{\color{gray}{.25}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} - \left( -22{\color{gray}{.95}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} \right)  \right) \\
->     &= -1{\color{gray}{.17}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>     &= \left(-1{\color{gray}{.17}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.48}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   p_{e} &=  \underset{ \mathrm{fluid} }{ p }\left( h = h_{e,s}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ p }\left( h = -1{\color{gray}{.17}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, s = 0.062{\color{gray}{42}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)} \right) = 80{\color{gray}{.27}}\ \mathrm{kPa}
+>   p_{e} &=  \underset{ \mathrm{fluid} }{ p }\left( h = h_{e,s}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ p }\left( h = -1{\color{gray}{.17}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, s = 0.062{\color{gray}{42}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)} \right) = \left(80{\color{gray}{.27}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.22}}}\right)\ \mathrm{kPa}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 1{\color{gray}{.25}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 80{\color{gray}{.27}}\ \mathrm{kPa} \right) = 274{\color{gray}{.12}}\ \mathrm{K}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 1{\color{gray}{.25}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 80{\color{gray}{.27}}\ \mathrm{kPa} \right) = \left(274{\color{gray}{.12}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.24}}}\right)\ \mathrm{K}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -823,13 +823,13 @@ valve
 >
 > $$
 > \begin{aligned}
->   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 1\ \mathrm{MPa}, x =  0.0  \right) = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 1\ \mathrm{MPa}, x =  0.0  \right) = \left(25{\color{gray}{5.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 2.6}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( p = 1\ \mathrm{MPa}, x =  0.0  \right) = 1.1{\color{gray}{88}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( p = 1\ \mathrm{MPa}, x =  0.0  \right) = \left(1.1{\color{gray}{88}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.012}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
 > \end{aligned}
 > $$
 >
@@ -837,7 +837,7 @@ valve
 >
 > $$
 > \begin{aligned}
->   h_{e} &=  h_{i}  = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}
+>   h_{e} &=  h_{i}  = \left(25{\color{gray}{5.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 2.6}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} = \left(25{\color{gray}{5.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 2.6}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}}
 > \end{aligned}
 > $$
 >
@@ -851,7 +851,7 @@ valve
 >
 > $$
 > \begin{aligned}
->   x_{e} &=  \underset{ \mathrm{fluid} }{ x }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ x }\left( h = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 200\ \mathrm{kPa} \right) = 0.3344{\color{gray}{28}}
+>   x_{e} &=  \underset{ \mathrm{fluid} }{ x }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ x }\left( h = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 200\ \mathrm{kPa} \right) = 0.3344{\color{gray}{28}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000054}}}
 > \end{aligned}
 > $$
 >
@@ -859,7 +859,7 @@ valve
 >
 > $$
 > \begin{aligned}
->   s_{e} &=  \underset{ \mathrm{fluid} }{ s }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ s }\left( h = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 200\ \mathrm{kPa} \right) = 1.2{\color{gray}{12}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
+>   s_{e} &=  \underset{ \mathrm{fluid} }{ s }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ s }\left( h = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 200\ \mathrm{kPa} \right) = \left(1.2{\color{gray}{12}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.012}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
 > \end{aligned}
 > $$
 >
@@ -867,7 +867,7 @@ valve
 > \begin{aligned}
 >   s_{\mathrm{gen}} &=   s_{e} - s_{i} \\
 >     &=  1.2{\color{gray}{12}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)} - 1.1{\color{gray}{88}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)} \\
->     &= 0.024{\color{gray}{57}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
+>     &= \left(0.024{\color{gray}{57}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00025}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{R134a}}\right)}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -904,7 +904,7 @@ COP = q[4, 1]/(-w[1, 2])
 >
 > $$
 > \begin{aligned}
->   {w}_{ 1\to{}2 } &=  -\underset{ compressor }{ \verb!w_in! }  = -\left( 41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \right) = -41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+>   {w}_{ 1\to{}2 } &=  -\underset{ compressor }{ \verb!w_in! }  = -\left( 41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \right) = \left(-41{\color{gray}{.91}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.45}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
 > \end{aligned}
 > $$
 >
@@ -912,7 +912,7 @@ COP = q[4, 1]/(-w[1, 2])
 > \begin{aligned}
 >   {q}_{ 2\to{}3 } &=   {h}_{ 3 } - {h}_{ 2 } \\
 >     &=  25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} - 43{\color{gray}{4.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \\
->     &= -17{\color{gray}{9.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+>     &= \left(-17{\color{gray}{9.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
 > \end{aligned}
 > $$
 >
@@ -920,7 +920,7 @@ COP = q[4, 1]/(-w[1, 2])
 > \begin{aligned}
 >   {q}_{ 4\to{}1 } &=   {h}_{ 1 } - {h}_{ 4 } \\
 >     &=  39{\color{gray}{2.6}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} - 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \\
->     &= 13{\color{gray}{7.1}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
+>     &= \left(13{\color{gray}{7.1}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.4}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}}
 > \end{aligned}
 > $$
 >
@@ -928,7 +928,7 @@ COP = q[4, 1]/(-w[1, 2])
 > \begin{aligned}
 >   \mathrm{COP} &=  \frac{ {q}_{ 4\to{}1 } }{ -{w}_{ 1\to{}2 } } \\
 >     &= \frac{ 13{\color{gray}{7.1}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} }{ -\left( -41{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} \right) } \\
->     &= 3.27{\color{gray}{17}}
+>     &= 3.27{\color{gray}{17}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0023}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->

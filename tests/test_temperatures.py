@@ -190,6 +190,7 @@ def test_celsius_systems_are_the_absolute_systems():
     assert DISPLAY_TEMPERATURES["kSI_C"] == "degC" and DISPLAY_TEMPERATURES["USCS_F"] == "degF"
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_property_temperatures_are_absolute_shown_in_celsius():
     water = realfluid.Properties("Water", unit_system="kSI_C")
     T = water.T(p=Quantity(100, "kPa"), x=0)
@@ -267,6 +268,7 @@ def test_product_shows_kelvin_then_the_result_in_kelvin_and_celsius(ns):
     assert line.endswith(rf"549.12\ \mathrm{{K}} = 275.97\ {C}")
 
 
+@pytest.mark.usefixtures("ns", "no_plus_minus")
 def test_difference_shows_celsius_and_a_difference_result(ns):
     kilojoule.T[2] = Quantity(275.97, "degC")
     (line,) = _lines("dT = T[2] - T[1]", ns)
@@ -308,17 +310,20 @@ def test_typed_kelvin_result_is_not_repeated_in_kelvin(ns):
     assert line.endswith(rf"&= 250\ \mathrm{{K}} = -23.15\ {C}")
 
 
+@pytest.mark.usefixtures("ns", "whole_last_digit", "no_plus_minus")
 def test_array_result_is_not_repeated_in_kelvin(ns):
     ns["T_a"] = mark_temperature(Quantity(np.array([300.0, 310.0]), "K"), "degC")
     (line,) = _lines("T_b = T_a*2", ns)
     assert line.endswith(r"\begin{pmatrix}600.0 & 620.0\end{pmatrix}\ \mathrm{K}")
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_array_quantity_shows_its_numbers():
     text = numeric_to_string(Quantity(np.array([300.0, 310.0]), "K"))
     assert text.startswith(r"\begin{pmatrix}300.0 & 310.0\end{pmatrix}")
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 def test_numbers_are_written_alike_alone_and_in_arrays():
     """2.2802e+05 is 2.2802\\times 10^{5}, as pint writes a quantity"""
     assert numeric_to_string(Quantity(2.2802e5, "W")) == r"2.2802\times 10^{5}\ \mathrm{W}"

@@ -203,28 +203,28 @@ hx.solve()
 > $$
 > \begin{aligned}
 >   C_{c} &=   \dot{m}_{c}  \cdot  c_{p,c} \\
->     &= 1{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  4.1{\color{gray}{8}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
->     &= 6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}}
+>     &= 1.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  4.18\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
+>     &= \left(6{\color{gray}{.27}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.24}}}\right)\ \frac{\mathrm{kW}}{\mathrm{K}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   C_{\mathrm{min}} &=  C_{h}  = 4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
+>   C_{\mathrm{min}} &=  C_{h}  = \left(4.2{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.06}}}\right)\ \frac{\mathrm{kW}}{\mathrm{K}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   C_{\mathrm{max}} &=  C_{c}  = 6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
+>   C_{\mathrm{max}} &=  C_{c}  = \left(6{\color{gray}{.27}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.24}}}\right)\ \frac{\mathrm{kW}}{\mathrm{K}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   C_{r} &=  \frac{ C_{\mathrm{min}} }{ C_{\mathrm{max}} } \\
->     &= \frac{ 4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}} }{ 6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}} } \\
->     &= 0.6{\color{gray}{70}}
+>     &= \frac{ 4.2\ \frac{\mathrm{kW}}{\mathrm{K}} }{ 6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}} } \\
+>     &= 0.6{\color{gray}{70}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.027}}}
 > \end{aligned}
 > $$
 >
@@ -233,23 +233,23 @@ hx.solve()
 > $$
 > \begin{aligned}
 >   q_{\mathrm{max}} &=   C_{\mathrm{min}}  \cdot  \left(  T_{h,\mathrm{in}} - T_{c,\mathrm{in}}  \right) \\
->     &=  4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}}  \cdot  \left(  150\ \mathrm{{}^{\circ}C} - 20\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 5{\color{gray}{46}}\ \mathrm{kW}
+>     &=  4.2\ \frac{\mathrm{kW}}{\mathrm{K}}  \cdot  \left(  150\ \mathrm{{}^{\circ}C} - 20\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= \left(54{\color{gray}{6.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 7.4}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   q &=   C_{h}  \cdot  \left(  T_{h,\mathrm{in}} - T_{h,\mathrm{out}}  \right) \\
->     &=  4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}}  \cdot  \left(  150\ \mathrm{{}^{\circ}C} - 80\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 29{\color{gray}{4}}\ \mathrm{kW}
+>     &=  4.2\ \frac{\mathrm{kW}}{\mathrm{K}}  \cdot  \left(  150\ \mathrm{{}^{\circ}C} - 80\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= \left(29{\color{gray}{4.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 4.0}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \epsilon &=  \frac{ q }{ q_{\mathrm{max}} } \\
->     &= \frac{ 29{\color{gray}{4}}\ \mathrm{kW} }{ 5{\color{gray}{46}}\ \mathrm{kW} } \\
+>     &= \frac{ 29{\color{gray}{4.0}}\ \mathrm{kW} }{ 54{\color{gray}{6.0}}\ \mathrm{kW} } \\
 >     &= 0.53846
 > \end{aligned}
 > $$
@@ -273,16 +273,16 @@ hx.solve()
 > $$
 > \begin{aligned}
 >   \mathrm{UA} &=   \mathrm{NTU}_{1}  \cdot  C_{\mathrm{min}} \\
->     &=  1.1{\color{gray}{23}}  \cdot  4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}} \\
->     &= 4{\color{gray}{.72}}\ \frac{\mathrm{kW}}{\mathrm{K}}
+>     &=  1.1{\color{gray}{23}}  \cdot  4.2\ \frac{\mathrm{kW}}{\mathrm{K}} \\
+>     &= \left(4{\color{gray}{.72}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}}\right)\ \frac{\mathrm{kW}}{\mathrm{K}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   T_{c,\mathrm{out}} &=  T_{c,\mathrm{in}} + \frac{ q }{ C_{c} } \\
->     &= 20\ \mathrm{{}^{\circ}C} + \frac{ 29{\color{gray}{4}}\ \mathrm{kW} }{ 6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}} } \\
->     &= 6{\color{gray}{6.9}}\ \mathrm{{}^{\circ}C}
+>     &= 20\ \mathrm{{}^{\circ}C} + \frac{ 29{\color{gray}{4.0}}\ \mathrm{kW} }{ 6{\color{gray}{.27}}\ \frac{\mathrm{kW}}{\mathrm{K}} } \\
+>     &= \left(6{\color{gray}{6.9}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.9}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -495,7 +495,7 @@ service  #[show=r]
 >
 > $$
 > \begin{aligned}
->   C_{\mathrm{min}} &=  4{\color{gray}{.2}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
+>   C_{\mathrm{min}} &=  4.2\ \frac{\mathrm{kW}}{\mathrm{K}} 
 > \end{aligned}
 > $$
 >
@@ -515,13 +515,13 @@ service  #[show=r]
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{max}} &=  5{\color{gray}{46}}\ \mathrm{kW} 
+>   q_{\mathrm{max}} &=  54{\color{gray}{6.0}}\ \mathrm{kW} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   q &=  29{\color{gray}{4}}\ \mathrm{kW} 
+>   q &=  29{\color{gray}{4.0}}\ \mathrm{kW} 
 > \end{aligned}
 > $$
 >
@@ -577,7 +577,7 @@ service  #[show=r]
 >
 > $$
 > \begin{aligned}
->   \mathrm{OS} &=  0{\color{gray}{.48}} 
+>   \mathrm{OS} &=  0.4{\color{gray}{80}} 
 > \end{aligned}
 > $$
 >
@@ -636,13 +636,13 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 >
 > $$
 > \begin{aligned}
->   \rho &=  \underset{ \mathrm{water} }{ \rho }\left( T = T_{m}, p = p \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 40\ \mathrm{{}^{\circ}C}, p = 2\ \mathrm{bar} \right) = 992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
+>   \rho &=  \underset{ \mathrm{water} }{ \rho }\left( T = T_{m}, p = p \right)  = \underset{ \mathrm{water} }{ \rho }\left( T = 40\ \mathrm{{}^{\circ}C}, p = 2\ \mathrm{bar} \right) = \left(992.2{\color{gray}{60}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.030}}}\right)\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mu &=  \underset{ \mathrm{water} }{ \mu }\left( T = T_{m}, p = p \right)  = \underset{ \mathrm{water} }{ \mu }\left( T = 40\ \mathrm{{}^{\circ}C}, p = 2\ \mathrm{bar} \right) = 0.00065{\color{gray}{27}}\ \mathrm{Pa} \cdot \mathrm{s}
+>   \mu &=  \underset{ \mathrm{water} }{ \mu }\left( T = T_{m}, p = p \right)  = \underset{ \mathrm{water} }{ \mu }\left( T = 40\ \mathrm{{}^{\circ}C}, p = 2\ \mathrm{bar} \right) = \left(0.00065{\color{gray}{27}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0000065}}}\right)\ \mathrm{Pa} \cdot \mathrm{s}
 > \end{aligned}
 > $$
 >
@@ -658,7 +658,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \begin{aligned}
 >   V &=  \frac{  \dot{m}  \cdot  N_{p}  }{   \rho  \cdot  N_{t}   \cdot  A_{c}  } \\
 >     &= \frac{  6\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot   2   }{   992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot   40    \cdot  201.06\ \mathrm{mm}^{2}  } \cdot \left( \frac{ 10^{6}\ \mathrm{mm}^{2} }{ 1\ \mathrm{m}^{2} } \right) \\
->     &= 1.5037{\color{gray}{17}}\ \frac{\mathrm{m}}{\mathrm{s}}
+>     &= \left(1.5037{\color{gray}{17}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000045}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -668,13 +668,13 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \begin{aligned}
 >   Re_{D} &=  \frac{   \rho  \cdot  V   \cdot  D  }{ \mu } \\
 >     &= \frac{ 992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  1.5037{\color{gray}{17}}\ \frac{\mathrm{m}}{\mathrm{s}}   \cdot  16\ \mathrm{mm} \cdot \left( \frac{ 1\ \mathrm{Pa} \cdot \mathrm{s} }{ 1000\ \mathrm{kg} \cdot \mathrm{mm}/\left(\mathrm{m}^{2} \cdot \mathrm{s}\right) } \right) }{ 0.00065{\color{gray}{27}}\ \mathrm{Pa} \cdot \mathrm{s} } \\
->     &= 3.6{\color{gray}{57}}\times 10^{4}
+>     &= \left(3.6{\color{gray}{57}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.037}}}\right)\times 10^{4}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   f &=  \mathrm{ \underset{ formulas }{ \verb!moody_friction_factor! } }\left( \mathrm{ \verb!Re_D! } = Re_{D}, \mathrm{ epsilon } = \epsilon, \mathrm{ D } = D \right)  = \mathrm{ \underset{ formulas }{ \verb!moody_friction_factor! } }\left( \mathrm{ \verb!Re_D! } = 3.6{\color{gray}{57}}\times 10^{4}, \mathrm{ epsilon } = 0.001{\color{gray}{5}}\ \mathrm{mm}, \mathrm{ D } = 16\ \mathrm{mm} \right) = 0.02{\color{#CC5F14}{27}}{\color{gray}{08}}
+>   f &=  \mathrm{ \underset{ formulas }{ \verb!moody_friction_factor! } }\left( \mathrm{ \verb!Re_D! } = Re_{D}, \mathrm{ epsilon } = \epsilon, \mathrm{ D } = D \right)  = \mathrm{ \underset{ formulas }{ \verb!moody_friction_factor! } }\left( \mathrm{ \verb!Re_D! } = 3.6{\color{gray}{57}}\times 10^{4}, \mathrm{ epsilon } = 0.0015\ \mathrm{mm}, \mathrm{ D } = 16\ \mathrm{mm} \right) = 0.02{\color{#CC5F14}{27}}{\color{gray}{08}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000051}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.0034_{\mathrm{corr}}}}}
 > \end{aligned}
 > $$
 >
@@ -684,7 +684,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \begin{aligned}
 >   \Delta{}p &=  \frac{    N_{p}  \cdot  \left( \frac{  f  \cdot  L  }{ D } + K_{p} \right)   \cdot  \rho   \cdot  {V}^{2}  }{ 2 } \\
 >     &= \frac{     2   \cdot  \left( \frac{  0.02{\color{#CC5F14}{27}}{\color{gray}{08}}  \cdot  3\ \mathrm{m}  }{ 16\ \mathrm{mm} } + 1.5 \cdot \left( \frac{ 1\ \mathrm{m} }{ 1000\ \mathrm{mm} } \right) \right)   \cdot  992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}   \cdot  {\left(1.5037{\color{gray}{17}}\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2}  }{ 2 } \cdot \left( \frac{ 1\ \mathrm{kPa} }{ 1\ \mathrm{kg}/\left(\mathrm{mm} \cdot \mathrm{s}^{2}\right) } \right) \\
->     &= 1{\color{#CC5F14}{2.9}}{\color{gray}{18}}\ \mathrm{kPa}
+>     &= \left(1{\color{#CC5F14}{2.9}}{\color{gray}{18}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.022}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 1.4_{\mathrm{corr}}}}}\right)\ \mathrm{kPa}
 > \end{aligned}
 > $$
 >
@@ -694,7 +694,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \begin{aligned}
 >   \dot{V} &=  \frac{ \dot{m} }{ \rho } \\
 >     &= \frac{ 6\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} } \cdot \left( \frac{ 1000\ \mathrm{l} }{ 1\ \mathrm{m}^{3} } \right) \\
->     &= 6.046{\color{gray}{80}}\ \frac{\mathrm{l}}{\mathrm{s}}
+>     &= \left(6.046{\color{gray}{80}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00018}}}\right)\ \frac{\mathrm{l}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -702,7 +702,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \begin{aligned}
 >   \dot{W}_{\mathrm{pump}} &=   \Delta{}p  \cdot  \dot{V} \\
 >     &= 1{\color{#CC5F14}{2.9}}{\color{gray}{18}}\ \mathrm{kPa}  \cdot  6.046{\color{gray}{80}}\ \frac{\mathrm{l}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{W} }{ 1\ \mathrm{kPa} \cdot \mathrm{l}/\mathrm{s} } \right) \\
->     &= 7{\color{#CC5F14}{8}}{\color{gray}{.11}}\ \mathrm{W}
+>     &= \left(7{\color{#CC5F14}{8}}{\color{gray}{.11}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.13}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 8.7_{\mathrm{corr}}}}}\right)\ \mathrm{W}
 > \end{aligned}
 > $$
 >
@@ -712,7 +712,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \begin{aligned}
 >   \dot{W}_{\mathrm{shaft}} &=  \frac{ \dot{W}_{\mathrm{pump}} }{ \eta_{\mathrm{pump}} } \\
 >     &= \frac{ 7{\color{#CC5F14}{8}}{\color{gray}{.11}}\ \mathrm{W} }{  0.7  } \\
->     &= 1{\color{#CC5F14}{11}}{\color{gray}{.59}}\ \mathrm{W}
+>     &= \left(1{\color{#CC5F14}{11}}{\color{gray}{.59}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.19}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 12_{\mathrm{corr}}}}}\right)\ \mathrm{W}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -1174,16 +1174,16 @@ cooler.solve(UA=UA, KA=KA)
 > $$
 > \begin{aligned}
 >   \Gamma_{w} &=  \frac{ \dot{m}_{w} }{   2  \cdot  20   \cdot  L_{t}  } \\
->     &= \frac{ 4.583{\color{gray}{3}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{   2  \cdot  20   \cdot  1.38{\color{gray}{5}}\ \mathrm{m}  } \\
->     &= 0.0827{\color{gray}{31}}\ \frac{\mathrm{kg}}{\left(\mathrm{m} \cdot \mathrm{s}\right)}
+>     &= \frac{ 4.5833\ \frac{\mathrm{kg}}{\mathrm{s}} }{   2  \cdot  20   \cdot  1.385\ \mathrm{m}  } \\
+>     &= \left(0.0827{\color{gray}{31}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000034}}}\right)\ \frac{\mathrm{kg}}{\left(\mathrm{m} \cdot \mathrm{s}\right)}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   h_{w} &=   C  \cdot  {\left(\frac{ \Gamma_{w} }{ d_{o} }\right)}^{\frac{ 1 }{ 3 }} \\
->     &=  2103.0\ \frac{\mathrm{s}^{0.333333} \cdot \mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{kg}^{0.333333} \cdot \mathrm{m}^{1.33333}\right)}  \cdot  {\left(\frac{ 0.0827{\color{gray}{31}}\ \frac{\mathrm{kg}}{\left(\mathrm{m} \cdot \mathrm{s}\right)} }{ 0.03{\color{gray}{4}}\ \mathrm{m} }\right)}^{\frac{ 1 }{ 3 }} \\
->     &= 28{\color{gray}{29}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+>     &=  2103.0\ \frac{\mathrm{s}^{0.333333} \cdot \mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{kg}^{0.333333} \cdot \mathrm{m}^{1.33333}\right)}  \cdot  {\left(\frac{ 0.0827{\color{gray}{31}}\ \frac{\mathrm{kg}}{\left(\mathrm{m} \cdot \mathrm{s}\right)} }{ 0.034\ \mathrm{m} }\right)}^{\frac{ 1 }{ 3 }} \\
+>     &= \left(28{\color{gray}{29}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 16}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
 >
@@ -1192,8 +1192,8 @@ cooler.solve(UA=UA, KA=KA)
 > $$
 > \begin{aligned}
 >   U &=  \frac{ 1 }{ \frac{ d_{o} }{  d_{i}  \cdot  h_{i}  } + \frac{  {{R}'}'_{f,i}  \cdot  d_{o}  }{ d_{i} } + \frac{  d_{o}  \cdot  \mathrm{ ln }\left( \frac{ d_{o} }{ d_{i} } \right)  }{  2  \cdot  k_{t}  } + {{R}'}'_{f,o} + \frac{ 1 }{ h_{w} } } \\
->     &= \frac{ 1 }{ \frac{ 0.03{\color{gray}{4}}\ \mathrm{m} }{  0.027{\color{gray}{6}}\ \mathrm{m}  \cdot  1510\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  } + \frac{  0\ \frac{\mathrm{K} \cdot \mathrm{m}^{2}}{\mathrm{W}}  \cdot  0.03{\color{gray}{4}}\ \mathrm{m}  }{ 0.027{\color{gray}{6}}\ \mathrm{m} } + \frac{  0.03{\color{gray}{4}}\ \mathrm{m}  \cdot  \mathrm{ ln }\left( \frac{ 0.03{\color{gray}{4}}\ \mathrm{m} }{ 0.027{\color{gray}{6}}\ \mathrm{m} } \right)  }{  2  \cdot  45\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  } + 0\ \frac{\mathrm{K} \cdot \mathrm{m}^{2}}{\mathrm{W}} + \frac{ 1 }{ 28{\color{gray}{29}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} } } \\
->     &= 8{\color{gray}{01}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
+>     &= \frac{ 1 }{ \frac{ 0.034\ \mathrm{m} }{  0.0276\ \mathrm{m}  \cdot  1510\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  } + \frac{  0\ \frac{\mathrm{K} \cdot \mathrm{m}^{2}}{\mathrm{W}}  \cdot  0.034\ \mathrm{m}  }{ 0.0276\ \mathrm{m} } + \frac{  0.034\ \mathrm{m}  \cdot  \mathrm{ ln }\left( \frac{ 0.034\ \mathrm{m} }{ 0.0276\ \mathrm{m} } \right)  }{  2  \cdot  45\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  } + 0\ \frac{\mathrm{K} \cdot \mathrm{m}^{2}}{\mathrm{W}} + \frac{ 1 }{ 28{\color{gray}{29}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} } } \\
+>     &= \left(8{\color{gray}{01}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 15}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
 >
@@ -1202,8 +1202,8 @@ cooler.solve(UA=UA, KA=KA)
 > $$
 > \begin{aligned}
 >   \mathrm{UA} &=       U  \cdot  \pi   \cdot  d_{o}   \cdot  L_{t}   \cdot  20   \cdot  13 \\
->     &= 8{\color{gray}{01}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot   3.1416    \cdot  0.03{\color{gray}{4}}\ \mathrm{m}   \cdot  1.38{\color{gray}{5}}\ \mathrm{m}   \cdot  20   \cdot  13 \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) \\
->     &= 30{\color{gray}{.82}}\ \frac{\mathrm{kW}}{\mathrm{K}}
+>     &= 8{\color{gray}{01}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}  \cdot   3.1416    \cdot  0.034\ \mathrm{m}   \cdot  1.385\ \mathrm{m}   \cdot  20   \cdot  13 \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) \\
+>     &= \left(30.8{\color{gray}{17}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.085}}}\right)\ \frac{\mathrm{kW}}{\mathrm{K}}
 > \end{aligned}
 > $$
 >
@@ -1211,23 +1211,23 @@ cooler.solve(UA=UA, KA=KA)
 > \begin{aligned}
 >   Re_{w} &=  \frac{  4  \cdot  \Gamma_{w}  }{ \mu_{w} } \\
 >     &= \frac{ 4  \cdot  0.0827{\color{gray}{31}}\ \frac{\mathrm{kg}}{\left(\mathrm{m} \cdot \mathrm{s}\right)} \cdot \left( \frac{ 1\ \mathrm{Pa} \cdot \mathrm{s} }{ 1\ \mathrm{kg}/\left(\mathrm{m} \cdot \mathrm{s}\right) } \right) }{ 0.00079{\color{gray}{72}}\ \mathrm{Pa} \cdot \mathrm{s} } \\
->     &= 41{\color{gray}{5.1}}
+>     &= 41{\color{gray}{5.1}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 4.2}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   Re_{a} &=  \frac{  \frac{ \dot{m}_{a} }{  L_{t}  \cdot  \left(  W -  20  \cdot  d_{o}   \right)  }  \cdot  d_{o}  }{ \mu_{a} } \\
->     &= \frac{ \frac{ 6.00{\color{gray}{8}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{  1.38{\color{gray}{5}}\ \mathrm{m}  \cdot  \left(  1.39{\color{gray}{5}}\ \mathrm{m} -  20  \cdot  0.03{\color{gray}{4}}\ \mathrm{m}   \right)  }  \cdot  0.03{\color{gray}{4}}\ \mathrm{m} \cdot \left( \frac{ 1\ \mathrm{Pa} \cdot \mathrm{s} }{ 1\ \mathrm{kg}/\left(\mathrm{m} \cdot \mathrm{s}\right) } \right) }{ 1.8{\color{gray}{6}}\times 10^{-5}\ \mathrm{Pa} \cdot \mathrm{s} } \\
->     &= 1.1{\color{gray}{09}}\times 10^{4}
+>     &= \frac{ \frac{ 6.008\ \frac{\mathrm{kg}}{\mathrm{s}} }{  1.385\ \mathrm{m}  \cdot  \left(  1.395\ \mathrm{m} -  20  \cdot  0.034\ \mathrm{m}   \right)  }  \cdot  0.034\ \mathrm{m} \cdot \left( \frac{ 1\ \mathrm{Pa} \cdot \mathrm{s} }{ 1\ \mathrm{kg}/\left(\mathrm{m} \cdot \mathrm{s}\right) } \right) }{ 1.86\times 10^{-5}\ \mathrm{Pa} \cdot \mathrm{s} } \\
+>     &= \left(1.1{\color{gray}{09}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.036}}}\right)\times 10^{4}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   Ka &=     C  \cdot  {Re_{a}}^{0.9}   \cdot  {Re_{w}}^{0.15}   \cdot  {\left(\frac{ d_{o} }{ d_{\mathrm{ref}} }\right)}^{-2.6} \\
->     &=    5.0278\times 10^{-8}\ \frac{\mathrm{kg}}{\left(\mathrm{m}^{3} \cdot \mathrm{s}\right)}  \cdot  {\left(1.1{\color{gray}{09}}\times 10^{4} \right)}^{0.9}   \cdot  {41{\color{gray}{5.1}}}^{0.15}   \cdot  {\left(\frac{ 0.03{\color{gray}{4}}\ \mathrm{m} }{ 1\ \mathrm{m} }\right)}^{-2.6} \\
->     &= 3.5{\color{gray}{70}}\ \frac{\mathrm{kg}}{\left(\mathrm{m}^{3} \cdot \mathrm{s}\right)}
+>     &=    5.0278\times 10^{-8}\ \frac{\mathrm{kg}}{\left(\mathrm{m}^{3} \cdot \mathrm{s}\right)}  \cdot  {\left(1.1{\color{gray}{09}}\times 10^{4} \right)}^{0.9}   \cdot  {41{\color{gray}{5.1}}}^{0.15}   \cdot  {\left(\frac{ 0.034\ \mathrm{m} }{ 1\ \mathrm{m} }\right)}^{-2.6} \\
+>     &= \left(3.5{\color{gray}{70}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.052}}}\right)\ \frac{\mathrm{kg}}{\left(\mathrm{m}^{3} \cdot \mathrm{s}\right)}
 > \end{aligned}
 > $$
 >
@@ -1236,8 +1236,8 @@ cooler.solve(UA=UA, KA=KA)
 > $$
 > \begin{aligned}
 >   \mathrm{KA} &=       Ka  \cdot  W   \cdot  L_{t}   \cdot  13   \cdot  \frac{ W }{ 20 }   \cdot  \mathrm{ sin }\left( 60\ \mathrm{deg} \right) \\
->     &=      3.5{\color{gray}{70}}\ \frac{\mathrm{kg}}{\left(\mathrm{m}^{3} \cdot \mathrm{s}\right)}  \cdot  1.39{\color{gray}{5}}\ \mathrm{m}   \cdot  1.38{\color{gray}{5}}\ \mathrm{m}   \cdot  13   \cdot  \frac{ 1.39{\color{gray}{5}}\ \mathrm{m} }{ 20 }   \cdot  \mathrm{ sin }\left( 60\ \mathrm{deg} \right) \\
->     &= 5{\color{gray}{.42}}\ \frac{\mathrm{kg}}{\mathrm{s}}
+>     &=      3.5{\color{gray}{70}}\ \frac{\mathrm{kg}}{\left(\mathrm{m}^{3} \cdot \mathrm{s}\right)}  \cdot  1.395\ \mathrm{m}   \cdot  1.385\ \mathrm{m}   \cdot  13   \cdot  \frac{ 1.395\ \mathrm{m} }{ 20 }   \cdot  \mathrm{ sin }\left( 60\ \mathrm{deg} \right) \\
+>     &= \left(5.4{\color{gray}{17}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.078}}}\right)\ \frac{\mathrm{kg}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -1314,7 +1314,7 @@ wheel.solve(sensible=0.75, latent=0.70)
 >
 > $$
 > \begin{aligned}
->   \dot{m}_{\mathrm{min}} &=  \dot{m}_{e}  = 1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}} 
+>   \dot{m}_{\mathrm{min}} &=  \dot{m}_{e}  = \left(1.0{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.06}}}\right)\ \frac{\mathrm{kg}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
@@ -1331,8 +1331,8 @@ wheel.solve(sensible=0.75, latent=0.70)
 > $$
 > \begin{aligned}
 >   T_{2} &=   T_{1} -   \epsilon_{s}  \cdot  \frac{ \dot{m}_{\mathrm{min}} }{ \dot{m}_{s} }   \cdot  \left(  T_{1} - T_{3}  \right) \\
->     &=  35\ \mathrm{{}^{\circ}C} -    0.75   \cdot  \frac{ 1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}} }   \cdot  \left(  35\ \mathrm{{}^{\circ}C} - 24\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 28{\color{gray}{.13}}\ \mathrm{{}^{\circ}C}
+>     &=  35\ \mathrm{{}^{\circ}C} -    0.75   \cdot  \frac{ 1.0\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.2\ \frac{\mathrm{kg}}{\mathrm{s}} }   \cdot  \left(  35\ \mathrm{{}^{\circ}C} - 24\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= \left(28{\color{gray}{.13}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.51}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
@@ -1349,8 +1349,8 @@ wheel.solve(sensible=0.75, latent=0.70)
 > $$
 > \begin{aligned}
 >   \omega_{2} &=   \omega_{1} -   \epsilon_{l}  \cdot  \frac{ \dot{m}_{\mathrm{min}} }{ \dot{m}_{s} }   \cdot  \left(  \omega_{1} - \omega_{3}  \right) \\
->     &=  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} -    0.7   \cdot  \frac{ 1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}} }   \cdot  \left(  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
->     &= 0.012{\color{gray}{89}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
+>     &=  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} -    0.7   \cdot  \frac{ 1.0\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.2\ \frac{\mathrm{kg}}{\mathrm{s}} }   \cdot  \left(  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
+>     &= \left(0.012{\color{gray}{89}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00037}}}\right)\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
@@ -1359,56 +1359,56 @@ wheel.solve(sensible=0.75, latent=0.70)
 > $$
 > \begin{aligned}
 >   \omega_{4} &=  \omega_{3} +  \frac{ \dot{m}_{s} }{ \dot{m}_{e} }  \cdot  \left(  \omega_{1} - \omega_{2}  \right) \\
->     &= 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} +  \frac{ 1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}} }  \cdot  \left(  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.012{\color{gray}{89}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
+>     &= 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} +  \frac{ 1.2\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.0\ \frac{\mathrm{kg}}{\mathrm{s}} }  \cdot  \left(  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.012{\color{gray}{89}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
 >     &= 0.015299\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{1} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{1}, \omega = \omega_{1} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 35\ \mathrm{{}^{\circ}C}, \omega = 0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{1} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{1}, \omega = \omega_{1} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 35\ \mathrm{{}^{\circ}C}, \omega = 0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(81{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.81}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{2} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{2}, \omega = \omega_{2} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 28{\color{gray}{.13}}\ \mathrm{{}^{\circ}C}, \omega = 0.012{\color{gray}{89}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{2} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{2}, \omega = \omega_{2} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 28{\color{gray}{.13}}\ \mathrm{{}^{\circ}C}, \omega = 0.012{\color{gray}{89}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(6{\color{gray}{1.2}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.6}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{3} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{3}, \omega = \omega_{3} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 24\ \mathrm{{}^{\circ}C}, \omega = 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 47{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{3} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{3}, \omega = \omega_{3} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 24\ \mathrm{{}^{\circ}C}, \omega = 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(47{\color{gray}{.91}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.48}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   h_{4} &=  h_{3} +  \frac{ \dot{m}_{s} }{ \dot{m}_{e} }  \cdot  \left(  h_{1} - h_{2}  \right) \\
->     &= 47{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} +  \frac{ 1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}} }  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
->     &= 71{\color{gray}{.69}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>     &= 47{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} +  \frac{ 1.2\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.0\ \frac{\mathrm{kg}}{\mathrm{s}} }  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
+>     &= \left(71{\color{gray}{.69}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.72}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{4} &=  \underset{ \mathrm{air} }{ T }\left( h = h_{4}, \omega = \omega_{4} \right)  = \underset{ \mathrm{air} }{ T }\left( h = 71{\color{gray}{.69}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.015299\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 32{\color{gray}{.33}}\ \mathrm{{}^{\circ}C}
+>   T_{4} &=  \underset{ \mathrm{air} }{ T }\left( h = h_{4}, \omega = \omega_{4} \right)  = \underset{ \mathrm{air} }{ T }\left( h = 71{\color{gray}{.69}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.015299\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(32{\color{gray}{.33}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.69}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   q &=   \dot{m}_{s}  \cdot  \left(  h_{1} - h_{2}  \right) \\
->     &= 1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
->     &= 2{\color{gray}{3.8}}\ \mathrm{kW}
+>     &= 1.2\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
+>     &= \left(2{\color{gray}{3.8}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.4}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \epsilon_{t} &=  \frac{  \dot{m}_{s}  \cdot  \left(  h_{1} - h_{2}  \right)  }{  \dot{m}_{\mathrm{min}}  \cdot  \left(  h_{1} - h_{3}  \right)  } \\
->     &= \frac{  1{\color{gray}{.2}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right)  }{  1{\color{gray}{.0}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 47{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right)  } \\
->     &= 0.718{\color{gray}{68}}
+>     &= \frac{  1.2\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right)  }{  1.0\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 47{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right)  } \\
+>     &= 0.718{\color{gray}{68}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00029}}}
 > \end{aligned}
 > $$
 >
@@ -1507,8 +1507,8 @@ curves
 > $$
 > \begin{aligned}
 >   \mathrm{UA} &=  \frac{ \mathrm{UA}_{d} }{   s  \cdot  {\left(\frac{ \dot{m} }{ \dot{m}_{d} }\right)}^{-n}  + 1 - s  } \\
->     &= \frac{ 4715.8\ \frac{\mathrm{W}}{\mathrm{K}} }{    0.4   \cdot  {\left(\frac{ 3.0\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}} }\right)}^{-\left(  0.8  \right)}  + 1 -  0.4   } \\
->     &= 56{\color{gray}{84}}\ \frac{\mathrm{W}}{\mathrm{K}}
+>     &= \frac{ 4715.8\ \frac{\mathrm{W}}{\mathrm{K}} }{    0.4   \cdot  {\left(\frac{ 3.0\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.5\ \frac{\mathrm{kg}}{\mathrm{s}} }\right)}^{-\left(  0.8  \right)}  + 1 -  0.4   } \\
+>     &= \left(56{\color{gray}{84}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 47}}}\right)\ \frac{\mathrm{W}}{\mathrm{K}}
 > \end{aligned}
 > $$
 >

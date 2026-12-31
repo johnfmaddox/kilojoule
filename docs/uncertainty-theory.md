@@ -143,7 +143,7 @@ Equation (1) is written for standard uncertainties. kiloJoule carries expanded o
 A number written out in `Quantity(...)` with a decimal point, and with no uncertainty given, is assigned
 
 $$
-u = k\thinspace \frac{10^{p}}{\sqrt{12}} = 0.57 \times 10^{p} \tag{7}
+u = k\thinspace\frac{10^{p}}{\sqrt{12}} = 0.57 \times 10^{p} \tag{7}
 $$
 
 where $p$ is the decimal place of its last digit as typed: $10^{p}$ is 0.01 for `2.50`, 1 for `300.`, 100 for `1.5e3`. A value known only to have been rounded lies within half a unit of its last digit, equally likely anywhere there. The standard uncertainty of that rectangular distribution, a unit wide, is $10^{p}/\sqrt{12}$ ([1], 4.3.7 and F.2.2.1). A number written without a decimal point is exact. The digits are read from the source text of the call, since `2.50` and `2.5` are the same floating-point number. Where the text isn't available, the digits are those Python writes the number with, which has no trailing zeros.
@@ -414,8 +414,8 @@ Two equations in two unknowns, one of them nonlinear, compared with Expressions 
 
 ```python
 %%kilojoule --solve
-a_1 = Quantity(3.00, "")
-a_2 = Quantity(1.50, "")
+a_1 = Quantity(3.00, "", uncertainty=0.01)
+a_2 = Quantity(1.50, "", uncertainty=0.01)
 w_1 = Unknown("")
 w_2 = Unknown("")
 w_1 + exp(w_2) == a_1
@@ -436,7 +436,7 @@ print(f"JCGM 102:  u(w_1) = {np.sqrt(U_y[0, 0]):.6f}, u(w_2) = {np.sqrt(U_y[1, 1
 > [!example] Output
 >
 > ```text
-> kiloJoule: u(w_1) = 0.007119, u(w_2) = 0.006244, u(w_1, w_2) = -5.1649e-06
+> kiloJoule: u(w_1) = 0.004028, u(w_2) = 0.003533, u(w_1, w_2) = -1.6534e-06
 > JCGM 102:  u(w_1) = 0.007119, u(w_2) = 0.006244, u(w_1, w_2) = -5.1649e-06
 > ```
 <!-- kj:end -->
@@ -509,11 +509,11 @@ A block cooling in air, $M c_p \ dT/dt = -UA (T - T_a)$ with $T(0) = T_i$, has t
 
 ```python
 %%kilojoule --solve
-M = Quantity(2.0, "kg")
-c_p = Quantity(0.90, "kJ/kg/K")
-UA = Quantity(10.0, "W/K")
-T_a = Quantity(20.0, "degC")
-T_i = Quantity(90.0, "degC")
+M = Quantity(2.0, "kg", uncertainty=0.1)
+c_p = Quantity(0.90, "kJ/kg/K", uncertainty=0.01)
+UA = Quantity(10.0, "W/K", uncertainty=0.1)
+T_a = Quantity(20.0, "degC", uncertainty=0.1)
+T_i = Quantity(90.0, "degC", uncertainty=0.1)
 t = kj.Variable("min")
 T_block = Unknown("degC", of=t)
 M*c_p*kj.d(T_block)/kj.d(t) == -UA*(T_block - T_a)
@@ -535,11 +535,11 @@ for cause in exact:
 > [!example] Output
 >
 > ```text
-> M    solved again: 0.4157 K | derivative: 0.4162 K
-> c_p  solved again: 0.0925 K | derivative: 0.0925 K
-> UA   solved again: 0.0833 K | derivative: 0.0832 K
-> T_a  solved again: 0.0964 K | derivative: 0.0964 K
-> T_i  solved again: 0.0036 K | derivative: 0.0036 K
+> M    solved again: 0.2354 K | derivative: 0.4162 K
+> c_p  solved again: 0.0523 K | derivative: 0.0925 K
+> UA   solved again: 0.0471 K | derivative: 0.0832 K
+> T_a  solved again: 0.0546 K | derivative: 0.0964 K
+> T_i  solved again: 0.0020 K | derivative: 0.0036 K
 > ```
 <!-- kj:end -->
 
@@ -558,7 +558,8 @@ $$
 and the two agree to the third-order term of Equation (11). For the stiffness matrix of two springs in a row, each stiffness uncertain by 5 % and 10 %:
 
 ```python
-k_1, k_2 = Quantity(2.0, "kN/mm"), Quantity(1.0, "kN/mm")
+k_1 = Quantity(2.0, "kN/mm", uncertainty=0.1)
+k_2 = Quantity(1.0, "kN/mm", uncertainty=0.1)
 K = kj.matrix([[k_1 + k_2, -k_2], [-k_2, k_2]])
 A_inv = np.linalg.inv(K.magnitude)
 changes = [-A_inv @ dA @ A_inv for dA in (np.array([[0.1, 0], [0, 0]]), np.array([[0.1, -0.1], [-0.1, 0.1]]))]
@@ -570,7 +571,7 @@ print("Equation (21):", np.round(np.sqrt(sum(change**2 for change in changes)), 
 > [!example] Output
 >
 > ```text
-> perturbation:  [[0.0251, 0.0251], [0.0251, 0.1041]]
+> perturbation:  [[0.0142, 0.0142], [0.0142, 0.0585]]
 > Equation (21): [[0.025, 0.025], [0.025, 0.1031]]
 > ```
 <!-- kj:end -->
@@ -815,7 +816,7 @@ print(f"Monte Carlo: {trials.mean():.4f} ± {1.96*trials.std():.4f}")
 >
 > ```text
 > kiloJoule:   0.7432 ± 0.0188
-> Monte Carlo: 0.7436 ± 0.0188
+> Monte Carlo: 0.7433 ± 0.0188
 > ```
 <!-- kj:end -->
 

@@ -33,8 +33,8 @@ Qdot = mdot*c_p*(T_2 - T_1)
 > $$
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
->     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -91,13 +91,13 @@ ratio = T_2.to("K")/T_1.to("K")
 >
 > $$
 > \begin{aligned}
->   h_{1} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ h }\left( T = 25\ \mathrm{{}^{\circ}C}, p = 200\ \mathrm{kPa} \right) = 105{\color{gray}{.01}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{1} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, p = p_{1} \right)  = \underset{ \mathrm{water} }{ h }\left( T = 25\ \mathrm{{}^{\circ}C}, p = 200\ \mathrm{kPa} \right) = \left(105{\color{gray}{.01}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.21}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{MW}} &=  \dot{Q}  = 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{MW} }{ 1000\ \mathrm{kJ}/\mathrm{s} } \right) = 0.3{\color{gray}{89}}\ \mathrm{MW}
+>   \dot{Q}_{\mathrm{MW}} &=  \dot{Q}  = \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{MW} }{ 1000\ \mathrm{kJ}/\mathrm{s} } \right) = \left(0.38{\color{gray}{94}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0088}}}\right)\ \mathrm{MW}
 > \end{aligned}
 > $$
 >
@@ -145,8 +145,8 @@ Qdot = mdot*c_p*(T_2 - T_1)
 > $$
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
->     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -191,7 +191,7 @@ Wdot_c = mdot*c_p*(T_3 - T_1)
 > $$
 > \begin{aligned}
 >   \dot{W}_{c} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{3} - T_{1}  \right) \\
->     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  T_3 - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  T_3 - 25\ \mathrm{{}^{\circ}C}  \right) \\
 >     &= ??
 > \end{aligned}
 > $$
@@ -228,16 +228,16 @@ for n in [1, 2, 3]:
 >
 > $$
 > \begin{aligned}
->   c_{p,\mathrm{air}} &=  1.0{\color{gray}{2}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} 
+>   c_{p,\mathrm{air}} &=  \left(1.02{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.006}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \dot{Q}_{n} &=    n  \cdot  \dot{m}   \cdot  c_{p,\mathrm{air}}   \cdot  \left(  T_{2} - T_{1}  \right)  \qquad n \in \left[ 1, 2, 3 \right] \\
->   \dot{Q}_{n} &= 1   \cdot  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.0{\color{gray}{2}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 3{\color{gray}{95}}\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
->   \dot{Q}_{n} &= 2   \cdot  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.0{\color{gray}{2}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 7{\color{gray}{91}}\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
->   \dot{Q}_{n} &= 3   \cdot  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.0{\color{gray}{2}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = 11{\color{gray}{86}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>   \dot{Q}_{n} &= 1   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = \left(39{\color{gray}{5.3}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 9.2}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
+>   \dot{Q}_{n} &= 2   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = \left(7{\color{gray}{91}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 18}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} \\
+>   \dot{Q}_{n} &= 3   \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.02\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) = \left(11{\color{gray}{86}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 28}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -328,13 +328,13 @@ h_2 = water.specific_enthalpy(temperature=T_2, pressure=p_1)
 >
 > $$
 > \begin{aligned}
->   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)   = 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} 
+>   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right)   = \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{2} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{2}, p = p_{1} \right)  = 283{\color{gray}{0.4}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} 
+>   h_{2} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = T_{2}, p = p_{1} \right)  = \left(283{\color{gray}{0.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 5.7}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -382,21 +382,21 @@ Qdot_kW = Qdot.to("kW")           #[factors=off emph]
 >
 > $$
 > \begin{aligned}
->   q &=   c_{p}  \cdot  \Delta{}T   = 155{\color{gray}{.78}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
+>   q &=   c_{p}  \cdot  \Delta{}T   = 155.7{\color{gray}{75}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \dot{Q} &=   \dot{m}  \cdot  q \\
->     &=  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  155{\color{gray}{.78}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
->     &= \boxed{ 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} }
+>     &=  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  155.7{\color{gray}{75}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \\
+>     &= \boxed{ \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} }
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{kW}} &=  \dot{Q}  = 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} = \underline{\underline{3{\color{gray}{89}}\ \mathrm{kW}}}
+>   \dot{Q}_{\mathrm{kW}} &=  \dot{Q}  = \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} = \underline{\underline{\left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \mathrm{kW}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -490,8 +490,8 @@ Qdot = mdot*c_p*(T_2 - T_1)
 > $$
 > \begin{aligned}
 >   \dot{Q} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
->     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 3{\color{gray}{89.4}}\ \frac{\mathrm{kJ}}{\mathrm{s}}
+>     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}}
 > \end{aligned}
 > $$
 <!-- kj:end -->

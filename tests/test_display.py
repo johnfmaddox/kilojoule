@@ -200,6 +200,7 @@ def test_the_rule_tables_old_names_are_the_same_tables():
     assert display.post_sympy_latex_substitutions is display.post_latex_substitutions
 
 
+@pytest.mark.usefixtures("no_plus_minus")
 @pytest.mark.parametrize("style", ["box", "boxed", "sol", "solution"])
 def test_boxed_quantities_box_each_pair_with_boxed(style):
     """Each `symbol = value` pair is boxed whole with `\\boxed`, from its

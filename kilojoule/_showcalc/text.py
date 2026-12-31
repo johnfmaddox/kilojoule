@@ -17,7 +17,8 @@ the limit $600\\ \\mathrm{K}$."
   rendered from the expression as a calculation's is. Text ending with
   the expression and ``=`` reads the same (``t"x={x}"``).
 - A format spec is read by kilojoule: ``{p:.3}`` shows 3 significant
-  figures, ``{p:kPa}`` converts to kPa, ``{p:.3 kPa}`` does both.
+  figures and no uncertainty, ``{p:kPa}`` converts to kPa, ``{p:.3
+  kPa}`` does both.
 - ``!s`` and ``!r`` give Python's ``str()`` or ``repr()`` as plain text.
 - ``\\eqref{{eq:…}}`` in the text is a reference (see
   :mod:`~kilojoule._showcalc.labels`), its braces doubled as in an
@@ -74,7 +75,8 @@ def _value_latex(value, spec):
         # a whole number is rounded too
         if isinstance(getattr(value, "magnitude", value), numbers.Integral):
             value = value * 1.0
-        with params.context(display={"significant_figures": int(figures)}):
+        # the figures asked for needn't be the ones its uncertainty leaves, so the two aren't shown together
+        with params.context(display={"significant_figures": int(figures), "uncertainty": "hide"}):
             return display.numeric_to_string(value).strip()
     if spec and spec.strip() and not (figures or units):
         raise ValueError(f"kilojoule reads a format as .N (significant figures) and a unit, not {spec!r}")

@@ -52,7 +52,7 @@ For example, with `mdot`, `c_p`, `T_1` and `T_2` known and `Wdot` not:
 > $$
 > \begin{aligned}
 >    \dot{Q} - \dot{W}  &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
->    3{\color{gray}{89}}\ \mathrm{kW} - {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}}}}  &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) 
+>    38{\color{gray}{9.4}}\ \mathrm{kW} - {\color{gray}{{{}^{{\color{#E07A2F}{\bullet}}}\mkern-1mu \dot{W}}}}  &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) 
 > \end{aligned}
 > $$
 >
@@ -181,16 +181,16 @@ Qdot == mdot*c_p*(T_2 - Quantity(30, "degC"))
 > $$
 > \begin{aligned}
 >   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
->   3{\color{gray}{89}}\ \mathrm{kW} &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->   3{\color{gray}{89}}\ \mathrm{kW} &= 3{\color{gray}{89}}\ \mathrm{kW} \quad \checkmark
+>   38{\color{gray}{9.4}}\ \mathrm{kW} &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>   \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \mathrm{kW} &= \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \mathrm{kW} \quad \checkmark
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
 >   \dot{Q} &=   \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - 30\ \mathrm{{}^{\circ}C}  \right) \\
->   3{\color{gray}{89}}\ \mathrm{kW} &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 30\ \mathrm{{}^{\circ}C}  \right) \\
->   3{\color{gray}{89}}\ \mathrm{kW} &\neq 3{\color{gray}{77}}\ \mathrm{kW} \qquad \left( \text{residual } 12{\color{gray}{.56}}\ \mathrm{kW},\ 3.2\thinspace\verb!%! \right)
+>   38{\color{gray}{9.4}}\ \mathrm{kW} &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 30\ \mathrm{{}^{\circ}C}  \right) \\
+>   \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \mathrm{kW} &\neq \left(37{\color{gray}{6.9}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.5}}}\right)\ \mathrm{kW} \qquad \left( \text{residual } \left(12{\color{gray}{.56}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.28}}}\right)\ \mathrm{kW},\ 3.2\thinspace\verb!%! \right)
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -230,8 +230,8 @@ Qdot_in = mdot*c_p*(T_2 - T_1)                #[eq:energy box]
 > $$
 > \begin{aligned}
 >   \dot{Q}_{\mathrm{in}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
->     &=   2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= \boxed{ 3{\color{gray}{89}}\ \frac{\mathrm{kJ}}{\mathrm{s}} } \qquad (1)
+>     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= \boxed{ \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} } \qquad (1)
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -279,8 +279,8 @@ Qdot_loss = 0.02*mdot*c_p*(T_2 - T_1)   #[note="Losses to the room are taken as 
 > $$
 > \begin{aligned}
 >   \dot{Q}_{\mathrm{loss}} &=     0.02  \cdot  \dot{m}   \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
->     &=    0.02  \cdot  2{\color{gray}{.5}}\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.00{\color{gray}{5}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= 7{\color{gray}{.79}}\ \frac{\mathrm{kJ}}{\mathrm{s}} \thinspace {}^{\dagger}
+>     &=    0.02  \cdot  2.5\ \frac{\mathrm{kg}}{\mathrm{s}}   \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
+>     &= \left(7{\color{gray}{.79}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.18}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} \thinspace {}^{\dagger}
 > \end{aligned}
 > $$
 >
@@ -369,16 +369,16 @@ t"In other units it is {Qdot:hp}."
 <!-- kj:output -->
 > [!example] Output
 >
-> The heat rate is $\dot{Q} = 3{\color{gray}{89}}\ \mathrm{kW}$, for a rise of $155\ \mathrm{\Delta {}^{\circ}C}$.
+> The heat rate is $\dot{Q} = \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \mathrm{kW}$, for a rise of $155\ \mathrm{\Delta {}^{\circ}C}$.
 >
-> In other units it is $5{\color{gray}{22}}\ \mathrm{hp}$.
+> In other units it is $\left(5{\color{gray}{22}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 12}}}\right)\ \mathrm{hp}$.
 <!-- kj:end -->
 
 The first line shows as: The exit temperature $T_2 = 549.12\ \mathrm{K}$ is below the limit $600\ \mathrm{K}$.
 
 - `{x}` is the value, as a calculation shows its result: a temperature in its display unit, an undefined name as a highlighted unknown (listed at the end of the cell). Text values go in as they are.
 - `{x=}` is the symbol and the value. Text that ends with the expression and `=` reads the same (`t"p = {p}"`).
-- After a `:`, `.3` gives 3 significant figures and a unit converts to it: `{p:kPa}`, `{p:.3 kPa}`. `!s` and `!r` give Python's own text for the value.
+- After a `:`, `.3` gives 3 significant figures, without the ±, and a unit converts to it: `{p:kPa}`, `{p:.3 kPa}`. `!s` and `!r` give Python's own text for the value.
 - A multi-line one is indented like a docstring. A reference to an equation label needs its braces doubled, as in an f-string, and `rt"…"` saves doubling the backslash: `rt"From \eqref{{eq:first-law}}, …"`.
 - In a loop, a template string can name each pass: `t"Gas {c}:"`. A rubric marker on one makes an item with its text.
 - From any other cell, `kj.Text(t"…")` shows it, where it's written; `str()` gives its Markdown. In plain Python a template string isn't a `str`: `print(t"…")` shows its parts, and `t"…" + "text"` raises `TypeError`.

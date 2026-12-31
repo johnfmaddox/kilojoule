@@ -22,7 +22,7 @@ from .._showcalc import calculus as _calculus
 from .._showcalc import solver as _solver
 from .._showcalc import unknowns as _unknowns
 from .._showcalc.parse import is_placeholder, unit_comment
-from .._showcalc.render import NEXT_ROW, _text_latex, without_conversion
+from .._showcalc.render import NEXT_ROW, _text_latex, is_plus_minus, without_conversion
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
 from ..references import _sources
@@ -112,6 +112,19 @@ def _typed_value(evaluator, node):
         if outcome.ok and is_offset_temperature(outcome.value):
             return outcome.value
     return None
+
+
+def _is_value(node, namespace) -> bool:
+    """Whether `node` is a value with nothing to calculate: a name, a
+    table entry, ``Quantity(...)``, ``x.plus_minus(u)``, or a list, tuple
+    or dictionary of these"""
+    match node:
+        case ast.Name() | ast.Subscript() | ast.Attribute() | ast.Constant() | ast.ListComp():
+            return True
+        case ast.List(elts=parts) | ast.Tuple(elts=parts) | ast.Dict(values=parts):
+            return all(_is_value(part, namespace) for part in parts)
+        case _:
+            return is_plus_minus(node) or bool(_unknowns.is_quantity_call(node, namespace))
 
 
 def _same_temperature(typed, value) -> bool:
@@ -363,9 +376,9 @@ class FormatCalculation:
             # unit conversions shown as factors
             renderer.plan = _conversions.plan(evaluator, self.namespace)
             renderer.plan.add(value_node, renderer.plan.wanted_units(node.value, node.targets[0]))
-        # a right side that is one value is the line's result: it has its uncertainty where results do
-        renderer.as_result = (isinstance(value_node, (ast.Name, ast.Subscript, ast.Attribute))
-                              or bool(_unknowns.is_quantity_call(value_node, self.namespace)))
+        # a right side with nothing to calculate is the line's result: it has its uncertainty where results do
+        # (not one shown in other units after it, which has its uncertainty there)
+        renderer.as_result = _is_value(node.value, self.namespace) and not (renderer.plan and renderer.plan.factors)
         # a temperature on its own (T[2] = T[1]) reads the same in any unit
         rhs = self._with_tex(renderer.displayed(value_node, renderer.render(value_node)), renderer)
         renderer.as_result = False

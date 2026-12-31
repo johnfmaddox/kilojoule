@@ -48,31 +48,31 @@ v_1 = humid_air.specific_volume(temperature=T_1, relative_humidity=rel_hum_1)
 >
 > $$
 > \begin{aligned}
->   \omega_{1} &=  \underset{ \verb!humid_air! }{ \mathrm{humidity\ ratio} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ \omega }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 0.0133{\color{gray}{73}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
+>   \omega_{1} &=  \underset{ \verb!humid_air! }{ \mathrm{humidity\ ratio} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ \omega }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = \left(0.0133{\color{gray}{73}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000067}}}\right)\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{1} &=  \underset{ \verb!humid_air! }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ h }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 64{\color{gray}{.36}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{1} &=  \underset{ \verb!humid_air! }{ \mathrm{specific\ enthalpy} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ h }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = \left(64{\color{gray}{.36}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.64}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{wb},1} &=  \underset{ \verb!humid_air! }{ \mathrm{wet\ bulb\ temperature} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ T_{\mathrm{wb}} }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 22{\color{gray}{.00}}\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{wb},1} &=  \underset{ \verb!humid_air! }{ \mathrm{wet\ bulb\ temperature} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ T_{\mathrm{wb}} }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = \left(22{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{dp},1} &=  \underset{ \verb!humid_air! }{ \mathrm{dew\ point\ temperature} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ T_{\mathrm{dp}} }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 18{\color{gray}{.45}}\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{dp},1} &=  \underset{ \verb!humid_air! }{ \mathrm{dew\ point\ temperature} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ T_{\mathrm{dp}} }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = \left(18{\color{gray}{.45}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   v_{1} &=  \underset{ \verb!humid_air! }{ \mathrm{specific\ volume} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ v }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = 0.87{\color{gray}{70}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}
+>   v_{1} &=  \underset{ \verb!humid_air! }{ \mathrm{specific\ volume} }\left( T = T_{1}, \phi = \phi_{1} \right)  = \underset{ \verb!humid_air! }{ v }\left( T = 30\ \mathrm{{}^{\circ}C}, \phi =  0.5  \right) = \left(0.87{\color{gray}{70}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0018}}}\right)\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -106,13 +106,13 @@ rel_hum_2 = humid_air.relative_humidity(temperature=T_2, humidity_ratio=Quantity
 >
 > $$
 > \begin{aligned}
->   T_{2} &=  \underset{ \verb!humid_air! }{ \mathrm{temperature} }\left( h = h_{1}, \omega = 0.00{\color{gray}{8}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \verb!humid_air! }{ T }\left( h = 64{\color{gray}{.36}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.00{\color{gray}{8}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 4{\color{gray}{3.4}}\ \mathrm{{}^{\circ}C}
+>   T_{2} &=  \underset{ \verb!humid_air! }{ \mathrm{temperature} }\left( h = h_{1}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \verb!humid_air! }{ T }\left( h = 64{\color{gray}{.36}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(4{\color{gray}{3.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.6}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \phi_{2} &=  \underset{ \verb!humid_air! }{ \mathrm{relative\ humidity} }\left( T = T_{2}, \omega = 0.00{\color{gray}{8}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \verb!humid_air! }{ \phi }\left( T = 4{\color{gray}{3.4}}\ \mathrm{{}^{\circ}C}, \omega = 0.00{\color{gray}{8}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 0.1{\color{gray}{45}}
+>   \phi_{2} &=  \underset{ \verb!humid_air! }{ \mathrm{relative\ humidity} }\left( T = T_{2}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right)  = \underset{ \verb!humid_air! }{ \phi }\left( T = 4{\color{gray}{3.4}}\ \mathrm{{}^{\circ}C}, \omega = 0.008\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = 0.1{\color{gray}{45}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.016}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -161,13 +161,13 @@ q_out = specific_enthalpy[1] - specific_enthalpy[2] - Delta_omega*h_f
 > \begin{aligned}
 >   \Delta{}\omega &=   {\omega}_{ 1 } - {\omega}_{ 2 } \\
 >     &=  0.0181{\color{gray}{20}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.0095{\color{gray}{05}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \\
->     &= 0.0086{\color{gray}{15}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
+>     &= \left(0.0086{\color{gray}{15}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000043}}}\right)\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{f} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = {T}_{ 2 }, x = 0 \right)  = \underset{ \mathrm{water} }{ h }\left( T = 14.0\ \mathrm{{}^{\circ}C}, x = 0 \right) = 58{\color{gray}{.79}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+>   h_{f} &=  \underset{ \mathrm{water} }{ \mathrm{specific\ enthalpy} }\left( T = {T}_{ 2 }, x = 0 \right)  = \underset{ \mathrm{water} }{ h }\left( T = 14.0\ \mathrm{{}^{\circ}C}, x = 0 \right) = \left(58{\color{gray}{.79}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.12}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
 > \end{aligned}
 > $$
 >
@@ -175,7 +175,7 @@ q_out = specific_enthalpy[1] - specific_enthalpy[2] - Delta_omega*h_f
 > \begin{aligned}
 >   q_{\mathrm{out}} &=    {h}_{ 1 } - {h}_{ 2 }  -  \Delta{}\omega  \cdot  h_{f} \\
 >     &=   78{\color{gray}{.56}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 38{\color{gray}{.09}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  -  0.0086{\color{gray}{15}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \cdot  58{\color{gray}{.79}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \\
->     &= 39{\color{gray}{.97}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>     &= \left(39{\color{gray}{.97}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.40}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 <!-- kj:end -->
