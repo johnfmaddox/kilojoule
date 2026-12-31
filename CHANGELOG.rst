@@ -471,6 +471,12 @@ makes them with ``--write`` (docs/migrating.md).
   stream function with its steps, a streamline, potential flows added
   together, a cylinder with lift, an airfoil by the panel method, and one
   for each tool of ``kj.compressible``.
+- The extensions' Properties view has compressible flow calculators
+  (isentropic flow, a normal shock, an oblique shock, an expansion fan, a
+  cone's shock, Fanno and Rayleigh flow): any one of a gas table's values
+  finds the rest of its row, and the code for the notebook. The Plots view
+  draws a flow field from its velocity components, a nozzle at a back
+  pressure, the oblique shock chart, and a duct's Fanno or Rayleigh line.
 - The fluids formulas have two more pages, flow fields and potential
   flow, and more of compressible flow: the shock's angle from the
   deflection in closed form, the largest deflection, cones, and Fanno and

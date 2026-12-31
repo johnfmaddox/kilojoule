@@ -6,7 +6,10 @@ the same in a notebook
 One list for every property module: the fluids of
 :mod:`~kilojoule.realfluid` (each with its ideal gas, where
 :mod:`~kilojoule.idealgas` has one), its liquids, humid air, the solids and
-surfaces of :mod:`~kilojoule.solid`, and the gases only NASA has.
+surfaces of :mod:`~kilojoule.solid`, and the gases only NASA has. The
+calculators of compressible flow are in it too
+(:mod:`kilojoule._flow_calculator`): what a gas table gives, from the
+ratio of specific heats and a value or two.
 """
 
 from __future__ import annotations
@@ -18,16 +21,18 @@ from dataclasses import dataclass
 from collections.abc import Collection
 from typing import Any
 
+from . import _flow_calculator as calculator
 from . import _magic
 from ._uncertainty import _digits
 
 #: the kinds, in the order they're listed: its heading, and what one is called
 KINDS = {
-    "fluid": "Fluids", "humid air": "Humid air", "liquid": "Liquids",
+    "fluid": "Fluids", "humid air": "Humid air", calculator.KIND: calculator.HEADING, "liquid": "Liquids",
     "solid": "Solids", "surface": "Surfaces", "gas": "Ideal gases",
 }
 #: what one of a kind is called
-_ONE = {"fluid": "fluid", "humid air": "humid air", "liquid": "liquid", "solid": "solid", "surface": "surface", "gas": "ideal gas"}
+_ONE = {"fluid": "fluid", "humid air": "humid air", "liquid": "liquid", "solid": "solid", "surface": "surface", "gas": "ideal gas",
+        calculator.KIND: calculator.ONE}
 #: at most this many are listed: the rest are found by typing
 LIMIT = 300
 
@@ -39,6 +44,8 @@ _MODELS = {
     "humidair": ("humid air", "{kj}.humidair.Properties()"),
     "solid": ("solid", "{kj}.solid.Properties({name})"),
     "surface": ("surface", "{kj}.solid.Surface({name})"),
+    # the compressible flow calculators: nothing to load, the code is the calculator's own
+    **{model: (calculator.model_name(model), "") for model in calculator.MODELS},
 }
 
 #: for each model: the properties that fix a state (how many are needed, which
@@ -124,6 +131,8 @@ def items() -> tuple[Item, ...]:
         models = (("realfluid",) if fluid else ()) + (("idealgas",) if gas else ())
         add("fluid" if fluid else "gas", f"substance:{sub.id}", sub.name, formula, models, *sub.synonyms, sub.cas or "")
     add("humid air", "humidair", "humid air", "dry air and water vapor", ("humidair",), "psychrometrics moist air")
+    for id, name, detail, models, more in calculator.entries():
+        add(calculator.KIND, id, name, detail, models, more)
     for name in realfluid.liquids():
         add("liquid", f"liquid:{name}", name, "", ("liquid",))
     for kind, names, model in (("solid", solid.materials, "solid"), ("surface", solid.surfaces, "surface")):
@@ -199,6 +208,8 @@ def load(item: Item, model: str | None = None) -> Any:
     model = model or item.models[0]
     if model not in item.models:
         raise ValueError(f"{item.name} has no {_MODELS.get(model, (model,))[0]} properties")
+    if item.kind == calculator.KIND:
+        raise ValueError(f"{item.name} is a calculator: it has no properties object to load")
     name = item.name
     if model == "humidair":
         return humidair.Properties()
@@ -255,6 +266,8 @@ def form(model: str) -> dict[str, Any]:
     ones it starts with, the ones a lookup can find, and what it takes
     besides (``fixed``: humid air's pressure), each starting at a value.
     Each property goes by its full name."""
+    if model in calculator.MODELS:
+        return calculator.form(model)
     count, given, start, finds = _STATES[model]
     system = _system()
     return {
@@ -271,6 +284,8 @@ def about(item: Item, kj: str = "kj") -> tuple[str, str]:
     what follows the state form, as Markdown"""
     from kilojoule import substances
 
+    if item.kind == calculator.KIND:
+        return calculator.about(item.models[0], kj)
     head = [f"## {item.name}" + (f" · {item.detail}" if item.detail and item.kind in ("fluid", "gas") else "")]
     facts, more = [], []
     if item.id.startswith("substance:"):
@@ -445,6 +460,8 @@ def state(item: Item, model: str | None = None, given: list[dict[str, str]] = ()
     first; ``source``, where they're from; and ``message``, why there are
     none"""
     model = model or item.models[0]
+    if model in calculator.MODELS:
+        return calculator.state(model, given, _text)
     count, _, _, finds = _STATES[model]
     try:
         known = _given(given)
@@ -501,6 +518,8 @@ def code(item: Item, model: str | None = None, kj: str = "kj", what: str = "load
         ...)``), each value in a variable named by its symbol
     """
     model = model or item.models[0]
+    if model in calculator.MODELS:
+        return calculator.code(model, kj, what, given, find, magic, _escape)
     variable = item.variable if model != "idealgas" or len(item.models) == 1 else f"{item.variable}_gas"
     if model == "humidair":
         variable = "humid_air"

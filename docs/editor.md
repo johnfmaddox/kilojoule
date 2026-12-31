@@ -129,15 +129,32 @@ The lookup's state number is one part, typed once: change the `1` and every name
 
 The view never touches your notebook's values: what it looks up is worked out beside them, with the same kiloJoule.
 
+### Compressible flow calculators
+
+The same list has seven calculators, under **Compressible flow**: isentropic flow, a normal shock, an oblique shock, an expansion fan, the shock on a cone, Fanno flow and Rayleigh flow. Each is what a gas table at the back of a textbook gives, without the interpolation. Type `shock`, `Fanno` or `gas tables` to find them, or choose the kind.
+
+- **The form** has the ratio of specific heats, which starts at 1.4, and one or two values. Any value of a row finds the others: a normal shock from the Mach number ahead of it, the Mach number behind it, its pressure ratio or its loss of stagnation pressure. A value that fits two flows is listed twice: the area ratio of a subsonic flow, and of a supersonic one.
+- **Calculate** shows every value of the row. What can't be is said there: a deflection too large for an attached shock, a subsonic Mach number ahead of a shock.
+- **An oblique shock** has two solutions, chosen under **as**: the weak shock and the strong one.
+- **Angles** are typed with their units, `deg` unless you change them.
+
+| insert | What goes in |
+|---|---|
+| **the lines that find its values** | the values you typed, the tool of [`kj.compressible`](compressible.md) solved with them, and each of its values read from it: `shock = kj.compressible.NormalShock(gamma, Ma=Ma_1)`, `p_ratio = shock.p_ratio` |
+| **one value, from those below** | the same, with only the value under **find** read |
+
+Fanno and Rayleigh flow are written with the library's formulas, `kj.formulas.fanno_flow_ratio(...)`, since their tools solve a whole duct. Where the tool doesn't take the value you typed (a normal shock from its pressure ratio), the code has the Mach number the calculator found, with a comment that says what it was found from.
+
 ## Drawing a plot
 
 Open **Plots** under the properties, or choose **Find a Plot** in the command palette. It lists the plots kiloJoule draws:
 
 - **Property diagrams:** a fluid's T-s, p-v, p-h, h-s, T-v and p-T diagrams, and the psychrometric chart.
 - **Properties:** one property of a substance or a material against temperature, such as a metal's conductivity or an oil's viscosity.
+- **Fluid flow:** a flow field from its two velocity components, a nozzle at a back pressure, the oblique shock chart, and a duct's Fanno or Rayleigh line, each drawn by its tool of [`kj.flow`](flow.md) or [`kj.compressible`](compressible.md).
 - **Diagrams** and **Plots:** the plots of the [Snippets](#starting-from-a-snippet) view, listed here too: a cycle on a T-s diagram, a line plot, curves to compare, a log plot, a bar chart.
 
-For the first two, type what to draw in the boxes above the buttons, and press **Draw** (or Enter in a box) to see it in the view:
+For the first three, type what to draw in the boxes above the buttons, and press **Draw** (or Enter in a box) to see it in the view:
 
 | Box | What goes in it |
 |---|---|
@@ -146,8 +163,12 @@ For the first two, type what to draw in the boxes above the buttons, and press *
 | **pressure** | a value with its units, `85 kPa`: the psychrometric chart's, or the pressure a fluid's property is plotted at |
 | **property** | a property's name, `thermal_conductivity`, or its symbol, `k`. The code has the full name |
 | **from**, **to**, **units** | the temperatures to plot over. Left blank, the plot covers where the property's values start and end |
+| **u**, **v** | a flow field's velocity components, as expressions of `x` and `y` in numbers: `8 + 3*x`, `-3*y`, `sin(pi*x)`. They're read as mathematics, with `+ - * / **` and a few functions. **velocity units** and **length units** say what the numbers are in |
+| **x from, to**, **y from, to** | a flow field's window: two numbers each, `0, 10` |
+| **gas** | a gas's name, taken as an ideal gas, or its ratio of specific heats, `1.4` |
+| a nozzle's, a shock's or a duct's values | each with its units, `300 K`, `10 cm^2`, `10 deg`. A nozzle with no **exit area** only converges |
 
-What can't be drawn is said under the button: a fluid kiloJoule doesn't have, a property the material doesn't have, a range that runs backward.
+What can't be drawn is said under the button: a fluid kiloJoule doesn't have, a property the material doesn't have, a range that runs backward, a shock that would stand off its wedge. Under a fluid flow plot is a line on what it shows: a nozzle's regime and flow rate, where a duct's shock stands, whether a field has vorticity.
 
 **Insert cell**, **At cursor** and **Copy** give the code that draws it, with what you typed. The line that loads the properties is left out if the notebook has one, and so are imports it has. The states are drawn from the notebook's table by the notebook itself, so the view's picture shows the diagram without them. [In JupyterLab](jupyterlab.md), where the view asks the notebook's own kernel, they're in the picture too.
 

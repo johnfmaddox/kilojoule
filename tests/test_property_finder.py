@@ -46,11 +46,13 @@ def test_a_search_can_be_kept_to_a_kind_and_finds_nothing_quietly():
     assert {item.kind for item in finder.find("copper")} == {"solid", "surface"}
     assert {item.kind for item in finder.find("copper", "surface")} == {"surface"}
     assert finder.find("no such substance") == []
-    assert [count for *_, count in finder.kinds("copper")] == [0, 0, 0, 3, 4, 0]
+    assert {kind: count for kind, _, count in finder.kinds("copper") if count} == {"solid": 3, "surface": 4}
 
 
 def test_every_one_listed_loads_and_what_is_shown_of_it_is_written():
     for item in finder.items():
+        if item.kind == "compressible":  # a calculator: it has its own tests, below
+            continue
         for model in item.models:
             finder.load(item, model)
         if item.kind != "gas":  # (these are 1,200 of a kind: a few stand for them)
@@ -200,3 +202,112 @@ def test_the_sources_name_each_property_in_words():
     assert "- thermal conductivity: " in told["source"] and "- density: " in told["source"]
     paint = finder.about(one("black paint, Parsons", "surface"))[1]
     assert "- total normal emissivity: " in paint and "- solar absorptivity: " in paint
+
+
+# ------------------------------------------------- compressible flow calculators
+
+def typed(**values):
+    """The form's rows for these values, angles in degrees"""
+    return [{"name": name, "value": str(value), "units": finder.calculator.QUANTITIES[name][2]} for name, value in values.items()]
+
+
+def found(name, model=None, **values):
+    """What a calculator finds, each value as a number by its name; or its message"""
+    state = finder.state(one(name, "compressible"), model, typed(**values))
+    return state["message"] or {row["name"]: float(row["text"].split()[0]) for row in state["rows"]}
+
+
+def test_the_compressible_flow_calculators_are_in_the_list():
+    counts = {kind: count for kind, _, count in finder.kinds()}
+    assert counts["compressible"] == 7 and finder.KINDS["compressible"] == "Compressible flow"
+    assert finder.find("normal shock")[0].name == "Normal shock" and finder.find("gas tables", "compressible")
+    oblique = one("Oblique shock", "compressible")
+    assert oblique.models == ("oblique_weak", "oblique_strong") and oblique.detail == "kj.compressible.ObliqueShock"
+    form = finder.form("oblique_weak")
+    assert form["count"] == 2 and form["start"] == ["Mach_number_ahead", "deflection"] and form["values"]["deflection"] == "10"
+    assert form["fixed"] == [{"name": "heat_capacity_ratio", "words": "ratio of specific heats", "units": "", "value": "1.4"}]
+    assert {"name": "shock_angle", "words": "angle of the shock to the flow ahead", "units": "deg"} in form["given"]
+    head, tail = finder.about(one("Normal shock", "compressible"), "kilo")
+    assert head.startswith("## Normal shock") and "shock = kilo.compressible.NormalShock(gamma, Ma=Ma_1)" in tail
+    assert "`normal_shock`" in tail
+    with pytest.raises(ValueError, match="is a calculator"):
+        finder.load(oblique)
+
+
+def test_a_calculator_finds_a_gas_tables_row_from_any_of_its_values():
+    row = found("Normal shock", Mach_number_ahead=2)
+    assert row == pytest.approx({"heat_capacity_ratio": 1.4, "Mach_number_ahead": 2, "pressure_ratio": 4.5, "Mach_number_behind": 0.57735,
+                                 "temperature_ratio": 1.6875, "density_ratio": 2.6667, "stagnation_pressure_ratio_across": 0.72087,
+                                 "pitot_pressure_ratio": 5.6404}, rel=1e-4)
+    for name in ("Mach_number_behind", "pressure_ratio", "stagnation_pressure_ratio_across"):
+        assert found("Normal shock", **{name: row[name]})["Mach_number_ahead"] == pytest.approx(2, rel=1e-4)
+    flow = found("Isentropic flow", Mach_number=2)
+    assert flow["area_ratio"] == pytest.approx(1.6875) and flow["Mach_angle"] == 30 and flow["Prandtl_Meyer_angle"] == pytest.approx(26.38)
+    assert found("Isentropic flow", area_ratio_supersonic=1.6875)["Mach_number"] == pytest.approx(2)
+    slow = found("Isentropic flow", area_ratio_subsonic=1.6875)
+    assert 0.3 < slow["Mach_number"] < 0.4 and "Mach_angle" not in slow
+    assert found("Isentropic flow", Mach_number=slow["Mach_number"])["area_ratio"] == pytest.approx(1.6875, rel=1e-3)
+    assert found("Isentropic flow", Mach_angle=30)["Mach_number"] == pytest.approx(2)
+    # the ratio of specific heats is the form's, and changes the answer
+    assert found("Isentropic flow", heat_capacity_ratio=1.667, Mach_number=2)["stagnation_temperature_ratio"] == pytest.approx(2.334)
+    weak = found("Oblique shock", Mach_number_ahead=2, deflection=10)
+    strong = found("Oblique shock", "oblique_strong", Mach_number_ahead=2, deflection=10)
+    assert weak["shock_angle"] == pytest.approx(39.314) and strong["shock_angle"] == pytest.approx(83.7)
+    assert found("Oblique shock", Mach_number_ahead=2, shock_angle=39.314)["deflection"] == pytest.approx(10, rel=1e-4)
+    fan = found("Expansion fan", Mach_number_ahead=2, turn=15)
+    assert found("Expansion fan", Mach_number_ahead=2, Mach_number_behind=fan["Mach_number_behind"])["turn"] == pytest.approx(15, rel=1e-3)
+    assert found("Shock on a cone", Mach_number_ahead=2, cone_half_angle=10)["shock_angle"] == pytest.approx(31.206)
+    duct = found("Fanno flow", Mach_number=0.5)
+    assert duct["friction_length"] == pytest.approx(1.0691) and duct["pressure_to_sonic"] == pytest.approx(2.1381)
+    assert found("Fanno flow", friction_length_subsonic=0.3)["Mach_number"] == pytest.approx(0.65917)
+    assert found("Fanno flow", friction_length_supersonic=0.3)["Mach_number"] == pytest.approx(1.9833)
+    heated = found("Rayleigh flow", Mach_number=0.5)
+    assert heated["stagnation_temperature_to_sonic"] == pytest.approx(0.69136)
+    assert found("Rayleigh flow", stagnation_temperature_to_sonic_supersonic=0.8)["Mach_number"] == pytest.approx(1.9674)
+
+
+def test_a_calculator_says_what_it_cannot_find():
+    assert found("Normal shock") == "Give a value, besides the ratio of specific heats, to find the others."
+    assert found("Oblique shock", Mach_number_ahead=2) == "Give 2 values, besides the ratio of specific heats, to find the others."
+    assert "stands off the body" in found("Oblique shock", Mach_number_ahead=2, deflection=30)
+    assert found("Normal shock", Mach_number_ahead=0.8) == "A shock needs a Mach number above 1 ahead of it; this one is 0.8."
+    assert found("Normal shock", Mach_number_ahead="two") == "The Mach number ahead: 'two' isn't a number."
+    assert "above 1" in found("Isentropic flow", heat_capacity_ratio=1, Mach_number=2)
+    assert "no attached shock" in found("Shock on a cone", Mach_number_ahead=2, cone_half_angle=50).lower()
+    wrong = finder.state(one("Oblique shock", "compressible"), None,
+                         [{"name": "Mach_number_ahead", "value": "2", "units": ""}, {"name": "deflection", "value": "10", "units": "m"}])
+    assert wrong["message"] == "The angle the flow turns through: 'm' aren't units of an angle, such as deg."
+
+
+@pytest.mark.parametrize("id, model", [(id, model) for id, models in finder.calculator.ENTRIES.items() for model in models])
+def test_a_calculators_code_finds_what_the_view_shows(id, model):
+    item = finder.get(id)
+    form = finder.form(model)
+    given = typed(heat_capacity_ratio=1.4, **{name: form["values"][name] for name in form["start"]})
+    shown = {row["name"]: float(row["text"].split()[0]) for row in finder.state(item, model, given)["rows"]}
+    snippet = finder.code(item, model, "kj", "load", given, None, True)
+    assert snippet.endswith("$0") and not stops(snippet.removesuffix("$0")) and not text_of(snippet).startswith("%%")
+    made = {"kj": kilojoule, "Quantity": Quantity}
+    exec(text_of(snippet), made)  # noqa: S102  (the calculator's own lines)
+    for name in form["finds"]:
+        variable = finder.calculator.QUANTITIES[name["name"]][3]
+        if variable in made and name["name"] in shown:
+            value = made[variable]
+            assert float(getattr(value, "magnitude", value)) == pytest.approx(shown[name["name"]], rel=1e-4), name
+    # one value, in a %%kilojoule cell
+    one_value = text_of(finder.code(item, model, "kj", "lookup", given, form["finds"][0]["name"], True))
+    assert one_value.startswith("%%kilojoule\ngamma = 1.4\n") and one_value.count("\n") < text_of(snippet).count("\n") + 1
+    # with nothing typed, its example
+    assert text_of(finder.code(item, model, "kj", "load", [], None, False)) == text_of(snippet)
+
+
+def test_a_calculators_code_from_a_value_its_tool_does_not_take():
+    item = one("Normal shock", "compressible")
+    code = text_of(finder.code(item, None, "kj", "lookup", typed(pressure_ratio=4.5), "temperature_ratio", False))
+    assert code == ("gamma = 1.4\np_ratio = 4.5\nMa_1 = 2   # found from the pressure behind over pressure ahead\n"
+                    "shock = kj.compressible.NormalShock(gamma, Ma=Ma_1)\nT_ratio = shock.T_ratio")
+    with pytest.raises(ValueError, match="one of the values given"):
+        finder.code(item, None, "kj", "lookup", typed(pressure_ratio=4.5), "pressure_ratio", False)
+    strong = text_of(finder.code(one("Oblique shock", "compressible"), "oblique_strong", "kj", "load",
+                                 typed(Mach_number_ahead=3, shock_angle=80), None, False))
+    assert 'beta = Quantity(80, "deg")\nshock = kj.compressible.ObliqueShock(gamma, Ma=Ma_1, beta=beta, strong=True)' in strong

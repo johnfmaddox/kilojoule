@@ -16,11 +16,11 @@ Search [kiloJoule](https://github.com/johnfmaddox/kilojoule)'s formulas, snippet
 
 ![The Properties view beside a notebook: water found, its properties at 3000 kPa and 400 °C looked up in the view, and the lookup in the notebook](images/properties.png)
 
-- **Find a substance's properties:** the **Properties** view lists every fluid, ideal gas, liquid, solid and surface kiloJoule has. Type the values you know to look up a state there, then insert the line that loads its properties, or the lookup itself.
+- **Find a substance's properties:** the **Properties** view lists every fluid, ideal gas, liquid, solid and surface kiloJoule has. Type the values you know to look up a state there, then insert the line that loads its properties, or the lookup itself. Its compressible flow calculators give a gas table's row from any one of its values: isentropic flow, shocks, an expansion fan, Fanno and Rayleigh flow.
 
 ![The Plots view beside a notebook: a T-s diagram of water drawn in the view, and the cell that draws it with the notebook's four states](images/plots.png)
 
-- **Draw a plot:** the **Plots** view draws a fluid's T-s or p-h diagram, a psychrometric chart, or a property against temperature from what you type, and inserts the code that draws it in the notebook.
+- **Draw a plot:** the **Plots** view draws a fluid's T-s or p-h diagram, a psychrometric chart, a property against temperature, a flow field's streamlines, or a nozzle with the shock inside it, from what you type, and inserts the code that draws it in the notebook.
 
 ![The Homework view beside a notebook: the course's files are up to date, 3 of 3 answers are right, and the files to turn in are made](images/homework.png)
 

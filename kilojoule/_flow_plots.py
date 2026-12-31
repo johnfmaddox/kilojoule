@@ -1,0 +1,359 @@
+"""The fluid flow plots of an editor's Plots view
+(:mod:`kilojoule._plot_finder` lists them with the others): a flow field
+from its two velocity components, a nozzle at a back pressure, the curve
+of deflection against shock angle, and a duct's Fanno or Rayleigh line.
+Each is drawn in the view from what's typed there, by the tool of
+:mod:`kilojoule.flow` or :mod:`kilojoule.compressible` whose plot it is,
+and written into a notebook as the lines that make that tool and draw it.
+
+A flow field's components are typed as numbers: expressions of x and y,
+the numbers of the two coordinates in their units, that give the numbers
+of the velocity in its units. They're read as mathematics only (numbers,
+x, y, the operators and a few functions), never run as code.
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+from collections.abc import Collection
+from typing import Any
+
+CATEGORY = "Fluid flow"
+
+#: the functions a velocity component can use: the name typed -> sympy's
+FUNCTIONS = {"sin": "sin", "cos": "cos", "tan": "tan", "exp": "exp", "sqrt": "sqrt", "ln": "log", "log": "log",
+             "arctan": "atan", "atan": "atan", "arctan2": "atan2", "atan2": "atan2", "sinh": "sinh", "cosh": "cosh",
+             "tanh": "tanh"}
+
+_GAS = ("gas", "gas", "air", "A gas's name or formula, as the Properties view lists them, taken as an ideal gas; or its "
+        "ratio of specific heats, such as 1.4")
+_NO_YES = ("no", "yes")
+
+#: each plot: its name, what it shows, and its fields as (name, label, value, hint, choices)
+PLOTS = {
+    "flow_field": ("Flow field", "The streamlines of a velocity field in a plane, with its stagnation points and the "
+                   "streamlines through them, from its two components.", (
+                       ("u", "u", "8 + 3*x", "The x component of the velocity: an expression of x and y, in numbers"),
+                       ("v", "v", "-3*y", "The y component of the velocity, the same way"),
+                       ("velocity", "velocity units", "m/s", "The units of what u and v give"),
+                       ("length", "length units", "m", "The units x and y are in"),
+                       ("x", "x from, to", "0, 10", "The window's range of x: two numbers"),
+                       ("y", "y from, to", "-5, 5", "The window's range of y: two numbers"),
+                       ("streamlines", "streamlines", "21", "How many streamlines, with the same flow between each two"),
+                       ("vectors", "vectors", "no", "Velocity vectors on a grid, over the streamlines", _NO_YES),
+                       ("color", "color by", "nothing", "A field shown as filled contours behind the streamlines",
+                        ("nothing", "speed", "vorticity")))),
+    "nozzle": ("Nozzle at a back pressure", "A converging-diverging nozzle, with the Mach number and the pressure along "
+               "it and the shock where one stands. Leave the exit's area blank for a nozzle that only converges.", (
+                   _GAS,
+                   ("T_0", "stagnation temperature", "300 K", "The temperature of the gas in the reservoir, with its units"),
+                   ("p_0", "stagnation pressure", "500 kPa", "The pressure in the reservoir, with its units"),
+                   ("A_throat", "throat area", "10 cm^2", "The area of the throat, with its units"),
+                   ("A_exit", "exit area", "30 cm^2", "The area of the exit; blank for a nozzle that only converges"),
+                   ("p_back", "back pressure", "250 kPa", "The pressure the nozzle discharges into"))),
+    "oblique_chart": ("Oblique shock chart", "The angle a shock turns a supersonic flow through against the shock's own "
+                      "angle, at one Mach number: the weak and the strong shock of a deflection, and the largest "
+                      "deflection an attached shock gives.", (
+                          _GAS,
+                          ("Ma", "Mach number", "2", "The Mach number ahead of the shock, above 1"),
+                          ("theta", "deflection", "10 deg", "The angle the flow is turned through, with its units"),
+                          ("shock", "shock", "weak", "Which of the two shocks that give the deflection is marked",
+                           ("weak", "strong")))),
+    "fanno_line": ("Fanno line", "The states a gas can have in a duct of constant area with friction, on "
+                   "temperature-entropy axes, with a duct's inlet and outlet marked on it.", (
+                       _GAS,
+                       ("Ma", "Mach number in", "0.3", "The Mach number at the duct's inlet"),
+                       ("T", "temperature in", "300 K", "The temperature at the inlet, with its units"),
+                       ("p", "pressure in", "200 kPa", "The pressure at the inlet, with its units"),
+                       ("f", "friction factor", "0.02", "The Darcy friction factor, averaged along the duct"),
+                       ("L", "length", "10 m", "The duct's length, with its units"),
+                       ("D", "diameter", "5 cm", "The duct's hydraulic diameter, with its units"))),
+    "rayleigh_line": ("Rayleigh line", "The states a gas can have when it's heated or cooled in a duct of constant area "
+                      "without friction, on temperature-entropy axes, with a duct's inlet and outlet marked on it.", (
+                          _GAS,
+                          ("Ma", "Mach number in", "0.2", "The Mach number at the duct's inlet"),
+                          ("T", "temperature in", "500 K", "The temperature at the inlet, with its units"),
+                          ("p", "pressure in", "400 kPa", "The pressure at the inlet, with its units"),
+                          ("q", "heat added", "600 kJ/kg", "The heat added for a unit of the gas's mass; negative for cooling"))),
+}
+
+
+# ------------------------------------------------------------- what's typed
+
+
+def _number(text, what):
+    try:
+        return float(text)
+    except ValueError:
+        raise ValueError(f"{what}: {text!r} isn't a number") from None
+
+
+def _plain(number):
+    """A number as it's written in code: 2, not 2.0"""
+    return f"{number:g}"
+
+
+def _range(text, what):
+    """Two numbers, the low one first: ``0, 10``"""
+    parts = [part for part in re.split(r"[,\s]+", text.strip()) if part]
+    if len(parts) != 2:
+        raise ValueError(f"{what}: give two numbers, from and to, such as 0, 10")
+    low, high = (_number(part, what) for part in parts)
+    if not low < high:
+        raise ValueError(f"{what}: it goes from {low:g} to {high:g}, and the first has to be the lower")
+    return low, high
+
+
+def _valued(text, what):
+    """A value typed with its units, as ``(number text, units)``: ``300 K``"""
+    found = re.fullmatch(r"([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)\s*(.*)", text.strip())
+    if not found:
+        raise ValueError(f"{what}: {text!r} isn't a value with its units, such as 300 K")
+    _number(found.group(1), what)
+    return found.group(1), found.group(2).strip()
+
+
+def _quantity(text, what, like):
+    """A typed value as a quantity, checked to be in units like `like`"""
+    from .units import Quantity
+
+    number, units = _valued(text, what)
+    try:
+        value = Quantity(float(number), units)
+        value.to(like)
+    except Exception:
+        raise ValueError(f"{what}: {text!r} isn't in units such as {like}") from None
+    return value
+
+
+def _written(text, what):
+    """A typed value as a notebook writes it: ``Quantity(300, "K")``, or a plain number"""
+    number, units = _valued(text, what)
+    return f'Quantity({number}, "{units}")' if units else number
+
+
+class _Reader(ast.NodeVisitor):
+    """Checks that an expression is mathematics of x and y alone"""
+
+    def __init__(self, what):
+        self.what, self.functions = what, set()
+
+    def generic_visit(self, node):
+        allowed = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant, ast.Name, ast.Call, ast.Load, ast.Add, ast.Sub,
+                   ast.Mult, ast.Div, ast.Pow, ast.USub, ast.UAdd)
+        if not isinstance(node, allowed):
+            raise ValueError(f"{self.what}: write it with numbers, x, y, + - * / ** and {', '.join(sorted(FUNCTIONS))}")
+        if isinstance(node, ast.Constant) and not isinstance(node.value, (int, float)):
+            raise ValueError(f"{self.what}: {node.value!r} isn't a number")
+        if isinstance(node, ast.Name) and node.id not in ("x", "y", "pi", *FUNCTIONS):
+            raise ValueError(f"{self.what}: {node.id!r} isn't x, y, pi or a function it knows; give a number in its place")
+        if isinstance(node, ast.Call):
+            if not isinstance(node.func, ast.Name) or node.func.id not in FUNCTIONS or node.keywords:
+                raise ValueError(f"{self.what}: its functions are {', '.join(sorted(FUNCTIONS))}")
+            self.functions.add(node.func.id)
+        super().generic_visit(node)
+
+
+def _component(text, what):
+    """A typed velocity component: its syntax tree, checked, and the functions it uses"""
+    try:
+        tree = ast.parse(text.strip().replace("^", "**"), mode="eval")
+    except SyntaxError:
+        raise ValueError(f"{what}: {text!r} isn't an expression of x and y, such as 8 + 3*x") from None
+    reader = _Reader(what)
+    reader.visit(tree)
+    return tree, reader.functions
+
+
+def _expression(text, what, x, y):
+    """A typed component as a sympy expression of the symbols `x` and `y`"""
+    import sympy
+
+    tree, _ = _component(text, what)
+    names = {"x": x, "y": y, "pi": sympy.pi, **{name: getattr(sympy, real) for name, real in FUNCTIONS.items()}}
+    try:
+        found = eval(compile(tree, "<velocity>", "eval"), {"__builtins__": {}}, names)  # noqa: S307  (checked: mathematics only)
+    except Exception as error:
+        raise ValueError(f"{what}: {error}") from None
+    return sympy.sympify(found)
+
+
+def _for_a_notebook(text, what):
+    """A typed component as a notebook writes it: of ``x_`` and ``y_``, the coordinates' numbers, with
+    sympy's functions by name"""
+
+    class Named(ast.NodeTransformer):
+        def visit_Name(self, node):
+            if node.id in ("x", "y"):
+                return ast.copy_location(ast.Name(f"{node.id}_", ast.Load()), node)
+            if node.id == "pi" or node.id in FUNCTIONS:
+                return ast.copy_location(ast.Attribute(ast.Name("sympy", ast.Load()), FUNCTIONS.get(node.id, "pi"), ast.Load()), node)
+            return node
+
+    tree, functions = _component(text, what)
+    uses = bool(functions) or any(isinstance(node, ast.Name) and node.id == "pi" for node in ast.walk(tree))
+    return ast.unparse(Named().visit(tree)), uses
+
+
+def _gas(text, kj="kj"):
+    """The gas typed: ``(what the tools take, how a notebook writes it, a name for it)``: a property
+    object for a name, or a ratio of specific heats for a number"""
+    from . import _plot_finder as plots
+    from . import _property_finder as finder
+
+    text = text.strip()
+    try:
+        gamma = float(text)
+    except ValueError:
+        item, _ = plots._substance(text, ("idealgas",), "ideal gas")
+        return finder.load(item, "idealgas"), finder._MODELS["idealgas"][1].format(kj=kj, name=finder._name(item)), item.variable
+    if not gamma > 1:
+        raise ValueError("gas: a ratio of specific heats is above 1, such as 1.4")
+    return gamma, text, None
+
+
+# ----------------------------------------------------------------- drawing
+
+
+def _styled(ax):
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.grid(True, color="#e6e6e6", lw=0.5, zorder=0)
+    ax.set_axisbelow(True)
+    return ax
+
+
+def _field(typed):
+    """The flow field typed, and its window"""
+    from . import flow
+    from ._showcalc import calculus
+    from ._tensors import _fields
+    from .units import Quantity
+
+    try:
+        Quantity(1, typed["velocity"]).to("m/s"), Quantity(1, typed["length"]).to("m")
+    except Exception:
+        raise ValueError("Give units of a velocity, such as m/s, and of a length, such as m") from None
+    x, y = (calculus.Variable(typed["length"], name=name) for name in ("x", "y"))
+    symbols = [calculus._variable_parts(variable)[0] for variable in (x, y)]
+    parts = [Quantity(_expression(typed[name], name, *symbols), typed["velocity"]) for name in ("u", "v")]
+    return flow.Field(_fields._vector(parts), _fields.Cartesian(x, y)), _range(typed["x"], "x"), _range(typed["y"], "y")
+
+
+def _tool(id, typed):
+    """The compressible flow tool a plot draws, solved with what's typed"""
+    from . import compressible
+
+    gas, _, _ = _gas(typed["gas"])
+    if id == "nozzle":
+        return compressible.Nozzle(
+            gas, T_0=_quantity(typed["T_0"], "stagnation temperature", "K"), p_0=_quantity(typed["p_0"], "stagnation pressure", "kPa"),
+            A_throat=_quantity(typed["A_throat"], "throat area", "m^2"),
+            A_exit=_quantity(typed["A_exit"], "exit area", "m^2") if typed["A_exit"] else None,
+            p_back=_quantity(typed["p_back"], "back pressure", "kPa"))
+    if id == "oblique_chart":
+        return compressible.ObliqueShock(gas, Ma=_number(typed["Ma"], "Mach number"), theta=_quantity(typed["theta"], "deflection", "deg"),
+                                         strong=typed["shock"] == "strong")
+    state = dict(Ma=_number(typed["Ma"], "Mach number in"), T=_quantity(typed["T"], "temperature in", "K"),
+                 p=_quantity(typed["p"], "pressure in", "kPa"))
+    if id == "fanno_line":
+        return compressible.Fanno(gas, f=_number(typed["f"], "friction factor"), L=_quantity(typed["L"], "length", "m"),
+                                  D=_quantity(typed["D"], "diameter", "m"), **state)
+    return compressible.Rayleigh(gas, q=_quantity(typed["q"], "heat added", "kJ/kg"), **state)
+
+
+def figure(id: str, typed: dict[str, str], Figure: Any, size: tuple) -> tuple[Any, str]:
+    """A fluid flow plot on a figure of its own, from what's typed, and what there is to say of it
+
+    :param Figure: Matplotlib's figure class (not pyplot's: a notebook's figures are its own)
+    :param size: the figure's size, in inches
+    """
+    from ._uncertainty import _core as uncertainty
+
+    with uncertainty.untracked():  # what's typed here is exact: a picture, not a measurement
+        if id == "flow_field":
+            field, x, y = _field(typed)
+            made = Figure(figsize=size)
+            field.plot(x=x, y=y, streamlines=int(_number(typed["streamlines"], "streamlines")), vectors=typed["vectors"] == "yes",
+                       color=None if typed["color"] == "nothing" else typed["color"], ax=made.add_subplot(1, 1, 1))
+            said = [] if field.is_incompressible else ["Its velocity has a divergence, so it has no stream function."]
+            said.append("It has no vorticity." if field.is_irrotational else "It has vorticity.")
+            return made, " ".join(said)
+        tool = _tool(id, typed)
+        if id == "nozzle":
+            made = Figure(figsize=(size[0], size[1]*1.35))
+            axes = made.subplots(3, 1, sharex=True, gridspec_kw={"height_ratios": [0.9, 1, 1], "hspace": 0.12})
+            for ax in axes[1:]:
+                _styled(ax)
+            tool.plot(ax=axes)
+            flow = f", {_said(tool.m_dot)}" if tool._has("m_dot") else ""
+            return made, f"{tool.regime[0].upper()}{tool.regime[1:]}: Mach {float(tool.Ma_exit.magnitude):.4g} at the exit{flow}."
+        made = Figure(figsize=size)
+        ax = _styled(made.add_subplot(1, 1, 1))
+        if id == "oblique_chart":
+            tool.plot(ax=ax, chart=True)
+            return made, (f"The shock is at {_said(tool.beta)}, with Mach {float(tool.Ma_2.magnitude):.4g} behind it. The largest "
+                          f"deflection at this Mach number is {_said(tool.theta_max)}.")
+        tool.plot(ax=ax)
+        shock = f" A shock stands {_said(tool.x_shock)} from the inlet." if tool._has("x_shock") else ""
+        return made, f"Mach {float(tool.Ma_1.magnitude):.4g} in, {float(tool.Ma_2.magnitude):.4g} out.{shock}"
+
+
+def _said(value):
+    from . import _property_finder as finder
+
+    return finder._text(value)
+
+
+# ------------------------------------------------------------------- code
+
+
+def code(id: str, typed: dict[str, str], kj: str = "kj", cells: Collection[str] = (), have: Collection[str] = (),
+         escape: Any = str, assigned: Any = None) -> str:
+    """The lines that draw a fluid flow plot in a notebook, as a VS Code snippet
+
+    :param have: the short names the notebook has imported (``plt``)
+    :param escape: writes text for a snippet
+    :param assigned: says whether the notebook's `cells` give a name a value
+    :raises ValueError: if what's typed doesn't make the plot
+    """
+    lines = []
+    if id == "flow_field":
+        _field(typed)  # (what's typed is checked as it's drawn)
+        (u, uses_u), (v, uses_v) = (_for_a_notebook(typed[name], name) for name in ("u", "v"))
+        if uses_u or uses_v:
+            lines += ["import sympy", ""]
+        x, y = _range(typed["x"], "x"), _range(typed["y"], "y")
+        more = "".join([f", streamlines={int(_number(typed['streamlines'], 'streamlines'))}" if typed["streamlines"] != "21" else "",
+                        ", vectors=True" if typed["vectors"] == "yes" else "",
+                        f", color='{typed['color']}'" if typed["color"] != "nothing" else ""])
+        lines += [f"x = {kj}.Variable('{typed['length']}', name='x')", f"y = {kj}.Variable('{typed['length']}', name='y')",
+                  "x_, y_ = x.magnitude, y.magnitude   # the coordinates' numbers, which the velocity is written with",
+                  f"u = Quantity({u}, '{typed['velocity']}')", f"v = Quantity({v}, '{typed['velocity']}')",
+                  f"flow = {kj}.flow.Field({kj}.vector([u, v]), {kj}.Cartesian(x, y))",
+                  f"flow.plot(x=({_plain(x[0])}, {_plain(x[1])}), y=({_plain(y[0])}, {_plain(y[1])}){more})"]
+        return escape("\n".join(lines)) + "$0"
+    _tool(id, typed)
+    _, loads, variable = _gas(typed["gas"], kj)
+    gas = variable or loads
+    if variable and not (assigned and assigned(variable, cells)):
+        lines.append(f"{variable} = {loads}")
+    if id == "nozzle":
+        exit_area = f", A_exit={_written(typed['A_exit'], 'exit area')}" if typed["A_exit"] else ""
+        lines += [f"nozzle = {kj}.compressible.Nozzle({gas}, T_0={_written(typed['T_0'], 'stagnation temperature')}, "
+                  f"p_0={_written(typed['p_0'], 'stagnation pressure')},",
+                  f"    A_throat={_written(typed['A_throat'], 'throat area')}{exit_area}, "
+                  f"p_back={_written(typed['p_back'], 'back pressure')})", "nozzle.plot()"]
+    elif id == "oblique_chart":
+        strong = ", strong=True" if typed["shock"] == "strong" else ""
+        lines += [f"shock = {kj}.compressible.ObliqueShock({gas}, Ma={typed['Ma']}, theta={_written(typed['theta'], 'deflection')}{strong})",
+                  "shock.plot(chart=True)"]
+    else:
+        state = f"Ma={typed['Ma']}, T={_written(typed['T'], 'temperature in')}, p={_written(typed['p'], 'pressure in')}"
+        if id == "fanno_line":
+            lines += [f"pipe = {kj}.compressible.Fanno({gas}, {state},", f"    f={typed['f']}, L={_written(typed['L'], 'length')}, "
+                      f"D={_written(typed['D'], 'diameter')})", "pipe.plot()"]
+        else:
+            lines += [f"duct = {kj}.compressible.Rayleigh({gas}, {state}, q={_written(typed['q'], 'heat added')})", "duct.plot()"]
+    return escape("\n".join(lines)) + "$0"

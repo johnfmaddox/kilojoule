@@ -5,8 +5,8 @@ In JupyterLab and Jupyter Notebook, kiloJoule puts its formulas, ready-made code
 - **Formulas** does what [`kj.formulas.browse()`](formulas.md) does without a cell for it, and it can insert.
 - **Snippets** has code to start from: plots, property diagrams, tables, solver and optimizer cells.
 - **Figures** has the parts of a schematic or a cycle diagram, each shown as it's drawn.
-- **Properties** finds a substance or a material, looks up a state of it in the view, and writes the code that loads it.
-- **Plots** draws a fluid's property diagrams and a property against temperature in the view, and writes the code for the notebook.
+- **Properties** finds a substance or a material, looks up a state of it in the view, and writes the code that loads it. It has the compressible flow calculators too.
+- **Plots** draws a fluid's property diagrams, a property against temperature, and the fluid flow plots in the view, and writes the code for the notebook.
 - **Homework** checks the notebook's answers and makes the files to turn in.
 - **Settings** shows which settings files apply to the notebook and what each sets.
 

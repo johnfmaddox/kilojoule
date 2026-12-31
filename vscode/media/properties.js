@@ -1,7 +1,9 @@
 // @ts-check
 // The Properties page: the substances and materials kiloJoule has properties
 // for, a state of the one picked looked up here, and the code that does the
-// same in the notebook (page.js has what it shares with the others)
+// same in the notebook (page.js has what it shares with the others). The
+// compressible flow calculators are in the list too: the same form, with
+// words of their own (an item's labels) and values to start from.
 (function () {
   "use strict";
   let item; // the one in view
@@ -23,6 +25,10 @@
 
     shown(p) {
       item = p;
+      const says = { ...WORDS, ...(p.labels ?? {}) };
+      $("what").options[0].textContent = says.load;
+      $("what").options[1].textContent = says.lookup;
+      $("state").querySelector("button").textContent = says.button;
       $("options").replaceChildren(...(p.models.length < 2 ? [] : [el("label", { class: "choice" }, el("span", {}, "as"),
         el("select", { id: "model", title: "Which properties: the fluid's own, or the gas as an ideal gas", onchange: (e) => {
           state.models[p.id] = e.target.value;
@@ -49,6 +55,9 @@
   });
   const { state, $, el, drawn, find, save } = page;
 
+  /** What the form says of a substance; a calculator has its own (its labels) */
+  const WORDS = { load: "the line that loads its properties", lookup: "a property at the state below", button: "Look up", busy: "Looking it up…" };
+
   /** A property's full name, which can break after an underscore where there's little room */
   const long = (name) => name.split(/(?<=_)/).flatMap((part, i) => (i ? [el("wbr"), part] : [part]));
 
@@ -62,7 +71,8 @@
     const kept = state.rows[model()] ?? [];
     return Array.from({ length: count }, (_, i) => {
       const name = given.some((g) => g.name === kept[i]?.name) ? kept[i].name : start[i];
-      return { name, value: kept[i]?.name === name ? kept[i].value ?? "" : "", units: kept[i]?.name === name ? kept[i].units : unitsOf(name) };
+      // (a calculator's form starts with values, so it shows something at once)
+      return { name, value: kept[i]?.name === name ? kept[i].value ?? "" : form().values?.[name] ?? "", units: kept[i]?.name === name ? kept[i].units : unitsOf(name) };
     });
   }
   const unitsOf = (name) => form().given.find((g) => g.name === name)?.units ?? "";
@@ -140,7 +150,7 @@
   $("state").addEventListener("submit", (e) => {
     e.preventDefault();
     if (!item) return;
-    $("values").replaceChildren(el("p", { class: "hint" }, "Looking it up…"));
+    $("values").replaceChildren(el("p", { class: "hint" }, item.labels?.busy ?? WORDS.busy));
     page.ask("state", ++asked, { id: item.id, model: model(), given: given() });
   });
   $("results").classList.add("lines");

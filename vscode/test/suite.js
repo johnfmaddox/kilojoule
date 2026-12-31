@@ -324,7 +324,7 @@ test("a substance is found, its page drawn, and a state of it looked up in the v
   await p.ask({ type: "find", asked: 1, state: { text: "water", kind: "" } });
   const found = p.last("found");
   assert.deepStrictEqual(found.properties.map((x) => x.name), ["water", "heavy water", "humid air"]);
-  assert.deepStrictEqual(found.kinds.map((k) => k.count), [2, 1, 0, 0, 0, 0]);
+  assert.deepStrictEqual(found.kinds.filter((k) => k.count).map((k) => [k.id, k.count]), [["fluid", 2], ["humid air", 1]]);
   const water = found.properties[0].id;
   await p.ask({ type: "show", asked: 1, id: water });
   const shown = p.last("shown").item;
@@ -341,6 +341,26 @@ test("a substance is found, its page drawn, and a state of it looked up in the v
   await p.ask({ type: "ask", what: "state", asked: 8, id: water, model: "realfluid", given: [{ name: "temperature", value: "100", units: "kPa" }, given[1]] });
   assert.match(p.last("answered").result.message, /aren't units of temperature/);
   assert.strictEqual(p.last("failed"), undefined);
+});
+
+test("a compressible flow calculator gives a gas table's row, and the code that finds it", async () => {
+  await open("q1.ipynb", [SETUP]);
+  await vscode.commands.executeCommand("kilojoule.properties.open");
+  const p = page(api.properties);
+  await p.ask({ type: "find", asked: 1, state: { text: "normal shock", kind: "" } });
+  const shock = p.last("found").properties[0];
+  assert.deepStrictEqual([shock.name, shock.kind], ["Normal shock", "Compressible flow"]);
+  await p.ask({ type: "show", asked: 1, id: shock.id });
+  const shown = p.last("shown").item;
+  // the form's own words, and a value to start from
+  assert.strictEqual(shown.labels.button, "Calculate");
+  assert.deepStrictEqual(shown.forms.normal_shock.values, { Mach_number_ahead: "2" });
+  const given = [{ name: "heat_capacity_ratio", value: "1.4", units: "" }, { name: "pressure_ratio", value: "4.5", units: "" }];
+  await p.ask({ type: "ask", what: "state", asked: 3, id: shock.id, model: "normal_shock", given });
+  const rows = Object.fromEntries(p.last("answered").result.rows.map((r) => [r.name, r.text]));
+  assert.deepStrictEqual([rows.Mach_number_ahead, rows.Mach_number_behind], ["2", "0.57735"]);
+  assert.strictEqual(await api.properties.copy({ id: shock.id, model: "normal_shock", what: "lookup", given, find: "temperature_ratio", magic: true }),
+    "gamma = 1.4\np_ratio = 4.5\nMa_1 = 2   # found from the pressure behind over pressure ahead\nshock = kj.compressible.NormalShock(gamma, Ma=Ma_1)\nT_ratio = shock.T_ratio");
 });
 
 test("its properties are loaded in a new cell, and a lookup goes in with the state typed in the view", async () => {

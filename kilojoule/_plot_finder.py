@@ -2,11 +2,13 @@
 ``plots.*``): the plots kiloJoule draws, each drawn in the view from what's
 typed there, and the code that draws it in a notebook
 
-Three kinds, in one list:
+Four kinds, in one list:
 
 - a fluid's property diagrams (T-s, p-v, ...) and the psychrometric chart,
   with states of the notebook's states table marked;
 - a property of any substance or material against temperature;
+- a flow field, a nozzle, a shock and a duct with friction or heating
+  (:mod:`kilojoule._flow_plots`);
 - the plots and diagrams of :mod:`kilojoule.snippets`, as they are there.
 """
 
@@ -20,6 +22,7 @@ import re
 from dataclasses import dataclass
 from collections.abc import Collection
 
+from . import _flow_plots as flow
 from . import _property_finder as finder
 
 #: a fluid's diagrams: the method's first letters, its name, and what it shows
@@ -91,6 +94,8 @@ def _built():
                       Field("to", "to", "", "The highest temperature; blank for where its values end"),
                       Field("units", "units", "K", "The temperatures' units", ("K", "degC", "degF", "degR")),
                       Field("pressure", "pressure", "1 atm", "For a fluid, the pressure it's at, with its units"))))
+    made += [Plot(id, name, flow.CATEGORY, description, tuple(Field(*field) for field in fields))
+             for id, (name, description, fields) in flow.PLOTS.items()]
     return tuple(made)
 
 
@@ -183,6 +188,8 @@ def _figure(plot, typed, live):
 
     if plot.id == "curve":
         return _curve(typed, Figure(figsize=_SIZE))
+    if plot.id in flow.PLOTS:
+        return flow.figure(plot.id, typed, Figure, _SIZE)
     if plot.id == "psychrometric":
         import matplotlib.pyplot as plt
 
@@ -315,6 +322,8 @@ def code(plot: Plot, values: dict[str, str] | None = None, kj: str = "kj", cells
     typed = _values(plot, values)
     if plot.id == "curve":
         return _curve_code(typed, kj, cells, have)
+    if plot.id in flow.PLOTS:
+        return flow.code(plot.id, typed, kj, cells, have, _escape, _assigned)
     lines = []
     if plot.id == "psychrometric":
         variable, name, drawn = "humid_air", "chart", "psychrometric_chart()"

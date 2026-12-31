@@ -518,9 +518,12 @@ def _show_properties(session, id):
 
     item = finder.get(id)
     head, tail = finder.about(item, _kilojoule_name(session))
-    return {"id": item.id, "name": item.name, "kind": finder.KINDS[item.kind], "head": head, "tail": tail,
-            "models": [{"id": model, "name": finder._MODELS[model][0]} for model in item.models],
-            "forms": {model: finder.form(model) for model in item.models}}
+    shown = {"id": item.id, "name": item.name, "kind": finder.KINDS[item.kind], "head": head, "tail": tail,
+             "models": [{"id": model, "name": finder._MODELS[model][0]} for model in item.models],
+             "forms": {model: finder.form(model) for model in item.models}}
+    if item.kind == finder.calculator.KIND:  # a calculator: the form's words say what it does
+        shown["labels"] = dict(finder.calculator.LABELS)
+    return shown
 
 
 @_method("properties.state")

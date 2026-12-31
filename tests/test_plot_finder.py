@@ -35,7 +35,7 @@ def test_the_list_has_the_diagrams_a_propertys_curve_and_the_snippets_that_plot(
     assert len({p.id for p in listed}) == len(listed)
     from_snippets = {p.snippet.id for p in listed if p.snippet is not None}
     assert from_snippets == {s.id for s in snippets.load() if s.category in plots.SNIPPETS} and "line_plot" in from_snippets
-    assert [p.category for p in listed] == sorted((p.category for p in listed), key=["Property diagrams", "Properties", *plots.SNIPPETS].index)
+    assert [p.category for p in listed] == sorted((p.category for p in listed), key=["Property diagrams", "Properties", "Fluid flow", *plots.SNIPPETS].index)
     assert [p.id for p in plots.find("h-s")] == ["hs"] and plots.find("no such plot") == []
     assert {"curve", "Ts"} <= {p.id for p in plots.find("temperature")}
     assert [f.name for f in plots.get("Ts").fields] == ["fluid", "states"] and plots.get("snippet:line_plot").fields == ()
@@ -130,3 +130,70 @@ def test_a_curves_code_runs_and_draws_what_the_view_drew():
     assert "ax.plot(T_plot, water.thermal_conductivity(temperature=T_plot, pressure=p_plot))" in fluid
     exec(fluid.replace("plt.show()", ""), {**names, "np": __import__("numpy"), "plt": plt, "water": kilojoule.realfluid.Properties("water")})
     plt.close("all")
+
+
+# -------------------------------------------------------------- fluid flow
+
+FLOW = ("flow_field", "nozzle", "oblique_chart", "fanno_line", "rayleigh_line")
+
+
+@pytest.mark.parametrize("id", FLOW)
+def test_a_fluid_flow_plot_is_drawn_and_its_code_draws_the_same_tool(id):
+    import matplotlib.pyplot as plt
+
+    plot = plots.get(id)
+    assert plot.category == "Fluid flow" and plot in plots.find("fluid flow")
+    before = plt.get_fignums()
+    told = plots.draw(plot)
+    picture(told)
+    assert told["message"] and plt.get_fignums() == before
+    snippet = plots.code(plot, None, "kj", (), ())
+    assert snippet.endswith("$0") and not stops(snippet.removesuffix("$0"))
+    made = {"kj": kilojoule, "Quantity": Quantity}
+    exec(text_of(snippet), made)  # noqa: S102  (the plot's own lines)
+    for figure in set(plt.get_fignums()) - set(before):
+        plt.close(figure)
+    tool = made[{"flow_field": "flow", "nozzle": "nozzle", "oblique_chart": "shock", "fanno_line": "pipe", "rayleigh_line": "duct"}[id]]
+    assert type(tool).__name__ == {"flow_field": "Field", "nozzle": "Nozzle", "oblique_chart": "ObliqueShock", "fanno_line": "Fanno",
+                                   "rayleigh_line": "Rayleigh"}[id]
+
+
+def test_a_flow_field_is_read_as_mathematics_only():
+    field = plots.get("flow_field")
+    turning = plots.draw(field, {"u": "-3*y", "v": "3*x", "x": "-2, 2", "y": "-2 2", "vectors": "yes", "color": "speed"})
+    picture(turning)
+    assert turning["message"] == "It has vorticity."
+    swelling = plots.draw(field, {"u": "x", "v": "y"})
+    assert picture(swelling) and swelling["message"].startswith("Its velocity has a divergence")
+    for typed, why in (({"u": "__import__('os').getcwd()"}, "u: its functions are"), ({"u": "a*x"}, "'a' isn't x, y, pi"),
+                       ({"v": "x.real"}, "v: write it with numbers"), ({"u": "3*"}, "isn't an expression"),
+                       ({"x": "0"}, "x: give two numbers"), ({"x": "5, 1"}, "the first has to be the lower"),
+                       ({"velocity": "kg"}, "Give units of a velocity")):
+        told = plots.draw(field, typed)
+        assert told["picture"] == "" and why in told["message"], told
+    code = text_of(plots.code(field, {"u": "10 + 0.64*x/(x^2 + y^2)", "v": "sin(pi*x)", "x": "-1 1", "streamlines": "9"}, "kilo"))
+    assert code.startswith("import sympy\n\nx = kilo.Variable('m', name='x')")
+    assert "u = Quantity(10 + 0.64 * x_ / (x_ ** 2 + y_ ** 2), 'm/s')" in code and "v = Quantity(sympy.sin(sympy.pi * x_), 'm/s')" in code
+    assert code.endswith("flow.plot(x=(-1, 1), y=(-5, 5), streamlines=9)")
+
+
+def test_the_compressible_plots_take_a_gas_by_name_or_by_its_ratio_of_specific_heats():
+    nozzle = plots.get("nozzle")
+    assert plots.draw(nozzle)["message"] == "Shock in the nozzle: Mach 0.3803 at the exit, 1.1667 kg/s."
+    converging = {"gas": "1.4", "A_exit": "", "p_back": "100 kPa"}
+    assert plots.draw(nozzle, converging)["message"] == "Choked: Mach 1 at the exit."
+    code = text_of(plots.code(nozzle, converging))
+    assert code.startswith("nozzle = kj.compressible.Nozzle(1.4, T_0=Quantity(300, \"K\")") and "A_exit" not in code
+    # the gas the notebook already has isn't loaded again
+    cells = ("air = kilo.idealgas.Properties('air')",)
+    assert text_of(plots.code(plots.get("fanno_line"), None, "kilo", cells)).startswith("pipe = kilo.compressible.Fanno(air, Ma=0.3")
+    assert text_of(plots.code(plots.get("fanno_line"), None, "kilo")).startswith('air = kilo.idealgas.Properties("air")\npipe = ')
+    assert "A shock stands 0.55074 m from the inlet." in plots.draw(plots.get("fanno_line"), {"Ma": "3", "L": "2 m"})["message"]
+    assert "strong=True" in text_of(plots.code(plots.get("oblique_chart"), {"shock": "strong"}))
+    for id, typed, why in (("oblique_chart", {"theta": "30 deg"}, "stands off the body"), ("nozzle", {"gas": "unobtainium"}, "no ideal gas named"),
+                           ("nozzle", {"p_0": "500"}, "isn't in units such as kPa"), ("rayleigh_line", {"q": "9000 kJ/kg"}, "more heat than"),
+                           ("fanno_line", {"gas": "0.9"}, "above 1")):
+        told = plots.draw(plots.get(id), typed)
+        assert told["picture"] == "" and why in told["message"], told
+        with pytest.raises(ValueError, match=why):
+            plots.code(plots.get(id), typed)

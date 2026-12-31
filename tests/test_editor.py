@@ -546,7 +546,7 @@ def test_a_substances_properties_are_found_shown_looked_up_and_written(kernel_co
         found = kernel_comm.ask("properties.find", text="water")
         assert [p["name"] for p in found["properties"]] == ["water", "heavy water", "humid air"]
         assert found["properties"][0]["kind"] == "Fluids" and found["total"] > 1500
-        assert [k["count"] for k in found["kinds"]] == [2, 1, 0, 0, 0, 0]
+        assert {k["id"]: k["count"] for k in found["kinds"] if k["count"]} == {"fluid": 2, "humid air": 1}
         everything = kernel_comm.ask("properties.find")
         assert len(everything["properties"]) == 300 and everything["properties"][0]["kind"] == "Fluids"  # the rest by typing
         assert {p["kind"] for p in kernel_comm.ask("properties.find", kind="gas")["properties"]} == {"Ideal gases"}
@@ -564,6 +564,18 @@ def test_a_substances_properties_are_found_shown_looked_up_and_written(kernel_co
         code = kernel_comm.ask("properties.code", id=water, what="lookup", given=given, find="h", magic=True)
         assert code["text"].startswith("%%kilojoule\nT_1 = Quantity(100") and code["text"].endswith("h_1 = water.specific_enthalpy(temperature=T_1, quality=x_1)")
         assert code["snippet"].count("${1:1}") == 1
+        # a compressible flow calculator: the same form, with its own words and values to start from
+        shock = kernel_comm.ask("properties.find", text="normal shock")["properties"][0]
+        assert shock["kind"] == "Compressible flow" and shock["detail"] == "kj.compressible.NormalShock"
+        shown = kernel_comm.ask("properties.show", id=shock["id"])
+        assert shown["labels"]["button"] == "Calculate" and shown["forms"]["normal_shock"]["values"] == {"Mach_number_ahead": "2"}
+        assert "labels" not in kernel_comm.ask("properties.show", id=water)
+        given = [{"name": "heat_capacity_ratio", "value": "1.4", "units": ""}, {"name": "Mach_number_ahead", "value": "2", "units": ""}]
+        state = kernel_comm.ask("properties.state", id=shock["id"], given=given)
+        assert {"pressure_ratio": "4.5", "Mach_number_behind": "0.57735"}.items() <= {row["name"]: row["text"] for row in state["rows"]}.items()
+        code = kernel_comm.ask("properties.code", id=shock["id"], what="lookup", given=given, find="pressure_ratio", magic=True, cells=cells)
+        assert code["text"] == ("%%kilojoule\ngamma = 1.4\nMa_1 = 2\nshock = kilo.compressible.NormalShock(gamma, Ma=Ma_1)\n"
+                                "p_ratio = shock.p_ratio")
         kernel_comm.receive({"content": {"data": {"id": 3, "method": "properties.show", "params": {"id": "substance:none"}}}})
         assert "no properties for" in kernel_comm.sent[-1]["error"]
     finally:

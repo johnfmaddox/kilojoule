@@ -225,6 +225,19 @@ PROPERTIES = """async (fluid) => {
   $("state").requestSubmit();
   await wait("what's wrong with it", () => $("values").querySelector(".error"), 30);
   seen.wrong = $("values").querySelector(".error").textContent;
+  // a compressible flow calculator: the same form, with its own words and a value to start from
+  type($("words"), "normal shock");
+  await wait("the normal shock", () => $("about").textContent.includes("NormalShock") && $("rows").querySelectorAll("input")[2]?.value === "2", 30);
+  seen.shockWords = [...$("what").options].map(o => o.textContent).concat($("state").querySelector("button").textContent);
+  seen.shockForm = [...$("rows").querySelectorAll("select, input")].map(f => (f.disabled ? "fixed " : "") + f.value);
+  $("state").requestSubmit();
+  await wait("the shock's row", () => values().pressure_ratio, 60);
+  seen.shock = values();
+  choose($("what"), "lookup");
+  choose($("find"), "pressure_ratio");
+  $("insert").click();
+  await wait("the shock's cell", () => cells().length === before + 3, 30);
+  seen.shockCell = cells()[notebook.activeCellIndex];
   if (fluid) {
     type($("words"), "water");
     await wait("water", () => $("about").textContent.includes("7732-18-5") && view.node.querySelector("#model"), 30);
@@ -255,7 +268,7 @@ PROPERTIES = """async (fluid) => {
     choose($("what"), "lookup");
     choose($("find"), "humidity_ratio");
     $("insert").click();
-    await wait("humid air's lookup", () => cells().length === before + 3, 30);
+    await wait("humid air's lookup", () => cells().length === before + 4, 30);
     seen.humidLookup = cells()[notebook.activeCellIndex];
   }
   choose($("what"), "load");
@@ -276,7 +289,8 @@ def property_problems(page, fluid=False):
             found.append(f"{what}: {json.dumps(shown)[:400]}")
 
     check("the count of substances", seen["count"].startswith("300 of ") and seen["count"].endswith(" substances and materials"), seen["count"])
-    check("the kinds to keep the list to", seen["kinds"] == ["any", "Fluids", "Humid air", "Liquids", "Solids", "Surfaces", "Ideal gases"], seen["kinds"])
+    check("the kinds to keep the list to", seen["kinds"] == ["any", "Fluids", "Humid air", "Compressible flow", "Liquids", "Solids", "Surfaces",
+                                                             "Ideal gases"], seen["kinds"])
     check("what a search for copper lists", seen["found"][:2] == ["Solids", "coppermetal"] and "Surfaces" in seen["found"], seen["found"])
     check("copper's example code", seen["example"], seen["example"])
     check("copper's properties at 300 K", seen["copper"].get("temperature") == "300 K" and seen["copper"].get("thermal_conductivity", "").startswith("398 W")
@@ -285,6 +299,13 @@ def property_problems(page, fluid=False):
     check("the cell that looks a property up", seen["lookup"] == '%%kilojoule\nT_1 = Quantity(300, "K")\nk_1 = copper.thermal_conductivity(temperature=T_1)' and seen["stops"],
           [seen["lookup"], seen["stops"]])
     check("what's said of a state that can't be", "aren't units of temperature" in seen["wrong"], seen["wrong"])
+    check("a calculator's own words", seen["shockWords"] == ["the lines that find its values", "one value, from those below", "Calculate"],
+          seen["shockWords"])
+    check("a calculator's form: the ratio of specific heats, then a value to start from",
+          seen["shockForm"][:5] == ["fixed heat_capacity_ratio", "1.4", "", "Mach_number_ahead", "2"], seen["shockForm"])
+    check("a normal shock's row", seen["shock"].get("pressure_ratio") == "4.5" and seen["shock"].get("Mach_number_behind") == "0.57735", seen["shock"])
+    check("the cell that finds one of its values", seen["shockCell"] == (
+        "%%kilojoule\ngamma = 1.4\nMa_1 = 2\nshock = kj.compressible.NormalShock(gamma, Ma=Ma_1)\np_ratio = shock.p_ratio"), seen["shockCell"])
     if fluid:
         check("water's two models", seen["models"] == ["real fluid", "ideal gas"], seen["models"])
         check("steam's properties", seen["steam"].get("pressure", "").startswith("101.42") and seen["steam"].get("phase") == "two-phase", seen["steam"])
@@ -341,6 +362,15 @@ PLOTS = """async (fluid) => {
   await wait("the plot's cell", () => cells().length === before + 1, 30);
   seen.cell = cells()[notebook.activeCellIndex];
   seen.stops = !!session.stops?.stopsOf(notebook.activeCell.editor.editor);
+  // a fluid flow plot: a nozzle, drawn by its tool, with a line on what it shows
+  type($("words"), "nozzle");
+  await wait("the nozzle", () => field("p_back") && field("A_exit"), 30);
+  $("draw").click();
+  await wait("the nozzle's picture", () => $("picture").querySelector("img")?.naturalWidth || $("picture").querySelector(".error"), 180);
+  seen.nozzle = [$("picture").querySelector("img")?.naturalWidth ?? 0, $("picture").textContent];
+  $("insert").click();
+  await wait("the nozzle's cell", () => cells().length === before + 2, 30);
+  seen.nozzleCell = cells()[notebook.activeCellIndex];
   if (fluid) {
     type($("words"), "T-s diagram");
     await wait("the T-s diagram", () => field("fluid") && field("states"), 30);
@@ -351,7 +381,7 @@ PLOTS = """async (fluid) => {
     // this notebook has no states yet: the view reads its table, and says so
     seen.diagram = [$("picture").querySelector("img").naturalWidth, $("picture").textContent];
     $("insert").click();
-    await wait("the diagram's cell", () => cells().length === before + 2, 30);
+    await wait("the diagram's cell", () => cells().length === before + 3, 30);
     seen.diagramCell = cells()[notebook.activeCellIndex];
   }
   type($("words"), "line plot");
@@ -374,7 +404,11 @@ def plot_problems(page, fluid=False):
             found.append(f"{what}: {json.dumps(shown)[:400]}")
 
     check("the count of plots", seen["count"].endswith(" plots") and " of " not in seen["count"], seen["count"])
-    check("the kinds of plot", seen["groups"] == ["Property diagrams", "Properties", "Diagrams", "Plots"], seen["groups"])
+    check("the kinds of plot", seen["groups"] == ["Property diagrams", "Properties", "Fluid flow", "Diagrams", "Plots"], seen["groups"])
+    check("a nozzle, drawn, with what it does", seen["nozzle"][0] > 300 and seen["nozzle"][1].startswith("Shock in the nozzle: Mach 0.3803 at the exit"),
+          seen["nozzle"])
+    check("the nozzle's cell", seen["nozzleCell"].startswith('air = kj.idealgas.Properties("air")\nnozzle = kj.compressible.Nozzle(air, T_0=Quantity(300, "K")')
+          and seen["nozzleCell"].endswith("nozzle.plot()"), seen["nozzleCell"])
     check("what a property's plot asks for", seen["fields"][:3] == ["substance=copper", "property=thermal_conductivity", "from="], seen["fields"])
     check("copper's conductivity, drawn", seen["curve"][0] > 300 and seen["curve"][1] == "", seen["curve"])
     check("what's said of a property it doesn't have", "copper has no property 'quality'" in seen["wrong"], seen["wrong"])
