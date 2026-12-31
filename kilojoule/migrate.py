@@ -255,7 +255,7 @@ MAGIC_LONG_FLAGS = (
     "--not-verbose", "--passes", "--strict", "--no-strict", "--solve", "--no-solve", "--rubric", "--show",
     "--symbolic", "--numeric", "--result", "--uncertainty", "--no-uncertainty", "--correlations", "--digit-style",
     "--check-uncertainty",
-    "--traceback", "--no-traceback",
+    "--traceback", "--no-traceback", "--incompressible", "--no-incompressible",
 )
 #: its short flags, which take no value and can be written together (``-cP``)
 MAGIC_SHORT_FLAGS = "cCpPvV"

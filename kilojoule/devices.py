@@ -1,9 +1,10 @@
 """Steady-flow devices, from the efficiencies you give them: ``kj.devices``
 
-A :class:`Compressor`, a :class:`Pump`, a :class:`Fan` and a :class:`Valve`
-take what is known of the fluid as it enters and of the device (its outlet
-pressure, its efficiency), and find the outlet state, the work and the
-power. ::
+A :class:`Compressor`, a :class:`Turbine`, a :class:`Pump`, a :class:`Fan`,
+a :class:`Nozzle`, a :class:`Diffuser` and a :class:`Valve` take what is
+known of the fluid as it enters and of the device (its outlet pressure, its
+efficiency), and find the outlet state, and the work and the power or the
+velocity. ::
 
     r134a = kj.realfluid.Properties("R134a")
     compressor = kj.devices.Compressor(r134a)
@@ -15,6 +16,14 @@ The fluid is a property object (``kj.realfluid.Properties("R134a")``,
 ``kj.idealgas.Properties("Air")``), and the inlet any two of its properties
 that fix its state. A pump or a fan can be given a density in place of a
 fluid, for its power alone.
+
+An isentropic outlet is looked up from the fluid's properties, at the
+outlet pressure and the inlet entropy. A pump can take its liquid as
+incompressible instead, the isentropic work then being the specific
+volume times the pressure rise: ``incompressible=True`` for one pump, the
+``devices.incompressible`` setting for a notebook or a course, and
+``--incompressible`` for a ``%%kilojoule`` cell. A pump made with a density
+has no properties to look up, and always does.
 
 They go with the heat exchangers of :mod:`kilojoule.exchangers` in a cycle:
 a compressor's outlet pressure and enthalpy are a condenser stream's ``p``
@@ -32,6 +41,8 @@ solved device names the ones it used (``compressor.formulas``), and in a
 
 from __future__ import annotations
 
+import math
+import warnings
 from typing import TYPE_CHECKING, Any
 
 from .units import Quantity
@@ -40,7 +51,7 @@ if TYPE_CHECKING:
     from .display._steps import Steps
     from .formulas import Formula
 
-__all__ = ["Compressor", "Fan", "Pump", "Valve"]
+__all__ = ["Compressor", "Diffuser", "Fan", "Nozzle", "Pump", "Turbine", "Valve"]
 
 #: the properties an inlet can be given by, with the units a plain number of each stands for
 INLET_UNITS = {"T": "K", "p": "Pa", "h": "J/kg", "s": "J/kg/K", "x": "", "v": "m^3/kg", "rho": "kg/m^3", "u": "J/kg"}
@@ -88,6 +99,24 @@ def _positive(value, units, what):
     found = _quantity(value, units, what)
     if not found.to(units).magnitude > 0:
         raise ValueError(f"{what} must be positive")
+    return found
+
+
+def _quality(fluid, h, p):
+    """The quality at an enthalpy and a pressure; ``None`` for one phase"""
+    try:
+        found = fluid.x(h=h, p=p)
+        quality = float(found.to("dimensionless").magnitude if hasattr(found, "to") else found)
+    except Exception:
+        return None          # one phase: the fluid has no quality there
+    return quality if 0 <= quality <= 1 else None
+
+
+def _speed(value, what):
+    """A velocity, which can't be negative"""
+    found = _quantity(value, "m/s", what)
+    if found.to("m/s").magnitude < 0:
+        raise ValueError(f"{what} can't be negative")
     return found
 
 
@@ -451,6 +480,216 @@ class Compressor(_Device):
         return rows
 
 
+# ------------------------------------------------------------------ turbine
+
+class Turbine(_Device):
+    """An adiabatic turbine, from its isentropic efficiency::
+
+        turbine = kj.devices.Turbine(water)
+        turbine.inlet(T=Quantity(450, "degC"), p=Quantity(8, "MPa"))
+        turbine.solve(p_out=Quantity(10, "kPa"), efficiency=0.87, m_dot=Quantity(20, "kg/s"))
+        turbine.x_out, turbine.w_out, turbine.power
+
+    An isentropic expansion to the outlet pressure sets the most work; the
+    efficiency is the work the turbine gives over that. Given the outlet's
+    temperature, enthalpy or quality in place of the efficiency, it finds
+    the efficiency.
+
+    :param fluid: a property object, such as
+        ``kj.realfluid.Properties("Water")`` or ``kj.idealgas.Properties("Air")``
+    """
+
+    _NOUN = "turbine"
+
+    def inlet(self, **known: Quantity | float) -> Turbine:
+        """Say what the fluid is as it enters: two of its properties
+
+        :param known: two of ``T``, ``p``, ``h``, ``s``, ``x``, ``v``,
+            ``rho`` and ``u`` that fix the state, such as ``T=`` and ``p=``
+        :returns: the turbine
+        """
+        return self._set_inlet(known)
+
+    def solve(self, *, p_out: Quantity | float | None = None, pressure_ratio: float | None = None,
+              efficiency: float | None = None, T_out: Quantity | float | None = None,
+              h_out: Quantity | float | None = None, x_out: float | None = None,
+              m_dot: Quantity | float | None = None) -> Turbine:
+        """Find the outlet state, the work and the power
+
+        Give `p_out` or `pressure_ratio`, and one of `efficiency`, `T_out`,
+        `h_out` and `x_out`.
+
+        :param p_out: the pressure at the outlet
+        :param pressure_ratio: in place of that, the inlet pressure over
+            the outlet's
+        :param efficiency: its isentropic efficiency, above 0 and at most 1
+        :param T_out: in place of the efficiency, the temperature at the
+            outlet, to find the efficiency
+        :param h_out: in place of the efficiency, the enthalpy at the outlet
+        :param x_out: in place of the efficiency, the quality at the
+            outlet, for a turbine that leaves a mixture of liquid and vapor
+        :param m_dot: the mass flow rate, for the power
+        :returns: the turbine
+        """
+        start = self._inlet_state()
+        if (p_out is None) == (pressure_ratio is None):
+            raise TypeError("give the outlet pressure p_out or the pressure_ratio, one of them")
+        ratio = None
+        if p_out is not None:
+            p_2 = _positive(p_out, "Pa", "the outlet pressure")
+        else:
+            ratio = _number(pressure_ratio, "the pressure ratio")
+            if not ratio > 0:
+                raise ValueError("the pressure ratio must be positive")
+            p_2 = start["p"]/ratio
+        if not p_2.to("Pa").magnitude < start["p"].to("Pa").magnitude:
+            raise ValueError(f"a turbine lowers the pressure: the outlet's {_said(p_2, 'kPa')} is no less than the "
+                             f"inlet's {_said(start['p'], 'kPa')}")
+        if sum(value is not None for value in (efficiency, T_out, h_out, x_out)) != 1:
+            raise TypeError("give one of efficiency, T_out, h_out and x_out")
+        h_1 = start["h"]
+        h_s = self._look_up("h", p=p_2, s=start["s"])
+        given_T = given_x = None
+        if efficiency is not None:
+            efficiency = _number(efficiency, "the efficiency")
+            if not 0 < efficiency <= 1:
+                raise ValueError("the efficiency must be above 0 and at most 1")
+            h_2 = h_1 - efficiency*(h_1 - h_s)
+        else:
+            if T_out is not None:
+                given_T = _quantity(T_out, "K", "the outlet temperature")
+                h_2 = self._look_up("h", T=given_T, p=p_2)
+            elif x_out is not None:
+                given_x = _number(x_out, "the outlet quality")
+                h_2 = self._look_up("h", p=p_2, x=given_x)
+            else:
+                h_2 = _quantity(h_out, "J/kg", "the outlet enthalpy")
+            efficiency = float(((h_1 - h_2)/(h_1 - h_s)).to("dimensionless").magnitude)
+            if not 0 < efficiency <= 1 + 1e-9:
+                raise ValueError(
+                    f"that outlet would take an isentropic efficiency of {efficiency:.3f}: an adiabatic turbine's "
+                    f"outlet has an enthalpy between the inlet's {_said(h_1, 'kJ/kg')} and {_said(h_s, 'kJ/kg')}, an "
+                    "isentropic expansion's")
+        flow = None if m_dot is None else _positive(m_dot, "kg/s", "the mass flow rate")
+        self._solution = dict(
+            p_out=p_2, ratio=ratio, h_out=h_2, h_s=h_s, efficiency=efficiency, m_dot=flow, given_T=given_T,
+            given_x=given_x, T_out=given_T if given_T is not None else self._look_up("T", h=h_2, p=p_2),
+            T_s=self._look_up("T", p=p_2, s=start["s"]), s_out=self._look_up("s", h=h_2, p=p_2),
+            x_out=_quality(self.fluid, h_2, p_2), celsius=_celsius(start["T"], given_T),
+            rated=T_out is not None or h_out is not None or x_out is not None)
+        self._formulas = _used("thermo.turbine_isentropic_efficiency", "thermo.steady_flow_energy")
+        return self
+
+    @property
+    def efficiency(self) -> float:
+        """Its isentropic efficiency"""
+        return self._solved()["efficiency"]
+
+    @property
+    def pressure_ratio(self) -> float:
+        """The inlet pressure over the outlet's"""
+        return float((self.p_in/self.p_out).to("dimensionless").magnitude)
+
+    @property
+    def h_out_s(self) -> Quantity:
+        """The enthalpy an isentropic expansion to the outlet pressure
+        would end at"""
+        return self._solved()["h_s"]
+
+    @property
+    def T_out_s(self) -> Quantity:
+        """The temperature an isentropic expansion to the outlet pressure
+        would end at"""
+        return self._temperature(self._solved()["T_s"])
+
+    @property
+    def x_out(self) -> float | None:
+        """The quality at the outlet, for a mixture of liquid and vapor;
+        ``None`` for one phase"""
+        return self._solved()["x_out"]
+
+    @property
+    def w_out(self) -> Quantity:
+        """The work it gives for a unit mass of the fluid: the enthalpy at
+        the inlet less at the outlet"""
+        return self.h_in - self.h_out
+
+    @property
+    def w_out_s(self) -> Quantity:
+        """The work an isentropic turbine would give for a unit mass"""
+        return self.h_in - self.h_out_s
+
+    @property
+    def power(self) -> Quantity:
+        """The power it gives, when it was solved with a mass flow rate"""
+        flow = self._result("m_dot", "the power needs the mass flow rate: solve(..., m_dot=...)")
+        return (flow*self.w_out).to("kW")
+
+    def steps(self) -> Steps:
+        """The solution's steps: the lines that find the same outlet state,
+        work and power by hand, shown as a ``%%kilojoule`` cell shows
+        calculations
+
+        In a ``%%kilojoule`` cell, a line that ends in the solved turbine
+        shows them, with the stages that line shows.
+
+        :returns: the steps; ``.source`` has the lines, to copy
+        """
+        solution = self._solved()
+        from .display._steps import Steps
+
+        lines, given = self._inlet_lines("p", "h", "s")
+        if solution["ratio"] is not None:
+            given["r_p"] = solution["ratio"]
+            lines.append("p_e = p_i/r_p")
+        else:
+            given["p_e"] = solution["p_out"]
+        lines += ['"An isentropic expansion to the outlet pressure would end with the inlet\'s entropy:"',
+                  "h_e_s = fluid.h(p=p_e, s=s_i)"]
+        shown = ".to('degC')" if solution["celsius"] else ""
+        if solution["rated"]:
+            if solution["given_T"] is not None:
+                given["T_e"] = solution["given_T"]
+                lines.append("h_e = fluid.h(T=T_e, p=p_e)")
+            elif solution["given_x"] is not None:
+                given["x_e"] = solution["given_x"]
+                lines.append("h_e = fluid.h(p=p_e, x=x_e)")
+            else:
+                given["h_e"] = solution["h_out"]
+            lines += ['"The efficiency is the work the turbine gives over the isentropic work:"',
+                      "eta_t = kj.formulas.turbine_isentropic_efficiency(h_i=h_i, h_e=h_e, h_e_s=h_e_s)"]
+            if solution["given_T"] is None:
+                lines.append(f"T_e = fluid.T(h=h_e, p=p_e){shown}")
+        else:
+            given["eta_t"] = solution["efficiency"]
+            lines += ['"The efficiency is the work the turbine gives over the isentropic work, which gives the '
+                      'outlet\'s enthalpy:"',
+                      "#= formulas.turbine_isentropic_efficiency",
+                      "h_e = h_i - eta_t*(h_i - h_e_s)",
+                      f"T_e = fluid.T(h=h_e, p=p_e){shown}"]
+        if solution["x_out"] is not None and solution["given_x"] is None:
+            lines.append("x_e = fluid.x(h=h_e, p=p_e)")
+        lines += ['"With no heat transfer and no change of kinetic or potential energy, the work it gives is the drop '
+                  'in enthalpy:"',
+                  "w_out = h_i - h_e"]
+        if solution["m_dot"] is not None:
+            given["m_dot"] = solution["m_dot"]
+            lines.append("Wdot_out = (m_dot*w_out).to('kW')")
+        return Steps("\n".join(lines), given)
+
+    def _rows(self):
+        solution = self._solved()
+        rows = [("inlet", f"{_said(self.p_in, 'kPa')}, {_said(self._temperature(self.T_in))}, h = {_said(self.h_in, 'kJ/kg')}"),
+                ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, h = {_said(self.h_out, 'kJ/kg')}"),
+                ("isentropic outlet", f"{_said(self.T_out_s)}, h = {_said(self.h_out_s, 'kJ/kg')}")]
+        if solution["x_out"] is not None:
+            rows.append(("quality at the outlet", f"{solution['x_out']:.4f}"))
+        rows += [("efficiency", f"{solution['efficiency']:.4f}"), ("w_out", _said(self.w_out, "kJ/kg"))]
+        if solution["m_dot"] is not None:
+            rows.append(("power", _said(self.power)))
+        return rows
+
+
 # --------------------------------------------------------------------- pump
 
 class Pump(_Device):
@@ -461,10 +700,13 @@ class Pump(_Device):
         pump.solve(p_out=Quantity(8, "MPa"), efficiency=0.85, m_dot=Quantity(20, "kg/s"))
         pump.h_out, pump.w_in, pump.power
 
-    The liquid is taken as incompressible: the isentropic work is its
-    specific volume times the pressure rise. With a density in place of a
-    fluid it finds the work, the head and the power, without an outlet
-    state::
+    The isentropic outlet is looked up from the liquid's properties, at
+    the outlet pressure and the inlet entropy. `incompressible` takes the
+    liquid as incompressible instead: the isentropic work is then its
+    specific volume times the pressure rise, which is how the problem is
+    worked by hand. A pump made with a density has no properties to look
+    up and always does; it finds the work, the head and the power, without
+    an outlet state::
 
         pump = kj.devices.Pump(rho=Quantity(998, "kg/m^3"))
         pump.solve(pressure_rise=Quantity(150, "kPa"), efficiency=0.7, V_dot=Quantity(12, "L/s"))
@@ -472,17 +714,26 @@ class Pump(_Device):
 
     :param fluid: a property object, such as ``kj.realfluid.Properties("Water")``
     :param rho: in place of a fluid, the liquid's density
+    :param incompressible: whether the liquid is taken as incompressible
+        (default: as the ``devices.incompressible`` setting says, which is
+        off unless a notebook, a course or a ``%%kilojoule`` cell's
+        ``--incompressible`` turns it on)
     """
 
     _NOUN = "pump"
     _INLET_NEEDED = ("say what the liquid is as it enters first: inlet(p=..., x=0), or two other properties; or make the "
                      "pump with a density, Pump(rho=...)")
 
-    def __init__(self, fluid: Any = None, *, rho: Quantity | float | None = None) -> None:
+    def __init__(self, fluid: Any = None, *, rho: Quantity | float | None = None,
+                 incompressible: bool | None = None) -> None:
         if (fluid is None) == (rho is None):
             raise TypeError("give the pump a fluid or a density rho, one of them")
+        if rho is not None and incompressible is False:
+            raise TypeError("a pump made with a density has no properties to look up: it takes the liquid as "
+                            "incompressible. Give it a fluid for the isentropic outlet looked up")
         super().__init__(fluid)
         self._rho = None if rho is None else _positive(rho, "kg/m^3", "the density")
+        self._incompressible = incompressible
 
     def inlet(self, **known: Quantity | float) -> Pump:
         """Say what the liquid is as it enters: two of its properties
@@ -496,7 +747,7 @@ class Pump(_Device):
 
     def solve(self, *, efficiency: float, p_out: Quantity | float | None = None,
               pressure_rise: Quantity | float | None = None, m_dot: Quantity | float | None = None,
-              V_dot: Quantity | float | None = None) -> Pump:
+              V_dot: Quantity | float | None = None, incompressible: bool | None = None) -> Pump:
         """Find the work, the head and the power, and with a fluid the
         outlet state
 
@@ -510,6 +761,9 @@ class Pump(_Device):
             the inlet's
         :param m_dot: the mass flow rate, for the power
         :param V_dot: in place of that, the volume flow rate at the inlet
+        :param incompressible: whether the liquid is taken as
+            incompressible, for this solution (default: as the pump was
+            made, or else as the ``devices.incompressible`` setting says)
         :returns: the pump
         """
         if (p_out is None) == (pressure_rise is None):
@@ -519,7 +773,7 @@ class Pump(_Device):
             raise ValueError("the efficiency must be above 0 and at most 1")
         if m_dot is not None and V_dot is not None:
             raise TypeError("give m_dot or V_dot, not both")
-        start = None
+        start = h_s = None
         if self.fluid is not None:
             start = self._inlet_state()
             v = self._known["v"] if "v" in self._known else self._look_up("v", **self._known)
@@ -528,27 +782,65 @@ class Pump(_Device):
         else:
             if p_out is not None:
                 raise TypeError("a pump made with a density has no inlet pressure: give pressure_rise")
+            if incompressible is False:
+                raise TypeError("a pump made with a density has no properties to look up: it takes the liquid as "
+                                "incompressible")
             v = 1/self._rho
             rise = _positive(pressure_rise, "Pa", "the pressure rise")
         if not rise.to("Pa").magnitude > 0:
             raise ValueError(f"a pump raises the pressure: the outlet's {_said(p_out, 'kPa')} is no more than the "
                              f"inlet's {_said(start['p'], 'kPa')}")
-        work = (v*rise/efficiency).to("kJ/kg")
+        # the liquid as incompressible: for this solution, for this pump, or as the setting says
+        asked = incompressible if incompressible is not None else self._incompressible
+        if self.fluid is None:
+            approximate = True
+        elif asked is not None:
+            approximate = bool(asked)
+        else:
+            from ._params import params
+
+            approximate = bool(params["devices.incompressible"])
+        if not approximate:
+            try:
+                h_s = self._look_up("h", p=start["p"] + rise, s=start["s"])
+            except ValueError as error:
+                if asked is False:
+                    raise
+                # no properties there: the liquid as incompressible, and say so
+                warnings.warn(f"the pump's isentropic outlet can't be looked up ({error}), so the liquid is taken as "
+                              "incompressible: its isentropic work is its specific volume times the pressure rise",
+                              RuntimeWarning, stacklevel=2)
+                approximate = True
+        ideal = (v*rise).to("kJ/kg") if approximate else h_s - start["h"]
+        work = ideal/efficiency
         flow = None
         if m_dot is not None:
             flow = _positive(m_dot, "kg/s", "the mass flow rate")
         elif V_dot is not None:
             flow = (_positive(V_dot, "m^3/s", "the volume flow rate")/v).to("kg/s")
-        solution = dict(v=v, rise=rise, efficiency=efficiency, work=work, m_dot=flow, V_dot=V_dot, by_rise=p_out is None,
-                        celsius=False)
+        solution = dict(v=v, rise=rise, efficiency=efficiency, work=work, ideal=ideal, m_dot=flow, V_dot=V_dot,
+                        by_rise=p_out is None, celsius=False, incompressible=approximate)
         if start is not None:
             p_2 = start["p"] + rise
             h_2 = start["h"] + work
             solution.update(p_out=p_2, h_out=h_2, T_out=self._look_up("T", h=h_2, p=p_2),
                             s_out=self._look_up("s", h=h_2, p=p_2), celsius=_celsius(start["T"]))
         self._solution = solution
-        self._formulas = _used("thermo.pump_isentropic_efficiency", "thermo.steady_flow_energy", "fluids.pump_power")
+        if approximate:
+            names = ["thermo.pump_isentropic_efficiency", "thermo.steady_flow_energy"]
+            if V_dot is not None:
+                names.append("fluids.pump_power")
+        else:
+            names = ["thermo.compressor_isentropic_efficiency", "thermo.steady_flow_energy"]
+        self._formulas = _used(*names)
         return self
+
+    @property
+    def incompressible(self) -> bool:
+        """Whether its liquid was taken as incompressible: the isentropic
+        work as the specific volume times the pressure rise, and not
+        looked up"""
+        return self._solved()["incompressible"]
 
     @property
     def efficiency(self) -> float:
@@ -573,10 +865,10 @@ class Pump(_Device):
 
     @property
     def w_in_s(self) -> Quantity:
-        """The work an isentropic pump would take for a unit mass: the
-        specific volume times the pressure rise"""
-        solution = self._solved()
-        return (solution["v"]*solution["rise"]).to("kJ/kg")
+        """The work an isentropic pump would take for a unit mass: looked
+        up, or the specific volume times the pressure rise for a liquid
+        taken as incompressible"""
+        return self._solved()["ideal"]
 
     @property
     def power(self) -> Quantity:
@@ -598,8 +890,9 @@ class Pump(_Device):
         from .display._steps import Steps
 
         given = {"eta_p": solution["efficiency"], "g": _G}
+        approximate = solution["incompressible"]
         if self.fluid is not None:
-            lines, given_inlet = self._inlet_lines("p", "v", "h")
+            lines, given_inlet = self._inlet_lines(*(("p", "v", "h") if approximate else ("p", "v", "h", "s")))
             given.update(given_inlet)
             if solution["by_rise"]:
                 given["Delta_p"] = solution["rise"]
@@ -610,18 +903,33 @@ class Pump(_Device):
         else:
             lines = ["v_i = (1/rho).to('m^3/kg')"]
             given.update(rho=self._rho, Delta_p=solution["rise"])
-        lines += ['"A liquid hardly changes volume, so the isentropic work is its specific volume times the pressure '
-                  'rise. The efficiency is that work over the work the pump takes:"',
-                  "#= formulas.pump_isentropic_efficiency",
-                  "w_in = (v_i*Delta_p/eta_p).to('kJ/kg')",
-                  "H = (v_i*Delta_p/g).to('m')"]
-        if self.fluid is not None:
-            lines += ['"With no heat transfer, the work it takes is the rise in enthalpy:"', "h_e = h_i + w_in",
-                      f"T_e = fluid.T(h=h_e, p=p_e){'.to(' + repr('degC') + ')' if solution['celsius'] else ''}"]
+        shown = ".to('degC')" if solution["celsius"] else ""
+        if approximate:
+            lines += ['"A liquid hardly changes volume, so the isentropic work is its specific volume times the '
+                      'pressure rise. The efficiency is that work over the work the pump takes:"',
+                      "#= formulas.pump_isentropic_efficiency",
+                      "w_in = (v_i*Delta_p/eta_p).to('kJ/kg')"]
+            if self.fluid is not None:
+                lines += ['"With no heat transfer, the work it takes is the rise in enthalpy:"', "h_e = h_i + w_in",
+                          f"T_e = fluid.T(h=h_e, p=p_e){shown}"]
+        else:
+            lines += ['"An isentropic pump would leave the liquid with the entropy it entered with:"',
+                      "h_e_s = fluid.h(p=p_e, s=s_i)",
+                      '"The efficiency is the isentropic work over the work the pump takes, as a compressor\'s is, '
+                      'which gives the outlet\'s enthalpy:"',
+                      "#= formulas.compressor_isentropic_efficiency",
+                      "h_e = h_i + (h_e_s - h_i)/eta_p",
+                      f"T_e = fluid.T(h=h_e, p=p_e){shown}",
+                      '"With no heat transfer, the work it takes is the rise in enthalpy:"',
+                      "w_in = h_e - h_i"]
+        lines.append("H = (v_i*Delta_p/g).to('m')")
         if solution["V_dot"] is not None:
             given["Vdot"] = _quantity(solution["V_dot"], "m^3/s", "the volume flow rate")
-            lines += ['"The power, from the head:"',
-                      "Wdot_in = kj.formulas.pump_power(rho=1/v_i, Vdot=Vdot, h_pump=H, eta=eta_p).to('kW')"]
+            if approximate:
+                lines += ['"The power, from the head:"',
+                          "Wdot_in = kj.formulas.pump_power(rho=1/v_i, Vdot=Vdot, h_pump=H, eta=eta_p).to('kW')"]
+            else:
+                lines += ["m_dot = (Vdot/v_i).to('kg/s')", "Wdot_in = (m_dot*w_in).to('kW')"]
         elif solution["m_dot"] is not None:
             given["m_dot"] = solution["m_dot"]
             lines.append("Wdot_in = (m_dot*w_in).to('kW')")
@@ -634,7 +942,9 @@ class Pump(_Device):
             rows += [("inlet", f"{_said(self.p_in, 'kPa')}, {_said(self._temperature(self.T_in))}, h = {_said(self.h_in, 'kJ/kg')}"),
                      ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, h = {_said(self.h_out, 'kJ/kg')}")]
         rows += [("pressure rise", _said(self.pressure_rise)), ("head", _said(self.head)),
-                 ("efficiency", f"{solution['efficiency']:.4f}"), ("w_in", _said(self.w_in))]
+                 ("efficiency", f"{solution['efficiency']:.4f}"),
+                 ("isentropic work", "the liquid as incompressible" if solution["incompressible"] else "looked up"),
+                 ("w_in", _said(self.w_in, "kJ/kg"))]
         if solution["m_dot"] is not None:
             rows.append(("power", _said(self.power)))
         return rows
@@ -785,6 +1095,331 @@ class Fan(_Device):
         return f"Fan(rho={_said(self._rho)})"
 
 
+# ------------------------------------------------------------------- nozzle
+
+class Nozzle(_Device):
+    """An adiabatic nozzle, from its isentropic efficiency: the fluid's
+    pressure drops, and its enthalpy becomes kinetic energy::
+
+        nozzle = kj.devices.Nozzle(air)
+        nozzle.inlet(T=Quantity(500, "K"), p=Quantity(300, "kPa"))
+        nozzle.solve(p_out=Quantity(200, "kPa"), efficiency=0.95)
+        nozzle.V_out, nozzle.T_out
+
+    The efficiency is the drop in enthalpy over the drop of an isentropic
+    expansion to the same outlet pressure. Given the outlet's velocity in
+    place of the efficiency, it finds the efficiency. The nozzle's shape
+    is not looked at: a nozzle that only narrows can't bring the fluid
+    past the speed of sound, however low the pressure it discharges to.
+
+    :param fluid: a property object, such as
+        ``kj.idealgas.Properties("Air")`` or ``kj.realfluid.Properties("Water")``
+    """
+
+    _NOUN = "nozzle"
+
+    def inlet(self, **known: Quantity | float) -> Nozzle:
+        """Say what the fluid is as it enters: two of its properties
+
+        :param known: two of ``T``, ``p``, ``h``, ``s``, ``x``, ``v``,
+            ``rho`` and ``u`` that fix the state, such as ``T=`` and ``p=``
+        :returns: the nozzle
+        """
+        return self._set_inlet(known)
+
+    def solve(self, *, p_out: Quantity | float, efficiency: float | None = None,
+              V_out: Quantity | float | None = None, V_in: Quantity | float = 0.0,
+              m_dot: Quantity | float | None = None) -> Nozzle:
+        """Find the outlet's velocity and state
+
+        Give `efficiency` or `V_out`.
+
+        :param p_out: the pressure at the outlet
+        :param efficiency: its isentropic efficiency, above 0 and at most 1
+        :param V_out: in place of the efficiency, the velocity at the
+            outlet, to find the efficiency
+        :param V_in: the velocity at the inlet (default: negligible)
+        :param m_dot: the mass flow rate, for the outlet's flow area
+        :returns: the nozzle
+        """
+        start = self._inlet_state()
+        p_2 = _positive(p_out, "Pa", "the outlet pressure")
+        if not p_2.to("Pa").magnitude < start["p"].to("Pa").magnitude:
+            raise ValueError(f"a nozzle lowers the pressure: the outlet's {_said(p_2, 'kPa')} is no less than the "
+                             f"inlet's {_said(start['p'], 'kPa')}")
+        if (efficiency is None) == (V_out is None):
+            raise TypeError("give the efficiency or the outlet velocity V_out, one of them")
+        arriving = _speed(V_in, "the inlet velocity")
+        h_1 = start["h"]
+        h_s = self._look_up("h", p=p_2, s=start["s"])
+        most = (h_1 - h_s).to("J/kg").magnitude
+        fast = arriving.to("m/s").magnitude
+        if efficiency is not None:
+            efficiency = _number(efficiency, "the efficiency")
+            if not 0 < efficiency <= 1:
+                raise ValueError("the efficiency must be above 0 and at most 1")
+            h_2 = h_1 - efficiency*(h_1 - h_s)
+            leaving = Quantity(math.sqrt(fast**2 + 2*efficiency*most), "m/s")
+        else:
+            leaving = _speed(V_out, "the outlet velocity")
+            gained = (leaving.to("m/s").magnitude**2 - fast**2)/2
+            efficiency = gained/most
+            if not 0 < efficiency <= 1 + 1e-9:
+                raise ValueError(
+                    f"that outlet velocity would take an isentropic efficiency of {efficiency:.3f}: an isentropic "
+                    f"nozzle would bring the fluid to {math.sqrt(fast**2 + 2*most):.5g} m/s at that pressure")
+            h_2 = h_1 - Quantity(gained, "J/kg")
+        flow = None if m_dot is None else _positive(m_dot, "kg/s", "the mass flow rate")
+        self._solution = dict(
+            p_out=p_2, h_out=h_2, h_s=h_s, efficiency=efficiency, m_dot=flow, V_in=arriving, V_out=leaving,
+            V_s=Quantity(math.sqrt(fast**2 + 2*most), "m/s"), rated=V_out is not None,
+            T_out=self._look_up("T", h=h_2, p=p_2), s_out=self._look_up("s", h=h_2, p=p_2),
+            x_out=_quality(self.fluid, h_2, p_2), celsius=_celsius(start["T"]),
+            v_out=None if flow is None else self._look_up("v", h=h_2, p=p_2))
+        self._formulas = _used("thermo.nozzle_isentropic_efficiency", "thermo.nozzle_exit_velocity")
+        return self
+
+    @property
+    def efficiency(self) -> float:
+        """Its isentropic efficiency"""
+        return self._solved()["efficiency"]
+
+    @property
+    def V_in(self) -> Quantity:
+        """The velocity at the inlet"""
+        return self._solved()["V_in"]
+
+    @property
+    def V_out(self) -> Quantity:
+        """The velocity at the outlet"""
+        return self._solved()["V_out"]
+
+    @property
+    def V_out_s(self) -> Quantity:
+        """The velocity an isentropic nozzle would give at the outlet
+        pressure"""
+        return self._solved()["V_s"]
+
+    @property
+    def h_out_s(self) -> Quantity:
+        """The enthalpy an isentropic expansion to the outlet pressure
+        would end at"""
+        return self._solved()["h_s"]
+
+    @property
+    def x_out(self) -> float | None:
+        """The quality at the outlet, for a mixture of liquid and vapor;
+        ``None`` for one phase"""
+        return self._solved()["x_out"]
+
+    @property
+    def A_out(self) -> Quantity:
+        """The flow area at the outlet, when it was solved with a mass flow
+        rate: the mass flow rate times the specific volume, over the
+        velocity"""
+        flow = self._result("m_dot", "the flow area needs the mass flow rate: solve(..., m_dot=...)")
+        return (flow*self._solved()["v_out"]/self.V_out).to("cm^2")
+
+    def steps(self) -> Steps:
+        """The solution's steps: the lines that find the same outlet
+        velocity and state by hand, shown as a ``%%kilojoule`` cell shows
+        calculations
+
+        In a ``%%kilojoule`` cell, a line that ends in the solved nozzle
+        shows them, with the stages that line shows.
+
+        :returns: the steps; ``.source`` has the lines, to copy
+        """
+        solution = self._solved()
+        from .display._steps import Steps
+
+        lines, given = self._inlet_lines("p", "h", "s")
+        given.update(p_e=solution["p_out"], Vel_i=solution["V_in"])
+        lines += ['"An isentropic expansion to the outlet pressure would end with the inlet\'s entropy:"',
+                  "h_e_s = fluid.h(p=p_e, s=s_i)"]
+        if solution["rated"]:
+            given["Vel_e"] = solution["V_out"]
+            lines += ['"With no heat transfer and no work, the kinetic energy gained is the drop in enthalpy:"',
+                      "h_e = (h_i - (Vel_e**2 - Vel_i**2)/2).to('kJ/kg')",
+                      '"The efficiency is that drop over the drop of the isentropic expansion:"',
+                      "eta_N = kj.formulas.nozzle_isentropic_efficiency(h_i=h_i, h_e=h_e, h_e_s=h_e_s)"]
+        else:
+            given["eta_N"] = solution["efficiency"]
+            lines += ['"The efficiency is the drop in enthalpy over the drop of the isentropic expansion, which gives '
+                      'the outlet\'s enthalpy:"',
+                      "#= formulas.nozzle_isentropic_efficiency",
+                      "h_e = h_i - eta_N*(h_i - h_e_s)",
+                      '"With no heat transfer and no work, the drop in enthalpy becomes kinetic energy:"',
+                      "Vel_e = kj.formulas.nozzle_exit_velocity(Vel_i=Vel_i, h_i=h_i, h_e=h_e)"]
+        lines.append(f"T_e = fluid.T(h=h_e, p=p_e){'.to(' + repr('degC') + ')' if solution['celsius'] else ''}")
+        if solution["x_out"] is not None:
+            lines.append("x_e = fluid.x(h=h_e, p=p_e)")
+        if solution["m_dot"] is not None:
+            given["m_dot"] = solution["m_dot"]
+            lines += ['"The flow area the outlet needs:"', "v_e = fluid.v(h=h_e, p=p_e)",
+                      "A_e = (m_dot*v_e/Vel_e).to('cm^2')"]
+        return Steps("\n".join(lines), given)
+
+    def _rows(self):
+        solution = self._solved()
+        rows = [("inlet", f"{_said(self.p_in, 'kPa')}, {_said(self._temperature(self.T_in))}, {_said(self.V_in)}"),
+                ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, {_said(self.V_out)}"),
+                ("isentropic outlet velocity", _said(self.V_out_s)), ("efficiency", f"{solution['efficiency']:.4f}")]
+        if solution["x_out"] is not None:
+            rows.append(("quality at the outlet", f"{solution['x_out']:.4f}"))
+        if solution["m_dot"] is not None:
+            rows.append(("flow area at the outlet", _said(self.A_out)))
+        return rows
+
+
+# ----------------------------------------------------------------- diffuser
+
+class Diffuser(_Device):
+    """An adiabatic diffuser, from its efficiency: the fluid slows down,
+    and its kinetic energy becomes enthalpy and a higher pressure::
+
+        diffuser = kj.devices.Diffuser(air)
+        diffuser.inlet(T=Quantity(250, "K"), p=Quantity(60, "kPa"))
+        diffuser.solve(V_in=Quantity(220, "m/s"), efficiency=0.9)
+        diffuser.p_out, diffuser.T_out
+
+    The energy balance gives the outlet's enthalpy whatever the
+    efficiency. The efficiency says how much of the pressure an isentropic
+    diffuser would reach it does reach: it is the enthalpy rise an
+    isentropic diffuser needs to get to the outlet pressure, over the
+    actual rise. Given the outlet pressure in place of the efficiency, it
+    finds the efficiency.
+
+    :param fluid: a property object, such as
+        ``kj.idealgas.Properties("Air")`` or ``kj.realfluid.Properties("Water")``
+    """
+
+    _NOUN = "diffuser"
+
+    def inlet(self, **known: Quantity | float) -> Diffuser:
+        """Say what the fluid is as it enters: two of its properties
+
+        :param known: two of ``T``, ``p``, ``h``, ``s``, ``x``, ``v``,
+            ``rho`` and ``u`` that fix the state, such as ``T=`` and ``p=``
+        :returns: the diffuser
+        """
+        return self._set_inlet(known)
+
+    def solve(self, *, V_in: Quantity | float, V_out: Quantity | float = 0.0, efficiency: float | None = None,
+              p_out: Quantity | float | None = None) -> Diffuser:
+        """Find the outlet's pressure and state
+
+        Give `efficiency` or `p_out`.
+
+        :param V_in: the velocity at the inlet
+        :param V_out: the velocity at the outlet (default: negligible)
+        :param efficiency: its efficiency, above 0 and at most 1
+        :param p_out: in place of the efficiency, the pressure at the
+            outlet, to find the efficiency
+        :returns: the diffuser
+        """
+        start = self._inlet_state()
+        if (efficiency is None) == (p_out is None):
+            raise TypeError("give the efficiency or the outlet pressure p_out, one of them")
+        arriving, leaving = _speed(V_in, "the inlet velocity"), _speed(V_out, "the outlet velocity")
+        gained = (arriving.to("m/s").magnitude**2 - leaving.to("m/s").magnitude**2)/2
+        if not gained > 0:
+            raise ValueError(f"a diffuser slows the fluid: the outlet's {_said(leaving)} is no less than the inlet's "
+                             f"{_said(arriving)}")
+        h_1 = start["h"]
+        h_2 = h_1 + Quantity(gained, "J/kg")
+        if efficiency is not None:
+            efficiency = _number(efficiency, "the efficiency")
+            if not 0 < efficiency <= 1:
+                raise ValueError("the efficiency must be above 0 and at most 1")
+            h_s = h_1 + efficiency*(h_2 - h_1)
+            p_2 = self._look_up("p", h=h_s, s=start["s"])
+        else:
+            p_2 = _positive(p_out, "Pa", "the outlet pressure")
+            if not p_2.to("Pa").magnitude > start["p"].to("Pa").magnitude:
+                raise ValueError(f"a diffuser raises the pressure: the outlet's {_said(p_2, 'kPa')} is no more than "
+                                 f"the inlet's {_said(start['p'], 'kPa')}")
+            h_s = self._look_up("h", p=p_2, s=start["s"])
+            efficiency = float(((h_s - h_1)/(h_2 - h_1)).to("dimensionless").magnitude)
+            if not 0 < efficiency <= 1 + 1e-9:
+                most = self._look_up("p", h=h_2, s=start["s"])
+                raise ValueError(
+                    f"that outlet pressure would take an efficiency of {efficiency:.3f}: an isentropic diffuser "
+                    f"would bring the fluid to {_said(most, 'kPa')} at the most")
+        self._solution = dict(
+            p_out=p_2, h_out=h_2, h_s=h_s, efficiency=efficiency, V_in=arriving, V_out=leaving, rated=p_out is not None,
+            p_s=self._look_up("p", h=h_2, s=start["s"]), T_out=self._look_up("T", h=h_2, p=p_2),
+            s_out=self._look_up("s", h=h_2, p=p_2), celsius=_celsius(start["T"]))
+        self._formulas = _used("thermo.diffuser_isentropic_efficiency", "thermo.steady_flow_energy")
+        return self
+
+    @property
+    def efficiency(self) -> float:
+        """Its efficiency"""
+        return self._solved()["efficiency"]
+
+    @property
+    def V_in(self) -> Quantity:
+        """The velocity at the inlet"""
+        return self._solved()["V_in"]
+
+    @property
+    def V_out(self) -> Quantity:
+        """The velocity at the outlet"""
+        return self._solved()["V_out"]
+
+    @property
+    def p_out_s(self) -> Quantity:
+        """The pressure an isentropic diffuser would reach, slowing the
+        fluid as much"""
+        return self._solved()["p_s"]
+
+    @property
+    def pressure_rise(self) -> Quantity:
+        """The pressure at the outlet less at the inlet"""
+        return (self.p_out - self.p_in).to("kPa")
+
+    def steps(self) -> Steps:
+        """The solution's steps: the lines that find the same outlet
+        pressure and state by hand, shown as a ``%%kilojoule`` cell shows
+        calculations
+
+        In a ``%%kilojoule`` cell, a line that ends in the solved diffuser
+        shows them, with the stages that line shows.
+
+        :returns: the steps; ``.source`` has the lines, to copy
+        """
+        solution = self._solved()
+        from .display._steps import Steps
+
+        lines, given = self._inlet_lines("p", "h", "s")
+        given.update(Vel_i=solution["V_in"], Vel_e=solution["V_out"])
+        lines += ['"With no heat transfer and no work, the kinetic energy the fluid gives up becomes enthalpy:"',
+                  "h_e = (h_i + (Vel_i**2 - Vel_e**2)/2).to('kJ/kg')"]
+        if solution["rated"]:
+            given["p_e"] = solution["p_out"]
+            lines += ['"An isentropic diffuser would reach the outlet pressure with the inlet\'s entropy. The '
+                      'efficiency is the enthalpy rise that takes, over the actual rise:"',
+                      "h_e_s = fluid.h(p=p_e, s=s_i)",
+                      "eta_D = kj.formulas.diffuser_isentropic_efficiency(h_e_s=h_e_s, h_i=h_i, h_e=h_e)"]
+        else:
+            given["eta_D"] = solution["efficiency"]
+            lines += ['"The efficiency is the enthalpy rise an isentropic diffuser needs to reach the outlet pressure, '
+                      'over the actual rise. That isentropic rise, with the inlet\'s entropy, gives the pressure:"',
+                      "#= formulas.diffuser_isentropic_efficiency",
+                      "h_e_s = h_i + eta_D*(h_e - h_i)",
+                      "p_e = fluid.p(h=h_e_s, s=s_i)"]
+        lines.append(f"T_e = fluid.T(h=h_e, p=p_e){'.to(' + repr('degC') + ')' if solution['celsius'] else ''}")
+        return Steps("\n".join(lines), given)
+
+    def _rows(self):
+        solution = self._solved()
+        return [("inlet", f"{_said(self.p_in, 'kPa')}, {_said(self._temperature(self.T_in))}, {_said(self.V_in)}"),
+                ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, {_said(self.V_out)}"),
+                ("isentropic outlet pressure", _said(self.p_out_s, "kPa")),
+                ("efficiency", f"{solution['efficiency']:.4f}"), ("pressure rise", _said(self.pressure_rise))]
+
+
 # -------------------------------------------------------------------- valve
 
 class Valve(_Device):
@@ -837,14 +1472,7 @@ class Valve(_Device):
             raise ValueError(f"a valve lowers the pressure: the outlet's {_said(p_2, 'kPa')} must be above zero and "
                              f"below the inlet's {_said(start['p'], 'kPa')}")
         h = start["h"]
-        quality = None
-        try:
-            found = self.fluid.x(h=h, p=p_2)
-            quality = float(found.to("dimensionless").magnitude if hasattr(found, "to") else found)
-        except Exception:
-            quality = None          # one phase: the fluid has no quality there
-        if quality is not None and not 0 <= quality <= 1:
-            quality = None
+        quality = _quality(self.fluid, h, p_2)
         self._solution = dict(p_out=p_2, h_out=h, T_out=self._look_up("T", h=h, p=p_2),
                               s_out=self._look_up("s", h=h, p=p_2), x_out=quality, by_drop=p_out is None,
                               celsius=_celsius(start["T"]))

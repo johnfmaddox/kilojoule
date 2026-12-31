@@ -1268,6 +1268,19 @@ def adiabatic_nozzle(ax):
     note(ax, (3.1, 0.3), "no heat, no work")
 
 
+@figure("thermo", 6.6, 3.6)
+def adiabatic_diffuser(ax):
+    """An adiabatic diffuser: the fluid slows down, and its kinetic energy becomes enthalpy and a higher pressure"""
+    poly(ax, [(1.2, 2.05), (5.0, 2.7), (5.0, 0.7), (1.2, 1.35)], fc=fs.FLUID["neutral"])
+    line(ax, (1.2, 2.05), (5.0, 2.7))
+    line(ax, (1.2, 1.35), (5.0, 0.7))
+    flow(ax, (0.1, 1.7), (1.7, 1.7))
+    flow(ax, (4.6, 1.7), (5.5, 1.7))
+    sym(ax, (1.0, 2.6), r"h_i,\ p_i,\ \mathrm{Vel}_i", size="small")
+    sym(ax, (5.5, 3.1), r"h_e,\ p_e,\ \mathrm{Vel}_e", size="small")
+    note(ax, (3.1, 0.25), "no heat, no work")
+
+
 @figure("thermo", 9.4, 4.2)
 def exergy_stream(ax):
     """A stream brought reversibly to the state of its environment: the work is its flow exergy"""

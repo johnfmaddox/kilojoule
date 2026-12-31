@@ -324,6 +324,25 @@ _ARGUMENTS = [
             "setting says: the one that raised it, and those of the notebook's own functions"
         ),
     ),
+    argument(
+        "--incompressible",
+        default=None,
+        action="store_true",
+        help=(
+            "Take the liquid in this cell's pumps (kj.devices) as incompressible, whatever the "
+            "devices.incompressible setting says: the isentropic work is its specific volume times the pressure rise"
+        ),
+    ),
+    argument(
+        "--no-incompressible",
+        dest="incompressible",
+        default=None,
+        action="store_false",
+        help=(
+            "Look up the isentropic outlet of this cell's pumps (kj.devices) from the liquid's properties, "
+            "whatever the devices.incompressible setting says"
+        ),
+    ),
 ]
 
 
@@ -478,7 +497,11 @@ class KilojouleMagics(Magics):
                 options["shown"].setdefault("numeric", "factors")
             options["progression"] = args.progression is not False
             full = options.pop("traceback")
-            with self._errors(name, line, cell, params["display.traceback"] if full is None else full):
+            # the flags that change a setting while the cell runs
+            incompressible = options.pop("incompressible")
+            during = {} if incompressible is None else {"devices.incompressible": incompressible}
+            with self._errors(name, line, cell, params["display.traceback"] if full is None else full), \
+                    params.context(during):
                 Calculations(namespace=local_ns, input_string=cell, **options)
 
     @contextlib.contextmanager

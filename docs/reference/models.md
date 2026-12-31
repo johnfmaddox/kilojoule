@@ -5,7 +5,7 @@ updated: 2026-12-31
 
 # Conduction, radiation and heat exchangers
 
-Models for problems a formula doesn't cover: conduction in two dimensions on a grid, radiation between the surfaces of an enclosure, a heat exchanger with its two streams, and the compressors, pumps, fans and valves that go with exchangers in a cycle.
+Models for problems a formula doesn't cover: conduction in two dimensions on a grid, radiation between the surfaces of an enclosure, a heat exchanger with its two streams, and the compressors, turbines, pumps and other devices that go with exchangers in a cycle.
 
 ## Conduction on a grid
 
@@ -117,13 +117,16 @@ Models for problems a formula doesn't cover: conduction in two dimensions on a g
 
 ## Steady-flow devices
 
-[Compressors, pumps, fans and valves](../devices.md) is the guide.
+[Compressors, turbines, pumps and other devices](../devices.md) is the guide.
 
 | Name | What it does | Guide |
 | --- | --- | --- |
 | `kj.devices.Compressor` | an adiabatic compressor, from its isentropic efficiency or a measured outlet: `.inlet()`, `.solve()`, `.T_out`, `.h_out`, `.w_in`, `.power` | [A compressor](../devices.md#a-compressor) |
-| `kj.devices.Pump` | a pump for a liquid, from its efficiency, with a fluid or a density: `.solve()`, `.w_in`, `.head`, `.power` | [A pump](../devices.md#a-pump) |
+| `kj.devices.Turbine` | an adiabatic turbine, from its isentropic efficiency or a measured outlet: `.inlet()`, `.solve()`, `.T_out`, `.x_out`, `.w_out`, `.power` | [A turbine](../devices.md#a-turbine) |
+| `kj.devices.Pump` | a pump for a liquid, from its efficiency, with a fluid or a density: `.solve()`, `.w_in`, `.head`, `.power`; `incompressible=` takes the liquid as incompressible | [A pump](../devices.md#a-pump) |
 | `kj.devices.Fan` | a fan, from its efficiency: `.solve()`, `.power`, `.air_power`, `.temperature_rise` | [A fan](../devices.md#a-fan) |
+| `kj.devices.Nozzle` | an adiabatic nozzle, from its isentropic efficiency or a measured velocity: `.inlet()`, `.solve()`, `.V_out`, `.T_out`, `.A_out` | [A nozzle](../devices.md#a-nozzle) |
+| `kj.devices.Diffuser` | an adiabatic diffuser, from its efficiency or a measured pressure: `.inlet()`, `.solve()`, `.p_out`, `.T_out`, `.pressure_rise` | [A diffuser](../devices.md#a-diffuser) |
 | `kj.devices.Valve` | a throttling valve: `.inlet()`, `.solve()`, `.T_out`, `.x_out`, `.entropy_generated` | [A valve](../devices.md#a-valve) |
 | `.steps()`, `.formulas`, `.table()` | a solved device's steps, the library's formulas behind it, and the solution as text | [Showing the steps](../devices.md#showing-the-steps) |
 
@@ -131,11 +134,20 @@ Models for problems a formula doesn't cover: conduction in two dimensions on a g
 .. autoclass:: kilojoule.devices.Compressor
    :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, h_out_s, T_out_s, w_in, w_in_s, power, efficiency, pressure_ratio, entropy_generated, table, steps, formulas
 
+.. autoclass:: kilojoule.devices.Turbine
+   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, h_out_s, T_out_s, x_out, w_out, w_out_s, power, efficiency, pressure_ratio, entropy_generated, table, steps, formulas
+
 .. autoclass:: kilojoule.devices.Pump
-   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, w_in, w_in_s, head, pressure_rise, power, efficiency, entropy_generated, table, steps, formulas
+   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, w_in, w_in_s, head, pressure_rise, power, efficiency, incompressible, entropy_generated, table, steps, formulas
 
 .. autoclass:: kilojoule.devices.Fan
    :members: solve, power, air_power, w_in, temperature_rise, pressure_rise, V_dot, m_dot, efficiency, table, steps, formulas
+
+.. autoclass:: kilojoule.devices.Nozzle
+   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, h_out_s, x_out, V_in, V_out, V_out_s, A_out, efficiency, entropy_generated, table, steps, formulas
+
+.. autoclass:: kilojoule.devices.Diffuser
+   :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, p_out_s, pressure_rise, V_in, V_out, efficiency, entropy_generated, table, steps, formulas
 
 .. autoclass:: kilojoule.devices.Valve
    :members: inlet, solve, p_in, T_in, h_in, s_in, p_out, T_out, h_out, s_out, x_out, pressure_drop, temperature_change, entropy_generated, table, steps, formulas

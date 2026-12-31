@@ -735,6 +735,7 @@ def _temperature(value, system):
 
 _PROFILE_KEYS = ("preset", "units", "convention", "textbook", "display", "styles", "names",
                  "nomenclature", "matplotlib", "aliases", "properties", "solver", "optimize", "uncertainty",
+                 "devices",
                  # read by kilojoule.assignments.export_worksheet, not setup()
                  "worksheet")
 
@@ -757,7 +758,7 @@ def _profile_settings(name, config):
         raise ParameterError(f"units in the profile {name!r} ({path}) takes system and T, "
                              f"e.g. units = {{ system = \"kSI\", T = \"degC\" }}")
     settings = {}
-    for section in ("display", "styles", "properties", "solver", "optimize", "uncertainty"):
+    for section in ("display", "styles", "properties", "solver", "optimize", "uncertainty", "devices"):
         for key, value in definition.get(section, {}).items():
             settings[f"{section}.{key}"] = value
     for section in ("names", "nomenclature", "matplotlib"):
@@ -799,7 +800,7 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
           nomenclature: dict[str, str | list | dict] | None = None,
           display: dict | None = None, styles: dict | None = None, names: dict[str, str] | None = None,
           matplotlib: dict | None = None, solver: dict | None = None, optimize: dict | None = None,
-          uncertainty: dict | None = None, quiet: bool = False) -> None:
+          uncertainty: dict | None = None, devices: dict | None = None, quiet: bool = False) -> None:
     """Set up a notebook: its subject, its units and its settings
 
     ::
@@ -864,6 +865,9 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
         value none, and ``{"track": False}`` turns it all off. Whether
         it's shown is in the display's show letters:
         ``display={"show": "SNru"}``
+    :param devices: how the devices of ``kj.devices`` work:
+        ``{"incompressible": True}`` has every pump take its liquid as
+        incompressible
     :param quiet: ``True`` leaves out the line it prints
     :raises ParameterError: for a preset, a unit, a profile or a setting
         kiloJoule doesn't know. Nothing is changed then
@@ -907,12 +911,13 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
         arguments["properties.aliases"] = aliases
     for section, values in (("display", display), ("styles", styles), ("names", names),
                             ("nomenclature", nomenclature), ("matplotlib", matplotlib),
-                            ("solver", solver), ("optimize", optimize), ("uncertainty", uncertainty)):
+                            ("solver", solver), ("optimize", optimize), ("uncertainty", uncertainty),
+                            ("devices", devices)):
         if values is None:
             continue
         if not isinstance(values, dict):
             raise ParameterError(f"{section}= takes a dict, not {values!r}")
-        if section in ("display", "styles", "solver", "optimize", "uncertainty"):
+        if section in ("display", "styles", "solver", "optimize", "uncertainty", "devices"):
             arguments.update({f"{section}.{k}": v for k, v in values.items()})
         else:
             arguments[section] = values

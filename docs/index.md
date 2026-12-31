@@ -393,7 +393,7 @@ Formula sets <formulas/index>
 Conduction on a grid <conduction>
 Radiation in an enclosure <radiation>
 Heat exchangers <exchangers>
-Compressors, pumps, fans and valves <devices>
+Compressors, turbines, pumps and other devices <devices>
 Sources <sources>
 How uncertainty is calculated <uncertainty-theory>
 Uncertainty data <uncertainty-data>

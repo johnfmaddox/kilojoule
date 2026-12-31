@@ -119,7 +119,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 597 formulas in heat transfer, fluid mechanics,
+- A library of 598 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
@@ -373,7 +373,7 @@ makes them with ``--write`` (docs/migrating.md).
 - ``tables.combustion`` has formation enthalpies, fuels, ideal-gas tables
   and Kp from public data, in place of the textbook's.
 - Property lookups take arrays, and lists of quantities.
-- ``kj.formulas``: 597 laws, definitions and correlations, each with its
+- ``kj.formulas``: 598 laws, definitions and correlations, each with its
   source, range and assumptions, to search, evaluate, rearrange, show and
   copy. They take arrays, warn outside their range, and can cite a
   textbook's equation numbers. A course can add its own, and the
@@ -416,11 +416,15 @@ makes them with ``--write`` (docs/migrating.md).
   temperature), for its results off the design point as arrays, a table
   and a plot. ``share=`` and ``exponent=`` let a conductance change with
   the flow rate, and ``size=`` takes a function for anything else.
-- ``kj.devices`` has a ``Compressor``, a ``Pump``, a ``Fan`` and a
-  ``Valve``: from the fluid's state at the inlet and an efficiency, each
-  finds the outlet state, the work and the power, to go with the heat
-  exchangers in a cycle and with the states table (docs/devices.md). In
-  a ``%%kilojoule`` cell a solved device shows its steps.
+- ``kj.devices`` has a ``Compressor``, a ``Turbine``, a ``Pump``, a
+  ``Fan``, a ``Nozzle``, a ``Diffuser`` and a ``Valve``: from the fluid's
+  state at the inlet and an efficiency, each finds the outlet state, and
+  the work and the power or the velocity, to go with the heat exchangers
+  in a cycle and with the states table (docs/devices.md). In a
+  ``%%kilojoule`` cell a solved device shows its steps. A pump looks its
+  isentropic outlet up from the liquid's properties; ``incompressible=``,
+  a cell's ``--incompressible`` and the ``devices.incompressible``
+  setting take the liquid as incompressible instead.
 - ``erf``, ``erfc``, ``Gamma``, ``exp1`` and the Bessel functions, among
   others, take quantities and are written as mathematics.
 - ``x.plus_minus(u)`` gives a quantity that carries its uncertainty

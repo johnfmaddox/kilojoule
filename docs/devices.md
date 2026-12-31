@@ -1,12 +1,12 @@
 ---
-title: Compressors, pumps, fans and valves
+title: Compressors, turbines, pumps and other devices
 status: draft
 updated: 2026-12-31
 ---
 
-# Compressors, pumps, fans and valves
+# Compressors, turbines, pumps and other devices
 
-`kj.devices` has four steady-flow devices: a `Compressor`, a `Pump`, a `Fan` and a `Valve`. You say what the fluid is as it enters and what is known of the device (its outlet pressure, its efficiency), and it finds the outlet state, the work and the power.
+`kj.devices` has seven steady-flow devices: a `Compressor`, a `Turbine`, a `Pump`, a `Fan`, a `Nozzle`, a `Diffuser` and a `Valve`. You say what the fluid is as it enters and what is known of the device (its outlet pressure, its efficiency), and it finds the outlet state, and the work and the power or the velocity.
 
 ```python
 import kilojoule as kj
@@ -212,12 +212,106 @@ T_out_s = tested.T_out_s
 
 An outlet colder than the isentropic one would need an efficiency above 1, and `solve` raises an error that says so.
 
-## A pump
+## A turbine
 
-A liquid hardly changes volume as its pressure rises, so a pump's isentropic work is the liquid's specific volume times the pressure rise, and its efficiency is that over the work it takes. Here is the feed pump of a steam power plant, taking saturated liquid from a condenser at 10 kPa to 8 MPa:
+An adiabatic turbine gives the most work when the expansion is isentropic, the left-hand path of the figure above, and its isentropic efficiency is the work it gives over that. Here is the turbine of a steam power plant, taking steam at 8 MPa and 450 °C down to a condenser at 10 kPa:
 
 ```python
 water = kj.realfluid.Properties('Water')
+turbine = kj.devices.Turbine(water)
+turbine.inlet(T=Quantity(450, 'degC'), p=Quantity(8, 'MPa'))
+turbine.solve(p_out=Quantity(10, 'kPa'), efficiency=0.87, m_dot=Quantity(20, 'kg/s'))
+```
+
+```python
+%%kilojoule
+turbine
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( T = 450\ \mathrm{{}^{\circ}C}, p = 8\ \mathrm{MPa} \right) = 327{\color{gray}{3.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( T = 450\ \mathrm{{}^{\circ}C}, p = 8\ \mathrm{MPa} \right) = 6.5{\color{gray}{58}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
+> \end{aligned}
+> $$
+>
+> An isentropic expansion to the outlet pressure would end with the inlet's entropy:
+>
+> $$
+> \begin{aligned}
+>   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 10\ \mathrm{kPa}, s = 6.5{\color{gray}{58}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} \right) = 207{\color{gray}{6.4}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> The efficiency is the work the turbine gives over the isentropic work, which gives the outlet's enthalpy:
+>
+> $$
+> \begin{aligned}
+>   \eta_{t} &= \frac{  h_{i} - h_{e}  }{  h_{i} - h_{e,s}  }
+> \end{aligned}
+> $$
+>
+> Isentropic efficiency, turbine. h\_e\_s is the enthalpy at the exit pressure and the inlet entropy.
+>
+> $$
+> \begin{aligned}
+>   h_{e} &=   h_{i} -  \eta_{t}  \cdot  \left(  h_{i} - h_{e,s}  \right) \\
+>     &=  327{\color{gray}{3.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} -   0.87   \cdot  \left(  327{\color{gray}{3.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 207{\color{gray}{6.4}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}  \right) \\
+>     &= 223{\color{gray}{2.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 223{\color{gray}{2.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 10\ \mathrm{kPa} \right) = 45.806\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   x_{e} &=  \underset{ \mathrm{fluid} }{ x }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ x }\left( h = 223{\color{gray}{2.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 10\ \mathrm{kPa} \right) = 0.85291
+> \end{aligned}
+> $$
+>
+> With no heat transfer and no change of kinetic or potential energy, the work it gives is the drop in enthalpy:
+>
+> $$
+> \begin{aligned}
+>   w_{\mathrm{out}} &=   h_{i} - h_{e} \\
+>     &=  327{\color{gray}{3.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 223{\color{gray}{2.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \\
+>     &= 104{\color{gray}{1.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{W}_{\mathrm{out}} &=   \dot{m}  \cdot  w_{\mathrm{out}} \\
+>     &= 20\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  104{\color{gray}{1.3}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
+>     &= 208{\color{gray}{26}}\ \mathrm{kW}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+It is solved as a compressor is, with these differences:
+
+- **`pressure_ratio=`** is the inlet pressure over the outlet's.
+- **`x_out=`** rates a turbine that leaves a mixture of liquid and vapor, where the temperature says nothing of how wet it is; `T_out=` and `h_out=` work as for a compressor.
+- **`w_out`, `w_out_s` and `power`** are what the turbine gives.
+- **`x_out`** is the quality at the outlet, `None` when it leaves as one phase.
+
+## A pump
+
+A pump is solved as a compressor is: an isentropic pump would leave the liquid with the entropy it entered with, and the efficiency is that pump's work over the work this one takes. Here is the feed pump of the same power plant, taking saturated liquid from the condenser at 10 kPa to 8 MPa:
+
+```python
 pump = kj.devices.Pump(water)
 pump.inlet(p=Quantity(10, 'kPa'), x=0)
 pump.solve(p_out=Quantity(8, 'MPa'), efficiency=0.85, m_dot=Quantity(20, 'kg/s'))
@@ -226,6 +320,111 @@ pump.solve(p_out=Quantity(8, 'MPa'), efficiency=0.85, m_dot=Quantity(20, 'kg/s')
 ```python
 %%kilojoule
 pump
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   v_{i} &=  \underset{ \mathrm{fluid} }{ v }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ v }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = 0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( p = p_{i}, x = x_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( p = 10\ \mathrm{kPa}, x =  0.0  \right) = 0.64{\color{gray}{92}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \Delta{}p &=   p_{e} - p_{i} \\
+>     &=  8000.0\ \mathrm{kPa} - 10\ \mathrm{kPa} \\
+>     &= 7990.0\ \mathrm{kPa}
+> \end{aligned}
+> $$
+>
+> An isentropic pump would leave the liquid with the entropy it entered with:
+>
+> $$
+> \begin{aligned}
+>   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 8000.0\ \mathrm{kPa}, s = 0.64{\color{gray}{92}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} \right) = 199{\color{gray}{.86}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> The efficiency is the isentropic work over the work the pump takes, as a compressor's is, which gives the outlet's enthalpy:
+>
+> $$
+> \begin{aligned}
+>   \eta_{c} &= \frac{  h_{e,s} - h_{i}  }{  h_{e} - h_{i}  }
+> \end{aligned}
+> $$
+>
+> Isentropic efficiency, compressor. h\_e\_s is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
+>
+> $$
+> \begin{aligned}
+>   h_{e} &=  h_{i} + \frac{  h_{e,s} - h_{i}  }{ \eta_{p} } \\
+>     &= 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} + \frac{  199{\color{gray}{.86}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}  }{  0.85  } \\
+>     &= 201{\color{gray}{.29}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 201{\color{gray}{.29}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 8000.0\ \mathrm{kPa} \right) = 46.41{\color{gray}{27}}\ \mathrm{{}^{\circ}C}
+> \end{aligned}
+> $$
+>
+> With no heat transfer, the work it takes is the rise in enthalpy:
+>
+> $$
+> \begin{aligned}
+>   w_{\mathrm{in}} &=   h_{e} - h_{i} \\
+>     &=  201{\color{gray}{.29}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} - 191{\color{gray}{.81}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \\
+>     &= 9.4{\color{gray}{80}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   H &=  \frac{  v_{i}  \cdot  \Delta{}p  }{ g } \\
+>     &= \frac{  0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{ 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}} } \cdot \left( \frac{ 1000\ \mathrm{kg} }{ 1\ \mathrm{kPa} \cdot \mathrm{m} \cdot \mathrm{s}^{2} } \right) \\
+>     &= 823{\color{gray}{.12}}\ \mathrm{m}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \dot{W}_{\mathrm{in}} &=   \dot{m}  \cdot  w_{\mathrm{in}} \\
+>     &= 20\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  9.4{\color{gray}{80}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
+>     &= 189{\color{gray}{.61}}\ \mathrm{kW}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+`solve` takes `p_out=` or `pressure_rise=`, the `efficiency=`, and `m_dot=` or `V_dot=` for the power. The pump has `w_in`, `w_in_s`, `head`, `pressure_rise` and `power`, and the outlet state as a compressor does.
+
+### The liquid as incompressible
+
+By hand, a pump is usually worked another way. A liquid hardly changes volume as its pressure rises, so its isentropic work is close to its specific volume times the pressure rise, $v \Delta p$, and there is no entropy to look up. `incompressible=True` solves the pump that way:
+
+```python
+by_hand = kj.devices.Pump(water, incompressible=True)
+by_hand.inlet(p=Quantity(10, 'kPa'), x=0)
+by_hand.solve(p_out=Quantity(8, 'MPa'), efficiency=0.85, m_dot=Quantity(20, 'kg/s'))
+```
+
+```python
+%%kilojoule
+by_hand
 ```
 
 <!-- kj:output -->
@@ -269,14 +468,6 @@ pump
 > \end{aligned}
 > $$
 >
-> $$
-> \begin{aligned}
->   H &=  \frac{  v_{i}  \cdot  \Delta{}p  }{ g } \\
->     &= \frac{  0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{ 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}} } \cdot \left( \frac{ 1000\ \mathrm{kg} }{ 1\ \mathrm{kPa} \cdot \mathrm{m} \cdot \mathrm{s}^{2} } \right) \\
->     &= 823{\color{gray}{.12}}\ \mathrm{m}
-> \end{aligned}
-> $$
->
 > With no heat transfer, the work it takes is the rise in enthalpy:
 >
 > $$
@@ -295,6 +486,14 @@ pump
 >
 > $$
 > \begin{aligned}
+>   H &=  \frac{  v_{i}  \cdot  \Delta{}p  }{ g } \\
+>     &= \frac{  0.001010{\color{gray}{27}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{w}}}  \cdot  7990.0\ \mathrm{kPa}  }{ 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}} } \cdot \left( \frac{ 1000\ \mathrm{kg} }{ 1\ \mathrm{kPa} \cdot \mathrm{m} \cdot \mathrm{s}^{2} } \right) \\
+>     &= 823{\color{gray}{.12}}\ \mathrm{m}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
 >   \dot{W}_{\mathrm{in}} &=   \dot{m}  \cdot  w_{\mathrm{in}} \\
 >     &= 20\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  9.49{\color{gray}{65}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1\ \mathrm{kJ}/\mathrm{s} } \right) \\
 >     &= 189.9{\color{gray}{31}}\ \mathrm{kW}
@@ -302,7 +501,19 @@ pump
 > $$
 <!-- kj:end -->
 
-`solve` takes `p_out=` or `pressure_rise=`, the `efficiency=`, and `m_dot=` or `V_dot=` for the power. The pump has `w_in`, `w_in_s`, `head`, `pressure_rise` and `power`, and the outlet state as a compressor does.
+The two differ by 0.2 % here. Which one a pump uses is said in any of four places, and the nearest one decides:
+
+| Where | How | For |
+| --- | --- | --- |
+| the call | `kj.devices.Pump(water, incompressible=True)`, or `pump.solve(..., incompressible=True)` | one pump, or one solution of it |
+| the cell | `%%kilojoule --incompressible`, or `--no-incompressible` | the pumps a cell solves |
+| the notebook | `kj.setup('thermo', devices={'incompressible': True})` | every pump in the notebook |
+| the course | `incompressible = true` under `[profiles.<name>.devices]` in the course's [`kilojoule.toml`](settings.md) | every notebook that names the profile |
+
+- **Looked up is the default.** `pump.incompressible` says which way a solved pump went, and its steps and its table show it.
+- **A pump made with a density** has no properties to look up, and always takes the liquid as incompressible.
+- **A fluid that can't be looked up from its entropy** is taken as incompressible, with a warning. Asked for the lookup by name, with `incompressible=False`, the pump raises the lookup's error.
+- **Compressors and turbines always look theirs up.** A gas's or a vapor's volume changes too much for the shortcut.
 
 A pump made with a density in place of a fluid finds the work, the head and the power from a pressure rise, with no outlet state. That is the pump for a stream's [pressure drop through an exchanger](exchangers.md#pressure-drop-and-pumping-power):
 
@@ -399,6 +610,188 @@ fan
 - **The pressure rise and the efficiency go together:** the total pressure rise with the total efficiency, or the static with the static.
 - **`c_p=` is for the temperature rise.** Leave it out for the power alone.
 - **A motor in the air stream** adds its losses to the air: use the fan's efficiency times the motor's.
+
+## A nozzle
+
+A nozzle drops a fluid's pressure to speed it up: with no heat transfer and no work, the enthalpy it loses becomes kinetic energy. Its isentropic efficiency is the drop in enthalpy over the drop of an isentropic expansion to the same outlet pressure.
+
+![An adiabatic nozzle: enthalpy turned into kinetic energy](../kilojoule/formulas/thermo/figures/adiabatic_nozzle.svg)
+
+```python
+nozzle = kj.devices.Nozzle(air)
+nozzle.inlet(T=Quantity(500, 'K'), p=Quantity(300, 'kPa'))
+nozzle.solve(p_out=Quantity(200, 'kPa'), efficiency=0.95, m_dot=Quantity(2, 'kg/s'))
+```
+
+```python
+%%kilojoule
+nozzle
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( T = 500\ \mathrm{K}, p = 300\ \mathrm{kPa} \right) = 23{\color{gray}{0.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( T = 500\ \mathrm{K}, p = 300\ \mathrm{kPa} \right) = 0.30{\color{gray}{13}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)}
+> \end{aligned}
+> $$
+>
+> An isentropic expansion to the outlet pressure would end with the inlet's entropy:
+>
+> $$
+> \begin{aligned}
+>   h_{e,s} &=  \underset{ \mathrm{fluid} }{ h }\left( p = p_{e}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( p = 200\ \mathrm{kPa}, s = 0.30{\color{gray}{13}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)} \right) = 17{\color{gray}{5.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> The efficiency is the drop in enthalpy over the drop of the isentropic expansion, which gives the outlet's enthalpy:
+>
+> $$
+> \begin{aligned}
+>   \eta_{N} &= \frac{  h_{i} - h_{e}  }{  h_{i} - h_{e,s}  }
+> \end{aligned}
+> $$
+>
+> Isentropic efficiency, nozzle. h\_e\_s is the enthalpy at the exit pressure and the inlet entropy. The enthalpy drops equal the kinetic energy gains when the inlet velocity is negligible.
+>
+> $$
+> \begin{aligned}
+>   h_{e} &=   h_{i} -  \eta_{N}  \cdot  \left(  h_{i} - h_{e,s}  \right) \\
+>     &=  23{\color{gray}{0.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} -   0.95   \cdot  \left(  23{\color{gray}{0.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 17{\color{gray}{5.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
+>     &= 17{\color{gray}{7.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> With no heat transfer and no work, the drop in enthalpy becomes kinetic energy:
+>
+> $$
+> \begin{aligned}
+>   \mathrm{Vel}_{e} &=  \sqrt{{\mathrm{Vel}_{i}}^{2} +  2  \cdot  \left(  h_{i} - h_{e}  \right) } \\
+>     &= \sqrt{{\left(0.0\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2} + 2  \cdot  \left(  23{\color{gray}{0.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 17{\color{gray}{7.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \cdot \left( \frac{ 1000\ \mathrm{m}^{2}/\mathrm{s}^{2} }{ 1\ \mathrm{kJ}/\mathrm{kg} } \right)} \\
+>     &= 32{\color{gray}{3.3}}\ \frac{\mathrm{m}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> Exit velocity of a nozzle. The steady-flow energy balance with no heat, work or height change. One kJ/kg is 1000 m^2/s^2: a drop of 1 kJ/kg from rest gives 44.7 m/s.
+>
+> $$
+> \begin{aligned}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 17{\color{gray}{7.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, p = 200\ \mathrm{kPa} \right) = 449.00{\color{gray}{36}}\ \mathrm{K}
+> \end{aligned}
+> $$
+>
+> The flow area the outlet needs:
+>
+> $$
+> \begin{aligned}
+>   v_{e} &=  \underset{ \mathrm{fluid} }{ v }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ v }\left( h = 17{\color{gray}{7.9}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, p = 200\ \mathrm{kPa} \right) = 0.64443{\color{gray}{52}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   A_{e} &=  \frac{  \dot{m}  \cdot  v_{e}  }{ \mathrm{Vel}_{e} } \\
+>     &= \frac{  2\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  0.64443{\color{gray}{52}}\ \frac{\mathrm{m}^{3}}{\mathrm{kg}_{\mathrm{a}}}  }{ 32{\color{gray}{3.3}}\ \frac{\mathrm{m}}{\mathrm{s}} } \cdot \left( \frac{ 10000\ \mathrm{cm}^{2} }{ 1\ \mathrm{m}^{2} } \right) \\
+>     &= 39{\color{gray}{.86}}\ \mathrm{cm}^{2}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **`V_in=`** is the velocity the fluid arrives with; left out, it is taken as negligible.
+- **`V_out=`** in place of the efficiency finds the efficiency from a measured velocity.
+- **`m_dot=`** gives the flow area the outlet needs, `A_out`.
+- **The nozzle has** `V_out`, `V_out_s` (what an isentropic nozzle would give), the outlet state, and `x_out` for a vapor that leaves wet.
+
+> [!warning] The nozzle's shape is not looked at
+>
+> A nozzle that only narrows can't bring a gas past the speed of sound, however low the pressure it discharges to: the flow chokes, and the pressure at its outlet stays above the surroundings'. Give `p_out` as the pressure at the nozzle's outlet, and check the outlet's Mach number where it may be near 1.
+
+## A diffuser
+
+A diffuser does the opposite: the fluid slows down, and the kinetic energy it gives up becomes enthalpy and a higher pressure.
+
+![An adiabatic diffuser: the fluid slows down, and its kinetic energy becomes enthalpy and a higher pressure](../kilojoule/formulas/thermo/figures/adiabatic_diffuser.svg)
+
+The energy balance gives the outlet's enthalpy whatever the losses. What friction costs is pressure: the efficiency is the enthalpy rise an isentropic diffuser needs to reach the outlet pressure, over the actual rise. Air at 60 kPa and 250 K enters a diffuser at 220 m/s:
+
+```python
+diffuser = kj.devices.Diffuser(air)
+diffuser.inlet(T=Quantity(250, 'K'), p=Quantity(60, 'kPa'))
+diffuser.solve(V_in=Quantity(220, 'm/s'), efficiency=0.9)
+```
+
+```python
+%%kilojoule
+diffuser
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   h_{i} &=  \underset{ \mathrm{fluid} }{ h }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ h }\left( T = 250\ \mathrm{K}, p = 60\ \mathrm{kPa} \right) = -22{\color{gray}{.95}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{i} &=  \underset{ \mathrm{fluid} }{ s }\left( T = T_{i}, p = p_{i} \right)  = \underset{ \mathrm{fluid} }{ s }\left( T = 250\ \mathrm{K}, p = 60\ \mathrm{kPa} \right) = 0.062{\color{gray}{42}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)}
+> \end{aligned}
+> $$
+>
+> With no heat transfer and no work, the kinetic energy the fluid gives up becomes enthalpy:
+>
+> $$
+> \begin{aligned}
+>   h_{e} &=  h_{i} + \frac{  {\mathrm{Vel}_{i}}^{2} - {\mathrm{Vel}_{e}}^{2}  }{ 2 } \\
+>     &= -22{\color{gray}{.95}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} + \frac{  {\left(220\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2} - {\left(0.0\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2}  }{ 2 } \cdot \left( \frac{ 1\ \mathrm{kJ}/\mathrm{kg} }{ 1000\ \mathrm{m}^{2}/\mathrm{s}^{2} } \right) \\
+>     &= 1{\color{gray}{.25}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}
+> \end{aligned}
+> $$
+>
+> The efficiency is the enthalpy rise an isentropic diffuser needs to reach the outlet pressure, over the actual rise. That isentropic rise, with the inlet's entropy, gives the pressure:
+>
+> $$
+> \begin{aligned}
+>   \eta_{D} &= \frac{  h_{e,s} - h_{i}  }{  h_{e} - h_{i}  }
+> \end{aligned}
+> $$
+>
+> Isentropic efficiency, diffuser. h\_e\_s is the enthalpy at the exit pressure and the inlet entropy. The energy balance fixes the actual rise, h\_e - h\_i, as the kinetic energy the fluid gives up, whatever the losses; friction shows as a lower exit pressure than an isentropic diffuser would reach. It has the form of a compressor's efficiency, with the fluid's own kinetic energy in place of the work.
+>
+> $$
+> \begin{aligned}
+>   h_{e,s} &=  h_{i} +  \eta_{D}  \cdot  \left(  h_{e} - h_{i}  \right) \\
+>     &= -22{\color{gray}{.95}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} +   0.9   \cdot  \left(  1{\color{gray}{.25}}\ \frac{\mathrm{kJ}}{\mathrm{kg}} - \left( -22{\color{gray}{.95}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} \right)  \right) \\
+>     &= -1{\color{gray}{.17}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   p_{e} &=  \underset{ \mathrm{fluid} }{ p }\left( h = h_{e,s}, s = s_{i} \right)  = \underset{ \mathrm{fluid} }{ p }\left( h = -1{\color{gray}{.17}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, s = 0.062{\color{gray}{42}}\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{a}}\right)} \right) = 80{\color{gray}{.27}}\ \mathrm{kPa}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 1{\color{gray}{.25}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 80{\color{gray}{.27}}\ \mathrm{kPa} \right) = 274{\color{gray}{.12}}\ \mathrm{K}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **`V_out=`** is the velocity the fluid leaves with; left out, it is taken as negligible.
+- **`p_out=`** in place of the efficiency finds the efficiency from a measured pressure.
+- **The diffuser has** the outlet state, `pressure_rise`, and `p_out_s`, the pressure an isentropic diffuser would reach.
+- **Other definitions of a diffuser's efficiency are in use,** such as the rise in pressure over the ideal rise. Check which one a source means before using its number here.
 
 ## A valve
 
@@ -582,8 +975,12 @@ Every relation these devices use is a formula of the library too, with its sourc
 | The device | Its formulas |
 | --- | --- |
 | `Compressor` | `compressor_isentropic_efficiency`, and `steady_flow_energy` for the work |
-| `Pump` | `pump_isentropic_efficiency`, `steady_flow_energy`, and `pump_power` from the head |
+| `Turbine` | `turbine_isentropic_efficiency`, and `steady_flow_energy` for the work |
+| `Pump` | `compressor_isentropic_efficiency`, which a pump's has the form of, and `steady_flow_energy` |
+| `Pump`, the liquid as incompressible | `pump_isentropic_efficiency`, `steady_flow_energy`, and `pump_power` from the head |
 | `Fan` | `pumping_power`, and `fan_temperature_rise` |
+| `Nozzle` | `nozzle_isentropic_efficiency` and `nozzle_exit_velocity` |
+| `Diffuser` | `diffuser_isentropic_efficiency`, and `steady_flow_energy` |
 | `Valve` | `throttling_valve` |
 
-The library also has `turbine_isentropic_efficiency` and `nozzle_isentropic_efficiency` for the devices that aren't here, `pump_affinity_laws` for a pump or a fan at another speed, and `npsh_available` for a pump's inlet.
+The library also has `pump_affinity_laws` for a pump or a fan at another speed, and `npsh_available` for a pump's inlet.
