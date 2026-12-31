@@ -32,6 +32,8 @@
   \end{aligned}
 \end{gather}
 
+**Checked** line 5 by putting the solution back in. Each side is worked out by itself, and $\checkmark$ means they agree:
+
 \begin{align}
   T_{c}\left( t_{0} \right) &= T_{i} \notag \\
   T_{c}\left( 0\ \mathrm{min} \right) &= 88\ \mathrm{{}^{\circ}C} \notag \\
