@@ -553,6 +553,8 @@ def replay(cells, protected, timeout=600, settings=()):
             PYTHONHASHSEED="0",
             PYTHONIOENCODING="utf-8",
             IPYTHONDIR=str(Path(work) / "ipython"),
+            # this checkout's kilojoule, not the one that's installed: in a worktree they differ
+            PYTHONPATH=os.pathsep.join(filter(None, [str(REPO), os.environ.get("PYTHONPATH")])),
             # an empty folder: the user's own kilojoule.toml isn't read
             KILOJOULE_CONFIG_DIR=str(Path(work) / "config"),
         )
