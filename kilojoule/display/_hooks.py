@@ -10,7 +10,7 @@ from .._showcalc import Evaluator, Renderer
 from .._showcalc import equations as _equations
 from .._showcalc.flow import breaks_out
 from .._showcalc.parse import get_node_source
-from .._showcalc.render import loop_blocks, loop_variables as _loop_variables, pass_row, since_text, with_index_values
+from .._showcalc.render import loop_blocks, loop_variables as _loop_variables, noted, pass_row, since_text, with_index_values
 from .. import _markers
 from ._format import FormatCalculation, _factors_option
 from ._equation import Equation
@@ -298,7 +298,8 @@ class _Hooks:
                 self._emit(site, markdown, step)
         elif site.header and isinstance(value, FormatCalculation):
             parts = value.rubric_parts
-            loop.root.header.setdefault(index, (f"{parts['lhs']} &= {parts['mid']}{parts['symbolic']}", loop.chain))
+            loop.root.header.setdefault(index, (noted(f"{parts['lhs']} &= {parts['mid']}{parts['symbolic']}",
+                                                      value.no_steps), loop.chain))
             if loop.rendering:
                 renderer = self._renderer()
                 target = with_index_values(value.input_node.targets[0], set(loop.all_names), renderer.evaluator)

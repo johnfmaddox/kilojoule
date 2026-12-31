@@ -1,6 +1,6 @@
 ---
 title: Setting up a notebook
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Setting up a notebook
@@ -282,6 +282,7 @@ display(Markdown("\n".join(_rows)))
 | `solver.solved_lines` | where the solution goes once the solver, or the optimizer, has given a line's unknowns values: 'in report' writes it out after the note of which lines were solved, and leaves the line in symbols where it is, its unknowns no longer marked; 'in place' draws the line again where it is, with the values, in an earlier cell's output too | `'in report'` |
 | `solver.variables` | the units of an independent variable a `%%kilojoule` call form makes (T(t), q(r=R_o)) when the cell takes it at no value with units, name: units; t in s and x, y, z, r in m by default | 5 entries |
 | `solver.time_limit` | how long, in seconds, the solver tries for a symbolic solution of a group of equations before it solves them numerically ('auto') or gives up ('symbolic') | `5.0` |
+| `solver.steps_time_limit` | how long, in seconds, the symbolic steps of a differential equation's solution may take before the report leaves them out and says so | `30.0` |
 | `solver.intervals` | how many intervals the solver divides the range across into for a partial differential equation (x, in T(t, x)): twice as many take about twice as long, and leave a quarter of the difference from the exact solution | `100` |
 | `optimize.grid_points` | how many points across a design variable's range the optimizer evaluates before it refines the best: this many for one variable, fewer each for more | `21` |
 | `optimize.method` | how the optimizer searches: 'auto' symbolically where the objective works out to a formula in the design variables (no property calls) over at most three ranges, and numerically otherwise; 'symbolic' only symbolically; 'numeric' only numerically; method= says otherwise for one call | `'auto'` |

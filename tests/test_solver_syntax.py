@@ -273,7 +273,30 @@ def test_the_time_limit_is_a_setting():
     assert solver.time_limit == 5.0
 
 
+def test_the_steps_time_limit_is_a_setting_of_its_own():
+    from kilojoule._showcalc import solver
+
+    assert params["solver.steps_time_limit"] == solver.steps_time_limit == 30.0
+    setup("thermo", solver={"steps_time_limit": 45}, quiet=True)
+    assert solver.steps_time_limit == 45.0 and solver.time_limit == 5.0
+    setup("thermo", quiet=True)
+    assert solver.steps_time_limit == 30.0
+
+
+def test_steps_give_up_before_a_checked_cell_is_stopped():
+    # a student's notebook: the cell must go on to its answers though its steps don't end
+    from dataclasses import fields
+    from inspect import signature
+
+    from kilojoule.grading._folder import Grading
+    from kilojoule.rubric._check import run_check
+
+    given = next(f.default for f in fields(Grading) if f.name == "timeout")
+    assert params["solver.steps_time_limit"] <= min(given, signature(run_check).parameters["timeout"].default)/2
+
+
+@pytest.mark.parametrize("setting", ["solver.time_limit", "solver.steps_time_limit"])
 @pytest.mark.parametrize("value", [0, -1, float("inf"), True, "5 s"])
-def test_a_time_limit_that_is_not_a_positive_number_is_refused(value):
+def test_a_time_limit_that_is_not_a_positive_number_is_refused(setting, value):
     with pytest.raises(ParameterError, match="number of seconds greater than 0"):
-        params["solver.time_limit"] = value
+        params[setting] = value

@@ -2,7 +2,7 @@
 variables, its general solution, each condition with it, the constants
 and the solution in the notebook's names; an integral's antiderivative
 between its limits. Steps that can't be written leave the report as it
-was."""
+was, and those that run out of time are named in it."""
 
 import pytest
 import sympy
@@ -442,3 +442,121 @@ def test_an_integral_condition_is_a_row_of_the_differential_equations_steps():
     assert rows[at - 1].startswith(r"Q_{\mathrm{lost}} &= \int_{ t_{0} }^{ t_{1} }")
     assert rows[at - 1].endswith(r"\text{(integral condition, which gives }\mathrm{UA}\text{, line 7)}")
     assert isinstance(namespace["T"], calculus.SolvedFunction)
+
+
+# ---------------------------------------------------------------- the time limit
+
+INTEGRAL = """t = kj.Variable("min")
+Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
+"""
+
+
+def _heat():
+    return _namespace(q_0=Quantity(50, "W"), tau=Quantity(10, "min"), t_1=Quantity(20, "min"))
+
+
+def test_steps_that_run_out_of_time_are_left_out_and_the_report_says_so():
+    params["solver.steps_time_limit"] = 0.001
+    namespace = _namespace()
+    output = _run(MUG, namespace)
+    assert ("**Solved** lines 4 and 5 for $T$, symbolically (its steps took longer than 0.001 s and are left out):"
+            in output)
+    assert len(_report(output)) == 1 and "general solution" not in output
+    # the solution itself is the one it has with its steps
+    assert namespace["T"](Quantity(30, "min")).to("degC").magnitude == pytest.approx(34.85, abs=0.01)
+
+
+@pytest.mark.parametrize("ask", [{"show": "sNr"}, {"symbolic": "line"}])
+def test_the_report_says_nothing_of_steps_that_arent_shown(ask):
+    params["solver.steps_time_limit"] = 0.001
+    for key, value in ask.items():
+        params[f"display.{key}"] = value
+    assert "**Solved** lines 4 and 5 for $T$, symbolically:" in _run(MUG, _namespace())
+
+
+def test_a_line_that_leaves_the_steps_out_has_no_note_on_them():
+    params["solver.steps_time_limit"] = 0.001
+    source = MUG.replace("(T - T_inf)\n", "(T - T_inf)   #[show=s]\n")
+    assert source != MUG and "**Solved** lines 4 and 5 for $T$, symbolically:" in _run(source, _namespace())
+
+
+def test_the_steps_have_longer_than_the_solution(monkeypatch):
+    # an equation that's solved has steps to wait for; an integral may have no antiderivative
+    from kilojoule._showcalc import solver
+
+    asked, timed = {}, solver._timed
+
+    def recorded(work, limit=None):
+        asked.setdefault(work.__qualname__.split(".")[0], set()).add(limit)
+        return timed(work, limit)
+
+    monkeypatch.setattr(solver, "_timed", recorded)
+    _run(MUG, _namespace())
+    assert asked["function_steps"] == {30.0} and solver.time_limit == 5.0
+    assert not any(limit for name, limits in asked.items() if name != "function_steps" for limit in limits)
+    namespace = _heat()
+    namespace["Q"] = Quantity(20, "kJ")
+    _run('''t = kj.Variable("min")
+t_x = Unknown("min")
+Q == kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_x))
+''', namespace)
+    assert asked["equation_steps"] == {5.0}
+
+
+def test_an_integral_whose_steps_run_out_of_time_says_so_on_its_line():
+    params["solver.time_limit"] = 0.001
+    namespace = _heat()
+    rows = _last_block(_run(INTEGRAL, namespace, solve=False))
+    assert rows[0].removesuffix("\\notag").rstrip().endswith("\\qquad \\text{(no steps found within 0.001 s)}")
+    assert len(rows) == 3 and all(row.startswith("&=") for row in rows[1:])
+    assert not any("no steps" in row for row in rows[1:])
+    assert namespace["Q"].to("kJ").magnitude == pytest.approx(50*600*(1 - 2.718281828**-2)/1000)
+
+
+@pytest.mark.parametrize("letters", ["snr", "nr", "r"])
+def test_an_integral_whose_steps_arent_asked_for_has_no_note(letters):
+    params["solver.time_limit"] = 0.001
+    assert "no steps" not in _run(INTEGRAL.replace("t_1))\n", f"t_1))   #[show={letters}]\n"), _heat(), solve=False)
+
+
+def test_the_note_is_outside_the_box():
+    params["solver.time_limit"] = 0.001
+    row, = _last_block(_run(INTEGRAL.replace("t_1))\n", "t_1))   #[show=S box]\n"), _heat(), solve=False))
+    assert row.endswith("} \\qquad \\text{(no steps found within 0.001 s)}") and "\\boxed{" in row
+    assert row[:row.index("\\qquad")].rstrip().endswith("}")
+
+
+def test_an_integral_in_a_loop_says_it_once():
+    params["solver.time_limit"] = 0.001
+    source = """t = kj.Variable("min")
+Q = {}
+for k in [1, 2]:
+    Q[k] = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, k*t_1))
+"""
+    output = _run(source, _heat(), solve=False)
+    assert output.count("(no steps found within 0.001 s)") == 1
+
+
+def test_an_equation_with_an_integral_says_it_in_the_report():
+    params["solver.time_limit"] = 0.001
+    source = """t = kj.Variable("min")
+q_x = Unknown("W")
+Q == kj.Integral(q_x*kj.exp(-t/tau), (t, t_0, t_1))
+"""
+    namespace = _heat()
+    namespace["Q"] = Quantity(20, "kJ")
+    output = _run(source, namespace)
+    assert "**Solved** line 4 for $q_{x}$, " in output and "(no steps found within 0.001 s):" in output
+
+
+def test_without_threads_the_steps_have_no_time_limit(monkeypatch):
+    # as in a browser's Python (Pyodide), where no thread can be started
+    import threading
+
+    def refused(self):
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(threading.Thread, "start", refused)
+    params["solver.steps_time_limit"] = 1e-9
+    output = _run(MUG, _namespace())
+    assert "general solution" in output and "left out" not in output

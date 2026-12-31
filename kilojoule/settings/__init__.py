@@ -1150,6 +1150,7 @@ units = { system = "kSI", T = "degC" }
 # enabled = true                 # solve every %%kilojoule cell's equations for its unknowns
 # method = "auto"                # "symbolic", "numeric", or "auto": numeric only where there's no symbolic solution
 # time_limit = 5                 # seconds to try for a symbolic solution
+# steps_time_limit = 30          # seconds to work out the steps of a differential equation's solution
 # [profiles.course.optimize]
 # method = "auto"
 

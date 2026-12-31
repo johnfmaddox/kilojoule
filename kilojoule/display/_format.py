@@ -220,6 +220,7 @@ class FormatCalculation:
         self.namespace = get_caller_namespace() if namespace is None else namespace
         self.lenient = lenient
         self.unknown = False
+        self.no_steps = None  # why an integral's steps are left out, if they ran out of time
         self.declaration = False
         """whether the line declares an unknown (``T_s = Unknown("K")``)"""
         self.skipped = False
@@ -430,6 +431,7 @@ class FormatCalculation:
             box=self.box,
             tex=self.tex,
             emph=self.emph,
+            note=self.no_steps,
         )
         if self.expand and not error:
             self.output_string = _with_rows(self.output_string, self._expanded(evaluator, node.value, lhs.symbolic))
@@ -496,7 +498,8 @@ class FormatCalculation:
         constants in front, the antiderivative between the limits and what
         that comes to, and that with the values in place of the integral
         with them. ``None``
-        if `value_node` isn't one, or the steps can't be written."""
+        if `value_node` isn't one, or the steps can't be written; if they
+        ran out of time, `self.no_steps` says so, for a note on the line."""
         if "s" not in self.details or not isinstance(value_node, ast.Call):
             return None
         function = evaluator.outcome(value_node.func)
@@ -519,6 +522,10 @@ class FormatCalculation:
             derivation = steps.integral_steps(value_node, self.namespace, value.value, _solver._timed)
             in_symbols, with_values = steps.integral_stages(
                 derivation, name_latex, value_latex, symbol, d, _package.significant_figures)
+        except steps.OutOfTime as why:
+            logger.debug("the steps of %s ran out of time: %s", ast.unparse(value_node), why)
+            self.no_steps = f"no steps found within {_solver.time_limit:g} s"
+            return None
         except steps.NotWritten as why:
             logger.debug("the steps of %s aren't written: %s", ast.unparse(value_node), why)
             return None

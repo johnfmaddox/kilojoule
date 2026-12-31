@@ -69,7 +69,7 @@ h = 100*kJ/kg
 
 The marker applies only to that group: other equations in the cell are solved the cell's way. If two equations of one group ask for different methods, the group isn't solved, and the report says which lines ask for which. A marker on a line that isn't an equation for the solver (it has no unknown) is warned about.
 
-`solver.time_limit` is how long, in seconds, SymPy may try before the group is solved numerically (`"auto"`) or left unsolved (`"symbolic"`): `kj.setup(..., solver={"time_limit": 20})`. A hard system can take SymPy a long time; the limit keeps a cell from hanging.
+`solver.time_limit` is how long, in seconds, SymPy may try before the group is solved numerically (`"auto"`) or left unsolved (`"symbolic"`): `kj.setup(..., solver={"time_limit": 20})`. A hard system can take SymPy a long time; the limit keeps a cell from hanging. The steps of a differential equation's solution have a longer limit of their own, [`solver.steps_time_limit`](#the-steps).
 
 A property call, such as `water.specific_enthalpy(temperature=temperature[2], quality=0)`, can only be solved numerically. The numeric solver evaluates your own lines with trial values for the unknowns, so any function that takes quantities works.
 
@@ -272,7 +272,9 @@ How to read them:
 
 A value typed into an equation has no name, so the steps show it with its units: `T(Quantity(0, "min")) == Quantity(88, "degC")` gives $C_1 = 88\ \mathrm{{}^{\circ}C} - T_\infty$.
 
-The steps are worked out again from the equations as written, apart from the solve itself, and checked against the solver's solution with the values put in. When they can't be written, or don't give that solution, the report has the closed form alone, as it had before. That happens for a numeric solution, an equation with a property lookup or a library formula in it, a notebook name that reads as one of the steps' own (`C`, `C1`, `lambda`), and steps that take longer than `solver.time_limit`.
+The steps are worked out again from the equations as written, apart from the solve itself, and checked against the solver's solution with the values put in. When they can't be written, or don't give that solution, the report has the closed form alone, as it had before. That happens for a numeric solution, an equation with a property lookup or a library formula in it, and a notebook name that reads as one of the steps' own (`C`, `C1`, `lambda`).
+
+Steps that take too long are left out too, and the report says so: "**Solved** lines 4 and 5 for $T$, symbolically (its steps took longer than 30 s and are left out)". `solver.steps_time_limit` is how long the steps of each solution may take, in seconds, 30 to start with: `kj.setup(..., solver={"steps_time_limit": 45})`. Most take a few seconds, and longer on a busy computer, so running the cell again can be enough. When a notebook is checked for a grade, a cell is stopped after 60 s unless the grading folder's [`timeout`](grading.md) is longer, so keep the limit below that.
 
 The steps are the symbolic stage shown in detail, the `S` of the show letters ([Stages in detail](calculations.md#stages-in-detail)), which the `display.show` setting has as a capital. A lowercase `s` leaves them out and the report then gives the closed form alone:
 
@@ -573,6 +575,7 @@ Q = kj.Integral(q_0*kj.exp(-t/tau), (t, t_0, t_1))
 - A limit that is 0 is written as 0 once it's put in, as `t_0` is above.
 - In an equation the solver solves, such as `Q == kj.Integral(q, (t, t_0, t_x))` for `t_x`, the report has each integral's rows and then, where SymPy can solve what they come to and gets the solver's value, the unknown's expression: $t_x = \tau \left(\ln\left(q_0\thinspace\tau\right) - \ln\left(q_0\thinspace\tau - Q\right)\right)$. The report's first line still says how the solver itself found the value.
 - An integral that is part of a longer right side, or one SymPy finds no antiderivative for, is shown as the integral with its values. So is one whose line shows its symbolic stage with a lowercase `s`, `#[show=snr]` ([Stages in detail](calculations.md#stages-in-detail)).
+- If SymPy is still looking for the antiderivative after `solver.time_limit`, 5 s to start with, the line says "no steps found within 5 s".
 
 ## Complex solutions
 

@@ -38,7 +38,7 @@ Calculations with units, `%%kilojoule`, the solver and the optimizer, the formul
 |---|---|
 | The first cell | About 50 s the first time, while Python and the packages are fetched; less from the browser's cache. |
 | Real fluids and humid air (CoolProp) | Work, slowly: the first property takes a minute or more, and a cycle diagram about as long. Pyodide has CoolProp 7.2, not 8. |
-| `solver.time_limit` | Not kept. A browser's Python can't start threads, so the symbolic attempt runs until it's done. |
+| `solver.time_limit`, `solver.steps_time_limit` | Not kept. A browser's Python can't start threads, so the symbolic attempt, and the steps of a solution, run until they're done. |
 | `export_html()`, `export_pdf()` | No: they need nbconvert, pandoc and LaTeX. |
 | Homework checks, worksheets, building and publishing a course | No: they need a second kernel, pandoc or git. |
 | A visitor's changes | Kept in that browser only. **File → Download** saves a notebook. |

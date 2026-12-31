@@ -1991,6 +1991,11 @@ def last_row(stage: str) -> str:
     return stage.rsplit(NEXT_ROW, 1)[-1].replace(" ", "")
 
 
+def noted(row: str, note: str | None) -> str:
+    """A row's LaTeX with `note`, a few words on it, after it"""
+    return f"{row.rstrip()} \\qquad \\text{{({note})}}" if note else row
+
+
 def pass_row(lhs: str, symbolic: str, numeric: str, result: str, progression: bool) -> str:
     """One assignment's line in a pass of a loop: the target with the
     pass's index values, then the numbers substituted (with
@@ -2091,7 +2096,7 @@ def loop_blocks(header: list, passes: list) -> list:
 
 def assemble_equation(lhs_symbolic: str, mid_symbolic: str, rhs: Rendered, lhs_numeric: str, progression: bool,
                       iscomplex: bool, stages: str | None = None, box: bool = False, tex: dict[str, str] | None = None,
-                      emph: bool = False) -> str:
+                      emph: bool = False, note: str | None = None) -> str:
     """The LaTeX block for an assignment: the target, then the stages
     shown, each skipped if it's the same as the one before, or as the
     last of its rows (the rule the rubric uses,
@@ -2113,6 +2118,9 @@ def assemble_equation(lhs_symbolic: str, mid_symbolic: str, rhs: Rendered, lhs_n
     :param tex: raw LaTeX from ``tex.`` markers by key: ``before`` starts
         the first line and ``after`` ends the last, outside the box
         (``symbolic`` is already `rhs`'s symbolic form)
+    :param note: a few words after the symbolic form, such as why an
+        integral has no steps; the stages after it are on lines of their
+        own then
     """
     from .. import display
 
@@ -2137,6 +2145,8 @@ def assemble_equation(lhs_symbolic: str, mid_symbolic: str, rhs: Rendered, lhs_n
     if box:
         forms[-1] = f"\\boxed{{ {forms[-1].strip()} }}"
     first, rest = forms[0], forms[1:]
+    if note and "s" in stages:
+        first, iscomplex, numbers_in_steps = noted(first, note), True, True
     tex = tex or {}
     before = f"{tex['before']} " if tex.get("before") else ""
     environment = display.math_latex_environment

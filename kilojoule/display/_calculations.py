@@ -1092,10 +1092,11 @@ class Calculations:
                 continue
             how = _solver.HOW[block.method]
             text = f"**Solved** {refs} for {names}, {how}"
-            if block.note:
-                text += f" ({block.note})"
-            rows = self._step_rows(block.steps) if (
-                block.steps is not None and "s" in self._block_details(block)) else []
+            stepped = "s" in self._block_details(block)
+            notes = [note for note in (block.note, block.no_steps if stepped else None) if note]
+            if notes:
+                text += f" ({'; '.join(notes)})"
+            rows = self._step_rows(block.steps) if block.steps is not None and stepped else []
             # (the steps of equations with an integral end in the unknowns' solution)
             written = self._written(block) if self._in_report and not rows else None
             for name, value in block.values.items():

@@ -83,6 +83,14 @@ logger = logging.getLogger(__name__)
 #: ``solver.time_limit`` setting
 time_limit = 5.0
 
+#: how long the symbolic steps of a differential equation's solution may
+#: take, in seconds, before the report leaves them out: the
+#: ``solver.steps_time_limit`` setting. The equation is solved by then, so
+#: there are steps to wait for, unlike an attempt at a solution there may
+#: be none of. It's well under the 60 s a cell may take when a student's
+#: notebook is checked.
+steps_time_limit = 30.0
+
 #: how a block was solved, for the reports
 HOW = {"symbolic": "symbolically", "numeric": "numerically", "linear": "as a linear system"}
 
@@ -1306,6 +1314,8 @@ class Block:
     """for a differential equation solved symbolically, the steps of its
     solution in symbols (:class:`.steps.Derivation`), if they could be
     written"""
+    no_steps: str | None = None
+    """why its steps are left out, if they ran out of time"""
     slopes: object = None
     """for unknowns found with a partial differential equation, how its
     readings (:func:`_is_reading`) change with them: a row for each"""
@@ -2150,11 +2160,22 @@ def _add_steps(block, namespace, registry, known):
         return
     from . import steps
 
+    # an integral can have no antiderivative, and sympy can be long in finding that out
+    limit = steps_time_limit if block.group is not None else time_limit
+
+    def timed(work):
+        return _timed(work, limit)
+
     try:
         if block.group is not None:
-            block.steps = steps.function_steps(block, namespace, registry, known, block.values, _timed)
+            block.steps = steps.function_steps(block, namespace, registry, known, block.values, timed)
         else:
-            block.steps = steps.equation_steps(block, namespace, registry, known, block.values, _timed)
+            block.steps = steps.equation_steps(block, namespace, registry, known, block.values, timed)
+    except steps.OutOfTime as why:
+        logger.debug("the steps of %s ran out of time: %s", block.variables, why)
+        block.no_steps = (f"its steps took longer than {limit:g} s and are left out" if block.group is not None
+                          else f"no steps found within {limit:g} s")
+        return
     except steps.NotWritten as why:
         logger.debug("the steps of %s aren't written: %s", block.variables, why)
         return
@@ -2285,11 +2306,11 @@ _SINGULAR = ("its matrix is singular: the equations have no solution, or more th
              "that isn't held in place)")
 
 
-def _timed(work):
+def _timed(work, limit=None):
     """``work()``'s result, a dict, worked out in a thread for at most
-    `time_limit` seconds: ``None`` if it took longer, ``{"error": ...}``
-    if it raised. A browser's Python (Pyodide) can't start threads: the work
-    is done here, with no limit"""
+    `limit` seconds (`time_limit` if it isn't given): ``None`` if it took
+    longer, ``{"error": ...}`` if it raised. A browser's Python (Pyodide)
+    can't start threads: the work is done here, with no limit"""
     outcome = {}
 
     def run():
@@ -2304,7 +2325,7 @@ def _timed(work):
     except RuntimeError:  # can't start new thread
         run()
         return outcome
-    thread.join(time_limit)
+    thread.join(time_limit if limit is None else limit)
     if thread.is_alive():
         return None
     return outcome

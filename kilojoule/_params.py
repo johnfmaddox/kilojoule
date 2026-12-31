@@ -883,6 +883,11 @@ def _parameters():
             "how long, in seconds, the solver tries for a symbolic solution of a group of "
             "equations before it solves them numerically ('auto') or gives up ('symbolic')",
             _attribute("kilojoule._showcalc.solver", "time_limit")),
+        "solver.steps_time_limit": _Parameter(
+            30.0, _seconds,
+            "how long, in seconds, the symbolic steps of a differential equation's solution may "
+            "take before the report leaves them out and says so",
+            _attribute("kilojoule._showcalc.solver", "steps_time_limit")),
         "solver.intervals": _Parameter(
             100, _whole(10),
             "how many intervals the solver divides the range across into for a partial differential "

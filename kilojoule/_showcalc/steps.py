@@ -52,12 +52,16 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["Derivation", "Form", "NotWritten", "equation_steps", "expressions_latex", "function_steps", "integral_stages", "integral_steps",
+__all__ = ["Derivation", "Form", "NotWritten", "OutOfTime", "equation_steps", "expressions_latex", "function_steps", "integral_stages", "integral_steps",
            "latex_rows"]
 
 
 class NotWritten(Exception):
     """The steps can't be written with symbols"""
+
+
+class OutOfTime(NotWritten):
+    """The steps took longer than they may"""
 
 
 @dataclass
@@ -849,8 +853,9 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
 
     :param values: what the solver found, name -> solved function or value
     :param timed: ``timed(work)`` gives ``work()``'s result, a dict, or
-        ``None`` past the solver's time limit
+        ``None`` past the time limit
     :returns: a :class:`Derivation`
+    :raises OutOfTime: if they take longer than `timed` allows
     :raises NotWritten: if they can't be written with symbols
     """
     import sympy
@@ -1042,7 +1047,7 @@ def function_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
 
     outcome = timed(work)
     if outcome is None:
-        raise NotWritten("no steps within the time limit")
+        raise OutOfTime("no steps within the time limit")
     if "error" in outcome or "why" in outcome:
         raise NotWritten(str(outcome.get("why") or outcome["error"]))
     names = dict(reading.names)
@@ -1077,6 +1082,7 @@ def integral_steps(node: ast.Call, namespace: dict[str, Any], value: Quantity | 
 
     :returns: a :class:`Derivation` whose one row has the integral on the
         left
+    :raises OutOfTime: if they take longer than `timed` allows
     :raises NotWritten: if they can't be written with symbols
     """
     import sympy
@@ -1132,7 +1138,7 @@ def integral_steps(node: ast.Call, namespace: dict[str, Any], value: Quantity | 
 
     outcome = timed(work)
     if outcome is None:
-        raise NotWritten("no steps within the time limit")
+        raise OutOfTime("no steps within the time limit")
     if "error" in outcome or "why" in outcome:
         raise NotWritten(str(outcome.get("why") or outcome["error"]))
     found = Derivation([outcome["row"]], dict(reading.names), x)
@@ -1453,6 +1459,7 @@ def equation_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
     that, if sympy finds the one the solver did
 
     :param values: what the solver found, name -> value
+    :raises OutOfTime: if they take longer than `timed` allows
     :raises NotWritten: if no step can be written with symbols
     """
     import sympy
@@ -1519,7 +1526,7 @@ def equation_steps(block: Block, namespace: dict[str, Any], registry: Registry, 
 
     outcome = timed(work)
     if outcome is None:
-        raise NotWritten("no steps within the time limit")
+        raise OutOfTime("no steps within the time limit")
     if "error" in outcome or "why" in outcome:
         raise NotWritten(str(outcome.get("why") or outcome["error"]))
     names = dict(reading.names)
