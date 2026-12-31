@@ -21,9 +21,9 @@ formula says so. ``none = "why"`` is for one that adds none: a solution,
 or a fit to one, rather than a fit to measurements, or a part of another
 correlation, counted there.
 
-The statements are brought to one level, an interval that holds about
-95 % of the data, by taking the deviations as normally distributed
-(:meth:`Accuracy.percent`).
+The statements are brought to one level, the interval that holds about
+95 % of the data (or the part ``uncertainty.level`` says), by taking the
+deviations as normally distributed (:meth:`Accuracy.percent`).
 """
 
 from __future__ import annotations
@@ -52,9 +52,7 @@ FIELDS = (*MEASURES, "covers", *NONE, "when", "source", "where", "note")
 #: the largest a correlation's uncertainty is taken to be, percent
 LARGEST = 100.0
 
-#: of normally distributed deviations: how many standard deviations hold 95 % of them, and the
-#: standard deviation over the mean absolute deviation, √(π/2)
-_COVERS_95 = NormalDist().inv_cdf(0.975)
+#: of normally distributed deviations: the standard deviation over the mean absolute deviation, √(π/2)
 _RMS_PER_MEAN = (np.pi/2)**0.5
 
 
@@ -86,18 +84,20 @@ class Accuracy:
         A plain "within 20 %" is taken as it is. "90 % within 20 %" is
         scaled by the ratio of a normal distribution's 95 % and 90 %
         intervals, a standard deviation by 1.96, and a mean absolute
-        deviation by 1.96·√(π/2) = 2.46.
+        deviation by 1.96·√(π/2) = 2.46. Where the ``uncertainty.level``
+        setting isn't 95 %, the interval is the one that holds that part.
         """
         if self.value is None:
             return None
+        deviations = _package.coverage_factor()  # how many standard deviations the interval reaches
         if self.measure == "rms":
-            size = _COVERS_95*self.value
+            size = deviations*self.value
         elif self.measure == "mean":
-            size = _COVERS_95*_RMS_PER_MEAN*self.value
+            size = deviations*_RMS_PER_MEAN*self.value
         elif self.covers is not None:
-            size = self.value*_COVERS_95/NormalDist().inv_cdf(0.5 + self.covers/200)
+            size = self.value*deviations/NormalDist().inv_cdf(0.5 + self.covers/200)
         else:
-            size = self.value
+            size = self.value*_package.from_95_percent()
         return min(size, LARGEST)
 
     @property

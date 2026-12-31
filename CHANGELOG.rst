@@ -95,6 +95,8 @@ hand or in results:
   finds the range of such a result, for a notebook
   (``uncertainty.monte_carlo``), a cell (``--uncertainty monte-carlo``)
   or a line, with ``uncertainty.trials`` and ``uncertainty.level``.
+  Text with digits in parentheses, ``"2.50(5) m"``, gives a standard
+  uncertainty, as the GUM, NIST and CODATA write one, so its ± is 0.10 m.
   It also follows an uncertainty that reaches farther one way than the
   other, given by its two sides: ``uncertainty=(+0.05, -0.02)``.
 - ``display={"no_color": True}`` puts a notebook's output, plots and

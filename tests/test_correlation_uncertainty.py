@@ -117,6 +117,22 @@ def test_a_figure_is_brought_to_a_95_percent_interval(stated, percent):
     assert f(x=exact(3)).relative_uncertainty == pytest.approx(percent/100, rel=1e-4)
 
 
+@pytest.mark.parametrize("stated, percent", [
+    ({"within": 25}, 25/1.959964),
+    ({"within": 20, "covers": 90}, 20/1.644854),
+    ({"rms": 10}, 10),
+    ({"mean": 10}, 10*math.sqrt(math.pi/2)),
+])
+def test_a_figure_is_brought_to_the_level_thats_set(stated, percent):
+    f = made(uncertainty=[stated])
+    with params.context(uncertainty={"level": 0.6826895}):  # one standard deviation to each side
+        assert f.uncertainty[0].percent == pytest.approx(percent, rel=1e-4)
+        assert f(x=exact(3)).relative_uncertainty == pytest.approx(percent/100, rel=1e-4)
+        assert f"±{percent:.0f} %" in f.markdown()
+    with params.context(uncertainty={"level": 0.99}):
+        assert made(uncertainty=[{"within": 90}]).uncertainty[0].percent == 100  # and no more
+
+
 @pytest.mark.parametrize("stated, says", [
     ({"within": -5}, "percentage"),
     ({"within": 5, "mean": 3}, "one of"),

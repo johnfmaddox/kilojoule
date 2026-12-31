@@ -3,7 +3,12 @@
     ~~~~~
     A value with its uncertainty written as text:
     ``"2.5 ± 0.1 m"``, ``"2.5 +/- 0.1 m"``, ``"(2.5 ± 0.1) m"``,
-    ``"2.50(5) m"`` and ``"2.5 m ± 2 %"``.
+    ``"2.5 m ± 2 %"`` and ``"2.50(5) m"``.
+
+    The number after a ± is what the ± is. The digits in parentheses are
+    a standard uncertainty, in units of the value's last digit: that's
+    what the GUM (JCGM 100:2008, 7.2.2) has them mean, and how CODATA and
+    NIST publish theirs.
 
     pint reads the first three as its own Measurement, whose number is one
     of the uncertainties package's, and reads ``2.50(5)`` as 2.5 ± 0.5.
@@ -13,6 +18,7 @@
 from __future__ import annotations
 
 import re
+from typing import NamedTuple
 
 _N = r"[+-]?(?:\d[\d_]*\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"
 _PM = r"(?:±|\+/?-)"
@@ -27,14 +33,19 @@ _SHORT = re.compile(r"\s*(?P<value>[+-]?\d*\.?\d*)\((?P<digits>\d+)\)(?P<exponen
 _PLAIN = re.compile(rf"\s*(?P<value>{_N})(?![\d.])\s*(?P<units>[^\d+\-*/(].*)?\Z", re.DOTALL)
 
 
-def parse(text: str) -> tuple[str, float | str, bool, str] | None:
-    """A value and its uncertainty read from `text`
+class Written(NamedTuple):
+    """A value and its uncertainty, as text gives them"""
 
-    :returns: ``(value, size, relative, units)``: the number as written,
-        its uncertainty (a number in the value's units; a fraction of the
-        value if `relative`; text with units of its own, ``"1 mm"``), and
-        the units as written. ``None`` if `text` gives no uncertainty.
-    """
+    value: str  #: the number as it's written
+    size: float | str  #: the uncertainty, in the value's units, or as text with units of its own (``"1 mm"``)
+    units: str  #: as they're written
+    relative: bool = False  #: whether `size` is a fraction of the value
+    standard: bool = False  #: whether it's a standard uncertainty, and not a ±
+
+
+def parse(text: str) -> Written | None:
+    """A value and its uncertainty read from `text`, or ``None`` if it
+    gives no uncertainty"""
     if "±" not in text and "+-" not in text and "+/-" not in text and "(" not in text:
         return None
     match = _SHORT.match(text)
@@ -43,21 +54,21 @@ def parse(text: str) -> tuple[str, float | str, bool, str] | None:
         decimals = len(value.partition(".")[2]) if "." in value else 0
         exponent = match["exponent"] or ""
         size = float(f"{int(digits)}e{-decimals}") * (float(f"1{exponent}") if exponent else 1.0)
-        return value + exponent, size, False, match["units"].strip()
+        return Written(value + exponent, size, match["units"].strip(), standard=True)
     match = _BOTH.match(text)
     if match:
         units = match["units"].strip()
         if units.startswith("%"):  # 2.5 ± 2 %: of the value
-            return match["value"], float(match["size"]) / 100.0, True, units[1:].strip()
-        return match["value"], float(match["size"]), False, units
+            return Written(match["value"], float(match["size"]) / 100.0, units[1:].strip(), relative=True)
+        return Written(match["value"], float(match["size"]), units)
     match = _AFTER.match(text)
     if match:
         its = match["its"].strip()
         if its == "%":
-            return match["value"], float(match["size"]) / 100.0, True, match["units"].strip()
+            return Written(match["value"], float(match["size"]) / 100.0, match["units"].strip(), relative=True)
         if its:
-            return match["value"], f"{match['size']} {its}", False, match["units"].strip()
-        return match["value"], float(match["size"]), False, match["units"].strip()
+            return Written(match["value"], f"{match['size']} {its}", match["units"].strip())
+        return Written(match["value"], float(match["size"]), match["units"].strip())
     return None
 
 

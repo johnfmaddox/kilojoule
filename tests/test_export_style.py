@@ -46,7 +46,7 @@ def _notebook(*texts, markdown="", metadata=None, kind="text/markdown"):
 
 
 def test_a_report_is_black_with_each_uncertainty_at_its_values_size():
-    shown = _run("h = Quantity('25.0(12) W/m^2/K') #[uncertainty=result]")
+    shown = _run("h = Quantity('25.0 ± 1.2 W/m^2/K') #[uncertainty=result]")
     assert r"\color" in shown and r"\scriptstyle" in shown
     made = _style.restyled(shown, REPORT)
     assert r"\left(25.0 \pm 1.2\right)\ \frac{\mathrm{W}}" in made
@@ -54,7 +54,7 @@ def test_a_report_is_black_with_each_uncertainty_at_its_values_size():
 
 
 def test_a_percentage_keeps_the_space_after_the_units():
-    shown = _run("L = Quantity('2.50(5) m') #[uncertainty=result,relative]")
+    shown = _run("L = Quantity('2.50 ± 0.05 m') #[uncertainty=result,relative]")
     made = _style.restyled(shown, REPORT)
     assert re.search(r"2\.50\\ \\mathrm\{m\}\\ \\pm 2\\?\S*%", made), made
     assert _balanced(made)
@@ -71,7 +71,7 @@ def test_a_correlations_uncertainty_is_still_told_apart():
 
 @pytest.mark.parametrize("digits", ["matched", "correlation", "plus-minus", "fade", "underline", "plain", "plain,blue"])
 def test_every_digit_style_comes_out_as_plain_digits(digits):
-    source = "V = Quantity('3.14(22) m/s') #[uncertainty=result]"
+    source = "V = Quantity('3.14 ± 0.22 m/s') #[uncertainty=result]"
     params["display.digit_style"] = digits
     styled = _style.restyled(_run(source), REPORT)
     assert r"\left(3.14 \pm 0.22\right)" in styled

@@ -123,15 +123,17 @@ def test_given_explicitly():
     ("2.5 ± 0.2 m", 2.5, 0.2),
     ("2.5 +/- 0.2 m", 2.5, 0.2),
     ("(2.5 ± 0.2) m", 2.5, 0.2),
-    ("2.50(5) m", 2.5, 0.05),  # pint reads this as 2.5 ± 0.5
-    ("1.234(12)e3 m", 1234.0, 12.0),
+    ("2.50(5) m", 2.5, K95*0.05),  # a standard uncertainty; pint reads it as 2.5 ± 0.5
+    ("1.234(12)e3 m", 1234.0, K95*12.0),
+    ("300(2) K", 300, K95*2),
+    ("-1.50(5) m", -1.5, K95*0.05),
     ("2.5 m ± 2 %", 2.5, 0.05),
     ("2.5 m ± 5 mm", 2.5, 0.005),
 ])
 def test_written_as_text(text, value, size):
     found = Quantity(text)
     assert found.magnitude == pytest.approx(value) and u(found) == pytest.approx(size)
-    assert type(found.magnitude) is float  # not a number of the uncertainties package
+    assert not hasattr(found.magnitude, "std_dev")  # not a number of the uncertainties package
 
 
 def test_the_uncertainties_packages_numbers_are_taken():
@@ -160,6 +162,21 @@ def test_a_standard_uncertainty_becomes_a_95_percent_interval():
     # another level is another number of standard uncertainties
     with params.context(uncertainty={"level": 0.99}):
         assert u(Quantity(2.5, "m", standard_uncertainty=0.1)) == pytest.approx(0.25758, rel=1e-4)
+        assert u(Quantity("2.5(1) m")) == pytest.approx(0.25758, rel=1e-4)
+        assert u(Quantity("2.5 ± 0.1 m")) == 0.1  # a ± is what it says
+
+
+def test_digits_in_parentheses_are_a_standard_uncertainty():
+    # the Newtonian constant of gravitation as CODATA publishes it
+    G = Quantity("6.67430(15)e-11 m^3/kg/s^2")
+    assert G.standard_uncertainty.magnitude == pytest.approx(0.00015e-11, rel=1e-9)
+    assert u(G) == pytest.approx(K95*0.00015e-11)
+    T = Quantity("25.0(5) degC")
+    assert T.standard_uncertainty.magnitude == pytest.approx(0.5) and T.uncertainty.units == kj.ureg.delta_degC
+    # one given beside the text is used in its place, for what it says it is
+    assert u(Quantity("2.50(5) m", uncertainty=0.03)) == 0.03
+    assert u(Quantity("2.50 ± 0.05 m", standard_uncertainty=0.03)) == pytest.approx(K95*0.03)
+    assert Quantity("2.50(5) m", exact=True).is_exact
 
 
 def test_typed_is_a_setting():
@@ -723,6 +740,26 @@ def test_a_temperature_and_pressure_at_saturation_do_not_fix_the_state():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         assert float(u(water.s(T=Quantity(400, "degC", uncertainty=1), p=Quantity(25, "MPa", uncertainty=0.1)))) > 0
+
+
+@pytest.mark.parametrize("level, factor", [(0.6826895, 1/1.959964), (0.99, 2.575829/1.959964)])
+def test_a_sources_figure_is_converted_to_another_level(level, factor):
+    water, air = kj.realfluid.Properties("water"), kj.idealgas.Properties("Air")
+    T, p = Quantity(300, "K"), Quantity(100, "kPa")
+
+    def found():
+        return [water.thermal_conductivity(T=T, p=p), water.density(T=T, p=p), water.specific_enthalpy(T=T, p=p),
+                water.temperature(p=p, s=Quantity(1, "kJ/kg/K")), air.isobaric_specific_heat(T=T)]
+
+    usual = found()
+    with params.context(uncertainty={"level": level}):
+        other = found()
+        assert [value.magnitude for value in other] == [value.magnitude for value in usual]
+        # as good a value as it was, so of the same standard uncertainty
+        ratios = [u(new)/u(old) for new, old in zip(other, usual)]
+        assert ratios == pytest.approx([factor]*5, rel=1e-3)
+        assert "taken as a 95 % interval" in str(other[0].uncertainty_budget())
+    assert "taken as" not in str(usual[0].uncertainty_budget())
 
 
 def test_an_estimate_is_noted_as_one():

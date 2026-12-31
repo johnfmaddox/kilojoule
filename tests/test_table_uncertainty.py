@@ -31,9 +31,9 @@ def _nusselt():
 @pytest.fixture
 def table():
     made = QuantityTable({"T": "K", "p": "kPa", "mu": "Pa*s", "y": ""})
-    values = {"T": {1: Quantity("573.2(21) K"), 2: Quantity("318.16(4) K")},
-              "p": {1: Quantity("2003(50) kPa"), 2: Quantity(100, "kPa")},
-              "mu": {1: Quantity("1.846(18)e-5 Pa*s"), 2: Quantity("9.62(31)e-6 Pa*s")},
+    values = {"T": {1: Quantity("573.2 ± 2.1 K"), 2: Quantity("318.16 ± 0.04 K")},
+              "p": {1: Quantity("2003 ± 50 kPa"), 2: Quantity(100, "kPa")},
+              "mu": {1: Quantity("1.846e-5 ± 0.018e-5 Pa*s"), 2: Quantity("9.62e-6 ± 0.31e-6 Pa*s")},
               "y": {1: _nusselt()}}
     for name, column in values.items():
         for state, value in column.items():
@@ -81,7 +81,7 @@ def test_as_a_percentage(table):
 
 def test_a_temperature_in_degrees_celsius_has_no_percentage():
     table = QuantityTable({"T": "degC"})
-    table.dict["T"][1] = Quantity("45.0(5) degC")
+    table.dict["T"][1] = Quantity("45.0 ± 0.5 degC")
     params["display.uncertainty_form"] = "relative"
     assert _entries(table.display(show=False, uncertainty=True)) == [["45.0 ± 0.5"]]
 
@@ -103,7 +103,7 @@ def test_a_correlations_is_marked_as_the_setting_says(table):
 def test_the_processes_table_and_a_dataframes_text():
     states = QuantityTable({"T": "K"})
     processes = ProcessTable({"q": "kJ/kg"}, states=states)
-    processes.dict["q"][1, 2] = Quantity("12.5(11) kJ/kg")
+    processes.dict["q"][1, 2] = Quantity("12.5 ± 1.1 kJ/kg")
     params["display.table_uncertainty"] = True
     assert _entries(processes.display(show=False))[0][0] == "12.5 ± 1.1"
     assert processes.to_pandas(formatted=True).iloc[0, 0] == "12.5 ± 1.1"
@@ -178,8 +178,8 @@ def test_each_export_change_does_only_its_own_in_a_table(table):
 
 def test_a_mixtures_species_rows_have_theirs():
     table = QuantityTable({"N": "kmol"})
-    table.dict["N"]["P"] = Quantity("10.52(21) kmol")
-    table.dict["N"]["P", "CO2"] = Quantity("3.14(12) kmol")
+    table.dict["N"]["P"] = Quantity("10.52 ± 0.21 kmol")
+    table.dict["N"]["P", "CO2"] = Quantity("3.14 ± 0.12 kmol")
     shown = table.display(show=False, uncertainty=True)
     assert [row[0] for row in _entries(shown)] == ["10.52 ± 0.21", "3.14 ± 0.12"]
     assert '3<span style="color: gray">.14</span>' in table.display(show=False)

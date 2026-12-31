@@ -547,9 +547,23 @@ def stated(obj: Any, kind: str, state: dict | None = None) -> Stated | None:
     """The uncertainty of one kind of property (``"density"``,
     ``"heat_capacity"``, ``"viscosity"``, ``"conductivity"``, ...) for a
     property object at a state (``{"T": K, "p": MPa, "phase": ...}``), or
-    ``None`` if it has none"""
+    ``None`` if it has none
+
+    What a source gives, and an estimate, is taken to be an interval that
+    holds 95 %, whether or not the source says so: most that do say 95 %,
+    or twice a standard uncertainty. It's converted to the interval a ± is
+    (``uncertainty.level``).
+    """
+    found = _as_stated(obj, kind, state or {})
+    factor = _package.from_95_percent()
+    if found is None or factor == 1.0:
+        return found
+    return found._replace(size=found.size*factor, basis=f"{found.basis}, taken as a 95 % interval")
+
+
+def _as_stated(obj, kind, state) -> Stated | None:
+    """The figure of :func:`stated` as its source has it"""
     model = _model(obj)
-    state = state or {}
     if model == "equation of state":
         return _fluid_stated(obj, kind, state)
     if model == "ideal gas":

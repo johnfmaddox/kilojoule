@@ -59,7 +59,8 @@ monte_carlo = False
 trials = 10000
 
 #: the part of its distribution that a value's ± holds (``uncertainty.level``): the ± of a value given is taken
-#: as this interval of a normal distribution, and a result's is the same interval
+#: as this interval of a normal distribution, a source's figure is brought to it (:func:`from_95_percent`),
+#: and a result's is the same interval
 level = 0.95
 
 #: the ways of reading a typed number (:func:`typed_size`) -> its uncertainty, in units of its last digit. The
@@ -82,6 +83,13 @@ def coverage_factor() -> float:
     """How many standard uncertainties a ± is: 1.96, for the interval that
     holds 95 % of a normal distribution (``uncertainty.level``)"""
     return _coverage_factor(level)
+
+
+def from_95_percent() -> float:
+    """What an interval that holds 95 % of a normal distribution, as a
+    source's figure is taken to be, is multiplied by to hold the part of
+    it that a ± does (``uncertainty.level``): 1 unless that's changed"""
+    return coverage_factor()/_coverage_factor(0.95)
 
 
 @functools.lru_cache(maxsize=16)

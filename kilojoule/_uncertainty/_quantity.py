@@ -135,8 +135,9 @@ class Uncertain:
         if isinstance(value, str) and units is None:
             parsed = _text.parse(value)
             if parsed is not None:
-                number, size, relative, rest = parsed
-                value = f"{number} {rest}".strip()
+                size, relative = parsed.size, parsed.relative
+                value, standard = f"{parsed.value} {parsed.units}".strip(), standard or (
+                    parsed.standard and uncertainty is None)
             elif uncertainty is None and not exact:
                 number = _text.leading_number(value)
                 if number is not None:

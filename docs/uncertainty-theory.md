@@ -136,7 +136,7 @@ Equation (1) is written for standard uncertainties. kiloJoule carries expanded o
 
 ### Given
 
-`Quantity(2.5, "m", uncertainty=0.02)`, `uncertainty="5 %"`, `"12.70 ± 0.05 mm"`, `"12.70(5) mm"` and `x.plus_minus(u)` state the ± directly. `standard_uncertainty=`, and `plus_minus(u, standard=True)`, state a standard uncertainty, which is multiplied by $k$. So is the standard deviation of a number of the `uncertainties` package or of Pint's `Measurement`. A percentage is taken of the absolute value of the number. For an array, one uncertainty applies to every element, or one is given for each. Either way each element is an independent cause.
+`Quantity(2.5, "m", uncertainty=0.02)`, `uncertainty="5 %"`, `"12.70 ± 0.05 mm"` and `x.plus_minus(u)` state the ± directly. `standard_uncertainty=`, and `plus_minus(u, standard=True)`, state a standard uncertainty, which is multiplied by $k$. Digits in parentheses, `"12.70(5) mm"`, state one too, in units of the last digit of the value ([1], 7.2.2). The standard deviation of a number of the `uncertainties` package or of Pint's `Measurement` is multiplied by $k$ as well. A percentage is taken of the absolute value of the number. For an array, one uncertainty applies to every element, or one is given for each. Either way each element is an independent cause.
 
 ### Typed digits
 
@@ -200,13 +200,13 @@ kiloJoule uses the $k$ of the interval that holds 95 % of a normal distribution,
 | Input | As it's given | Used as |
 | --- | --- | --- |
 | `uncertainty=`, `±`, `sigma=` of a calibration point | a ± | as it is |
-| `standard_uncertainty=`, a covariance matrix, a `std_dev` | a standard uncertainty | times 1.96 |
+| `standard_uncertainty=`, `"12.70(5) mm"`, a covariance matrix, a `std_dev` | a standard uncertainty | times 1.96 |
 | a typed number | $10^{p}/\sqrt{12}$, a standard uncertainty | times 1.96 |
 | the coefficients of a fit, `#[fit]` and `kj.Calibration.fit` | standard errors | times Student's $t$ for 95 % and the fit's degrees of freedom |
 | a property source's figure | mostly expanded, with a coverage factor of 2 or "95 %" | as it is; twice one that's stated as a standard deviation |
 | a correlation's scatter | several ways | brought to 95 % ([above](#correlations)) |
 
-So a result's ± is 1.96 times a combined standard uncertainty, and `x.standard_uncertainty` divides it out again. An uncertainty given as `uncertainty=` is taken at its word: a standard deviation given there is half of what it should be. The setting `uncertainty.level` changes the 95 %, for what's converted and for [Monte Carlo](#12-monte-carlo), which draws each ± as that interval of a normal distribution. The sources' figures aren't converted to another level.
+So a result's ± is 1.96 times a combined standard uncertainty, and `x.standard_uncertainty` divides it out again. An uncertainty given as `uncertainty=` is taken at its word: a standard deviation given there is half of what it should be. The setting `uncertainty.level` changes the 95 % to another part $p$. The factor of what's converted is then $k_p$, that of the interval that holds $p$ of a normal distribution, and [Monte Carlo](#12-monte-carlo) draws each ± as that interval. The figure of a property source, or kiloJoule's estimate of one, is multiplied by $k_p/1.96$, and a correlation's scatter is brought to $p$ in place of 95 %. Where a source doesn't say what its figure is, it's taken as a 95 % interval. What's given as a ± is taken to be the interval of $p$ already.
 
 ## 4. Arithmetic
 

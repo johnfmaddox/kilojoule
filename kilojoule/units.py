@@ -1254,8 +1254,9 @@ class UncertainQuantity(_Uncertain, SubstanceQuantity):
         Quantity(2.5, "m", uncertainty="2 %")   # of the value
         Quantity(25.0, "degC", uncertainty=Quantity(0.5, "K"))
         Quantity(2.5, "m", uncertainty=(+0.02, -0.01))   # farther one way
-        Quantity("2.5 ± 0.02 m")                # or "2.50(2) m"
+        Quantity("2.5 ± 0.02 m")
         Quantity(2.5, "m", standard_uncertainty=0.01)    # one standard deviation
+        Quantity("2.50(1) m")                   # the same
         Quantity(2.5, "m", exact=True)
 
     An uncertainty is a ±, the interval that holds 95 % of where the value

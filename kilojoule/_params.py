@@ -658,9 +658,9 @@ def _parameters():
         "uncertainty.level": _Parameter(
             0.95, _level,
             "the part of its distribution that a ± holds: a standard uncertainty, a covariance and a typed "
-            "number's digits are converted to this interval of a normal distribution, and with "
-            "uncertainty.monte_carlo a value's ± is drawn as this interval of one, and a result's is the same "
-            "interval of its trials",
+            "number's digits are converted to this interval of a normal distribution, as are the figures of a "
+            "property's source and a correlation's, which are for 95 %, and with uncertainty.monte_carlo a "
+            "value's ± is drawn as this interval of one, and a result's is the same interval of its trials",
             _attribute("kilojoule._uncertainty", "level")),
         "uncertainty.slow": _Parameter(
             True, _boolean,

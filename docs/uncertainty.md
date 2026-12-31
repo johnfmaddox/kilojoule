@@ -39,8 +39,9 @@ To give an uncertainty yourself, or to say a value has none:
 L = Quantity(2.5, "m", uncertainty=0.02)             # in the value's units
 k = Quantity(0.72, "W/m/K", uncertainty="5 %")       # of the value
 T_s = Quantity(25.0, "degC", uncertainty=Quantity(0.5, "K"))
-D = Quantity("12.70 ± 0.05 mm")                      # or "12.70(5) mm"
+D = Quantity("12.70 ± 0.05 mm")                      # as text
 T_m = Quantity(25.0, "degC", standard_uncertainty=0.2)   # one standard deviation
+G = Quantity("6.67430(15)e-11 m^3/kg/s^2")           # the same, 0.00015e-11, as CODATA writes it
 g = Quantity(9.81, "m/s^2", exact=True)              # exact, whatever its digits
 n = Quantity(2.5, "").exact()                        # the same, of a value you have
 V = Quantity(20.0, "mph").plus_minus(2.5)            # Pint's way: in place of any it had
@@ -55,6 +56,8 @@ A value that can be farther off one way than the other takes its two sides, `unc
 > Every ± is a 95 % interval: where the true value is, 95 times in 100. That's how property sources and instrument makers mostly state theirs, and how a result's is given.
 >
 > Some uncertainties come as a **standard uncertainty** instead, which is one standard deviation: the scatter of repeated readings, a fit's standard error, a physical constant's. Give one as `standard_uncertainty=` (or `x.plus_minus(0.2, standard=True)`), and kiloJoule converts it. The ± is 1.96 times as large, so `T_m` above is 25.00 °C ± 0.39 °C. `T_m.standard_uncertainty` gives the 0.2 back.
+>
+> Digits in parentheses are a standard uncertainty too, in units of the last digit, as the GUM, NIST and CODATA write one. So `"12.70(5) mm"` is 12.70 mm ± 0.10 mm, and `"12.70 ± 0.05 mm"` is ±0.05 mm.
 
 ## How it's carried
 
@@ -1626,7 +1629,7 @@ A function solved with `quick` is exact, and so are its values. `%%kilojoule --u
 | `uncertainty.correlations` | `"off"`: a [correlation](#correlations) adds none of its own. `"combined"`: it does, and it's shown in one ± with the rest |
 | `uncertainty.monte_carlo` | `True`: uncertainties are found by [Monte Carlo](#monte-carlo) |
 | `uncertainty.trials` | how many times Monte Carlo draws each value, `10000` by default |
-| `uncertainty.level` | the part of its distribution a ± holds, `0.95` by default. What's converted is converted to it, and Monte Carlo draws by it. A source's figure stays as it is, for about 95 % |
+| `uncertainty.level` | the part of its distribution a ± holds, `0.95` by default. What's converted is converted to it, as are the figures of [property sources](#properties) and [correlations](#correlations), and Monte Carlo draws by it. One you give with `uncertainty=` or a ± is taken as it is |
 | `uncertainty.check` | `"off"`: nothing is said where the [estimate is poor](#where-the-estimate-is-poor) |
 | `uncertainty.track` | `False`: nothing is followed, and every value is exact |
 | `uncertainty.slow` | `False`: the uncertainties that take solving again aren't found |
