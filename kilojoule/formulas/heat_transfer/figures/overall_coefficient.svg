@@ -680,8 +680,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $\dfrac{R''_{f,h}}{A_h}$ -->
-    <g style="fill: #1a1a1a" transform="translate(123.6525 161.46) scale(0.085 -0.085)">
+    <!-- $\dfrac{R_{f,h}''}{A_h}$ -->
+    <g style="fill: #1a1a1a" transform="translate(126.3725 162.225) scale(0.085 -0.085)">
      <defs>
       <path id="kj-overall_coefficient-17" d="M 313 0 
 Q 250 0 250 84 
@@ -819,19 +819,19 @@ Q 756 -1056 622 -1056
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-overall_coefficient-17" transform="translate(6.25 76.576391)"/>
-     <use xlink:href="#kj-overall_coefficient-18" transform="translate(98.455338 117.865625) scale(0.7)"/>
-     <use xlink:href="#kj-overall_coefficient-18" transform="translate(117.698502 117.865625) scale(0.7)"/>
-     <use xlink:href="#kj-overall_coefficient-19" transform="translate(146.666373 61.576429) scale(0.7)"/>
-     <use xlink:href="#kj-overall_coefficient-4" transform="translate(180.88024 61.576429) scale(0.7)"/>
-     <use xlink:href="#kj-overall_coefficient-3" transform="translate(214.260163 61.576429) scale(0.7)"/>
-     <use xlink:href="#kj-overall_coefficient-5" transform="translate(73.25 -68.254632)"/>
-     <use xlink:href="#kj-overall_coefficient-3" transform="translate(148.25 -83.254594) scale(0.7)"/>
-     <path d="M 6.25 22.215491 
-L 6.25 28.465491 
-L 260.312609 28.465491 
-L 260.312609 22.215491 
-L 6.25 22.215491 
+     <use xlink:href="#kj-overall_coefficient-17" transform="translate(6.25 94.576391)"/>
+     <use xlink:href="#kj-overall_coefficient-18" transform="translate(98.455338 135.865625) scale(0.7)"/>
+     <use xlink:href="#kj-overall_coefficient-18" transform="translate(117.698502 135.865625) scale(0.7)"/>
+     <use xlink:href="#kj-overall_coefficient-19" transform="translate(82.128906 61.504687) scale(0.7)"/>
+     <use xlink:href="#kj-overall_coefficient-4" transform="translate(116.342773 61.504687) scale(0.7)"/>
+     <use xlink:href="#kj-overall_coefficient-3" transform="translate(149.722696 61.504687) scale(0.7)"/>
+     <use xlink:href="#kj-overall_coefficient-5" transform="translate(40.25 -68.326373)"/>
+     <use xlink:href="#kj-overall_coefficient-3" transform="translate(115.25 -83.326335) scale(0.7)"/>
+     <path d="M 6.25 22.14375 
+L 6.25 28.39375 
+L 195.775143 28.39375 
+L 195.775143 22.14375 
+L 6.25 22.14375 
 z
 "/>
     </g>
@@ -904,21 +904,21 @@ z
     </g>
    </g>
    <g>
-    <!-- $\dfrac{R''_{f,c}}{A_c}$ -->
-    <g style="fill: #1a1a1a" transform="translate(214.0775 161.46) scale(0.085 -0.085)">
-     <use xlink:href="#kj-overall_coefficient-17" transform="translate(6.25 76.576391)"/>
-     <use xlink:href="#kj-overall_coefficient-18" transform="translate(98.455338 117.865625) scale(0.7)"/>
-     <use xlink:href="#kj-overall_coefficient-18" transform="translate(117.698502 117.865625) scale(0.7)"/>
-     <use xlink:href="#kj-overall_coefficient-19" transform="translate(146.666373 61.576429) scale(0.7)"/>
-     <use xlink:href="#kj-overall_coefficient-4" transform="translate(180.88024 61.576429) scale(0.7)"/>
-     <use xlink:href="#kj-overall_coefficient-6" transform="translate(214.260163 61.576429) scale(0.7)"/>
-     <use xlink:href="#kj-overall_coefficient-5" transform="translate(73.25 -68.254632)"/>
-     <use xlink:href="#kj-overall_coefficient-6" transform="translate(148.25 -83.254594) scale(0.7)"/>
-     <path d="M 6.25 22.215491 
-L 6.25 28.465491 
-L 250.229602 28.465491 
-L 250.229602 22.215491 
-L 6.25 22.215491 
+    <!-- $\dfrac{R_{f,c}''}{A_c}$ -->
+    <g style="fill: #1a1a1a" transform="translate(216.84 162.225) scale(0.085 -0.085)">
+     <use xlink:href="#kj-overall_coefficient-17" transform="translate(6.25 94.576391)"/>
+     <use xlink:href="#kj-overall_coefficient-18" transform="translate(98.455338 135.865625) scale(0.7)"/>
+     <use xlink:href="#kj-overall_coefficient-18" transform="translate(117.698502 135.865625) scale(0.7)"/>
+     <use xlink:href="#kj-overall_coefficient-19" transform="translate(82.128906 61.504687) scale(0.7)"/>
+     <use xlink:href="#kj-overall_coefficient-4" transform="translate(116.342773 61.504687) scale(0.7)"/>
+     <use xlink:href="#kj-overall_coefficient-6" transform="translate(149.722696 61.504687) scale(0.7)"/>
+     <use xlink:href="#kj-overall_coefficient-5" transform="translate(40.25 -68.326373)"/>
+     <use xlink:href="#kj-overall_coefficient-6" transform="translate(115.25 -83.326335) scale(0.7)"/>
+     <path d="M 6.25 22.14375 
+L 6.25 28.39375 
+L 185.692135 28.39375 
+L 185.692135 22.14375 
+L 6.25 22.14375 
 z
 "/>
     </g>

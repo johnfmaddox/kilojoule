@@ -547,40 +547,42 @@ z
    </g>
    <g>
     <path d="M 144 50.4 
-Q 144 72 144 92.592218 
-" clip-path="url(#kj-falling_sphere-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 149.76 82.512218 
-L 144 92.592218 
-L 138.24 82.512218 
-" clip-path="url(#kj-falling_sphere-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 144 67.943408 144 85.486816 
+" clip-path="url(#kj-falling_sphere-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 144 93.6 
+L 147.78 83.52 
+L 144 86.796 
+L 140.22 83.52 
+z
+" clip-path="url(#kj-falling_sphere-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 86.4 82.8 
-Q 86.4 114.3 86.4 144.516764 
+Q 86.4 114.3 86.4 144.508786 
 " clip-path="url(#kj-falling_sphere-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 90.36 135.156764 
-L 86.4 144.516764 
-L 82.44 135.156764 
+    <path d="M 90.3312 135.148786 
+L 86.4 144.508786 
+L 82.4688 135.148786 
 z
 " clip-path="url(#kj-falling_sphere-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 75.6 82.8 
-Q 75.6 54.9 75.6 28.283236 
+Q 75.6 54.9 75.6 28.291214 
 " clip-path="url(#kj-falling_sphere-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 71.64 37.643236 
-L 75.6 28.283236 
-L 79.56 37.643236 
+    <path d="M 71.6688 37.651214 
+L 75.6 28.291214 
+L 79.5312 37.651214 
 z
 " clip-path="url(#kj-falling_sphere-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 97.2 82.8 
-Q 97.2 59.4 97.2 37.283236 
+Q 97.2 59.4 97.2 37.291214 
 " clip-path="url(#kj-falling_sphere-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 93.24 46.643236 
-L 97.2 37.283236 
-L 101.16 46.643236 
+    <path d="M 93.2688 46.651214 
+L 97.2 37.291214 
+L 101.1312 46.651214 
 z
 " clip-path="url(#kj-falling_sphere-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

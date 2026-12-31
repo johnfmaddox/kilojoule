@@ -45,8 +45,13 @@ L 194.4 127.8
 " clip-path="url(#kj-louvered_fin-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 362.88 86.4 
-L 389.88 86.4 
+    <path d="M 350.095834 91.470293 
+L 377.798384 106.2 
+" clip-path="url(#kj-louvered_fin-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 329.198384 106.2 
+L 377.798384 106.2 
 " clip-path="url(#kj-louvered_fin-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
    </g>
    <g>
@@ -784,7 +789,7 @@ z
    </g>
    <g>
     <!-- $\theta$ -->
-    <g style="fill: #1a1a1a" transform="translate(390.4025 96.921) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(341.600884 100.881) scale(0.085 -0.085)">
      <defs>
       <path id="kj-louvered_fin-23" d="M 1031 -72 
 Q 741 -72 566 140 
@@ -1093,19 +1098,21 @@ z
     </g>
    </g>
    <g>
-    <path d="M 381.951668 96.540586 
-C 382.778632 94.985294 383.412248 93.334667 383.838388 91.625513 
-C 384.264528 89.916359 384.48 88.161477 384.48 86.4 
+    <path d="M 354.912382 94.031297 
+C 353.920026 95.897648 353.159687 97.8784 352.648319 99.929384 
+C 352.136951 101.980369 351.878384 104.086227 351.878384 106.2 
 " clip-path="url(#kj-louvered_fin-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
    </g>
    <g>
     <path d="M 232.2 46.8 
-Q 249.3 46.8 265.392218 46.8 
-" clip-path="url(#kj-louvered_fin-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 255.312218 41.04 
-L 265.392218 46.8 
-L 255.312218 52.56 
-" clip-path="url(#kj-louvered_fin-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 245.244177 46.8 258.288354 46.8 
+" clip-path="url(#kj-louvered_fin-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 266.4 46.8 
+L 256.32 43.02 
+L 259.596 46.8 
+L 256.32 50.58 
+z
+" clip-path="url(#kj-louvered_fin-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 68.4 31.32 

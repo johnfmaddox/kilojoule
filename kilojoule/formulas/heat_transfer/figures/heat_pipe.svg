@@ -1107,21 +1107,25 @@ z
    </g>
    <g>
     <path d="M 97.2 97.92 
-Q 181.8 97.92 265.392218 97.92 
-" clip-path="url(#kj-heat_pipe-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 255.312218 92.16 
-L 265.392218 97.92 
-L 255.312218 103.68 
-" clip-path="url(#kj-heat_pipe-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 177.742722 97.92 258.285443 97.92 
+" clip-path="url(#kj-heat_pipe-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 266.4 97.92 
+L 256.32 94.14 
+L 259.596 97.92 
+L 256.32 101.7 
+z
+" clip-path="url(#kj-heat_pipe-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 266.4 137.16 
-Q 181.8 137.16 98.207782 137.16 
-" clip-path="url(#kj-heat_pipe-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 108.287782 142.92 
-L 98.207782 137.16 
-L 108.287782 131.4 
-" clip-path="url(#kj-heat_pipe-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 185.857278 137.16 105.314557 137.16 
+" clip-path="url(#kj-heat_pipe-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 97.2 137.16 
+L 107.28 140.94 
+L 104.004 137.16 
+L 107.28 133.38 
+z
+" clip-path="url(#kj-heat_pipe-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 348.48 108 

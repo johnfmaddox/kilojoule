@@ -1081,12 +1081,10 @@ L 47.616165 77.938056
 " clip-path="url(#kj-enclosures-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 45.90823 76.289698 
-Q 47.72699 78.606283 48.730283 79.884194 
-" clip-path="url(#kj-enclosures-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 46.387915 71.653926 
-L 48.730283 79.884194 
-L 41.291061 75.655486 
+    <path d="M 49.545749 80.922867 
+L 46.758763 72.126282 
+L 45.944345 76.335699 
+L 41.661909 76.127842 
 z
 " clip-path="url(#kj-enclosures-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
@@ -1151,12 +1149,10 @@ L 85.416165 94.861944
 " clip-path="url(#kj-enclosures-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 83.70823 96.510302 
-Q 85.52699 94.193717 86.530283 92.915806 
-" clip-path="url(#kj-enclosures-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 79.091061 97.144514 
-L 86.530283 92.915806 
-L 84.187915 101.146074 
+    <path d="M 87.345749 91.877133 
+L 79.461909 96.672158 
+L 83.744345 96.464301 
+L 84.558763 100.673718 
 z
 " clip-path="url(#kj-enclosures-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
@@ -1221,12 +1217,10 @@ L 123.216165 77.938056
 " clip-path="url(#kj-enclosures-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 121.50823 76.289698 
-Q 123.32699 78.606283 124.330283 79.884194 
-" clip-path="url(#kj-enclosures-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 121.987915 71.653926 
-L 124.330283 79.884194 
-L 116.891061 75.655486 
+    <path d="M 125.145749 80.922867 
+L 122.358763 72.126282 
+L 121.544345 76.335699 
+L 117.261909 76.127842 
 z
 " clip-path="url(#kj-enclosures-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
@@ -1292,11 +1286,12 @@ L 225.032826 106.826208
    </g>
    <g>
     <path d="M 226.774926 101.188405 
-Q 224.267463 107.341505 222.258346 112.271708 
+Q 225.579351 104.122244 224.383776 107.056083 
 " clip-path="url(#kj-enclosures-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 228.247625 106.160036 
-L 222.258346 112.271708 
-L 222.246766 103.714614 
+    <path d="M 221.76 113.494606 
+L 228.020993 106.716172 
+L 223.96088 108.093833 
+L 222.020134 104.270749 
 z
 " clip-path="url(#kj-enclosures-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>

@@ -872,21 +872,25 @@ L 324 88.2
    </g>
    <g>
     <path d="M 21.6 64.8 
-Q 37.8 64.8 52.992218 64.8 
-" clip-path="url(#kj-duct_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 42.912218 59.04 
-L 52.992218 64.8 
-L 42.912218 70.56 
-" clip-path="url(#kj-duct_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 33.744067 64.8 45.888135 64.8 
+" clip-path="url(#kj-duct_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 54 64.8 
+L 43.92 61.02 
+L 47.196 64.8 
+L 43.92 68.58 
+z
+" clip-path="url(#kj-duct_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 201.6 64.8 
-Q 217.8 64.8 232.992218 64.8 
-" clip-path="url(#kj-duct_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 222.912218 59.04 
-L 232.992218 64.8 
-L 222.912218 70.56 
-" clip-path="url(#kj-duct_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 213.744067 64.8 225.888135 64.8 
+" clip-path="url(#kj-duct_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 234 64.8 
+L 223.92 61.02 
+L 227.196 64.8 
+L 223.92 68.58 
+z
+" clip-path="url(#kj-duct_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 240.12 14.4 

@@ -72,6 +72,132 @@ z
 " clip-path="url(#kj-surface_tension-1)" style="fill: #ffffff"/>
    </g>
    <g>
+    <path d="M 41.4 77.4 
+C 49.515215 77.4 57.299144 74.175791 63.037468 68.437468 
+C 68.775791 62.699144 72 54.915215 72 46.8 
+C 72 38.684785 68.775791 30.900856 63.037468 25.162532 
+C 57.299144 19.424209 49.515215 16.2 41.4 16.2 
+C 33.284785 16.2 25.500856 19.424209 19.762532 25.162532 
+C 14.024209 30.900856 10.8 38.684785 10.8 46.8 
+C 10.8 54.915215 14.024209 62.699144 19.762532 68.437468 
+C 25.500856 74.175791 33.284785 77.4 41.4 77.4 
+z
+" clip-path="url(#kj-surface_tension-1)" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 32.4 79.2 
+L 32.4 30.6 
+L 33.507692 31.6837 
+L 34.615385 32.720797 
+L 35.723077 33.713295 
+L 36.830769 34.663111 
+L 37.938462 35.572081 
+L 39.046154 36.441962 
+L 40.153846 37.274435 
+L 41.261538 38.071108 
+L 42.369231 38.833521 
+L 43.476923 39.563147 
+L 44.584615 40.261396 
+L 45.692308 40.929618 
+L 46.8 41.569103 
+L 47.907692 42.181088 
+L 49.015385 42.766756 
+L 50.123077 43.327237 
+L 51.230769 43.863616 
+L 52.338462 44.376928 
+L 53.446154 44.868165 
+L 54.553846 45.338278 
+L 55.661538 45.788173 
+L 56.769231 46.218722 
+L 57.876923 46.630755 
+L 58.984615 47.025069 
+L 60.092308 47.402426 
+L 61.2 47.763555 
+L 62.307692 48.109154 
+L 63.415385 48.439891 
+L 64.523077 48.756405 
+L 65.630769 49.059307 
+L 66.738462 49.349184 
+L 67.846154 49.626595 
+L 68.953846 49.892076 
+L 70.061538 50.14614 
+L 71.169231 50.389278 
+L 72.276923 50.621961 
+L 73.384615 50.844637 
+L 74.492308 51.057738 
+L 75.6 51.261674 
+L 75.6 79.2 
+z
+" clip-path="url(#kj-surface_tension-2)" style="fill: #c8e8ee"/>
+   </g>
+   <g>
+    <path d="M 32.4 30.6 
+L 33.507692 31.6837 
+L 34.615385 32.720797 
+L 35.723077 33.713295 
+L 36.830769 34.663111 
+L 37.938462 35.572081 
+L 39.046154 36.441962 
+L 40.153846 37.274435 
+L 41.261538 38.071108 
+L 42.369231 38.833521 
+L 43.476923 39.563147 
+L 44.584615 40.261396 
+L 45.692308 40.929618 
+L 46.8 41.569103 
+L 47.907692 42.181088 
+L 49.015385 42.766756 
+L 50.123077 43.327237 
+L 51.230769 43.863616 
+L 52.338462 44.376928 
+L 53.446154 44.868165 
+L 54.553846 45.338278 
+L 55.661538 45.788173 
+L 56.769231 46.218722 
+L 57.876923 46.630755 
+L 58.984615 47.025069 
+L 60.092308 47.402426 
+L 61.2 47.763555 
+L 62.307692 48.109154 
+L 63.415385 48.439891 
+L 64.523077 48.756405 
+L 65.630769 49.059307 
+L 66.738462 49.349184 
+L 67.846154 49.626595 
+L 68.953846 49.892076 
+L 70.061538 50.14614 
+L 71.169231 50.389278 
+L 72.276923 50.621961 
+L 73.384615 50.844637 
+L 74.492308 51.057738 
+L 75.6 51.261674 
+" clip-path="url(#kj-surface_tension-2)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 32.4 30.6 
+L 63 61.2 
+" clip-path="url(#kj-surface_tension-2)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 32.4 79.2 
+L 32.4 14.4 
+" clip-path="url(#kj-surface_tension-2)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 41.4 77.4 
+C 49.515215 77.4 57.299144 74.175791 63.037468 68.437468 
+C 68.775791 62.699144 72 54.915215 72 46.8 
+C 72 38.684785 68.775791 30.900856 63.037468 25.162532 
+C 57.299144 19.424209 49.515215 16.2 41.4 16.2 
+C 33.284785 16.2 25.500856 19.424209 19.762532 25.162532 
+C 14.024209 30.900856 10.8 38.684785 10.8 46.8 
+C 10.8 54.915215 14.024209 62.699144 19.762532 68.437468 
+C 25.500856 74.175791 33.284785 77.4 41.4 77.4 
+L 41.4 77.4 
+z
+" clip-path="url(#kj-surface_tension-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
     <path d="M 18 93.6 
 L 79.2 93.6 
 " clip-path="url(#kj-surface_tension-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
@@ -119,7 +245,7 @@ L 104.4 28.8
     <!-- $h$ -->
     <g style="fill: #1a1a1a" transform="translate(135.055 65.601) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-surface_tension-2" d="M 341 116 
+      <path id="kj-surface_tension-3" d="M 341 116 
 Q 341 153 347 172 
 L 1275 3872 
 Q 1300 3981 1306 4044 
@@ -169,14 +295,14 @@ Q 341 38 341 116
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-surface_tension-2" transform="translate(0 0.609375)"/>
+     <use xlink:href="#kj-surface_tension-3" transform="translate(0 0.609375)"/>
     </g>
    </g>
    <g>
     <!-- $2r$ -->
     <g style="fill: #1a1a1a" transform="translate(87.72 114.561) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-surface_tension-3" d="M 319 0 
+      <path id="kj-surface_tension-4" d="M 319 0 
 L 319 172 
 Q 319 188 331 206 
 L 1325 1306 
@@ -217,7 +343,7 @@ L 2694 0
 L 319 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-surface_tension-4" d="M 494 109 
+      <path id="kj-surface_tension-5" d="M 494 109 
 Q 494 147 500 166 
 L 978 2075 
 Q 1025 2253 1025 2388 
@@ -255,67 +381,9 @@ Q 494 28 494 109
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-surface_tension-3" transform="translate(0 0.390625)"/>
-     <use xlink:href="#kj-surface_tension-4" transform="translate(50 0.390625)"/>
+     <use xlink:href="#kj-surface_tension-4" transform="translate(0 0.390625)"/>
+     <use xlink:href="#kj-surface_tension-5" transform="translate(50 0.390625)"/>
     </g>
-   </g>
-   <g>
-    <!-- $\theta$ -->
-    <g style="fill: #1a1a1a" transform="translate(61.0025 26.001) scale(0.085 -0.085)">
-     <defs>
-      <path id="kj-surface_tension-5" d="M 1031 -72 
-Q 741 -72 566 140 
-Q 391 353 323 653 
-Q 256 953 256 1247 
-L 256 1253 
-Q 256 1572 317 1915 
-Q 378 2259 493 2601 
-Q 609 2944 744 3213 
-Q 838 3400 986 3631 
-Q 1134 3863 1317 4064 
-Q 1500 4266 1711 4389 
-Q 1922 4513 2138 4513 
-L 2144 4513 
-Q 2375 4513 2529 4384 
-Q 2684 4256 2770 4056 
-Q 2856 3856 2890 3628 
-Q 2925 3400 2925 3194 
-Q 2925 2709 2794 2204 
-Q 2663 1700 2431 1228 
-Q 2344 1050 2189 809 
-Q 2034 569 1861 378 
-Q 1688 188 1472 58 
-Q 1256 -72 1038 -72 
-L 1031 -72 
-z
-M 1044 97 
-Q 1256 97 1451 323 
-Q 1647 550 1794 873 
-Q 1941 1197 2052 1536 
-Q 2163 1875 2216 2113 
-L 909 2113 
-Q 809 1709 753 1417 
-Q 697 1125 697 844 
-Q 697 97 1044 97 
-z
-M 959 2338 
-L 2272 2338 
-Q 2341 2619 2381 2808 
-Q 2422 2997 2450 3206 
-Q 2478 3416 2478 3597 
-Q 2478 4347 2138 4347 
-Q 1731 4347 1436 3692 
-Q 1141 3038 959 2338 
-z
-" transform="scale(0.015625)"/>
-     </defs>
-     <use xlink:href="#kj-surface_tension-5" transform="translate(0 0.484375)"/>
-    </g>
-   </g>
-   <g>
-    <path d="M 79.2 28.8 
-L 70.2 16.2 
-" clip-path="url(#kj-surface_tension-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <!-- $\rho$ -->
@@ -362,7 +430,7 @@ z
    </g>
    <g>
     <!-- $\sigma$ -->
-    <g style="fill: #1a1a1a" transform="translate(43.9 60.66) scale(0.1 -0.1)">
+    <g style="fill: #1a1a1a" transform="translate(114.1 22.86) scale(0.1 -0.1)">
      <defs>
       <path id="kj-surface_tension-7" d="M 1197 -72 
 Q 913 -72 692 64 
@@ -402,6 +470,64 @@ z
     </g>
    </g>
    <g>
+    <!-- $\theta$ -->
+    <g style="fill: #1a1a1a" transform="translate(41.2025 60.561) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-surface_tension-8" d="M 1031 -72 
+Q 741 -72 566 140 
+Q 391 353 323 653 
+Q 256 953 256 1247 
+L 256 1253 
+Q 256 1572 317 1915 
+Q 378 2259 493 2601 
+Q 609 2944 744 3213 
+Q 838 3400 986 3631 
+Q 1134 3863 1317 4064 
+Q 1500 4266 1711 4389 
+Q 1922 4513 2138 4513 
+L 2144 4513 
+Q 2375 4513 2529 4384 
+Q 2684 4256 2770 4056 
+Q 2856 3856 2890 3628 
+Q 2925 3400 2925 3194 
+Q 2925 2709 2794 2204 
+Q 2663 1700 2431 1228 
+Q 2344 1050 2189 809 
+Q 2034 569 1861 378 
+Q 1688 188 1472 58 
+Q 1256 -72 1038 -72 
+L 1031 -72 
+z
+M 1044 97 
+Q 1256 97 1451 323 
+Q 1647 550 1794 873 
+Q 1941 1197 2052 1536 
+Q 2163 1875 2216 2113 
+L 909 2113 
+Q 809 1709 753 1417 
+Q 697 1125 697 844 
+Q 697 97 1044 97 
+z
+M 959 2338 
+L 2272 2338 
+Q 2341 2619 2381 2808 
+Q 2422 2997 2450 3206 
+Q 2478 3416 2478 3597 
+Q 2478 4347 2138 4347 
+Q 1731 4347 1436 3692 
+Q 1141 3038 959 2338 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-surface_tension-8" transform="translate(0 0.484375)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 68.4 32.4 
+L 74.52 30.24 
+" clip-path="url(#kj-surface_tension-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
     <path d="M 248.4 124.2 
 C 260.334139 124.2 271.781094 119.458516 280.219805 111.019805 
 C 288.658516 102.581094 293.4 91.13414 293.4 79.2 
@@ -418,7 +544,7 @@ z
     <!-- $R$ -->
     <g style="fill: #1a1a1a" transform="translate(258.86154 61.965645) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-surface_tension-8" d="M 313 0 
+      <path id="kj-surface_tension-9" d="M 313 0 
 Q 250 0 250 84 
 Q 253 100 262 139 
 Q 272 178 289 201 
@@ -490,14 +616,14 @@ L 1997 2272
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-surface_tension-8" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-surface_tension-9" transform="translate(0 0.6875)"/>
     </g>
    </g>
    <g>
     <!-- $p + \Delta p$ -->
     <g style="fill: #1a1a1a" transform="translate(220.7 98.43) scale(0.1 -0.1)">
      <defs>
-      <path id="kj-surface_tension-9" d="M -159 -1241 
+      <path id="kj-surface_tension-10" d="M -159 -1241 
 Q -219 -1241 -219 -1159 
 Q -197 -1019 -134 -1019 
 Q 66 -1019 145 -983 
@@ -551,7 +677,7 @@ Q 1138 419 1263 258
 Q 1388 97 1594 97 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-surface_tension-10" d="M 481 1472 
+      <path id="kj-surface_tension-11" d="M 481 1472 
 Q 428 1472 393 1512 
 Q 359 1553 359 1600 
 Q 359 1647 393 1687 
@@ -578,7 +704,7 @@ L 2363 1472
 L 481 1472 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-surface_tension-11" d="M 347 0 
+      <path id="kj-surface_tension-12" d="M 347 0 
 Q 294 0 294 50 
 Q 297 56 298 59 
 Q 300 63 300 72 
@@ -599,16 +725,16 @@ L 769 513
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-surface_tension-9" transform="translate(0 0.421875)"/>
-     <use xlink:href="#kj-surface_tension-10" transform="translate(70.293026 0.421875)"/>
-     <use xlink:href="#kj-surface_tension-11" transform="translate(167.97863 0.421875)"/>
-     <use xlink:href="#kj-surface_tension-9" transform="translate(251.279411 0.421875)"/>
+     <use xlink:href="#kj-surface_tension-10" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-surface_tension-11" transform="translate(70.293026 0.421875)"/>
+     <use xlink:href="#kj-surface_tension-12" transform="translate(167.97863 0.421875)"/>
+     <use xlink:href="#kj-surface_tension-10" transform="translate(251.279411 0.421875)"/>
     </g>
    </g>
    <g>
     <!-- $p$ -->
     <g style="fill: #1a1a1a" transform="translate(298.05 129.03) scale(0.1 -0.1)">
-     <use xlink:href="#kj-surface_tension-9" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-surface_tension-10" transform="translate(0 0.8125)"/>
     </g>
    </g>
    <g>
@@ -616,6 +742,12 @@ z
     <g style="fill: #1a1a1a" transform="translate(198.7 37.26) scale(0.1 -0.1)">
      <use xlink:href="#kj-surface_tension-7" transform="translate(0 0.890625)"/>
     </g>
+   </g>
+   <g>
+    <path d="M 32.4 50.4 
+C 35.000112 50.4 37.574942 49.887835 39.977132 48.892815 
+C 42.379322 47.897795 44.562157 46.439271 46.400714 44.600714 
+" clip-path="url(#kj-surface_tension-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
    </g>
    <g>
     <path d="M 132.48 81.72 
@@ -675,6 +807,20 @@ z
 " clip-path="url(#kj-surface_tension-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
+    <path d="M 79.2 33.84 
+C 80.536624 33.84 81.818683 33.308954 82.763818 32.363818 
+C 83.708954 31.418683 84.24 30.136624 84.24 28.8 
+C 84.24 27.463376 83.708954 26.181317 82.763818 25.236182 
+C 81.818683 24.291046 80.536624 23.76 79.2 23.76 
+C 77.863376 23.76 76.581317 24.291046 75.636182 25.236182 
+C 74.691046 26.181317 74.16 27.463376 74.16 28.8 
+C 74.16 30.136624 74.691046 31.418683 75.636182 32.363818 
+C 76.581317 33.308954 77.863376 33.84 79.2 33.84 
+L 79.2 33.84 
+z
+" clip-path="url(#kj-surface_tension-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
     <path d="M 249.149509 78.687233 
 Q 266.970051 66.495544 284.790593 54.303856 
 " clip-path="url(#kj-surface_tension-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
@@ -694,6 +840,19 @@ z
  <defs>
   <clipPath id="kj-surface_tension-1">
    <rect x="0" y="0" width="316.8" height="165.6"/>
+  </clipPath>
+  <clipPath id="kj-surface_tension-2">
+   <path d="M 41.4 77.4 
+C 49.515215 77.4 57.299144 74.175791 63.037468 68.437468 
+C 68.775791 62.699144 72 54.915215 72 46.8 
+C 72 38.684785 68.775791 30.900856 63.037468 25.162532 
+C 57.299144 19.424209 49.515215 16.2 41.4 16.2 
+C 33.284785 16.2 25.500856 19.424209 19.762532 25.162532 
+C 14.024209 30.900856 10.8 38.684785 10.8 46.8 
+C 10.8 54.915215 14.024209 62.699144 19.762532 68.437468 
+C 25.500856 74.175791 33.284785 77.4 41.4 77.4 
+z
+"/>
   </clipPath>
  </defs>
 </svg>

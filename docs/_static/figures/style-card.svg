@@ -2810,12 +2810,14 @@ z
    </g>
    <g id="patch_22">
     <path d="M 122.4 39.6
-Q 162 39.6 200.592218 39.6
-" clip-path="url(#p7166c277ea)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 190.512218 33.84
-L 200.592218 39.6
-L 190.512218 45.36
-" clip-path="url(#p7166c277ea)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 157.94187 39.6 193.48374 39.6
+" clip-path="url(#p7166c277ea)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 201.6 39.6
+L 191.52 35.82
+L 194.796 39.6
+L 191.52 43.38
+z
+" clip-path="url(#p7166c277ea)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g id="line2d_11">
     <path d="M 230.4 39.6

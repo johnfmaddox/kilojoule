@@ -31,8 +31,8 @@ z
    <g>
     <path d="M 7.16 183.5 
 L 283.649 183.5 
-L 283.649 8.4255 
-L 7.16 8.4255 
+L 283.649 15.7176 
+L 7.16 15.7176 
 z
 " style="fill: #ffffff"/>
    </g>
@@ -40,7 +40,7 @@ z
     <g>
      <g>
       <path d="M 7.16 183.5 
-L 7.16 8.4255 
+L 7.16 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
@@ -86,7 +86,7 @@ z
     <g>
      <g>
       <path d="M 37.881 183.5 
-L 37.881 8.4255 
+L 37.881 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
@@ -135,7 +135,7 @@ z
     <g>
      <g>
       <path d="M 68.602 183.5 
-L 68.602 8.4255 
+L 68.602 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
@@ -173,7 +173,7 @@ z
     <g>
      <g>
       <path d="M 99.323 183.5 
-L 99.323 8.4255 
+L 99.323 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
@@ -192,7 +192,7 @@ L 99.323 8.4255
     <g>
      <g>
       <path d="M 130.044 183.5 
-L 130.044 8.4255 
+L 130.044 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
@@ -235,7 +235,7 @@ z
     <g>
      <g>
       <path d="M 160.765 183.5 
-L 160.765 8.4255 
+L 160.765 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
@@ -254,7 +254,7 @@ L 160.765 8.4255
     <g>
      <g>
       <path d="M 191.486 183.5 
-L 191.486 8.4255 
+L 191.486 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
@@ -301,7 +301,7 @@ z
     <g>
      <g>
       <path d="M 222.207 183.5 
-L 222.207 8.4255 
+L 222.207 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
@@ -320,7 +320,7 @@ L 222.207 8.4255
     <g>
      <g>
       <path d="M 252.928 183.5 
-L 252.928 8.4255 
+L 252.928 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
@@ -368,7 +368,7 @@ z
     <g>
      <g>
       <path d="M 283.649 183.5 
-L 283.649 8.4255 
+L 283.649 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
@@ -385,34 +385,32 @@ L 283.649 8.4255
      </g>
     </g>
     <g>
-     <!-- dry-bulb temperature, °C -->
-     <g style="fill: #1a1a1a" transform="translate(97.962547 209.351) scale(0.085 -0.085)">
+     <!-- Dry-Bulb Temperature, °C -->
+     <g style="fill: #1a1a1a" transform="translate(95.369383 209.351) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-psychrometric_chart-9" d="M 3373 0 
-L 3373 198 
-C 2925 198 2874 243 2874 557 
-L 2874 4442 
-L 1952 4371 
-L 1952 4173 
-C 2400 4173 2451 4128 2451 3814 
-L 2451 2432 
-C 2266 2662 1990 2829 1645 2829 
-C 890 2829 218 2202 218 1376 
-C 218 563 845 -70 1574 -70 
-C 1984 -70 2272 147 2432 352 
-L 2432 -70 
-L 3373 0 
+       <path id="kj-psychrometric_chart-9" d="M 4525 2150 
+C 4525 3366 3661 4371 2566 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+L 2566 0 
+C 3642 0 4525 947 4525 2150 
 z
-M 2432 755 
-C 2432 640 2432 627 2362 518 
-C 2170 211 1882 70 1606 70 
-C 1318 70 1088 237 934 480 
-C 768 742 749 1107 749 1370 
-C 749 1606 762 1990 947 2278 
-C 1082 2477 1325 2688 1670 2688 
-C 1894 2688 2163 2592 2362 2304 
-C 2432 2195 2432 2182 2432 2067 
-L 2432 755 
+M 3885 2150 
+C 3885 1440 3763 1056 3533 742 
+C 3405 570 3040 198 2394 198 
+L 1747 198 
+C 1446 198 1434 243 1434 454 
+L 1434 3917 
+C 1434 4128 1446 4173 1747 4173 
+L 2387 4173 
+C 2784 4173 3226 4032 3552 3578 
+C 3827 3200 3885 2650 3885 2150 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-psychrometric_chart-10" d="M 2330 2438 
@@ -474,29 +472,36 @@ L 70 1197
 L 1766 1197 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-13" d="M 3334 1382 
-C 3334 2195 2707 2829 1978 2829 
-C 1478 2829 1203 2528 1101 2413 
-L 1101 4442 
-L 179 4371 
-L 179 4173 
-C 627 4173 678 4128 678 3814 
-L 678 0 
-L 838 0 
-L 1069 397 
-C 1165 250 1434 -70 1907 -70 
-C 2669 -70 3334 557 3334 1382 
+       <path id="kj-psychrometric_chart-13" d="M 4166 1171 
+C 4166 1728 3642 2208 2931 2285 
+C 3552 2406 3994 2816 3994 3290 
+C 3994 3846 3405 4371 2573 4371 
+L 230 4371 
+L 230 4173 
+L 384 4173 
+C 877 4173 890 4102 890 3872 
+L 890 499 
+C 890 269 877 198 384 198 
+L 230 198 
+L 230 0 
+L 2739 0 
+C 3590 0 4166 570 4166 1171 
 z
-M 2803 1389 
-C 2803 1152 2790 768 2605 480 
-C 2470 282 2227 70 1882 70 
-C 1594 70 1363 224 1210 461 
-C 1120 595 1120 614 1120 730 
-L 1120 2048 
-C 1120 2170 1120 2176 1190 2278 
-C 1440 2637 1792 2688 1946 2688 
-C 2234 2688 2464 2522 2618 2278 
-C 2784 2016 2803 1651 2803 1389 
+M 3373 3290 
+C 3373 2880 3059 2342 2349 2342 
+L 1421 2342 
+L 1421 3917 
+C 1421 4128 1434 4173 1734 4173 
+L 2528 4173 
+C 3149 4173 3373 3629 3373 3290 
+z
+M 3526 1178 
+C 3526 723 3194 198 2534 198 
+L 1734 198 
+C 1434 198 1421 243 1421 454 
+L 1421 2202 
+L 2624 2202 
+C 3258 2202 3526 1606 3526 1178 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-psychrometric_chart-14" d="M 3424 0 
@@ -534,28 +539,57 @@ L 922 19
 L 1632 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-16" transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-17" d="M 2125 794 
-L 2125 1158 
-L 1965 1158 
-L 1965 806 
-C 1965 333 1773 90 1536 90 
-C 1107 90 1107 672 1107 781 
-L 1107 2560 
-L 2022 2560 
-L 2022 2758 
-L 1107 2758 
-L 1107 3936 
-L 947 3936 
-C 941 3411 749 2726 122 2701 
-L 122 2560 
-L 666 2560 
-L 666 794 
-C 666 6 1261 -70 1491 -70 
-C 1946 -70 2125 384 2125 794 
+       <path id="kj-psychrometric_chart-16" d="M 3334 1382 
+C 3334 2195 2707 2829 1978 2829 
+C 1478 2829 1203 2528 1101 2413 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 0 
+L 838 0 
+L 1069 397 
+C 1165 250 1434 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1389 
+C 2803 1152 2790 768 2605 480 
+C 2470 282 2227 70 1882 70 
+C 1594 70 1363 224 1210 461 
+C 1120 595 1120 614 1120 730 
+L 1120 2048 
+C 1120 2170 1120 2176 1190 2278 
+C 1440 2637 1792 2688 1946 2688 
+C 2234 2688 2464 2522 2618 2278 
+C 2784 2016 2803 1651 2803 1389 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-18" d="M 2656 762 
+       <path id="kj-psychrometric_chart-17" transform="scale(0.015625)"/>
+       <path id="kj-psychrometric_chart-18" d="M 4384 2893 
+L 4262 4333 
+L 352 4333 
+L 230 2893 
+L 390 2893 
+C 480 3923 576 4134 1542 4134 
+C 1658 4134 1824 4134 1888 4122 
+C 2022 4096 2022 4026 2022 3878 
+L 2022 506 
+C 2022 288 2022 198 1350 198 
+L 1094 198 
+L 1094 0 
+C 1357 19 2010 19 2304 19 
+C 2598 19 3258 19 3520 0 
+L 3520 198 
+L 3264 198 
+C 2592 198 2592 288 2592 506 
+L 2592 3878 
+C 2592 4006 2592 4096 2707 4122 
+C 2778 4134 2950 4134 3072 4134 
+C 4038 4134 4134 3923 4224 2893 
+L 4384 2893 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-psychrometric_chart-19" d="M 2656 762 
 C 2656 826 2605 838 2573 838 
 C 2515 838 2502 800 2490 749 
 C 2266 90 1690 90 1626 90 
@@ -574,7 +608,7 @@ C 755 2566 1293 2726 1510 2726
 C 2170 2726 2234 1862 2234 1613 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-19" d="M 5203 0 
+       <path id="kj-psychrometric_chart-20" d="M 5203 0 
 L 5203 198 
 C 4870 198 4710 198 4704 390 
 L 4704 1613 
@@ -614,7 +648,7 @@ L 4486 19
 L 5203 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-20" d="M 3334 1382 
+       <path id="kj-psychrometric_chart-21" d="M 3334 1382 
 C 3334 2195 2714 2829 1997 2829 
 C 1498 2829 1229 2547 1101 2406 
 L 1101 2829 
@@ -642,7 +676,7 @@ C 1306 2483 1619 2669 1946 2669
 C 2413 2669 2803 2106 2803 1382 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-21" d="M 3091 570 
+       <path id="kj-psychrometric_chart-22" d="M 3091 570 
 L 3091 928 
 L 2931 928 
 L 2931 570 
@@ -672,7 +706,27 @@ C 698 966 966 1498 2022 1536
 L 2022 896 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-22" d="M 1299 6 
+       <path id="kj-psychrometric_chart-23" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-psychrometric_chart-24" d="M 1299 6 
 C 1299 416 1146 678 890 678 
 C 666 678 550 506 550 339 
 C 550 173 659 0 890 0 
@@ -683,7 +737,7 @@ C 653 -1210 685 -1235 717 -1235
 C 794 -1235 1299 -730 1299 6 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-23" d="M 2086 3482 
+       <path id="kj-psychrometric_chart-25" d="M 2086 3482 
 C 2086 3974 1690 4371 1203 4371 
 C 710 4371 314 3974 314 3482 
 C 314 2995 710 2598 1203 2598 
@@ -696,7 +750,7 @@ C 570 3834 851 4115 1203 4115
 C 1549 4115 1830 3834 1830 3482 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-24" d="M 4256 1491 
+       <path id="kj-psychrometric_chart-26" d="M 4256 1491 
 C 4256 1555 4256 1600 4173 1600 
 C 4102 1600 4102 1562 4096 1498 
 C 4045 582 3360 58 2662 58 
@@ -717,29 +771,29 @@ z
 " transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#kj-psychrometric_chart-9"/>
-      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(55.59375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-11" transform="translate(94.796875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-12" transform="translate(147.59375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-13" transform="translate(180.890625 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-14" transform="translate(236.484375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-15" transform="translate(292.078125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-13" transform="translate(319.875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-16" transform="translate(375.46875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(408.765625 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-18" transform="translate(447.671875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-19" transform="translate(492.078125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-20" transform="translate(575.375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-18" transform="translate(633.765625 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(678.171875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-21" transform="translate(717.375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(767.375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-14" transform="translate(806.28125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(861.875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-18" transform="translate(901.078125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-22" transform="translate(945.484375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-16" transform="translate(973.28125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-23" transform="translate(1006.578125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-24" transform="translate(1044.078125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(76.40625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-11" transform="translate(115.609375 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-12" transform="translate(168.40625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-13" transform="translate(201.703125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-14" transform="translate(272.5 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-15" transform="translate(328.09375 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-16" transform="translate(355.890625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(411.484375 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-18" transform="translate(444.78125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-19" transform="translate(508.6875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-20" transform="translate(553.09375 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-21" transform="translate(636.390625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-19" transform="translate(694.78125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(739.1875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-22" transform="translate(778.390625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-23" transform="translate(828.390625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-14" transform="translate(867.296875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(922.890625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-19" transform="translate(962.09375 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-24" transform="translate(1006.5 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(1034.296875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-25" transform="translate(1067.59375 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-26" transform="translate(1105.09375 0)"/>
      </g>
     </g>
    </g>
@@ -752,12 +806,12 @@ L 283.649 183.5
      </g>
      <g>
       <defs>
-       <path id="kj-psychrometric_chart-25" d="M 0 0 
+       <path id="kj-psychrometric_chart-27" d="M 0 0 
 L 3 0 
 " style="stroke: #5f5f5f; stroke-width: 0.6"/>
       </defs>
       <g>
-       <use xlink:href="#kj-psychrometric_chart-25" x="283.649" y="183.5" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-psychrometric_chart-27" x="283.649" y="183.5" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
@@ -769,36 +823,36 @@ L 3 0
     </g>
     <g>
      <g>
-      <path d="M 7.16 154.320917 
-L 283.649 154.320917 
+      <path d="M 7.16 155.536267 
+L 283.649 155.536267 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-psychrometric_chart-25" x="283.649" y="154.320917" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-psychrometric_chart-27" x="283.649" y="155.536267" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 5 -->
-      <g style="fill: #1a1a1a" transform="translate(290.149 157.746417) scale(0.085 -0.085)">
+      <g style="fill: #1a1a1a" transform="translate(290.149 158.961767) scale(0.085 -0.085)">
        <use xlink:href="#kj-psychrometric_chart-4"/>
       </g>
      </g>
     </g>
     <g>
      <g>
-      <path d="M 7.16 125.141833 
-L 283.649 125.141833 
+      <path d="M 7.16 127.572533 
+L 283.649 127.572533 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-psychrometric_chart-25" x="283.649" y="125.141833" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-psychrometric_chart-27" x="283.649" y="127.572533" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 10 -->
-      <g style="fill: #1a1a1a" transform="translate(290.149 128.567333) scale(0.085 -0.085)">
+      <g style="fill: #1a1a1a" transform="translate(290.149 130.998033) scale(0.085 -0.085)">
        <use xlink:href="#kj-psychrometric_chart-5"/>
        <use xlink:href="#kj-psychrometric_chart-3" transform="translate(50 0)"/>
       </g>
@@ -806,18 +860,18 @@ L 283.649 125.141833
     </g>
     <g>
      <g>
-      <path d="M 7.16 95.96275 
-L 283.649 95.96275 
+      <path d="M 7.16 99.6088 
+L 283.649 99.6088 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-psychrometric_chart-25" x="283.649" y="95.96275" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-psychrometric_chart-27" x="283.649" y="99.6088" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 15 -->
-      <g style="fill: #1a1a1a" transform="translate(290.149 99.38825) scale(0.085 -0.085)">
+      <g style="fill: #1a1a1a" transform="translate(290.149 103.0343) scale(0.085 -0.085)">
        <use xlink:href="#kj-psychrometric_chart-5"/>
        <use xlink:href="#kj-psychrometric_chart-4" transform="translate(50 0)"/>
       </g>
@@ -825,18 +879,18 @@ L 283.649 95.96275
     </g>
     <g>
      <g>
-      <path d="M 7.16 66.783667 
-L 283.649 66.783667 
+      <path d="M 7.16 71.645067 
+L 283.649 71.645067 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-psychrometric_chart-25" x="283.649" y="66.783667" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-psychrometric_chart-27" x="283.649" y="71.645067" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 20 -->
-      <g style="fill: #1a1a1a" transform="translate(290.149 70.209167) scale(0.085 -0.085)">
+      <g style="fill: #1a1a1a" transform="translate(290.149 75.070567) scale(0.085 -0.085)">
        <use xlink:href="#kj-psychrometric_chart-6"/>
        <use xlink:href="#kj-psychrometric_chart-3" transform="translate(50 0)"/>
       </g>
@@ -844,18 +898,18 @@ L 283.649 66.783667
     </g>
     <g>
      <g>
-      <path d="M 7.16 37.604583 
-L 283.649 37.604583 
+      <path d="M 7.16 43.681333 
+L 283.649 43.681333 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-psychrometric_chart-25" x="283.649" y="37.604583" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-psychrometric_chart-27" x="283.649" y="43.681333" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 25 -->
-      <g style="fill: #1a1a1a" transform="translate(290.149 41.030083) scale(0.085 -0.085)">
+      <g style="fill: #1a1a1a" transform="translate(290.149 47.106833) scale(0.085 -0.085)">
        <use xlink:href="#kj-psychrometric_chart-6"/>
        <use xlink:href="#kj-psychrometric_chart-4" transform="translate(50 0)"/>
       </g>
@@ -863,57 +917,71 @@ L 283.649 37.604583
     </g>
     <g>
      <g>
-      <path d="M 7.16 8.4255 
-L 283.649 8.4255 
+      <path d="M 7.16 15.7176 
+L 283.649 15.7176 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-psychrometric_chart-25" x="283.649" y="8.4255" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-psychrometric_chart-27" x="283.649" y="15.7176" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 30 -->
-      <g style="fill: #1a1a1a" transform="translate(290.149 11.851) scale(0.085 -0.085)">
+      <g style="fill: #1a1a1a" transform="translate(290.149 19.1431) scale(0.085 -0.085)">
        <use xlink:href="#kj-psychrometric_chart-7"/>
        <use xlink:href="#kj-psychrometric_chart-3" transform="translate(50 0)"/>
       </g>
      </g>
     </g>
     <g>
-     <!-- humidity ratio, g/kg of dry air -->
-     <g style="fill: #1a1a1a" transform="translate(309.5 152.910758) rotate(-90) scale(0.085 -0.085)">
+     <!-- Humidity Ratio, g/kg of dry air -->
+     <g style="fill: #1a1a1a" transform="translate(309.5 158.962042) rotate(-90) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-psychrometric_chart-26" d="M 3424 0 
-L 3424 198 
-C 3091 198 2931 198 2925 390 
-L 2925 1613 
-C 2925 2163 2925 2362 2726 2592 
-C 2637 2701 2426 2829 2054 2829 
-C 1517 2829 1235 2445 1133 2214 
-L 1126 2214 
-L 1126 4442 
-L 205 4371 
-L 205 4173 
-C 653 4173 704 4128 704 3814 
-L 704 486 
-C 704 198 634 198 205 198 
-L 205 0 
-L 928 19 
-L 1645 0 
-L 1645 198 
-C 1216 198 1146 198 1146 486 
-L 1146 1664 
-C 1146 2330 1600 2688 2010 2688 
-C 2413 2688 2483 2342 2483 1978 
-L 2483 486 
-C 2483 198 2413 198 1984 198 
-L 1984 0 
-L 2707 19 
-L 3424 0 
+       <path id="kj-psychrometric_chart-28" d="M 4582 0 
+L 4582 198 
+L 4429 198 
+C 3936 198 3923 269 3923 499 
+L 3923 3872 
+C 3923 4102 3936 4173 4429 4173 
+L 4582 4173 
+L 4582 4371 
+C 4358 4352 3885 4352 3642 4352 
+C 3398 4352 2918 4352 2694 4371 
+L 2694 4173 
+L 2848 4173 
+C 3341 4173 3354 4102 3354 3872 
+L 3354 2374 
+L 1440 2374 
+L 1440 3872 
+C 1440 4102 1453 4173 1946 4173 
+L 2099 4173 
+L 2099 4371 
+C 1875 4352 1402 4352 1158 4352 
+C 915 4352 435 4352 211 4371 
+L 211 4173 
+L 365 4173 
+C 858 4173 870 4102 870 3872 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+C 435 19 909 19 1152 19 
+C 1395 19 1875 19 2099 0 
+L 2099 198 
+L 1946 198 
+C 1453 198 1440 269 1440 499 
+L 1440 2176 
+L 3354 2176 
+L 3354 499 
+C 3354 269 3341 198 2848 198 
+L 2694 198 
+L 2694 0 
+C 2918 19 3392 19 3635 19 
+C 3878 19 4358 19 4582 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-27" d="M 1581 0 
+       <path id="kj-psychrometric_chart-29" d="M 1581 0 
 L 1581 198 
 C 1158 198 1133 230 1133 480 
 L 1133 2829 
@@ -933,7 +1001,73 @@ C 544 3693 691 3526 883 3526
 C 1101 3526 1229 3706 1229 3866 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-28" d="M 3014 1370 
+       <path id="kj-psychrometric_chart-30" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-psychrometric_chart-31" d="M 4685 563 
+C 4685 602 4685 672 4602 672 
+C 4531 672 4531 614 4525 570 
+C 4486 115 4262 0 4102 0 
+C 3789 0 3738 326 3648 922 
+L 3565 1434 
+C 3450 1843 3136 2054 2784 2176 
+C 3405 2330 3904 2720 3904 3219 
+C 3904 3834 3174 4371 2234 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+C 454 19 909 19 1158 19 
+C 1408 19 1862 19 2093 0 
+L 2093 198 
+L 1939 198 
+C 1446 198 1434 269 1434 499 
+L 1434 2118 
+L 2170 2118 
+C 2272 2118 2541 2118 2765 1901 
+C 3008 1670 3008 1472 3008 1043 
+C 3008 627 3008 371 3270 128 
+C 3533 -102 3885 -141 4077 -141 
+C 4576 -141 4685 384 4685 563 
+z
+M 3245 3219 
+C 3245 2778 3091 2259 2144 2259 
+L 1434 2259 
+L 1434 3917 
+C 1434 4064 1434 4141 1574 4160 
+C 1638 4173 1824 4173 1952 4173 
+C 2528 4173 3245 4147 3245 3219 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-psychrometric_chart-32" d="M 3014 1370 
 C 3014 2189 2374 2867 1600 2867 
 C 800 2867 179 2170 179 1370 
 C 179 544 845 -70 1594 -70 
@@ -950,7 +1084,7 @@ C 1875 2726 2150 2586 2317 2310
 C 2483 2035 2483 1664 2483 1421 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-29" d="M 3104 2586 
+       <path id="kj-psychrometric_chart-33" d="M 3104 2586 
 C 3104 2694 3027 2899 2778 2899 
 C 2650 2899 2368 2861 2099 2598 
 C 1830 2810 1562 2829 1421 2829 
@@ -991,7 +1125,7 @@ L 1414 45
 C 1965 45 2682 45 2682 -506 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-30" d="M 2835 4672 
+       <path id="kj-psychrometric_chart-34" d="M 2835 4672 
 C 2835 4742 2778 4800 2707 4800 
 C 2618 4800 2592 4736 2573 4672 
 L 390 -1357 
@@ -1002,7 +1136,7 @@ L 2803 4557
 C 2835 4640 2835 4672 2835 4672 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-31" d="M 3270 0 
+       <path id="kj-psychrometric_chart-35" d="M 3270 0 
 L 3270 198 
 C 3034 198 2893 198 2650 538 
 L 1837 1683 
@@ -1036,7 +1170,7 @@ L 2714 19
 C 2899 19 3085 13 3270 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-psychrometric_chart-32" d="M 2285 4064 
+       <path id="kj-psychrometric_chart-36" d="M 2285 4064 
 C 2285 4301 2048 4512 1709 4512 
 C 1261 4512 717 4173 717 3494 
 L 717 2758 
@@ -1064,318 +1198,315 @@ C 2189 3782 2285 3910 2285 4064
 z
 " transform="scale(0.015625)"/>
       </defs>
-      <use xlink:href="#kj-psychrometric_chart-26"/>
-      <use xlink:href="#kj-psychrometric_chart-14" transform="translate(52.796875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-19" transform="translate(108.390625 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-27" transform="translate(191.6875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-9" transform="translate(219.484375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-27" transform="translate(275.078125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(302.875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-11" transform="translate(338.984375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-16" transform="translate(391.78125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(425.078125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-21" transform="translate(464.28125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(514.28125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-27" transform="translate(553.1875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-28" transform="translate(580.984375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-22" transform="translate(630.984375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-16" transform="translate(658.78125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-29" transform="translate(692.078125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-30" transform="translate(742.078125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-31" transform="translate(792.078125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-29" transform="translate(844.875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-16" transform="translate(894.875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-28" transform="translate(928.171875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-32" transform="translate(978.171875 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-16" transform="translate(1008.765625 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-9" transform="translate(1042.0625 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(1097.65625 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-11" transform="translate(1136.859375 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-16" transform="translate(1189.65625 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-21" transform="translate(1222.953125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-27" transform="translate(1272.953125 0)"/>
-      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(1300.75 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-28"/>
+      <use xlink:href="#kj-psychrometric_chart-14" transform="translate(75 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-20" transform="translate(130.59375 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-29" transform="translate(213.890625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-30" transform="translate(241.6875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-29" transform="translate(297.28125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-23" transform="translate(325.078125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-11" transform="translate(361.1875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(413.984375 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-31" transform="translate(447.28125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-22" transform="translate(520.875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-23" transform="translate(570.875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-29" transform="translate(609.78125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-32" transform="translate(637.578125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-24" transform="translate(687.578125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(715.375 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-33" transform="translate(748.671875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-34" transform="translate(798.671875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-35" transform="translate(848.671875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-33" transform="translate(901.46875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(951.46875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-32" transform="translate(984.765625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-36" transform="translate(1034.765625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(1065.359375 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-30" transform="translate(1098.65625 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(1154.25 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-11" transform="translate(1193.453125 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-17" transform="translate(1246.25 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-22" transform="translate(1279.546875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-29" transform="translate(1329.546875 0)"/>
+      <use xlink:href="#kj-psychrometric_chart-10" transform="translate(1357.34375 0)"/>
      </g>
     </g>
    </g>
    <g>
-    <path d="M 7.16 161.480853 
-L 8.69605 161.075943 
-L 10.2321 160.664395 
-L 11.76815 160.246113 
-L 13.3042 159.821001 
-L 14.84025 159.388959 
-L 16.3763 158.94989 
-L 17.91235 158.503692 
-L 19.4484 158.050263 
-L 20.98445 157.589501 
-L 22.5205 157.1213 
-L 24.05655 156.645556 
-L 25.5926 156.16216 
-L 27.12865 155.671005 
-L 28.6647 155.171981 
-L 30.20075 154.664976 
-L 31.7368 154.149878 
-L 33.27285 153.626574 
-L 34.8089 153.094947 
-L 36.34495 152.554881 
-L 37.881 152.006257 
-L 39.41705 151.448957 
-L 40.9531 150.882858 
-L 42.48915 150.307838 
-L 44.0252 149.723773 
-L 45.56125 149.130536 
-L 47.0973 148.528001 
-L 48.63335 147.916038 
-L 50.1694 147.294518 
-L 51.70545 146.663307 
-L 53.2415 146.022272 
-L 54.77755 145.371278 
-L 56.3136 144.710187 
-L 57.84965 144.038861 
-L 59.3857 143.357158 
-L 60.92175 142.664938 
-L 62.4578 141.962054 
-L 63.99385 141.248363 
-L 65.5299 140.523715 
-L 67.06595 139.787962 
-L 68.602 139.040952 
-L 70.13805 138.282533 
-L 71.6741 137.512548 
-L 73.21015 136.73084 
-L 74.7462 135.937252 
-L 76.28225 135.131621 
-L 77.8183 134.313786 
-L 79.35435 133.48358 
-L 80.8904 132.640837 
-L 82.42645 131.785388 
-L 83.9625 130.917061 
-L 85.49855 130.035684 
-L 87.0346 129.141081 
-L 88.57065 128.233074 
-L 90.1067 127.311483 
-L 91.64275 126.376126 
-L 93.1788 125.426819 
-L 94.71485 124.463375 
-L 96.2509 123.485605 
-L 97.78695 122.493318 
-L 99.323 121.48632 
-L 100.85905 120.464415 
-L 102.3951 119.427404 
-L 103.93115 118.375086 
-L 105.4672 117.307258 
-L 107.00325 116.223712 
-L 108.5393 115.124242 
-L 110.07535 114.008634 
-L 111.6114 112.876676 
-L 113.14745 111.72815 
-L 114.6835 110.562837 
-L 116.21955 109.380514 
-L 117.7556 108.180957 
-L 119.29165 106.963938 
-L 120.8277 105.729225 
-L 122.36375 104.476585 
-L 123.8998 103.205782 
-L 125.43585 101.916575 
-L 126.9719 100.608722 
-L 128.50795 99.281978 
-L 130.044 97.936092 
-L 131.58005 96.570813 
-L 133.1161 95.185885 
-L 134.65215 93.78105 
-L 136.1882 92.356046 
-L 137.72425 90.910607 
-L 139.2603 89.444464 
-L 140.79635 87.957346 
-L 142.3324 86.448975 
-L 143.86845 84.919074 
-L 145.4045 83.367358 
-L 146.94055 81.793541 
-L 148.4766 80.197332 
-L 150.01265 78.578438 
-L 151.5487 76.93656 
-L 153.08475 75.271395 
-L 154.6208 73.582639 
-L 156.15685 71.86998 
-L 157.6929 70.133105 
-L 159.22895 68.371695 
-L 160.765 66.585428 
-L 162.30105 64.773977 
-L 163.8371 62.93701 
-L 165.37315 61.074192 
-L 166.9092 59.185183 
-L 168.44525 57.269637 
-L 169.9813 55.327207 
-L 171.51735 53.357536 
-L 173.0534 51.360267 
-L 174.58945 49.335036 
-L 176.1255 47.281473 
-L 177.66155 45.199206 
-L 179.1976 43.087854 
-L 180.73365 40.947035 
-L 182.2697 38.776358 
-L 183.80575 36.575429 
-L 185.3418 34.343847 
-L 186.87785 32.081207 
-L 188.4139 29.787098 
-L 189.94995 27.461101 
-L 191.486 25.102793 
-L 193.02205 22.711747 
-L 194.5581 20.287526 
-L 196.09415 17.829689 
-L 197.6302 15.337789 
-L 199.16625 12.811372 
-L 200.7023 10.249977 
+    <path d="M 7.16 162.397982 
+L 8.69605 162.009937 
+L 10.2321 161.61553 
+L 11.76815 161.21467 
+L 13.3042 160.807264 
+L 14.84025 160.393218 
+L 16.3763 159.972437 
+L 17.91235 159.544823 
+L 19.4484 159.110281 
+L 20.98445 158.66871 
+L 22.5205 158.22001 
+L 24.05655 157.764081 
+L 25.5926 157.30082 
+L 27.12865 156.830122 
+L 28.6647 156.351883 
+L 30.20075 155.865996 
+L 31.7368 155.372352 
+L 33.27285 154.870844 
+L 34.8089 154.36136 
+L 36.34495 153.843789 
+L 37.881 153.318016 
+L 39.41705 152.783928 
+L 40.9531 152.241408 
+L 42.48915 151.690338 
+L 44.0252 151.1306 
+L 45.56125 150.562073 
+L 47.0973 149.984634 
+L 48.63335 149.398161 
+L 50.1694 148.802527 
+L 51.70545 148.197607 
+L 53.2415 147.583273 
+L 54.77755 146.959393 
+L 56.3136 146.325838 
+L 57.84965 145.682473 
+L 59.3857 145.029164 
+L 60.92175 144.365776 
+L 62.4578 143.692168 
+L 63.99385 143.008203 
+L 65.5299 142.313738 
+L 67.06595 141.60863 
+L 68.602 140.892734 
+L 70.13805 140.165904 
+L 71.6741 139.42799 
+L 73.21015 138.678842 
+L 74.7462 137.918307 
+L 76.28225 137.146233 
+L 77.8183 136.362461 
+L 79.35435 135.566834 
+L 80.8904 134.759193 
+L 82.42645 133.939375 
+L 83.9625 133.107215 
+L 85.49855 132.262548 
+L 87.0346 131.405207 
+L 88.57065 130.535019 
+L 90.1067 129.651814 
+L 91.64275 128.755416 
+L 93.1788 127.845649 
+L 94.71485 126.922334 
+L 96.2509 125.985289 
+L 97.78695 125.034332 
+L 99.323 124.069277 
+L 100.85905 123.089936 
+L 102.3951 122.096118 
+L 103.93115 121.08763 
+L 105.4672 120.064279 
+L 107.00325 119.025865 
+L 108.5393 117.972189 
+L 110.07535 116.903048 
+L 111.6114 115.818237 
+L 113.14745 114.717549 
+L 114.6835 113.600773 
+L 116.21955 112.467695 
+L 117.7556 111.318101 
+L 119.29165 110.151773 
+L 120.8277 108.968487 
+L 122.36375 107.768022 
+L 123.8998 106.550149 
+L 125.43585 105.31464 
+L 126.9719 104.061261 
+L 128.50795 102.789777 
+L 130.044 101.499949 
+L 131.58005 100.191536 
+L 133.1161 98.864293 
+L 134.65215 97.517971 
+L 136.1882 96.15232 
+L 137.72425 94.767086 
+L 139.2603 93.36201 
+L 140.79635 91.936832 
+L 142.3324 90.491287 
+L 143.86845 89.025108 
+L 145.4045 87.538024 
+L 146.94055 86.029758 
+L 148.4766 84.500034 
+L 150.01265 82.948569 
+L 151.5487 81.375077 
+L 153.08475 79.779269 
+L 154.6208 78.160852 
+L 156.15685 76.519528 
+L 157.6929 74.854996 
+L 159.22895 73.166952 
+L 160.765 71.455085 
+L 162.30105 69.719083 
+L 163.8371 67.958629 
+L 165.37315 66.1734 
+L 166.9092 64.36307 
+L 168.44525 62.52731 
+L 169.9813 60.665784 
+L 171.51735 58.778153 
+L 173.0534 56.864073 
+L 174.58945 54.923196 
+L 176.1255 52.955167 
+L 177.66155 50.959629 
+L 179.1976 48.936218 
+L 180.73365 46.884567 
+L 182.2697 44.804302 
+L 183.80575 42.695045 
+L 185.3418 40.556412 
+L 186.87785 38.388014 
+L 188.4139 36.189457 
+L 189.94995 33.960341 
+L 191.486 31.700261 
+L 193.02205 29.408804 
+L 194.5581 27.085556 
+L 196.09415 24.730091 
+L 197.6302 22.341983 
+L 199.16625 19.920794 
+L 200.7023 17.466085 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 7.16 165.906028 
-L 16.3763 163.886443 
-L 25.5926 161.662621 
-L 34.8089 159.216639 
-L 44.0252 156.529211 
-L 53.2415 153.579602 
-L 60.92175 150.905286 
-L 68.602 148.019675 
-L 76.28225 144.908145 
-L 83.9625 141.555173 
-L 91.64275 137.944284 
-L 99.323 134.057992 
-L 107.00325 129.877737 
-L 113.14745 126.308683 
-L 119.29165 122.528268 
-L 125.43585 118.525328 
-L 131.58005 114.288151 
-L 137.72425 109.804445 
-L 143.86845 105.061309 
-L 150.01265 100.045202 
-L 156.15685 94.741902 
-L 162.30105 89.13647 
-L 168.44525 83.213212 
-L 174.58945 76.955632 
-L 180.73365 70.346384 
-L 186.87785 63.367223 
-L 193.02205 55.998949 
-L 199.16625 48.221346 
-L 205.31045 40.013119 
-L 211.45465 31.351825 
-L 217.59885 22.213795 
-L 223.74305 12.574052 
-L 225.2791 10.082665 
-L 225.2791 10.082665 
+    <path d="M 7.16 166.638842 
+L 17.91235 164.362216 
+L 27.12865 162.196763 
+L 36.34495 159.815414 
+L 45.56125 157.199463 
+L 54.77755 154.328798 
+L 62.4578 151.726454 
+L 70.13805 148.918879 
+L 77.8183 145.89189 
+L 85.49855 142.630432 
+L 93.1788 139.118528 
+L 100.85905 135.339218 
+L 108.5393 131.274505 
+L 116.21955 126.905281 
+L 122.36375 123.177067 
+L 128.50795 119.230051 
+L 134.65215 115.052736 
+L 140.79635 110.633054 
+L 146.94055 105.958338 
+L 153.08475 101.015289 
+L 159.22895 95.789939 
+L 165.37315 90.267614 
+L 171.51735 84.432896 
+L 177.66155 78.269573 
+L 183.80575 71.760599 
+L 189.94995 64.888036 
+L 196.09415 57.633006 
+L 202.23835 49.975625 
+L 208.38255 41.894945 
+L 214.52675 33.368878 
+L 220.67095 24.374125 
+L 225.2791 17.305742 
+L 225.2791 17.305742 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #257de0; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 7.16 170.320491 
-L 17.91235 168.543413 
-L 28.6647 166.556082 
-L 39.41705 164.337056 
-L 50.1694 161.863036 
-L 59.3857 159.520371 
-L 68.602 156.954623 
-L 77.8183 154.147367 
-L 87.0346 151.078857 
-L 94.71485 148.306978 
-L 102.3951 145.325973 
-L 110.07535 142.122041 
-L 117.7556 138.680571 
-L 125.43585 134.986095 
-L 133.1161 131.02224 
-L 140.79635 126.77167 
-L 148.4766 122.216031 
-L 154.6208 118.338849 
-L 160.765 114.243528 
-L 166.9092 109.919099 
-L 173.0534 105.35407 
-L 179.1976 100.536403 
-L 185.3418 95.453484 
-L 191.486 90.092095 
-L 197.6302 84.438374 
-L 203.7744 78.477788 
-L 209.9186 72.195088 
-L 216.0628 65.574273 
-L 222.207 58.598542 
-L 228.3512 51.25025 
-L 234.4954 43.510853 
-L 240.6396 35.360858 
-L 246.7838 26.77976 
-L 252.928 17.745976 
-L 257.53615 10.659937 
-L 257.53615 10.659937 
+    <path d="M 7.16 170.869436 
+L 19.4484 168.907094 
+L 30.20075 166.972115 
+L 40.9531 164.812015 
+L 51.70545 162.404198 
+L 60.92175 160.124652 
+L 70.13805 157.628455 
+L 79.35435 154.897746 
+L 88.57065 151.913381 
+L 96.2509 149.217894 
+L 103.93115 146.319406 
+L 111.6114 143.20454 
+L 119.29165 139.859131 
+L 126.9719 136.268188 
+L 134.65215 132.415837 
+L 142.3324 128.285277 
+L 150.01265 123.858714 
+L 157.6929 119.117308 
+L 163.8371 115.084125 
+L 169.9813 110.825934 
+L 176.1255 106.331462 
+L 182.2697 101.588903 
+L 188.4139 96.58588 
+L 194.5581 91.309422 
+L 200.7023 85.745928 
+L 206.8465 79.881131 
+L 212.9907 73.700062 
+L 219.1349 67.187009 
+L 225.2791 60.325472 
+L 231.4233 53.098116 
+L 237.5675 45.486722 
+L 243.7117 37.472132 
+L 249.8559 29.034185 
+L 256.0001 20.15166 
+L 257.53615 17.85897 
+L 257.53615 17.85897 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #257de0; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 7.16 174.724282 
-L 20.98445 173.18 
-L 34.8089 171.398797 
-L 47.0973 169.591601 
-L 59.3857 167.548707 
-L 70.13805 165.547196 
-L 80.8904 163.325933 
-L 91.64275 160.864184 
-L 100.85905 158.545775 
-L 110.07535 156.019115 
-L 119.29165 153.26804 
-L 128.50795 150.275305 
-L 137.72425 147.022514 
-L 145.4045 144.099084 
-L 153.08475 140.969414 
-L 160.765 137.620804 
-L 168.44525 134.039852 
-L 176.1255 130.212424 
-L 183.80575 126.123607 
-L 191.486 121.75767 
-L 199.16625 117.098011 
-L 206.8465 112.127112 
-L 212.9907 107.913907 
-L 219.1349 103.479752 
-L 225.2791 98.814262 
-L 231.4233 93.906587 
-L 237.5675 88.745388 
-L 243.7117 83.31881 
-L 249.8559 77.614459 
-L 256.0001 71.619369 
-L 262.1443 65.319976 
-L 268.2885 58.70208 
-L 274.4327 51.750812 
-L 280.5769 44.450599 
-L 283.649 40.664568 
-L 283.649 40.664568 
+    <path d="M 7.16 175.089803 
+L 20.98445 173.609842 
+L 34.8089 171.902829 
+L 47.0973 170.170905 
+L 59.3857 168.2131 
+L 70.13805 166.294956 
+L 80.8904 164.166212 
+L 91.64275 161.806998 
+L 102.3951 159.195849 
+L 111.6114 156.739686 
+L 120.8277 154.065775 
+L 130.044 151.15741 
+L 139.2603 147.996769 
+L 148.4766 144.564847 
+L 156.15685 141.483101 
+L 163.8371 138.186479 
+L 171.51735 134.661861 
+L 179.1976 130.895408 
+L 186.87785 126.87252 
+L 194.5581 122.577792 
+L 202.23835 117.99497 
+L 209.9186 113.106897 
+L 217.59885 107.895463 
+L 223.74305 103.480679 
+L 229.88725 98.83644 
+L 236.03145 93.951999 
+L 242.17565 88.81612 
+L 248.31985 83.417057 
+L 254.46405 77.742524 
+L 260.60825 71.779668 
+L 266.75245 65.515036 
+L 272.89665 58.934542 
+L 279.04085 52.023434 
+L 283.649 46.613865 
+L 283.649 46.613865 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #257de0; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 7.16 179.117439 
-L 27.12865 177.96813 
-L 45.56125 176.677784 
-L 62.4578 175.267774 
-L 77.8183 173.768252 
-L 93.1788 172.03214 
-L 107.00325 170.241332 
-L 119.29165 168.446707 
-L 131.58005 166.440989 
-L 143.86845 164.203071 
-L 154.6208 162.036482 
-L 165.37315 159.658135 
-L 176.1255 157.050356 
-L 186.87785 154.194224 
-L 196.09415 151.533131 
-L 205.31045 148.661149 
-L 214.52675 145.5639 
-L 223.74305 142.226159 
-L 232.95935 138.631803 
-L 242.17565 134.763759 
-L 249.8559 131.318314 
-L 257.53615 127.659252 
-L 265.2164 123.775015 
-L 272.89665 119.653475 
-L 280.5769 115.281912 
-L 283.649 113.460312 
-L 283.649 113.460312 
+    <path d="M 7.16 179.299979 
+L 27.12865 178.19854 
+L 45.56125 176.961939 
+L 62.4578 175.610658 
+L 77.8183 174.173593 
+L 93.1788 172.509793 
+L 107.00325 170.793574 
+L 120.8277 168.844888 
+L 133.1161 166.896035 
+L 145.4045 164.722008 
+L 157.6929 162.30067 
+L 168.44525 159.960342 
+L 179.1976 157.395083 
+L 189.94995 154.586404 
+L 199.16625 151.970263 
+L 208.38255 149.147512 
+L 217.59885 146.104106 
+L 226.81515 142.825171 
+L 236.03145 139.29496 
+L 245.24775 135.496796 
+L 252.928 132.114267 
+L 260.60825 128.522651 
+L 268.2885 124.710655 
+L 275.96875 120.666436 
+L 283.649 116.377564 
+L 283.649 116.377564 
 " clip-path="url(#kj-psychrometric_chart-1)" style="fill: none; stroke: #257de0; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 283.649 183.5 
-L 283.649 8.4255 
+L 283.649 15.7176 
 " style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g>
@@ -1385,9 +1516,9 @@ L 283.649 183.5
    </g>
    <g>
     <!-- 100% -->
-    <g style="fill: #1a1a1a" transform="translate(167.969246 22.533205) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(191.866375 11.831501) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-psychrometric_chart-33" d="M 4435 4672 
+      <path id="kj-psychrometric_chart-37" d="M 4435 4672 
 C 4435 4742 4378 4800 4307 4800 
 C 4243 4800 4211 4755 4173 4710 
 C 3853 4275 3424 4102 2957 4102 
@@ -1430,14 +1561,14 @@ z
      <use xlink:href="#kj-psychrometric_chart-5"/>
      <use xlink:href="#kj-psychrometric_chart-3" transform="translate(50 0)"/>
      <use xlink:href="#kj-psychrometric_chart-3" transform="translate(100 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-33" transform="translate(150 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-37" transform="translate(150 0)"/>
     </g>
    </g>
    <g>
     <!-- 80% -->
-    <g style="fill: #257de0" transform="translate(195.259996 23.444186) scale(0.085 -0.085)">
+    <g style="fill: #257de0" transform="translate(218.497173 11.831501) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-psychrometric_chart-34" d="M 2925 1075 
+      <path id="kj-psychrometric_chart-38" d="M 2925 1075 
 C 2925 1306 2854 1594 2611 1862 
 C 2490 1997 2387 2061 1978 2317 
 C 2438 2554 2752 2886 2752 3309 
@@ -1465,16 +1596,16 @@ C 2304 1427 2605 1235 2605 845
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-psychrometric_chart-34"/>
+     <use xlink:href="#kj-psychrometric_chart-38"/>
      <use xlink:href="#kj-psychrometric_chart-3" transform="translate(50 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-33" transform="translate(100 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-37" transform="translate(100 0)"/>
     </g>
    </g>
    <g>
     <!-- 60% -->
-    <g style="fill: #257de0" transform="translate(227.517046 23.380015) scale(0.085 -0.085)">
+    <g style="fill: #257de0" transform="translate(251.162453 11.831501) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-psychrometric_chart-35" d="M 2925 1306 
+      <path id="kj-psychrometric_chart-39" d="M 2925 1306 
 C 2925 2118 2355 2733 1645 2733 
 C 1210 2733 973 2406 845 2099 
 L 845 2253 
@@ -1499,32 +1630,32 @@ C 2349 1952 2349 1626 2349 1312
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-psychrometric_chart-35"/>
+     <use xlink:href="#kj-psychrometric_chart-39"/>
      <use xlink:href="#kj-psychrometric_chart-3" transform="translate(50 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-33" transform="translate(100 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-37" transform="translate(100 0)"/>
     </g>
    </g>
    <g>
     <!-- 40% -->
-    <g style="fill: #257de0" transform="translate(264.382246 37.264823) scale(0.085 -0.085)">
+    <g style="fill: #257de0" transform="translate(264.382246 43.287041) scale(0.085 -0.085)">
      <use xlink:href="#kj-psychrometric_chart-8"/>
      <use xlink:href="#kj-psychrometric_chart-3" transform="translate(50 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-33" transform="translate(100 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-37" transform="translate(100 0)"/>
     </g>
    </g>
    <g>
     <!-- 20% -->
-    <g style="fill: #257de0" transform="translate(264.382246 110.060567) scale(0.085 -0.085)">
+    <g style="fill: #257de0" transform="translate(264.382246 113.05074) scale(0.085 -0.085)">
      <use xlink:href="#kj-psychrometric_chart-6"/>
      <use xlink:href="#kj-psychrometric_chart-3" transform="translate(50 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-33" transform="translate(100 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-37" transform="translate(100 0)"/>
     </g>
    </g>
    <g>
     <!-- relative humidity -->
-    <g style="fill: #5f5f5f" transform="translate(19.4484 31.768767) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(19.4484 38.088587) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-psychrometric_chart-36" d="M 3251 2560 
+      <path id="kj-psychrometric_chart-40" d="M 3251 2560 
 L 3251 2758 
 C 3104 2746 2918 2739 2771 2739 
 L 2214 2758 
@@ -1547,23 +1678,52 @@ L 2662 2131
 C 2720 2278 2829 2554 3251 2560 
 z
 " transform="scale(0.015625)"/>
+      <path id="kj-psychrometric_chart-41" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#kj-psychrometric_chart-10"/>
-     <use xlink:href="#kj-psychrometric_chart-18" transform="translate(39.203125 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-19" transform="translate(39.203125 0)"/>
      <use xlink:href="#kj-psychrometric_chart-15" transform="translate(83.609375 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-21" transform="translate(111.40625 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-17" transform="translate(161.40625 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-27" transform="translate(200.3125 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-36" transform="translate(228.109375 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-18" transform="translate(278.109375 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-16" transform="translate(322.515625 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-26" transform="translate(355.8125 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-22" transform="translate(111.40625 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-23" transform="translate(161.40625 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-29" transform="translate(200.3125 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-40" transform="translate(228.109375 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-19" transform="translate(278.109375 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-17" transform="translate(322.515625 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-41" transform="translate(355.8125 0)"/>
      <use xlink:href="#kj-psychrometric_chart-14" transform="translate(408.609375 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-19" transform="translate(464.203125 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-27" transform="translate(547.5 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-9" transform="translate(575.296875 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-27" transform="translate(630.890625 0)"/>
-     <use xlink:href="#kj-psychrometric_chart-17" transform="translate(658.6875 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-20" transform="translate(464.203125 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-29" transform="translate(547.5 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-30" transform="translate(575.296875 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-29" transform="translate(630.890625 0)"/>
+     <use xlink:href="#kj-psychrometric_chart-23" transform="translate(658.6875 0)"/>
      <use xlink:href="#kj-psychrometric_chart-11" transform="translate(694.796875 0)"/>
     </g>
    </g>
@@ -1571,7 +1731,7 @@ z
  </g>
  <defs>
   <clipPath id="kj-psychrometric_chart-1">
-   <rect x="7.16" y="8.4255" width="276.489" height="175.0745"/>
+   <rect x="7.16" y="15.7176" width="276.489" height="167.7824"/>
   </clipPath>
  </defs>
 </svg>

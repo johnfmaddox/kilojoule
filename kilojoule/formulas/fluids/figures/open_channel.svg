@@ -570,7 +570,7 @@ z
    </g>
    <g>
     <!-- $P$ -->
-    <g style="fill: #1a1a1a" transform="translate(229.3 85.86) scale(0.1 -0.1)">
+    <g style="fill: #1a1a1a" transform="translate(212.75 78.66) scale(0.1 -0.1)">
      <defs>
       <path id="kj-open_channel-17" d="M 313 0 
 Q 250 0 250 84 
@@ -625,7 +625,7 @@ z
    </g>
    <g>
     <!-- wetted -->
-    <g style="fill: #5f5f5f" transform="translate(209.211875 94.700734) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(203.605938 89.300734) scale(0.085 -0.085)">
      <defs>
       <path id="kj-open_channel-18" d="M 4499 2560 
 L 4499 2758 
@@ -700,7 +700,7 @@ z
      <use xlink:href="#kj-open_channel-19" transform="translate(236.03125 0)"/>
     </g>
     <!-- perimeter -->
-    <g style="fill: #5f5f5f" transform="translate(198.298672 104.900734) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(198.149336 99.500734) scale(0.085 -0.085)">
      <defs>
       <path id="kj-open_channel-20" d="M 3334 1382 
 C 3334 2195 2714 2829 1997 2829 
@@ -1080,12 +1080,14 @@ L 46.368 56.16432
    </g>
    <g>
     <path d="M 72 73.26 
-Q 97.2 75.528 121.396275 77.705665 
-" clip-path="url(#kj-open_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 111.873165 71.065304 
-L 121.396275 77.705665 
-L 110.840539 82.538929 
-" clip-path="url(#kj-open_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 93.159448 75.16435 114.318896 77.068701 
+" clip-path="url(#kj-open_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 122.4 77.796 
+L 112.699408 73.127669 
+L 115.62339 77.186105 
+L 112.021747 80.657235 
+z
+" clip-path="url(#kj-open_channel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 316.08 34.92 

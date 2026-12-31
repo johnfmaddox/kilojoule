@@ -334,27 +334,31 @@ z
      </g>
     </g>
     <g>
-     <!-- time $t$ -->
-     <g style="fill: #1a1a1a" transform="translate(152.2555 187.751) scale(0.085 -0.085)">
+     <!-- Time $t$ -->
+     <g style="fill: #1a1a1a" transform="translate(150.8105 187.751) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-lumped_response-8" d="M 2125 794 
-L 2125 1158 
-L 1965 1158 
-L 1965 806 
-C 1965 333 1773 90 1536 90 
-C 1107 90 1107 672 1107 781 
-L 1107 2560 
-L 2022 2560 
-L 2022 2758 
-L 1107 2758 
-L 1107 3936 
-L 947 3936 
-C 941 3411 749 2726 122 2701 
-L 122 2560 
-L 666 2560 
-L 666 794 
-C 666 6 1261 -70 1491 -70 
-C 1946 -70 2125 384 2125 794 
+       <path id="kj-lumped_response-8" d="M 4384 2893 
+L 4262 4333 
+L 352 4333 
+L 230 2893 
+L 390 2893 
+C 480 3923 576 4134 1542 4134 
+C 1658 4134 1824 4134 1888 4122 
+C 2022 4096 2022 4026 2022 3878 
+L 2022 506 
+C 2022 288 2022 198 1350 198 
+L 1094 198 
+L 1094 0 
+C 1357 19 2010 19 2304 19 
+C 2598 19 3258 19 3520 0 
+L 3520 198 
+L 3264 198 
+C 2592 198 2592 288 2592 506 
+L 2592 3878 
+C 2592 4006 2592 4096 2707 4122 
+C 2778 4134 2950 4134 3072 4134 
+C 4038 4134 4134 3923 4224 2893 
+L 4384 2893 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-lumped_response-9" d="M 1581 0 
@@ -439,11 +443,11 @@ z
        <path id="kj-lumped_response-12" transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#kj-lumped_response-8" transform="translate(0 0.296875)"/>
-      <use xlink:href="#kj-lumped_response-9" transform="translate(38.899963 0.296875)"/>
-      <use xlink:href="#kj-lumped_response-10" transform="translate(66.699936 0.296875)"/>
-      <use xlink:href="#kj-lumped_response-11" transform="translate(149.999863 0.296875)"/>
-      <use xlink:href="#kj-lumped_response-12" transform="translate(194.399826 0.296875)"/>
-      <use xlink:href="#kj-lumped_response-4" transform="translate(227.699799 0.296875)"/>
+      <use xlink:href="#kj-lumped_response-9" transform="translate(72.199936 0.296875)"/>
+      <use xlink:href="#kj-lumped_response-10" transform="translate(99.999908 0.296875)"/>
+      <use xlink:href="#kj-lumped_response-11" transform="translate(183.299835 0.296875)"/>
+      <use xlink:href="#kj-lumped_response-12" transform="translate(227.699799 0.296875)"/>
+      <use xlink:href="#kj-lumped_response-4" transform="translate(260.999771 0.296875)"/>
      </g>
     </g>
    </g>

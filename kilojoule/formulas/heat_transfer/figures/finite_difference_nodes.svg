@@ -1520,8 +1520,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $q''_s$ -->
-    <g style="fill: #1a1a1a" transform="translate(478.1225 97.2725) scale(0.085 -0.085)">
+    <!-- $q_s''$ -->
+    <g style="fill: #1a1a1a" transform="translate(479.9075 97.0175) scale(0.085 -0.085)">
      <defs>
       <path id="kj-finite_difference_nodes-32" d="M 941 -1159 
 Q 963 -1019 1025 -1019 
@@ -1628,7 +1628,7 @@ z
      <use xlink:href="#kj-finite_difference_nodes-32" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-finite_difference_nodes-33" transform="translate(55.84026 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-finite_difference_nodes-33" transform="translate(75.083424 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-finite_difference_nodes-34" transform="translate(104.051294 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-finite_difference_nodes-34" transform="translate(44.580078 -24.145327) scale(0.7)"/>
     </g>
    </g>
    <g>

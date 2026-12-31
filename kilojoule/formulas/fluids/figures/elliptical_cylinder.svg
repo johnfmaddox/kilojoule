@@ -358,39 +358,47 @@ z
    </g>
    <g>
     <path d="M 14.4 118.8 
-Q 41.4 118.8 67.392218 118.8 
-" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 113.04 
-L 67.392218 118.8 
-L 57.312218 124.56 
-" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 37.344397 118.8 60.288794 118.8 
+" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 118.8 
+L 58.32 115.02 
+L 61.596 118.8 
+L 58.32 122.58 
+z
+" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 14.4 91.8 
-Q 41.4 91.8 67.392218 91.8 
-" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 86.04 
-L 67.392218 91.8 
-L 57.312218 97.56 
-" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 37.344397 91.8 60.288794 91.8 
+" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 91.8 
+L 58.32 88.02 
+L 61.596 91.8 
+L 58.32 95.58 
+z
+" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 14.4 66.6 
-Q 41.4 66.6 67.392218 66.6 
-" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 60.84 
-L 67.392218 66.6 
-L 57.312218 72.36 
-" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 37.344397 66.6 60.288794 66.6 
+" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 66.6 
+L 58.32 62.82 
+L 61.596 66.6 
+L 58.32 70.38 
+z
+" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 14.4 39.6 
-Q 41.4 39.6 67.392218 39.6 
-" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 33.84 
-L 67.392218 39.6 
-L 57.312218 45.36 
-" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 37.344397 39.6 60.288794 39.6 
+" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 39.6 
+L 58.32 35.82 
+L 61.596 39.6 
+L 58.32 43.38 
+z
+" clip-path="url(#kj-elliptical_cylinder-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 209.708127 79.2 

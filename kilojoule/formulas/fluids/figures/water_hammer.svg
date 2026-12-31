@@ -630,20 +630,22 @@ L 39.168 25.09632
    </g>
    <g>
     <path d="M 126 81 
-Q 142.2 81 157.392218 81 
-" clip-path="url(#kj-water_hammer-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 147.312218 75.24 
-L 157.392218 81 
-L 147.312218 86.76 
-" clip-path="url(#kj-water_hammer-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 138.144067 81 150.288135 81 
+" clip-path="url(#kj-water_hammer-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 158.4 81 
+L 148.32 77.22 
+L 151.596 81 
+L 148.32 84.78 
+z
+" clip-path="url(#kj-water_hammer-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 223.2 48.6 
-Q 201.6 48.6 181.283236 48.6 
+Q 201.6 48.6 181.291214 48.6 
 " clip-path="url(#kj-water_hammer-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 190.643236 52.56 
-L 181.283236 48.6 
-L 190.643236 44.64 
+    <path d="M 190.651214 52.5312 
+L 181.291214 48.6 
+L 190.651214 44.6688 
 z
 " clip-path="url(#kj-water_hammer-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

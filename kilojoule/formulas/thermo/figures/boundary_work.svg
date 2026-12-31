@@ -173,36 +173,38 @@ z
      </g>
     </g>
     <g>
-     <!-- specific volume -->
-     <g style="fill: #1a1a1a" transform="translate(122.251133 194.951) scale(0.085 -0.085)">
+     <!-- Specific Volume -->
+     <g style="fill: #1a1a1a" transform="translate(120.853281 194.951) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-boundary_work-5" d="M 2304 819 
-C 2304 1158 2112 1350 2035 1427 
-C 1824 1632 1574 1683 1306 1734 
-C 947 1805 518 1888 518 2259 
-C 518 2483 685 2746 1235 2746 
-C 1939 2746 1971 2170 1984 1971 
-C 1990 1914 2061 1914 2061 1914 
-C 2144 1914 2144 1946 2144 2067 
-L 2144 2714 
-C 2144 2822 2144 2867 2074 2867 
-C 2042 2867 2029 2867 1946 2790 
-C 1926 2765 1862 2707 1837 2688 
-C 1594 2867 1331 2867 1235 2867 
-C 454 2867 211 2438 211 2080 
-C 211 1856 314 1677 486 1536 
-C 691 1370 870 1331 1331 1242 
-C 1472 1216 1997 1114 1997 653 
-C 1997 326 1773 70 1274 70 
-C 736 70 506 435 384 979 
-C 365 1062 358 1088 294 1088 
-C 211 1088 211 1043 211 928 
-L 211 83 
-C 211 -26 211 -70 282 -70 
-C 314 -70 320 -64 442 58 
-C 454 70 454 83 570 205 
-C 851 -64 1139 -70 1274 -70 
-C 2010 -70 2304 358 2304 819 
+       <path id="kj-boundary_work-5" d="M 3194 1190 
+C 3194 1830 2771 2355 2234 2483 
+L 1414 2682 
+C 1018 2778 768 3123 768 3494 
+C 768 3942 1114 4333 1613 4333 
+C 2682 4333 2822 3283 2861 2995 
+C 2867 2957 2867 2918 2938 2918 
+C 3021 2918 3021 2950 3021 3072 
+L 3021 4358 
+C 3021 4467 3021 4512 2950 4512 
+C 2906 4512 2899 4506 2854 4429 
+L 2630 4064 
+C 2438 4250 2176 4512 1606 4512 
+C 896 4512 358 3949 358 3270 
+C 358 2739 698 2272 1197 2099 
+C 1267 2074 1594 1997 2042 1888 
+C 2214 1843 2406 1798 2586 1562 
+C 2720 1395 2784 1184 2784 973 
+C 2784 518 2464 58 1926 58 
+C 1741 58 1254 90 915 403 
+C 544 749 525 1158 518 1389 
+C 512 1453 461 1453 442 1453 
+C 358 1453 358 1408 358 1293 
+L 358 13 
+C 358 -96 358 -141 429 -141 
+C 474 -141 480 -128 525 -58 
+C 525 -58 544 -32 755 307 
+C 954 90 1363 -141 1933 -141 
+C 2682 -141 3194 486 3194 1190 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-boundary_work-6" d="M 3334 1382 
@@ -326,27 +328,27 @@ L 3373 0
 z
 " transform="scale(0.015625)"/>
        <path id="kj-boundary_work-11" transform="scale(0.015625)"/>
-       <path id="kj-boundary_work-12" d="M 3251 2560 
-L 3251 2758 
-C 3104 2746 2918 2739 2771 2739 
-L 2214 2758 
-L 2214 2560 
-C 2451 2554 2522 2406 2522 2285 
-C 2522 2227 2509 2202 2483 2131 
-L 1830 499 
-L 1114 2285 
-C 1075 2368 1075 2394 1075 2394 
-C 1075 2560 1325 2560 1440 2560 
-L 1440 2758 
-L 742 2739 
-C 570 2739 314 2746 122 2758 
-L 122 2560 
-C 525 2560 550 2522 634 2323 
-L 1555 51 
-C 1594 -38 1606 -70 1690 -70 
-C 1773 -70 1798 -13 1824 51 
-L 2662 2131 
-C 2720 2278 2829 2554 3251 2560 
+       <path id="kj-boundary_work-12" d="M 4672 4173 
+L 4672 4371 
+C 4474 4358 4218 4352 4051 4352 
+L 3322 4371 
+L 3322 4173 
+C 3654 4166 3789 4000 3789 3853 
+C 3789 3802 3770 3763 3757 3725 
+L 2586 640 
+L 1363 3872 
+C 1325 3962 1325 3987 1325 3987 
+C 1325 4173 1690 4173 1850 4173 
+L 1850 4371 
+C 1619 4352 1178 4352 934 4352 
+L 122 4371 
+L 122 4173 
+C 538 4173 659 4173 749 3930 
+L 2234 0 
+C 2278 -122 2310 -141 2394 -141 
+C 2502 -141 2515 -109 2547 -19 
+L 3974 3744 
+C 4064 3981 4237 4166 4672 4173 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-boundary_work-13" d="M 3014 1370 
@@ -443,28 +445,56 @@ z
 " transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#kj-boundary_work-5"/>
-      <use xlink:href="#kj-boundary_work-6" transform="translate(39.40625 0)"/>
-      <use xlink:href="#kj-boundary_work-7" transform="translate(97.796875 0)"/>
-      <use xlink:href="#kj-boundary_work-8" transform="translate(142.203125 0)"/>
-      <use xlink:href="#kj-boundary_work-9" transform="translate(186.609375 0)"/>
-      <use xlink:href="#kj-boundary_work-10" transform="translate(214.40625 0)"/>
-      <use xlink:href="#kj-boundary_work-8" transform="translate(270 0)"/>
-      <use xlink:href="#kj-boundary_work-11" transform="translate(314.40625 0)"/>
-      <use xlink:href="#kj-boundary_work-12" transform="translate(347.703125 0)"/>
-      <use xlink:href="#kj-boundary_work-13" transform="translate(397.703125 0)"/>
-      <use xlink:href="#kj-boundary_work-14" transform="translate(447.703125 0)"/>
-      <use xlink:href="#kj-boundary_work-15" transform="translate(475.5 0)"/>
-      <use xlink:href="#kj-boundary_work-16" transform="translate(531.09375 0)"/>
-      <use xlink:href="#kj-boundary_work-7" transform="translate(614.390625 0)"/>
+      <use xlink:href="#kj-boundary_work-6" transform="translate(55.59375 0)"/>
+      <use xlink:href="#kj-boundary_work-7" transform="translate(113.984375 0)"/>
+      <use xlink:href="#kj-boundary_work-8" transform="translate(158.390625 0)"/>
+      <use xlink:href="#kj-boundary_work-9" transform="translate(202.796875 0)"/>
+      <use xlink:href="#kj-boundary_work-10" transform="translate(230.59375 0)"/>
+      <use xlink:href="#kj-boundary_work-8" transform="translate(286.1875 0)"/>
+      <use xlink:href="#kj-boundary_work-11" transform="translate(330.59375 0)"/>
+      <use xlink:href="#kj-boundary_work-12" transform="translate(363.890625 0)"/>
+      <use xlink:href="#kj-boundary_work-13" transform="translate(430.59375 0)"/>
+      <use xlink:href="#kj-boundary_work-14" transform="translate(480.59375 0)"/>
+      <use xlink:href="#kj-boundary_work-15" transform="translate(508.390625 0)"/>
+      <use xlink:href="#kj-boundary_work-16" transform="translate(563.984375 0)"/>
+      <use xlink:href="#kj-boundary_work-7" transform="translate(647.28125 0)"/>
      </g>
     </g>
    </g>
    <g>
     <g>
-     <!-- pressure -->
-     <g style="fill: #1a1a1a" transform="translate(11.850469 102.231797) rotate(-90) scale(0.085 -0.085)">
+     <!-- Pressure -->
+     <g style="fill: #1a1a1a" transform="translate(11.851 102.763047) rotate(-90) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-boundary_work-17" d="M 2330 2438 
+       <path id="kj-boundary_work-17" d="M 3994 3181 
+C 3994 3808 3360 4371 2483 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+C 448 19 922 19 1165 19 
+C 1408 19 1888 19 2112 0 
+L 2112 198 
+L 1958 198 
+C 1466 198 1453 269 1453 499 
+L 1453 2022 
+L 2534 2022 
+C 3302 2022 3994 2541 3994 3181 
+z
+M 3334 3181 
+C 3334 2880 3334 2189 2317 2189 
+L 1434 2189 
+L 1434 3917 
+C 1434 4128 1446 4173 1747 4173 
+L 2317 4173 
+C 3334 4173 3334 3494 3334 3181 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-boundary_work-18" d="M 2330 2438 
 C 2330 2643 2131 2829 1856 2829 
 C 1389 2829 1158 2400 1069 2125 
 L 1069 2829 
@@ -487,21 +517,50 @@ C 1779 2253 1914 2157 2054 2157
 C 2170 2157 2330 2234 2330 2438 
 z
 " transform="scale(0.015625)"/>
+       <path id="kj-boundary_work-19" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
       </defs>
-      <use xlink:href="#kj-boundary_work-6"/>
-      <use xlink:href="#kj-boundary_work-17" transform="translate(55.59375 0)"/>
-      <use xlink:href="#kj-boundary_work-7" transform="translate(94.796875 0)"/>
-      <use xlink:href="#kj-boundary_work-5" transform="translate(139.203125 0)"/>
-      <use xlink:href="#kj-boundary_work-5" transform="translate(178.609375 0)"/>
-      <use xlink:href="#kj-boundary_work-15" transform="translate(218.015625 0)"/>
-      <use xlink:href="#kj-boundary_work-17" transform="translate(273.609375 0)"/>
-      <use xlink:href="#kj-boundary_work-7" transform="translate(312.8125 0)"/>
+      <use xlink:href="#kj-boundary_work-17"/>
+      <use xlink:href="#kj-boundary_work-18" transform="translate(68.09375 0)"/>
+      <use xlink:href="#kj-boundary_work-7" transform="translate(107.296875 0)"/>
+      <use xlink:href="#kj-boundary_work-19" transform="translate(151.703125 0)"/>
+      <use xlink:href="#kj-boundary_work-19" transform="translate(191.109375 0)"/>
+      <use xlink:href="#kj-boundary_work-15" transform="translate(230.515625 0)"/>
+      <use xlink:href="#kj-boundary_work-18" transform="translate(286.109375 0)"/>
+      <use xlink:href="#kj-boundary_work-7" transform="translate(325.3125 0)"/>
      </g>
     </g>
    </g>
    <g>
     <defs>
-     <path id="kj-boundary_work-19" d="M 46.202703 -179.017857 
+     <path id="kj-boundary_work-21" d="M 46.202703 -179.017857 
 L 46.202703 -32.5 
 L 48.019329 -32.5 
 L 49.835956 -32.5 
@@ -666,8 +725,8 @@ L 46.202703 -179.017857
 z
 "/>
     </defs>
-    <g clip-path="url(#kj-boundary_work-18)">
-     <use xlink:href="#kj-boundary_work-19" x="0" y="201.6" style="fill: #257de0; fill-opacity: 0.16"/>
+    <g clip-path="url(#kj-boundary_work-20)">
+     <use xlink:href="#kj-boundary_work-21" x="0" y="201.6" style="fill: #257de0; fill-opacity: 0.16"/>
     </g>
    </g>
    <g>
@@ -751,7 +810,7 @@ L 184.266336 136.477915
 L 186.082963 136.869266 
 L 187.899589 137.252637 
 L 189.716216 137.628257 
-" clip-path="url(#kj-boundary_work-18)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#kj-boundary_work-20)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 46.202703 22.582143 
@@ -834,7 +893,7 @@ L 184.266336 118.992161
 L 186.082963 119.422272 
 L 187.899589 119.845061 
 L 189.716216 120.260714 
-" clip-path="url(#kj-boundary_work-18)" style="fill: none; stroke: #f47230; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#kj-boundary_work-20)" style="fill: none; stroke: #f47230; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 17.5 169.1 
@@ -850,7 +909,7 @@ L 283 169.1
     <!-- $pv^n$ = const. -->
     <g style="fill: #257de0" transform="translate(194.021622 140.203757) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-boundary_work-20" d="M -159 -1241 
+      <path id="kj-boundary_work-22" d="M -159 -1241 
 Q -219 -1241 -219 -1159 
 Q -197 -1019 -134 -1019 
 Q 66 -1019 145 -983 
@@ -904,7 +963,7 @@ Q 1138 419 1263 258
 Q 1388 97 1594 97 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boundary_work-21" d="M 494 109 
+      <path id="kj-boundary_work-23" d="M 494 109 
 Q 494 147 500 166 
 L 978 2075 
 Q 1025 2253 1025 2388 
@@ -957,7 +1016,7 @@ Q 606 -72 550 -22
 Q 494 28 494 109 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boundary_work-22" d="M 4614 2221 
+      <path id="kj-boundary_work-24" d="M 4614 2221 
 C 4614 2349 4493 2349 4403 2349 
 L 570 2349 
 C 480 2349 358 2349 358 2221 
@@ -974,7 +1033,7 @@ L 4403 851
 C 4493 851 4614 851 4614 979 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boundary_work-23" d="M 3424 0 
+      <path id="kj-boundary_work-25" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -1002,7 +1061,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boundary_work-24" d="M 2125 794 
+      <path id="kj-boundary_work-26" d="M 2125 794 
 L 2125 1158 
 L 1965 1158 
 L 1965 806 
@@ -1022,7 +1081,7 @@ C 666 6 1261 -70 1491 -70
 C 1946 -70 2125 384 2125 794 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boundary_work-25" d="M 1229 339 
+      <path id="kj-boundary_work-27" d="M 1229 339 
 C 1229 525 1075 678 890 678 
 C 704 678 550 525 550 339 
 C 550 154 704 0 890 0 
@@ -1030,41 +1089,41 @@ C 1075 0 1229 154 1229 339
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-boundary_work-20" transform="translate(0 0.779516)"/>
+     <use xlink:href="#kj-boundary_work-22" transform="translate(0 0.779516)"/>
      <use xlink:href="#kj-boundary_work-2" transform="translate(50.292969 0.779516)"/>
-     <use xlink:href="#kj-boundary_work-21" transform="translate(109.96151 42.06875) scale(0.7)"/>
+     <use xlink:href="#kj-boundary_work-23" transform="translate(109.96151 42.06875) scale(0.7)"/>
      <use xlink:href="#kj-boundary_work-11" transform="translate(157.688761 0.779516)"/>
-     <use xlink:href="#kj-boundary_work-22" transform="translate(190.988734 0.779516)"/>
+     <use xlink:href="#kj-boundary_work-24" transform="translate(190.988734 0.779516)"/>
      <use xlink:href="#kj-boundary_work-11" transform="translate(268.788661 0.779516)"/>
      <use xlink:href="#kj-boundary_work-8" transform="translate(302.088633 0.779516)"/>
      <use xlink:href="#kj-boundary_work-13" transform="translate(346.488597 0.779516)"/>
-     <use xlink:href="#kj-boundary_work-23" transform="translate(396.488551 0.779516)"/>
-     <use xlink:href="#kj-boundary_work-5" transform="translate(452.088496 0.779516)"/>
-     <use xlink:href="#kj-boundary_work-24" transform="translate(491.488459 0.779516)"/>
-     <use xlink:href="#kj-boundary_work-25" transform="translate(530.388423 0.779516)"/>
+     <use xlink:href="#kj-boundary_work-25" transform="translate(396.488551 0.779516)"/>
+     <use xlink:href="#kj-boundary_work-19" transform="translate(452.088496 0.779516)"/>
+     <use xlink:href="#kj-boundary_work-26" transform="translate(491.488459 0.779516)"/>
+     <use xlink:href="#kj-boundary_work-27" transform="translate(530.388423 0.779516)"/>
     </g>
    </g>
    <g>
     <!-- $pv$ = const. -->
     <g style="fill: #f47230" transform="translate(194.021622 116.9755) scale(0.085 -0.085)">
-     <use xlink:href="#kj-boundary_work-20" transform="translate(0 0.5)"/>
+     <use xlink:href="#kj-boundary_work-22" transform="translate(0 0.5)"/>
      <use xlink:href="#kj-boundary_work-2" transform="translate(50.292969 0.5)"/>
      <use xlink:href="#kj-boundary_work-11" transform="translate(98.681641 0.5)"/>
-     <use xlink:href="#kj-boundary_work-22" transform="translate(131.981613 0.5)"/>
+     <use xlink:href="#kj-boundary_work-24" transform="translate(131.981613 0.5)"/>
      <use xlink:href="#kj-boundary_work-11" transform="translate(209.78154 0.5)"/>
      <use xlink:href="#kj-boundary_work-8" transform="translate(243.081512 0.5)"/>
      <use xlink:href="#kj-boundary_work-13" transform="translate(287.481476 0.5)"/>
-     <use xlink:href="#kj-boundary_work-23" transform="translate(337.48143 0.5)"/>
-     <use xlink:href="#kj-boundary_work-5" transform="translate(393.081375 0.5)"/>
-     <use xlink:href="#kj-boundary_work-24" transform="translate(432.481339 0.5)"/>
-     <use xlink:href="#kj-boundary_work-25" transform="translate(471.381302 0.5)"/>
+     <use xlink:href="#kj-boundary_work-25" transform="translate(337.48143 0.5)"/>
+     <use xlink:href="#kj-boundary_work-19" transform="translate(393.081375 0.5)"/>
+     <use xlink:href="#kj-boundary_work-26" transform="translate(432.481339 0.5)"/>
+     <use xlink:href="#kj-boundary_work-27" transform="translate(471.381302 0.5)"/>
     </g>
    </g>
    <g>
-    <!-- $w_b = \int p\,dv$ -->
-    <g style="fill: #1a1a1a" transform="translate(80.98027 145.657143) scale(0.085 -0.085)">
+    <!-- $w_b = \int\;\,p\,\mathrm{d}v$ -->
+    <g style="fill: #1a1a1a" transform="translate(78.94027 145.657143) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-boundary_work-26" d="M 691 744 
+      <path id="kj-boundary_work-28" d="M 691 744 
 Q 691 878 727 1053 
 Q 763 1228 806 1364 
 Q 850 1500 954 1781 
@@ -1122,7 +1181,7 @@ Q 1203 -72 947 129
 Q 691 331 691 744 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boundary_work-27" d="M 1106 -72 
+      <path id="kj-boundary_work-29" d="M 1106 -72 
 Q 719 -72 503 231 
 Q 288 534 288 941 
 Q 288 1000 317 1173 
@@ -1161,7 +1220,7 @@ Q 691 475 795 286
 Q 900 97 1119 97 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boundary_work-28" d="M 481 850 
+      <path id="kj-boundary_work-30" d="M 481 850 
 Q 428 850 393 890 
 Q 359 931 359 978 
 Q 359 1031 393 1068 
@@ -1186,7 +1245,7 @@ Q 4547 2094 4500 2094
 L 481 2094 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boundary_work-29" d="M 678 -13894 
+      <path id="kj-boundary_work-31" d="M 678 -13894 
 Q 838 -14053 1069 -14053 
 Q 1300 -14053 1490 -13736 
 Q 1681 -13419 1825 -12944 
@@ -1242,68 +1301,62 @@ Q 1006 -13713 912 -13803
 Q 819 -13894 678 -13894 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boundary_work-30" d="M 1113 -72 
-Q 709 -72 476 233 
-Q 244 538 244 953 
-Q 244 1363 456 1803 
-Q 669 2244 1030 2536 
-Q 1391 2828 1806 2828 
-Q 1994 2828 2145 2723 
-Q 2297 2619 2381 2444 
-L 2741 3872 
-Q 2766 3981 2772 4044 
-Q 2772 4147 2356 4147 
-Q 2291 4147 2291 4231 
-Q 2294 4247 2305 4287 
-Q 2316 4328 2333 4350 
-Q 2350 4372 2381 4372 
-L 3244 4441 
-Q 3322 4441 3322 4359 
-L 2400 678 
-Q 2356 572 2356 372 
-Q 2356 97 2541 97 
-Q 2741 97 2845 351 
-Q 2950 606 3022 941 
-Q 3034 978 3072 978 
-L 3150 978 
-Q 3175 978 3190 956 
-Q 3206 934 3206 916 
-Q 3094 469 2961 198 
-Q 2828 -72 2528 -72 
-Q 2313 -72 2147 54 
-Q 1981 181 1941 391 
-Q 1528 -72 1113 -72 
+      <path id="kj-boundary_work-32" d="M 1563 -72 
+Q 1184 -72 871 133 
+Q 559 338 386 672 
+Q 213 1006 213 1381 
+Q 213 1769 402 2101 
+Q 591 2434 916 2631 
+Q 1241 2828 1631 2828 
+Q 1866 2828 2075 2729 
+Q 2284 2631 2438 2456 
+L 2438 3788 
+Q 2438 3959 2386 4036 
+Q 2334 4113 2239 4130 
+Q 2144 4147 1941 4147 
+L 1941 4372 
+L 2888 4441 
+L 2888 581 
+Q 2888 413 2939 336 
+Q 2991 259 3086 242 
+Q 3181 225 3384 225 
+L 3384 0 
+L 2419 -72 
+L 2419 331 
+Q 2253 141 2025 34 
+Q 1797 -72 1563 -72 
 z
-M 1119 97 
-Q 1350 97 1567 270 
-Q 1784 444 1941 678 
-Q 1947 684 1947 703 
-L 2297 2113 
-Q 2259 2338 2131 2500 
-Q 2003 2663 1791 2663 
-Q 1575 2663 1389 2486 
-Q 1203 2309 1075 2069 
-Q 950 1813 836 1366 
-Q 722 919 722 672 
-Q 722 450 817 273 
-Q 913 97 1119 97 
+M 909 556 
+Q 1019 347 1201 222 
+Q 1384 97 1600 97 
+Q 1866 97 2087 250 
+Q 2309 403 2419 647 
+L 2419 2181 
+Q 2344 2322 2230 2433 
+Q 2116 2544 1973 2603 
+Q 1831 2663 1672 2663 
+Q 1338 2663 1134 2473 
+Q 931 2284 850 1990 
+Q 769 1697 769 1375 
+Q 769 1119 795 928 
+Q 822 738 909 556 
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-boundary_work-26" transform="translate(0 0.557292)"/>
-     <use xlink:href="#kj-boundary_work-27" transform="translate(71.484375 -14.44267) scale(0.7)"/>
-     <use xlink:href="#kj-boundary_work-28" transform="translate(127.248793 0.557292)"/>
-     <use xlink:href="#kj-boundary_work-29" transform="translate(224.934397 145)"/>
-     <use xlink:href="#kj-boundary_work-20" transform="translate(280.451975 0.557292)"/>
-     <use xlink:href="#kj-boundary_work-30" transform="translate(347.411992 0.557292)"/>
-     <use xlink:href="#kj-boundary_work-2" transform="translate(399.413945 0.557292)"/>
+     <use xlink:href="#kj-boundary_work-28" transform="translate(0 0.557292)"/>
+     <use xlink:href="#kj-boundary_work-29" transform="translate(71.484375 -14.44267) scale(0.7)"/>
+     <use xlink:href="#kj-boundary_work-30" transform="translate(127.248793 0.557292)"/>
+     <use xlink:href="#kj-boundary_work-31" transform="translate(224.934397 145)"/>
+     <use xlink:href="#kj-boundary_work-22" transform="translate(324.897102 0.557292)"/>
+     <use xlink:href="#kj-boundary_work-32" transform="translate(391.857119 0.557292)"/>
+     <use xlink:href="#kj-boundary_work-2" transform="translate(447.374697 0.557292)"/>
     </g>
    </g>
    <g>
     <!-- 1 -->
     <g style="fill: #1a1a1a" transform="translate(53.077703 25.183143) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-boundary_work-31" d="M 2682 0 
+      <path id="kj-boundary_work-33" d="M 2682 0 
 L 2682 198 
 L 2477 198 
 C 1901 198 1882 269 1882 506 
@@ -1321,12 +1374,12 @@ C 1901 19 2458 19 2682 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-boundary_work-31"/>
+     <use xlink:href="#kj-boundary_work-33"/>
     </g>
    </g>
    <g>
     <defs>
-     <path id="kj-boundary_work-32" d="M 0 1.75 
+     <path id="kj-boundary_work-34" d="M 0 1.75 
 C 0.464105 1.75 0.909265 1.565609 1.237437 1.237437 
 C 1.565609 0.909265 1.75 0.464105 1.75 0 
 C 1.75 -0.464105 1.565609 -0.909265 1.237437 -1.237437 
@@ -1338,14 +1391,14 @@ C -0.909265 1.565609 -0.464105 1.75 0 1.75
 z
 " style="stroke: #1a1a1a"/>
     </defs>
-    <g clip-path="url(#kj-boundary_work-18)">
-     <use xlink:href="#kj-boundary_work-32" x="46.202703" y="22.582143" style="fill: #1a1a1a; stroke: #1a1a1a"/>
+    <g clip-path="url(#kj-boundary_work-20)">
+     <use xlink:href="#kj-boundary_work-34" x="46.202703" y="22.582143" style="fill: #1a1a1a; stroke: #1a1a1a"/>
     </g>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="kj-boundary_work-18">
+  <clipPath id="kj-boundary_work-20">
    <rect x="17.5" y="5" width="265.5" height="164.1"/>
   </clipPath>
  </defs>

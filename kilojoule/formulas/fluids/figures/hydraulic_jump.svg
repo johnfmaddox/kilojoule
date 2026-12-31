@@ -631,21 +631,25 @@ L 301.968 39.49632
    </g>
    <g>
     <path d="M 32.4 93.6 
-Q 63 93.6 92.592218 93.6 
-" clip-path="url(#kj-hydraulic_jump-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 82.512218 87.84 
-L 92.592218 93.6 
-L 82.512218 99.36 
-" clip-path="url(#kj-hydraulic_jump-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 58.941541 93.6 85.483081 93.6 
+" clip-path="url(#kj-hydraulic_jump-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 93.6 93.6 
+L 83.52 89.82 
+L 86.796 93.6 
+L 83.52 97.38 
+z
+" clip-path="url(#kj-hydraulic_jump-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 248.4 72 
-Q 261 72 272.592218 72 
-" clip-path="url(#kj-hydraulic_jump-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 262.512218 66.24 
-L 272.592218 72 
-L 262.512218 77.76 
-" clip-path="url(#kj-hydraulic_jump-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 256.944067 72 265.488135 72 
+" clip-path="url(#kj-hydraulic_jump-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 273.6 72 
+L 263.52 68.22 
+L 266.796 72 
+L 263.52 75.78 
+z
+" clip-path="url(#kj-hydraulic_jump-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 111.6 103.491873 

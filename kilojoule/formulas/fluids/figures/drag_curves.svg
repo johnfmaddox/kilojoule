@@ -492,8 +492,8 @@ z
      <g/>
     </g>
     <g>
-     <!-- Reynolds number, $\mathrm{Re}_D$ -->
-     <g style="fill: #1a1a1a" transform="translate(131.583 208.485) scale(0.085 -0.085)">
+     <!-- Reynolds Number, $\mathrm{Re}_D$ -->
+     <g style="fill: #1a1a1a" transform="translate(130.733 208.485) scale(0.085 -0.085)">
       <defs>
        <path id="kj-drag_curves-10" d="M 4685 563 
 C 4685 602 4685 672 4602 672 
@@ -698,7 +698,37 @@ C 2010 -70 2304 358 2304 819
 z
 " transform="scale(0.015625)"/>
        <path id="kj-drag_curves-18" transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-19" d="M 3424 0 
+       <path id="kj-drag_curves-19" d="M 4582 4173 
+L 4582 4371 
+L 3834 4352 
+L 3085 4371 
+L 3085 4173 
+C 3744 4173 3744 3872 3744 3699 
+L 3744 966 
+L 1485 4288 
+C 1427 4365 1421 4371 1299 4371 
+L 211 4371 
+L 211 4173 
+L 397 4173 
+C 493 4173 621 4166 717 4160 
+C 864 4141 870 4134 870 4013 
+L 870 672 
+C 870 499 870 198 211 198 
+L 211 0 
+L 960 19 
+L 1709 0 
+L 1709 198 
+C 1050 198 1050 499 1050 672 
+L 1050 4000 
+C 1082 3968 1088 3962 1114 3923 
+L 3725 83 
+C 3782 6 3789 0 3834 0 
+C 3923 0 3923 45 3923 166 
+L 3923 3699 
+C 3923 3872 3923 4173 4582 4173 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-drag_curves-20" d="M 3424 0 
 L 3424 198 
 C 2976 198 2925 243 2925 557 
 L 2925 2829 
@@ -719,7 +749,7 @@ L 2502 -70
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-20" d="M 5203 0 
+       <path id="kj-drag_curves-21" d="M 5203 0 
 L 5203 198 
 C 4870 198 4710 198 4704 390 
 L 4704 1613 
@@ -759,7 +789,7 @@ L 4486 19
 L 5203 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-21" d="M 3334 1382 
+       <path id="kj-drag_curves-22" d="M 3334 1382 
 C 3334 2195 2707 2829 1978 2829 
 C 1478 2829 1203 2528 1101 2413 
 L 1101 4442 
@@ -784,7 +814,7 @@ C 2234 2688 2464 2522 2618 2278
 C 2784 2016 2803 1651 2803 1389 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-22" d="M 2330 2438 
+       <path id="kj-drag_curves-23" d="M 2330 2438 
 C 2330 2643 2131 2829 1856 2829 
 C 1389 2829 1158 2400 1069 2125 
 L 1069 2829 
@@ -807,7 +837,7 @@ C 1779 2253 1914 2157 2054 2157
 C 2170 2157 2330 2234 2330 2438 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-23" d="M 1299 6 
+       <path id="kj-drag_curves-24" d="M 1299 6 
 C 1299 416 1146 678 890 678 
 C 666 678 550 506 550 339 
 C 550 173 659 0 890 0 
@@ -818,7 +848,7 @@ C 653 -1210 685 -1235 717 -1235
 C 794 -1235 1299 -730 1299 6 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-24" d="M 213 0 
+       <path id="kj-drag_curves-25" d="M 213 0 
 L 213 225 
 Q 872 225 872 428 
 L 872 3944 
@@ -869,7 +899,7 @@ Q 1447 4038 1447 3944
 L 1447 2272 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-25" d="M 1594 -72 
+       <path id="kj-drag_curves-26" d="M 1594 -72 
 Q 1203 -72 876 133 
 Q 550 338 364 680 
 Q 178 1022 178 1403 
@@ -904,7 +934,7 @@ Q 1141 2700 942 2361
 Q 744 2022 744 1638 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-26" d="M 313 0 
+       <path id="kj-drag_curves-27" d="M 313 0 
 Q 250 0 250 84 
 Q 253 100 262 139 
 Q 272 178 289 201 
@@ -958,17 +988,17 @@ z
       <use xlink:href="#kj-drag_curves-16" transform="translate(304.199722 0.59375)"/>
       <use xlink:href="#kj-drag_curves-17" transform="translate(359.799667 0.59375)"/>
       <use xlink:href="#kj-drag_curves-18" transform="translate(399.199631 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-13" transform="translate(432.499603 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-19" transform="translate(488.099548 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-20" transform="translate(543.699493 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-21" transform="translate(626.99942 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-11" transform="translate(682.599365 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-22" transform="translate(726.999329 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-23" transform="translate(766.199295 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-18" transform="translate(793.999268 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-24" transform="translate(827.29924 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-25" transform="translate(900.883224 0.59375)"/>
-      <use xlink:href="#kj-drag_curves-26" transform="translate(949.272281 -14.406212) scale(0.7)"/>
+      <use xlink:href="#kj-drag_curves-19" transform="translate(432.499603 0.59375)"/>
+      <use xlink:href="#kj-drag_curves-20" transform="translate(507.499527 0.59375)"/>
+      <use xlink:href="#kj-drag_curves-21" transform="translate(563.099472 0.59375)"/>
+      <use xlink:href="#kj-drag_curves-22" transform="translate(646.399399 0.59375)"/>
+      <use xlink:href="#kj-drag_curves-11" transform="translate(701.999344 0.59375)"/>
+      <use xlink:href="#kj-drag_curves-23" transform="translate(746.399307 0.59375)"/>
+      <use xlink:href="#kj-drag_curves-24" transform="translate(785.599274 0.59375)"/>
+      <use xlink:href="#kj-drag_curves-18" transform="translate(813.399246 0.59375)"/>
+      <use xlink:href="#kj-drag_curves-25" transform="translate(846.699219 0.59375)"/>
+      <use xlink:href="#kj-drag_curves-26" transform="translate(920.283203 0.59375)"/>
+      <use xlink:href="#kj-drag_curves-27" transform="translate(968.67226 -14.406212) scale(0.7)"/>
      </g>
     </g>
    </g>
@@ -981,12 +1011,12 @@ L 311.8 144.458428
      </g>
      <g>
       <defs>
-       <path id="kj-drag_curves-27" d="M 0 0 
+       <path id="kj-drag_curves-28" d="M 0 0 
 L -3 0 
 " style="stroke: #5f5f5f; stroke-width: 0.6"/>
       </defs>
       <g>
-       <use xlink:href="#kj-drag_curves-27" x="37.471" y="144.458428" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-drag_curves-28" x="37.471" y="144.458428" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
@@ -1006,7 +1036,7 @@ L 311.8 90.863035
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-drag_curves-27" x="37.471" y="90.863035" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-drag_curves-28" x="37.471" y="90.863035" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
@@ -1026,7 +1056,7 @@ L 311.8 37.267642
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-drag_curves-27" x="37.471" y="37.267642" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-drag_curves-28" x="37.471" y="37.267642" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
@@ -1120,10 +1150,35 @@ L 311.8 37.267642
      <g/>
     </g>
     <g>
-     <!-- drag coefficient, $C_D$ -->
-     <g style="fill: #1a1a1a" transform="translate(12.861 130.18) rotate(-90) scale(0.085 -0.085)">
+     <!-- Drag Coefficient, $C_D$ -->
+     <g style="fill: #1a1a1a" transform="translate(12.861 132.22) rotate(-90) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-drag_curves-28" d="M 3091 570 
+       <path id="kj-drag_curves-29" d="M 4525 2150 
+C 4525 3366 3661 4371 2566 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+L 2566 0 
+C 3642 0 4525 947 4525 2150 
+z
+M 3885 2150 
+C 3885 1440 3763 1056 3533 742 
+C 3405 570 3040 198 2394 198 
+L 1747 198 
+C 1446 198 1434 243 1434 454 
+L 1434 3917 
+C 1434 4128 1446 4173 1747 4173 
+L 2387 4173 
+C 2784 4173 3226 4032 3552 3578 
+C 3827 3200 3885 2650 3885 2150 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-drag_curves-30" d="M 3091 570 
 L 3091 928 
 L 2931 928 
 L 2931 570 
@@ -1153,7 +1208,7 @@ C 698 966 966 1498 2022 1536
 L 2022 896 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-29" d="M 3104 2586 
+       <path id="kj-drag_curves-31" d="M 3104 2586 
 C 3104 2694 3027 2899 2778 2899 
 C 2650 2899 2368 2861 2099 2598 
 C 1830 2810 1562 2829 1421 2829 
@@ -1194,23 +1249,26 @@ L 1414 45
 C 1965 45 2682 45 2682 -506 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-30" d="M 2656 762 
-C 2656 826 2592 826 2573 826 
-C 2515 826 2502 800 2490 762 
-C 2304 166 1888 90 1651 90 
-C 1312 90 749 365 749 1395 
-C 749 2438 1274 2707 1613 2707 
-C 1670 2707 2074 2701 2298 2470 
-C 2035 2451 1997 2259 1997 2176 
-C 1997 2010 2112 1882 2291 1882 
-C 2458 1882 2586 1990 2586 2182 
-C 2586 2618 2099 2867 1606 2867 
-C 806 2867 218 2176 218 1382 
-C 218 563 851 -70 1594 -70 
-C 2451 -70 2656 698 2656 762 
+       <path id="kj-drag_curves-32" d="M 4256 1491 
+C 4256 1555 4256 1600 4173 1600 
+C 4102 1600 4102 1562 4096 1498 
+C 4045 582 3360 58 2662 58 
+C 2272 58 1018 275 1018 2182 
+C 1018 4096 2266 4314 2656 4314 
+C 3354 4314 3923 3731 4051 2797 
+C 4064 2707 4064 2688 4154 2688 
+C 4256 2688 4256 2707 4256 2842 
+L 4256 4358 
+C 4256 4467 4256 4512 4186 4512 
+C 4160 4512 4134 4512 4083 4435 
+L 3763 3962 
+C 3526 4192 3200 4512 2586 4512 
+C 1389 4512 358 3494 358 2189 
+C 358 864 1395 -141 2586 -141 
+C 3629 -141 4256 749 4256 1491 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-31" d="M 2285 4064 
+       <path id="kj-drag_curves-33" d="M 2285 4064 
 C 2285 4301 2048 4512 1709 4512 
 C 1261 4512 717 4173 717 3494 
 L 717 2758 
@@ -1237,7 +1295,7 @@ C 1728 3910 1830 3782 2003 3782
 C 2189 3782 2285 3910 2285 4064 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-32" d="M 1581 0 
+       <path id="kj-drag_curves-34" d="M 1581 0 
 L 1581 198 
 C 1158 198 1133 230 1133 480 
 L 1133 2829 
@@ -1257,7 +1315,23 @@ C 544 3693 691 3526 883 3526
 C 1101 3526 1229 3706 1229 3866 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-33" d="M 2125 794 
+       <path id="kj-drag_curves-35" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-drag_curves-36" d="M 2125 794 
 L 2125 1158 
 L 1965 1158 
 L 1965 806 
@@ -1277,7 +1351,7 @@ C 666 6 1261 -70 1491 -70
 C 1946 -70 2125 384 2125 794 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-drag_curves-34" d="M 934 1381 
+       <path id="kj-drag_curves-37" d="M 934 1381 
 Q 934 997 1082 705 
 Q 1231 413 1514 248 
 Q 1797 84 2181 84 
@@ -1322,26 +1396,26 @@ Q 934 1869 934 1381
 z
 " transform="scale(0.015625)"/>
       </defs>
-      <use xlink:href="#kj-drag_curves-16" transform="translate(0 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-22" transform="translate(55.599945 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-28" transform="translate(94.799911 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-29" transform="translate(144.799866 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-18" transform="translate(194.79982 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-30" transform="translate(228.099792 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-14" transform="translate(272.499756 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-11" transform="translate(322.49971 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-31" transform="translate(366.899673 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-31" transform="translate(397.499649 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-32" transform="translate(428.099625 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-30" transform="translate(455.899597 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-32" transform="translate(500.299561 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-11" transform="translate(528.099533 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-13" transform="translate(572.499496 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-33" transform="translate(628.099442 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-23" transform="translate(666.999405 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-18" transform="translate(694.799377 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-34" transform="translate(728.09935 0.484375)"/>
-      <use xlink:href="#kj-drag_curves-26" transform="translate(799.486069 -14.515587) scale(0.7)"/>
+      <use xlink:href="#kj-drag_curves-29" transform="translate(0 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-23" transform="translate(76.399933 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-30" transform="translate(115.599899 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-31" transform="translate(165.599854 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-18" transform="translate(215.599808 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-32" transform="translate(248.89978 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-14" transform="translate(321.099716 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-11" transform="translate(371.09967 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-33" transform="translate(415.499634 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-33" transform="translate(446.099609 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-34" transform="translate(476.699585 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-35" transform="translate(504.499557 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-34" transform="translate(548.899521 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-11" transform="translate(576.699493 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-13" transform="translate(621.099457 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-36" transform="translate(676.699402 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-24" transform="translate(715.599365 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-18" transform="translate(743.399338 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-37" transform="translate(776.69931 0.484375)"/>
+      <use xlink:href="#kj-drag_curves-27" transform="translate(848.086029 -14.515587) scale(0.7)"/>
      </g>
     </g>
    </g>
@@ -1507,7 +1581,7 @@ L 311.8 181.92
     <!-- sphere -->
     <g style="fill: #257de0" transform="translate(232.392179 177.67625) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-drag_curves-35" d="M 3334 1382 
+      <path id="kj-drag_curves-38" d="M 3334 1382 
 C 3334 2195 2714 2829 1997 2829 
 C 1498 2829 1229 2547 1101 2406 
 L 1101 2829 
@@ -1535,7 +1609,7 @@ C 1306 2483 1619 2669 1946 2669
 C 2413 2669 2803 2106 2803 1382 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-drag_curves-36" d="M 3424 0 
+      <path id="kj-drag_curves-39" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -1566,31 +1640,31 @@ z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#kj-drag_curves-17"/>
-     <use xlink:href="#kj-drag_curves-35" transform="translate(39.40625 0)"/>
-     <use xlink:href="#kj-drag_curves-36" transform="translate(95 0)"/>
+     <use xlink:href="#kj-drag_curves-38" transform="translate(39.40625 0)"/>
+     <use xlink:href="#kj-drag_curves-39" transform="translate(95 0)"/>
      <use xlink:href="#kj-drag_curves-11" transform="translate(150.59375 0)"/>
-     <use xlink:href="#kj-drag_curves-22" transform="translate(195 0)"/>
+     <use xlink:href="#kj-drag_curves-23" transform="translate(195 0)"/>
      <use xlink:href="#kj-drag_curves-11" transform="translate(234.203125 0)"/>
     </g>
    </g>
    <g>
     <!-- cylinder -->
-    <g style="fill: #f47230" transform="translate(188.855011 122.217768) scale(0.085 -0.085)">
-     <use xlink:href="#kj-drag_curves-30"/>
+    <g style="fill: #f47230" transform="translate(188.855011 135.809846) scale(0.085 -0.085)">
+     <use xlink:href="#kj-drag_curves-35"/>
      <use xlink:href="#kj-drag_curves-12" transform="translate(44.40625 0)"/>
      <use xlink:href="#kj-drag_curves-15" transform="translate(97.203125 0)"/>
-     <use xlink:href="#kj-drag_curves-32" transform="translate(125 0)"/>
+     <use xlink:href="#kj-drag_curves-34" transform="translate(125 0)"/>
      <use xlink:href="#kj-drag_curves-13" transform="translate(152.796875 0)"/>
      <use xlink:href="#kj-drag_curves-16" transform="translate(208.390625 0)"/>
      <use xlink:href="#kj-drag_curves-11" transform="translate(263.984375 0)"/>
-     <use xlink:href="#kj-drag_curves-22" transform="translate(308.390625 0)"/>
+     <use xlink:href="#kj-drag_curves-23" transform="translate(308.390625 0)"/>
     </g>
    </g>
    <g>
     <!-- Stokes, $24/\mathrm{Re}_D$ -->
-    <g style="fill: #5f5f5f" transform="translate(47.666087 30.26144) rotate(-322) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(44.416336 40.088526) rotate(-309.087999) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-drag_curves-37" d="M 3194 1190 
+      <path id="kj-drag_curves-40" d="M 3194 1190 
 C 3194 1830 2771 2355 2234 2483 
 L 1414 2682 
 C 1018 2778 768 3123 768 3494 
@@ -1621,7 +1695,7 @@ C 954 90 1363 -141 1933 -141
 C 2682 -141 3194 486 3194 1190 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-drag_curves-38" d="M 3270 0 
+      <path id="kj-drag_curves-41" d="M 3270 0 
 L 3270 198 
 C 3034 198 2893 198 2650 538 
 L 1837 1683 
@@ -1655,7 +1729,7 @@ L 2714 19
 C 2899 19 3085 13 3270 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-drag_curves-39" d="M 319 0 
+      <path id="kj-drag_curves-42" d="M 319 0 
 L 319 172 
 Q 319 188 331 206 
 L 1325 1306 
@@ -1696,7 +1770,7 @@ L 2694 0
 L 319 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-drag_curves-40" d="M 178 1056 
+      <path id="kj-drag_curves-43" d="M 178 1056 
 L 178 1281 
 L 2156 4231 
 Q 2178 4263 2222 4263 
@@ -1723,7 +1797,7 @@ L 1906 3547
 L 391 1281 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-drag_curves-41" d="M 359 -1472 
+      <path id="kj-drag_curves-44" d="M 359 -1472 
 Q 359 -1453 366 -1447 
 L 2591 4722 
 Q 2603 4759 2634 4779 
@@ -1738,20 +1812,20 @@ Q 359 -1525 359 -1472
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-drag_curves-37"/>
-     <use xlink:href="#kj-drag_curves-33" transform="translate(55.599945 0)"/>
+     <use xlink:href="#kj-drag_curves-40"/>
+     <use xlink:href="#kj-drag_curves-36" transform="translate(55.599945 0)"/>
      <use xlink:href="#kj-drag_curves-14" transform="translate(94.499908 0)"/>
-     <use xlink:href="#kj-drag_curves-38" transform="translate(144.499863 0)"/>
+     <use xlink:href="#kj-drag_curves-41" transform="translate(144.499863 0)"/>
      <use xlink:href="#kj-drag_curves-11" transform="translate(197.29982 0)"/>
      <use xlink:href="#kj-drag_curves-17" transform="translate(241.699783 0)"/>
-     <use xlink:href="#kj-drag_curves-23" transform="translate(281.099747 0)"/>
+     <use xlink:href="#kj-drag_curves-24" transform="translate(281.099747 0)"/>
      <use xlink:href="#kj-drag_curves-18" transform="translate(308.899719 0)"/>
-     <use xlink:href="#kj-drag_curves-39" transform="translate(342.199692 0)"/>
-     <use xlink:href="#kj-drag_curves-40" transform="translate(392.199692 0)"/>
-     <use xlink:href="#kj-drag_curves-41" transform="translate(442.199692 0)"/>
-     <use xlink:href="#kj-drag_curves-24" transform="translate(492.199692 0)"/>
-     <use xlink:href="#kj-drag_curves-25" transform="translate(565.783676 0)"/>
-     <use xlink:href="#kj-drag_curves-26" transform="translate(614.172733 -14.999962) scale(0.7)"/>
+     <use xlink:href="#kj-drag_curves-42" transform="translate(342.199692 0)"/>
+     <use xlink:href="#kj-drag_curves-43" transform="translate(392.199692 0)"/>
+     <use xlink:href="#kj-drag_curves-44" transform="translate(442.199692 0)"/>
+     <use xlink:href="#kj-drag_curves-25" transform="translate(492.199692 0)"/>
+     <use xlink:href="#kj-drag_curves-26" transform="translate(565.783676 0)"/>
+     <use xlink:href="#kj-drag_curves-27" transform="translate(614.172733 -14.999962) scale(0.7)"/>
     </g>
    </g>
   </g>

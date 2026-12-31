@@ -354,8 +354,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $N''_A$ -->
-    <g style="fill: #1a1a1a" transform="translate(95.73 65.618) scale(0.085 -0.085)">
+    <!-- $N_A''$ -->
+    <g style="fill: #1a1a1a" transform="translate(98.4075 64.9975) scale(0.085 -0.085)">
      <defs>
       <path id="kj-stefan_tube-13" d="M 300 0 
 Q 238 0 238 84 
@@ -459,7 +459,7 @@ z
      <use xlink:href="#kj-stefan_tube-13" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-stefan_tube-14" transform="translate(96.648697 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-stefan_tube-14" transform="translate(115.891862 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-stefan_tube-15" transform="translate(144.859732 -15.083869) scale(0.7)"/>
+     <use xlink:href="#kj-stefan_tube-15" transform="translate(80.322266 -33.239062) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -638,29 +638,34 @@ z
    </g>
    <g>
     <path d="M 21.6 21.6 
-Q 45 21.6 67.392218 21.6 
-" clip-path="url(#kj-stefan_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 15.84 
-L 67.392218 21.6 
-L 57.312218 27.36 
-" clip-path="url(#kj-stefan_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 40.942419 21.6 60.284839 21.6 
+" clip-path="url(#kj-stefan_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 21.6 
+L 58.32 17.82 
+L 61.596 21.6 
+L 58.32 25.38 
+z
+" clip-path="url(#kj-stefan_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 140.4 21.6 
-Q 163.8 21.6 186.192218 21.6 
-" clip-path="url(#kj-stefan_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 176.112218 15.84 
-L 186.192218 21.6 
-L 176.112218 27.36 
-" clip-path="url(#kj-stefan_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 159.742419 21.6 179.084839 21.6 
+" clip-path="url(#kj-stefan_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 187.2 21.6 
+L 177.12 17.82 
+L 180.396 21.6 
+L 177.12 25.38 
+z
+" clip-path="url(#kj-stefan_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 104.4 118.8 
-Q 104.4 97.2 104.4 76.883236 
+Q 104.4 100.966553 104.4 83.133105 
 " clip-path="url(#kj-stefan_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 100.44 86.243236 
-L 104.4 76.883236 
-L 108.36 86.243236 
+    <path d="M 104.4 75.6 
+L 100.89 84.96 
+L 104.4 81.918 
+L 107.91 84.96 
 z
 " clip-path="url(#kj-stefan_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>

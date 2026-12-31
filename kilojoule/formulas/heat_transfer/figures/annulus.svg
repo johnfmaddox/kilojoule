@@ -865,39 +865,47 @@ L 266.4 82.8
    </g>
    <g>
     <path d="M 10.8 45.9 
-Q 29.7 45.9 47.592218 45.9 
-" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 37.512218 40.14 
-L 47.592218 45.9 
-L 37.512218 51.66 
-" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 25.64176 45.9 40.483521 45.9 
+" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 48.6 45.9 
+L 38.52 42.12 
+L 41.796 45.9 
+L 38.52 49.68 
+z
+" clip-path="url(#kj-annulus-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 72 45.9 
-Q 90 45.9 106.992218 45.9 
-" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 96.912218 40.14 
-L 106.992218 45.9 
-L 96.912218 51.66 
-" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 85.94165 45.9 99.883301 45.9 
+" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 108 45.9 
+L 97.92 42.12 
+L 101.196 45.9 
+L 97.92 49.68 
+z
+" clip-path="url(#kj-annulus-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 10.8 119.7 
-Q 29.7 119.7 47.592218 119.7 
-" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 37.512218 113.94 
-L 47.592218 119.7 
-L 37.512218 125.46 
-" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 25.64176 119.7 40.483521 119.7 
+" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 48.6 119.7 
+L 38.52 115.92 
+L 41.796 119.7 
+L 38.52 123.48 
+z
+" clip-path="url(#kj-annulus-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 72 119.7 
-Q 90 119.7 106.992218 119.7 
-" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 96.912218 113.94 
-L 106.992218 119.7 
-L 96.912218 125.46 
-" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 85.94165 119.7 99.883301 119.7 
+" clip-path="url(#kj-annulus-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 108 119.7 
+L 97.92 115.92 
+L 101.196 119.7 
+L 97.92 123.48 
+z
+" clip-path="url(#kj-annulus-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 152.46 59.04 

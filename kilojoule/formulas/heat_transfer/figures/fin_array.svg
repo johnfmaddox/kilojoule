@@ -418,8 +418,8 @@ L 288 122.4
 " clip-path="url(#kj-fin_array-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <!-- $R''_{t,c}$ -->
-    <g style="fill: #1a1a1a" transform="translate(291.6 125.33) scale(0.085 -0.085)">
+    <!-- $R_{t,c}''$ -->
+    <g style="fill: #1a1a1a" transform="translate(291.6 124.7775) scale(0.085 -0.085)">
      <defs>
       <path id="kj-fin_array-9" d="M 313 0 
 Q 250 0 250 84 
@@ -580,9 +580,9 @@ z
      <use xlink:href="#kj-fin_array-9" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-fin_array-10" transform="translate(92.205338 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-fin_array-10" transform="translate(111.448502 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-fin_array-11" transform="translate(140.416373 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-fin_array-5" transform="translate(165.675162 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-fin_array-12" transform="translate(199.055084 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-fin_array-11" transform="translate(75.878906 -26.95) scale(0.7)"/>
+     <use xlink:href="#kj-fin_array-5" transform="translate(101.137695 -26.95) scale(0.7)"/>
+     <use xlink:href="#kj-fin_array-12" transform="translate(134.517618 -26.95) scale(0.7)"/>
     </g>
    </g>
    <g>

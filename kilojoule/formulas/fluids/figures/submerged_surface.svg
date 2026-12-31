@@ -626,11 +626,11 @@ L 276.768 35.89632
    </g>
    <g>
     <path d="M 201.242051 78.837998 
-Q 184.580996 98.69387 168.744789 117.566726 
+Q 184.580996 98.69387 168.749917 117.560615 
 " clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 177.794817 112.941989 
-L 168.744789 117.566726 
-L 171.727745 107.851111 
+    <path d="M 177.777883 112.917365 
+L 168.749917 117.560615 
+L 171.754936 107.863512 
 z
 " clip-path="url(#kj-submerged_surface-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

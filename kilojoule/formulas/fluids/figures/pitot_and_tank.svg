@@ -555,30 +555,36 @@ L 349.2 138.6
    </g>
    <g>
     <path d="M 12.6 115.2 
-Q 29.7 115.2 45.792218 115.2 
-" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 35.712218 109.44 
-L 45.792218 115.2 
-L 35.712218 120.96 
-" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 25.644177 115.2 38.688354 115.2 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 46.8 115.2 
+L 36.72 111.42 
+L 39.996 115.2 
+L 36.72 118.98 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 12.6 86.4 
-Q 29.7 86.4 45.792218 86.4 
-" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 35.712218 80.64 
-L 45.792218 86.4 
-L 35.712218 92.16 
-" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 25.644177 86.4 38.688354 86.4 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 46.8 86.4 
+L 36.72 82.62 
+L 39.996 86.4 
+L 36.72 90.18 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 12.6 57.6 
-Q 29.7 57.6 45.792218 57.6 
-" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 35.712218 51.84 
-L 45.792218 57.6 
-L 35.712218 63.36 
-" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 25.644177 57.6 38.688354 57.6 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 46.8 57.6 
+L 36.72 53.82 
+L 39.996 57.6 
+L 36.72 61.38 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 226.08 13.32 
@@ -599,12 +605,14 @@ L 237.168 32.29632
    </g>
    <g>
     <path d="M 304.2 111.6 
-Q 316.8 111.6 328.392218 111.6 
-" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 318.312218 105.84 
-L 328.392218 111.6 
-L 318.312218 117.36 
-" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 312.744067 111.6 321.288135 111.6 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 329.4 111.6 
+L 319.32 107.82 
+L 322.596 111.6 
+L 319.32 115.38 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 262.8 26.108127 

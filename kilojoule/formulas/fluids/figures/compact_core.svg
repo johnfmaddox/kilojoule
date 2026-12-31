@@ -218,8 +218,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $G = \dot{m}/A_{ff}$ -->
-    <g style="fill: #1a1a1a" transform="translate(159.43 21.9505) scale(0.085 -0.085)">
+    <!-- $G = \dot{m}/A_{\mathrm{ff}}$ -->
+    <g style="fill: #1a1a1a" transform="translate(160.535 22.163) scale(0.085 -0.085)">
      <defs>
       <path id="kj-compact_core-5" d="M 934 1403 
 Q 934 1006 1092 707 
@@ -436,54 +436,39 @@ L 3169 3750
 L 1931 1678 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-compact_core-11" d="M 622 -1056 
-Q 741 -1147 909 -1147 
-Q 1138 -1147 1281 -641 
-Q 1341 -397 1606 966 
-L 1900 2534 
-L 1350 2534 
-Q 1288 2534 1288 2619 
-Q 1313 2759 1369 2759 
-L 1941 2759 
-L 2016 3175 
-Q 2053 3369 2084 3508 
-Q 2116 3647 2152 3765 
-Q 2188 3884 2259 4031 
-Q 2369 4241 2555 4377 
-Q 2741 4513 2956 4513 
-Q 3097 4513 3230 4461 
-Q 3363 4409 3447 4306 
-Q 3531 4203 3531 4063 
-Q 3531 3900 3423 3779 
-Q 3316 3659 3163 3659 
-Q 3059 3659 2986 3723 
-Q 2913 3788 2913 3891 
-Q 2913 4031 3008 4136 
-Q 3103 4241 3244 4256 
-Q 3125 4347 2950 4347 
-Q 2853 4347 2767 4256 
-Q 2681 4166 2656 4063 
-Q 2616 3900 2478 3181 
-L 2400 2759 
-L 3059 2759 
-Q 3122 2759 3122 2675 
-Q 3119 2659 3109 2620 
-Q 3100 2581 3083 2557 
-Q 3066 2534 3041 2534 
-L 2356 2534 
-L 2059 972 
-Q 2003 631 1929 279 
-Q 1856 -72 1723 -442 
-Q 1591 -813 1384 -1063 
-Q 1178 -1313 897 -1313 
-Q 681 -1313 511 -1189 
-Q 341 -1066 341 -863 
-Q 341 -700 445 -579 
-Q 550 -459 709 -459 
-Q 816 -459 887 -523 
-Q 959 -588 959 -691 
-Q 959 -828 857 -942 
-Q 756 -1056 622 -1056 
+      <path id="kj-compact_core-11" d="M 206 0 
+L 206 225 
+Q 422 225 562 259 
+Q 703 294 703 428 
+L 703 2534 
+L 213 2534 
+L 213 2759 
+L 703 2759 
+L 703 3525 
+Q 703 3731 789 3911 
+Q 875 4091 1020 4225 
+Q 1166 4359 1355 4436 
+Q 1544 4513 1747 4513 
+Q 1963 4513 2136 4384 
+Q 2309 4256 2309 4044 
+Q 2309 3922 2226 3839 
+Q 2144 3756 2022 3756 
+Q 1900 3756 1814 3839 
+Q 1728 3922 1728 4044 
+Q 1728 4244 1900 4313 
+Q 1797 4347 1716 4347 
+Q 1528 4347 1395 4214 
+Q 1263 4081 1197 3890 
+Q 1131 3700 1131 3513 
+L 1131 2759 
+L 1869 2759 
+L 1869 2534 
+L 1153 2534 
+L 1153 428 
+Q 1153 297 1340 261 
+Q 1528 225 1772 225 
+L 1772 0 
+L 206 0 
 z
 " transform="scale(0.015625)"/>
      </defs>
@@ -494,12 +479,12 @@ z
      <use xlink:href="#kj-compact_core-9" transform="translate(284.091911 0)"/>
      <use xlink:href="#kj-compact_core-10" transform="translate(334.091911 0)"/>
      <use xlink:href="#kj-compact_core-11" transform="translate(409.091911 -14.999962) scale(0.7)"/>
-     <use xlink:href="#kj-compact_core-11" transform="translate(443.305779 -14.999962) scale(0.7)"/>
+     <use xlink:href="#kj-compact_core-11" transform="translate(430.454216 -14.999962) scale(0.7)"/>
     </g>
    </g>
    <g>
-    <!-- free-flow area $A_{ff}$ = $\sigma$ times the frontal area -->
-    <g style="fill: #5f5f5f" transform="translate(96.9125 138.9505) scale(0.085 -0.085)">
+    <!-- free-flow area $A_{\mathrm{ff}}$ = $\sigma$ times the frontal area -->
+    <g style="fill: #5f5f5f" transform="translate(97.975 139.401) scale(0.085 -0.085)">
      <defs>
       <path id="kj-compact_core-12" d="M 2285 4064 
 C 2285 4301 2048 4512 1709 4512 
@@ -910,34 +895,34 @@ z
      <use xlink:href="#kj-compact_core-19" transform="translate(589.39949 0.421875)"/>
      <use xlink:href="#kj-compact_core-10" transform="translate(622.699463 0.421875)"/>
      <use xlink:href="#kj-compact_core-11" transform="translate(697.699463 -14.578087) scale(0.7)"/>
-     <use xlink:href="#kj-compact_core-11" transform="translate(731.91333 -14.578087) scale(0.7)"/>
-     <use xlink:href="#kj-compact_core-19" transform="translate(771.847613 0.421875)"/>
-     <use xlink:href="#kj-compact_core-21" transform="translate(805.147585 0.421875)"/>
-     <use xlink:href="#kj-compact_core-19" transform="translate(882.947512 0.421875)"/>
-     <use xlink:href="#kj-compact_core-22" transform="translate(916.247485 0.421875)"/>
-     <use xlink:href="#kj-compact_core-19" transform="translate(973.327563 0.421875)"/>
-     <use xlink:href="#kj-compact_core-23" transform="translate(1006.627535 0.421875)"/>
-     <use xlink:href="#kj-compact_core-24" transform="translate(1045.527499 0.421875)"/>
-     <use xlink:href="#kj-compact_core-25" transform="translate(1073.327471 0.421875)"/>
-     <use xlink:href="#kj-compact_core-14" transform="translate(1156.627398 0.421875)"/>
-     <use xlink:href="#kj-compact_core-26" transform="translate(1201.027361 0.421875)"/>
-     <use xlink:href="#kj-compact_core-19" transform="translate(1240.427325 0.421875)"/>
-     <use xlink:href="#kj-compact_core-23" transform="translate(1273.727297 0.421875)"/>
-     <use xlink:href="#kj-compact_core-27" transform="translate(1312.627261 0.421875)"/>
-     <use xlink:href="#kj-compact_core-14" transform="translate(1368.227206 0.421875)"/>
-     <use xlink:href="#kj-compact_core-19" transform="translate(1412.627169 0.421875)"/>
-     <use xlink:href="#kj-compact_core-12" transform="translate(1445.927142 0.421875)"/>
-     <use xlink:href="#kj-compact_core-13" transform="translate(1476.527117 0.421875)"/>
-     <use xlink:href="#kj-compact_core-17" transform="translate(1515.727084 0.421875)"/>
-     <use xlink:href="#kj-compact_core-28" transform="translate(1565.727038 0.421875)"/>
-     <use xlink:href="#kj-compact_core-23" transform="translate(1621.326983 0.421875)"/>
-     <use xlink:href="#kj-compact_core-20" transform="translate(1660.226946 0.421875)"/>
-     <use xlink:href="#kj-compact_core-16" transform="translate(1710.2269 0.421875)"/>
-     <use xlink:href="#kj-compact_core-19" transform="translate(1738.026873 0.421875)"/>
-     <use xlink:href="#kj-compact_core-20" transform="translate(1771.326846 0.421875)"/>
-     <use xlink:href="#kj-compact_core-13" transform="translate(1821.3268 0.421875)"/>
-     <use xlink:href="#kj-compact_core-14" transform="translate(1860.526766 0.421875)"/>
-     <use xlink:href="#kj-compact_core-20" transform="translate(1904.92673 0.421875)"/>
+     <use xlink:href="#kj-compact_core-11" transform="translate(719.061768 -14.578087) scale(0.7)"/>
+     <use xlink:href="#kj-compact_core-19" transform="translate(746.144488 0.421875)"/>
+     <use xlink:href="#kj-compact_core-21" transform="translate(779.44446 0.421875)"/>
+     <use xlink:href="#kj-compact_core-19" transform="translate(857.244387 0.421875)"/>
+     <use xlink:href="#kj-compact_core-22" transform="translate(890.54436 0.421875)"/>
+     <use xlink:href="#kj-compact_core-19" transform="translate(947.624438 0.421875)"/>
+     <use xlink:href="#kj-compact_core-23" transform="translate(980.92441 0.421875)"/>
+     <use xlink:href="#kj-compact_core-24" transform="translate(1019.824374 0.421875)"/>
+     <use xlink:href="#kj-compact_core-25" transform="translate(1047.624346 0.421875)"/>
+     <use xlink:href="#kj-compact_core-14" transform="translate(1130.924273 0.421875)"/>
+     <use xlink:href="#kj-compact_core-26" transform="translate(1175.324236 0.421875)"/>
+     <use xlink:href="#kj-compact_core-19" transform="translate(1214.7242 0.421875)"/>
+     <use xlink:href="#kj-compact_core-23" transform="translate(1248.024172 0.421875)"/>
+     <use xlink:href="#kj-compact_core-27" transform="translate(1286.924136 0.421875)"/>
+     <use xlink:href="#kj-compact_core-14" transform="translate(1342.524081 0.421875)"/>
+     <use xlink:href="#kj-compact_core-19" transform="translate(1386.924044 0.421875)"/>
+     <use xlink:href="#kj-compact_core-12" transform="translate(1420.224017 0.421875)"/>
+     <use xlink:href="#kj-compact_core-13" transform="translate(1450.823992 0.421875)"/>
+     <use xlink:href="#kj-compact_core-17" transform="translate(1490.023959 0.421875)"/>
+     <use xlink:href="#kj-compact_core-28" transform="translate(1540.023913 0.421875)"/>
+     <use xlink:href="#kj-compact_core-23" transform="translate(1595.623858 0.421875)"/>
+     <use xlink:href="#kj-compact_core-20" transform="translate(1634.523821 0.421875)"/>
+     <use xlink:href="#kj-compact_core-16" transform="translate(1684.523775 0.421875)"/>
+     <use xlink:href="#kj-compact_core-19" transform="translate(1712.323748 0.421875)"/>
+     <use xlink:href="#kj-compact_core-20" transform="translate(1745.623721 0.421875)"/>
+     <use xlink:href="#kj-compact_core-13" transform="translate(1795.623675 0.421875)"/>
+     <use xlink:href="#kj-compact_core-14" transform="translate(1834.823641 0.421875)"/>
+     <use xlink:href="#kj-compact_core-20" transform="translate(1879.223605 0.421875)"/>
     </g>
    </g>
    <g>
@@ -1109,39 +1094,47 @@ z
    </g>
    <g>
     <path d="M 32.4 90 
-Q 52.2 90 70.992218 90 
-" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 60.912218 84.24 
-L 70.992218 90 
-L 60.912218 95.76 
-" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 48.14187 90 63.88374 90 
+" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 72 90 
+L 61.92 86.22 
+L 65.196 90 
+L 61.92 93.78 
+z
+" clip-path="url(#kj-compact_core-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 284.4 90 
-Q 304.2 90 322.992218 90 
-" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 312.912218 84.24 
-L 322.992218 90 
-L 312.912218 95.76 
-" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 300.14187 90 315.88374 90 
+" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 324 90 
+L 313.92 86.22 
+L 317.196 90 
+L 313.92 93.78 
+z
+" clip-path="url(#kj-compact_core-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 32.4 61.2 
-Q 52.2 61.2 70.992218 61.2 
-" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 60.912218 55.44 
-L 70.992218 61.2 
-L 60.912218 66.96 
-" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 48.14187 61.2 63.88374 61.2 
+" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 72 61.2 
+L 61.92 57.42 
+L 65.196 61.2 
+L 61.92 64.98 
+z
+" clip-path="url(#kj-compact_core-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 284.4 61.2 
-Q 304.2 61.2 322.992218 61.2 
-" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 312.912218 55.44 
-L 322.992218 61.2 
-L 312.912218 66.96 
-" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 300.14187 61.2 315.88374 61.2 
+" clip-path="url(#kj-compact_core-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 324 61.2 
+L 313.92 57.42 
+L 317.196 61.2 
+L 313.92 64.98 
+z
+" clip-path="url(#kj-compact_core-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
   </g>
  </g>

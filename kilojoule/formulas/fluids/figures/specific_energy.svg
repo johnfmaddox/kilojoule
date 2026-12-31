@@ -231,36 +231,38 @@ z
      </g>
     </g>
     <g>
-     <!-- specific energy, $E_s$ -->
-     <g style="fill: #1a1a1a" transform="translate(116.1755 208.465) scale(0.085 -0.085)">
+     <!-- Specific Energy, $E_s$ -->
+     <g style="fill: #1a1a1a" transform="translate(114.4755 208.465) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-specific_energy-7" d="M 2304 819 
-C 2304 1158 2112 1350 2035 1427 
-C 1824 1632 1574 1683 1306 1734 
-C 947 1805 518 1888 518 2259 
-C 518 2483 685 2746 1235 2746 
-C 1939 2746 1971 2170 1984 1971 
-C 1990 1914 2061 1914 2061 1914 
-C 2144 1914 2144 1946 2144 2067 
-L 2144 2714 
-C 2144 2822 2144 2867 2074 2867 
-C 2042 2867 2029 2867 1946 2790 
-C 1926 2765 1862 2707 1837 2688 
-C 1594 2867 1331 2867 1235 2867 
-C 454 2867 211 2438 211 2080 
-C 211 1856 314 1677 486 1536 
-C 691 1370 870 1331 1331 1242 
-C 1472 1216 1997 1114 1997 653 
-C 1997 326 1773 70 1274 70 
-C 736 70 506 435 384 979 
-C 365 1062 358 1088 294 1088 
-C 211 1088 211 1043 211 928 
-L 211 83 
-C 211 -26 211 -70 282 -70 
-C 314 -70 320 -64 442 58 
-C 454 70 454 83 570 205 
-C 851 -64 1139 -70 1274 -70 
-C 2010 -70 2304 358 2304 819 
+       <path id="kj-specific_energy-7" d="M 3194 1190 
+C 3194 1830 2771 2355 2234 2483 
+L 1414 2682 
+C 1018 2778 768 3123 768 3494 
+C 768 3942 1114 4333 1613 4333 
+C 2682 4333 2822 3283 2861 2995 
+C 2867 2957 2867 2918 2938 2918 
+C 3021 2918 3021 2950 3021 3072 
+L 3021 4358 
+C 3021 4467 3021 4512 2950 4512 
+C 2906 4512 2899 4506 2854 4429 
+L 2630 4064 
+C 2438 4250 2176 4512 1606 4512 
+C 896 4512 358 3949 358 3270 
+C 358 2739 698 2272 1197 2099 
+C 1267 2074 1594 1997 2042 1888 
+C 2214 1843 2406 1798 2586 1562 
+C 2720 1395 2784 1184 2784 973 
+C 2784 518 2464 58 1926 58 
+C 1741 58 1254 90 915 403 
+C 544 749 525 1158 518 1389 
+C 512 1453 461 1453 442 1453 
+C 358 1453 358 1408 358 1293 
+L 358 13 
+C 358 -96 358 -141 429 -141 
+C 474 -141 480 -128 525 -58 
+C 525 -58 544 -32 755 307 
+C 954 90 1363 -141 1933 -141 
+C 2682 -141 3194 486 3194 1190 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-specific_energy-8" d="M 3334 1382 
@@ -374,7 +376,38 @@ C 2189 3782 2285 3910 2285 4064
 z
 " transform="scale(0.015625)"/>
        <path id="kj-specific_energy-13" transform="scale(0.015625)"/>
-       <path id="kj-specific_energy-14" d="M 3424 0 
+       <path id="kj-specific_energy-14" d="M 4173 1651 
+L 4013 1651 
+C 3853 666 3706 198 2605 198 
+L 1754 198 
+C 1453 198 1440 243 1440 454 
+L 1440 2163 
+L 2016 2163 
+C 2637 2163 2707 1958 2707 1414 
+L 2867 1414 
+L 2867 3110 
+L 2707 3110 
+C 2707 2560 2637 2362 2016 2362 
+L 1440 2362 
+L 1440 3898 
+C 1440 4109 1453 4154 1754 4154 
+L 2579 4154 
+C 3558 4154 3731 3802 3834 2912 
+L 3994 2912 
+L 3814 4352 
+L 211 4352 
+L 211 4154 
+L 365 4154 
+C 858 4154 870 4083 870 3853 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+L 3904 0 
+L 4173 1651 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-specific_energy-15" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -402,7 +435,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-specific_energy-15" d="M 2330 2438 
+       <path id="kj-specific_energy-16" d="M 2330 2438 
 C 2330 2643 2131 2829 1856 2829 
 C 1389 2829 1158 2400 1069 2125 
 L 1069 2829 
@@ -425,7 +458,7 @@ C 1779 2253 1914 2157 2054 2157
 C 2170 2157 2330 2234 2330 2438 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-specific_energy-16" d="M 3104 2586 
+       <path id="kj-specific_energy-17" d="M 3104 2586 
 C 3104 2694 3027 2899 2778 2899 
 C 2650 2899 2368 2861 2099 2598 
 C 1830 2810 1562 2829 1421 2829 
@@ -466,7 +499,7 @@ L 1414 45
 C 1965 45 2682 45 2682 -506 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-specific_energy-17" d="M 3251 2560 
+       <path id="kj-specific_energy-18" d="M 3251 2560 
 L 3251 2758 
 C 3104 2746 2918 2739 2771 2739 
 L 2214 2758 
@@ -495,7 +528,7 @@ L 2656 2150
 C 2822 2554 3149 2560 3251 2560 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-specific_energy-18" d="M 1299 6 
+       <path id="kj-specific_energy-19" d="M 1299 6 
 C 1299 416 1146 678 890 678 
 C 666 678 550 506 550 339 
 C 550 173 659 0 890 0 
@@ -506,7 +539,7 @@ C 653 -1210 685 -1235 717 -1235
 C 794 -1235 1299 -730 1299 6 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-specific_energy-19" d="M 300 0 
+       <path id="kj-specific_energy-20" d="M 300 0 
 Q 238 0 238 84 
 Q 241 100 250 139 
 Q 259 178 276 201 
@@ -571,7 +604,7 @@ Q 3897 0 3859 0
 L 300 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-specific_energy-20" d="M 556 391 
+       <path id="kj-specific_energy-21" d="M 556 391 
 Q 728 97 1247 97 
 Q 1472 97 1675 173 
 Q 1878 250 2011 403 
@@ -620,24 +653,24 @@ z
 " transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#kj-specific_energy-7" transform="translate(0 0.5)"/>
-      <use xlink:href="#kj-specific_energy-8" transform="translate(39.399963 0.5)"/>
-      <use xlink:href="#kj-specific_energy-9" transform="translate(94.999908 0.5)"/>
-      <use xlink:href="#kj-specific_energy-10" transform="translate(139.399872 0.5)"/>
-      <use xlink:href="#kj-specific_energy-11" transform="translate(183.799835 0.5)"/>
-      <use xlink:href="#kj-specific_energy-12" transform="translate(211.599808 0.5)"/>
-      <use xlink:href="#kj-specific_energy-11" transform="translate(242.199783 0.5)"/>
-      <use xlink:href="#kj-specific_energy-10" transform="translate(269.999756 0.5)"/>
-      <use xlink:href="#kj-specific_energy-13" transform="translate(314.399719 0.5)"/>
-      <use xlink:href="#kj-specific_energy-9" transform="translate(347.699692 0.5)"/>
-      <use xlink:href="#kj-specific_energy-14" transform="translate(392.099655 0.5)"/>
-      <use xlink:href="#kj-specific_energy-9" transform="translate(447.6996 0.5)"/>
-      <use xlink:href="#kj-specific_energy-15" transform="translate(492.099564 0.5)"/>
-      <use xlink:href="#kj-specific_energy-16" transform="translate(531.29953 0.5)"/>
-      <use xlink:href="#kj-specific_energy-17" transform="translate(581.299484 0.5)"/>
-      <use xlink:href="#kj-specific_energy-18" transform="translate(634.099442 0.5)"/>
-      <use xlink:href="#kj-specific_energy-13" transform="translate(661.899414 0.5)"/>
-      <use xlink:href="#kj-specific_energy-19" transform="translate(695.199387 0.5)"/>
-      <use xlink:href="#kj-specific_energy-20" transform="translate(768.978683 -14.499962) scale(0.7)"/>
+      <use xlink:href="#kj-specific_energy-8" transform="translate(55.599945 0.5)"/>
+      <use xlink:href="#kj-specific_energy-9" transform="translate(111.19989 0.5)"/>
+      <use xlink:href="#kj-specific_energy-10" transform="translate(155.599854 0.5)"/>
+      <use xlink:href="#kj-specific_energy-11" transform="translate(199.999817 0.5)"/>
+      <use xlink:href="#kj-specific_energy-12" transform="translate(227.799789 0.5)"/>
+      <use xlink:href="#kj-specific_energy-11" transform="translate(258.399765 0.5)"/>
+      <use xlink:href="#kj-specific_energy-10" transform="translate(286.199738 0.5)"/>
+      <use xlink:href="#kj-specific_energy-13" transform="translate(330.599701 0.5)"/>
+      <use xlink:href="#kj-specific_energy-14" transform="translate(363.899673 0.5)"/>
+      <use xlink:href="#kj-specific_energy-15" transform="translate(431.999603 0.5)"/>
+      <use xlink:href="#kj-specific_energy-9" transform="translate(487.599548 0.5)"/>
+      <use xlink:href="#kj-specific_energy-16" transform="translate(531.999512 0.5)"/>
+      <use xlink:href="#kj-specific_energy-17" transform="translate(571.199478 0.5)"/>
+      <use xlink:href="#kj-specific_energy-18" transform="translate(621.199432 0.5)"/>
+      <use xlink:href="#kj-specific_energy-19" transform="translate(673.99939 0.5)"/>
+      <use xlink:href="#kj-specific_energy-13" transform="translate(701.799362 0.5)"/>
+      <use xlink:href="#kj-specific_energy-20" transform="translate(735.099335 0.5)"/>
+      <use xlink:href="#kj-specific_energy-21" transform="translate(808.878632 -14.499962) scale(0.7)"/>
      </g>
     </g>
    </g>
@@ -645,12 +678,12 @@ z
     <g>
      <g>
       <defs>
-       <path id="kj-specific_energy-21" d="M 0 0 
+       <path id="kj-specific_energy-22" d="M 0 0 
 L -3 0 
 " style="stroke: #5f5f5f; stroke-width: 0.6"/>
       </defs>
       <g>
-       <use xlink:href="#kj-specific_energy-21" x="32.431" y="129.210409" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-specific_energy-22" x="32.431" y="129.210409" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
@@ -662,37 +695,35 @@ L -3 0
      </g>
     </g>
     <g>
-     <!-- depth, $y$ -->
-     <g style="fill: #1a1a1a" transform="translate(12.921 112.592355) rotate(-90) scale(0.085 -0.085)">
+     <!-- Depth, $y$ -->
+     <g style="fill: #1a1a1a" transform="translate(12.921 113.484855) rotate(-90) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-specific_energy-22" d="M 3373 0 
-L 3373 198 
-C 2925 198 2874 243 2874 557 
-L 2874 4442 
-L 1952 4371 
-L 1952 4173 
-C 2400 4173 2451 4128 2451 3814 
-L 2451 2432 
-C 2266 2662 1990 2829 1645 2829 
-C 890 2829 218 2202 218 1376 
-C 218 563 845 -70 1574 -70 
-C 1984 -70 2272 147 2432 352 
-L 2432 -70 
-L 3373 0 
+       <path id="kj-specific_energy-23" d="M 4525 2150 
+C 4525 3366 3661 4371 2566 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+L 2566 0 
+C 3642 0 4525 947 4525 2150 
 z
-M 2432 755 
-C 2432 640 2432 627 2362 518 
-C 2170 211 1882 70 1606 70 
-C 1318 70 1088 237 934 480 
-C 768 742 749 1107 749 1370 
-C 749 1606 762 1990 947 2278 
-C 1082 2477 1325 2688 1670 2688 
-C 1894 2688 2163 2592 2362 2304 
-C 2432 2195 2432 2182 2432 2067 
-L 2432 755 
+M 3885 2150 
+C 3885 1440 3763 1056 3533 742 
+C 3405 570 3040 198 2394 198 
+L 1747 198 
+C 1446 198 1434 243 1434 454 
+L 1434 3917 
+C 1434 4128 1446 4173 1747 4173 
+L 2387 4173 
+C 2784 4173 3226 4032 3552 3578 
+C 3827 3200 3885 2650 3885 2150 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-specific_energy-23" d="M 2125 794 
+       <path id="kj-specific_energy-24" d="M 2125 794 
 L 2125 1158 
 L 1965 1158 
 L 1965 806 
@@ -712,7 +743,7 @@ C 666 6 1261 -70 1491 -70
 C 1946 -70 2125 384 2125 794 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-specific_energy-24" d="M 3424 0 
+       <path id="kj-specific_energy-25" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -742,14 +773,14 @@ L 3424 0
 z
 " transform="scale(0.015625)"/>
       </defs>
-      <use xlink:href="#kj-specific_energy-22" transform="translate(0 0.59375)"/>
-      <use xlink:href="#kj-specific_energy-9" transform="translate(55.599945 0.59375)"/>
-      <use xlink:href="#kj-specific_energy-8" transform="translate(99.999908 0.59375)"/>
-      <use xlink:href="#kj-specific_energy-23" transform="translate(155.599854 0.59375)"/>
-      <use xlink:href="#kj-specific_energy-24" transform="translate(194.499817 0.59375)"/>
-      <use xlink:href="#kj-specific_energy-18" transform="translate(250.099762 0.59375)"/>
-      <use xlink:href="#kj-specific_energy-13" transform="translate(277.899734 0.59375)"/>
-      <use xlink:href="#kj-specific_energy-5" transform="translate(311.199707 0.59375)"/>
+      <use xlink:href="#kj-specific_energy-23" transform="translate(0 0.59375)"/>
+      <use xlink:href="#kj-specific_energy-9" transform="translate(76.399933 0.59375)"/>
+      <use xlink:href="#kj-specific_energy-8" transform="translate(120.799896 0.59375)"/>
+      <use xlink:href="#kj-specific_energy-24" transform="translate(176.399841 0.59375)"/>
+      <use xlink:href="#kj-specific_energy-25" transform="translate(215.299805 0.59375)"/>
+      <use xlink:href="#kj-specific_energy-19" transform="translate(270.89975 0.59375)"/>
+      <use xlink:href="#kj-specific_energy-13" transform="translate(298.699722 0.59375)"/>
+      <use xlink:href="#kj-specific_energy-5" transform="translate(331.999695 0.59375)"/>
      </g>
     </g>
    </g>
@@ -796,16 +827,16 @@ L 225.142532 38.331268
 L 246.617242 21.128865 
 L 258.099379 12.02171 
 L 258.099379 12.02171 
-" clip-path="url(#kj-specific_energy-25)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#kj-specific_energy-26)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 32.431 182.478 
 L 268.6 1.368192 
-" clip-path="url(#kj-specific_energy-25)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+" clip-path="url(#kj-specific_energy-26)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
    </g>
    <g>
     <defs>
-     <path id="kj-specific_energy-26" d="M 0 2 
+     <path id="kj-specific_energy-27" d="M 0 2 
 C 0.530406 2 1.03916 1.789267 1.414214 1.414214 
 C 1.789267 1.03916 2 0.530406 2 0 
 C 2 -0.530406 1.789267 -1.03916 1.414214 -1.414214 
@@ -817,19 +848,19 @@ C -1.03916 1.789267 -0.530406 2 0 2
 z
 " style="stroke: #1a1a1a"/>
     </defs>
-    <g clip-path="url(#kj-specific_energy-25)">
-     <use xlink:href="#kj-specific_energy-26" x="136.623206" y="129.210409" style="fill: #1a1a1a; stroke: #1a1a1a"/>
+    <g clip-path="url(#kj-specific_energy-26)">
+     <use xlink:href="#kj-specific_energy-27" x="136.623206" y="129.210409" style="fill: #1a1a1a; stroke: #1a1a1a"/>
     </g>
    </g>
    <g>
     <path d="M 32.431 129.210409 
 L 136.623206 129.210409 
-" clip-path="url(#kj-specific_energy-25)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+" clip-path="url(#kj-specific_energy-26)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
    </g>
    <g>
     <path d="M 136.623206 182.478 
 L 136.623206 129.210409 
-" clip-path="url(#kj-specific_energy-25)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+" clip-path="url(#kj-specific_energy-26)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
    </g>
    <g>
     <path d="M 32.431 182.478 
@@ -845,7 +876,36 @@ L 268.6 182.478
     <!-- subcritical, -->
     <g style="fill: #1a1a1a" transform="translate(202.986294 81.723096) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-specific_energy-27" d="M 3424 0 
+      <path id="kj-specific_energy-28" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-specific_energy-29" d="M 3424 0 
 L 3424 198 
 C 2976 198 2925 243 2925 557 
 L 2925 2829 
@@ -866,7 +926,7 @@ L 2502 -70
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-specific_energy-28" d="M 3334 1382 
+      <path id="kj-specific_energy-30" d="M 3334 1382 
 C 3334 2195 2707 2829 1978 2829 
 C 1478 2829 1203 2528 1101 2413 
 L 1101 4442 
@@ -891,7 +951,7 @@ C 2234 2688 2464 2522 2618 2278
 C 2784 2016 2803 1651 2803 1389 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-specific_energy-29" d="M 3091 570 
+      <path id="kj-specific_energy-31" d="M 3091 570 
 L 3091 928 
 L 2931 928 
 L 2931 570 
@@ -921,7 +981,7 @@ C 698 966 966 1498 2022 1536
 L 2022 896 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-specific_energy-30" d="M 1632 0 
+      <path id="kj-specific_energy-32" d="M 1632 0 
 L 1632 198 
 C 1203 198 1133 198 1133 486 
 L 1133 4442 
@@ -936,23 +996,23 @@ L 1632 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-specific_energy-7"/>
-     <use xlink:href="#kj-specific_energy-27" transform="translate(39.40625 0)"/>
-     <use xlink:href="#kj-specific_energy-28" transform="translate(95 0)"/>
+     <use xlink:href="#kj-specific_energy-28"/>
+     <use xlink:href="#kj-specific_energy-29" transform="translate(39.40625 0)"/>
+     <use xlink:href="#kj-specific_energy-30" transform="translate(95 0)"/>
      <use xlink:href="#kj-specific_energy-10" transform="translate(153.390625 0)"/>
-     <use xlink:href="#kj-specific_energy-15" transform="translate(197.796875 0)"/>
+     <use xlink:href="#kj-specific_energy-16" transform="translate(197.796875 0)"/>
      <use xlink:href="#kj-specific_energy-11" transform="translate(237 0)"/>
-     <use xlink:href="#kj-specific_energy-23" transform="translate(264.796875 0)"/>
+     <use xlink:href="#kj-specific_energy-24" transform="translate(264.796875 0)"/>
      <use xlink:href="#kj-specific_energy-11" transform="translate(303.703125 0)"/>
      <use xlink:href="#kj-specific_energy-10" transform="translate(331.5 0)"/>
-     <use xlink:href="#kj-specific_energy-29" transform="translate(375.90625 0)"/>
-     <use xlink:href="#kj-specific_energy-30" transform="translate(425.90625 0)"/>
-     <use xlink:href="#kj-specific_energy-18" transform="translate(453.703125 0)"/>
+     <use xlink:href="#kj-specific_energy-31" transform="translate(375.90625 0)"/>
+     <use xlink:href="#kj-specific_energy-32" transform="translate(425.90625 0)"/>
+     <use xlink:href="#kj-specific_energy-19" transform="translate(453.703125 0)"/>
     </g>
     <!-- $\mathrm{Fr} &lt; 1$ -->
     <g style="fill: #1a1a1a" transform="translate(211.890044 91.923096) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-specific_energy-31" d="M 197 0 
+      <path id="kj-specific_energy-33" d="M 197 0 
 L 197 225 
 Q 856 225 856 428 
 L 856 3944 
@@ -987,7 +1047,7 @@ L 2272 0
 L 197 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-specific_energy-32" d="M 166 0 
+      <path id="kj-specific_energy-34" d="M 166 0 
 L 166 225 
 Q 384 225 525 259 
 Q 666 294 666 428 
@@ -1017,7 +1077,7 @@ L 1734 0
 L 166 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-specific_energy-33" d="M 594 1491 
+      <path id="kj-specific_energy-35" d="M 594 1491 
 Q 531 1519 531 1600 
 Q 531 1681 616 1722 
 L 4269 3444 
@@ -1035,34 +1095,34 @@ L 594 1491
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-specific_energy-31" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-specific_energy-32" transform="translate(65.185547 0.6875)"/>
-     <use xlink:href="#kj-specific_energy-33" transform="translate(124.296932 0.6875)"/>
+     <use xlink:href="#kj-specific_energy-33" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-specific_energy-34" transform="translate(65.185547 0.6875)"/>
+     <use xlink:href="#kj-specific_energy-35" transform="translate(124.296932 0.6875)"/>
      <use xlink:href="#kj-specific_energy-2" transform="translate(221.982536 0.6875)"/>
     </g>
    </g>
    <g>
     <!-- supercritical, -->
     <g style="fill: #1a1a1a" transform="translate(199.432896 127.000017) scale(0.085 -0.085)">
-     <use xlink:href="#kj-specific_energy-7"/>
-     <use xlink:href="#kj-specific_energy-27" transform="translate(39.40625 0)"/>
+     <use xlink:href="#kj-specific_energy-28"/>
+     <use xlink:href="#kj-specific_energy-29" transform="translate(39.40625 0)"/>
      <use xlink:href="#kj-specific_energy-8" transform="translate(95 0)"/>
      <use xlink:href="#kj-specific_energy-9" transform="translate(153.390625 0)"/>
-     <use xlink:href="#kj-specific_energy-15" transform="translate(197.796875 0)"/>
+     <use xlink:href="#kj-specific_energy-16" transform="translate(197.796875 0)"/>
      <use xlink:href="#kj-specific_energy-10" transform="translate(237 0)"/>
-     <use xlink:href="#kj-specific_energy-15" transform="translate(281.40625 0)"/>
+     <use xlink:href="#kj-specific_energy-16" transform="translate(281.40625 0)"/>
      <use xlink:href="#kj-specific_energy-11" transform="translate(320.609375 0)"/>
-     <use xlink:href="#kj-specific_energy-23" transform="translate(348.40625 0)"/>
+     <use xlink:href="#kj-specific_energy-24" transform="translate(348.40625 0)"/>
      <use xlink:href="#kj-specific_energy-11" transform="translate(387.3125 0)"/>
      <use xlink:href="#kj-specific_energy-10" transform="translate(415.109375 0)"/>
-     <use xlink:href="#kj-specific_energy-29" transform="translate(459.515625 0)"/>
-     <use xlink:href="#kj-specific_energy-30" transform="translate(509.515625 0)"/>
-     <use xlink:href="#kj-specific_energy-18" transform="translate(537.3125 0)"/>
+     <use xlink:href="#kj-specific_energy-31" transform="translate(459.515625 0)"/>
+     <use xlink:href="#kj-specific_energy-32" transform="translate(509.515625 0)"/>
+     <use xlink:href="#kj-specific_energy-19" transform="translate(537.3125 0)"/>
     </g>
     <!-- $\mathrm{Fr} &gt; 1$ -->
     <g style="fill: #1a1a1a" transform="translate(211.890044 137.200548) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-specific_energy-34" d="M 531 -128 
+      <path id="kj-specific_energy-36" d="M 531 -128 
 Q 531 -47 616 -6 
 L 4013 1600 
 L 594 3219 
@@ -1080,9 +1140,9 @@ Q 531 -172 531 -128
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-specific_energy-31" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-specific_energy-32" transform="translate(65.185547 0.6875)"/>
-     <use xlink:href="#kj-specific_energy-34" transform="translate(124.296932 0.6875)"/>
+     <use xlink:href="#kj-specific_energy-33" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-specific_energy-34" transform="translate(65.185547 0.6875)"/>
+     <use xlink:href="#kj-specific_energy-36" transform="translate(124.296932 0.6875)"/>
      <use xlink:href="#kj-specific_energy-2" transform="translate(221.982536 0.6875)"/>
     </g>
    </g>
@@ -1090,7 +1150,7 @@ z
     <!-- $y = E_s$ -->
     <g style="fill: #5f5f5f" transform="translate(217.434561 25.756218) rotate(-40) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-specific_energy-35" d="M 481 850 
+      <path id="kj-specific_energy-37" d="M 481 850 
 Q 428 850 393 890 
 Q 359 931 359 978 
 Q 359 1031 393 1068 
@@ -1117,15 +1177,15 @@ z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#kj-specific_energy-5" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-specific_energy-35" transform="translate(69.023495 0.6875)"/>
-     <use xlink:href="#kj-specific_energy-19" transform="translate(166.709099 0.6875)"/>
-     <use xlink:href="#kj-specific_energy-20" transform="translate(240.488396 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-specific_energy-37" transform="translate(69.023495 0.6875)"/>
+     <use xlink:href="#kj-specific_energy-20" transform="translate(166.709099 0.6875)"/>
+     <use xlink:href="#kj-specific_energy-21" transform="translate(240.488396 -14.312462) scale(0.7)"/>
     </g>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="kj-specific_energy-25">
+  <clipPath id="kj-specific_energy-26">
    <rect x="32.431" y="12.02171" width="236.169" height="170.45629"/>
   </clipPath>
  </defs>

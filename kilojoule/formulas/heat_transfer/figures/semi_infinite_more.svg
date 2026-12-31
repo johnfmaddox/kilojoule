@@ -486,8 +486,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $E''_s$ -->
-    <g style="fill: #1a1a1a" transform="translate(106.2 53.48) scale(0.1 -0.1)">
+    <!-- $E_s''$ -->
+    <g style="fill: #1a1a1a" transform="translate(106.2 53.15) scale(0.1 -0.1)">
      <defs>
       <path id="kj-semi_infinite_more-15" d="M 300 0 
 Q 238 0 238 84 
@@ -619,7 +619,7 @@ z
      <use xlink:href="#kj-semi_infinite_more-15" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-semi_infinite_more-16" transform="translate(90.105729 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-semi_infinite_more-16" transform="translate(109.348893 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-semi_infinite_more-17" transform="translate(138.316763 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-semi_infinite_more-17" transform="translate(73.779297 -24.145327) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -1371,21 +1371,21 @@ L 403.2 68.4
    </g>
    <g>
     <path d="M 32.4 68.4 
-Q 32.4 90 32.4 110.830058 
+Q 32.4 90 32.4 110.825272 
 " clip-path="url(#kj-semi_infinite_more-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 36.36 101.470058 
-L 32.4 110.830058 
-L 28.44 101.470058 
+    <path d="M 36.3312 101.465272 
+L 32.4 110.825272 
+L 28.4688 101.465272 
 z
 " clip-path="url(#kj-semi_infinite_more-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 169.2 68.4 
-Q 169.2 90 169.2 110.830058 
+Q 169.2 90 169.2 110.825272 
 " clip-path="url(#kj-semi_infinite_more-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 173.16 101.470058 
-L 169.2 110.830058 
-L 165.24 101.470058 
+    <path d="M 173.1312 101.465272 
+L 169.2 110.825272 
+L 165.2688 101.465272 
 z
 " clip-path="url(#kj-semi_infinite_more-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -1406,21 +1406,21 @@ z
    </g>
    <g>
     <path d="M 306 68.4 
-Q 306 90 306 110.830058 
+Q 306 90 306 110.825272 
 " clip-path="url(#kj-semi_infinite_more-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 309.96 101.470058 
-L 306 110.830058 
-L 302.04 101.470058 
+    <path d="M 309.9312 101.465272 
+L 306 110.825272 
+L 302.0688 101.465272 
 z
 " clip-path="url(#kj-semi_infinite_more-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 482.4 93.6 
-Q 506.7 83.7 530.286963 74.090497 
+Q 506.7 83.7 530.28253 74.092303 
 " clip-path="url(#kj-semi_infinite_more-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 520.124643 73.95467 
-L 530.286963 74.090497 
-L 523.112834 81.289321 
+    <path d="M 520.131076 73.983147 
+L 530.28253 74.092303 
+L 523.097535 81.264456 
 z
 " clip-path="url(#kj-semi_infinite_more-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

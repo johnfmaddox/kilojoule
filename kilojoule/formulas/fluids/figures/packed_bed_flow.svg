@@ -1013,30 +1013,36 @@ L 135 48.6
    </g>
    <g>
     <path d="M 72 185.4 
-Q 72 174.6 72 164.807782 
-" clip-path="url(#kj-packed_bed_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 66.24 174.887782 
-L 72 164.807782 
-L 77.76 174.887782 
-" clip-path="url(#kj-packed_bed_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 72 178.656592 72 171.913184 
+" clip-path="url(#kj-packed_bed_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 72 163.8 
+L 68.22 173.88 
+L 72 170.604 
+L 75.78 173.88 
+z
+" clip-path="url(#kj-packed_bed_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 97.2 185.4 
-Q 97.2 174.6 97.2 164.807782 
-" clip-path="url(#kj-packed_bed_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 91.44 174.887782 
-L 97.2 164.807782 
-L 102.96 174.887782 
-" clip-path="url(#kj-packed_bed_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 97.2 178.656592 97.2 171.913184 
+" clip-path="url(#kj-packed_bed_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 97.2 163.8 
+L 93.42 173.88 
+L 97.2 170.604 
+L 100.98 173.88 
+z
+" clip-path="url(#kj-packed_bed_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 122.4 185.4 
-Q 122.4 174.6 122.4 164.807782 
-" clip-path="url(#kj-packed_bed_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 116.64 174.887782 
-L 122.4 164.807782 
-L 128.16 174.887782 
-" clip-path="url(#kj-packed_bed_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 122.4 178.656592 122.4 171.913184 
+" clip-path="url(#kj-packed_bed_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 122.4 163.8 
+L 118.62 173.88 
+L 122.4 170.604 
+L 126.18 173.88 
+z
+" clip-path="url(#kj-packed_bed_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 146.88 158.4 

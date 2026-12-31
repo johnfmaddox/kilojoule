@@ -292,7 +292,7 @@ z
    </g>
    <g>
     <!-- $t$ -->
-    <g style="fill: #1a1a1a" transform="translate(46.3075 166.761) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(46.3075 171.081) scale(0.085 -0.085)">
      <defs>
       <path id="kj-offset_strip_fin-4" d="M 397 519 
 Q 397 613 416 697 
@@ -836,21 +836,25 @@ z
    </g>
    <g>
     <path d="M 255.6 185.4 
-Q 255.6 171 255.6 157.607782 
-" clip-path="url(#kj-offset_strip_fin-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 249.84 167.687782 
-L 255.6 157.607782 
-L 261.36 167.687782 
-" clip-path="url(#kj-offset_strip_fin-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 255.6 175.058789 255.6 164.717578 
+" clip-path="url(#kj-offset_strip_fin-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 255.6 156.6 
+L 251.82 166.68 
+L 255.6 163.404 
+L 259.38 166.68 
+z
+" clip-path="url(#kj-offset_strip_fin-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 316.8 185.4 
-Q 316.8 171 316.8 157.607782 
-" clip-path="url(#kj-offset_strip_fin-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 311.04 167.687782 
-L 316.8 157.607782 
-L 322.56 167.687782 
-" clip-path="url(#kj-offset_strip_fin-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 316.8 175.058789 316.8 164.717578 
+" clip-path="url(#kj-offset_strip_fin-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 316.8 156.6 
+L 313.02 166.68 
+L 316.8 163.404 
+L 320.58 166.68 
+z
+" clip-path="url(#kj-offset_strip_fin-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 81.908127 97.2 
@@ -903,17 +907,22 @@ L 50.4 160.56
 " clip-path="url(#kj-offset_strip_fin-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 46.268127 156.24 
-Q 47.88 156.24 49.491873 156.24 
+    <path d="M 29.16 156.24 
+Q 37.26 156.24 44.451873 156.24 
 " clip-path="url(#kj-offset_strip_fin-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 53.468127 158.76 
-L 46.268127 156.24 
-L 53.468127 153.72 
+    <path d="M 37.251873 153.72 
+L 44.451873 156.24 
+L 37.251873 158.76 
 z
 " clip-path="url(#kj-offset_strip_fin-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 42.291873 153.72 
-L 49.491873 156.24 
-L 42.291873 158.76 
+   </g>
+   <g>
+    <path d="M 66.6 156.24 
+Q 58.5 156.24 51.308127 156.24 
+" clip-path="url(#kj-offset_strip_fin-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 58.508127 158.76 
+L 51.308127 156.24 
+L 58.508127 153.72 
 z
 " clip-path="url(#kj-offset_strip_fin-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

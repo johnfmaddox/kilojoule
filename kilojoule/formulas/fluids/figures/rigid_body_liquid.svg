@@ -547,21 +547,21 @@ C 75.291182 63.296415 75.6 60.20005 75.6 57.096
    </g>
    <g>
     <path d="M 57.6 158.4 
-Q 90 158.4 121.116764 158.4 
+Q 90 158.4 121.108786 158.4 
 " clip-path="url(#kj-rigid_body_liquid-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 111.756764 154.44 
-L 121.116764 158.4 
-L 111.756764 162.36 
+    <path d="M 111.748786 154.4688 
+L 121.108786 158.4 
+L 111.748786 162.3312 
 z
 " clip-path="url(#kj-rigid_body_liquid-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 171 115.2 
-Q 171 91.8 171 69.683236 
+Q 171 91.8 171 69.691214 
 " clip-path="url(#kj-rigid_body_liquid-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 167.04 79.043236 
-L 171 69.683236 
-L 174.96 79.043236 
+    <path d="M 167.0688 79.051214 
+L 171 69.691214 
+L 174.9312 79.051214 
 z
 " clip-path="url(#kj-rigid_body_liquid-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

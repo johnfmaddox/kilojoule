@@ -766,30 +766,36 @@ z
    </g>
    <g>
     <path d="M 154.8 97.2 
-Q 172.8 97.2 189.792218 97.2 
-" clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 179.712218 91.44 
-L 189.792218 97.2 
-L 179.712218 102.96 
-" clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 168.74165 97.2 182.683301 97.2 
+" clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 190.8 97.2 
+L 180.72 93.42 
+L 183.996 97.2 
+L 180.72 100.98 
+z
+" clip-path="url(#kj-heat_sink-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 154.8 72 
-Q 172.8 72 189.792218 72 
-" clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 179.712218 66.24 
-L 189.792218 72 
-L 179.712218 77.76 
-" clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 168.74165 72 182.683301 72 
+" clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 190.8 72 
+L 180.72 68.22 
+L 183.996 72 
+L 180.72 75.78 
+z
+" clip-path="url(#kj-heat_sink-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 154.8 46.8 
-Q 172.8 46.8 189.792218 46.8 
-" clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 179.712218 41.04 
-L 189.792218 46.8 
-L 179.712218 52.56 
-" clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 168.74165 46.8 182.683301 46.8 
+" clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 190.8 46.8 
+L 180.72 43.02 
+L 183.996 46.8 
+L 180.72 50.58 
+z
+" clip-path="url(#kj-heat_sink-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 52.2 29.52 
@@ -802,17 +808,22 @@ L 61.2 17.28
 " clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 53.108127 21.6 
-Q 56.7 21.6 60.291873 21.6 
+    <path d="M 36 21.6 
+Q 44.1 21.6 51.291873 21.6 
 " clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 60.308127 24.12 
-L 53.108127 21.6 
-L 60.308127 19.08 
+    <path d="M 44.091873 19.08 
+L 51.291873 21.6 
+L 44.091873 24.12 
 z
 " clip-path="url(#kj-heat_sink-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 53.091873 19.08 
-L 60.291873 21.6 
-L 53.091873 24.12 
+   </g>
+   <g>
+    <path d="M 77.4 21.6 
+Q 69.3 21.6 62.108127 21.6 
+" clip-path="url(#kj-heat_sink-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 69.308127 24.12 
+L 62.108127 21.6 
+L 69.308127 19.08 
 z
 " clip-path="url(#kj-heat_sink-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

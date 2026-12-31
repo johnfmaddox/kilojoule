@@ -1224,17 +1224,22 @@ L 77.4 17.28
 " clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 64.628127 21.6 
-Q 70.56 21.6 76.491873 21.6 
+    <path d="M 47.52 21.6 
+Q 55.62 21.6 62.811873 21.6 
 " clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 71.828127 24.12 
-L 64.628127 21.6 
-L 71.828127 19.08 
+    <path d="M 55.611873 19.08 
+L 62.811873 21.6 
+L 55.611873 24.12 
 z
 " clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 69.291873 19.08 
-L 76.491873 21.6 
-L 69.291873 24.12 
+   </g>
+   <g>
+    <path d="M 93.6 21.6 
+Q 85.5 21.6 78.308127 21.6 
+" clip-path="url(#kj-finned_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 85.508127 24.12 
+L 78.308127 21.6 
+L 85.508127 19.08 
 z
 " clip-path="url(#kj-finned_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

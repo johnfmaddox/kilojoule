@@ -38,34 +38,37 @@ z
    </g>
    <g>
     <g>
-     <!-- flow rate, $\dot{V}$ -->
-     <g style="fill: #1a1a1a" transform="translate(122.1605 201.54) scale(0.085 -0.085)">
+     <!-- Flow Rate, $\dot{V}$ -->
+     <g style="fill: #1a1a1a" transform="translate(119.228 201.54) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-pump_curves-1" d="M 2285 4064 
-C 2285 4301 2048 4512 1709 4512 
-C 1261 4512 717 4173 717 3494 
-L 717 2758 
-L 211 2758 
-L 211 2560 
-L 717 2560 
-L 717 486 
-C 717 198 646 198 218 198 
-L 218 0 
-L 947 19 
-C 1203 19 1504 19 1760 0 
-L 1760 198 
-L 1626 198 
-C 1152 198 1139 269 1139 499 
-L 1139 2560 
-L 1869 2560 
-L 1869 2758 
-L 1120 2758 
-L 1120 3501 
-C 1120 4064 1427 4371 1709 4371 
-C 1728 4371 1824 4371 1920 4326 
-C 1843 4301 1728 4218 1728 4058 
-C 1728 3910 1830 3782 2003 3782 
-C 2189 3782 2285 3910 2285 4064 
+       <path id="kj-pump_curves-1" d="M 3904 2912 
+L 3725 4352 
+L 211 4352 
+L 211 4154 
+L 365 4154 
+C 858 4154 870 4083 870 3853 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+C 435 19 934 19 1184 19 
+C 1446 19 2029 19 2259 0 
+L 2259 198 
+L 2048 198 
+C 1440 198 1440 282 1440 506 
+L 1440 2080 
+L 1990 2080 
+C 2605 2080 2669 1875 2669 1331 
+L 2829 1331 
+L 2829 3027 
+L 2669 3027 
+C 2669 2490 2605 2278 1990 2278 
+L 1440 2278 
+L 1440 3898 
+C 1440 4109 1453 4154 1754 4154 
+L 2522 4154 
+C 3482 4154 3642 3795 3744 2912 
+L 3904 2912 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-pump_curves-2" d="M 1632 0 
@@ -137,27 +140,43 @@ C 4077 2470 4275 2554 4499 2560
 z
 " transform="scale(0.015625)"/>
        <path id="kj-pump_curves-5" transform="scale(0.015625)"/>
-       <path id="kj-pump_curves-6" d="M 2330 2438 
-C 2330 2643 2131 2829 1856 2829 
-C 1389 2829 1158 2400 1069 2125 
-L 1069 2829 
-L 179 2758 
-L 179 2560 
-C 627 2560 678 2515 678 2202 
-L 678 486 
-C 678 198 608 198 179 198 
-L 179 0 
-L 909 19 
-C 1165 19 1466 19 1722 0 
-L 1722 198 
-L 1587 198 
-C 1114 198 1101 269 1101 499 
-L 1101 1485 
-C 1101 2118 1370 2688 1856 2688 
-C 1901 2688 1914 2688 1926 2682 
-C 1907 2675 1779 2598 1779 2432 
-C 1779 2253 1914 2157 2054 2157 
-C 2170 2157 2330 2234 2330 2438 
+       <path id="kj-pump_curves-6" d="M 4685 563 
+C 4685 602 4685 672 4602 672 
+C 4531 672 4531 614 4525 570 
+C 4486 115 4262 0 4102 0 
+C 3789 0 3738 326 3648 922 
+L 3565 1434 
+C 3450 1843 3136 2054 2784 2176 
+C 3405 2330 3904 2720 3904 3219 
+C 3904 3834 3174 4371 2234 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+C 454 19 909 19 1158 19 
+C 1408 19 1862 19 2093 0 
+L 2093 198 
+L 1939 198 
+C 1446 198 1434 269 1434 499 
+L 1434 2118 
+L 2170 2118 
+C 2272 2118 2541 2118 2765 1901 
+C 3008 1670 3008 1472 3008 1043 
+C 3008 627 3008 371 3270 128 
+C 3533 -102 3885 -141 4077 -141 
+C 4576 -141 4685 384 4685 563 
+z
+M 3245 3219 
+C 3245 2778 3091 2259 2144 2259 
+L 1434 2259 
+L 1434 3917 
+C 1434 4064 1434 4141 1574 4160 
+C 1638 4173 1824 4173 1952 4173 
+C 2528 4173 3245 4147 3245 3219 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-pump_curves-7" d="M 3091 570 
@@ -285,53 +304,67 @@ z
 " transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#kj-pump_curves-1" transform="translate(0 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-2" transform="translate(30.599976 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-3" transform="translate(58.399948 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-4" transform="translate(108.399902 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-5" transform="translate(180.599838 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-6" transform="translate(213.899811 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-7" transform="translate(253.099777 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-8" transform="translate(303.099731 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-9" transform="translate(341.999695 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-10" transform="translate(386.399658 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-5" transform="translate(414.199631 0.203125)"/>
-      <use xlink:href="#kj-pump_curves-11" transform="translate(469.668549 25.109375)"/>
-      <use xlink:href="#kj-pump_curves-12" transform="translate(447.499603 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-2" transform="translate(65.299942 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-3" transform="translate(93.099915 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-4" transform="translate(143.099869 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-5" transform="translate(215.299805 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-6" transform="translate(248.599777 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-7" transform="translate(322.199707 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-8" transform="translate(372.199661 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-9" transform="translate(411.099625 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-10" transform="translate(455.499588 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-5" transform="translate(483.299561 0.203125)"/>
+      <use xlink:href="#kj-pump_curves-11" transform="translate(538.768478 25.109375)"/>
+      <use xlink:href="#kj-pump_curves-12" transform="translate(516.599533 0.203125)"/>
      </g>
     </g>
    </g>
    <g>
     <g>
-     <!-- head, $h_{pump}$ -->
-     <g style="fill: #1a1a1a" transform="translate(12.266 118.695) rotate(-90) scale(0.085 -0.085)">
+     <!-- Head, $h_{\mathrm{pump}}$ -->
+     <g style="fill: #1a1a1a" transform="translate(12.266 119.6725) rotate(-90) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-pump_curves-13" d="M 3424 0 
-L 3424 198 
-C 3091 198 2931 198 2925 390 
-L 2925 1613 
-C 2925 2163 2925 2362 2726 2592 
-C 2637 2701 2426 2829 2054 2829 
-C 1517 2829 1235 2445 1133 2214 
-L 1126 2214 
-L 1126 4442 
-L 205 4371 
-L 205 4173 
-C 653 4173 704 4128 704 3814 
-L 704 486 
-C 704 198 634 198 205 198 
-L 205 0 
-L 928 19 
-L 1645 0 
-L 1645 198 
-C 1216 198 1146 198 1146 486 
-L 1146 1664 
-C 1146 2330 1600 2688 2010 2688 
-C 2413 2688 2483 2342 2483 1978 
-L 2483 486 
-C 2483 198 2413 198 1984 198 
-L 1984 0 
-L 2707 19 
-L 3424 0 
+       <path id="kj-pump_curves-13" d="M 4582 0 
+L 4582 198 
+L 4429 198 
+C 3936 198 3923 269 3923 499 
+L 3923 3872 
+C 3923 4102 3936 4173 4429 4173 
+L 4582 4173 
+L 4582 4371 
+C 4358 4352 3885 4352 3642 4352 
+C 3398 4352 2918 4352 2694 4371 
+L 2694 4173 
+L 2848 4173 
+C 3341 4173 3354 4102 3354 3872 
+L 3354 2374 
+L 1440 2374 
+L 1440 3872 
+C 1440 4102 1453 4173 1946 4173 
+L 2099 4173 
+L 2099 4371 
+C 1875 4352 1402 4352 1158 4352 
+C 915 4352 435 4352 211 4371 
+L 211 4173 
+L 365 4173 
+C 858 4173 870 4102 870 3872 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+C 435 19 909 19 1152 19 
+C 1395 19 1875 19 2099 0 
+L 2099 198 
+L 1946 198 
+C 1453 198 1440 269 1440 499 
+L 1440 2176 
+L 3354 2176 
+L 3354 499 
+C 3354 269 3341 198 2848 198 
+L 2694 198 
+L 2694 0 
+C 2918 19 3392 19 3635 19 
+C 3878 19 4358 19 4582 0 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-pump_curves-14" d="M 3373 0 
@@ -410,192 +443,142 @@ Q 456 -72 398 -17
 Q 341 38 341 116 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-pump_curves-16" d="M -159 -1241 
-Q -219 -1241 -219 -1159 
-Q -197 -1019 -134 -1019 
-Q 66 -1019 145 -983 
-Q 225 -947 269 -800 
-L 991 2081 
-Q 1038 2200 1038 2388 
-Q 1038 2663 850 2663 
-Q 650 2663 553 2423 
-Q 456 2184 366 1819 
-Q 366 1778 313 1778 
-L 238 1778 
-Q 222 1778 203 1801 
-Q 184 1825 184 1844 
-Q 253 2122 317 2315 
-Q 381 2509 517 2668 
-Q 653 2828 856 2828 
-Q 1075 2828 1240 2704 
-Q 1406 2581 1453 2369 
-Q 1628 2572 1840 2700 
-Q 2053 2828 2278 2828 
-Q 2547 2828 2745 2684 
-Q 2944 2541 3044 2308 
-Q 3144 2075 3144 1806 
-Q 3144 1394 2933 953 
-Q 2722 513 2361 220 
-Q 2000 -72 1588 -72 
-Q 1400 -72 1248 34 
-Q 1097 141 1013 313 
-L 722 -825 
-Q 706 -919 703 -934 
-Q 703 -1019 1125 -1019 
-Q 1191 -1019 1191 -1100 
-Q 1169 -1184 1155 -1212 
-Q 1141 -1241 1081 -1241 
-L -159 -1241 
+       <path id="kj-pump_curves-16" d="M 166 -1241 
+L 166 -1019 
+Q 384 -1019 525 -981 
+Q 666 -944 666 -813 
+L 666 2272 
+Q 666 2447 541 2490 
+Q 416 2534 166 2534 
+L 166 2759 
+L 1113 2828 
+L 1113 2431 
+Q 1288 2625 1520 2726 
+Q 1753 2828 2016 2828 
+Q 2394 2828 2697 2623 
+Q 3000 2419 3170 2086 
+Q 3341 1753 3341 1381 
+Q 3341 994 3152 659 
+Q 2963 325 2636 126 
+Q 2309 -72 1919 -72 
+Q 1453 -72 1131 306 
+L 1131 -813 
+Q 1131 -944 1273 -981 
+Q 1416 -1019 1631 -1019 
+L 1631 -1241 
+L 166 -1241 
 z
-M 1594 97 
-Q 1816 97 2006 280 
-Q 2197 463 2316 691 
-Q 2403 863 2479 1111 
-Q 2556 1359 2612 1640 
-Q 2669 1922 2669 2088 
-Q 2669 2234 2630 2362 
-Q 2591 2491 2502 2577 
-Q 2413 2663 2266 2663 
-Q 2031 2663 1823 2495 
-Q 1616 2328 1447 2081 
-L 1447 2059 
-L 1094 647 
-Q 1138 419 1263 258 
-Q 1388 97 1594 97 
+M 1131 622 
+Q 1244 394 1444 245 
+Q 1644 97 1881 97 
+Q 2103 97 2273 215 
+Q 2444 334 2559 534 
+Q 2675 734 2729 954 
+Q 2784 1175 2784 1381 
+Q 2784 1638 2692 1936 
+Q 2600 2234 2411 2439 
+Q 2222 2644 1953 2644 
+Q 1694 2644 1476 2511 
+Q 1259 2378 1131 2150 
+L 1131 622 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-pump_curves-17" d="M 678 697 
-Q 678 906 734 1126 
-Q 791 1347 892 1617 
-Q 994 1888 1069 2088 
-Q 1153 2322 1153 2472 
-Q 1153 2663 1013 2663 
-Q 759 2663 595 2402 
-Q 431 2141 353 1819 
-Q 341 1778 300 1778 
-L 225 1778 
-Q 172 1778 172 1838 
-L 172 1856 
-Q 275 2238 487 2533 
-Q 700 2828 1025 2828 
-Q 1253 2828 1411 2678 
-Q 1569 2528 1569 2297 
-Q 1569 2178 1516 2047 
-Q 1488 1969 1388 1706 
-Q 1288 1444 1234 1272 
-Q 1181 1100 1147 934 
-Q 1113 769 1113 603 
-Q 1113 391 1203 244 
-Q 1294 97 1497 97 
-Q 1906 97 2216 603 
-Q 2222 628 2226 651 
-Q 2231 675 2234 697 
-L 2694 2553 
-Q 2716 2638 2794 2698 
-Q 2872 2759 2963 2759 
-Q 3041 2759 3098 2709 
-Q 3156 2659 3156 2578 
-Q 3156 2541 3150 2528 
-L 2688 684 
-Q 2644 494 2644 372 
-Q 2644 97 2828 97 
-Q 3034 97 3136 351 
-Q 3238 606 3309 941 
-Q 3322 978 3359 978 
-L 3438 978 
-Q 3463 978 3478 956 
-Q 3494 934 3494 916 
-Q 3425 641 3361 444 
-Q 3297 247 3159 87 
-Q 3022 -72 2816 -72 
-Q 2613 -72 2452 39 
-Q 2291 150 2234 341 
-Q 2088 153 1894 40 
-Q 1700 -72 1484 -72 
-Q 1116 -72 897 129 
-Q 678 331 678 697 
+       <path id="kj-pump_curves-17" d="M 691 763 
+L 691 2175 
+Q 691 2347 639 2423 
+Q 588 2500 491 2517 
+Q 394 2534 191 2534 
+L 191 2759 
+L 1159 2828 
+L 1159 763 
+Q 1159 513 1195 373 
+Q 1231 234 1348 165 
+Q 1466 97 1722 97 
+Q 2066 97 2269 384 
+Q 2472 672 2472 1038 
+L 2472 2175 
+Q 2472 2347 2419 2423 
+Q 2366 2500 2270 2517 
+Q 2175 2534 1972 2534 
+L 1972 2759 
+L 2938 2828 
+L 2938 581 
+Q 2938 413 2989 336 
+Q 3041 259 3137 242 
+Q 3234 225 3438 225 
+L 3438 0 
+L 2491 -72 
+L 2491 469 
+Q 2372 228 2159 78 
+Q 1947 -72 1691 -72 
+Q 1231 -72 961 123 
+Q 691 319 691 763 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-pump_curves-18" d="M 494 109 
-Q 494 147 500 166 
-L 978 2075 
-Q 1025 2253 1025 2388 
-Q 1025 2663 838 2663 
-Q 638 2663 541 2423 
-Q 444 2184 353 1819 
-Q 353 1800 334 1789 
-Q 316 1778 300 1778 
-L 225 1778 
-Q 203 1778 187 1801 
-Q 172 1825 172 1844 
-Q 241 2122 305 2315 
-Q 369 2509 505 2668 
-Q 641 2828 844 2828 
-Q 1084 2828 1268 2676 
-Q 1453 2525 1453 2291 
-Q 1644 2541 1900 2684 
-Q 2156 2828 2444 2828 
-Q 2747 2828 2967 2673 
-Q 3188 2519 3188 2234 
-Q 3384 2513 3648 2670 
-Q 3913 2828 4225 2828 
-Q 4556 2828 4757 2648 
-Q 4959 2469 4959 2138 
-Q 4959 1875 4842 1503 
-Q 4725 1131 4550 672 
-Q 4459 450 4459 288 
-Q 4459 97 4609 97 
-Q 4859 97 5025 365 
-Q 5191 634 5259 941 
-Q 5278 978 5313 978 
-L 5388 978 
-Q 5413 978 5430 961 
-Q 5447 944 5447 922 
-Q 5447 916 5441 903 
-Q 5353 541 5136 234 
-Q 4919 -72 4594 -72 
-Q 4369 -72 4209 83 
-Q 4050 238 4050 459 
-Q 4050 572 4103 709 
-Q 4284 1191 4404 1569 
-Q 4525 1947 4525 2234 
-Q 4525 2413 4453 2538 
-Q 4381 2663 4213 2663 
-Q 3863 2663 3606 2448 
-Q 3350 2234 3163 1881 
-Q 3150 1819 3144 1784 
-L 2731 141 
-Q 2709 53 2632 -9 
-Q 2556 -72 2463 -72 
-Q 2388 -72 2330 -22 
-Q 2272 28 2272 109 
-Q 2272 147 2278 166 
-L 2688 1797 
-Q 2753 2059 2753 2234 
-Q 2753 2413 2679 2538 
-Q 2606 2663 2431 2663 
-Q 2197 2663 2000 2559 
-Q 1803 2456 1656 2286 
-Q 1509 2116 1388 1881 
-L 953 141 
-Q 931 53 854 -9 
-Q 778 -72 684 -72 
-Q 606 -72 550 -22 
-Q 494 28 494 109 
+       <path id="kj-pump_curves-18" d="M 191 0 
+L 191 225 
+Q 409 225 550 259 
+Q 691 294 691 428 
+L 691 2175 
+Q 691 2347 639 2423 
+Q 588 2500 491 2517 
+Q 394 2534 191 2534 
+L 191 2759 
+L 1119 2828 
+L 1119 2203 
+Q 1247 2478 1498 2653 
+Q 1750 2828 2047 2828 
+Q 2784 2828 2913 2228 
+Q 3041 2497 3287 2662 
+Q 3534 2828 3828 2828 
+Q 4119 2828 4317 2734 
+Q 4516 2641 4616 2448 
+Q 4716 2256 4716 1966 
+L 4716 428 
+Q 4716 294 4858 259 
+Q 5000 225 5216 225 
+L 5216 0 
+L 3750 0 
+L 3750 225 
+Q 3969 225 4109 259 
+Q 4250 294 4250 428 
+L 4250 1947 
+Q 4250 2269 4159 2466 
+Q 4069 2663 3788 2663 
+Q 3419 2663 3178 2366 
+Q 2938 2069 2938 1691 
+L 2938 428 
+Q 2938 294 3078 259 
+Q 3219 225 3438 225 
+L 3438 0 
+L 1972 0 
+L 1972 225 
+Q 2191 225 2331 259 
+Q 2472 294 2472 428 
+L 2472 1947 
+Q 2472 2259 2381 2461 
+Q 2291 2663 2009 2663 
+Q 1638 2663 1398 2366 
+Q 1159 2069 1159 1691 
+L 1159 428 
+Q 1159 294 1300 259 
+Q 1441 225 1656 225 
+L 1656 0 
+L 191 0 
 z
 " transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#kj-pump_curves-13" transform="translate(0 0.59375)"/>
-      <use xlink:href="#kj-pump_curves-9" transform="translate(55.599945 0.59375)"/>
-      <use xlink:href="#kj-pump_curves-7" transform="translate(99.999908 0.59375)"/>
-      <use xlink:href="#kj-pump_curves-14" transform="translate(149.999863 0.59375)"/>
-      <use xlink:href="#kj-pump_curves-10" transform="translate(205.599808 0.59375)"/>
-      <use xlink:href="#kj-pump_curves-5" transform="translate(233.39978 0.59375)"/>
-      <use xlink:href="#kj-pump_curves-15" transform="translate(266.699753 0.59375)"/>
-      <use xlink:href="#kj-pump_curves-16" transform="translate(324.31694 -14.406212) scale(0.7)"/>
-      <use xlink:href="#kj-pump_curves-17" transform="translate(359.522018 -14.406212) scale(0.7)"/>
-      <use xlink:href="#kj-pump_curves-18" transform="translate(399.546432 -14.406212) scale(0.7)"/>
-      <use xlink:href="#kj-pump_curves-16" transform="translate(461.001511 -14.406212) scale(0.7)"/>
+      <use xlink:href="#kj-pump_curves-9" transform="translate(74.999924 0.59375)"/>
+      <use xlink:href="#kj-pump_curves-7" transform="translate(119.399887 0.59375)"/>
+      <use xlink:href="#kj-pump_curves-14" transform="translate(169.399841 0.59375)"/>
+      <use xlink:href="#kj-pump_curves-10" transform="translate(224.999786 0.59375)"/>
+      <use xlink:href="#kj-pump_curves-5" transform="translate(252.799759 0.59375)"/>
+      <use xlink:href="#kj-pump_curves-15" transform="translate(286.099731 0.59375)"/>
+      <use xlink:href="#kj-pump_curves-16" transform="translate(343.716919 -14.406212) scale(0.7)"/>
+      <use xlink:href="#kj-pump_curves-17" transform="translate(382.579224 -14.406212) scale(0.7)"/>
+      <use xlink:href="#kj-pump_curves-18" transform="translate(421.441528 -14.406212) scale(0.7)"/>
+      <use xlink:href="#kj-pump_curves-16" transform="translate(479.752075 -14.406212) scale(0.7)"/>
      </g>
     </g>
    </g>
@@ -861,7 +844,7 @@ L 268.6 189.72
    </g>
    <g>
     <!-- $N_1$ -->
-    <g style="fill: #257de0" transform="translate(23.014469 29.519667) scale(0.085 -0.085)">
+    <g style="fill: #257de0" transform="translate(20.872734 27.210667) scale(0.085 -0.085)">
      <defs>
       <path id="kj-pump_curves-20" d="M 300 0 
 Q 238 0 238 84 
@@ -931,7 +914,7 @@ z
    </g>
    <g>
     <!-- $N_2 = 0.75\,N_1$ -->
-    <g style="fill: #f47230" transform="translate(23.014469 96.8655) scale(0.085 -0.085)">
+    <g style="fill: #f47230" transform="translate(20.872734 94.5565) scale(0.085 -0.085)">
      <defs>
       <path id="kj-pump_curves-22" d="M 319 0 
 L 319 172 
@@ -1154,7 +1137,30 @@ C 218 563 851 -70 1594 -70
 C 2451 -70 2656 698 2656 762 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-pump_curves-29" d="M 2304 819 
+      <path id="kj-pump_curves-29" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pump_curves-30" d="M 2304 819 
 C 2304 1158 2112 1350 2035 1427 
 C 1824 1632 1574 1683 1306 1734 
 C 947 1805 518 1888 518 2259 
@@ -1183,7 +1189,7 @@ C 851 -64 1139 -70 1274 -70
 C 2010 -70 2304 358 2304 819 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-pump_curves-30" d="M 3334 1382 
+      <path id="kj-pump_curves-31" d="M 3334 1382 
 C 3334 2195 2714 2829 1997 2829 
 C 1498 2829 1229 2547 1101 2406 
 L 1101 2829 
@@ -1211,7 +1217,7 @@ C 1306 2483 1619 2669 1946 2669
 C 2413 2669 2803 2106 2803 1382 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-pump_curves-31" d="M 3424 0 
+      <path id="kj-pump_curves-32" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -1239,7 +1245,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-pump_curves-32" d="M 1581 0 
+      <path id="kj-pump_curves-33" d="M 1581 0 
 L 1581 198 
 C 1158 198 1133 230 1133 480 
 L 1133 2829 
@@ -1259,7 +1265,7 @@ C 544 3693 691 3526 883 3526
 C 1101 3526 1229 3706 1229 3866 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-pump_curves-33" d="M 3104 2586 
+      <path id="kj-pump_curves-34" d="M 3104 2586 
 C 3104 2694 3027 2899 2778 2899 
 C 2650 2899 2368 2861 2099 2598 
 C 1830 2810 1562 2829 1421 2829 
@@ -1300,7 +1306,7 @@ L 1414 45
 C 1965 45 2682 45 2682 -506 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-pump_curves-34" d="M 1229 2419 
+      <path id="kj-pump_curves-35" d="M 1229 2419 
 C 1229 2605 1075 2758 890 2758 
 C 704 2758 550 2605 550 2419 
 C 550 2234 704 2080 890 2080 
@@ -1316,46 +1322,104 @@ z
      </defs>
      <use xlink:href="#kj-pump_curves-28"/>
      <use xlink:href="#kj-pump_curves-3" transform="translate(44.40625 0)"/>
-     <use xlink:href="#kj-pump_curves-6" transform="translate(94.40625 0)"/>
-     <use xlink:href="#kj-pump_curves-6" transform="translate(133.609375 0)"/>
+     <use xlink:href="#kj-pump_curves-29" transform="translate(94.40625 0)"/>
+     <use xlink:href="#kj-pump_curves-29" transform="translate(133.609375 0)"/>
      <use xlink:href="#kj-pump_curves-9" transform="translate(172.8125 0)"/>
-     <use xlink:href="#kj-pump_curves-29" transform="translate(217.21875 0)"/>
-     <use xlink:href="#kj-pump_curves-30" transform="translate(256.625 0)"/>
+     <use xlink:href="#kj-pump_curves-30" transform="translate(217.21875 0)"/>
+     <use xlink:href="#kj-pump_curves-31" transform="translate(256.625 0)"/>
      <use xlink:href="#kj-pump_curves-3" transform="translate(315.015625 0)"/>
-     <use xlink:href="#kj-pump_curves-31" transform="translate(365.015625 0)"/>
+     <use xlink:href="#kj-pump_curves-32" transform="translate(365.015625 0)"/>
      <use xlink:href="#kj-pump_curves-14" transform="translate(420.609375 0)"/>
-     <use xlink:href="#kj-pump_curves-32" transform="translate(476.203125 0)"/>
-     <use xlink:href="#kj-pump_curves-31" transform="translate(504 0)"/>
-     <use xlink:href="#kj-pump_curves-33" transform="translate(559.59375 0)"/>
+     <use xlink:href="#kj-pump_curves-33" transform="translate(476.203125 0)"/>
+     <use xlink:href="#kj-pump_curves-32" transform="translate(504 0)"/>
+     <use xlink:href="#kj-pump_curves-34" transform="translate(559.59375 0)"/>
      <use xlink:href="#kj-pump_curves-5" transform="translate(609.59375 0)"/>
-     <use xlink:href="#kj-pump_curves-30" transform="translate(642.890625 0)"/>
+     <use xlink:href="#kj-pump_curves-31" transform="translate(642.890625 0)"/>
      <use xlink:href="#kj-pump_curves-3" transform="translate(701.28125 0)"/>
-     <use xlink:href="#kj-pump_curves-32" transform="translate(751.28125 0)"/>
-     <use xlink:href="#kj-pump_curves-31" transform="translate(779.078125 0)"/>
+     <use xlink:href="#kj-pump_curves-33" transform="translate(751.28125 0)"/>
+     <use xlink:href="#kj-pump_curves-32" transform="translate(779.078125 0)"/>
      <use xlink:href="#kj-pump_curves-8" transform="translate(831.875 0)"/>
-     <use xlink:href="#kj-pump_curves-29" transform="translate(870.78125 0)"/>
-     <use xlink:href="#kj-pump_curves-34" transform="translate(910.1875 0)"/>
+     <use xlink:href="#kj-pump_curves-30" transform="translate(870.78125 0)"/>
+     <use xlink:href="#kj-pump_curves-35" transform="translate(910.1875 0)"/>
     </g>
     <!-- flow as $N$, head as $N^2$ -->
     <g style="fill: #5f5f5f" transform="translate(147.235057 57.337333) scale(0.085 -0.085)">
-     <use xlink:href="#kj-pump_curves-1" transform="translate(0 0.084203)"/>
+     <defs>
+      <path id="kj-pump_curves-36" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pump_curves-37" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pump_curves-36" transform="translate(0 0.084203)"/>
      <use xlink:href="#kj-pump_curves-2" transform="translate(30.599976 0.084203)"/>
      <use xlink:href="#kj-pump_curves-3" transform="translate(58.399948 0.084203)"/>
      <use xlink:href="#kj-pump_curves-4" transform="translate(108.399902 0.084203)"/>
      <use xlink:href="#kj-pump_curves-5" transform="translate(180.599838 0.084203)"/>
      <use xlink:href="#kj-pump_curves-7" transform="translate(213.899811 0.084203)"/>
-     <use xlink:href="#kj-pump_curves-29" transform="translate(263.899765 0.084203)"/>
+     <use xlink:href="#kj-pump_curves-30" transform="translate(263.899765 0.084203)"/>
      <use xlink:href="#kj-pump_curves-5" transform="translate(303.299728 0.084203)"/>
      <use xlink:href="#kj-pump_curves-20" transform="translate(336.599701 0.084203)"/>
      <use xlink:href="#kj-pump_curves-10" transform="translate(416.921967 0.084203)"/>
      <use xlink:href="#kj-pump_curves-5" transform="translate(444.721939 0.084203)"/>
-     <use xlink:href="#kj-pump_curves-13" transform="translate(478.021912 0.084203)"/>
+     <use xlink:href="#kj-pump_curves-37" transform="translate(478.021912 0.084203)"/>
      <use xlink:href="#kj-pump_curves-9" transform="translate(533.621857 0.084203)"/>
      <use xlink:href="#kj-pump_curves-7" transform="translate(578.02182 0.084203)"/>
      <use xlink:href="#kj-pump_curves-14" transform="translate(628.021774 0.084203)"/>
      <use xlink:href="#kj-pump_curves-5" transform="translate(683.621719 0.084203)"/>
      <use xlink:href="#kj-pump_curves-7" transform="translate(716.921692 0.084203)"/>
-     <use xlink:href="#kj-pump_curves-29" transform="translate(766.921646 0.084203)"/>
+     <use xlink:href="#kj-pump_curves-30" transform="translate(766.921646 0.084203)"/>
      <use xlink:href="#kj-pump_curves-5" transform="translate(806.321609 0.084203)"/>
      <use xlink:href="#kj-pump_curves-20" transform="translate(839.621582 0.084203)"/>
      <use xlink:href="#kj-pump_curves-22" transform="translate(936.27028 41.373437) scale(0.7)"/>
@@ -1363,7 +1427,7 @@ z
    </g>
    <g>
     <defs>
-     <path id="kj-pump_curves-35" d="M 0 1.75 
+     <path id="kj-pump_curves-38" d="M 0 1.75 
 C 0.464105 1.75 0.909265 1.565609 1.237437 1.237437 
 C 1.565609 0.909265 1.75 0.464105 1.75 0 
 C 1.75 -0.464105 1.565609 -0.909265 1.237437 -1.237437 
@@ -1376,14 +1440,14 @@ z
 " style="stroke: #1a1a1a"/>
     </defs>
     <g clip-path="url(#kj-pump_curves-19)">
-     <use xlink:href="#kj-pump_curves-35" x="82.983029" y="52.930992" style="fill: #1a1a1a; stroke: #1a1a1a"/>
-     <use xlink:href="#kj-pump_curves-35" x="66.920021" y="112.776183" style="fill: #1a1a1a; stroke: #1a1a1a"/>
+     <use xlink:href="#kj-pump_curves-38" x="82.983029" y="52.930992" style="fill: #1a1a1a; stroke: #1a1a1a"/>
+     <use xlink:href="#kj-pump_curves-38" x="66.920021" y="112.776183" style="fill: #1a1a1a; stroke: #1a1a1a"/>
     </g>
    </g>
    <g>
     <g clip-path="url(#kj-pump_curves-19)">
-     <use xlink:href="#kj-pump_curves-35" x="140.095943" y="96.955925" style="fill: #1a1a1a; stroke: #1a1a1a"/>
-     <use xlink:href="#kj-pump_curves-35" x="109.754707" y="137.540208" style="fill: #1a1a1a; stroke: #1a1a1a"/>
+     <use xlink:href="#kj-pump_curves-38" x="140.095943" y="96.955925" style="fill: #1a1a1a; stroke: #1a1a1a"/>
+     <use xlink:href="#kj-pump_curves-38" x="109.754707" y="137.540208" style="fill: #1a1a1a; stroke: #1a1a1a"/>
     </g>
    </g>
   </g>

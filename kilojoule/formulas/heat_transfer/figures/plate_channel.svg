@@ -414,75 +414,91 @@ C 200.175102 112.257176 195.499054 111.6 190.8 111.6
    </g>
    <g>
     <path d="M 64.8 199.8 
-Q 64.8 180 64.8 161.207782 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 59.04 171.287782 
-L 64.8 161.207782 
-L 70.56 171.287782 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 64.8 184.05813 64.8 168.31626 
+" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 64.8 160.2 
+L 61.02 170.28 
+L 64.8 167.004 
+L 68.58 170.28 
+z
+" clip-path="url(#kj-plate_channel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 64.8 68.4 
-Q 64.8 50.4 64.8 33.407782 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 59.04 43.487782 
-L 64.8 33.407782 
-L 70.56 43.487782 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 64.8 54.45835 64.8 40.516699 
+" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 64.8 32.4 
+L 61.02 42.48 
+L 64.8 39.204 
+L 68.58 42.48 
+z
+" clip-path="url(#kj-plate_channel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 79.2 199.8 
-Q 79.2 180 79.2 161.207782 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 73.44 171.287782 
-L 79.2 161.207782 
-L 84.96 171.287782 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 79.2 184.05813 79.2 168.31626 
+" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 79.2 160.2 
+L 75.42 170.28 
+L 79.2 167.004 
+L 82.98 170.28 
+z
+" clip-path="url(#kj-plate_channel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 79.2 68.4 
-Q 79.2 50.4 79.2 33.407782 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 73.44 43.487782 
-L 79.2 33.407782 
-L 84.96 43.487782 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 79.2 54.45835 79.2 40.516699 
+" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 79.2 32.4 
+L 75.42 42.48 
+L 79.2 39.204 
+L 82.98 42.48 
+z
+" clip-path="url(#kj-plate_channel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 185.651099 190.620427 
-Q 196.143501 173.829074 206.101859 157.89237 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 195.875516 163.38836 
-L 206.101859 157.89237 
-L 205.64503 169.49303 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 193.99302 177.270564 202.33494 163.920701 
+" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 206.635902 157.037722 
+L 198.088694 163.582952 
+L 203.030331 162.807841 
+L 204.499938 167.589142 
+z
+" clip-path="url(#kj-plate_channel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 255.282491 79.186907 
-Q 264.821037 63.922041 273.825541 49.511823 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 263.599198 55.007813 
-L 273.825541 49.511823 
-L 273.368712 61.112483 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 262.67044 67.363717 270.058389 55.540527 
+" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 274.359584 48.657175 
+L 265.812376 55.202405 
+L 270.754013 54.427295 
+L 272.22362 59.208595 
+z
+" clip-path="url(#kj-plate_channel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 197.862992 198.251264 
-Q 208.355393 181.459912 218.313752 165.523207 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 208.087408 171.019197 
-L 218.313752 165.523207 
-L 217.856922 177.123867 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 206.204912 184.901401 214.546832 171.551538 
+" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 218.847795 164.668559 
+L 210.300587 171.213789 
+L 215.242224 170.438679 
+L 216.71183 175.219979 
+z
+" clip-path="url(#kj-plate_channel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 267.494383 86.817744 
-Q 277.03293 71.552878 286.037434 57.142661 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 275.81109 62.63865 
-L 286.037434 57.142661 
-L 285.580604 68.74332 
-" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 274.882332 74.994554 282.270281 63.171364 
+" clip-path="url(#kj-plate_channel-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 286.571477 56.288013 
+L 278.024269 62.833243 
+L 282.965906 62.058132 
+L 284.435512 66.839432 
+z
+" clip-path="url(#kj-plate_channel-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 54 54.72 

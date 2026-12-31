@@ -31,26 +31,29 @@
 from __future__ import annotations
 
 import math
+import re
 import warnings
 from pathlib import Path
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle, Circle, FancyArrowPatch, PathPatch, Polygon
+from matplotlib.bezier import NonIntersectingPathException, inside_circle, split_path_inout
+from matplotlib.patches import ArrowStyle, Rectangle, Circle, FancyArrowPatch, PathPatch, Polygon
 from matplotlib.collections import LineCollection
 from matplotlib.colors import to_rgb
 from matplotlib.path import Path as MPath
+from matplotlib.text import Text
 import schemdraw
 import schemdraw.elements as elm
 
 from kilojoule import fonts, styles
+from kilojoule.display._latex import adjust_italics
 from kilojoule._uncertainty import _digits
 from typing import TYPE_CHECKING, Any, Sequence
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
-    from matplotlib.text import Text
 
     from kilojoule.units import Quantity
 
@@ -58,7 +61,7 @@ __all__ = [
     "UNIT", "WIDTHS", "FONT", "LW", "INK", "INK2", "RULE", "HATCH", "LABEL_BOX", "ROLE", "FLUID", "SERIES", "MATERIALS",
     "use_style", "canvas", "trim", "save", "unit_text", "qty", "label", "caption_box",
     "material", "material_polygon", "section_lines", "stipple", "batt", "fluid", "tube",
-    "heat_arrow", "flow_arrow", "radiation_arrow",
+    "heat_arrow", "flow_arrow", "axis_arrow", "radiation_arrow", "Stealth",
     "dimension", "center_mark", "marker", "sun", "guide",
     "schemdraw_style", "drawing", "resistor_chain", "plot_axes",
 ]
@@ -93,7 +96,7 @@ LABEL_BOX = "#e9e9e9"  # behind a label over a pattern, drawn see-through
 
 ROLE = {  # what a mark means; each also differs by shape (docs/figures.md)
     "heat": "#c8362d",  # filled broad arrow
-    "flow": "#2a6fbd",  # thin line arrow, open head
+    "flow": "#2a6fbd",  # thin line arrow, swept-back head
     "radiation": "#d98a00",  # wavy arrow, always labeled
 }
 
@@ -265,6 +268,7 @@ def save(fig: Any, stem: str, outdir: str | Path, pgf: bool = False) -> None:
         raise ValueError('pgf=True needs the latex engine: call use_style("latex") before drawing')
     if isinstance(fig, schemdraw.Drawing):
         fig = _drawing_figure(fig)
+    _finish_text(fig)
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     if ENGINE == "latex":
@@ -356,6 +360,61 @@ def qty(q: Quantity, digits: int | None = None) -> str:
     return f"{num}$\\,${unit_text(q.units)}"
 
 
+_PRIMES_RE = re.compile(r"('+)(_(?:[^\W_]|\\mathrm\{[^{}]*\}|\{(?:[^{}]|\{[^{}]*\})*\}))")   # the primes and the subscript of q''_s
+_MATH_RE = re.compile(r"(?<!\\)\$(.+?)(?<!\\)\$", re.S)  # $...$, whose dollars aren't written \$
+
+
+def _upright_subscripts(math: str) -> str:
+    """LaTeX math with the words in its subscripts upright, as calculations
+    show them: ``T_{sat}`` as ``T_{\\mathrm{sat}}``. Single letters stay
+    italic, and so does what isn't a subscript: ``hA`` is h times A. A
+    subscript written after primes goes before them, ``q''_s`` as ``q_s''``,
+    which matplotlib sets one above the other"""
+    math = _PRIMES_RE.sub(r"\2\1", math)
+    out, at = [], 0
+    while (start := math.find("_{", at)) >= 0:
+        depth, end = 1, start + 2
+        while end < len(math) and depth:
+            depth += {"{": 1, "}": -1}.get(math[end], 0)
+            end += 1
+        if depth:
+            break
+        out += [math[at:start + 2], adjust_italics(math[start + 2:end - 1], in_subscript=True), "}"]
+        at = end
+    return "".join(out) + math[at:]
+
+
+_SMALL_WORDS = {"a", "an", "and", "at", "by", "for", "from", "in", "into", "of", "on", "or", "over", "per", "the", "to", "with"}
+
+
+def _capitalized(text: str) -> str:
+    """An axis label with its words capitalized: ``pressure (kPa)`` as
+    ``Pressure (kPa)``. Symbols, units and small words stay as written"""
+    end = min((i for i in map(text.find, "$(,[/") if i >= 0), default=len(text))
+    words = re.sub(r"(?<![\w'’])[a-z]{2,}(?![\w])", lambda m: m[0] if m.start() and m[0] in _SMALL_WORDS else m[0].capitalize(),
+                   text[:end])
+    return words + text[end:]
+
+
+def _finish_text(fig: Figure) -> None:
+    """Set the words in the subscripts of all of a figure's math upright, and
+    capitalize its axis labels"""
+    def style(text):
+        return _MATH_RE.sub(lambda m: f"${_upright_subscripts(m[1])}$", text)
+
+    for ax in fig.axes:
+        for axis in (ax.xaxis, ax.yaxis):
+            axis.label.set_text(_capitalized(axis.label.get_text()))
+            # matplotlib writes the tick labels again each time it draws, from their formatter
+            for ticks in (axis.get_major_formatter(), axis.get_minor_formatter()):
+                ticks.format_ticks = lambda values, plain=ticks.format_ticks: [style(text) for text in plain(values)]
+    for text in fig.findobj(Text):
+        written = text.get_text()
+        styled = style(written)
+        if styled != written:
+            text.set_text(styled)
+
+
 def label(ax: Axes, xy: tuple[float, float] | np.ndarray, sym: str | None = None, value: Quantity | str | None = None,
           role: str = "given", size: str | float = "size", text: str | None = None, **kw: Any) -> Text:
     """Put a label on a figure: a symbol, with its value if you give one
@@ -365,7 +424,8 @@ def label(ax: Axes, xy: tuple[float, float] | np.ndarray, sym: str | None = None
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param xy: where its center goes, ``(x, y)``, in drawing units
-    :param sym: the symbol, as LaTeX math without the ``$`` signs
+    :param sym: the symbol, as LaTeX math without the ``$`` signs. A word
+        in a subscript is set upright, as calculations show it
     :param value: its value: a quantity, or text with units ("20 °C")
     :param role: ``"given"``, or ``"unknown"`` for a quantity to find
     :param size: the size of the type: ``"size"``, ``"small"`` or
@@ -385,6 +445,7 @@ def label(ax: Axes, xy: tuple[float, float] | np.ndarray, sym: str | None = None
         value = qty(value)
     if value is None and role == "unknown":
         value = "?"
+    sym = _upright_subscripts(sym)
     s = f"${sym}$" if value is None else f"${sym}$ = {value}"
     return ax.text(*xy, s, fontsize=fontsize, color=INK, **kw)
 
@@ -608,18 +669,73 @@ def heat_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], w
     return a
 
 
-def flow_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], zorder: float = 5) -> Any:
-    """Draw the motion of a fluid: a thin arrow with an open head
+class Stealth(ArrowStyle._Base):
+    """An arrow with a filled, swept-back head, the ``Stealth`` arrow tip of
+    TikZ, for a Matplotlib ``arrowstyle=``
+
+    :param length: from the head's point to its back corners, in the arrow's
+        ``mutation_scale``
+    :param width: between the back corners; the default is TikZ's, 0.75 of
+        the length
+    """
+
+    INSET = 0.325  # how far the notch at the back goes in, as a part of the length: TikZ's
+
+    def __init__(self, length: float = 0.28, width: float | None = None) -> None:
+        self.length, self.width = length, 0.75 * length if width is None else width
+
+    def transmute(self, path: MPath, mutation_size: float, linewidth: float) -> tuple[MPath, bool]:
+        """The arrow's line, ending in the head's notch, and its head"""
+        tip = path.vertices[-1]
+        reach = self.length * mutation_size
+        try:  # where the arrow crosses the head's back: along a curve, the head follows it
+            line, _ = split_path_inout(path, inside_circle(*tip, reach * (1 - 0.6 * self.INSET)), tolerance=0.01)
+            back = line.vertices[-1]
+        except (NonIntersectingPathException, ValueError):  # an arrow shorter than its head
+            line, back = None, path.vertices[0]
+        u = (tip - back) / (np.hypot(*(tip - back)) or 1)
+        n = np.array([-u[1], u[0]]) * self.width * mutation_size / 2
+        head = MPath([tip, tip - reach * u + n, tip - reach * (1 - self.INSET) * u, tip - reach * u - n, tip],
+                     [MPath.MOVETO, *[MPath.LINETO] * 3, MPath.CLOSEPOLY])
+        return (head, True) if line is None else ([line, head], [False, True])
+
+
+def flow_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], zorder: float = 5, bend: float = 0,
+               head: float | None = None) -> Any:
+    """Draw the motion of a fluid: a thin arrow with a swept-back head
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param start: where it starts, ``(x, y)``, in drawing units
     :param end: where it points
     :param zorder: its place in the drawing order: a higher number is drawn on top
+    :param bend: how far it curves, as a part of its length: positive to
+        the right of its direction, negative to the left
+    :param head: the length of its head, in drawing units (default: 0.28,
+        or less for an arrow too short for that)
     :returns: the arrow
     """
-    a = FancyArrowPatch(start, end, arrowstyle="->,head_length=0.28,head_width=0.16",
-                        mutation_scale=72 * UNIT, color=ROLE["flow"],
+    if head is None:
+        head = min(0.28, 0.5 * math.dist(start, end))
+    a = FancyArrowPatch(start, end, arrowstyle=Stealth(head), connectionstyle=f"arc3,rad={bend}",
+                        mutation_scale=72 * UNIT, color=ROLE["flow"], joinstyle="miter",
                         lw=LW["flow"], zorder=zorder, shrinkA=0, shrinkB=0)
+    ax.add_patch(a)
+    return a
+
+
+def axis_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], zorder: float = 5) -> Any:
+    """Draw the direction of a coordinate, such as x along a fin: a thin
+    black arrow with a filled head, which can't be read as a flow. Give it a
+    label
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param start: where the coordinate is zero, ``(x, y)``, in drawing units
+    :param end: where it points
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    :returns: the arrow
+    """
+    a = FancyArrowPatch(start, end, arrowstyle="-|>,head_width=0.08,head_length=0.2", mutation_scale=72 * UNIT,
+                        color=INK, lw=LW["thin"], zorder=zorder, shrinkA=0, shrinkB=0)
     ax.add_patch(a)
     return a
 
@@ -657,10 +773,13 @@ def radiation_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, floa
 # --------------------------------------------------------------------------
 
 
+_DIMENSION_HEAD = 0.2  # the length of a dimension line's head, in drawing units
+
+
 def dimension(ax: Axes, p1: tuple[float, float], p2: tuple[float, float], offset: float, sym: str | None = None,
               value: Quantity | str | None = None, text: str | None = None, gap: float = 0.08,
               label_side: int = 1, label_pad: float = 0.22, size: str | float = "small", role: str = "given",
-              extend: float = 0.12, **label_kw: Any) -> tuple:
+              extend: float = 0.12, arrows: str = "auto", **label_kw: Any) -> tuple:
     """Draw a dimension between two points, with its extension lines and
     its label
 
@@ -680,6 +799,9 @@ def dimension(ax: Axes, p1: tuple[float, float], p2: tuple[float, float], offset
     :param size: the size of the label's type
     :param role: ``"given"``, or ``"unknown"`` for a length to find
     :param extend: how far the extension lines go past the dimension line
+    :param arrows: ``"inside"`` for a line with a head at each end,
+        ``"outside"`` for two arrows that point in at the ends, or
+        ``"auto"`` for outside when the heads would take up most of the line
     :param **label_kw: passed on to :func:`label`
     :returns: the two ends of the dimension line
     """
@@ -692,9 +814,16 @@ def dimension(ax: Axes, p1: tuple[float, float], p2: tuple[float, float], offset
         if abs(offset) > gap:
             a, b = p + gap * sgn * n, q + extend * sgn * n
             ax.plot([a[0], b[0]], [a[1], b[1]], ls="-", color=INK2, lw=LW["thin"], zorder=6)
-    ax.add_patch(FancyArrowPatch(tuple(q1), tuple(q2), arrowstyle="<|-|>,head_length=0.2,head_width=0.07",
-                                 mutation_scale=72 * UNIT, color=INK2, lw=LW["thin"],
-                                 shrinkA=0, shrinkB=0, zorder=6))
+    if arrows not in ("auto", "inside", "outside"):
+        raise ValueError(f'arrows is "auto", "inside" or "outside", not {arrows!r}')
+    if arrows == "auto":
+        arrows = "outside" if np.hypot(*(q2 - q1)) < 2.75 * _DIMENSION_HEAD else "inside"
+    tail = 2.25 * _DIMENSION_HEAD * u
+    lines = [(q1, q2, "<|-|>")] if arrows == "inside" else [(q1 - tail, q1, "-|>"), (q2 + tail, q2, "-|>")]
+    for a, b, style in lines:
+        ax.add_patch(FancyArrowPatch(tuple(a), tuple(b), arrowstyle=f"{style},head_length={_DIMENSION_HEAD},head_width=0.07",
+                                     mutation_scale=72 * UNIT, color=INK2, lw=LW["thin"],
+                                     shrinkA=0, shrinkB=0, zorder=6))
     mid = (q1 + q2) / 2 + label_side * sgn * label_pad * n
     if text is not None or sym is not None:
         if text is not None:

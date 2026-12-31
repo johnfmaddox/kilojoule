@@ -636,7 +636,7 @@ z
    </g>
    <g>
     <!-- $\theta$ -->
-    <g style="fill: #1a1a1a" transform="translate(275.2025 125.721) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(254.3225 126.441) scale(0.085 -0.085)">
      <defs>
       <path id="kj-shocks-20" d="M 1031 -72 
 Q 741 -72 566 140 
@@ -686,11 +686,6 @@ z
      </defs>
      <use xlink:href="#kj-shocks-20" transform="translate(0 0.484375)"/>
     </g>
-   </g>
-   <g>
-    <path d="M 268.2 119.52 
-L 257.4 104.4 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <!-- oblique shock -->
@@ -858,7 +853,7 @@ L 414.337099 34.177394
    </g>
    <g>
     <!-- $\mathrm{Ma}_2$ -->
-    <g style="fill: #1a1a1a" transform="translate(429.4525 44.001) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(422.2525 45.801) scale(0.085 -0.085)">
      <use xlink:href="#kj-shocks-2" transform="translate(0 0.6875)"/>
      <use xlink:href="#kj-shocks-3" transform="translate(91.601562 0.6875)"/>
      <use xlink:href="#kj-shocks-6" transform="translate(145.605853 -14.312462) scale(0.7)"/>
@@ -1011,57 +1006,74 @@ C 420.962886 74.430297 421.2 71.417478 421.2 68.4
    </g>
    <g>
     <path d="M 21.6 75.6 
-Q 39.6 75.6 56.592218 75.6 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 46.512218 69.84 
-L 56.592218 75.6 
-L 46.512218 81.36 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 35.54165 75.6 49.483301 75.6 
+" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 57.6 75.6 
+L 47.52 71.82 
+L 50.796 75.6 
+L 47.52 79.38 
+z
+" clip-path="url(#kj-shocks-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 82.8 75.6 
-Q 93.6 75.6 103.392218 75.6 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 93.312218 69.84 
-L 103.392218 75.6 
-L 93.312218 81.36 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 89.543408 75.6 96.286816 75.6 
+" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 104.4 75.6 
+L 94.32 71.82 
+L 97.596 75.6 
+L 94.32 79.38 
+z
+" clip-path="url(#kj-shocks-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 162 68.4 
-Q 183.6 68.4 204.192218 68.4 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 194.112218 62.64 
-L 204.192218 68.4 
-L 194.112218 74.16 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 179.543408 68.4 197.086816 68.4 
+" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 205.2 68.4 
+L 195.12 64.62 
+L 198.396 68.4 
+L 195.12 72.18 
+z
+" clip-path="url(#kj-shocks-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 244.8 81 
-Q 260.518791 77.080865 275.259735 73.405535 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 264.085684 70.255204 
-L 275.259735 73.405535 
-L 266.872624 81.433011 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 256.583337 78.062084 268.366673 75.124168 
+" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 276.237582 73.161731 
+L 265.542536 71.932585 
+L 269.635689 74.807767 
+L 267.371465 79.268021 
+z
+" clip-path="url(#kj-shocks-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 254.88 118.44 
+L 250.2 104.4 
+" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 324 36 
-Q 342 36 358.992218 36 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 348.912218 30.24 
-L 358.992218 36 
-L 348.912218 41.76 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 337.94165 36 351.883301 36 
+" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 360 36 
+L 349.92 32.22 
+L 353.196 36 
+L 349.92 39.78 
+z
+" clip-path="url(#kj-shocks-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 414 52.2 
-Q 429.407116 57.206075 443.855773 61.900729 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 436.049061 53.307752 
-L 443.855773 61.900729 
-L 432.489186 64.263923 
-" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 405 50.4 
+Q 416.549694 54.152723 428.099389 57.905446 
+" clip-path="url(#kj-shocks-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 435.814231 60.412151 
+L 427.395666 53.702266 
+L 429.343243 58.309599 
+L 425.059497 60.892253 
+z
+" clip-path="url(#kj-shocks-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 39.6 103.68 

@@ -242,8 +242,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $q''_x = -k\,dT/dx$ -->
-    <g style="fill: #1a1a1a" transform="translate(42.93 144.58) scale(0.085 -0.085)">
+    <!-- $q_x'' = -k\,\mathrm{d}T/\mathrm{d}x$ -->
+    <g style="fill: #1a1a1a" transform="translate(44.7575 144.5375) scale(0.085 -0.085)">
      <defs>
       <path id="kj-rate_laws-6" d="M 941 -1159 
 Q 963 -1019 1025 -1019 
@@ -396,51 +396,45 @@ Q 456 -72 398 -17
 Q 341 38 341 116 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-rate_laws-11" d="M 1113 -72 
-Q 709 -72 476 233 
-Q 244 538 244 953 
-Q 244 1363 456 1803 
-Q 669 2244 1030 2536 
-Q 1391 2828 1806 2828 
-Q 1994 2828 2145 2723 
-Q 2297 2619 2381 2444 
-L 2741 3872 
-Q 2766 3981 2772 4044 
-Q 2772 4147 2356 4147 
-Q 2291 4147 2291 4231 
-Q 2294 4247 2305 4287 
-Q 2316 4328 2333 4350 
-Q 2350 4372 2381 4372 
-L 3244 4441 
-Q 3322 4441 3322 4359 
-L 2400 678 
-Q 2356 572 2356 372 
-Q 2356 97 2541 97 
-Q 2741 97 2845 351 
-Q 2950 606 3022 941 
-Q 3034 978 3072 978 
-L 3150 978 
-Q 3175 978 3190 956 
-Q 3206 934 3206 916 
-Q 3094 469 2961 198 
-Q 2828 -72 2528 -72 
-Q 2313 -72 2147 54 
-Q 1981 181 1941 391 
-Q 1528 -72 1113 -72 
+      <path id="kj-rate_laws-11" d="M 1563 -72 
+Q 1184 -72 871 133 
+Q 559 338 386 672 
+Q 213 1006 213 1381 
+Q 213 1769 402 2101 
+Q 591 2434 916 2631 
+Q 1241 2828 1631 2828 
+Q 1866 2828 2075 2729 
+Q 2284 2631 2438 2456 
+L 2438 3788 
+Q 2438 3959 2386 4036 
+Q 2334 4113 2239 4130 
+Q 2144 4147 1941 4147 
+L 1941 4372 
+L 2888 4441 
+L 2888 581 
+Q 2888 413 2939 336 
+Q 2991 259 3086 242 
+Q 3181 225 3384 225 
+L 3384 0 
+L 2419 -72 
+L 2419 331 
+Q 2253 141 2025 34 
+Q 1797 -72 1563 -72 
 z
-M 1119 97 
-Q 1350 97 1567 270 
-Q 1784 444 1941 678 
-Q 1947 684 1947 703 
-L 2297 2113 
-Q 2259 2338 2131 2500 
-Q 2003 2663 1791 2663 
-Q 1575 2663 1389 2486 
-Q 1203 2309 1075 2069 
-Q 950 1813 836 1366 
-Q 722 919 722 672 
-Q 722 450 817 273 
-Q 913 97 1119 97 
+M 909 556 
+Q 1019 347 1201 222 
+Q 1384 97 1600 97 
+Q 1866 97 2087 250 
+Q 2309 403 2419 647 
+L 2419 2181 
+Q 2344 2322 2230 2433 
+Q 2116 2544 1973 2603 
+Q 1831 2663 1672 2663 
+Q 1338 2663 1134 2473 
+Q 931 2284 850 1990 
+Q 769 1697 769 1375 
+Q 769 1119 795 928 
+Q 822 738 909 556 
 z
 " transform="scale(0.015625)"/>
       <path id="kj-rate_laws-12" d="M 359 -1472 
@@ -461,15 +455,15 @@ z
      <use xlink:href="#kj-rate_laws-6" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-rate_laws-7" transform="translate(55.84026 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-rate_laws-7" transform="translate(75.083424 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-rate_laws-5" transform="translate(104.051294 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-rate_laws-8" transform="translate(169.727822 0.576391)"/>
-     <use xlink:href="#kj-rate_laws-9" transform="translate(267.413426 0.576391)"/>
-     <use xlink:href="#kj-rate_laws-10" transform="translate(345.098973 0.576391)"/>
-     <use xlink:href="#kj-rate_laws-11" transform="translate(413.767974 0.576391)"/>
-     <use xlink:href="#kj-rate_laws-2" transform="translate(465.769927 0.576391)"/>
-     <use xlink:href="#kj-rate_laws-12" transform="translate(524.168364 0.576391)"/>
-     <use xlink:href="#kj-rate_laws-11" transform="translate(574.168364 0.576391)"/>
-     <use xlink:href="#kj-rate_laws-5" transform="translate(626.170317 0.576391)"/>
+     <use xlink:href="#kj-rate_laws-5" transform="translate(44.580078 -24.145327) scale(0.7)"/>
+     <use xlink:href="#kj-rate_laws-8" transform="translate(120.047061 0.576391)"/>
+     <use xlink:href="#kj-rate_laws-9" transform="translate(217.732665 0.576391)"/>
+     <use xlink:href="#kj-rate_laws-10" transform="translate(295.418212 0.576391)"/>
+     <use xlink:href="#kj-rate_laws-11" transform="translate(364.087213 0.576391)"/>
+     <use xlink:href="#kj-rate_laws-2" transform="translate(419.604791 0.576391)"/>
+     <use xlink:href="#kj-rate_laws-12" transform="translate(478.003228 0.576391)"/>
+     <use xlink:href="#kj-rate_laws-11" transform="translate(528.003228 0.576391)"/>
+     <use xlink:href="#kj-rate_laws-5" transform="translate(583.520806 0.576391)"/>
     </g>
    </g>
    <g>
@@ -788,110 +782,131 @@ z
     </g>
    </g>
    <g>
-    <!-- $T_{sur}$ -->
-    <g style="fill: #1a1a1a" transform="translate(324.0175 26.001) scale(0.085 -0.085)">
+    <!-- $T_{\mathrm{sur}}$ -->
+    <g style="fill: #1a1a1a" transform="translate(324.485 26.001) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-rate_laws-20" d="M 678 697 
-Q 678 906 734 1126 
-Q 791 1347 892 1617 
-Q 994 1888 1069 2088 
-Q 1153 2322 1153 2472 
-Q 1153 2663 1013 2663 
-Q 759 2663 595 2402 
-Q 431 2141 353 1819 
-Q 341 1778 300 1778 
-L 225 1778 
-Q 172 1778 172 1838 
-L 172 1856 
-Q 275 2238 487 2533 
-Q 700 2828 1025 2828 
-Q 1253 2828 1411 2678 
-Q 1569 2528 1569 2297 
-Q 1569 2178 1516 2047 
-Q 1488 1969 1388 1706 
-Q 1288 1444 1234 1272 
-Q 1181 1100 1147 934 
-Q 1113 769 1113 603 
-Q 1113 391 1203 244 
-Q 1294 97 1497 97 
-Q 1906 97 2216 603 
-Q 2222 628 2226 651 
-Q 2231 675 2234 697 
-L 2694 2553 
-Q 2716 2638 2794 2698 
-Q 2872 2759 2963 2759 
-Q 3041 2759 3098 2709 
-Q 3156 2659 3156 2578 
-Q 3156 2541 3150 2528 
-L 2688 684 
-Q 2644 494 2644 372 
-Q 2644 97 2828 97 
-Q 3034 97 3136 351 
-Q 3238 606 3309 941 
-Q 3322 978 3359 978 
-L 3438 978 
-Q 3463 978 3478 956 
-Q 3494 934 3494 916 
-Q 3425 641 3361 444 
-Q 3297 247 3159 87 
-Q 3022 -72 2816 -72 
-Q 2613 -72 2452 39 
-Q 2291 150 2234 341 
-Q 2088 153 1894 40 
-Q 1700 -72 1484 -72 
-Q 1116 -72 897 129 
-Q 678 331 678 697 
+      <path id="kj-rate_laws-20" d="M 213 -19 
+L 213 1025 
+Q 213 1075 269 1075 
+L 347 1075 
+Q 384 1075 397 1025 
+Q 575 97 1259 97 
+Q 1563 97 1767 234 
+Q 1972 372 1972 659 
+Q 1972 866 1812 1011 
+Q 1653 1156 1434 1209 
+L 1006 1294 
+Q 791 1341 614 1437 
+Q 438 1534 325 1695 
+Q 213 1856 213 2069 
+Q 213 2350 361 2529 
+Q 509 2709 746 2789 
+Q 984 2869 1259 2869 
+Q 1588 2869 1831 2694 
+L 2016 2853 
+Q 2016 2869 2047 2869 
+L 2094 2869 
+Q 2113 2869 2128 2851 
+Q 2144 2834 2144 2816 
+L 2144 1978 
+Q 2144 1919 2094 1919 
+L 2016 1919 
+Q 1959 1919 1959 1978 
+Q 1959 2313 1773 2516 
+Q 1588 2719 1253 2719 
+Q 966 2719 755 2612 
+Q 544 2506 544 2247 
+Q 544 2069 695 1955 
+Q 847 1841 1050 1791 
+L 1484 1709 
+Q 1703 1659 1892 1540 
+Q 2081 1422 2192 1240 
+Q 2303 1059 2303 831 
+Q 2303 600 2223 429 
+Q 2144 259 2001 146 
+Q 1859 34 1665 -19 
+Q 1472 -72 1259 -72 
+Q 859 -72 575 197 
+L 341 -56 
+Q 341 -72 306 -72 
+L 269 -72 
+Q 213 -72 213 -19 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-rate_laws-21" d="M 494 109 
-Q 494 147 500 166 
-L 978 2075 
-Q 1025 2253 1025 2388 
-Q 1025 2663 838 2663 
-Q 638 2663 541 2423 
-Q 444 2184 353 1819 
-Q 353 1800 334 1789 
-Q 316 1778 300 1778 
-L 225 1778 
-Q 203 1778 187 1801 
-Q 172 1825 172 1844 
-Q 241 2122 305 2315 
-Q 369 2509 505 2668 
-Q 641 2828 844 2828 
-Q 1066 2828 1233 2700 
-Q 1400 2572 1441 2363 
-Q 1603 2575 1811 2701 
-Q 2019 2828 2266 2828 
-Q 2469 2828 2623 2709 
-Q 2778 2591 2778 2388 
-Q 2778 2225 2676 2104 
-Q 2575 1984 2406 1984 
-Q 2303 1984 2233 2048 
-Q 2163 2113 2163 2216 
-Q 2163 2356 2266 2467 
-Q 2369 2578 2503 2578 
-Q 2400 2663 2253 2663 
-Q 1978 2663 1775 2467 
-Q 1572 2272 1409 1972 
-L 953 141 
-Q 931 53 854 -9 
-Q 778 -72 684 -72 
-Q 606 -72 550 -22 
-Q 494 28 494 109 
+      <path id="kj-rate_laws-21" d="M 691 763 
+L 691 2175 
+Q 691 2347 639 2423 
+Q 588 2500 491 2517 
+Q 394 2534 191 2534 
+L 191 2759 
+L 1159 2828 
+L 1159 763 
+Q 1159 513 1195 373 
+Q 1231 234 1348 165 
+Q 1466 97 1722 97 
+Q 2066 97 2269 384 
+Q 2472 672 2472 1038 
+L 2472 2175 
+Q 2472 2347 2419 2423 
+Q 2366 2500 2270 2517 
+Q 2175 2534 1972 2534 
+L 1972 2759 
+L 2938 2828 
+L 2938 581 
+Q 2938 413 2989 336 
+Q 3041 259 3137 242 
+Q 3234 225 3438 225 
+L 3438 0 
+L 2491 -72 
+L 2491 469 
+Q 2372 228 2159 78 
+Q 1947 -72 1691 -72 
+Q 1231 -72 961 123 
+Q 691 319 691 763 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-rate_laws-22" d="M 166 0 
+L 166 225 
+Q 384 225 525 259 
+Q 666 294 666 428 
+L 666 2175 
+Q 666 2347 614 2423 
+Q 563 2500 466 2517 
+Q 369 2534 166 2534 
+L 166 2759 
+L 1081 2828 
+L 1081 2203 
+Q 1184 2481 1375 2654 
+Q 1566 2828 1838 2828 
+Q 2028 2828 2178 2715 
+Q 2328 2603 2328 2419 
+Q 2328 2303 2245 2217 
+Q 2163 2131 2041 2131 
+Q 1922 2131 1837 2215 
+Q 1753 2300 1753 2419 
+Q 1753 2591 1875 2663 
+L 1838 2663 
+Q 1578 2663 1414 2475 
+Q 1250 2288 1181 2009 
+Q 1113 1731 1113 1478 
+L 1113 428 
+Q 1113 225 1734 225 
+L 1734 0 
+L 166 0 
 z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#kj-rate_laws-2" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-rate_laws-13" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-rate_laws-20" transform="translate(91.142578 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-rate_laws-21" transform="translate(131.166992 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-rate_laws-20" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-rate_laws-21" transform="translate(85.981445 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-rate_laws-22" transform="translate(124.84375 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
-    <!-- $q'' = \varepsilon\sigma\,(T_s^4 - T_{sur}^4)$ -->
-    <g style="fill: #1a1a1a" transform="translate(296.435 144.835) scale(0.085 -0.085)">
+    <!-- $q'' = \varepsilon\sigma\,(T_s^4 - T_{\mathrm{sur}}^4)$ -->
+    <g style="fill: #1a1a1a" transform="translate(296.9025 144.835) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-rate_laws-22" d="M 1197 -72 
+      <path id="kj-rate_laws-23" d="M 1197 -72 
 Q 913 -72 692 64 
 Q 472 200 351 431 
 Q 231 663 231 941 
@@ -924,7 +939,7 @@ Q 653 481 798 289
 Q 944 97 1203 97 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-rate_laws-23" d="M 178 1056 
+      <path id="kj-rate_laws-24" d="M 178 1056 
 L 178 1281 
 L 2156 4231 
 Q 2178 4263 2222 4263 
@@ -957,18 +972,18 @@ z
      <use xlink:href="#kj-rate_laws-7" transform="translate(75.083424 41.373437) scale(0.7)"/>
      <use xlink:href="#kj-rate_laws-8" transform="translate(120.047061 0.084203)"/>
      <use xlink:href="#kj-rate_laws-19" transform="translate(217.732665 0.084203)"/>
-     <use xlink:href="#kj-rate_laws-22" transform="translate(264.314696 0.084203)"/>
+     <use xlink:href="#kj-rate_laws-23" transform="translate(264.314696 0.084203)"/>
      <use xlink:href="#kj-rate_laws-17" transform="translate(338.061822 0.084203)"/>
      <use xlink:href="#kj-rate_laws-2" transform="translate(376.880181 0.084203)"/>
-     <use xlink:href="#kj-rate_laws-23" transform="translate(451.605051 41.373438) scale(0.7)"/>
+     <use xlink:href="#kj-rate_laws-24" transform="translate(451.605051 41.373438) scale(0.7)"/>
      <use xlink:href="#kj-rate_laws-13" transform="translate(435.278619 -24.637514) scale(0.7)"/>
      <use xlink:href="#kj-rate_laws-9" transform="translate(512.325523 0.084203)"/>
      <use xlink:href="#kj-rate_laws-2" transform="translate(610.011127 0.084203)"/>
-     <use xlink:href="#kj-rate_laws-23" transform="translate(684.735997 41.373438) scale(0.7)"/>
-     <use xlink:href="#kj-rate_laws-13" transform="translate(668.409565 -24.637514) scale(0.7)"/>
-     <use xlink:href="#kj-rate_laws-20" transform="translate(701.153706 -24.637514) scale(0.7)"/>
-     <use xlink:href="#kj-rate_laws-21" transform="translate(741.17812 -24.637514) scale(0.7)"/>
-     <use xlink:href="#kj-rate_laws-18" transform="translate(778.480566 0.084203)"/>
+     <use xlink:href="#kj-rate_laws-24" transform="translate(684.735997 41.373437) scale(0.7)"/>
+     <use xlink:href="#kj-rate_laws-20" transform="translate(668.409565 -24.637514) scale(0.7)"/>
+     <use xlink:href="#kj-rate_laws-21" transform="translate(695.992573 -24.637514) scale(0.7)"/>
+     <use xlink:href="#kj-rate_laws-22" transform="translate(734.854877 -24.637514) scale(0.7)"/>
+     <use xlink:href="#kj-rate_laws-18" transform="translate(767.953223 0.084203)"/>
     </g>
    </g>
    <g>
@@ -990,30 +1005,36 @@ z
    </g>
    <g>
     <path d="M 158.4 72 
-Q 172.8 72 186.192218 72 
-" clip-path="url(#kj-rate_laws-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 176.112218 66.24 
-L 186.192218 72 
-L 176.112218 77.76 
-" clip-path="url(#kj-rate_laws-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 168.741211 72 179.082422 72 
+" clip-path="url(#kj-rate_laws-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 187.2 72 
+L 177.12 68.22 
+L 180.396 72 
+L 177.12 75.78 
+z
+" clip-path="url(#kj-rate_laws-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 158.4 54 
-Q 178.2 54 196.992218 54 
-" clip-path="url(#kj-rate_laws-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 186.912218 48.24 
-L 196.992218 54 
-L 186.912218 59.76 
-" clip-path="url(#kj-rate_laws-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 174.14187 54 189.88374 54 
+" clip-path="url(#kj-rate_laws-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 198 54 
+L 187.92 50.22 
+L 191.196 54 
+L 187.92 57.78 
+z
+" clip-path="url(#kj-rate_laws-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 158.4 36 
-Q 181.8 36 204.192218 36 
-" clip-path="url(#kj-rate_laws-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 194.112218 30.24 
-L 204.192218 36 
-L 194.112218 41.76 
-" clip-path="url(#kj-rate_laws-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 177.742419 36 197.084839 36 
+" clip-path="url(#kj-rate_laws-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 205.2 36 
+L 195.12 32.22 
+L 198.396 36 
+L 195.12 39.78 
+z
+" clip-path="url(#kj-rate_laws-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 228.06 88.2 
@@ -1146,11 +1167,11 @@ z
    </g>
    <g>
     <path d="M 43.2 120.6 
-Q 61.2 120.6 78.430058 120.6 
+Q 61.2 120.6 78.425272 120.6 
 " clip-path="url(#kj-rate_laws-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 69.070058 116.64 
-L 78.430058 120.6 
-L 69.070058 124.56 
+    <path d="M 69.065272 116.6688 
+L 78.425272 120.6 
+L 69.065272 124.5312 
 z
 " clip-path="url(#kj-rate_laws-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

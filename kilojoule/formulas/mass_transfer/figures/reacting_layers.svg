@@ -258,8 +258,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $N''_A$ -->
-    <g style="fill: #1a1a1a" transform="translate(174.6 74.618) scale(0.085 -0.085)">
+    <!-- $N_A''$ -->
+    <g style="fill: #1a1a1a" transform="translate(174.6 73.9975) scale(0.085 -0.085)">
      <defs>
       <path id="kj-reacting_layers-3" d="M 300 0 
 Q 238 0 238 84 
@@ -363,7 +363,7 @@ z
      <use xlink:href="#kj-reacting_layers-3" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-reacting_layers-4" transform="translate(96.648697 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-reacting_layers-4" transform="translate(115.891862 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-reacting_layers-5" transform="translate(144.859732 -15.083869) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-5" transform="translate(80.322266 -33.239062) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -459,8 +459,8 @@ z
     </g>
    </g>
    <g>
-    <!-- the surface reacts: $k''_1$ -->
-    <g style="fill: #5f5f5f" transform="translate(69.78 146.618) scale(0.085 -0.085)">
+    <!-- the surface reacts: $k_1''$ -->
+    <g style="fill: #5f5f5f" transform="translate(71.65 146.125) scale(0.085 -0.085)">
      <defs>
       <path id="kj-reacting_layers-8" d="M 2125 794 
 L 2125 1158 
@@ -789,7 +789,7 @@ z
      <use xlink:href="#kj-reacting_layers-19" transform="translate(826.499268 0.576391)"/>
      <use xlink:href="#kj-reacting_layers-4" transform="translate(895.054059 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-reacting_layers-4" transform="translate(914.297223 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-reacting_layers-20" transform="translate(943.265093 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-20" transform="translate(878.501221 -29.760937) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -896,12 +896,12 @@ L 244.8 43.2
     </g>
    </g>
    <g>
-    <!-- $N''_A$ -->
-    <g style="fill: #1a1a1a" transform="translate(347.4 74.618) scale(0.085 -0.085)">
+    <!-- $N_A''$ -->
+    <g style="fill: #1a1a1a" transform="translate(347.4 73.9975) scale(0.085 -0.085)">
      <use xlink:href="#kj-reacting_layers-3" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-reacting_layers-4" transform="translate(96.648697 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-reacting_layers-4" transform="translate(115.891862 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-reacting_layers-5" transform="translate(144.859732 -15.083869) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-5" transform="translate(80.322266 -33.239062) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -1454,11 +1454,12 @@ z
    </g>
    <g>
     <path d="M 156.6 54 
-Q 156.6 72 156.6 88.716764 
+Q 156.6 68.231689 156.6 82.463379 
 " clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 160.56 79.356764 
-L 156.6 88.716764 
-L 152.64 79.356764 
+    <path d="M 156.6 90 
+L 160.11 80.64 
+L 156.6 83.682 
+L 153.09 80.64 
 z
 " clip-path="url(#kj-reacting_layers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
@@ -1489,11 +1490,12 @@ z
    </g>
    <g>
     <path d="M 329.4 54 
-Q 329.4 72 329.4 88.716764 
+Q 329.4 68.231689 329.4 82.463379 
 " clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 333.36 79.356764 
-L 329.4 88.716764 
-L 325.44 79.356764 
+    <path d="M 329.4 90 
+L 332.91 80.64 
+L 329.4 83.682 
+L 325.89 80.64 
 z
 " clip-path="url(#kj-reacting_layers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>

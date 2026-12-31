@@ -525,79 +525,89 @@ z
    </g>
    <g>
     <path d="M 10.8 75.6 
-Q 34.2 75.6 56.592218 75.6 
-" clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 46.512218 69.84 
-L 56.592218 75.6 
-L 46.512218 81.36 
-" clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 30.142419 75.6 49.484839 75.6 
+" clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 57.6 75.6 
+L 47.52 71.82 
+L 50.796 75.6 
+L 47.52 79.38 
+z
+" clip-path="url(#kj-wet_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 288 75.6 
-Q 311.4 75.6 333.792218 75.6 
-" clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 323.712218 69.84 
-L 333.792218 75.6 
-L 323.712218 81.36 
-" clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 307.342419 75.6 326.684839 75.6 
+" clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 334.8 75.6 
+L 324.72 71.82 
+L 327.996 75.6 
+L 324.72 79.38 
+z
+" clip-path="url(#kj-wet_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 129.6 50.4 
-Q 129.6 58.5 129.6 65.830058 
+Q 129.6 55.56731 129.6 60.734619 
 " clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 133.56 56.470058 
-L 129.6 65.830058 
-L 125.64 56.470058 
+    <path d="M 129.6 66.6 
+L 132.33375 59.31 
+L 129.6 61.67925 
+L 126.86625 59.31 
 z
 " clip-path="url(#kj-wet_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 129.6 100.8 
-Q 129.6 92.7 129.6 85.369942 
+Q 129.6 95.63269 129.6 90.465381 
 " clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 125.64 94.729942 
-L 129.6 85.369942 
-L 133.56 94.729942 
+    <path d="M 129.6 84.6 
+L 126.86625 91.89 
+L 129.6 89.52075 
+L 132.33375 91.89 
 z
 " clip-path="url(#kj-wet_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 172.8 50.4 
-Q 172.8 58.5 172.8 65.830058 
+Q 172.8 55.56731 172.8 60.734619 
 " clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 176.76 56.470058 
-L 172.8 65.830058 
-L 168.84 56.470058 
+    <path d="M 172.8 66.6 
+L 175.53375 59.31 
+L 172.8 61.67925 
+L 170.06625 59.31 
 z
 " clip-path="url(#kj-wet_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 172.8 100.8 
-Q 172.8 92.7 172.8 85.369942 
+Q 172.8 95.63269 172.8 90.465381 
 " clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 168.84 94.729942 
-L 172.8 85.369942 
-L 176.76 94.729942 
+    <path d="M 172.8 84.6 
+L 170.06625 91.89 
+L 172.8 89.52075 
+L 175.53375 91.89 
 z
 " clip-path="url(#kj-wet_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 216 50.4 
-Q 216 58.5 216 65.830058 
+Q 216 55.56731 216 60.734619 
 " clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 219.96 56.470058 
-L 216 65.830058 
-L 212.04 56.470058 
+    <path d="M 216 66.6 
+L 218.73375 59.31 
+L 216 61.67925 
+L 213.26625 59.31 
 z
 " clip-path="url(#kj-wet_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 216 100.8 
-Q 216 92.7 216 85.369942 
+Q 216 95.63269 216 90.465381 
 " clip-path="url(#kj-wet_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 212.04 94.729942 
-L 216 85.369942 
-L 219.96 94.729942 
+    <path d="M 216 84.6 
+L 213.26625 91.89 
+L 216 89.52075 
+L 218.73375 91.89 
 z
 " clip-path="url(#kj-wet_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

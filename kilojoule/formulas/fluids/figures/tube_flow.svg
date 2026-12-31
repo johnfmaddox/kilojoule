@@ -428,44 +428,44 @@ z
     </g>
    </g>
    <g>
-    <!-- wall at $T_s$, or with a heat flux $q''_s$ -->
-    <g style="fill: #5f5f5f" transform="translate(127.475 22.7525) scale(0.085 -0.085)">
+    <!-- Wall at $T_s$, or with a heat flux $q_s''$ -->
+    <g style="fill: #5f5f5f" transform="translate(127.985 22.4975) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-tube_flow-10" d="M 4499 2560 
-L 4499 2758 
-C 4358 2746 4173 2739 4032 2739 
-L 3437 2758 
-L 3437 2560 
-C 3667 2554 3808 2438 3808 2253 
-C 3808 2214 3808 2202 3776 2118 
-L 3194 480 
-L 2560 2266 
-C 2534 2342 2528 2355 2528 2387 
-C 2528 2560 2778 2560 2906 2560 
-L 2906 2758 
-L 2240 2739 
-C 2048 2739 1862 2746 1670 2758 
-L 1670 2560 
-C 1907 2560 2010 2547 2074 2464 
-C 2106 2426 2176 2234 2221 2112 
-L 1670 563 
-L 1062 2272 
-C 1030 2349 1030 2362 1030 2387 
-C 1030 2560 1280 2560 1408 2560 
-L 1408 2758 
-L 710 2739 
-L 115 2758 
-L 115 2560 
-C 435 2560 512 2541 589 2336 
-L 1395 70 
-C 1427 -19 1446 -70 1530 -70 
-C 1613 -70 1626 -32 1658 58 
-L 2304 1869 
-L 2957 51 
-C 2982 -19 3002 -70 3085 -70 
-C 3168 -70 3187 -13 3213 51 
-L 3962 2150 
-C 4077 2470 4275 2554 4499 2560 
+      <path id="kj-tube_flow-10" d="M 6458 4173 
+L 6458 4371 
+C 6266 4358 6067 4352 5875 4352 
+L 5114 4371 
+L 5114 4173 
+C 5542 4166 5670 3955 5670 3834 
+C 5670 3795 5651 3744 5638 3706 
+L 4678 749 
+L 3654 3885 
+C 3648 3910 3635 3949 3635 3981 
+C 3635 4173 4006 4173 4173 4173 
+L 4173 4371 
+C 3942 4352 3507 4352 3264 4352 
+L 2483 4371 
+L 2483 4173 
+C 2848 4173 2982 4173 3059 3942 
+L 3200 3494 
+L 2310 749 
+L 1280 3898 
+C 1274 3917 1267 3962 1267 3981 
+C 1267 4173 1638 4173 1805 4173 
+L 1805 4371 
+C 1574 4352 1139 4352 896 4352 
+L 115 4371 
+L 115 4173 
+C 595 4173 621 4141 698 3904 
+L 1978 -19 
+C 1997 -77 2016 -141 2099 -141 
+C 2189 -141 2202 -96 2227 -13 
+L 3283 3238 
+L 4346 -19 
+C 4365 -77 4384 -141 4467 -141 
+C 4557 -141 4570 -96 4595 -13 
+L 5818 3744 
+C 5933 4109 6208 4173 6458 4173 
 z
 " transform="scale(0.015625)"/>
       <path id="kj-tube_flow-11" d="M 3091 570 
@@ -631,7 +631,44 @@ C 1779 2253 1914 2157 2054 2157
 C 2170 2157 2330 2234 2330 2438 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-tube_flow-19" d="M 1581 0 
+      <path id="kj-tube_flow-19" d="M 4499 2560 
+L 4499 2758 
+C 4358 2746 4173 2739 4032 2739 
+L 3437 2758 
+L 3437 2560 
+C 3667 2554 3808 2438 3808 2253 
+C 3808 2214 3808 2202 3776 2118 
+L 3194 480 
+L 2560 2266 
+C 2534 2342 2528 2355 2528 2387 
+C 2528 2560 2778 2560 2906 2560 
+L 2906 2758 
+L 2240 2739 
+C 2048 2739 1862 2746 1670 2758 
+L 1670 2560 
+C 1907 2560 2010 2547 2074 2464 
+C 2106 2426 2176 2234 2221 2112 
+L 1670 563 
+L 1062 2272 
+C 1030 2349 1030 2362 1030 2387 
+C 1030 2560 1280 2560 1408 2560 
+L 1408 2758 
+L 710 2739 
+L 115 2758 
+L 115 2560 
+C 435 2560 512 2541 589 2336 
+L 1395 70 
+C 1427 -19 1446 -70 1530 -70 
+C 1613 -70 1626 -32 1658 58 
+L 2304 1869 
+L 2957 51 
+C 2982 -19 3002 -70 3085 -70 
+C 3168 -70 3187 -13 3213 51 
+L 3962 2150 
+C 4077 2470 4275 2554 4499 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-tube_flow-20" d="M 1581 0 
 L 1581 198 
 C 1158 198 1133 230 1133 480 
 L 1133 2829 
@@ -651,7 +688,7 @@ C 544 3693 691 3526 883 3526
 C 1101 3526 1229 3706 1229 3866 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-tube_flow-20" d="M 3424 0 
+      <path id="kj-tube_flow-21" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -680,7 +717,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-tube_flow-21" d="M 2656 762 
+      <path id="kj-tube_flow-22" d="M 2656 762 
 C 2656 826 2605 838 2573 838 
 C 2515 838 2502 800 2490 749 
 C 2266 90 1690 90 1626 90 
@@ -699,7 +736,7 @@ C 755 2566 1293 2726 1510 2726
 C 2170 2726 2234 1862 2234 1613 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-tube_flow-22" d="M 2285 4064 
+      <path id="kj-tube_flow-23" d="M 2285 4064 
 C 2285 4301 2048 4512 1709 4512 
 C 1261 4512 717 4173 717 3494 
 L 717 2758 
@@ -726,7 +763,7 @@ C 1728 3910 1830 3782 2003 3782
 C 2189 3782 2285 3910 2285 4064 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-tube_flow-23" d="M 3424 0 
+      <path id="kj-tube_flow-24" d="M 3424 0 
 L 3424 198 
 C 2976 198 2925 243 2925 557 
 L 2925 2829 
@@ -747,7 +784,7 @@ L 2502 -70
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-tube_flow-24" d="M 3302 0 
+      <path id="kj-tube_flow-25" d="M 3302 0 
 L 3302 198 
 C 2957 198 2842 211 2694 397 
 L 1837 1504 
@@ -785,7 +822,7 @@ L 2688 19
 C 2861 19 3110 13 3302 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-tube_flow-25" d="M 941 -1159 
+      <path id="kj-tube_flow-26" d="M 941 -1159 
 Q 963 -1019 1025 -1019 
 Q 1256 -1019 1389 -981 
 Q 1522 -944 1563 -800 
@@ -825,7 +862,7 @@ Q 722 450 817 273
 Q 913 97 1119 97 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-tube_flow-26" d="M 225 347 
+      <path id="kj-tube_flow-27" d="M 225 347 
 Q 184 359 184 409 
 L 966 3316 
 Q 1003 3434 1093 3506 
@@ -841,41 +878,41 @@ z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#kj-tube_flow-10" transform="translate(0 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-11" transform="translate(72.199936 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-12" transform="translate(122.19989 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-12" transform="translate(149.999863 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-13" transform="translate(177.799835 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-11" transform="translate(211.099808 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-14" transform="translate(261.099762 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-13" transform="translate(299.999725 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-5" transform="translate(333.299698 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-15" transform="translate(391.698135 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-tube_flow-16" transform="translate(430.162691 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-13" transform="translate(457.962664 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-17" transform="translate(491.262637 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-18" transform="translate(541.262591 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-13" transform="translate(580.462557 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-10" transform="translate(613.76253 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-19" transform="translate(685.962466 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-14" transform="translate(713.762438 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-20" transform="translate(752.662402 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-13" transform="translate(808.262347 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-11" transform="translate(841.562319 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-13" transform="translate(891.562273 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-20" transform="translate(924.862246 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-21" transform="translate(980.462191 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-11" transform="translate(1024.862154 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-14" transform="translate(1074.862109 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-13" transform="translate(1113.762072 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-22" transform="translate(1147.062045 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-12" transform="translate(1177.66202 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-23" transform="translate(1205.461993 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-24" transform="translate(1261.061938 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-13" transform="translate(1313.861895 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-25" transform="translate(1347.161868 0.576391)"/>
-     <use xlink:href="#kj-tube_flow-26" transform="translate(1403.002127 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-tube_flow-26" transform="translate(1422.245292 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-tube_flow-15" transform="translate(1451.213162 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-tube_flow-11" transform="translate(102.799896 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-12" transform="translate(152.79985 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-12" transform="translate(180.599823 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-13" transform="translate(208.399796 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-11" transform="translate(241.699768 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-14" transform="translate(291.699722 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-13" transform="translate(330.599686 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-5" transform="translate(363.899658 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-15" transform="translate(422.298096 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-tube_flow-16" transform="translate(460.762652 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-13" transform="translate(488.562624 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-17" transform="translate(521.862597 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-18" transform="translate(571.862551 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-13" transform="translate(611.062518 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-19" transform="translate(644.36249 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-20" transform="translate(716.562426 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-14" transform="translate(744.362399 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-21" transform="translate(783.262362 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-13" transform="translate(838.862307 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-11" transform="translate(872.162279 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-13" transform="translate(922.162234 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-21" transform="translate(955.462206 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-22" transform="translate(1011.062151 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-11" transform="translate(1055.462115 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-14" transform="translate(1105.462069 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-13" transform="translate(1144.362032 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-23" transform="translate(1177.662005 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-12" transform="translate(1208.26198 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-24" transform="translate(1236.061953 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-25" transform="translate(1291.661898 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-13" transform="translate(1344.461855 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-26" transform="translate(1377.761828 0.576391)"/>
+     <use xlink:href="#kj-tube_flow-27" transform="translate(1433.602088 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-tube_flow-27" transform="translate(1452.845252 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-tube_flow-15" transform="translate(1422.341906 -24.145327) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -885,57 +922,69 @@ L 309.6 75.6
    </g>
    <g>
     <path d="M 14.4 95.4 
-Q 41.4 95.4 67.392218 95.4 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 89.64 
-L 67.392218 95.4 
-L 57.312218 101.16 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 37.344397 95.4 60.288794 95.4 
+" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 95.4 
+L 58.32 91.62 
+L 61.596 95.4 
+L 58.32 99.18 
+z
+" clip-path="url(#kj-tube_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 313.2 95.4 
-Q 340.2 95.4 366.192218 95.4 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 356.112218 89.64 
-L 366.192218 95.4 
-L 356.112218 101.16 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 336.144397 95.4 359.088794 95.4 
+" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 367.2 95.4 
+L 357.12 91.62 
+L 360.396 95.4 
+L 357.12 99.18 
+z
+" clip-path="url(#kj-tube_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 14.4 75.6 
-Q 41.4 75.6 67.392218 75.6 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 69.84 
-L 67.392218 75.6 
-L 57.312218 81.36 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 37.344397 75.6 60.288794 75.6 
+" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 75.6 
+L 58.32 71.82 
+L 61.596 75.6 
+L 58.32 79.38 
+z
+" clip-path="url(#kj-tube_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 313.2 75.6 
-Q 340.2 75.6 366.192218 75.6 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 356.112218 69.84 
-L 366.192218 75.6 
-L 356.112218 81.36 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 336.144397 75.6 359.088794 75.6 
+" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 367.2 75.6 
+L 357.12 71.82 
+L 360.396 75.6 
+L 357.12 79.38 
+z
+" clip-path="url(#kj-tube_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 14.4 55.8 
-Q 41.4 55.8 67.392218 55.8 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 50.04 
-L 67.392218 55.8 
-L 57.312218 61.56 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 37.344397 55.8 60.288794 55.8 
+" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 55.8 
+L 58.32 52.02 
+L 61.596 55.8 
+L 58.32 59.58 
+z
+" clip-path="url(#kj-tube_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 313.2 55.8 
-Q 340.2 55.8 366.192218 55.8 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 356.112218 50.04 
-L 366.192218 55.8 
-L 356.112218 61.56 
-" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 336.144397 55.8 359.088794 55.8 
+" clip-path="url(#kj-tube_flow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 367.2 55.8 
+L 357.12 52.02 
+L 360.396 55.8 
+L 357.12 59.58 
+z
+" clip-path="url(#kj-tube_flow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 259.2 110.691873 

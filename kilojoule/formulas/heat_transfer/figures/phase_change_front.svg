@@ -1081,21 +1081,21 @@ z
    </g>
    <g>
     <path d="M 72 100.8 
-Q 201.6 100.8 330.430058 100.8 
+Q 201.6 100.8 330.425272 100.8 
 " clip-path="url(#kj-phase_change_front-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 321.070058 96.84 
-L 330.430058 100.8 
-L 321.070058 104.76 
+    <path d="M 321.065272 96.8688 
+L 330.425272 100.8 
+L 321.065272 104.7312 
 z
 " clip-path="url(#kj-phase_change_front-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 72 100.8 
-Q 72 56.7 72 13.369942 
+Q 72 56.7 72 13.374728 
 " clip-path="url(#kj-phase_change_front-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 68.04 22.729942 
-L 72 13.369942 
-L 75.96 22.729942 
+    <path d="M 68.0688 22.734728 
+L 72 13.374728 
+L 75.9312 22.734728 
 z
 " clip-path="url(#kj-phase_change_front-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

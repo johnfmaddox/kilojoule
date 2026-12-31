@@ -12,8 +12,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
+from matplotlib.colors import to_hex
 import schemdraw
 from matplotlib.collections import LineCollection
+from matplotlib.patches import FancyArrowPatch
 
 import kilojoule as kj
 from kilojoule import figures as fs
@@ -141,6 +143,77 @@ def test_a_dimension_line_is_offset_to_the_left_of_its_direction():
     fig, ax = fs.canvas(4, 4)
     q1, q2 = fs.dimension(ax, (1, 1), (3, 1), 0.5, "L")
     assert tuple(q1) == (1, 1.5) and tuple(q2) == (3, 1.5)
+
+
+def heads(ax):
+    return [p for p in ax.patches if isinstance(p, FancyArrowPatch)]
+
+
+@pytest.mark.parametrize("length, arrows, count", [(3, "auto", 1), (0.3, "auto", 2), (3, "outside", 2), (0.3, "inside", 1)])
+def test_a_short_dimension_has_its_arrows_outside(length, arrows, count):
+    fig, ax = fs.canvas(6, 3)
+    assert fs.dimension(ax, (1, 1), (1 + length, 1), 0.5, "t", arrows=arrows)[1][0] == pytest.approx(1 + length)
+    assert len(heads(ax)) == count
+    fig.canvas.draw()
+
+
+def test_a_dimensions_arrows_are_one_of_three():
+    fig, ax = fs.canvas(6, 3)
+    with pytest.raises(ValueError, match="outside"):
+        fs.dimension(ax, (1, 1), (2, 1), 0.5, "t", arrows="out")
+
+
+@pytest.mark.parametrize("end, bend", [((3, 1), 0), ((3, 2), 0.4), ((1.05, 1), 0), ((1, 1), 0)])
+def test_a_flow_arrows_point_is_where_it_ends(end, bend):
+    fig, ax = fs.canvas(6, 3)
+    arrow = fs.flow_arrow(ax, (1, 1), end, bend=bend)
+    fig.canvas.draw()
+    points = np.vstack([path.vertices for path in np.atleast_1d(arrow._get_path_in_displaycoord()[0])])
+    assert np.hypot(*(points - ax.transData.transform(end)).T).min() < 1
+
+
+@pytest.mark.parametrize("written, shown", [
+    (r"T_{sat}", r"T_{\mathrm{sat}}"),
+    (r"T_{\mathrm{sat}}", r"T_{\mathrm{sat}}"),
+    (r"h_{e,s} - h_{fg}", r"h_{e,s} - h_{fg}"),
+    (r"q_{s,max}", r"q_{s,\mathrm{max}}"),
+    (r"1/hA + T_s", r"1/hA + T_s"),
+    (r"T_{\infty}", r"T_{\infty}"),
+    (r"q''_s", r"q_s''"),
+    (r"R''_{t,c}/A", r"R_{t,c}''/A"),
+    (r"q''_{x+\mathrm{d}x}", r"q_{x+\mathrm{d}x}''"),
+    (r"q''_\mathrm{conv}", r"q_\mathrm{conv}''"),
+    (r"q''_{max}", r"q_{\mathrm{max}}''"),
+])
+def test_words_in_subscripts_are_upright(written, shown):
+    fig, ax = fs.canvas(6, 3)
+    assert fs.label(ax, (1, 1), written).get_text() == f"${shown}$"
+
+
+def test_a_coordinates_arrow_is_not_drawn_as_a_flow():
+    fig, ax = fs.canvas(6, 3)
+    arrow = fs.axis_arrow(ax, (1, 1), (2, 1))
+    assert to_hex(arrow.get_edgecolor()) == to_hex(fs.INK) != to_hex(fs.ROLE["flow"])
+    assert not isinstance(arrow.get_arrowstyle(), fs.Stealth)
+
+
+@pytest.mark.parametrize("written, shown", [
+    ("pressure (kPa)", "Pressure (kPa)"),
+    ("distance from the wall, m", "Distance from the Wall, m"),
+    ("wavelength $\\lambda$", "Wavelength $\\lambda$"),
+    ("T (K)", "T (K)"),
+    ("x/L", "x/L"),
+    ("", ""),
+])
+def test_axis_labels_are_capitalized_when_a_figure_is_saved(written, shown, tmp_path):
+    fig, ax = fs.plot_axes("half", 2)
+    ax.set_xlabel(written)
+    ax.set_xticks([0.5], ["$v_{min}$"])
+    note = ax.text(0, 0, "wall $T_{max}$")
+    fs.save(fig, "plot", tmp_path)
+    assert ax.get_xlabel() == shown
+    assert ax.get_xticklabels()[0].get_text() == r"$v_{\mathrm{min}}$"
+    assert note.get_text() == r"wall $T_{\mathrm{max}}$"
 
 
 def test_resistor_chain():

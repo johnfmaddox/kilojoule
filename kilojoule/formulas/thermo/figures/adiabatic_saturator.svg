@@ -775,57 +775,69 @@ L 250.704 91.56096
    </g>
    <g>
     <path d="M 10.8 61.2 
-Q 39.6 61.2 67.392218 61.2 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 55.44 
-L 67.392218 61.2 
-L 57.312218 66.96 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 35.541211 61.2 60.282422 61.2 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 61.2 
+L 58.32 57.42 
+L 61.596 61.2 
+L 58.32 64.98 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 270 61.2 
-Q 300.6 61.2 330.192218 61.2 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 320.112218 55.44 
-L 330.192218 61.2 
-L 320.112218 66.96 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 296.541541 61.2 323.083081 61.2 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 331.2 61.2 
+L 321.12 57.42 
+L 324.396 61.2 
+L 321.12 64.98 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 115.2 84.6 
-Q 115.2 75.6 115.2 67.607782 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 109.44 77.687782 
-L 115.2 67.607782 
-L 120.96 77.687782 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 115.2 79.223291 115.2 73.846582 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 115.2 66.6 
+L 111.825 75.6 
+L 115.2 72.675 
+L 118.575 75.6 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 169.2 84.6 
-Q 169.2 75.6 169.2 67.607782 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 163.44 77.687782 
-L 169.2 67.607782 
-L 174.96 77.687782 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 169.2 79.223291 169.2 73.846582 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 169.2 66.6 
+L 165.825 75.6 
+L 169.2 72.675 
+L 172.575 75.6 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 223.2 84.6 
-Q 223.2 75.6 223.2 67.607782 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 217.44 77.687782 
-L 223.2 67.607782 
-L 228.96 77.687782 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 223.2 79.223291 223.2 73.846582 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 223.2 66.6 
+L 219.825 75.6 
+L 223.2 72.675 
+L 226.575 75.6 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 169.2 135 
-Q 169.2 122.4 169.2 110.807782 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 163.44 120.887782 
-L 169.2 110.807782 
-L 174.96 120.887782 
-" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 169.2 126.455933 169.2 117.911865 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 169.2 109.8 
+L 165.42 119.88 
+L 169.2 116.604 
+L 172.98 119.88 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
   </g>
  </g>

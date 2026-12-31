@@ -1214,17 +1214,22 @@ L 28.08 116.28
 " clip-path="url(#kj-wicks-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 32.4 123.291873 
-Q 32.4 120.24 32.4 117.188127 
+    <path d="M 32.4 140.4 
+Q 32.4 132.3 32.4 125.108127 
 " clip-path="url(#kj-wicks-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 34.92 116.091873 
-L 32.4 123.291873 
-L 29.88 116.091873 
+    <path d="M 29.88 132.308127 
+L 32.4 125.108127 
+L 34.92 132.308127 
 z
 " clip-path="url(#kj-wicks-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 29.88 124.388127 
-L 32.4 117.188127 
-L 34.92 124.388127 
+   </g>
+   <g>
+    <path d="M 32.4 100.08 
+Q 32.4 108.18 32.4 115.371873 
+" clip-path="url(#kj-wicks-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 34.92 108.171873 
+L 32.4 115.371873 
+L 29.88 108.171873 
 z
 " clip-path="url(#kj-wicks-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -1239,17 +1244,22 @@ L 249.84 24.48
 " clip-path="url(#kj-wicks-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 231.308127 28.8 
-Q 240.12 28.8 248.931873 28.8 
+    <path d="M 214.2 28.8 
+Q 222.3 28.8 229.491873 28.8 
 " clip-path="url(#kj-wicks-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 238.508127 31.32 
-L 231.308127 28.8 
-L 238.508127 26.28 
+    <path d="M 222.291873 26.28 
+L 229.491873 28.8 
+L 222.291873 31.32 
 z
 " clip-path="url(#kj-wicks-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 241.731873 26.28 
-L 248.931873 28.8 
-L 241.731873 31.32 
+   </g>
+   <g>
+    <path d="M 266.04 28.8 
+Q 257.94 28.8 250.748127 28.8 
+" clip-path="url(#kj-wicks-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 257.948127 31.32 
+L 250.748127 28.8 
+L 257.948127 26.28 
 z
 " clip-path="url(#kj-wicks-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

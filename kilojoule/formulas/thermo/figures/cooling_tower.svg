@@ -990,21 +990,25 @@ z
    </g>
    <g>
     <path d="M 21.6 154.8 
-Q 45 154.8 67.392218 154.8 
-" clip-path="url(#kj-cooling_tower-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 57.312218 149.04 
-L 67.392218 154.8 
-L 57.312218 160.56 
-" clip-path="url(#kj-cooling_tower-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 40.942419 154.8 60.284839 154.8 
+" clip-path="url(#kj-cooling_tower-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 154.8 
+L 58.32 151.02 
+L 61.596 154.8 
+L 58.32 158.58 
+z
+" clip-path="url(#kj-cooling_tower-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 126 32.4 
-Q 126 19.8 126 8.207782 
-" clip-path="url(#kj-cooling_tower-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 120.24 18.287782 
-L 126 8.207782 
-L 131.76 18.287782 
-" clip-path="url(#kj-cooling_tower-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 126 23.855933 126 15.311865 
+" clip-path="url(#kj-cooling_tower-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 126 7.2 
+L 122.22 17.28 
+L 126 14.004 
+L 129.78 17.28 
+z
+" clip-path="url(#kj-cooling_tower-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
   </g>
  </g>

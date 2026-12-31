@@ -860,39 +860,47 @@ z
    </g>
    <g>
     <path d="M 7.2 104.4 
-Q 25.2 104.4 42.192218 104.4 
-" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 32.112218 98.64 
-L 42.192218 104.4 
-L 32.112218 110.16 
-" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 21.14165 104.4 35.083301 104.4 
+" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 43.2 104.4 
+L 33.12 100.62 
+L 36.396 104.4 
+L 33.12 108.18 
+z
+" clip-path="url(#kj-tube_bank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 7.2 61.2 
-Q 25.2 61.2 42.192218 61.2 
-" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 32.112218 55.44 
-L 42.192218 61.2 
-L 32.112218 66.96 
-" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 21.14165 61.2 35.083301 61.2 
+" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 43.2 61.2 
+L 33.12 57.42 
+L 36.396 61.2 
+L 33.12 64.98 
+z
+" clip-path="url(#kj-tube_bank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 205.2 104.4 
-Q 223.2 104.4 240.192218 104.4 
-" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 230.112218 98.64 
-L 240.192218 104.4 
-L 230.112218 110.16 
-" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 219.14165 104.4 233.083301 104.4 
+" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 241.2 104.4 
+L 231.12 100.62 
+L 234.396 104.4 
+L 231.12 108.18 
+z
+" clip-path="url(#kj-tube_bank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 205.2 61.2 
-Q 223.2 61.2 240.192218 61.2 
-" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 230.112218 55.44 
-L 240.192218 61.2 
-L 230.112218 66.96 
-" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 219.14165 61.2 233.083301 61.2 
+" clip-path="url(#kj-tube_bank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 241.2 61.2 
+L 231.12 57.42 
+L 234.396 61.2 
+L 231.12 64.98 
+z
+" clip-path="url(#kj-tube_bank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 72 36.72 

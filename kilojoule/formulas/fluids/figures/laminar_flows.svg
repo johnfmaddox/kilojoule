@@ -1259,7 +1259,7 @@ z
    </g>
    <g>
     <!-- $r_o$ -->
-    <g style="fill: #1a1a1a" transform="translate(403.566572 54.747179) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(411.1075 46.881) scale(0.085 -0.085)">
      <defs>
       <path id="kj-laminar_flows-27" d="M 494 109 
 Q 494 147 500 166 
@@ -1398,203 +1398,401 @@ z
    </g>
    <g>
     <path d="M 32.4 104.4 
-L 49.725 96.75 
-L 62.1 89.1 
-L 69.525 81.45 
-L 72 73.8 
-L 69.525 66.15 
-L 62.1 58.5 
-L 49.725 50.85 
+L 35.039242 103.362712 
+L 37.587475 102.325424 
+L 40.0447 101.288136 
+L 42.410916 100.250847 
+L 44.686125 99.213559 
+L 46.870325 98.176271 
+L 48.963516 97.138983 
+L 50.9657 96.101695 
+L 52.876874 95.064407 
+L 54.697041 94.027119 
+L 56.426199 92.989831 
+L 58.064349 91.952542 
+L 59.611491 90.915254 
+L 61.067624 89.877966 
+L 62.432749 88.840678 
+L 63.706866 87.80339 
+L 64.889974 86.766102 
+L 65.982074 85.728814 
+L 66.983166 84.691525 
+L 67.893249 83.654237 
+L 68.712324 82.616949 
+L 69.440391 81.579661 
+L 70.077449 80.542373 
+L 70.623499 79.505085 
+L 71.078541 78.467797 
+L 71.442574 77.430508 
+L 71.715599 76.39322 
+L 71.897616 75.355932 
+L 71.988624 74.318644 
+L 71.988624 73.281356 
+L 71.897616 72.244068 
+L 71.715599 71.20678 
+L 71.442574 70.169492 
+L 71.078541 69.132203 
+L 70.623499 68.094915 
+L 70.077449 67.057627 
+L 69.440391 66.020339 
+L 68.712324 64.983051 
+L 67.893249 63.945763 
+L 66.983166 62.908475 
+L 65.982074 61.871186 
+L 64.889974 60.833898 
+L 63.706866 59.79661 
+L 62.432749 58.759322 
+L 61.067624 57.722034 
+L 59.611491 56.684746 
+L 58.064349 55.647458 
+L 56.426199 54.610169 
+L 54.697041 53.572881 
+L 52.876874 52.535593 
+L 50.9657 51.498305 
+L 48.963516 50.461017 
+L 46.870325 49.423729 
+L 44.686125 48.386441 
+L 42.410916 47.349153 
+L 40.0447 46.311864 
+L 37.587475 45.274576 
+L 35.039242 44.237288 
 L 32.4 43.2 
 " clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 144 104.4 
-L 161.325 96.75 
-L 173.7 89.1 
-L 181.125 81.45 
-L 183.6 73.8 
-L 181.125 66.15 
-L 173.7 58.5 
-L 161.325 50.85 
+L 146.639242 103.362712 
+L 149.187475 102.325424 
+L 151.6447 101.288136 
+L 154.010916 100.250847 
+L 156.286125 99.213559 
+L 158.470325 98.176271 
+L 160.563516 97.138983 
+L 162.5657 96.101695 
+L 164.476874 95.064407 
+L 166.297041 94.027119 
+L 168.026199 92.989831 
+L 169.664349 91.952542 
+L 171.211491 90.915254 
+L 172.667624 89.877966 
+L 174.032749 88.840678 
+L 175.306866 87.80339 
+L 176.489974 86.766102 
+L 177.582074 85.728814 
+L 178.583166 84.691525 
+L 179.493249 83.654237 
+L 180.312324 82.616949 
+L 181.040391 81.579661 
+L 181.677449 80.542373 
+L 182.223499 79.505085 
+L 182.678541 78.467797 
+L 183.042574 77.430508 
+L 183.315599 76.39322 
+L 183.497616 75.355932 
+L 183.588624 74.318644 
+L 183.588624 73.281356 
+L 183.497616 72.244068 
+L 183.315599 71.20678 
+L 183.042574 70.169492 
+L 182.678541 69.132203 
+L 182.223499 68.094915 
+L 181.677449 67.057627 
+L 181.040391 66.020339 
+L 180.312324 64.983051 
+L 179.493249 63.945763 
+L 178.583166 62.908475 
+L 177.582074 61.871186 
+L 176.489974 60.833898 
+L 175.306866 59.79661 
+L 174.032749 58.759322 
+L 172.667624 57.722034 
+L 171.211491 56.684746 
+L 169.664349 55.647458 
+L 168.026199 54.610169 
+L 166.297041 53.572881 
+L 164.476874 52.535593 
+L 162.5657 51.498305 
+L 160.563516 50.461017 
+L 158.470325 49.423729 
+L 156.286125 48.386441 
+L 154.010916 47.349153 
+L 151.6447 46.311864 
+L 149.187475 45.274576 
+L 146.639242 44.237288 
 L 144 43.2 
 " clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 255.6 104.4 
+L 256.332203 103.60678 
+L 257.064407 102.813559 
+L 257.79661 102.020339 
+L 258.528814 101.227119 
+L 259.261017 100.433898 
+L 259.99322 99.640678 
+L 260.725424 98.847458 
+L 261.457627 98.054237 
+L 262.189831 97.261017 
+L 262.922034 96.467797 
+L 263.654237 95.674576 
+L 264.386441 94.881356 
+L 265.118644 94.088136 
+L 265.850847 93.294915 
+L 266.583051 92.501695 
+L 267.315254 91.708475 
+L 268.047458 90.915254 
+L 268.779661 90.122034 
+L 269.511864 89.328814 
+L 270.244068 88.535593 
+L 270.976271 87.742373 
+L 271.708475 86.949153 
+L 272.440678 86.155932 
+L 273.172881 85.362712 
+L 273.905085 84.569492 
+L 274.637288 83.776271 
+L 275.369492 82.983051 
+L 276.101695 82.189831 
+L 276.833898 81.39661 
+L 277.566102 80.60339 
+L 278.298305 79.810169 
+L 279.030508 79.016949 
+L 279.762712 78.223729 
+L 280.494915 77.430508 
+L 281.227119 76.637288 
+L 281.959322 75.844068 
+L 282.691525 75.050847 
+L 283.423729 74.257627 
+L 284.155932 73.464407 
+L 284.888136 72.671186 
+L 285.620339 71.877966 
+L 286.352542 71.084746 
+L 287.084746 70.291525 
+L 287.816949 69.498305 
+L 288.549153 68.705085 
+L 289.281356 67.911864 
+L 290.013559 67.118644 
+L 290.745763 66.325424 
+L 291.477966 65.532203 
+L 292.210169 64.738983 
+L 292.942373 63.945763 
+L 293.674576 63.152542 
+L 294.40678 62.359322 
+L 295.138983 61.566102 
+L 295.871186 60.772881 
+L 296.60339 59.979661 
+L 297.335593 59.186441 
+L 298.067797 58.39322 
 L 298.8 57.6 
 " clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 32.4 96.75 
-Q 41.0625 96.75 48.717218 96.75 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 38.637218 90.99 
-L 48.717218 96.75 
-L 38.637218 102.51 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 38.89053 96.75 45.381061 96.75 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 49.725 96.75 
+L 44.325 94.725 
+L 46.08 96.75 
+L 44.325 98.775 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 32.4 89.1 
-Q 47.25 89.1 61.092218 89.1 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 51.012218 83.34 
-L 61.092218 89.1 
-L 51.012218 94.86 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 45.07652 89.1 57.75304 89.1 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 62.1 89.1 
+L 56.7 87.075 
+L 58.455 89.1 
+L 56.7 91.125 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 32.4 81.45 
-Q 50.9625 81.45 68.517218 81.45 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 58.437218 75.69 
-L 68.517218 81.45 
-L 58.437218 87.21 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 48.789473 81.45 65.178946 81.45 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 69.525 81.45 
+L 64.125 79.425 
+L 65.88 81.45 
+L 64.125 83.475 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 32.4 73.8 
-Q 52.2 73.8 70.992218 73.8 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 60.912218 68.04 
-L 70.992218 73.8 
-L 60.912218 79.56 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 50.027124 73.8 67.654248 73.8 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 72 73.8 
+L 66.6 71.775 
+L 68.355 73.8 
+L 66.6 75.825 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 32.4 66.15 
-Q 50.9625 66.15 68.517218 66.15 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 58.437218 60.39 
-L 68.517218 66.15 
-L 58.437218 71.91 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 48.789473 66.15 65.178946 66.15 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 69.525 66.15 
+L 64.125 64.125 
+L 65.88 66.15 
+L 64.125 68.175 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 32.4 58.5 
-Q 47.25 58.5 61.092218 58.5 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 51.012218 52.74 
-L 61.092218 58.5 
-L 51.012218 64.26 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 45.07652 58.5 57.75304 58.5 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 62.1 58.5 
+L 56.7 56.475 
+L 58.455 58.5 
+L 56.7 60.525 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 32.4 50.85 
-Q 41.0625 50.85 48.717218 50.85 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 38.637218 45.09 
-L 48.717218 50.85 
-L 38.637218 56.61 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 38.89053 50.85 45.381061 50.85 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 49.725 50.85 
+L 44.325 48.825 
+L 46.08 50.85 
+L 44.325 52.875 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 144 96.75 
-Q 152.6625 96.75 160.317218 96.75 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 150.237218 90.99 
-L 160.317218 96.75 
-L 150.237218 102.51 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 150.49053 96.75 156.981061 96.75 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 161.325 96.75 
+L 155.925 94.725 
+L 157.68 96.75 
+L 155.925 98.775 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 144 89.1 
-Q 158.85 89.1 172.692218 89.1 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 162.612218 83.34 
-L 172.692218 89.1 
-L 162.612218 94.86 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 156.67652 89.1 169.35304 89.1 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 173.7 89.1 
+L 168.3 87.075 
+L 170.055 89.1 
+L 168.3 91.125 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 144 81.45 
-Q 162.5625 81.45 180.117218 81.45 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 170.037218 75.69 
-L 180.117218 81.45 
-L 170.037218 87.21 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 160.389473 81.45 176.778946 81.45 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 181.125 81.45 
+L 175.725 79.425 
+L 177.48 81.45 
+L 175.725 83.475 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 144 73.8 
-Q 163.8 73.8 182.592218 73.8 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 172.512218 68.04 
-L 182.592218 73.8 
-L 172.512218 79.56 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 161.627124 73.8 179.254248 73.8 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 183.6 73.8 
+L 178.2 71.775 
+L 179.955 73.8 
+L 178.2 75.825 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 144 66.15 
-Q 162.5625 66.15 180.117218 66.15 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 170.037218 60.39 
-L 180.117218 66.15 
-L 170.037218 71.91 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 160.389473 66.15 176.778946 66.15 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 181.125 66.15 
+L 175.725 64.125 
+L 177.48 66.15 
+L 175.725 68.175 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 144 58.5 
-Q 158.85 58.5 172.692218 58.5 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 162.612218 52.74 
-L 172.692218 58.5 
-L 162.612218 64.26 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 156.67652 58.5 169.35304 58.5 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 173.7 58.5 
+L 168.3 56.475 
+L 170.055 58.5 
+L 168.3 60.525 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 144 50.85 
-Q 152.6625 50.85 160.317218 50.85 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 150.237218 45.09 
-L 160.317218 50.85 
-L 150.237218 56.61 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 150.49053 50.85 156.981061 50.85 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 161.325 50.85 
+L 155.925 48.825 
+L 157.68 50.85 
+L 155.925 52.875 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 255.6 96.6 
-Q 259.2 96.6 261.792218 96.6 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 251.712218 90.84 
-L 261.792218 96.6 
-L 251.712218 102.36 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 257.749805 96.6 259.899609 96.6 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 262.8 96.6 
+L 259.2 95.25 
+L 260.37 96.6 
+L 259.2 97.95 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 255.6 88.8 
-Q 262.8 88.8 268.992218 88.8 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 258.912218 83.04 
-L 268.992218 88.8 
-L 258.912218 94.56 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 260.625586 88.8 265.651172 88.8 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 270 88.8 
+L 264.6 86.775 
+L 266.355 88.8 
+L 264.6 90.825 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 255.6 81 
-Q 266.4 81 276.192218 81 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 266.112218 75.24 
-L 276.192218 81 
-L 266.112218 86.76 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 264.226025 81 272.852051 81 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 277.2 81 
+L 271.8 78.975 
+L 273.555 81 
+L 271.8 83.025 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 255.6 73.2 
-Q 270 73.2 283.392218 73.2 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 273.312218 67.44 
-L 283.392218 73.2 
-L 273.312218 78.96 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 267.825586 73.2 280.051172 73.2 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 284.4 73.2 
+L 279 71.175 
+L 280.755 73.2 
+L 279 75.225 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 255.6 65.4 
-Q 273.6 65.4 290.592218 65.4 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 280.512218 59.64 
-L 290.592218 65.4 
-L 280.512218 71.16 
-" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 271.426904 65.4 287.253809 65.4 
+" clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 291.6 65.4 
+L 286.2 63.375 
+L 287.955 65.4 
+L 286.2 67.425 
+z
+" clip-path="url(#kj-laminar_flows-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 95.4 103.491873 
@@ -1628,11 +1826,11 @@ z
    </g>
    <g>
     <path d="M 273.6 34.2 
-Q 295.2 34.2 315.516764 34.2 
+Q 295.2 34.2 315.508786 34.2 
 " clip-path="url(#kj-laminar_flows-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 306.156764 30.24 
-L 315.516764 34.2 
-L 306.156764 38.16 
+    <path d="M 306.148786 30.2688 
+L 315.508786 34.2 
+L 306.148786 38.1312 
 z
 " clip-path="url(#kj-laminar_flows-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

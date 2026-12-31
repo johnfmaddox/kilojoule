@@ -810,30 +810,36 @@ z
    </g>
    <g>
     <path d="M 7.2 93.6 
-Q 26.1 93.6 43.992218 93.6 
-" clip-path="url(#kj-flat_plate-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 33.912218 87.84 
-L 43.992218 93.6 
-L 33.912218 99.36 
-" clip-path="url(#kj-flat_plate-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 22.04176 93.6 36.883521 93.6 
+" clip-path="url(#kj-flat_plate-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 45 93.6 
+L 34.92 89.82 
+L 38.196 93.6 
+L 34.92 97.38 
+z
+" clip-path="url(#kj-flat_plate-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 7.2 72 
-Q 26.1 72 43.992218 72 
-" clip-path="url(#kj-flat_plate-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 33.912218 66.24 
-L 43.992218 72 
-L 33.912218 77.76 
-" clip-path="url(#kj-flat_plate-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 22.04176 72 36.883521 72 
+" clip-path="url(#kj-flat_plate-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 45 72 
+L 34.92 68.22 
+L 38.196 72 
+L 34.92 75.78 
+z
+" clip-path="url(#kj-flat_plate-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 7.2 50.4 
-Q 26.1 50.4 43.992218 50.4 
-" clip-path="url(#kj-flat_plate-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 33.912218 44.64 
-L 43.992218 50.4 
-L 33.912218 56.16 
-" clip-path="url(#kj-flat_plate-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 22.04176 50.4 36.883521 50.4 
+" clip-path="url(#kj-flat_plate-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 45 50.4 
+L 34.92 46.62 
+L 38.196 50.4 
+L 34.92 54.18 
+z
+" clip-path="url(#kj-flat_plate-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 61.2 122.4 

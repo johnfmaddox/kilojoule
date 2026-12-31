@@ -367,34 +367,32 @@ z
      </g>
     </g>
     <g>
-     <!-- day of the year -->
-     <g style="fill: #1a1a1a" transform="translate(130.409766 209.351) scale(0.085 -0.085)">
+     <!-- Day of the Year -->
+     <g style="fill: #1a1a1a" transform="translate(128.815352 209.351) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-sun_through_the_year-12" d="M 3373 0 
-L 3373 198 
-C 2925 198 2874 243 2874 557 
-L 2874 4442 
-L 1952 4371 
-L 1952 4173 
-C 2400 4173 2451 4128 2451 3814 
-L 2451 2432 
-C 2266 2662 1990 2829 1645 2829 
-C 890 2829 218 2202 218 1376 
-C 218 563 845 -70 1574 -70 
-C 1984 -70 2272 147 2432 352 
-L 2432 -70 
-L 3373 0 
+       <path id="kj-sun_through_the_year-12" d="M 4525 2150 
+C 4525 3366 3661 4371 2566 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+L 2566 0 
+C 3642 0 4525 947 4525 2150 
 z
-M 2432 755 
-C 2432 640 2432 627 2362 518 
-C 2170 211 1882 70 1606 70 
-C 1318 70 1088 237 934 480 
-C 768 742 749 1107 749 1370 
-C 749 1606 762 1990 947 2278 
-C 1082 2477 1325 2688 1670 2688 
-C 1894 2688 2163 2592 2362 2304 
-C 2432 2195 2432 2182 2432 2067 
-L 2432 755 
+M 3885 2150 
+C 3885 1440 3763 1056 3533 742 
+C 3405 570 3040 198 2394 198 
+L 1747 198 
+C 1446 198 1434 243 1434 454 
+L 1434 3917 
+C 1434 4128 1446 4173 1747 4173 
+L 2387 4173 
+C 2784 4173 3226 4032 3552 3578 
+C 3827 3200 3885 2650 3885 2150 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-sun_through_the_year-13" d="M 3091 570 
@@ -569,7 +567,39 @@ C 755 2566 1293 2726 1510 2726
 C 2170 2726 2234 1862 2234 1613 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-sun_through_the_year-21" d="M 2330 2438 
+       <path id="kj-sun_through_the_year-21" d="M 4723 4173 
+L 4723 4371 
+C 4525 4358 4269 4352 4096 4352 
+L 3360 4371 
+L 3360 4173 
+C 3622 4173 3725 4051 3725 3923 
+C 3725 3853 3686 3770 3661 3731 
+L 2605 2016 
+L 1446 3904 
+C 1402 3968 1402 3981 1402 4013 
+C 1402 4147 1562 4173 1850 4173 
+L 1850 4371 
+C 1619 4352 1152 4352 902 4352 
+L 70 4371 
+L 70 4173 
+L 186 4173 
+C 621 4173 672 4102 774 3936 
+L 2118 1747 
+L 2118 499 
+C 2118 269 2106 198 1613 198 
+L 1459 198 
+L 1459 0 
+C 1690 19 2144 19 2394 19 
+C 2643 19 3098 19 3328 0 
+L 3328 198 
+L 3181 198 
+C 2688 198 2669 262 2669 512 
+L 2669 1747 
+L 3904 3757 
+C 4141 4147 4518 4173 4723 4173 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-22" d="M 2330 2438 
 C 2330 2643 2131 2829 1856 2829 
 C 1389 2829 1158 2400 1069 2125 
 L 1069 2829 
@@ -594,20 +624,20 @@ z
 " transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#kj-sun_through_the_year-12"/>
-      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(55.59375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-14" transform="translate(102.796875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(155.59375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(188.890625 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-17" transform="translate(238.890625 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(269.484375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(302.78125 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-19" transform="translate(341.6875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(397.28125 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(441.6875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-14" transform="translate(474.984375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(524.984375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(569.390625 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-21" transform="translate(619.390625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(76.40625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-14" transform="translate(123.609375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(176.40625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(209.703125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-17" transform="translate(259.703125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(290.296875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(323.59375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-19" transform="translate(362.5 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(418.09375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(462.5 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-21" transform="translate(495.796875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(562.5 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(606.90625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-22" transform="translate(656.90625 0)"/>
      </g>
     </g>
    </g>
@@ -620,19 +650,19 @@ L 277.68 162.903846
      </g>
      <g>
       <defs>
-       <path id="kj-sun_through_the_year-22" d="M 0 0 
+       <path id="kj-sun_through_the_year-23" d="M 0 0 
 L -3 0 
 " style="stroke: #5f5f5f; stroke-width: 0.6"/>
       </defs>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-22" x="39.12" y="162.903846" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-23" x="39.12" y="162.903846" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- −20 -->
       <g style="fill: #1a1a1a" transform="translate(17.507266 166.329346) scale(0.085 -0.085)">
        <defs>
-        <path id="kj-sun_through_the_year-23" d="M 4614 1600 
+        <path id="kj-sun_through_the_year-24" d="M 4614 1600 
 C 4614 1728 4493 1728 4403 1728 
 L 570 1728 
 C 480 1728 358 1728 358 1600 
@@ -641,7 +671,7 @@ L 4397 1472
 C 4493 1472 4614 1472 4614 1600 
 z
 " transform="scale(0.015625)"/>
-        <path id="kj-sun_through_the_year-24" d="M 2944 2048 
+        <path id="kj-sun_through_the_year-25" d="M 2944 2048 
 C 2944 2560 2912 3072 2688 3546 
 C 2394 4160 1869 4262 1600 4262 
 C 1216 4262 749 4096 486 3501 
@@ -663,9 +693,9 @@ C 2413 3014 2413 2528 2413 2125
 z
 " transform="scale(0.015625)"/>
        </defs>
-       <use xlink:href="#kj-sun_through_the_year-23"/>
+       <use xlink:href="#kj-sun_through_the_year-24"/>
        <use xlink:href="#kj-sun_through_the_year-6" transform="translate(77.796875 0)"/>
-       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(127.796875 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-25" transform="translate(127.796875 0)"/>
       </g>
      </g>
     </g>
@@ -677,15 +707,15 @@ L 277.68 128.576923
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-22" x="39.12" y="128.576923" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-23" x="39.12" y="128.576923" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- −10 -->
       <g style="fill: #1a1a1a" transform="translate(17.507266 132.002423) scale(0.085 -0.085)">
-       <use xlink:href="#kj-sun_through_the_year-23"/>
+       <use xlink:href="#kj-sun_through_the_year-24"/>
        <use xlink:href="#kj-sun_through_the_year-3" transform="translate(77.796875 0)"/>
-       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(127.796875 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-25" transform="translate(127.796875 0)"/>
       </g>
      </g>
     </g>
@@ -697,13 +727,13 @@ L 277.68 94.25
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-22" x="39.12" y="94.25" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-23" x="39.12" y="94.25" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 0 -->
       <g style="fill: #1a1a1a" transform="translate(28.37 97.6755) scale(0.085 -0.085)">
-       <use xlink:href="#kj-sun_through_the_year-24"/>
+       <use xlink:href="#kj-sun_through_the_year-25"/>
       </g>
      </g>
     </g>
@@ -715,14 +745,14 @@ L 277.68 59.923077
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-22" x="39.12" y="59.923077" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-23" x="39.12" y="59.923077" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 10 -->
       <g style="fill: #1a1a1a" transform="translate(24.12 63.348577) scale(0.085 -0.085)">
        <use xlink:href="#kj-sun_through_the_year-3"/>
-       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(50 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-25" transform="translate(50 0)"/>
       </g>
      </g>
     </g>
@@ -734,22 +764,22 @@ L 277.68 25.596154
      </g>
      <g>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-22" x="39.12" y="25.596154" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-23" x="39.12" y="25.596154" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 20 -->
       <g style="fill: #1a1a1a" transform="translate(24.12 29.021654) scale(0.085 -0.085)">
        <use xlink:href="#kj-sun_through_the_year-6"/>
-       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(50 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-25" transform="translate(50 0)"/>
       </g>
      </g>
     </g>
     <g>
-     <!-- declination, degrees -->
-     <g style="fill: #f47230" transform="translate(11.756797 130.647266) rotate(-90) scale(0.085 -0.085)">
+     <!-- Declination, degrees -->
+     <g style="fill: #f47230" transform="translate(11.756797 131.531797) rotate(-90) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-sun_through_the_year-25" d="M 2656 762 
+       <path id="kj-sun_through_the_year-26" d="M 2656 762 
 C 2656 826 2592 826 2573 826 
 C 2515 826 2502 800 2490 762 
 C 2304 166 1888 90 1651 90 
@@ -765,7 +795,7 @@ C 218 563 851 -70 1594 -70
 C 2451 -70 2656 698 2656 762 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-sun_through_the_year-26" d="M 1632 0 
+       <path id="kj-sun_through_the_year-27" d="M 1632 0 
 L 1632 198 
 C 1203 198 1133 198 1133 486 
 L 1133 4442 
@@ -779,7 +809,7 @@ L 922 19
 L 1632 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-sun_through_the_year-27" d="M 1581 0 
+       <path id="kj-sun_through_the_year-28" d="M 1581 0 
 L 1581 198 
 C 1158 198 1133 230 1133 480 
 L 1133 2829 
@@ -799,7 +829,7 @@ C 544 3693 691 3526 883 3526
 C 1101 3526 1229 3706 1229 3866 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-sun_through_the_year-28" d="M 3424 0 
+       <path id="kj-sun_through_the_year-29" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -827,7 +857,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-sun_through_the_year-29" d="M 1299 6 
+       <path id="kj-sun_through_the_year-30" d="M 1299 6 
 C 1299 416 1146 678 890 678 
 C 666 678 550 506 550 339 
 C 550 173 659 0 890 0 
@@ -838,7 +868,34 @@ C 653 -1210 685 -1235 717 -1235
 C 794 -1235 1299 -730 1299 6 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-sun_through_the_year-30" d="M 3104 2586 
+       <path id="kj-sun_through_the_year-31" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-32" d="M 3104 2586 
 C 3104 2694 3027 2899 2778 2899 
 C 2650 2899 2368 2861 2099 2598 
 C 1830 2810 1562 2829 1421 2829 
@@ -879,7 +936,7 @@ L 1414 45
 C 1965 45 2682 45 2682 -506 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-sun_through_the_year-31" d="M 2304 819 
+       <path id="kj-sun_through_the_year-33" d="M 2304 819 
 C 2304 1158 2112 1350 2035 1427 
 C 1824 1632 1574 1683 1306 1734 
 C 947 1805 518 1888 518 2259 
@@ -910,25 +967,25 @@ z
 " transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#kj-sun_through_the_year-12"/>
-      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(55.59375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-25" transform="translate(100 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-26" transform="translate(144.40625 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(172.203125 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(200 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(255.59375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(305.59375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(344.5 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(372.296875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(422.296875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-29" transform="translate(477.890625 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(505.6875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-12" transform="translate(538.984375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(594.578125 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-30" transform="translate(638.984375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-21" transform="translate(688.984375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(728.1875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(772.59375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-31" transform="translate(817 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(76.40625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-26" transform="translate(120.8125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(165.21875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(193.015625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-29" transform="translate(220.8125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(276.40625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(326.40625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(365.3125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(393.109375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-29" transform="translate(443.109375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-30" transform="translate(498.703125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(526.5 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-31" transform="translate(559.796875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(615.390625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-32" transform="translate(659.796875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-22" transform="translate(709.796875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(749 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(793.40625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-33" transform="translate(837.8125 0)"/>
      </g>
     </g>
    </g>
@@ -1032,18 +1089,18 @@ L 277.68 183.5
     <g>
      <g>
       <defs>
-       <path id="kj-sun_through_the_year-32" d="M 0 0 
+       <path id="kj-sun_through_the_year-34" d="M 0 0 
 L 3 0 
 " style="stroke: #5f5f5f; stroke-width: 0.6"/>
       </defs>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="168.625" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-34" x="277.68" y="168.625" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- −15 -->
       <g style="fill: #1a1a1a" transform="translate(284.18 172.0505) scale(0.085 -0.085)">
-       <use xlink:href="#kj-sun_through_the_year-23"/>
+       <use xlink:href="#kj-sun_through_the_year-24"/>
        <use xlink:href="#kj-sun_through_the_year-3" transform="translate(77.796875 0)"/>
        <use xlink:href="#kj-sun_through_the_year-11" transform="translate(127.796875 0)"/>
       </g>
@@ -1052,28 +1109,28 @@ L 3 0
     <g>
      <g>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="143.833333" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-34" x="277.68" y="143.833333" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- −10 -->
       <g style="fill: #1a1a1a" transform="translate(284.18 147.258833) scale(0.085 -0.085)">
-       <use xlink:href="#kj-sun_through_the_year-23"/>
+       <use xlink:href="#kj-sun_through_the_year-24"/>
        <use xlink:href="#kj-sun_through_the_year-3" transform="translate(77.796875 0)"/>
-       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(127.796875 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-25" transform="translate(127.796875 0)"/>
       </g>
      </g>
     </g>
     <g>
      <g>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="119.041667" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-34" x="277.68" y="119.041667" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- −5 -->
       <g style="fill: #1a1a1a" transform="translate(284.18 122.467167) scale(0.085 -0.085)">
-       <use xlink:href="#kj-sun_through_the_year-23"/>
+       <use xlink:href="#kj-sun_through_the_year-24"/>
        <use xlink:href="#kj-sun_through_the_year-11" transform="translate(77.796875 0)"/>
       </g>
      </g>
@@ -1081,20 +1138,20 @@ L 3 0
     <g>
      <g>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="94.25" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-34" x="277.68" y="94.25" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 0 -->
       <g style="fill: #1a1a1a" transform="translate(284.18 97.6755) scale(0.085 -0.085)">
-       <use xlink:href="#kj-sun_through_the_year-24"/>
+       <use xlink:href="#kj-sun_through_the_year-25"/>
       </g>
      </g>
     </g>
     <g>
      <g>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="69.458333" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-34" x="277.68" y="69.458333" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
@@ -1107,21 +1164,21 @@ L 3 0
     <g>
      <g>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="44.666667" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-34" x="277.68" y="44.666667" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- 10 -->
       <g style="fill: #1a1a1a" transform="translate(284.18 48.092167) scale(0.085 -0.085)">
        <use xlink:href="#kj-sun_through_the_year-3"/>
-       <use xlink:href="#kj-sun_through_the_year-24" transform="translate(50 0)"/>
+       <use xlink:href="#kj-sun_through_the_year-25" transform="translate(50 0)"/>
       </g>
      </g>
     </g>
     <g>
      <g>
       <g>
-       <use xlink:href="#kj-sun_through_the_year-32" x="277.68" y="19.875" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-sun_through_the_year-34" x="277.68" y="19.875" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
@@ -1133,10 +1190,41 @@ L 3 0
      </g>
     </g>
     <g>
-     <!-- equation of time, minutes -->
-     <g style="fill: #257de0" transform="translate(310.143734 141.849336) rotate(-90) scale(0.085 -0.085)">
+     <!-- Equation of Time, minutes -->
+     <g style="fill: #257de0" transform="translate(310.143734 144.271172) rotate(-90) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-sun_through_the_year-33" d="M 3373 -1242 
+       <path id="kj-sun_through_the_year-35" d="M 4173 1651 
+L 4013 1651 
+C 3853 666 3706 198 2605 198 
+L 1754 198 
+C 1453 198 1440 243 1440 454 
+L 1440 2163 
+L 2016 2163 
+C 2637 2163 2707 1958 2707 1414 
+L 2867 1414 
+L 2867 3110 
+L 2707 3110 
+C 2707 2560 2637 2362 2016 2362 
+L 1440 2362 
+L 1440 3898 
+C 1440 4109 1453 4154 1754 4154 
+L 2579 4154 
+C 3558 4154 3731 3802 3834 2912 
+L 3994 2912 
+L 3814 4352 
+L 211 4352 
+L 211 4154 
+L 365 4154 
+C 858 4154 870 4083 870 3853 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+L 3904 0 
+L 4173 1651 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-36" d="M 3373 -1242 
 L 3373 -1043 
 C 2944 -1043 2874 -1043 2874 -755 
 L 2874 2829 
@@ -1161,7 +1249,7 @@ C 2182 2669 2451 2112 2451 1773
 L 2451 870 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-sun_through_the_year-34" d="M 3424 0 
+       <path id="kj-sun_through_the_year-37" d="M 3424 0 
 L 3424 198 
 C 2976 198 2925 243 2925 557 
 L 2925 2829 
@@ -1182,7 +1270,31 @@ L 2502 -70
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-sun_through_the_year-35" d="M 5203 0 
+       <path id="kj-sun_through_the_year-38" d="M 4384 2893 
+L 4262 4333 
+L 352 4333 
+L 230 2893 
+L 390 2893 
+C 480 3923 576 4134 1542 4134 
+C 1658 4134 1824 4134 1888 4122 
+C 2022 4096 2022 4026 2022 3878 
+L 2022 506 
+C 2022 288 2022 198 1350 198 
+L 1094 198 
+L 1094 0 
+C 1357 19 2010 19 2304 19 
+C 2598 19 3258 19 3520 0 
+L 3520 198 
+L 3264 198 
+C 2592 198 2592 288 2592 506 
+L 2592 3878 
+C 2592 4006 2592 4096 2707 4122 
+C 2778 4134 2950 4134 3072 4134 
+C 4038 4134 4134 3923 4224 2893 
+L 4384 2893 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-sun_through_the_year-39" d="M 5203 0 
 L 5203 198 
 C 4870 198 4710 198 4704 390 
 L 4704 1613 
@@ -1223,31 +1335,31 @@ L 5203 0
 z
 " transform="scale(0.015625)"/>
       </defs>
-      <use xlink:href="#kj-sun_through_the_year-20"/>
-      <use xlink:href="#kj-sun_through_the_year-33" transform="translate(44.40625 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-34" transform="translate(97.203125 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(152.796875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(202.796875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(241.703125 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(269.5 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(319.5 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(375.09375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(408.390625 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-17" transform="translate(458.390625 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(488.984375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(522.28125 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(561.1875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-35" transform="translate(588.984375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(672.28125 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-29" transform="translate(716.6875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(744.484375 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-35" transform="translate(777.78125 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-27" transform="translate(861.078125 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(888.875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-34" transform="translate(941.671875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(997.265625 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(1036.171875 0)"/>
-      <use xlink:href="#kj-sun_through_the_year-31" transform="translate(1080.578125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-35"/>
+      <use xlink:href="#kj-sun_through_the_year-36" transform="translate(68.09375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-37" transform="translate(120.890625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-13" transform="translate(176.484375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(226.484375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(265.390625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(293.1875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-29" transform="translate(343.1875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(398.78125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-16" transform="translate(432.078125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-17" transform="translate(482.078125 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(512.671875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-38" transform="translate(545.96875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(618.171875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-39" transform="translate(645.96875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(729.265625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-30" transform="translate(773.671875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-15" transform="translate(801.46875 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-39" transform="translate(834.765625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-28" transform="translate(918.0625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-29" transform="translate(945.859375 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-37" transform="translate(998.65625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-18" transform="translate(1054.25 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-20" transform="translate(1093.15625 0)"/>
+      <use xlink:href="#kj-sun_through_the_year-33" transform="translate(1137.5625 0)"/>
      </g>
     </g>
    </g>

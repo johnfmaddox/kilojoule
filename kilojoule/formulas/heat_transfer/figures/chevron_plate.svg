@@ -137,7 +137,7 @@ z
    </g>
    <g>
     <!-- $u$ -->
-    <g style="fill: #1a1a1a" transform="translate(90 47.601) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(78.535 32.121) scale(0.085 -0.085)">
      <defs>
       <path id="kj-chevron_plate-2" d="M 678 697 
 Q 678 906 734 1126 
@@ -391,7 +391,7 @@ z
    </g>
    <g>
     <!-- $\hat{a}$ -->
-    <g style="fill: #1a1a1a" transform="translate(332.5475 52.281) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(342.2675 53.001) scale(0.085 -0.085)">
      <defs>
       <path id="kj-chevron_plate-5" d="M 863 3444 
 L 738 3578 
@@ -964,11 +964,12 @@ C 94.887918 129.638677 97.602909 126.991338 99.521847 123.793108
    </g>
    <g>
     <path d="M 81 153 
-Q 81 95.4 81 39.083236 
+Q 81 99.166992 81 45.333984 
 " clip-path="url(#kj-chevron_plate-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 77.04 48.443236 
-L 81 39.083236 
-L 84.96 48.443236 
+    <path d="M 81 37.8 
+L 77.49 47.16 
+L 81 44.118 
+L 84.51 47.16 
 z
 " clip-path="url(#kj-chevron_plate-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
@@ -998,17 +999,22 @@ z
 " clip-path="url(#kj-chevron_plate-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 334.8 74.691873 
-Q 334.8 68.04 334.8 61.388127 
+    <path d="M 334.8 91.8 
+Q 334.8 83.7 334.8 76.508127 
 " clip-path="url(#kj-chevron_plate-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 337.32 67.491873 
-L 334.8 74.691873 
-L 332.28 67.491873 
+    <path d="M 332.28 83.708127 
+L 334.8 76.508127 
+L 337.32 83.708127 
 z
 " clip-path="url(#kj-chevron_plate-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 332.28 68.588127 
-L 334.8 61.388127 
-L 337.32 68.588127 
+   </g>
+   <g>
+    <path d="M 334.8 44.28 
+Q 334.8 52.38 334.8 59.571873 
+" clip-path="url(#kj-chevron_plate-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 337.32 52.371873 
+L 334.8 59.571873 
+L 332.28 52.371873 
 z
 " clip-path="url(#kj-chevron_plate-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

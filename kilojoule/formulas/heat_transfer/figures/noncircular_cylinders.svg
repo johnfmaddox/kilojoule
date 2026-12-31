@@ -829,21 +829,25 @@ z
    </g>
    <g>
     <path d="M 5.4 72 
-Q 20.7 72 34.992218 72 
-" clip-path="url(#kj-noncircular_cylinders-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 24.912218 66.24 
-L 34.992218 72 
-L 24.912218 77.76 
-" clip-path="url(#kj-noncircular_cylinders-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 16.641541 72 27.883081 72 
+" clip-path="url(#kj-noncircular_cylinders-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 36 72 
+L 25.92 68.22 
+L 29.196 72 
+L 25.92 75.78 
+z
+" clip-path="url(#kj-noncircular_cylinders-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 5.4 43.2 
-Q 20.7 43.2 34.992218 43.2 
-" clip-path="url(#kj-noncircular_cylinders-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 24.912218 37.44 
-L 34.992218 43.2 
-L 24.912218 48.96 
-" clip-path="url(#kj-noncircular_cylinders-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 16.641541 43.2 27.883081 43.2 
+" clip-path="url(#kj-noncircular_cylinders-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 36 43.2 
+L 25.92 39.42 
+L 29.196 43.2 
+L 25.92 46.98 
+z
+" clip-path="url(#kj-noncircular_cylinders-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 104.4 79.92 

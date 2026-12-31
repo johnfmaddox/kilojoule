@@ -1,7 +1,7 @@
 ---
 title: Figures
 status: draft
-updated: 2026-12-26
+updated: 2026-12-31
 ---
 
 # Figures
@@ -48,6 +48,8 @@ A schematic is drawn in drawing units: 1 u is half an inch at the figure's print
 | `label(ax, xy, "T_s", role="unknown")` | a quantity to find: the symbol and "= ?" |
 | `label(ax, xy, text="indoor air", size="small")` | a caption in gray |
 
+A word in a subscript is set upright, as in a calculation: `label(ax, xy, "T_{sat}")` shows $T_{\mathrm{sat}}$. A subscript after primes sits under them: `q''_s` shows $q_s''$. `save()` does the same for the math in any other text of the figure, and capitalizes the axis labels of a plot: `pressure (kPa)` becomes "Pressure (kPa)".
+
 Give values as quantities, not text, so the units are always set the same way. `qty(q, 1)` rounds to one decimal place. Other keywords (`ha`, `va`, `color`, `bbox`, `gid`) go to matplotlib's `ax.text`; `bbox=caption_box()` puts a see-through gray box with a hairline border behind a label over a pattern.
 
 ## Parts
@@ -58,14 +60,15 @@ Give values as quantities, not text, so the units are always set the same way. `
 | `tube(ax, center, D)` | a tube in cross-section |
 | `fluid(ax, x, y, w, h)` | a fluid region, in gray; add `"water"` for water (blue) or `"air"` for air (empty). When a figure has the same fluid at two temperatures, use `"hot"` and `"cold"` instead |
 | `section_lines(ax, patch, "metal")` | the section lines of `metal` or `masonry` over any matplotlib patch, such as a ring |
-| `heat_arrow`, `flow_arrow`, `radiation_arrow` `(ax, start, end)` | heat transfer (broad), fluid motion (thin), radiation (wavy) |
-| `dimension(ax, p1, p2, offset, "L", value)` | a dimension line, `offset` to the left of the direction from `p1` to `p2` |
+| `heat_arrow`, `flow_arrow`, `radiation_arrow` `(ax, start, end)` | heat transfer (broad), fluid motion (thin, with a swept-back head), radiation (wavy). `flow_arrow` curves with `bend=0.3` |
+| `axis_arrow(ax, start, end)` | the direction of a coordinate, such as x along a fin: thin and black, so that it isn't read as a flow |
+| `dimension(ax, p1, p2, offset, "L", value)` | a dimension line, `offset` to the left of the direction from `p1` to `p2`. Its arrows go outside when there's no room for them between the points; `arrows="inside"` or `"outside"` decides it yourself |
 | `center_mark(ax, center, r)`, `guide(ax, p1, p2)` | a circle's center, a dotted alignment line |
 | `marker(ax, xy, 1)` | a number in a circle, for a location the problem asks about |
 | `sun(ax, center)` | the sun, as a source of radiation |
 | `resistor_chain(ax, xs, y)` | thermal resistances in series, with a node at each `x` |
 
-For anything else, draw with matplotlib and the tokens: `INK` (outlines), `INK2` (dimensions, captions), `RULE` (guides), `ROLE["heat"]`, `FLUID["cold"]`, `SERIES[0]` (plotted lines, in order), `LW["outline"]` and `FONT["small"]`.
+For anything else, draw with matplotlib and the tokens, with `arrowstyle=Stealth()` for the head of a flow arrow: `INK` (outlines), `INK2` (dimensions, captions), `RULE` (guides), `ROLE["heat"]`, `FLUID["cold"]`, `SERIES[0]` (plotted lines, in order), `LW["outline"]` and `FONT["small"]`.
 
 Metal and masonry have the ANSI section lines for steel (pairs) and brick (single). Draw one large arrow for a heat transfer, outside the solid where there's room, not several small ones. A row of arrows shows a uniform flux.
 

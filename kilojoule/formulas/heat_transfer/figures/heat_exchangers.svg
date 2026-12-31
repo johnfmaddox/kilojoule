@@ -78,17 +78,129 @@ z
    </g>
    <g>
     <path d="M 214.2 155.52 
-L 343.8 155.52 
-L 343.8 146.88 
-L 214.2 146.88 
-z
-" clip-path="url(#kj-heat_exchangers-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
-   </g>
-   <g>
-    <path d="M 214.2 133.92 
-L 343.8 133.92 
-L 343.8 125.28 
+L 331.2 155.52 
+L 332.004719 155.49857 
+L 332.807158 155.434342 
+L 333.60504 155.327498 
+L 334.396105 155.178339 
+L 335.178111 154.98729 
+L 335.94884 154.754892 
+L 336.706108 154.481803 
+L 337.447768 154.168798 
+L 338.171719 153.816763 
+L 338.875907 153.426698 
+L 339.558337 152.999706 
+L 340.217074 152.537 
+L 340.850252 152.03989 
+L 341.456075 151.509785 
+L 342.032826 150.948189 
+L 342.57887 150.356692 
+L 343.09266 149.736972 
+L 343.572738 149.090786 
+L 344.017745 148.419964 
+L 344.426418 147.726409 
+L 344.797599 147.012087 
+L 345.130237 146.279022 
+L 345.423388 145.529292 
+L 345.676221 144.765022 
+L 345.88802 143.98838 
+L 346.058184 143.201566 
+L 346.186231 142.40681 
+L 346.271798 141.606366 
+L 346.314642 140.802502 
+L 346.314642 139.997498 
+L 346.271798 139.193634 
+L 346.186231 138.39319 
+L 346.058184 137.598434 
+L 345.88802 136.81162 
+L 345.676221 136.034978 
+L 345.423388 135.270708 
+L 345.130237 134.520978 
+L 344.797599 133.787913 
+L 344.426418 133.073591 
+L 344.017745 132.380036 
+L 343.572738 131.709214 
+L 343.09266 131.063028 
+L 342.57887 130.443308 
+L 342.032826 129.851811 
+L 341.456075 129.290215 
+L 340.850252 128.76011 
+L 340.217074 128.263 
+L 339.558337 127.800294 
+L 338.875907 127.373302 
+L 338.171719 126.983237 
+L 337.447768 126.631202 
+L 336.706108 126.318197 
+L 335.94884 126.045108 
+L 335.178111 125.81271 
+L 334.396105 125.621661 
+L 333.60504 125.472502 
+L 332.807158 125.365658 
+L 332.004719 125.30143 
+L 331.2 125.28 
 L 214.2 125.28 
+L 214.2 133.92 
+L 331.2 133.92 
+L 331.54488 133.929184 
+L 331.888782 133.95671 
+L 332.230731 134.002501 
+L 332.569759 134.066426 
+L 332.904905 134.148304 
+L 333.235217 134.247903 
+L 333.559761 134.364942 
+L 333.877615 134.499087 
+L 334.187879 134.649959 
+L 334.489674 134.81713 
+L 334.782144 135.000126 
+L 335.06446 135.198429 
+L 335.335822 135.411476 
+L 335.595461 135.638664 
+L 335.84264 135.879348 
+L 336.076659 136.132846 
+L 336.296854 136.39844 
+L 336.502602 136.675378 
+L 336.693319 136.962873 
+L 336.868465 137.26011 
+L 337.027543 137.566249 
+L 337.170102 137.880419 
+L 337.295738 138.201732 
+L 337.404095 138.529276 
+L 337.494866 138.862123 
+L 337.567793 139.199329 
+L 337.62267 139.539939 
+L 337.659342 139.882986 
+L 337.677704 140.227499 
+L 337.677704 140.572501 
+L 337.659342 140.917014 
+L 337.62267 141.260061 
+L 337.567793 141.600671 
+L 337.494866 141.937877 
+L 337.404095 142.270724 
+L 337.295738 142.598268 
+L 337.170102 142.919581 
+L 337.027543 143.233751 
+L 336.868465 143.53989 
+L 336.693319 143.837127 
+L 336.502602 144.124622 
+L 336.296854 144.40156 
+L 336.076659 144.667154 
+L 335.84264 144.920652 
+L 335.595461 145.161336 
+L 335.335822 145.388524 
+L 335.06446 145.601571 
+L 334.782144 145.799874 
+L 334.489674 145.98287 
+L 334.187879 146.150041 
+L 333.877615 146.300913 
+L 333.559761 146.435058 
+L 333.235217 146.552097 
+L 332.904905 146.651696 
+L 332.569759 146.733574 
+L 332.230731 146.797499 
+L 331.888782 146.84329 
+L 331.54488 146.870816 
+L 331.2 146.88 
+L 214.2 146.88 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
@@ -497,22 +609,6 @@ z
     </g>
    </g>
    <g>
-    <path d="M 343.8 155.52 
-C 347.808535 155.52 351.656992 153.925917 354.491455 151.091455 
-C 357.325917 148.256992 358.92 144.408535 358.92 140.4 
-C 358.92 136.391465 357.325917 132.543008 354.491455 129.708545 
-C 351.656992 126.874083 347.808535 125.28 343.8 125.28 
-" clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
-   </g>
-   <g>
-    <path d="M 343.8 146.88 
-C 345.517944 146.88 347.167282 146.196822 348.382052 144.982052 
-C 349.596822 143.767282 350.28 142.117944 350.28 140.4 
-C 350.28 138.682056 349.596822 137.032718 348.382052 135.817948 
-C 347.167282 134.603178 345.517944 133.92 343.8 133.92 
-" clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
-   </g>
-   <g>
     <!-- one shell pass, two tube passes -->
     <g style="fill: #5f5f5f" transform="translate(218.249453 184.400734) scale(0.085 -0.085)">
      <defs>
@@ -617,141 +713,155 @@ z
    </g>
    <g>
     <path d="M 39.6 36 
-Q 93.6 36 146.316764 36 
+Q 89.83114 36 140.06228 36 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 136.956764 32.04 
-L 146.316764 36 
-L 136.956764 39.96 
+    <path d="M 147.6 36 
+L 138.24 32.49 
+L 141.282 36 
+L 138.24 39.51 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 39.6 21.96 
-Q 93.6 21.96 146.316764 21.96 
+Q 89.83114 21.96 140.06228 21.96 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 136.956764 18 
-L 146.316764 21.96 
-L 136.956764 25.92 
+    <path d="M 147.6 21.96 
+L 138.24 18.45 
+L 141.282 21.96 
+L 138.24 25.47 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 230.4 36 
-Q 284.4 36 337.116764 36 
+Q 280.63114 36 330.86228 36 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 327.756764 32.04 
-L 337.116764 36 
-L 327.756764 39.96 
+    <path d="M 338.4 36 
+L 329.04 32.49 
+L 332.082 36 
+L 329.04 39.51 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 338.4 21.96 
-Q 284.4 21.96 231.683236 21.96 
+Q 288.16886 21.96 237.93772 21.96 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 241.043236 25.92 
-L 231.683236 21.96 
-L 241.043236 18 
+    <path d="M 230.4 21.96 
+L 239.76 25.47 
+L 236.718 21.96 
+L 239.76 18.45 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 9 156.6 
-Q 21.6 156.6 32.916764 156.6 
+Q 17.833228 156.6 26.666455 156.6 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 23.556764 152.64 
-L 32.916764 156.6 
-L 23.556764 160.56 
+    <path d="M 34.2 156.6 
+L 24.84 153.09 
+L 27.882 156.6 
+L 24.84 160.11 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 9 140.4 
-Q 21.6 140.4 32.916764 140.4 
+Q 17.833228 140.4 26.666455 140.4 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 23.556764 136.44 
-L 32.916764 140.4 
-L 23.556764 144.36 
+    <path d="M 34.2 140.4 
+L 24.84 136.89 
+L 27.882 140.4 
+L 24.84 143.91 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 9 124.2 
-Q 21.6 124.2 32.916764 124.2 
+Q 17.833228 124.2 26.666455 124.2 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 23.556764 120.24 
-L 32.916764 124.2 
-L 23.556764 128.16 
+    <path d="M 34.2 124.2 
+L 24.84 120.69 
+L 27.882 124.2 
+L 24.84 127.71 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 55.8 190.8 
-Q 55.8 180 55.8 170.483236 
+Q 55.8 183.766553 55.8 176.733105 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 51.84 179.843236 
-L 55.8 170.483236 
-L 59.76 179.843236 
+    <path d="M 55.8 169.2 
+L 52.29 178.56 
+L 55.8 175.518 
+L 59.31 178.56 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 82.8 190.8 
-Q 82.8 180 82.8 170.483236 
+Q 82.8 183.766553 82.8 176.733105 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 78.84 179.843236 
-L 82.8 170.483236 
-L 86.76 179.843236 
+    <path d="M 82.8 169.2 
+L 79.29 178.56 
+L 82.8 175.518 
+L 86.31 178.56 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 109.8 190.8 
-Q 109.8 180 109.8 170.483236 
+Q 109.8 183.766553 109.8 176.733105 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 105.84 179.843236 
-L 109.8 170.483236 
-L 113.76 179.843236 
+    <path d="M 109.8 169.2 
+L 106.29 178.56 
+L 109.8 175.518 
+L 113.31 178.56 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 190.8 129.6 
-Q 201.6 129.6 211.116764 129.6 
+Q 197.833447 129.6 204.866895 129.6 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 201.756764 125.64 
-L 211.116764 129.6 
-L 201.756764 133.56 
+    <path d="M 212.4 129.6 
+L 203.04 126.09 
+L 206.082 129.6 
+L 203.04 133.11 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 212.4 151.2 
-Q 201.6 151.2 192.083236 151.2 
+Q 205.366553 151.2 198.333105 151.2 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 201.443236 155.16 
-L 192.083236 151.2 
-L 201.443236 147.24 
+    <path d="M 190.8 151.2 
+L 200.16 154.71 
+L 197.118 151.2 
+L 200.16 147.69 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 244.8 90 
-Q 244.8 100.8 244.8 110.316764 
+Q 244.8 97.033447 244.8 104.066895 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 248.76 100.956764 
-L 244.8 110.316764 
-L 240.84 100.956764 
+    <path d="M 244.8 111.6 
+L 248.31 102.24 
+L 244.8 105.282 
+L 241.29 102.24 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 342 169.2 
-Q 342 180 342 189.516764 
+Q 342 176.233447 342 183.266895 
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 345.96 180.156764 
-L 342 189.516764 
-L 338.04 180.156764 
+    <path d="M 342 190.8 
+L 345.51 181.44 
+L 342 184.482 
+L 338.49 181.44 
 z
 " clip-path="url(#kj-heat_exchangers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>

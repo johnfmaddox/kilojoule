@@ -907,11 +907,11 @@ z
    </g>
    <g>
     <path d="M 180 179.28 
-Q 165.6 179.28 152.483236 179.28 
+Q 165.6 179.28 152.491214 179.28 
 " clip-path="url(#kj-thermoelectric_module-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 161.843236 183.24 
-L 152.483236 179.28 
-L 161.843236 175.32 
+    <path d="M 161.851214 183.2112 
+L 152.491214 179.28 
+L 161.851214 175.3488 
 z
 " clip-path="url(#kj-thermoelectric_module-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

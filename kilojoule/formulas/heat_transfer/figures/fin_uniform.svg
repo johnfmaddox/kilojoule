@@ -654,11 +654,11 @@ z
    </g>
    <g>
     <path d="M 54 93.6 
-Q 84.6 93.6 114.430058 93.6 
+Q 84.6 93.6 114.425272 93.6 
 " clip-path="url(#kj-fin_uniform-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 105.070058 89.64 
-L 114.430058 93.6 
-L 105.070058 97.56 
+    <path d="M 105.065272 89.6688 
+L 114.425272 93.6 
+L 105.065272 97.5312 
 z
 " clip-path="url(#kj-fin_uniform-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

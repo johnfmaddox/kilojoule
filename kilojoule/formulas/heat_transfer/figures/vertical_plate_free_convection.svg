@@ -38,54 +38,84 @@ z
    </g>
    <g>
     <path d="M 93.6 201.6 
-L 101.057143 198.220408 
-L 104.145993 194.840816 
-L 106.51615 191.461224 
-L 108.514286 188.081633 
-L 110.274678 184.702041 
-L 111.866195 181.322449 
-L 113.329745 177.942857 
-L 114.691985 174.563265 
-L 115.971429 171.183673 
-L 117.181556 167.804082 
-L 118.332545 164.42449 
-L 119.432301 161.044898 
-L 120.487111 157.665306 
-L 121.502074 154.285714 
-L 122.48139 150.906122 
-L 123.428571 147.526531 
-L 124.346588 144.146939 
-L 125.237978 140.767347 
-L 126.104932 137.387755 
-L 126.949357 134.008163 
-L 127.772922 130.628571 
-L 128.5771 127.24898 
-L 129.363201 123.869388 
-L 130.13239 120.489796 
-L 130.885714 117.110204 
-L 131.624117 113.730612 
-L 132.348451 110.35102 
-L 133.059491 106.971429 
-L 133.757943 103.591837 
-L 134.444454 100.212245 
-L 135.119614 96.832653 
-L 135.78397 93.453061 
-L 136.438024 90.073469 
-L 137.082241 86.693878 
-L 137.717052 83.314286 
-L 138.342857 79.934694 
-L 138.960029 76.555102 
-L 139.568916 73.17551 
-L 140.169842 69.795918 
-L 140.763113 66.416327 
-L 141.349012 63.036735 
-L 141.927809 59.657143 
-L 142.499756 56.277551 
-L 143.06509 52.897959 
-L 143.624035 49.518367 
-L 144.176804 46.138776 
-L 144.723596 42.759184 
-L 145.264601 39.379592 
+L 94.260759 201.573466 
+L 94.921519 201.493863 
+L 95.582278 201.361192 
+L 96.243038 201.175453 
+L 96.903797 200.936645 
+L 97.564557 200.644768 
+L 98.225316 200.299824 
+L 98.886076 199.901811 
+L 99.546835 199.450729 
+L 100.207595 198.946579 
+L 100.868354 198.389361 
+L 101.529114 197.779074 
+L 102.189873 197.115719 
+L 102.850633 196.399295 
+L 103.511392 195.629803 
+L 104.172152 194.807242 
+L 104.832911 193.931614 
+L 105.493671 193.002916 
+L 106.15443 192.02115 
+L 106.81519 190.986316 
+L 107.475949 189.898414 
+L 108.136709 188.757443 
+L 108.797468 187.563403 
+L 109.458228 186.316295 
+L 110.118987 185.016119 
+L 110.779747 183.662875 
+L 111.440506 182.256561 
+L 112.101266 180.79718 
+L 112.762025 179.28473 
+L 113.422785 177.719212 
+L 114.083544 176.100625 
+L 114.744304 174.42897 
+L 115.405063 172.704246 
+L 116.065823 170.926454 
+L 116.726582 169.095594 
+L 117.387342 167.211665 
+L 118.048101 165.274668 
+L 118.708861 163.284602 
+L 119.36962 161.241468 
+L 120.03038 159.145265 
+L 120.691139 156.995994 
+L 121.351899 154.793655 
+L 122.012658 152.538247 
+L 122.673418 150.229771 
+L 123.334177 147.868226 
+L 123.994937 145.453613 
+L 124.655696 142.985932 
+L 125.316456 140.465182 
+L 125.977215 137.891364 
+L 126.637975 135.264477 
+L 127.298734 132.584522 
+L 127.959494 129.851498 
+L 128.620253 127.065406 
+L 129.281013 124.226246 
+L 129.941772 121.334017 
+L 130.602532 118.38872 
+L 131.263291 115.390354 
+L 131.924051 112.33892 
+L 132.58481 109.234418 
+L 133.24557 106.076847 
+L 133.906329 102.866207 
+L 134.567089 99.6025 
+L 135.227848 96.285723 
+L 135.888608 92.915879 
+L 136.549367 89.492966 
+L 137.210127 86.016984 
+L 137.870886 82.487935 
+L 138.531646 78.905816 
+L 139.192405 75.27063 
+L 139.853165 71.582375 
+L 140.513924 67.841051 
+L 141.174684 64.046659 
+L 141.835443 60.199199 
+L 142.496203 56.29867 
+L 143.156962 52.345073 
+L 143.817722 48.338407 
+L 144.478481 44.278673 
+L 145.139241 40.165871 
 L 145.8 36 
 " clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -460,48 +490,58 @@ L 93.6 36
    </g>
    <g>
     <path d="M 104.4 158.4 
-Q 104.4 142.2 104.4 127.007782 
-" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 98.64 137.087782 
-L 104.4 127.007782 
-L 110.16 137.087782 
-" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 104.4 146.255933 104.4 134.111865 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 104.4 126 
+L 100.62 136.08 
+L 104.4 132.804 
+L 108.18 136.08 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 109.8 90 
-Q 109.8 73.8 109.8 58.607782 
-" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 104.04 68.687782 
-L 109.8 58.607782 
-L 115.56 68.687782 
-" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 109.8 77.855933 109.8 65.711865 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 109.8 57.6 
+L 106.02 67.68 
+L 109.8 64.404 
+L 113.58 67.68 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 208.8 169.2 
-Q 167.244705 169.2 126.697193 169.2 
-" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 136.777193 174.96 
-L 126.697193 169.2 
-L 136.777193 163.44 
-" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 171.301571 169.2 133.803143 169.2 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 125.68941 169.2 
+L 135.76941 172.98 
+L 132.49341 169.2 
+L 135.76941 165.42 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 208.8 118.8 
-Q 174.155487 118.8 140.518756 118.8 
-" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 150.598756 124.56 
-L 140.518756 118.8 
-L 150.598756 113.04 
-" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 178.213276 118.8 147.626553 118.8 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 139.510974 118.8 
+L 149.590974 122.58 
+L 146.314974 118.8 
+L 149.590974 115.02 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 208.8 68.4 
-Q 179.1079 68.4 150.423582 68.4 
-" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 160.503582 74.16 
-L 150.423582 68.4 
-L 160.503582 62.64 
-" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 183.165555 68.4 157.531109 68.4 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 149.4158 68.4 
+L 159.4958 72.18 
+L 156.2198 68.4 
+L 159.4958 64.62 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 81.72 201.6 
@@ -530,11 +570,11 @@ z
    </g>
    <g>
     <path d="M 237.6 28.8 
-Q 237.6 46.8 237.6 63.516764 
+Q 237.6 46.8 237.6 63.508786 
 " clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 241.56 54.156764 
-L 237.6 63.516764 
-L 233.64 54.156764 
+    <path d="M 241.5312 54.148786 
+L 237.6 63.508786 
+L 233.6688 54.148786 
 z
 " clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

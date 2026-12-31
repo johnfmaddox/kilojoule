@@ -399,7 +399,7 @@ z
    </g>
    <g>
     <!-- $V_2$ -->
-    <g style="fill: #1a1a1a" transform="translate(213.488983 51.379274) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(226.088983 62.899274) scale(0.085 -0.085)">
      <defs>
       <path id="kj-streamline-4" d="M 319 0 
 L 319 172 
@@ -512,7 +512,7 @@ z
    </g>
    <g>
     <!-- $p_2$ -->
-    <g style="fill: #1a1a1a" transform="translate(251.628983 15.353774) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(251.628983 10.673774) scale(0.085 -0.085)">
      <use xlink:href="#kj-streamline-5" transform="translate(0 0.8125)"/>
      <use xlink:href="#kj-streamline-4" transform="translate(50.292969 -14.187462) scale(0.7)"/>
     </g>
@@ -674,7 +674,7 @@ z
    </g>
    <g>
     <!-- $z_1$ -->
-    <g style="fill: #1a1a1a" transform="translate(26.201017 121.311863) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(24.34 135.081) scale(0.085 -0.085)">
      <defs>
       <path id="kj-streamline-11" d="M 313 -72 
 Q 263 -72 263 -13 
@@ -790,21 +790,25 @@ z
    </g>
    <g>
     <path d="M 70.261017 94.501726 
-Q 86.461017 92.701726 101.659399 91.013017 
-" clip-path="url(#kj-streamline-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 91.004965 86.401396 
-L 101.659399 91.013017 
-L 92.277136 97.850937 
-" clip-path="url(#kj-streamline-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 82.428815 93.149748 94.596613 91.797771 
+" clip-path="url(#kj-streamline-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 102.661017 90.901726 
+L 92.225238 88.257995 
+L 95.898632 91.653102 
+L 93.0601 95.771756 
+z
+" clip-path="url(#kj-streamline-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 194.338983 37.978274 
-Q 218.638983 34.738274 241.940041 31.631467 
-" clip-path="url(#kj-streamline-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 231.187201 27.254204 
-L 241.940041 31.631467 
-L 232.709727 38.67315 
-" clip-path="url(#kj-streamline-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 214.618152 35.274385 234.89732 32.570496 
+" clip-path="url(#kj-streamline-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 242.938983 31.498274 
+L 232.447827 29.083643 
+L 236.194668 32.397516 
+L 233.446985 36.577326 
+z
+" clip-path="url(#kj-streamline-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 54.781017 142.2 

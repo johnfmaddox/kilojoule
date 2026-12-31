@@ -999,11 +999,11 @@ L 91.8 37.8
    </g>
    <g>
     <path d="M 55.8 52.2 
-Q 66.6 52.2 76.630058 52.2 
+Q 66.6 52.2 76.625272 52.2 
 " clip-path="url(#kj-conduction_walls-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 67.270058 48.24 
-L 76.630058 52.2 
-L 67.270058 56.16 
+    <path d="M 67.265272 48.2688 
+L 76.625272 52.2 
+L 67.265272 56.1312 
 z
 " clip-path="url(#kj-conduction_walls-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -1034,41 +1034,41 @@ z
    </g>
    <g>
     <path d="M 212.4 77.4 
-Q 218.763597 69.81616 224.632286 62.822129 
+Q 218.763597 69.81616 224.629209 62.825796 
 " clip-path="url(#kj-conduction_walls-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 215.582258 67.446866 
-L 224.632286 62.822129 
-L 221.64933 72.537744 
+    <path d="M 216.03528 67.245813 
+L 224.629209 62.825796 
+L 221.768663 72.056692 
 z
 " clip-path="url(#kj-conduction_walls-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 212.4 77.4 
-Q 193.969079 90.30547 176.168857 102.769319 
+Q 193.969079 90.30547 176.172778 102.766574 
 " clip-path="url(#kj-conduction_walls-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 186.107483 100.644486 
-L 176.168857 102.769319 
-L 181.564758 94.156802 
+    <path d="M 186.094885 100.618149 
+L 176.172778 102.766574 
+L 181.585198 94.177648 
 z
 " clip-path="url(#kj-conduction_walls-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 351 77.4 
-Q 357.363597 69.81616 363.232286 62.822129 
+Q 357.363597 69.81616 363.229209 62.825796 
 " clip-path="url(#kj-conduction_walls-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 354.182258 67.446866 
-L 363.232286 62.822129 
-L 360.24933 72.537744 
+    <path d="M 354.63528 67.245813 
+L 363.229209 62.825796 
+L 360.368663 72.056692 
 z
 " clip-path="url(#kj-conduction_walls-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 351 77.4 
-Q 332.569079 90.30547 314.768857 102.769319 
+Q 332.569079 90.30547 314.772778 102.766574 
 " clip-path="url(#kj-conduction_walls-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 324.707483 100.644486 
-L 314.768857 102.769319 
-L 320.164758 94.156802 
+    <path d="M 324.694885 100.618149 
+L 314.772778 102.766574 
+L 320.185198 94.177648 
 z
 " clip-path="url(#kj-conduction_walls-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

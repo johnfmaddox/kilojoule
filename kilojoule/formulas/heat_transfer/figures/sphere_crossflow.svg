@@ -43,7 +43,7 @@ z
    </g>
    <g>
     <!-- $D$ -->
-    <g style="fill: #1a1a1a" transform="translate(183.6725 78.921) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(183.6725 72.801) scale(0.085 -0.085)">
      <defs>
       <path id="kj-sphere_crossflow-2" d="M 313 0 
 Q 250 0 250 84 
@@ -789,48 +789,58 @@ z
    </g>
    <g>
     <path d="M 295.835294 154.96264 
-Q 304.517647 154.903293 312.192241 154.850835 
-" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 302.073106 149.159868 
-L 312.192241 154.850835 
-L 302.151847 160.679599 
-" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 301.022237 154.927185 306.20918 154.891731 
+" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 313.2 154.843947 
+L 304.495392 151.647411 
+L 307.339412 154.884006 
+L 304.539902 158.159176 
+z
+" clip-path="url(#kj-sphere_crossflow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 295.835294 126.487919 
-Q 304.517647 126.30988 312.19243 126.152502 
-" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 301.996459 120.600368 
-L 312.19243 126.152502 
-L 302.232637 132.117947 
-" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 301.022237 126.381556 306.20918 126.275193 
+" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 313.2 126.131841 
+L 304.450882 123.053997 
+L 307.339412 126.252017 
+L 304.584412 129.565762 
+z
+" clip-path="url(#kj-sphere_crossflow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 295.835294 46.312081 
-Q 304.517647 46.49012 312.19243 46.647498 
-" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 302.232637 40.682053 
-L 312.19243 46.647498 
-L 301.996459 52.199632 
-" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 301.022237 46.418444 306.20918 46.524807 
+" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 313.2 46.668159 
+L 304.584412 43.234238 
+L 307.339412 46.547983 
+L 304.450882 49.746003 
+z
+" clip-path="url(#kj-sphere_crossflow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 295.835294 17.83736 
-Q 304.517647 17.896707 312.192241 17.949165 
-" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 302.151847 12.120401 
-L 312.192241 17.949165 
-L 302.073106 23.640132 
-" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 301.022237 17.872815 306.20918 17.908269 
+" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 313.2 17.956053 
+L 304.539902 14.640824 
+L 307.339412 17.915994 
+L 304.495392 21.152589 
+z
+" clip-path="url(#kj-sphere_crossflow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 18 86.4 
-Q 75.6 86.4 132.192218 86.4 
-" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 122.112218 80.64 
-L 132.192218 86.4 
-L 122.112218 92.16 
-" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 71.541211 86.4 125.082422 86.4 
+" clip-path="url(#kj-sphere_crossflow-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 133.2 86.4 
+L 123.12 82.62 
+L 126.396 86.4 
+L 123.12 90.18 
+z
+" clip-path="url(#kj-sphere_crossflow-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 150.308127 86.4 

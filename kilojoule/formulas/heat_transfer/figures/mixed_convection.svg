@@ -557,71 +557,78 @@ z
    </g>
    <g>
     <path d="M 72 104.4 
-Q 72 75.6 72 48.083236 
+Q 72 79.366992 72 54.333984 
 " clip-path="url(#kj-mixed_convection-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 68.04 57.443236 
-L 72 48.083236 
-L 75.96 57.443236 
+    <path d="M 72 46.8 
+L 68.49 56.16 
+L 72 53.118 
+L 75.51 56.16 
 z
 " clip-path="url(#kj-mixed_convection-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 93.6 115.2 
-Q 93.6 75.6 93.6 37.283236 
+Q 93.6 79.368091 93.6 43.536182 
 " clip-path="url(#kj-mixed_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 89.64 46.643236 
-L 93.6 37.283236 
-L 97.56 46.643236 
+    <path d="M 93.6 36 
+L 90.09 45.36 
+L 93.6 42.318 
+L 97.11 45.36 
 z
 " clip-path="url(#kj-mixed_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 187.2 104.4 
-Q 187.2 75.6 187.2 48.083236 
+Q 187.2 79.366992 187.2 54.333984 
 " clip-path="url(#kj-mixed_convection-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 183.24 57.443236 
-L 187.2 48.083236 
-L 191.16 57.443236 
+    <path d="M 187.2 46.8 
+L 183.69 56.16 
+L 187.2 53.118 
+L 190.71 56.16 
 z
 " clip-path="url(#kj-mixed_convection-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 208.8 36 
-Q 208.8 75.6 208.8 113.916764 
+Q 208.8 71.831909 208.8 107.663818 
 " clip-path="url(#kj-mixed_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 212.76 104.556764 
-L 208.8 113.916764 
-L 204.84 104.556764 
+    <path d="M 208.8 115.2 
+L 212.31 105.84 
+L 208.8 108.882 
+L 205.29 105.84 
 z
 " clip-path="url(#kj-mixed_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 288 55.8 
-Q 288 38.7 288 22.883236 
+Q 288 42.467761 288 29.135522 
 " clip-path="url(#kj-mixed_convection-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
-    <path d="M 284.04 32.243236 
-L 288 22.883236 
-L 291.96 32.243236 
+    <path d="M 288 21.6 
+L 284.49 30.96 
+L 288 27.918 
+L 291.51 30.96 
 z
 " clip-path="url(#kj-mixed_convection-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 216 95.4 
-Q 236.7 95.4 256.116764 95.4 
+Q 232.933722 95.4 249.867444 95.4 
 " clip-path="url(#kj-mixed_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 246.756764 91.44 
-L 256.116764 95.4 
-L 246.756764 99.36 
+    <path d="M 257.4 95.4 
+L 248.04 91.89 
+L 251.082 95.4 
+L 248.04 98.91 
 z
 " clip-path="url(#kj-mixed_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 216 63 
-Q 236.7 63 256.116764 63 
+Q 232.933722 63 249.867444 63 
 " clip-path="url(#kj-mixed_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 246.756764 59.04 
-L 256.116764 63 
-L 246.756764 66.96 
+    <path d="M 257.4 63 
+L 248.04 59.49 
+L 251.082 63 
+L 248.04 66.51 
 z
 " clip-path="url(#kj-mixed_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>

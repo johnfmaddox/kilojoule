@@ -31,24 +31,24 @@ z
    <g>
     <path d="M 38.54 189.12 
 L 311.633555 189.12 
-L 311.633555 5 
-L 38.54 5 
+L 311.633555 8.96 
+L 38.54 8.96 
 z
 " style="fill: #ffffff"/>
    </g>
    <g>
     <path d="M 100.53187 189.12 
-L 100.53187 5 
+L 100.53187 8.96 
 " clip-path="url(#kj-boiling_curve-1)" style="fill: none; stroke: #c4c4c4; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 169.546349 189.12 
-L 169.546349 5 
+L 169.546349 8.96 
 " clip-path="url(#kj-boiling_curve-1)" style="fill: none; stroke: #c4c4c4; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 222.94324 189.12 
-L 222.94324 5 
+L 222.94324 8.96 
 " clip-path="url(#kj-boiling_curve-1)" style="fill: none; stroke: #c4c4c4; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
@@ -282,26 +282,38 @@ z
      <g/>
     </g>
     <g>
-     <!-- excess temperature $\Delta T_e = T_s - T_{sat}$, K -->
-     <g style="fill: #1a1a1a" transform="translate(103.856777 215.6) scale(0.085 -0.085)">
+     <!-- Excess Temperature $\Delta T_e = T_s - T_{\mathrm{sat}}$, K -->
+     <g style="fill: #1a1a1a" transform="translate(101.646777 215.6) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-boiling_curve-7" d="M 2656 762 
-C 2656 826 2605 838 2573 838 
-C 2515 838 2502 800 2490 749 
-C 2266 90 1690 90 1626 90 
-C 1306 90 1050 282 902 518 
-C 710 826 710 1248 710 1478 
-L 2496 1478 
-C 2637 1478 2656 1478 2656 1613 
-C 2656 2246 2310 2867 1510 2867 
-C 768 2867 179 2208 179 1408 
-C 179 550 851 -70 1587 -70 
-C 2368 -70 2656 640 2656 762 
-z
-M 2234 1613 
-L 717 1613 
-C 755 2566 1293 2726 1510 2726 
-C 2170 2726 2234 1862 2234 1613 
+       <path id="kj-boiling_curve-7" d="M 4173 1651 
+L 4013 1651 
+C 3853 666 3706 198 2605 198 
+L 1754 198 
+C 1453 198 1440 243 1440 454 
+L 1440 2163 
+L 2016 2163 
+C 2637 2163 2707 1958 2707 1414 
+L 2867 1414 
+L 2867 3110 
+L 2707 3110 
+C 2707 2560 2637 2362 2016 2362 
+L 1440 2362 
+L 1440 3898 
+C 1440 4109 1453 4154 1754 4154 
+L 2579 4154 
+C 3558 4154 3731 3802 3834 2912 
+L 3994 2912 
+L 3814 4352 
+L 211 4352 
+L 211 4154 
+L 365 4154 
+C 858 4154 870 4083 870 3853 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+L 3904 0 
+L 4173 1651 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-boiling_curve-8" d="M 3302 0 
@@ -358,7 +370,26 @@ C 218 563 851 -70 1594 -70
 C 2451 -70 2656 698 2656 762 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-10" d="M 2304 819 
+       <path id="kj-boiling_curve-10" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-boiling_curve-11" d="M 2304 819 
 C 2304 1158 2112 1350 2035 1427 
 C 1824 1632 1574 1683 1306 1734 
 C 947 1805 518 1888 518 2259 
@@ -387,28 +418,32 @@ C 851 -64 1139 -70 1274 -70
 C 2010 -70 2304 358 2304 819 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-11" transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-12" d="M 2125 794 
-L 2125 1158 
-L 1965 1158 
-L 1965 806 
-C 1965 333 1773 90 1536 90 
-C 1107 90 1107 672 1107 781 
-L 1107 2560 
-L 2022 2560 
-L 2022 2758 
-L 1107 2758 
-L 1107 3936 
-L 947 3936 
-C 941 3411 749 2726 122 2701 
-L 122 2560 
-L 666 2560 
-L 666 794 
-C 666 6 1261 -70 1491 -70 
-C 1946 -70 2125 384 2125 794 
+       <path id="kj-boiling_curve-12" transform="scale(0.015625)"/>
+       <path id="kj-boiling_curve-13" d="M 4384 2893 
+L 4262 4333 
+L 352 4333 
+L 230 2893 
+L 390 2893 
+C 480 3923 576 4134 1542 4134 
+C 1658 4134 1824 4134 1888 4122 
+C 2022 4096 2022 4026 2022 3878 
+L 2022 506 
+C 2022 288 2022 198 1350 198 
+L 1094 198 
+L 1094 0 
+C 1357 19 2010 19 2304 19 
+C 2598 19 3258 19 3520 0 
+L 3520 198 
+L 3264 198 
+C 2592 198 2592 288 2592 506 
+L 2592 3878 
+C 2592 4006 2592 4096 2707 4122 
+C 2778 4134 2950 4134 3072 4134 
+C 4038 4134 4134 3923 4224 2893 
+L 4384 2893 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-13" d="M 5203 0 
+       <path id="kj-boiling_curve-14" d="M 5203 0 
 L 5203 198 
 C 4870 198 4710 198 4704 390 
 L 4704 1613 
@@ -448,7 +483,7 @@ L 4486 19
 L 5203 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-14" d="M 3334 1382 
+       <path id="kj-boiling_curve-15" d="M 3334 1382 
 C 3334 2195 2714 2829 1997 2829 
 C 1498 2829 1229 2547 1101 2406 
 L 1101 2829 
@@ -476,7 +511,7 @@ C 1306 2483 1619 2669 1946 2669
 C 2413 2669 2803 2106 2803 1382 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-15" d="M 2330 2438 
+       <path id="kj-boiling_curve-16" d="M 2330 2438 
 C 2330 2643 2131 2829 1856 2829 
 C 1389 2829 1158 2400 1069 2125 
 L 1069 2829 
@@ -499,7 +534,7 @@ C 1779 2253 1914 2157 2054 2157
 C 2170 2157 2330 2234 2330 2438 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-16" d="M 3091 570 
+       <path id="kj-boiling_curve-17" d="M 3091 570 
 L 3091 928 
 L 2931 928 
 L 2931 570 
@@ -529,7 +564,27 @@ C 698 966 966 1498 2022 1536
 L 2022 896 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-17" d="M 3424 0 
+       <path id="kj-boiling_curve-18" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-boiling_curve-19" d="M 3424 0 
 L 3424 198 
 C 2976 198 2925 243 2925 557 
 L 2925 2829 
@@ -550,7 +605,7 @@ L 2502 -70
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-18" d="M 347 0 
+       <path id="kj-boiling_curve-20" d="M 347 0 
 Q 294 0 294 50 
 Q 297 56 298 59 
 Q 300 63 300 72 
@@ -570,7 +625,7 @@ L 2456 3909
 L 769 513 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-19" d="M 294 84 
+       <path id="kj-boiling_curve-21" d="M 294 84 
 Q 297 100 308 140 
 Q 319 181 336 203 
 Q 353 225 384 225 
@@ -614,7 +669,7 @@ L 359 0
 Q 294 0 294 84 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-20" d="M 1288 -72 
+       <path id="kj-boiling_curve-22" d="M 1288 -72 
 Q 981 -72 751 87 
 Q 522 247 401 517 
 Q 281 788 281 1088 
@@ -651,7 +706,7 @@ Q 1266 2369 1125 2133
 Q 984 1897 909 1631 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-21" d="M 481 850 
+       <path id="kj-boiling_curve-23" d="M 481 850 
 Q 428 850 393 890 
 Q 359 931 359 978 
 Q 359 1031 393 1068 
@@ -676,7 +731,7 @@ Q 4547 2094 4500 2094
 L 481 2094 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-22" d="M 556 391 
+       <path id="kj-boiling_curve-24" d="M 556 391 
 Q 728 97 1247 97 
 Q 1472 97 1675 173 
 Q 1878 250 2011 403 
@@ -723,7 +778,7 @@ Q 734 391 588 391
 L 556 391 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-23" d="M 653 1472 
+       <path id="kj-boiling_curve-25" d="M 653 1472 
 Q 600 1472 565 1512 
 Q 531 1553 531 1600 
 Q 531 1647 565 1687 
@@ -736,88 +791,132 @@ Q 4375 1472 4325 1472
 L 653 1472 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-24" d="M 1113 -72 
-Q 709 -72 476 233 
-Q 244 538 244 953 
-Q 244 1363 456 1803 
-Q 669 2244 1030 2536 
-Q 1391 2828 1806 2828 
-Q 1997 2828 2147 2725 
-Q 2297 2622 2381 2444 
-Q 2453 2700 2663 2700 
-Q 2744 2700 2798 2651 
-Q 2853 2603 2853 2522 
-Q 2853 2503 2851 2493 
-Q 2850 2484 2847 2472 
-L 2400 684 
-Q 2356 494 2356 372 
-Q 2356 97 2541 97 
-Q 2741 97 2845 351 
-Q 2950 606 3022 941 
-Q 3034 978 3072 978 
-L 3150 978 
-Q 3175 978 3190 956 
-Q 3206 934 3206 916 
-Q 3094 469 2961 198 
-Q 2828 -72 2528 -72 
-Q 2313 -72 2147 54 
-Q 1981 181 1941 391 
-Q 1528 -72 1113 -72 
-z
-M 1119 97 
-Q 1350 97 1567 270 
-Q 1784 444 1941 678 
-Q 1947 684 1947 697 
-L 2291 2088 
-L 2297 2106 
-Q 2259 2334 2132 2498 
-Q 2006 2663 1791 2663 
-Q 1575 2663 1389 2486 
-Q 1203 2309 1075 2069 
-Q 950 1813 836 1366 
-Q 722 919 722 672 
-Q 722 450 817 273 
-Q 913 97 1119 97 
-z
-" transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-25" d="M 397 519 
-Q 397 613 416 697 
-L 878 2534 
-L 206 2534 
-Q 141 2534 141 2619 
-Q 166 2759 225 2759 
-L 934 2759 
-L 1191 3803 
-Q 1216 3888 1291 3947 
-Q 1366 4006 1459 4006 
-Q 1541 4006 1595 3957 
-Q 1650 3909 1650 3828 
-Q 1650 3809 1648 3798 
-Q 1647 3788 1644 3775 
-L 1388 2759 
-L 2047 2759 
-Q 2113 2759 2113 2675 
-Q 2109 2659 2100 2621 
-Q 2091 2584 2075 2559 
-Q 2059 2534 2028 2534 
-L 1331 2534 
-L 872 684 
-Q 825 503 825 372 
-Q 825 97 1013 97 
-Q 1294 97 1511 361 
-Q 1728 625 1844 941 
-Q 1869 978 1894 978 
-L 1972 978 
-Q 1997 978 2012 961 
-Q 2028 944 2028 922 
-Q 2028 909 2022 903 
-Q 1881 516 1612 222 
-Q 1344 -72 997 -72 
-Q 744 -72 570 93 
-Q 397 259 397 519 
+       <path id="kj-boiling_curve-26" d="M 213 -19 
+L 213 1025 
+Q 213 1075 269 1075 
+L 347 1075 
+Q 384 1075 397 1025 
+Q 575 97 1259 97 
+Q 1563 97 1767 234 
+Q 1972 372 1972 659 
+Q 1972 866 1812 1011 
+Q 1653 1156 1434 1209 
+L 1006 1294 
+Q 791 1341 614 1437 
+Q 438 1534 325 1695 
+Q 213 1856 213 2069 
+Q 213 2350 361 2529 
+Q 509 2709 746 2789 
+Q 984 2869 1259 2869 
+Q 1588 2869 1831 2694 
+L 2016 2853 
+Q 2016 2869 2047 2869 
+L 2094 2869 
+Q 2113 2869 2128 2851 
+Q 2144 2834 2144 2816 
+L 2144 1978 
+Q 2144 1919 2094 1919 
+L 2016 1919 
+Q 1959 1919 1959 1978 
+Q 1959 2313 1773 2516 
+Q 1588 2719 1253 2719 
+Q 966 2719 755 2612 
+Q 544 2506 544 2247 
+Q 544 2069 695 1955 
+Q 847 1841 1050 1791 
+L 1484 1709 
+Q 1703 1659 1892 1540 
+Q 2081 1422 2192 1240 
+Q 2303 1059 2303 831 
+Q 2303 600 2223 429 
+Q 2144 259 2001 146 
+Q 1859 34 1665 -19 
+Q 1472 -72 1259 -72 
+Q 859 -72 575 197 
+L 341 -56 
+Q 341 -72 306 -72 
+L 269 -72 
+Q 213 -72 213 -19 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-26" d="M 1299 6 
+       <path id="kj-boiling_curve-27" d="M 256 628 
+Q 256 1009 556 1248 
+Q 856 1488 1276 1586 
+Q 1697 1684 2075 1684 
+L 2075 1947 
+Q 2075 2131 1994 2304 
+Q 1913 2478 1759 2589 
+Q 1606 2700 1422 2700 
+Q 997 2700 775 2509 
+Q 897 2509 976 2417 
+Q 1056 2325 1056 2203 
+Q 1056 2075 965 1984 
+Q 875 1894 750 1894 
+Q 622 1894 531 1984 
+Q 441 2075 441 2203 
+Q 441 2541 747 2705 
+Q 1053 2869 1422 2869 
+Q 1681 2869 1943 2758 
+Q 2206 2647 2373 2440 
+Q 2541 2234 2541 1959 
+L 2541 519 
+Q 2541 394 2594 289 
+Q 2647 184 2759 184 
+Q 2866 184 2917 290 
+Q 2969 397 2969 519 
+L 2969 928 
+L 3156 928 
+L 3156 519 
+Q 3156 375 3081 245 
+Q 3006 116 2879 39 
+Q 2753 -38 2606 -38 
+Q 2419 -38 2283 107 
+Q 2147 253 2131 453 
+Q 2013 213 1781 70 
+Q 1550 -72 1288 -72 
+Q 1044 -72 808 0 
+Q 572 72 414 226 
+Q 256 381 256 628 
+z
+M 775 628 
+Q 775 403 940 250 
+Q 1106 97 1331 97 
+Q 1538 97 1706 200 
+Q 1875 303 1975 481 
+Q 2075 659 2075 856 
+L 2075 1522 
+Q 1784 1522 1479 1426 
+Q 1175 1331 975 1128 
+Q 775 925 775 628 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-boiling_curve-28" d="M 653 769 
+L 653 2534 
+L 122 2534 
+L 122 2700 
+Q 541 2700 737 3090 
+Q 934 3481 934 3938 
+L 1119 3938 
+L 1119 2759 
+L 2022 2759 
+L 2022 2534 
+L 1119 2534 
+L 1119 781 
+Q 1119 516 1208 316 
+Q 1297 116 1528 116 
+Q 1747 116 1844 327 
+Q 1941 538 1941 781 
+L 1941 1159 
+L 2125 1159 
+L 2125 769 
+Q 2125 569 2051 373 
+Q 1978 178 1834 53 
+Q 1691 -72 1484 -72 
+Q 1100 -72 876 158 
+Q 653 388 653 769 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-boiling_curve-29" d="M 1299 6 
 C 1299 416 1146 678 890 678 
 C 666 678 550 506 550 339 
 C 550 173 659 0 890 0 
@@ -828,7 +927,7 @@ C 653 -1210 685 -1235 717 -1235
 C 794 -1235 1299 -730 1299 6 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-27" d="M 4710 0 
+       <path id="kj-boiling_curve-30" d="M 4710 0 
 L 4710 198 
 C 4365 198 4230 224 4038 506 
 L 2560 2682 
@@ -871,38 +970,38 @@ z
 " transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#kj-boiling_curve-7" transform="translate(0 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-8" transform="translate(44.399963 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-9" transform="translate(97.199921 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-7" transform="translate(141.599884 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-10" transform="translate(185.999847 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-10" transform="translate(225.399811 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-11" transform="translate(264.799774 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-12" transform="translate(298.099747 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-7" transform="translate(336.99971 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-13" transform="translate(381.399673 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-14" transform="translate(464.6996 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-7" transform="translate(520.299545 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-15" transform="translate(564.699509 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-16" transform="translate(603.899475 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-12" transform="translate(653.899429 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-17" transform="translate(692.799393 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-15" transform="translate(748.399338 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-7" transform="translate(787.599304 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-11" transform="translate(831.999268 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-18" transform="translate(865.29924 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-19" transform="translate(948.600021 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-20" transform="translate(1006.998459 -14.578087) scale(0.7)"/>
-      <use xlink:href="#kj-boiling_curve-21" transform="translate(1065.257994 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-19" transform="translate(1162.943598 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-22" transform="translate(1221.342036 -14.578087) scale(0.7)"/>
-      <use xlink:href="#kj-boiling_curve-23" transform="translate(1279.806649 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-19" transform="translate(1377.492253 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-22" transform="translate(1435.890691 -14.578087) scale(0.7)"/>
-      <use xlink:href="#kj-boiling_curve-24" transform="translate(1468.634831 -14.578087) scale(0.7)"/>
-      <use xlink:href="#kj-boiling_curve-25" transform="translate(1505.583073 -14.578087) scale(0.7)"/>
-      <use xlink:href="#kj-boiling_curve-26" transform="translate(1536.562278 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-11" transform="translate(1564.36225 0.421875)"/>
-      <use xlink:href="#kj-boiling_curve-27" transform="translate(1597.662223 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-8" transform="translate(68.09993 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-9" transform="translate(120.899887 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-10" transform="translate(165.29985 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-11" transform="translate(209.699814 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-11" transform="translate(249.099777 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-12" transform="translate(288.499741 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-13" transform="translate(321.799713 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-10" transform="translate(393.999649 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-14" transform="translate(438.399612 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-15" transform="translate(521.699539 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-10" transform="translate(577.299484 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-16" transform="translate(621.699448 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-17" transform="translate(660.899414 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-18" transform="translate(710.899368 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-19" transform="translate(749.799332 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-16" transform="translate(805.399277 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-10" transform="translate(844.599243 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-12" transform="translate(888.999207 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-20" transform="translate(922.299179 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-21" transform="translate(1005.59996 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-22" transform="translate(1063.998398 -14.578087) scale(0.7)"/>
+      <use xlink:href="#kj-boiling_curve-23" transform="translate(1122.257933 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-21" transform="translate(1219.943537 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-24" transform="translate(1278.341975 -14.578087) scale(0.7)"/>
+      <use xlink:href="#kj-boiling_curve-25" transform="translate(1336.806588 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-21" transform="translate(1434.492192 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-26" transform="translate(1492.89063 -14.578087) scale(0.7)"/>
+      <use xlink:href="#kj-boiling_curve-27" transform="translate(1520.473637 -14.578087) scale(0.7)"/>
+      <use xlink:href="#kj-boiling_curve-28" transform="translate(1555.473637 -14.578087) scale(0.7)"/>
+      <use xlink:href="#kj-boiling_curve-29" transform="translate(1588.366904 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-12" transform="translate(1616.166877 0.421875)"/>
+      <use xlink:href="#kj-boiling_curve-30" transform="translate(1649.466849 0.421875)"/>
      </g>
     </g>
    </g>
@@ -910,12 +1009,12 @@ z
     <g>
      <g>
       <defs>
-       <path id="kj-boiling_curve-28" d="M 0 0 
+       <path id="kj-boiling_curve-31" d="M 0 0 
 L -3 0 
 " style="stroke: #5f5f5f; stroke-width: 0.6"/>
       </defs>
       <g>
-       <use xlink:href="#kj-boiling_curve-28" x="38.54" y="189.12" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-boiling_curve-31" x="38.54" y="189.12" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
@@ -930,14 +1029,14 @@ L -3 0
     <g>
      <g>
       <g>
-       <use xlink:href="#kj-boiling_curve-28" x="38.54" y="138.004805" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-boiling_curve-31" x="38.54" y="144.08" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- $\mathdefault{10^{4}}$ -->
-      <g style="fill: #1a1a1a" transform="translate(19.715 141.787305) scale(0.085 -0.085)">
+      <g style="fill: #1a1a1a" transform="translate(19.715 147.8625) scale(0.085 -0.085)">
        <defs>
-        <path id="kj-boiling_curve-29" d="M 3014 1056 
+        <path id="kj-boiling_curve-32" d="M 3014 1056 
 L 3014 1254 
 L 2374 1254 
 L 2374 4166 
@@ -967,21 +1066,21 @@ z
        </defs>
        <use xlink:href="#kj-boiling_curve-3" transform="translate(0 0.318578)"/>
        <use xlink:href="#kj-boiling_curve-4" transform="translate(49.999954 0.318578)"/>
-       <use xlink:href="#kj-boiling_curve-29" transform="translate(104.004199 41.607812) scale(0.7)"/>
+       <use xlink:href="#kj-boiling_curve-32" transform="translate(104.004199 41.607812) scale(0.7)"/>
       </g>
      </g>
     </g>
     <g>
      <g>
       <g>
-       <use xlink:href="#kj-boiling_curve-28" x="38.54" y="86.889609" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-boiling_curve-31" x="38.54" y="99.04" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- $\mathdefault{10^{5}}$ -->
-      <g style="fill: #1a1a1a" transform="translate(19.715 90.629609) scale(0.085 -0.085)">
+      <g style="fill: #1a1a1a" transform="translate(19.715 102.78) scale(0.085 -0.085)">
        <defs>
-        <path id="kj-boiling_curve-30" d="M 2874 1286 
+        <path id="kj-boiling_curve-33" d="M 2874 1286 
 C 2874 2048 2349 2688 1658 2688 
 C 1350 2688 1075 2586 845 2362 
 L 845 3610 
@@ -1013,21 +1112,21 @@ z
        </defs>
        <use xlink:href="#kj-boiling_curve-3" transform="translate(0 0.095141)"/>
        <use xlink:href="#kj-boiling_curve-4" transform="translate(49.999954 0.095141)"/>
-       <use xlink:href="#kj-boiling_curve-30" transform="translate(104.004199 41.384375) scale(0.7)"/>
+       <use xlink:href="#kj-boiling_curve-33" transform="translate(104.004199 41.384375) scale(0.7)"/>
       </g>
      </g>
     </g>
     <g>
      <g>
       <g>
-       <use xlink:href="#kj-boiling_curve-28" x="38.54" y="35.774414" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+       <use xlink:href="#kj-boiling_curve-31" x="38.54" y="54" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
       </g>
      </g>
      <g>
       <!-- $\mathdefault{10^{6}}$ -->
-      <g style="fill: #1a1a1a" transform="translate(19.715 39.514414) scale(0.085 -0.085)">
+      <g style="fill: #1a1a1a" transform="translate(19.715 57.74) scale(0.085 -0.085)">
        <defs>
-        <path id="kj-boiling_curve-31" d="M 2925 1306 
+        <path id="kj-boiling_curve-34" d="M 2925 1306 
 C 2925 2118 2355 2733 1645 2733 
 C 1210 2733 973 2406 845 2099 
 L 845 2253 
@@ -1054,7 +1153,44 @@ z
        </defs>
        <use xlink:href="#kj-boiling_curve-3" transform="translate(0 0.095141)"/>
        <use xlink:href="#kj-boiling_curve-4" transform="translate(49.999954 0.095141)"/>
-       <use xlink:href="#kj-boiling_curve-31" transform="translate(104.004199 41.384375) scale(0.7)"/>
+       <use xlink:href="#kj-boiling_curve-34" transform="translate(104.004199 41.384375) scale(0.7)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-boiling_curve-31" x="38.54" y="8.96" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- $\mathdefault{10^{7}}$ -->
+      <g style="fill: #1a1a1a" transform="translate(19.715 12.7425) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-boiling_curve-35" d="M 3104 4122 
+L 1549 4122 
+C 768 4122 755 4205 730 4326 
+L 570 4326 
+L 358 3008 
+L 518 3008 
+C 538 3110 595 3514 678 3590 
+C 723 3629 1222 3629 1306 3629 
+L 2630 3629 
+L 1914 2618 
+C 1338 1754 1126 864 1126 211 
+C 1126 147 1126 -141 1421 -141 
+C 1715 -141 1715 147 1715 211 
+L 1715 538 
+C 1715 890 1734 1242 1786 1587 
+C 1811 1734 1901 2285 2182 2682 
+L 3046 3898 
+C 3104 3974 3104 3987 3104 4122 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-boiling_curve-3" transform="translate(0 0.395141)"/>
+       <use xlink:href="#kj-boiling_curve-4" transform="translate(49.999954 0.395141)"/>
+       <use xlink:href="#kj-boiling_curve-35" transform="translate(104.004199 41.684375) scale(0.7)"/>
       </g>
      </g>
     </g>
@@ -1140,66 +1276,98 @@ z
      <g/>
     </g>
     <g>
-     <!-- heat flux $q''_s$, W/m$^2$ -->
-     <g style="fill: #1a1a1a" transform="translate(13.59 135.6075) rotate(-90) scale(0.085 -0.085)">
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <g/>
+    </g>
+    <g>
+     <!-- Heat Flux $q_s''$, W/m$^2$ -->
+     <g style="fill: #1a1a1a" transform="translate(13.505 138.0975) rotate(-90) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-boiling_curve-32" d="M 3424 0 
-L 3424 198 
-C 3091 198 2931 198 2925 390 
-L 2925 1613 
-C 2925 2163 2925 2362 2726 2592 
-C 2637 2701 2426 2829 2054 2829 
-C 1517 2829 1235 2445 1133 2214 
-L 1126 2214 
-L 1126 4442 
-L 205 4371 
-L 205 4173 
-C 653 4173 704 4128 704 3814 
-L 704 486 
-C 704 198 634 198 205 198 
-L 205 0 
-L 928 19 
-L 1645 0 
-L 1645 198 
-C 1216 198 1146 198 1146 486 
-L 1146 1664 
-C 1146 2330 1600 2688 2010 2688 
-C 2413 2688 2483 2342 2483 1978 
-L 2483 486 
-C 2483 198 2413 198 1984 198 
-L 1984 0 
-L 2707 19 
-L 3424 0 
+       <path id="kj-boiling_curve-36" d="M 4582 0 
+L 4582 198 
+L 4429 198 
+C 3936 198 3923 269 3923 499 
+L 3923 3872 
+C 3923 4102 3936 4173 4429 4173 
+L 4582 4173 
+L 4582 4371 
+C 4358 4352 3885 4352 3642 4352 
+C 3398 4352 2918 4352 2694 4371 
+L 2694 4173 
+L 2848 4173 
+C 3341 4173 3354 4102 3354 3872 
+L 3354 2374 
+L 1440 2374 
+L 1440 3872 
+C 1440 4102 1453 4173 1946 4173 
+L 2099 4173 
+L 2099 4371 
+C 1875 4352 1402 4352 1158 4352 
+C 915 4352 435 4352 211 4371 
+L 211 4173 
+L 365 4173 
+C 858 4173 870 4102 870 3872 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+C 435 19 909 19 1152 19 
+C 1395 19 1875 19 2099 0 
+L 2099 198 
+L 1946 198 
+C 1453 198 1440 269 1440 499 
+L 1440 2176 
+L 3354 2176 
+L 3354 499 
+C 3354 269 3341 198 2848 198 
+L 2694 198 
+L 2694 0 
+C 2918 19 3392 19 3635 19 
+C 3878 19 4358 19 4582 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-33" d="M 2285 4064 
-C 2285 4301 2048 4512 1709 4512 
-C 1261 4512 717 4173 717 3494 
-L 717 2758 
-L 211 2758 
-L 211 2560 
-L 717 2560 
-L 717 486 
-C 717 198 646 198 218 198 
-L 218 0 
-L 947 19 
-C 1203 19 1504 19 1760 0 
-L 1760 198 
-L 1626 198 
-C 1152 198 1139 269 1139 499 
-L 1139 2560 
-L 1869 2560 
-L 1869 2758 
-L 1120 2758 
-L 1120 3501 
-C 1120 4064 1427 4371 1709 4371 
-C 1728 4371 1824 4371 1920 4326 
-C 1843 4301 1728 4218 1728 4058 
-C 1728 3910 1830 3782 2003 3782 
-C 2189 3782 2285 3910 2285 4064 
+       <path id="kj-boiling_curve-37" d="M 3904 2912 
+L 3725 4352 
+L 211 4352 
+L 211 4154 
+L 365 4154 
+C 858 4154 870 4083 870 3853 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+C 435 19 934 19 1184 19 
+C 1446 19 2029 19 2259 0 
+L 2259 198 
+L 2048 198 
+C 1440 198 1440 282 1440 506 
+L 1440 2080 
+L 1990 2080 
+C 2605 2080 2669 1875 2669 1331 
+L 2829 1331 
+L 2829 3027 
+L 2669 3027 
+C 2669 2490 2605 2278 1990 2278 
+L 1440 2278 
+L 1440 3898 
+C 1440 4109 1453 4154 1754 4154 
+L 2522 4154 
+C 3482 4154 3642 3795 3744 2912 
+L 3904 2912 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-34" d="M 1632 0 
+       <path id="kj-boiling_curve-38" d="M 1632 0 
 L 1632 198 
 C 1203 198 1133 198 1133 486 
 L 1133 4442 
@@ -1213,7 +1381,7 @@ L 922 19
 L 1632 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-35" d="M 941 -1159 
+       <path id="kj-boiling_curve-39" d="M 941 -1159 
 Q 963 -1019 1025 -1019 
 Q 1256 -1019 1389 -981 
 Q 1522 -944 1563 -800 
@@ -1253,7 +1421,7 @@ Q 722 450 817 273
 Q 913 97 1119 97 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-36" d="M 225 347 
+       <path id="kj-boiling_curve-40" d="M 225 347 
 Q 184 359 184 409 
 L 966 3316 
 Q 1003 3434 1093 3506 
@@ -1267,7 +1435,7 @@ Q 394 275 320 306
 Q 247 338 225 347 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-37" d="M 6458 4173 
+       <path id="kj-boiling_curve-41" d="M 6458 4173 
 L 6458 4371 
 C 6266 4358 6067 4352 5875 4352 
 L 5114 4371 
@@ -1304,7 +1472,7 @@ L 5818 3744
 C 5933 4109 6208 4173 6458 4173 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-38" d="M 2835 4672 
+       <path id="kj-boiling_curve-42" d="M 2835 4672 
 C 2835 4742 2778 4800 2707 4800 
 C 2618 4800 2592 4736 2573 4672 
 L 390 -1357 
@@ -1315,7 +1483,7 @@ L 2803 4557
 C 2835 4640 2835 4672 2835 4672 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-boiling_curve-39" d="M 319 0 
+       <path id="kj-boiling_curve-43" d="M 319 0 
 L 319 172 
 Q 319 188 331 206 
 L 1325 1306 
@@ -1357,281 +1525,281 @@ L 319 0
 z
 " transform="scale(0.015625)"/>
       </defs>
-      <use xlink:href="#kj-boiling_curve-32" transform="translate(0 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-7" transform="translate(55.599945 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-16" transform="translate(99.999908 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-12" transform="translate(149.999863 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-11" transform="translate(188.899826 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-33" transform="translate(222.199799 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-34" transform="translate(252.799774 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-17" transform="translate(280.599747 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-8" transform="translate(336.199692 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-11" transform="translate(388.999649 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-35" transform="translate(422.299622 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-36" transform="translate(478.139882 41.373437) scale(0.7)"/>
-      <use xlink:href="#kj-boiling_curve-36" transform="translate(497.383046 41.373437) scale(0.7)"/>
-      <use xlink:href="#kj-boiling_curve-22" transform="translate(526.350916 -14.915759) scale(0.7)"/>
-      <use xlink:href="#kj-boiling_curve-26" transform="translate(564.815472 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-11" transform="translate(592.615445 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-37" transform="translate(625.915417 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-38" transform="translate(728.715313 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-13" transform="translate(778.715268 0.084203)"/>
-      <use xlink:href="#kj-boiling_curve-39" transform="translate(866.019485 41.373437) scale(0.7)"/>
+      <use xlink:href="#kj-boiling_curve-36" transform="translate(0 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-10" transform="translate(74.999924 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-17" transform="translate(119.399887 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-18" transform="translate(169.399841 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-12" transform="translate(208.299805 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-37" transform="translate(241.599777 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-38" transform="translate(306.899719 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-19" transform="translate(334.699692 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-8" transform="translate(390.299637 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-12" transform="translate(443.099594 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-39" transform="translate(476.399567 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-40" transform="translate(532.239827 41.373438) scale(0.7)"/>
+      <use xlink:href="#kj-boiling_curve-40" transform="translate(551.482991 41.373438) scale(0.7)"/>
+      <use xlink:href="#kj-boiling_curve-24" transform="translate(520.979645 -24.637514) scale(0.7)"/>
+      <use xlink:href="#kj-boiling_curve-29" transform="translate(576.44657 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-12" transform="translate(604.246543 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-41" transform="translate(637.546515 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-42" transform="translate(740.346412 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-14" transform="translate(790.346366 0.084203)"/>
+      <use xlink:href="#kj-boiling_curve-43" transform="translate(877.650583 41.373437) scale(0.7)"/>
      </g>
     </g>
    </g>
    <g>
     <path d="M 38.54 189.12 
-L 40.198308 189.07566 
-L 41.856616 188.943996 
-L 43.514925 188.727041 
-L 45.173233 188.42683 
-L 46.831541 188.045397 
-L 48.489849 187.584774 
-L 50.148158 187.046997 
-L 51.806466 186.434098 
-L 53.464774 185.748112 
-L 55.123082 184.991073 
-L 56.78139 184.165014 
-L 58.439699 183.271969 
-L 60.098007 182.313972 
-L 61.756315 181.293057 
-L 63.414623 180.211257 
-L 65.072932 179.070607 
-L 66.73124 177.873141 
-L 68.389548 176.620891 
-L 70.047856 175.315893 
-L 71.706164 173.960179 
-L 73.364473 172.555785 
-L 75.022781 171.104742 
-L 76.681089 169.609086 
-L 78.339397 168.07085 
-L 79.997706 166.492068 
-L 81.656014 164.874774 
-L 83.314322 163.221002 
-L 84.97263 161.532785 
-L 86.630938 159.812157 
-L 88.289247 158.061153 
-L 89.947555 156.281805 
-L 91.605863 154.476149 
-L 93.264171 152.646217 
-L 94.92248 150.794043 
-L 96.580788 148.921662 
-L 98.239096 147.031107 
-L 99.897404 145.124412 
-L 101.555712 143.117783 
-L 103.214021 140.702627 
-L 104.872329 137.894803 
-L 106.530637 134.744302 
-L 108.188945 131.301111 
-L 109.847253 127.615221 
-L 111.505562 123.73662 
-L 113.16387 119.715297 
-L 114.822178 115.601241 
-L 116.480486 111.444443 
-L 118.138795 107.294889 
-L 119.797103 103.202571 
-L 121.455411 99.217476 
-L 123.113719 95.389595 
-L 124.772027 91.768915 
-L 126.430336 88.405427 
-L 128.088644 85.301216 
-L 129.746952 82.223789 
-L 131.40526 79.145509 
-L 133.063569 76.0789 
-L 134.721877 73.036482 
-L 136.380185 70.030779 
-L 138.038493 67.074312 
-L 139.696801 64.179604 
-L 141.35511 61.359178 
-L 143.013418 58.625554 
-L 144.671726 55.991257 
-L 146.330034 53.468807 
-L 147.988343 51.070727 
-L 149.646651 48.80954 
-L 151.304959 46.697767 
-L 152.963267 44.747931 
-L 154.621575 42.946625 
-L 156.279884 41.10339 
-L 157.938192 39.230643 
-L 159.5965 37.394167 
-L 161.254808 35.659745 
-L 162.913117 34.09316 
-L 164.571425 32.760194 
-L 166.229733 31.72663 
-L 167.888041 31.058251 
-L 169.546349 30.82084 
+L 40.198308 189.08093 
+L 41.856616 188.964914 
+L 43.514925 188.773746 
+L 45.173233 188.509216 
+L 46.831541 188.173117 
+L 48.489849 187.76724 
+L 50.148158 187.293379 
+L 51.806466 186.753326 
+L 53.464774 186.148871 
+L 55.123082 185.481808 
+L 56.78139 184.753929 
+L 58.439699 183.967025 
+L 60.098007 183.122889 
+L 61.756315 182.223313 
+L 63.414623 181.270088 
+L 65.072932 180.265008 
+L 66.73124 179.209864 
+L 68.389548 178.106448 
+L 70.047856 176.956553 
+L 71.706164 175.76197 
+L 73.364473 174.524492 
+L 75.022781 173.24591 
+L 76.681089 171.928017 
+L 78.339397 170.572605 
+L 79.997706 169.181466 
+L 81.656014 167.756392 
+L 83.314322 166.299176 
+L 84.97263 164.811609 
+L 86.630938 163.295483 
+L 88.289247 161.752591 
+L 89.947555 160.184724 
+L 91.605863 158.593675 
+L 93.264171 156.981236 
+L 94.92248 155.349199 
+L 96.580788 153.699356 
+L 98.239096 152.033499 
+L 99.897404 150.353421 
+L 101.555712 148.585285 
+L 103.214021 146.457178 
+L 104.872329 143.983073 
+L 106.530637 141.207018 
+L 108.188945 138.173061 
+L 109.847253 134.92525 
+L 111.505562 131.507632 
+L 113.16387 127.964255 
+L 114.822178 124.339168 
+L 116.480486 120.676417 
+L 118.138795 117.020051 
+L 119.797103 113.414117 
+L 121.455411 109.902663 
+L 123.113719 106.529737 
+L 124.772027 103.339386 
+L 126.430336 100.375658 
+L 128.088644 97.640392 
+L 129.746952 94.928726 
+L 131.40526 92.21631 
+L 133.063569 89.514176 
+L 134.721877 86.833359 
+L 136.380185 84.184892 
+L 138.038493 81.579811 
+L 139.696801 79.029148 
+L 141.35511 76.543937 
+L 143.013418 74.135213 
+L 144.671726 71.81401 
+L 146.330034 69.591361 
+L 147.988343 67.4783 
+L 149.646651 65.485862 
+L 151.304959 63.625079 
+L 152.963267 61.906987 
+L 154.621575 60.319772 
+L 156.279884 58.695611 
+L 157.938192 57.045446 
+L 159.5965 55.427241 
+L 161.254808 53.89896 
+L 162.913117 52.518568 
+L 164.571425 51.344029 
+L 166.229733 50.433307 
+L 167.888041 49.844367 
+L 169.546349 49.635173 
 " clip-path="url(#kj-boiling_curve-1)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 169.546349 30.82084 
-L 170.222259 30.842673 
-L 170.898169 30.907229 
-L 171.574079 31.013088 
-L 172.249989 31.158832 
-L 172.925899 31.343044 
-L 173.601809 31.564304 
-L 174.277719 31.821196 
-L 174.953629 32.1123 
-L 175.629539 32.436198 
-L 176.305449 32.791472 
-L 176.981359 33.176704 
-L 177.657269 33.590476 
-L 178.333179 34.03137 
-L 179.009089 34.497967 
-L 179.685 34.988849 
-L 180.36091 35.502598 
-L 181.03682 36.037795 
-L 181.71273 36.593023 
-L 182.38864 37.166863 
-L 183.06455 37.757898 
-L 183.74046 38.364708 
-L 184.41637 38.985876 
-L 185.09228 39.619983 
-L 185.76819 40.265612 
-L 186.4441 40.921343 
-L 187.12001 41.58576 
-L 187.79592 42.257443 
-L 188.47183 42.934975 
-L 189.14774 43.616936 
-L 189.82365 44.346053 
-L 190.49956 45.184573 
-L 191.17547 46.126711 
-L 191.85138 47.165996 
-L 192.52729 48.295956 
-L 193.2032 49.510119 
-L 193.87911 50.802014 
-L 194.55502 52.165169 
-L 195.23093 53.593112 
-L 195.90684 55.079372 
-L 196.58275 56.617478 
-L 197.25866 58.200957 
-L 197.93457 59.823339 
-L 198.61048 61.478151 
-L 199.28639 63.158922 
-L 199.9623 64.85918 
-L 200.63821 66.572454 
-L 201.31412 68.292272 
-L 201.99003 70.012162 
-L 202.66594 71.725654 
-L 203.34185 73.426274 
-L 204.01776 75.107552 
-L 204.69367 76.763017 
-L 205.36958 78.386196 
-L 206.04549 79.970617 
-L 206.7214 81.50981 
-L 207.39731 82.998342 
-L 208.07322 84.537698 
-L 208.74913 86.186576 
-L 209.42504 87.928421 
-L 210.10095 89.746679 
-L 210.77686 91.624793 
-L 211.45277 93.546208 
-L 212.12868 95.49437 
-L 212.80459 97.452723 
-L 213.4805 99.404711 
-L 214.15641 101.33378 
-L 214.83232 103.223374 
-L 215.50823 105.056938 
-L 216.18414 106.817917 
-L 216.86005 108.489756 
-L 217.53596 110.055898 
-L 218.21187 111.49979 
-L 218.88778 112.804875 
-L 219.56369 113.954599 
-L 220.2396 114.932406 
-L 220.91551 115.721741 
-L 221.59142 116.306049 
-L 222.26733 116.668774 
-L 222.94324 116.793361 
+    <path d="M 169.546349 49.635173 
+L 170.222259 49.654412 
+L 170.898169 49.711294 
+L 171.574079 49.804572 
+L 172.249989 49.932994 
+L 172.925899 50.095312 
+L 173.601809 50.290275 
+L 174.277719 50.516634 
+L 174.953629 50.773139 
+L 175.629539 51.058541 
+L 176.305449 51.37159 
+L 176.981359 51.711036 
+L 177.657269 52.07563 
+L 178.333179 52.464122 
+L 179.009089 52.875262 
+L 179.685 53.307801 
+L 180.36091 53.76049 
+L 181.03682 54.232077 
+L 181.71273 54.721315 
+L 182.38864 55.226953 
+L 183.06455 55.747741 
+L 183.74046 56.28243 
+L 184.41637 56.82977 
+L 185.09228 57.388512 
+L 185.76819 57.957405 
+L 186.4441 58.535201 
+L 187.12001 59.12065 
+L 187.79592 59.712501 
+L 188.47183 60.309506 
+L 189.14774 60.910415 
+L 189.82365 61.552874 
+L 190.49956 62.291733 
+L 191.17547 63.121896 
+L 191.85138 64.037658 
+L 192.52729 65.033319 
+L 193.2032 66.103175 
+L 193.87911 67.241524 
+L 194.55502 68.442664 
+L 195.23093 69.700892 
+L 195.90684 71.010506 
+L 196.58275 72.365803 
+L 197.25866 73.761081 
+L 197.93457 75.190637 
+L 198.61048 76.64877 
+L 199.28639 78.129776 
+L 199.9623 79.627954 
+L 200.63821 81.1376 
+L 201.31412 82.653012 
+L 201.99003 84.168488 
+L 202.66594 85.678326 
+L 203.34185 87.176823 
+L 204.01776 88.658276 
+L 204.69367 90.116984 
+L 205.36958 91.547243 
+L 206.04549 92.943351 
+L 206.7214 94.299606 
+L 207.39731 95.611222 
+L 208.07322 96.96762 
+L 208.74913 98.420524 
+L 209.42504 99.955346 
+L 210.10095 101.557498 
+L 210.77686 103.212392 
+L 211.45277 104.905442 
+L 212.12868 106.622059 
+L 212.80459 108.347655 
+L 213.4805 110.067644 
+L 214.15641 111.767437 
+L 214.83232 113.432448 
+L 215.50823 115.048087 
+L 216.18414 116.599768 
+L 216.86005 118.072904 
+L 217.53596 119.452906 
+L 218.21187 120.725186 
+L 218.88778 121.875158 
+L 219.56369 122.888234 
+L 220.2396 123.749826 
+L 220.91551 124.445346 
+L 221.59142 124.960207 
+L 222.26733 125.279821 
+L 222.94324 125.3896 
 " clip-path="url(#kj-boiling_curve-1)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: #257de0; stroke-width: 1.5"/>
    </g>
    <g>
-    <path d="M 222.94324 116.793361 
-L 224.065902 116.707773 
-L 225.188564 116.460286 
-L 226.311226 116.064815 
-L 227.433889 115.535277 
-L 228.556551 114.885585 
-L 229.679213 114.129656 
-L 230.801875 113.281406 
-L 231.924537 112.354749 
-L 233.0472 111.3636 
-L 234.169862 110.321876 
-L 235.292524 109.243492 
-L 236.415186 108.142363 
-L 237.537849 107.032405 
-L 238.660511 105.927533 
-L 239.783173 104.841662 
-L 240.905835 103.788708 
-L 242.028497 102.782587 
-L 243.15116 101.827051 
-L 244.273822 100.863463 
-L 245.396484 99.880681 
-L 246.519146 98.87948 
-L 247.641808 97.860631 
-L 248.764471 96.824908 
-L 249.887133 95.773084 
-L 251.009795 94.70593 
-L 252.132457 93.62422 
-L 253.25512 92.528727 
-L 254.377782 91.420223 
-L 255.500444 90.299481 
-L 256.623106 89.167274 
-L 257.745768 88.024375 
-L 258.868431 86.871556 
-L 259.991093 85.70959 
-L 261.113755 84.539251 
-L 262.236417 83.36131 
-L 263.35908 82.17654 
-L 264.481742 80.985715 
-L 265.604404 79.789606 
-L 266.727066 78.588988 
-L 267.849728 77.384632 
-L 268.972391 76.177312 
-L 270.095053 74.967799 
-L 271.217715 73.756867 
-L 272.340377 72.545289 
-L 273.463039 71.333838 
-L 274.585702 70.123285 
-L 275.708364 68.914404 
-L 276.831026 67.707969 
-L 277.953688 66.504744 
-L 279.076351 65.300513 
-L 280.199013 64.091211 
-L 281.321675 62.876872 
-L 282.444337 61.657527 
-L 283.566999 60.433211 
-L 284.689662 59.203955 
-L 285.812324 57.969792 
-L 286.934986 56.730756 
-L 288.057648 55.486878 
-L 289.18031 54.238191 
-L 290.302973 52.984729 
-L 291.425635 51.726523 
-L 292.548297 50.463608 
-L 293.670959 49.196014 
-L 294.793622 47.923775 
-L 295.916284 46.646925 
-L 297.038946 45.365494 
-L 298.161608 44.079517 
-L 299.28427 42.789026 
-L 300.406933 41.494053 
-L 301.529595 40.194632 
-L 302.652257 38.890795 
-L 303.774919 37.582574 
-L 304.897582 36.270004 
-L 306.020244 34.953115 
-L 307.142906 33.631941 
-L 308.265568 32.306515 
-L 309.38823 30.97687 
-L 310.510893 29.643038 
-L 311.633555 28.305051 
+    <path d="M 222.94324 125.3896 
+L 224.065902 125.314185 
+L 225.188564 125.096112 
+L 226.311226 124.747645 
+L 227.433889 124.281043 
+L 228.556551 123.70857 
+L 229.679213 123.042485 
+L 230.801875 122.295052 
+L 231.924537 121.47853 
+L 233.0472 120.605183 
+L 234.169862 119.687271 
+L 235.292524 118.737056 
+L 236.415186 117.7668 
+L 237.537849 116.788764 
+L 238.660511 115.815209 
+L 239.783173 114.858397 
+L 240.905835 113.93059 
+L 242.028497 113.044049 
+L 243.15116 112.202082 
+L 244.273822 111.353019 
+L 245.396484 110.487044 
+L 246.519146 109.604838 
+L 247.641808 108.707083 
+L 248.764471 107.794459 
+L 249.887133 106.867647 
+L 251.009795 105.927327 
+L 252.132457 104.974182 
+L 253.25512 104.008891 
+L 254.377782 103.032136 
+L 255.500444 102.044598 
+L 256.623106 101.046957 
+L 257.745768 100.039895 
+L 258.868431 99.024092 
+L 259.991093 98.00023 
+L 261.113755 96.968988 
+L 262.236417 95.931049 
+L 263.35908 94.887093 
+L 264.481742 93.837801 
+L 265.604404 92.783854 
+L 266.727066 91.725933 
+L 267.849728 90.664718 
+L 268.972391 89.600891 
+L 270.095053 88.535133 
+L 271.217715 87.468124 
+L 272.340377 86.400546 
+L 273.463039 85.333079 
+L 274.585702 84.266404 
+L 275.708364 83.201203 
+L 276.831026 82.138155 
+L 277.953688 81.077937 
+L 279.076351 80.016833 
+L 280.199013 78.95126 
+L 281.321675 77.881249 
+L 282.444337 76.806827 
+L 283.566999 75.728024 
+L 284.689662 74.644869 
+L 285.812324 73.557391 
+L 286.934986 72.465617 
+L 288.057648 71.369578 
+L 289.18031 70.269302 
+L 290.302973 69.164817 
+L 291.425635 68.056153 
+L 292.548297 66.943339 
+L 293.670959 65.826402 
+L 294.793622 64.705373 
+L 295.916284 63.58028 
+L 297.038946 62.451151 
+L 298.161608 61.318016 
+L 299.28427 60.180904 
+L 300.406933 59.039843 
+L 301.529595 57.894862 
+L 302.652257 56.745989 
+L 303.774919 55.593255 
+L 304.897582 54.436687 
+L 306.020244 53.276315 
+L 307.142906 52.112167 
+L 308.265568 50.944272 
+L 309.38823 49.772658 
+L 310.510893 48.597356 
+L 311.633555 47.418393 
 " clip-path="url(#kj-boiling_curve-1)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 38.54 189.12 
-L 38.54 5 
+L 38.54 8.96 
 " style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g>
@@ -1640,268 +1808,229 @@ L 311.633555 189.12
 " style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g>
-    <!-- $q''_{max}$ -->
-    <g style="fill: #1a1a1a" transform="translate(158.963849 20.119901) scale(0.085 -0.085)">
+    <!-- $q_{\mathrm{max}}''$ -->
+    <g style="fill: #1a1a1a" transform="translate(150.103103 43.060346) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-boiling_curve-40" d="M 494 109 
-Q 494 147 500 166 
-L 978 2075 
-Q 1025 2253 1025 2388 
-Q 1025 2663 838 2663 
-Q 638 2663 541 2423 
-Q 444 2184 353 1819 
-Q 353 1800 334 1789 
-Q 316 1778 300 1778 
-L 225 1778 
-Q 203 1778 187 1801 
-Q 172 1825 172 1844 
-Q 241 2122 305 2315 
-Q 369 2509 505 2668 
-Q 641 2828 844 2828 
-Q 1084 2828 1268 2676 
-Q 1453 2525 1453 2291 
-Q 1644 2541 1900 2684 
-Q 2156 2828 2444 2828 
-Q 2747 2828 2967 2673 
-Q 3188 2519 3188 2234 
-Q 3384 2513 3648 2670 
-Q 3913 2828 4225 2828 
-Q 4556 2828 4757 2648 
-Q 4959 2469 4959 2138 
-Q 4959 1875 4842 1503 
-Q 4725 1131 4550 672 
-Q 4459 450 4459 288 
-Q 4459 97 4609 97 
-Q 4859 97 5025 365 
-Q 5191 634 5259 941 
-Q 5278 978 5313 978 
-L 5388 978 
-Q 5413 978 5430 961 
-Q 5447 944 5447 922 
-Q 5447 916 5441 903 
-Q 5353 541 5136 234 
-Q 4919 -72 4594 -72 
-Q 4369 -72 4209 83 
-Q 4050 238 4050 459 
-Q 4050 572 4103 709 
-Q 4284 1191 4404 1569 
-Q 4525 1947 4525 2234 
-Q 4525 2413 4453 2538 
-Q 4381 2663 4213 2663 
-Q 3863 2663 3606 2448 
-Q 3350 2234 3163 1881 
-Q 3150 1819 3144 1784 
-L 2731 141 
-Q 2709 53 2632 -9 
-Q 2556 -72 2463 -72 
-Q 2388 -72 2330 -22 
-Q 2272 28 2272 109 
-Q 2272 147 2278 166 
-L 2688 1797 
-Q 2753 2059 2753 2234 
-Q 2753 2413 2679 2538 
-Q 2606 2663 2431 2663 
-Q 2197 2663 2000 2559 
-Q 1803 2456 1656 2286 
-Q 1509 2116 1388 1881 
-L 953 141 
-Q 931 53 854 -9 
-Q 778 -72 684 -72 
-Q 606 -72 550 -22 
-Q 494 28 494 109 
+      <path id="kj-boiling_curve-44" d="M 191 0 
+L 191 225 
+Q 409 225 550 259 
+Q 691 294 691 428 
+L 691 2175 
+Q 691 2347 639 2423 
+Q 588 2500 491 2517 
+Q 394 2534 191 2534 
+L 191 2759 
+L 1119 2828 
+L 1119 2203 
+Q 1247 2478 1498 2653 
+Q 1750 2828 2047 2828 
+Q 2784 2828 2913 2228 
+Q 3041 2497 3287 2662 
+Q 3534 2828 3828 2828 
+Q 4119 2828 4317 2734 
+Q 4516 2641 4616 2448 
+Q 4716 2256 4716 1966 
+L 4716 428 
+Q 4716 294 4858 259 
+Q 5000 225 5216 225 
+L 5216 0 
+L 3750 0 
+L 3750 225 
+Q 3969 225 4109 259 
+Q 4250 294 4250 428 
+L 4250 1947 
+Q 4250 2269 4159 2466 
+Q 4069 2663 3788 2663 
+Q 3419 2663 3178 2366 
+Q 2938 2069 2938 1691 
+L 2938 428 
+Q 2938 294 3078 259 
+Q 3219 225 3438 225 
+L 3438 0 
+L 1972 0 
+L 1972 225 
+Q 2191 225 2331 259 
+Q 2472 294 2472 428 
+L 2472 1947 
+Q 2472 2259 2381 2461 
+Q 2291 2663 2009 2663 
+Q 1638 2663 1398 2366 
+Q 1159 2069 1159 1691 
+L 1159 428 
+Q 1159 294 1300 259 
+Q 1441 225 1656 225 
+L 1656 0 
+L 191 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boiling_curve-41" d="M 500 184 
-Q 613 97 819 97 
-Q 1019 97 1172 289 
-Q 1325 481 1381 709 
-L 1672 1844 
-Q 1741 2153 1741 2266 
-Q 1741 2425 1652 2544 
-Q 1563 2663 1403 2663 
-Q 1200 2663 1022 2536 
-Q 844 2409 722 2214 
-Q 600 2019 550 1819 
-Q 538 1778 500 1778 
-L 422 1778 
-Q 372 1778 372 1838 
-L 372 1856 
-Q 434 2094 584 2320 
-Q 734 2547 951 2687 
-Q 1169 2828 1416 2828 
-Q 1650 2828 1839 2703 
-Q 2028 2578 2106 2363 
-Q 2216 2559 2386 2693 
-Q 2556 2828 2759 2828 
-Q 2897 2828 3040 2779 
-Q 3184 2731 3275 2631 
-Q 3366 2531 3366 2381 
-Q 3366 2219 3261 2101 
-Q 3156 1984 2994 1984 
-Q 2891 1984 2822 2050 
-Q 2753 2116 2753 2216 
-Q 2753 2350 2845 2451 
-Q 2938 2553 3066 2572 
-Q 2950 2663 2747 2663 
-Q 2541 2663 2389 2472 
-Q 2238 2281 2175 2047 
-L 1894 916 
-Q 1825 659 1825 494 
-Q 1825 331 1917 214 
-Q 2009 97 2163 97 
-Q 2463 97 2698 361 
-Q 2934 625 3009 941 
-Q 3022 978 3059 978 
-L 3138 978 
-Q 3163 978 3178 961 
-Q 3194 944 3194 922 
-Q 3194 916 3188 903 
-Q 3097 522 2806 225 
-Q 2516 -72 2150 -72 
-Q 1916 -72 1727 54 
-Q 1538 181 1459 397 
-Q 1359 209 1182 68 
-Q 1006 -72 806 -72 
-Q 669 -72 523 -23 
-Q 378 25 287 125 
-Q 197 225 197 378 
-Q 197 528 301 651 
-Q 406 775 563 775 
-Q 669 775 741 711 
-Q 813 647 813 544 
-Q 813 409 723 309 
-Q 634 209 500 184 
+      <path id="kj-boiling_curve-45" d="M 78 0 
+L 78 225 
+Q 322 225 537 320 
+Q 753 416 903 603 
+L 1484 1344 
+L 728 2328 
+Q 616 2469 483 2501 
+Q 350 2534 109 2534 
+L 109 2759 
+L 1441 2759 
+L 1441 2534 
+Q 1356 2534 1282 2496 
+Q 1209 2459 1209 2388 
+Q 1209 2363 1228 2328 
+L 1741 1663 
+L 2125 2156 
+Q 2203 2250 2203 2344 
+Q 2203 2422 2151 2478 
+Q 2100 2534 2016 2534 
+L 2016 2759 
+L 3194 2759 
+L 3194 2534 
+Q 2947 2534 2730 2439 
+Q 2513 2344 2363 2156 
+L 1856 1509 
+L 2675 428 
+Q 2797 288 2928 256 
+Q 3059 225 3303 225 
+L 3303 0 
+L 1972 0 
+L 1972 225 
+Q 2050 225 2122 262 
+Q 2194 300 2194 372 
+Q 2194 400 2175 428 
+L 1600 1191 
+L 1141 603 
+Q 1069 522 1069 416 
+Q 1069 338 1122 281 
+Q 1175 225 1247 225 
+L 1247 0 
+L 78 0 
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-boiling_curve-35" transform="translate(0 0.576391)"/>
-     <use xlink:href="#kj-boiling_curve-36" transform="translate(55.84026 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-boiling_curve-36" transform="translate(75.083424 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-boiling_curve-40" transform="translate(104.051294 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-boiling_curve-24" transform="translate(165.506373 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-boiling_curve-41" transform="translate(202.454615 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-39" transform="translate(0 0.576391)"/>
+     <use xlink:href="#kj-boiling_curve-40" transform="translate(55.84026 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-40" transform="translate(75.083424 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-44" transform="translate(44.580078 -24.145327) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-27" transform="translate(102.890625 -24.145327) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-45" transform="translate(137.890625 -24.145327) scale(0.7)"/>
     </g>
    </g>
    <g>
-    <!-- $q''_{min}$ -->
-    <g style="fill: #1a1a1a" transform="translate(212.82824 142.936047) scale(0.085 -0.085)">
+    <!-- $q_{\mathrm{min}}''$ -->
+    <g style="fill: #1a1a1a" transform="translate(227.308402 137.901841) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-boiling_curve-42" d="M 500 459 
-Q 500 578 550 709 
-L 1069 2088 
-Q 1153 2322 1153 2472 
-Q 1153 2663 1013 2663 
-Q 759 2663 595 2402 
-Q 431 2141 353 1819 
-Q 341 1778 300 1778 
-L 225 1778 
-Q 172 1778 172 1838 
-L 172 1856 
-Q 275 2238 487 2533 
-Q 700 2828 1025 2828 
-Q 1253 2828 1411 2678 
-Q 1569 2528 1569 2297 
-Q 1569 2178 1516 2047 
-L 997 672 
-Q 909 459 909 288 
-Q 909 97 1056 97 
-Q 1306 97 1473 364 
-Q 1641 631 1709 941 
-Q 1722 978 1759 978 
-L 1838 978 
-Q 1863 978 1878 961 
-Q 1894 944 1894 922 
-Q 1894 916 1888 903 
-Q 1800 541 1583 234 
-Q 1366 -72 1044 -72 
-Q 819 -72 659 83 
-Q 500 238 500 459 
+      <path id="kj-boiling_curve-46" d="M 197 0 
+L 197 225 
+Q 416 225 556 259 
+Q 697 294 697 428 
+L 697 2175 
+Q 697 2422 601 2478 
+Q 506 2534 225 2534 
+L 225 2759 
+L 1147 2828 
+L 1147 428 
+Q 1147 294 1269 259 
+Q 1391 225 1594 225 
+L 1594 0 
+L 197 0 
 z
-M 1222 3878 
-Q 1222 4013 1334 4122 
-Q 1447 4231 1581 4231 
-Q 1691 4231 1761 4164 
-Q 1831 4097 1831 3994 
-Q 1831 3850 1717 3742 
-Q 1603 3634 1466 3634 
-Q 1363 3634 1292 3704 
-Q 1222 3775 1222 3878 
+M 469 3928 
+Q 469 4069 575 4175 
+Q 681 4281 819 4281 
+Q 909 4281 993 4234 
+Q 1078 4188 1125 4103 
+Q 1172 4019 1172 3928 
+Q 1172 3791 1065 3684 
+Q 959 3578 819 3578 
+Q 681 3578 575 3684 
+Q 469 3791 469 3928 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boiling_curve-43" d="M 494 109 
-Q 494 147 500 166 
-L 978 2075 
-Q 1025 2253 1025 2388 
-Q 1025 2663 838 2663 
-Q 638 2663 541 2423 
-Q 444 2184 353 1819 
-Q 353 1800 334 1789 
-Q 316 1778 300 1778 
-L 225 1778 
-Q 203 1778 187 1801 
-Q 172 1825 172 1844 
-Q 241 2122 305 2315 
-Q 369 2509 505 2668 
-Q 641 2828 844 2828 
-Q 1084 2828 1268 2676 
-Q 1453 2525 1453 2291 
-Q 1644 2541 1900 2684 
-Q 2156 2828 2444 2828 
-Q 2672 2828 2837 2750 
-Q 3003 2672 3095 2514 
-Q 3188 2356 3188 2138 
-Q 3188 1875 3070 1503 
-Q 2953 1131 2778 672 
-Q 2688 463 2688 288 
-Q 2688 97 2834 97 
-Q 3084 97 3251 365 
-Q 3419 634 3488 941 
-Q 3500 978 3541 978 
-L 3616 978 
-Q 3641 978 3658 962 
-Q 3675 947 3675 922 
-Q 3675 916 3669 903 
-Q 3581 541 3364 234 
-Q 3147 -72 2822 -72 
-Q 2597 -72 2437 83 
-Q 2278 238 2278 459 
-Q 2278 578 2328 709 
-Q 2409 919 2514 1209 
-Q 2619 1500 2686 1765 
-Q 2753 2031 2753 2234 
-Q 2753 2413 2679 2538 
-Q 2606 2663 2431 2663 
-Q 2197 2663 2000 2559 
-Q 1803 2456 1656 2286 
-Q 1509 2116 1388 1881 
-L 953 141 
-Q 931 53 854 -9 
-Q 778 -72 684 -72 
-Q 606 -72 550 -22 
-Q 494 28 494 109 
+      <path id="kj-boiling_curve-47" d="M 191 0 
+L 191 225 
+Q 409 225 550 259 
+Q 691 294 691 428 
+L 691 2175 
+Q 691 2347 639 2423 
+Q 588 2500 491 2517 
+Q 394 2534 191 2534 
+L 191 2759 
+L 1119 2828 
+L 1119 2203 
+Q 1247 2478 1498 2653 
+Q 1750 2828 2047 2828 
+Q 2491 2828 2714 2615 
+Q 2938 2403 2938 1966 
+L 2938 428 
+Q 2938 294 3078 259 
+Q 3219 225 3438 225 
+L 3438 0 
+L 1972 0 
+L 1972 225 
+Q 2191 225 2331 259 
+Q 2472 294 2472 428 
+L 2472 1947 
+Q 2472 2259 2381 2461 
+Q 2291 2663 2009 2663 
+Q 1638 2663 1398 2366 
+Q 1159 2069 1159 1691 
+L 1159 428 
+Q 1159 294 1300 259 
+Q 1441 225 1656 225 
+L 1656 0 
+L 191 0 
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-boiling_curve-35" transform="translate(0 0.576391)"/>
-     <use xlink:href="#kj-boiling_curve-36" transform="translate(55.84026 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-boiling_curve-36" transform="translate(75.083424 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-boiling_curve-40" transform="translate(104.051294 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-boiling_curve-42" transform="translate(165.506373 -14.423571) scale(0.7)"/>
-     <use xlink:href="#kj-boiling_curve-43" transform="translate(189.603052 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-39" transform="translate(0 0.576391)"/>
+     <use xlink:href="#kj-boiling_curve-40" transform="translate(55.84026 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-40" transform="translate(75.083424 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-44" transform="translate(44.580078 -29.957812) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-46" transform="translate(102.890625 -29.957812) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-47" transform="translate(122.270508 -29.957812) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- free -->
-    <g style="fill: #5f5f5f" transform="translate(62.168677 165.987367) scale(0.085 -0.085)">
-     <use xlink:href="#kj-boiling_curve-33"/>
-     <use xlink:href="#kj-boiling_curve-15" transform="translate(30.59375 0)"/>
-     <use xlink:href="#kj-boiling_curve-7" transform="translate(69.796875 0)"/>
-     <use xlink:href="#kj-boiling_curve-7" transform="translate(114.203125 0)"/>
+    <g style="fill: #5f5f5f" transform="translate(62.795037 18.721917) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-boiling_curve-48" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-boiling_curve-48"/>
+     <use xlink:href="#kj-boiling_curve-16" transform="translate(30.59375 0)"/>
+     <use xlink:href="#kj-boiling_curve-10" transform="translate(69.796875 0)"/>
+     <use xlink:href="#kj-boiling_curve-10" transform="translate(114.203125 0)"/>
     </g>
     <!-- convection -->
-    <g style="fill: #5f5f5f" transform="translate(49.431294 176.187367) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(50.057654 28.921917) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-boiling_curve-44" d="M 3014 1370 
+      <path id="kj-boiling_curve-49" d="M 3014 1370 
 C 3014 2189 2374 2867 1600 2867 
 C 800 2867 179 2170 179 1370 
 C 179 544 845 -70 1594 -70 
@@ -1918,7 +2047,7 @@ C 1875 2726 2150 2586 2317 2310
 C 2483 2035 2483 1664 2483 1421 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boiling_curve-45" d="M 3424 0 
+      <path id="kj-boiling_curve-50" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -1946,7 +2075,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boiling_curve-46" d="M 3251 2560 
+      <path id="kj-boiling_curve-51" d="M 3251 2560 
 L 3251 2758 
 C 3104 2746 2918 2739 2771 2739 
 L 2214 2758 
@@ -1969,7 +2098,7 @@ L 2662 2131
 C 2720 2278 2829 2554 3251 2560 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-boiling_curve-47" d="M 1581 0 
+      <path id="kj-boiling_curve-52" d="M 1581 0 
 L 1581 198 
 C 1158 198 1133 230 1133 480 
 L 1133 2829 
@@ -1991,50 +2120,50 @@ z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#kj-boiling_curve-9"/>
-     <use xlink:href="#kj-boiling_curve-44" transform="translate(44.40625 0)"/>
-     <use xlink:href="#kj-boiling_curve-45" transform="translate(94.40625 0)"/>
-     <use xlink:href="#kj-boiling_curve-46" transform="translate(147.203125 0)"/>
-     <use xlink:href="#kj-boiling_curve-7" transform="translate(197.203125 0)"/>
+     <use xlink:href="#kj-boiling_curve-49" transform="translate(44.40625 0)"/>
+     <use xlink:href="#kj-boiling_curve-50" transform="translate(94.40625 0)"/>
+     <use xlink:href="#kj-boiling_curve-51" transform="translate(147.203125 0)"/>
+     <use xlink:href="#kj-boiling_curve-10" transform="translate(197.203125 0)"/>
      <use xlink:href="#kj-boiling_curve-9" transform="translate(241.609375 0)"/>
-     <use xlink:href="#kj-boiling_curve-12" transform="translate(286.015625 0)"/>
-     <use xlink:href="#kj-boiling_curve-47" transform="translate(324.921875 0)"/>
-     <use xlink:href="#kj-boiling_curve-44" transform="translate(352.71875 0)"/>
-     <use xlink:href="#kj-boiling_curve-45" transform="translate(402.71875 0)"/>
+     <use xlink:href="#kj-boiling_curve-18" transform="translate(286.015625 0)"/>
+     <use xlink:href="#kj-boiling_curve-52" transform="translate(324.921875 0)"/>
+     <use xlink:href="#kj-boiling_curve-49" transform="translate(352.71875 0)"/>
+     <use xlink:href="#kj-boiling_curve-50" transform="translate(402.71875 0)"/>
     </g>
    </g>
    <g>
     <!-- nucleate -->
-    <g style="fill: #5f5f5f" transform="translate(115.673164 177.037367) scale(0.085 -0.085)">
-     <use xlink:href="#kj-boiling_curve-45"/>
-     <use xlink:href="#kj-boiling_curve-17" transform="translate(52.796875 0)"/>
+    <g style="fill: #5f5f5f" transform="translate(119.810828 17.871917) scale(0.085 -0.085)">
+     <use xlink:href="#kj-boiling_curve-50"/>
+     <use xlink:href="#kj-boiling_curve-19" transform="translate(52.796875 0)"/>
      <use xlink:href="#kj-boiling_curve-9" transform="translate(108.390625 0)"/>
-     <use xlink:href="#kj-boiling_curve-34" transform="translate(152.796875 0)"/>
-     <use xlink:href="#kj-boiling_curve-7" transform="translate(180.59375 0)"/>
-     <use xlink:href="#kj-boiling_curve-16" transform="translate(225 0)"/>
-     <use xlink:href="#kj-boiling_curve-12" transform="translate(275 0)"/>
-     <use xlink:href="#kj-boiling_curve-7" transform="translate(313.90625 0)"/>
+     <use xlink:href="#kj-boiling_curve-38" transform="translate(152.796875 0)"/>
+     <use xlink:href="#kj-boiling_curve-10" transform="translate(180.59375 0)"/>
+     <use xlink:href="#kj-boiling_curve-17" transform="translate(225 0)"/>
+     <use xlink:href="#kj-boiling_curve-18" transform="translate(275 0)"/>
+     <use xlink:href="#kj-boiling_curve-10" transform="translate(313.90625 0)"/>
     </g>
    </g>
    <g>
     <!-- transition -->
-    <g style="fill: #5f5f5f" transform="translate(178.258662 177.037367) scale(0.085 -0.085)">
-     <use xlink:href="#kj-boiling_curve-12"/>
-     <use xlink:href="#kj-boiling_curve-15" transform="translate(38.90625 0)"/>
-     <use xlink:href="#kj-boiling_curve-16" transform="translate(78.109375 0)"/>
-     <use xlink:href="#kj-boiling_curve-45" transform="translate(128.109375 0)"/>
-     <use xlink:href="#kj-boiling_curve-10" transform="translate(183.703125 0)"/>
-     <use xlink:href="#kj-boiling_curve-47" transform="translate(223.109375 0)"/>
-     <use xlink:href="#kj-boiling_curve-12" transform="translate(250.90625 0)"/>
-     <use xlink:href="#kj-boiling_curve-47" transform="translate(289.8125 0)"/>
-     <use xlink:href="#kj-boiling_curve-44" transform="translate(317.609375 0)"/>
-     <use xlink:href="#kj-boiling_curve-45" transform="translate(367.609375 0)"/>
+    <g style="fill: #5f5f5f" transform="translate(178.258662 17.871917) scale(0.085 -0.085)">
+     <use xlink:href="#kj-boiling_curve-18"/>
+     <use xlink:href="#kj-boiling_curve-16" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-boiling_curve-17" transform="translate(78.109375 0)"/>
+     <use xlink:href="#kj-boiling_curve-50" transform="translate(128.109375 0)"/>
+     <use xlink:href="#kj-boiling_curve-11" transform="translate(183.703125 0)"/>
+     <use xlink:href="#kj-boiling_curve-52" transform="translate(223.109375 0)"/>
+     <use xlink:href="#kj-boiling_curve-18" transform="translate(250.90625 0)"/>
+     <use xlink:href="#kj-boiling_curve-52" transform="translate(289.8125 0)"/>
+     <use xlink:href="#kj-boiling_curve-49" transform="translate(317.609375 0)"/>
+     <use xlink:href="#kj-boiling_curve-50" transform="translate(367.609375 0)"/>
     </g>
    </g>
    <g>
     <!-- film -->
-    <g style="fill: #5f5f5f" transform="translate(264.112587 177.037367) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(260.257601 17.871917) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-boiling_curve-48" d="M 3373 0 
+      <path id="kj-boiling_curve-53" d="M 3373 0 
 L 3373 198 
 C 2944 198 2874 198 2874 486 
 L 2874 2835 
@@ -2072,14 +2201,14 @@ L 3373 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-boiling_curve-48"/>
-     <use xlink:href="#kj-boiling_curve-34" transform="translate(55.59375 0)"/>
-     <use xlink:href="#kj-boiling_curve-13" transform="translate(83.390625 0)"/>
+     <use xlink:href="#kj-boiling_curve-53"/>
+     <use xlink:href="#kj-boiling_curve-38" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-boiling_curve-14" transform="translate(83.390625 0)"/>
     </g>
    </g>
    <g>
     <defs>
-     <path id="kj-boiling_curve-49" d="M 0 1.75 
+     <path id="kj-boiling_curve-54" d="M 0 1.75 
 C 0.464105 1.75 0.909265 1.565609 1.237437 1.237437 
 C 1.565609 0.909265 1.75 0.464105 1.75 0 
 C 1.75 -0.464105 1.565609 -0.909265 1.237437 -1.237437 
@@ -2092,19 +2221,19 @@ z
 " style="stroke: #1a1a1a"/>
     </defs>
     <g clip-path="url(#kj-boiling_curve-1)">
-     <use xlink:href="#kj-boiling_curve-49" x="169.546349" y="30.82084" style="fill: #1a1a1a; stroke: #1a1a1a"/>
+     <use xlink:href="#kj-boiling_curve-54" x="169.546349" y="49.635173" style="fill: #1a1a1a; stroke: #1a1a1a"/>
     </g>
    </g>
    <g>
     <g clip-path="url(#kj-boiling_curve-1)">
-     <use xlink:href="#kj-boiling_curve-49" x="222.94324" y="116.793361" style="fill: #1a1a1a; stroke: #1a1a1a"/>
+     <use xlink:href="#kj-boiling_curve-54" x="222.94324" y="125.3896" style="fill: #1a1a1a; stroke: #1a1a1a"/>
     </g>
    </g>
   </g>
  </g>
  <defs>
   <clipPath id="kj-boiling_curve-1">
-   <rect x="38.54" y="5" width="273.093555" height="184.12"/>
+   <rect x="38.54" y="8.96" width="273.093555" height="180.16"/>
   </clipPath>
  </defs>
 </svg>

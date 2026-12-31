@@ -594,15 +594,15 @@ z
     </g>
    </g>
    <g>
-    <path d="M 93.6 151.56 
-C 108.398333 151.56 122.592557 150.384112 133.056558 148.291312 
-C 143.52056 146.198511 149.4 143.359667 149.4 140.4 
-C 149.4 137.440333 143.52056 134.601489 133.056558 132.508688 
-C 122.592557 130.415888 108.398333 129.24 93.6 129.24 
-C 78.801667 129.24 64.607443 130.415888 54.143442 132.508688 
-C 43.67944 134.601489 37.8 137.440333 37.8 140.4 
-C 37.8 143.359667 43.67944 146.198511 54.143442 148.291312 
-C 64.607443 150.384112 78.801667 151.56 93.6 151.56 
+    <path d="M 93.6 160.2 
+C 108.398333 160.2 122.592557 158.113747 133.056558 154.400714 
+C 143.52056 150.687681 149.4 145.651021 149.4 140.4 
+C 149.4 135.148979 143.52056 130.112319 133.056558 126.399286 
+C 122.592557 122.686253 108.398333 120.6 93.6 120.6 
+C 78.801667 120.6 64.607443 122.686253 54.143442 126.399286 
+C 43.67944 130.112319 37.8 135.148979 37.8 140.4 
+C 37.8 145.651021 43.67944 150.687681 54.143442 154.400714 
+C 64.607443 158.113747 78.801667 160.2 93.6 160.2 
 z
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: #e1ecf8; stroke: #2a6fbd; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
@@ -658,7 +658,7 @@ z
    </g>
    <g>
     <!-- $h$ -->
-    <g style="fill: #1a1a1a" transform="translate(20.215 99.801) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(18.415 99.801) scale(0.085 -0.085)">
      <defs>
       <path id="kj-view_factors_sphere-21" d="M 341 116 
 Q 341 153 347 172 
@@ -714,6 +714,11 @@ z
     </g>
    </g>
    <g>
+    <path d="M 75.6 54 
+L 34.92 54 
+" clip-path="url(#kj-view_factors_sphere-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
     <path d="M 223.2 69.12 
 C 227.209871 69.12 231.056048 67.526861 233.891455 64.691455 
 C 236.726861 61.856048 238.32 58.009871 238.32 54 
@@ -748,7 +753,7 @@ z
    </g>
    <g>
     <!-- $h$ -->
-    <g style="fill: #1a1a1a" transform="translate(194.815 102.501) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(185.815 102.501) scale(0.085 -0.085)">
      <use xlink:href="#kj-view_factors_sphere-21" transform="translate(0 0.609375)"/>
     </g>
    </g>
@@ -862,27 +867,27 @@ L 223.2 145.8
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
    </g>
    <g>
-    <path d="M 90.72 140.4 
-L 26.28 140.4 
+    <path d="M 34.92 140.4 
+L 24.48 140.4 
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 90.72 54 
-L 26.28 54 
+    <path d="M 34.92 54 
+L 24.48 54 
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 30.6 139.491873 
-Q 30.6 97.2 30.6 54.908127 
+    <path d="M 28.8 139.491873 
+Q 28.8 97.2 28.8 54.908127 
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 33.12 132.291873 
-L 30.6 139.491873 
-L 28.08 132.291873 
+    <path d="M 31.32 132.291873 
+L 28.8 139.491873 
+L 26.28 132.291873 
 z
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 28.08 62.108127 
-L 30.6 54.908127 
-L 33.12 62.108127 
+    <path d="M 26.28 62.108127 
+L 28.8 54.908127 
+L 31.32 62.108127 
 z
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -949,26 +954,26 @@ z
    </g>
    <g>
     <path d="M 220.32 145.8 
-L 200.88 145.8 
+L 191.88 145.8 
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 220.32 54 
-L 200.88 54 
+L 191.88 54 
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 205.2 144.891873 
-Q 205.2 99.9 205.2 54.908127 
+    <path d="M 196.2 144.891873 
+Q 196.2 99.9 196.2 54.908127 
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 207.72 137.691873 
-L 205.2 144.891873 
-L 202.68 137.691873 
+    <path d="M 198.72 137.691873 
+L 196.2 144.891873 
+L 193.68 137.691873 
 z
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 202.68 62.108127 
-L 205.2 54.908127 
-L 207.72 62.108127 
+    <path d="M 193.68 62.108127 
+L 196.2 54.908127 
+L 198.72 62.108127 
 z
 " clip-path="url(#kj-view_factors_sphere-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

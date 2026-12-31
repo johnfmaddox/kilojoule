@@ -258,7 +258,7 @@ z
     </g>
    </g>
    <g>
-    <!-- $T_{sat}$ -->
+    <!-- $T_{\mathrm{sat}}$ -->
     <g style="fill: #1a1a1a" transform="translate(88.2 56.601) scale(0.085 -0.085)">
      <defs>
       <path id="kj-condensation_tubes-3" d="M 294 84 
@@ -305,7 +305,143 @@ L 359 0
 Q 294 0 294 84 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-4" d="M 556 391 
+      <path id="kj-condensation_tubes-4" d="M 213 -19 
+L 213 1025 
+Q 213 1075 269 1075 
+L 347 1075 
+Q 384 1075 397 1025 
+Q 575 97 1259 97 
+Q 1563 97 1767 234 
+Q 1972 372 1972 659 
+Q 1972 866 1812 1011 
+Q 1653 1156 1434 1209 
+L 1006 1294 
+Q 791 1341 614 1437 
+Q 438 1534 325 1695 
+Q 213 1856 213 2069 
+Q 213 2350 361 2529 
+Q 509 2709 746 2789 
+Q 984 2869 1259 2869 
+Q 1588 2869 1831 2694 
+L 2016 2853 
+Q 2016 2869 2047 2869 
+L 2094 2869 
+Q 2113 2869 2128 2851 
+Q 2144 2834 2144 2816 
+L 2144 1978 
+Q 2144 1919 2094 1919 
+L 2016 1919 
+Q 1959 1919 1959 1978 
+Q 1959 2313 1773 2516 
+Q 1588 2719 1253 2719 
+Q 966 2719 755 2612 
+Q 544 2506 544 2247 
+Q 544 2069 695 1955 
+Q 847 1841 1050 1791 
+L 1484 1709 
+Q 1703 1659 1892 1540 
+Q 2081 1422 2192 1240 
+Q 2303 1059 2303 831 
+Q 2303 600 2223 429 
+Q 2144 259 2001 146 
+Q 1859 34 1665 -19 
+Q 1472 -72 1259 -72 
+Q 859 -72 575 197 
+L 341 -56 
+Q 341 -72 306 -72 
+L 269 -72 
+Q 213 -72 213 -19 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-condensation_tubes-5" d="M 256 628 
+Q 256 1009 556 1248 
+Q 856 1488 1276 1586 
+Q 1697 1684 2075 1684 
+L 2075 1947 
+Q 2075 2131 1994 2304 
+Q 1913 2478 1759 2589 
+Q 1606 2700 1422 2700 
+Q 997 2700 775 2509 
+Q 897 2509 976 2417 
+Q 1056 2325 1056 2203 
+Q 1056 2075 965 1984 
+Q 875 1894 750 1894 
+Q 622 1894 531 1984 
+Q 441 2075 441 2203 
+Q 441 2541 747 2705 
+Q 1053 2869 1422 2869 
+Q 1681 2869 1943 2758 
+Q 2206 2647 2373 2440 
+Q 2541 2234 2541 1959 
+L 2541 519 
+Q 2541 394 2594 289 
+Q 2647 184 2759 184 
+Q 2866 184 2917 290 
+Q 2969 397 2969 519 
+L 2969 928 
+L 3156 928 
+L 3156 519 
+Q 3156 375 3081 245 
+Q 3006 116 2879 39 
+Q 2753 -38 2606 -38 
+Q 2419 -38 2283 107 
+Q 2147 253 2131 453 
+Q 2013 213 1781 70 
+Q 1550 -72 1288 -72 
+Q 1044 -72 808 0 
+Q 572 72 414 226 
+Q 256 381 256 628 
+z
+M 775 628 
+Q 775 403 940 250 
+Q 1106 97 1331 97 
+Q 1538 97 1706 200 
+Q 1875 303 1975 481 
+Q 2075 659 2075 856 
+L 2075 1522 
+Q 1784 1522 1479 1426 
+Q 1175 1331 975 1128 
+Q 775 925 775 628 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-condensation_tubes-6" d="M 653 769 
+L 653 2534 
+L 122 2534 
+L 122 2700 
+Q 541 2700 737 3090 
+Q 934 3481 934 3938 
+L 1119 3938 
+L 1119 2759 
+L 2022 2759 
+L 2022 2534 
+L 1119 2534 
+L 1119 781 
+Q 1119 516 1208 316 
+Q 1297 116 1528 116 
+Q 1747 116 1844 327 
+Q 1941 538 1941 781 
+L 1941 1159 
+L 2125 1159 
+L 2125 769 
+Q 2125 569 2051 373 
+Q 1978 178 1834 53 
+Q 1691 -72 1484 -72 
+Q 1100 -72 876 158 
+Q 653 388 653 769 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-condensation_tubes-3" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-condensation_tubes-4" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-condensation_tubes-5" transform="translate(85.981445 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-condensation_tubes-6" transform="translate(120.981445 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_s$ -->
+    <g style="fill: #1a1a1a" transform="translate(49.8775 71.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-condensation_tubes-7" d="M 556 391 
 Q 728 97 1247 97 
 Q 1472 97 1675 173 
 Q 1878 250 2011 403 
@@ -352,106 +488,16 @@ Q 734 391 588 391
 L 556 391 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-5" d="M 1113 -72 
-Q 709 -72 476 233 
-Q 244 538 244 953 
-Q 244 1363 456 1803 
-Q 669 2244 1030 2536 
-Q 1391 2828 1806 2828 
-Q 1997 2828 2147 2725 
-Q 2297 2622 2381 2444 
-Q 2453 2700 2663 2700 
-Q 2744 2700 2798 2651 
-Q 2853 2603 2853 2522 
-Q 2853 2503 2851 2493 
-Q 2850 2484 2847 2472 
-L 2400 684 
-Q 2356 494 2356 372 
-Q 2356 97 2541 97 
-Q 2741 97 2845 351 
-Q 2950 606 3022 941 
-Q 3034 978 3072 978 
-L 3150 978 
-Q 3175 978 3190 956 
-Q 3206 934 3206 916 
-Q 3094 469 2961 198 
-Q 2828 -72 2528 -72 
-Q 2313 -72 2147 54 
-Q 1981 181 1941 391 
-Q 1528 -72 1113 -72 
-z
-M 1119 97 
-Q 1350 97 1567 270 
-Q 1784 444 1941 678 
-Q 1947 684 1947 697 
-L 2291 2088 
-L 2297 2106 
-Q 2259 2334 2132 2498 
-Q 2006 2663 1791 2663 
-Q 1575 2663 1389 2486 
-Q 1203 2309 1075 2069 
-Q 950 1813 836 1366 
-Q 722 919 722 672 
-Q 722 450 817 273 
-Q 913 97 1119 97 
-z
-" transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-6" d="M 397 519 
-Q 397 613 416 697 
-L 878 2534 
-L 206 2534 
-Q 141 2534 141 2619 
-Q 166 2759 225 2759 
-L 934 2759 
-L 1191 3803 
-Q 1216 3888 1291 3947 
-Q 1366 4006 1459 4006 
-Q 1541 4006 1595 3957 
-Q 1650 3909 1650 3828 
-Q 1650 3809 1648 3798 
-Q 1647 3788 1644 3775 
-L 1388 2759 
-L 2047 2759 
-Q 2113 2759 2113 2675 
-Q 2109 2659 2100 2621 
-Q 2091 2584 2075 2559 
-Q 2059 2534 2028 2534 
-L 1331 2534 
-L 872 684 
-Q 825 503 825 372 
-Q 825 97 1013 97 
-Q 1294 97 1511 361 
-Q 1728 625 1844 941 
-Q 1869 978 1894 978 
-L 1972 978 
-Q 1997 978 2012 961 
-Q 2028 944 2028 922 
-Q 2028 909 2022 903 
-Q 1881 516 1612 222 
-Q 1344 -72 997 -72 
-Q 744 -72 570 93 
-Q 397 259 397 519 
-z
-" transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#kj-condensation_tubes-3" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-condensation_tubes-4" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-condensation_tubes-5" transform="translate(91.142578 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-condensation_tubes-6" transform="translate(128.09082 -14.312462) scale(0.7)"/>
-    </g>
-   </g>
-   <g>
-    <!-- $T_s$ -->
-    <g style="fill: #1a1a1a" transform="translate(49.8775 71.001) scale(0.085 -0.085)">
-     <use xlink:href="#kj-condensation_tubes-3" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-condensation_tubes-4" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-condensation_tubes-7" transform="translate(58.398438 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- one tube -->
     <g style="fill: #5f5f5f" transform="translate(37.824766 152.063) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-condensation_tubes-7" d="M 3014 1370 
+      <path id="kj-condensation_tubes-8" d="M 3014 1370 
 C 3014 2189 2374 2867 1600 2867 
 C 800 2867 179 2170 179 1370 
 C 179 544 845 -70 1594 -70 
@@ -468,7 +514,7 @@ C 1875 2726 2150 2586 2317 2310
 C 2483 2035 2483 1664 2483 1421 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-8" d="M 3424 0 
+      <path id="kj-condensation_tubes-9" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -496,7 +542,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-9" d="M 2656 762 
+      <path id="kj-condensation_tubes-10" d="M 2656 762 
 C 2656 826 2605 838 2573 838 
 C 2515 838 2502 800 2490 749 
 C 2266 90 1690 90 1626 90 
@@ -515,8 +561,8 @@ C 755 2566 1293 2726 1510 2726
 C 2170 2726 2234 1862 2234 1613 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-10" transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-11" d="M 2125 794 
+      <path id="kj-condensation_tubes-11" transform="scale(0.015625)"/>
+      <path id="kj-condensation_tubes-12" d="M 2125 794 
 L 2125 1158 
 L 1965 1158 
 L 1965 806 
@@ -536,7 +582,7 @@ C 666 6 1261 -70 1491 -70
 C 1946 -70 2125 384 2125 794 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-12" d="M 3424 0 
+      <path id="kj-condensation_tubes-13" d="M 3424 0 
 L 3424 198 
 C 2976 198 2925 243 2925 557 
 L 2925 2829 
@@ -557,7 +603,7 @@ L 2502 -70
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-13" d="M 3334 1382 
+      <path id="kj-condensation_tubes-14" d="M 3334 1382 
 C 3334 2195 2707 2829 1978 2829 
 C 1478 2829 1203 2528 1101 2413 
 L 1101 4442 
@@ -583,19 +629,19 @@ C 2784 2016 2803 1651 2803 1389
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-condensation_tubes-7"/>
-     <use xlink:href="#kj-condensation_tubes-8" transform="translate(50 0)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(105.59375 0)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(150 0)"/>
-     <use xlink:href="#kj-condensation_tubes-11" transform="translate(183.296875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-12" transform="translate(222.203125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-13" transform="translate(277.796875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(336.1875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-8"/>
+     <use xlink:href="#kj-condensation_tubes-9" transform="translate(50 0)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(105.59375 0)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(150 0)"/>
+     <use xlink:href="#kj-condensation_tubes-12" transform="translate(183.296875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-13" transform="translate(222.203125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-14" transform="translate(277.796875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(336.1875 0)"/>
     </g>
     <!-- (or a sphere) -->
     <g style="fill: #5f5f5f" transform="translate(30.105703 162.263) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-condensation_tubes-14" d="M 2118 -1536 
+      <path id="kj-condensation_tubes-15" d="M 2118 -1536 
 C 2118 -1517 2118 -1504 2010 -1395 
 C 1210 -589 1005 621 1005 1600 
 C 1005 2714 1248 3827 2035 4627 
@@ -608,7 +654,7 @@ C 1440 -1184 1990 -1600 2054 -1600
 C 2093 -1600 2118 -1581 2118 -1536 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-15" d="M 2330 2438 
+      <path id="kj-condensation_tubes-16" d="M 2330 2438 
 C 2330 2643 2131 2829 1856 2829 
 C 1389 2829 1158 2400 1069 2125 
 L 1069 2829 
@@ -631,7 +677,7 @@ C 1779 2253 1914 2157 2054 2157
 C 2170 2157 2330 2234 2330 2438 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-16" d="M 3091 570 
+      <path id="kj-condensation_tubes-17" d="M 3091 570 
 L 3091 928 
 L 2931 928 
 L 2931 570 
@@ -661,7 +707,7 @@ C 698 966 966 1498 2022 1536
 L 2022 896 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-17" d="M 2304 819 
+      <path id="kj-condensation_tubes-18" d="M 2304 819 
 C 2304 1158 2112 1350 2035 1427 
 C 1824 1632 1574 1683 1306 1734 
 C 947 1805 518 1888 518 2259 
@@ -690,7 +736,7 @@ C 851 -64 1139 -70 1274 -70
 C 2010 -70 2304 358 2304 819 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-18" d="M 3334 1382 
+      <path id="kj-condensation_tubes-19" d="M 3334 1382 
 C 3334 2195 2714 2829 1997 2829 
 C 1498 2829 1229 2547 1101 2406 
 L 1101 2829 
@@ -718,7 +764,7 @@ C 1306 2483 1619 2669 1946 2669
 C 2413 2669 2803 2106 2803 1382 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-19" d="M 3424 0 
+      <path id="kj-condensation_tubes-20" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -747,7 +793,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-20" d="M 1850 1600 
+      <path id="kj-condensation_tubes-21" d="M 1850 1600 
 C 1850 2099 1779 2874 1427 3597 
 C 1043 4384 493 4800 429 4800 
 C 390 4800 365 4774 365 4736 
@@ -761,19 +807,19 @@ C 1773 352 1850 1062 1850 1600
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-condensation_tubes-14"/>
-     <use xlink:href="#kj-condensation_tubes-7" transform="translate(38.90625 0)"/>
-     <use xlink:href="#kj-condensation_tubes-15" transform="translate(88.90625 0)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(128.109375 0)"/>
-     <use xlink:href="#kj-condensation_tubes-16" transform="translate(161.40625 0)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(211.40625 0)"/>
-     <use xlink:href="#kj-condensation_tubes-17" transform="translate(244.703125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-18" transform="translate(284.109375 0)"/>
-     <use xlink:href="#kj-condensation_tubes-19" transform="translate(339.703125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(395.296875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-15" transform="translate(439.703125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(478.90625 0)"/>
-     <use xlink:href="#kj-condensation_tubes-20" transform="translate(523.3125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-15"/>
+     <use xlink:href="#kj-condensation_tubes-8" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-condensation_tubes-16" transform="translate(88.90625 0)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(128.109375 0)"/>
+     <use xlink:href="#kj-condensation_tubes-17" transform="translate(161.40625 0)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(211.40625 0)"/>
+     <use xlink:href="#kj-condensation_tubes-18" transform="translate(244.703125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-19" transform="translate(284.109375 0)"/>
+     <use xlink:href="#kj-condensation_tubes-20" transform="translate(339.703125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(395.296875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-16" transform="translate(439.703125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(478.90625 0)"/>
+     <use xlink:href="#kj-condensation_tubes-21" transform="translate(523.3125 0)"/>
     </g>
    </g>
    <g>
@@ -819,7 +865,7 @@ z
     <!-- $1$ -->
     <g style="fill: #1a1a1a" transform="translate(212.4 40.401) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-condensation_tubes-21" d="M 594 0 
+      <path id="kj-condensation_tubes-22" d="M 594 0 
 L 594 225 
 Q 1394 225 1394 428 
 L 1394 3788 
@@ -836,14 +882,14 @@ L 594 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-condensation_tubes-21" transform="translate(0 0.390625)"/>
+     <use xlink:href="#kj-condensation_tubes-22" transform="translate(0 0.390625)"/>
     </g>
    </g>
    <g>
     <!-- $2$ -->
     <g style="fill: #1a1a1a" transform="translate(212.4 85.401) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-condensation_tubes-22" d="M 319 0 
+      <path id="kj-condensation_tubes-23" d="M 319 0 
 L 319 172 
 Q 319 188 331 206 
 L 1325 1306 
@@ -885,14 +931,14 @@ L 319 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-condensation_tubes-22" transform="translate(0 0.390625)"/>
+     <use xlink:href="#kj-condensation_tubes-23" transform="translate(0 0.390625)"/>
     </g>
    </g>
    <g>
     <!-- $N$ -->
     <g style="fill: #1a1a1a" transform="translate(212.4 130.401) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-condensation_tubes-23" d="M 300 0 
+      <path id="kj-condensation_tubes-24" d="M 300 0 
 Q 238 0 238 84 
 Q 241 100 250 139 
 Q 259 178 276 201 
@@ -938,14 +984,14 @@ L 300 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-condensation_tubes-23" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-condensation_tubes-24" transform="translate(0 0.6875)"/>
     </g>
    </g>
    <g>
     <!-- a tier of $N$ tubes -->
     <g style="fill: #5f5f5f" transform="translate(149.0175 164.601) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-condensation_tubes-24" d="M 1581 0 
+      <path id="kj-condensation_tubes-25" d="M 1581 0 
 L 1581 198 
 C 1158 198 1133 230 1133 480 
 L 1133 2829 
@@ -965,7 +1011,7 @@ C 544 3693 691 3526 883 3526
 C 1101 3526 1229 3706 1229 3866 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-25" d="M 2285 4064 
+      <path id="kj-condensation_tubes-26" d="M 2285 4064 
 C 2285 4301 2048 4512 1709 4512 
 C 1261 4512 717 4173 717 3494 
 L 717 2758 
@@ -993,36 +1039,75 @@ C 2189 3782 2285 3910 2285 4064
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-condensation_tubes-16" transform="translate(0 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(49.999954 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-11" transform="translate(83.299927 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-24" transform="translate(122.19989 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(149.999863 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-15" transform="translate(194.399826 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(233.599792 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-7" transform="translate(266.899765 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-25" transform="translate(316.899719 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(347.499695 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-23" transform="translate(380.799667 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(461.121933 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-11" transform="translate(494.421906 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-12" transform="translate(533.321869 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-13" transform="translate(588.921814 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(644.521759 0.5)"/>
-     <use xlink:href="#kj-condensation_tubes-17" transform="translate(688.921722 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-17" transform="translate(0 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(49.999954 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-12" transform="translate(83.299927 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-25" transform="translate(122.19989 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(149.999863 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-16" transform="translate(194.399826 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(233.599792 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-8" transform="translate(266.899765 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-26" transform="translate(316.899719 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(347.499695 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-24" transform="translate(380.799667 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(461.121933 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-12" transform="translate(494.421906 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-13" transform="translate(533.321869 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-14" transform="translate(588.921814 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(644.521759 0.5)"/>
+     <use xlink:href="#kj-condensation_tubes-18" transform="translate(688.921722 0.5)"/>
     </g>
    </g>
    <g>
     <!-- $t$ -->
     <g style="fill: #1a1a1a" transform="translate(279.5875 32.481) scale(0.085 -0.085)">
-     <use xlink:href="#kj-condensation_tubes-6" transform="translate(0 0.40625)"/>
+     <defs>
+      <path id="kj-condensation_tubes-27" d="M 397 519 
+Q 397 613 416 697 
+L 878 2534 
+L 206 2534 
+Q 141 2534 141 2619 
+Q 166 2759 225 2759 
+L 934 2759 
+L 1191 3803 
+Q 1216 3888 1291 3947 
+Q 1366 4006 1459 4006 
+Q 1541 4006 1595 3957 
+Q 1650 3909 1650 3828 
+Q 1650 3809 1648 3798 
+Q 1647 3788 1644 3775 
+L 1388 2759 
+L 2047 2759 
+Q 2113 2759 2113 2675 
+Q 2109 2659 2100 2621 
+Q 2091 2584 2075 2559 
+Q 2059 2534 2028 2534 
+L 1331 2534 
+L 872 684 
+Q 825 503 825 372 
+Q 825 97 1013 97 
+Q 1294 97 1511 361 
+Q 1728 625 1844 941 
+Q 1869 978 1894 978 
+L 1972 978 
+Q 1997 978 2012 961 
+Q 2028 944 2028 922 
+Q 2028 909 2022 903 
+Q 1881 516 1612 222 
+Q 1344 -72 997 -72 
+Q 744 -72 570 93 
+Q 397 259 397 519 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-condensation_tubes-27" transform="translate(0 0.40625)"/>
     </g>
    </g>
    <g>
     <!-- $S$ -->
     <g style="fill: #1a1a1a" transform="translate(289.685 16.281) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-condensation_tubes-26" d="M 391 -141 
+      <path id="kj-condensation_tubes-28" d="M 391 -141 
 Q 372 -141 356 -119 
 Q 341 -97 341 -78 
 L 709 1416 
@@ -1080,14 +1165,14 @@ L 391 -141
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-condensation_tubes-26" transform="translate(0 0.484375)"/>
+     <use xlink:href="#kj-condensation_tubes-28" transform="translate(0 0.484375)"/>
     </g>
    </g>
    <g>
     <!-- $r_1$ -->
     <g style="fill: #1a1a1a" transform="translate(396.665 82.701) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-condensation_tubes-27" d="M 494 109 
+      <path id="kj-condensation_tubes-29" d="M 494 109 
 Q 494 147 500 166 
 L 978 2075 
 Q 1025 2253 1025 2388 
@@ -1125,22 +1210,22 @@ Q 494 28 494 109
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-condensation_tubes-27" transform="translate(0 0.8125)"/>
-     <use xlink:href="#kj-condensation_tubes-21" transform="translate(45.117188 -14.187462) scale(0.7)"/>
+     <use xlink:href="#kj-condensation_tubes-29" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-condensation_tubes-22" transform="translate(45.117188 -14.187462) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- $r_2$ -->
     <g style="fill: #1a1a1a" transform="translate(396.665 113.301) scale(0.085 -0.085)">
-     <use xlink:href="#kj-condensation_tubes-27" transform="translate(0 0.8125)"/>
-     <use xlink:href="#kj-condensation_tubes-22" transform="translate(45.117188 -14.187462) scale(0.7)"/>
+     <use xlink:href="#kj-condensation_tubes-29" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-condensation_tubes-23" transform="translate(45.117188 -14.187462) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- fins hold condensate between them -->
     <g style="fill: #5f5f5f" transform="translate(260.945 164.601) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-condensation_tubes-28" d="M 3373 0 
+      <path id="kj-condensation_tubes-30" d="M 3373 0 
 L 3373 198 
 C 2944 198 2874 198 2874 486 
 L 2874 2835 
@@ -1177,7 +1262,7 @@ L 2662 19
 L 3373 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-29" d="M 1632 0 
+      <path id="kj-condensation_tubes-31" d="M 1632 0 
 L 1632 198 
 C 1203 198 1133 198 1133 486 
 L 1133 4442 
@@ -1191,7 +1276,7 @@ L 922 19
 L 1632 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-30" d="M 3373 0 
+      <path id="kj-condensation_tubes-32" d="M 3373 0 
 L 3373 198 
 C 2925 198 2874 243 2874 557 
 L 2874 4442 
@@ -1218,7 +1303,7 @@ C 2432 2195 2432 2182 2432 2067
 L 2432 755 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-31" d="M 2656 762 
+      <path id="kj-condensation_tubes-33" d="M 2656 762 
 C 2656 826 2592 826 2573 826 
 C 2515 826 2502 800 2490 762 
 C 2304 166 1888 90 1651 90 
@@ -1234,7 +1319,7 @@ C 218 563 851 -70 1594 -70
 C 2451 -70 2656 698 2656 762 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-32" d="M 4499 2560 
+      <path id="kj-condensation_tubes-34" d="M 4499 2560 
 L 4499 2758 
 C 4358 2746 4173 2739 4032 2739 
 L 3437 2758 
@@ -1271,7 +1356,7 @@ L 3962 2150
 C 4077 2470 4275 2554 4499 2560 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-condensation_tubes-33" d="M 5203 0 
+      <path id="kj-condensation_tubes-35" d="M 5203 0 
 L 5203 198 
 C 4870 198 4710 198 4704 390 
 L 4704 1613 
@@ -1312,38 +1397,38 @@ L 5203 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-condensation_tubes-28"/>
-     <use xlink:href="#kj-condensation_tubes-8" transform="translate(55.59375 0)"/>
-     <use xlink:href="#kj-condensation_tubes-17" transform="translate(111.1875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(150.59375 0)"/>
-     <use xlink:href="#kj-condensation_tubes-19" transform="translate(183.890625 0)"/>
-     <use xlink:href="#kj-condensation_tubes-7" transform="translate(239.484375 0)"/>
-     <use xlink:href="#kj-condensation_tubes-29" transform="translate(289.484375 0)"/>
-     <use xlink:href="#kj-condensation_tubes-30" transform="translate(317.28125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(372.875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-31" transform="translate(406.171875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-7" transform="translate(450.578125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-8" transform="translate(500.578125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-30" transform="translate(556.171875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(611.765625 0)"/>
-     <use xlink:href="#kj-condensation_tubes-8" transform="translate(656.171875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-17" transform="translate(711.765625 0)"/>
-     <use xlink:href="#kj-condensation_tubes-16" transform="translate(751.171875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-11" transform="translate(801.171875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(840.078125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(884.484375 0)"/>
-     <use xlink:href="#kj-condensation_tubes-13" transform="translate(917.78125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(976.171875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-11" transform="translate(1020.578125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-32" transform="translate(1056.6875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(1126.09375 0)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(1170.5 0)"/>
-     <use xlink:href="#kj-condensation_tubes-8" transform="translate(1214.90625 0)"/>
-     <use xlink:href="#kj-condensation_tubes-10" transform="translate(1270.5 0)"/>
-     <use xlink:href="#kj-condensation_tubes-11" transform="translate(1303.796875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-19" transform="translate(1342.703125 0)"/>
-     <use xlink:href="#kj-condensation_tubes-9" transform="translate(1398.296875 0)"/>
-     <use xlink:href="#kj-condensation_tubes-33" transform="translate(1442.703125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-30"/>
+     <use xlink:href="#kj-condensation_tubes-9" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-condensation_tubes-18" transform="translate(111.1875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(150.59375 0)"/>
+     <use xlink:href="#kj-condensation_tubes-20" transform="translate(183.890625 0)"/>
+     <use xlink:href="#kj-condensation_tubes-8" transform="translate(239.484375 0)"/>
+     <use xlink:href="#kj-condensation_tubes-31" transform="translate(289.484375 0)"/>
+     <use xlink:href="#kj-condensation_tubes-32" transform="translate(317.28125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(372.875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-33" transform="translate(406.171875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-8" transform="translate(450.578125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-9" transform="translate(500.578125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-32" transform="translate(556.171875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(611.765625 0)"/>
+     <use xlink:href="#kj-condensation_tubes-9" transform="translate(656.171875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-18" transform="translate(711.765625 0)"/>
+     <use xlink:href="#kj-condensation_tubes-17" transform="translate(751.171875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-12" transform="translate(801.171875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(840.078125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(884.484375 0)"/>
+     <use xlink:href="#kj-condensation_tubes-14" transform="translate(917.78125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(976.171875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-12" transform="translate(1020.578125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-34" transform="translate(1056.6875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(1126.09375 0)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(1170.5 0)"/>
+     <use xlink:href="#kj-condensation_tubes-9" transform="translate(1214.90625 0)"/>
+     <use xlink:href="#kj-condensation_tubes-11" transform="translate(1270.5 0)"/>
+     <use xlink:href="#kj-condensation_tubes-12" transform="translate(1303.796875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-20" transform="translate(1342.703125 0)"/>
+     <use xlink:href="#kj-condensation_tubes-10" transform="translate(1398.296875 0)"/>
+     <use xlink:href="#kj-condensation_tubes-35" transform="translate(1442.703125 0)"/>
     </g>
    </g>
    <g>
@@ -1387,17 +1472,22 @@ L 285.12 33.48
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 278.108127 37.8 
-Q 281.16 37.8 284.211873 37.8 
+    <path d="M 261 37.8 
+Q 269.1 37.8 276.291873 37.8 
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 285.308127 40.32 
-L 278.108127 37.8 
-L 285.308127 35.28 
+    <path d="M 269.091873 35.28 
+L 276.291873 37.8 
+L 269.091873 40.32 
 z
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 277.011873 35.28 
-L 284.211873 37.8 
-L 277.011873 40.32 
+   </g>
+   <g>
+    <path d="M 301.32 37.8 
+Q 293.22 37.8 286.028127 37.8 
+" clip-path="url(#kj-condensation_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 293.228127 40.32 
+L 286.028127 37.8 
+L 293.228127 35.28 
 z
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -1412,17 +1502,22 @@ L 299.52 17.28
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 286.028127 21.6 
-Q 292.32 21.6 298.611873 21.6 
+    <path d="M 268.92 21.6 
+Q 277.02 21.6 284.211873 21.6 
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 293.228127 24.12 
-L 286.028127 21.6 
-L 293.228127 19.08 
+    <path d="M 277.011873 19.08 
+L 284.211873 21.6 
+L 277.011873 24.12 
 z
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 291.411873 19.08 
-L 298.611873 21.6 
-L 291.411873 24.12 
+   </g>
+   <g>
+    <path d="M 315.72 21.6 
+Q 307.62 21.6 300.428127 21.6 
+" clip-path="url(#kj-condensation_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 307.628127 24.12 
+L 300.428127 21.6 
+L 307.628127 19.08 
 z
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -1437,17 +1532,22 @@ L 396.72 70.2
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 392.4 89.091873 
-Q 392.4 80.1 392.4 71.108127 
+    <path d="M 392.4 106.2 
+Q 392.4 98.1 392.4 90.908127 
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 394.92 81.891873 
-L 392.4 89.091873 
-L 389.88 81.891873 
+    <path d="M 389.88 98.108127 
+L 392.4 90.908127 
+L 394.92 98.108127 
 z
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 389.88 78.308127 
-L 392.4 71.108127 
-L 394.92 78.308127 
+   </g>
+   <g>
+    <path d="M 392.4 54 
+Q 392.4 62.1 392.4 69.291873 
+" clip-path="url(#kj-condensation_tubes-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 394.92 62.091873 
+L 392.4 69.291873 
+L 389.88 62.091873 
 z
 " clip-path="url(#kj-condensation_tubes-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

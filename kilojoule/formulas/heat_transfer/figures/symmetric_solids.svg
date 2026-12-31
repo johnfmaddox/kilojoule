@@ -863,7 +863,7 @@ z
    </g>
    <g>
     <!-- $r$ -->
-    <g style="fill: #1a1a1a" transform="translate(203.245 75.681) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(224.125 77.121) scale(0.085 -0.085)">
      <use xlink:href="#kj-symmetric_solids-22" transform="translate(0 0.8125)"/>
     </g>
    </g>
@@ -980,7 +980,7 @@ z
    </g>
    <g>
     <!-- $r$ -->
-    <g style="fill: #1a1a1a" transform="translate(341.845 75.681) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(362.725 77.121) scale(0.085 -0.085)">
      <use xlink:href="#kj-symmetric_solids-22" transform="translate(0 0.8125)"/>
     </g>
    </g>
@@ -1012,11 +1012,11 @@ z
    </g>
    <g>
     <path d="M 73.8 75.6 
-Q 81.36 75.6 88.150058 75.6 
+Q 81.36 75.6 88.145272 75.6 
 " clip-path="url(#kj-symmetric_solids-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 78.790058 71.64 
-L 88.150058 75.6 
-L 78.790058 79.56 
+    <path d="M 81.341272 72.74232 
+L 88.145272 75.6 
+L 81.341272 78.45768 
 z
 " clip-path="url(#kj-symmetric_solids-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -1052,11 +1052,11 @@ z
    </g>
    <g>
     <path d="M 212.4 95.4 
-Q 204.763247 87.763247 197.670924 80.670924 
+Q 215.66112 83.229335 218.721725 71.806999 
 " clip-path="url(#kj-symmetric_solids-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 201.489301 90.089587 
-L 197.670924 80.670924 
-L 207.089587 84.489301 
+    <path d="M 212.501932 79.830596 
+L 218.721725 71.806999 
+L 220.096427 81.865535 
 z
 " clip-path="url(#kj-symmetric_solids-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -1077,11 +1077,11 @@ z
    </g>
    <g>
     <path d="M 351 95.4 
-Q 343.363247 87.763247 336.270924 80.670924 
+Q 354.26112 83.229335 357.321725 71.806999 
 " clip-path="url(#kj-symmetric_solids-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 340.089301 90.089587 
-L 336.270924 80.670924 
-L 345.689587 84.489301 
+    <path d="M 351.101932 79.830596 
+L 357.321725 71.806999 
+L 358.696427 81.865535 
 z
 " clip-path="url(#kj-symmetric_solids-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

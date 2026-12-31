@@ -38,35 +38,35 @@ z
    </g>
    <g>
     <g>
-     <!-- position along the exchanger -->
-     <g style="fill: #1a1a1a" transform="translate(58.618281 187.751) scale(0.085 -0.085)">
+     <!-- Position Along the Exchanger -->
+     <g style="fill: #1a1a1a" transform="translate(56.255547 187.751) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-exchanger_temperatures-1" d="M 3334 1382 
-C 3334 2195 2714 2829 1997 2829 
-C 1498 2829 1229 2547 1101 2406 
-L 1101 2829 
-L 179 2758 
-L 179 2560 
-C 634 2560 678 2522 678 2240 
-L 678 -755 
-C 678 -1043 608 -1043 179 -1043 
-L 179 -1242 
-L 896 -1222 
-L 1619 -1242 
-L 1619 -1043 
-C 1190 -1043 1120 -1043 1120 -755 
-L 1120 320 
-L 1120 378 
-C 1152 275 1421 -70 1907 -70 
-C 2669 -70 3334 557 3334 1382 
+       <path id="kj-exchanger_temperatures-1" d="M 3994 3181 
+C 3994 3808 3360 4371 2483 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+C 448 19 922 19 1165 19 
+C 1408 19 1888 19 2112 0 
+L 2112 198 
+L 1958 198 
+C 1466 198 1453 269 1453 499 
+L 1453 2022 
+L 2534 2022 
+C 3302 2022 3994 2541 3994 3181 
 z
-M 2803 1382 
-C 2803 608 2355 70 1882 70 
-C 1626 70 1382 198 1210 461 
-C 1120 595 1120 602 1120 730 
-L 1120 2157 
-C 1306 2483 1619 2669 1946 2669 
-C 2413 2669 2803 2106 2803 1382 
+M 3334 3181 
+C 3334 2880 3334 2189 2317 2189 
+L 1434 2189 
+L 1434 3917 
+C 1434 4128 1446 4173 1747 4173 
+L 2317 4173 
+C 3334 4173 3334 3494 3334 3181 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-exchanger_temperatures-2" d="M 3014 1370 
@@ -184,34 +184,34 @@ L 3424 0
 z
 " transform="scale(0.015625)"/>
        <path id="kj-exchanger_temperatures-7" transform="scale(0.015625)"/>
-       <path id="kj-exchanger_temperatures-8" d="M 3091 570 
-L 3091 928 
-L 2931 928 
-L 2931 570 
-C 2931 198 2771 160 2701 160 
-C 2490 160 2464 448 2464 480 
-L 2464 1760 
-C 2464 2029 2464 2278 2234 2515 
-C 1984 2765 1664 2867 1357 2867 
-C 832 2867 390 2566 390 2144 
-C 390 1952 518 1843 685 1843 
-C 864 1843 979 1971 979 2138 
-C 979 2214 947 2426 653 2432 
-C 826 2656 1139 2726 1344 2726 
-C 1658 2726 2022 2477 2022 1907 
-L 2022 1670 
-C 1696 1651 1248 1632 845 1440 
-C 365 1222 205 890 205 608 
-C 205 90 826 -70 1229 -70 
-C 1651 -70 1946 186 2067 486 
-C 2093 230 2266 -38 2566 -38 
-C 2701 -38 3091 51 3091 570 
+       <path id="kj-exchanger_temperatures-8" d="M 4589 0 
+L 4589 198 
+L 4474 198 
+C 4090 198 4000 243 3930 454 
+L 2547 4454 
+C 2515 4538 2502 4582 2400 4582 
+C 2298 4582 2278 4544 2246 4454 
+L 922 627 
+C 806 301 550 205 205 198 
+L 205 0 
+L 858 19 
+L 1594 0 
+L 1594 198 
+C 1274 198 1114 358 1114 525 
+C 1114 544 1120 608 1126 621 
+L 1421 1459 
+L 3002 1459 
+L 3341 480 
+C 3347 454 3360 416 3360 390 
+C 3360 198 3002 198 2829 198 
+L 2829 0 
+C 3059 19 3507 19 3750 19 
+L 4589 0 
 z
-M 2022 896 
-C 2022 288 1562 70 1274 70 
-C 960 70 698 294 698 614 
-C 698 966 966 1498 2022 1536 
-L 2022 896 
+M 2931 1658 
+L 1491 1658 
+L 2208 3738 
+L 2931 1658 
 z
 " transform="scale(0.015625)"/>
        <path id="kj-exchanger_temperatures-9" d="M 1632 0 
@@ -317,7 +317,38 @@ C 755 2566 1293 2726 1510 2726
 C 2170 2726 2234 1862 2234 1613 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-exchanger_temperatures-13" d="M 3302 0 
+       <path id="kj-exchanger_temperatures-13" d="M 4173 1651 
+L 4013 1651 
+C 3853 666 3706 198 2605 198 
+L 1754 198 
+C 1453 198 1440 243 1440 454 
+L 1440 2163 
+L 2016 2163 
+C 2637 2163 2707 1958 2707 1414 
+L 2867 1414 
+L 2867 3110 
+L 2707 3110 
+C 2707 2560 2637 2362 2016 2362 
+L 1440 2362 
+L 1440 3898 
+C 1440 4109 1453 4154 1754 4154 
+L 2579 4154 
+C 3558 4154 3731 3802 3834 2912 
+L 3994 2912 
+L 3814 4352 
+L 211 4352 
+L 211 4154 
+L 365 4154 
+C 858 4154 870 4083 870 3853 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+L 3904 0 
+L 4173 1651 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-14" d="M 3302 0 
 L 3302 198 
 C 2957 198 2842 211 2694 397 
 L 1837 1504 
@@ -355,7 +386,7 @@ L 2688 19
 C 2861 19 3110 13 3302 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-exchanger_temperatures-14" d="M 2656 762 
+       <path id="kj-exchanger_temperatures-15" d="M 2656 762 
 C 2656 826 2592 826 2573 826 
 C 2515 826 2502 800 2490 762 
 C 2304 166 1888 90 1651 90 
@@ -371,7 +402,37 @@ C 218 563 851 -70 1594 -70
 C 2451 -70 2656 698 2656 762 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-exchanger_temperatures-15" d="M 2330 2438 
+       <path id="kj-exchanger_temperatures-16" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-17" d="M 2330 2438 
 C 2330 2643 2131 2829 1856 2829 
 C 1389 2829 1158 2400 1069 2125 
 L 1069 2829 
@@ -396,42 +457,66 @@ z
 " transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#kj-exchanger_temperatures-1"/>
-      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(58.390625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-3" transform="translate(108.390625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(147.796875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(175.59375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(214.5 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(242.296875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(292.296875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(347.890625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(381.1875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(431.1875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(458.984375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(508.984375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(564.578125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(614.578125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(647.875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(686.78125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(742.375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(786.78125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(820.078125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-13" transform="translate(864.484375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-14" transform="translate(917.28125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(958.890625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(1014.484375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(1064.484375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(1120.078125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(1170.078125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(1214.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(65.296875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-3" transform="translate(115.296875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(154.703125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(182.5 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(221.40625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(249.203125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(299.203125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(354.796875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(388.09375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(463.09375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(490.890625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(540.890625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(596.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(646.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(679.78125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(718.6875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(774.28125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(818.6875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-13" transform="translate(851.984375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-14" transform="translate(920.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(972.875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(1014.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-16" transform="translate(1070.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(1120.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(1175.671875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(1225.671875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(1270.078125 0)"/>
      </g>
     </g>
    </g>
    <g>
     <g>
-     <!-- temperature -->
-     <g style="fill: #1a1a1a" transform="translate(11.850469 120.186047) rotate(-90) scale(0.085 -0.085)">
+     <!-- Temperature -->
+     <g style="fill: #1a1a1a" transform="translate(11.850469 121.248547) rotate(-90) scale(0.085 -0.085)">
       <defs>
-       <path id="kj-exchanger_temperatures-16" d="M 5203 0 
+       <path id="kj-exchanger_temperatures-18" d="M 4384 2893 
+L 4262 4333 
+L 352 4333 
+L 230 2893 
+L 390 2893 
+C 480 3923 576 4134 1542 4134 
+C 1658 4134 1824 4134 1888 4122 
+C 2022 4096 2022 4026 2022 3878 
+L 2022 506 
+C 2022 288 2022 198 1350 198 
+L 1094 198 
+L 1094 0 
+C 1357 19 2010 19 2304 19 
+C 2598 19 3258 19 3520 0 
+L 3520 198 
+L 3264 198 
+C 2592 198 2592 288 2592 506 
+L 2592 3878 
+C 2592 4006 2592 4096 2707 4122 
+C 2778 4134 2950 4134 3072 4134 
+C 4038 4134 4134 3923 4224 2893 
+L 4384 2893 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-19" d="M 5203 0 
 L 5203 198 
 C 4870 198 4710 198 4704 390 
 L 4704 1613 
@@ -471,7 +556,35 @@ L 4486 19
 L 5203 0 
 z
 " transform="scale(0.015625)"/>
-       <path id="kj-exchanger_temperatures-17" d="M 3424 0 
+       <path id="kj-exchanger_temperatures-20" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-exchanger_temperatures-21" d="M 3424 0 
 L 3424 198 
 C 2976 198 2925 243 2925 557 
 L 2925 2829 
@@ -493,17 +606,17 @@ L 3424 0
 z
 " transform="scale(0.015625)"/>
       </defs>
-      <use xlink:href="#kj-exchanger_temperatures-5"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(38.90625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-16" transform="translate(83.3125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-1" transform="translate(166.609375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(225 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(269.40625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(308.609375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(358.609375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(397.515625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(453.109375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(492.3125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-18"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(63.90625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(108.3125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-20" transform="translate(191.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(250 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(294.40625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-16" transform="translate(333.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(383.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(422.515625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(478.109375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(517.3125 0)"/>
      </g>
     </g>
    </g>
@@ -568,7 +681,7 @@ L 190.418519 87.662282
 L 193.381481 87.920777 
 L 196.344444 88.16981 
 L 199.307407 88.409728 
-" clip-path="url(#kj-exchanger_temperatures-18)" style="fill: none; stroke: #c8362d; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#kj-exchanger_temperatures-22)" style="fill: none; stroke: #c8362d; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 24.492593 153.04265 
@@ -631,7 +744,7 @@ L 190.418519 106.595992
 L 193.381481 106.355532 
 L 196.344444 106.123874 
 L 199.307407 105.900694 
-" clip-path="url(#kj-exchanger_temperatures-18)" style="fill: none; stroke: #2a6fbd; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#kj-exchanger_temperatures-22)" style="fill: none; stroke: #2a6fbd; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 17.5 176.9 
@@ -647,7 +760,7 @@ L 206.3 176.9
     <!-- $T_{h,i}$ -->
     <g style="fill: #1a1a1a" transform="translate(27.988889 31.2909) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-exchanger_temperatures-19" d="M 294 84 
+      <path id="kj-exchanger_temperatures-23" d="M 294 84 
 Q 297 100 308 140 
 Q 319 181 336 203 
 Q 353 225 384 225 
@@ -691,7 +804,7 @@ L 359 0
 Q 294 0 294 84 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-exchanger_temperatures-20" d="M 341 116 
+      <path id="kj-exchanger_temperatures-24" d="M 341 116 
 Q 341 153 347 172 
 L 1275 3872 
 Q 1300 3981 1306 4044 
@@ -740,7 +853,7 @@ Q 456 -72 398 -17
 Q 341 38 341 116 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-exchanger_temperatures-21" d="M 634 -1153 
+      <path id="kj-exchanger_temperatures-25" d="M 634 -1153 
 Q 634 -1125 659 -1100 
 Q 891 -878 1019 -587 
 Q 1147 -297 1147 25 
@@ -759,7 +872,7 @@ Q 697 -1241 665 -1212
 Q 634 -1184 634 -1153 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-exchanger_temperatures-22" d="M 500 459 
+      <path id="kj-exchanger_temperatures-26" d="M 500 459 
 Q 500 578 550 709 
 L 1069 2088 
 Q 1153 2322 1153 2472 
@@ -802,17 +915,17 @@ Q 1222 3775 1222 3878
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-20" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(98.730469 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-22" transform="translate(132.110392 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(98.730469 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-26" transform="translate(132.110392 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- $T_{h,o}$ -->
     <g style="fill: #1a1a1a" transform="translate(181.191111 81.968503) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-exchanger_temperatures-23" d="M 1288 -72 
+      <path id="kj-exchanger_temperatures-27" d="M 1288 -72 
 Q 984 -72 748 72 
 Q 513 216 384 459 
 Q 256 703 256 1013 
@@ -843,17 +956,17 @@ Q 1034 97 1300 97
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-20" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(98.730469 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(132.110392 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(98.730469 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-27" transform="translate(132.110392 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- $T_{c,i}$ -->
     <g style="fill: #1a1a1a" transform="translate(27.988889 165.195283) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-exchanger_temperatures-24" d="M 750 763 
+      <path id="kj-exchanger_temperatures-28" d="M 750 763 
 Q 750 484 892 290 
 Q 1034 97 1300 97 
 Q 1681 97 2032 272 
@@ -887,19 +1000,19 @@ Q 750 1131 750 763
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(88.647461 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-22" transform="translate(122.027384 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-28" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(88.647461 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-26" transform="translate(122.027384 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- $T_{c,o}$ -->
     <g style="fill: #1a1a1a" transform="translate(182.041111 118.053327) scale(0.085 -0.085)">
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(88.647461 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(122.027384 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-28" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(88.647461 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-27" transform="translate(122.027384 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -932,7 +1045,7 @@ L 201.307407 93.080548
     <!-- $\Delta T_1$ -->
     <g style="fill: #5f5f5f" transform="translate(34.981481 97.988387) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-exchanger_temperatures-25" d="M 347 0 
+      <path id="kj-exchanger_temperatures-29" d="M 347 0 
 Q 294 0 294 50 
 Q 297 56 298 59 
 Q 300 63 300 72 
@@ -952,7 +1065,7 @@ L 2456 3909
 L 769 513 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-exchanger_temperatures-26" d="M 594 0 
+      <path id="kj-exchanger_temperatures-30" d="M 594 0 
 L 594 225 
 Q 1394 225 1394 428 
 L 1394 3788 
@@ -969,16 +1082,16 @@ L 594 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(0 0.421875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(83.300781 0.421875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-26" transform="translate(141.699219 -14.578087) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-29" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(83.300781 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-30" transform="translate(141.699219 -14.578087) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- $\Delta T_2$ -->
     <g style="fill: #5f5f5f" transform="translate(173.263519 99.756211) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-exchanger_temperatures-27" d="M 319 0 
+      <path id="kj-exchanger_temperatures-31" d="M 319 0 
 L 319 172 
 Q 319 188 331 206 
 L 1325 1306 
@@ -1020,16 +1133,16 @@ L 319 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(0 0.421875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(83.300781 0.421875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-27" transform="translate(141.699219 -14.578087) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-29" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(83.300781 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-31" transform="translate(141.699219 -14.578087) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- parallel flow -->
     <g style="fill: #5f5f5f" transform="translate(89.337148 11.851) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-exchanger_temperatures-28" d="M 3373 0 
+      <path id="kj-exchanger_temperatures-32" d="M 3373 0 
 L 3373 198 
 C 2944 198 2874 198 2874 486 
 L 2874 4442 
@@ -1066,7 +1179,7 @@ C 2291 3942 2342 3846 2451 3808
 L 2451 2758 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-exchanger_temperatures-29" d="M 4499 2560 
+      <path id="kj-exchanger_temperatures-33" d="M 4499 2560 
 L 4499 2758 
 C 4358 2746 4173 2739 4032 2739 
 L 3437 2758 
@@ -1104,18 +1217,18 @@ C 4077 2470 4275 2554 4499 2560
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-exchanger_temperatures-1"/>
-     <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(55.59375 0)"/>
-     <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(105.59375 0)"/>
-     <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(144.796875 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-20"/>
+     <use xlink:href="#kj-exchanger_temperatures-16" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(105.59375 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-16" transform="translate(144.796875 0)"/>
      <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(194.796875 0)"/>
      <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(222.59375 0)"/>
      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(250.390625 0)"/>
      <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(294.796875 0)"/>
      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(322.59375 0)"/>
-     <use xlink:href="#kj-exchanger_temperatures-28" transform="translate(355.890625 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-32" transform="translate(355.890625 0)"/>
      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(411.484375 0)"/>
-     <use xlink:href="#kj-exchanger_temperatures-29" transform="translate(458.6875 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-33" transform="translate(458.6875 0)"/>
     </g>
    </g>
   </g>
@@ -1130,54 +1243,54 @@ z
    </g>
    <g>
     <g>
-     <!-- position along the exchanger -->
-     <g style="fill: #1a1a1a" transform="translate(264.918281 187.751) scale(0.085 -0.085)">
+     <!-- Position Along the Exchanger -->
+     <g style="fill: #1a1a1a" transform="translate(262.555547 187.751) scale(0.085 -0.085)">
       <use xlink:href="#kj-exchanger_temperatures-1"/>
-      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(58.390625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-3" transform="translate(108.390625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(147.796875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(175.59375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(214.5 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(242.296875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(292.296875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(347.890625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(381.1875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(431.1875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(458.984375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(508.984375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(564.578125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(614.578125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(647.875 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(686.78125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(742.375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(786.78125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(820.078125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-13" transform="translate(864.484375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-14" transform="translate(917.28125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(958.890625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(1014.484375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(1064.484375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(1120.078125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(1170.078125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(1214.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(65.296875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-3" transform="translate(115.296875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(154.703125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(182.5 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-4" transform="translate(221.40625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(249.203125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(299.203125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(354.796875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(388.09375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-9" transform="translate(463.09375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(490.890625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(540.890625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(596.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(646.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(679.78125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(718.6875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(774.28125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-7" transform="translate(818.6875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-13" transform="translate(851.984375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-14" transform="translate(920.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(972.875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-11" transform="translate(1014.484375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-16" transform="translate(1070.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(1120.078125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-10" transform="translate(1175.671875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(1225.671875 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(1270.078125 0)"/>
      </g>
     </g>
    </g>
    <g>
     <g>
-     <!-- temperature -->
-     <g style="fill: #1a1a1a" transform="translate(218.150469 120.186047) rotate(-90) scale(0.085 -0.085)">
-      <use xlink:href="#kj-exchanger_temperatures-5"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(38.90625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-16" transform="translate(83.3125 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-1" transform="translate(166.609375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(225 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(269.40625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-8" transform="translate(308.609375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(358.609375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(397.515625 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(453.109375 0)"/>
-      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(492.3125 0)"/>
+     <!-- Temperature -->
+     <g style="fill: #1a1a1a" transform="translate(218.150469 121.248547) rotate(-90) scale(0.085 -0.085)">
+      <use xlink:href="#kj-exchanger_temperatures-18"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(63.90625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(108.3125 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-20" transform="translate(191.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(250 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(294.40625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-16" transform="translate(333.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(383.609375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(422.515625 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(478.109375 0)"/>
+      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(517.3125 0)"/>
      </g>
     </g>
    </g>
@@ -1242,7 +1355,7 @@ L 396.718519 94.638985
 L 399.681481 95.552748 
 L 402.644444 96.46491 
 L 405.607407 97.3755 
-" clip-path="url(#kj-exchanger_temperatures-30)" style="fill: none; stroke: #c8362d; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#kj-exchanger_temperatures-34)" style="fill: none; stroke: #c8362d; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 230.792593 84.121417 
@@ -1305,7 +1418,7 @@ L 396.718519 147.351261
 L 399.681481 148.366554 
 L 402.644444 149.380067 
 L 405.607407 150.391833 
-" clip-path="url(#kj-exchanger_temperatures-30)" style="fill: none; stroke: #2a6fbd; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#kj-exchanger_temperatures-34)" style="fill: none; stroke: #2a6fbd; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 223.8 176.9 
@@ -1320,37 +1433,37 @@ L 412.6 176.9
    <g>
     <!-- $T_{h,i}$ -->
     <g style="fill: #1a1a1a" transform="translate(234.288889 31.2909) scale(0.085 -0.085)">
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-20" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(98.730469 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-22" transform="translate(132.110392 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(98.730469 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-26" transform="translate(132.110392 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- $T_{h,o}$ -->
-    <g style="fill: #1a1a1a" transform="translate(387.491111 109.528133) scale(0.085 -0.085)">
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-20" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(98.730469 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(132.110392 -14.312462) scale(0.7)"/>
+    <g style="fill: #1a1a1a" transform="translate(390.987407 81.656417) scale(0.085 -0.085)">
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(98.730469 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-27" transform="translate(132.110392 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- $T_{c,i}$ -->
     <g style="fill: #1a1a1a" transform="translate(389.191111 162.544467) scale(0.085 -0.085)">
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(88.647461 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-22" transform="translate(122.027384 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-28" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(88.647461 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-26" transform="translate(122.027384 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- $T_{c,o}$ -->
-    <g style="fill: #1a1a1a" transform="translate(234.288889 96.27405) scale(0.085 -0.085)">
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-24" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(88.647461 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(122.027384 -14.312462) scale(0.7)"/>
+    <g style="fill: #1a1a1a" transform="translate(230.792593 105.551908) scale(0.085 -0.085)">
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-28" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(88.647461 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-27" transform="translate(122.027384 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -1382,41 +1495,41 @@ L 407.607407 102.04632
    <g>
     <!-- $\Delta T_1$ -->
     <g style="fill: #5f5f5f" transform="translate(241.281481 63.527771) scale(0.085 -0.085)">
-     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(0 0.421875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(83.300781 0.421875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-26" transform="translate(141.699219 -14.578087) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-29" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(83.300781 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-30" transform="translate(141.699219 -14.578087) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- $\Delta T_2$ -->
     <g style="fill: #5f5f5f" transform="translate(379.563519 126.484667) scale(0.085 -0.085)">
-     <use xlink:href="#kj-exchanger_temperatures-25" transform="translate(0 0.421875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-19" transform="translate(83.300781 0.421875)"/>
-     <use xlink:href="#kj-exchanger_temperatures-27" transform="translate(141.699219 -14.578087) scale(0.7)"/>
+     <use xlink:href="#kj-exchanger_temperatures-29" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-23" transform="translate(83.300781 0.421875)"/>
+     <use xlink:href="#kj-exchanger_temperatures-31" transform="translate(141.699219 -14.578087) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- counterflow -->
     <g style="fill: #5f5f5f" transform="translate(296.936719 11.851) scale(0.085 -0.085)">
-     <use xlink:href="#kj-exchanger_temperatures-14"/>
+     <use xlink:href="#kj-exchanger_temperatures-15"/>
      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(44.40625 0)"/>
-     <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(94.40625 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-21" transform="translate(94.40625 0)"/>
      <use xlink:href="#kj-exchanger_temperatures-6" transform="translate(150 0)"/>
      <use xlink:href="#kj-exchanger_temperatures-5" transform="translate(202.796875 0)"/>
      <use xlink:href="#kj-exchanger_temperatures-12" transform="translate(241.703125 0)"/>
-     <use xlink:href="#kj-exchanger_temperatures-15" transform="translate(286.109375 0)"/>
-     <use xlink:href="#kj-exchanger_temperatures-28" transform="translate(325.3125 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-17" transform="translate(286.109375 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-32" transform="translate(325.3125 0)"/>
      <use xlink:href="#kj-exchanger_temperatures-2" transform="translate(380.90625 0)"/>
-     <use xlink:href="#kj-exchanger_temperatures-29" transform="translate(428.109375 0)"/>
+     <use xlink:href="#kj-exchanger_temperatures-33" transform="translate(428.109375 0)"/>
     </g>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="kj-exchanger_temperatures-18">
+  <clipPath id="kj-exchanger_temperatures-22">
    <rect x="17.5" y="17.851" width="188.8" height="159.049"/>
   </clipPath>
-  <clipPath id="kj-exchanger_temperatures-30">
+  <clipPath id="kj-exchanger_temperatures-34">
    <rect x="223.8" y="17.851" width="188.8" height="159.049"/>
   </clipPath>
  </defs>

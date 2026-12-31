@@ -1274,17 +1274,22 @@ L 295.92 75.24
 " clip-path="url(#kj-fin_profiles-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 291.6 89.451873 
-Q 291.6 82.8 291.6 76.148127 
+    <path d="M 291.6 106.56 
+Q 291.6 98.46 291.6 91.268127 
 " clip-path="url(#kj-fin_profiles-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 294.12 82.251873 
-L 291.6 89.451873 
-L 289.08 82.251873 
+    <path d="M 289.08 98.468127 
+L 291.6 91.268127 
+L 294.12 98.468127 
 z
 " clip-path="url(#kj-fin_profiles-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 289.08 83.348127 
-L 291.6 76.148127 
-L 294.12 83.348127 
+   </g>
+   <g>
+    <path d="M 291.6 59.04 
+Q 291.6 67.14 291.6 74.331873 
+" clip-path="url(#kj-fin_profiles-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 294.12 67.131873 
+L 291.6 74.331873 
+L 289.08 67.131873 
 z
 " clip-path="url(#kj-fin_profiles-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -1349,17 +1354,22 @@ L 436.68 72.9
 " clip-path="url(#kj-fin_profiles-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
    <g>
-    <path d="M 432.36 91.791873 
-Q 432.36 82.8 432.36 73.808127 
+    <path d="M 432.36 108.9 
+Q 432.36 100.8 432.36 93.608127 
 " clip-path="url(#kj-fin_profiles-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 434.88 84.591873 
-L 432.36 91.791873 
-L 429.84 84.591873 
+    <path d="M 429.84 100.808127 
+L 432.36 93.608127 
+L 434.88 100.808127 
 z
 " clip-path="url(#kj-fin_profiles-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 429.84 81.008127 
-L 432.36 73.808127 
-L 434.88 81.008127 
+   </g>
+   <g>
+    <path d="M 432.36 56.7 
+Q 432.36 64.8 432.36 71.991873 
+" clip-path="url(#kj-fin_profiles-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 434.88 64.791873 
+L 432.36 71.991873 
+L 429.84 64.791873 
 z
 " clip-path="url(#kj-fin_profiles-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

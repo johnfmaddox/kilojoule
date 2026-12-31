@@ -629,8 +629,8 @@ z
     </g>
    </g>
    <g>
-    <!-- $q''_s$ -->
-    <g style="fill: #1a1a1a" transform="translate(187.2 15.1925) scale(0.085 -0.085)">
+    <!-- $q_s''$ -->
+    <g style="fill: #1a1a1a" transform="translate(187.2 14.9375) scale(0.085 -0.085)">
      <defs>
       <path id="kj-flow_boiling_tube-4" d="M 941 -1159 
 Q 963 -1019 1025 -1019 
@@ -723,7 +723,7 @@ z
      <use xlink:href="#kj-flow_boiling_tube-4" transform="translate(0 0.576391)"/>
      <use xlink:href="#kj-flow_boiling_tube-3" transform="translate(55.84026 41.865625) scale(0.7)"/>
      <use xlink:href="#kj-flow_boiling_tube-3" transform="translate(75.083424 41.865625) scale(0.7)"/>
-     <use xlink:href="#kj-flow_boiling_tube-5" transform="translate(104.051294 -14.423571) scale(0.7)"/>
+     <use xlink:href="#kj-flow_boiling_tube-5" transform="translate(44.580078 -24.145327) scale(0.7)"/>
     </g>
    </g>
    <g>
@@ -1341,21 +1341,25 @@ z
    </g>
    <g>
     <path d="M 3.6 64.8 
-Q 15.3 64.8 25.992218 64.8 
-" clip-path="url(#kj-flow_boiling_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 15.912218 59.04 
-L 25.992218 64.8 
-L 15.912218 70.56 
-" clip-path="url(#kj-flow_boiling_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 11.242419 64.8 18.884839 64.8 
+" clip-path="url(#kj-flow_boiling_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 27 64.8 
+L 16.92 61.02 
+L 20.196 64.8 
+L 16.92 68.58 
+z
+" clip-path="url(#kj-flow_boiling_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 226.8 64.8 
-Q 250.2 64.8 272.592218 64.8 
-" clip-path="url(#kj-flow_boiling_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 262.512218 59.04 
-L 272.592218 64.8 
-L 262.512218 70.56 
-" clip-path="url(#kj-flow_boiling_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 246.142419 64.8 265.484839 64.8 
+" clip-path="url(#kj-flow_boiling_tube-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 273.6 64.8 
+L 263.52 61.02 
+L 266.796 64.8 
+L 263.52 68.58 
+z
+" clip-path="url(#kj-flow_boiling_tube-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 81.54 7.2 
@@ -1395,11 +1399,11 @@ z
    </g>
    <g>
     <path d="M 129.6 126 
-Q 158.4 126 185.916764 126 
+Q 158.4 126 185.908786 126 
 " clip-path="url(#kj-flow_boiling_tube-1)" style="fill: none; stroke: #5f5f5f; stroke-linecap: round"/>
-    <path d="M 176.556764 122.04 
-L 185.916764 126 
-L 176.556764 129.96 
+    <path d="M 176.548786 122.0688 
+L 185.908786 126 
+L 176.548786 129.9312 
 z
 " clip-path="url(#kj-flow_boiling_tube-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-linecap: round"/>
    </g>

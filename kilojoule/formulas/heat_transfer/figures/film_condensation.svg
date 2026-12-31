@@ -31,44 +31,84 @@ z
    <g>
     <path d="M 61.2 28.8 
 L 61.2 28.8 
-L 74.885477 32.215385 
-L 77.474867 35.630769 
-L 79.211101 39.046154 
-L 80.554188 42.461538 
-L 81.664562 45.876923 
-L 82.61893 49.292308 
-L 83.460477 52.707692 
-L 84.216138 56.123077 
-L 84.903942 59.538462 
-L 85.536603 62.953846 
-L 86.123448 66.369231 
-L 86.671544 69.784615 
-L 87.18638 73.2 
-L 87.672318 76.615385 
-L 88.132878 80.030769 
-L 88.570955 83.446154 
-L 88.988953 86.861538 
-L 89.388897 90.276923 
-L 89.772507 93.692308 
-L 90.141261 97.107692 
-L 90.496435 100.523077 
-L 90.839142 103.938462 
-L 91.170357 107.353846 
-L 91.490941 110.769231 
-L 91.801658 114.184615 
-L 92.103189 117.6 
-L 92.396142 121.015385 
-L 92.681068 124.430769 
-L 92.958461 127.846154 
-L 93.228771 131.261538 
-L 93.492404 134.676923 
-L 93.749734 138.092308 
-L 94.001102 141.507692 
-L 94.246821 144.923077 
-L 94.487177 148.338462 
-L 94.722437 151.753846 
-L 94.952845 155.169231 
-L 95.178629 158.584615 
+L 61.632911 28.800003 
+L 62.065823 28.800055 
+L 62.498734 28.800277 
+L 62.931646 28.800875 
+L 63.364557 28.802137 
+L 63.797468 28.804432 
+L 64.23038 28.808211 
+L 64.663291 28.814007 
+L 65.096203 28.822437 
+L 65.529114 28.834198 
+L 65.962025 28.850069 
+L 66.394937 28.870912 
+L 66.827848 28.897672 
+L 67.260759 28.931374 
+L 67.693671 28.973125 
+L 68.126582 29.024118 
+L 68.559494 29.085622 
+L 68.992405 29.158993 
+L 69.425316 29.245667 
+L 69.858228 29.347162 
+L 70.291139 29.465079 
+L 70.724051 29.6011 
+L 71.156962 29.75699 
+L 71.589873 29.934595 
+L 72.022785 30.135844 
+L 72.455696 30.362749 
+L 72.888608 30.617402 
+L 73.321519 30.901977 
+L 73.75443 31.218733 
+L 74.187342 31.570007 
+L 74.620253 31.958222 
+L 75.053165 32.38588 
+L 75.486076 32.855567 
+L 75.918987 33.369951 
+L 76.351899 33.93178 
+L 76.78481 34.543887 
+L 77.217722 35.209184 
+L 77.650633 35.930668 
+L 78.083544 36.711417 
+L 78.516456 37.55459 
+L 78.949367 38.46343 
+L 79.382278 39.441259 
+L 79.81519 40.491485 
+L 80.248101 41.617596 
+L 80.681013 42.823161 
+L 81.113924 44.111833 
+L 81.546835 45.487347 
+L 81.979747 46.953518 
+L 82.412658 48.514246 
+L 82.84557 50.173511 
+L 83.278481 51.935376 
+L 83.711392 53.803985 
+L 84.144304 55.783566 
+L 84.577215 57.878426 
+L 85.010127 60.092958 
+L 85.443038 62.431634 
+L 85.875949 64.899009 
+L 86.308861 67.499721 
+L 86.741772 70.238489 
+L 87.174684 73.120113 
+L 87.607595 76.149478 
+L 88.040506 79.33155 
+L 88.473418 82.671375 
+L 88.906329 86.174083 
+L 89.339241 89.844886 
+L 89.772152 93.689078 
+L 90.205063 97.712034 
+L 90.637975 101.919213 
+L 91.070886 106.316155 
+L 91.503797 110.908481 
+L 91.936709 115.701897 
+L 92.36962 120.702187 
+L 92.802532 125.91522 
+L 93.235443 131.346948 
+L 93.668354 137.003401 
+L 94.101266 142.890696 
+L 94.534177 149.015028 
+L 94.967089 155.382675 
 L 95.4 162 
 L 61.2 162 
 z
@@ -84,44 +124,84 @@ z
    </g>
    <g>
     <path d="M 61.2 28.8 
-L 74.885477 32.215385 
-L 77.474867 35.630769 
-L 79.211101 39.046154 
-L 80.554188 42.461538 
-L 81.664562 45.876923 
-L 82.61893 49.292308 
-L 83.460477 52.707692 
-L 84.216138 56.123077 
-L 84.903942 59.538462 
-L 85.536603 62.953846 
-L 86.123448 66.369231 
-L 86.671544 69.784615 
-L 87.18638 73.2 
-L 87.672318 76.615385 
-L 88.132878 80.030769 
-L 88.570955 83.446154 
-L 88.988953 86.861538 
-L 89.388897 90.276923 
-L 89.772507 93.692308 
-L 90.141261 97.107692 
-L 90.496435 100.523077 
-L 90.839142 103.938462 
-L 91.170357 107.353846 
-L 91.490941 110.769231 
-L 91.801658 114.184615 
-L 92.103189 117.6 
-L 92.396142 121.015385 
-L 92.681068 124.430769 
-L 92.958461 127.846154 
-L 93.228771 131.261538 
-L 93.492404 134.676923 
-L 93.749734 138.092308 
-L 94.001102 141.507692 
-L 94.246821 144.923077 
-L 94.487177 148.338462 
-L 94.722437 151.753846 
-L 94.952845 155.169231 
-L 95.178629 158.584615 
+L 61.632911 28.800003 
+L 62.065823 28.800055 
+L 62.498734 28.800277 
+L 62.931646 28.800875 
+L 63.364557 28.802137 
+L 63.797468 28.804432 
+L 64.23038 28.808211 
+L 64.663291 28.814007 
+L 65.096203 28.822437 
+L 65.529114 28.834198 
+L 65.962025 28.850069 
+L 66.394937 28.870912 
+L 66.827848 28.897672 
+L 67.260759 28.931374 
+L 67.693671 28.973125 
+L 68.126582 29.024118 
+L 68.559494 29.085622 
+L 68.992405 29.158993 
+L 69.425316 29.245667 
+L 69.858228 29.347162 
+L 70.291139 29.465079 
+L 70.724051 29.6011 
+L 71.156962 29.75699 
+L 71.589873 29.934595 
+L 72.022785 30.135844 
+L 72.455696 30.362749 
+L 72.888608 30.617402 
+L 73.321519 30.901977 
+L 73.75443 31.218733 
+L 74.187342 31.570007 
+L 74.620253 31.958222 
+L 75.053165 32.38588 
+L 75.486076 32.855567 
+L 75.918987 33.369951 
+L 76.351899 33.93178 
+L 76.78481 34.543887 
+L 77.217722 35.209184 
+L 77.650633 35.930668 
+L 78.083544 36.711417 
+L 78.516456 37.55459 
+L 78.949367 38.46343 
+L 79.382278 39.441259 
+L 79.81519 40.491485 
+L 80.248101 41.617596 
+L 80.681013 42.823161 
+L 81.113924 44.111833 
+L 81.546835 45.487347 
+L 81.979747 46.953518 
+L 82.412658 48.514246 
+L 82.84557 50.173511 
+L 83.278481 51.935376 
+L 83.711392 53.803985 
+L 84.144304 55.783566 
+L 84.577215 57.878426 
+L 85.010127 60.092958 
+L 85.443038 62.431634 
+L 85.875949 64.899009 
+L 86.308861 67.499721 
+L 86.741772 70.238489 
+L 87.174684 73.120113 
+L 87.607595 76.149478 
+L 88.040506 79.33155 
+L 88.473418 82.671375 
+L 88.906329 86.174083 
+L 89.339241 89.844886 
+L 89.772152 93.689078 
+L 90.205063 97.712034 
+L 90.637975 101.919213 
+L 91.070886 106.316155 
+L 91.503797 110.908481 
+L 91.936709 115.701897 
+L 92.36962 120.702187 
+L 92.802532 125.91522 
+L 93.235443 131.346948 
+L 93.668354 137.003401 
+L 94.101266 142.890696 
+L 94.534177 149.015028 
+L 94.967089 155.382675 
 L 95.4 162 
 " clip-path="url(#kj-film_condensation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
    </g>
@@ -226,102 +306,146 @@ z
     </g>
    </g>
    <g>
-    <!-- $T_{sat}$ -->
+    <!-- $T_{\mathrm{sat}}$ -->
     <g style="fill: #1a1a1a" transform="translate(165.6 49.86) scale(0.1 -0.1)">
      <defs>
-      <path id="kj-film_condensation-4" d="M 1113 -72 
-Q 709 -72 476 233 
-Q 244 538 244 953 
-Q 244 1363 456 1803 
-Q 669 2244 1030 2536 
-Q 1391 2828 1806 2828 
-Q 1997 2828 2147 2725 
-Q 2297 2622 2381 2444 
-Q 2453 2700 2663 2700 
-Q 2744 2700 2798 2651 
-Q 2853 2603 2853 2522 
-Q 2853 2503 2851 2493 
-Q 2850 2484 2847 2472 
-L 2400 684 
-Q 2356 494 2356 372 
-Q 2356 97 2541 97 
-Q 2741 97 2845 351 
-Q 2950 606 3022 941 
-Q 3034 978 3072 978 
-L 3150 978 
-Q 3175 978 3190 956 
-Q 3206 934 3206 916 
-Q 3094 469 2961 198 
-Q 2828 -72 2528 -72 
-Q 2313 -72 2147 54 
-Q 1981 181 1941 391 
-Q 1528 -72 1113 -72 
-z
-M 1119 97 
-Q 1350 97 1567 270 
-Q 1784 444 1941 678 
-Q 1947 684 1947 697 
-L 2291 2088 
-L 2297 2106 
-Q 2259 2334 2132 2498 
-Q 2006 2663 1791 2663 
-Q 1575 2663 1389 2486 
-Q 1203 2309 1075 2069 
-Q 950 1813 836 1366 
-Q 722 919 722 672 
-Q 722 450 817 273 
-Q 913 97 1119 97 
+      <path id="kj-film_condensation-4" d="M 213 -19 
+L 213 1025 
+Q 213 1075 269 1075 
+L 347 1075 
+Q 384 1075 397 1025 
+Q 575 97 1259 97 
+Q 1563 97 1767 234 
+Q 1972 372 1972 659 
+Q 1972 866 1812 1011 
+Q 1653 1156 1434 1209 
+L 1006 1294 
+Q 791 1341 614 1437 
+Q 438 1534 325 1695 
+Q 213 1856 213 2069 
+Q 213 2350 361 2529 
+Q 509 2709 746 2789 
+Q 984 2869 1259 2869 
+Q 1588 2869 1831 2694 
+L 2016 2853 
+Q 2016 2869 2047 2869 
+L 2094 2869 
+Q 2113 2869 2128 2851 
+Q 2144 2834 2144 2816 
+L 2144 1978 
+Q 2144 1919 2094 1919 
+L 2016 1919 
+Q 1959 1919 1959 1978 
+Q 1959 2313 1773 2516 
+Q 1588 2719 1253 2719 
+Q 966 2719 755 2612 
+Q 544 2506 544 2247 
+Q 544 2069 695 1955 
+Q 847 1841 1050 1791 
+L 1484 1709 
+Q 1703 1659 1892 1540 
+Q 2081 1422 2192 1240 
+Q 2303 1059 2303 831 
+Q 2303 600 2223 429 
+Q 2144 259 2001 146 
+Q 1859 34 1665 -19 
+Q 1472 -72 1259 -72 
+Q 859 -72 575 197 
+L 341 -56 
+Q 341 -72 306 -72 
+L 269 -72 
+Q 213 -72 213 -19 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-5" d="M 397 519 
-Q 397 613 416 697 
-L 878 2534 
-L 206 2534 
-Q 141 2534 141 2619 
-Q 166 2759 225 2759 
-L 934 2759 
-L 1191 3803 
-Q 1216 3888 1291 3947 
-Q 1366 4006 1459 4006 
-Q 1541 4006 1595 3957 
-Q 1650 3909 1650 3828 
-Q 1650 3809 1648 3798 
-Q 1647 3788 1644 3775 
-L 1388 2759 
-L 2047 2759 
-Q 2113 2759 2113 2675 
-Q 2109 2659 2100 2621 
-Q 2091 2584 2075 2559 
-Q 2059 2534 2028 2534 
-L 1331 2534 
-L 872 684 
-Q 825 503 825 372 
-Q 825 97 1013 97 
-Q 1294 97 1511 361 
-Q 1728 625 1844 941 
-Q 1869 978 1894 978 
-L 1972 978 
-Q 1997 978 2012 961 
-Q 2028 944 2028 922 
-Q 2028 909 2022 903 
-Q 1881 516 1612 222 
-Q 1344 -72 997 -72 
-Q 744 -72 570 93 
-Q 397 259 397 519 
+      <path id="kj-film_condensation-5" d="M 256 628 
+Q 256 1009 556 1248 
+Q 856 1488 1276 1586 
+Q 1697 1684 2075 1684 
+L 2075 1947 
+Q 2075 2131 1994 2304 
+Q 1913 2478 1759 2589 
+Q 1606 2700 1422 2700 
+Q 997 2700 775 2509 
+Q 897 2509 976 2417 
+Q 1056 2325 1056 2203 
+Q 1056 2075 965 1984 
+Q 875 1894 750 1894 
+Q 622 1894 531 1984 
+Q 441 2075 441 2203 
+Q 441 2541 747 2705 
+Q 1053 2869 1422 2869 
+Q 1681 2869 1943 2758 
+Q 2206 2647 2373 2440 
+Q 2541 2234 2541 1959 
+L 2541 519 
+Q 2541 394 2594 289 
+Q 2647 184 2759 184 
+Q 2866 184 2917 290 
+Q 2969 397 2969 519 
+L 2969 928 
+L 3156 928 
+L 3156 519 
+Q 3156 375 3081 245 
+Q 3006 116 2879 39 
+Q 2753 -38 2606 -38 
+Q 2419 -38 2283 107 
+Q 2147 253 2131 453 
+Q 2013 213 1781 70 
+Q 1550 -72 1288 -72 
+Q 1044 -72 808 0 
+Q 572 72 414 226 
+Q 256 381 256 628 
+z
+M 775 628 
+Q 775 403 940 250 
+Q 1106 97 1331 97 
+Q 1538 97 1706 200 
+Q 1875 303 1975 481 
+Q 2075 659 2075 856 
+L 2075 1522 
+Q 1784 1522 1479 1426 
+Q 1175 1331 975 1128 
+Q 775 925 775 628 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-film_condensation-6" d="M 653 769 
+L 653 2534 
+L 122 2534 
+L 122 2700 
+Q 541 2700 737 3090 
+Q 934 3481 934 3938 
+L 1119 3938 
+L 1119 2759 
+L 2022 2759 
+L 2022 2534 
+L 1119 2534 
+L 1119 781 
+Q 1119 516 1208 316 
+Q 1297 116 1528 116 
+Q 1747 116 1844 327 
+Q 1941 538 1941 781 
+L 1941 1159 
+L 2125 1159 
+L 2125 769 
+Q 2125 569 2051 373 
+Q 1978 178 1834 53 
+Q 1691 -72 1484 -72 
+Q 1100 -72 876 158 
+Q 653 388 653 769 
 z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#kj-film_condensation-2" transform="translate(0 0.6875)"/>
-     <use xlink:href="#kj-film_condensation-3" transform="translate(58.398438 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-film_condensation-4" transform="translate(91.142578 -14.312462) scale(0.7)"/>
-     <use xlink:href="#kj-film_condensation-5" transform="translate(128.09082 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-film_condensation-4" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-film_condensation-5" transform="translate(85.981445 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-film_condensation-6" transform="translate(120.981445 -14.312462) scale(0.7)"/>
     </g>
    </g>
    <g>
     <!-- vapor -->
     <g style="fill: #5f5f5f" transform="translate(165.6 67.400734) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-film_condensation-6" d="M 3251 2560 
+      <path id="kj-film_condensation-7" d="M 3251 2560 
 L 3251 2758 
 C 3104 2746 2918 2739 2771 2739 
 L 2214 2758 
@@ -344,7 +468,7 @@ L 2662 2131
 C 2720 2278 2829 2554 3251 2560 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-7" d="M 3091 570 
+      <path id="kj-film_condensation-8" d="M 3091 570 
 L 3091 928 
 L 2931 928 
 L 2931 570 
@@ -374,7 +498,7 @@ C 698 966 966 1498 2022 1536
 L 2022 896 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-8" d="M 3334 1382 
+      <path id="kj-film_condensation-9" d="M 3334 1382 
 C 3334 2195 2714 2829 1997 2829 
 C 1498 2829 1229 2547 1101 2406 
 L 1101 2829 
@@ -402,7 +526,7 @@ C 1306 2483 1619 2669 1946 2669
 C 2413 2669 2803 2106 2803 1382 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-9" d="M 3014 1370 
+      <path id="kj-film_condensation-10" d="M 3014 1370 
 C 3014 2189 2374 2867 1600 2867 
 C 800 2867 179 2170 179 1370 
 C 179 544 845 -70 1594 -70 
@@ -419,7 +543,7 @@ C 1875 2726 2150 2586 2317 2310
 C 2483 2035 2483 1664 2483 1421 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-10" d="M 2330 2438 
+      <path id="kj-film_condensation-11" d="M 2330 2438 
 C 2330 2643 2131 2829 1856 2829 
 C 1389 2829 1158 2400 1069 2125 
 L 1069 2829 
@@ -443,18 +567,18 @@ C 2170 2157 2330 2234 2330 2438
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-film_condensation-6"/>
-     <use xlink:href="#kj-film_condensation-7" transform="translate(47.203125 0)"/>
-     <use xlink:href="#kj-film_condensation-8" transform="translate(97.203125 0)"/>
-     <use xlink:href="#kj-film_condensation-9" transform="translate(155.59375 0)"/>
-     <use xlink:href="#kj-film_condensation-10" transform="translate(205.59375 0)"/>
+     <use xlink:href="#kj-film_condensation-7"/>
+     <use xlink:href="#kj-film_condensation-8" transform="translate(47.203125 0)"/>
+     <use xlink:href="#kj-film_condensation-9" transform="translate(97.203125 0)"/>
+     <use xlink:href="#kj-film_condensation-10" transform="translate(155.59375 0)"/>
+     <use xlink:href="#kj-film_condensation-11" transform="translate(205.59375 0)"/>
     </g>
    </g>
    <g>
     <!-- $\delta(x)$ -->
     <g style="fill: #1a1a1a" transform="translate(69.499064 121.163) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-film_condensation-11" d="M 1281 -97 
+      <path id="kj-film_condensation-12" d="M 1281 -97 
 Q 1059 -97 868 -14 
 Q 678 69 536 225 
 Q 394 381 325 573 
@@ -497,7 +621,7 @@ Q 678 500 837 289
 Q 997 78 1294 78 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-12" d="M 1984 -1588 
+      <path id="kj-film_condensation-13" d="M 1984 -1588 
 Q 1628 -1306 1370 -942 
 Q 1113 -578 948 -165 
 Q 784 247 703 697 
@@ -523,7 +647,7 @@ L 2016 -1600
 Q 1984 -1600 1984 -1588 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-13" d="M 500 184 
+      <path id="kj-film_condensation-14" d="M 500 184 
 Q 613 97 819 97 
 Q 1019 97 1172 289 
 Q 1325 481 1381 709 
@@ -585,7 +709,7 @@ Q 813 409 723 309
 Q 634 209 500 184 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-14" d="M 416 -1600 
+      <path id="kj-film_condensation-15" d="M 416 -1600 
 Q 359 -1600 359 -1544 
 Q 359 -1516 372 -1503 
 Q 1466 -434 1466 1600 
@@ -607,17 +731,17 @@ L 416 -1600
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-film_condensation-11"/>
-     <use xlink:href="#kj-film_condensation-12" transform="translate(44.384766 0)"/>
-     <use xlink:href="#kj-film_condensation-13" transform="translate(83.203125 0)"/>
-     <use xlink:href="#kj-film_condensation-14" transform="translate(140.283203 0)"/>
+     <use xlink:href="#kj-film_condensation-12"/>
+     <use xlink:href="#kj-film_condensation-13" transform="translate(44.384766 0)"/>
+     <use xlink:href="#kj-film_condensation-14" transform="translate(83.203125 0)"/>
+     <use xlink:href="#kj-film_condensation-15" transform="translate(140.283203 0)"/>
     </g>
    </g>
    <g>
     <!-- $L$ -->
     <g style="fill: #1a1a1a" transform="translate(17.9475 98.001) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-film_condensation-15" d="M 300 0 
+      <path id="kj-film_condensation-16" d="M 300 0 
 Q 238 0 238 84 
 Q 241 100 250 139 
 Q 259 178 276 201 
@@ -653,14 +777,14 @@ L 300 0
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-film_condensation-15" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-film_condensation-16" transform="translate(0 0.6875)"/>
     </g>
    </g>
    <g>
     <!-- $\dot{m}$ -->
     <g style="fill: #1a1a1a" transform="translate(82.8 177.201) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-film_condensation-16" d="M 538 3928 
+      <path id="kj-film_condensation-17" d="M 538 3928 
 Q 538 4069 644 4175 
 Q 750 4281 891 4281 
 Q 978 4281 1062 4234 
@@ -672,7 +796,7 @@ Q 750 3578 644 3684
 Q 538 3791 538 3928 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-17" d="M 494 109 
+      <path id="kj-film_condensation-18" d="M 494 109 
 Q 494 147 500 166 
 L 978 2075 
 Q 1025 2253 1025 2388 
@@ -741,15 +865,15 @@ Q 494 28 494 109
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-film_condensation-16" transform="translate(40.541992 1.109375)"/>
-     <use xlink:href="#kj-film_condensation-17" transform="translate(0 0.328125)"/>
+     <use xlink:href="#kj-film_condensation-17" transform="translate(40.541992 1.109375)"/>
+     <use xlink:href="#kj-film_condensation-18" transform="translate(0 0.328125)"/>
     </g>
    </g>
    <g>
     <!-- $g$ -->
     <g style="fill: #1a1a1a" transform="translate(210.6 123.133) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-film_condensation-18" d="M 91 -916 
+      <path id="kj-film_condensation-19" d="M 91 -916 
 Q 91 -759 198 -642 
 Q 306 -525 459 -525 
 Q 563 -525 633 -589 
@@ -797,20 +921,20 @@ Q 1134 166 1338 166
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-film_condensation-18" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-film_condensation-19" transform="translate(0 0.8125)"/>
     </g>
    </g>
    <g>
     <!-- $x$ -->
     <g style="fill: #1a1a1a" transform="translate(127.8 56.601) scale(0.085 -0.085)">
-     <use xlink:href="#kj-film_condensation-13" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-film_condensation-14" transform="translate(0 0.8125)"/>
     </g>
    </g>
    <g>
     <!-- plate of width $b$ -->
     <g style="fill: #5f5f5f" transform="translate(147.0325 175.3755) scale(0.085 -0.085)">
      <defs>
-      <path id="kj-film_condensation-19" d="M 1632 0 
+      <path id="kj-film_condensation-20" d="M 1632 0 
 L 1632 198 
 C 1203 198 1133 198 1133 486 
 L 1133 4442 
@@ -824,7 +948,7 @@ L 922 19
 L 1632 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-20" d="M 2125 794 
+      <path id="kj-film_condensation-21" d="M 2125 794 
 L 2125 1158 
 L 1965 1158 
 L 1965 806 
@@ -844,7 +968,7 @@ C 666 6 1261 -70 1491 -70
 C 1946 -70 2125 384 2125 794 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-21" d="M 2656 762 
+      <path id="kj-film_condensation-22" d="M 2656 762 
 C 2656 826 2605 838 2573 838 
 C 2515 838 2502 800 2490 749 
 C 2266 90 1690 90 1626 90 
@@ -863,8 +987,8 @@ C 755 2566 1293 2726 1510 2726
 C 2170 2726 2234 1862 2234 1613 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-22" transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-23" d="M 2285 4064 
+      <path id="kj-film_condensation-23" transform="scale(0.015625)"/>
+      <path id="kj-film_condensation-24" d="M 2285 4064 
 C 2285 4301 2048 4512 1709 4512 
 C 1261 4512 717 4173 717 3494 
 L 717 2758 
@@ -891,7 +1015,7 @@ C 1728 3910 1830 3782 2003 3782
 C 2189 3782 2285 3910 2285 4064 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-24" d="M 4499 2560 
+      <path id="kj-film_condensation-25" d="M 4499 2560 
 L 4499 2758 
 C 4358 2746 4173 2739 4032 2739 
 L 3437 2758 
@@ -928,7 +1052,7 @@ L 3962 2150
 C 4077 2470 4275 2554 4499 2560 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-25" d="M 1581 0 
+      <path id="kj-film_condensation-26" d="M 1581 0 
 L 1581 198 
 C 1158 198 1133 230 1133 480 
 L 1133 2829 
@@ -948,7 +1072,7 @@ C 544 3693 691 3526 883 3526
 C 1101 3526 1229 3706 1229 3866 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-26" d="M 3373 0 
+      <path id="kj-film_condensation-27" d="M 3373 0 
 L 3373 198 
 C 2925 198 2874 243 2874 557 
 L 2874 4442 
@@ -975,7 +1099,7 @@ C 2432 2195 2432 2182 2432 2067
 L 2432 755 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-27" d="M 3424 0 
+      <path id="kj-film_condensation-28" d="M 3424 0 
 L 3424 198 
 C 3091 198 2931 198 2925 390 
 L 2925 1613 
@@ -1004,7 +1128,7 @@ L 2707 19
 L 3424 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="kj-film_condensation-28" d="M 1106 -72 
+      <path id="kj-film_condensation-29" d="M 1106 -72 
 Q 719 -72 503 231 
 Q 288 534 288 941 
 Q 288 1000 317 1173 
@@ -1044,22 +1168,22 @@ Q 900 97 1119 97
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#kj-film_condensation-8" transform="translate(0 0.5)"/>
-     <use xlink:href="#kj-film_condensation-19" transform="translate(55.599945 0.5)"/>
-     <use xlink:href="#kj-film_condensation-7" transform="translate(83.399918 0.5)"/>
-     <use xlink:href="#kj-film_condensation-20" transform="translate(133.399872 0.5)"/>
-     <use xlink:href="#kj-film_condensation-21" transform="translate(172.299835 0.5)"/>
-     <use xlink:href="#kj-film_condensation-22" transform="translate(216.699799 0.5)"/>
-     <use xlink:href="#kj-film_condensation-9" transform="translate(249.999771 0.5)"/>
-     <use xlink:href="#kj-film_condensation-23" transform="translate(299.999725 0.5)"/>
-     <use xlink:href="#kj-film_condensation-22" transform="translate(330.599701 0.5)"/>
-     <use xlink:href="#kj-film_condensation-24" transform="translate(363.899673 0.5)"/>
-     <use xlink:href="#kj-film_condensation-25" transform="translate(436.099609 0.5)"/>
-     <use xlink:href="#kj-film_condensation-26" transform="translate(463.899582 0.5)"/>
-     <use xlink:href="#kj-film_condensation-20" transform="translate(519.499527 0.5)"/>
-     <use xlink:href="#kj-film_condensation-27" transform="translate(558.39949 0.5)"/>
-     <use xlink:href="#kj-film_condensation-22" transform="translate(613.999435 0.5)"/>
-     <use xlink:href="#kj-film_condensation-28" transform="translate(647.299408 0.5)"/>
+     <use xlink:href="#kj-film_condensation-9" transform="translate(0 0.5)"/>
+     <use xlink:href="#kj-film_condensation-20" transform="translate(55.599945 0.5)"/>
+     <use xlink:href="#kj-film_condensation-8" transform="translate(83.399918 0.5)"/>
+     <use xlink:href="#kj-film_condensation-21" transform="translate(133.399872 0.5)"/>
+     <use xlink:href="#kj-film_condensation-22" transform="translate(172.299835 0.5)"/>
+     <use xlink:href="#kj-film_condensation-23" transform="translate(216.699799 0.5)"/>
+     <use xlink:href="#kj-film_condensation-10" transform="translate(249.999771 0.5)"/>
+     <use xlink:href="#kj-film_condensation-24" transform="translate(299.999725 0.5)"/>
+     <use xlink:href="#kj-film_condensation-23" transform="translate(330.599701 0.5)"/>
+     <use xlink:href="#kj-film_condensation-25" transform="translate(363.899673 0.5)"/>
+     <use xlink:href="#kj-film_condensation-26" transform="translate(436.099609 0.5)"/>
+     <use xlink:href="#kj-film_condensation-27" transform="translate(463.899582 0.5)"/>
+     <use xlink:href="#kj-film_condensation-21" transform="translate(519.499527 0.5)"/>
+     <use xlink:href="#kj-film_condensation-28" transform="translate(558.39949 0.5)"/>
+     <use xlink:href="#kj-film_condensation-23" transform="translate(613.999435 0.5)"/>
+     <use xlink:href="#kj-film_condensation-29" transform="translate(647.299408 0.5)"/>
     </g>
    </g>
    <g>
@@ -1128,31 +1252,32 @@ z
    </g>
    <g>
     <path d="M 73.8 145.8 
-Q 73.8 162.9 73.8 178.716764 
+Q 73.8 159.132239 73.8 172.464478 
 " clip-path="url(#kj-film_condensation-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 77.76 169.356764 
-L 73.8 178.716764 
-L 69.84 169.356764 
+    <path d="M 73.8 180 
+L 77.31 170.64 
+L 73.8 173.682 
+L 70.29 170.64 
 z
 " clip-path="url(#kj-film_condensation-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 201.6 100.8 
-Q 201.6 120.6 201.6 139.116764 
+Q 201.6 120.6 201.6 139.108786 
 " clip-path="url(#kj-film_condensation-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 205.56 129.756764 
-L 201.6 139.116764 
-L 197.64 129.756764 
+    <path d="M 205.5312 129.748786 
+L 201.6 139.108786 
+L 197.6688 129.748786 
 z
 " clip-path="url(#kj-film_condensation-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 118.8 36 
-Q 118.8 54 118.8 71.230058 
+Q 118.8 54 118.8 71.225272 
 " clip-path="url(#kj-film_condensation-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
-    <path d="M 122.76 61.870058 
-L 118.8 71.230058 
-L 114.84 61.870058 
+    <path d="M 122.7312 61.865272 
+L 118.8 71.225272 
+L 114.8688 61.865272 
 z
 " clip-path="url(#kj-film_condensation-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
    </g>

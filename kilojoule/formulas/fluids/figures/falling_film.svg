@@ -732,48 +732,58 @@ z
    </g>
    <g>
     <path d="M 54.72 61.2 
-Q 54.72 68.976 54.72 75.744218 
-" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 60.48 65.664218 
-L 54.72 75.744218 
-L 48.96 65.664218 
-" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 54.72 65.845477 54.72 70.490953 
+" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 54.72 76.752 
+L 57.636 68.976 
+L 54.72 71.5032 
+L 51.804 68.976 
+z
+" clip-path="url(#kj-falling_film-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 62.64 61.2 
-Q 62.64 75.024 62.64 87.840218 
-" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 68.4 77.760218 
-L 62.64 87.840218 
-L 56.88 77.760218 
-" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 62.64 70.965563 62.64 80.731125 
+" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 62.64 88.848 
+L 66.42 78.768 
+L 62.64 82.044 
+L 58.86 78.768 
+z
+" clip-path="url(#kj-falling_film-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 70.56 61.2 
-Q 70.56 79.344 70.56 96.480218 
-" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 76.32 86.400218 
-L 70.56 96.480218 
-L 64.8 86.400218 
-" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 70.56 75.288621 70.56 89.377242 
+" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 70.56 97.488 
+L 74.34 87.408 
+L 70.56 90.684 
+L 66.78 87.408 
+z
+" clip-path="url(#kj-falling_film-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 78.48 61.2 
-Q 78.48 81.936 78.48 101.664218 
-" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 84.24 91.584218 
-L 78.48 101.664218 
-L 72.72 91.584218 
-" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 78.48 77.879672 78.48 94.559344 
+" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 78.48 102.672 
+L 82.26 92.592 
+L 78.48 95.868 
+L 74.7 92.592 
+z
+" clip-path="url(#kj-falling_film-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 86.4 61.2 
-Q 86.4 82.8 86.4 103.392218 
-" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 92.16 93.312218 
-L 86.4 103.392218 
-L 80.64 93.312218 
-" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 86.4 78.743408 86.4 96.286816 
+" clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 86.4 104.4 
+L 90.18 94.32 
+L 86.4 97.596 
+L 82.62 94.32 
+z
+" clip-path="url(#kj-falling_film-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 46.8 29.52 
@@ -802,11 +812,11 @@ z
    </g>
    <g>
     <path d="M 129.6 39.6 
-Q 129.6 61.2 129.6 81.516764 
+Q 129.6 61.2 129.6 81.508786 
 " clip-path="url(#kj-falling_film-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
-    <path d="M 133.56 72.156764 
-L 129.6 81.516764 
-L 125.64 72.156764 
+    <path d="M 133.5312 72.148786 
+L 129.6 81.508786 
+L 125.6688 72.148786 
 z
 " clip-path="url(#kj-falling_film-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
    </g>

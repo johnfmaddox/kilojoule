@@ -365,7 +365,7 @@ L 320.4 75.6
    </g>
    <g>
     <!-- $A^*$ -->
-    <g style="fill: #1a1a1a" transform="translate(123.0455 78.201) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(122.683 86.841) scale(0.085 -0.085)">
      <defs>
       <path id="kj-nozzle-2" d="M 288 0 
 Q 225 0 225 84 
@@ -454,7 +454,7 @@ z
    </g>
    <g>
     <!-- $A$ -->
-    <g style="fill: #1a1a1a" transform="translate(229.3725 78.201) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(229.785 86.841) scale(0.085 -0.085)">
      <use xlink:href="#kj-nozzle-2" transform="translate(0 0.421875)"/>
     </g>
    </g>
@@ -941,21 +941,25 @@ z
    </g>
    <g>
     <path d="M 57.6 64.8 
-Q 75.6 64.8 92.592218 64.8 
-" clip-path="url(#kj-nozzle-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 82.512218 59.04 
-L 92.592218 64.8 
-L 82.512218 70.56 
-" clip-path="url(#kj-nozzle-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 71.54165 64.8 85.483301 64.8 
+" clip-path="url(#kj-nozzle-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 93.6 64.8 
+L 83.52 61.02 
+L 86.796 64.8 
+L 83.52 68.58 
+z
+" clip-path="url(#kj-nozzle-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 252 64.8 
-Q 273.6 64.8 294.192218 64.8 
-" clip-path="url(#kj-nozzle-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
-    <path d="M 284.112218 59.04 
-L 294.192218 64.8 
-L 284.112218 70.56 
-" clip-path="url(#kj-nozzle-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+Q 269.543408 64.8 287.086816 64.8 
+" clip-path="url(#kj-nozzle-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 295.2 64.8 
+L 285.12 61.02 
+L 288.396 64.8 
+L 285.12 68.58 
+z
+" clip-path="url(#kj-nozzle-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
    </g>
    <g>
     <path d="M 140.688 94.491873 
