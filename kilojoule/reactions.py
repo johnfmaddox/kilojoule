@@ -67,6 +67,7 @@ from scipy.optimize import brentq
 from kilojoule import substances
 from kilojoule._backends import _nasa
 from kilojoule._uncertainty import _digits
+from kilojoule.references import _sources
 from kilojoule.tables import combustion
 from kilojoule.units import Quantity
 
@@ -266,6 +267,7 @@ class Reaction:
         return T
 
     def _sum(self, T, prop):
+        _sources.record_software("NumPy", _sources.NUMERICAL["NumPy"])
         return sum(float(n) * getattr(self._gases[name], prop)(T) for name, n in self.nu.items())
 
     def _ln_kp(self, T):
@@ -346,6 +348,7 @@ class Reaction:
         i = crossings[0]
         root = brentq(lambda T: float(self._ln_kp(np.array(T))) - target,
                       grid[i], grid[i + 1], xtol=1e-9)
+        _sources.record_software("SciPy", "solving equations")
         return Quantity(root, "K")
 
 
@@ -666,7 +669,6 @@ def equilibrium(state: str | int, reactants: Sequence[str | int] | None = None, 
     """
     from kilojoule import references
     from kilojoule._backends import _gibbs
-    from kilojoule.references import _sources
     from kilojoule.mixtures import COMPOSITION_COLUMNS, Mixture
     from kilojoule.organization import _mixture_name, _rows_define
     from kilojoule.units import to_keeping_substance
@@ -770,5 +772,8 @@ def equilibrium(state: str | int, reactants: Sequence[str | int] | None = None, 
     table.dict["p"][state] = p
     _sources.record(references.get("Gordon1994"), "chemical equilibrium", kind=_sources.FORMULA)
     _sources.record(references.get("McBride2002"), "equilibrium species", "g")
+    _sources.record_software("NumPy", "chemical equilibrium")
+    if problem == "hp":  # the temperature with that enthalpy
+        _sources.record_software("SciPy", "chemical equilibrium")
     return Equilibrium(state, T, p, amounts, {e: Quantity(elements[e], "kmol") for e in names},
                        reactants and sources, problem, iterations, trace)

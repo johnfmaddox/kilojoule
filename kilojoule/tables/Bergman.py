@@ -182,6 +182,15 @@ class _FixedState(PropertyNames):
             raise TypeError(f"{self.fluid}: give the temperature, e.g. .rho(T)")
         return dict(T=T, **self._state)
 
+    def _sources_subject(self):
+        return self._fluid._sources_subject()
+
+    def _sources_for(self, name):
+        return self._fluid._sources_for(name)
+
+    def _sources_software(self, name):
+        return self._fluid._sources_software(name)
+
     def density(self, *args, **kwargs):
         return self._fluid.density(**self._kwargs(args, kwargs))
 
@@ -273,6 +282,8 @@ class _TableCopy:
     def _lookup(self, symbol, *args, **kwargs):
         import numpy as np
 
+        from ._table import _record_libraries
+
         given = [(self._identify_symbol(arg), arg) for arg in args] + list(kwargs.items())
         if len(given) != 1:
             raise TypeError(f"look {symbol} up by one property, e.g. .{symbol}(T=T)")
@@ -282,6 +293,7 @@ class _TableCopy:
         x_value = value.to(self.symbol_to_units[indep]).magnitude
         if not min(x) <= x_value <= max(x):
             raise ValueError(f"{indep} = {value} is outside {self.file}")
+        _record_libraries("pandas", "NumPy")
         order = np.argsort(x)
         return Quantity(float(np.interp(x_value, x[order], y[order])),
                         self.symbol_to_units[symbol])

@@ -128,7 +128,8 @@ hand or in results:
 - Conduction on a grid (``kj.conduction.Grid``), radiation in an
   enclosure (``kj.radiation.Enclosure``) and heat exchangers
   (``kj.exchangers.HeatExchanger``).
-- ``kj.Sources()`` lists the sources a solution used.
+- ``kj.Sources()`` lists the sources a solution used, and the software
+  that worked it out.
 
 **Working in a notebook**
 
@@ -395,7 +396,9 @@ makes them with ``--write`` (docs/migrating.md).
   the solver. Property values have the uncertainty their sources report.
 - ``.source`` and ``.references`` say where a property comes from, and
   ``kj.Sources()`` lists what a notebook used, with BibTeX
-  (docs/sources.md).
+  (docs/sources.md). Its software is each library that gave the solution
+  something, the ones the notebook's own code calls included, and not one
+  that's only imported or that the solver tried and gave up on.
 
 **Settings, figures and editors**
 

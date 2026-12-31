@@ -25,6 +25,7 @@ from .._showcalc.parse import is_placeholder, unit_comment
 from .._showcalc.render import NEXT_ROW, _text_latex, without_conversion
 from .._tensors import _index, _matrix
 from ..common import get_caller_namespace
+from ..references import _sources
 from .. import _markers
 from ..units import ureg, Quantity, display_units, is_offset_temperature
 from . import IN_COLAB, enable_mathjax_colab, logger
@@ -532,6 +533,7 @@ class FormatCalculation:
         except Exception:
             logger.debug("the steps of %s couldn't be written", ast.unparse(value_node), exc_info=True)
             return None
+        _sources.record_software("SymPy", "integrals")
         return Rendered(NEXT_ROW.join([rhs.symbolic, *in_symbols]), with_values)
 
     def _expanded(self, evaluator, value_node, symbol) -> list:

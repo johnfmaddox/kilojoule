@@ -31,6 +31,7 @@ from ._params import SOLVER_METHODS, params
 from .common import KilojouleDeprecationWarning
 from .display import Calculations
 from ._markers import normalize_passes
+from .references import _libraries
 
 from IPython import get_ipython
 from IPython.core.error import UsageError
@@ -505,3 +506,4 @@ ShowCalcMagics = KilojouleMagics
 ip = get_ipython()
 if ip is not None:
     ip.register_magics(KilojouleMagics)
+    _libraries.watch(ip)  # the libraries a notebook's ordinary cells use, for kj.Sources()

@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING
 from . import labels as _labels
 from . import solver as _solver
 from .. import _complex
+from ..references import _sources
 from .._uncertainty import _digits
 
 if TYPE_CHECKING:
@@ -331,6 +332,7 @@ def figure_html(search: Search, result: Result, axis: _Design, objective_latex: 
     :param caption: the figure's caption and alt text, plain text
     """
     png = _png(search, result, axis, objective_latex)
+    _sources.record_software("Matplotlib", "plots")
     b64 = base64.b64encode(png).decode("ascii")
     alt = _html.escape(caption)
     return ('<figure style="text-align:center">'
@@ -496,6 +498,7 @@ def front_figure_html(search: Search, result: FrontResult, latexes: list[str], c
     except Exception as error:  # mathtext's parser
         logger.debug("trade-off plot: drawing the labels as plain text (%s)", error)
         png = _draw_front(search, result, latexes, math=False)
+    _sources.record_software("Matplotlib", "plots")
     b64 = base64.b64encode(png).decode("ascii")
     alt = _html.escape(caption)
     return ('<figure style="text-align:center">'

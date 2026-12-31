@@ -24,6 +24,7 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from ..references import _sources
 from . import pde
 
 if TYPE_CHECKING:
@@ -331,6 +332,15 @@ def _between(f, slope, low, high):
     return z
 
 
+def _record_series(m):
+    """Note, for ``kj.Sources()``, the libraries that work out a series'
+    terms: those in a cylinder are Bessel functions"""
+    if m == 1:
+        _sources.record_software("SciPy", "special functions")
+    else:
+        _sources.record_software("NumPy", "math functions")
+
+
 def _bessel_zeros(order, n):
     """The first `n` zeros of J0 or J1 past 0: from McMahon's expansion,
     by Newton's method"""
@@ -447,6 +457,7 @@ class Series(Exact):
         import numpy as np
         from scipy.special import j0, j1
 
+        _record_series(self.problem.m)
         x = np.asarray(x, dtype=float)[:, None]
         if slope > 1:
             m, inner = self.problem.m, self.shapes(z, x[:, 0], slope - 2)
@@ -547,6 +558,7 @@ class Series(Exact):
         if f.is_polynomial(p.x):
             return float(sympy.integrate(sympy.expand(f*weight), (p.x, p.low.at, p.high.at)))/whole
         weighted = pde._number((p.x,), f*weight)
+        _sources.record_software("SciPy", "integrals")
         return quad(lambda x: float(np.asarray(weighted(x))), p.low.at, p.high.at, epsrel=1e-11, limit=200)[0]/whole
 
     # -- its values
@@ -729,6 +741,7 @@ class Hollow(Series):
     def shapes(self, z: np.ndarray, x: np.ndarray, slope: int = 0) -> np.ndarray:
         import numpy as np
 
+        _record_series(self.problem.m)
         x = np.asarray(x, dtype=float)[:, None]
         if slope > 2:
             raise ValueError(f"{self.name}'s derivative of order {slope} isn't kept")
@@ -887,6 +900,7 @@ class Penetration(Exact):
         import numpy as np
         from scipy.special import erfc, erfcx
 
+        _sources.record_software("SciPy", "special functions")
         a = self.problem.a
         y = np.broadcast_to((self.side*(places - self.surface))[:, None], (places.size, after.size))
         at = a*after

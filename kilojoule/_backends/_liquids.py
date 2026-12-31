@@ -530,6 +530,9 @@ class LiquidProperties(PropertyNames):
         return [(correlations[key].reference, key) for key in _NEEDS.get(short, ())
                 if key in correlations]
 
+    def _sources_software(self, name):
+        return ("NumPy",)
+
     @property
     def source(self) -> str:
         """Where each property comes from, with its range of temperature"""

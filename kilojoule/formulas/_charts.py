@@ -326,7 +326,11 @@ def plot(formula: Formula, y: str | None = None, ax: Axes | None = None, **given
     y = y or formula.output
     chart = Chart(caption=formula.name, x=name, sweep=(name, low, high), y=y, given=given,
                   curves=tuple(curves))
-    return draw(formula, chart, ax=ax)
+    fig = draw(formula, chart, ax=ax)
+    from ..references import _sources
+
+    _sources.record_software("Matplotlib", "plots")
+    return fig
 
 
 def _label(value):

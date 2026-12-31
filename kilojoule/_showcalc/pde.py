@@ -46,6 +46,7 @@ from dataclasses import dataclass
 from typing import Any, TYPE_CHECKING
 
 from .._uncertainty import _core as _uncertainty, _digits
+from ..references import _sources
 
 if TYPE_CHECKING:
     import numpy as np
@@ -693,6 +694,7 @@ class _Grid:
         end = float(result.t[-1])
         good = result.t.size > 1 and np.all(np.isfinite(result.y[:, -1]))
         if good:
+            _sources.record_software("SciPy", "solving differential equations")
             self.pieces.append((edge, end, result.sol))
             self.edge = end, result.y[:, -1]
             self.scale = max(self.scale, float(np.max(np.abs(result.y))))

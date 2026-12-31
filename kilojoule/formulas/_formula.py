@@ -37,7 +37,7 @@ from . import _accuracy, _charts, _figures
 from .. import _broadcast, _math
 from .. import _uncertainty as _package
 from .._uncertainty import _core as _uncertainty, _digits, _symbolic as _expressions
-from ..references import _sources
+from ..references import _libraries, _sources
 from . import _exchangers, _spreading, _transient, _view_factors
 from typing import TYPE_CHECKING, Any, Sequence
 
@@ -1666,6 +1666,7 @@ class Formula:
                 except Exception as error:  # numerically, then
                     logger.debug("%s: no closed form of %s(%s): %s", self.id, target, of, error)
             if expression is not None:
+                _sources.record_software("SymPy", "functions of a variable")
                 return calculus.SolvedFunction(target, variable, units, shown, expression=expression)
 
             def numbers(points):
@@ -1990,10 +1991,25 @@ class Formula:
             else:
                 shown = ", ".join(_format_value(r[0]) for r in results)
                 raise ValueError(f"{self.name}: {target} could be {shown}; give bounds=(low, high)")
-        value, _ = results[0]
+        value, case = results[0]
+        self._record_libraries(target, case)
         if warn:
             self._warn_range({**values, target: value})
         return value
+
+    def _record_libraries(self, target, case):
+        """Note the libraries that worked `target` out of `case`'s equation"""
+        nodes = self.equation_of(case)[1]
+        _libraries.note_functions(self._functions_of(case))
+        if not any(isinstance(node, ast.Name) and node.id == target for node in nodes):
+            _sources.record_software("SciPy", "solving equations")  # see _roots
+
+    def _functions_of(self, case):
+        """The functions `case`'s equation calls, in order of first use"""
+        nodes = [*self.equation_of(case)[1], *(node for _, node in self._intermediates_of(case).values())]
+        names = dict.fromkeys(n.func.id for node in nodes for n in ast.walk(node)
+                              if isinstance(n, ast.Call) and isinstance(n.func, ast.Name))
+        return [FUNCTIONS[name][0] for name in names if name in FUNCTIONS]
 
     def balance(self, **given: Any) -> Balance:
         """Check whether the two sides agree for a value of every symbol
@@ -2010,6 +2026,7 @@ class Formula:
         if missing:
             raise TypeError(f"{self.name}: checking it needs {', '.join(missing)} too")
         lhs, rhs = (self._side(i, values, case) for i in (0, 1))
+        _libraries.note_functions(self._functions_of(case))
         self._warn_range(values)
         return Balance(self, lhs, rhs)
 
@@ -2185,6 +2202,7 @@ class Formula:
         if not self.per_case:
             texts = self._solved_texts(self.sides, target, case=self.cases[0] if self.cases else None)
             formulas = [self._rearranged(target, text) for text in texts]
+            _sources.record_software("SymPy", "rearranging formulas")
             return formulas[0] if len(formulas) == 1 else formulas
         # each equation rearranged: the formula's (if a case uses it) and
         # each case's own
@@ -2202,6 +2220,7 @@ class Formula:
             else:
                 equation = texts[0]
                 cases.append(None)
+        _sources.record_software("SymPy", "rearranging formulas")
         return self._rearranged(target, equation, cases)
 
     def _solved_texts(self, sides, target, which="", case=None):

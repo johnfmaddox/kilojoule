@@ -145,7 +145,7 @@ kiloJoule records the source of every property and formula as it's used. At the 
 kj.Sources()
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/sources.png" width="800" alt="What the cell shows after the formula example: under Equations and correlations, Churchill and Bernstein (1977) with its journal and DOI, used for Churchill-Bernstein; under Properties, the two papers behind air's properties, each with the properties it was used for; under Software, kiloJoule and CoolProp with their versions">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/sources.png" width="800" alt="What the cell shows after the formula example: under Equations and correlations, Churchill and Bernstein (1977) with its journal and DOI, used for Churchill-Bernstein; under Properties, the two papers behind air's properties, each with the properties it was used for; under Software, kiloJoule and the libraries the example used, CoolProp and Pint, with their versions">
 
 ### Optimizes a design
 

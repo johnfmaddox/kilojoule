@@ -839,6 +839,8 @@ class QuantityTable:
                     if key in column.species:
                         data.setdefault(name, {})[text] = column.species[key]
         df = pd.DataFrame(data)
+        if len(df):
+            _sources.record_software("pandas", "tables")
         # Note to self: delaying the import of `display.to_latex()` until the .to_pandas()
         # method is called avoids a circular import race condition...but the library should
         # probably be restructured so this isn't needed

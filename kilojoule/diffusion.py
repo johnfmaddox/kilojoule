@@ -155,6 +155,9 @@ class Properties(PropertyNames):
         """The correlations behind property `name`, for ``kj.Sources()``"""
         return [(self.correlations["D_AB"].reference, "D_AB")] if name == "mass_diffusivity" else []
 
+    def _sources_software(self, name):
+        return ("NumPy",)
+
     def mass_diffusivity(self, T: Quantity | float | None = None, p: Quantity | float | None = None,
                          **kwargs: Quantity | float) -> Quantity:
         """The binary diffusion coefficient at a temperature and a

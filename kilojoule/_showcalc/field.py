@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .._uncertainty import _core as _uncertainty, _digits
+from ..references import _sources
 from . import pde
 from .pde import NotSolved, _and, _Condition, _latex, _number
 
@@ -455,6 +456,7 @@ class _Grid:
             u = u + step*min(1.0, 2*before/size if size else 1.0)
             scale = max(scale, float(np.max(np.abs(u))))
             if size <= 1e-11*scale or size <= 1e-8*scale and size >= before/2:
+                _sources.record_software("SciPy", "solving differential equations")
                 return u
             before = size
         raise NotSolved("it couldn't be solved on a grid: Newton's method didn't settle")

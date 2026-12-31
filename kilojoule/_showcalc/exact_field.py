@@ -24,6 +24,7 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from ..references import _sources
 from . import exact, field, pde
 from .exact import Mistaken, NotExact
 
@@ -458,6 +459,7 @@ class Separated(exact.Exact, field.Field):
             wanted = int(np.max(needed[these]))
             z, p, q = self.terms(min(wanted, most))
             if wanted > most:
+                _sources.record_software("SciPy", "special functions")
                 fading = erfc(12*(np.arange(1, z.size + 1)/z.size - 0.5))/2
                 p, q = p*fading, q*fading
             for part in np.array_split(np.arange(z.size), max(1, z.size*(places.size + y.size)//_AT_ONCE)):

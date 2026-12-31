@@ -331,7 +331,7 @@ class Properties(PropertyNames, SubstanceUnits):
         return [] if isinstance(self._native, _PyromatGas) else [(get("McBride2002"), "")]
 
     def _sources_software(self, name):
-        return ("PYroMat",) if isinstance(self._native, _PyromatGas) else ()
+        return ("PYroMat",) if isinstance(self._native, _PyromatGas) else ("NumPy",)
 
     @property
     def source(self) -> str:

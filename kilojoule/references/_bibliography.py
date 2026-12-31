@@ -1691,4 +1691,9 @@ REFERENCES = (
         publication="Comput. Sci. Eng.", volume="9", pages="90-95",
         doi="10.1109/MCSE.2007.55", access=_PAYWALLED,
     ),
+    Reference(
+        key="Schemdraw", authors=("C. J. Delker",), year="2014-2026",
+        title="Schemdraw: Electrical circuit schematic drawing", publication="Python package",
+        url="https://schemdraw.readthedocs.io", access="MIT License",
+    ),
 )

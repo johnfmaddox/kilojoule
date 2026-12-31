@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from ._lazy import scipy  # scipy.optimize loads on first use
+from .references import _sources
 from .units import Quantity
 from numpy import log10, sqrt
 
@@ -55,4 +56,6 @@ def moody_friction_factor(Re: Quantity | float, e: Quantity | None = None, D: Qu
             return 1 / f ** (0.5) + 2 * log10(rel_rough / 3.7 + 2.51 / (Re * sqrt(f)))
 
         f = Quantity(bisect(RHS, 1e-15, 1), "")
+        _sources.record_software("NumPy", "math functions")
+        _sources.record_software("SciPy", "solving equations")
     return f
