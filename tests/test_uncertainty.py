@@ -623,6 +623,34 @@ def test_a_quality_of_0_or_1_names_a_phase():
     assert float(u(states[1, "v"])) == pytest.approx(0.1)
 
 
+@pytest.mark.parametrize("keyword", ["rel_hum", "relative_humidity", "phi"])
+def test_a_relative_humidity_of_0_or_1_names_a_state(keyword):
+    air = kj.humidair.Properties(unit_system="kSI")
+    T = Quantity(25, "degC")
+
+    def off(humidity):
+        return float(u(air.T_dp(T=T, **{keyword: humidity})))
+
+    named = off(Quantity(1, ""))
+    assert off(Quantity(1.0, "")) == pytest.approx(named) and off(Quantity(100.0, "percent")) == pytest.approx(named)
+    # any other, and one said to be uncertain, still is
+    assert off(Quantity(0.9, "")) > 5*named and off(Quantity(1.0, "", uncertainty=0.01)) > 1.2*named
+    # in a table of states too
+    states = kj.QuantityTable()
+    states.add_property("rel_hum", units="")
+    states[1, "rel_hum"], states[2, "rel_hum"] = Quantity(1.0, ""), Quantity(0.9, "")
+    assert states[1, "rel_hum"].is_exact and not states[2, "rel_hum"].is_exact
+
+
+def test_a_plain_quality_has_the_figure_a_quantity_has():
+    water = kj.realfluid.Properties("Water", unit_system="kSI")
+    T = Quantity(45, "degC")
+    for x in (0, 1, 1.0):
+        for name in ("density", "specific_enthalpy", "pressure", "dynamic_viscosity"):
+            find = getattr(water, name)
+            assert float(u(find(T=T, x=x))) == pytest.approx(float(u(find(T=T, x=Quantity(int(x), "")))), rel=1e-9)
+
+
 def test_a_temperature_and_pressure_at_saturation_do_not_fix_the_state():
     water = kj.realfluid.Properties("Water", unit_system="kSI")
     p = Quantity(10.0, "kPa")  # saturated at 45.8 °C

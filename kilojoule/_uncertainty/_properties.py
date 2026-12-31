@@ -26,7 +26,8 @@
 
     Two things are particular to a saturated state. A quality typed as 0
     or 1 names saturated liquid or saturated vapor, and isn't a
-    measurement, so it's exact (:func:`naming_a_phase`). And a temperature
+    measurement, so it's exact (:func:`naming_a_state`), as a relative
+    humidity of 0 or 1 is. And a temperature
     and a pressure within their uncertainty of saturation could be either
     side of it, where the properties jump: what's found is how far the
     value may be off in the phase it's in (:func:`_in_one_phase`), with a
@@ -647,6 +648,11 @@ def _source_spread(obj, name, call, args, kwargs, result):
             given = dict(kwargs)
     else:
         given = dict(kwargs)
+    if fluid and isinstance(given.get("x"), (int, float)):  # x=1 is the same state as x=Quantity(1, "")
+        from ..units import Quantity
+
+        with _core.untracked():
+            given = {**given, "x": Quantity(given["x"], "")}
     scalars = {k: v for k, v in given.items() if _core.is_quantity(v) and _core.is_numeric(v._magnitude)}
     found_state = []
 
@@ -752,37 +758,47 @@ def clear_notes() -> None:
 # --------------------------------------------------------------- saturated states
 
 
-def naming_a_phase(quality: Any) -> Any:
-    """`quality` with no uncertainty where it's 0 or 1 and its only
-    uncertainty is its last digit's: written so, it names saturated liquid
-    or saturated vapor. One given with ``uncertainty=`` keeps it."""
-    spread = _core.spread_of(quality)
+#: the inputs whose 0 and 1 name a state (:func:`naming_a_state`), by the names lookups and tables know them by
+NAMING = ("x", "rel_hum")
+
+#: the keywords humid air's lookups take for a relative humidity
+_HUMIDITY = frozenset({"rel_hum", "relative_humidity", "relhum", "RelHum", "RH", "R", "phi"})
+
+
+def naming_a_state(fraction: Any) -> Any:
+    """A quality or a relative humidity with no uncertainty where it's 0
+    or 1 and its only uncertainty is its last digit's: written so, it names
+    a state (saturated liquid or saturated vapor, dry air or saturated air)
+    and isn't a measurement. One given with ``uncertainty=`` keeps it."""
+    spread = _core.spread_of(fraction)
     if spread is None or any(cause.kind != "typed" for cause in spread.causes()):
-        return quality
+        return fraction
     try:
-        value = quality.to("")._magnitude
-    except Exception:  # not a quality
-        return quality
+        value = fraction.to("")._magnitude
+    except Exception:  # neither: another quantity of the same symbol
+        return fraction
     named = (value == 0) | (value == 1)
     if not np.any(named):
-        return quality
+        return fraction
     if np.ndim(value) == 0:
-        return _core.without(quality)
+        return _core.without(fraction)
     kept = Spread({cause: np.where(named, 0.0, change) for cause, change in spread.shared.items()},
                   tuple((cause, index, np.where(named, 0.0, change)) for cause, index, change in spread.own),
                   np.where(named, 0.0, spread.bend), spread.told)
-    return _core.attach(_core.without(quality), kept if np.any(kept.size()) else None)
+    return _core.attach(_core.without(fraction), kept if np.any(kept.size()) else None)
 
 
-def _with_phases_named(args, kwargs):
-    """A lookup's arguments, with a quality of 0 or 1 naming a phase"""
+def _with_states_named(args, kwargs):
+    """A lookup's arguments, with a quality or a relative humidity of 0 or
+    1 naming a state"""
     from ..aliases import keywords
 
-    def is_quality(key, value):
-        return _core.spread_of(value) is not None and next(iter(keywords({key: value}))) == "x"
+    def names(key, value):
+        return _core.spread_of(value) is not None and (
+            key in _HUMIDITY or next(iter(keywords({key: value}))) in (*NAMING, "phi"))
 
-    return (tuple(naming_a_phase(a) if getattr(a, "property_symbol", None) == "x" else a for a in args),
-            {k: naming_a_phase(v) if is_quality(k, v) else v for k, v in kwargs.items()})
+    return (tuple(naming_a_state(a) if getattr(a, "property_symbol", None) in NAMING else a for a in args),
+            {k: naming_a_state(v) if names(k, v) else v for k, v in kwargs.items()})
 
 
 @lru_cache(maxsize=512)
@@ -871,7 +887,7 @@ def of_lookup(obj: Any, name: str, call: Callable, args: tuple, kwargs: dict,
         return result
     spread = None
     try:
-        args, kwargs = _with_phases_named(args, kwargs)
+        args, kwargs = _with_states_named(args, kwargs)
     except Exception as error:  # an uncertainty never stops a calculation
         logger.debug("a lookup's quality couldn't be read: %s", error, exc_info=True)
     if _core.tracked_in(*args, *kwargs.values()):
