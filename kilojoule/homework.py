@@ -52,6 +52,8 @@ import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ._uncertainty import _digits
+
 logger = logging.getLogger(__name__)
 
 __all__ = ["check", "export", "turn_in", "Checked", "Exported", "HomeworkError"]
@@ -245,7 +247,7 @@ def _as_text(value):
     from .units import Quantity
 
     try:
-        text = f"{value:.4g~P}" if isinstance(value, Quantity) else f"{value:.4g}"
+        text = _digits.quantity_text(value, 4) if isinstance(value, Quantity) else _digits.as_text(value, 4)
     except Exception:
         text = str(value)
     return text if len(text) <= 40 else text[:37] + "..."

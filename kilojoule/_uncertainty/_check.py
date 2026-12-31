@@ -26,7 +26,7 @@ from typing import Any
 
 import numpy as np
 
-from . import _core, _infer
+from . import _core, _digits, _infer
 from ._core import UncertaintyWarning
 
 #: ``(filename, line)`` of the statement of a ``%%kilojoule`` cell being shown
@@ -73,7 +73,7 @@ def _message(value, spread, name):
     middle, bend = float(value._magnitude), float(spread.bend)
     average, given = _apart(middle + bend, middle)
     units = f"{value.units:~P}"
-    size = f"{float(spread.size()):.2g} {value.uncertainty.units:~P}".strip()
+    size = f"{_digits.as_text(float(spread.size()), 2)} {value.uncertainty.units:~P}".strip()
     return (f"The uncertainty of {it}, ± {size}, is a poor estimate. It takes {it} to change evenly over the "
             f"uncertainties of what it's calculated from, and there it curves or jumps: its average over them is "
             f"about {average} {units}".rstrip() + f", not {given}.")
@@ -83,7 +83,7 @@ def _apart(first, second):
     """Two numbers written with as many digits as it takes to tell them
     apart, 2 at least"""
     for digits in range(2, 8):
-        written = f"{first:.{digits}g}", f"{second:.{digits}g}"
+        written = _digits.as_text(first, digits), _digits.as_text(second, digits)
         if written[0] != written[1]:
             break
     return written

@@ -354,6 +354,7 @@ def _number(value: float, figures: int) -> str:
 
     if value == 0 or not math.isfinite(value):
         return f"{value:g}"
+    value = _digits.half_up(value, figures)
     exponent = math.floor(math.log10(abs(value)))
     if -5 < exponent < 6:
         return np.format_float_positional(value, precision=figures, unique=False, fractional=False, trim="-")

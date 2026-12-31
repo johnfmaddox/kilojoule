@@ -17,6 +17,7 @@ from .common import (
 from .units import ureg, Quantity, units_text
 from ._lazy import pyplot as plt, call_after_import
 from . import _error_bars
+from ._uncertainty import _digits
 from ._logging import verbose_logging
 from .references import _sources
 from IPython.display import display as mpldisplay
@@ -1472,7 +1473,7 @@ class PropertyPlot:
             isoline = self._trim_line2D_data(isoline, [xmin, xmax, ymin, ymax])
             if (arrow or label) and computed >= 2 and len(isoline.get_xdata()) < 2:
                 def show(q):
-                    return f"{q:.5g~P}" if isinstance(q, Quantity) else f"{q}"
+                    return _digits.quantity_text(q, 5) if isinstance(q, Quantity) else f"{q}"
                 raise ValueError(
                     f"the {iso_symb} = {show(iso_value)} line is outside the diagram "
                     f"({self.x_symb} from {show(xmin)} to {show(xmax)}, {self.y_symb} from "

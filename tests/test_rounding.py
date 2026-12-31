@@ -1,16 +1,20 @@
 """Tests for how a number is rounded where it's shown: by the digits it's
-written with, a five up, the same in a calculation, a table and a solution."""
+written with, a five up, the same everywhere."""
 
 import pytest
 import sympy
 
 import kilojoule as kj
-from kilojoule import Quantity, params
-from kilojoule._showcalc import unknowns
-from kilojoule._uncertainty._digits import figures_of, half_up, rounded, sympy_float
+from kilojoule import Quantity, homework, params, radiation
+from kilojoule._showcalc import conversions, optimizer_views, unknowns
+from kilojoule._uncertainty._digits import (
+    as_text, figures_of, half_up, quantity_text, rounded, sympy_float, to_places)
+from kilojoule.assignments import _key
 from kilojoule.display import Calculations, numeric_to_string
 from kilojoule.display._latex import complex_latex
+from kilojoule.figures import qty
 from kilojoule.organization import QuantityTable, _format_number
+from kilojoule.rubric import _autoscore
 
 
 @pytest.fixture(autouse=True)
@@ -129,3 +133,53 @@ def test_an_expression_of_a_variable_agrees_with_its_numbers():
 u = c*y + T_0
 ''', c=Quantity(30.125, "K/m"), T_0=Quantity(318.15, "K"))
     assert "30.13 y + 318.2" in shown and "318.1" not in shown
+
+
+# ---------------------------------------------------------------- everywhere else a value is shown
+
+
+def test_the_helpers():
+    assert as_text(318.15, 4) == "318.2" and as_text(1.00025e-7, 5) == "1.0003e-07" and as_text(3, 4) == "3"
+    assert as_text(float("nan"), 4) == "nan"
+    assert to_places(0.125, 2) == "0.13" and to_places(100*0.0625, 1) == "6.3" and to_places(2.0, 2) == "2.00"
+    assert quantity_text(Quantity(318.15, "K"), 4) == "318.2 K"
+    assert quantity_text(Quantity([1.25, 2.35], "K"), 2) == "[1.3 2.4] K"
+    T = Quantity(318.15, "K")
+    quantity_text(T, 4)
+    assert T.magnitude == 318.15  # it's shown rounded, not changed
+
+
+def test_a_conversion_factor():
+    assert conversions._number_latex(1.23456785, 5) == "1.234568" and conversions._number_latex(1.2345675, 5) == "1.234568"
+    assert conversions._number_latex(101.325, 5) == "101.325"
+
+
+def test_an_optimizers_labels():
+    x = sympy.Symbol("x")
+    assert optimizer_views._value_text(Quantity(318.15, "K")) == "318.2 K"
+    assert optimizer_views._rounded(318.15 + 30.125*x) == sympy.Float("318.2", 4) + sympy.Float("30.13", 4)*x
+
+
+def test_a_radiation_enclosures_table():
+    oven = radiation.Enclosure()
+    oven.surface("1", A=1.1235, epsilon=0.8125, T=500.125)
+    oven.surface("2", A=1.1235, epsilon=0.5, T=300)
+    oven.view_factor("1", "2", 1.0).solve()
+    for table in (oven.table(), oven._repr_html_()):
+        assert "1.124" in table and "0.813" in table and "500.13" in table and "300.00" in table
+
+
+def test_a_figures_label():
+    assert qty(Quantity(318.15, "K"), 1).startswith("318.2$") and qty(Quantity(318.15, "K")).startswith("318.15$")
+
+
+def test_answers_in_homework_and_scoring():
+    assert homework._as_text(Quantity(318.15, "K")) == "318.2 K" and homework._as_text(0.10125) == "0.1013"
+    assert _key._figures(318.15) == "318.2" and _key._figures(1.0005e7) == "1.001\\times 10^{7}"
+    assert _autoscore._value_text({"base": 318.15, "base_units": "K", "units": "K"}) == "318.2 K"
+
+
+def test_an_ambiguous_temperatures_message():
+    with pytest.raises(kj.units.AmbiguousTemperatureError) as raised:
+        Quantity(45.0005, "degC") - Quantity(318.15, "K")
+    assert "318.15 K" in "".join(raised.value.__notes__) and "45.001 °C" in "".join(raised.value.__notes__)

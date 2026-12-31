@@ -60,7 +60,7 @@ import numpy as np
 from collections.abc import Callable
 
 from .. import _uncertainty as _package
-from . import _core
+from . import _core, _digits
 from ._core import Cause, Spread
 
 if TYPE_CHECKING:
@@ -818,7 +818,8 @@ def _near_saturation(obj, T, p, here, crossing) -> str:
     """Says that a temperature and a pressure don't fix the state, for the
     first state they don't"""
     first = np.unravel_index(int(np.argmax(crossing)), np.shape(crossing))
-    at = " and ".join(f"{np.broadcast_to(v._magnitude, np.shape(crossing))[first]:.6g} {v.units:~P}" for v in (T, p))
+    at = " and ".join(f"{_digits.as_text(np.broadcast_to(v._magnitude, np.shape(crossing))[first], 6)} {v.units:~P}"
+                       for v in (T, p))
     phase, other = ("liquid", "vapor") if here[first] > 0 else ("vapor", "liquid")
     return (
         f"{_subject(obj)} at {at} is within the uncertainty of those values "

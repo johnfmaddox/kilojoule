@@ -18,12 +18,16 @@
 
 from __future__ import annotations
 
+import copy
 import math
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from ..units import Quantity
 
 #: the most significant figures a value is shown with
 MAX_FIGURES = 15
@@ -101,6 +105,23 @@ def as_text(value: float | complex, figures: int) -> str:
     return f"{half_up(value, figures):.{figures}g}"
 
 
+def to_places(value: float, places: int) -> str:
+    """A number to so many decimal `places`, a five rounded up, as
+    Python's ``f`` format writes it: ``318.20``"""
+    return f"{half_up(value, place=-places):.{places}f}"
+
+
+def quantity_text(quantity: Quantity, figures: int) -> str:
+    """:func:`as_text` for a quantity, or an array of them, with its
+    units: ``318.2 K``"""
+    shown, magnitude = copy.copy(quantity), quantity._magnitude
+    if isinstance(magnitude, np.ndarray) and magnitude.dtype.kind == "f":
+        shown._magnitude = np.array([half_up(x, figures) for x in magnitude.flat]).reshape(magnitude.shape)
+    else:
+        shown._magnitude = half_up(magnitude, figures)
+    return f"{shown:.{figures}g~P}"
+
+
 def sympy_float(number: Any, figures: int) -> Any:
     """:func:`half_up` for a sympy ``Float``, a number in an expression"""
     import sympy
@@ -137,7 +158,7 @@ def rounded(value: float, size: float, digits: int = 2) -> tuple[str, str, int |
     """
     place = last_place(size, digits)
     if place is None or not math.isfinite(value):
-        return f"{value:.5g}", "", None
+        return as_text(value, 5), "", None
     number, exponent = _at(value, place)
     if exponent is None:
         return number, _fixed(size, place), None

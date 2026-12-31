@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import List, Optional, Union
 from urllib.parse import quote
 
+from .._uncertainty import _digits
 from ..rubric._frontmatter import yaml_string
 from ._read import BLANK, LETTERS, LIST, Question, QuestionSet, read_questions
 
@@ -138,8 +139,9 @@ def axes_svg(question: Question, divisions: int = 10) -> str:
         color = "#777" if index in (0, divisions) else "#ccc"
         rows.append(f'<path d="M{x:g} {top}V{top + height}M{left} {y:g}H{left + width}" stroke="{color}"/>')
         if index % 2 == 0:
-            rows.append(f'<text x="{x:g}" y="{top + height + 18}" text-anchor="middle">{x0 + share * (x1 - x0):.4g}</text>')
-            rows.append(f'<text x="{left - 8}" y="{y + 4:g}" text-anchor="end">{y0 + share * (y1 - y0):.4g}</text>')
+            across, up = (_digits.as_text(a + share * (b - a), 4) for a, b in ((x0, x1), (y0, y1)))
+            rows.append(f'<text x="{x:g}" y="{top + height + 18}" text-anchor="middle">{across}</text>')
+            rows.append(f'<text x="{left - 8}" y="{y + 4:g}" text-anchor="end">{up}</text>')
     labels = [escape(str(question.options.get(name, ""))) for name in ("xlabel", "ylabel")]
     middle = top + height / 2
     rows.append(f'<text x="{left + width / 2:g}" y="{top + height + 40}" text-anchor="middle">{labels[0]}</text>')

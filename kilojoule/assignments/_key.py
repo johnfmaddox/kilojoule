@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List, Optional, TYPE_CHECKING
 
+from .._uncertainty import _digits
 from ._dealt import Deal
 
 if TYPE_CHECKING:
@@ -64,7 +65,7 @@ def _quantity(value) -> str:
 
 def _figures(x: float) -> str:
     """A number to 4 significant figures, as LaTeX"""
-    text = f"{x:.4g}"
+    text = _digits.as_text(x, 4)
     mantissa, e, exponent = text.partition("e")
     return f"{mantissa}\\times 10^{{{int(exponent)}}}" if e else text
 

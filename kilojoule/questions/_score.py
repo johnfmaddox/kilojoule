@@ -16,6 +16,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
+from .._uncertainty import _digits
 from ._read import LETTERS, NUMBER, Check, Key, Question, QuestionSet, number, read_questions
 
 #: a wrong answer spelled this much like a right one is pointed out
@@ -70,7 +71,8 @@ class Scores:
         lines = [f"{self.questions.title}: {len(self.points)} students, {self.questions.points:g} points"]
         if self.points:
             totals = [self.total(student) for student in self.points]
-            lines.append(f"  average {sum(totals) / len(totals):.3g}, from {min(totals):g} to {max(totals):g}")
+            average = _digits.as_text(sum(totals) / len(totals), 3)
+            lines.append(f"  average {average}, from {min(totals):g} to {max(totals):g}")
         for column, (right, count) in self.right.items():
             lines.append(f"  {column}: {right} of {count} right")
         lines.append(f"{len(left)} answers to look at" if left else "Nothing left to look at")

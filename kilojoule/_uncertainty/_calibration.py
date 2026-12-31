@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from . import _core
+from . import _core, _digits
 from ._core import Cause, Spread, UncertaintyWarning
 
 if TYPE_CHECKING:
@@ -378,7 +378,7 @@ class Calibration:
         return _core.attach(value, spread)
 
     def __repr__(self) -> str:
-        numbers = [f"{float(c._magnitude):.5g}" for c in self.coefficients]
+        numbers = [_digits.as_text(float(c._magnitude), 5) for c in self.coefficients]
         if self.kind == "polynomial":
             terms = [numbers[0]] + [f"{c} x" + (f"^{k}" if k > 1 else "") for k, c in enumerate(numbers) if k]
             shown = " + ".join(terms)

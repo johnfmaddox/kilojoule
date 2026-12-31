@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import styles
+from ._uncertainty import _digits
 from .units import Quantity
 from typing import Any, Callable, Sequence
 
@@ -584,7 +585,7 @@ class Grid:
         if method == "explicit":
             limit = float((C / G_ff.diagonal()).min())
             if step > limit * (1 + 1e-9):
-                warnings.warn(f"dt = {step:g} s is above the explicit method's limit, {limit:.4g} s: "
+                warnings.warn(f"dt = {step:g} s is above the explicit method's limit, {_digits.as_text(limit, 4)} s: "
                               f"its errors will grow", RuntimeWarning, stacklevel=2)
             for _ in range(steps):
                 T[free] = T[free] + step / C * (source - G_ff @ T[free])

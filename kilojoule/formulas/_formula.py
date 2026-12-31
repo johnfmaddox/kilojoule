@@ -36,7 +36,7 @@ from collections.abc import Iterator
 from . import _accuracy, _charts, _figures
 from .. import _broadcast, _math
 from .. import _uncertainty as _package
-from .._uncertainty import _core as _uncertainty, _symbolic as _expressions
+from .._uncertainty import _core as _uncertainty, _digits, _symbolic as _expressions
 from ..references import _sources
 from . import _spreading, _transient, _view_factors
 from typing import TYPE_CHECKING, Any, Sequence
@@ -600,7 +600,7 @@ def _format_value(value):
         return f"{text} {units}" if units else text
     if isinstance(value, numbers.Number) and not isinstance(value, bool):
         number = _plain_number(value)
-        return f"{number:g}" if isinstance(number, float) else f"{number}"
+        return _digits.as_text(number, 6) if isinstance(number, float) else f"{number}"
     if isinstance(value, np.ndarray) and value.ndim > 0:
         # [5000, 50000], and past six numbers [1, 2, 3, ..., 98, 99, 100]
         flat = [_format_value(x.item()) for x in value.ravel()]

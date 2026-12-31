@@ -43,6 +43,7 @@ from typing import Any, TYPE_CHECKING
 from . import labels, unknowns
 from .. import _complex, styles
 from .._tensors import _index, _matrix
+from .._uncertainty import _digits
 from .evaluate import Evaluator, Outcome
 from .render import Renderer
 
@@ -898,5 +899,5 @@ def check_row(values: list[Quantity | MixedArray | np.ndarray | float], relation
         return row
     note = f"\\text{{residual }} {value_text(_in_units(failed.residual, units)).strip()}"
     if failed.relative is not None and np.isfinite(failed.relative):
-        note += f",\\ {failed.relative * 100:.2g}\\,\\%"
+        note += f",\\ {_digits.as_text(failed.relative * 100, 2)}\\,\\%"
     return row + f" \\qquad \\left( {note} \\right)"

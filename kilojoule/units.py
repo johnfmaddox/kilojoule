@@ -27,7 +27,7 @@ from typing import Any, TYPE_CHECKING
 from . import _complex
 from ._cancel import Canceled as _Canceled
 from ._tensors import _index
-from ._uncertainty import _core as _uncertainty
+from ._uncertainty import _core as _uncertainty, _digits
 from ._uncertainty._quantity import Uncertain as _Uncertain
 from ._tensors._matrix import MixedArray as _MixedArray, is_marked as _is_marked, mark as _mark
 
@@ -170,13 +170,14 @@ def _ambiguous_subtraction(offset, other):
         as_difference = offset - other.to(difference)
         as_temperature = offset - mark_temperature(other.to(_ABSOLUTE_OF[offset._units]), _OFFSET[offset._units])
         readings = (
-            f" Read as a temperature difference, the result is {as_difference:.5g~P}; read as an absolute "
-            f"temperature, {as_temperature:.5g~P}."
+            f" Read as a temperature difference, the result is {_digits.quantity_text(as_difference, 5)}; read as "
+            f"an absolute temperature, {_digits.quantity_text(as_temperature, 5)}."
         )
     except Exception:
         readings = ""
+    whole, taken = _digits.quantity_text(offset, 5), _digits.quantity_text(other, 5)
     error.add_note(
-        f"{offset:.5g~P} − {other:.5g~P}: kiloJoule can't tell whether {other:.5g~P} is a temperature or a "
+        f"{whole} − {taken}: kiloJoule can't tell whether {taken} is a temperature or a "
         f"temperature difference.{readings} A rate equation gives a difference (q*R, q/(h*A), "
         f"Q/(mdot*c_p)): convert it with .to('{difference}'). An equation of state or a temperature "
         f"ratio gives an absolute temperature (p*v/R, T.to('K')*(p_2/p_1)**n): convert it with "

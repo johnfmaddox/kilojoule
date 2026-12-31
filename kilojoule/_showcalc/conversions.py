@@ -47,6 +47,7 @@ from dataclasses import dataclass, field, replace
 from pint.util import UnitsContainer
 from typing import Any, TYPE_CHECKING
 
+from .._uncertainty._digits import as_text
 from . import unknowns
 
 if TYPE_CHECKING:
@@ -310,7 +311,7 @@ def _number_latex(x: float, significant_figures: int) -> str:
         if len(text) > 5 and text.rstrip("0") == "1":
             return f"10^{{{len(text) - 1}}}"
         return text
-    text = f"{x:.{min(_digits(x), max(significant_figures, _EXACT))}g}"
+    text = as_text(x, min(_digits(x), max(significant_figures, _EXACT)))
     if "e" in text:
         mantissa, exponent = text.split("e")
         power = f"10^{{{int(exponent)}}}"

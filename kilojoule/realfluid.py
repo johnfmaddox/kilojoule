@@ -53,7 +53,7 @@ from ._backends._liquids import LiquidProperties, liquids
 from ._lazy import LazyModule
 from ._logging import verbose_logging
 from ._setup import session_unit_system
-from ._uncertainty import _core as _uncertainty
+from ._uncertainty import _core as _uncertainty, _digits
 import numpy as np
 
 if TYPE_CHECKING:
@@ -308,8 +308,8 @@ def _check_range(CP_desired, PropsSI_args, result):
             continue
         highest = np.nanmax(np.asarray(value, dtype=float))
         if highest > limit * (1 + 1e-9):
-            shown = f"{highest:.6g} {unit}" if unit == "K" else f"{highest / 1e6:.6g} MPa"
-            top = f"{limit:.6g} K" if unit == "K" else f"{limit / 1e6:.6g} MPa"
+            shown = f"{_digits.as_text(highest, 6)} K" if unit == "K" else f"{_digits.as_text(highest / 1e6, 6)} MPa"
+            top = f"{_digits.as_text(limit, 6)} K" if unit == "K" else f"{_digits.as_text(limit / 1e6, 6)} MPa"
             symbol = "T_max" if unit == "K" else "p_max"
             warnings.warn(
                 f"{fluid} at a {name} of {shown} is beyond {top}, the highest its "

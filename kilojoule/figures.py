@@ -44,6 +44,7 @@ import schemdraw
 import schemdraw.elements as elm
 
 from kilojoule import fonts, styles
+from kilojoule._uncertainty import _digits
 from typing import TYPE_CHECKING, Any, Sequence
 
 if TYPE_CHECKING:
@@ -345,7 +346,7 @@ def qty(q: Quantity, digits: int | None = None) -> str:
     :returns: the text
     """
     m = q.magnitude
-    num = f"{m:g}" if digits is None else f"{m:.{digits}f}"
+    num = _digits.as_text(m, 6) if digits is None else _digits.to_places(m, digits)
     num, _, exponent = num.partition("e")  # 5.67e-08 is 5.67×10^{-8}
     num = num.replace("-", "−")
     if exponent:

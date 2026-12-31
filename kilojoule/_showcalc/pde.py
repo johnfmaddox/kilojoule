@@ -760,7 +760,7 @@ def warn_coarse(what: str, part: float, solution: Solution) -> None:
     """Warn that `what` changes by `part` of itself with half as many
     intervals"""
     warnings.warn(
-        f"{what} changes by {100*min(part, 1):.2g}% with half as many intervals of "
+        f"{what} changes by {_digits.as_text(100*min(part, 1), 2)}% with half as many intervals of "
         f"{solution.names[1 - solution.problem.along]}: the grid is coarse for it. More intervals "
         f"({solution.intervals} now) are the solver.intervals setting: "
         f"kj.setup(..., solver={{'intervals': {2*solution.intervals}}})",

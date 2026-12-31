@@ -21,7 +21,7 @@ import numpy as np
 from collections.abc import Iterator
 
 from .. import _complex, _uncertainty as _package
-from . import _check, _core, _infer, _symbolic, _text
+from . import _check, _core, _digits, _infer, _symbolic, _text
 from ._core import ATTRIBUTE, Cause, _untracked
 
 if TYPE_CHECKING:
@@ -97,12 +97,14 @@ class Budget(list):
     def _repr_markdown_(self) -> str:
         lines = ["| Cause | Uncertainty | Share | From |", "|:--|--:|--:|:--|"]
         for cause, size, share, basis in self:
-            lines.append(f"| {cause} | {size:.2g} {self.units} | {share:.1%} | {basis} |")
+            lines.append(f"| {cause} | {_digits.as_text(size, 2)} {self.units} | {_digits.to_places(100*share, 1)}% "
+                         f"| {basis} |")
         return "\n".join(lines)
 
     def __repr__(self) -> str:
         width = max([len(str(cause)) for cause, *_ in self] + [5])
-        return "\n".join(f"{str(cause):<{width}}  {size:>9.2g} {self.units}  {share:6.1%}  {basis}"
+        return "\n".join(f"{str(cause):<{width}}  {_digits.as_text(size, 2):>9} {self.units}  "
+                         f"{_digits.to_places(100*share, 1):>5}%  {basis}"
                          for cause, size, share, basis in self)
 
 
@@ -341,7 +343,6 @@ class Uncertain:
         if spread is None or not isinstance(magnitude, (float, int, np.floating, np.integer)):
             return super().__str__()
         from .. import display
-        from . import _digits
 
         shown = display.shows_uncertainty()
         if not (display.auto_figures or shown):
@@ -353,7 +354,7 @@ class Uncertain:
             return super().__str__()
         digits = display.uncertainty_digits
         number = None if display.auto_figures else (
-            f"{_digits.half_up(value, display.significant_figures):.{display.significant_figures}g}", None)
+            _digits.as_text(value, display.significant_figures), None)
         text = _digits.write(value, parts, digits, number, display.EXACT_FIGURES, shown)
         power = "" if text.exponent is None else f"e{text.exponent:+03d}"
         units = f"{self.units:~P}"

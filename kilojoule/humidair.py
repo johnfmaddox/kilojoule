@@ -37,6 +37,7 @@ from .common import (
 )
 from .realfluid import Properties as rfprop
 from . import _broadcast, conventions, substances
+from ._uncertainty import _digits
 from .plotting import PropertyPlot, plt
 from ._lazy import LazyModule
 from ._logging import verbose_logging
@@ -1421,7 +1422,7 @@ class Properties(PropertyNames):
                 ymin = max(psych.props.w(T=Tmax, v=v), wmin)
             except ValueError:
                 ymin = wmin
-            v_string = int(val) if val.is_integer() else f"{val:.5}".rstrip()
+            v_string = int(val) if val.is_integer() else f"{_digits.half_up(val, 5):.5}".rstrip()
             if i == v_main_label_index:
                 lstyle = dict(**v_isoline_style)
                 lstyle["labelprops"] = dict(**v_isoline_style["labelprops"])

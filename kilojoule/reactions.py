@@ -66,6 +66,7 @@ from scipy.optimize import brentq
 
 from kilojoule import substances
 from kilojoule._backends import _nasa
+from kilojoule._uncertainty import _digits
 from kilojoule.tables import combustion
 from kilojoule.units import Quantity
 
@@ -571,8 +572,9 @@ class Equilibrium:
         self.trace = trace
 
     def __repr__(self):
-        top = ", ".join(f"{sub.formula or sub.name}: {y:.4g}" for sub, y in list(self.y.items())[:4])
-        return f"<Equilibrium of state {self.state} at {self.T:.6g~P}, {self.p:.6g~P}: {top}, …>"
+        top = ", ".join(f"{sub.formula or sub.name}: {_digits.as_text(y, 4)}" for sub, y in list(self.y.items())[:4])
+        T, p = _digits.quantity_text(self.T, 6), _digits.quantity_text(self.p, 6)
+        return f"<Equilibrium of state {self.state} at {T}, {p}: {top}, …>"
 
     def markdown(self) -> str:
         """The problem and the composition, as Markdown with LaTeX"""
@@ -594,7 +596,8 @@ class Equilibrium:
         ]
         shown = [(sub, y) for sub, y in self.y.items() if y >= self.trace]
         for sub, y in shown:
-            lines.append(f"| ${species_latex(sub)}$ | {self.N[sub].magnitude:.5g} | {y:.5g} |")
+            lines.append(f"| ${species_latex(sub)}$ | {_digits.as_text(self.N[sub].magnitude, 5)} | "
+                         f"{_digits.as_text(y, 5)} |")
         rest = len(self.y) - len(shown)
         if rest:
             lines += ["", f"{rest} more species are below $y = {_latex_number(self.trace)}$ and "

@@ -58,6 +58,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .._uncertainty import _digits
 from ._formula import (
     Balance, Case, Citation, Condition, Formula, FormulaError, FormulaRangeError,
     FormulaRangeWarning, RangeCheck, Symbol,
@@ -310,7 +311,7 @@ def _example_problems(formula, number, example):
         target = value(name, expected).to(formula.symbols[name].units).magnitude
         got = result.to(formula.symbols[name].units).magnitude
         if abs(got - target) > tolerance * abs(target):
-            found.append(f"example {number}: {name} is {got:.6g}, not {target:.6g} "
+            found.append(f"example {number}: {name} is {_digits.as_text(got, 6)}, not {_digits.as_text(target, 6)} "
                          f"(within {tolerance:.2%})")
     return found
 

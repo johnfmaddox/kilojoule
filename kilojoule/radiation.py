@@ -49,6 +49,7 @@ import logging
 
 import numpy as np
 
+from ._uncertainty import _digits
 from .formulas import _view_factors
 from .units import Quantity
 from typing import Any, Sequence
@@ -237,14 +238,14 @@ class Enclosure:
         sums = F.sum(axis=1)
         for a in range(n):
             if not np.isclose(sums[a], 1, atol=1e-6):
-                raise ValueError(f"the view factors from {names[a]!r} add to {sums[a]:.6g}, not 1: "
+                raise ValueError(f"the view factors from {names[a]!r} add to {_digits.as_text(sums[a], 6)}, not 1: "
                                  "an enclosure's surfaces see only one another")
         for a in range(n):
             for b in range(a + 1, n):
                 if not np.isclose(A[a] * F[a, b], A[b] * F[b, a], rtol=1e-6, atol=1e-12):
                     raise ValueError(f"the view factors between {names[a]!r} and {names[b]!r} break "
-                                     f"reciprocity: A F is {A[a] * F[a, b]:.6g} one way, "
-                                     f"{A[b] * F[b, a]:.6g} the other")
+                                     f"reciprocity: A F is {_digits.as_text(A[a] * F[a, b], 6)} one way, "
+                                     f"{_digits.as_text(A[b] * F[b, a], 6)} the other")
         return F
 
     # ------------------------------------------------------------ solving
@@ -336,8 +337,12 @@ class Enclosure:
     # ------------------------------------------------------------ showing
 
     def _rows(self):
+        """Each surface's name, area, emissivity, temperature, net rate and
+        radiosity, as they're shown"""
         names, T, q, J = self._solved()
-        return [(name, self.surfaces[name], T[k], q[k], J[k]) for k, name in enumerate(names)]
+        return [(name, _digits.as_text(s.A, 4), "–" if s.epsilon is None else _digits.as_text(s.epsilon, 3),
+                 _digits.to_places(T[k], 2), _digits.as_text(q[k], 5), _digits.as_text(J[k], 5))
+                for k, name in enumerate(names) for s in (self.surfaces[name],)]
 
     def __repr__(self):
         return f"Enclosure({len(self.surfaces)} surfaces: {', '.join(self.surfaces)})"
@@ -345,18 +350,15 @@ class Enclosure:
     def table(self) -> str:
         """The surfaces and their solution, as text to print"""
         lines = [f"{'surface':<12} {'A (m²)':>9} {'ε':>6} {'T (K)':>9} {'q (W)':>11} {'J (W/m²)':>11}"]
-        for name, s, T, q, J in self._rows():
-            epsilon = "–" if s.epsilon is None else f"{s.epsilon:.3g}"
-            lines.append(f"{name:<12} {s.A:>9.4g} {epsilon:>6} {T:>9.2f} {q:>11.5g} {J:>11.5g}")
+        for name, A, epsilon, T, q, J in self._rows():
+            lines.append(f"{name:<12} {A:>9} {epsilon:>6} {T:>9} {q:>11} {J:>11}")
         return "\n".join(lines)
 
     def _repr_html_(self):
         if self._solution is None:
             return None
         rows = "".join(
-            f"<tr><td>{name}</td><td>{s.A:.4g}</td><td>{'–' if s.epsilon is None else f'{s.epsilon:.3g}'}</td>"
-            f"<td>{T:.2f}</td><td>{q:.5g}</td><td>{J:.5g}</td></tr>"
-            for name, s, T, q, J in self._rows())
+            f"<tr>{''.join(f'<td>{text}</td>' for text in row)}</tr>" for row in self._rows())
         return ("<table><thead><tr><th>surface</th><th>A (m²)</th><th>ε</th><th>T (K)</th>"
                 f"<th>q (W)</th><th>J (W/m²)</th></tr></thead><tbody>{rows}</tbody></table>")
 

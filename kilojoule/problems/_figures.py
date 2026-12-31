@@ -42,6 +42,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import unquote
 
+from .._uncertainty import _digits
 from ._vary import VERSIONS_FOLDER, Plan, Value, _source, _without_comments
 
 __all__ = ["Drawing", "convert_svg", "fill_svg", "find_inkscape", "version_drawings", "write_drawings"]
@@ -163,7 +164,7 @@ def _fill_label(label: str, marked: List[str], a: Dict[str, Value], values: Dict
         for span in spots:
             new = _shown(values[name])
             if span in percent and not math.isclose(dict(numbers)[span], old.value, rel_tol=1e-12, abs_tol=0.0):
-                new = f"{100 * values[name].value:.6g}"  # 70% for 0.70
+                new = _digits.as_text(100 * values[name].value, 6)  # 70% for 0.70
             edits.setdefault(span, (name, new))
         result.left += [(name, _after(label, span[1])) for span in same if span not in spots]
     # a number that's another given's isn't left over

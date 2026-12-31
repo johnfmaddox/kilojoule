@@ -19,6 +19,7 @@ from collections.abc import Collection
 from typing import Any
 
 from . import _magic
+from ._uncertainty import _digits
 
 #: the kinds, in the order they're listed: its heading, and what one is called
 KINDS = {
@@ -336,7 +337,7 @@ def _text(value):
     if isinstance(magnitude, str):
         return {"twophase": "two-phase"}.get(magnitude, magnitude.replace("_", " "))
     try:
-        number = f"{float(magnitude):.5g}"
+        number = _digits.as_text(float(magnitude), 5)
     except (TypeError, ValueError):
         return str(value)
     if units is None or str(units) in ("", "dimensionless"):

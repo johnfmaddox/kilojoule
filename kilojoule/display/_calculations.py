@@ -33,7 +33,7 @@ from .._showcalc import unknowns as _unknowns
 from .._showcalc.flow import HOOK, instrument
 from .._showcalc.parse import get_node_source
 from .._showcalc.render import as_assignment
-from .._uncertainty import _check, _infer
+from .._uncertainty import _check, _digits, _infer
 from .._uncertainty._core import checked as _checked
 from .._uncertainty._core import correlating as _correlating
 from .._uncertainty._core import following as _following
@@ -2255,7 +2255,7 @@ class Calculations:
         text = f"${objective}$ is ${size}$"
         if search.target != 0 and _difference_units_same(search._units):
             # not of a temperature in °C or °F, whose zero is arbitrary
-            text += f" ({abs(best.miss / search.target) * 100:.2g} %)"
+            text += f" ({_digits.as_text(abs(best.miss / search.target) * 100, 2)} %)"
         text += f" {side} the target"
         other = [p for p in search._cache.values() if p.miss is not None and p.feasible(search.tolerance)
                  and (p.miss > 0) != (best.miss > 0)]

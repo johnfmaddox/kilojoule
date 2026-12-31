@@ -36,6 +36,7 @@ import warnings
 from typing import Any, TYPE_CHECKING
 
 from . import substances
+from ._uncertainty import _digits
 from .units import Quantity
 
 if TYPE_CHECKING:
@@ -420,7 +421,7 @@ class Mixture(substances.Substance):
     def __repr__(self):
         if self._state is not None:
             return f"<Mixture {self.abbreviation}: from state {self._state}'s species rows>"
-        parts = " + ".join(f"{y:.4g} {sub.formula or sub.name}"
+        parts = " + ".join(f"{_digits.as_text(y, 4)} {sub.formula or sub.name}"
                            for sub, y in self._fractions.items())
         return f"<Mixture {self.abbreviation}: {parts}>"
 

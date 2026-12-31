@@ -50,6 +50,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from .._uncertainty import _digits
+
 #: a share: how far off a value may be and still be listed as close
 CLOSE = 0.02
 #: the author of an automatic score's comment, which marks the cell as filled here
@@ -211,9 +213,9 @@ def _value_text(record) -> str:
     except Exception:
         units = record.get("base_units") or ""
     if magnitude.ndim == 0:
-        text = f"{float(magnitude):.4g}"
+        text = _digits.as_text(float(magnitude), 4)
     else:
-        flat = [f"{x:.4g}" for x in magnitude.flat]
+        flat = [_digits.as_text(x, 4) for x in magnitude.flat]
         text = "[" + ", ".join(flat[:3]) + (", …" if len(flat) > 3 else "") + "]"
     return f"{text} {units}".strip()
 
@@ -261,7 +263,7 @@ def _slip(student_record, solution_record, sigfigs, tol, close) -> str:
     if np.any(nonzero) and np.all(s[~nonzero] == 0):
         off = float(np.max(np.abs(s[nonzero] - x[nonzero]) / np.abs(x[nonzero])))
         if off <= close:
-            return f"{off:.1%} off"
+            return f"{_digits.to_places(100*off, 1)}% off"
     return ""
 
 

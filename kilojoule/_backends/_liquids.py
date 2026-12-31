@@ -30,6 +30,7 @@ from functools import lru_cache
 import numpy as np
 from typing import TYPE_CHECKING
 
+from .._uncertainty import _digits
 from ..aliases import PropertyNames, keywords
 from ..common import preferred_units_from_type, input_units_from_type, to_preferred
 from ..references import Correlation, get as _ref
@@ -308,9 +309,9 @@ def _engine_oil(grade, oil):
                           "with a quadratic through the table's values; the table "
                           "extrapolates above 203 degF (368 K)"),
             "c_p": C("specific heat", _ref("Cragoe1929"), "Eq. (5)", 273.15, 672.04, "5 %",
-                     f"d = {oil.d:.4f}, the specific gravity at 60/60 degF"),
+                     f"d = {_digits.to_places(oil.d, 4)}, the specific gravity at 60/60 degF"),
             "k": C("thermal conductivity", _ref("Cragoe1929"), "Eq. (4)", 273.15, 477.59,
-                   "10 %", f"d = {oil.d:.4f}"),
+                   "10 %", f"d = {_digits.to_places(oil.d, 4)}"),
             "mu": C("viscosity", _ref("ASTMD341"), "the Walther equation", 273.15, 394.26,
                     note=f"through the kinematic viscosities at 40 and 100 degC given by "
                          f"Chybowski (2023), Table 4 ({oil.nu40:g} and {oil.nu100:g} mm^2/s), "

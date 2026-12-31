@@ -37,6 +37,7 @@ from pathlib import Path
 import numpy as np
 from typing import TYPE_CHECKING
 
+from .._uncertainty import _digits
 from ..common import MissingPropertyError
 from ..references import Correlation, get as _ref
 
@@ -200,9 +201,9 @@ def _check_dilute(CP, fluid, inputs, what):
         densest = float(np.max(rho))
         raise MissingPropertyError(
             f"kiloJoule has {what} for {fluid} only for a dilute gas, up to "
-            f"{limit:.4g} kg/m^3 ({DILUTE:g} times the critical density), from NASA's "
+            f"{_digits.as_text(limit, 4)} kg/m^3 ({DILUTE:g} times the critical density), from NASA's "
             f"dilute-gas fit, since CoolProp has no {what} model for it. This state's "
-            f"density is {densest:.4g} kg/m^3.")
+            f"density is {_digits.as_text(densest, 4)} kg/m^3.")
 
 
 def correlations(CP: LazyModule, fluid: str) -> dict[str, Correlation]:

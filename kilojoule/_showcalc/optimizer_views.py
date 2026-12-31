@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING
 from . import labels as _labels
 from . import solver as _solver
 from .. import _complex
+from .._uncertainty import _digits
 
 if TYPE_CHECKING:
     from .optimizer import FrontResult, Point, Result, Search, _Design
@@ -578,9 +579,9 @@ def _value_text(value) -> str:
         units = _units_text(_shown_units(value))
         if units is not None and units != str(value.units) and hasattr(value, "to"):
             value = value.to(_shown_units(value))
-        return f"{float(value.magnitude):.4g}" + (f" {units}" if units else "")
+        return _digits.as_text(float(value.magnitude), 4) + (f" {units}" if units else "")
     if isinstance(value, float):
-        return f"{value:.4g}"
+        return _digits.as_text(value, 4)
     return str(value)
 
 
@@ -698,9 +699,10 @@ def _rounded(expression, figures=4):
     exponents = {p.exp for p in expression.atoms(sympy.Pow) if isinstance(p.exp, sympy.Float)}
     replaced = {}
     for number in expression.atoms(sympy.Float):
-        value = float(f"{float(number):.{figures + 2 if number in exponents else figures}g}")
+        kept = figures + 2 if number in exponents else figures
+        value = float(_digits.as_text(float(number), kept))
         if value.is_integer() and abs(value) < 1e6:  # 2.502e9 isn't 2502000000
             replaced[number] = sympy.Integer(int(value))
         else:
-            replaced[number] = sympy.Float(value, figures + 2 if number in exponents else figures)
+            replaced[number] = _digits.sympy_float(number, kept)
     return expression.xreplace(replaced)
