@@ -147,6 +147,7 @@ An equation whose solution isn't written out is drawn again after the report wit
 - The explanation is given once in a cell. Another solution's check in it says "**Checked** line 8 the same way".
 - A side that doesn't agree has ≠ and the residual, and the note says what ≠ means.
 - A calculation has nothing to compare its value with, so its note is "**Worked out** line 3 with the solution".
+- A line that [the unknowns were fitted to](#fitting-unknowns-to-measurements) holds nearly, not exactly, so its note is "**Compared** line 6 with the solution", and says that how far apart its sides are follows the ≈.
 - After the optimizer's report, a limit's note says that ✓ means the limit is met.
 - A line whose check isn't shown (`#[hide]`, `#[show=s]`) has no note, and neither has a line drawn [in place](#in-place).
 

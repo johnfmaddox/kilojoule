@@ -90,6 +90,7 @@ class _Redraw:
     kind: str | None = None
     """what it is drawn with the values: ``"checked"``, an equation with
     ✓ or ≠ after its sides' values; ``"limit"``, one with a limit instead;
+    ``"fitted"``, one its unknowns were fitted to, which holds nearly;
     ``"worked out"``, a calculation; ``None`` if it shows no value"""
     holds: bool = True
     """whether it holds, for an equation or a limit"""
@@ -893,6 +894,9 @@ class Calculations:
         refs = _solver.references(relations, self._cell)
         if kind == "worked out":
             return f"**Worked out** {refs} with {found}:"
+        if kind == "fitted":
+            return (f"**Compared** {refs} with {found}. A fit brings the two sides close, not equal, so "
+                    r"$\approx$ is followed by how far apart they are:")
         held = {redraw.holds for _, redraw in lines}
         if kind == "limit":
             marks = [r"$\checkmark$ means the limit is met"]*(True in held)
@@ -982,8 +986,11 @@ class Calculations:
         :param options: its display options
         """
         stages = self._line_stages(options, self._default_stages())
-        if "r" in stages and isinstance(value, _CheckedEquation) and getattr(value, "holds", None) is not None:
-            return "checked" if set(value.operators) == {"="} else "limit", value.holds
+        if "r" in stages and isinstance(value, _CheckedEquation):
+            if set(value.operators) == {"\\approx"}:
+                return "fitted", True
+            if getattr(value, "holds", None) is not None:
+                return "checked" if set(value.operators) == {"="} else "limit", value.holds
         return "worked out" if set("nr") & set(stages) else None, True
 
     def _undraw(self) -> bool:

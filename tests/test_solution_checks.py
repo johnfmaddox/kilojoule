@@ -105,6 +105,16 @@ def test_a_limit_is_met_not_agreed_with():
     assert r"**Checked** line 3 with the values found. Here $\checkmark$ means the limit is met:" in output
 
 
+def test_a_fitted_line_is_compared_not_checked():
+    # it holds as nearly as it can: no ✓ to explain
+    fits = [f"{y} == a*{x}   #[fit]" for x, y in ((1, 2.1), (2, 3.9), (3, 6.2))]
+    output = _run("\n".join(["a = Unknown()", "c = Unknown()", *fits, "c**5 + c == a", ""]))
+    note = (r"**Compared** lines 4, 5 and 6 with the solution. A fit brings the two sides close, not equal, so "
+            r"$\approx$ is followed by how far apart they are:")
+    assert output.count(note) == 1 and output.index(note) < output.index("apart by")
+    assert f"**Checked** line 7 {EXPLAINED}" in output and "**Worked out**" not in output
+
+
 def test_lines_drawn_in_place_have_no_note():
     # each is where it was written, not after the report
     params["solver.solved_lines"] = "in place"
