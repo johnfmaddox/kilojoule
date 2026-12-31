@@ -34,7 +34,7 @@ import itertools
 import logging
 import math
 import numbers
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from collections.abc import Callable
 from typing import Any, TYPE_CHECKING
 
@@ -70,7 +70,8 @@ class Row:
 
     lhs: object
     rhs: object
-    note: str = ""
+    note: str | tuple = ""
+    """the words, or, with math among them, their pieces as :mod:`.conditions` has them"""
     chain: tuple = ()
     """more right sides, each equal to the one before"""
     relation: object = None
@@ -78,6 +79,8 @@ class Row:
     names after :attr:`words`"""
     words: tuple = ()
     """what the condition is, in the pieces of :mod:`.conditions`"""
+    bare: bool = False
+    """whether a function is written without its variable: ``X`` for ``X(x)``"""
 
 
 @dataclass
@@ -101,13 +104,16 @@ class Derivation:
     names: dict
     """symbol -> name, for each known name a row has"""
     variable: object = None
-    """the independent variable's symbol"""
+    """the independent variable's symbol, or a tuple of them"""
     functions: dict = field(default_factory=dict)
     """sympy function -> its name"""
     forms: dict = field(default_factory=dict)
     """function name -> its :class:`Form`"""
     values: dict = field(default_factory=dict)
     """symbol -> its value in base units, where the steps end in a value"""
+    across: object = None
+    """of several variables, the one that says which of a sum's terms are
+    first"""
 
 
 # ---------------------------------------------------------------- reading
@@ -356,24 +362,27 @@ class _Reading:
         """While the block's sides are read: its functions `names` are
         functions of their variable in base units, and in base units
         themselves, as are its other unknowns. Gives ``(parts, symbol)``
-        as :func:`.solver._function_parts` does."""
+        as :func:`.solver._function_parts` does; for functions of more than
+        one variable, a tuple of their symbols."""
         from ..units import Quantity
 
         parts, swapped = [], []
-        variable = None
+        bases = None
         try:
             for name in names:
                 value = registry.entries[name].value
                 applied = _calculus.applied(value)
-                if applied is None or len(applied.args) != 1:
-                    raise NotWritten("a function of more than one variable")
-                if variable is None:
-                    variable = _calculus.function_variable(value)
-                    symbol, units = _calculus._variable_parts(variable)
-                    base = variable if units is None else _unknowns._with_units(symbol, str(_base_units(units)))
-                    self.trials[str(symbol)] = base
+                if applied is None:
+                    raise NotWritten("not a function")
+                if bases is None:
+                    bases = []
+                    for variable in _calculus.function_variables(value):
+                        symbol, units = _calculus._variable_parts(variable)
+                        bases.append(variable if units is None else
+                                     _unknowns._with_units(symbol, str(_base_units(units))))
+                        self.trials[str(symbol)] = bases[-1]
                 swapped.append((applied.func, applied.func.kilojoule_of))
-                applied.func.kilojoule_of = base
+                applied.func.kilojoule_of = bases[0] if len(bases) == 1 else tuple(bases)
                 units = getattr(value, "units", None)
                 self.trials[name] = applied if units is None else _calculus._function_quantity()(
                     applied, _base_units(units))
@@ -388,7 +397,8 @@ class _Reading:
                     units = getattr(entry.value, "units", None)
                     self.trials[name] = magnitude if units is None else Quantity(magnitude, _base_units(units))
                     self.unknowns[magnitude] = name
-            yield parts, (parts[0][2].args[0] if parts else None)
+            symbols = parts[0][2].args if parts else (None,)
+            yield parts, symbols[0] if len(symbols) == 1 else symbols
         finally:
             for function, of in swapped:
                 function.kilojoule_of = of
@@ -668,6 +678,17 @@ def _characteristic(residual, y, x, rows):
 
 class _Listed(tuple):
     """Several values of one name, written with commas"""
+
+
+class Pieces(tuple):
+    """A side written piece by piece: :class:`.conditions.Tex` as it is,
+    expressions, and pieces in turn"""
+
+
+class Product(tuple):
+    """Factors written in the order they're in, where sympy has its own:
+    ``k/h * dT/dx``, not ``k*dT/dx/h``. A first factor of -1 is a minus
+    sign."""
 
 
 def _tidy(expression, x=None, exponentials=False):
@@ -1155,17 +1176,19 @@ def _base_magnitude(value):
 # ---------------------------------------------------------------- writing
 
 
-def _printer(derivation, name_latex, mul_symbol, d):
+def _printer(derivation, name_latex, mul_symbol, ordinary):
     import sympy
     from sympy.core.function import AppliedUndef
     from sympy.printing.latex import LatexPrinter
 
     x = derivation.variable
+    variables = x if isinstance(x, tuple) else (x,)
     names = {symbol: name.latex if isinstance(name, _Typed) else name_latex(name)
              for symbol, name in derivation.names.items()}
     values = {symbol for symbol, name in derivation.names.items() if isinstance(name, _Typed)}
     if x is not None:
-        names[x] = name_latex(str(x))
+        names.update((variable, name_latex(str(variable))) for variable in variables)
+    across = x if derivation.across is None else derivation.across  # what a sum's terms are ordered by
     functions = {function: name_latex(name) for function, name in derivation.functions.items()}
 
     class Printer(LatexPrinter):
@@ -1173,6 +1196,8 @@ def _printer(derivation, name_latex, mul_symbol, d):
             return _complex.with_capitals(super().doprint(expr))
 
         whole = False  # whether a function of its variable is written with it, T(t)
+        bare = False  # whether every function is written without its variables
+        under_d = False  # whether it's a derivative's function, whose variables are plain from it
         within = None  # what's being written: a "sum", a "product", or None for a part on its own
         integrand = None  # a sum that is all of what's integrated
 
@@ -1212,7 +1237,8 @@ def _printer(derivation, name_latex, mul_symbol, d):
             if not isinstance(expr, AppliedUndef):
                 return super()._print_Function(expr, exp)
             text = self._function_name(expr.func)
-            if expr.args != (x,) or self.whole:
+            alone = expr.args == variables or (self.bare or self.under_d) and all(a.is_Symbol for a in expr.args)
+            if self.whole or not alone:
                 text += "\\left( " + ", ".join(self._printed(None, self._print, a) for a in expr.args) + " \\right)"
             return text if exp is None else f"{{{text}}}^{{{exp}}}"
 
@@ -1220,12 +1246,23 @@ def _printer(derivation, name_latex, mul_symbol, d):
             terms = super()._as_ordered_terms(expr, order=order)
             if expr is self.integrand:  # L - x and a + b*T, as they're written by hand
                 return sorted(terms, key=lambda term: bool(term.could_extract_minus_sign()))
-            return sorted(terms, key=lambda term: _term_group(term, x))
+            if isinstance(x, tuple):  # L² - x², and T_i - T_ss(x)
+                return sorted(terms, key=lambda term: _term_group(term, across)[::-1])
+            return sorted(terms, key=lambda term: _term_group(term, across))
 
         def _print_Derivative(self, expr):
+            before, self.under_d = self.under_d, True
+            try:
+                return self._derivative(expr)
+            finally:
+                self.under_d = before
+
+        def _derivative(self, expr):
             if len(expr.variable_count) != 1:
                 return super()._print_Derivative(expr)
             variable, order = expr.variable_count[0]
+            several = any(len(call.args) > 1 for call in expr.expr.atoms(AppliedUndef))
+            d = "\\partial" if several else ordinary
             below = self._print(variable)
             top = d if order == 1 else f"{d}^{{ {order} }}"
             bottom = f"{d} {below}" if order == 1 else f"{{{d} {below}}}^{{{order}}}"
@@ -1244,8 +1281,9 @@ def _printer(derivation, name_latex, mul_symbol, d):
             limit = expr.limits[0]
             sign = "\\int"
             if len(limit) == 3:
-                sign += f"_{{ {self._print(limit[1])} }}^{{ {self._print(limit[2])} }}"
-            function, minus = expr.function, ""
+                low, high = (self._printed(None, self._print, at) for at in limit[1:])
+                sign += f"_{{ {low} }}^{{ {high} }}"
+            function, minus, d = expr.function, "", ordinary
             if function.could_extract_minus_sign() and not function.is_Add:
                 function, minus = -function, "- "
             of = self._print(limit[0])
@@ -1268,7 +1306,8 @@ def _printer(derivation, name_latex, mul_symbol, d):
 
 def _roots_combined(expression):
     """`expression` with a product's square roots under one sign:
-    ``sqrt(h*P/(k*A_c))``, not ``sqrt(h)*sqrt(P)/(sqrt(k)*sqrt(A_c))``"""
+    ``sqrt(h*P/(k*A_c))``, not ``sqrt(h)*sqrt(P)/(sqrt(k)*sqrt(A_c))``,
+    and ``1/sqrt(alpha*t)`` for those that are all below the bar"""
     import sympy
 
     half = sympy.Rational(1, 2)
@@ -1278,6 +1317,8 @@ def _roots_combined(expression):
         if len(roots) < 2:
             return product
         rest = [f for f in product.args if f not in roots]
+        if all(f.exp == -half for f in roots):
+            return sympy.Mul(*rest, 1/sympy.sqrt(sympy.Mul(*[f.base for f in roots])))
         return sympy.Mul(*rest, sympy.sqrt(sympy.Mul(*[f.base**(2*f.exp) for f in roots])))
 
     return expression.replace(lambda node: node.is_Mul, combined)
@@ -1314,6 +1355,13 @@ def _shown(expression, significant_figures):
     return expression.xreplace({f: sympy.Float(f, significant_figures) for f in floats}) if floats else expression
 
 
+def _is_sum(part) -> bool:
+    """Whether `part` needs parentheses as a factor"""
+    if isinstance(part, Pieces):
+        return any(piece in ("+", "-") for piece in part if isinstance(piece, _conditions.Tex))
+    return getattr(part, "is_Add", False)
+
+
 def _is_function(part) -> bool:
     from sympy.core.function import AppliedUndef
 
@@ -1337,13 +1385,22 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
 
     # written with symbols that have no sign: sympy then keeps a root of a product whole
     plain = {symbol: sympy.Symbol(str(symbol)) for symbol in derivation.names if symbol.is_Symbol}
-    derivation = Derivation(derivation.rows, {plain.get(s, s): name for s, name in derivation.names.items()},
-                            derivation.variable, derivation.functions, derivation.forms)
+    derivation = replace(derivation, names={plain.get(s, s): name for s, name in derivation.names.items()})
     printer = _printer(derivation, name_latex, mul_symbol, d)
+    times = {"dot": " \\cdot ", "times": " \\times "}.get(mul_symbol, " ")
 
     def text(part, whole=False, within=None):
         if isinstance(part, _Listed):
             return ",\\ ".join(text(item) for item in part)
+        if isinstance(part, _conditions.Tex):
+            return part
+        if isinstance(part, Pieces):
+            return " ".join(text(piece) for piece in part)
+        if isinstance(part, Product):
+            minus, factors = ("- ", part[1:]) if len(part) > 1 and part[0] == -1 else ("", part)
+            of = [text(factor, within="product") for factor in factors]
+            return minus + times.join(f"\\left( {factor} \\right)" if (len(factors) > 1 or minus) and _is_sum(whole)
+                                      else factor for factor, whole in zip(of, factors))
         if isinstance(part, _Bracket):
             return in_front(part.factor, f"\\left[ {text(part.expression)} \\right]_{{ {text(part.low)} }}"
                                          f"^{{ {text(part.high)} }}")
@@ -1402,10 +1459,14 @@ def latex_rows(derivation: Derivation, name_latex: Callable, mul_symbol: str = "
     lines = []
     for row in derivation.rows:
         sides = written(row.relation) if written is not None and row.relation is not None else None
-        left, right = sides if sides is not None else (text(row.lhs, whole=_is_function(row.lhs)), text(row.rhs))
+        printer.bare = row.bare
+        left, right = sides if sides is not None else (
+            text(row.lhs, whole=_is_function(row.lhs) and not row.bare), text(row.rhs))
         line = f"  {left} &= {right}"
         if row.relation is not None:
             line += f" \\qquad {note_latex(words(row))}"
+        elif isinstance(row.note, tuple):
+            line += f" \\qquad {note_latex(row.note)}"
         elif row.note:
             line += f" \\qquad \\text{{({row.note})}}"
         lines.append(line)

@@ -594,6 +594,10 @@ def numeric_to_string(numeric: Any, absolute: bool = False) -> str:
         units = f"{numeric.units:~L}" if isinstance(numeric, Quantity) else ""
         text = complex_latex(magnitude)
         return f"{text}\\ {units}" if units else f" {text} "
+    if isinstance(magnitude, float) and math.isinf(magnitude):
+        units = f"{numeric.units:~L}" if isinstance(numeric, Quantity) else ""
+        text = "\\infty" if magnitude > 0 else "-\\infty"
+        return f"{text}\\ {units}" if units else f" {text} "
     if isinstance(numeric, Quantity):
         try:
             rounded = copy.copy(numeric)

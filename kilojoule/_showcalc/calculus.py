@@ -29,6 +29,7 @@ from __future__ import annotations
 import contextlib
 import contextvars
 import itertools
+import math
 import numbers
 import operator
 import sys
@@ -527,7 +528,8 @@ def moved(expression: sympy.Basic, places: list) -> sympy.Basic:
 
 def argument(at: Quantity | float, variable: Quantity | sympy.Basic, what: str) -> float | np.ndarray | sympy.Basic:
     """`at`, a value of `variable`, as the number (or expression) in the
-    variable's units that a function of it takes
+    variable's units that a function of it takes; 0 and infinity are the
+    same in any
 
     :raises TypeError: for one in other units, or a complex number for a
         variable that's real
@@ -549,7 +551,7 @@ def argument(at: Quantity | float, variable: Quantity | sympy.Basic, what: str) 
         except DimensionalityError:
             raise TypeError(f"{what} takes a value of {_name(variable)}, in "
                             f"{units:~P}; not one in {at.units:~P}") from None
-    if units is not None and not (isinstance(at, numbers.Number) and at == 0):
+    if units is not None and not (isinstance(at, numbers.Real) and (at == 0 or math.isinf(at))):
         raise TypeError(f"{what} takes a value of {_name(variable)}, with its units ({units:~P}): "
                         f"Quantity(...) or a name that holds one; not {at!r}")
     return at
@@ -1252,7 +1254,7 @@ class SolvedFunction:
             return self
         for number in numbers:
             if isinstance(number, sympy.Basic) and not number.is_number:
-                raise TypeError(f"{self.name} was solved numerically: {self.name}(...) takes values, not an unknown")
+                raise TypeError(f"{self.name}(...), a function of several variables, takes values, not an unknown")
         if not left:
             return self._uncertain(self._quantity(self._numbers(*numbers)), numbers, points)
         if any(np.ndim(number) for number in numbers if number is not None):
@@ -1425,7 +1427,7 @@ class SolvedFunction:
         from ..units import Quantity
 
         if len(self.variables) > 1:
-            return self._several_latex()
+            return self._several_latex(significant_figures)
         variable = name_to_latex(str(self.symbol))
         variable_units = getattr(self.variable, "units", None)
         if self.start is not None and not self.symbolic:
@@ -1436,8 +1438,8 @@ class SolvedFunction:
                 point += f"\\ {Quantity(1, variable_units).units:~L}"
             return f"\\text{{{self.how} numerically, from }} {variable} = {point}"
         if not self.symbolic:
-            # an expression of a numeric solution: its magnitudes aren't the units it's shown in
-            return f"\\text{{a function of }} {variable} \\text{{, from a numeric solution}}"
+            # an expression of a solution: its magnitudes aren't the units it's shown in
+            return f"\\text{{a function of }} {variable} \\text{{, from {self._source()}}}"
         expression, units = self.expression, self.units
         if units is not None and self.display:
             try:
@@ -1461,16 +1463,59 @@ class SolvedFunction:
             text += f"\\quad \\left( {variable}\\ \\text{{in}}\\ {Quantity(1, variable_units).units:~L} \\right)"
         return text
 
-    def _several_latex(self) -> str:
+    def _source(self) -> str:
+        """What solution it's worked out from, for the report"""
+        from . import exact
+
+        solutions = [solution for solution, _ in solutions_in(self)]
+        return "the exact solution" if solutions and all(isinstance(s, exact.Exact) for s in solutions) \
+            else "a numeric solution"
+
+    def _terms_latex(self, significant_figures) -> str:
+        """:meth:`_several_latex` for an exact solution: its first terms,
+        in the units it's shown in"""
+        import sympy
+
+        from ..display import name_to_latex
+        from ..units import Quantity
+
+        terms, whole = self.solution.terms_shown()
+        units = self.units
+        if units is not None and self.display:
+            zero, one = (float(Quantity(v, units).to(self.display).magnitude) for v in (0.0, 1.0))
+            terms = [term*(one - zero) + (zero if i == 0 else 0) for i, term in enumerate(terms)]
+            units = Quantity(1, self.display).units
+        size = max((abs(float(f)) for term in terms for f in term.as_coeff_Mul()[:1]), default=0.0)
+        names = {symbol: name_to_latex(str(symbol)) for symbol in self.symbols}
+        text = ""
+        for i, term in enumerate(terms):
+            rounded = term.xreplace({f: _rounded(f, significant_figures, 1e-10*size if i == 0 else 0.0)
+                                     for f in term.atoms(sympy.Float)})
+            if rounded == 0:
+                continue
+            written = _complex.expression_latex(rounded, symbol_names=names)
+            text += written if not text else f" - {written[1:].lstrip()}" if written.startswith("-") else f" + {written}"
+        text += "" if whole else " + \\cdots"
+        found = f"{units:~L}" if units is not None else ""
+        if found:
+            text = f"\\left( {text} \\right)\\ {found}"
+        of = [f"{names[s]}\\ \\text{{in}}\\ {Quantity(1, v.units).units:~L}" for s, v in zip(self.symbols, self.variables)
+              if getattr(v, "units", None) is not None]
+        return text + (f"\\quad \\left( {',\\ '.join(of)} \\right)" if of else "")
+
+    def _several_latex(self, significant_figures: int = 5) -> str:
         """:meth:`describe_latex` for a function of several variables: how
         it was solved, and where"""
         from ..display import name_to_latex, times_ten
         from ..units import Quantity
+        from . import exact
 
         names = [name_to_latex(str(s)) for s in self.symbols]
         if self.solution is None:
-            return f"\\text{{a function of }} {' \\text{ and } '.join(names)} \\text{{, from a numeric solution}}"
+            return f"\\text{{a function of }} {' \\text{ and } '.join(names)} \\text{{, from {self._source()}}}"
         problem = self.solution.problem
+        if isinstance(self.solution, exact.Exact):
+            return self._terms_latex(significant_figures)
 
         def point(value, i):
             units = getattr(self.variables[i], "units", None)
@@ -1486,6 +1531,8 @@ class SolvedFunction:
         if self.symbolic:
             units = f" {self.units:~P}" if self.units is not None else ""
             return f"{self.name}({of}) = {self.expression}{units}"
+        if self._source() == "the exact solution":
+            return f"<{self.name}({of}), worked out from its exact solution>"
         return f"<{self.name}({of}), worked out numerically>"
 
     # in arithmetic, a function too
@@ -1544,6 +1591,13 @@ class SolvedFunction:
 
 
 _changes = itertools.count(1)
+
+
+def _rounded(number, significant_figures, least=0.0):
+    """sympy float `number` rounded for reading, 0 if it's below `least`"""
+    import sympy
+
+    return sympy.Float(number, significant_figures) if abs(number) > least else sympy.Integer(0)
 
 
 def half_difference(above: SolvedFunction, below: SolvedFunction) -> SolvedFunction:
@@ -1966,21 +2020,22 @@ def _on_grids(function, a, b, solutions):
 
 def _panels(function, a, b):
     """The integral of `function`, which takes an array, from `a` to `b`,
-    by Gauss's rule on panels that are closest together at the two ends:
-    a flux just after a sudden change goes as ``1/sqrt(t)``. The panels are
-    halved until the result stays the same; an integrand that gives a row
-    of values gives an integral for each row."""
+    by Gauss's rule on panels of an angle: ``x = a + (b - a)(1 - cos
+    angle)/2``. That makes a smooth integrand of a flux just after a sudden
+    change, which goes as ``1/sqrt(t)``. The panels are halved until the
+    result stays the same; an integrand that gives a row of values gives an
+    integral for each row."""
     import numpy as np
 
     nodes, weights = np.polynomial.legendre.leggauss(4)
     before = None
     for n in (32, 64, 128, 256, 512):
-        edges = a + (b - a)*(1 - np.cos(np.pi*np.arange(n + 1)/n))/2
-        half = np.diff(edges)/2
-        x = (edges[:-1] + half)[:, None] + half[:, None]*nodes
-        values = np.asarray(function(x.ravel()), dtype=float)
+        half = np.pi/n/2
+        angle = ((2*np.arange(n) + 1)[:, None] + nodes)*half
+        x = (a + (b - a)*np.sin(angle/2)**2).ravel()  # (1 - cos)/2, without the rounding of a small angle's
+        values = np.asarray(function(x), dtype=float)
         found = np.sum(np.broadcast_to(values, (*values.shape[:-1], x.size) if values.ndim else x.size)
-                       * (half[:, None]*weights).ravel(), axis=-1)
+                       * (half*(b - a)/2*np.sin(angle)*weights).ravel(), axis=-1)
         if before is not None and np.all(np.abs(found - before) <= 1e-8*np.max(np.abs(found), initial=0.0)):
             break
         before = found

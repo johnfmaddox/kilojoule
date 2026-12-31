@@ -320,7 +320,7 @@ kj.at(kj.d(T)/kj.d(x), x=x_0) == 0                    #[condition="symmetry abou
 -k*kj.at(kj.d(T)/kj.d(x), x=L) == h*(T(L) - T_inf)    #[condition="cooled by air at $T_\infty$"]
 ```
 
-The line for the first is then $\left.\dfrac{\mathrm{d}T}{\mathrm{d}x}\right|_ {x=x_0} = 0$ (symmetry about the midplane, line 3). The words are plain text, with math between dollar signs. They're shown in the steps only, so a report without the steps doesn't have them. Neither does a numerical solution, which has no steps: every partial differential equation is solved that way.
+The line for the first is then $\left.\dfrac{\mathrm{d}T}{\mathrm{d}x}\right|_ {x=x_0} = 0$ (symmetry about the midplane, line 3). The words are plain text, with math between dollar signs. They're shown in the steps only, so a report without the steps, such as a numerical solution's, doesn't have them.
 
 ### Systems
 
@@ -388,7 +388,7 @@ A function of two variables is made the same way: `T(t, x)`. `T(t=0, x=x)` and `
 
 ### Partial differential equations
 
-A function of two variables, `T(t, x)`, has partial derivatives, $\partial T/\partial t$. The solver finds it when its equation is of first order in one variable and of second order in the other: conduction that changes with time, diffusion, or heating along a pipe, where the distance down the pipe takes the place of time. It's solved numerically.
+A function of two variables, `T(t, x)`, has partial derivatives, $\partial T/\partial t$. The solver finds it when its equation is of first order in one variable and of second order in the other: conduction that changes with time, diffusion, or heating along a pipe, where the distance down the pipe takes the place of time. A wall, a solid cylinder, a sphere or a thick solid with constant properties has an [exact solution](#exact-solutions-and-their-steps), which the report derives step by step. The others are solved numerically.
 
 A concrete wall 10 cm thick, at 200 °C and insulated on one side, cools in air:
 
@@ -420,7 +420,7 @@ The equation needs three conditions:
 - **The start:** the function where the first variable starts, for every value of the second. `x=x` means every x. The right side can depend on x: `T(t=t_0, x=x) == T_i + a*x`.
 - **One at each end** of the second variable, for every value of the first: the function there, `T(t, x=L) == T_s`, or its slope. A slope can depend on the function there, as for convection above or for radiation. Either can change with time: `T(t, x=x_0) == T_m + dT*kj.sin(2*np.pi*t/tau)`.
 
-The conditions also say where the range starts and ends. While there are fewer than three, the **Unknowns** list says what's missing.
+The conditions also say where the range starts and ends. A thick solid has no other end: `T(t, x=np.inf) == T_i` says that far below the surface it stays as it was. While there are fewer than three, the **Unknowns** list says what's missing.
 
 The equation's terms can depend on the function, on time and on place:
 
@@ -433,6 +433,77 @@ The equation's terms can depend on the function, on time and on place:
 | the heat flux as a function of its own | `q = -k*kj.d(T)/kj.d(x)`, then `-kj.d(q)/kj.d(x)` in the equation |
 
 At the center of a cylinder or a sphere the slope is 0: `kj.at(kj.d(T)/kj.d(r), r=r_0) == 0`, or `kj.at(r*kj.d(T)/kj.d(r), r=r_0) == 0`.
+
+#### Exact solutions and their steps
+
+The report for the wall above starts with how it was solved, and then has the steps:
+
+> **Solved** lines 13, 14, 15 and 16 for $T$, symbolically (a series, whose first term alone is good to 1% from $t$ = $3.47\times 10^{3}$ s on):
+>
+> $\alpha = \dfrac{k}{\rho\thinspace c_p}$ (diffusivity)
+>
+> $\theta(t, x) = T - T_\infty$ (measured from the steady solution)
+>
+> $\dfrac{\partial \theta}{\partial t} = \alpha \dfrac{\partial^2 \theta}{\partial x^2}$ (substituting)
+>
+> $\theta(t, x) = G(t)\thinspace X(x)$ (separating the variables)
+>
+> $\dfrac{1}{\alpha\thinspace G} \dfrac{\mathrm{d}G}{\mathrm{d}t} = \dfrac{1}{X} \dfrac{\mathrm{d}^2X}{\mathrm{d}x^2} = -\lambda^2$ (one side has only $t$ and the other only $x$: both are constant)
+>
+> …
+>
+> $\lambda_n \tan\left(\lambda_n L\right) = \dfrac{h}{k},\quad n = 1, 2, \ldots$ (its roots are $\lambda_n$)
+>
+> …
+>
+> $T(t, x) = T_\infty + \left(T_i - T_\infty\right) \displaystyle\sum_{n=1}^{\infty} \frac{4 \sin\left(\lambda_n L\right)}{2 \lambda_n L + \sin\left(2 \lambda_n L\right)}\thinspace e^{-\alpha \lambda_n^2 t} \cos\left(\lambda_n x\right)$ (putting the coefficient in)
+>
+> $T(t, x) = \left( 20.0 + 210.38\thinspace e^{-7.5161 \cdot 10^{-5} t} \cos\left(10.424 x\right) - 39.978\thinspace e^{-0.00089737 t} \cos\left(36.019 x\right) + \cdots \right)\ \mathrm{°C} \quad (t \text{ in s}, x \text{ in m})$
+
+The last row has the first two terms with their numbers. Every value the cell works out from `T` uses as many terms as it needs, not those two.
+
+An equation has an exact solution here when it's linear and its coefficients, its source and the values at its ends are constants:
+
+| What | Where |
+| --- | --- |
+| a wall | between any two ends: a known temperature, a known flux, an insulated face or convection |
+| a solid cylinder or a sphere | from its center to its surface, with any of those |
+| a source that's the same everywhere, `... + qdot` | in any of the above |
+| a start that depends on place, `T(t=t_0, x=x) == T_i + a*x` | in any of the above |
+| a thick solid, with `T(t, x=np.inf) == T_i` or a zero slope there | below a surface with a known temperature, a known flux or convection; it starts at one temperature and has no source |
+
+The first four are series, and the last is in terms of $\operatorname{erf}$. How deep does the frost go in 60 days, in soil at 12 °C whose surface falls to −8 °C?
+
+```python
+%%kilojoule --solve
+alpha = Quantity(5e-7, 'm^2/s')
+T_i = Quantity(12, 'degC')
+T_s = Quantity(-8, 'degC')
+t_0 = Quantity(0, 's')
+x_0 = Quantity(0, 'm')
+
+kj.d(T(t, x))/kj.d(t) == alpha*kj.d(T, 2)/kj.d(x)**2
+T(t=t_0, x=x) == T_i
+T(t, x=x_0) == T_s
+T(t, x=np.inf) == T_i
+
+x_f = Unknown('m')
+T(t=Quantity(60, 'day'), x=x_f) == Quantity(0, 'degC')
+```
+
+The steps put $\eta = x/\left(2\sqrt{\alpha\thinspace t}\right)$ in place of $x$ and $t$, which leaves an ordinary differential equation, and end at
+
+> $T(t, x) = T_s + \left(T_i - T_s\right) \operatorname{erf}\left(\dfrac{x}{2\sqrt{\alpha\thinspace t}}\right)$ (putting the constants in)
+
+The frost goes 1.19 m deep.
+
+How the steps are written:
+
+- The names are the notebook's own. The diffusivity gets a row of its own when the equation has $\rho$, $c_p$ and $k$: as $\alpha$, or as $a$ if the notebook's `alpha` is something else. A name the steps need that the notebook has a value for, such as `n` or `C`, is replaced by another.
+- $\theta$ is measured from the steady solution, so that its conditions have nothing on the right side. Where heat is supplied and has no way out there's no steady solution, and it's measured from one that keeps its shape as it warms.
+- They're checked against the solver's own values before they're shown, like [those of an ordinary differential equation](#the-steps), and `#[show=s]` leaves them out the same way.
+
+`%%kilojoule --solve numeric`, or `#[solve=numeric]` on one of the equations, solves the same equations numerically, to compare the two. With `symbolic`, an equation with no exact solution stays unsolved, and the report says why: "no exact solution: line 16 isn't linear in $T$".
 
 #### Results from the solution
 
@@ -483,17 +554,17 @@ The same works for a conductivity, an emissivity, a heat flux, a temperature or 
 
 The report says how far to trust the value:
 
-> **Solved** lines 13, 14, 15, 16 and 19 for $T$, $h$, numerically (with 100 intervals of $x$, closest together at its ends; half as many change $T$ by at most 0.038 K from $t$ = 145 s to $1.45\times 10^{4}$ s; $h$ changes by 0.0014 W/K/m² with half as many, and by 0.85 W/K/m² for an error of 1 K in line 19)
+> **Solved** lines 13, 14, 15, 16 and 19 for $T$, $h$, symbolically (a series, whose first term alone is good to 1% from $t$ = $3.47\times 10^{3}$ s on; $h$, found numerically, changes by 0.84 W/K/m² for an error of 1 K in line 19)
 
-- **An error in the measurement** of 1 K changes `h` by 0.85 W/(m²·K) here. For a measurement that isn't a temperature, it's an error of 1%. Where the measurement barely depends on the unknown, the report says so: the center of a wall that has nearly cooled is about as warm with any large `h`. An earlier time or another place then tells more.
+- **An error in the measurement** of 1 K changes `h` by 0.84 W/(m²·K) here. For a measurement that isn't a temperature, it's an error of 1%. Where the measurement barely depends on the unknown, the report says so: the center of a wall that has nearly cooled is about as warm with any large `h`. An earlier time or another place then tells more.
 - **More than one value** can fit. The smallest is given, and the report says where another is. A guess, `Unknown('W/m^2/K', guess=Quantity(300, 'W/m^2/K'))`, picks the nearest to it.
 - **No value** can fit. The report then says between which values the measured quantity can be.
 
 With uncertainties on, the unknown has the uncertainty that the measurement and the other values give it: here ± 2.2 W/(m²·K).
 
-#### How good the solution is
+#### How good a numerical solution is
 
-The range of the second variable is divided into 100 intervals, closest together at the ends, where a sudden change starts. The equation at each point between them is then an ordinary differential equation, and they're integrated together as far as the solution is used. The solver does it again with half as many intervals and reports how much that changes the solution:
+An equation with no exact solution, such as one for a wall that loses heat by radiation, is solved on a grid. The range of the second variable is divided into 100 intervals, closest together at the ends, where a sudden change starts. The equation at each point between them is then an ordinary differential equation, and they're integrated together as far as the solution is used. The solver does it again with half as many intervals and reports how much that changes the solution. For the wall above, solved with `--solve numeric`:
 
 > **Solved** lines 13, 14, 15 and 16 for $T$, numerically (with 100 intervals of $x$, closest together at its ends; half as many change $T$ by at most 0.037 K from $t$ = 145 s to $1.45\times 10^{4}$ s)
 
@@ -501,7 +572,7 @@ Twice as many intervals leave a quarter of the error, so the error with 100 is a
 
 Just after a sudden change, a layer thinner than an interval holds all of it, and the grid is too coarse. A value, a slope or an integral there that half as many intervals change by more than 1% comes with a warning. `solver.intervals` sets how many there are: `kj.setup(..., solver={"intervals": 400})`.
 
-With uncertainties on, the equation is solved again for each uncertain value it uses, such as `h` or the thickness `L`, so a result has the uncertainty they give it, and a plot has a band. That's the uncertainty from the inputs, not the grid's error.
+With uncertainties on, the equation is solved again, exactly or numerically, for each uncertain value it uses, such as `h` or the thickness `L`, so a result has the uncertainty they give it, and a plot has a band. That's the uncertainty from the inputs, not the grid's error.
 
 > [!note] Partial differential equations that aren't solved yet
 >
@@ -509,7 +580,7 @@ With uncertainties on, the equation is solved again for each uncertain value it 
 > - Flow with no conduction or diffusion: an equation with no second derivative.
 > - More than two variables, or two partial differential equations that hold each other.
 > - A fit to more measurements than there are unknowns.
-> - An end at infinity. Give the condition at a depth the change doesn't reach.
+> - An end at infinity, where the equation has no [exact solution](#exact-solutions-and-their-steps). Give the condition at a depth the change doesn't reach.
 
 ## Integrals
 

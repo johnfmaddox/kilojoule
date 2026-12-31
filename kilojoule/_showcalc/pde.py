@@ -17,8 +17,10 @@ function there, or its slope, which may depend on the function
 - :func:`reduced` takes the functions given in terms of others out of a
   system (``q == -k*kj.d(T)/kj.d(x)``), to leave one equation in one
   function.
-- :func:`read` turns that and the conditions into a :class:`Problem`, or
-  raises :class:`NotSolved`, saying why it isn't one.
+- :func:`taken_apart` reads that and the conditions. :mod:`.exact` then
+  solves the ones with an exact solution, and :func:`read` makes the
+  others a :class:`Problem` for here. Either raises :class:`NotSolved`,
+  saying why it can't.
 - :class:`Solution` solves it by the method of lines. The range across is
   divided into intervals, closest together at the two ends, where a sudden
   change at a surface starts. With differences in place of the derivatives
@@ -39,7 +41,7 @@ import warnings
 from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 from .._uncertainty import _core as _uncertainty
 
@@ -256,14 +258,15 @@ class _Condition:
     :ivar function: the symbol for the function there
     :ivar slopes: ``{(derivatives in the first variable, in the second):
         symbol}`` for each derivative it has
+    :param known: the symbols in it that stand for values
     """
 
-    def __init__(self, residual, call, forms, where):
+    def __init__(self, residual, call, forms, where, known=frozenset()):
         import sympy
 
         self.where = where
         self.name = _latex(call.func.__name__)
-        self._call, self._forms = call, forms
+        self._call, self._forms, self._known = call, forms, known
         self._found = {}
         self.expression = self._take(sympy.sympify(residual), {})
         places = {place for place, _ in self._found}
@@ -281,11 +284,14 @@ class _Condition:
                 raise NotSolved(f"{where} says nothing about ${self.name}$: what multiplies it there is 0")
             self.expression, = self.slopes.values()
 
+    def _is_value(self, part) -> bool:
+        return part.is_number or bool(self._known) and part.free_symbols <= self._known
+
     def _symbol(self, place, order):
         import sympy
 
         for part, symbol in zip(place, self._call.args):
-            if not part.is_number and part != symbol:
+            if not self._is_value(part) and part != symbol:
                 raise NotSolved(f"{self.where} takes ${self.name}$ at a place that isn't a value of ${_latex(symbol)}$")
         for known, _ in self._found:
             # 0.01*L and L/100 are the same place, to rounding
@@ -332,7 +338,7 @@ class _Condition:
     def fixed(self) -> list:
         """The places, among the function's variables, of those it gives a
         value"""
-        return [i for i, part in enumerate(self.place) if part.is_number]
+        return [i for i, part in enumerate(self.place) if self._is_value(part)]
 
     def solved_for(self, symbol, what):
         """`symbol` from the condition, an expression in what's left
@@ -352,18 +358,59 @@ class _Condition:
         raise NotSolved(f"{self.where} can't be rearranged for {what}")
 
 
-def read(call: sympy.Basic, equation: sympy.Basic, forms: dict[sympy.Basic, sympy.Basic], where: str,
-         conditions: list[tuple[sympy.Basic, str]]) -> Problem:
-    """The problem an equation and its conditions make
+@dataclass
+class Parts:
+    """A partial differential equation and its conditions, taken apart
+
+    :ivar call: the unknown function applied to its variables, ``T(t, x)``
+    :ivar where: how the report names the equation
+    :ivar along: the place, 0 or 1, of the variable it's solved along
+    :ivar rate: the function's derivative in that variable, in terms of
+        `u`, `ux` and `uxx`, the symbols for the function and its first
+        and second derivatives in the other variable, and the two variables
+    :ivar begin: the condition at the start
+    :ivar ends: the condition at each end, in no order
+    """
+
+    call: sympy.Basic
+    where: str
+    along: int
+    rate: sympy.Basic
+    u: sympy.Symbol
+    ux: sympy.Symbol
+    uxx: sympy.Symbol
+    begin: _Condition
+    ends: list
+
+    @property
+    def across(self) -> int:
+        return 1 - self.along
+
+    @property
+    def variables(self) -> tuple:
+        """The symbols of the variables it's solved along and across"""
+        return self.call.args[self.along], self.call.args[self.across]
+
+    @property
+    def slope(self) -> tuple[int, int]:
+        """The slope across, as :attr:`_Condition.slopes` has it"""
+        return (0, 1) if self.across == 1 else (1, 0)
+
+
+def taken_apart(call: sympy.Basic, equation: sympy.Basic, forms: dict[sympy.Basic, sympy.Basic], where: str,
+                conditions: list[tuple[sympy.Basic, str]], known: frozenset = frozenset()) -> Parts:
+    """The parts of an equation and its conditions
 
     :param call: the unknown function applied to its variables, ``T(t, x)``
     :param equation: the equation's residual, as :func:`reduced` leaves it
     :param forms: the functions it took out, in terms of `call`
     :param where: how the report names the equation
     :param conditions: ``(residual, how the report names it)`` for each
-    :raises NotSolved: if it isn't a problem :class:`Solution` solves
+    :param known: the symbols in them that stand for values, if they're
+        written with symbols
+    :raises NotSolved: if they aren't an equation and the three conditions
+        it needs
     """
-    import numpy as np
     import sympy
     from sympy.core.function import AppliedUndef
 
@@ -373,7 +420,7 @@ def read(call: sympy.Basic, equation: sympy.Basic, forms: dict[sympy.Basic, symp
     ut, u, ux, uxx = sympy.symbols("u_t u u_x u_xx", cls=sympy.Dummy, real=True)
     equation = equation.xreplace({sympy.Derivative(call, t): ut, sympy.Derivative(call, x): ux,
                                   sympy.Derivative(call, (x, 2)): uxx}).xreplace({call: u})
-    stray = equation.free_symbols - {t, x, ut, u, ux, uxx}
+    stray = equation.free_symbols - {t, x, ut, u, ux, uxx} - known
     if stray or equation.atoms(sympy.Derivative) or any(not hasattr(f.func, "_imp_")
                                                          for f in equation.atoms(AppliedUndef)):
         raise NotSolved(f"{where} has something in it that has no value yet")
@@ -383,9 +430,9 @@ def read(call: sympy.Basic, equation: sympy.Basic, forms: dict[sympy.Basic, symp
     rate = sympy.expand(-equation.subs(ut, 0)/factor) if not factor.free_symbols else -equation.subs(ut, 0)/factor
     begins, ends = [], []
     for residual, there in conditions:
-        condition = _Condition(residual, call, forms, there)
+        condition = _Condition(residual, call, forms, there, known)
         fixed = condition.fixed()
-        left = condition.expression.free_symbols - {condition.function, *condition.slopes.values()}
+        left = condition.expression.free_symbols - {condition.function, *condition.slopes.values()} - known
         if len(fixed) == 2:
             raise NotSolved(f"{there} gives {name} at one point only: it needs {name} at the start of ${_latex(t)}$, "
                             f"for every ${_latex(x)}$, and a condition at each end of ${_latex(x)}$, for every "
@@ -399,26 +446,43 @@ def read(call: sympy.Basic, equation: sympy.Basic, forms: dict[sympy.Basic, symp
     begin, = begins
     if begin.slopes:
         raise NotSolved(f"{begin.where} gives a derivative at the start of ${_latex(t)}$: it needs {name} itself there")
+    parts = Parts(call, where, along, rate, u, ux, uxx, begin, ends)
+    for condition in ends:
+        if any(order != parts.slope for order in condition.slopes):
+            raise NotSolved(f"{condition.where} has a derivative other than the slope in ${_latex(x)}$, which a "
+                            "partial differential equation isn't solved with yet")
+    if ends[0].place[across] == ends[1].place[across]:
+        raise NotSolved(f"{_and([c.where for c in ends])} are both at the same end of ${_latex(x)}$: it needs one at "
+                        "each end")
+    return parts
+
+
+def read(parts: Parts) -> Problem:
+    """The problem an equation and its conditions make
+
+    :raises NotSolved: if it isn't a problem :class:`Solution` solves
+    """
+    import numpy as np
+    import sympy
+
+    along, across, where, rate = parts.along, parts.across, parts.where, parts.rate
+    u, ux, uxx, begin, ends = parts.u, parts.ux, parts.uxx, parts.begin, parts.ends
+    call = parts.call
+    t, x = parts.variables
+    name = f"${_latex(call.func.__name__)}$"
     start = float(begin.place[along])
     first = begin.solved_for(begin.function, name)
     initial = [_number((x,), sympy.diff(first, x, order)) for order in range(3)]
     positions = [float(c.place[across]) for c in ends]
     if not all(math.isfinite(p) for p in (*positions, start)):
         raise NotSolved(f"${_latex(x)}$ goes to infinity: give the condition at a distance the change doesn't reach")
-    if positions[0] == positions[1]:
-        raise NotSolved(f"{_and([c.where for c in ends])} are both at the same end of ${_latex(x)}$: it needs one at "
-                        "each end")
     built = []
     for condition, position in sorted(zip(ends, positions), key=lambda item: item[1]):
-        slope_order = (0, 1) if across == 1 else (1, 0)
-        if any(order != slope_order for order in condition.slopes):
-            raise NotSolved(f"{condition.where} has a derivative other than the slope in ${_latex(x)}$, which a "
-                            "partial differential equation isn't solved with yet")
         there = rate.subs(x, position)
         single = there.has(sympy.zoo, sympy.nan, sympy.oo, -sympy.oo)
         special = None
         if condition.slopes:
-            given = condition.solved_for(condition.slopes[slope_order], f"the slope of {name}")
+            given = condition.solved_for(condition.slopes[parts.slope], f"the slope of {name}")
             value = condition.function if condition.function is not None else sympy.Dummy("u", real=True)
             given = sympy.sympify(given)
             end = End(position, *(None, None), *(_number((t, value), e)
@@ -703,31 +767,34 @@ def warn_coarse(what: str, part: float, solution: Solution) -> None:
         GridWarning, skip_file_prefixes=(_PACKAGE, "<lambdifygenerated"))
 
 
-class Solution:
-    """A :class:`Problem`'s solution, integrated as far as it's evaluated
+class Evaluated:
+    """A solution of a partial differential equation, evaluated at a time
+    and a place
 
-    :param problem: the problem
+    :param problem: what it solves: `along`, the place of the variable it's
+        solved along among the function's; `start`, where that starts; and
+        `low.at` and `high.at`, the ends of the other
     :param name: the function's name, for messages
     :param names: its variables' names, and `units` their units as text
-    :param compared: whether to solve with half as many intervals too, to
-        tell how good the grid is: not when it's solved again for an
-        uncertainty, or to try a value
     :param beyond: whether it goes on a little past its ends and before
         its start, which have moved from where it's evaluated
-    :param rough: whether a quick solution is enough, with fewer intervals
-        and a larger tolerance
     """
 
-    def __init__(self, problem: Problem, name: str, names: tuple[str, str], units: tuple[str, str],
-                 compared: bool = True, beyond: bool = False, rough: bool = False) -> None:
-        n = min(intervals, _ROUGH_INTERVALS) if rough else intervals
+    coarse = None
+    """the same with half as many intervals, for one solved on a grid"""
+
+    def __init__(self, problem: Any, name: str, names: tuple[str, str], units: tuple[str, str],
+                 beyond: bool = False) -> None:
         self.problem = problem
         self.name, self.names, self.units = name, names, units
-        self.intervals = n
         self.beyond = beyond
-        self.fine = _Grid(problem, n, rough)
-        self.coarse = _Grid(problem, max(n//2, 4)) if compared else None
         self._largest = {}
+
+    def values(self, times: np.ndarray, places: np.ndarray, orders: tuple[int, int]) -> np.ndarray:
+        """The function, or its derivative of `orders` in its two
+        variables, one row for each of `places` and one column for each of
+        `times`, each in order and different from the others"""
+        raise NotImplementedError
 
     def evaluate(self, orders: tuple[int, int], *points: float | np.ndarray) -> np.ndarray:
         """The function, or its derivative of `orders` in its two variables,
@@ -745,28 +812,9 @@ class Solution:
             return np.empty(shape)
         times, by_time = np.unique(t, return_inverse=True)
         places, by_place = np.unique(x, return_inverse=True)
-        order, slope = orders[along], orders[across]
-        halved = _halved.get() and self.coarse is not None
-        found = self._on(self.coarse if halved else self.fine, times, places, order, slope)
-        size = np.max(np.abs(found))
-        self._largest[orders] = max(self._largest.get(orders, 0.0), float(size))
-        if self.coarse is not None and not halved and not _uncertainty.trying() and not _uncertainty.perturbing():
-            self._compare(found, times, places, order, slope, sizes=orders)
+        found = self.values(times, places, orders)
+        self._largest[orders] = max(self._largest.get(orders, 0.0), float(np.max(np.abs(found))))
         return found[by_place, by_time].reshape(shape)
-
-    def _on(self, grid, times, places, order, slope):
-        """The values on `grid`, one row for each of `places` and one column
-        for each of `times`"""
-        import numpy as np
-
-        found = grid.spline(times, order)(places, slope)
-        first = times <= self.problem.start
-        if order == 0 and first.any():
-            # exactly what the condition there says, not a curve through the nodes
-            begin = np.empty(len(places))
-            begin[:] = self.problem.initial[slope](places)
-            found[:, first] = begin[:, None]
-        return found
 
     def _inside(self, t, x):
         """The points, checked; one outside by rounding only is put on the
@@ -783,14 +831,81 @@ class Solution:
                              f"not at {along} = {np.min(t):g}{u_along}")
         if self.beyond:
             return np.maximum(t, start), x
-        slack = 1e-9*self.problem.length
+        slack = 1e-9*(high - low if math.isfinite(high - low) else max(abs(x) for x in (low, high) if math.isfinite(x)))
         if x.size and (np.min(x) < low - slack or np.max(x) > high + slack):
             out = np.min(x) if np.min(x) < low - slack else np.max(x)
-            raise ValueError(f"{self.name} is solved for {across} from {low:g} to {high:g}{u_across}, "
-                             f"not at {across} = {out:g}{u_across}")
+            ends = f"from {low:g} to {high:g}{u_across}" if math.isfinite(high - low) else (
+                f"from {low:g}{u_across} on" if math.isfinite(low) else f"up to {high:g}{u_across}")
+            raise ValueError(f"{self.name} is solved for {across} {ends}, not at {across} = {out:g}{u_across}")
         return np.maximum(t, start), np.clip(x, low, high)
 
-    def _compare(self, found, times, places, order, slope, sizes):
+    def largest(self, orders: tuple[int, int]) -> float:
+        """The largest size of the function, or a derivative, where it's
+        been evaluated so far"""
+        return self._largest.get(orders, 0.0)
+
+    def span(self) -> float:
+        """How far along a change at one end takes to reach the other"""
+        raise NotImplementedError
+
+    def times(self) -> list[np.ndarray]:
+        """Where to look along it for a value it takes: as far as a change
+        takes to cross, and then farther, for one it doesn't take by then"""
+        import numpy as np
+
+        times = self.problem.start + self.span()*np.concatenate(([0.0], np.logspace(-4, 2, 73)))
+        return [times[:50], times[49:62], times[61:]]
+
+    def places(self) -> np.ndarray:
+        """Where to look across it"""
+        import numpy as np
+
+        return np.linspace(self.problem.low.at, self.problem.high.at, 41)
+
+
+class Solution(Evaluated):
+    """A :class:`Problem`'s solution, integrated as far as it's evaluated
+
+    :param compared: whether to solve with half as many intervals too, to
+        tell how good the grid is: not when it's solved again for an
+        uncertainty, or to try a value
+    :param rough: whether a quick solution is enough, with fewer intervals
+        and a larger tolerance
+
+    The other parameters are :class:`Evaluated`'s.
+    """
+
+    def __init__(self, problem: Problem, name: str, names: tuple[str, str], units: tuple[str, str],
+                 compared: bool = True, beyond: bool = False, rough: bool = False) -> None:
+        super().__init__(problem, name, names, units, beyond)
+        n = min(intervals, _ROUGH_INTERVALS) if rough else intervals
+        self.intervals = n
+        self.fine = _Grid(problem, n, rough)
+        self.coarse = _Grid(problem, max(n//2, 4)) if compared else None
+
+    def values(self, times: np.ndarray, places: np.ndarray, orders: tuple[int, int]) -> np.ndarray:
+        order, slope = orders[self.problem.along], orders[1 - self.problem.along]
+        halved = _halved.get() and self.coarse is not None
+        found = self._on(self.coarse if halved else self.fine, times, places, order, slope)
+        if self.coarse is not None and not halved and not _uncertainty.trying() and not _uncertainty.perturbing():
+            self._compare(found, times, places, order, slope)
+        return found
+
+    def _on(self, grid, times, places, order, slope):
+        """The values on `grid`, one row for each of `places` and one column
+        for each of `times`"""
+        import numpy as np
+
+        found = grid.spline(times, order)(places, slope)
+        first = times <= self.problem.start
+        if order == 0 and first.any():
+            # exactly what the condition there says, not a curve through the nodes
+            begin = np.empty(len(places))
+            begin[:] = self.problem.initial[slope](places)
+            found[:, first] = begin[:, None]
+        return found
+
+    def _compare(self, found, times, places, order, slope):
         """Warn where half as many intervals give something else"""
         import numpy as np
 
@@ -813,14 +928,8 @@ class Solution:
             what = self.name if not (order or slope) else f"{self.name}'s derivative"
             warn_coarse(f"{what} at {along} = {times[worst]:.4g}{unit}", part[worst], self)
 
-    def largest(self, orders: tuple[int, int]) -> float:
-        """The largest size of the function, or a derivative, where it's
-        been evaluated so far"""
-        return self._largest.get(orders, 0.0)
-
     def span(self) -> float:
-        """How far along a change at one end takes to reach the other: the
-        range across squared, over the coefficient of u_xx"""
+        """The range across squared, over the coefficient of u_xx"""
         import numpy as np
 
         x = self.fine.x[1:-1]

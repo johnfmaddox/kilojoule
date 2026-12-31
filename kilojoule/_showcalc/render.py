@@ -15,6 +15,7 @@ import contextlib
 import contextvars
 import copy
 import logging
+import math
 import numbers
 from dataclasses import dataclass
 from collections.abc import Iterator
@@ -1619,6 +1620,8 @@ class Renderer:
                 base = _parenthesized(base)
             return Rendered(f"{{{base.symbolic}}}^{{\\mathsf{{T}}}}",
                             self.numeric_text(self.evaluator.outcome(node), self.code(node), node))
+        if node.attr == "inf" and self._value_of(node) == math.inf:
+            return Rendered("\\infty", "\\infty")  # np.inf
         # the object's own display isn't shown, only its code
         if _renders_binop(node.value):
             self.iscomplex = True

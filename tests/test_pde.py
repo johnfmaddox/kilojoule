@@ -1,7 +1,11 @@
 """Tests for partial differential equations: a function of two variables
 solved numerically from its equation and three conditions, checked against
 exact solutions; the results worked out from it in %%kilojoule cells and in
-plain Python; and why an equation or its conditions can't be used."""
+plain Python; and why an equation or its conditions can't be used.
+
+A wall such as `WALL` has an exact solution (test_exact.py), which a cell uses
+unless it's told ``numeric``: what both kinds of solution have to do is tested
+with both, `BOTH`."""
 
 import math
 import warnings
@@ -46,8 +50,8 @@ def solved(equation, *conditions, compared=True):
     """The numeric solution of `equation` and its conditions, residuals in
     numbers with no units"""
     call, equation, forms = pde.reduced([(equation, "line 1")], [f])
-    problem = pde.read(call, equation, forms, "line 1", [(c, f"line {i}") for i, c in enumerate(conditions, 2)])
-    return pde.Solution(problem, "T", ("t", "x"), (" s", " m"), compared)
+    parts = pde.taken_apart(call, equation, forms, "line 1", [(c, f"line {i}") for i, c in enumerate(conditions, 2)])
+    return pde.Solution(pde.read(parts), "T", ("t", "x"), (" s", " m"), compared)
 
 
 # ---------------------------------------------------------------- exact solutions
@@ -189,8 +193,12 @@ def _namespace(**values):
     return {"Quantity": Quantity, "Unknown": Unknown, "kj": kj, "np": np} | given | values
 
 
-def _solve(source, namespace, **kwargs):
-    return Calculations(namespace=namespace, input_string=source, solve=True, **kwargs).cell_output
+def _solve(source, namespace, solve=True, **kwargs):
+    return Calculations(namespace=namespace, input_string=source, solve=solve, **kwargs).cell_output
+
+
+#: how a cell is told to solve: as it finds best, which is exactly for a wall, or numerically
+BOTH = pytest.mark.parametrize("method", [True, "numeric"], ids=["exact", "numeric"])
 
 
 def _wall_exact(namespace, time, place):
@@ -202,7 +210,8 @@ def _wall_exact(namespace, time, place):
     return 20 + 180*theta
 
 
-def test_a_wall_in_a_cell():
+@BOTH
+def test_a_wall_in_a_cell(method):
     namespace = _namespace()
     output = _solve(WALL + """T_c = T(t=t_1, x=x_0)
 T_s = T(t=t_1, x=L)
@@ -210,11 +219,14 @@ q = -k*kj.d(T)/kj.d(x)
 q_s = q(t=t_1, x=L)
 Q_out = kj.Integral(q(x=L), (t, t_0, t_1))
 E_lost = kj.Integral(rho*c_p*(T_i - T(t=t_1)), (x, x_0, L))
-""", namespace)
-    assert ("**Solved** lines 5, 6, 7 and 8 for $T$, numerically (with 100 intervals of $x$, closest together at its "
-            "ends; half as many change $T$ by at most") in output
-    assert (r"T\left( t, x \right) &= \text{solved numerically, from } t = 0\ \mathrm{s} \text{, for } x \text{ from } "
-            r"0\ \mathrm{m} \text{ to } 0.1\ \mathrm{m}") in output
+""", namespace, method)
+    if method == "numeric":
+        assert ("**Solved** lines 5, 6, 7 and 8 for $T$, numerically (with 100 intervals of $x$, closest together at "
+                "its ends; half as many change $T$ by at most") in output
+        assert (r"T\left( t, x \right) &= \text{solved numerically, from } t = 0\ \mathrm{s} \text{, for } x \text{ from "
+                r"} 0\ \mathrm{m} \text{ to } 0.1\ \mathrm{m}") in output
+    else:
+        assert "**Solved** lines 5, 6, 7 and 8 for $T$, symbolically (a series, whose first term alone" in output
     assert namespace["T_c"].to("degC").magnitude == pytest.approx(_wall_exact(namespace, 7200, 0.0), abs=0.03)
     assert namespace["T_s"].to("degC").magnitude == pytest.approx(_wall_exact(namespace, 7200, 0.1), abs=0.03)
     convection = namespace["h"]*(namespace["T_s"].to("K") - namespace["T_inf"].to("K"))
@@ -224,11 +236,13 @@ E_lost = kj.Integral(rho*c_p*(T_i - T(t=t_1)), (x, x_0, L))
         namespace["E_lost"].to("J/m^2").magnitude, rel=1e-3)
 
 
-def test_a_profile_and_a_history():
+@BOTH
+def test_a_profile_and_a_history(method):
     namespace = _namespace()
-    _solve(WALL, namespace)
+    _solve(WALL, namespace, method)
     function = namespace["T"]
-    assert isinstance(function, calculus.SolvedFunction) and repr(function) == "<T(t, x), worked out numerically>"
+    assert isinstance(function, calculus.SolvedFunction)
+    assert repr(function) == f"<T(t, x), worked out {'numerically' if method == 'numeric' else 'from its exact solution'}>"
     places = Quantity(np.linspace(0, 10, 5), "cm")
     profile = function(t=Quantity(2, "hr"), x=places).to("degC").magnitude
     assert profile == pytest.approx([_wall_exact(namespace, 7200, p) for p in np.linspace(0, 0.1, 5)], abs=0.03)
@@ -243,7 +257,8 @@ def test_a_profile_and_a_history():
         function(t=Quantity(2, "hr"), x=Quantity(20, "cm"))
 
 
-def test_how_long_until_and_how_deep():
+@BOTH
+def test_how_long_until_and_how_deep(method):
     namespace = _namespace()
     output = _solve(WALL + """t_x = Unknown("hr")
 T(t=t_x, x=x_0) == Quantity(100, "degC")
@@ -251,7 +266,7 @@ x_1 = Unknown("cm")
 T(t=t_1, x=x_1) == Quantity(130, "degC")
 t_n = Unknown("hr")
 T(t=t_n, x=x_0) == Quantity(10, "degC")
-""", namespace)
+""", namespace, method)
     assert _wall_exact(namespace, namespace["t_x"].to("s").magnitude, 0.0) == pytest.approx(100, abs=0.03)
     assert _wall_exact(namespace, 7200, namespace["x_1"].to("m").magnitude) == pytest.approx(130, abs=0.03)
     assert "for $t_{n}$: it doesn't hold anywhere from $t_{n}$ = 0 h to" in output
@@ -322,14 +337,15 @@ q = kj.at(-k*kj.d(T)/kj.d(r), r=R)
     assert Nu.to("").magnitude == pytest.approx(3.657, abs=0.002)
 
 
-def test_uncertainty():
+@BOTH
+def test_uncertainty(method):
     params["uncertainty.typed"] = "exact"  # h's own only
     namespace = _namespace(h=Quantity(25, "W/m^2/K").plus_minus(2))
-    _solve(WALL + "T_c = T(t=t_1, x=x_0)\n", namespace)
+    _solve(WALL + "T_c = T(t=t_1, x=x_0)\n", namespace, method)
     raised = {}
     for h in (23, 27):
         other = _namespace(h=Quantity(h, "W/m^2/K"))
-        _solve(WALL, other)
+        _solve(WALL, other, method)
         raised[h] = other["T"](t=other["t_1"], x=other["x_0"]).to("K").magnitude
     assert spread_of(namespace["T_c"]).size() == pytest.approx((raised[23] - raised[27])/2, rel=1e-3)
 
@@ -337,8 +353,9 @@ def test_uncertainty():
 CONVECTION = "kj.at(-k*kj.d(T)/kj.d(x), x=L) == h*(T(t, x=L) - T_inf)"
 
 
+@BOTH
 @pytest.mark.parametrize("surface", [CONVECTION, "T(t, x=L) == T_inf"])
-def test_uncertainty_of_where_an_end_is(surface):
+def test_uncertainty_of_where_an_end_is(surface, method):
     params["uncertainty.typed"] = "exact"  # L's own only
     source = WALL.replace(CONVECTION, surface) + """T_c = T(t=t_1, x=x_0)
 T_s = T(t=t_1, x=L)
@@ -348,7 +365,7 @@ q_1 = q_s(t=t_1)
 
     def solved(L):
         namespace = _namespace(L=L)
-        _solve(source, namespace)
+        _solve(source, namespace, method)
         return {name: namespace[name].to_base_units() for name in ("T_c", "T_s", "q_1")}
 
     followed = solved(Quantity(10, "cm").plus_minus(0.5))
@@ -359,12 +376,13 @@ q_1 = q_s(t=t_1)
         assert (spread.size() if spread else 0) == pytest.approx(abs(change), rel=2e-3, abs=1e-6), name
 
 
-def test_uncertainty_of_an_end_typed_in_its_condition():
+@BOTH
+def test_uncertainty_of_an_end_typed_in_its_condition(method):
     params["uncertainty.typed"] = "exact"
     place = 'Quantity(10, "cm").plus_minus(0.5)'
     typed, named = _namespace(), _namespace(L=Quantity(10, "cm").plus_minus(0.5))
-    _solve(WALL.replace(CONVECTION, f"T(t, x={place}) == T_inf") + "T_c = T(t=t_1, x=x_0)", typed)
-    _solve(WALL.replace(CONVECTION, "T(t, x=L) == T_inf") + "T_c = T(t=t_1, x=x_0)", named)
+    _solve(WALL.replace(CONVECTION, f"T(t, x={place}) == T_inf") + "T_c = T(t=t_1, x=x_0)", typed, method)
+    _solve(WALL.replace(CONVECTION, "T(t, x=L) == T_inf") + "T_c = T(t=t_1, x=x_0)", named, method)
     assert spread_of(typed["T_c"]).size() == pytest.approx(spread_of(named["T_c"]).size(), rel=1e-6)
     assert spread_of(typed["T_c"]).size() == pytest.approx(8.24, abs=0.01)
 
@@ -411,11 +429,6 @@ def test_not_solved_in_a_cell(change, why):
     assert "**Not solved:**" in output and why in output
 
 
-def test_only_numerically():
-    output = Calculations(namespace=_namespace(), input_string=WALL, solve="symbolic").cell_output
-    assert "a partial differential equation is solved numerically only: `solve=numeric`" in output
-
-
 # ------------------------------------------------- unknowns found from readings
 
 
@@ -424,24 +437,35 @@ def _reading(place, name="T_1"):
     return f"T(t=t_1, x={place}) == {name}\n"
 
 
-@pytest.fixture(scope="module")
-def measured():
+def _measured(method):
     """What the wall's temperatures are after t_1, at its center and surface"""
     params.reset(user_file=False)
     unknowns.reset()
     namespace = _namespace()
-    _solve(WALL, namespace)
+    _solve(WALL, namespace, method)
     T, time = namespace["T"], namespace["t_1"]
     return {"T_1": T(t=time, x=namespace["x_0"]), "T_2": T(t=time, x=namespace["L"])}
+
+
+@pytest.fixture(scope="module")
+def measured():
+    return _measured(True)
+
+
+@pytest.fixture(scope="module")
+def measured_on_the_grid():
+    return _measured("numeric")
 
 
 @pytest.mark.parametrize("name, units, exact", [
     ("h", "W/m^2/K", 25), ("k", "W/m/K", 1.4), ("L", "cm", 10), ("T_inf", "K", 293.15),
 ])
-def test_an_unknown_from_a_measured_temperature(name, units, exact, measured):
+@BOTH
+def test_an_unknown_from_a_measured_temperature(name, units, exact, method, measured, measured_on_the_grid):
     params["uncertainty.typed"] = "exact"
+    measured = measured_on_the_grid if method == "numeric" else measured
     namespace = _namespace(**{name: Unknown(units)}, **measured)
-    output = _solve(WALL + _reading("x_0"), namespace)
+    output = _solve(WALL + _reading("x_0"), namespace, method)
     assert "**Solved** lines 5, 6, 7, 8 and 9 for" in output and "for an error of 1 K in line 9" in output
     assert namespace[name].to(units).magnitude == pytest.approx(exact, rel=1e-5)
     surface = namespace["T"](t=namespace["t_1"], x=namespace["L"])
@@ -458,7 +482,7 @@ def test_a_very_small_unknown(measured):
 def test_two_unknowns_from_two_readings(measured):
     namespace = _namespace(h=Unknown("W/m^2/K"), k=Unknown("W/m/K"), **measured)
     output = _solve(WALL + _reading("x_0") + _reading("L", "T_2"), namespace)
-    assert "$h$ changes by" in output and "$k$ changes by" in output
+    assert "$h$, found numerically, changes by" in output and "$k$, found numerically, changes by" in output
     assert namespace["h"].to("W/m^2/K").magnitude == pytest.approx(25, rel=1e-4)
     assert namespace["k"].to("W/m/K").magnitude == pytest.approx(1.4, rel=1e-4)
 
@@ -475,9 +499,10 @@ def test_a_reading_that_two_values_fit():
     assert namespace["h"].to("W/m^2/K").magnitude > 300
 
 
-def test_an_average_as_a_reading():
+@BOTH
+def test_an_average_as_a_reading(method):
     namespace = _namespace(h=Unknown("W/m^2/K"), T_1=Quantity(121.5, "degC"))
-    _solve(WALL + "kj.Integral(T(t=t_1), (x, x_0, L))/L == T_1\n", namespace)
+    _solve(WALL + "kj.Integral(T(t=t_1), (x, x_0, L))/L == T_1\n", namespace, method)
     assert namespace["h"].to("W/m^2/K").magnitude == pytest.approx(25, abs=0.05)
 
 
@@ -496,17 +521,20 @@ def test_a_reading_too_many_is_compared():
     assert "\\neq 85" in output
 
 
-def test_a_reading_no_value_fits():
+@BOTH
+def test_a_reading_no_value_fits(method):
     namespace = _namespace(h=Unknown("W/m^2/K"), T_1=Quantity(60, "degC"))
-    output = _solve(WALL + _reading("x_0"), namespace)
-    assert "line 9 doesn't hold for any $h$ from" in output and "its left side is between 86.9" in output
+    output = _solve(WALL + _reading("x_0"), namespace, method)
+    lowest = "86.9" if method == "numeric" else "87.066"
+    assert "line 9 doesn't hold for any $h$ from" in output and f"its left side is between {lowest}" in output
     assert unknowns.is_unknown(namespace["h"])
 
 
-def test_a_reading_that_says_little():
+@BOTH
+def test_a_reading_that_says_little(method):
     # nearly as cool as it can be: any large h fits about as well
     namespace = _namespace(h=Unknown("W/m^2/K"), T_1=Quantity(87.2, "degC"))
-    output = _solve(WALL + _reading("x_0"), namespace)
+    output = _solve(WALL + _reading("x_0"), namespace, method)
     assert "**Line 9 barely depends on $h$ there**" in output
     h = namespace["h"]
     assert spread_of(h).size() > 0.02*h.magnitude  # from the reading's last digit alone
@@ -525,12 +553,13 @@ def test_a_reading_of_a_whole_history():
 
 
 @pytest.mark.parametrize("name, value, plus, units", [("T_1", 142.4, 1.0, "degC"), ("L", 10, 0.2, "cm")])
-def test_uncertainty_of_an_unknown(name, value, plus, units):
+@BOTH
+def test_uncertainty_of_an_unknown(name, value, plus, units, method):
     params["uncertainty.typed"] = "exact"
 
     def solved(given):
         namespace = _namespace(**{"h": Unknown("W/m^2/K"), "T_1": Quantity(142.4, "degC"), name: given})
-        _solve(WALL + _reading("x_0") + "T_s = T(t=t_1, x=L)\n", namespace)
+        _solve(WALL + _reading("x_0") + "T_s = T(t=t_1, x=L)\n", namespace, method)
         return namespace["h"].to("W/m^2/K"), namespace["T_s"].to("K")
 
     followed = solved(Quantity(value, units).plus_minus(plus))
@@ -590,7 +619,7 @@ def test_a_coarse_grid_is_warned_about():
     namespace = _namespace()
     # solved, and used where the grid is good: nothing to say
     assert not _warned(lambda: _solve(WALL + "Q_out = kj.Integral(-k*kj.at(kj.d(T)/kj.d(x), x=L), (t, t_0, t_1))\n",
-                                      namespace))
+                                      namespace, "numeric"))
     function = namespace["T"]
     assert not _warned(lambda: function(t=Quantity(5, "s"), x=namespace["L"]))
     warning, = _warned(lambda: function(t=Quantity(1e-3, "s"), x=namespace["L"]))
@@ -603,15 +632,17 @@ def test_the_first_moment_in_an_integral():
     params["solver.intervals"] = 20
     namespace = _namespace()
     source = WALL.replace("kj.at(-k*kj.d(T)/kj.d(x), x=L) == h*(T(t, x=L) - T_inf)", "T(t, x=L) == T_inf")
-    _solve(source + "q_s = kj.at(-k*kj.d(T)/kj.d(x), x=L)\n", namespace)
+    _solve(source + "q_s = kj.at(-k*kj.d(T)/kj.d(x), x=L)\n", namespace, "numeric")
     short = "Q_1 = kj.Integral(q_s, (t, t_0, Quantity(1, 's')))\n"
     assert any("an integral with T changes by" in w for w in _warned(lambda: _solve(short, namespace)))
     params["solver.intervals"] = 200
-    namespace = _namespace()
-    _solve(source + "q_s = kj.at(-k*kj.d(T)/kj.d(x), x=L)\nQ_1 = kj.Integral(q_s, (t, t_0, Quantity(5, 'min')))\n", namespace)
-    k, rho, c_p = (namespace[n] for n in ("k", "rho", "c_p"))
-    exact = 2*Quantity(180, "K")*(k*rho*c_p*Quantity(5, "min")/math.pi)**0.5
-    assert namespace["Q_1"].to("J/m^2").magnitude == pytest.approx(exact.to("J/m^2").magnitude, rel=2e-3)
+    for method, part in (("numeric", 2e-3), (True, 1e-6)):
+        namespace = _namespace()
+        _solve(source + "q_s = kj.at(-k*kj.d(T)/kj.d(x), x=L)\nQ_1 = kj.Integral(q_s, (t, t_0, Quantity(5, 'min')))\n",
+               namespace, method)
+        k, rho, c_p = (namespace[n] for n in ("k", "rho", "c_p"))
+        exact = 2*Quantity(180, "K")*(k*rho*c_p*Quantity(5, "min")/math.pi)**0.5
+        assert namespace["Q_1"].to("J/m^2").magnitude == pytest.approx(exact.to("J/m^2").magnitude, rel=part)
 
 
 def test_in_plain_python():

@@ -63,6 +63,7 @@ from .. import _complex
 from .._tensors import _index, _matrix
 from .._uncertainty import _core as _uncertainty, _symbolic as _expressions
 from . import calculus as _calculus
+from . import exact as _exact
 from . import pde as _pde
 from . import search as _search
 from . import unknowns as _unknowns
@@ -802,7 +803,7 @@ def _follow_functions(block, namespace, registry, known):
         try:
             with _uncertainty.untracked(), _uncertainty.quietly():
                 if block.group[0].partial:
-                    return _march(block, variables, namespace, registry, known, again=True)
+                    return _march(block, variables, namespace, registry, known, block.method, again=True)
                 values = None
                 if numerically:  # which is quick, whichever way the solution itself was found
                     values, why = _shoot(block, variables, namespace, registry, known)
@@ -2105,12 +2106,10 @@ def _solve_block(block, namespace, registry, known, method):
             return
         symbolic, numeric = _dsolve, _shoot
         if block.group[0].partial:
-            if method == "symbolic":
-                block.note = "a partial differential equation is solved numerically only: `solve=numeric`"
-                return
-            values, block.note = _march(block, variables, namespace, registry, known)
+            values, block.note = _march(block, variables, namespace, registry, known, method)
             if values is not None:
-                block.values, block.method = values, "numeric"
+                block.values = values
+                _add_steps(block, namespace, registry, known)
             return
     reasons = []
     if method in ("auto", "symbolic"):
@@ -2158,7 +2157,7 @@ def _add_steps(block, namespace, registry, known):
             return
     elif not any("Integral" in rel.source for rel in block.relations):
         return
-    from . import steps
+    from . import exact_steps, steps
 
     # an integral can have no antiderivative, and sympy can be long in finding that out
     limit = steps_time_limit if block.group is not None else time_limit
@@ -2168,7 +2167,8 @@ def _add_steps(block, namespace, registry, known):
 
     try:
         if block.group is not None:
-            block.steps = steps.function_steps(block, namespace, registry, known, block.values, timed)
+            of = exact_steps.partial_steps if block.group[0].partial else steps.function_steps
+            block.steps = of(block, namespace, registry, known, block.values, timed)
         else:
             block.steps = steps.equation_steps(block, namespace, registry, known, block.values, timed)
     except steps.OutOfTime as why:
@@ -2815,12 +2815,16 @@ def _shoot(block, variables, namespace, registry, known):
                     relations=block.relations[len(group.odes):], trials=trials)
 
 
-def _march(block, variables, namespace, registry, known, again=False):
+def _march(block, variables, namespace, registry, known, method, again=False):
     """``(values, note)``: the block's unknown functions of two variables
-    solved numerically (:mod:`.pde`), any unknowns in their conditions
-    found from its readings (:func:`_is_reading`), and what to know about
-    them and the grid; or ``(None, why not)``
+    solved exactly (:mod:`.exact`) or else numerically (:mod:`.pde`), any
+    unknowns in their conditions found from its readings
+    (:func:`_is_reading`), and what to know about them and the solution;
+    or ``(None, why not)``. The block's method is then which of the two it
+    was.
 
+    :param method: ``"auto"``, or ``"symbolic"`` or ``"numeric"`` for one
+        of them only
     :param again: whether it's solved again for its uncertainty: then the
         grid isn't checked, and the unknowns are near those found
     """
@@ -2851,12 +2855,15 @@ def _march(block, variables, namespace, registry, known, again=False):
         put = {v.symbol: float(xi) for v, xi in zip(scalars, x)}
         given = [(e.subs(put) if put else e, where) for e, where in residuals]
         call, equation, forms = _pde.reduced(given[:count], list(calls))
-        problem = _pde.read(call, equation, forms, references(group.odes), given[count:])
+        parts = _pde.taken_apart(call, equation, forms, references(group.odes), given[count:])
         name = calls[call]
         value = registry.entries[name].value
         of = _calculus.function_variable(value)
         texts = tuple("" if getattr(v, "units", None) is None else f" {Quantity(1, v.units).units:~P}" for v in of)
-        solution = _pde.Solution(problem, name, tuple(str(s) for s in call.args), texts, **how)
+        names = tuple(str(s) for s in call.args)
+        solution = None if method == "numeric" else _exactly(parts, name, names, texts, how.get("beyond", False), method)
+        if solution is None:
+            solution = _pde.Solution(_pde.read(parts), name, names, texts, **how)
         found = {name: _calculus.pde_function(name, of, getattr(value, "units", None), display_units(value) or None,
                                               solution)}
         for other, form in forms.items():
@@ -2872,7 +2879,31 @@ def _march(block, variables, namespace, registry, known, again=False):
         found, solution = solved(compared=not again, beyond=again)
     except _pde.NotSolved as why:
         return None, str(why)
-    return found, None if again else _grid_note(solution, found[solution.name])
+    if again:
+        return found, None
+    block.method = "symbolic" if isinstance(solution, _exact.Exact) else "numeric"
+    return found, _solution_note(solution, found[solution.name])
+
+
+def _exactly(parts, name, names, units, beyond, method):
+    """A partial differential equation's exact solution, or ``None`` for
+    one to solve numerically
+
+    :param parts: the equation and its conditions
+    :raises pde.NotSolved: if it has none here, and `method` is
+        ``"symbolic"`` or its range goes to infinity
+    """
+    try:
+        return _exact.solution(parts, name, names, units, beyond)
+    except _exact.NotExact as why:
+        if method == "symbolic":
+            raise _pde.NotSolved(f"no exact solution: {why}") from None
+        if any(condition.place[parts.across].is_infinite for condition in parts.ends):
+            raise _pde.NotSolved(str(why) if isinstance(why, _exact.Mistaken) else
+                                 f"no exact solution: {why}. To solve it numerically, replace infinity in its condition "
+                                 "with a distance the change doesn't reach") from None
+        logger.debug("%s has no exact solution: %s", name, why)
+        return None
 
 
 def _from_readings(block, scalars, readings, residuals, calls, solved, namespace, registry, known, again):
@@ -2958,10 +2989,13 @@ def _from_readings(block, scalars, readings, residuals, calls, solved, namespace
                           f"{'holds' if len(readings) == 1 else 'hold'} for: give a guess, as Unknown(..., guess=...)")
     block.slopes = slopes
     found, solution = solved(x)
+    exact = isinstance(solution, _exact.Exact)
+    block.method = "symbolic" if exact else "numeric"
     with _uncertainty.untracked(), _uncertainty.quietly(), _pde.halved():
         halved = [_evaluate(rel, namespace, registry, known, found) for rel in readings]
-    return found, _grid_note(solution, found[solution.name]) + _readings_note(
+    notes = _solution_note(solution, found[solution.name]), _readings_note(
         scalars, x, readings, halved, slopes, looked, multiply[0], solution)
+    return found, "; ".join(filter(None, notes))
 
 
 #: a coefficient found again for an uncertainty can't be farther off than this part of itself: past that it
@@ -2998,24 +3032,31 @@ def _in_solution(form, call, solved):
     return form.xreplace(put).xreplace({call: solved.expression})
 
 
-def _grid_note(solution, function) -> str:
-    """How the range across was divided, and how good that is, for the
-    report"""
+def _solution_note(solution, function) -> str:
+    """What to know about a partial differential equation's `solution`, for
+    the report: how good the first term of a series is on its own; how the
+    range across was divided for a numeric one, and how good that is"""
     from ..units import Quantity
 
     along = solution.problem.along
     units = [getattr(v, "units", None) for v in function.variables]
     x, t = (f"${name_latex(solution.names[i])}$" for i in (1 - along, along))
+
+    def shown(value, unit):
+        return _pde.described(value) + ("" if unit is None else f" {Quantity(1, unit).units:~P}")
+
+    if isinstance(solution, _exact.Exact):
+        after = solution.alone_from()
+        if after is None:
+            return ""
+        return (f"a series, whose first term alone is good to 1% from {t} = "
+                f"{shown(solution.problem.start + after, units[along])} on")
     text = f"with {solution.intervals} intervals of {x}, closest together at its ends"
     try:
         apart, first, last = solution.checked()
     except ValueError as error:
         logger.debug("a partial differential equation's grid couldn't be checked: %s", error)
         return text + f"; the solution grows without limit before {t} = {_pde.described(solution.span())}{solution.units[along]}"
-
-    def shown(value, unit):
-        return _pde.described(value) + ("" if unit is None else f" {Quantity(1, unit).units:~P}")
-
     return (f"{text}; half as many change ${name_latex(solution.name)}$ by "
             f"{'less than ' if apart == 0 else 'at most '}{_pde.described(max(apart, 1e-12), 2)}"
             f"{'' if function.units is None else f' {Quantity(1, function.units).units:~P}'} "
@@ -3032,7 +3073,8 @@ def _readings_note(scalars, x, readings, halved, slopes, looked, multiplies, sol
     the report: how much half as many intervals change each, and an error
     in a reading; and where else one reading holds
 
-    :param halved: each reading's two sides with half as many intervals
+    :param halved: each reading's two sides with half as many intervals;
+        the same as with all of them for an exact solution
     :param slopes: how the readings' differences change with the unknowns
     :param looked: what the search for one unknown saw
     :param multiplies: whether that one multiplies the function
@@ -3045,18 +3087,21 @@ def _readings_note(scalars, x, readings, halved, slopes, looked, multiplies, sol
         inverse = np.linalg.inv(slopes)
     except np.linalg.LinAlgError:
         return ""
-    coarser = np.abs(inverse @ [_sized(*sides)[0] for sides in halved])
-    text = ""
+    on_grid = solution.coarse is not None
+    coarser = np.abs(inverse @ [_sized(*sides)[0] for sides in halved]) if on_grid else np.zeros(len(scalars))
+    found = []
     for i, v in enumerate(scalars):
         name = f"${v.latex()}$"
         # an error in a reading: 1 K, or a part of anything else
         errors = [(1.0, "1 K") if _is_temperature(sides) else (0.01*_sized(*sides)[1], "1%") for sides in halved]
         changes = [abs(inverse[i, j])*error for j, (error, _) in enumerate(errors)]
         j = int(np.argmax(changes))
-        text += (f"; {name} changes by {_change_text(v, coarser[i])} with half as many, and by "
-                 f"{_change_text(v, changes[j])} for an error of {errors[j][1]} in {readings[j].reference()}")
+        found.append((f"{name} changes by {_change_text(v, coarser[i])} with half as many, and by " if on_grid
+                      else f"{name}, found numerically, changes by ")
+                     + f"{_change_text(v, changes[j])} for an error of {errors[j][1]} in {readings[j].reference()}")
         if coarser[i] > _pde.COARSE*abs(x[i]) > 0:
             _pde.warn_coarse(str(v.name), float(coarser[i]/abs(x[i])), solution)
+    text = "; ".join(found)
     if looked is None:
         return text
     name, where = f"${scalars[0].latex()}$", readings[0].reference()
@@ -3337,11 +3382,8 @@ def _crossings(rel, variable, namespace, known, sides):
         return [], None
     (solution, of), = grids.values()
     problem = solution.problem
-    times = problem.start + solution.span()*np.concatenate(([0.0], np.logspace(-4, 2, 73)))
-    # as far along as a change takes to cross, and farther only if it doesn't hold by then
-    stages = times[:50], times[49:62], times[61:]
-    ways = [(problem.along, stage) for stage in stages]
-    ways.append((1 - problem.along, np.linspace(problem.low.at, problem.high.at, 41)))
+    ways = [(problem.along, stage) for stage in solution.times()]
+    ways.append((1 - problem.along, solution.places()))
     looked = []
     for place, points in ways:
         units = getattr(of[place], "units", None)
