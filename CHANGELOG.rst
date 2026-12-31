@@ -44,8 +44,10 @@ hand or in results:
   bar, or in time and two directions, such as the cross section of a bar
   as it cools. With constant properties, a wall, a cylinder or a sphere,
   solid or hollow, a thick solid or a rectangle gets its exact solution,
-  derived step by step; the others, and a field that changes with time,
-  are solved numerically. An unknown in them, such as the
+  derived step by step, and so does a bar or a short cylinder that
+  changes with time and has its sides insulated or at one temperature,
+  as the product of a solution in each direction; the others are solved
+  numerically. An unknown in them, such as the
   convection coefficient, is found from a measured temperature. With more
   measurements than unknowns, on lines marked ``#[fit]``, the unknowns
   are fitted to all of them by least squares, in any kind of equation: a

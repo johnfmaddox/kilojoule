@@ -133,6 +133,12 @@ class Parts:
         """The symbols of the variable along and the two across"""
         return (self.call.args[self.along], *(self.call.args[i] for i in self.across))
 
+    @property
+    def endless(self) -> bool:
+        """Whether a variable across goes to infinity"""
+        return any(not math.isfinite(float(condition.place[i])) for i, pair in zip(self.across, self.sides)
+                   for condition in pair)
+
     def slope(self, variable: int) -> tuple[int, int, int]:
         """The slope in the variable across number `variable` (0 or 1), as
         :attr:`.pde._Condition.slopes` has it"""

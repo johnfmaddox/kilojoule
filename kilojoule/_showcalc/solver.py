@@ -37,10 +37,12 @@ found so that the conditions hold. A solved function is a
 :class:`~kilojoule._showcalc.calculus.SolvedFunction`, a function of its
 variable.
 
-A function of two variables, ``T(t, x)``, is solved from a partial
-differential equation, always numerically (:mod:`.pde`). Its conditions
-give it for every value of one variable, at a value of the other
-(``T(t=t_0, x=x) == T_i``).
+A function of two or three variables, ``T(t, x)``, is solved from a
+partial differential equation: exactly where it has such a solution here
+(:mod:`.exact`, :mod:`.exact_field`, :mod:`.exact_field_time`), and
+numerically otherwise (:mod:`.pde`, :mod:`.field`, :mod:`.field_time`). Its
+conditions give it for every value of one variable, at a value of the
+other (``T(t=t_0, x=x) == T_i``).
 
 Nothing here runs unless the solver is on: ``solver.enabled``, or
 ``%%kilojoule --solve``.
@@ -66,6 +68,7 @@ from ..references import _sources
 from . import calculus as _calculus
 from . import exact as _exact
 from . import exact_field as _exact_field
+from . import exact_field_time as _exact_field_time
 from . import field as _field
 from . import field_time as _field_time
 from . import pde as _pde
@@ -3191,16 +3194,12 @@ def _march(block, variables, namespace, registry, known, method, again=False):
         of = _calculus.function_variable(value)
         texts = tuple("" if getattr(v, "units", None) is None else f" {Quantity(1, v.units).units:~P}" for v in of)
         names = tuple(str(s) for s in call.args)
-        exactly = _exact_field if module is _field else _exact
-        if module is _field_time:
-            if method == "symbolic":
-                raise _pde.NotSolved("no exact solution: a field that changes with time is solved numerically only")
+        exactly = {_field: _exact_field, _field_time: _exact_field_time}.get(module, _exact)
+        solution = None if method == "numeric" else _exactly(exactly, parts, name, names, texts,
+                                                             how.get("beyond", False), method)
+        if solution is None and module is _field_time:
             # solved again for an uncertainty, a coarser grid will do: the two it's the difference of share it
             how = {**how, "rough": how.get("rough", False) or again}
-            solution = None
-        else:
-            solution = None if method == "numeric" else _exactly(exactly, parts, name, names, texts,
-                                                                 how.get("beyond", False), method)
         if solution is None:
             solution = module.Solution(module.read(parts), name, names, texts, **how)
         found = {name: _calculus.pde_function(name, of, getattr(value, "units", None), display_units(value) or None,
@@ -3809,7 +3808,8 @@ def _solution_note(solution, function) -> str:
         after = solution.alone_from()
         if after is None:
             return ""
-        return (f"a series, whose first term alone is good to 1% from {t} = "
+        what = "the product of two series" if isinstance(solution, _exact_field_time.Product) else "a series"
+        return (f"{what}, whose first term alone is good to 1% from {t} = "
                 f"{shown(solution.problem.start + after, units[along])} on")
     text = f"with {solution.intervals} intervals of {x}, closest together at its ends"
     try:

@@ -3,7 +3,10 @@ directions, solved numerically from its equation, its start and a condition
 on each of its four sides, checked against the product of two exact
 solutions in one direction and against solutions made up for the purpose;
 the results worked out from it in ``%%kilojoule`` cells; and why an equation
-or its conditions can't be used."""
+or its conditions can't be used.
+
+Its exact solution, where it has one, is tested in
+test_exact_field_time.py: the cells here ask for the numeric one."""
 
 import numpy as np
 import pytest
@@ -222,7 +225,7 @@ history = T(t=Quantity(np.array([0, 10, 30, 60]), 'min'), x=x_0, y=y_0)
 Qdot_side = kj.Integral(q_x(t=t_1, x=L), (y, y_0, W))
 t_x = Unknown('min')
 T(t=t_x, x=x_0, y=y_0) == Quantity(150, 'degC')
-""", namespace)
+""", namespace, "numeric")
     assert "**Solved** lines 2, 3, 4, 5, 6 and 7 for $T$, numerically (with 60 intervals of $x$ and of $y$, closest " \
            "together at the sides; half as many change $T$ by at most" in output
     assert "\\text{solved numerically, from } t = 0\\ \\mathrm{s} \\text{, for } x \\text{ from }" in output
@@ -246,7 +249,7 @@ def test_an_unknown_coefficient_of_a_field(walls):
     params["uncertainty.typed"] = "exact"
     (across, _), (up, _) = walls
     namespace = _namespace(h=Unknown("W/m^2/K"), T_1=Quantity(293.15 + 180*across*up, "K"))
-    output = _solve(BAR + "T(t=t_1, x=x_0, y=y_0) == T_1\n", namespace)
+    output = _solve(BAR + "T(t=t_1, x=x_0, y=y_0) == T_1\n", namespace, "numeric")
     assert namespace["h"].to("W/m^2/K").magnitude == pytest.approx(25, abs=0.05)
     assert "for an error of 1 K in line 8" in output
 
@@ -257,7 +260,7 @@ def test_the_uncertainty_of_a_field():
         unknowns.reset()
         params["uncertainty.typed"] = "exact"
         namespace = _namespace(h=coefficient)
-        _solve(BAR + "T_c = T(t=t_1, x=x_0, y=y_0)\n", namespace)
+        _solve(BAR + "T_c = T(t=t_1, x=x_0, y=y_0)\n", namespace, "numeric")
         return namespace["T_c"].to("K")
 
     followed = middle(Quantity(25, "W/m^2/K").plus_minus(2))
@@ -272,5 +275,9 @@ def test_conditions_still_to_come_and_a_way_to_solve():
            "and $y$, and one at each end of $x$ and of $y$, for every $t$" in output
     params.reset(user_file=False)
     unknowns.reset()
-    output = _solve(BAR, _namespace(), "symbolic")
-    assert "no exact solution: a field that changes with time is solved numerically only" in output
+    # with a side that radiates there's no exact solution: numerically, unless only an exact one will do
+    radiating = BAR.replace("h*(T(t, x=x, y=W) - T_inf)", "sigma*(T(t, x=x, y=W)**4 - T_inf**4)")
+    namespace = _namespace(sigma=Quantity(5.67e-8, "W/m^2/K^4"), T_inf=Quantity(293.15, "K"))
+    assert "no exact solution: line 7 isn't linear in $T$" in _solve(radiating, namespace, "symbolic")
+    unknowns.reset()
+    assert "for $T$, numerically (with 60 intervals of $x$ and of $y$" in _solve(radiating, namespace)

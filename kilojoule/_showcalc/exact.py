@@ -618,16 +618,24 @@ class Series(Exact):
         size = max(map(abs, [*c, *(float(problem.initial.subs(x, end.at)) for end in (problem.low, problem.high))]))
         there = [(zi, ci) for zi, ci in zip(z, c) if abs(ci) > 1e-12*size]  # some are 0 by symmetry
         for zi, ci in there[:count]:
-            if problem.m == 0:
-                along = sympy.UnevaluatedExpr(x - problem.low.at) if problem.low.at else x
-                turn = math.atan2(self.outflow[0], zi)
-                X = sympy.cos(zi*along) if turn == 0 else sympy.sin(zi*along) if self.outflow[0] == math.inf else \
-                    sympy.cos(zi*along - turn)
-            else:
-                X = sympy.besselj(0, zi*x) if problem.m == 1 else sympy.sin(zi*x)/x
-                ci = ci/zi if problem.m == 2 else ci
-            total.append(ci*X*sympy.exp(-problem.a*zi**2*after))
+            front, X = self.shown(zi)
+            total.append(ci*front*X*sympy.exp(-problem.a*zi**2*after))
         return total, len(there) <= count
+
+    def shown(self, z: float) -> tuple[float, sympy.Basic]:
+        """``(front, X)``: the function of the place of the term with the
+        number `z` as the report has it, `front` times `X`"""
+        import sympy
+
+        problem, x = self.problem, self.problem.x
+        if problem.m == 1:
+            return 1.0, sympy.besselj(0, z*x)
+        if problem.m == 2:
+            return 1/z, sympy.sin(z*x)/x
+        along = sympy.UnevaluatedExpr(x - problem.low.at) if problem.low.at else x
+        turn = math.atan2(self.outflow[0], z)
+        return 1.0, (sympy.cos(z*along) if turn == 0 else sympy.sin(z*along) if self.outflow[0] == math.inf else
+                     sympy.cos(z*along - turn))
 
 
 class Hollow(Series):
