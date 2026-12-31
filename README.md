@@ -76,7 +76,7 @@ q_rad = epsilon*sigma*(T_s.to("K")**4 - T_sky.to("K")**4)
 q_sun == h*(T_s - T_air) + q_rad
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/solve.png" width="510" alt="What the cell shows: the two equations in symbols, the solution, a radiative flux of 382.42 W/m² and a surface temperature of 59.798 °C, then each equation with its numbers and a check that both sides are 800 W/m²">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/solve.png" width="729" alt="What the cell shows: the two equations in symbols, the solution, a radiative flux of 382.42 W/m² and a surface temperature of 59.798 °C, then each equation with its numbers and a check that both sides are 800 W/m²">
 
 Matrix equations and vector calculus are written the same way.
 
@@ -93,7 +93,7 @@ T_c(t=Quantity(0, "min")) == Quantity(88, "degC")
 T_30 = T_c(Quantity(30, "min")).to("degC")
 ```
 
-<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/ode.png" width="560" alt="What the cell shows: the differential equation and its initial condition, then the steps of the solution: separating the variables, integrating, the general solution, the initial condition and the constant it gives, and the temperature as a function of time, 22.0 + 66.0 e^(-0.028571 t) °C. The initial condition is checked, and the temperature at 30 minutes is 50.009 °C">
+<img src="https://raw.githubusercontent.com/johnfmaddox/kilojoule/main/docs/_static/front/ode.png" width="729" alt="What the cell shows: the differential equation and its initial condition, then the steps of the solution: separating the variables, integrating, the general solution, the initial condition and the constant it gives, and the temperature as a function of time, 22.0 + 66.0 e^(-0.028571 t) °C. The initial condition is checked, and the temperature at 30 minutes is 50.009 °C">
 
 ### Knows the formulas, their ranges and their sources
 

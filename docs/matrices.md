@@ -23,12 +23,20 @@ K @ d == F
 > $$F = \begin{pmatrix}3\\
 > 0\end{pmatrix}\ \mathrm{kN}$$
 >
-> $K\thinspace d = F$, with the numbers substituted, and ✓
+> $$K\thinspace d = F$$
 >
 > **Solved** line 4 for $d$, as a linear system:
 >
 > $$d = \begin{pmatrix}2\\
 > 1\end{pmatrix}\ \mathrm{mm}$$
+>
+> **Checked** line 4 by putting the solution back in. Each side is worked out by itself, and ✓ means they agree:
+>
+> $$K\thinspace d = F$$
+>
+> $$\begin{pmatrix}3\\
+> 0\end{pmatrix}\ \mathrm{kN} = \begin{pmatrix}3\\
+> 0\end{pmatrix}\ \mathrm{kN} \quad ✓$$
 
 `@` is Python's matrix product. `*` multiplies element by element, as it does for any array. [Index notation](#index-notation), $\sigma_{ij}\thinspace n_j$, is written with indices: `sigma[i, j]*n[j]`. [Vector calculus](#vector-calculus), $\nabla T$, has functions: `kj.grad(T, xy)`.
 
