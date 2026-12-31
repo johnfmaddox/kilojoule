@@ -706,7 +706,7 @@ test("equations are numbered through the notebook, whatever has been drawn", asy
   const source = fs.readFileSync(path.join(__dirname, "..", "media", "equations.js"));
   const { numbering, labeled, extend } = await import(`data:text/javascript;base64,${source.toString("base64")}`);
   const count = (text) => text.split("&=").length - 1;
-  const scan = (text) => ({ count: count(text), labels: labeled(text).map(({ label, end }) => ({ label, index: count(text.slice(0, end)) - 1 })) });
+  const scan = (text) => ({ count: count(text), labels: labeled(text).map(({ label, begin, upTo }) => ({ label, index: count(text.slice(0, begin)) + count(upTo) - 1 })) });
   const starts = (shown) => numbering(pieces, shown, scan).elements.map((e) => e.start);
   assert.deepStrictEqual(starts(pieces), [0, 1, 4, 5, 6]);
   const [first, , , repeat, last] = pieces;
@@ -724,6 +724,12 @@ test("equations are numbered through the notebook, whatever has been drawn", asy
   assert.deepStrictEqual([...numbers], [["eq:a", 3], ["eq:b", 4]]);
   assert.deepStrictEqual(elements.map((e) => e.start), [0, 1, 4, 5]);
   assert.deepStrictEqual(elements.map((e) => [...e.again]), [[], [], [[0, 4]], []]);
+  // on a calculation's first line, with a matrix in it and lines after it, or on its last, as in outputs saved before
+  const lines = ["a &= \\begin{bmatrix} 1 \\\\ 2 \\end{bmatrix}", "&= 2", "&= 3"];
+  for (const i of [0, 1, 2]) {
+    const text = `${align("z &= 0")}\n\n${align(...lines.map((line, k) => (k === i ? `${line} ${tag(1, "a")}\n ` : line)))}`;
+    assert.deepStrictEqual(scan(text), { count: 4, labels: [{ label: "eq:a", index: 1 + i }] });
+  }
   const starred = align(`e &= 1 ${tag(7, "e")}`).replaceAll("{align}", "{align*}");
   assert.deepStrictEqual(labeled(starred), []); // no count to join: it keeps kiloJoule's number
 
@@ -743,6 +749,74 @@ test("equations are numbered through the notebook, whatever has been drawn", asy
 /** A file of media/, or of VS Code's own, that a notebook's page loads @param {string} file */
 const pages = async (file) => import(`data:text/javascript;base64,${fs.readFileSync(file).toString("base64")}`);
 const FOOTNOTES = path.join(__dirname, "..", "media", "footnotes.js");
+
+/** What `raise` asks of a page's elements, for those KaTeX writes */
+class Drawn {
+  constructor(classes = "", style = "", /** @type {Drawn | null} */ parent = null) {
+    this.classes = classes.split(" ");
+    this.style = /** @type {Record<string, string>} */ (Object.fromEntries([...style.matchAll(/([\w-]+):([^;]*)/g)].map((m) => [m[1], m[2]])));
+    this.parent = parent;
+    this.children = /** @type {Drawn[]} */ ([]);
+    parent?.children.push(this);
+  }
+  get childElementCount() { return this.children.length; }
+  get firstElementChild() { return this.children[0] ?? null; }
+  get lastElementChild() { return this.children.at(-1) ?? null; }
+  get previousElementSibling() { return this.parent?.children[this.parent.children.indexOf(this) - 1] ?? null; }
+  matches(/** @type {string} */ selector) { return this.classes.includes(selector.slice(1)); }
+  /** @returns {Drawn[]} */
+  querySelectorAll(/** @type {string} */ selector) {
+    const [own, above] = selector.split(" > ").reverse();
+    return this.children.flatMap((e) => [...(e.matches(own) && (!above || this.matches(above)) ? [e] : []), ...e.querySelectorAll(selector)]);
+  }
+  querySelector(/** @type {string} */ selector) { return this.querySelectorAll(selector)[0] ?? null; }
+  static read(/** @type {string} */ html) {
+    const page = new Drawn();
+    let at = page;
+    for (const [, end, attributes, empty] of html.matchAll(/<(\/?)[a-z][\w-]*([^>]*?)(\/?)>/g)) {
+      if (end) at = at.parent ?? page;
+      else {
+        const its = (/** @type {string} */ name) => new RegExp(`\\b${name}="([^"]*)"`).exec(attributes)?.[1];
+        const made = new Drawn(its("class"), its("style"), at);
+        if (!empty) at = made;
+      }
+    }
+    return page;
+  }
+}
+
+test("a step's number is beside the first of its rows, as VS Code draws them", async () => {
+  const own = (/** @type {string} */ name, /** @type {string} */ file) =>
+    pages(path.join(vscode.extensions.getExtension(`vscode.${name}`).extensionPath, "notebook-out", file));
+  const node = () => ({ classList: { add: () => {} }, append: () => {}, appendChild: () => {}, content: { append: () => {}, appendChild: () => {} } });
+  const page = /** @type {any} */ (globalThis);
+  const had = page.document;
+  // they only add their styles to the page
+  page.document = { createElement: node, head: node(), documentElement: { style: { getPropertyValue: () => "" } } };
+  /** @type {any} */
+  let md;
+  try {
+    const renderer = await (await own("markdown-language-features", "index.js")).activate({ workspace: { isTrusted: true }, settings: {} });
+    await (await own("markdown-math", "katex.js")).activate({ getRenderer: async () => renderer });
+    renderer.extendMarkdownIt((/** @type {any} */ it) => (md = it));
+  } finally {
+    page.document = had;
+  }
+  const { raise } = await pages(path.join(__dirname, "..", "media", "equations.js"));
+  const tops = (/** @type {string} */ environment, /** @type {string[]} */ ...lines) => {
+    const text = `\\begin{${environment}}\n${lines.join(" \\\\\n")}\n\\end{${environment}}`;
+    const drawn = Drawn.read(md.render(text, { outputItem: { id: "x", mime: "text/markdown", metadata: {}, text: () => text } }));
+    raise(drawn);
+    return drawn.querySelectorAll(".eqn-num").map((number) => number.style.top);
+  };
+  const step = "\\begin{aligned} a &= b \\\\ &= c \\\\ &= d \\end{aligned}";
+  const [first, line, last] = tops("gather", step, "e = f", `${step} \\notag`, step);
+  assert.ok(parseFloat(first) < -1 && parseFloat(first) > -2 && last === first, `${first}, ${last}`); // a row above the middle of three
+  assert.strictEqual(line, undefined);
+  // what has its number on its own line stays: a matrix in a step, and a calculation's lines
+  assert.deepStrictEqual(tops("gather", "x = \\begin{bmatrix} 1 \\\\ 2 \\end{bmatrix}"), [undefined]);
+  assert.deepStrictEqual(tops("align", "a &= b", `&= ${step} \\notag`), [undefined]);
+});
 
 test("a cell's footnotes are marked, and listed at its end", async () => {
   const { draw, mark, nearest, written } = await pages(FOOTNOTES);

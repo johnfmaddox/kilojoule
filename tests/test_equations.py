@@ -713,9 +713,9 @@ def _unnumbered(output):
             for block in re.findall(r"\\begin\{align\}(.*?)\\end\{align\}", output, re.S)]
 
 
-def test_a_calculation_has_one_number_on_its_last_line():
+def test_a_calculation_has_one_number_on_its_first_line():
     source = HEAT + "#= Q = m*c*(T_2 - T_1)  #[show=sn]\nfor i in [1, 2]:\n    a = i*m\n    b = a*2\n"
-    assert _unnumbered(_calc(source, _heat()).cell_output) == [[True, True, False], [True, False], [True]*5 + [False]]
+    assert _unnumbered(_calc(source, _heat()).cell_output) == [[False, True, True], [False, True], [False] + [True]*5]
     assert _unnumbered(_calc(source, _heat(equation_numbers="line")).cell_output) == [[False]*3, [False]*2, [False]*6]
     assert _unnumbered(_calc(source, _heat(equation_numbers="labeled")).cell_output) == [[True]*3, [True]*2, [True]*6]
 
@@ -724,16 +724,20 @@ def test_the_solvers_report_and_a_list_of_quantities_have_one_number():
     source = 'T_x = Unknown("degC")\nQ == m*c*(T_x - T_1)\n'
     output = _calc(source, _heat() | {"Q": Quantity(240, "kJ")}, solve=True).cell_output
     report = _unnumbered(output[output.index("**Solved**"):])[0]
-    assert len(report) == 3 and report == [True, True, False]
+    assert report == [False, True, True]
     listed = str(display.Quantities(["m", "T_1", "T_2"], namespace=_heat(), n_col=1, show=False))
-    assert _unnumbered(listed) == [[True, True, False]]
+    assert _unnumbered(listed) == [[False, True, True]]
 
 
 @pytest.mark.parametrize("numbers", ["calculation", "line", "labeled"])
 def test_a_label_numbers_its_equation_whatever_the_setting(numbers):
     output = _calc('Q = m*c*(T_2 - T_1)  #[eq:q note="a note"]\n', _heat(equation_numbers=numbers)).cell_output
-    last = output[:output.index("\\end{align}")].rpartition("\\\\")[2]
-    assert "\\tag{1} %kilojoule-label{eq:q}" in last and "\\notag" not in last and "kilojoule-note{1}" in last
+    rows = output[:output.index("\\end{align}")].split("\\\\")
+    assert len(rows) == 3 and "\\notag" not in rows[0]
+    # the comment that names the label ends with its line, before the \\\\
+    assert rows[0].rstrip(" ").endswith("\\tag{1} %kilojoule-label{eq:q}\n")
+    assert "\\tag" not in rows[2] and "kilojoule-note{1}" in rows[2]  # a note is where the calculation ends
+    assert ["\\notag" in row for row in rows[1:]] == [numbers != "line"]*2
 
 
 def test_an_equation_in_text_is_numbered_as_its_written():
@@ -747,14 +751,21 @@ def test_only_a_blocks_own_lines_are_numbered():
     block = f"\\begin{{align}}\n  K &= {matrix} \\\\\n  y &= \\substack{{a \\\\ b}} % 5 \\\\ 6\n\\\\ z &= 2 \\nonumber\\\\[1ex]\n  w &= 3\n\\end{{align}}"
     params["display.equation_numbers"] = "calculation"
     once = labels.numbered(block)
-    assert once.count("\\notag") == 2 and f"{matrix} \\notag \\\\" in once and "% 5 \\\\ 6\n\\notag \\\\" in once
+    assert once.count("\\notag") == 2 and f"{matrix} \\\\" in once and "% 5 \\\\ 6\n\\notag \\\\" in once
+    assert "w &= 3 \\notag\n" in once
     assert labels.numbered(once) == once
     # nothing after the last \\ isn't a line
-    assert labels.numbered("\\begin{align} a \\\\ b \\\\ \\end{align}") == "\\begin{align} a \\notag \\\\ b\n\\end{align}"
+    assert labels.numbered("\\begin{align} a \\\\ b \\\\ \\end{align}") == "\\begin{align} a \\\\ b \\notag\n\\end{align}"
     # a solution's steps too, where the rows lined up in one are a single line
     step = "\\begin{aligned} x &= 1 \\\\ &= 2 \\end{aligned}"
     assert labels.numbered(f"\\begin{{gather}} a = b \\\\ {step} \\\\ {step} \\end{{gather}}") == (
-        f"\\begin{{gather}} a = b \\notag \\\\ {step} \\notag \\\\ {step} \\end{{gather}}")
+        f"\\begin{{gather}} a = b \\\\ {step} \\notag \\\\ {step} \\notag \\end{{gather}}")
+    # a label's number goes on the first of them, past a \\\\ that's in it
+    once = labels.numbered(f"\\begin{{align}}\n  K &= {matrix} \\\\\n    &= k % 5\n\\end{{align}}\n")
+    assert labels.tag(once, 1, "eq:k") == (
+        f"\\begin{{align}}\n  K &= {matrix} \\tag{{1}} %kilojoule-label{{eq:k}}\n  \\\\\n    &= k % 5\n  \\notag\n\\end{{align}}\n")
+    assert labels.tag("\\begin{align}\n  k &= 1 % 5\n\\end{align}\n", 1, "eq:k") == (
+        "\\begin{align}\n  k &= 1 % 5\n  \\tag{1} %kilojoule-label{eq:k}\n\\end{align}\n")
     with pytest.raises(ValueError):
         params["display.equation_numbers"] = "all"
 
@@ -776,12 +787,12 @@ def test_tex_on_a_calculation(_labels_fresh):
         'Q = m*c  #[eq:q box tex.before="\\text{heat:}" tex.after="\\quad\\text{(a, [b])}" tex.symbolic="m\\,c"]\n'
     )
     output = _calc(source, progression=True).cell_output
-    first, numbers, result = _math_lines(output)[-3:]
-    # before starts the first line, symbolic replaces the right side's form
-    assert first == "\\text{heat:} Q &=  m\\,c \\\\"
+    first, end, numbers, result = _math_lines(output)[-4:]
+    # before starts the first line, symbolic replaces the right side's form, and the label's number ends it
+    assert first == "\\text{heat:} Q &=  m\\,c \\tag{1} %kilojoule-label{eq:q}" and end == "\\\\"
     assert _squeezed(numbers) == r"&=2\cdot4\\"  # the numbers are as generated
-    # after ends the last line, outside the box and before the tag
-    assert result == "&= \\boxed{ 8 } \\quad\\text{(a, [b])} \\tag{1} %kilojoule-label{eq:q}"
+    # after ends the last line, outside the box
+    assert result == "&= \\boxed{ 8 } \\quad\\text{(a, [b])}"
 
 
 def test_tex_symbolic_on_a_calculation_is_its_s_stage():

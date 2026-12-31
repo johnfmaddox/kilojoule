@@ -725,8 +725,8 @@ def test_a_reports_steps_are_gathered_and_have_one_number():
     assert block.startswith("\\begin{gather}") and block.count("\\begin{aligned}") == 2
     # the separated variables with their constants moved, and the solution with its numbers
     assert block.count("\\notag") == 6
-    last = block[block.rindex("\\begin{aligned}"):]
-    assert "\\notag" not in last and last.count("&=") == 2 and "20.0" in last
+    first = block[:block.index("\\end{aligned}") + 20]
+    assert "\\notag" not in first and first.count("&=") == 2 and "separating the variables" in first
 
 
 def test_a_report_with_no_steps_lines_up_its_unknowns():

@@ -505,6 +505,7 @@ def test_emph_attaches_and_combines():
     assert options[_markers.EquationRef(3)].emph
 
 
+@pytest.mark.usefixtures("every_line_numbered")
 def test_emph_on_a_calculation_emphasizes_what_box_would_box():
     output = _calc("a = 3\nb = 2*a  #[emph]\nc = 2*a  #[emph box]\nd = 2*a  #[emph show=sn]\n").cell_output
     lines = _lines(output)
@@ -521,6 +522,7 @@ def test_emph_follows_the_emphasis_style():
     assert r"{\color{violet}{\boxed{2}}}" in output
 
 
+@pytest.mark.usefixtures("every_line_numbered")
 def test_emph_on_shown_and_checked_equations():
     output = _calc("#= a = b  #[emph]\n").cell_output
     assert "& " + EMPHASIS + "a = b}}" in output

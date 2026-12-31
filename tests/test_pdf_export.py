@@ -407,7 +407,7 @@ def test_convert_long_rows_keeps_quantities_block_columns():
     text = Quantities(list(ns), n_col=3, namespace=ns).latex_string
     block = pdfx._ALIGN_ENV_RE.search(text).group(1)
     rows_before = [r.replace("\\notag", "").strip() for r in block.split("\\\\") if r.strip()]
-    assert len(rows_before) == 2 and block.count("\\notag") == 1  # one number, on the last row
+    assert len(rows_before) == 2 and block.count("\\notag") == 1  # one number, on the first row
 
     nb = {"cells": [{"cell_type": "markdown", "source": text}]}
     requests = pdfx.collect_width_measurement_requests(nb)
@@ -428,7 +428,7 @@ def test_convert_long_rows_keeps_quantities_block_columns():
     # too wide for 3 columns: 2 + 1 per row, every "symbol = value" kept whole
     new_text, n_split = pdfx.convert_long_rows_to_multiline(text, widths, row_width=350.0)
     rows_after = rows_of(new_text)
-    assert [r.endswith("\\notag") for r in rows_after] == [True, True, True, False]
+    assert [r.endswith("\\notag") for r in rows_after] == [False, True, True, True]
     rows_after = [r.removesuffix("\\notag").strip() for r in rows_after]
     assert rows_after == pdfx._grid_rows(rows_before, 2)
     assert n_split == 2
@@ -444,11 +444,15 @@ def test_a_row_split_into_several_keeps_the_number_it_has():
         new, _ = pdfx.convert_long_rows_to_multiline(f"\\begin{{{env}}}\n{body}\n\\end{{{env}}}", {}, None)
         return [r.strip() for r in pdfx._ALIGN_ENV_RE.search(new).group(1).split("\\\\")]
 
-    assert rows("Q &= a b = 2 = 5") == ["Q &= a b \\notag", "&= 2 \\notag", "&= 5"]
+    assert rows("Q &= a b = 2 = 5") == ["Q &= a b", "&= 2 \\notag", "&= 5 \\notag"]
     # one that has no number still has none, and a block with a number on each line keeps them
     assert rows("Q &= a = 2 \\notag \\\\", "&= 5") == ["Q &= a \\notag", "&= 2 \\notag", "&= 5"]
-    assert rows("Q &= a = 2 \\\\", "&= 5 \\nonumber") == ["Q &= a \\notag", "&= 2", "&= 5 \\notag"]
-    assert rows("Q &= a = 2 \\label{eq:q}") == ["Q &= a \\notag", "&= 2 \\label{eq:q}"]
+    assert rows("Q &= a = 2 \\\\", "&= 5 \\nonumber") == ["Q &= a", "&= 2 \\notag", "&= 5 \\notag"]
+    # what names the number goes with it, and never into a comment
+    assert rows("Q &= a = 2 \\label{eq:q}") == ["Q &= a \\label{eq:q}", "&= 2 \\notag"]
+    assert rows("Q &= a = 2 \\tag{\\ref{eq:q}}") == ["Q &= a \\tag{\\ref{eq:q}}", "&= 2 \\notag"]
+    assert rows("Q &= 5\\,\\% % a note \\label{eq:q}") == ["Q &= 5\\,\\% \\label{eq:q} % a note"]
+    assert rows("Q &= a = 2 \\tag{A}", env="align*") == ["Q &= a \\tag{A}", "&= 2"]
     assert rows("Q &= a = 2", env="align*") == ["Q &= a", "&= 2"]
 
 
@@ -616,8 +620,28 @@ def test_the_widest_left_side_sets_every_rows_room():
     new, _ = pdfx.convert_long_rows_to_multiline(text, widths, 500.0)
     # 330 pt with a left side of 10 has no room beside one of 200, and neither has 300 pt with none
     assert [line.strip() for line in new.splitlines()][1:-1] == [
-        r"x &= a \notag \\", r"&\quad{}+ b \\", r"wide &= c \\", r"&= d \notag \\", r"&\quad{}+ e"]
-    assert pdfx.convert_long_rows_to_multiline(text, widths, 560.0)[1] == 0
+        r"x &= a \\", r"&\quad{}+ b \notag \\", r"wide &= c \\", r"&= d \\", r"&\quad{}+ e \notag"]
+    # every row has a number here, with room for it
+    assert pdfx.convert_long_rows_to_multiline(text, widths, 560.0)[1] == 1
+    assert pdfx.convert_long_rows_to_multiline(text, widths, 560.0 + pdfx._TAG_RESERVE_PT)[1] == 0
+
+
+def test_a_number_has_room_beside_its_line():
+    """Or LaTeX puts it under the line, where the next one is"""
+    def split(env, *rows, width=480.0):
+        text = f"\\begin{{{env}}}\n" + " \\\\\n".join(rows) + f"\n\\end{{{env}}}"
+        widths = {"x": 10.0, "x &= a + b": width, "x &= a": 300.0, "&= a + b": width, "&= a": 300.0, "+ b": 170.0,
+                  "x = a + b": width, LINED_UP: width, "y": 10.0, "y &= c": 100.0, "&= d + e": width, "&= d": 300.0, "+ e": 170.0}
+        return pdfx.convert_long_rows_to_multiline(text, widths, 500.0)[1]
+
+    # wide enough for the line, but not for the number too
+    assert split("align", "x &= a + b") == split("align", "x &= a + b \\label{eq:x}", "&= c \\notag") == 1
+    assert split("align", "x &= a + b", width=460.0) == 0
+    assert split("align", "x &= a + b \\notag") == split("align*", "x &= a + b") == 0
+    assert split("align*", "x &= a + b \\tag{A}") == 1
+    # a solution's step
+    assert split("gather", "x = a + b") == split("gather", LINED_UP, "z = 1 \\notag") == 1
+    assert split("gather", "x = a + b \\notag") == split("gather*", "x = a + b") == 0
 
 
 def _steps(*lines):
@@ -653,11 +677,11 @@ def test_a_step_with_wide_brackets_in_it_is_still_one_step(tmp_path):
     nb = {"cells": [{"cell_type": "code", "outputs": [{"output_type": "display_data", "data": {"text/markdown": text}}]}]}
     widths = {request: 5.0*len(request) for request in pdfx.collect_width_measurement_requests(nb)}
     assert pdfx.convert_notebook_long_rows(nb, widths, 300.0)
-    assert pdfx.number_by_last_row(nb) == 1
+    assert pdfx.number_by_first_row(nb) == 1
     broken = nb["cells"][0]["outputs"][0]["data"]["text/markdown"]
     assert broken.count(r"\begin{aligned}") == broken.count(r"\end{aligned}") == 2
     # the number goes with the outer one
-    assert broken.count("[b]") == 1 and broken.index("[b]") == broken.index(r"\begin{aligned}") + len(r"\begin{aligned}")
+    assert broken.count("[t]") == 1 and broken.index("[t]") == broken.index(r"\begin{aligned}") + len(r"\begin{aligned}")
     assert len(pdfx._gather_line_spans(broken.removeprefix(r"\begin{gather}").removesuffix(r"\end{gather}"))) == 2
     inner = broken[broken.rindex(r"\begin{aligned}"):broken.index(r"\end{aligned}")]
     # every line counts when a page has to break
@@ -670,20 +694,19 @@ def test_a_line_that_cant_be_broken_isnt_measured():
     assert [line.strip() for line in (_steps(*lines)[14:][a:b] for a, b in pdfx._gather_line_spans(_steps(*lines)[14:-12]))] == lines
 
 
-def test_a_solutions_number_is_beside_its_last_row():
+def test_a_solutions_number_is_beside_its_first_row():
     def numbered(text, key="text/markdown", source=str):
         nb = {"cells": [{"cell_type": "markdown", "source": text},
                         {"cell_type": "code", "outputs": [{"output_type": "display_data", "data": {key: source(text)}}]}]}
-        count = pdfx.number_by_last_row(nb)
+        count = pdfx.number_by_first_row(nb)
         assert nb["cells"][0]["source"] == text  # what the user wrote is theirs
         return "".join(nb["cells"][1]["outputs"][0]["data"][key]), count
 
     # only the step that has it
-    text = _steps(LINED_UP + r" \notag", r"x = 1 \notag", LINED_UP)
-    first, last = text.split("x = 1")
-    assert numbered(text) == (first + "x = 1" + last.replace("{aligned}\n", "{aligned}[b]\n", 1), 1)
+    text = _steps(LINED_UP, r"x = 1 \notag", LINED_UP + r" \notag")
+    assert numbered(text) == (text.replace("{aligned}\n", "{aligned}[t]\n", 1), 1)
     assert numbered(text, "text/latex", lambda t: t.splitlines(keepends=True))[1] == 1
-    for unchanged in (_steps(LINED_UP + r" \notag", "x = 1"), text.replace("{gather}", "{gather*}")):
+    for unchanged in (_steps("x = 1", LINED_UP + r" \notag"), text.replace("{gather}", "{gather*}")):
         assert numbered(unchanged) == (unchanged, 0)
 
 
@@ -827,7 +850,7 @@ def test_a_wide_fraction_or_bracket_fits_the_page(tmp_path, engine):
     room, widths = pdfx.measure_latex_widths(requests, engine, cwd=tmp_path)
     assert set(widths) == set(requests) and all(widths[row] > room for row in rows)
     assert pdfx.convert_notebook_long_rows(nb, widths, room) == 3
-    broken = [cell["source"].split(r"x \notag \\")[-1].split(r"x \\", 1)[-1].replace(r"\end{align}", "").strip() for cell in nb["cells"]]
+    broken = [cell["source"].split(r"x \\", 1)[-1].replace(r"\end{align}", "").replace(r"\notag", "").strip() for cell in nb["cells"]]
     assert all("aligned" in row for row in broken)
     found = pdfx.measure_latex_widths(broken, engine, cwd=tmp_path)[1]
     assert set(found) == set(broken) and max(found.values()) < room - widths[r"\theta"]
@@ -1074,7 +1097,7 @@ def test_a_long_derivation_can_go_on_over_a_page(tmp_path):
     assert pdfx.allow_page_breaks(tex) == 1
     assert tex.read_text(encoding="utf-8") == short + "\n\n{\\allowdisplaybreaks[1]%\n" + long + "}\n"
     # a solution's steps, the rows of each counted
-    step = "\\begin{aligned}[b]\n    y &= c \\\\\n    &= d\n  \\end{aligned}"
+    step = "\\begin{aligned}[t]\n    y &= c \\\\\n    &= d\n  \\end{aligned}"
     short, long = (_steps(*[r"x = a \notag"]*n, step) for n in (13, 14))
     tex.write_text(short + "\n\n" + long + "\n", encoding="utf-8")
     assert pdfx.allow_page_breaks(tex) == 1

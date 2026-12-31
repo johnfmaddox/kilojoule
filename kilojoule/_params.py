@@ -797,7 +797,7 @@ def _parameters():
         "display.equation_numbers": _Parameter(
             "calculation", _choice("calculation", "line", "labeled"),
             "what has an equation number, in VS Code and in a PDF: 'calculation' (one for each calculation, "
-            "on its last line, however many lines it's shown on), 'line' (every line) or 'labeled' (only "
+            "on its first line, however many lines it's shown on), 'line' (every line) or 'labeled' (only "
             "an equation with a label, #[eq:name])",
             _attribute("kilojoule.display", "equation_numbers")),
         "display.note_marks": _Parameter(

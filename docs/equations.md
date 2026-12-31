@@ -229,15 +229,15 @@ Qdot_in = mdot*c_p*(T_2 - T_1)                #[eq:energy box]
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{in}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \\
+>   \dot{Q}_{\mathrm{in}} &=    \dot{m}  \cdot  c_{p}   \cdot  \left(  T_{2} - T_{1}  \right) \qquad (1) \\
 >     &=   2.5\ \frac{\mathrm{kg}}{\mathrm{s}}  \cdot  1.005\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}   \cdot  \left(  180\ \mathrm{{}^{\circ}C} - 25\ \mathrm{{}^{\circ}C}  \right) \\
->     &= \boxed{ \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} } \qquad (1)
+>     &= \boxed{ \left(38{\color{gray}{9.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 8.8}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{s}} }
 > \end{aligned}
 > $$
 <!-- kj:end -->
 
 - A label goes on a calculation, a `#=` line (in an `if`'s body too), a `==` statement or a `kj.Equation(…)` statement; `kj.Equation("…", label="eq:first-law")` labels one from any cell. On anything else, or in a loop's body, where the equation is shown more than once, it isn't numbered, and kilojoule warns. A label used twice in a cell numbers only the first.
-- In the notebook kilojoule numbers labels itself, in the order it first sees them, and shows the number at the end of the equation's last line, `(2)`. A cell's labels are numbered before it runs, so text can refer to an equation further down the cell. Running a cell again keeps its numbers, and `kj.setup()` starts again from 1, so running the notebook from the top numbers its equations in order. Run out of order, they're numbered in the order they ran.
+- In the notebook kilojoule numbers labels itself, in the order it first sees them, and shows the number at the end of the equation's first line, `(2)`. A cell's labels are numbered before it runs, so text can refer to an equation further down the cell. Running a cell again keeps its numbers, and `kj.setup()` starts again from 1, so running the notebook from the top numbers its equations in order. Run out of order, they're numbered in the order they ran.
 - [kiloJoule's VS Code extension](editor.md#equation-numbers) numbers a labeled equation by its place in the notebook instead, in one sequence with the equations that have no label.
 - In the PDF, LaTeX numbers the equation by its place in the document, in one sequence with those that have no label, and references find it. The number can differ from the notebook's.
 - The solver's and the optimizer's reports name a labeled equation by its number, and one without a label, or with `hide`, by its line. An equation they show again with its values keeps its number.
@@ -245,11 +245,11 @@ Qdot_in = mdot*c_p*(T_2 - T_1)                #[eq:energy box]
 
 ## Equation numbers
 
-VS Code and the PDF number equations with no label too (JupyterLab numbers only those with one). A calculation has one number, on its last line, however many lines it's shown on, and so does a block of equations shown together, such as a loop's lines or a solver's solution. The `display.equation_numbers` setting changes that:
+VS Code and the PDF number equations with no label too (JupyterLab numbers only those with one). A calculation has one number, on its first line, however many lines it's shown on, and so does a block of equations shown together, such as a loop's lines or a solver's solution. The `display.equation_numbers` setting changes that:
 
 | `display.equation_numbers` | What has a number |
 |---|---|
-| `"calculation"` (default) | each calculation, on its last line |
+| `"calculation"` (default) | each calculation, on its first line |
 | `"line"` | every line of it, and every step of a solver's solution |
 | `"labeled"` | only an equation with a [label](#equation-labels) |
 
@@ -335,7 +335,7 @@ Q = m*c*(temperature[2] - temperature[1])                     #[3 tex.symbolic="
 | Option             | Effect                                                                                       |
 | ------------------ | -------------------------------------------------------------------------------------------- |
 | `tex.before="…"`   | added at the start of the equation's first line                                              |
-| `tex.after="…"`    | added at the end of its last line, after a box and before its number                         |
+| `tex.after="…"`    | added at the end of its last line, after a box                                               |
 | `tex.symbolic="…"` | replaces the symbolic form of the right side: everything after the first `=`                 |
 
 - The value is taken literally, in math mode: spaces, commas, brackets and backslashes included, with no escapes. One holding a `"` goes in single quotes, `tex.after='…'`. A value can't hold the quote it's written in.

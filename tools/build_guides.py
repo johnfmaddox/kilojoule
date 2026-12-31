@@ -265,7 +265,9 @@ def equations(text):
         # does the `split` the docs put around an equation of several lines
         body = re.sub(r"\s*\\tag\{([^}]*)\}", lambda m: f" \\qquad ({m.group(1)})", body)
         body = re.sub(r"[ \t]*\\notag(?![A-Za-z])", "", body)
-        body = re.sub(r"[ \t]*%kilojoule-(?:label|note)\{[^}]*\}", "", body)
+        # (a comment ends with its line, so its row's \\ can be on the next)
+        body = re.sub(r"[ \t]*%kilojoule-(?:label|note)\{[^}]*\}(\n\s*(?=\\\\))?", lambda m: " " if m.group(1) else "", body)
+        body = re.sub(r"[ \t]{2,}(?=\\\\(?:\[[^\]]*\])?\n)", " ", body)
         body = re.sub(r"%kilojoule-eqref\{[^}]*\}\n\s*", "", body)  # before a reference in the solver's steps
         return f"$$\n\\begin{{{environment}ed}}{body}\\end{{{environment}ed}}\n$$"
 

@@ -252,7 +252,7 @@ DC = r"\mathrm{\Delta {}^{\circ}C}"
 
 @pytest.fixture
 def ns():
-    setup("thermo", units="kSI", T="degC", quiet=True, display={"digit_style": "plain"})
+    setup("thermo", units="kSI", T="degC", quiet=True, display={"digit_style": "plain", "equation_numbers": "line"})
     namespace = {}
     exec("import kilojoule as kj\nfrom kilojoule.symbols import *", namespace)
     namespace["air"] = idealgas.Properties("Air")

@@ -240,7 +240,7 @@ unknown_stages = "s"
 equation_stages = "s"
 
 #: what has an equation number in VS Code and in a PDF: ``"calculation"``
-#: (one for each block of lines, on its last), ``"line"`` or ``"labeled"``
+#: (one for each block of lines, on its first), ``"line"`` or ``"labeled"``
 #: (only an equation with a label); see :mod:`kilojoule._showcalc.labels`
 equation_numbers = "calculation"
 

@@ -660,6 +660,8 @@ def _alignment_cells(row):
 _ROW_END_RE = re.compile(r"\\\\\*?(?:\[[^\[\]]*\])?")
 # what leaves a row without a number
 _NOTAG_RE = re.compile(r"[ \t]*\\(?:notag|nonumber)(?![A-Za-z])[ \t]*")
+# and what says which number it has: \label, or \tag (\tag{\ref{eq:x}} for an equation shown again)
+_LABEL_RE = re.compile(r"[ \t]*(\\(?:label|tag\*?)\{(?:[^{}]|\{[^{}]*\})*\})")
 
 
 def _split_rows(body: str) -> tuple[list[str], list[str]]:
@@ -676,19 +678,26 @@ def _split_rows(body: str) -> tuple[list[str], list[str]]:
     return [row for row, _ in kept], [end for _, end in kept]
 
 
-def _split_notags(rows: list[str]) -> tuple[list[str], list[bool]]:
-    """`rows` without ``\\notag``, and whether each has a number"""
-    bare = [_NOTAG_RE.sub("", row) for row in rows]
-    return bare, [row == was for row, was in zip(bare, rows)]
+def _split_numbers(rows: list[str]) -> tuple[list[str], list[str | None]]:
+    """`rows` without what they say of their numbers, and what each says:
+    its ``\\label`` or ``\\tag``, ``""`` for one numbered with neither, and
+    ``None`` for one with a ``\\notag``"""
+    numbers = [None if _NOTAG_RE.search(row) else " ".join(_LABEL_RE.findall(row)) for row in rows]
+    return [_LABEL_RE.sub("", _NOTAG_RE.sub("", row)) for row in rows], numbers
 
 
-def _one_number(pieces: list[str], numbered: bool, env: str) -> list[str]:
-    """The `pieces` one row was split into, with the number it has, if
-    it's `numbered`, on the last: it's still one line of the notebook"""
-    if env == "align*":
-        return pieces
-    last = pieces[-1] if numbered else f"{pieces[-1]} \\notag"
-    return [f"{piece} \\notag" for piece in pieces[:-1]] + [last]
+def _one_number(pieces: list[str], number: str | None, env: str) -> list[str]:
+    """The `pieces` one row was split into, with its `number`, as
+    :func:`_split_numbers` gives it, on the first: it's still one line of
+    the notebook"""
+    none = "" if env == "align*" else "\\notag"
+
+    def marked(piece, mark):
+        comment = re.search(r"(?<!\\)%", piece)  # one the row was written with
+        at = comment.start() if comment else len(piece)
+        return f"{piece[:at].rstrip()} {mark} {piece[at:]}".strip() if mark else piece
+
+    return [marked(piece, none if index or number is None else number) for index, piece in enumerate(pieces)]
 
 
 def _joined_rows(rows: list[str], ends: list[str]) -> str:
@@ -1122,7 +1131,7 @@ def _iter_align_blocks(nb):
     block has when it's too wide (see :func:`_gather_line_rows`)."""
     for text in _iter_equation_texts(nb):
         for m in _ALIGN_ENV_RE.finditer(text):
-            raw_rows, _ = _split_notags(_split_rows(m.group(1))[0])
+            raw_rows, _ = _split_numbers(_split_rows(m.group(1))[0])
             if raw_rows:
                 yield raw_rows
         for line in _gather_lines(text):
@@ -1331,9 +1340,9 @@ def measure_latex_widths(snippets: list[str], engine: str, margin: str = "0.75in
     document, via :func:`patch_margins`) -- so wrapping decisions can be
     based on actual TeX metrics instead of a character/term-count proxy.
 
-    amsmath does not reserve extra width on a numbered row for its own
-    equation tag (e.g. "(46)") -- the usable width is `\\textwidth` itself,
-    with no correction needed beyond it;
+    The usable width of a row with no number is ``\\textwidth`` itself. One
+    with a number needs room for it too (:data:`_TAG_RESERVE_PT`), or amsmath
+    puts the number under the row.
     :func:`collect_width_measurement_requests` measuring real term
     *combinations* directly, rather than approximating a combined width by
     summing pieces measured individually, accounts for the actual
@@ -1456,8 +1465,7 @@ _WIDTH_SAFETY_MARGIN_PT = 5.0
 # it's approximated with this constant rather than measured.
 _INTERCOLUMN_GAP_PT = 10.0
 
-# Room a multi-column row of a numbered `align` needs for its equation
-# number: a 3-digit "(000)" (~25pt at 11pt) plus amsmath's \mintagsep
+# Room a row needs for its equation number: a 3-digit "(000)" (~25pt at 11pt) plus amsmath's \mintagsep
 # (0.5em). Without it, a row that just fits the page has its number moved
 # onto a line of its own.
 _TAG_RESERVE_PT = 30.0
@@ -1612,7 +1620,7 @@ def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float,
     A note at the end of the row stays whole, and has a line of its own if
     there's no room for it after the last term.
 
-    :param row_width: usable width of one numbered ``align`` row, in
+    :param row_width: usable width of one ``align`` row, in
         points, from :func:`measure_latex_widths`
     :param later_width: the same for the lines the row goes on over,
         which don't have the left column's width; `row_width` if not given
@@ -1634,11 +1642,11 @@ def wrap_row_using_widths(row: str, widths: dict[str, float], row_width: float,
     return [lines[0]] + [("&" if _note_start(line) == 0 else "&\\quad{}") + line for line in lines[1:]]
 
 
-def _wrapped_rows(raw_rows, ends, numbered, env, widths, row_width):
+def _wrapped_rows(raw_rows, ends, numbers, env, widths, row_width):
     """The rows of one block, a step of a progression on each and none too
     wide for the page, what ends each, and how many were split
 
-    :param numbered: whether each of `raw_rows` has a number
+    :param numbers: the number of each of `raw_rows` (see :func:`_split_numbers`)
     :param env: the block's environment, ``align`` or ``align*``
     """
     # The widest left side in the block sets the width of its left
@@ -1655,18 +1663,21 @@ def _wrapped_rows(raw_rows, ends, numbered, env, widths, row_width):
         return row_width - (column - own) - _INTERCOLUMN_GAP_PT
 
     out_rows, out_ends = [], []
-    for raw_row, left, row_end, has_number in zip(raw_rows, lefts, ends, numbered):
+    for raw_row, left, row_end, number in zip(raw_rows, lefts, ends, numbers):
         pieces = []
         split_rows = split_progression_row(raw_row)
         if len(split_rows) > 1:
             n_split += 1
         for index, sr in enumerate(split_rows):
             own = widths.get(left, 0.0) if left and index == 0 else 0.0
-            wrapped_rows = wrap_row_using_widths(sr, widths, room(own), room(0.0))
+            first = room(own)
+            if first is not None and index == 0 and number is not None:
+                first -= _TAG_RESERVE_PT  # the number is beside the first line
+            wrapped_rows = wrap_row_using_widths(sr, widths, first, room(0.0))
             if wrapped_rows != [sr]:
                 n_split += 1
             pieces.extend(wrapped_rows)
-        out_rows += _one_number(pieces, has_number, env)
+        out_rows += _one_number(pieces, number, env)
         # the space asked for after a row goes after its last line
         out_ends += ["\\\\"] * (len(out_rows) - len(out_ends) - 1) + [row_end]
     return out_rows, out_ends, n_split
@@ -1693,7 +1704,7 @@ def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_widt
     generated ``.tex``.
 
     :param widths: `{snippet: width_pt}`, from :func:`measure_latex_widths`
-    :param row_width: usable width of one numbered ``align`` row, in
+    :param row_width: usable width of one ``align`` row, in
         points, from :func:`measure_latex_widths`
     :returns: `(new_text, n_rows_split)`
     """
@@ -1704,8 +1715,10 @@ def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_widt
         raw_rows, ends = _split_rows(m.group(1))
         if not raw_rows:
             return m.group(0)
-        raw_rows, numbered = _split_notags(raw_rows)
+        raw_rows, numbers = _split_numbers(raw_rows)
         env = "align*" if "*}" in m.group(0)[:14] else "align"
+        if env == "align*":
+            numbers = [number or None for number in numbers]  # only a \tag is one there
         if _is_multicolumn_block(raw_rows):
             out_rows = wrap_multicolumn_block(raw_rows, widths, row_width, numbered=env == "align")
             if len(out_rows) == len(raw_rows):
@@ -1713,12 +1726,12 @@ def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_widt
             n_split += len(out_rows) - len(raw_rows)
             cols = next(cols for cols, rows in _grid_candidates(raw_rows) if rows == out_rows)
             out_rows, out_ends = [], []
-            for raw_row, row_end, has_number in zip(raw_rows, ends, numbered):
+            for raw_row, row_end, number in zip(raw_rows, ends, numbers):
                 pieces = _grid_rows([raw_row], cols)
-                out_rows += _one_number(pieces, has_number, env)
+                out_rows += _one_number(pieces, number, env)
                 out_ends += ["\\\\"] * (len(pieces) - 1) + [row_end]
             return f"\\begin{{{env}}}\n{_joined_rows(out_rows, out_ends)}\n\\end{{{env}}}"
-        out_rows, out_ends, n = _wrapped_rows(raw_rows, ends, numbered, env, widths, row_width)
+        out_rows, out_ends, n = _wrapped_rows(raw_rows, ends, numbers, env, widths, row_width)
         n_split += n
         return f"\\begin{{{env}}}\n{_joined_rows(out_rows, out_ends)}\n\\end{{{env}}}"
 
@@ -1729,10 +1742,14 @@ def convert_long_rows_to_multiline(text: str, widths: dict[str, float], row_widt
         for start, end in _gather_line_spans(body):
             line = _gather_line(body[start:end])
             width = widths.get(line)
-            if width is None or row_width is None or width <= row_width - _WIDTH_SAFETY_MARGIN_PT:
+            if width is None or row_width is None:
+                continue
+            has_number = not env.endswith("*") and not _NOTAG_RE.search(body[start:end])
+            room = row_width - _TAG_RESERVE_PT if has_number else row_width
+            if width <= room - _WIDTH_SAFETY_MARGIN_PT:
                 continue
             rows, ends = _gather_line_rows(line)
-            out_rows, out_ends, n = _wrapped_rows(rows, ends, [False]*len(rows), "align*", widths, row_width)
+            out_rows, out_ends, n = _wrapped_rows(rows, ends, [None]*len(rows), "align*", widths, room)
             if n:
                 n_split += n
                 at = body.index(line, start)
@@ -1786,18 +1803,18 @@ def convert_notebook_long_rows(nb: dict[str, Any], widths: dict[str, float], row
     return n_split
 
 
-def number_by_last_row(nb: dict[str, Any]) -> int:
-    """Put the number of a solution's last step beside the last of its rows,
+def number_by_first_row(nb: dict[str, Any]) -> int:
+    """Put the number of a solution's step beside the first of its rows,
     where an ``align`` has it (mutates `nb` in place). The step is an
     ``aligned`` in a ``gather``, and LaTeX would put the number at its
     middle, on top of a row as wide as the page. Only LaTeX knows the
-    ``[b]`` that does it, so what the notebook shows can't have it.
+    ``[t]`` that does it, so what the notebook shows can't have it.
 
     :returns: number of steps changed
     """
     n_changed = 0
 
-    def last_row(m):
+    def first_row(m):
         nonlocal n_changed
         env, body = m.groups()
         if env.endswith("*"):
@@ -1807,7 +1824,7 @@ def number_by_last_row(nb: dict[str, Any]) -> int:
             line = body[start:end]
             if line.lstrip().startswith("\\begin{aligned}") and not _NOTAG_RE.search(line):
                 at = start + line.index("{aligned}") + len("{aligned}")
-                pieces.append(body[done:at] + "[b]")
+                pieces.append(body[done:at] + "[t]")
                 done = at
                 n_changed += 1
         return f"\\begin{{{env}}}{''.join(pieces)}{body[done:]}\\end{{{env}}}"
@@ -1818,7 +1835,7 @@ def number_by_last_row(nb: dict[str, Any]) -> int:
             for key in _ALIGN_OUTPUT_MIMETYPES:
                 if key in data:
                     text = "".join(data[key])
-                    new = _GATHER_ENV_RE.sub(last_row, text)
+                    new = _GATHER_ENV_RE.sub(first_row, text)
                     if new != text:
                         data[key] = new.splitlines(keepends=True) if isinstance(data[key], list) else new
     return n_changed
@@ -2375,7 +2392,7 @@ def fix_notebook_tables(in_path: str | Path, out_path: str | Path, split_long_ro
         n_rows_split = convert_notebook_long_rows(nb, widths, row_width)
     else:
         n_rows_split = 0
-    number_by_last_row(nb)  # after the rows are broken: the measurements don't have the [b]
+    number_by_first_row(nb)  # after the rows are broken: the measurements don't have the [t]
     n_lists_fixed = ensure_blank_lines_before_lists(nb)
 
     with open(out_path, "w", encoding="utf-8") as f:

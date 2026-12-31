@@ -111,8 +111,8 @@ _SHARED_NAMES = [
     "_gather_line_rows",
     "_wrapped_rows",
     "_printed_rows",
-    "number_by_last_row",
-    "_split_notags",
+    "number_by_first_row",
+    "_split_numbers",
     "_one_number",
     "_joined_rows",
     "footnotes_to_latex",
@@ -259,7 +259,7 @@ def test_a_solutions_steps_match(standalone):
             text, widths, row_width
         ) == standalone.convert_long_rows_to_multiline(text, widths, row_width)
     one, other = notebook(), notebook()
-    assert module_impl.number_by_last_row(one) == standalone.number_by_last_row(other) == 1
+    assert module_impl.number_by_first_row(one) == standalone.number_by_first_row(other) == 1
     assert one == other
 
 

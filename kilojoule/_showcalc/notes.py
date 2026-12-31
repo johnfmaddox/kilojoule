@@ -90,8 +90,8 @@ def marked(markdown: str, row: int, math: bool = True) -> str:
     given on row `row` at its end
 
     :param math: whether it's an equation, whose mark goes at the end of
-        its last line (before its number, if :func:`labels.tag` adds one
-        after this), or else text
+        its last line (before its number, if that's also its first line and
+        :func:`labels.tag` adds one after this), or else text
     """
     placeholder = f"\x02{row}\x02"
     end = markdown.rfind("\n\\end{") if math or _ENDS_WITH_MATH_RE.search(markdown) else -1

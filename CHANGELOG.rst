@@ -307,7 +307,7 @@ makes them with ``--write`` (docs/migrating.md).
 - ``#= …`` lines, and ``kj.Equation("…")`` in any cell, show an equation
   without running it. Equations can have numbers, refer to each other,
   strike out terms with ``cancel(x)`` and carry LaTeX of your own.
-- A calculation has one equation number, on its last line, in VS Code and in
+- A calculation has one equation number, on its first line, in VS Code and in
   a PDF, where every line of it had one. ``display.equation_numbers`` can be
   ``"line"``, for a number on every line, or ``"labeled"``, for a number only
   on an equation with a label.

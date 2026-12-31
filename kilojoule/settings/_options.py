@@ -78,7 +78,7 @@ GROUPS = (
             Choice("hide", "hidden"))),
         Option("display.result", "Result", (Choice("show", "shown"), Choice("hide", "hidden"))),
         Option("display.equation_numbers", "Equation numbers", (
-            Choice("calculation", "one for each calculation", "On its last line, however many lines it's shown on"),
+            Choice("calculation", "one for each calculation", "On its first line, however many lines it's shown on"),
             Choice("line", "on every line"),
             Choice("labeled", "only with a label", "An equation marked #[eq:name]"))),
         Option("display.significant_figures", "Significant figures", (

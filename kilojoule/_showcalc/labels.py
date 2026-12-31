@@ -5,7 +5,7 @@ A marker ``#[eq:first-law]`` on a calculation, a ``#=`` line, a
 ``Equation("…", label="eq:first-law")`` does the same from any cell. A
 labeled equation is numbered: in the notebook kilojoule numbers labels
 itself, in the order it first sees them, and puts ``\\tag{n}`` on the
-equation's last line. Numbers last for the kernel session, so running a
+equation's first line. Numbers last for the kernel session, so running a
 cell again keeps its numbers; :func:`reset` (``setup()``) starts again
 from 1, so running the notebook from the top numbers its labels in
 order. Run out of order, they're numbered in the order they ran: the
@@ -32,7 +32,7 @@ labeled equation by its place in the notebook, among the others.
 VS Code and LaTeX number every line of an ``align`` or ``gather`` block that
 has no ``\\notag``. :func:`numbered` puts one on the lines the
 ``display.equation_numbers`` setting leaves without a number: by default
-all but the last, so a calculation has one number, however many lines it's
+all but the first, so a calculation has one number, however many lines it's
 shown on.
 """
 
@@ -87,6 +87,11 @@ _ROW_RE = re.compile(r"%[^\n]*|\\(?P<edge>begin|end)\{[^{}]*\}|(?P<row>\\\\)\*?(
 _UNNUMBERED_RE = re.compile(r"\\(?:notag|nonumber)(?![A-Za-z])")
 
 
+def _in_comment(text: str) -> bool:
+    """Whether what's put after `text` would be in a LaTeX comment"""
+    return "%" in text.rpartition("\n")[2].replace("\\%", "")
+
+
 def _row_spans(body: str) -> list[tuple[int, int, int]]:
     """The rows of an ``align`` or ``gather`` block's `body`, ``(start, end, start of the next)``"""
     spans, start, depth = [], 0, 0
@@ -105,7 +110,7 @@ def _row_spans(body: str) -> list[tuple[int, int, int]]:
 def numbered(markdown: str) -> str:
     """`markdown`, equations kilojoule wrote, with ``\\notag`` on each line
     the ``display.equation_numbers`` setting gives no number: all but a
-    block's last (``"calculation"``), none (``"line"``), or all, so that only
+    block's first (``"calculation"``), none (``"line"``), or all, so that only
     a label numbers an equation (``"labeled"``). Lines that have one already
     are left as they are, so it can be done again when lines are added."""
     from .. import display
@@ -120,14 +125,15 @@ def numbered(markdown: str) -> str:
             spans.pop()  # nothing after the last \\: it isn't a line, but LaTeX would number it
             body = body[:spans[-1][1]].rstrip() + "\n"
         text, at = [], 0
+        first = next((i for i, (start, end, _) in enumerate(spans) if body[start:end].strip()), None)
         for i, (start, end, following) in enumerate(spans):
             row = body[start:end]
             last = i == len(spans) - 1
-            if (last and display.equation_numbers != "labeled") or _UNNUMBERED_RE.search(row) or not row.strip():
+            if (i == first and display.equation_numbers != "labeled") or _UNNUMBERED_RE.search(row) or not row.strip():
                 continue
             shown = start + len(row.rstrip())
             # (what's just before a \\ isn't in a comment; the end of the block can be)
-            comment = "\n " if last and "%" in body[start:shown].rpartition("\n")[2].replace("\\%", "") else ""
+            comment = "\n " if last and _in_comment(body[start:shown]) else ""
             place = shown if last else end
             space = "" if body[place - 1:place].isspace() else " "
             text += [body[at:place], comment, space, "\\notag", "" if last else " "]
@@ -139,13 +145,21 @@ def numbered(markdown: str) -> str:
 
 def tag(markdown: str, number: int, label: str) -> str:
     """`markdown`, a math block, with ``\\tag{number}`` and the label's
-    comment at the end of its last line"""
+    comment at the end of its first line"""
     end = markdown.rfind("\n\\end{")
     if end < 0:
         return markdown
+    begin = markdown[end + len("\n\\end"):].partition("}")[0] + "}"
+    start = markdown.rfind(f"\\begin{begin}", 0, end) + len(f"\\begin{begin}")
+    body = markdown[start:end]
+    first, last = next(((a, b) for a, b, _ in _row_spans(body) if body[a:b].strip()), (0, len(body)))
     # its label numbers it (a note's placeholder can come after the \\notag: notes.marked)
-    line = re.sub(r"\s*\\notag(?=\s*(?:\x02\d+\x02)?\Z)", "", markdown[:end])
-    return line + f" \\tag{{{number}}} {TAG_COMMENT}{{{label}}}" + markdown[end:]
+    row = re.sub(r"\s*\\notag(?=\s*(?:\x02\d+\x02)?\Z)", "", body[first:last].rstrip())
+    row += "\n " if _in_comment(row) else ""
+    # the label's comment ends with its line, so the \\ goes on the next
+    following = "\n  " + body[last:] if last < len(body) else ""
+    return (markdown[:start] + body[:first] + row + f" \\tag{{{number}}} {TAG_COMMENT}{{{label}}}"
+            + following + markdown[end:])
 
 
 _REFERENCE_RE = re.compile(r"\\(?P<kind>eqref|ref)\{(?P<label>eq:[^{}\s]+)\}")

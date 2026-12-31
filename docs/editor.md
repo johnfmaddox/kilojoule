@@ -214,7 +214,7 @@ While you edit a `kilojoule.toml`, a problem bank's `bank.toml` or `problem.toml
 
 ## Equation numbers
 
-VS Code starts each block of equations again from (1), so a `%%kilojoule` cell with three calculations shows three equations numbered (1). With the extension, the numbers run through the notebook in order, over its Markdown cells and its outputs, kiloJoule's or not. Run, add, move or delete a cell and the numbers below it follow. A calculation has one number, on its last line; [a setting](equations.md#equation-numbers) numbers every line instead, or only the equations with a label.
+VS Code starts each block of equations again from (1), so a `%%kilojoule` cell with three calculations shows three equations numbered (1). With the extension, the numbers run through the notebook in order, over its Markdown cells and its outputs, kiloJoule's or not. Run, add, move or delete a cell and the numbers below it follow. A calculation has one number, on its first line; [a setting](equations.md#equation-numbers) numbers every line instead, or only the equations with a label.
 
 An equation with [a label](equations.md#equation-labels) is numbered with the others, and what refers to it shows the same number: `\eqref{eq:first-law}` in a `%%kilojoule` cell's text or in a Markdown cell, and the solver's report ("Solved (9) and (10) for T"). An equation shown a second time, such as one the solver checks with its values, keeps the number it had.
 

@@ -22,20 +22,23 @@ const from = (/** @type {number} */ n) => `katexEqnNo ${n} mmlEqnNo ${n}`;
 // kiloJoule's numbers, as kilojoule/_showcalc/labels.py writes them: an
 // equation's, a reference in text, and one in the math of the solver's steps
 const TAG = /\\tag\{[^{}]*\}[ \t]*%kilojoule-label\{([^{}\s]+)\}/g;
+const BLOCK = /\\begin\{(align|alignat|gather|equation)(\*?)\}/g; // what KaTeX numbers
 const REFERENCE = /<!--kilojoule-(eqref|ref)\{([^{}\s]+)\}-->(.*?)<!--\/kilojoule-\1-->/gs;
 const STEP = /%kilojoule-eqref\{([^{}\s]+)\}\s*\\text\{(\(\d+\))\}/g;
 // and a reference as it's written, in a Markdown cell
 const WRITTEN = /\\(eqref|ref)\{(eq:[^{}\s]+)\}/y;
 
-/** A text's labeled equations: where each one's tag is, and where its block
- * ends. One in a block without numbers (`align*`) isn't among them: it keeps
- * kiloJoule's number
+/** A text's labeled equations: where each one's tag is, where its block
+ * begins, and the block up to the tag, whose last number is the equation's
+ * (the lines after it can have numbers of their own). One in a block without
+ * numbers (`align*`) isn't among them: it keeps kiloJoule's number
  * @param {string} text */
 export function labeled(text) {
   return [...text.matchAll(TAG)].flatMap((tag) => {
-    const end = /\\end\{[^{}]*?(\*?)\}/.exec(text.slice(tag.index));
-    if (!end || end[1]) return [];
-    return [{ label: tag[1], at: tag.index, after: tag.index + tag[0].length, end: tag.index + end.index + end[0].length }];
+    const block = [...text.slice(0, tag.index).matchAll(BLOCK)].at(-1);
+    if (!block || block[2]) return [];
+    const upTo = `${text.slice(block.index, tag.index)}\\end{${block[1]}}`;
+    return [{ label: tag[1], at: tag.index, after: tag.index + tag[0].length, begin: block.index, upTo }];
   });
 }
 
@@ -136,6 +139,30 @@ export function refer(preview, numbers) {
   }
 }
 
+/** Put the number of a step with several rows (an `aligned` in a `gather`)
+ * beside the first of them. KaTeX has it at their middle, and `aligned` takes
+ * no `[t]` there
+ * @param {ParentNode} preview */
+export function raise(preview) {
+  const rows = (/** @type {Element | null | undefined} */ column) => [...(column?.querySelector(".vlist")?.children ?? [])];
+  for (const tags of preview.querySelectorAll(".katex-html > .tag")) {
+    const columns = tags.previousElementSibling?.querySelector(".mtable")?.children ?? [];
+    if (columns.length !== 1) continue; // a `gather` has one
+    const lines = rows(columns[0]);
+    rows(tags).forEach((row, i) => {
+      const number = /** @type {HTMLElement | null} */ (row.querySelector(".eqn-num"));
+      let step = lines[i]?.lastElementChild;
+      while (step?.childElementCount === 1 && !step.matches(".mtable")) step = step.firstElementChild;
+      if (!number || !step?.matches(".mtable")) return;
+      // KaTeX places a row by its `top`, from a strut's height above the middle
+      const first = /** @type {HTMLElement | undefined} */ (rows(step)[0]);
+      const strut = /** @type {HTMLElement | null | undefined} */ (first?.querySelector(".pstrut"));
+      const up = parseFloat(first?.style.top ?? "") + parseFloat(strut?.style.height ?? "");
+      if (up < 0) Object.assign(number.style, { position: "relative", top: `${up}em` });
+    });
+  }
+}
+
 /** @param {any} context VS Code's, for a notebook renderer */
 export async function activate(context) {
   const markdown = await context.getRenderer("vscode.markdown-it-renderer");
@@ -167,11 +194,11 @@ export async function activate(context) {
     if (!found) {
       found = { count: 0, labels: [] };
       let start = 0;
-      for (const { label, end } of labeled(text)) {
-        const more = count(text.slice(start, end)); // its number is the last of its block's
-        found.count += more;
-        if (more) found.labels.push({ label, index: found.count - 1 });
-        start = end;
+      for (const { label, begin, upTo } of labeled(text)) {
+        found.count += count(text.slice(start, begin));
+        const its = count(upTo);
+        if (its) found.labels.push({ label, index: found.count + its - 1 });
+        start = begin;
       }
       found.count += count(text.slice(start));
       scans.set(text, found);
@@ -212,7 +239,9 @@ export async function activate(context) {
     });
     for (const element of drawn.keys()) {
       const preview = element.shadowRoot?.getElementById("preview");
-      if (preview) refer(preview, numbers);
+      if (!preview) continue;
+      refer(preview, numbers);
+      raise(preview);
     }
   };
 

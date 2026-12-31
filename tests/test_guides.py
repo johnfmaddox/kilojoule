@@ -98,6 +98,8 @@ def test_a_labeled_equations_number_is_written_where_it_goes():
     out = guides.equations(text)
     assert out.startswith("See (1).") and "\\boxed{ 2 } \\qquad (1)\n\\end{aligned}" in out
     assert "\\tag" not in out and "kilojoule-" not in out
+    text = "\\begin{align}\n  Q &= m \\tag{1} %kilojoule-label{eq:a}\n  \\\\\n    &= 2 \\notag\n\\end{align}"
+    assert guides.equations(text) == "$$\n\\begin{aligned}\n  Q &= m \\qquad (1) \\\\\n    &= 2\n\\end{aligned}\n$$"
 
 
 def test_a_table_becomes_a_markdown_table():
