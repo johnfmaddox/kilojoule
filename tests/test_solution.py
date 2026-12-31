@@ -78,6 +78,7 @@ def test_a_root_is_written_as_one_and_the_solvers_root_is_the_one_written():
 
 
 def test_a_natural_logarithm_is_written_ln():
+    params["solver.time_limit"] = 60  # a busy computer can need more than 5 s, and it's then solved numerically
     output, _ = _report("z = Unknown('mm', bounds=(D, w))\n"
                         "S = kj.formulas.conduction_shape_factor(system='row of buried cylinders', D=D, z=z, w=w, L=L)\n"
                         "S == Quantity(1.2, 'm')\n", kj=kilojoule, D=Quantity(25, "mm"), w=Quantity(200, "mm"),
