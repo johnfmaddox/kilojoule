@@ -866,7 +866,7 @@ def test_in_the_report_a_group_too_large_to_write_out_is_drawn_with_its_values()
     assert "symbolically:" in report and "  j_{1} &=  1.0 " in report and "  j_{4} &=  4.0 " in report
     # in their places the equations as written, unmarked; in the report, each checked with the values
     assert "  j_{1} + j_{2} + j_{3} + j_{4} &= 10\n\\end{align}" in first and UNKNOWN not in output
-    assert report.count("\\checkmark") == 4 and "\\checkmark" not in first
+    assert report.count("\\quad \\checkmark") == 4 and "\\checkmark" not in first
 
 
 def test_in_the_report_an_earlier_cells_line_loses_its_marks_too(shown):

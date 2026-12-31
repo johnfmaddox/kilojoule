@@ -1008,7 +1008,7 @@ def test_a_function_is_exact_where_an_exact_value_is_given(marker):
     assert float(u(n["T_L"])) > 1
     sizes = u(n["T_x"])
     assert sizes[0] == 0 and sizes[1] == pytest.approx(float(u(n["T_L"])), rel=1e-6)
-    rows = [row for row in output.splitlines() if "checkmark" in row]
+    rows = [row for row in output.splitlines() if r"\quad \checkmark" in row]
     assert len(rows) == 2
     assert not any("0000" in re.sub(r"\{\\color\{gray\}\{([\d.]*)\}\}", r"\1", row) for row in rows), rows
 

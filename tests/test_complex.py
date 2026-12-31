@@ -187,7 +187,7 @@ def test_one_part_of_a_complex_unknown_doesn_t_give_it(method):
     assert "Y" not in names and "**Solved**" not in output
     names, output = _run(source + "np.imag(Y) == Quantity(2, 'm')\n", solve=method)
     assert names["Y"].magnitude == near(2j)
-    assert output.count("\\checkmark") == 2
+    assert output.count("\\quad \\checkmark") == 2
 
 
 def test_a_size_and_an_angle_give_a_complex_unknown():
@@ -269,7 +269,7 @@ def test_a_boundary_value_problem_with_a_complex_coefficient(marker):
     exact = [cmath.sinh(root * (3 - at)) / cmath.sinh(3 * root) for at in (0, 1, 2)]
     assert names["u_1"].to("m/s").magnitude == pytest.approx(exact[1], rel=1e-5)
     np.testing.assert_allclose(names["us"].to("m/s").magnitude, exact, rtol=1e-5)
-    assert output.count("\\checkmark") == 2
+    assert output.count("\\quad \\checkmark") == 2
     if not marker:
         assert "\\text{(characteristic equation)}" in output and "\\text{(general solution)}" in output
 
@@ -309,7 +309,7 @@ def test_conditions_on_the_parts_of_a_function(marker):
     unknowns.reset()
     names, output = _run(source + "f(Quantity(0, 's')).imag == Quantity(3, 'm')\nf_1 = f(Quantity(1, 's'))\n")
     assert names["f_1"].magnitude == pytest.approx((1 + 3j) * cmath.exp(2j), rel=1e-6)
-    assert output.count("\\checkmark") == 2
+    assert output.count("\\quad \\checkmark") == 2
     assert "\\operatorname{re}" not in output
 
 
@@ -319,7 +319,7 @@ def test_a_real_unknown_in_a_complex_function_s_equation():
                          "f(Quantity(1, 's')).real == Quantity(0, 'm')\n")
     assert names["n"].magnitude == near(math.pi / 2)
     # the real part, 0 but for rounding, is checked against the whole number
-    assert output.count("\\checkmark") == 2 and "\\neq" not in output
+    assert output.count("\\quad \\checkmark") == 2 and "\\neq" not in output
 
 
 def test_a_real_function_with_an_unknown_frequency_is_a_cosine():
@@ -330,7 +330,7 @@ def test_a_real_function_with_an_unknown_frequency_is_a_cosine():
     assert names["n"].magnitude == near(math.pi / 2)
     assert "\\cos" in str(names["f"]) or "cos(" in str(names["f"])
     # its value where the cosine is 0 is checked against the amplitude
-    assert output.count("\\checkmark") == 3 and "\\neq" not in output
+    assert output.count("\\quad \\checkmark") == 3 and "\\neq" not in output
 
 
 def test_a_solution_that_is_0_at_a_boundary_has_its_steps():
@@ -422,7 +422,7 @@ def test_the_letter_is_i_or_j():
 
 def test_a_check_compares_both_parts():
     _, output = _run("z == Quantity(1 + 2j, 'm')\nz == Quantity(1 + 3j, 'm')\n", z=Quantity(1 + 2j, "m"))
-    assert output.count("\\checkmark") == 1 and "\\neq" in output
+    assert output.count("\\quad \\checkmark") == 1 and "\\neq" in output
 
 
 def test_a_limit_on_a_complex_number_has_no_answer():
