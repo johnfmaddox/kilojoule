@@ -19,7 +19,7 @@ from scipy.special import erfc, j0, j1, jn_zeros
 
 import kilojoule as kj
 from kilojoule import Unknown, params
-from kilojoule._showcalc import exact, exact_steps, pde, unknowns
+from kilojoule._showcalc import exact, exact_steps, pde, unknowns, width
 from kilojoule._uncertainty._core import spread_of
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
@@ -266,6 +266,7 @@ def _steps(output) -> list:
         block = block.replace(mark, "")
     block = re.sub(r"\\mathrm\{([a-z]+)\}", r"\1", block)
     block = re.sub(r"\\text\{(.*?)\}", r"\1", block)
+    block = re.sub(r"\{\s*(\w+\s*= [01], .*?\\ldots)\}", r" \1", block)
     return [re.sub(r"\s+", " ", row).strip() for row in re.split(r"\\\\\s*\n", block)]
 
 
@@ -316,8 +317,8 @@ def test_the_steps_of_a_series():
         rf"T( t, x ) &= T_{{\infty}} + ( T_{{i}} - T_{{\infty}} ) \cdot \sum_{{ n = 1}}^{{\infty}} {coefficient} "
         rf"\cdot {decay} \cdot {cos} (putting the coefficient in)",
         # with numbers
-        r"T( t, x ) &= ( 293.15 + 210.38 e^{- 7.5162 \cdot 10^{-5} t} \cos{(10.424 x )} "
-        r"- 39.978 e^{- 0.00089737 t} \cos{(36.019 x )} + \cdots )\ \mathrm{K} ( t\ in\ s,\ x\ in\ m )"]
+        r"T( t, x ) &= 293.15 + 210.38 e^{- 7.5162 \cdot 10^{-5} t} \cos{(10.424 x )} "
+        r"- 39.978 e^{- 0.00089737 t} \cos{(36.019 x )} + \cdots ( T\ in\ \mathrm{K},\ t\ in\ s,\ x\ in\ m )"]
 
 
 def test_the_steps_under_the_surface_of_a_thick_solid():
@@ -406,6 +407,35 @@ def test_the_steps_that_differ(source, some):
     rows = _steps(_solve(source, _namespace()))
     for row in some:
         assert row in rows, "\n".join(rows)
+
+
+def test_the_steps_with_convection_at_both_ends():
+    # the function of x has two terms, so the sums have it by its name
+    both = START + "kj.at(k*kj.d(T)/kj.d(x), x=x_0) == h*(T(t, x=x_0) - T_inf)\n" + COOLED
+    output = _solve(HEAT + both, _namespace())
+    rows = _steps(output)
+    for row in (
+        r"X_{n}( x ) &= \cos{(\lambda_{n} \cdot x )} + \frac{h \cdot \sin{(\lambda_{n} \cdot x )}}{\lambda_{n} \cdot k} "
+        r"(the function for each \lambda_{n})",
+        r"T( t, x ) &= T_{\infty} + \sum_{ n = 1}^{\infty} C_{n} \cdot e^{- a \cdot \lambda_{n}^{2} \cdot t} \cdot "
+        "X_{n}( x ) (the sum of all these solutions)",
+        r"C_{n} &= \frac{(T_{i} - T_{\infty}) \cdot \int_{ 0 }^{ L } X_{n}( x ) d x}{\int_{ 0 }^{ L } {X_{n}( x )}^{2} d x} "
+        "(multiplied by X_{n}( x ) and integrated, every other term is 0)",
+    ):
+        assert row in rows, "\n".join(rows)
+    # with the coefficient put in, the sum is wider than a page
+    assert "steps wider than a page are left out" in output
+    assert any(row.startswith(r"&= ( T_{i} - T_{\infty} ) \cdot \frac{2 \cdot h}{") for row in rows)
+    assert not any("putting the coefficient in" in row for row in rows)
+
+
+def test_a_formula_that_can_be_read():
+    # twice as wide as a page as a sum, but not as a product or a fraction
+    long, short = "x" + 59*"x", "y"
+    assert width.can_be_read(f"{long} + {long}") and not width.can_be_read(f"{long} {long}")
+    assert not width.can_be_read(rf"\left( {long} - {long} \right) \cdot {short}")
+    assert not width.can_be_read(rf"\frac{{{long} + {long}}}{{{short}}}")
+    assert not width.can_be_read(f"{long} + {long} - {long}")
 
 
 def test_the_steps_use_no_name_twice():

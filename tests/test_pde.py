@@ -156,7 +156,7 @@ def test_going_on_from_a_smooth_profile_is_as_quick_as_starting():
     (f_t - f_xx, (T(0, x) - 1, at(x*f_x, 0) - 1, T(t, 1)), "says nothing about"),
     (f_t + f_xx, (T(0, x) - 1, T(t, 0), T(t, 1)), "would grow without limit instead of spreading out"),
     (f_t - f_x/x - f_xx, (T(0, x) - 1, at(f_x, 0) - 1, T(t, 1)), "the slope of .* has to be 0"),
-    (sp.Derivative(f, (t, 2)) - f_xx, (), "a wave aren't solved yet"),
+    (sp.Derivative(f, (t, 2)) - f_xx, (), "it's solved for first order in one and second in the other, or second in both"),
     (f_t + f_x, (), "no second derivative"),
     (f_t - sp.Derivative(f, t, x), (), "in both"),
     (f_t - sp.Derivative(f, (x, 4)), (), "of order 1 in .* and 4 in"),
@@ -421,7 +421,8 @@ def test_conditions_still_to_come():
 
 
 @pytest.mark.parametrize("change, why", [
-    (("kj.d(T)/kj.d(t)", "Quantity(1, 's')*kj.d(T, 2)/kj.d(t)**2"), "a wave aren't solved yet"),
+    (("kj.d(T)/kj.d(t)", "Quantity(1, 's')*kj.d(T, 2)/kj.d(t)**2"),
+     "is a wave's, with second derivatives of opposite signs, which isn't solved yet"),
     (("== k*", "== -k*"), "check the sign of the second derivative in $x$"),
 ])
 def test_not_solved_in_a_cell(change, why):

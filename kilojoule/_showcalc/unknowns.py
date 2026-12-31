@@ -1440,7 +1440,14 @@ class Session:
         ``kj.d(T)/kj.d(t)``"""
         from . import calculus
 
-        forms = calculus.call_forms(node, self.namespace, self.bound)
+        def alone(form):
+            """0 for a form with more than one variable, each of them free: T(x, y) says more of T than
+            kj.d(T)/kj.d(x) does, wherever in the statement it is"""
+            free = (name not in self.namespace or calculus.is_variable(self.namespace[name])
+                    for name in form.variables or ())
+            return 0 if len(form.variables or ()) > 1 and all(free) else 1
+
+        forms = sorted(calculus.call_forms(node, self.namespace, self.bound), key=alone)
         if not forms:
             return
         for form in forms:

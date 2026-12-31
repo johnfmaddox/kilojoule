@@ -397,7 +397,12 @@ A function of two variables is made the same way: `T(t, x)`. `T(t=0, x=x)` and `
 
 ### Partial differential equations
 
-A function of two variables, `T(t, x)`, has partial derivatives, $\partial T/\partial t$. The solver finds it when its equation is of first order in one variable and of second order in the other: conduction that changes with time, diffusion, or heating along a pipe, where the distance down the pipe takes the place of time. A wall, a solid cylinder, a sphere or a thick solid with constant properties has an [exact solution](#exact-solutions-and-their-steps), which the report derives step by step. The others are solved numerically.
+A function of two variables, `T(t, x)`, has partial derivatives, $\partial T/\partial t$. The solver finds it for two kinds of equation:
+
+- **First order in one variable and second in the other:** conduction that changes with time, diffusion, or heating along a pipe, where the distance down the pipe takes the place of time.
+- **Second order in both,** a [steady field](#steady-fields): conduction in two directions, or the velocity in a duct.
+
+A wall, a solid cylinder, a sphere, a thick solid or a rectangle with constant properties has an [exact solution](#exact-solutions-and-their-steps), which the report derives step by step. The others are solved numerically.
 
 A concrete wall 10 cm thick, at 200 °C and insulated on one side, cools in air:
 
@@ -424,7 +429,7 @@ T_c = T(t=t_1, x=x_0)
 
 The center is at 142.4 °C after 2 hours. The calls make T, t and x here. They can be declared too, with `T = Unknown("degC", of=(t, x))`.
 
-The equation needs three conditions:
+An equation that changes with time needs three conditions:
 
 - **The start:** the function where the first variable starts, for every value of the second. `x=x` means every x. The right side can depend on x: `T(t=t_0, x=x) == T_i + a*x`.
 - **One at each end** of the second variable, for every value of the first: the function there, `T(t, x=L) == T_s`, or its slope. A slope can depend on the function there, as for convection above or for radiation. Either can change with time: `T(t, x=x_0) == T_m + dT*kj.sin(2*np.pi*t/tau)`.
@@ -467,7 +472,7 @@ The report for the wall above starts with how it was solved, and then has the st
 >
 > $T(t, x) = T_\infty + \left(T_i - T_\infty\right) \displaystyle\sum_{n=1}^{\infty} \frac{4 \sin\left(\lambda_n L\right)}{2 \lambda_n L + \sin\left(2 \lambda_n L\right)}\thinspace e^{-\alpha \lambda_n^2 t} \cos\left(\lambda_n x\right)$ (putting the coefficient in)
 >
-> $T(t, x) = \left( 20.0 + 210.38\thinspace e^{-7.5162 \cdot 10^{-5} t} \cos\left(10.424 x\right) - 39.978\thinspace e^{-0.00089737 t} \cos\left(36.019 x\right) + \cdots \right)\ \mathrm{°C} \quad (t \text{ in s}, x \text{ in m})$
+> $T(t, x) = 20.0 + 210.38\thinspace e^{-7.5162 \cdot 10^{-5} t} \cos\left(10.424 x\right) - 39.978\thinspace e^{-0.00089737 t} \cos\left(36.019 x\right) + \cdots \quad (T \text{ in °C}, t \text{ in s}, x \text{ in m})$
 
 The last row has the first two terms with their numbers. Every value the cell works out from `T` uses as many terms as it needs, not those two.
 
@@ -510,6 +515,7 @@ How the steps are written:
 
 - The names are the notebook's own. The diffusivity gets a row of its own when the equation has $\rho$, $c_p$ and $k$: as $\alpha$, or as $a$ if the notebook's `alpha` is something else. A name the steps need that the notebook has a value for, such as `n` or `C`, is replaced by another.
 - $\theta$ is measured from the steady solution, so that its conditions have nothing on the right side. Where heat is supplied and has no way out there's no steady solution, and it's measured from one that keeps its shape as it warms.
+- Where both ends have convection, the function of $x$ has two terms, and the sums have it by its name, $X_n(x)$.
 - They're checked against the solver's own values before they're shown, like [those of an ordinary differential equation](#the-steps), and `#[show=s]` leaves them out the same way.
 
 `%%kilojoule --solve numeric`, or `#[solve=numeric]` on one of the equations, solves the same equations numerically, to compare the two. With `symbolic`, an equation with no exact solution stays unsolved, and the report says why: "no exact solution: line 16 isn't linear in $T$".
@@ -571,25 +577,79 @@ The report says how far to trust the value:
 
 With uncertainties on, the unknown has the uncertainty that the measurement and the other values give it: here ± 2.2 W/(m²·K).
 
+#### Steady fields
+
+A steady temperature in two directions has the second derivative in each. It needs four conditions, one on each side, and has no start. A long concrete bar, 10 cm by 5 cm, is at 100 °C on its top and at 20 °C on its other sides:
+
+```python
+%%kilojoule --solve
+k = Quantity(1.4, 'W/m/K')
+L = Quantity(10, 'cm')
+W = Quantity(5, 'cm')
+T_1 = Quantity(20, 'degC')
+T_2 = Quantity(100, 'degC')
+x_0 = Quantity(0, 'm')
+y_0 = Quantity(0, 'm')
+
+kj.d(T(x, y), 2)/kj.d(x)**2 + kj.d(T, 2)/kj.d(y)**2 == 0
+T(x=x_0, y=y) == T_1
+T(x=L, y=y) == T_1
+T(x=x, y=y_0) == T_1
+T(x=x, y=W) == T_2
+
+T_m = T(x=L/2, y=W/2)
+q_y = -k*kj.d(T)/kj.d(y)
+Qdot_b = kj.Integral(q_y(y=y_0), (x, x_0, L))
+```
+
+The middle is at 55.6 °C, and 126 W per meter of length leaves through the bottom. The report has the steps, which separate the variables and end at
+
+> $T(x, y) = T_1 + \left(T_2 - T_1\right) \displaystyle\sum_{n=1}^{\infty} \frac{2}{\pi n} \left(1 - (-1)^n\right) \sin\left(\lambda_n x\right) \frac{\sinh\left(\lambda_n y\right)}{\sinh\left(\lambda_n W\right)}$ (putting the coefficient in)
+
+with $\lambda_n = \pi n/L$.
+
+Each side can have a known temperature, a known flux, no flux, or convection. The equation can have a source, `... + qdot/k`, a conductivity for each direction, `k_x*kj.d(T(x, y), 2)/kj.d(x)**2 + k_y*...`, or the terms of a cylinder, `kj.d(r*kj.d(T(r, z))/kj.d(r))/kj.d(r)/r + kj.d(T, 2)/kj.d(z)**2`. With `kj.Cartesian`, it can be [`kj.laplacian(T, xy) == 0`](matrices.md#equations). The solution is a series when
+
+- the equation is linear, with no term in `T` itself, and its coefficients and its source are constants,
+- a solid cylinder goes from its center to its surface, and
+- two facing sides have a condition that doesn't change along them. On the other two it can: `T(x=x, y=W) == T_1 + T_m*kj.sin(np.pi*x/L)`. One of those two can be at infinity: `T(x=x, y=np.inf) == T_1`.
+
+The steps are left out where two facing sides both give the slope and one of the others changes along its side. Everything else is solved on a grid, in a rectangle or a cylinder: radiation from a side, `k` that changes with the temperature, or values that change along sides in both directions. [`kj.conduction.Grid`](conduction.md) solves other shapes, such as a corner or a chimney.
+
+Values, profiles, fluxes, unknown places and an unknown `h` or `k` come from the solution as they do above. A contour plot takes arrays of both variables:
+
+```python
+across, up = np.meshgrid(np.linspace(0, 10, 41), np.linspace(0, 5, 21))
+filled = plt.contourf(across, up, T(x=Quantity(across, 'cm'), y=Quantity(up, 'cm')).to('degC').magnitude, 16)
+plt.colorbar(filled, label='T [°C]')
+```
+
+Where two sides meet at different temperatures, as at the top corners of the bar, the flux grows without limit toward the corner. The heat that crosses the whole top is then infinite, and the result says so, $-\infty$, with a warning. The heat that crosses the bottom, or a part of the top that ends before the corners, is finite.
+
 #### How good a numerical solution is
 
 An equation with no exact solution, such as one for a wall that loses heat by radiation, is solved on a grid. The range of the second variable is divided into 100 intervals, closest together at the ends, where a sudden change starts. The equation at each point between them is then an ordinary differential equation, and they're integrated together as far as the solution is used. The solver does it again with half as many intervals and reports how much that changes the solution. For the wall above, solved with `--solve numeric`:
 
 > **Solved** lines 13, 14, 15 and 16 for $T$, numerically (with 100 intervals of $x$, closest together at its ends; half as many change $T$ by at most 0.037 K from $t$ = 145 s to $1.45\times 10^{4}$ s)
 
-Twice as many intervals leave a quarter of the error, so the error with 100 is about a third of the change reported. The times are from a hundredth of $L^2/\alpha$, how long a change at one side takes to reach the other, to all of it.
+For a [steady field](#steady-fields) both variables are divided, and the equations at all the points are solved together:
 
-Just after a sudden change, a layer thinner than an interval holds all of it, and the grid is too coarse. A value, a slope or an integral there that half as many intervals change by more than 1% comes with a warning. `solver.intervals` sets how many there are: `kj.setup(..., solver={"intervals": 400})`.
+> **Solved** lines 10, 11, 12, 13 and 14 for $T$, numerically (with 100 intervals of $x$ and of $y$, closest together at the sides; half as many change $T$ by at most 0.087 K)
+
+Twice as many intervals leave a quarter of the error, so the error with 100 is about a third of the change reported. The times in the first note are from a hundredth of $L^2/\alpha$, how long a change at one side takes to reach the other, to all of it.
+
+Just after a sudden change, or next to a corner between two temperatures, a layer thinner than an interval holds all of it, and the grid is too coarse. A value, a slope or an integral there that half as many intervals change by more than 1% comes with a warning. `solver.intervals` sets how many there are: `kj.setup(..., solver={"intervals": 400})`.
 
 With uncertainties on, the equation is solved again, exactly or numerically, for each uncertain value it uses, such as `h` or the thickness `L`, so a result has the uncertainty they give it, and a plot has a band. That's the uncertainty from the inputs, not the grid's error.
 
 > [!note] Partial differential equations that aren't solved yet
 >
-> - A steady field in two directions, and a wave. [`kj.conduction.Grid`](conduction.md) solves conduction in a rectangle, steady or changing with time.
+> - A wave, whose equation is of second order in time too.
+> - A steady field in a shape other than a rectangle or a cylinder. [`kj.conduction.Grid`](conduction.md) solves conduction in shapes made of rectangles, steady or changing with time.
 > - Flow with no conduction or diffusion: an equation with no second derivative.
 > - More than two variables, or two partial differential equations that hold each other.
 > - A fit to more measurements than there are unknowns.
-> - An end at infinity, where the equation has no [exact solution](#exact-solutions-and-their-steps). Give the condition at a depth the change doesn't reach.
+> - An end at infinity, where the equation has no [exact solution](#exact-solutions-and-their-steps), and a field with an end at infinity in both directions. Give the condition at a depth the change doesn't reach.
 
 ## Integrals
 

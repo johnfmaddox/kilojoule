@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 
-__all__ = ["PAGE", "printed_width"]
+__all__ = ["PAGE", "can_be_read", "printed_width"]
 
 #: the width of a page's text: US letter with 0.75 in margins, in 11 pt type
 PAGE = 88.0
@@ -78,3 +78,21 @@ def printed_width(latex: str) -> float:
         total += wide
         at += 1  # past a closing brace that has no opening one
     return total
+
+
+def can_be_read(latex: str) -> bool:
+    """Whether a formula isn't too wide to read: a sum goes on over a
+    second line of a page, but a fraction or a product can't"""
+    beside = 0.95*PAGE  # with the left side, C_n =, before it
+    return printed_width(latex) <= 2*PAGE and all(printed_width(term) <= beside for term in _terms(latex))
+
+
+def _terms(latex: str) -> list[str]:
+    """The terms of a sum, those in parentheses and braces kept whole"""
+    terms, depth = [""], 0
+    for token in _TOKEN.findall(latex):
+        depth += (token in ("{", "\\left", "(")) - (token in ("}", "\\right", ")"))
+        if token in ("+", "-") and depth == 0:
+            terms.append("")
+        terms[-1] += token
+    return terms

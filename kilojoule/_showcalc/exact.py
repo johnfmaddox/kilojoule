@@ -388,7 +388,7 @@ class Series(Exact):
 
     # -- its terms
 
-    def _numbers(self, n):
+    def numbers(self, n: int) -> np.ndarray:
         """The first `n` of the numbers z_n that a term can have, times the
         length: where a function that meets the condition at the lower end
         meets that at the other"""
@@ -445,7 +445,7 @@ class Series(Exact):
             return np.where(small, 1 - angle**2/6, np.sin(safe)/safe)
         return z*np.where(small, -angle/3 + angle**3/30, (safe*np.cos(safe) - np.sin(safe))/safe**2)
 
-    def _sizes(self, z):
+    def sizes(self, z: np.ndarray) -> np.ndarray:
         """The integral of ``X_n²`` over the body, with ``x**m`` for its
         area"""
         import numpy as np
@@ -459,9 +459,8 @@ class Series(Exact):
             return length**2/2*(j0(z*length)**2 + j1(z*length)**2)
         return (length/2 - np.sin(double)/(4*z))/z**2
 
-    def _amounts(self, z):
-        """The integral of the function at the start less P, times X_n,
-        over the body
+    def amounts(self, z: np.ndarray, f: sympy.Basic) -> np.ndarray:
+        """The integral over the body of `f`, an expression in x, times X_n
 
         For a polynomial f, by parts, with X_n'' + (m/x) X_n' = -z² X_n:
         each time leaves the integral of ``f'' + (m/x) f'``, until that's 0.
@@ -471,13 +470,12 @@ class Series(Exact):
 
         problem, x = self.problem, self.problem.x
         total, factor = 0.0, 1.0
-        if (chain := _chain(self._begin, x, problem.m)) is not None:
+        if (chain := _chain(f, x, problem.m)) is not None:
             places = np.array([problem.low.at, problem.high.at])
             weights = np.array([-1.0, 1.0])*(places**problem.m if problem.m else 1.0)
             X, slopes = self.shapes(z, places), self.shapes(z, places, 1)
-            for f in chain:
-                value, rise = (np.broadcast_to(np.asarray(pde._number((x,), e)(places), dtype=float), (2,))
-                               for e in (f, sympy.diff(f, x)))
+            for part in chain:
+                value, rise = (at_places(e, x, places) for e in (part, sympy.diff(part, x)))
                 factor = factor/z**2 if np.ndim(factor) else 1/z**2
                 total = total - (weights*value) @ slopes*factor + (weights*rise) @ X*factor
                 factor = -factor
@@ -487,10 +485,9 @@ class Series(Exact):
         edges = np.linspace(problem.low.at, problem.high.at, panels + 1)
         half = np.diff(edges)/2
         at = ((edges[:-1] + half)[:, None] + half[:, None]*nodes).ravel()
-        with np.errstate(all="ignore"):
-            values = np.broadcast_to(np.asarray(pde._number((x,), self._begin)(at), dtype=float), at.shape)
+        values = at_places(f, x, at)
         if not np.all(np.isfinite(values)):
-            raise NotExact(f"${pde._latex(self.name)}$ has no value at some places at the start")
+            raise NotExact(f"a condition of ${pde._latex(self.name)}$ has no value at some places")
         weighted = values*(half[:, None]*weights).ravel()*at**problem.m
         found = np.empty(z.size)
         for part in np.array_split(np.arange(z.size), max(1, z.size*at.size//4_000_000)):
@@ -499,33 +496,35 @@ class Series(Exact):
 
     def most(self) -> int:
         """The most terms it can have"""
-        return _MOST if _chain(self._begin, self.problem.x, self.problem.m) is not None else _MOST_INTEGRATED
+        return most(self._begin, self.problem.x, self.problem.m)
 
     def terms(self, n: int) -> tuple[np.ndarray, np.ndarray]:
         """``(z_n, c_n)`` of the first `n` terms that die out"""
         if self._found is None or self._found[0].size < n:
             size = min(max(n, 64), self.most())
-            z = self._numbers(size)/self.problem.length
-            self._found = z, self._amounts(z)/self._sizes(z)
+            z = self.numbers(size)/self.problem.length
+            self._found = z, self.amounts(z, self._begin)/self.sizes(z)
         z, c = self._found
         return z[:n], c[:n]
 
     def constant(self) -> float:
         """The term that doesn't die out where nothing gets out: how far
         the average is from P's at the start"""
+        return self.average(self._begin) if self.keeps else 0.0
+
+    def average(self, f: sympy.Basic) -> float:
+        """The average over the body of `f`, an expression in x"""
         import numpy as np
         import sympy
         from scipy.integrate import quad
 
-        if not self.keeps:
-            return 0.0
         p = self.problem
         weight = p.x**p.m
         whole = (p.high.at**(p.m + 1) - p.low.at**(p.m + 1))/(p.m + 1)
-        if self._begin.is_polynomial(p.x):
-            return float(sympy.integrate(sympy.expand(self._begin*weight), (p.x, p.low.at, p.high.at)))/whole
-        f = pde._number((p.x,), self._begin*weight)
-        return quad(lambda x: float(np.asarray(f(x))), p.low.at, p.high.at, epsrel=1e-11, limit=200)[0]/whole
+        if f.is_polynomial(p.x):
+            return float(sympy.integrate(sympy.expand(f*weight), (p.x, p.low.at, p.high.at)))/whole
+        weighted = pde._number((p.x,), f*weight)
+        return quad(lambda x: float(np.asarray(weighted(x))), p.low.at, p.high.at, epsrel=1e-11, limit=200)[0]/whole
 
     # -- its values
 
@@ -582,10 +581,10 @@ class Series(Exact):
         problem, t, x = self.problem, self.problem.t, self.problem.x
         after = sympy.UnevaluatedExpr(t - problem.start) if problem.start else t
         total = [self._expression(self.steady) + self.rate*after + self.constant()]
-        z, c = (part.tolist() for part in self.terms(max(count, 8)))
+        z, c = (part.tolist() for part in self.terms(max(count, 40)))
         size = max(map(abs, [*c, *(float(problem.initial.subs(x, end.at)) for end in (problem.low, problem.high))]))
-        kept = [(zi, ci) for zi, ci in zip(z, c) if abs(ci) > 1e-12*size][:count]  # some are 0 by symmetry
-        for zi, ci in kept:
+        there = [(zi, ci) for zi, ci in zip(z, c) if abs(ci) > 1e-12*size]  # some are 0 by symmetry
+        for zi, ci in there[:count]:
             if problem.m == 0:
                 along = sympy.UnevaluatedExpr(x - problem.low.at) if problem.low.at else x
                 turn = math.atan2(self.outflow[0], zi)
@@ -595,7 +594,21 @@ class Series(Exact):
                 X = sympy.besselj(0, zi*x) if problem.m == 1 else sympy.sin(zi*x)/x
                 ci = ci/zi if problem.m == 2 else ci
             total.append(ci*X*sympy.exp(-problem.a*zi**2*after))
-        return total, not kept
+        return total, len(there) <= count
+
+
+def at_places(f: sympy.Basic, x: sympy.Symbol, places: np.ndarray) -> np.ndarray:
+    """The values of `f`, an expression in `x`, at each of `places`; not
+    finite where it has none"""
+    import numpy as np
+    import sympy
+
+    f = sympy.sympify(f)
+    if f.is_polynomial(x):
+        coefficients = [float(c) for c in sympy.Poly(f, x).all_coeffs()]
+        return np.polyval(coefficients, np.asarray(places, dtype=float))
+    with np.errstate(all="ignore"):
+        return np.broadcast_to(np.asarray(pde._number((x,), f)(places), dtype=float), np.shape(places)).copy()
 
 
 def _chain(f, x, m):
@@ -612,6 +625,12 @@ def _chain(f, x, m):
         found.append(f)
         f = _spread(f, x, m)
     return found
+
+
+def most(f: sympy.Basic, x: sympy.Symbol, m: int) -> int:
+    """The most terms used for a series whose coefficients come from the
+    integral of `f`, an expression in `x`; `m` is :class:`Linear`'s"""
+    return _MOST if _chain(f, x, m) is not None else _MOST_INTEGRATED
 
 
 def _ratio(h, z):

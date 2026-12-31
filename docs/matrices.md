@@ -287,12 +287,25 @@ kj.at(r*kj.d(T)/kj.d(r), r=0) == 0
 T(R) == T_s
 ```
 
-An undefined `T` in `kj.grad(T, xy)` or `kj.laplacian(T, xy)` is made a function of the coordinates. A steady equation in more than one coordinate is shown, but not solved. For steady conduction in two dimensions, use [`kj.conduction.Grid`](conduction.md).
+An undefined `T` in `kj.grad(T, xy)` or `kj.laplacian(T, xy)` is made a function of the coordinates. With two coordinates, `kj.laplacian(T, xy) == 0` and a condition on each side is [a steady field](solver.md#steady-fields), which is solved in a rectangle or a solid cylinder:
+
+```python
+%%kilojoule --solve
+x, y = kj.Variable('m'), kj.Variable('m')
+xy = kj.Cartesian(x, y)
+kj.laplacian(T, xy) == 0
+T(x=x_0, y=y) == T_1
+T(x=L, y=y) == T_1
+T(x=x, y=y_0) == T_1
+T(x=x, y=W) == T_2
+```
+
+For steady conduction in other shapes, use [`kj.conduction.Grid`](conduction.md).
 
 ## Not supported yet
 
 - The [optimizer](optimizer.md) can't solve a matrix equation for each trial of the design variables, and says so.
-- A steady field in two or three dimensions, which the solver doesn't solve. It solves one that changes with time and in one direction (see [Partial differential equations](solver.md#partial-differential-equations)).
+- A field in three dimensions, or in two dimensions and time. The solver solves a steady one in two dimensions, and one that changes with time and in one direction (see [Partial differential equations](solver.md#partial-differential-equations)).
 - The operators on a function the solver found numerically. Use `kj.d(T)/kj.d(r)` for its derivative.
 - The comma notation for a derivative, $\sigma_{ij,j}$: write $\partial \sigma_{ij}/\partial x_j$.
 - A name that's a table's column, such as `u` or `T`, can't be an undefined vector. Declare it first, or use another name.

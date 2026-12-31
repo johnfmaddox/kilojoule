@@ -8,7 +8,7 @@ updated: 2026-12-29
 
 `kj.conduction.Grid` solves two-dimensional conduction by finite differences, steady or transient. You describe the shape, the material and the boundaries; the grid writes every node's energy balance, solves them, and gives the temperatures and the heat rate through each boundary, all with units.
 
-Where the temperature changes with time and in one direction only, as in a wall, a long cylinder or a sphere, the solver takes the heat equation as it's written, and with constant properties it derives the exact solution: see [Partial differential equations](solver.md#partial-differential-equations).
+The solver takes the heat equation as it's written where the temperature changes with time and in one direction only, as in a wall, a long cylinder or a sphere, and where it's steady in a rectangle or a cylinder. With constant properties it derives the exact solution: see [Partial differential equations](solver.md#partial-differential-equations) and [Steady fields](solver.md#steady-fields). The grid here is for other shapes, for two directions that change with time, and for writing out each node's energy balance.
 
 ```python
 import kilojoule as kj

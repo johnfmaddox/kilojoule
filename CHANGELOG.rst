@@ -40,9 +40,10 @@ hand or in results:
 - A solver, which finds the unknowns in one equation or several at once,
   and solves differential equations and integrals, and partial
   differential equations in time and one direction, such as conduction in
-  a wall that cools. With constant properties, a wall, a cylinder, a
-  sphere or a thick solid gets its exact solution, derived step by step;
-  the others are solved numerically. An unknown in them, such as the
+  a wall that cools, or steady in two directions, such as conduction in a
+  bar. With constant properties, a wall, a cylinder, a sphere, a thick
+  solid or a rectangle gets its exact solution, derived step by step; the
+  others are solved numerically. An unknown in them, such as the
   convection coefficient, is found from a measured temperature. The
   equations stay in symbols, and the solution is written out after a note
   of which lines it combined (docs/solver.md).

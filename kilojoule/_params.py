@@ -890,9 +890,9 @@ def _parameters():
             _attribute("kilojoule._showcalc.solver", "steps_time_limit")),
         "solver.intervals": _Parameter(
             100, _whole(10),
-            "how many intervals the solver divides the range across into, x in T(t, x), for a partial "
-            "differential equation with no exact solution: twice as many take about twice as long, "
-            "and leave a quarter of the error",
+            "how many intervals the solver divides the range across into, x in T(t, x), or both in a "
+            "steady T(x, y), for a partial differential equation with no exact solution: twice as many "
+            "take about twice as long, or four times for a steady one, and leave a quarter of the error",
             _attribute("kilojoule._showcalc.pde", "intervals")),
         # -- the optimizer
         "optimize.grid_points": _Parameter(

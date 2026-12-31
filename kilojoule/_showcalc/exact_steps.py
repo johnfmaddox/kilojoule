@@ -30,15 +30,18 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any, TYPE_CHECKING
 
 from .._uncertainty import _core as _uncertainty
 from . import conditions as _conditions
 from . import exact as _exact
+from . import exact_field as _exact_field
 from . import pde as _pde
 from . import steps as _steps
 from .conditions import Tex
 from .steps import Derivation, NotWritten, OutOfTime, Pieces, Product, Row
+from .width import can_be_read
 
 if TYPE_CHECKING:
     import sympy
@@ -72,7 +75,7 @@ def partial_steps(block: Block, namespace: dict[str, Any], registry: Registry, k
     reading = _steps._Reading(namespace, known)
     try:
         with reading.reading(group.names, registry) as (functions, _):
-            sides = [(rel, *reading.sides(rel)) for rel in block.relations]
+            sides = [(rel, *map(_with_pi, reading.sides(rel))) for rel in block.relations]
     except NotWritten:
         raise
     except Exception as error:
@@ -85,9 +88,13 @@ def partial_steps(block: Block, namespace: dict[str, Any], registry: Registry, k
     if any(isinstance(v, complex) for v in reading.values.values()):
         raise NotWritten("a complex number")
 
+    kind = _Work
+    if any(isinstance(getattr(value, "solution", None), _exact_field.Separated) for value in values.values()):
+        from .exact_field_steps import FieldWork as kind
+
     def work():
-        return {"derivation": _Work(reading, functions, equations, conditions, readings, {**reading.values, **found},
-                                    values, registry).derivation()}
+        return {"derivation": kind(reading, functions, equations, conditions, readings, {**reading.values, **found},
+                                   values, registry).derivation()}
 
     outcome = timed(work)
     if outcome is None:
@@ -122,36 +129,43 @@ class _Work:
         symbols = frozenset(reading.names) | frozenset(reading.unknowns)
         residuals = {id(rel): (a - b).xreplace(self.plain) for rel, a, b in (*equations, *conditions)}
         try:
-            call, equation, self.forms = _pde.reduced([(residuals[id(rel)], "") for rel, _, _ in equations],
-                                                      [c for _, _, c in functions])
-            self.parts = parts = _pde.taken_apart(call, equation, self.forms, "",
-                                                  [(residuals[id(rel)], str(i))
-                                                   for i, (rel, _, _) in enumerate(conditions)], symbols)
-            self.m, self.a, self.source = _exact.shape(parts)
-            ends = sorted(parts.ends, key=self._place)
-            #: ``(A, B, C)`` at each end, the lower one first: ``A*u + B*u_x == C``
-            self.ends = [tuple(sympy.simplify(part) for part in _exact.end(parts, condition)) for condition in ends]
-            initial = parts.begin.solved_for(parts.begin.function, "it")
+            self.call, equation, self.forms = _pde.reduced([(residuals[id(rel)], "") for rel, _, _ in equations],
+                                                           [c for _, _, c in functions])
+            self.name = next(name for name, _, c in functions if c == self.call)
+            self.solution = values[self.name].solution
+            self.along, self.across = self.solution.problem.along, 1 - self.solution.problem.along
+            self._take_apart(equation, [(residuals[id(rel)], str(i)) for i, (rel, _, _) in enumerate(conditions)],
+                             symbols)
         except (_pde.NotSolved, _exact.NotExact) as why:
             raise NotWritten(f"with symbols it isn't one with an exact solution: {why}") from None
-        self.low, self.high = (condition.place[parts.across] for condition in ends)
-        self.initial = _steps._clean(sympy.sympify(initial))
-        self.call = call
-        self.name = next(name for name, _, c in functions if c == call)
-        self.solution = values[self.name].solution
-        self.t, self.x = parts.variables
-        self.start = parts.begin.place[parts.along]
-        self.after = self.t - self.start
-        self.end_indices = [int(condition.where) for condition in ends]
-        self.begin_index = int(parts.begin.where)
         self.names = {**reading.names, **reading.unknowns}
         self.sympy_functions = dict(reading.functions)
         self.words = self._described()
         self.alpha = self._diffusivity()
 
-    def _place(self, condition):
-        place = condition.place[self.parts.across]
-        return float(place.subs(self.numbers))
+    def _take_apart(self, equation, conditions, symbols):
+        """Read the `equation` and its `conditions`, which have known names
+        as `symbols`"""
+        import sympy
+
+        self.parts = parts = _pde.taken_apart(self.call, equation, self.forms, "", conditions, symbols)
+        self.m, self.a, self.source = _exact.shape(parts)
+        ends = self._in_order(parts.ends, self.across)
+        #: ``(A, B, C)`` at each end, the lower one first: ``A*u + B*u_x == C``
+        self.ends = [tuple(sympy.simplify(part) for part in _exact.end(parts, condition)) for condition in ends]
+        self.low, self.high = (condition.place[self.across] for condition in ends)
+        self.initial = _steps._clean(sympy.sympify(parts.begin.solved_for(parts.begin.function, "it")))
+        self.t, self.x = parts.variables
+        self.start = parts.begin.place[self.along]
+        self.after = self.t - self.start
+        self.end_indices = [int(condition.where) for condition in ends]
+        self.begin_index = int(parts.begin.where)
+        #: which conditions are at values of which variable, together
+        self.placed = ([self.begin_index], self.along), (self.end_indices, self.across)
+
+    def _in_order(self, conditions, variable):
+        """The conditions at two ends of a variable, the lower one first"""
+        return sorted(conditions, key=lambda condition: float(condition.place[variable].subs(self.numbers)))
 
     # -- names of its own
 
@@ -161,7 +175,7 @@ class _Work:
         from . import solver
 
         taken = {solver.name_latex(name) for name in (*self.names.values(), *self.sympy_functions.values(),
-                                                      self.t, self.x) if not isinstance(name, _steps._Typed)}
+                                                      *self.call.args) if not isinstance(name, _steps._Typed)}
         for name in candidates:
             wanted = [name, *(f"{name}_{i}" for i in (0, 1, 2, "n"))] if numbered else [name]
             if not any(solver.name_latex(w) in taken for w in wanted):
@@ -202,8 +216,8 @@ class _Work:
                     continue
             alpha = self._symbol(name)
             self.numbers[alpha] = value
-            units = Quantity(1, _unit_of(self.values[self.name].variables[self.parts.across]))**2/Quantity(
-                1, _unit_of(self.values[self.name].variables[self.parts.along]))
+            across, along = (self.values[self.name].variables[i] for i in (self.across, self.along))
+            units = Quantity(1, _unit_of(across))**2/Quantity(1, _unit_of(along))
             self._row(alpha, a, "diffusivity" if units.dimensionality == Quantity(1, "m^2/s").dimensionality else "")
             return alpha
         return a
@@ -247,7 +261,7 @@ class _Work:
                 side = side.replace(function, lambda *arguments, single=single: single(arguments[place]))
             return side
 
-        for these, place in (([self.begin_index], self.parts.along), (self.end_indices, self.parts.across)):
+        for these, place in self.placed:
             conditions = []
             for index in these:
                 rel, lhs, rhs = self.conditions[index]
@@ -270,10 +284,37 @@ class _Work:
 
         :raises NotWritten: if they don't give the solver's solution
         """
-        (self._series if self.solution.problem.finite else self._penetration)()
+        self._solve()
         for reading in self.readings:
             self._measured(*reading)
-        return Derivation(self.rows, self.names, self.call.args, self.sympy_functions, across=self.x)
+        rows = self._that_can_be_read()
+        return Derivation(rows, self.names, self.call.args, self.sympy_functions, across=self.x,
+                          left_out=rows != self.rows)
+
+    def _fits(self, part) -> bool:
+        """Whether a right side isn't too wide for a page"""
+        import sympy
+
+        from . import solver
+
+        alone = Derivation([Row(sympy.Integer(0), part)], self.names, self.call.args, self.sympy_functions, across=self.x)
+        return can_be_read(_steps.latex_rows(alone, solver.name_latex)[0].partition("&=")[2])
+
+    def _that_can_be_read(self) -> list:
+        """The rows without what's too wide for a page"""
+        rows = []
+        for row in self.rows:
+            if row.relation is None:
+                first, *more = [part for part in (row.rhs, *row.chain) if self._fits(part)] or [None]
+                if first is None:
+                    continue
+                if first is not row.rhs or len(more) < len(row.chain):
+                    row = replace(row, rhs=first, chain=tuple(more))
+            rows.append(row)
+        return rows
+
+    def _solve(self):
+        (self._series if self.solution.problem.finite else self._penetration)()
 
     def _measured(self, rel, lhs, rhs):
         """The row of what an unknown is found from: a value at one time
@@ -293,11 +334,12 @@ class _Work:
         self.rows.append(Row(lhs, rhs, relation=rel, words=tuple(words)))
 
     def _value(self, t, x) -> float:
-        """The solver's solution at a time and a place, in base units"""
+        """The solver's solution at a time and a place, or at places in the
+        variables along and across, in base units"""
         from ..units import Quantity
 
         solved, at = self.values[self.name], [None, None]
-        at[self.parts.along], at[self.parts.across] = t, x
+        at[self.along], at[self.across] = t, x
         points = [Quantity(point/_unit(variable), variable.units) if getattr(variable, "units", None) is not None
                   else point for point, variable in zip(at, solved.variables)]
         with _uncertainty.untracked():
@@ -366,8 +408,12 @@ class _Work:
         def at(place):
             return _steps._tidy(steady.subs(x, place))
 
+        def between():
+            rise = _steps._signed(at(high) - at(low))
+            return [_times(rise, (x - low)/length)] if rise != 0 else []
+
         if square == 0 and all(given):
-            return _plus(at(low), _times(_steps._signed(at(high) - at(low)), (x - low)/length))
+            return _plus(at(low), *between())
         if self.m or flat[0] and low == 0:
             return _plus(at(high), _times(-square, high**2 - x**2))
         if flat[1]:
@@ -377,8 +423,7 @@ class _Work:
         if square == 0 and (slope[1] or given[0]):
             return _plus(at(low), _times(steady.diff(x), x - low))
         if all(given):
-            return _plus(at(low), _times(_steps._signed(at(high) - at(low)), (x - low)/length),
-                         _times(-square, x - low, high - x))
+            return _plus(at(low), *between(), _times(-square, x - low, high - x))
         return _plus(_steps._tidy(steady, x))
 
     def _series(self):
@@ -389,7 +434,6 @@ class _Work:
         steady, rate = self._steady_part()
         moving = steady + rate*self.after
         length = sympy.simplify(self.high - self.low)
-        kinds = ["value" if B == 0 else "slope" if A == 0 else "convection" for A, B, _ in self.ends]
 
         # what's left of the function once the steady part is taken off, whose conditions have 0 on the right
         u, shown = call, moving
@@ -415,13 +459,8 @@ class _Work:
             left = min((form(begin) for form in (lambda f: _steps._tidy(f, x), sympy.factor)),
                        key=lambda f: len(sympy.latex(f)))
 
-        lam = self._symbol(self._unused("lambda", "beta", "zeta", "mu", numbered=True))
-        lam_n = self._symbol(f"{self.names[lam]}_n")
-        n = self._symbol(self._unused("n", "i", "j", "m"), integer=True, positive=True)
-        letter = self._unused("C", "B", "D", "K", numbered=True)
-        one, two = (sympy.Symbol(f"C{i}") for i in (1, 2))
-        self.names.update({one: f"{letter}_1", two: f"{letter}_2"})
-        self.lam, self.lam_n, self.n = lam, lam_n, n
+        letter = self._letters()
+        lam, lam_n, n = self.lam, self.lam_n, self.n
         X = self._function(self._unused(str(x).upper()[:1], "X", "F", "Phi"), x)
         G = self._function(self._unused("G", "g", "Gamma", "H"), t)
 
@@ -430,7 +469,78 @@ class _Work:
                   "one side has only ", t, " and the other only ", x, ": both are constant", bare=True)
         self._row(G, sympy.exp(-lam**2*a*self.after), "solution in ", t)
 
-        # the function of the place, and what the two conditions at the ends make of it
+        shape, X_n = self._shape(X, u, length)
+
+        # their sum, which the condition at the start gives the coefficients of
+        C = self._symbol(f"{letter}_n", "C", real=True)
+        C0 = self._symbol(f"{letter}_0", "C", real=True) if self.keeps else sympy.Integer(0)
+        dying = sympy.exp(-lam_n**2*a*self.after)
+
+        self._row(call, _plus(shown, C0, self._summed(C, dying, X_n)), "the sum of all these solutions")
+        self._as_written(self.begin_index)
+        self._row(_plus(C0, self._summed(C, X_n)), left, "from the sum at ", (t, self.start))
+        weight = x**m
+        area = (x, self.low, self.high)
+        constant = sympy.Integer(0)
+        if self.keeps:
+            whole = sympy.integrate(sympy.expand(begin*weight), area) if begin.is_polynomial(x) else None
+            size = (self.high**(m + 1) - self.low**(m + 1))/(m + 1)
+            average = _in_front(left, weight, area)/(sympy.Integral(weight, area) if m else length)
+            constant = _steps._tidy(whole/size, x) if whole is not None else average
+            if not left.has(x):
+                average = constant
+            self._row(C0, average, "the average at the start", chain=[constant] if constant != average else [])
+        ratio = _in_front(left, weight*X_n, area)/sympy.Integral(weight*X_n**2, area)
+        factors = self._coefficient(begin, length)
+        self._compare_series(moving, constant, factors, begin, shape, dying)
+        self._row(C, ratio, "multiplied by ", weight*X_n, " and integrated, every other term is 0",
+                  chain=[] if factors is None else [_times(*factors)])
+        if factors is None:
+            return
+        if factors == (0,):
+            self._row(call, _plus(shown, constant), "putting the coefficients in")
+            return
+        front, inside = self._front(factors)
+        self._row(call, _plus(shown, constant, _times(*front, self._summed(*inside, dying, X_n))),
+                  f"putting the coefficient{'s'*self.keeps} in")
+
+    def _letters(self):
+        """Give the solutions their symbols: lambda, the numbers lambda_n
+        and n that number them, and the constants of the function of x.
+        Returns the constants' letter."""
+        import sympy
+
+        self.lam = self._symbol(self._unused("lambda", "beta", "zeta", "mu", numbered=True))
+        self.lam_n = self._symbol(f"{self.names[self.lam]}_n")
+        self.n = self._symbol(self._unused("n", "i", "j", "m"), integer=True, positive=True)
+        letter = self._unused("C", "B", "D", "K", numbered=True)
+        self.constants = tuple(sympy.Symbol(f"C{i}") for i in (1, 2))
+        self.names.update({symbol: f"{letter}_{i}" for i, symbol in enumerate(self.constants, 1)})
+        return letter
+
+    def _summed(self, *factors):
+        """The sum over n of a product"""
+        return Pieces((Tex("\\sum_{"), self.n, Tex("= 1}^{\\infty}"), _times(*factors)))
+
+    def _front(self, factors):
+        """``(those in front of the sum, those inside it)``"""
+        front = [part for part in factors if not _symbols(part) & {self.n, self.lam_n}]
+        return front, [part for part in factors if part not in front]
+
+    def _shape(self, X, u, length):
+        """The rows for the function `X` of x that a solution has, and what
+        the two conditions at its ends make of it; gives the function, with
+        lambda_n in it, and what it's written as after that: itself, or
+        ``X_n(x)`` where it has two terms
+
+        :param u: the function that's separated, whose conditions have 0 on
+            the right
+        """
+        import sympy
+
+        x, m, lam = self.x, self.m, self.lam
+        one, two = self.constants
+        kinds = [_kind(end) for end in self.ends]
         flipped = kinds[0] == "convection" and kinds[1] != "convection"
         order = (1, 0) if flipped else (0, 1)
         depth = self.high - x if flipped else x - self.low  # from the end whose condition is the simpler
@@ -443,7 +553,7 @@ class _Work:
             basic = sympy.sin(lam*x)/x, sympy.cos(lam*x)/x
         general = one*basic[0] + two*basic[1] if m < 2 else (one*sympy.sin(lam*x) + two*sympy.cos(lam*x))/x
         self._row(X, general, "solution in ", x)
-        self._end_rows(order[0], u, kinds)
+        self._end_rows(order[0], u)
         H = [_outflow(self.ends[i], end) for i, end in enumerate((-1, 1))]
         H1, H2 = (H[i] for i in order)
         from_x = "from the solution in ", x
@@ -459,61 +569,33 @@ class _Work:
         else:
             self._row(two, H1*one/lam, *from_x)
             shape = basic[0] + H1/lam*basic[1]
-        self._end_rows(order[1], u, kinds)
+        self._end_rows(order[1], u)
         explicit = self._numbers(first, second, length, H1, H2, self.ends[order[1]], from_x)
+        self.met = flipped, first, second, H1, H2, explicit
+        shape = shape.subs(lam, self.lam_n)
+        if not shape.is_Add:
+            return shape, shape
+        X_n = self._function(f"{self.sympy_functions[X.func]}_{self.names[self.n]}", x)
+        self._row(X_n, shape, "the function for each ", self.lam_n)
+        return shape, X_n
 
-        # their sum, which the condition at the start gives the coefficients of
-        shape = shape.subs(lam, lam_n)
-        C = self._symbol(f"{letter}_n", "C", real=True)
-        C0 = self._symbol(f"{letter}_0", "C", real=True) if self.keeps else sympy.Integer(0)
-        dying = sympy.exp(-lam_n**2*a*self.after)
+    def _end_rows(self, i, u):
+        """The rows of the condition at end `i` of x"""
+        self._homogeneous(self.end_indices[i], u, self.x, (self.low, self.high)[i], self.ends[i])
 
-        def summed(*factors):
-            return Pieces((Tex("\\sum_{"), n, Tex("= 1}^{\\infty}"), _times(*factors)))
-
-        self._row(call, _plus(shown, C0, summed(C, dying, shape)), "the sum of all these solutions")
-        self._as_written(self.begin_index)
-        self._row(_plus(C0, summed(C, shape)), left, "from the sum at ", (t, self.start))
-        weight = x**m
-        area = (x, self.low, self.high)
-        constant = sympy.Integer(0)
-        if self.keeps:
-            whole = sympy.integrate(sympy.expand(begin*weight), area) if begin.is_polynomial(x) else None
-            size = (self.high**(m + 1) - self.low**(m + 1))/(m + 1)
-            average = _in_front(left, weight, area)/(sympy.Integral(weight, area) if m else length)
-            constant = _steps._tidy(whole/size, x) if whole is not None else average
-            if not left.has(x):
-                average = constant
-            self._row(C0, average, "the average at the start", chain=[constant] if constant != average else [])
-        ratio = _in_front(left, weight*shape, area)/sympy.Integral(weight*shape**2, area)
-        factors = self._coefficient(begin, flipped, first, second, length, H1, H2, explicit)
-        self._compare_series(moving, constant, factors, begin, shape, dying)
-        self._row(C, ratio, "multiplied by ", weight*shape, " and integrated, every other term is 0",
-                  chain=[] if factors is None else [_times(*factors)])
-        if factors is None:
-            return
-        if factors == (0,):
-            self._row(call, _plus(shown, constant), "putting the coefficients in")
-            return
-        front = [part for part in factors if not _symbols(part) & {n, lam_n}]
-        inside = [part for part in factors if part not in front]
-        self._row(call, _plus(shown, constant, _times(*front, summed(*inside, dying, shape))),
-                  f"putting the coefficient{'s'*self.keeps} in")
-
-    def _end_rows(self, i, u, kinds):
-        """The rows of the condition at end `i`: as it's written, and for
-        what's left of the function"""
+    def _homogeneous(self, index, u, variable, at, end):
+        """The rows of condition number `index`: as it's written, and for
+        what's left of the function, `u`, for which it has 0 on the right"""
         import sympy
 
-        self._as_written(self.end_indices[i])
+        self._as_written(index)
         if u == self.call:
             return
-        x, at = self.x, (self.low, self.high)[i]
-        A, B, _ = self.ends[i]
-        slope = sympy.Subs(sympy.Derivative(u, x), x, at)
-        here = u.subs(x, at)
+        A, B, _ = end
+        slope = sympy.Subs(sympy.Derivative(u, variable), variable, at)
+        here = u.subs(variable, at)
         zero = sympy.Integer(0)
-        lhs, rhs = {"value": (here, zero), "slope": (slope, zero), "convection": (B*slope, -A*here)}[kinds[i]]
+        lhs, rhs = {"value": (here, zero), "slope": (slope, zero), "convection": (B*slope, -A*here)}[_kind(end)]
         self._row(lhs, rhs, "for ", u)
 
     def _numbers(self, first, second, length, H1, H2, end, from_x):
@@ -525,7 +607,8 @@ class _Work:
         zero, at = sympy.Integer(0), lam*length
         A, B, _ = end
         cos, sin, cot, tan = sympy.cos, sympy.sin, sympy.cot, sympy.tan
-        counted = Tex(",\\quad "), n, Tex("= 0, 1, 2, \\ldots" if self.keeps else "= 1, 2, \\ldots")
+        # in braces: its own equals sign is no place to break the row
+        counted = Tex(",\\quad {"), n, Tex("= 0, 1, 2, \\ldots}" if self.keeps else "= 1, 2, \\ldots}")
         self.width = width = sympy.Dummy("L", positive=True)
         whole, half = n*sympy.pi/width, (2*n - 1)*sympy.pi/(2*width)
         explicit = None
@@ -556,7 +639,7 @@ class _Work:
             if rhs != 0 and lhs.could_extract_minus_sign() and rhs.could_extract_minus_sign():
                 lhs, rhs = -lhs, -rhs
             self._row(lhs, rhs, *from_x)
-        z = self.solution.terms(5)[0]/_unit(self.values[self.name].variables[self.parts.across])
+        z = self.solution.terms(5)[0]/_unit(self.values[self.name].variables[self.across])
         lhs, rhs = (side.subs(lam, lam_n) for side in equation)
         if explicit is not None:
             shown = _times(explicit*width, 1/length) if length.is_Add else explicit.subs(width, length)
@@ -570,9 +653,10 @@ class _Work:
                 raise NotWritten("the steps don't give the solver's numbers lambda")
         return explicit
 
-    def _coefficient(self, begin, flipped, first, second, length, H1, H2, explicit):
-        """The coefficient C_n with its integrals worked out: its factors,
-        ``None`` for a function at the start that isn't a polynomial
+    def _coefficient(self, begin, length):
+        """The coefficient that gives `begin`, an expression in x, as the
+        sum of C_n times the shape, with its integrals worked out: its
+        factors, ``None`` if `begin` isn't a polynomial
 
         By parts, with ``X'' + (m/x) X' = -lambda² X``: each time leaves
         the integral of the function's own ``f'' + (m/x) f'``, until that
@@ -582,6 +666,7 @@ class _Work:
         import sympy
 
         lam, n, m = self.lam_n, self.n, self.m
+        flipped, first, second, H1, H2, explicit = self.met
         y = sympy.Dummy("y", positive=True)  # from the first end
         f = sympy.expand(begin.subs(self.x, self.high - y if flipped else self.low + y if not m else y))
         if not f.is_polynomial(y):
@@ -597,7 +682,8 @@ class _Work:
                     kind].subs(y, place)
                 each, factor = _exact._spread(each, y, m), -factor/lam**2
             total = sympy.expand(sympy.cancel(sympy.expand(total)))
-            return min(total, _steps._signed(sympy.factor(total)), key=lambda e: len(sympy.latex(e)))
+            forms = total, _steps._signed(sympy.factor(total)), _steps._signed(sympy.factor_terms(total))
+            return min(forms, key=lambda e: len(sympy.latex(e)))
 
         width = self.width  # one symbol for the length, which cancels in most
         z = lam*width
@@ -652,7 +738,7 @@ class _Work:
         low, high = (float(sympy.sympify(at).subs(self.numbers)) for at in (self.low, self.high))
         a, start = (float(sympy.sympify(part).subs(self.numbers)) for part in (self.a, self.start))
         count = _COMPARED if factors is not None else _INTEGRATED
-        z = self.solution.terms(count)[0]/_unit(self.values[self.name].variables[self.parts.across])
+        z = self.solution.terms(count)[0]/_unit(self.values[self.name].variables[self.across])
         base, X, falling = number(moving + constant), number(shape), number(dying)
         order = np.arange(1, z.size + 1)
         if factors is not None:
@@ -809,7 +895,7 @@ class _Work:
         evaluate = _pde._number((t, x), result.subs(self.numbers))
         a, start = (float(sympy.sympify(part).subs(self.numbers)) for part in (self.a, self.start))
         surface = float((self.low if side == 1 else self.high).subs(self.numbers))
-        depth = _unit(self.values[self.name].variables[self.parts.across])
+        depth = _unit(self.values[self.name].variables[self.across])
         if self.solution.H:
             depth /= self.solution.H
         self._compare(lambda time, place: float(evaluate(time, place)),
@@ -902,6 +988,12 @@ def _symbols(part) -> set:
     return _expression(part).free_symbols
 
 
+def _kind(end):
+    """What an end's condition gives"""
+    A, B, _ = end
+    return "value" if B == 0 else "slope" if A == 0 else "convection"
+
+
 def _outflow(end, side):
     """An end's ``h/k``, for a slope of ``-side (h/k) u`` there: `side` is
     1 at the higher end and -1 at the lower"""
@@ -911,10 +1003,33 @@ def _outflow(end, side):
     return sympy.Integer(0) if B == 0 else sympy.simplify(side*A/B)
 
 
+def _with_pi(side):
+    """`side` of a relation with pi for a number that is a multiple of it,
+    as ``np.pi`` gives"""
+    import sympy
+
+    def multiple(number):
+        part = sympy.nsimplify(float(number)/math.pi, rational=True, tolerance=1e-15)
+        return part*sympy.pi if part != 0 and part.q <= 12 and abs(part.p) <= 144 and math.isclose(
+            float(part*sympy.pi), float(number), rel_tol=1e-15) else number
+
+    side = sympy.sympify(side)
+    return side.xreplace({number: multiple(number) for number in side.atoms(sympy.Float)})
+
+
 def _in_front(function, times, limits):
     """The integral of a function `times` a shape, with the function's
-    constants in front of it: of ``(T_s - T_i)*(r² - R²)``, the second as
-    ``R² - r²``, which is positive between the limits"""
+    constants in front of it"""
+    import sympy
+
+    constant, varying = _parted(function, limits)
+    return constant*sympy.Integral(varying*times, limits)
+
+
+def _parted(function, limits):
+    """``(constant, varying)``, the two factors of a function between
+    `limits`: of ``(T_s - T_i)*(r² - R²)``, the second as ``R² - r²``,
+    which is positive between them"""
     import sympy
     from sympy.core.function import AppliedUndef
 
@@ -926,4 +1041,4 @@ def _in_front(function, times, limits):
             if factor.is_Add and factor.subs(middle).subs({s: 1 for s in varying.free_symbols | high.free_symbols
                                                            | low.free_symbols}).is_negative:
                 constant, varying = _steps._signed(-constant), varying.xreplace({factor: sympy.expand(-factor)})
-    return constant*sympy.Integral(varying*times, limits)
+    return constant, varying

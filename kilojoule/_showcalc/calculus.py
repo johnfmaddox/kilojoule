@@ -1439,7 +1439,7 @@ class SolvedFunction:
             return f"\\text{{{self.how} numerically, from }} {variable} = {point}"
         if not self.symbolic:
             # an expression of a solution: its magnitudes aren't the units it's shown in
-            return f"\\text{{a function of }} {variable} \\text{{, from {self._source()}}}"
+            return self._described(variable)
         expression, units = self.expression, self.units
         if units is not None and self.display:
             try:
@@ -1462,6 +1462,10 @@ class SolvedFunction:
             text += f"\\quad \\left( {variable}\\ \\text{{in}}\\ {Quantity(1, variable_units).units:~L} \\right)"
         return text
 
+    def _described(self, variables: str) -> str:
+        """What's shown for one that isn't written out"""
+        return f"\\text{{a function of }} {variables} \\text{{, from {self._source()}}}"
+
     def _source(self) -> str:
         """What solution it's worked out from, for the report"""
         from . import exact
@@ -1478,28 +1482,43 @@ class SolvedFunction:
         from ..display import name_to_latex
         from ..units import Quantity
 
-        terms, whole = self.solution.terms_shown()
-        units = self.units
+        from .width import PAGE, can_be_read, printed_width
+
+        units, scale, zero = self.units, 1, 0
         if units is not None and self.display:
             zero, one = (float(Quantity(v, units).to(self.display).magnitude) for v in (0.0, 1.0))
-            terms = [term*(one - zero) + (zero if i == 0 else 0) for i, term in enumerate(terms)]
+            scale = 1 if math.isclose(one - zero, 1) else one - zero  # K to °C: no 1.0 in front of a term
             units = Quantity(1, self.display).units
-        size = max((abs(float(f)) for term in terms for f in term.as_coeff_Mul()[:1]), default=0.0)
         names = {symbol: name_to_latex(str(symbol)) for symbol in self.symbols}
-        text = ""
-        for i, term in enumerate(terms):
-            rounded = term.xreplace({f: _rounded(f, significant_figures, 1e-10*size if i == 0 else 0.0)
-                                     for f in term.atoms(sympy.Float)})
-            if rounded == 0:
-                continue
-            written = _complex.expression_latex(rounded, symbol_names=names)
-            text += written if not text else f" - {written[1:].lstrip()}" if written.startswith("-") else f" + {written}"
+
+        def written(terms):
+            size = max((abs(float(f)) for term in terms for f in term.as_coeff_Mul()[:1]), default=0.0)
+            text = ""
+            for i, term in enumerate(terms):
+                rounded = term.xreplace({f: _rounded(f, significant_figures, 1e-10*size if i == 0 else 0.0)
+                                         for f in term.atoms(sympy.Float)})
+                if rounded == 0:
+                    continue
+                latex = _complex.expression_latex(rounded, symbol_names=names)
+                text += latex if not text else f" - {latex[1:].lstrip()}" if latex.startswith("-") else f" + {latex}"
+            return text
+
+        terms, whole = self.solution.terms_shown()
+        terms = [term*scale + (zero if i == 0 else 0) for i, term in enumerate(terms)]
+        text = written(terms)
+        if not can_be_read(text) and len(terms) > 2:
+            text, whole = written(terms[:2]), False
+        if not can_be_read(text):
+            return self._described(" \\text{ and } ".join(names.values()))
         text += "" if whole else " + \\cdots"
         found = f"{units:~L}" if units is not None else ""
-        if found:
+        # a page's width can't hold a long sum in parentheses, which can't go on over a second line
+        apart = found and printed_width(text) > 0.75*PAGE
+        if found and not apart:
             text = f"\\left( {text} \\right)\\ {found}"
-        of = [f"{names[s]}\\ \\text{{in}}\\ {Quantity(1, v.units).units:~L}" for s, v in zip(self.symbols, self.variables)
-              if getattr(v, "units", None) is not None]
+        of = [f"{name_to_latex(self.name)}\\ \\text{{in}}\\ {found}"] if apart else []
+        of += [f"{names[s]}\\ \\text{{in}}\\ {Quantity(1, v.units).units:~L}" for s, v in zip(self.symbols, self.variables)
+               if getattr(v, "units", None) is not None]
         return text + (f"\\quad \\left( {',\\ '.join(of)} \\right)" if of else "")
 
     def _several_latex(self, significant_figures: int = 5) -> str:
@@ -1507,11 +1526,11 @@ class SolvedFunction:
         it was solved, and where"""
         from ..display import name_to_latex, times_ten
         from ..units import Quantity
-        from . import exact
+        from . import exact, field
 
         names = [name_to_latex(str(s)) for s in self.symbols]
         if self.solution is None:
-            return f"\\text{{a function of }} {' \\text{ and } '.join(names)} \\text{{, from {self._source()}}}"
+            return self._described(" \\text{ and } ".join(names))
         problem = self.solution.problem
         if isinstance(self.solution, exact.Exact):
             return self._terms_latex(significant_figures)
@@ -1521,6 +1540,10 @@ class SolvedFunction:
             text = times_ten(_digits.as_text(value, 5))
             return text if units is None else f"{text}\\ {Quantity(1, units).units:~L}"
 
+        if isinstance(self.solution, field.Field):
+            return f"\\text{{{self.how} numerically, for }} " + " \\text{ and } ".join(
+                f"{names[i]} \\text{{ from }} {point(low.at, i)} \\text{{ to }} {point(high.at, i)}"
+                for i, (low, high) in enumerate(problem.sides))
         along, across = problem.along, 1 - problem.along
         return (f"\\text{{{self.how} numerically, from }} {names[along]} = {point(problem.start, along)}"
                 f" \\text{{, for }} {names[across]} \\text{{ from }} {point(problem.low.at, across)}"
@@ -1691,14 +1714,11 @@ def pde_function(name: str, variables: tuple[Quantity, Quantity], units: pint.Un
         if order and variable_units is not None:
             units = ((Quantity(1, units) if units is not None else 1) / Quantity(1, variable_units) ** order).units
 
-    along = solution.problem.along
-
     def derivative(more):
         total = tuple(a + b for a, b in zip(orders, more))
-        if total[along] > 1 or total[1 - along] > 2:
-            raise TypeError(f"{name}'s derivative of order {total[along]} in {solution.names[along]} and "
-                            f"{total[1 - along]} in {solution.names[1 - along]} isn't kept: its partial differential "
-                            f"equation is of order 1 and 2")
+        if (of := solution.not_kept(total)) is not None:
+            raise TypeError(f"{name}'s derivative of order {total[0]} in {solution.names[0]} and {total[1]} in "
+                            f"{solution.names[1]} isn't kept: its partial differential equation is {of}")
         return pde_function(name, variables, own, display, solution, total)
 
     found = SolvedFunction(name if not any(orders) else f"d{name}", variables, units,
@@ -1919,7 +1939,7 @@ def Integral(f: Any, limits: Any) -> Any:
     found = value if units is None else Quantity(value, units)
     if changes and _complex.is_complex(value):
         _uncertainty.not_followed(found)
-    elif _uncertainty.tracking() and not _complex.is_complex(value):
+    elif _uncertainty.tracking() and not _complex.is_complex(value) and math.isfinite(value):
         with _symbolic.guarded("an integral"):
             parts = [(1, _symbolic.each(changes, lambda change: _quad(sympy.sympify(change), symbol, a, b)))]
             # a limit's own uncertainty: the integrand there times it
@@ -1961,6 +1981,8 @@ def _quad(magnitude, symbol, a, b) -> float | complex:
     from scipy.integrate import quad
 
     if solutions_in(magnitude):
+        if (limit := _without_limit(magnitude, symbol, a, b)) is not None:
+            return limit
         function = sympy.lambdify(symbol, magnitude, ["scipy", "numpy"])
         return float(_on_grids(function, a, b, solutions_in(magnitude)))
     function = sympy.lambdify(symbol, magnitude, "numpy")
@@ -1995,6 +2017,60 @@ def solutions_in(function: SolvedFunction | sympy.Basic) -> list:
         for solution, of in [(solved.solution, solved.variables)] if solved.solution is not None else solved.of_solutions:
             found[id(solution)] = solution, of
     return list(found.values())
+
+
+def _without_limit(magnitude, symbol, a, b):
+    """The integral of `magnitude` from `a` to `b` if it's infinite, with a
+    warning, or else ``None``
+
+    It is along a side of a steady field, of the slope across that side, up
+    to a corner where the function jumps from that side's value to the
+    next one's: the slope then goes as 1/(the distance to the corner).
+    """
+    import numpy as np
+    import sympy
+    from sympy.core.function import AppliedUndef
+
+    from . import field, pde
+
+    signs, message = set(), ""
+    for term in magnitude.atoms(AppliedUndef):
+        solved = getattr(term.func, "kilojoule_solved", None)
+        if solved is None or not isinstance(solved.solution, field.Field):
+            continue
+        fixed = [i for i, arg in enumerate(term.args) if arg.is_number]
+        if len(fixed) != 1:
+            continue
+        across = fixed[0]
+        if solved._state != ((1, 0) if across == 0 else (0, 1)):
+            continue
+        sides, others = solved.solution.problem.sides, 1 - across
+        for ends, values in solved.solution.jumps():
+            corner = [pair[end].at for pair, end in zip(sides, ends)]
+            if not math.isclose(float(term.args[across]), corner[across], rel_tol=1e-9, abs_tol=1e-12):
+                continue
+            for limit in (a, b):
+                if not math.isclose(float(term.args[others].subs(symbol, limit)), corner[others], rel_tol=1e-9,
+                                    abs_tol=1e-12):
+                    continue
+                times = sympy.lambdify(symbol, sympy.diff(magnitude, term), ["scipy", "numpy"])
+                with np.errstate(all="ignore"), _uncertainty.quietly():
+                    size = float(times(limit))
+                if size == 0:
+                    continue
+                signs.add(math.copysign(1.0, size*(values[across] - values[others])*(1 if ends[across] else -1)*(b - a)))
+                side, end = (f"{solved.solution.names[i]} = {_digits.as_text(corner[i], 4)}{solved.solution.units[i]}"
+                             for i in (across, others))
+                message = message or (
+                    f"the integral of {solved.solution.name}'s slope along the side at {side} is infinite: at its "
+                    f"corner, {end}, {solved.solution.name} jumps to the next side's value, and its slope has no limit. "
+                    "End the integral a little before the corner, or give one side a value that changes along it to "
+                    "meet the other's")
+    if not signs:
+        return None
+    if not _uncertainty.trying() and not _uncertainty.perturbing():
+        pde.warn_infinite(message)
+    return math.inf*signs.pop() if len(signs) == 1 else math.nan
 
 
 def _on_grids(function, a, b, solutions):

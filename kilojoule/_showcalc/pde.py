@@ -17,6 +17,8 @@ function there, or its slope, which may depend on the function
 - :func:`reduced` takes the functions given in terms of others out of a
   system (``q == -k*kj.d(T)/kj.d(x)``), to leave one equation in one
   function.
+- An equation of second order in both variables, a steady field, goes to
+  :mod:`.field`, which has the same parts as this module.
 - :func:`taken_apart` reads that and the conditions. :mod:`.exact` then
   solves the ones with an exact solution, and :func:`read` makes the
   others a :class:`Problem` for here. Either raises :class:`NotSolved`,
@@ -138,6 +140,26 @@ def orders(equation: sympy.Basic, call: sympy.Basic, where: str) -> tuple[int, i
 
     :raises NotSolved: for an equation of any other kind, saying which
     """
+    highest = orders_apart(equation, call, where)
+    first, second = (f"${_latex(s)}$" for s in call.args)
+    if sorted(highest) == [1, 2]:
+        return (0, 1) if highest[0] == 1 else (1, 0)
+    if highest == [1, 1]:
+        raise NotSolved(f"{where} has no second derivative: flow without conduction or diffusion needs a method of "
+                        "its own, which the solver doesn't have")
+    if 0 in highest:
+        missing = first if highest[0] == 0 else second
+        raise NotSolved(f"{where} has no derivative in {missing}")
+    raise NotSolved(f"{where} is of order {highest[0]} in {first} and {highest[1]} in {second}: it's solved for "
+                    "first order in one and second in the other, or second in both")
+
+
+def orders_apart(equation: sympy.Basic, call: sympy.Basic, where: str) -> list[int]:
+    """The order of `equation` in each variable of the function `call`
+
+    :raises NotSolved: if it has a derivative in both at once, or uses the
+        function in a way that isn't solved
+    """
     import sympy
 
     symbols = call.args
@@ -155,20 +177,7 @@ def orders(equation: sympy.Basic, call: sympy.Basic, where: str) -> tuple[int, i
         symbol, count = derivative.variable_count[0]
         place = symbols.index(symbol)
         highest[place] = max(highest[place], int(count))
-    first, second = (f"${_latex(s)}$" for s in symbols)
-    if sorted(highest) == [1, 2]:
-        return (0, 1) if highest[0] == 1 else (1, 0)
-    if highest == [2, 2]:
-        raise NotSolved(f"{where} is of second order in both {first} and {second}: a steady field in two directions "
-                        "and a wave aren't solved yet (`kj.conduction.Grid` solves conduction in a rectangle)")
-    if highest == [1, 1]:
-        raise NotSolved(f"{where} has no second derivative: flow without conduction or diffusion needs a method of "
-                        "its own, which the solver doesn't have")
-    if 0 in highest:
-        missing = first if highest[0] == 0 else second
-        raise NotSolved(f"{where} has no derivative in {missing}")
-    raise NotSolved(f"{where} is of order {highest[0]} in {first} and {highest[1]} in {second}: it's solved for "
-                    "first order in one and second in the other")
+    return highest
 
 
 # ---------------------------------------------------------------- the problem
@@ -390,6 +399,11 @@ class Parts:
     def variables(self) -> tuple:
         """The symbols of the variables it's solved along and across"""
         return self.call.args[self.along], self.call.args[self.across]
+
+    @property
+    def endless(self) -> bool:
+        """Whether the variable across goes to infinity"""
+        return any(condition.place[self.across].is_infinite for condition in self.ends)
 
     @property
     def slope(self) -> tuple[int, int]:
@@ -745,6 +759,11 @@ class GridWarning(UserWarning):
     too coarse for it"""
 
 
+class InfiniteWarning(UserWarning):
+    """An integral of a partial differential equation's solution has no
+    limit"""
+
+
 @contextlib.contextmanager
 def halved() -> Iterator[None]:
     """Evaluate solutions inside a ``with`` on their grids of half as many
@@ -756,12 +775,17 @@ def halved() -> Iterator[None]:
         _halved.reset(token)
 
 
+def warn_infinite(message: str) -> None:
+    """Warn that an integral of a solution has no limit"""
+    warnings.warn(message, InfiniteWarning, skip_file_prefixes=(_PACKAGE, "<lambdifygenerated"))
+
+
 def warn_coarse(what: str, part: float, solution: Solution) -> None:
     """Warn that `what` changes by `part` of itself with half as many
     intervals"""
     warnings.warn(
         f"{what} changes by {_digits.as_text(100*min(part, 1), 2)}% with half as many intervals of "
-        f"{solution.names[1 - solution.problem.along]}: the grid is coarse for it. More intervals "
+        f"{' and '.join(solution.names[i] for i in solution.divided)}: the grid is coarse for it. More intervals "
         f"({solution.intervals} now) are the solver.intervals setting: "
         f"kj.setup(..., solver={{'intervals': {2*solution.intervals}}})",
         GridWarning, skip_file_prefixes=(_PACKAGE, "<lambdifygenerated"))
@@ -843,6 +867,25 @@ class Evaluated:
         """The largest size of the function, or a derivative, where it's
         been evaluated so far"""
         return self._largest.get(orders, 0.0)
+
+    @property
+    def divided(self) -> tuple[int, ...]:
+        """The places among its variables of those a grid divides into
+        intervals"""
+        return 1 - self.problem.along,
+
+    def not_kept(self, orders: tuple[int, int]) -> str | None:
+        """What its equation is of, for the message about a derivative of
+        `orders` in the two variables that isn't kept; ``None`` for one
+        that is"""
+        along = self.problem.along
+        return "of order 1 and 2" if orders[along] > 1 or orders[1 - along] > 2 else None
+
+    def looked_at(self) -> list[tuple[int, np.ndarray]]:
+        """Where to look for a value it takes at an unknown time or place,
+        in stages: ``(which variable, its values)`` for each"""
+        along = self.problem.along
+        return [*((along, stage) for stage in self.times()), (1 - along, self.places())]
 
     def span(self) -> float:
         """How far along a change at one end takes to reach the other"""
