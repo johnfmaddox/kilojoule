@@ -3229,7 +3229,7 @@ Seen at: <https://iifiir.org/en/fridoc/a-generalized-model-for-viscosity-and-the
 
 ## Correlations
 
-What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 192, 50 have a published figure, for 97 none was found, and 45 add none.
+What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 196, 52 have a published figure, for 99 none was found, and 45 add none.
 
 **Used** is the interval that holds about 95 % of the data, worked out from what's **stated** ([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a textbook or a review and not the paper the correlation comes from.
 
@@ -3254,8 +3254,11 @@ What a [correlation](uncertainty.md#correlations) of the formula library adds to
 | Flow boiling in a tube (Liu and Winterton) (`heat_transfer.liu_winterton`) | `D <= 6.5e-3` | ±79 % | mean absolute deviation 32 % | Kim and Mudawar (2013d) | In small channels, where convection dominates; 27 % where nucleate boiling does |
 | Flow boiling in a tube (Shah) (`heat_transfer.shah_flow_boiling`) | `D <= 6.5e-3` | ±84 % | mean absolute deviation 34.2 % | Kim and Mudawar (2013d) | In small channels, where convection dominates; 31 % where nucleate boiling does |
 | Friction factor for all regimes (Churchill) (`fluids.churchill_friction_factor`) | all of it | ±15 % | within 15 % | White (2016), Sec. 6.6 | Of the Moody chart as a whole |
+| Friction factor of a screen or felt matrix (`fluids.matrix_friction_factor`) | matrix = woven screens | ±10 % | within 10 % | NASA CR-198442 (1996), p. 8 | the worst pressure drop error of the one fit to all three screens |
+| Friction factor of a screen or felt matrix (`fluids.matrix_friction_factor`) | matrix = metal felt | ±27 % | within 27 % | NASA CR-198442 (1996), p. 8 | the worst pressure drop error of the one fit to all five felts |
 | Gnielinski (`heat_transfer.gnielinski`) | all of it | ±24 % | 90 % of the data within 20 % | Lienhard V and Lienhard IV (2024), p. 369 | For liquids; it's closer for gases |
 | Haaland (`fluids.haaland`) | all of it | ±15 % | within 15 % | White (2016), Sec. 6.6 | Of the Moody chart as a whole; Haaland's equation is within 2 % of Colebrook's |
+| Hamilton, Kedzierski and Kaul, flow boiling in a micro-fin tube (`heat_transfer.hamilton_microfin_boiling`) | all of it | ±9 % | 95 % of the data within 9 % | NISTIR 7243 (2005), p. 11 | of the report's own measurements on pure refrigerants and near-azeotropes |
 | Kandlikar, saturated flow boiling in a tube (`heat_transfer.kandlikar_flow_boiling`) | all of it | ±47 % | mean absolute deviation 19 % | Lienhard V and Lienhard IV (2024), p. 518 | For refrigerants; 16 % for water |
 | Kim and Mudawar, condensation in small channels (`heat_transfer.kim_mudawar_condensation`) | all of it | ±39 % | mean absolute deviation 16 % | Kim and Mudawar (2013a) |  |
 | Kim and Mudawar, dryout quality in small channels (`heat_transfer.kim_mudawar_dryout_quality`) | all of it | ±32 % | 93.6 % of the data within 30 % | Kim and Mudawar (2013c) | The mean absolute deviation is 12.5 % |
@@ -3307,11 +3310,15 @@ These add nothing, and say so where they're used.
 
 **Miller's handbook wasn't read; the US Bureau of Reclamation takes such meters as within about 1 % when properly installed:** Discharge coefficient of an orifice, flow nozzle or venturi (`fluids.discharge_coefficient`).
 
+**None is given in the text it was taken from; the original paper may state one:** Film pool boiling, small horizontal cylinder (`heat_transfer.film_boiling_small_cylinder`).
+
 **No figure was found for this form; lienhard_flat_plate_average has one, 11 % in air:** Flat plate, mixed boundary layer, average (`heat_transfer.flat_plate_mixed_average`).
 
 **No figure was found for this form; lienhard_flat_plate_local has one, 11 % in air and 15 % in liquids:** Flat plate, turbulent, local (`heat_transfer.flat_plate_turbulent_local`).
 
 **The paper gives a figure only for the equation that joins it to turbulent flow (meyer_tube):** Meyer et al., laminar flow in a horizontal tube with free convection (`heat_transfer.meyer_laminar_mixed_convection`).
+
+**The report gives confidence intervals of the fitted constants (5% on a), not a scatter of the data about the fit:** Nusselt number of a screen or felt matrix (`heat_transfer.matrix_nusselt_number`).
 
 **From a turbulence model; the data for a uniform surface temperature are sparse:** Seban–Shimazaki, liquid metal, uniform surface temperature (`heat_transfer.seban_shimazaki`).
 
