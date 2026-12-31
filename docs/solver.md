@@ -467,7 +467,7 @@ The report for the wall above starts with how it was solved, and then has the st
 >
 > $T(t, x) = T_\infty + \left(T_i - T_\infty\right) \displaystyle\sum_{n=1}^{\infty} \frac{4 \sin\left(\lambda_n L\right)}{2 \lambda_n L + \sin\left(2 \lambda_n L\right)}\thinspace e^{-\alpha \lambda_n^2 t} \cos\left(\lambda_n x\right)$ (putting the coefficient in)
 >
-> $T(t, x) = \left( 20.0 + 210.38\thinspace e^{-7.5161 \cdot 10^{-5} t} \cos\left(10.424 x\right) - 39.978\thinspace e^{-0.00089737 t} \cos\left(36.019 x\right) + \cdots \right)\ \mathrm{°C} \quad (t \text{ in s}, x \text{ in m})$
+> $T(t, x) = \left( 20.0 + 210.38\thinspace e^{-7.5162 \cdot 10^{-5} t} \cos\left(10.424 x\right) - 39.978\thinspace e^{-0.00089737 t} \cos\left(36.019 x\right) + \cdots \right)\ \mathrm{°C} \quad (t \text{ in s}, x \text{ in m})$
 
 The last row has the first two terms with their numbers. Every value the cell works out from `T` uses as many terms as it needs, not those two.
 

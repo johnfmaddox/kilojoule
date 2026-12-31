@@ -306,7 +306,7 @@ def test_the_steps_of_a_series():
         rf"T( t, x ) &= T_{{\infty}} + ( T_{{i}} - T_{{\infty}} ) \cdot \sum_{{ n = 1}}^{{\infty}} {coefficient} "
         rf"\cdot {decay} \cdot {cos} (putting the coefficient in)",
         # with numbers
-        r"T( t, x ) &= ( 293.15 + 210.38 e^{- 7.5161 \cdot 10^{-5} t} \cos{(10.424 x )} "
+        r"T( t, x ) &= ( 293.15 + 210.38 e^{- 7.5162 \cdot 10^{-5} t} \cos{(10.424 x )} "
         r"- 39.978 e^{- 0.00089737 t} \cos{(36.019 x )} + \cdots )\ \mathrm{K} ( t\ in\ s,\ x\ in\ m )"]
 
 
