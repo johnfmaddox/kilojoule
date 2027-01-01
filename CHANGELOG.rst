@@ -127,6 +127,13 @@ hand or in results:
   (docs/exporting.md). An export looks as its notebook does by default.
 - Full names for every table column, with symbols and aliases a course can
   set (``kj.nomenclature``, docs/nomenclature.md).
+- A preset for dynamics, ``kj.setup("dynamics")``: ``t``, ``s``, ``v``,
+  ``a``, ``theta``, ``omega`` and ``alpha`` are the time, position,
+  velocity, acceleration, angle, angular velocity and angular acceleration
+  at an instant or a point, with the change between two instants in the
+  processes table (``Delta_s[1, 2]``). An undefined ``x_B`` is a
+  coordinate, a length may be negative, and vectors are written with unit
+  vectors (docs/setup.md).
 
 **Formulas and properties**
 

@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from .organization._processes import ProcessTable
     from .organization._states import QuantityTable
 
-__all__ = ["setup", "PRESETS", "COLUMNS", "PROCESS_COLUMNS", "DIFFERENCE_COLUMNS",
+__all__ = ["setup", "PRESETS", "COLUMNS", "PRESET_ONLY_COLUMNS", "PROCESS_COLUMNS", "DIFFERENCE_COLUMNS",
            "CONSTANT_PROPERTIES", "SPECIES_COLUMNS", "UNSHOWN_COLUMNS", "UNEXPORTED_COLUMNS",
            "FLOW_COLUMNS", "EXTENSIVE_KINDS", "FULL_NAMES", "full_names", "bind_names"]
 
@@ -64,6 +64,13 @@ _UNITS = {
         "molar specific entropy": "J/mol/K",
         "entropy": "J/K",
         "entropy rate": "W/K",
+        # dynamics
+        "time": "s",
+        "length": "m",
+        "acceleration": "m/s^2",
+        "angle": "rad",
+        "angular velocity": "rad/s",
+        "angular acceleration": "rad/s^2",
     },
     "USCS": {
         "pressure": "psi",
@@ -91,6 +98,12 @@ _UNITS = {
         "molar specific entropy": "Btu/lbmol/degR",
         "entropy": "Btu/degR",
         "entropy rate": "Btu/s/degR",
+        "time": "s",
+        "length": "ft",
+        "acceleration": "ft/s^2",
+        "angle": "rad",
+        "angular velocity": "rad/s",
+        "angular acceleration": "rad/s^2",
     },
 }
 _UNITS["kSI"] = {
@@ -204,6 +217,25 @@ _HUMID_AIR = {
     "omega": "humidity ratio",
 }
 
+# dynamics: what a particle, a point of a body or a link has at an instant.
+# A row is an instant (1, 2), a point ("A", "B") or a link.
+_DYNAMICS = {
+    "time": "time",
+    "position": "length",
+    "Vel": "velocity",
+    "acceleration": "acceleration",
+    "angle": "angle",
+    "angular_velocity": "angular velocity",
+    "angular_acceleration": "angular acceleration",
+}
+
+#: Columns that have names only under a preset that shows them. Their
+#: symbols (``t``, ``s``, ``a``, ``theta``, ``omega``, ``alpha``) are a
+#: notebook's own names everywhere else, for a time, a thermal diffusivity
+#: or a fin's temperature: a column bound to one would stop it from being
+#: an unknown there.
+PRESET_ONLY_COLUMNS = {name: kind for name, kind in _DYNAMICS.items() if name != "Vel"}
+
 # the post rules kilojoule.fluids sets: Density -> rho, dudx -> du/dx, ...
 _FLUIDS_POST_RULES = {
     r"\b([dD])([a-zA-Z]+)([dD])([xyzrRpT]|theta|phi|gamma)_": r"{\\left.\\frac{\g<1>\g<2>}{\g<3>\g<4>}\\right|}_",
@@ -250,6 +282,7 @@ class Preset:
     settings: dict = field(default_factory=dict)  # params, as for params.update
     description: str = ""
     differences: bool = False  # fill in the processes table's Delta_ columns
+    names: dict = field(default_factory=dict)  # undefined names that start like no column: start -> kind
 
 
 _ABSOLUTE = {"SI": "K", "kSI": "K", "USCS": "degR"}
@@ -274,6 +307,19 @@ PRESETS = {
     "heat transfer": Preset(
         _FLUIDS, {}, "SI", _ABSOLUTE,
         description="heat transfer: solids and fluid properties"),
+    "dynamics": Preset(
+        _DYNAMICS, {}, "SI", _ABSOLUTE,
+        settings={
+            # v is a velocity here, not a specific volume
+            "nomenclature": {"velocity": "v"},
+            # a vector is the sum of its components along i, j and k
+            "display.vector_values": "unit vectors",
+            # a coordinate can be negative
+            "solver.positive_lengths": False},
+        description="dynamics: the motion of particles, bodies and machines",
+        differences=True,
+        # coordinates: x isn't a quality here, nor y a mole fraction
+        names={"x": "length", "y": "length", "z": "length", "r": "length"}),
 }
 
 #: Every column a preset uses, and its kind in the first preset that has it.
@@ -304,12 +350,17 @@ UNEXPORTED_COLUMNS = frozenset({"g"})
 COLUMNS = {}
 for _preset in PRESETS.values():
     for _name, _kind in _preset.columns.items():
-        COLUMNS.setdefault(_name, _kind)
+        if _name not in PRESET_ONLY_COLUMNS:
+            COLUMNS.setdefault(_name, _kind)
 for _name, _kind in [*SPECIES_COLUMNS.items(), *UNSHOWN_COLUMNS.items()]:
     COLUMNS.setdefault(_name, _kind)
 
 #: Every column of the processes table, as `COLUMNS`
 PROCESS_COLUMNS = dict(_PROCESSES)
+
+#: The ``Delta_`` columns of :data:`PRESET_ONLY_COLUMNS`: an elapsed time,
+#: a displacement. They have names only under their preset too.
+PRESET_ONLY_DIFFERENCES = [f"Delta_{name}" for name in PRESET_ONLY_COLUMNS]
 
 #: States columns for a substance's constants, which have no ``Delta_``
 #: column: their change over a process is noise, or zero
@@ -409,6 +460,9 @@ FULL_NAMES = {
     "s_molar": "molar_entropy",
     "g_molar": "molar_gibbs_energy",
     "g": "specific_gibbs_energy",
+    # dynamics: each is its own key
+    **{name: name for name in PRESET_ONLY_COLUMNS},
+    **{name: name for name in PRESET_ONLY_DIFFERENCES},
     # the processes table
     "q": "specific_heat_transfer",
     "w": "specific_work",
@@ -491,19 +545,27 @@ def _table_names(table):
     from . import nomenclature
 
     names, claims = {}, {}
+    states = getattr(table, "states_table", None)
+    if states is None:
+        states = table
     for key in table.dict:
         full = FULL_NAMES.get(key)
         if full is None:
             continue
+        source = key[len("Delta_"):] if key.startswith("Delta_") else key
+        if source in PRESET_ONLY_COLUMNS and source not in states._shown:
+            continue  # a name of its preset alone
         names[full] = key
         base = full[len("Delta_"):] if full.startswith("Delta_") else full
         found = nomenclature.match(base)
         changed = found is not None and nomenclature.DEFAULTS.get(found[0]) \
             != nomenclature._entries.get(found[0])
+        # a change over a process is shown with the states column it's the change in
+        shown = key in table._shown or (source != key and source in states._shown)
         for position, short in enumerate(short_names(full)):
             if short != full:
                 claims.setdefault(short, []).append(
-                    (not changed, position > 0, key not in table._shown, key))
+                    (not changed, position > 0, not shown, key))
     for short, candidates in claims.items():
         if short not in names:  # a full name keeps its own column
             names[short] = min(candidates, key=lambda c: c[:3])[3]
@@ -579,6 +641,10 @@ def bind_names(namespace: dict[str, Any] | None = None) -> tuple[list, list]:
     _added.intersection_update(bindings)
     bound, kept = [], []
     if namespace is not None and any(ours(value) for value in list(namespace.values())):
+        # a name of another preset's alone (dynamics' t, a, alpha) is the notebook's own again
+        for name in _preset_only_names() - set(bindings):
+            if ours(namespace.get(name)):
+                del namespace[name]
         for name, column in bindings.items():
             if name in UNEXPORTED_COLUMNS:
                 continue
@@ -591,6 +657,39 @@ def bind_names(namespace: dict[str, Any] | None = None) -> tuple[list, list]:
             else:
                 kept.append(name)
     return bound, kept
+
+
+def name_kinds() -> dict:
+    """The kinds of undefined names that the presets in use give, beside
+    their columns: ``{"x": "length"}`` under ``"dynamics"``, where an
+    undefined ``x_B`` is a coordinate. A preset is in use while the
+    states table shows all its columns."""
+    import kilojoule
+
+    states = getattr(kilojoule, "states", None)
+    if states is None:
+        return {}
+    kinds = {}
+    for preset in PRESETS.values():
+        if preset.names and all(column in states._shown for column in preset.columns):
+            kinds.update(preset.names)
+    return kinds
+
+
+def kind_units(kind: str) -> str:
+    """The units of a kind of quantity (``"length"``) in the unit system
+    set up"""
+    return _UNITS[params["units.system"] or "SI"][kind]
+
+
+def _preset_only_names() -> set:
+    """Every name the columns of :data:`PRESET_ONLY_COLUMNS` and their
+    ``Delta_`` columns have under their preset: full names and symbols"""
+    names = set()
+    for key in [*PRESET_ONLY_COLUMNS, *PRESET_ONLY_DIFFERENCES]:
+        names.add(key)
+        names.update(short_names(key))
+    return names
 
 
 def _notebook_namespace(depth=2):
@@ -629,7 +728,7 @@ def make_states() -> QuantityTable:
     from .organization import QuantityTable
 
     table = QuantityTable(unit_system="kSI")
-    for name in COLUMNS:
+    for name in [*COLUMNS, *PRESET_ONLY_COLUMNS]:
         table.add_property(name, units="").full_name = FULL_NAMES.get(name)
     configure_states(table, "thermo", "kSI", "K")
     return table
@@ -645,7 +744,7 @@ def make_processes(states: QuantityTable) -> ProcessTable:
     from .organization import ProcessTable
 
     table = ProcessTable(states=states, unit_system="kSI")
-    for name in [*PROCESS_COLUMNS, *DIFFERENCE_COLUMNS, *FLOW_COLUMNS]:
+    for name in [*PROCESS_COLUMNS, *DIFFERENCE_COLUMNS, *PRESET_ONLY_DIFFERENCES, *FLOW_COLUMNS]:
         table.add_property(name, units="").full_name = FULL_NAMES.get(name)
     configure_processes(table, "thermo", "kSI", "K")
     return table
@@ -678,9 +777,9 @@ def configure_processes(table: ProcessTable, preset_name: str, system: str, T: s
         if isinstance(column, DifferenceColumn):
             # in the units of its states column, as configure_states left it
             states = table.states_table
-            if states is not None and column.source in states.dict:
+            if states is not None and states.dict.own(column.source) is not None:
                 column.unit_system = legacy_unit_system(system, T)
-                column.set_units(_difference_units(states.dict[column.source]))
+                column.set_units(_difference_units(states.dict.own(column.source)))
             continue
         kind = preset.processes.get(name, PROCESS_COLUMNS.get(name))
         if kind is None:
@@ -699,7 +798,7 @@ def configure_states(table: QuantityTable, preset_name: str, system: str, T: str
     preset = PRESETS[preset_name]
     for name, column in table.dict.items():
         column.dict.clear()
-        kind = preset.columns.get(name, COLUMNS.get(name))
+        kind = preset.columns.get(name, COLUMNS.get(name, PRESET_ONLY_COLUMNS.get(name)))
         if kind is None:
             continue  # a column the notebook added itself; keep its units
         column.unit_system = legacy_unit_system(system, T)
@@ -820,8 +919,8 @@ def setup(preset: str | None = None, *, units: str | None = None, T: str | None 
     ``kj.Sources()`` lists. It prints one line saying what it set up.
 
     :param preset: the subject: ``"thermo"``, ``"humid air"``,
-        ``"fluids"`` or ``"heat transfer"``. It chooses the tables'
-        columns, and the units used when you don't give them
+        ``"fluids"``, ``"heat transfer"`` or ``"dynamics"``. It chooses
+        the tables' columns, and the units used when you don't give them
     :param units: the unit system: ``"SI"``, ``"kSI"`` (kPa, kJ) or
         ``"USCS"`` (default: the profile's, or the preset's)
     :param T: the unit temperatures are shown in: ``"K"`` or ``"degC"``
@@ -1019,7 +1118,9 @@ def _summary(name, system, T, profile, profile_path, user_file, nomenclature_not
     from kilojoule.units import ureg
 
     symbol = {"K": "K", "degC": "°C", "degF": "°F", "degR": "°R"}[T]
-    parts = [f"kiloJoule set up for {name}: {system} units, T in {symbol}, states and processes tables empty"]
+    # a preset with no temperature among its columns has no unit for one to name
+    shown = f", T in {symbol}" if "T" in PRESETS[name].columns else ""
+    parts = [f"kiloJoule set up for {name}: {system} units{shown}, states and processes tables empty"]
     if profile and profile_path:
         parts.append(f"profile {profile!r} from {_short(profile_path)}")
     elif profile:

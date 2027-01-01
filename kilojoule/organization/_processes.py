@@ -443,7 +443,7 @@ class DifferenceColumn(ProcessColumn):
         table = self.table
         if table is None or not table.differences or table.states_table is None:
             return None
-        return table.states_table.dict.get(self.source)
+        return table.states_table.dict.own(self.source)
 
     def difference(self, process: str | tuple[int, int]) -> Quantity | None:
         """The states' difference for a process, ``h[3] - h[2]``, or
@@ -1105,8 +1105,8 @@ class ProcessTable(QuantityTable):
         source = property[len(DIFFERENCE_PREFIX):] if property.startswith(DIFFERENCE_PREFIX) else None
         if property not in self.dict and source:
             states = self.states_table
-            if units is None and states is not None and source in states.dict:
-                units = _difference_units(states.dict[source])
+            if units is None and states is not None and states.dict.own(source) is not None:
+                units = _difference_units(states.dict.own(source))
             column = DifferenceColumn(source, units=units, unit_system=unit_system or self.unit_system)
             column.table = self
             self.dict[property] = column
@@ -1141,7 +1141,7 @@ class ProcessTable(QuantityTable):
         for name, column in list(self.states_table.dict.items()):
             if not has_difference(column):
                 continue
-            delta = self.dict.get(DIFFERENCE_PREFIX + name)
+            delta = self.dict.own(DIFFERENCE_PREFIX + name)
             if delta is None:
                 delta = self.add_property(DIFFERENCE_PREFIX + name)
                 self._shown.remove(delta.property_symbol)

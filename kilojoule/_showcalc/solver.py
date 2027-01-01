@@ -1524,6 +1524,10 @@ def _default_range(variable):
     if typical is None:
         return
     value, positive, kind = typical
+    from .._params import params
+
+    if kind == "a length" and not params["solver.positive_lengths"]:
+        positive = False  # a coordinate, which may be negative
     try:
         variable.guess = float(Quantity(value, one.to_base_units().units).to(units).magnitude)
     except Exception:

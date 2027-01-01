@@ -917,6 +917,10 @@ def _parameters():
             "whether a solved cell fits its unknowns to each equation that holds a list of measured values, "
             "Nu_m == C*Re_m**n, without a #[fit] marker on it, and takes the others as exact; a cell's "
             "--fit or --no-fit says otherwise"),
+        "solver.positive_lengths": _Parameter(
+            True, _boolean,
+            "whether an unknown length is taken as positive unless it's declared with bounds of its own. Off, "
+            "a length may be negative, as a coordinate can be: the dynamics preset turns it off"),
         "solver.solved_lines": _Parameter(
             "in report", _choice(*SOLVED_LINES),
             "where the solution goes once the solver, or the optimizer, has given a line's unknowns "

@@ -42,8 +42,94 @@ The first argument is a preset. It chooses the columns of the [states table](tab
 | `"humid air"` | psychrometrics: humid air and water | kSI | °C | `omega`, `rel_hum`, `T_wb`, `T_dp`, `m_a`, `m_w` ([Humid air](humid-air.md)) |
 | `"fluids"` | fluid mechanics | SI | K | `density` |
 | `"heat transfer"` | heat transfer: solids and fluid properties | SI | K | `density` |
+| `"dynamics"` | dynamics: the motion of particles, bodies and machines | SI | | only its own columns, below |
 
-Every preset's table has `T`, `p`, `v`, `h`, `s`, `x`, `Vel`, `Vol`, `Vdot`, `c_p` and `c_v`. `kj.states.add_property("Alt", "ft")` adds a column of your own.
+Every preset's table but the last has `T`, `p`, `v`, `h`, `s`, `x`, `Vel`, `Vol`, `Vdot`, `c_p` and `c_v`. `kj.states.add_property("Alt", "ft")` adds a column of your own.
+
+### The dynamics preset
+
+`kj.setup("dynamics")` is for the motion of particles, rigid bodies and machines. Its table has a row for an instant (`1`, `2`), a point (`"A"`, `"B"`) or a link, and these columns:
+
+| Column | Symbol | SI | USCS |
+| --- | --- | --- | --- |
+| `time` | `t` | s | s |
+| `position` | `s` | m | ft |
+| `velocity` | `v` | m/s | ft/s |
+| `acceleration` | `a` | m/s² | ft/s² |
+| `angle` | `theta` | rad | rad |
+| `angular_velocity` | `omega` | rad/s | rad/s |
+| `angular_acceleration` | `alpha` | rad/s² | rad/s² |
+
+```python
+kj.setup("dynamics")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> kiloJoule set up for dynamics: SI units, states and processes tables empty.
+> ```
+<!-- kj:end -->
+
+```python
+%%kilojoule
+t[1] = Quantity(0, "s")
+s[1] = Quantity(2.0, "m")
+t[2] = Quantity(4.0, "s")
+s[2] = Quantity(-1.0, "m")
+v_avg = Delta_s[1, 2]/Delta_t[1, 2]
+r_A = kj.vector([0.3, -0.4, 0], "m")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   {t}_{ 1 } &=  0\ \mathrm{s} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {s}_{ 1 } &=  \left(2.0{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.06}}}\right)\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {t}_{ 2 } &=  \left(4.0{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.06}}}\right)\ \mathrm{s} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {s}_{ 2 } &=  \left(-1.0{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.06}}}\right)\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   v_{\mathrm{avg}} &=  \frac{ {\Delta{}s}_{ 1\to{}2 } }{ {\Delta{}t}_{ 1\to{}2 } } \\
+>     &= \frac{ -3.0{\color{gray}{00}}\ \mathrm{m} }{ 4.0\ \mathrm{s} } \\
+>     &= \left(-0.7{\color{gray}{50}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.023}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   r_{A} &=  \left( 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right)\ \mathrm{m} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **The symbols mean motion here.** `v` is a velocity, `s` a position and `omega` an angular velocity, where the other presets have a specific volume, a specific entropy and a humidity ratio. `t`, `a`, `theta` and `alpha` are columns only under this preset: in any other notebook they stay names of your own, for a time, a thermal diffusivity or a fin's temperature.
+- **The change between two instants** is the [processes table's](tables.md#changes-in-state-properties) `Delta_` column: `Delta_s[1, 2]` is `s[2] - s[1]`, a displacement, and `Delta_t[1, 2]` the time it took.
+- **An undefined name takes its units from how it starts:** `v_0` is in m/s, `alpha_2` in rad/s², and `x_B`, `y_B`, `z_B` and `r_B` are lengths, since `x` is a coordinate here and not a quality.
+- **An unknown length may be negative**, as a coordinate can be (`solver.positive_lengths` is off). Elsewhere [a length is positive](solver.md#more-than-one-solution) unless you declare it otherwise.
+- **A vector is written with unit vectors**, $\left( 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right)\ \mathrm{m}$ ([Unit vectors](matrices.md#unit-vectors)).
+- **An angle is kept in radians**, and an angular speed in rad/s, whatever they were typed in. `theta.set_units("deg")` shows the column in degrees.
 
 ## Units and temperature
 
@@ -286,6 +372,7 @@ display(Markdown("\n".join(_rows)))
 | `solver.enabled` | solve the equations of `%%kilojoule` cells for their unknowns, unless a cell's --solve or --no-solve says otherwise | `False` |
 | `solver.method` | how the solver works: 'auto' tries a symbolic solution first and solves numerically if there isn't one, 'symbolic' only symbolically, 'numeric' only numerically; `%%kilojoule` --solve METHOD says otherwise for one cell, a #[solve=METHOD] marker for the equations solved with its line | `'auto'` |
 | `solver.fit` | whether a solved cell fits its unknowns to each equation that holds a list of measured values, Nu_m == C*Re_m**n, without a #[fit] marker on it, and takes the others as exact; a cell's --fit or --no-fit says otherwise | `False` |
+| `solver.positive_lengths` | whether an unknown length is taken as positive unless it's declared with bounds of its own. Off, a length may be negative, as a coordinate can be: the dynamics preset turns it off | `True` |
 | `solver.solved_lines` | where the solution goes once the solver, or the optimizer, has given a line's unknowns values: 'in report' writes it out after the note of which lines were solved, and leaves the line in symbols where it is, its unknowns no longer marked; 'in place' draws the line again where it is, with the values, in an earlier cell's output too | `'in report'` |
 | `solver.variables` | the units of an independent variable a `%%kilojoule` call form makes (T(t), q(r=R_o)) when the cell takes it at no value with units, name: units; t in s and x, y, z, r in m by default | 5 entries |
 | `solver.time_limit` | how long, in seconds, the solver tries for a symbolic solution of a group of equations before it solves them numerically ('auto') or gives up ('symbolic') | `5.0` |

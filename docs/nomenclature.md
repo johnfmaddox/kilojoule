@@ -233,7 +233,7 @@ Markdown("\n".join(_rows))
 
 `kj.nomenclature.table()` gives the same list for the nomenclature in effect, and `kj.nomenclature.current()` gives it as a dict.
 
-Two full names can share a symbol where a notebook has only one of them. `phi` is the specific exergy in a thermodynamics notebook and the relative humidity in a humid-air one: the short name goes to the column the notebook's preset shows.
+Two full names can share a symbol where a notebook has only one of them. `phi` is the specific exergy in a thermodynamics notebook and the relative humidity in a humid-air one: the short name goes to the column the notebook's preset shows. The same way, `s`, `v` and `omega` are a position, a velocity and an angular velocity under [the dynamics preset](setup.md#the-dynamics-preset).
 
 ## A course's nomenclature
 

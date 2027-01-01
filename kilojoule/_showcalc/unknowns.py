@@ -654,7 +654,12 @@ def units_from_name(name: str) -> tuple[str | None, str | None]:
     bases = ["_".join(parts[:n]) for n in range(len(parts), 0, -1)]
     if (stripped := re.sub(r"\d+$", "", parts[0])) and stripped != parts[0]:
         bases.append(stripped)
+    from .. import _setup
+
+    kinds = _setup.name_kinds()
     for base in bases:
+        if base in kinds:  # a coordinate, under a preset that has them
+            return _setup.kind_units(kinds[base]), None
         # by a column's key, its full name or its symbol in the nomenclature
         column = shown.get(processes.dict.key(base)) if processes is not None else None
         if column is None:

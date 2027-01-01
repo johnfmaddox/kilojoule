@@ -113,6 +113,13 @@ class _ColumnDict(dict):
     def get(self, name, default=None):
         return super().get(self.key(name), default)
 
+    def own(self, key, default=None):
+        """The column with this key, whatever the nomenclature names: a
+        preset can give one column's key to another as its symbol (``s``
+        is the position under ``"dynamics"``), and the tables' own
+        bookkeeping still means the first"""
+        return super().get(key, default)
+
 
 class _Row(dict):
     """A state's values by column, which also answers to each column's

@@ -1,0 +1,154 @@
+"""The dynamics preset: its names, its tables by instant or point, the
+units an undefined name takes, and what it leaves alone elsewhere"""
+
+import numpy as np
+import pytest
+
+import kilojoule as kj
+from kilojoule import Unknown, params
+from kilojoule import _setup
+from kilojoule._showcalc import unknowns
+from kilojoule.display import Calculations
+from kilojoule.units import Quantity
+
+SYMBOLS = {"t": "time", "s": "position", "v": "velocity", "a": "acceleration", "theta": "angle",
+           "omega": "angular_velocity", "alpha": "angular_acceleration"}
+
+
+@pytest.fixture
+def notebook():
+    """A notebook's names after its first two lines, set back to thermo afterward"""
+    import kilojoule.symbols as symbols
+
+    namespace = {name: getattr(symbols, name) for name in symbols.__all__}
+    namespace.update(kj=kj, np=np)
+    yield namespace
+    unknowns.reset()
+    kj.setup("thermo", quiet=True)
+    params.reset(user_file=False)
+    unknowns.reset()
+
+
+def _setup_in(namespace, *args, **kwargs):
+    """``kj.setup(...)`` as a notebook with these names runs it"""
+    from unittest import mock
+
+    with mock.patch.object(_setup, "_notebook_namespace", lambda depth=2: namespace):
+        kj.setup(*args, quiet=True, **kwargs)
+
+
+def _shown(namespace, source, **kwargs):
+    return " ".join(Calculations(namespace=namespace, input_string=source, **kwargs).cell_output.split())
+
+
+def test_its_symbols_are_its_columns(notebook):
+    _setup_in(notebook, "dynamics")
+    for symbol, full in SYMBOLS.items():
+        assert notebook[symbol].full_name == full, symbol
+        assert notebook[symbol] is getattr(kj, symbol) is notebook[full]
+    assert [kj.states.dict[key].full_name for key in kj.states.columns] == list(SYMBOLS.values())
+    assert notebook["Delta_s"].full_name == "Delta_position"
+    assert notebook["Delta_t"].full_name == "Delta_time"
+    assert notebook["Delta_omega"].full_name == "Delta_angular_velocity"
+
+
+@pytest.mark.parametrize("system, length", [("SI", "m"), ("USCS", "ft")])
+def test_its_units(notebook, system, length):
+    _setup_in(notebook, "dynamics", units=system)
+    units = {name: f"{Quantity(1, notebook[name].units).units:~}" for name in SYMBOLS}
+    assert units == {"t": "s", "s": length, "v": f"{length} / s", "a": f"{length} / s ** 2", "theta": "rad",
+                     "omega": "rad / s", "alpha": "rad / s ** 2"}
+
+
+def test_other_presets_keep_their_names_and_leave_the_new_ones_free(notebook):
+    import kilojoule.symbols as symbols
+
+    for preset in ("thermo", "humid air", "fluids", "heat transfer"):
+        _setup_in(notebook, preset)
+        assert notebook["s"].full_name == "specific_entropy" and notebook["v"].full_name == "specific_volume"
+        assert notebook["omega"].full_name == "humidity_ratio"
+        assert notebook["Delta_s"].full_name == "Delta_specific_entropy"
+        for name in ("t", "a", "theta", "alpha", "position", "time", "Delta_t"):
+            assert name not in notebook and not hasattr(kj, name) and name not in symbols.__all__, (preset, name)
+
+
+def test_switching_back_gives_the_names_and_units_back(notebook):
+    before = {name: (notebook[name].full_name, notebook[name].units) for name in ("s", "v", "omega", "Delta_s")}
+    _setup_in(notebook, "dynamics")
+    _setup_in(notebook, "thermo")
+    assert {name: (notebook[name].full_name, notebook[name].units) for name in before} == before
+    assert "t" not in notebook and "alpha" not in notebook
+    assert kj.processes.dict.own("Delta_position").units != kj.processes.dict.own("Delta_s").units
+
+
+def test_a_notebooks_own_value_under_one_of_the_names_is_kept(notebook):
+    notebook["t"] = Quantity(5, "s")
+    _setup_in(notebook, "dynamics")
+    assert notebook["t"].magnitude == 5
+    _setup_in(notebook, "thermo")
+    assert notebook["t"].magnitude == 5
+
+
+def test_instants_and_the_changes_between_them(notebook):
+    _setup_in(notebook, "dynamics")
+    output = _shown(notebook, (
+        't[1] = Quantity(0, "s")\ns[1] = Quantity(2, "m")\nv[1] = Quantity(3, "m/s")\n'
+        't[2] = Quantity(4, "s")\ns[2] = Quantity(-1, "m")\nv[2] = Quantity(-2, "m/s")\n'
+        'v_avg = Delta_s[1, 2]/Delta_t[1, 2]\na_avg = Delta_v[1, 2]/Delta_t[1, 2]\n'))
+    assert r"\frac{ {\Delta{}s}_{ 1\to{}2 } }{ {\Delta{}t}_{ 1\to{}2 } }" in output
+    assert notebook["v_avg"].to("m/s").magnitude == pytest.approx(-0.75)
+    assert notebook["a_avg"].to("m/s^2").magnitude == pytest.approx(-1.25)
+
+
+def test_an_angle_and_an_angular_speed_are_kept_in_radians(notebook):
+    _setup_in(notebook, "dynamics")
+    _shown(notebook, 'theta[1] = Quantity(30, "deg")\nomega[1] = Quantity(120, "rpm")\n')
+    assert kj.states[1, "theta"].magnitude == pytest.approx(np.pi/6)
+    assert kj.states[1, "omega"].magnitude == pytest.approx(4*np.pi)
+
+
+def test_undefined_names_take_their_units_from_their_spelling(notebook):
+    _setup_in(notebook, "dynamics")
+    _shown(notebook, (
+        'v_0 = Quantity(20, "m/s")\na_c = Quantity(-9.81, "m/s^2")\n'
+        '0 == v_0 + a_c*t_top\ns_top == v_0*t_top + a_c*t_top**2/2\n'
+        'omega_2 = Quantity(10, "rad/s")\nr_B = Quantity(0.2, "m")\n'
+        'v_B == omega_2*r_B\nalpha_2*r_B == Quantity(3, "m/s^2")\n'), solve=True)
+    assert notebook["t_top"].to("s").magnitude == pytest.approx(20/9.81)
+    assert notebook["s_top"].to("m").magnitude == pytest.approx(20**2/(2*9.81))
+    assert f"{notebook['v_B'].units:~}" == "m / s" and notebook["v_B"].magnitude == pytest.approx(2.0)
+    assert f"{notebook['alpha_2'].units:~}" == "rad / s ** 2" and notebook["alpha_2"].magnitude == pytest.approx(15.0)
+
+
+def test_a_coordinate_is_a_length_that_may_be_negative(notebook):
+    _setup_in(notebook, "dynamics")
+    output = _shown(notebook, 'x_B + Quantity(3, "m") == Quantity(1, "m")\n', solve=True)
+    assert "Not solved" not in output
+    assert notebook["x_B"].to("m").magnitude == pytest.approx(-2.0)
+    declared = _shown(notebook, 'd = Unknown("m")\nd + Quantity(3, "m") == Quantity(1, "m")\n', solve=True)
+    assert "Not solved" not in declared and notebook["d"].to("m").magnitude == pytest.approx(-2.0)
+
+
+def test_elsewhere_x_is_a_quality_and_a_length_is_positive(notebook):
+    _setup_in(notebook, "thermo")
+    _shown(notebook, 'x_B == 0.5*x_C\nx_C == Quantity(0.8, "")\n', solve=True)
+    assert notebook["x_B"].dimensionless and notebook["x_B"].magnitude == pytest.approx(0.4)
+    assert params["solver.positive_lengths"] is True
+    output = _shown(notebook, 'd = Unknown("m")\nd + Quantity(3, "m") == Quantity(1, "m")\n', solve=True)
+    assert "positive" in output
+
+
+def test_vectors_show_with_unit_vectors(notebook):
+    _setup_in(notebook, "dynamics")
+    assert params["display.vector_values"] == "unit vectors"
+    output = _shown(notebook, 'r_A = kj.vector([0.3, 0.4, 0], "m")\n')
+    assert r"\mathbf{i}" in output and "pmatrix" not in output
+
+
+def test_the_line_setup_prints_names_no_temperature(notebook, capsys):
+    from unittest import mock
+
+    with mock.patch.object(_setup, "_notebook_namespace", lambda depth=2: notebook):
+        kj.setup("dynamics")
+    printed = capsys.readouterr().out
+    assert "set up for dynamics: SI units, states and processes tables empty" in printed

@@ -95,7 +95,7 @@ T_s = Unknown('degC', bounds=(0, 100))   # between 0 and 100 °C
 
 Roots that are complex numbers are left out, and named when there are no others. [`complex=True`](#complex-solutions) keeps them.
 
-Some unknowns have bounds by default, from their units and names: an absolute temperature, a pressure, a specific volume, a density, a mass, a length, an area, a volume, a time and an amount are positive, and a quality (`x`, `quality[3]`) is between 0 and 1. A root outside them is named in the note. Bounds declared with `Unknown(..., bounds=...)` replace them on both sides, and `None` is no bound on that side: `Unknown('m', bounds=(None, 0))` is a length of zero or less.
+Some unknowns have bounds by default, from their units and names: an absolute temperature, a pressure, a specific volume, a density, a mass, a length, an area, a volume, a time and an amount are positive, and a quality (`x`, `quality[3]`) is between 0 and 1. A root outside them is named in the note. Bounds declared with `Unknown(..., bounds=...)` replace them on both sides, and `None` is no bound on that side: `Unknown('m', bounds=(None, 0))` is a length of zero or less. The `solver.positive_lengths` setting, off, leaves every length free in sign: [the dynamics preset](setup.md#the-dynamics-preset) turns it off, since a coordinate can be negative.
 
 A numeric solution starts from the guess, or a typical value for the unknown's kind (300 K, 1 atm), and tries a few other starting points if that fails. It finds one root, so give a guess where more than one is possible.
 

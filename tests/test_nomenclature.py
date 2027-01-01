@@ -7,7 +7,11 @@ import pytest
 import kilojoule
 from kilojoule import aliases, nomenclature, params, setup
 from kilojoule._params import ParameterError
-from kilojoule._setup import COLUMNS, FULL_NAMES, UNEXPORTED_COLUMNS, full_names, short_name
+from kilojoule._setup import (
+    COLUMNS, FULL_NAMES, PRESET_ONLY_COLUMNS, PRESET_ONLY_DIFFERENCES, UNEXPORTED_COLUMNS, full_names, short_name)
+
+#: columns that have names only under their preset (dynamics): their keys are their full names
+PRESET_ONLY = {*PRESET_ONLY_COLUMNS, *PRESET_ONLY_DIFFERENCES}
 from kilojoule.display import Calculations, to_latex
 from kilojoule.units import Quantity
 
@@ -56,9 +60,11 @@ def test_the_default_symbols_are_the_ones_notebooks_write():
     assert current["thermal_conductivity"] == "k" and current["heat_capacity_ratio"] == "gamma"
     assert current["mass_flow_rate"] == "mdot" and current["heat_transfer_rate"] == "Qdot"
     # each column's key is the default short name of its full name, but for the two named in words
+    # and those of one preset alone
     for key, full in FULL_NAMES.items():
-        if key not in ("density", "Delta_density", "rel_hum"):
+        if key not in ("density", "Delta_density", "rel_hum") and key not in PRESET_ONLY:
             assert short_name(full) == key, key
+    assert short_name("position") == "s" and short_name("Delta_time") == "Delta_t"
     assert short_name("relative_humidity") == "phi" and short_name("Delta_density") == "Delta_rho"
 
 
@@ -391,6 +397,9 @@ def test_another_call_is_shown_as_before():
 
 def test_a_column_has_a_full_name_and_a_short_name():
     for key, full in FULL_NAMES.items():
+        if key in PRESET_ONLY:  # no name outside its preset
+            assert not hasattr(kilojoule, full), full
+            continue
         table = kilojoule.states if key in COLUMNS else kilojoule.processes
         assert getattr(kilojoule, full) is table.dict[key], full
     assert kilojoule.temperature is kilojoule.T and kilojoule.rho is kilojoule.density

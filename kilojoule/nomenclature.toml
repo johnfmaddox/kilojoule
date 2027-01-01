@@ -115,6 +115,14 @@ exergy_rate = "Xdot"
 specific_exergy = "phi"
 specific_flow_exergy = "psi"
 
+# ---- motion (the dynamics preset's columns)
+time = "t"
+position = "s"
+acceleration = "a"
+angle = "theta"
+angular_velocity = "omega"
+angular_acceleration = "alpha"
+
 # ---- processes
 specific_heat_transfer = "q"
 specific_work = "w"
