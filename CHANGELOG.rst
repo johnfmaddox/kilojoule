@@ -136,12 +136,12 @@ hand or in results:
   from the one given as a function of time, or an acceleration or a
   velocity given as a function of position or of velocity, with the
   instants it stops and the distance it travels, and takes a graph in
-  straight pieces or measured positions too; ``kj.dynamics.Path`` finds the velocity and the
-  acceleration of a particle on a curved path from its position vector,
-  with their parts along the path, toward its center of curvature, and
-  along and across the line from the origin; ``kj.dynamics.Curve``
-  does so for a road given by its shape and a speed; ``kj.dynamics.Projectile``
-  finds a projectile's flight from its launch, or the launch angle or
+  straight pieces or measured positions too; ``kj.dynamics.Path`` finds
+  the velocity and the acceleration of a particle on a curved path from
+  its position vector, with their parts along the path, toward its center
+  of curvature, and along and across the line from the origin;
+  ``kj.dynamics.Curve`` does so for a road given by its shape and a speed;
+  ``kj.dynamics.Projectile`` finds a projectile's flight from its launch, or the launch angle or
   speed that reaches a range or a target. Each draws itself, shows its
   steps and carries uncertainty (docs/dynamics.md).
 - The rate of change of an equation: ``kj.d(2*s_A + s_B == l)/kj.d(t)`` on a
@@ -160,9 +160,9 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 889 formulas in heat transfer, fluid mechanics, solid
-  mechanics, thermodynamics and mass transfer, each with its source and
-  range, most with a figure (``kj.formulas``, docs/formulas.md).
+- A library of 921 formulas in heat transfer, fluid mechanics, solid
+  mechanics, dynamics, thermodynamics and mass transfer, each with its
+  source and range, most with a figure (``kj.formulas``, docs/formulas.md).
 - The formulas' docs teach as well as list. Each topic's page opens with
   an introduction to its physics, a table that leads to the right formula
   and a worked example, and each concept the formulas share (the Reynolds
