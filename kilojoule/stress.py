@@ -189,7 +189,13 @@ class State(_mechanics.Tool):
 
     def turned(self, theta: Any) -> State:
         """The same state on an element turned about z: its stresses on
-        the faces whose normals are the turned x and y axes
+        the faces whose normals are the turned x and y axes::
+
+            state = kj.stress.State(sigma_x=Quantity(80, "MPa"), sigma_y=Quantity(-40, "MPa"), tau_xy=Quantity(25, "MPa"))
+            weld = state.turned(Quantity(30, "deg"))      # on an element lined up with a weld at 30 degrees to x
+            weld.sigma_x      # 71.651 MPa, the normal stress on the face turned 30 degrees
+            weld.tau_xy       # -39.462 MPa, the shear stress on that face
+            state.turned(state.theta_p).sigma_x      # 85 MPa: turned to the principal directions, it is sigma_1
 
         :param theta: the angle the element is turned by, counterclockwise
         :returns: the state there, whose ``sigma_x``, ``sigma_y`` and
@@ -208,7 +214,12 @@ class State(_mechanics.Tool):
         return State(**new, **({"sigma_z": self._given["sigma_z"]} if "sigma_z" in self._told else {}))
 
     def safety_factor(self, S_y: Any = None, *, S_ut: Any = None, S_uc: Any = None, criterion: str | None = None) -> Any:
-        """The factor of safety of this state by a failure criterion
+        """The factor of safety of this state by a failure criterion::
+
+            state = kj.stress.State(sigma_x=Quantity(80, "MPa"), sigma_y=Quantity(-40, "MPa"), tau_xy=Quantity(25, "MPa"))
+            state.safety_factor(S_y=Quantity(250, "MPa"))      # 2.1863, for a steel that yields at 250 MPa
+            state.safety_factor(S_y=Quantity(250, "MPa"), criterion="maximum shear stress")      # 1.9231, on the safe side
+            state.safety_factor(S_ut=Quantity(200, "MPa"), S_uc=Quantity(700, "MPa"))      # 2.0438, for a cast iron
 
         :param S_y: the yield strength, for a ductile material
         :param S_ut: the ultimate strength in tension, for a brittle one
@@ -259,7 +270,13 @@ class State(_mechanics.Tool):
 
     def strain(self, E: Any, nu: Any) -> Strain:
         """The strains this state causes in an isotropic linear elastic
-        material, by the generalized Hooke's law
+        material, by the generalized Hooke's law::
+
+            state = kj.stress.State(sigma_x=Quantity(80, "MPa"), sigma_y=Quantity(-40, "MPa"), tau_xy=Quantity(25, "MPa"))
+            strain = state.strain(E=Quantity(200, "GPa"), nu=0.3)      # in steel
+            strain.epsilon_x, strain.epsilon_y      # 0.00046 and -0.00032
+            strain.gamma_xy                         # 0.000325
+            strain.epsilon_z                        # -6×10⁻⁵: the part gets thinner, though no stress acts along z
 
         :param E: the modulus of elasticity
         :param nu: Poisson's ratio
@@ -284,7 +301,11 @@ class State(_mechanics.Tool):
 
     def plot(self, ax: Any = None) -> Any:
         """Draw Mohr's circle for the state, with the element turned to
-        its principal directions beside it
+        its principal directions beside it::
+
+            state = kj.stress.State(sigma_x=Quantity(80, "MPa"), sigma_y=Quantity(-40, "MPa"), tau_xy=Quantity(25, "MPa"))
+            state.plot()      # the circle, with its center at 20 MPa and a radius of 65 MPa, from -45 MPa to 85 MPa;
+                              # beside it the element, and the element turned 11.3 deg to its principal directions
 
         :param ax: two Matplotlib axes to draw on, for the elements and
             for the circle (default: a new figure)
@@ -297,7 +318,13 @@ class State(_mechanics.Tool):
 
     def steps(self) -> Steps:
         """How the results are reached, as the lines of a ``%%kilojoule``
-        cell that find them by hand
+        cell that find them by hand::
+
+            state = kj.stress.State(sigma_x=Quantity(80, "MPa"), sigma_y=Quantity(-40, "MPa"), tau_xy=Quantity(25, "MPa"))
+            print(state.steps().source)     # the lines themselves, to copy
+            state.steps()                   # at the end of a cell: the circle's center, 20 MPa, and its radius, 65 MPa,
+                                            # the principal stresses, 85 MPa and -45 MPa, and their direction, then the
+                                            # von Mises stress, 114.35 MPa, and the Tresca stress, 130 MPa
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -398,7 +425,14 @@ class Strain(_mechanics.Tool):
     def from_rosette(cls, epsilon_a: Any, epsilon_b: Any, epsilon_c: Any, rosette: str = "rectangular") -> Strain:
         """The strain from the readings of a rosette of three strain
         gauges, gauge a along x and the others turned counterclockwise
-        from it
+        from it::
+
+            gauges = kj.stress.Strain.from_rosette(60e-6, 135e-6, 264e-6)      # gauges at 0, 45 and 90 degrees
+            gauges.epsilon_x, gauges.epsilon_y, gauges.gamma_xy      # 6×10⁻⁵, 0.000264 and -5.4×10⁻⁵
+            gauges.epsilon_1, gauges.epsilon_2                       # 0.00026751 and 5.6487×10⁻⁵, the principal strains
+            gauges.theta_p                                           # -82.587 deg, the direction of the larger one
+            delta = kj.stress.Strain.from_rosette(60e-6, 135e-6, 264e-6, rosette="delta")      # at 0, 60 and 120 degrees
+            delta.epsilon_1                                          # 0.00027215
 
         :param epsilon_a: the reading of gauge a, along x
         :param epsilon_b: the reading of gauge b, at 45 degrees
@@ -442,7 +476,12 @@ class Strain(_mechanics.Tool):
                        doc="The angle from the x axis, counterclockwise, to the direction of the larger principal strain")
 
     def turned(self, theta: Any) -> Strain:
-        """The same strain along axes turned about z
+        """The same strain along axes turned about z::
+
+            strain = kj.stress.Strain(epsilon_x=500e-6, epsilon_y=-300e-6, gamma_xy=200e-6)
+            turned = strain.turned(Quantity(30, "deg"))      # what gauges along axes at 30 degrees to x and y read
+            turned.epsilon_x, turned.epsilon_y               # 0.0003866 and -0.0001866
+            turned.gamma_xy                                  # -0.00059282
 
         :param theta: the angle the axes are turned by, counterclockwise
         :returns: the strain there, whose ``epsilon_x``, ``epsilon_y``
@@ -459,7 +498,12 @@ class Strain(_mechanics.Tool):
 
     def stress(self, E: Any, nu: Any) -> State:
         """The state of plane stress that causes this strain at a free
-        surface of an isotropic linear elastic material
+        surface of an isotropic linear elastic material::
+
+            strain = kj.stress.Strain(epsilon_x=500e-6, epsilon_y=-300e-6, gamma_xy=200e-6)
+            state = strain.stress(E=Quantity(200, "GPa"), nu=0.3)      # in steel
+            state.sigma_x, state.sigma_y, state.tau_xy      # 90.11 MPa, -32.967 MPa and 15.385 MPa
+            state.von_mises                                 # 113.52 MPa
 
         :param E: the modulus of elasticity
         :param nu: Poisson's ratio
@@ -482,7 +526,11 @@ class Strain(_mechanics.Tool):
         return State(sigma_x=sigma_x.to(shown), sigma_y=sigma_y.to(shown), tau_xy=tau_xy.to(shown))
 
     def plot(self, ax: Any = None) -> Any:
-        """Draw Mohr's circle for the strain
+        """Draw Mohr's circle for the strain::
+
+            strain = kj.stress.Strain(epsilon_x=500e-6, epsilon_y=-300e-6, gamma_xy=200e-6)
+            strain.plot()      # the circle, on axes in millionths: its center at 100 and a radius of 412.3, from the
+                               # principal strains -312.3 to 512.3
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the axes
@@ -494,7 +542,12 @@ class Strain(_mechanics.Tool):
 
     def steps(self) -> Steps:
         """How the results are reached, as the lines of a ``%%kilojoule``
-        cell that find them by hand
+        cell that find them by hand::
+
+            strain = kj.stress.Strain(epsilon_x=500e-6, epsilon_y=-300e-6, gamma_xy=200e-6)
+            print(strain.steps().source)     # the lines themselves, to copy
+            strain.steps()                   # at the end of a cell: the principal strains, 0.00051231 and -0.00031231,
+                                             # their direction, 7.0181 deg from x, and the largest shear strain, 0.00082462
 
         :returns: the steps; ``.source`` has the lines, to copy
         """

@@ -193,7 +193,14 @@ _LENGTHS = {"b": "the width", "h": "the height", "d": "the diameter", "d_o": "th
 
 
 class Section(_mechanics.Tool):
-    """A section: one shape, or shapes added and taken away
+    """A section: one shape, or shapes added and taken away::
+
+        section = kj.sections.I(b=Quantity(100, "mm"), h=Quantity(200, "mm"), t_w=Quantity(6, "mm"), t_f=Quantity(10, "mm"))
+        section.A, section.I_x, section.S_x      # 3080 mm², 2.0983×10⁷ mm⁴ and 2.0983×10⁵ mm³
+        plate = kj.sections.rectangle(Quantity(100, "mm"), Quantity(12, "mm"))
+        covered = section + plate.at(y=Quantity(106, "mm"))      # a cover plate welded on top
+        drilled = covered - kj.sections.circle(Quantity(18, "mm")).at(y=Quantity(-60, "mm"))      # a hole through the web
+        covered.I_x, drilled.I_x                 # 3.07×10⁷ mm⁴ and 2.8517×10⁷ mm⁴
 
     Sections come from the shape functions of this module,
     ``kj.sections.rectangle(...)`` and the others, and from adding and
@@ -225,7 +232,13 @@ class Section(_mechanics.Tool):
 
     def at(self, x: Any = None, y: Any = None) -> Section:
         """This section with its centroid moved to another place, for
-        adding it to others
+        adding it to others::
+
+            web = kj.sections.rectangle(Quantity(20, "mm"), Quantity(120, "mm"))
+            flange = kj.sections.rectangle(Quantity(100, "mm"), Quantity(20, "mm"))
+            tee = web + flange.at(y=Quantity(70, "mm"))      # the flange on top of the web: its centroid 60 mm + 10 mm up
+            tee.centroid      # (0 mm, 31.818 mm), from the middle of the web
+            tee.I_x           # 8.2921×10⁶ mm⁴, about the axis through that centroid
 
         :param x: where its centroid goes across (default: where it is)
         :param y: where its centroid goes up (default: where it is)
@@ -407,7 +420,14 @@ class Section(_mechanics.Tool):
 
     def Q(self, y: Any) -> Any:
         """The first moment, about the horizontal axis through the
-        centroid, of the area beyond a cut: what the shear formula takes
+        centroid, of the area beyond a cut: what the shear formula takes::
+
+            section = kj.sections.I(b=Quantity(100, "mm"), h=Quantity(200, "mm"), t_w=Quantity(6, "mm"), t_f=Quantity(10, "mm"))
+            y = Quantity(0, "mm")       # a cut at the neutral axis
+            section.Q(y)                # 1.193×10⁵ mm³, the most it gets
+            V = Quantity(40, "kN")      # the shear force on the section
+            (V*section.Q(y)/(section.I_x*section.width_at(y))).to("MPa")      # 37.904 MPa, the shear stress at the cut
+            section.Q(Quantity(90, "mm"))      # 95000 mm³ where the web meets the top flange: the flange's alone
 
         :param y: the height of the cut, from the centroid, positive up
         :returns: the first moment of the area above the cut, which is
@@ -427,7 +447,11 @@ class Section(_mechanics.Tool):
 
     def width_at(self, y: Any) -> Any:
         """The width of the section's material at a height, the t of the
-        shear formula
+        shear formula::
+
+            section = kj.sections.I(b=Quantity(100, "mm"), h=Quantity(200, "mm"), t_w=Quantity(6, "mm"), t_f=Quantity(10, "mm"))
+            section.width_at(Quantity(0, "mm"))       # 6 mm, the web's thickness
+            section.width_at(Quantity(95, "mm"))      # 100 mm, across the top flange
 
         :param y: the height, from the centroid, positive up
         :returns: the width there, with any hollow left out
@@ -443,7 +467,11 @@ class Section(_mechanics.Tool):
 
     def about(self, y: Any) -> Any:
         """The second moment of area about a horizontal axis other than
-        the centroid's, by the parallel axis theorem
+        the centroid's, by the parallel axis theorem::
+
+            section = kj.sections.I(b=Quantity(100, "mm"), h=Quantity(200, "mm"), t_w=Quantity(6, "mm"), t_f=Quantity(10, "mm"))
+            section.I_x                             # 2.0983×10⁷ mm⁴, about the axis through the centroid
+            section.about(Quantity(-100, "mm"))     # 5.1783×10⁷ mm⁴ about its bottom edge: 3080 mm² times (100 mm)² more
 
         :param y: the axis's height, from the centroid
         :returns: the second moment of area about it
@@ -456,7 +484,11 @@ class Section(_mechanics.Tool):
     # ------------------------------------------------------------- showing
 
     def plot(self, ax: Any = None) -> Any:
-        """Draw the section with its centroid and the axes through it
+        """Draw the section with its centroid and the axes through it::
+
+            section = kj.sections.I(b=Quantity(100, "mm"), h=Quantity(200, "mm"), t_w=Quantity(6, "mm"), t_f=Quantity(10, "mm"))
+            section.plot()      # the I, its centroid C at mid-height, the two axes through it, and the 100 mm from
+                                # there to the top and to the bottom fiber
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the axes
@@ -469,7 +501,12 @@ class Section(_mechanics.Tool):
     def steps(self) -> Steps:
         """How the centroid and the second moment of area about the
         horizontal axis are reached, part by part, as the lines of a
-        ``%%kilojoule`` cell
+        ``%%kilojoule`` cell::
+
+            section = kj.sections.I(b=Quantity(100, "mm"), h=Quantity(200, "mm"), t_w=Quantity(6, "mm"), t_f=Quantity(10, "mm"))
+            print(section.steps().source)     # the lines themselves, to copy
+            section.steps()                   # at the end of a cell: the area and the own second moment of area of the
+                                              # flanges and the web, then the centroid and I_x, 2.0983×10⁷ mm⁴
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -506,7 +543,12 @@ def _thinner(thin: Any, thick: Any, what: str) -> None:
 
 
 def rectangle(b: Any, h: Any) -> Section:
-    """A solid rectangle
+    """A solid rectangle::
+
+        section = kj.sections.rectangle(Quantity(60, "mm"), Quantity(120, "mm"))      # 60 mm wide and 120 mm high
+        section.A      # 7200 mm²
+        section.I_x    # 8.64×10⁶ mm⁴, b h³/12
+        section.S_x    # 1.44×10⁵ mm³, b h²/6
 
     :param b: its width, across
     :param h: its height
@@ -516,7 +558,12 @@ def rectangle(b: Any, h: Any) -> Section:
 
 
 def circle(d: Any) -> Section:
-    """A solid circle
+    """A solid circle::
+
+        shaft = kj.sections.circle(Quantity(40, "mm"))
+        shaft.A      # 1256.6 mm²
+        shaft.J      # 2.5133×10⁵ mm⁴, π d⁴/32: what the twisting of a round shaft takes
+        shaft.I_x    # 1.2566×10⁵ mm⁴, half of that, for its bending
 
     :param d: its diameter
     :returns: the section
@@ -525,7 +572,13 @@ def circle(d: Any) -> Section:
 
 
 def tube(d_o: Any, d_i: Any = None, *, t: Any = None) -> Section:
-    """A round tube
+    """A round tube::
+
+        shaft = kj.sections.tube(Quantity(60, "mm"), Quantity(50, "mm"))      # 60 mm outside and 50 mm inside
+        shaft.A      # 863.94 mm²
+        shaft.J      # 6.5875×10⁵ mm⁴
+        same = kj.sections.tube(Quantity(60, "mm"), t=Quantity(5, "mm"))      # the same tube, from its wall's thickness
+        same.J       # 6.5875×10⁵ mm⁴
 
     :param d_o: its outer diameter
     :param d_i: its inner diameter
@@ -542,7 +595,13 @@ def tube(d_o: Any, d_i: Any = None, *, t: Any = None) -> Section:
 
 
 def triangle(b: Any, h: Any, apex: Any = None) -> Section:
-    """A triangle with its base across
+    """A triangle with its base across::
+
+        section = kj.sections.triangle(Quantity(90, "mm"), Quantity(120, "mm"))      # a base of 90 mm, 120 mm high
+        section.c_bottom    # 40 mm: the centroid is a third of the height above the base
+        section.I_x         # 4.32×10⁶ mm⁴, b h³/36
+        right = kj.sections.triangle(Quantity(90, "mm"), Quantity(120, "mm"), apex=Quantity(0, "mm"))
+        right.c_left        # 30 mm: with its top corner over the base's left end, a right triangle
 
     :param b: its base
     :param h: its height
@@ -554,7 +613,12 @@ def triangle(b: Any, h: Any, apex: Any = None) -> Section:
 
 
 def semicircle(r: Any) -> Section:
-    """A half circle with its straight edge down
+    """A half circle with its straight edge down::
+
+        section = kj.sections.semicircle(Quantity(50, "mm"))
+        section.A           # 3927 mm²
+        section.c_bottom    # 21.221 mm: the centroid's height above the straight edge, 4 r/(3 π)
+        section.I_x         # 6.8598×10⁵ mm⁴, about the horizontal axis through the centroid
 
     :param r: its radius
     :returns: the section
@@ -563,7 +627,13 @@ def semicircle(r: Any) -> Section:
 
 
 def polygon(points: Any) -> Section:
-    """A section with straight sides, from its corners in order
+    """A section with straight sides, from its corners in order::
+
+        corners = [(0, 0), (120, 0), (90, 60), (30, 60)]      # a trapezoid, in mm
+        section = kj.sections.polygon([(Quantity(x, "mm"), Quantity(y, "mm")) for x, y in corners])
+        section.A              # 5400 mm²
+        section.centroid[1]    # 26.667 mm above the corner at (0, 0)
+        section.I_x            # 1.56×10⁶ mm⁴
 
     :param points: the corners as ``(x, y)`` pairs of lengths, going
         round the section either way
@@ -579,7 +649,13 @@ def polygon(points: Any) -> Section:
 
 
 def I(b: Any, h: Any, t_w: Any, t_f: Any) -> Section:  # noqa: E743
-    """An I-section with equal flanges, its web upright
+    """An I-section with equal flanges, its web upright::
+
+        section = kj.sections.I(b=Quantity(100, "mm"), h=Quantity(200, "mm"), t_w=Quantity(6, "mm"), t_f=Quantity(10, "mm"))
+        section.A      # 3080 mm²
+        section.I_x    # 2.0983×10⁷ mm⁴, about the strong axis
+        section.I_y    # 1.6699×10⁶ mm⁴, about the weak one
+        section.S_x    # 2.0983×10⁵ mm³
 
     :param b: the flanges' width
     :param h: the whole height
@@ -594,7 +670,13 @@ def I(b: Any, h: Any, t_w: Any, t_f: Any) -> Section:  # noqa: E743
 
 
 def channel(b: Any, h: Any, t_w: Any, t_f: Any) -> Section:
-    """A channel, its web upright at the left and its flanges to the right
+    """A channel, its web upright at the left and its flanges to the right::
+
+        section = kj.sections.channel(b=Quantity(75, "mm"), h=Quantity(150, "mm"), t_w=Quantity(6, "mm"), t_f=Quantity(10, "mm"))
+        section.A         # 2280 mm²
+        section.c_left    # 25.697 mm: the centroid, from the back of the web
+        section.I_x       # 8.461×10⁶ mm⁴
+        section.I_y       # 1.3163×10⁶ mm⁴
 
     :param b: the flanges' width, the web's thickness included
     :param h: the whole height
@@ -609,7 +691,13 @@ def channel(b: Any, h: Any, t_w: Any, t_f: Any) -> Section:
 
 
 def tee(b: Any, h: Any, t_w: Any, t_f: Any) -> Section:
-    """A tee, its flange on top
+    """A tee, its flange on top::
+
+        tee = kj.sections.tee(b=Quantity(150, "mm"), h=Quantity(200, "mm"), t_w=Quantity(12, "mm"), t_f=Quantity(20, "mm"))
+        tee.A           # 5160 mm²
+        tee.c_bottom    # 148.14 mm: the centroid's height above the foot of the stem
+        tee.I_x         # 1.849×10⁷ mm⁴
+        tee.S_x         # 1.2482×10⁵ mm³: I_x over those 148.14 mm, to the farther fiber
 
     :param b: the flange's width
     :param h: the whole height, flange included
@@ -624,7 +712,13 @@ def tee(b: Any, h: Any, t_w: Any, t_f: Any) -> Section:
 
 
 def angle(b: Any, h: Any, t: Any) -> Section:
-    """An angle, one leg across the bottom and the other up the left side
+    """An angle, one leg across the bottom and the other up the left side::
+
+        angle = kj.sections.angle(b=Quantity(100, "mm"), h=Quantity(150, "mm"), t=Quantity(10, "mm"))
+        angle.A                         # 2400 mm²
+        angle.c_left, angle.c_bottom    # 23.75 mm and 48.75 mm: the centroid, from the corner
+        angle.I_1, angle.I_2            # 6.452×10⁶ mm⁴ and 1.1505×10⁶ mm⁴, about its principal axes
+        angle.theta_p                   # 23.981 deg: how far those are turned from x and y
 
     :param b: the bottom leg's length
     :param h: the upright leg's length
@@ -638,7 +732,12 @@ def angle(b: Any, h: Any, t: Any) -> Section:
 
 
 def box(b: Any, h: Any, t: Any) -> Section:
-    """A rectangular tube with walls of one thickness
+    """A rectangular tube with walls of one thickness::
+
+        section = kj.sections.box(b=Quantity(100, "mm"), h=Quantity(150, "mm"), t=Quantity(5, "mm"))
+        section.A      # 2400 mm²
+        section.I_x    # 7.545×10⁶ mm⁴
+        section.S_x    # 1.006×10⁵ mm³
 
     :param b: its width, outside
     :param h: its height, outside

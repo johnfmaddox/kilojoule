@@ -76,7 +76,19 @@ class Tool:
         raise NotImplementedError
 
     def table(self) -> str:
-        """The solution, as text to print"""
+        """The solution, as text to print
+
+        A state of stress, a strain, a section and a beam each print
+        theirs the same way::
+
+            state = kj.stress.State(sigma_x=Quantity(80, "MPa"), sigma_y=Quantity(-40, "MPa"), tau_xy=Quantity(25, "MPa"))
+            print(state.table())      # "sigma_1 = 85 MPa", "sigma_2 = 0 MPa", ..., "Tresca stress = 130 MPa"
+            beam = kj.beams.simply_supported(Quantity(4, "m")).force(Quantity(10, "kN"), x=Quantity(2, "m"))
+            print(beam.table())       # "reaction of the pin at 0 m = 5 kN", ..., "largest bending moment = 10 kN⋅m at 2 m"
+
+        :returns: a line that names what was solved, then a line for each
+            result
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self) -> str:

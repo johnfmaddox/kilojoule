@@ -206,7 +206,12 @@ class Beam(_mechanics.Tool):
 
     def pin(self, x: Any) -> Beam:
         """Put a pin under the beam: it holds the beam's height there and
-        lets it turn
+        lets it turn::
+
+            beam = kj.beams.Beam(Quantity(6, "m"))
+            beam.pin(Quantity(0, "m")).roller(Quantity(4, "m"))      # the last 2 m overhang the roller
+            beam.force(Quantity(8, "kN"), x=Quantity(6, "m"))
+            beam.reactions      # -4 kN and 12 kN: the pin holds its end down, and the roller pushes up
 
         :param x: where, from the left end
         :returns: the beam, so that calls can follow one another
@@ -215,7 +220,12 @@ class Beam(_mechanics.Tool):
 
     def roller(self, x: Any) -> Beam:
         """Put a roller under the beam. For loads across the beam it does
-        what a pin does
+        what a pin does::
+
+            beam = kj.beams.Beam(Quantity(8, "m"))
+            beam.pin(Quantity(0, "m")).roller(Quantity(4, "m")).roller(Quantity(8, "m"))      # two spans of 4 m
+            beam.load(Quantity(5, "kN/m"))
+            beam.reactions      # 7.5 kN, 25 kN and 7.5 kN: the middle support takes five eighths of the load
 
         :param x: where, from the left end
         :returns: the beam
@@ -223,7 +233,13 @@ class Beam(_mechanics.Tool):
         return self._support("roller", x)
 
     def fixed(self, x: Any) -> Beam:
-        """Build the beam in: the support holds its height and its slope
+        """Build the beam in: the support holds its height and its slope::
+
+            beam = kj.beams.Beam(Quantity(4, "m"))
+            beam.fixed(Quantity(0, "m")).roller(Quantity(4, "m"))      # built into a wall, and propped at its other end
+            beam.load(Quantity(5, "kN/m"))
+            beam.reactions                            # 12.5 kN at the wall and 7.5 kN at the prop
+            beam.fixing_moment(Quantity(0, "m"))      # 10 kN⋅m, the moment the wall puts on the beam
 
         :param x: where, from the left end
         :returns: the beam
@@ -231,7 +247,12 @@ class Beam(_mechanics.Tool):
         return self._support("fixed", x)
 
     def force(self, F: Any, x: Any) -> Beam:
-        """Put a force on the beam
+        """Put a force on the beam::
+
+            beam = kj.beams.simply_supported(Quantity(4, "m"))
+            beam.force(Quantity(10, "kN"), x=Quantity(2, "m"))      # 10 kN downward at midspan
+            beam.reactions      # 5 kN at each support
+            beam.M_max          # 10 kN⋅m, under the force
 
         :param F: the force, positive downward
         :param x: where, from the left end
@@ -241,7 +262,13 @@ class Beam(_mechanics.Tool):
         return self
 
     def load(self, w: Any, start: Any = None, end: Any = None, *, w_end: Any = None) -> Beam:
-        """Put a distributed load on the beam
+        """Put a distributed load on the beam::
+
+            beam = kj.beams.simply_supported(Quantity(6, "m"))
+            beam.load(Quantity(4, "kN/m"))                                                     # over the whole beam
+            beam.load(Quantity(10, "kN/m"), start=Quantity(2, "m"), end=Quantity(4, "m"))      # over its middle third
+            beam.load(Quantity(0, "kN/m"), w_end=Quantity(6, "kN/m"))      # from nothing at the left end to 6 kN/m at the right
+            beam.reactions      # 28 kN and 34 kN, which carry the 62 kN of the three loads
 
         :param w: the load for a unit of length, positive downward
         :param start: where it starts (default: the left end)
@@ -261,7 +288,12 @@ class Beam(_mechanics.Tool):
         return self
 
     def moment(self, M: Any, x: Any) -> Beam:
-        """Put a couple on the beam
+        """Put a couple on the beam::
+
+            beam = kj.beams.simply_supported(Quantity(4, "m"))
+            beam.moment(Quantity(12, "kN*m"), x=Quantity(2, "m"))      # counterclockwise, at midspan
+            beam.reactions      # 3 kN and -3 kN: up at the pin and down at the roller, a couple that balances it
+            beam.M(Quantity(1, "m")), beam.M(Quantity(3, "m"))      # 3 kN⋅m and -3 kN⋅m: the moment drops by 12 kN⋅m at the couple
 
         :param M: the couple, positive counterclockwise
         :param x: where, from the left end
@@ -379,7 +411,12 @@ class Beam(_mechanics.Tool):
         return tuple(_tools.propagated(find, self._given, what="the beam's reactions"))
 
     def reaction(self, x: Any) -> Any:
-        """The force the support at a place puts on the beam
+        """The force the support at a place puts on the beam::
+
+            beam = kj.beams.simply_supported(Quantity(4, "m"))
+            beam.force(Quantity(10, "kN"), x=Quantity(1, "m"))
+            beam.reaction(Quantity(0, "m"))      # 7.5 kN at the pin, the support nearer the force
+            beam.reaction(Quantity(4, "m"))      # 2.5 kN at the roller
 
         :param x: where the support is
         :returns: the force, positive upward
@@ -387,7 +424,11 @@ class Beam(_mechanics.Tool):
         return self.reactions[self._index(x)]
 
     def fixing_moment(self, x: Any) -> Any:
-        """The moment a built-in support puts on the beam
+        """The moment a built-in support puts on the beam::
+
+            beam = kj.beams.cantilever(Quantity(2, "m"))
+            beam.force(Quantity(3, "kN"), x=Quantity(2, "m"))      # at the free end
+            beam.fixing_moment(Quantity(0, "m"))      # 6 kN⋅m: the wall turns the beam counterclockwise, against the force
 
         :param x: where the support is
         :returns: the moment, positive counterclockwise
@@ -411,7 +452,13 @@ class Beam(_mechanics.Tool):
                          + ", ".join(_tools.said(place) for _kind, place in self._supports))
 
     def V(self, x: Any) -> Any:
-        """The shear force at a place, or at each of an array of places
+        """The shear force at a place, or at each of an array of places::
+
+            beam = kj.beams.simply_supported(Quantity(4, "m"))
+            beam.force(Quantity(10, "kN"), x=Quantity(1, "m"))
+            beam.V(Quantity(0, "m"))      # 7.5 kN, from the left support to the force
+            beam.V(Quantity(2, "m"))      # -2.5 kN, from the force on
+            beam.V(Quantity([0, 1, 2, 3], "m"))      # 7.5, -2.5, -2.5 and -2.5 kN
 
         :param x: where, from the left end
         :returns: the shear force: the sum of the upward forces on the
@@ -421,7 +468,12 @@ class Beam(_mechanics.Tool):
         return self._at(x, "V")
 
     def M(self, x: Any) -> Any:
-        """The bending moment at a place, or at each of an array of places
+        """The bending moment at a place, or at each of an array of places::
+
+            beam = kj.beams.simply_supported(Quantity(4, "m"))
+            beam.load(Quantity(5, "kN/m"))
+            beam.M(Quantity(2, "m"))      # 10 kN⋅m at midspan, where it is largest
+            beam.M(Quantity([0, 1, 2, 3, 4], "m"))      # 0, 7.5, 10, 7.5 and 0 kN⋅m
 
         :param x: where, from the left end
         :returns: the bending moment, positive where it bends the beam
@@ -430,7 +482,12 @@ class Beam(_mechanics.Tool):
         return self._at(x, "M")
 
     def slope(self, x: Any) -> Any:
-        """The slope of the deflected beam at a place
+        """The slope of the deflected beam at a place::
+
+            beam = kj.beams.simply_supported(Quantity(4, "m"), E=Quantity(200, "GPa"), I=Quantity(864, "cm^4"))
+            beam.force(Quantity(10, "kN"), x=Quantity(2, "m"))
+            beam.slope(Quantity(0, "m"))      # -0.005787 rad: the left end turns clockwise as the beam sags
+            beam.slope(Quantity(2, "m"))      # 0 rad under the force, where the beam is lowest
 
         :param x: where, from the left end
         :returns: the slope, positive counterclockwise
@@ -440,7 +497,12 @@ class Beam(_mechanics.Tool):
 
     def deflection(self, x: Any) -> Any:
         """The deflection of the beam at a place, or at each of an array
-        of places
+        of places::
+
+            beam = kj.beams.simply_supported(Quantity(4, "m"), E=Quantity(200, "GPa"), I=Quantity(864, "cm^4"))
+            beam.force(Quantity(10, "kN"), x=Quantity(2, "m"))
+            beam.deflection(Quantity(2, "m"))      # -7.716 mm: downward, under the force
+            beam.deflection(Quantity([1, 2, 3], "m"))      # -5.3048, -7.716 and -5.3048 mm
 
         :param x: where, from the left end
         :returns: the deflection, positive upward
@@ -496,7 +558,12 @@ class Beam(_mechanics.Tool):
 
     def plot(self, ax: Any = None) -> Any:
         """Draw the beam with its loads, and under it the shear force, the
-        bending moment and, when the stiffness is known, the deflection
+        bending moment and, when the stiffness is known, the deflection::
+
+            beam = kj.beams.simply_supported(Quantity(4, "m"), E=Quantity(200, "GPa"), I=Quantity(864, "cm^4"))
+            beam.force(Quantity(10, "kN"), x=Quantity(2, "m"))
+            beam.plot()      # the beam with its 5 kN reactions; the shear force, 5 kN then -5 kN; the moment, a
+                             # triangle with its peak of 10 kN⋅m under the force; and the deflection, -7.716 mm there
 
         :param ax: the Matplotlib axes to draw on, one for each of the
             diagrams (default: a new figure)
@@ -509,7 +576,13 @@ class Beam(_mechanics.Tool):
 
     def steps(self) -> Steps:
         """How the results are reached, as the lines of a ``%%kilojoule``
-        cell
+        cell::
+
+            beam = kj.beams.simply_supported(Quantity(4, "m"), E=Quantity(200, "GPa"), I=Quantity(864, "cm^4"))
+            beam.force(Quantity(10, "kN"), x=Quantity(2, "m"))
+            print(beam.steps().source)     # the lines themselves, to copy
+            beam.steps()                   # at the end of a cell: the reactions from the balance of moments and of
+                                           # forces, 5 kN each, then V and M in each half, and the deflection
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -537,7 +610,12 @@ class Beam(_mechanics.Tool):
 
 
 def cantilever(L: Any, **stiffness: Any) -> Beam:
-    """A beam built in at its left end and free at its right
+    """A beam built in at its left end and free at its right::
+
+        arm = kj.beams.cantilever(Quantity(2, "m"), E=Quantity(70, "GPa"), I=Quantity(250, "cm^4"))
+        arm.force(Quantity(3, "kN"), x=Quantity(2, "m"))      # at the free end
+        arm.fixing_moment(Quantity(0, "m"))      # 6 kN⋅m, at the wall
+        arm.deflection(Quantity(2, "m"))         # -45.714 mm: the free end goes down
 
     :param L: the beam's length
     :param **stiffness: ``E=`` with ``I=`` or ``section=``, as
@@ -549,7 +627,13 @@ def cantilever(L: Any, **stiffness: Any) -> Beam:
 
 
 def simply_supported(L: Any, **stiffness: Any) -> Beam:
-    """A beam on a pin at its left end and a roller at its right
+    """A beam on a pin at its left end and a roller at its right::
+
+        beam = kj.beams.simply_supported(Quantity(4, "m"), E=Quantity(200, "GPa"), I=Quantity(864, "cm^4"))
+        beam.load(Quantity(5, "kN/m"))      # over the whole beam
+        beam.reactions           # 10 kN at each end
+        beam.M_max               # 10 kN⋅m, at midspan
+        beam.deflection_max      # 9.6451 mm
 
     :param L: the beam's length
     :param **stiffness: ``E=`` with ``I=`` or ``section=``, as
