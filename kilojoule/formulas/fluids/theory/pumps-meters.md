@@ -124,7 +124,7 @@ Wdot_2 = r_W*Wdot_1
 > $$
 > \begin{aligned}
 >   \dot{W}_{1} &=  \frac{    \rho_{w}  \cdot  g   \cdot  \dot{V}_{1}   \cdot  h_{1}  }{ \eta_{p} } \\
->     &= \frac{    997.0{\color{gray}{29}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}   \cdot  20\ \frac{\mathrm{l}}{\mathrm{s}}   \cdot  32\ \mathrm{m}  }{  0.78  } \cdot \left( \frac{ 1\ \mathrm{kW} \cdot \mathrm{m} \cdot \mathrm{s}^{3} }{ 10^{6}\ \mathrm{kg} \cdot \mathrm{l} } \right) \\
+>     &= \frac{    997.0{\color{gray}{29}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}   \cdot  20\ \frac{\mathrm{L}}{\mathrm{s}}   \cdot  32\ \mathrm{m}  }{  0.78  } \cdot \left( \frac{ 1\ \mathrm{kW} \cdot \mathrm{m} \cdot \mathrm{s}^{3} }{ 10^{6}\ \mathrm{kg} \cdot \mathrm{L} } \right) \\
 >     &= \left(8.022{\color{gray}{58}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00024}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
@@ -136,7 +136,7 @@ Wdot_2 = r_W*Wdot_1
 > $$
 > \begin{aligned}
 >   N_{s} &=  \frac{  N_{1}  \cdot  \sqrt{\dot{V}_{1}}  }{ {\left( g  \cdot  h_{1} \right)}^{\frac{ 3 }{ 4 }} } \\
->     &= \frac{  1750\ \mathrm{rpm}  \cdot  \sqrt{20\ \frac{\mathrm{l}}{\mathrm{s}}}  }{ {\left( 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}  \cdot  32\ \mathrm{m} \right)}^{\frac{ 3 }{ 4 }} } \cdot \left( \frac{ 1\ \mathrm{m}^{1.5} }{ 301.9753\ \mathrm{l}^{0.5} \cdot \mathrm{rpm} \cdot \mathrm{s} } \right) \\
+>     &= \frac{  1750\ \mathrm{rpm}  \cdot  \sqrt{20\ \frac{\mathrm{L}}{\mathrm{s}}}  }{ {\left( 9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}  \cdot  32\ \mathrm{m} \right)}^{\frac{ 3 }{ 4 }} } \cdot \left( \frac{ 1\ \mathrm{m}^{1.5} }{ 301.9753\ \mathrm{L}^{0.5} \cdot \mathrm{rpm} \cdot \mathrm{s} } \right) \\
 >     &= 0.3476
 > \end{aligned}
 > $$
@@ -146,7 +146,7 @@ Wdot_2 = r_W*Wdot_1
 > $$
 > \begin{aligned}
 >   V_{\mathrm{in}} &=  \frac{ \dot{V}_{1} }{ \frac{  \pi  \cdot  {D_{\mathrm{in}}}^{2}  }{ 4 } } \\
->     &= \frac{ 20\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(100\ \mathrm{mm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 1000\ \mathrm{m} \cdot \mathrm{mm}^{2} }{ 1\ \mathrm{l} } \right) \\
+>     &= \frac{ 20\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(100\ \mathrm{mm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 1000\ \mathrm{m} \cdot \mathrm{mm}^{2} }{ 1\ \mathrm{L} } \right) \\
 >     &= 2.5465\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$

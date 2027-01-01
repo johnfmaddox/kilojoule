@@ -994,7 +994,7 @@ class System:
             pipe = kj.pipes.Pipe(L=Quantity(120, "m"), D=Quantity(10, "cm"), roughness=Quantity(0.045, "mm"), K=4.5)
             line = kj.pipes.System(pipe, rho=rho, mu=mu, static_head=Quantity(12, "m"))
             line.solve(Q=Quantity(18, "L/s"))
-            print(line.table())      # "flow rate = 18 l/s", "head = 19.131 m", ..., then the pipe's flow rate,
+            print(line.table())      # "flow rate = 18 L/s", "head = 19.131 m", ..., then the pipe's flow rate,
                                      # velocity, Reynolds number, friction factor and head loss
         """
         self._value("Q")

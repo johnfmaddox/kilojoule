@@ -43,13 +43,13 @@ Both heads depend on the flow rate, and the friction factor with them, so the fl
 
 | Result | |
 | --- | --- |
-| flow rate | 23.289 l/s |
+| flow rate | 23.289 L/s |
 
 At that flow rate, pipe by pipe:
 
 \begin{align}
   V_{1} &=  \frac{ \dot{V} }{ \frac{  \pi  \cdot  {D_{1}}^{2}  }{ 4 } } \\
-    &= \frac{ 23{\color{#CC5F14}{.2}}{\color{gray}{89}}\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(10\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{l} } \right) \notag \\
+    &= \frac{ 23{\color{#CC5F14}{.2}}{\color{gray}{89}}\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(10\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{L} } \right) \notag \\
     &= \left(2.9{\color{#CC5F14}{6}}{\color{gray}{52}}\,{\color{gray}{{\scriptstyle \pm\,0.0024}}}\,{\color{#CC5F14}{{\scriptstyle \pm\,0.078_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}} \notag
 \end{align}
 
@@ -105,7 +105,7 @@ Pump power from its head:
 
 \begin{align}
   \dot{W} &=  \frac{    \rho  \cdot  g   \cdot  \dot{V}   \cdot  h_{\mathrm{sys}}  }{ \eta } \\
-    &= \frac{    998\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}   \cdot  23{\color{#CC5F14}{.2}}{\color{gray}{89}}\ \frac{\mathrm{l}}{\mathrm{s}}   \cdot  23{\color{#CC5F14}{.7}}{\color{gray}{29}}\ \mathrm{m}  }{ 0.77{\color{#CC5F14}{5}}{\color{gray}{93}} } \cdot \left( \frac{ 1\ \mathrm{kW} \cdot \mathrm{m} \cdot \mathrm{s}^{3} }{ 10^{6}\ \mathrm{kg} \cdot \mathrm{l} } \right) \notag \\
+    &= \frac{    998\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}  \cdot  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}   \cdot  23{\color{#CC5F14}{.2}}{\color{gray}{89}}\ \frac{\mathrm{L}}{\mathrm{s}}   \cdot  23{\color{#CC5F14}{.7}}{\color{gray}{29}}\ \mathrm{m}  }{ 0.77{\color{#CC5F14}{5}}{\color{gray}{93}} } \cdot \left( \frac{ 1\ \mathrm{kW} \cdot \mathrm{m} \cdot \mathrm{s}^{3} }{ 10^{6}\ \mathrm{kg} \cdot \mathrm{L} } \right) \notag \\
     &= \left(6.97{\color{#CC5F14}{0}}{\color{gray}{32}}\,{\color{gray}{{\scriptstyle \pm\,0.00018}}}\,{\color{#CC5F14}{{\scriptstyle \pm\,0.0081_{\mathrm{corr}}}}}\right)\ \mathrm{kW} \notag
 \end{align}
 

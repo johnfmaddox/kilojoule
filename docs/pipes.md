@@ -48,7 +48,7 @@ NPSH = line.NPSH_available
 >
 > $$
 > \begin{aligned}
->   \dot{V} &=  \underset{ line }{ Q }  = \left(23{\color{#CC5F14}{.58}}{\color{gray}{53}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0031}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.61_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{l}}{\mathrm{s}} 
+>   \dot{V} &=  \underset{ line }{ Q }  = \left(23{\color{#CC5F14}{.58}}{\color{gray}{53}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0031}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.61_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{L}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
@@ -97,7 +97,7 @@ h_L = discharge.head_loss(Quantity(18, 'L/s'), rho, mu)
 >
 > $$
 > \begin{aligned}
->   h_{L} &=  \mathrm{ \underset{ discharge }{ \verb!head_loss! } }\left( 18\ \frac{\mathrm{l}}{\mathrm{s}}, \rho, \mu \right)  = \mathrm{ \underset{ discharge }{ \verb!head_loss! } }\left( 18\ \frac{\mathrm{l}}{\mathrm{s}}, 998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}, 0.0010{\color{gray}{02}}\ \mathrm{Pa} \cdot \mathrm{s} \right) = \left(6{\color{#CC5F14}{.38}}{\color{gray}{79}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0049}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.83_{\mathrm{corr}}}}}\right)\ \mathrm{m}
+>   h_{L} &=  \mathrm{ \underset{ discharge }{ \verb!head_loss! } }\left( 18\ \frac{\mathrm{L}}{\mathrm{s}}, \rho, \mu \right)  = \mathrm{ \underset{ discharge }{ \verb!head_loss! } }\left( 18\ \frac{\mathrm{L}}{\mathrm{s}}, 998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}, 0.0010{\color{gray}{02}}\ \mathrm{Pa} \cdot \mathrm{s} \right) = \left(6{\color{#CC5F14}{.38}}{\color{gray}{79}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0049}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.83_{\mathrm{corr}}}}}\right)\ \mathrm{m}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -150,7 +150,7 @@ print(branched.table())
 >
 > ```text
 > System(3 pipes, at a flow rate)
-> flow rate = 20 l/s
+> flow rate = 20 L/s
 > head = (17.790 ± 0.025 ± 2.5_corr) m
 > head lost to friction and fittings = (17.790 ± 0.025 ± 2.5_corr) m
 > pipe            Q (L/s)   V (m/s)         Re        f   h_L (m)
@@ -196,19 +196,19 @@ Vdot_slow = line.solve(pump=pump.at_speed(0.8)).Q
 >
 > $$
 > \begin{aligned}
->   \dot{V}_{\mathrm{one}} &=  \underset{ line.solve(pump = pump) }{ Q }  = \left(23{\color{#CC5F14}{.58}}{\color{gray}{53}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0031}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.61_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{l}}{\mathrm{s}} 
+>   \dot{V}_{\mathrm{one}} &=  \underset{ line.solve(pump = pump) }{ Q }  = \left(23{\color{#CC5F14}{.58}}{\color{gray}{53}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0031}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.61_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{L}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{V}_{\mathrm{two}} &=  \underset{ line.solve(pump = pump.\verb!in_parallel!(2)) }{ Q }  = \left(3{\color{#CC5F14}{1.92}}{\color{gray}{03}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0062}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 1.5_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{l}}{\mathrm{s}} 
+>   \dot{V}_{\mathrm{two}} &=  \underset{ line.solve(pump = pump.\verb!in_parallel!(2)) }{ Q }  = \left(3{\color{#CC5F14}{1.92}}{\color{gray}{03}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0062}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 1.5_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{L}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{V}_{\mathrm{slow}} &=  \underset{ line.solve(pump = pump.\verb!at_speed!(0.8)) }{ Q }  = \left(16{\color{#CC5F14}{.34}}{\color{gray}{98}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0027}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.43_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{l}}{\mathrm{s}} 
+>   \dot{V}_{\mathrm{slow}} &=  \underset{ line.solve(pump = pump.\verb!at_speed!(0.8)) }{ Q }  = \left(16{\color{#CC5F14}{.34}}{\color{gray}{98}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0027}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.43_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{L}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -269,14 +269,14 @@ line.solve(pump=pump)
 >
 > | Result | |
 > | --- | --- |
-> | flow rate | 23.585 l/s |
+> | flow rate | 23.585 L/s |
 >
 > At that flow rate, pipe by pipe:
 >
 > $$
 > \begin{aligned}
 >   V_{1} &=  \frac{ \dot{V} }{ \frac{  \pi  \cdot  {D_{1}}^{2}  }{ 4 } } \\
->     &= \frac{ 23{\color{#CC5F14}{.58}}{\color{gray}{53}}\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(12\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{l} } \right) \\
+>     &= \frac{ 23{\color{#CC5F14}{.58}}{\color{gray}{53}}\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(12\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{L} } \right) \\
 >     &= \left(2.0{\color{#CC5F14}{85}}{\color{gray}{40}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00027}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.054_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
@@ -316,7 +316,7 @@ line.solve(pump=pump)
 > $$
 > \begin{aligned}
 >   V_{2} &=  \frac{ \dot{V} }{ \frac{  \pi  \cdot  {D_{2}}^{2}  }{ 4 } } \\
->     &= \frac{ 23{\color{#CC5F14}{.58}}{\color{gray}{53}}\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(10\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{l} } \right) \\
+>     &= \frac{ 23{\color{#CC5F14}{.58}}{\color{gray}{53}}\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(10\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{L} } \right) \\
 >     &= \left(3.0{\color{#CC5F14}{02}}{\color{gray}{98}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00039}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.078_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
@@ -398,7 +398,7 @@ line.solve(pump=pump)
 > $$
 > \begin{aligned}
 >   \dot{W} &=  \frac{    \rho  \cdot  g   \cdot  \dot{V}   \cdot  h_{\mathrm{sys}}  }{ \eta } \\
->     &= \frac{    998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}   \cdot  23{\color{#CC5F14}{.58}}{\color{gray}{53}}\ \frac{\mathrm{l}}{\mathrm{s}}   \cdot  23{\color{#CC5F14}{.31}}{\color{gray}{19}}\ \mathrm{m}  }{ 0.77{\color{#CC5F14}{17}}{\color{gray}{14}} } \cdot \left( \frac{ 1\ \mathrm{kW} \cdot \mathrm{m} \cdot \mathrm{s}^{3} }{ 10^{6}\ \mathrm{kg} \cdot \mathrm{l} } \right) \\
+>     &= \frac{    998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}   \cdot  23{\color{#CC5F14}{.58}}{\color{gray}{53}}\ \frac{\mathrm{L}}{\mathrm{s}}   \cdot  23{\color{#CC5F14}{.31}}{\color{gray}{19}}\ \mathrm{m}  }{ 0.77{\color{#CC5F14}{17}}{\color{gray}{14}} } \cdot \left( \frac{ 1\ \mathrm{kW} \cdot \mathrm{m} \cdot \mathrm{s}^{3} }{ 10^{6}\ \mathrm{kg} \cdot \mathrm{L} } \right) \\
 >     &= \left(6.97{\color{#CC5F14}{43}}{\color{gray}{81}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000020}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.0050_{\mathrm{corr}}}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
@@ -561,7 +561,7 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > $$
 > \begin{aligned}
 >   D_{\mathrm{estimate}} &=   0.66  \cdot  {\left( {\epsilon}^{1.25}  \cdot  {\left(\frac{  L  \cdot  {\dot{V}}^{2}  }{  g  \cdot  h_{L}  }\right)}^{4.75}  +   \nu  \cdot  {\dot{V}}^{9.4}   \cdot  {\left(\frac{ L }{  g  \cdot  h_{L}  }\right)}^{5.2} \right)}^{0.04} \\
->     &= 0.66  \cdot  {\left( {\left(45\ \mathrm{μm} \right)}^{1.25}  \cdot  {\left(\frac{  120\ \mathrm{m}  \cdot  {\left(18\ \frac{\mathrm{l}}{\mathrm{s}} \right)}^{2}  }{  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}  \cdot  5\ \mathrm{m}  }\right)}^{4.75}  + 1.0{\color{gray}{03}}\times 10^{-6}\ \frac{\mathrm{m}^{2}}{\mathrm{s}}  \cdot  {\left(18\ \frac{\mathrm{l}}{\mathrm{s}} \right)}^{9.4}   \cdot  {\left(\frac{ 120\ \mathrm{m} }{  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}  \cdot  5\ \mathrm{m}  }\right)}^{5.2} \cdot \left( \frac{ 6.309573 \times 10^{7}\ \mathrm{l}^{0.1} \cdot \mathrm{μm}^{1.25} }{ 1\ \mathrm{m}^{1.55} } \right)\right)}^{0.04} \cdot \left( \frac{ 36.30781\ \mathrm{m}^{0.19} \cdot \mathrm{mm} }{ 1\ \mathrm{l}^{0.38} \cdot \mathrm{μm}^{0.05} } \right) \\
+>     &= 0.66  \cdot  {\left( {\left(45\ \mathrm{μm} \right)}^{1.25}  \cdot  {\left(\frac{  120\ \mathrm{m}  \cdot  {\left(18\ \frac{\mathrm{L}}{\mathrm{s}} \right)}^{2}  }{  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}  \cdot  5\ \mathrm{m}  }\right)}^{4.75}  + 1.0{\color{gray}{03}}\times 10^{-6}\ \frac{\mathrm{m}^{2}}{\mathrm{s}}  \cdot  {\left(18\ \frac{\mathrm{L}}{\mathrm{s}} \right)}^{9.4}   \cdot  {\left(\frac{ 120\ \mathrm{m} }{  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}  \cdot  5\ \mathrm{m}  }\right)}^{5.2} \cdot \left( \frac{ 6.309573 \times 10^{7}\ \mathrm{L}^{0.1} \cdot \mathrm{μm}^{1.25} }{ 1\ \mathrm{m}^{1.55} } \right)\right)}^{0.04} \cdot \left( \frac{ 36.30781\ \mathrm{m}^{0.19} \cdot \mathrm{mm} }{ 1\ \mathrm{L}^{0.38} \cdot \mathrm{μm}^{0.05} } \right) \\
 >     &= \left(10{\color{#CC5F14}{5.0}}{\color{gray}{31}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.016}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 3.2_{\mathrm{corr}}}}}\right)\ \mathrm{mm}
 > \end{aligned}
 > $$
@@ -579,7 +579,7 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > $$
 > \begin{aligned}
 >   V &=  \frac{ \dot{V} }{ \frac{  \pi  \cdot  {D}^{2}  }{ 4 } } \\
->     &= \frac{ 18\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(10{\color{#CC5F14}{5.3}}{\color{gray}{11}}\ \mathrm{mm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 1000\ \mathrm{m} \cdot \mathrm{mm}^{2} }{ 1\ \mathrm{l} } \right) \\
+>     &= \frac{ 18\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(10{\color{#CC5F14}{5.3}}{\color{gray}{11}}\ \mathrm{mm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 1000\ \mathrm{m} \cdot \mathrm{mm}^{2} }{ 1\ \mathrm{L} } \right) \\
 >     &= \left(2{\color{#CC5F14}{.066}}{\color{gray}{48}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00071}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.11_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
@@ -662,7 +662,7 @@ p_C = net.pressures['C']
 >
 > $$
 > \begin{aligned}
->   \dot{V}_{\mathrm{BC}} &=  {\underset{ net }{ flows }}_{ {B-C} }  = \left(10{\color{gray}{.90}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.49}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.0020_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{l}}{\mathrm{s}} 
+>   \dot{V}_{\mathrm{BC}} &=  {\underset{ net }{ flows }}_{ {B-C} }  = \left(10{\color{gray}{.90}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.49}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.0020_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{L}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >

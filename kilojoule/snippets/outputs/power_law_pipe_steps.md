@@ -19,7 +19,7 @@ where $\tau$ is the shear stress; $K$ is the consistency index: the shear stress
 
 \begin{align}
   V &=  \frac{ \dot{V} }{ \frac{  \pi  \cdot  {D}^{2}  }{ 4 } } \\
-    &= \frac{ 2.0\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(5\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{l} } \right) \notag \\
+    &= \frac{ 2.0\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(5\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{L} } \right) \notag \\
     &= 1.0186\ \frac{\mathrm{m}}{\mathrm{s}} \notag
 \end{align}
 

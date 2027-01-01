@@ -719,8 +719,8 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > $$
 > \begin{aligned}
 >   \dot{V} &=  \frac{ \dot{m} }{ \rho } \\
->     &= \frac{ 6\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} } \cdot \left( \frac{ 1000\ \mathrm{l} }{ 1\ \mathrm{m}^{3} } \right) \\
->     &= \left(6.046{\color{gray}{80}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00018}}}\right)\ \frac{\mathrm{l}}{\mathrm{s}}
+>     &= \frac{ 6\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 992.2{\color{gray}{60}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} } \cdot \left( \frac{ 1000\ \mathrm{L} }{ 1\ \mathrm{m}^{3} } \right) \\
+>     &= \left(6.046{\color{gray}{80}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00018}}}\right)\ \frac{\mathrm{L}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -729,7 +729,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > $$
 > \begin{aligned}
 >   \dot{W}_{\mathrm{pump}} &=   \Delta{}p  \cdot  \dot{V} \\
->     &= 1{\color{#CC5F14}{2.9}}{\color{gray}{18}}\ \mathrm{kPa}  \cdot  6.046{\color{gray}{80}}\ \frac{\mathrm{l}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{W} }{ 1\ \mathrm{kPa} \cdot \mathrm{l}/\mathrm{s} } \right) \\
+>     &= 1{\color{#CC5F14}{2.9}}{\color{gray}{18}}\ \mathrm{kPa}  \cdot  6.046{\color{gray}{80}}\ \frac{\mathrm{L}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{W} }{ 1\ \mathrm{kPa} \cdot \mathrm{L}/\mathrm{s} } \right) \\
 >     &= \left(7{\color{#CC5F14}{8}}{\color{gray}{.11}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.13}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 8.7_{\mathrm{corr}}}}}\right)\ \mathrm{W}
 > \end{aligned}
 > $$

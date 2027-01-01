@@ -30,7 +30,7 @@ Pipe diameter for a flow rate and head loss (Swamee and Jain, 1976):<sup data-ki
 
 \begin{align}
   D_{\mathrm{estimate}} &=   0.66  \cdot  {\left( {\epsilon}^{1.25}  \cdot  {\left(\frac{  L  \cdot  {\dot{V}}^{2}  }{  g  \cdot  h_{L}  }\right)}^{4.75}  +   \nu  \cdot  {\dot{V}}^{9.4}   \cdot  {\left(\frac{ L }{  g  \cdot  h_{L}  }\right)}^{5.2} \right)}^{0.04}  \\
-    &= 0.66  \cdot  {\left( {\left(0.045\ \mathrm{mm} \right)}^{1.25}  \cdot  {\left(\frac{  120\ \mathrm{m}  \cdot  {\left(18\ \frac{\mathrm{l}}{\mathrm{s}} \right)}^{2}  }{  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}  \cdot  5\ \mathrm{m}  }\right)}^{4.75}  + 1.0{\color{gray}{02}}\times 10^{-6}\ \frac{\mathrm{m}^{2}}{\mathrm{s}}  \cdot  {\left(18\ \frac{\mathrm{l}}{\mathrm{s}} \right)}^{9.4}   \cdot  {\left(\frac{ 120\ \mathrm{m} }{  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}  \cdot  5\ \mathrm{m}  }\right)}^{5.2} \cdot \left( \frac{ 11220.18\ \mathrm{l}^{0.1} \cdot \mathrm{mm}^{1.25} }{ 1\ \mathrm{m}^{1.55} } \right)\right)}^{0.04} \cdot \left( \frac{ 51.28614\ \mathrm{m}^{0.19} \cdot \mathrm{mm}^{0.95} }{ 1\ \mathrm{l}^{0.38} } \right) \notag \\
+    &= 0.66  \cdot  {\left( {\left(0.045\ \mathrm{mm} \right)}^{1.25}  \cdot  {\left(\frac{  120\ \mathrm{m}  \cdot  {\left(18\ \frac{\mathrm{L}}{\mathrm{s}} \right)}^{2}  }{  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}  \cdot  5\ \mathrm{m}  }\right)}^{4.75}  + 1.0{\color{gray}{02}}\times 10^{-6}\ \frac{\mathrm{m}^{2}}{\mathrm{s}}  \cdot  {\left(18\ \frac{\mathrm{L}}{\mathrm{s}} \right)}^{9.4}   \cdot  {\left(\frac{ 120\ \mathrm{m} }{  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}  \cdot  5\ \mathrm{m}  }\right)}^{5.2} \cdot \left( \frac{ 11220.18\ \mathrm{L}^{0.1} \cdot \mathrm{mm}^{1.25} }{ 1\ \mathrm{m}^{1.55} } \right)\right)}^{0.04} \cdot \left( \frac{ 51.28614\ \mathrm{m}^{0.19} \cdot \mathrm{mm}^{0.95} }{ 1\ \mathrm{L}^{0.38} } \right) \notag \\
     &= \left(10{\color{#CC5F14}{5.0}}{\color{gray}{29}}\,{\color{gray}{{\scriptstyle \pm\,0.099}}}\,{\color{#CC5F14}{{\scriptstyle \pm\,3.2_{\mathrm{corr}}}}}\right)\ \mathrm{mm} \notag
 \end{align}
 
@@ -46,7 +46,7 @@ With it, the head loss comes back:
 
 \begin{align}
   V &=  \frac{ \dot{V} }{ \frac{  \pi  \cdot  {D}^{2}  }{ 4 } } \\
-    &= \frac{ 18\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(10{\color{#CC5F14}{3}}{\color{gray}{.42}}\ \mathrm{mm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 1000\ \mathrm{m} \cdot \mathrm{mm}^{2} }{ 1\ \mathrm{l} } \right) \notag \\
+    &= \frac{ 18\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(10{\color{#CC5F14}{3}}{\color{gray}{.42}}\ \mathrm{mm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 1000\ \mathrm{m} \cdot \mathrm{mm}^{2} }{ 1\ \mathrm{L} } \right) \notag \\
     &= \left(2{\color{#CC5F14}{.14}}{\color{gray}{27}}\,{\color{gray}{{\scriptstyle \pm\,0.0046}}}\,{\color{#CC5F14}{{\scriptstyle \pm\,0.13_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}} \notag
 \end{align}
 

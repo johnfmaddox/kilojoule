@@ -139,7 +139,7 @@ flow
 > $$
 > \begin{aligned}
 >   V &=  \frac{ \dot{V} }{ \frac{  \pi  \cdot  {D}^{2}  }{ 4 } } \\
->     &= \frac{ 2.0\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(5\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{l} } \right) \\
+>     &= \frac{ 2.0\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(5\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{L} } \right) \\
 >     &= 1.0186\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
@@ -227,7 +227,7 @@ fast.solve(Q=Quantity(20, 'L/s'))
 > $$
 > \begin{aligned}
 >   V &=  \frac{ \dot{V} }{ \frac{  \pi  \cdot  {D}^{2}  }{ 4 } } \\
->     &= \frac{ 20.0\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(5\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{l} } \right) \\
+>     &= \frac{ 20.0\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(5\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{L} } \right) \\
 >     &= 10.186\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
@@ -353,8 +353,8 @@ slurry
 > $$
 > \begin{aligned}
 >   \dot{V} &=   \frac{   \pi  \cdot  {D}^{4}   \cdot  \Delta{}p  }{   128  \cdot  \mu_{p}   \cdot  L  }  \cdot  \left(  1 -  \frac{ 4 }{ 3 }  \cdot  \frac{ \tau_{y} }{ \tau_{w} }   +  \frac{ 1 }{ 3 }  \cdot  {\left(\frac{ \tau_{y} }{ \tau_{w} }\right)}^{4}  \right) \\
->     &= \frac{    3.1416   \cdot  {\left(5\ \mathrm{cm} \right)}^{4}   \cdot  20.0\ \mathrm{kPa}  }{   128  \cdot  20\ \mathrm{mPa} \cdot \mathrm{s}   \cdot  20\ \mathrm{m}  }  \cdot  \left(  1 -  \frac{ 4 }{ 3 }  \cdot  \frac{ 8\ \mathrm{Pa} }{ 12.5\ \mathrm{Pa} }   +  \frac{ 1 }{ 3 }  \cdot  {\left(\frac{ 8\ \mathrm{Pa} }{ 12.5\ \mathrm{Pa} }\right)}^{4}  \right) \cdot \left( \frac{ 10\ \mathrm{l} \cdot \mathrm{m} \cdot \mathrm{mPa} }{ 1\ \mathrm{cm}^{4} \cdot \mathrm{kPa} } \right) \\
->     &= 1.5539\ \frac{\mathrm{l}}{\mathrm{s}}
+>     &= \frac{    3.1416   \cdot  {\left(5\ \mathrm{cm} \right)}^{4}   \cdot  20.0\ \mathrm{kPa}  }{   128  \cdot  20\ \mathrm{mPa} \cdot \mathrm{s}   \cdot  20\ \mathrm{m}  }  \cdot  \left(  1 -  \frac{ 4 }{ 3 }  \cdot  \frac{ 8\ \mathrm{Pa} }{ 12.5\ \mathrm{Pa} }   +  \frac{ 1 }{ 3 }  \cdot  {\left(\frac{ 8\ \mathrm{Pa} }{ 12.5\ \mathrm{Pa} }\right)}^{4}  \right) \cdot \left( \frac{ 10\ \mathrm{L} \cdot \mathrm{m} \cdot \mathrm{mPa} }{ 1\ \mathrm{cm}^{4} \cdot \mathrm{kPa} } \right) \\
+>     &= 1.5539\ \frac{\mathrm{L}}{\mathrm{s}}
 > \end{aligned}
 > $$
 >
@@ -379,7 +379,7 @@ slurry
 > $$
 > \begin{aligned}
 >   V &=  \frac{ \dot{V} }{ \frac{  \pi  \cdot  {D}^{2}  }{ 4 } } \\
->     &= \frac{ 1.5539\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(5\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{l} } \right) \\
+>     &= \frac{ 1.5539\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(5\ \mathrm{cm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 10\ \mathrm{cm}^{2} \cdot \mathrm{m} }{ 1\ \mathrm{L} } \right) \\
 >     &= 0.79137\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$

@@ -124,7 +124,7 @@ Wdot_pump = kj.formulas.pump_power(rho=rho_w, Vdot=Vdot_w, h_pump=h_pump, eta=et
 > $$
 > \begin{aligned}
 >   V_{m} &=  \frac{ \dot{V}_{w} }{ \frac{  \pi  \cdot  {D}^{2}  }{ 4 } } \\
->     &= \frac{ 4\ \frac{\mathrm{l}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(50\ \mathrm{mm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 1000\ \mathrm{m} \cdot \mathrm{mm}^{2} }{ 1\ \mathrm{l} } \right) \\
+>     &= \frac{ 4\ \frac{\mathrm{L}}{\mathrm{s}} }{ \frac{   3.1416   \cdot  {\left(50\ \mathrm{mm} \right)}^{2}  }{ 4 } } \cdot \left( \frac{ 1000\ \mathrm{m} \cdot \mathrm{mm}^{2} }{ 1\ \mathrm{L} } \right) \\
 >     &= 2.0372\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
@@ -180,7 +180,7 @@ Wdot_pump = kj.formulas.pump_power(rho=rho_w, Vdot=Vdot_w, h_pump=h_pump, eta=et
 > $$
 > \begin{aligned}
 >   \dot{W}_{\mathrm{pump}} &=  \frac{    \rho_{w}  \cdot  g   \cdot  \dot{V}_{w}   \cdot  h_{\mathrm{pump}}  }{ \eta_{p} } \\
->     &= \frac{    998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}   \cdot  4\ \frac{\mathrm{l}}{\mathrm{s}}   \cdot  2{\color{#CC5F14}{0.1}}{\color{gray}{21}}\ \mathrm{m}  }{  0.7  } \cdot \left( \frac{ 1\ \mathrm{kW} \cdot \mathrm{m} \cdot \mathrm{s}^{3} }{ 10^{6}\ \mathrm{kg} \cdot \mathrm{l} } \right) \\
+>     &= \frac{    998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}   \cdot  4\ \frac{\mathrm{L}}{\mathrm{s}}   \cdot  2{\color{#CC5F14}{0.1}}{\color{gray}{21}}\ \mathrm{m}  }{  0.7  } \cdot \left( \frac{ 1\ \mathrm{kW} \cdot \mathrm{m} \cdot \mathrm{s}^{3} }{ 10^{6}\ \mathrm{kg} \cdot \mathrm{L} } \right) \\
 >     &= \left(1.1{\color{#CC5F14}{25}}{\color{gray}{51}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00085}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.062_{\mathrm{corr}}}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$

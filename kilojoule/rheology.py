@@ -307,7 +307,7 @@ class PipeFlow:
             flow.solve(Q=Quantity(2, "L/s"))
             flow.pressure_drop, flow.regime      # (93.2 ± 2.1) kPa and "laminar"
             flow.solve(pressure_drop=Quantity(60, "kPa"))
-            flow.Q                               # (0.960 ± 0.036) l/s
+            flow.Q                               # (0.960 ± 0.036) L/s
 
         :param Q: a volume flow rate: the pressure drop it takes
         :param pressure_drop: in place of it, a pressure drop: the flow
@@ -546,7 +546,7 @@ class PipeFlow:
             gel = kj.rheology.PowerLaw(K=Quantity(2.5, "Pa*s**0.6"), n=0.6, rho=Quantity(1050, "kg/m^3"))
             flow = kj.rheology.PipeFlow(gel, D=Quantity(5, "cm"), L=Quantity(20, "m"))
             flow.solve(Q=Quantity(2, "L/s"))
-            print(flow.table())      # the flow, then "regime = laminar", "flow rate = 2 l/s", ...
+            print(flow.table())      # the flow, then "regime = laminar", "flow rate = 2 L/s", ...
 
         :returns: a line that names the flow, then a line for each result
         """

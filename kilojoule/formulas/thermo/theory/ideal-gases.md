@@ -120,7 +120,7 @@ Wdot_T = (mdot_air*w_T).to("kW")
 > $$
 > \begin{aligned}
 >   \dot{m}_{\mathrm{air}} &=  \frac{ \dot{V}_{1} }{ v_{1} } \\
->     &= \frac{ 500\ \frac{\mathrm{l}}{\mathrm{s}} }{ 0.86115\ \frac{\mathrm{m}^{3}}{\mathrm{kg}} } \cdot \left( \frac{ 1\ \mathrm{m}^{3} }{ 1000\ \mathrm{l} } \right) \\
+>     &= \frac{ 500\ \frac{\mathrm{L}}{\mathrm{s}} }{ 0.86115\ \frac{\mathrm{m}^{3}}{\mathrm{kg}} } \cdot \left( \frac{ 1\ \mathrm{m}^{3} }{ 1000\ \mathrm{L} } \right) \\
 >     &= 0.58062\ \frac{\mathrm{kg}}{\mathrm{s}}
 > \end{aligned}
 > $$

@@ -235,7 +235,7 @@ def test_an_open_channel_is_drawn_from_its_section_and_its_flow():
 
 def test_a_pump_on_a_pipe_line_is_drawn_from_its_curve_s_points():
     curves = plots.get("pump_system")
-    assert plots.draw(curves)["message"] == ("The pump runs at 23.289 l/s against a head of 23.729 m, of which 11.729 m is lost "
+    assert plots.draw(curves)["message"] == ("The pump runs at 23.289 L/s against a head of 23.729 m, of which 11.729 m is lost "
                                              "in the pipe.")
     # two pumps move more; a smooth pipe with no lift loses less
     one = float(plots.draw(curves)["message"].split()[4])

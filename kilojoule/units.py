@@ -1375,6 +1375,8 @@ Quantity.__doc__ = UncertainQuantity.__doc__  # pint makes the registry's own cl
 qty = Quantity
 Measurement = ureg.Measurement
 
+# the liter is written L: a lower-case l reads as the digit one. Either is still read.
+ureg.define("liter = decimeter ** 3 = L = l = ℓ = litre")
 ureg.define("pound_mole = 453.59237*mol = lbmol")
 ureg.define("@alias pound = lbm")
 # dry air, humid air and water have more spellings than the units made on
