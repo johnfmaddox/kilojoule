@@ -630,6 +630,17 @@ def test_a_temperature_tolerance_is_a_difference():
     assert "**Met the target**" in output and _magnitude(namespace["p"], "kPa") == 450
 
 
+def test_a_temperature_targets_tolerance_is_not_a_fraction():
+    namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
+    source = ("p = Design('kPa', values=[400, 450, 500])\nT = water.T(p=p, x=0)\n"
+              "target(T, Quantity(148, 'degC'), tol=0.01)\n")
+    with pytest.raises(TypeError, match="a fraction of a temperature depends on its scale"):
+        _calc(source, namespace)
+    with pytest.raises(TypeError, match="a fraction of a temperature depends on its scale"):
+        kilojoule.target("T", Quantity(320, "K"), "T == T_0 + r*Quantity(1, 'delta_degC')",
+                         "T_0 == Quantity(300, 'K')", "r == Design(bounds=(0, 40))", tol=0.01)
+
+
 def test_a_targets_units_are_checked_once_the_objective_has_them():
     namespace = _namespace(water=kilojoule.realfluid.Properties("Water"))
     source = ("T = Design('degC', bounds=(4, 10))\nrho = water.density(T=T, p=Quantity(1, 'atm'))\n"

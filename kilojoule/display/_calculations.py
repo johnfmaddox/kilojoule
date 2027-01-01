@@ -584,6 +584,8 @@ class Calculations:
             self._add_markdown(self._drawn_note())
             if self._cleared:
                 self._add_markdown(self._cleared_note())
+            if self.lenient is not None:
+                self._add_report(self._set_aside_note())
             return self.cell_output
         finally:
             self.cell_output = saved
@@ -1177,7 +1179,7 @@ class Calculations:
         for block in blocks:
             used = list(block.relations) + list(block.given) + list(block.checks)
             refs = _solver.references(used, self._cell)
-            names = ", ".join(f"${_solver.name_latex(v)}$" for v in block.variables)
+            names = ", ".join(f"${self._symbol(v, block.values)}$" for v in block.variables)
             if not block.solved:
                 parts.append(f"**Not solved:** {refs} for {names}: {block.note}.")
                 continue
@@ -1217,6 +1219,18 @@ class Calculations:
                 _steps.gathered(lines) if lines else
                 "\\begin{align}\n" + " \\\\\n".join(rows) + "\n\\end{align}"))
         return "\n\n".join(parts)
+
+    def _symbol(self, name, values) -> str:
+        """Variable `name` in LaTeX as the cell's lines show it: a vector's
+        or a matrix's in bold, or with an arrow. `values` are those the
+        solver found"""
+        value = values.get(name)
+        if value is None:
+            value = _solver.current(name, self.namespace)
+            entry = _unknowns.registry(self.namespace).entries.get(name)
+            if value is _solver._MISSING and entry is not None:
+                value = entry.value
+        return matrix_symbol(_solver.name_latex(name), value)
 
     def _check_solved(self, blocks):
         """Say which values the solver's report shows with an uncertainty
@@ -1297,6 +1311,21 @@ class Calculations:
             return None
         self._written_relations += found.relations
         return found
+
+    def _set_aside_note(self) -> str:
+        """The earlier equations and limits that aren't used any more, since
+        an unknown of theirs is declared again. With the solver off, only if
+        it had solved for one before"""
+        lenient = self.lenient
+        if not lenient.set_aside or not (self.solve or self._optimizing or lenient.solved_before):
+            return ""
+        where = _solver.references(lenient.set_aside, self._cell)
+        read = {name for rel in lenient.set_aside for name in rel.variables}
+        again = [name for name in dict.fromkeys(lenient.redeclared) if name in read]
+        names = _solver._join([f"${self._symbol(name, {})}$" for name in again])
+        several = len(lenient.set_aside) > 1
+        return (f"**Set aside:** {where} {'are' if several else 'is'} not used any more, because {names} "
+                f"{'are' if len(again) > 1 else 'is'} declared again.")
 
     def _cleared_note(self) -> str:
         """Values the cell cleared that other cells' equations helped

@@ -85,8 +85,8 @@ GROUPS = (
             Choice("auto", "as its uncertainty allows", "Rounded where the uncertainty is; an exact value has 5"), *_numbers(3, 4, 5, 6))),
         Option("display.table_significant_figures", "Significant figures in tables", _numbers(3, 4, 5, 6)),
         Option("display.vectors", "Vectors and matrices", (
-            Choice("plain", "plain"), Choice("bold", "bold"),
-            Choice("arrow", "with an arrow", "An arrow over a vector, and a matrix in bold"))),
+            Choice("bold", "bold"), Choice("arrow", "with an arrow", "An arrow over a vector, and a matrix in bold"),
+            Choice("plain", "plain"))),
         Option("display.inverse_functions", "Inverse sine and the like", (
             Choice("power", "sin⁻¹", "With a -1, as on a calculator: sin⁻¹, cos⁻¹, tan⁻¹, sinh⁻¹"),
             Choice("arc", "arcsin", "By name: arcsin, arccos, arctan, arcsinh"))),

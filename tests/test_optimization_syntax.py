@@ -230,6 +230,22 @@ def test_a_targets_tolerance_is_a_fraction_or_in_its_units():
             target(dp, Quantity(50, "kPa"), tol=tol)
 
 
+@pytest.mark.parametrize("value", [Quantity(50, "degC"), Quantity(120, "degF"), Quantity(320, "K")])
+def test_a_temperature_targets_tolerance_is_in_degrees(value):
+    T = Quantity(1, "K") * Design(bounds=(300, 340))
+    for tol in (0.01, 1, Quantity(0.01, "")):
+        with pytest.raises(TypeError, match=r"how many degrees off still counts as met, as in tol=Quantity\(1, '"):
+            target(T, value, tol=tol)
+    with pytest.warns(UserWarning, match=OUTSIDE):
+        target(T, value, tol=Quantity(1, "degC"))
+
+
+def test_a_temperature_differences_tolerance_may_be_a_fraction():
+    Delta_T = Quantity(1, "delta_degC") * Design(bounds=(5, 20))
+    with pytest.warns(UserWarning, match=OUTSIDE):
+        target(Delta_T, Quantity(10, "delta_degC"), tol=0.01)
+
+
 # ---------------------------------------------------------------- tradeoff
 
 

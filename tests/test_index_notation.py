@@ -233,7 +233,7 @@ def test_a_loop_and_an_if():
 
 
 def test_kj_tensor_is_shown_as_its_expression():
-    assert r"t &= {\sigma}_{ i j } \, {n}_{ j }" in _shown("t = kj.tensor(sigma[i, j]*n[j], i)\n")
+    assert r"\boldsymbol{t} &= {\sigma}_{ i j } \, {n}_{ j }" in _shown("t = kj.tensor(sigma[i, j]*n[j], i)\n")
 
 
 @pytest.mark.parametrize("line, message", [
@@ -277,7 +277,7 @@ def test_an_equation_is_solved(before):
     namespace = _namespace()
     output = _shown(before + "K[i, j]*d[j] == F[i]\n", namespace)
     assert np.allclose(_numbers(namespace["d"], "mm"), [2, 1])
-    assert "for $d$, as a linear system" in output
+    assert r"for $\boldsymbol{d}$, as a linear system" in output
     assert styles.apply("solved", "{d}_{ j }") in output
 
 
@@ -291,7 +291,7 @@ def test_an_array_that_depends_on_an_unknown():
     namespace = _namespace()
     output = _shown("d = Unknown('mm', size=2)\nP[i] = K[i, j]*d[j]\nP[i] == F[i]\n", namespace)
     assert np.allclose(_numbers(namespace["P"], "kN"), [3, 0]) and np.allclose(_numbers(namespace["d"], "mm"), [2, 1])
-    assert "lines 3 and 4 for $P$, $d$" in output
+    assert r"lines 3 and 4 for $\boldsymbol{P}$, $\boldsymbol{d}$" in output
     # drawn again with the solved values
     assert UNKNOWN + "{P}" not in output and r"= \begin{pmatrix}3.0\\ 0.0\end{pmatrix}_{ i }\ \mathrm{kN}" in output
 
@@ -317,7 +317,7 @@ def test_an_undefined_vector_with_units_of_its_own_for_each_element():
 
 def test_a_tensor_is_shown_as_a_matrix():
     output = _shown("A = kj.tensor([[1, 2], [3, 4]], 'MPa')\n")
-    assert output == (r"\begin{align} A &= \begin{pmatrix}1.0 & 2.0\\ 3.0 & 4.0\end{pmatrix}\ \mathrm{MPa} "
+    assert output == (r"\begin{align} \boldsymbol{A} &= \begin{pmatrix}1.0 & 2.0\\ 3.0 & 4.0\end{pmatrix}\ \mathrm{MPa} "
                       r"\end{align}")
     assert r"\begin{pmatrix}a & 0 \\ 0 & 2 \cdot a \end{pmatrix}" in _shown(
         "a = 3\nA = kj.tensor([[a, 0], [0, 2*a]], 'MPa')\n")

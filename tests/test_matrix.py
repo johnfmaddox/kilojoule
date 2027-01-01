@@ -132,7 +132,7 @@ def test_a_matrix_equation_with_elements_in_different_units():
 
 def test_a_product_is_shown_side_by_side_with_columns():
     output = _shown("d = Quantity(np.array([2, 1]), 'mm')\nP = K @ d\n")
-    assert "P &= K \\, d" in output
+    assert r"\boldsymbol{P} &= \boldsymbol{K} \, \boldsymbol{d}" in output
     assert r"\begin{pmatrix}2\\ 1\end{pmatrix}\ \mathrm{mm}" in output
     assert r"\begin{pmatrix}3.0\\ 0.0\end{pmatrix}\ \mathrm{kN}" in output
 
@@ -144,26 +144,27 @@ def test_a_list_of_values_is_still_a_row():
 
 def test_a_vector_on_the_left_is_transposed():
     output = _shown("w = d @ K\nU = d @ K @ d\n", _namespace(d=kj.vector([2, 1], "mm")))
-    assert r"w &= {d}^{\mathsf{T}} \, K" in output
+    assert r"\boldsymbol{w} &= {\boldsymbol{d}}^{\mathsf{T}} \, \boldsymbol{K}" in output
     # a row times a matrix is a row
     assert r"= \begin{pmatrix}3.0 & 0.0\end{pmatrix}\ \mathrm{kN}" in output
-    assert r"{d}^{\mathsf{T}} \, K \, d" in output
+    assert r"{\boldsymbol{d}}^{\mathsf{T}} \, \boldsymbol{K} \, \boldsymbol{d}" in output
 
 
 def test_the_matrix_functions_are_shown_in_notation():
     output = _shown("K_i = kj.inv(K)\nD = np.linalg.det(K)\nn = kj.norm(F)\ng = kj.dot(F, F)\nK_t = K.T\n")
-    for text in (r"{K}^{-1}", r"\left| K \right|", r"\left\lVert F \right\rVert", r"F \cdot F", r"{K}^{\mathsf{T}}"):
+    for text in (r"{\boldsymbol{K}}^{-1}", r"\left| \boldsymbol{K} \right|", r"\left\lVert \boldsymbol{F} \right\rVert",
+                 r"\boldsymbol{F} \cdot \boldsymbol{F}", r"{\boldsymbol{K}}^{\mathsf{T}}"):
         assert text in output
 
 
 def test_solve_is_shown_as_an_inverse():
-    assert r"d &= {K}^{-1} \, F" in _shown("d = np.linalg.solve(K, F)\n")
+    assert r"\boldsymbol{d} &= {\boldsymbol{K}}^{-1} \, \boldsymbol{F}" in _shown("d = np.linalg.solve(K, F)\n")
 
 
 def test_parentheses_only_where_a_product_needs_them():
     output = _shown("a = 2*K @ F\nb = (K + K) @ F\n")
-    assert r"2 \cdot K \, F" in output
-    assert r"\left( K + K \right) \, F" in output
+    assert r"2 \cdot \boldsymbol{K} \, \boldsymbol{F}" in output
+    assert r"\left( \boldsymbol{K} + \boldsymbol{K} \right) \, \boldsymbol{F}" in output
 
 
 def test_a_vector_written_out_shows_its_elements():
@@ -178,13 +179,20 @@ def test_a_long_vector_is_a_transposed_row():
 
 
 @pytest.mark.parametrize("style, K, d", [
-    ("bold", r"\boldsymbol{K}", r"\boldsymbol{d}"), ("arrow", r"\boldsymbol{K}", r"\vec{d}")])
+    ("bold", r"\boldsymbol{K}", r"\boldsymbol{d}"), ("arrow", r"\boldsymbol{K}", r"\vec{d}"), ("plain", "K", "d")])
 def test_the_vectors_setting(style, K, d):
+    assert params["display.vectors"] == "bold"
     params["display.vectors"] = style
     output = _shown("P = K @ d\nx = d[1]\n", _namespace(d=kj.vector([2, 1], "mm")))
-    assert K in output and d in output
+    assert f"&= {K} \\, {d} \\\\" in output
     # an element is a number: its symbol is plain
     assert "{d}_{ 1 }" in output
+
+
+def test_the_report_writes_a_vectors_symbol_as_the_lines_do():
+    assert r"\boldsymbol{d}}}}$ isn't defined" in _shown("K @ d == F\n", solve=False)
+    params["display.vectors"] = "plain"
+    assert "**Solved** line 2 for $d$, as a linear system" in _shown("K @ d == F\n")
 
 
 def test_the_index_start_setting_changes_only_what_is_shown():
@@ -198,7 +206,7 @@ def test_the_index_start_setting_changes_only_what_is_shown():
 def test_canceled_matrices():
     namespace = _namespace()
     output = _shown("G = kj.cancel(K) @ kj.cancel(kj.inv(K)) @ F\n", namespace)
-    assert r"\cancel{ K } \, \cancel{ {K}^{-1} } \, F" in output
+    assert r"\cancel{ \boldsymbol{K} } \, \cancel{ {\boldsymbol{K}}^{-1} } \, \boldsymbol{F}" in output
     assert list(namespace["G"].to("kN").magnitude) == [3, 0]
 
 
@@ -210,7 +218,7 @@ def test_an_undefined_vector_is_solved_for():
     output = _shown("K @ d == F\n", namespace)
     assert list(namespace["d"].to("mm").magnitude) == pytest.approx([2, 1])
     assert namespace["d"].units == Quantity(1, "mm").units and is_marked(namespace["d"])
-    assert "**Solved** line 2 for $d$, as a linear system" in output
+    assert r"**Solved** line 2 for $\boldsymbol{d}$, as a linear system" in output
     assert r"\checkmark" in output and "**Unknowns**" not in output
 
 
@@ -230,8 +238,8 @@ def test_known_and_unknown_elements_on_both_sides():
     assert list(namespace["d"].to("mm").magnitude) == pytest.approx([0, 5, 10])
     assert namespace["R_1"].to("kN").magnitude == pytest.approx(-5)
     assert list(namespace["F"].to("kN").magnitude) == pytest.approx([-5, 0, 5])
-    assert "for $d$, $F$, $R_{1}$, as a linear system" in output
-    assert UNKNOWN not in output.split("K \\, ", 1)[1]
+    assert r"for $\boldsymbol{d}$, $\boldsymbol{F}$, $R_{1}$, as a linear system" in output
+    assert UNKNOWN not in output.split(r"\boldsymbol{K} \, ", 1)[1]
 
 
 def test_a_declared_vector_shows_its_elements():
@@ -265,7 +273,7 @@ def test_a_norm_is_solved_numerically():
     namespace = _namespace()
     output = _shown("d = Unknown('mm', size=2, guess=1)\nd[0] == 2*d[1]\nkj.norm(d) == 5*mm\n", namespace)
     assert kj.norm(namespace["d"]).to("mm").magnitude == pytest.approx(5)
-    assert "for $d$, numerically" in output
+    assert r"for $\boldsymbol{d}$, numerically" in output
 
 
 def test_more_equations_than_unknowns():
@@ -282,7 +290,7 @@ def test_more_equations_than_unknowns():
 def test_a_singular_matrix_says_so():
     namespace = _namespace(K=kj.matrix([[1, -1], [-1, 1]], "kN/mm"))
     output = _shown("K @ d == F\n", namespace)
-    assert "**Not solved:** line 2 for $d$: its matrix is singular" in output
+    assert r"**Not solved:** line 2 for $\boldsymbol{d}$: its matrix is singular" in output
     assert "d" not in namespace
 
 

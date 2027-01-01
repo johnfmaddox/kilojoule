@@ -821,9 +821,9 @@ def _parameters():
             "underlines around results); or any of 'black', 'full-size' and 'unboxed', separated by commas; "
             "their style= says otherwise"),
         "display.vectors": _Parameter(
-            "plain", _choice("plain", "bold", "arrow"),
-            "how the symbol of a vector or a matrix is written: 'plain', 'bold', or 'arrow' (an arrow over a "
-            "vector, a matrix in bold)",
+            "bold", _choice("bold", "arrow", "plain"),
+            "how the symbol of a vector or a matrix is written: 'bold', 'arrow' (an arrow over a vector, a matrix "
+            "in bold) or 'plain'. An element's symbol is plain in any of them",
             _attribute("kilojoule.display", "vectors")),
         "display.index_start": _Parameter(
             0, _choice(0, 1),

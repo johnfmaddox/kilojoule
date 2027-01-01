@@ -334,12 +334,14 @@ def target(objective: Any, value: float | Quantity, /, *equations: str | Equatio
         objective depends on)
     :param tol: how near counts as met: a fraction of the target
         (``1e-3``), or a quantity in the objective's units
-        (``Quantity(0.5, "kPa")``) (default: the
+        (``Quantity(0.5, "kPa")``). A temperature takes the quantity
+        only, ``Quantity(1, "degC")`` for one degree (default: the
         ``display.check_tolerance`` setting)
     :param method: how to search, as for :func:`maximize`
     :returns: in plain Python, the best design's values, by name
-    :raises TypeError: as for :func:`maximize`, and for a `value` or a
-        `tol` that isn't one number or quantity, or whose units don't fit
+    :raises TypeError: as for :func:`maximize`, for a `value` or a `tol`
+        that isn't one number or quantity, or whose units don't fit, and
+        for a fraction of a temperature
     :raises ValueError: for a `tol` that isn't positive
     """
     found = _plain_call("target", {"target": [(objective, value)]}, equations, over, method, tol)
@@ -348,7 +350,7 @@ def target(objective: Any, value: float | Quantity, /, *equations: str | Equatio
     _objective("target", objective)
     _target_value(objective, value)
     _over(over)
-    _tolerance(objective, tol)
+    _tolerance(objective, tol, value=value)
     _method("target", method)
     if not _request("target", objective, over, value, tol, method=method):
         solver_warning(f"target: {OUTSIDE_NOTE}")
@@ -515,13 +517,14 @@ def _target_value(objective, value):
             f"give them, as in Quantity({value}, '{objective.units:~C}')")
 
 
-def _tolerance(objective, tol, call="target"):
+def _tolerance(objective, tol, call="target", value=None):
     """Check `tol=`: ``None``, a positive number (a fraction of the
-    target, or of the optimum), or a positive quantity in the objective's
-    units"""
+    target `value`, or of the optimum), or a positive quantity in the
+    objective's units. A temperature's takes the quantity only: 1 % of
+    20 °C is 0.2 degrees, but 1 % of the same 293.15 K is 2.9"""
     import math
 
-    from .units import Quantity
+    from .units import Quantity, is_temperature_difference
 
     if tol is None:
         return
@@ -532,6 +535,10 @@ def _tolerance(objective, tol, call="target"):
     magnitude = getattr(tol, "magnitude", tol)
     if not isinstance(magnitude, numbers.Real) or not math.isfinite(magnitude) or magnitude <= 0:
         raise ValueError(f"{call}: tol= must be positive, not {tol}")
+    if (isinstance(value, Quantity) and value.check("[temperature]") and not is_temperature_difference(value)
+            and not (isinstance(tol, Quantity) and not tol.dimensionless)):
+        raise TypeError(f"{call}: tol={tol} is a fraction, and a fraction of a temperature depends on its scale. Give how "
+                        f"many degrees off still counts as met, as in tol=Quantity(1, '{value.units:~C}')")
     if isinstance(tol, Quantity) and not tol.dimensionless:
         if isinstance(objective, Quantity) and objective.dimensionality != tol.dimensionality:
             raise TypeError(f"{call}: tol={tol} doesn't convert to the objective's units: give a fraction of "

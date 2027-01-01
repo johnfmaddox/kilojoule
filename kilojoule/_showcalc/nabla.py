@@ -181,8 +181,11 @@ class Written:
             return self._text(node)
         from ..display import subscript_base
 
-        text = self._text(node)
-        base = subscript_base(text) if isinstance(node, ast.Name) else text
+        if isinstance(node, ast.Name):
+            with _matrix.elementwise():  # a component's symbol is plain in any style of vectors
+                base = subscript_base(self._text(node))
+        else:
+            base = self._text(node)
         return f"{{{base}}}_{{{self._name(coordinates, place)}}}"
 
     # --------------------------------------------------------- operators

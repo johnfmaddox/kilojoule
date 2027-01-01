@@ -1126,6 +1126,13 @@ class Session:
     started: set = field(default_factory=set)
     """the unknowns this run has started over: declared again, or
     given again by an assignment whose own unknowns all have been"""
+    redeclared: list = field(default_factory=list)
+    """the names this run declared, or found declared in an ordinary cell,
+    in order"""
+    set_aside: list = field(default_factory=list)
+    """the relations starting those over took out of use, for the note"""
+    solved_before: bool = False
+    """whether one of them had a value from the solver"""
 
     def __post_init__(self):
         if self.registry is None:
@@ -1189,11 +1196,25 @@ class Session:
         """
         from . import solver
 
+        self.redeclared.append(name)
         solved = self.registry.solved.pop(name, None)
         if solved is None:
             return False
+        # (the optimizer took its own out of use when it wrote what it found)
+        self._set_aside(solved.relations, optimized=solved.entry is not None)
+        self.solved_before = True
         solver.close(solved.relations)
         return True
+
+    def _set_aside(self, relations, optimized=False):
+        """Keep `relations`, about to be taken out of use, for the note
+        that says so: not a plain call's equations, which are written in
+        the call, and not a line that only gives a value"""
+        for rel in relations:
+            rel = rel.whole
+            if ((optimized or not rel.closed) and rel.given is None and not (rel.cell is not None and rel.cell.noun == "equation")
+                    and not any(rel is kept for kept in self.set_aside)):
+                self.set_aside.append(rel)
 
     def _start_over(self, name):
         """Unknown `name` starts over in this cell: take the other cells'
@@ -1202,9 +1223,11 @@ class Session:
         from . import solver
 
         self.started.add(name)
-        solver.close([rel for rel in self.registry.relations + self.registry.limits
-                      if rel.variables and not rel.closed and rel.cell is not None and rel.cell is not self.running
-                      and self.started.issuperset(rel.variables)], self.running)
+        over = [rel for rel in self.registry.relations + self.registry.limits
+                if rel.variables and not rel.closed and rel.cell is not None and rel.cell is not self.running
+                and self.started.issuperset(rel.variables)]
+        self._set_aside(over)
+        solver.close(over, self.running)
 
     def _replaced(self, name) -> bool:
         """Whether a line of a cell has made `name`, an unknown from plain
@@ -2106,12 +2129,13 @@ class Session:
 
     def _unknowns_summary(self) -> str:
         from .. import styles
-        from ..display import name_to_latex
+        from ..display import matrix_symbol, name_to_latex
 
         def symbol(name):
             entry = entries.get(name)
             design = entry is not None and entry.declaration is not None and entry.declaration.design
-            return f"${styles.apply('design' if design else 'unknown', name_to_latex(name))}$"
+            text = name_to_latex(name) if entry is None else matrix_symbol(name_to_latex(name), entry.value)
+            return f"${styles.apply('design' if design else 'unknown', text)}$"
 
         def joined(items):
             items = list(items)

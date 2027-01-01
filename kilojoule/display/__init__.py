@@ -261,9 +261,9 @@ imaginary_unit = "i"
 inverse_functions = "power"
 
 #: how a vector's and a matrix's symbol is written on a line that
-#: calculates with them: ``"plain"``, ``"bold"``, or ``"arrow"`` (an arrow
-#: over a vector, a matrix in bold)
-vectors = "plain"
+#: calculates with them: ``"bold"``, ``"arrow"`` (an arrow over a vector, a
+#: matrix in bold) or ``"plain"``. An element's symbol, d_0, is plain in any
+vectors = "bold"
 
 #: the first index shown for an element of an array, ``d[0]``: 0, as the
 #: code has it, or 1

@@ -204,7 +204,7 @@ Q = C*T
 Q = Q_max - b*T
 ```
 
-A second cell with the same lines and another `Q_max` gives its own $T$ and $Q$, and the first cell's output keeps the values it found. The names hold the values of the cell that ran last.
+A second cell with the same lines and another `Q_max` gives its own $T$ and $Q$, and the first cell's output keeps the values it found. The names hold the values of the cell that ran last. The report of the second cell names the equations it no longer uses: "**Set aside:** lines 3 and 4 of cell [2] are not used any more, because $T$ is declared again."
 
 Equations from an earlier cell still count when only some of their unknowns are declared again. Declaring an unknown that an earlier cell used without declaring it gives it units, a guess or bounds, and that cell's equations stay in use.
 

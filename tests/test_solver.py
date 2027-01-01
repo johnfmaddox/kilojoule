@@ -648,6 +648,72 @@ def test_an_edited_cell_starts_its_own_unknowns_over(monkeypatch):
     assert float(namespace["y"]) == pytest.approx(5)
 
 
+DECLARED = "T = Unknown('K')\nQ = C*T\nQ = Q_max - b*T\n"
+
+
+@pytest.fixture
+def cells(monkeypatch):
+    """Runs cells told apart by their IDs, as an editor sends them: ``run("a", source)``"""
+    import ast
+
+    namespace = _namespace(C=Quantity(2, "kJ/K"), b=Quantity(1, "kJ/K"), Q_max=Quantity(900, "kJ"))
+    runs = []
+
+    def run(key, source, **kwargs):
+        runs.append(key)
+        monkeypatch.setattr(solver, "current_cell", lambda tree: solver.CellRef(
+            key, len(runs), frozenset(ast.unparse(node) for node in tree.body)))
+        return _calc(source, namespace, **kwargs).cell_output
+
+    run.namespace = namespace
+    return run
+
+
+def test_the_report_names_the_equations_a_new_declaration_sets_aside(cells):
+    assert "Set aside" not in cells("a", DECLARED)
+    cells.namespace["Q_max"] = Quantity(600, "kJ")
+    output = cells("b", DECLARED)
+    assert "**Set aside:** lines 3 and 4 of cell [1] are not used any more, because $T$ is declared again." in output
+    assert cells.namespace["T"].to("K").magnitude == pytest.approx(200)
+
+
+def test_running_a_cell_again_sets_nothing_aside(cells):
+    cells("a", DECLARED)
+    assert "Set aside" not in cells("a", DECLARED)
+
+
+def test_an_unknown_declared_again_in_an_ordinary_cell_sets_its_equations_aside(cells):
+    cells("a", DECLARED)
+    cells.namespace["T"] = Unknown("K")
+    output = cells("b", "T == Quantity(4, 'K')\n")
+    assert "lines 3 and 4 of cell [1] are not used any more, because $T$ is declared again." in output
+    assert cells.namespace["T"].to("K").magnitude == pytest.approx(4)
+
+
+def test_an_equation_with_another_unknown_left_is_not_set_aside(cells):
+    cells("a", "T = Unknown('K')\nQ = C*T\n")
+    assert "Set aside" not in cells("b", "T = Unknown('K')\nT == Quantity(4, 'K')\n")
+    assert cells.namespace["Q"].to("kJ").magnitude == pytest.approx(8)
+
+
+def test_a_copied_optimization_names_the_limits_it_does_not_use(cells):
+    import kilojoule as kj
+
+    cells.namespace["kj"] = kj
+    design = "D = kj.Design('m', bounds=(1, 3))\nA = D**2\n"
+    cells("a", design + "D <= Quantity(2, 'm')\nkj.maximize(A)\n", solve=None)
+    assert cells.namespace["D"].to("m").magnitude == pytest.approx(2)
+    output = cells("b", design + "kj.maximize(A)\n", solve=None)
+    assert cells.namespace["D"].to("m").magnitude == pytest.approx(3)
+    assert "**Set aside:** lines 3 and 4 of cell [1] are not used any more, because $D$ is declared again." in output
+
+
+def test_with_the_solver_off_a_new_declaration_says_nothing(cells):
+    source = "T = Unknown('K')\nT == Quantity(3, 'K')\n"
+    cells("a", source, solve=False)
+    assert "Set aside" not in cells("b", source, solve=False)
+
+
 def test_the_cleared_note_goes_once_the_value_is_solved_again(shown):
     namespace = _heating()
     earlier = _calc(EARLIER, namespace)

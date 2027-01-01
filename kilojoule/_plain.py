@@ -661,7 +661,7 @@ class _Call(_display.Calculations):
         if value is not None:
             _optimize._target_value(checked, value)
         if self.aim.kind != "tradeoff":
-            _optimize._tolerance(checked, self.aim.tol, self.aim.kind)
+            _optimize._tolerance(checked, self.aim.tol, self.aim.kind, value)
         return _Opaque() if found is None else found
 
     def _over(self):

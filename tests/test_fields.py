@@ -228,16 +228,16 @@ def test_a_field_at_arrays_of_points():
 @pytest.mark.parametrize("source, expected", [
     ("g = kj.grad(T, xy)", r"\nabla T"),
     ("q = -k_f*kj.grad(T, xy)", r"-k_{f} \, \nabla T"),
-    ("e = kj.div(V, xy)", r"\nabla \cdot V"),
-    ("e = kj.div(2*V, xy)", r"\nabla \cdot \left( 2 \cdot V \right)"),
-    ("w = kj.curl(V, xy)", r"\nabla \times V"),
+    ("e = kj.div(V, xy)", r"\nabla \cdot \boldsymbol{V}"),
+    ("e = kj.div(2*V, xy)", r"\nabla \cdot \left( 2 \cdot \boldsymbol{V} \right)"),
+    ("w = kj.curl(V, xy)", r"\nabla \times \boldsymbol{V}"),
     ("L = kj.laplacian(T, xy)", r"\nabla^{2} T"),
     ("L = kj.div(kj.grad(T, xy), xy)", r"\nabla \cdot \nabla T"),
-    ("g = kj.grad(kj.div(V, xy), xy)", r"\nabla \left( \nabla \cdot V \right)"),
-    ("w = kj.curl(kj.curl(V, xy), xyz)", r"\nabla \times \left( \nabla \times V \right)"),
-    ("D = V @ kj.grad(T, xy)", r"V \cdot \nabla T"),
-    ("D = kj.grad(T, xy) @ V", r"\left( \nabla T \right) \cdot V"),
-    ("e = kj.div(V, xy)**2", r"\left( \nabla \cdot V \right)"),
+    ("g = kj.grad(kj.div(V, xy), xy)", r"\nabla \left( \nabla \cdot \boldsymbol{V} \right)"),
+    ("w = kj.curl(kj.curl(V, xy), xyz)", r"\nabla \times \left( \nabla \times \boldsymbol{V} \right)"),
+    ("D = V @ kj.grad(T, xy)", r"\boldsymbol{V} \cdot \nabla T"),
+    ("D = kj.grad(T, xy) @ V", r"\left( \nabla T \right) \cdot \boldsymbol{V}"),
+    ("e = kj.div(V, xy)**2", r"\left( \nabla \cdot \boldsymbol{V} \right)"),
 ])
 def test_the_operators_are_shown(source, expected):
     assert expected in _shown(source + "\n")[0]
