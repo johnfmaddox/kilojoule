@@ -69,7 +69,7 @@ include = ["kilojoule*"]
 
 [tool.setuptools.package-data]
 "kilojoule.tables" = ["combustion_data/*.csv", "combustion_data/ideal_gas/*.csv"]  # built by tools/build_combustion_tables.py
-"kilojoule.formulas" = ["*/*.toml", "*/figures/*", "*/figures/thumbnails/*", "*/*/*.toml", "*/*/figures/*", "*/*/figures/thumbnails/*"]  # formula sets and subsets (textbooks/bergman7), one TOML file per formula, their figures and the figures' small copies
+"kilojoule.formulas" = ["*/*.toml", "*/figures/*", "*/figures/thumbnails/*", "*/*/*.toml", "*/*/figures/*", "*/*/figures/thumbnails/*", "*/theory/*.md", "*/theory/figures/*", "concepts/*.md", "concepts/figures/*"]  # formula sets and subsets (textbooks/bergman7), one TOML file per formula, their figures and the figures' small copies; each set's theory pages (its topics' introductions) and the concepts the sets share
 "kilojoule.questions" = ["starter.md"]  # what `kilojoule questions new` writes
 "kilojoule.snippets" = ["library/*.toml", "outputs/*"]  # code to start from, and what each gives (tools/build_snippet_outputs.py)
 "kilojoule._uncertainty" = ["data/*.json"]  # what the property sources report as their uncertainty (docs/uncertainty-data.md)

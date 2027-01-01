@@ -388,9 +388,25 @@ def test_the_pdfs_paper_is_asked_of_the_page(tool):
 
 
 def test_an_empty_cell_is_said_to_be_empty(tool):
-    walkthrough = tool.parse("# T\n## One\nOnly words.\n", "test")
-    assert tool.stages(walkthrough) == [[]]
-    assert "Nothing yet" in tool.page(walkthrough, [None], "t.md")
+    walkthrough = tool.parse("# T\n## One\nOnly words.\n## Two\n```python\nx = 1\n```\n", "test")
+    assert tool.stages(walkthrough)[0] == []
+    first = tool.page(walkthrough, [None, None], "t.md").split('<section class="kj-step"')[1]
+    assert "Nothing yet" in first
+
+
+def test_a_walkthrough_with_no_code_is_slides(tool):
+    # a step is its text, and its picture if it has one: no cell that stays empty from start to end
+    walkthrough = tool.parse("# T\n## One\nOnly words.\n## Two\nMore words.\n", "test")
+    page = tool.page(walkthrough, [None, None], "t.md")
+    assert "Nothing yet" not in page and page.count('class="kj-work only-text"') == 2
+
+
+def test_a_page_can_leave_mathjax_to_be_fetched(tool):
+    walkthrough = tool.parse("# T\n## One\nAn equation, $x = 1$.\n## Two\nWords.\n", "test")
+    carried = tool.page(walkthrough, [None, None], "t.md")
+    fetched = tool.page(walkthrough, [None, None], "t.md", carried=False)
+    assert len(carried) > len(fetched) + 500_000  # MathJax and its fonts
+    assert f'<script type="text/plain" id="kj-mathjax" data-source="{tool.MATHJAX_SOURCE}"></script>' in fetched
 
 
 def test_the_built_pages_are_their_files(tool):

@@ -56,6 +56,17 @@ body { font: 1rem/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
 /* A step: what's said, then the cell beside what kiloJoule shows for it */
 .kj-say h2 { margin: 0 0 4px; font-size: 1.12rem; line-height: 1.3; }
 .kj-say p { margin: 0 0 8px; max-width: 62em; }
+/* A table, a list or a quote in what's said: a step of slides, which is its text, has them */
+.kj-say table, .kj-statement table { margin: 6px 0 12px; border-collapse: collapse; font-size: 0.95em; }
+.kj-say th, .kj-say td, .kj-statement th, .kj-statement td {
+  padding: 5px 14px 5px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.kj-say th, .kj-statement th { border-bottom-width: 2px; font-weight: 600; }
+.kj-say ul, .kj-say ol { margin: 0 0 8px; padding-left: 1.4em; max-width: 60em; }
+.kj-say li { margin: 0 0 4px; }
+.kj-say blockquote { margin: 8px 0 12px; padding: 2px 0 2px 14px; border-left: 4px solid var(--line); }
+/* A step that is its text alone: a slide, in larger type */
+.kj-step:has(> .kj-work.only-text) .kj-say { font-size: 1.08rem; line-height: 1.6; }
+.kj-work.only-text { display: none; }
 /* A step that has a recording: a button to hear it. While it plays, the text
    it reads, which is its captions, has a bar beside it. */
 .kj-hear { display: flex; align-items: center; gap: 10px; }
@@ -1252,13 +1263,15 @@ window.MathJax = {
 </script>
 %%MATHJAX%%
 <script>
-// MathJax calls kjStart when it's ready. It's in the page, compressed; a browser too old to unpack it fetches it.
+// MathJax calls kjStart when it's ready. It's in the page, compressed; a browser too old to unpack it fetches it,
+// and so does a page made without it (one of many on a site).
 // If that fails as well, or the page has no math, start without it: the steps still work, with any equations as TeX.
 (async () => {
   const packed = document.getElementById("kj-mathjax");
   if (!packed) { window.kjStart(); return; }
   const script = document.createElement("script");
   try {
+    if (!packed.textContent.trim()) throw new Error("MathJax isn't in the page");
     const bytes = Uint8Array.from(atob(packed.textContent.trim()), (letter) => letter.charCodeAt(0));
     script.text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
   } catch {

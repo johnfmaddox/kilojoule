@@ -39,8 +39,10 @@ section:has(> .kj-banner) > h1 {
   white-space: nowrap;
 }
 
-/* The lead: a sentence or two on what kiloJoule is */
-.kj-lead p {
+/* The lead: a sentence or two on what kiloJoule is, or on what a page of
+   the formulas and theory is about */
+.kj-lead p,
+p.kj-lead {
   font-size: 1.15em;
   line-height: 1.55;
   max-width: 42em;
@@ -149,7 +151,8 @@ section:has(> .kj-banner) > h1 {
 }
 
 /* The topics: a list drawn as a grid of cards, each a link and a line under it */
-.kj-topics ul {
+.kj-topics ul,
+ul.kj-topics {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
   gap: 0.7em;
@@ -229,4 +232,167 @@ section:has(> .kj-banner) > h1 {
 }
 .admonition.example table {
   font-size: 0.85em;
+}
+
+/* ---- The formulas and theory (docs/formulas, written by kilojoule.formulas._docs).
+   A page says what some of its blocks are in a comment before each, and
+   the build gives the block that class: read as plain Markdown the same
+   page is a line of links, or a list. ---- */
+
+/* The path that opens a page: the pages above it, each a link */
+p.kj-path {
+  margin: 0 0 0.3em;
+  font-size: 0.85em;
+  color: var(--color-foreground-secondary, var(--kj-quiet));
+}
+p.kj-path a {
+  text-decoration: none;
+}
+p.kj-path a:hover,
+p.kj-path a:focus {
+  text-decoration: underline;
+}
+
+/* A line of links to concepts, each a pill. The dots between them, which
+   separate them where the page is read as Markdown, aren't shown. */
+p.kj-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.9em 0 1.3em;
+  font-size: 0;
+}
+p.kj-chips > strong {
+  margin-right: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-foreground-secondary, var(--kj-quiet));
+}
+p.kj-chips > a,
+p.kj-chips > a:visited {
+  padding: 0.22rem 0.7rem;
+  border: 1px solid var(--color-background-border, var(--kj-line));
+  border-radius: 999px;
+  background: var(--color-background-secondary, var(--kj-panel));
+  color: var(--color-brand-content, var(--kj-navy));
+  font-size: 0.85rem;
+  line-height: 1.3;
+  text-decoration: none;
+}
+p.kj-chips > a:hover,
+p.kj-chips > a:focus {
+  border-color: var(--kj-orange);
+  box-shadow: 0 0 0 1px var(--kj-orange);
+}
+
+/* A card of the topics is one link all over, with how much it holds under its line */
+ul.kj-topics li {
+  position: relative;
+}
+ul.kj-topics li a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+ul.kj-topics li:hover,
+ul.kj-topics li:focus-within {
+  border-color: var(--kj-orange);
+  border-top-color: var(--kj-orange);
+}
+ul.kj-topics li em {
+  display: block;
+  margin-top: 0.45em;
+  font-size: 0.85em;
+  font-style: normal;
+  color: var(--color-foreground-secondary, var(--kj-quiet));
+}
+ul.kj-topics li br {
+  display: none;
+}
+
+/* The concepts, listed with what each is */
+ul.kj-glossary {
+  margin: 0.6em 0 1.8em;
+  padding: 0;
+  list-style: none;
+}
+ul.kj-glossary li {
+  margin: 0;
+  padding: 0.5em 0;
+  border-bottom: 1px solid var(--color-background-border, var(--kj-line));
+  list-style: none;
+}
+ul.kj-glossary li p {
+  margin: 0;
+}
+
+/* A formula's section: a rule above it, and under its name a quiet line
+   with its ID, its kind and the pages it's on */
+section:has(> p.kj-about) {
+  margin-top: 2.6em;
+  padding-top: 0.2em;
+  border-top: 1px solid var(--color-background-border, var(--kj-line));
+}
+p.kj-about {
+  margin-top: -0.3em;
+  font-size: 0.88em;
+  color: var(--color-foreground-secondary, var(--kj-quiet));
+}
+
+/* The line that closes a topic's page: the topic before, the subject, the topic after */
+p.kj-turn {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+  margin-top: 3em;
+  padding-top: 0.9em;
+  border-top: 1px solid var(--color-background-border, var(--kj-line));
+  font-size: 0;
+}
+p.kj-turn > a {
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+p.kj-turn > a:hover,
+p.kj-turn > a:focus {
+  text-decoration: underline;
+}
+
+/* Under a walkthrough's frame: the way to open it by itself */
+p.kj-open {
+  margin: -0.4em 0 1.6em;
+  font-size: 0.85em;
+}
+
+/* The way to play a theory page as slides, under its lead */
+p.kj-play {
+  margin: 0.2em 0 1.4em;
+  font-size: 0.9em;
+}
+p.kj-play a,
+p.kj-play a:visited {
+  display: inline-block;
+  padding: 0.3em 0.9em;
+  border: 1px solid var(--color-brand-primary, var(--kj-navy));
+  border-radius: 6px;
+  color: var(--color-brand-primary, var(--kj-navy));
+  font-weight: 600;
+  text-decoration: none;
+}
+p.kj-play a:hover,
+p.kj-play a:focus {
+  border-color: var(--kj-orange);
+  box-shadow: 0 0 0 2px var(--kj-orange);
+}
+
+/* An equation wider than a phone's screen scrolls by itself, not the page */
+article mjx-container[display="true"] {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }

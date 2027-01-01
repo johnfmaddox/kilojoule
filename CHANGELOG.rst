@@ -131,6 +131,12 @@ hand or in results:
 - A library of 711 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
+- The formulas' docs teach as well as list. Each topic's page opens with
+  an introduction to its physics, a table that leads to the right formula
+  and a worked example, and each concept the formulas share (the Reynolds
+  number, a boundary layer, thermal resistance) has a page of its own that
+  every formula using it links to. Any of these pages plays as slides, and
+  a course's own sets can have them too (docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
   coefficients of gases (``kj.diffusion``), and surface tension in
   ``realfluid``.

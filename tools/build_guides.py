@@ -1,12 +1,17 @@
 """Run the examples in the guides and write what they give into the pages, so
 a guide shows what kiloJoule shows, not a copy typed by hand
 
-    python tools/build_guides.py [PAGE ...] [--check]
+    python tools/build_guides.py [PAGE ...] [--theory] [--check]
 
 A guide is one Markdown file in ``docs/`` that reads as it is in Obsidian, on
 GitHub and in the built docs: the tool writes each output into the page
 itself, between two comments. A page takes part when it has such comments.
 With no page named, every page that has them is built.
+
+The formula sets' theory pages (``kilojoule/formulas/SET/theory/*.md`` and
+``kilojoule/formulas/concepts/*.md``) are built the same way: name one by
+its path, or give ``--theory`` for every one that has outputs. A plot of
+theirs goes into the ``figures`` folder beside the page.
 
 In a page:
 
@@ -53,6 +58,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 STATIC = DOCS / "_static" / "guides"
+FORMULAS = ROOT / "kilojoule" / "formulas"
+
+
+def pictures_of(path):
+    """Where a page's plots are kept, and how the page links them: ``(folder, start of the link)``"""
+    if path.resolve().parent == DOCS:
+        return STATIC, "_static/guides/"
+    return path.resolve().parent / "figures", "figures/"
 
 OUTPUT, PLAIN, END = "<!-- kj:output -->", "<!-- kj:output plain -->", "<!-- kj:end -->"
 SETUP = "<!-- kj:setup"
@@ -137,7 +150,9 @@ def run(name, cells):
              "%config InlineBackend.figure_formats = ['png']")
     notebook = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell(s) for s in [probe, *(c.source for c in cells)]])
     os.environ["PYTHONPATH"] = str(ROOT)  # the kernel's kiloJoule is this checkout's
-    with tempfile.TemporaryDirectory() as folder:
+    # on Windows the kernel can still hold the folder for a moment after it's done: leaving the
+    # folder behind then is no reason to lose the run
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         NotebookClient(notebook, timeout=300, kernel_name="python3", allow_errors=True,
                        resources={"metadata": {"path": folder}}).execute()
     where, version = notebook.cells[0].outputs[0].text.split()[:2]
@@ -292,7 +307,7 @@ def error(output):
     return "\n".join(line.rstrip() for line in lines[start:]).rstrip()
 
 
-def written(page, number, outputs, version, pictures, plain=False):
+def written(page, number, outputs, version, pictures, plain=False, linked="_static/guides/"):
     """A cell's outputs as the Markdown that goes in the page: a callout, or with `plain` as they are"""
     count = 0
 
@@ -301,7 +316,7 @@ def written(page, number, outputs, version, pictures, plain=False):
         count += 1
         name = f"{page}-{number}{'-' + str(count) if count > 1 else ''}.png"
         pictures[name] = base64.b64decode(data)
-        return f"_static/guides/{name}"
+        return f"{linked}{name}"
 
     def picture(match):
         return f"![{match.group(1) or 'What the cell draws'}]({saved(match.group(2) or match.group(3))})"
@@ -358,33 +373,46 @@ def build(path):
         if line is None:
             cell, outputs = next(placed)
             number += 1
-            out += written(path.stem, number, outputs, version, pictures, plain=cell.plain)
+            out += written(path.stem, number, outputs, version, pictures, plain=cell.plain,
+                           linked=pictures_of(path)[1])
         else:
             out.append(line)
     return newline.join(out), pictures
 
 
-def pages(names):
+def theory_pages():
+    """The formula sets' theory pages that have outputs"""
+    found = [*FORMULAS.glob("*/theory/*.md"), *FORMULAS.glob("concepts/*.md")]
+    return sorted(p for p in found if "<!-- kj:output" in p.read_text(encoding="utf-8"))
+
+
+def pages(names, theory=False):
     if names:
-        found = [DOCS / (name if name.endswith(".md") else name + ".md") for name in names]
+        found = [Path(name) if Path(name).is_file() else DOCS / (name if name.endswith(".md") else name + ".md")
+                 for name in names]
         missing = [p.name for p in found if not p.is_file()]
         if missing:
-            raise SystemExit(f"no such page in docs/: {', '.join(missing)}")
+            raise SystemExit(f"no such page in docs/, and no such file: {', '.join(missing)}")
         return found
+    if theory:
+        return theory_pages()
     return sorted(p for p in DOCS.glob("*.md") if "<!-- kj:output" in p.read_text(encoding="utf-8"))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("pages", nargs="*", help="pages in docs/, by name (default: every page with outputs)")
+    parser.add_argument("pages", nargs="*", help="pages in docs/, by name, or files by their paths "
+                                                 "(default: every page in docs/ with outputs)")
+    parser.add_argument("--theory", action="store_true", help="the formula sets' theory pages, not the pages in docs/")
     parser.add_argument("--check", action="store_true", help="write nothing; fail if a page would change")
     args = parser.parse_args()
     stale = []
-    for path in pages(args.pages):
+    for path in pages(args.pages, args.theory):
         text, pictures = build(path)
-        old = sorted(STATIC.glob(f"{path.stem}-[0-9]*.png")) if STATIC.is_dir() else []
+        static = pictures_of(path)[0]
+        old = sorted(static.glob(f"{path.stem}-[0-9]*.png")) if static.is_dir() else []
         same = (text == path.read_bytes().decode("utf-8") and {p.name for p in old} == set(pictures)
-                and all((STATIC / name).read_bytes() == data for name, data in pictures.items()))
+                and all((static / name).read_bytes() == data for name, data in pictures.items()))
         if args.check:
             if not same:
                 stale.append(path.name)
@@ -394,10 +422,10 @@ def main():
             if picture.name not in pictures:
                 picture.unlink()
         if pictures:
-            STATIC.mkdir(parents=True, exist_ok=True)
+            static.mkdir(parents=True, exist_ok=True)
         for name, data in pictures.items():
-            if not (STATIC / name).is_file() or (STATIC / name).read_bytes() != data:
-                (STATIC / name).write_bytes(data)
+            if not (static / name).is_file() or (static / name).read_bytes() != data:
+                (static / name).write_bytes(data)
         if text != path.read_bytes().decode("utf-8"):
             path.write_bytes(text.encode("utf-8"))
         print(f"{path.name}: {'unchanged' if same else 'written'}, {len(pictures)} picture(s)")

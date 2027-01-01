@@ -1505,7 +1505,7 @@ def test_a_set_page_has_its_applies_to_values_and_every_formula():
     from kilojoule.formulas._docs import topic_page
 
     page = set_page(formulas.heat_transfer)
-    assert page.startswith("---\ntitle: Heat transfer formulas\n")
+    assert page.startswith("---\ntitle: Heat transfer\n")
     flows = [f.applies_to.get("flow", ()) for f in formulas.heat_transfer]
     counts = ", ".join(f"{v} ({n})" for v in formulas.heat_transfer.applies_to["flow"]
                        if (n := sum(v in flow for flow in flows)))
@@ -1513,17 +1513,20 @@ def test_a_set_page_has_its_applies_to_values_and_every_formula():
     # the set has a page for each topic: its own page lists them, and each formula's section is on its topic's
     external = next(p for p in formulas.heat_transfer.pages if p.name == "external-convection")
     assert formulas.heat_transfer.page_of(formulas.hilpert) == external
-    assert "| [External forced convection](heat_transfer-external-convection.md) | " in page
-    assert ":hidden:\n\nheat_transfer-steady-conduction\nheat_transfer-fins\n" in page and "\n## " not in page
+    assert "- [External forced convection](heat_transfer-external-convection.md)  \n" in page
+    assert ":hidden:\n\nheat_transfer-steady-conduction\nheat_transfer-fins\n" in page
+    assert "\n## Topics\n" in page and "\n## Formulas\n" in page and "\n### " not in page.split("## Formulas")[1]
     topic = topic_page(formulas.heat_transfer, external)
     assert topic.startswith("---\ntitle: Heat transfer, External forced convection\nset: heat_transfer\n"
                             "page: external-convection\n")
     assert "# External forced convection\n" in topic and "[Heat transfer formulas](heat_transfer.md)" in topic
     on_it = [f for f in formulas.heat_transfer if formulas.heat_transfer.page_of(f) == external]
     assert f"{len(on_it)} of the {len(formulas.heat_transfer)} formulas of" in topic
+    assert "[Formulas and theory](index.md) › [Heat transfer](heat_transfer.md) › External forced convection" in topic
     for formula in formulas.heat_transfer:
-        assert (f"## {formula.name}\n" in topic) == (formula in on_it)
-    hilpert = topic.split("## Hilpert\n")[1].split("\n## ")[0]
+        assert (f"### {formula.name}\n" in topic) == (formula in on_it)
+    hilpert = topic.split("### Hilpert\n")[1].split("\n### ")[0]
+    assert "[Heat transfer](heat_transfer.md) › [External forced convection](heat_transfer-external-convection.md)" in hilpert
     assert "$$\n\\begin{aligned}" in hilpert and "| When |" in hilpert
     assert "Nubar_D = kj.formulas.hilpert(\n    Re_D=...,  # Reynolds number\n" in hilpert
     assert "`kj.formulas.hilpert.template()` gives this too" in hilpert
@@ -1535,8 +1538,10 @@ def test_docs_are_written_only_when_they_change(tmp_path):
 
     sets = list(formulas.sets().values())
     written = write(tmp_path, sets)
-    assert {p.name for p in written if p.suffix == ".md"} == {
+    assert {p.name for p in written if p.suffix == ".md" and p.parent == tmp_path} == {
         "index.md", *(f"{s.name}.md" for s in sets), *(f"{s.name}-{p.name}.md" for s in sets for p in s.pages)}
+    concepts = {p.stem for p in (Path(formulas.__file__).parent / "concepts").glob("*.md")}
+    assert {p.stem for p in written if p.parent == tmp_path / "concepts"} == concepts  # a page for each, and their list
     assert write(tmp_path, sets) == []
     (tmp_path / "notes.md").write_text("mine", encoding="utf-8")
     write(tmp_path, sets[:1])  # a set gone: its page goes, a page of yours stays
@@ -1559,7 +1564,7 @@ def test_docs_pages_for_a_set_with_subsets_and_a_book(tmp_path):
 
     write(tmp_path, builtin_sets())
     index = (tmp_path / "index.md").read_text(encoding="utf-8")
-    assert "`textbooks` | 0 (2 subsets) |" in index and "`textbooks.bergman7` |" not in index
+    assert "- [Textbooks](textbooks.md)  \n" in index and "*2 subsets*" in index and "textbooks.bergman7" not in index
     books = (tmp_path / "textbooks.md").read_text(encoding="utf-8")
     numbered = len(list((Path(formulas.__file__).parent / "textbooks" / "bergman7").glob("*.toml"))) - 1
     assert "[Bergman, Lavine, Incropera and DeWitt, Fundamentals of Heat and Mass Transfer, 7th ed.]" \
@@ -1583,13 +1588,18 @@ def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):
 
     from kilojoule.formulas import _sphinx
 
-    app = SimpleNamespace(srcdir=str(tmp_path), config=SimpleNamespace(kilojoule_formulas_dir="formulas"))
+    config = SimpleNamespace(kilojoule_formulas_dir="formulas", kilojoule_formulas_title="Formulas and theory",
+                             kilojoule_formulas_walkthroughs="", kilojoule_formulas_toctree=False)
+    app = SimpleNamespace(srcdir=str(tmp_path), config=config)
     _sphinx._generate(app)
     assert {p.name for p in (tmp_path / "formulas").iterdir()} == {
         "index.md", "fluids.md", "heat_transfer.md", "mass_transfer.md", "textbooks.md", "textbooks.bergman7.md",
-        "textbooks.bergman8.md", "thermo.md", "_figures",
-        *(f"heat_transfer-{p.name}.md" for p in formulas.heat_transfer.pages),
-        *(f"fluids-{p.name}.md" for p in formulas.fluids.pages)}
+        "textbooks.bergman8.md", "thermo.md", "_figures", "_slides", "concepts",
+        *(f"{s.name}-{p.name}.md" for s in (formulas.heat_transfer, formulas.fluids, formulas.thermo,
+                                           formulas.mass_transfer) for p in s.pages)}
+    index = (tmp_path / "formulas" / "index.md").read_text(encoding="utf-8")
+    assert index.startswith("---\ntitle: Formulas and theory\n") and "{toctree}" not in index  # the docs' contents list them
+    assert (tmp_path / "formulas" / "concepts" / "reynolds-number.md").is_file()
 
 
 # ------------------------------------------------------------ a set's pages
@@ -1660,18 +1670,20 @@ def test_a_sets_pages_are_written_with_links_between_them(tmp_path, monkeypatch)
     write(out, [shapes])
     assert {p.name for p in out.glob("*.md")} == {"index.md", "shapes.md", "shapes-round-things.md",
                                                  "shapes-small-things.md"}
-    assert "`shapes` | 5 (2 pages) |" in (out / "index.md").read_text(encoding="utf-8")
+    home = (out / "index.md").read_text(encoding="utf-8")
+    assert "- [shapes](shapes.md)  \n" in home and "*5 formulas on 2 pages*" in home
     own = (out / "shapes.md").read_text(encoding="utf-8")
-    assert "| [Round things](shapes-round-things.md) | 1 | Circles and spheres. |" in own
-    assert "| Others, on this page (below) | 2 | |" in own
+    assert "- [Round things](shapes-round-things.md)  \n  Circles and spheres.  \n  *1 formula*" in own
+    assert "2 formulas on no topic's page are on this one, below." in own
     assert ":hidden:\n\nshapes-round-things\nshapes-small-things\n```" in own
     # every formula is in the set's table, linked to its section, here or on its page
     assert "| [Ball](shapes-round-things.md#formula-shapes-ball) | `ball` |" in own
     assert "| [Plain](#formula-shapes-plain) | `plain` |" in own
-    assert "## Plain\n" in own and "## Plank\n" in own and "## Ball\n" not in own
+    assert "### Plain\n" in own and "### Plank\n" in own and "### Ball\n" not in own
     small = (out / "shapes-small-things.md").read_text(encoding="utf-8")
     assert "# Small things\n" in small and "2 of the 5 formulas of [shapes](shapes.md)" in small
-    assert "## Tile\n" in small and "## Listed\n" in small and "## Ball\n" not in small
+    assert "### Tile\n" in small and "### Listed\n" in small and "### Ball\n" not in small
+    assert "[← Round things](shapes-round-things.md) · [shapes](shapes.md)" in small  # the topic before, and the set
     # a page whose formulas are gone goes with them
     (tmp_path / "formulas" / "shapes" / "ball.toml").unlink()
     formulas.reload()
@@ -1757,19 +1769,25 @@ def test_every_link_between_the_built_in_sets_pages_finds_its_section(tmp_path):
     from kilojoule.formulas._docs import write
     from kilojoule.formulas._sphinx import builtin_sets
 
+    import posixpath
+
+    from kilojoule.formulas._docs import _slug
+
     write(tmp_path, builtin_sets())
-    anchors = {p.name: set(re.findall(r'<a id="([^"]+)"></a>', p.read_text(encoding="utf-8")))
-               for p in tmp_path.glob("*.md")}
+    texts = {p.relative_to(tmp_path).as_posix(): p.read_text(encoding="utf-8") for p in tmp_path.rglob("*.md")}
+    anchors = {name: set(re.findall(r'<a id="([^"]+)"></a>', text)) for name, text in texts.items()}
     sections = [a for found in anchors.values() for a in found if not re.search(r"-figure-\d+$", a)]
     assert len(sections) == len(set(sections)) == len(formulas.ids())  # each formula's section, once
+    headings = {name: {_slug(h) for h in re.findall(r"^#+ (.+)$", text, re.M)} for name, text in texts.items()}
     broken = []
-    for page in tmp_path.glob("*.md"):
-        for target in re.findall(r"\]\(([^)\s]+)\)", page.read_text(encoding="utf-8")):
-            if target.startswith(("http", "_figures/")):
-                continue
+    for name, text in texts.items():
+        for target in re.findall(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)", text):
             file, _, fragment = target.partition("#")
-            if (file or page.name) not in anchors or (fragment and fragment not in anchors[file or page.name]):
-                broken.append(f"{page.name}: {target}")
+            there = posixpath.normpath(posixpath.join(posixpath.dirname(name), file)) if file else name
+            if target.startswith("http") or there.startswith(("_figures/", "..")):
+                continue  # the web, a picture, or a page of the docs outside these
+            if there not in texts or (fragment and fragment not in anchors[there] | headings[there]):
+                broken.append(f"{name}: {target}")
     assert broken == []
 
 
@@ -1937,7 +1955,7 @@ def test_docs_pages_have_the_figures(tmp_path):
     assert copied.read_bytes() == formulas.hilpert.figures[0].path.read_bytes()
     page = (tmp_path / "heat_transfer-external-convection.md").read_text(encoding="utf-8")  # hilpert's topic
     assert "](_figures/heat_transfer/figures/cylinder_crossflow.svg)" in page
-    assert page.count("cylinder_crossflow.svg") == 4  # once in each formula's section
+    assert page.split("\n## Formulas\n")[1].count("cylinder_crossflow.svg") == 4  # once in each formula's section
     assert not stale.exists() and not stale.parent.exists()
     assert write(tmp_path, builtin_sets()) == []  # nothing changed
 

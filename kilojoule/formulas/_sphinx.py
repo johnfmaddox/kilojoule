@@ -4,10 +4,11 @@ In ``conf.py``::
 
     extensions = [..., "kilojoule.formulas._sphinx"]
 
-Each build writes a page per built-in set, and an index, into
-``formulas/`` beside ``conf.py`` (``kilojoule_formulas_dir`` changes the
-folder), from the formula files themselves (:mod:`kilojoule.formulas._docs`),
-so the docs can't disagree with them. Only the built-in sets are read:
+Each build writes a page per built-in set and topic, a page per concept,
+and a first page, into ``formulas/`` beside ``conf.py``
+(``kilojoule_formulas_dir`` changes the folder), from the formula files and
+the theory pages beside them (:mod:`kilojoule.formulas._docs`), so the docs
+can't disagree with them. Only the built-in sets are read:
 a user's own sets and their ``extends`` never reach the docs, while the
 built-in sets' ``extends`` do (a formula's sources include the textbooks
 that number it). The folder is generated; keep it out of version control.
@@ -18,6 +19,20 @@ which Obsidian and GitHub take too. MyST doesn't know an HTML anchor, so
 it would warn about every link to one, on the page or from another
 (``heat_transfer-fins.md#formula-...``). The transform of
 :func:`anchors_transform` tells it about them as each generated page is read.
+
+A generated page also says what some of its blocks are, in a comment before
+each: ``<!-- kj:as chips -->`` before a line of links to concepts. The same
+transform gives the block after such a comment the class ``kj-chips``, which
+the docs' style sheet draws it by; read as Markdown, the comment shows
+nothing.
+
+Four settings in ``conf.py``: ``kilojoule_formulas_title`` is the first
+page's title; ``kilojoule_formulas_order`` lists the sets' names in the
+order to show them in (one it doesn't name comes after, in the order of
+their names); ``kilojoule_formulas_walkthroughs`` says where the built
+walkthroughs are, from the folder of the pages, for the theory pages that
+have one; and ``kilojoule_formulas_toctree = False`` leaves the sets out of
+the first page's own list of pages, for docs whose contents list them.
 """
 
 from __future__ import annotations
@@ -35,6 +50,8 @@ logger = logging.getLogger(__name__)
 
 #: an anchor's opening tag: MyST reads ``<a id="..."></a>`` as two pieces of HTML in a paragraph
 _ANCHOR = re.compile(r'<a id="([^"]+)">')
+#: the comment that says what the block after it is
+_AS = re.compile(r"<!--\s*kj:as\s+([a-z][a-z-]*)\s*-->")
 
 
 def anchors_transform() -> type:
@@ -58,10 +75,18 @@ def anchors_transform() -> type:
             slugs = getattr(self.document, "myst_slugs", None)
             if slugs is None or not env.docname.startswith(folder):
                 return
-            for node in self.document.findall(nodes.raw):
-                if node.get("format") == "html":
-                    for name in _ANCHOR.findall(node.astext()):
-                        slugs.setdefault(name, (node.line or 0, name, ""))
+            for node in list(self.document.findall(nodes.raw)):
+                if node.get("format") != "html":
+                    continue
+                for name in _ANCHOR.findall(node.astext()):
+                    slugs.setdefault(name, (node.line or 0, name, ""))
+                marked = _AS.fullmatch(node.astext().strip())
+                if marked and node.parent is not None:
+                    following = node.parent[node.parent.index(node) + 1:]
+                    block = next((n for n in following if isinstance(n, nodes.Element)), None)
+                    if block is not None:
+                        block["classes"].append(f"kj-{marked.group(1)}")
+                    node.parent.remove(node)
             env.metadata[env.docname]["myst_slugs"] = slugs  # for links from other pages
 
     return Anchors
@@ -82,12 +107,36 @@ def _generate(app):
     from ._docs import write
 
     out = Path(app.srcdir) / app.config.kilojoule_formulas_dir
-    written = write(out, builtin_sets(), guide="../formulas.md")
+    order = list(getattr(app.config, "kilojoule_formulas_order", ()))
+
+    def place(formula_set):  # where the docs want the set, with its subsets; one not named comes after
+        own = formula_set.name.split(".")[0]
+        return order.index(own) if own in order else len(order)
+
+    written = write(out, sorted(builtin_sets(), key=place), title=app.config.kilojoule_formulas_title, guide="../formulas.md",
+                    walkthroughs=app.config.kilojoule_formulas_walkthroughs or None,
+                    toctree=app.config.kilojoule_formulas_toctree)
     logger.info("kilojoule formulas: %d page(s) written to %s", len(written), out)
+
+
+def _slides(app, exception):
+    """Put the theory pages' slides in the built site, where their pages link them"""
+    import shutil
+
+    from ._docs import SLIDES
+
+    made = Path(app.srcdir) / app.config.kilojoule_formulas_dir / SLIDES
+    if exception is None and app.builder.format == "html" and made.is_dir():
+        shutil.copytree(made, Path(app.outdir) / app.config.kilojoule_formulas_dir / SLIDES, dirs_exist_ok=True)
 
 
 def setup(app: Sphinx) -> dict[str, bool]:
     app.add_config_value("kilojoule_formulas_dir", "formulas", "env")
+    app.add_config_value("kilojoule_formulas_title", "Formulas and theory", "env")
+    app.add_config_value("kilojoule_formulas_walkthroughs", "", "env")
+    app.add_config_value("kilojoule_formulas_toctree", True, "env")
+    app.add_config_value("kilojoule_formulas_order", [], "env")
     app.connect("builder-inited", _generate)
+    app.connect("build-finished", _slides)
     app.add_transform(anchors_transform())
     return {"parallel_read_safe": True, "parallel_write_safe": True}

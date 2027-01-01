@@ -178,7 +178,9 @@ def validate(path: str | Path | None = None) -> list[str]:
     Beyond reading each file, it checks that every reference is found,
     that what a formula applies to is something its set declares, that
     the sides of each equation have the same dimensions, and that every
-    example gives the value it expects.
+    example gives the value it expects. A set's theory pages, and the
+    concepts beside the sets, are checked too: each link leads to a file
+    that's there, and each name is a concept's or a formula's.
 
     :param path: a folder of formula sets (default: every set there is)
     :returns: what's wrong, a message each; empty when nothing is
@@ -205,6 +207,10 @@ def validate(path: str | Path | None = None) -> list[str]:
             messages += [f"{formula.source_file or formula.qualified_id}: {m}"
                          for m in _formula_problems(formula, formula_set)]
         messages += _page_problems(formula_set)
+    from ._docs import theory_problems
+
+    # the sets' theory pages, and the concepts beside them: a link or a name that leads nowhere
+    messages += [f"{p}: {m}" if p else m for p, m in theory_problems(found)]
     return messages
 
 

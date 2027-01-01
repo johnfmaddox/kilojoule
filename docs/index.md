@@ -237,7 +237,7 @@ In a calculation, a formula shows as its equation, warns when a value is outside
 ```
 ::::
 
-See [Formulas](formulas.md), and [Formula sets](formulas/index.md) for the whole list.
+See [Formulas](formulas.md), and [Formulas and theory](formulas/index.md) for every formula, with an introduction to each topic and a page for each concept they share.
 
 ### Uncertainty carried through
 
@@ -389,7 +389,6 @@ Solving equations <solver>
 Matrices and vectors <matrices>
 Optimizing a design <optimizer>
 Formulas <formulas>
-Formula sets <formulas/index>
 Conduction on a grid <conduction>
 Radiation in an enclosure <radiation>
 Heat exchangers <exchangers>
@@ -403,6 +402,19 @@ How uncertainty is calculated <uncertainty-theory>
 Uncertainty data <uncertainty-data>
 Figures <figures>
 Styles by role <styles>
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Formulas and theory
+
+Overview <formulas/index>
+Thermodynamics <formulas/thermo>
+Fluid mechanics <formulas/fluids>
+Heat transfer <formulas/heat_transfer>
+Mass transfer <formulas/mass_transfer>
+Concepts <formulas/concepts/index>
+Textbooks <formulas/textbooks>
 ```
 
 ```{toctree}

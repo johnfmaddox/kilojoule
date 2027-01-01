@@ -85,8 +85,14 @@ MATHJAX_SOURCE = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml-full.
 MATH = re.compile(r"\\[(\[]|\\begin\{")
 
 FENCE = re.compile(r"^```")  # a code block's first line, in whatever language, and its last
+#: the first line of a callout: the quote's mark, its kind, its title
+CALLOUT = re.compile(r"^(> ?)\[!(\w+)\][+-]?[ \t]*(.*)$", re.M)
 #: the first line of a block whose lines the step adds: the walkthrough's language goes in it
 CODE = r"^```+\s*{}(?![\w+-])[ \t]*(.*)$"
+#: what marks a page whose examples the guide tool runs, writing each output under its code
+#: (tools/build_guides.py), and the language such a page is taken to be in: one no code block is in
+GUIDE = re.compile(r"<!--\s*kj:(?:output|setup)\b")
+WRITTEN = "as written"
 #: where a theme's and a language's files are: these folders, beside the walkthrough's file or above it
 THEMES, LANGUAGES = "themes", "languages"
 #: the themes that come with this. A course's own of the same name is used in place of one
@@ -210,6 +216,10 @@ def parse(text: str, name: str = "walkthrough", course: Optional[dict] = None) -
                 settings[key.strip()] = value.strip().strip("\"'")
         lines = lines[close + 1:]
     language = settings.get("language", "python").lower()
+    if GUIDE.search(text) and "language" not in settings:
+        # a page whose examples are run where it's written (its outputs are in it): its code
+        # blocks are part of its text, and nothing is run here
+        language = WRITTEN
     opens = re.compile(CODE.format(re.escape(language)), re.I)
     typing = settings.get("typing", "on").lower()
     if typing not in ("on", "off", "yes", "no", "true", "false"):
@@ -520,26 +530,34 @@ def bar(titles: list) -> str:
             "</nav>")
 
 
-def mathjax(app: str) -> str:
-    """MathJax, for a page with this in it: the script and its fonts, about 0.9 MB, or nothing if it has no math"""
+def mathjax(app: str, carried: bool = True) -> str:
+    """MathJax, for a page with this in it: the script and its fonts, about 0.9 MB, or nothing if it has no math
+
+    :param carried: put MathJax in the page, so its math shows with no connection. ``False`` leaves it out
+        and has the page fetch it: for pages on a site, many of them, that a reader opens online
+    """
     import base64
 
     if not MATH.search(app):
         return ""
+    if not carried:
+        return f'<script type="text/plain" id="kj-mathjax" data-source="{MATHJAX_SOURCE}"></script>'
     packed = base64.b64encode(MATHJAX.read_bytes()).decode("ascii")
     return f'<script type="text/plain" id="kj-mathjax" data-source="{MATHJAX_SOURCE}">{packed}</script>'
 
 
 def document(title: str, app: str, source_name: str, digest: str, look: Look,
-             folder: Union[str, Path, None] = None) -> str:
+             folder: Union[str, Path, None] = None, carried: bool = True) -> str:
     """A page around what's in it: the player's styles and script, and a look's
 
     :param app: the page's HTML: its header, `bar`, and a section for each step
     :param digest: what says which source the page was built from
     :param folder: where pictures named in the page are, to be put inside it
+    :param carried: as `mathjax` takes it
     """
     values = {"SOURCE": html.escape(source_name), "HASH": digest, "TITLE": html.escape(title),
-              "PYGMENTS": look.css(), "MATHJAX": mathjax(app), "APP": app if folder is None else inline(app, folder, title)}
+              "PYGMENTS": look.css(), "MATHJAX": mathjax(app, carried),
+              "APP": app if folder is None else inline(app, folder, title)}
     return re.sub(r"%%(\w+)%%", lambda match: values[match.group(1)], PLAYER.read_text(encoding="utf-8"))
 
 
@@ -628,6 +646,8 @@ def markdown(look: Optional[Look] = None) -> Callable[[str], str]:
     convert = MarkdownWithMath(renderer=Renderer(escape=False, exclude_anchor_links=True))
 
     def render(text):
+        # a callout (> [!note] Title) is a quote headed by its title, or by what kind it is
+        text = CALLOUT.sub(lambda m: f"{m.group(1)}**{m.group(3).strip() or m.group(2).capitalize()}**", text)
         # an environment that stands alone comes back as a paragraph: it's an equation, not a line of text
         return ALONE.sub(r'<div class="kj-math">\1</div>', convert.render(text))
 
@@ -1159,13 +1179,14 @@ def digest(source: str) -> str:
 
 def page(walkthrough: Walkthrough, outputs: list, source_name: str, recordings: Optional[list] = None,
          shown_pictures: Optional[dict] = None, folder: Union[str, Path, None] = None,
-         look: Optional[Look] = None) -> str:
+         look: Optional[Look] = None, carried: bool = True) -> str:
     """The page: every step, with the player's styles and script around them
 
     ``recordings`` is what ``voices`` gives and ``shown_pictures`` what
     ``pictures`` gives: the page holds them itself, so it stays one file.
     With ``folder``, the walkthrough's own, pictures named in the text are
-    put inside it too. ``look`` is its theme and its code's colors."""
+    put inside it too. ``look`` is its theme and its code's colors, and
+    ``carried`` is as `mathjax` takes it."""
     look = look or Look(walkthrough.theme, folder or walkthrough.folder)
     render = markdown(look)
 
@@ -1187,6 +1208,8 @@ def page(walkthrough: Walkthrough, outputs: list, source_name: str, recordings: 
         given = (f'<details class="kj-given"><summary>{said} ({count} lines)</summary>'
                  + listing([(text, False, 0) for text in walkthrough.setup.split("\n")], "The first cell") + "</details>")
     held = Pictures(shown_pictures or {})
+    # with no code anywhere it's a set of slides: a step is its text, with its picture if it has one
+    slides = not walkthrough.setup and not any(step.adds or step.output for step in walkthrough.steps)
     parts = [held.rules()] if held.order else []
     parts += [header(walkthrough.title, render(walkthrough.statement), walkthrough.typing),
               bar([step.title for step in walkthrough.steps])]
@@ -1216,9 +1239,12 @@ def page(walkthrough: Walkthrough, outputs: list, source_name: str, recordings: 
             layout = " with-pic" if lines else " only-pic"
             if not lines:
                 work = ""
+        elif slides:
+            work, layout = "", " only-text"
         parts.append(section(number, total, walkthrough.title, step.title, hear(recording) + render(step.text),
                              f'<div class="kj-work{layout}">{picture}{work}</div>', seconds(step)))
-    return document(walkthrough.title, "\n".join(parts), source_name, digest(walkthrough.source), look, folder)
+    return document(walkthrough.title, "\n".join(parts), source_name, digest(walkthrough.source), look, folder,
+                    carried)
 
 
 def browse(program: str, options: list, address: str, target: Path, whole: Callable[[bytes], bool]) -> None:

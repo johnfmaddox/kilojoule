@@ -19,7 +19,7 @@ kj.formulas.heat_transfer                                    # a set, its formul
 kj.formulas.search("Nusselt").where(flow="external", Re_D=2e4)   # find one
 ```
 
-Every built-in formula is listed, with everything about it, on the [formula sets](formulas/index.md) pages.
+Every built-in formula is listed, with everything about it, in [Formulas and theory](formulas/index.md): a page for each topic, which opens with an introduction to its physics and a worked example, and a page for each [concept](formulas/concepts/index.md) the formulas share.
 
 ## Finding a formula
 
@@ -446,7 +446,71 @@ where = { geometry = ["straight fin", "pin fin", "annular fin"] }    # any of th
 - **Links follow.** `f.docs_url`, search results and the editor's views go to the page a formula is on. The page's address is the set's with a hyphen and the page's name before `.html`: `.../heat_transfer-fins.html`.
 - **`kilojoule formulas validate` checks the pages:** a rule that names a page, a key or a value the set doesn't have is an error, and so is an ID that isn't one of the set's formulas or is listed on two pages.
 
-The built-in set `heat_transfer` has twelve pages, from steady conduction to heat pipes, and `fluids` has eight, from basic relations to two-phase flow.
+The built-in set `heat_transfer` has twelve pages, from steady conduction to heat pipes; `fluids` has ten, from basic relations to two-phase flow; `thermo` has eight and `mass_transfer` two.
+
+### Theory pages
+
+A set's docs can teach as well as list. Markdown files beside the formula files become part of the pages:
+
+```text
+formulas/
+├── concepts/                      a page for each concept the formulas share
+│   ├── index.md                   the list's own opening, and the order of its groups
+│   ├── reynolds-number.md
+│   └── boundary-layer.md
+└── heat_transfer/
+    ├── set.toml
+    ├── churchill_bernstein.toml
+    └── theory/
+        ├── index.md               the subject's overview, on the set's own page
+        └── external-convection.md the introduction of the page named external-convection
+```
+
+**An introduction** opens its topic's page, above the formulas: the physics in a few short sections, a table that leads from a situation to a formula, and a worked example. Its front matter gives the page's lead and the concepts to know first:
+
+```markdown
+---
+title: External forced convection
+summary: Heat transfer between a surface and a fluid driven past its outside.
+builds_on: [convection-coefficient, boundary-layer, reynolds-number]
+---
+
+# External forced convection
+
+## What sets the heat transfer
+
+All of the change happens in a thin [boundary layer](../../concepts/boundary-layer.md) ...
+```
+
+**A concept** is a page of its own, which every formula that uses it links to:
+
+```markdown
+---
+title: Reynolds number
+summary: The ratio of inertia to viscous forces in a flow.
+group: Dimensionless groups
+symbol: Re
+terms: [Reynolds number]
+applies_to: [regime=laminar, regime=turbulent]
+formulas: [fluids.reynolds_number]
+builds_on: [viscosity, dimensionless-groups]
+---
+```
+
+- **`summary`** is the page's lead, the concept's line in the list of concepts, and what a link to it shows when pointed at. Plain text.
+- **`terms`** are the words that link to the concept, its title when left out. A plural `s` and a hyphen in place of a space are matched too. Wherever a formula's description, note, assumptions, figure caption or a symbol's description has one, it becomes a link, and the formula's section lists its concepts. Keep a term to words that always mean the concept.
+- **`applies_to`** gives the `key=value` pairs of a formula's `applies_to` that link to it: `regime=turbulent`; `kind=correlation` for a formula's kind; `heat_transfer.mode=convection` for a key of one set only.
+- **`formulas`** names the formulas that define it, with their sets.
+- **`builds_on`** names the concepts to know first, by their files' names. A concept's page shows them, and the concepts that build on it in turn.
+- **`group`** is the heading it's listed under. `concepts/index.md` gives the groups' order, `groups: [Foundations, Fluid flow]`, and the text that opens the list.
+
+**Links.** A theory page reads as it is in Obsidian and on GitHub: it links other files by their relative paths, another concept's file, an introduction, a formula's `.toml` file, a figure, a page of the docs. The build turns each into a link to the page that file becomes. In the other direction the pages link themselves: every page starts with the path down to it, each formula's section says which topic it's on, and a concept's page lists every formula that uses it, by topic.
+
+**A worked example** shows the code and what kiloJoule gives for it. The examples of kiloJoule's own theory pages are run, not typed: after a ```` ```python ```` block come the two comments a guide's examples have, which mark where the cell's output goes, and `python tools/build_guides.py --theory` in kiloJoule's repository runs every theory page's examples and writes the outputs in (a file's path builds that one). In a set of your own, paste in what the cell shows, as a quote or a picture.
+
+**Slides.** Write each `## ` section as one idea, with at most one picture on a line of its own, and the page plays as slides: the build makes a [walkthrough](walkthroughs.md) of every theory page with two sections or more, a step for each, and the page links it. Nothing in it is run: an example is shown with its code and its output as written. To narrate one, give the page's file to [the recorder](walkthroughs.md#recording-it), with `-o` and a folder for the page it builds to try the result: it keeps the clips in a folder named for the page, beside it, and adds an `![narration](…)` line under each section it records, which the slides play and the page leaves out.
+
+**Checking.** `kilojoule formulas validate` also checks the theory pages: a link to a file that isn't there, a `builds_on` or `formulas` name that nothing answers to, a term two concepts share.
 
 ### Adding to another set's formula
 
@@ -491,7 +555,7 @@ A formula's full ID is `set.id` (`textbooks.text2.doubling` in a subset). `formu
 
 ### Pages for a set
 
-`kilojoule formulas docs OUT [PATH ...]` writes a Markdown page for each set, with what its formulas apply to, a table of its formulas and a section for each, plus an index of the sets that aren't subsets, into the folder `OUT`. A set's page lists its subsets, and a page for a set of `extends` files (a textbook's) lists the formulas it adds to and what it adds. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. A set with [pages by topic](#pages-by-topic) gets a file for each, `SET-PAGE.md`, beside its own. Each formula's section has the anchor `formula-SET-ID` (`f.anchor`), so where the pages are put on the web, `docs` in `set.toml` makes search results link to them. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
+`kilojoule formulas docs OUT [PATH ...]` writes a Markdown page for each set, with its overview, what its formulas apply to, a table of its formulas and a section for each, plus a first page that lists the sets that aren't subsets, into the folder `OUT`. The concepts in a `concepts` folder beside the sets' folders get a page each in `OUT/concepts`, and the [theory pages](#theory-pages) their slides in `OUT/_slides`. A set's page lists its subsets, and a page for a set of `extends` files (a textbook's) lists the formulas it adds to and what it adds. With no `PATH` it documents every set kiloJoule finds, otherwise the sets in each folder: a course's formulas, say. Running it again rewrites only the pages that changed. A set with [pages by topic](#pages-by-topic) gets a file for each, `SET-PAGE.md`, beside its own. Each formula's section has the anchor `formula-SET-ID` (`f.anchor`), so where the pages are put on the web, `docs` in `set.toml` makes search results link to them. The built-in sets' pages are written the same way each time kiloJoule's docs are built.
 
 ### Checking a set
 
