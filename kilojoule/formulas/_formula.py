@@ -25,6 +25,7 @@ import numbers
 import os
 import re
 import sys
+import textwrap
 import tokenize
 import warnings
 from dataclasses import dataclass, field, replace
@@ -659,6 +660,58 @@ class Citation:
         if self.added_by:
             text += f" ({self.added_by})"
         return text
+
+    @property
+    def parenthetical(self) -> str:
+        """As it's cited inside brackets: ``"Hilpert, 1933, Eq. (2)"``"""
+        text = self.reference.short if self.reference is not None else f"{self.key}?"
+        text = re.sub(r" \(([^()]*)\)$", r", \1", text)
+        return f"{text}, {self.where}" if self.where else text
+
+
+@dataclass(frozen=True)
+class Shown:
+    """The text around a formula's equation where it's shown, as a report
+    writes it: the name introduces the equation, a sentence after it says
+    what its variables are, and its uncertainty is a footnote"""
+
+    name: str
+    """its name, as Markdown"""
+    lead: str
+    """its name and source, and its case where that has no values of its
+    own to give, which introduce the equation: Markdown, with no
+    punctuation at its end"""
+    after: str
+    """what follows the equation, as Markdown: ``where ... .``, its notes,
+    and its cases table when no case is chosen; ``""`` for nothing"""
+    footnote: str = ""
+    """its uncertainty, as a footnote's text; ``""`` for none"""
+
+    def text(self, mark: str = "") -> tuple[str, str]:
+        """``(before, after)``: the lines to put before and after the
+        equation, `mark` the footnote's mark"""
+        return f"{self.lead}:{mark}", self.after
+
+
+def _and(items):
+    """``a``, ``a and b``, ``a, b and c``: a few short things in a row"""
+    items = list(items)
+    if len(items) < 3:
+        return " and ".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _listed(items):
+    """The clauses of a sentence in a row, the last after "and": with
+    commas, or with semicolons where a clause has a comma of its own"""
+    items = list(items)
+    if len(items) == 1:
+        return items[0]
+    plain = [re.sub(r"\$[^$]*\$", "", item) for item in items]
+    mark = "; " if any("," in text for text in plain) else ", "
+    if len(items) == 2 and mark == ", " and not any(" and " in text for text in plain):
+        return " and ".join(items)
+    return mark.join(items[:-1]) + f"{mark}and {items[-1]}"
 
 
 _NUMPY = {name: entry[0] for name, entry in FUNCTIONS.items()}
@@ -2407,12 +2460,27 @@ class Formula:
         latex = {n: self.symbols[n].latex for n in self.symbols if n not in text_for and self.symbols[n].latex}
         if use_display:
             text = rename(self.display, mapping)
+            names = _names_in(self.display) or list(self.symbols)  # (a display form in LaTeX names none)
         elif self.per_case and case is None:
             text = self._piecewise(mapping, latex)
+            names = _ordered_names([n for c in self.cases for n in self.equation_of(c)[1]])
         else:
-            sides, _ = self.equation_of(case)
+            sides, nodes = self.equation_of(case)
             text = rename(f"{sides[0]} = {sides[1]}", mapping)
-        return text, shown, latex, (self._note_line(case, given=set(symbols), mapping=mapping) if note else None)
+            names = _ordered_names(nodes)
+        if not note:
+            return text, shown, latex, None
+        # each symbol the equation is shown with: the notebook's name for it, or its own; one given
+        # as a value or as a longer expression isn't a variable to say anything of
+        defined = []
+        for name in dict.fromkeys(n for n in names if n in self.symbols and n not in values):
+            if name not in text_for:
+                defined.append((_render_latex(name, latex), name))
+            elif _is_atom(text_for[name]):
+                defined.append((_render_latex(text_for[name]), name))
+        # (with no case chosen it's shown in symbols, a default's among them)
+        return text, shown, latex, self._shown(case, given=set(symbols), mapping=mapping, defined=defined,
+                                               defaults=case is not None)
 
     def _piecewise(self, mapping=None, latex_names=None):
         """Its cases' equations, each with when it applies, as raw LaTeX
@@ -2439,35 +2507,97 @@ class Formula:
             return ",\\ ".join(condition + [_text_latex(o) for o in options])
         return ", ".join([f"${c}$" for c in condition] + options)
 
-    def _note_line(self, case=None, given=None, mapping=None, where=True, accuracy=None):
-        """The line under it: its name and source, the case used (with the
-        defaults it used, when `given`, the names given, leaves them
-        out), what its intermediates are (unless not `where`: shown
-        written out), its notes; with cases and none chosen, the cases
-        table under that
+    def _shown(self, case=None, given=None, mapping=None, where=True, accuracy=None, defined=None, defaults=True):
+        """The text around its equation where it's shown, a :class:`Shown`:
+        its name and source to introduce it; after it, a sentence that
+        begins "where" and says what each variable is, the case used (with
+        the defaults it used, when `given`, the names given, leaves them
+        out) and what its intermediates are (unless not `where`: shown
+        written out), then its notes, and with cases and none chosen the
+        cases table; and a footnote with its uncertainty
 
         :param mapping: symbol -> the notebook's expression for it
         :param accuracy: the rows of its ``uncertainty`` that apply, if
             that's known
+        :param defined: the variables the equation is shown with,
+            ``(LaTeX, symbol)`` pairs in the order they're first used
+            (default: its own symbols, those its equation has)
+        :param defaults: whether to say which defaults it used
         """
-        parts = [self._text_markdown(self.name) + (f", from {_texts.escaped(self.source)}" if self.citations else "")]
+        name = lead = self._text_markdown(self.name)
+        if self.citations:
+            lead += f" ({_texts.escaped('; '.join(c.parenthetical for c in self.citations))})"
+        if defined is None:
+            defined = self._own_variables(case)
+        # a symbol the formula says nothing of has nothing to say here, and a name that says what
+        # its output is needs no "Re is the Reynolds number" after it
+        items = [f"${latex}$ is {self._quantity_markdown(symbol)}" for latex, symbol in defined
+                 if self.symbols[symbol].label != symbol
+                 and not (symbol == self.output and self.symbols[symbol].label.lower() == self.name.lower())]
         if case is not None:
-            parts.append(_texts.escaped(self._case_latex(case) + self._defaults_used(case, given)))
+            # a case's own equation, written out above with the notebook's names, isn't said again
+            values = self._case_values(case, equation=where)
+            if values:
+                items.append(_texts.escaped(f"{_and(values)} for {self._when_latex(case)}"))
+            else:
+                # nothing to give a value of: the case goes with the name, "Moody friction factor, for Re < 2300:"
+                lead += _texts.escaped(f", for {self._when_latex(case)}")
+        used = self._defaults_used(case, given) if defaults else ""
+        if used:
+            items.append(_texts.escaped(used))
+        if case is None and self.params:
+            latex = self._latex_names()
+            names = [f"${_render_latex(name, latex)}$" for name in self.params]
+            items.append(f"{_and(names)} {'is' if len(names) == 1 else 'are'} given in the table below")
         if where and (case is not None or not self.per_case):
             # an intermediate the call gives is the notebook's value, not worked out
-            shown = self._where_markdown(case, mapping, leave_out=given or ())
-            if shown:
-                parts.append(shown)
-        parts += [self._text_markdown(note) for note in self.notes]
-        if _accuracy.following():
-            said = _accuracy.summary(self.uncertainty if accuracy is None else accuracy, self.kind,
-                                     case.options if case is not None else {})
-            if said:
-                parts.append(_texts.escaped(said))
-        line = ". ".join(p.rstrip(".") for p in parts) + "."
+            items += [f"${part}$" for part in self._where_parts(case, mapping, leave_out=given or ())]
+        sentences = [f"where {_listed(items)}."] if items else []
+        sentences += [self._text_markdown(note).rstrip(".") + "." for note in self.notes]
+        after = " ".join(sentences)
         if case is None and self._has_cases_table:
-            line += "\n\n" + self._cases_table()
-        return line
+            after = "\n\n".join(filter(None, [after, self._cases_table()]))
+        footnote = ""
+        if _accuracy.following():
+            footnote = _accuracy.footnote(self, self.uncertainty if accuracy is None else accuracy,
+                                          case.options if case is not None else {})
+        return Shown(name, lead, after, footnote)
+
+    def _own_variables(self, case):
+        """``(LaTeX, symbol)`` for each symbol of the equation `case` uses,
+        in the order they're first used: of every case's equation, where
+        they have their own and no case is chosen, and every symbol it has
+        where it has no equation to compute with"""
+        if self.per_case and case is None:
+            nodes = [n for c in self.cases for n in self.equation_of(c)[1]]
+        else:
+            nodes = self.equation_of(case)[1]
+        names = [n for n in _ordered_names(nodes) if n in self.symbols] if nodes else list(self.symbols)
+        latex = self._latex_names()
+        return [(_render_latex(name, latex), name) for name in dict.fromkeys(names)]
+
+    def _quantity_markdown(self, name):
+        """What a symbol is, as a sentence says it: ``the Reynolds number``,
+        ``Chisholm's parameter``, or what it's worked out as, as math"""
+        text = self.symbols[name].label
+        first = text.split()[0] if text.split() else ""
+        # "L/r" and "1 + H^2" are math, and so is a letter by itself, but for "a"
+        plain = re.fullmatch(r"[A-Za-z][A-Za-z-]*", first) and (len(first) > 1 or first in ("a", "A"))
+        article = "" if not plain or first.lower() in ("the", "a", "an", "its", "their") else "the "
+        return article + self._text_markdown(text)
+
+    def _case_latex(self, case):
+        """A case as Markdown with math: ``$4000 \\le Re_D < 40000$: $C = 0.193$``"""
+        return f"{self._when_latex(case)}: {', '.join(self._case_values(case))}"
+
+    def _case_values(self, case, equation=True):
+        r"""A case's own equation (unless not `equation`) and coefficients
+        as math: ``["$C = 0.193$", "$m = 0.618$"]``"""
+        latex = self._latex_names()
+        values = [f"${_render_latex(k, latex)} = {_format_value(v)}$" for k, v in case.params.items()]
+        if case.sides and equation:
+            values.insert(0, "$" + " = ".join(_render_latex(side, latex) for side in case.sides) + "$")
+        return values
 
     @property
     def _has_cases_table(self):
@@ -2522,25 +2652,20 @@ class Formula:
         return "\n".join(lines)
 
     def _defaults_used(self, case, given):
-        r"""``", with $\mathrm{Re}_{cr} = 2300$ (its default)"``: the
-        defaults `case` uses that `given` (names) leaves out"""
-        if given is None or not self.defaults:
+        r"""``"$\mathrm{Re}_{cr} = 2300$ (its default)"``: the defaults the
+        equation of `case` uses that `given` (names) leaves out; ``""`` for
+        none, or where no case is chosen yet"""
+        if given is None or not self.defaults or (case is None and (self.cases or not self.sides)):
             return ""
-        used = set(self._symbols_of(case)) | (case.condition.names if case.condition is not None else set())
+        used = set(self._symbols_of(case))
+        if case is not None and case.condition is not None:
+            used |= case.condition.names
         names = [n for n in self.defaults if n in used and n not in given]
         if not names:
             return ""
         latex = self._latex_names()
-        shown = ", ".join(f"${_render_latex(n, latex)} = {_format_value(self.defaults[n])}$" for n in names)
-        return f", with {shown} ({'its default' if len(names) == 1 else 'their defaults'})"
-
-    def _case_latex(self, case):
-        """A case as Markdown with math: ``$4000 \\le Re_D < 40000$: $C = 0.193$``"""
-        latex = self._latex_names()
-        values = [f"${_render_latex(k, latex)} = {_format_value(v)}$" for k, v in case.params.items()]
-        if case.sides:
-            values.insert(0, "$" + " = ".join(_render_latex(side, latex) for side in case.sides) + "$")
-        return f"{self._when_latex(case)}: {', '.join(values)}"
+        shown = _and(f"${_render_latex(n, latex)} = {_format_value(self.defaults[n])}$" for n in names)
+        return f"{shown} ({'its default' if len(names) == 1 else 'their defaults'})"
 
     def markdown(self) -> str:
         """Everything about the formula, as Markdown: its general form, note,
@@ -3224,6 +3349,20 @@ def _compiled_text(text):
 def _compiled(text, node):
     """An intermediate's expression, compiled once"""
     return _compiled_text(text)
+
+
+def _names_in(text):
+    """The names a display form uses, in order of first use; those of the
+    sides that are Python"""
+    from .._showcalc import equations as _equations
+
+    nodes = []
+    for side in _equations.text_sides(text):
+        try:
+            nodes.append(ast.parse(textwrap.dedent(side).strip(), mode="eval").body)
+        except SyntaxError:
+            pass
+    return _ordered_names(nodes)
 
 
 def _ordered_names(nodes):

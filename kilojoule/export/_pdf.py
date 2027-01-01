@@ -2033,6 +2033,61 @@ def restore_footnotes(nb: dict[str, Any]) -> int:
 
 
 # ---------------------------------------------------------------------------
+# The text around an equation: the line that introduces it, and the sentence
+# after it that begins "where"
+# ---------------------------------------------------------------------------
+# kilojoule writes a formula as a report does: "Hilpert (Hilpert, 1933):", its
+# equation, then "where Nu is the average Nusselt number, ...". A page must
+# not end between them, as it mustn't after "Since x > 0:" over an if's lines.
+_LEAD_IN_RE = re.compile(
+    r"(?m)^([^\n]*:(?:\[\^[^\]\s]+\])*)[ \t]*"
+    r"(?=\n\n(?:`\\postdisplaypenalty=10000 `\{=latex\}\n\n)?\\begin\{[a-z]+\*?\})")
+_BLOCK_THEN_WHERE_RE = re.compile(r"(\\begin\{([a-z]+\*?)\}(?:(?!\\end\{\2\}).)*\\end\{\2\})\n\n(?=where\b)", re.S)
+_NOTE_THEN_WHERE_RE = re.compile(r"(`\}`\{=latex\})\n\n(?=where\b)")
+
+
+def keep_with_equation(text: str) -> tuple[str, int]:
+    r"""`text`, the Markdown of a cell's output, with no page break between
+    an equation and the text that belongs to it: a line ending in a colon
+    just before it, and a paragraph that begins "where" just after it
+
+    The line before gets a ``\nopagebreak``. A break after an equation is
+    ``\postdisplaypenalty``'s to allow, so that is raised for the equation
+    and put back where the paragraph begins. (Pandoc drops a space at the
+    end of raw LaTeX, so the command before a word ends in ``{}``.)
+
+    :returns: `(text, number of places changed)`
+    """
+    text, leads = _LEAD_IN_RE.subn(lambda m: m.group(1) + "`\\nopagebreak`{=latex}", text)
+    text, noted = _NOTE_THEN_WHERE_RE.subn(lambda m: m.group(1) + "\n\n`\\nopagebreak{}`{=latex}", text)
+    text, plain = _BLOCK_THEN_WHERE_RE.subn(
+        lambda m: f"`\\postdisplaypenalty=10000 `{{=latex}}\n\n{m.group(1)}\n\n`\\postdisplaypenalty=0\\relax\\nopagebreak{{}}`{{=latex}}",
+        text)
+    return text, leads + noted + plain
+
+
+def keep_equation_text(nb: dict[str, Any]) -> int:
+    """Keep each equation of the code cells' ``text/markdown`` outputs on
+    the page of the text that belongs to it (mutates `nb` in place): see
+    :func:`keep_with_equation`
+
+    :returns: number of places changed
+    """
+    count = 0
+    for cell in nb.get("cells", []):
+        for out in cell.get("outputs", []) or []:
+            data = out.get("data") or {}
+            src = data.get("text/markdown")
+            if src is None:
+                continue
+            new, n = keep_with_equation("".join(src) if isinstance(src, list) else src)
+            if n:
+                count += n
+                data["text/markdown"] = new.splitlines(keepends=True) if isinstance(src, list) else new
+    return count
+
+
+# ---------------------------------------------------------------------------
 # Footnotes in Markdown: [^name] where the mark goes, [^name]: the note, and
 # the note can be in another of the notebook's Markdown cells
 # ---------------------------------------------------------------------------
@@ -2385,6 +2440,7 @@ def fix_notebook_tables(in_path: str | Path, out_path: str | Path, split_long_ro
     restore_footnotes(nb)  # first: a mark can come before a \tag
     share_footnotes(nb)
     restore_equation_labels(nb)
+    keep_equation_text(nb)
     fix_double_subscripts(nb)
     if split_long_rows:
         requests = collect_width_measurement_requests(nb)

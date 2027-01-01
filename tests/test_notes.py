@@ -229,6 +229,18 @@ def test_the_pdf_export_makes_footnotes_of_them():
     assert r"\footnotemark{}\label{eq:x}" in _text(nb).replace(" ", "")
 
 
+def test_the_pdf_export_keeps_an_equation_with_the_text_around_it():
+    text = ("Lead (Source, 1933):[^kj1]\n\n\\begin{align}\n  a &= b\n\\end{align}\n\nwhere $a$ is a.\n\n"
+            "Next.\n\n\\begin{align}\n  c &= d\n\\end{align}\n\nWhere it ends.\n")
+    kept, changed = _pdf.keep_with_equation(text)
+    assert changed == 2
+    assert ("Lead (Source, 1933):[^kj1]`\\nopagebreak`{=latex}\n\n`\\postdisplaypenalty=10000 `{=latex}\n\n"
+            "\\begin{align}") in kept
+    assert "\\end{align}\n\n`\\postdisplaypenalty=0\\relax\\nopagebreak{}`{=latex}where $a$ is a." in kept
+    # an equation with no such text is left as it is
+    assert kept.endswith("Next.\n\n\\begin{align}\n  c &= d\n\\end{align}\n\nWhere it ends.\n")
+
+
 def test_a_superscript_of_your_own_isnt_taken_for_a_mark():
     nb = _notebook(_output('#= $a\\,{}^{2}$ = b  #[note="n"]\n'))
     _pdf.restore_footnotes(nb)

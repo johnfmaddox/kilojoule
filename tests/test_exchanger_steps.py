@@ -141,11 +141,11 @@ def test_the_tower_and_the_coil_show_their_equations_and_results():
     tower.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
     tower.solve(NTU=1.5)
     text = tower.steps().markdown("sr")
-    assert r"\mathrm{Me}" in text and "Merkel (1925)" in text and "| water outlet | 29.22 °C |" in text
+    assert r"\mathrm{Me}" in text and "(Merkel, 1925" in text and "| water outlet | 29.22 °C |" in text
     coil = exchangers.CoolingCoil()
     coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
     coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4190, "J/kg/K"), T_in=Quantity(6, "degC"))
     coil.solve(hA_air=Quantity(8000, "W/K"), hA_coolant=Quantity(12000, "W/K"))
     text = coil.steps().markdown("sr")
-    assert r"\dot{m}_w" in text and "Threlkeld (1970)" in text and "| condensate | 0.00576 kg/s |" in text
+    assert r"\dot{m}_w" in text and "(Threlkeld, 1970" in text and "| condensate | 0.00576 kg/s |" in text
     assert hasattr(type(tower), "_kj_steps_") and hasattr(type(coil), "_kj_steps_")

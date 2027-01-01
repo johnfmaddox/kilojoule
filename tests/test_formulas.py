@@ -294,7 +294,8 @@ def test_a_calculation_with_a_default_symbol(notebook):
         y_2 = line(a=Quantity(2, 'm/s'), x=Quantity(3, 's'), b=Quantity(2, 'm'))
         """, notebook)
     first, second = output.split("y_{2}")
-    assert r"1\ \mathrm{m}" in first and "with $b = 1 m$ (its default)" not in first  # no case
+    assert r"1\ \mathrm{m}" in first and "$b = 1 m$ (its default)" in first
+    assert "its default" not in second
     assert notebook["y_1"] == Quantity(7, "m") and notebook["y_2"] == Quantity(8, "m")
     output = _cell("f_lam = kj.formulas.moody_friction_factor(Re_D=1000, Re_cr=3000)\n", notebook)
     assert "its default" not in output and r"\frac{ 64 }{ 1000 }" in output
@@ -366,7 +367,8 @@ def test_a_formula_whose_cases_have_equations_is_shown_piecewise():
     assert r"& \mathrm{Re}_D > \mathrm{Re}_{cr} \end{cases}" in text
     assert "| When |" not in text  # no coefficients: the cases are in the equation
     assert moody.cases[0].describe() == "Re_D <= Re_cr: f = 64/Re_D"
-    assert r"$\mathrm{Re}_D \le \mathrm{Re}_{cr}$: $f = \frac{ 64 }{ \mathrm{Re}_D }$" in moody._note_line(moody.cases[0])
+    assert (r"$f = \frac{ 64 }{ \mathrm{Re}_D }$ for $\mathrm{Re}_D \le \mathrm{Re}_{cr}$"
+            in moody._shown(moody.cases[0]).after)
 
 
 def test_code_for_cases_with_their_own_equations():
@@ -521,9 +523,10 @@ def test_a_notes_asterisks_arent_emphasis():
     import re
 
     formula = formulas.get("flat_plate_mixed_friction_average")
-    assert r"$F_{D} = \overline{C}_{f,L}\,(\rho\,u_{\infty}^{2}/2)\,L\,w$" in formula._note_line()
+    assert r"$F_{D} = \overline{C}_{f,L}\,(\rho\,u_{\infty}^{2}/2)\,L\,w$" in formula._shown().after
     for name in formulas.ids():
-        prose = re.sub(r"\$[^$]*\$|`[^`]*`", "", formulas.get(name)._note_line().split("\n\n")[0])
+        shown = formulas.get(name)._shown()
+        prose = re.sub(r"\$[^$]*\$|`[^`]*`", "", "\n".join([shown.lead, shown.after.split("\n\n")[0], shown.footnote]))
         assert not re.search(r"(?<!\\)\*", prose), name
 
 
@@ -535,8 +538,10 @@ def test_show_with_the_notebooks_names():
     text = eq.markdown()
     assert r"Re_{D,\mathrm{water}}" in text
     assert "0.193" in text and "99" not in text
-    assert r"$4000 \le \mathrm{Re}_D < 4 \times 10^{4}$: $C = 0.193$" in text
-    assert "Hilpert, from Hilpert (1933)" in text
+    assert r"$C = 0.193$ and $m = 0.618$ for $4000 \le \mathrm{Re}_D < 4 \times 10^{4}$" in text
+    assert text.startswith("Hilpert (Hilpert, 1933; Knudsen and Katz, 1958):")
+    # what each of the notebook's names is, after the equation
+    assert r"where $\overline{Nu}_{D,\mathrm{water}}$ is the average Nusselt number, " in text
 
 
 def test_equation_takes_a_formula():
@@ -1084,17 +1089,70 @@ def test_a_calculation_shows_the_formula_expanded(notebook):
     block = output.split("Nu_{\\mathrm{air}} &=")[1]
     assert "0.023" in block and "{Re_{\\mathrm{air}}}^{\\frac{ 4 }{ 5 }}" in block
     assert "{Pr_{\\mathrm{air}}}^{0.3}" in block  # the case's coefficient, as a number
-    assert "Dittus–Boelter, from Dittus and Boelter (1930)" in output
-    assert "process = cooling: $n = 0.3$" in output
+    # its name and source introduce it, and a sentence after it says what the names are and which case it is
+    lead, after = output.split("\\begin{align}\n  Nu_{\\mathrm{air}}")
+    assert lead.rstrip().endswith("\nDittus–Boelter (Dittus and Boelter, 1930; Winterton, 1998):"
+                                  '<sup data-kilojoule-note="1">†</sup>')
+    assert (r"where $Nu_{\mathrm{air}}$ is the Nusselt number, $Re_{\mathrm{air}}$ is the Reynolds number, "
+            r"$Pr_{\mathrm{air}}$ is the Prandtl number, and $n = 0.3$ for process = cooling. "
+            "Properties at the mean temperature") in after
+    # its uncertainty is a footnote
+    assert '<sup>†</sup> Uncertainty of Dittus–Boelter: ±25 % (' in after.split("<hr data-kilojoule-notes")[1]
     # the statement as written ran: the formula's value
     expected = formulas.dittus_boelter(Re_D=5e4, Pr=0.7, process="cooling")
     assert notebook["Nu_air"].to("").magnitude == pytest.approx(expected.magnitude)
 
 
+POWER = "Pdot=Quantity(10, 'W'), Delta_p=Quantity(5, 'Pa')"
+
+
+def test_a_variable_is_named_where_it_first_appears(notebook):
+    output = _cell("""\
+        Re = Quantity(2.0e4, '')
+        Pr = Quantity(0.70, '')
+        Nu_1 = kj.formulas.hilpert(Re_D=Re, Pr=Pr)
+        Nu_2 = kj.formulas.churchill_bernstein(Re_D=Re, Pr=Pr)
+        """, notebook)
+    first, second = output.split("Churchill–Bernstein (")
+    assert ("where $Nu_{1}$ is the average Nusselt number, $Re$ is the Reynolds number, "
+            "$Pr$ is the Prandtl number, and $C = 0.193$") in first
+    # the line above said what Re and Pr are
+    assert "where $Nu_{2}$ is the average Nusselt number. Properties at the film temperature" in second
+
+
+def test_a_hidden_line_names_nothing_for_the_lines_after_it(notebook):
+    output = _cell("""\
+        Re = Quantity(2.0e4, '')
+        Nu_1 = kj.formulas.hilpert(Re_D=Re, Pr=0.7)  #[hide]
+        Nu_2 = kj.formulas.churchill_bernstein(Re_D=Re, Pr=0.7)
+        """, notebook)
+    assert "Hilpert" not in output
+    assert "where $Nu_{2}$ is the average Nusselt number and $Re$ is the Reynolds number." in output
+
+
+def test_only_a_name_is_said_to_be_something(notebook):
+    # a number, a longer expression, and a result that is part of a larger one have no name to say anything of
+    output = _cell("Nu = 1*kj.formulas.hilpert(Re_D=2*1e4, Pr=0.7)\n", notebook)
+    assert "\n\nwhere $C = 0.193$ and $m = 0.618$ for $4000" in output
+
+
+def test_a_line_that_shows_no_symbols_names_only_its_result(notebook):
+    output = _cell("""\
+        Re = Quantity(2.0e4, '')
+        Nu = kj.formulas.churchill_bernstein(Re_D=Re, Pr=0.7)  #[show=r]
+        """, notebook)
+    assert "where $Nu$ is the average Nusselt number. Properties at the film temperature" in output
+
+
+def test_the_result_is_named_through_a_unit_conversion(notebook):
+    output = _cell(f"V = kj.formulas.pumping_power.solved_for('Vdot')({POWER}).to('L/s')\n", notebook)
+    assert "where $V$ is the volume flow rate" in output
+
+
 def test_a_case_chosen_by_a_value_is_named(notebook):
     output = _cell("Nu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
     assert "0.193" in output and "0.618" in output
-    assert r"$4000 \le \mathrm{Re}_D < 4 \times 10^{4}$: $C = 0.193$, $m = 0.618$" in output
+    assert r"$C = 0.193$ and $m = 0.618$ for $4000 \le \mathrm{Re}_D < 4 \times 10^{4}$" in output
 
 
 def test_the_notebooks_names_dont_replace_the_formulas_own(notebook):
@@ -1138,8 +1196,9 @@ def test_a_case_an_unknown_decides_isnt_expanded(notebook):
 def test_an_implicit_formula_is_shown_as_the_call(notebook):
     output = _cell("f = kj.formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0.01, 'mm'), "
                    "D=Quantity(10, 'cm'))\n", notebook)
-    assert r"moody\_friction\_factor" in output and "Moody friction factor, from Moody (1944)" in output
-    assert r"$\mathrm{Re}_D > \mathrm{Re}_{cr}$: $\frac{ 1 }{ \sqrt{f} }" in output  # the case that applies
+    assert r"moody\_friction\_factor" in output and "Moody friction factor (Moody, 1944; Colebrook, 1939):" in output
+    assert "where $f$ is the Darcy friction factor, $\\frac{ 1 }{ \\sqrt{f} }" in output  # the case that applies
+    assert r"for $\mathrm{Re}_D > \mathrm{Re}_{cr}$, and $\mathrm{Re}_{cr} = 2300$ (its default)." in output
     assert notebook["f"].magnitude == pytest.approx(0.0185, rel=0.01)
 
 
@@ -1198,7 +1257,9 @@ def test_strict_mode_raises_for_an_undefined_name(notebook):
 def test_an_equation_line_shows_a_formula(notebook):
     output = _cell("#= formulas.hilpert\n", notebook)
     assert r"\overline{\mathrm{Nu}}_D" in output and "| When |" in output
-    assert "Hilpert, from Hilpert (1933)" in output
+    assert output.startswith("Hilpert (Hilpert, 1933; Knudsen and Katz, 1958):")
+    assert (r"where $\overline{\mathrm{Nu}}_D$ is the average Nusselt number, $\mathrm{Re}_D$ is the Reynolds number, "
+            r"$\mathrm{Pr}$ is the Prandtl number, and $C$ and $m$ are given in the table below.") in output
 
 
 def test_an_equation_line_shows_a_formula_with_the_cells_names(notebook):
@@ -1208,13 +1269,13 @@ def test_an_equation_line_shows_a_formula_with_the_cells_names(notebook):
         """, notebook)
     assert "Re_{\\mathrm{air}}" in output and r"5\times 10^{4}" in output and "{ 0.3 }" not in output.split("&=")[1]
     assert "Nu_air" not in notebook  # nothing ran
-    assert "process = cooling: $n = 0.3$" in output
+    assert "and $n = 0.3$ for process = cooling." in output
 
 
 @pytest.mark.parametrize("prefix", ["kj.formulas", "kilojoule.formulas", "formulas.heat_transfer"])
 def test_an_equation_line_reaches_the_library_through_the_package(notebook, prefix):
     output = _cell(f"#= {prefix}.hilpert\n", notebook)
-    assert "Hilpert, from Hilpert (1933)" in output
+    assert "Hilpert (Hilpert, 1933; Knudsen and Katz, 1958):" in output
 
 
 def test_a_calculation_expands_the_equation_of_the_case_it_decides(notebook):
@@ -1222,20 +1283,21 @@ def test_a_calculation_expands_the_equation_of_the_case_it_decides(notebook):
         f_lam = kj.formulas.moody_friction_factor(Re_D=1000)
         f_t = kj.formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0.05, 'mm'), D=Quantity(5, 'cm'))
         """, notebook)
-    lam, turbulent = output.split("f_{t}")
+    lam, turbulent = output.split("f_{t} &=")
     assert r"\frac{ 64 }{ 1000 }" in lam
+    # the case goes with the name, and its equation, written out, isn't said again
+    assert (r"Moody friction factor (Moody, 1944; Colebrook, 1939), for $\mathrm{Re}_D \le \mathrm{Re}_{cr}$:"
+            in lam.split("f_{\\mathrm{lam}} &=")[0])
+    assert r"$f = \frac{ 64 }{ \mathrm{Re}_D }$" not in lam
     # Colebrook is implicit: the call, and its equation underneath
-    assert "moody" in turbulent and r"$\mathrm{Re}_D > \mathrm{Re}_{cr}$: $\frac{ 1 }{ \sqrt{f} }" in turbulent
-    assert r"with $\mathrm{Re}_{cr} = 2300$ (its default)" in turbulent
+    assert "moody" in turbulent and r"$\frac{ 1 }{ \sqrt{f} } = " in turbulent
+    assert r"for $\mathrm{Re}_D > \mathrm{Re}_{cr}$, and $\mathrm{Re}_{cr} = 2300$ (its default)." in turbulent
 
 
 def test_a_calculation_expands_a_formula_reached_through_the_package(notebook):
     exec("import kilojoule as kj", notebook)
     output = _cell("Nu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
-    assert "0.193" in output and "Hilpert, from" in output
-
-
-POWER = "Pdot=Quantity(10, 'W'), Delta_p=Quantity(5, 'Pa')"
+    assert "0.193" in output and "Hilpert (Hilpert, 1933" in output
 
 
 @pytest.mark.parametrize("line", [

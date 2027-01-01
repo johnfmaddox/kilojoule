@@ -315,7 +315,7 @@ def test_the_steps_of_a_wheel_reach_its_answer(flows):
     assert found["q"].to("W").magnitude == pytest.approx(solved.q.magnitude, rel=1e-9)
     assert float(found["epsilon_t"]) == pytest.approx(solved.effectiveness, rel=1e-9)
     assert ("m_dot_min = m_dot_e" in steps.source) == (flows[0] > flows[1])
-    assert "AHRI (2018)" in shown and r"\omega_{2}" in shown
+    assert "(AHRI, 2018" in shown and r"\omega_{2}" in shown
 
 
 def test_a_line_of_a_cell_that_ends_in_a_solved_wheel_shows_its_steps(caplog):

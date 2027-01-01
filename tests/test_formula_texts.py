@@ -109,7 +109,9 @@ def test_every_text_of_a_formula_is_read():
     for part in (r"**Mine, $C_{\mathrm{max}}$ mixed**", "$q$ over $A_{s}$", r"$\bar{h} > 0$", r"Use $\bar{h}\,A_{s}$",
                  r"**Assumes:** constant $\bar{h}$", r"$h_{c}$ of the wall", r"$\mathrm{W/m^{2}/K}$"):
         assert part in text
-    assert r"$C_{\mathrm{max}}$ mixed. $\bar{h} > 0$." in f._note_line()
+    shown = f._shown()
+    assert shown.lead == r"Mine, $C_{\mathrm{max}}$ mixed"
+    assert shown.after == r"where $\bar{h}$ is $h_{c}$ of the wall. $\bar{h} > 0$."
 
 
 def test_the_plain_text_is_kept_where_its_plain():
@@ -123,7 +125,7 @@ def test_a_notebooks_formula_doesnt_load_the_library(monkeypatch):
     from kilojoule.formulas._sets import library
 
     monkeypatch.setattr(library, "_sets", None)
-    made(note="q = h*A_s")._note_line()
+    made(note="q = h*A_s")._shown()
     assert library._sets is None
 
 

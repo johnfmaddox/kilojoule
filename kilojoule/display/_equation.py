@@ -12,6 +12,7 @@ from .. import display as _package  # its settings are read where they're used, 
 from .._showcalc import equations as _equations
 from .._showcalc import formulas as _formulas
 from .._showcalc import labels as _labels
+from .._showcalc import notes as _notes
 from .._showcalc import text as _text
 from .. import _markers
 from . import IN_COLAB, _in_calculations, enable_mathjax_colab
@@ -63,7 +64,9 @@ class Equation:
 
     `text` can be a formula in place of text:
     ``Equation(kj.formulas.hilpert, Re_D="Re_D_water", show="sn")`` shows
-    the formula with the notebook's names, and its note under it.
+    the formula with the notebook's names, as a report writes one: its
+    name and source introduce it, a sentence after it says what each
+    variable is, and a correlation's uncertainty is a footnote.
 
     :param text: the equation, Python on each side of each ``=``; inside
         brackets it can run over several lines. Or a formula from
@@ -86,8 +89,9 @@ class Equation:
     :param solve: ``True`` keeps it for the solver too: ``kj.solve()``,
         or a later ``%%kilojoule`` cell that solves, uses it with the
         others kept
-    :param note: for a formula, ``False`` leaves out its name, source and
-        note
+    :param note: for a formula, ``False`` leaves out the text around it:
+        its name and source, what its variables are, its notes and its
+        uncertainty
     :param **symbols: for a formula, the notebook's expression for each
         of its symbols, as text (``Re_D="Re_D_air"``, ``h_i="h[1]"``) or
         as a value; an option (``process="cooling"``) picks a case
@@ -100,8 +104,12 @@ class Equation:
     #: the stages it can show
     LETTERS = "sn"
 
-    #: a line of Markdown under it (a formula's name, source and note)
+    #: a line of Markdown that introduces it (a formula's name and source)
+    lead = None
+    #: Markdown under it (what a formula's variables are, and its notes)
     note = None
+    #: the footnotes its text has marks for, by the number each is kept under
+    footnotes = None
 
     def __init__(
         self,
@@ -166,12 +174,19 @@ class Equation:
         """
         from ..formulas._formula import _name_latex
 
-        text, namespace, latex, note_line = formula._equation_source(symbols, namespace, note)
+        text, namespace, latex, shown = formula._equation_source(symbols, namespace, note)
         sides = _equations.text_sides(text)
         with _name_latex(latex):
             self._render(sides, namespace, stages, box, hide, transform, factors)
         self.formula = formula
-        self.note = note_line
+        if shown is not None:
+            mark = ""
+            if shown.footnote:
+                key = _notes.key(shown.footnote)
+                self.footnotes = {key: shown.footnote}
+                mark = _notes.placeholder(key)
+            self.lead, after = shown.text(mark)
+            self.note = after or None
         return text
 
     @classmethod
@@ -267,7 +282,15 @@ class Equation:
         :returns: the Markdown, with the equation as LaTeX math
         """
         stages = _equations.letters(show) if show is not None else None
-        return self._block(self._plain_rows(stages), box, emph)
+        return self._with_footnotes(self._block(self._plain_rows(stages), box, emph))
+
+    def _with_footnotes(self, markdown):
+        """`markdown` with its footnotes listed under it; in a
+        ``%%kilojoule`` cell they wait for the end of the cell, with the
+        cell's others"""
+        if not self.footnotes or _in_calculations.get():
+            return markdown
+        return _notes.write(markdown, self.footnotes, _package.note_marks)[0].rstrip("\n")
 
     def _block(self, rows, box, emph):
         """The Markdown block for `rows`, boxed and emphasized as given,
@@ -277,13 +300,11 @@ class Equation:
             emph=self.emph if emph is None else emph))
 
     def _tagged(self, markdown):
-        """`markdown` with its label's number, if it has a label, and its
-        note under it"""
+        """`markdown` with its label's number, if it has a label, the line
+        that introduces it over it and its note under it"""
         if self.number is not None:
             markdown = _labels.tag(markdown, self.number, self.label)
-        if self.note:
-            markdown = f"{markdown}\n\n{self.note}"
-        return markdown
+        return "\n\n".join(filter(None, [self.lead, markdown, self.note]))
 
     def display(self) -> None:
         """Show the equation as a cell's output; outside a notebook, print
@@ -376,7 +397,7 @@ class _CheckedEquation(Equation):
 
     def markdown(self, show=None, box=None, emph=None) -> str:
         stages = self._stages_for(show) if show is not None else None
-        return _with_rows(self._block(self._plain_rows(stages), box, emph), self.expanded)
+        return self._with_footnotes(_with_rows(self._block(self._plain_rows(stages), box, emph), self.expanded))
 
     def __repr__(self):
         return f"<equation {self.text}>"

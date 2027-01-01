@@ -121,6 +121,8 @@ _SHARED_NAMES = [
     "nearest_note",
     "share_footnotes",
     "restore_footnotes",
+    "keep_with_equation",
+    "keep_equation_text",
     "footnote_marks",
     "footnote_preamble",
     "patch_footnotes",
@@ -335,6 +337,15 @@ def test_footnotes_match(standalone):
     assert nb_a == nb_b and "kilojoule-note" not in json.dumps(nb_a)
     for marks in ("symbols", "letters", "numbers"):
         assert module_impl.footnote_preamble(marks) == standalone.footnote_preamble(marks)
+
+
+def test_text_kept_with_its_equation_matches(standalone):
+    text = ("Hilpert (Hilpert, 1933):[^kj1]\n\n\\begin{align}\n  a &= b\n\\end{align}\n\n"
+            "where $a$ is the average Nusselt number.\n\n[^kj1]: one\n")
+    nb_a = {"cells": [{"cell_type": "code", "source": "", "outputs": [{"data": {"text/markdown": text}}]}]}
+    nb_b = json.loads(json.dumps(nb_a))
+    assert module_impl.keep_equation_text(nb_a) == standalone.keep_equation_text(nb_b) == 2
+    assert nb_a == nb_b and "nopagebreak" in json.dumps(nb_a)
 
 
 def test_shared_footnotes_match(standalone):

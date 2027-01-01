@@ -329,14 +329,30 @@ def test_only_the_range_used_is_noted():
     assert kj.Sources().unstated == {"Mine": "no data there"}
 
 
-def test_the_note_under_a_calculation_is_for_its_values():
+def test_the_footnote_of_a_calculation_is_for_its_values():
     def note(Re):
         shown, _ = run(f'Nu = formulas.churchill_bernstein(Re_D=Quantity({Re}, ""), Pr=Quantity(0.7, ""))\n')
-        return shown[shown.index("Uncertainty: "):].split("\n")[0]
+        assert 'Churchill–Bernstein (Churchill and Bernstein, 1977):<sup data-kilojoule-note="1">†</sup>' in shown
+        return shown.split('<small data-kilojoule-note="1"><sup>†</sup> ')[1].split("</small>")[0]
 
-    assert note(8000).startswith("Uncertainty: ±10 %.")
-    assert note(100000).startswith("Uncertainty: ±20 %.")
-    assert note(1000000).startswith("Uncertainty: none published was found")
+    assert note(8000) == "Uncertainty of Churchill–Bernstein: ±10 % (Lienhard V and Lienhard IV, 2024, p. 392)."
+    assert note(100000) == "Uncertainty of Churchill–Bernstein: ±20 % (Lienhard V and Lienhard IV, 2024, p. 391)."
+    assert note(1000000) == "No published uncertainty was found for Churchill–Bernstein."
     # an equation shown without values says them all
     shown, _ = run("#= formulas.churchill_bernstein\n")
-    assert "Uncertainty: ±10 % to ±20 %, by its range" in shown
+    assert "Uncertainty of Churchill–Bernstein: ±10 % to ±20 %, depending on its range (" in shown
+
+
+def test_a_correlation_used_twice_in_a_cell_has_one_footnote():
+    shown, _ = run('Nu_1 = formulas.churchill_bernstein(Re_D=Quantity(8000, ""), Pr=Quantity(0.7, ""))\n'
+                   'Nu_2 = formulas.churchill_bernstein(Re_D=Quantity(9000, ""), Pr=Quantity(0.7, ""))\n'
+                   'Nu_3 = formulas.dittus_boelter(Re_D=Quantity(20000, ""), Pr=Quantity(0.7, ""), process="heating")\n')
+    assert shown.count('<sup data-kilojoule-note="1">†</sup>') == 2
+    assert shown.count('<sup data-kilojoule-note="2">‡</sup>') == 1
+    assert shown.count("<small data-kilojoule-note=") == 2
+
+
+def test_a_law_has_no_footnote():
+    shown, _ = run('q = formulas.newton_cooling(h=Quantity(25, "W/m^2/K"), A_s=Quantity(2, "m^2"), '
+                   'T_s=Quantity(80, "degC"), T_inf=Quantity(20, "degC"))\n')
+    assert shown.startswith("Newton's law of cooling:\n") and "data-kilojoule-note" not in shown

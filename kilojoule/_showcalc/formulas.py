@@ -8,9 +8,12 @@ code calculates.
   the call is shown as the formula's other side, with the notebook's
   expressions in place of its symbols and the case's coefficients as
   numbers: ``Nu_D_air = 0.023 Re_D_air^{4/5} Pr_air^{0.3}``. The
-  substituted form and the result follow as for any calculation, and a
-  line under it gives the formula's name, source, case and note. What
-  runs is the statement as written, so the result is the formula's.
+  substituted form and the result follow as for any calculation. Around
+  it is what a report would write: the formula's name and source
+  introduce it, a sentence after it that begins "where" says what each
+  variable is and which case applies, then come the formula's notes, and
+  a correlation's uncertainty is a footnote. What runs is the statement
+  as written, so the result is the formula's.
 - **``lhs == formulas.NAME(...)``** is a ``==`` statement with the right
   side expanded the same way.
 - **A bare call that gives every symbol** is an equation: its two sides,
@@ -25,9 +28,9 @@ code calculates.
 A call is expanded only when what it computes is a side by itself (not
 Colebrook's ``f``, which is on both sides), every other symbol of the
 equation is given, and which case applies is known from the options and
-the values. Otherwise it's shown as the call it is, with the line under
-it. A case chosen by a value the cell doesn't know yet waits for the
-solver.
+the values. Otherwise it's shown as the call it is, with the same text
+around it. A case chosen by a value the cell doesn't know yet waits for
+the solver.
 
 The formula's constants are shown as symbols, read from names bound in
 the namespace while the line is shown (:meth:`Expansion.bound`); a
@@ -52,7 +55,7 @@ from typing import Any, TYPE_CHECKING
 from .._uncertainty import _infer
 
 if TYPE_CHECKING:
-    from ..formulas._formula import Case, Formula
+    from ..formulas._formula import Case, Formula, Shown
     from .._markers import Sides
 
 #: names a formula's constants are bound to while a line is shown
@@ -60,6 +63,9 @@ HIDDEN = "__kj_formula_"
 
 #: the attribute of a correlation's equation, a node, that holds the call that gives its uncertainty
 FACTOR = "kilojoule_accuracy"
+
+#: the attribute of a call, a node, that holds the name its value is given (``Nu_air``, as written)
+OUTPUT = "kilojoule_output"
 
 _UNDECIDED = object()
 _MISSING = object()
@@ -135,9 +141,12 @@ class Use:
     formula: object
     case: object = None
     expanded: bool = False
-    #: the names the call gives, so the line underneath can say which
+    #: the names the call gives, so the text after it can say which
     #: defaults it used
     given: frozenset = frozenset()
+    #: the notebook's variables the call is shown with, ``(as written,
+    #: the formula's symbol)``, in the order the equation uses them
+    defined: tuple = ()
     #: what's stated of its accuracy for the values the call gives, or ``None`` for all that's stated
     accuracy: tuple | None = None
 
@@ -203,18 +212,63 @@ class Expansion:
             for name in added:
                 self.namespace.pop(name, None)
 
-    def notes(self) -> list[str]:
-        """The line under it for each formula used: its name, source, case
-        and note (each once)"""
-        seen, notes = set(), []
+    def shown(self, named: dict[tuple[str, str], int] | None = None, line: int = 0,
+              symbolic: bool = True) -> list[Shown]:
+        """The text around the statement for each formula it uses (each
+        once): its name and source, what its variables are, its case and
+        notes, and its uncertainty
+
+        :param named: what the cell's lines have said their variables are,
+            ``(LaTeX, what it is) -> the line that said it``. As a report
+            says what a symbol is where it first appears, a variable a
+            line above has named isn't named again; those named here are
+            added
+        :param line: the statement's line in the cell
+        :param symbolic: whether the statement shows its symbolic form.
+            Without it only the result has a name there to say anything of
+        """
+        from . import equations
+
+        found, here = [], set()
         for use in self.uses:
+            defined = []
+            for text, symbol in use.defined:
+                if not symbolic and symbol != use.formula.output:
+                    continue
+                try:
+                    latex = equations.render([text], self.namespace, None)[0][0].strip()
+                except Exception:
+                    continue  # a name that can't be drawn by itself is one the sentence leaves out
+                said = (latex, use.formula.symbols[symbol].label)
+                if said in here or (named is not None and named.setdefault(said, line) < line):
+                    continue  # another formula of the statement has said it, or a line above
+                here.add(said)
+                defined.append((latex, symbol))
             # an expanded call has its intermediates written out
-            note = use.formula._note_line(use.case, given=use.given, where=not use.expanded,
-                                          accuracy=use.accuracy)
-            if note not in seen:
-                seen.add(note)
-                notes.append(note)
-        return notes
+            shown = use.formula._shown(use.case, given=use.given, where=not use.expanded,
+                                       accuracy=use.accuracy, defined=defined)
+            if shown not in found:
+                found.append(shown)
+        return found
+
+    def _defined(self, formula, call, case, expanded):
+        """The notebook's variables `call` is shown with: the name its
+        value is given, then each argument that's a name (``Re_air``,
+        ``T[1]``) and not a longer expression or a number, in the order the
+        equation of `case` uses their symbols; a call shown as the call
+        it is shows every argument"""
+        given = {k.arg: k.value for k in call.keywords if k.arg in formula.symbols and _is_variable(k.value)}
+        output = getattr(call, OUTPUT, None)
+        if output is not None and formula.output is not None:
+            given = {formula.output: output, **given}
+        if case is _UNDECIDED or (case is None and formula.per_case):
+            order = list(given)
+        else:
+            order = [n for n in (formula.output, *formula._symbols_of(case)) if n in given]
+            if not expanded:
+                order += [n for n in given if n not in order]
+        return tuple((given[n] if isinstance(given[n], str) else ast.unparse(given[n]), n)
+                     for n in dict.fromkeys(order))
 
     def source(self, node: ast.BinOp) -> str:
         """`node` as Python, each constant as a quantity, for an unknown
@@ -410,6 +464,7 @@ class Expansion:
             if formula._missing(None if case is _UNDECIDED else case, have):
                 return None
         use = Use(formula, given=frozenset(given))
+        use.defined = self._defined(formula, call, self.case(formula, given), False)
         self.uses.append(use)
         # shown as a #= line would show it, if it can't be expanded
         source = "\n".join(self.lines)
@@ -423,6 +478,7 @@ class Expansion:
         given = {name: expander.visit(copy.deepcopy(node)) for name, node in given.items()}
         left, right = (self.side(formula, i, given, case) for i in (0, 1))
         use.case, use.expanded = case, True
+        use.defined = self._defined(formula, call, case, True)
         use.accuracy = self.accuracy(formula, given)
         return ast.copy_location(ast.Compare(left=left, ops=[ast.Eq()], comparators=[right]), call)
 
@@ -451,6 +507,8 @@ class _Expander(ast.NodeTransformer):
         use = Use(formula)
         expansion.uses.append(use)
         plan = expansion.plan(formula, node)  # its arguments as written
+        written = copy.copy(node)
+        written.keywords = list(node.keywords)
         node = self.generic_visit(node)  # a formula in an argument
         if plan is None:
             # shown as the call; the case, if the call decides it
@@ -459,9 +517,11 @@ class _Expander(ast.NodeTransformer):
                 case = expansion.case(formula, given)
                 use.case = None if case is _UNDECIDED else case
                 use.given = frozenset(given)
+                use.defined = expansion._defined(formula, written, case, False)
                 use.accuracy = expansion.accuracy(formula, given)
             return node
         side, given, case = plan
+        use.defined = expansion._defined(formula, written, case, True)
         given = {k.arg: k.value for k in node.keywords}  # expanded
         use.given = frozenset(given)
         use.case, use.expanded = case, True
@@ -471,6 +531,35 @@ class _Expander(ast.NodeTransformer):
             call = ast.Call(ast.Attribute(node.func, "_accuracy_factor", ast.Load()), [], node.keywords)
             setattr(found, FACTOR, call)
         return found
+
+
+def _is_variable(node):
+    """Whether an argument is a variable of the notebook's, ``Re_air`` or
+    ``T[1]``, which a sentence can say something of"""
+    while isinstance(node, (ast.Subscript, ast.Attribute)):
+        node = node.value
+    return isinstance(node, ast.Name)
+
+
+def _name_output(node):
+    """Mark the call that is all of statement `node`'s right side, or the
+    other side of its ``==``, with the name its value is given
+    (:data:`OUTPUT`), if that's a variable"""
+    match node:
+        case ast.Assign(targets=[name], value=ast.Call() as call):
+            pass
+        case ast.Expr(value=ast.Compare(left=name, ops=[ast.Eq()], comparators=[ast.Call() as call])):
+            pass
+        case ast.Expr(value=ast.Compare(left=ast.Call() as call, ops=[ast.Eq()], comparators=[name])):
+            pass
+        case _:
+            return
+    if not _is_variable(name):
+        return
+    # its value in other units is still its value: Vdot = formulas.NAME(...).to("L/min")
+    while isinstance(call.func, ast.Attribute) and call.func.attr == "to" and isinstance(call.func.value, ast.Call):
+        call = call.func.value
+    setattr(call, OUTPUT, ast.unparse(name))
 
 
 def _calls_formula(node, namespace):
@@ -488,6 +577,7 @@ def expand(node: ast.stmt, namespace: dict[str, Any], lines: list[str]) -> Expan
     if not _calls_formula(node.value, namespace):
         return None
     expansion = Expansion(namespace, lines)
+    _name_output(node)
     if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
         expansion.equation = expansion.bare_equation(node.value)
         if expansion.bare is not None:

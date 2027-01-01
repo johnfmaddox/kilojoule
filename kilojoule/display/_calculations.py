@@ -405,6 +405,7 @@ class Calculations:
         self._cleared = []
         self._touched = []  # other cells' outputs to update
         self._notes = {}  # the notes given by markers, by their row
+        self._named = {}  # what formulas' text has said variables are: (LaTeX, what it is) -> its line
         if registry.relations or registry.solved or registry.given or registry.limits:
             self._cleared = _solver.forget_cell(registry, self.namespace, self._cell, given=self.solve)
             # other cells' lines drawn with values just cleared show
@@ -1481,6 +1482,7 @@ class Calculations:
         (:meth:`_apply_options`)"""
         self._apply_options(equation, options, row)
         if not equation.hide:
+            self._notes.update(equation.footnotes or {})  # a formula's, listed with the cell's others
             self._add_markdown(self._noted(equation.markdown(), options))
         return equation
 
@@ -1754,10 +1756,11 @@ class Calculations:
         """Run an assignment or expression statement and format it
 
         A formula it calls (:mod:`kilojoule.formulas`) is shown expanded
-        where it can be (:mod:`kilojoule._showcalc.formulas`), with a
-        line under it naming the formula, its source and case; a formula
-        used outside its range has a note under the line rather than a
-        warning (a warning if the line isn't shown).
+        where it can be (:mod:`kilojoule._showcalc.formulas`), with the
+        formula's name and source before it, a sentence after it that says
+        what its variables are, and its uncertainty as a footnote; a
+        formula used outside its range has a note under the line rather
+        than a warning (a warning if the line isn't shown).
 
         :returns: ``(markdown, value)``: its output (``""`` for none) and
             the :class:`FormatCalculation` for an assignment (whose `error`
@@ -1785,12 +1788,18 @@ class Calculations:
         if isinstance(value, FormatCalculation) and isinstance(node, (ast.Assign, ast.AugAssign)):
             self._check_shown(node, value, options)
         shown_with = isinstance(value, (FormatCalculation, Equation))
-        notes = (expansion.notes() if expansion is not None and shown_with else [])
+        before, notes = "", []
+        if expansion is not None and shown_with:
+            hidden = options is not None and (options.hide or (options.script and not _line_marks))
+            # a line that isn't shown has named nothing for the lines after it
+            named = dict(self._named) if hidden or self._in_compound else self._named
+            symbolic = "s" in (self._line_stages(options, None) or self._default_stages())
+            before, notes = self._formula_text(expansion.shown(named, node.lineno, symbolic))
         notes += [note.markdown for note in outside]
         for note in outside:
             _warnings.said(note.message)
-        if notes:
-            markdown = self._with_notes(markdown, value, notes)
+        if before or notes:
+            markdown = self._with_notes(markdown, value, notes, before)
         if outside and (not markdown or (options is not None and options.hide)):
             for note in outside:
                 note.warn()
@@ -1806,18 +1815,41 @@ class Calculations:
             e.add_note(_source_note(node, source_code))
             raise
 
+    def _formula_text(self, shown):
+        """``(before, after)``: the line that introduces a statement's
+        equation, and the paragraphs after it, for the formulas it uses
+        (:class:`~kilojoule.formulas._formula.Shown`); each formula's
+        footnote is kept for the end of the cell, its mark after the
+        formula's name"""
+        leads = []
+        for text in shown:
+            mark = ""
+            if text.footnote:
+                key = _notes.key(text.footnote)
+                self._notes[key] = text.footnote
+                mark = _notes.placeholder(key)
+            leads.append((text.lead, mark))
+        if len(leads) == 1:
+            return shown[0].text(leads[0][1])[0], [shown[0].after] if shown[0].after else []
+        # several in one statement: each paragraph after it says which formula it's about
+        named = [lead + mark for lead, mark in leads]
+        before = ", ".join(named[:-1]) + f" and {named[-1]}:" if named else ""
+        return before, [f"{text.name}: {text.after.removeprefix('where ')}" for text in shown if text.after]
+
     @staticmethod
-    def _with_notes(markdown, value, notes):
-        """`markdown` with `notes` (Markdown lines) under it, and in the
-        equation or calculation `value`, so it keeps them"""
+    def _with_notes(markdown, value, notes, before=""):
+        """`markdown` with the line `before` over it and `notes` (Markdown
+        paragraphs) under it, and in the equation or calculation `value`,
+        so it keeps them"""
         text = "\n\n".join(notes)
         if isinstance(value, Equation):
-            value.note = f"{value.note}\n\n{text}" if value.note else text
+            value.lead = "\n\n".join(filter(None, [before, value.lead]))
+            value.note = "\n\n".join(filter(None, [value.note, text]))
             return "" if value.hide else value.markdown()
         if isinstance(value, FormatCalculation):
-            value.output_string = f"{value.output_string.rstrip()}\n\n{text}\n"
+            value.output_string = "\n\n".join(filter(None, [before, value.output_string.strip(), text])) + "\n"
             return value.output_string
-        return f"{markdown}\n\n{text}" if markdown else markdown
+        return "\n\n".join(filter(None, [before, markdown, text])) if markdown else markdown
 
     def _format_plain(self, node, source_code, options=None, expansion=None, canceled=None):
         """:meth:`_format_statement`, with the formula calls in `expansion`
@@ -1894,7 +1926,10 @@ class Calculations:
             steps = getattr(type(result), "_kj_steps_", None)
             if steps is not None:
                 # a tool that shows its work, such as a solved heat exchanger: its steps, with the stages this line shows
-                return steps(result, self._line_shown(options)) or str(result), result
+                with _notes.kept() as footnotes:
+                    shown = steps(result, self._line_shown(options))
+                self._notes.update(footnotes)
+                return shown or str(result), result
             formatted = getattr(type(result), "_repr_markdown_", None)
             if formatted is not None:
                 # an object with a formatted view, such as kj.Sources(): as a cell of its own shows it

@@ -333,17 +333,38 @@ def clear_notes() -> None:
     _NOTES.clear()
 
 
-def summary(rows: tuple[Accuracy, ...], kind: str, options: dict) -> str:
-    """The line under a formula: ``Uncertainty: ±24 %``, or that none is
+def footnote(formula: Formula, rows: tuple[Accuracy, ...], options: dict) -> str:
+    """The footnote where a formula is shown, as Markdown: ``Uncertainty
+    of Gnielinski: ±20 % (Gnielinski, 1975, abstract).``, or that none is
     known; ``""`` for one that adds none"""
-    if kind != "correlation" and not rows:
+    if formula.kind != "correlation" and not rows:
         return ""
+    name = formula._text_markdown(formula.name)
     if not rows:
-        return "Uncertainty: none given"
+        return f"No uncertainty is given for {name}."
     possible = [rows[n] for n in range(len(rows)) if rows[n].holds(options, {}) is not False]
-    sizes = [row.size for row in sorted((r for r in possible if r.percent is not None), key=lambda r: r.percent)]
-    if not sizes:
-        return "Uncertainty: none published was found" if any(r.measure == "unstated" for r in possible) else ""
-    if sizes[0] == sizes[-1]:
-        return f"Uncertainty: {sizes[0]}"
-    return f"Uncertainty: {sizes[0]} to {sizes[-1]}, by its range"
+    stated = sorted((r for r in possible if r.percent is not None), key=lambda r: r.percent)
+    if not stated:
+        if any(r.measure == "unstated" for r in possible):
+            return f"No published uncertainty was found for {name}."
+        return ""
+    sizes = [row.size for row in stated]
+    size = sizes[0] if sizes[0] == sizes[-1] else f"{sizes[0]} to {sizes[-1]}, depending on its range"
+    cited = list(dict.fromkeys(_cited(formula, row) for row in stated if row.source))
+    source = f" ({'; '.join(cited)})" if cited else ""
+    return f"Uncertainty of {name}: {_escaped(size + source)}."
+
+
+def _cited(formula, row):
+    """Who states a row, as cited inside brackets: ``Gnielinski, 1975,
+    abstract``"""
+    import re
+
+    text = re.sub(r" \(([^()]*)\)$", r", \1", _short(formula, row))
+    return f"{text}, {row.where}" if row.where else text
+
+
+def _escaped(text):
+    from . import _texts
+
+    return _texts.escaped(text)

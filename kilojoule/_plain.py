@@ -30,6 +30,7 @@ from . import _optimize, _warnings
 from . import display as _display
 from ._params import solver_warning
 from ._showcalc import equations as _equations
+from ._showcalc import notes as _notes
 from ._showcalc import solver as _solver
 from ._showcalc import unknowns as _unknowns
 from ._showcalc.evaluate import Evaluator
@@ -361,6 +362,7 @@ class _Call(_display.Calculations):
         self.lenient = _unknowns.Session(self.namespace)
         self._optimizing = self.aim is not None
         self._redraws, self._captured, self._touched = {}, {}, []
+        self._notes, self._named = {}, {}  # footnotes, and the variables a formula's text has named
         self._bound = {}  # the names given to an objective's function here -> what they held
         self._forget_last()
         try:
@@ -378,7 +380,8 @@ class _Call(_display.Calculations):
         self._refresh_others()
         for other in self._touched:
             other._update()
-        self.cell_output = self._filled(self.cell_output).strip()
+        # with its footnotes, such as a correlation's uncertainty, listed at its end
+        self.cell_output = _notes.write(self._filled(self.cell_output), self._notes, _display.note_marks)[0].strip()
         registry.outputs = [c for c in registry.outputs if c is not self]
 
     def _forget_last(self):

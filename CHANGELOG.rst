@@ -395,7 +395,10 @@ makes them with ``--write`` (docs/migrating.md).
   copy. They take arrays, warn outside their range, and can cite a
   textbook's equation numbers. A course can add its own, and the
   variables, expressions and units in a formula's plain-text notes are
-  shown as math (docs/formulas.md).
+  shown as math. In a ``%%kilojoule`` cell a formula is written as a
+  report writes one: its name and source introduce the equation, a
+  sentence after it that begins "where" says what each variable is, and
+  a correlation's uncertainty is a footnote (docs/formulas.md).
 - ``kj.radiation.Enclosure`` and ``kj.conduction.Grid`` solve radiation in
   an enclosure and conduction on a grid, and ``kj.radiation.view_factor``
   finds the view factor between any two polygons.

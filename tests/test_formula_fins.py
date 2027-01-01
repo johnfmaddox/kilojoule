@@ -90,7 +90,9 @@ def test_a_calculation_writes_the_intermediates_out(notebook):
     block = output.split("q_{\\mathrm{fin}} &=")[1]
     assert "\\mathrm{ tanh }" in block and "\\sqrt{" in block
     assert "5.0686\\ \\mathrm{W}" in output
-    assert "where $" not in output  # written out, not named
+    assert "$m = " not in output and "$M = " not in output  # written out, not named
+    # the result is the only name to say anything of: the arguments are numbers and expressions
+    assert "where $q_{\\mathrm{fin}}$ is the heat rate from the fin" in output
 
 
 # --------------------------------------------------------- function_of = "x"

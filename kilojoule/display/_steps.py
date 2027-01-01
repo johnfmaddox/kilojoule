@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import _markers
+from .._showcalc import notes as _notes
 from ._calculations import Calculations
 
 
@@ -24,6 +25,14 @@ class _Lines(Calculations):
 
     def _show(self) -> None:
         self.cell_output = self._compose()
+
+    def _compose(self) -> str:
+        outer = _notes.keeping()
+        if outer is None:
+            return super()._compose()
+        # a line of a cell: its footnotes are listed at the end of that cell, with the cell's others
+        outer.update(self._notes)
+        return self._whole()
 
 
 class Steps:

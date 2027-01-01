@@ -123,7 +123,7 @@ kj.formulas.fin_heat_rate.plot(L=(qty(1, "mm"), qty(100, "mm")), tip=["adiabatic
 kj.Equation(kj.formulas.hilpert, Nubar_D="Nubar_D_water", Re_D="Re_D_water", Pr="Pr_water", show="sn")
 ```
 
-`show=`, `box=`, `emph=`, `label=` and `hide=` work as they do for any `Equation`, and `note=False` leaves the line underneath out. A symbol you don't name stays the formula's own: a `C` in your notebook is never substituted for Hilpert's `C`.
+`show=`, `box=`, `emph=`, `label=` and `hide=` work as they do for any `Equation`, and `note=False` leaves out the text around the equation. A symbol you don't name stays the formula's own: a `C` in your notebook is never substituted for Hilpert's `C`.
 
 ## In a `%%kilojoule` cell
 
@@ -131,7 +131,7 @@ A `#=` line shows a formula, and a calculation uses it. That's the rule for ever
 
 ```python
 %%kilojoule
-#= formulas.dittus_boelter                                              # the general form, its note and cases
+#= formulas.dittus_boelter                                              # the general form, its symbols and cases
 #= formulas.dittus_boelter(Nu_D=Nu_D_air, Re_D=Re_D_air, Pr=Pr_air)     #[show=sn] with this problem's names
 #= formulas.carnot_efficiency.solved_for("T_L")                          #[box]
 Nu_D_air = kj.formulas.dittus_boelter(Re_D=Re_D_air, Pr=Pr_air, process="cooling")
@@ -142,12 +142,14 @@ kj.formulas.steady_flow_energy(Qdot=Qdot, Wdot=Wdot, mdot=mdot, h_i=specific_ent
 
 - **`#= formulas.NAME`** shows the formula, with or without arguments, or solved for a symbol. An argument is your expression for that symbol, read from the notebook, and nothing on the line runs. `formulas` (or `kj.formulas`) here is always the library, whatever the notebook calls `formulas`. Markers work as on any `#=` line: `show=`, `box`, `emph`, labels and `tex.*`.
 - **A calculation** shows the formula written out with your names in place of its symbols and the coefficients for the case as numbers, `Nu_D_air = 0.023 Re_D_air^{4/5} Pr_air^{0.3}`. Then come the substituted values and the result, as for any calculation. The result is the formula's own, from the line as written. A formula's constants, such as `g`, appear as symbols and then their values. One solved for another of its symbols works the same way, `Vdot = kj.formulas.pumping_power.solved_for("Vdot")(Pdot=Pdot, Delta_p=Delta_p)`, with `[0]` or `[1]` after `solved_for(...)` to pick one of several roots.
-- **The line underneath** gives the formula's name, its source, the case used and its note. When no case is chosen yet, the cases table is shown instead.
-- **Outside its range**, the line underneath says so, rather than a warning. A hidden line (`#[hide]`) and a line in a loop still warn.
+- **The text around it** is what a report would write. The formula's name and its source introduce the equation, with the case when the formula has an equation for each ("Moody friction factor (Moody, 1944; Colebrook, 1939), for Re_D ≤ Re_cr:"). After the equation, a sentence that begins "where" says what each variable is, the coefficients of the case used ("C = 0.193 and m = 0.618 for 4000 ≤ Re_D < 4 × 10⁴") and the defaults used. The formula's note follows. When no case is chosen yet, the cases table comes last.
+- **What "where" names** are your own variables, as the equation shows them: the name the result is given, and each argument that is a name (`Re_D_air`, `T[1]`). An argument that is a number or a longer expression has nothing to name, and a variable that a line above in the cell has named isn't named again. A `#=` line names the formula's own symbols.
+- **A correlation's uncertainty is a footnote**, with its source. Its mark follows the line that introduces the equation, and the note is at the end of the cell's output, with the cell's other [footnotes](equations.md#footnotes). A correlation used twice in a cell has one footnote. [Uncertainty](uncertainty.md) has more about these figures.
+- **Outside its range**, a line under the text says so, rather than a warning. A hidden line (`#[hide]`) and a line in a loop still warn.
 - **`==`** compares a value with the formula, written out, and checks it (✓, or the residual).
 - **A bare call that gives every symbol** is an equation. Its two sides are written out and checked with the values the call gives. This is how a law with no single output is used, such as the steady-flow energy equation.
 - **Unknowns.** A calculation with a name the cell hasn't defined is shown with that name highlighted, and the formula written out is kept for the solver. When the case depends on that name (Hilpert's `Re_D`), it's shown as the call, with the cases table underneath, until the value is known.
-- **Shown as the call.** A formula whose output isn't a side by itself, such as Colebrook's `f`, is shown as the call, with the line underneath. Use a `#=` line to show its equation.
+- **Shown as the call.** A formula whose output isn't a side by itself, such as Colebrook's `f`, is shown as the call, with the same text around it. Use a `#=` line to show its equation.
 
 ## Copying a formula out
 
@@ -257,7 +259,7 @@ when = "Re_D <= Re_cr"
 equation = "f = 64/Re_D"
 ```
 
-`moody_friction_factor(Re_D=2200, Re_cr=2000, …)` uses Colebrook. Under a calculation, the line underneath says which defaults it used ("with Re_cr = 2300 (its default)").
+`moody_friction_factor(Re_D=2200, Re_cr=2000, …)` uses Colebrook. The sentence after a calculation says which defaults it used ("Re_cr = 2300 (its default)").
 
 A case can have an equation of its own, as the Moody friction factor's two do; with no coefficients, a case is a table of `when` and `equation`:
 
@@ -456,7 +458,7 @@ extends = "heat_transfer.hilpert"
 references = [{ key = "Bergman2011", where = "Eq. (7.52)" }]
 ```
 
-The line under a calculation then cites the source too. A course's own advice ("in homework, take n = 0.4") can go in a note in a course set's `extends` file.
+The line that introduces a calculation then cites the source too. A course's own advice ("in homework, take n = 0.4") can go in a note in a course set's `extends` file.
 
 ### Textbooks
 
@@ -466,7 +468,7 @@ A notebook can cite the course's textbook. Name the book in `kj.setup`:
 kj.setup("heat transfer", textbook="bergman7")
 ```
 
-Then the line under a Hilpert calculation reads "Hilpert, from Hilpert (1933); Knudsen and Katz (1958); Bergman et al. (2011), Eq. (7.52) (textbooks.bergman7)", and `setup` says "equation numbers from bergman7". Without `textbook=`, formulas cite no textbook, so a course using another book never sees Bergman's numbers. A list names more than one book (`textbook=["bergman7", "bergman8"]`, for a class with both editions), and deleting the argument and re-running the cell takes the book away again.
+Then the line that introduces a Hilpert calculation reads "Hilpert (Hilpert, 1933; Knudsen and Katz, 1958; Bergman et al., 2011, Eq. (7.52)):", and `setup` says "equation numbers from bergman7". Without `textbook=`, formulas cite no textbook, so a course using another book never sees Bergman's numbers. A list names more than one book (`textbook=["bergman7", "bergman8"]`, for a class with both editions), and deleting the argument and re-running the cell takes the book away again.
 
 A course profile can name the book instead, so its notebooks don't each repeat it:
 

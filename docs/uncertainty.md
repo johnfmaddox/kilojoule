@@ -1014,9 +1014,9 @@ Two values from one correlation are off by the same fraction in the same directi
 
 ### How accurate each one is
 
-A formula shown on its own, `kj.formulas.dittus_boelter`, says what's known of its accuracy, and under a calculation the note line says it in short. [Uncertainty data](uncertainty-data.md#correlations) lists every correlation in the library. Sources state a figure in different ways ("90 % of the data within 20 %", a mean deviation, a standard deviation), and kiloJoule brings each to the interval that would hold about 95 % of the data.
+A formula shown on its own, `kj.formulas.dittus_boelter`, says what's known of its accuracy, and a calculation that uses it has the figure and its source as a footnote. [Uncertainty data](uncertainty-data.md#correlations) lists every correlation in the library. Sources state a figure in different ways ("90 % of the data within 20 %", a mean deviation, a standard deviation), and kiloJoule brings each to the interval that would hold about 95 % of the data.
 
-For about half of the correlations no published figure was found. Those add nothing, and say so: the note line reads *Uncertainty: none published was found*, and [`kj.Sources()`](sources.md) lists the ones a notebook used. A result calculated with one is less certain than its ± says.
+For about half of the correlations no published figure was found. Those add nothing, and say so: the footnote reads *No published uncertainty was found for* the correlation, and [`kj.Sources()`](sources.md) lists the ones a notebook used. A result calculated with one is less certain than its ± says.
 
 To give a figure of your own, multiply by an uncertain 1:
 

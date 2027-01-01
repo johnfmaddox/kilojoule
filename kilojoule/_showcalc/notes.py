@@ -32,7 +32,11 @@ the numbers wait until the whole output is known (:func:`write`).
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import re
+import zlib
+from collections.abc import Iterator
 
 #: the LaTeX comment, at the end of a line of math, that names its mark's note
 MARK_COMMENT = "%kilojoule-note"
@@ -83,6 +87,41 @@ def mark(number: int, marks: str = "symbols") -> tuple[str, str]:
             return SYMBOLS[number - 1]
         number -= len(SYMBOLS)
     return letters(number), f"\\mathrm{{{letters(number)}}}"
+
+
+def key(note: str) -> int:
+    """The number a note that no marker gave is kept under, such as a
+    formula's uncertainty: one for its text, so the same note given twice
+    in a cell is listed once, and none that a row of the cell has"""
+    return 10**9 + zlib.crc32(note.encode())
+
+
+def placeholder(key: int) -> str:
+    """What stands in text for the mark of the note kept under `key`,
+    until the cell's whole output is known (:func:`write`)"""
+    return f"\x02{key}\x02"
+
+
+_KEPT = contextvars.ContextVar("kilojoule_kept_notes", default=None)
+
+
+@contextlib.contextmanager
+def kept() -> Iterator[dict[int, str]]:
+    """A ``with`` in which lines shown inside a cell's line, such as a
+    tool's steps, leave their notes' marks as placeholders and give the
+    notes to the dictionary it yields, for the cell to list with its own"""
+    notes = {}
+    token = _KEPT.set(notes)
+    try:
+        yield notes
+    finally:
+        _KEPT.reset(token)
+
+
+def keeping() -> dict[int, str] | None:
+    """The dictionary a :func:`kept` block collects notes in, or ``None``
+    outside one"""
+    return _KEPT.get()
 
 
 def marked(markdown: str, row: int, math: bool = True) -> str:
