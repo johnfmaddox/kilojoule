@@ -63,6 +63,7 @@ __all__ = [
     "use_style", "canvas", "trim", "save", "unit_text", "qty", "label", "caption_box",
     "material", "material_polygon", "section_lines", "stipple", "batt", "fluid", "tube",
     "heat_arrow", "flow_arrow", "axis_arrow", "radiation_arrow", "Stealth",
+    "velocity_arrow", "acceleration_arrow", "rotation_arrow", "Heads",
     "dimension", "center_mark", "marker", "sun", "guide",
     "schemdraw_style", "drawing", "resistor_chain", "plot_axes",
 ]
@@ -99,6 +100,8 @@ ROLE = {  # what a mark means; each also differs by shape (docs/figures.md)
     "heat": "#c8362d",  # filled broad arrow
     "flow": "#2a6fbd",  # thin line arrow, swept-back head
     "radiation": "#d98a00",  # wavy arrow, always labeled
+    "velocity": "#1f8a4c",  # thin arrow with one filled head
+    "acceleration": "#7a3fb5",  # thin arrow with two filled heads
 }
 
 # by fluid: water, air (empty) and neutral for any other; hot and cold are
@@ -920,6 +923,127 @@ def axis_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], z
     """
     a = FancyArrowPatch(start, end, arrowstyle="-|>,head_width=0.08,head_length=0.2", mutation_scale=72 * UNIT,
                         color=INK, lw=LW["thin"], zorder=zorder, shrinkA=0, shrinkB=0)
+    ax.add_patch(a)
+    return a
+
+
+class Heads(ArrowStyle._Base):
+    """An arrow with filled triangular heads in a row at its tip, for a
+    Matplotlib ``arrowstyle=``: one head for a velocity, two for an
+    acceleration, so the two differ by more than their color
+
+    :param count: how many heads
+    :param length: of one head, in the arrow's ``mutation_scale``
+    :param width: of a head at its back; the default is 0.7 of its length
+    """
+
+    def __init__(self, count: int = 1, length: float = 0.22, width: float | None = None) -> None:
+        self.count, self.length = count, length
+        self.width = 0.7 * length if width is None else width
+
+    def transmute(self, path: MPath, mutation_size: float, linewidth: float) -> tuple[list, list]:
+        """The arrow's line, ending at the back of its last head, and the
+        heads, each along the line where it sits"""
+        tip = path.vertices[-1]
+        reach = self.length * mutation_size
+        heads, line, front = [], None, tip
+        for k in range(1, self.count + 1):
+            try:  # where the line crosses this head's back: on a curve, the head follows it
+                line, _ = split_path_inout(path, inside_circle(*tip, k * reach), tolerance=0.01)
+                back = line.vertices[-1]
+            except (NonIntersectingPathException, ValueError):  # an arrow shorter than its heads
+                if k == 1:
+                    back, line = path.vertices[0], None
+                else:
+                    break
+            u = (front - back) / (np.hypot(*(front - back)) or 1)
+            n = np.array([-u[1], u[0]]) * self.width * mutation_size / 2
+            heads.append(MPath([front, back + n, back - n, front], [MPath.MOVETO, MPath.LINETO, MPath.LINETO,
+                                                                    MPath.CLOSEPOLY]))
+            front = back
+            if line is None:
+                break
+        if line is None:
+            return heads, [True] * len(heads)
+        return [line, *heads], [False, *[True] * len(heads)]
+
+
+def _motion_arrow(ax, start, end, role, count, zorder, bend, head):
+    if head is None:
+        head = min(0.22, 0.8 * math.dist(start, end) / (count + 0.5))
+    a = FancyArrowPatch(start, end, arrowstyle=Heads(count, head), connectionstyle=f"arc3,rad={bend}",
+                        mutation_scale=72 * UNIT, color=ROLE[role], joinstyle="miter",
+                        lw=LW["flow"], zorder=zorder, shrinkA=0, shrinkB=0)
+    ax.add_patch(a)
+    return a
+
+
+def velocity_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], zorder: float = 6,
+                   bend: float = 0, head: float | None = None) -> Any:
+    """Draw a velocity: a thin arrow with one filled head
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param start: the point that has the velocity, ``(x, y)``, in drawing units
+    :param end: where it points, its length to the scale you choose
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    :param bend: how far it curves, as a part of its length: positive to
+        the right of its direction, negative to the left
+    :param head: the length of its head, in drawing units (default: 0.22,
+        or less for an arrow too short for that)
+    :returns: the arrow
+    """
+    return _motion_arrow(ax, start, end, "velocity", 1, zorder, bend, head)
+
+
+def acceleration_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], zorder: float = 6,
+                       bend: float = 0, head: float | None = None) -> Any:
+    """Draw an acceleration: a thin arrow with two filled heads, one
+    behind the other, so it isn't read as a velocity in gray either
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param start: the point that has the acceleration, ``(x, y)``, in drawing units
+    :param end: where it points, its length to the scale you choose
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    :param bend: how far it curves, as a part of its length: positive to
+        the right of its direction, negative to the left
+    :param head: the length of one head, in drawing units (default: 0.22,
+        or less for an arrow too short for two of that)
+    :returns: the arrow
+    """
+    return _motion_arrow(ax, start, end, "acceleration", 2, zorder, bend, head)
+
+
+def rotation_arrow(ax: Axes, center: tuple[float, float], radius: float, start: float, end: float,
+                   kind: str = "velocity", zorder: float = 6, head: float | None = None) -> Any:
+    """Draw an angular velocity or an angular acceleration: an arrow
+    along an arc about a point, with one head or two
+
+    :param ax: the axes to draw on, from :func:`canvas`
+    :param center: the point it turns about, ``(x, y)``, in drawing units
+    :param radius: the arc's radius, in drawing units
+    :param start: the angle it starts at, in degrees from the x axis
+    :param end: the angle it points to: greater than `start` for
+        counterclockwise, less for clockwise
+    :param kind: ``"velocity"`` (one head) or ``"acceleration"`` (two)
+    :param zorder: its place in the drawing order: a higher number is drawn on top
+    :param head: the length of one head, in drawing units (default: 0.18,
+        or less on a short arc)
+    :returns: the arrow
+    :raises ValueError: for a `kind` that is neither
+    """
+    if kind not in ("velocity", "acceleration"):
+        raise ValueError(f"rotation_arrow(kind=...) is 'velocity' or 'acceleration', not {kind!r}")
+    count = 1 if kind == "velocity" else 2
+    low, high = min(start, end), max(start, end)
+    arc = MPath.arc(low, high)
+    vertices = np.asarray(arc.vertices) * radius + np.asarray(center, dtype=float)
+    codes = arc.codes
+    if end < start:  # clockwise: the same arc, drawn the other way
+        vertices = vertices[::-1]
+    if head is None:
+        head = min(0.18, 0.6 * math.radians(high - low) * radius / (count + 0.5))
+    a = FancyArrowPatch(path=MPath(vertices, codes), arrowstyle=Heads(count, head), mutation_scale=72 * UNIT,
+                        color=ROLE[kind], joinstyle="miter", lw=LW["flow"], zorder=zorder, shrinkA=0, shrinkB=0)
     ax.add_patch(a)
     return a
 

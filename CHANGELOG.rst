@@ -632,9 +632,12 @@ makes them with ``--write`` (docs/migrating.md).
 - ``kj.figures`` draws schematics and plots in one style, with the Latin
   Modern fonts kiloJoule now carries, and ``kj.gallery`` has parts to start
   from. Cycle diagrams from ``kilojoule.schemdraw`` have the same style
-  (docs/figures.md). The fonts are under the GUST Font License and the
-  MathJax that walkthrough pages carry is under the Apache License, so the
-  package's license reads ``MIT AND LPPL-1.3c AND Apache-2.0``.
+  (docs/figures.md). A velocity is drawn with one arrowhead and an
+  acceleration with two (``velocity_arrow``, ``acceleration_arrow``), and
+  an angular velocity or acceleration along an arc (``rotation_arrow``).
+  The fonts are under the GUST Font License and the MathJax that
+  walkthrough pages carry is under the Apache License, so the package's
+  license reads ``MIT AND LPPL-1.3c AND Apache-2.0``.
 - ``kj.snippets``, ``kj.formulas.browse()`` and ``kj.problems.browse()`` find
   code, formulas and problems from a notebook. The last two need
   ``kilojoule[widgets]``.

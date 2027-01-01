@@ -265,6 +265,51 @@ def test_insulations_pattern_stays_in_its_rectangle():
     assert ax.transData.inverted().transform_bbox(box).bounds == pytest.approx((1, 0.7, 3, 1))
 
 
+def _head_count(fig, arrow):
+    """How many filled heads an arrow is drawn with"""
+    fig.canvas.draw()
+    paths, fillable = arrow._get_path_in_displaycoord()
+    return sum(bool(filled) for filled in np.atleast_1d(fillable)) if np.ndim(fillable) else int(bool(fillable))
+
+
+@pytest.mark.parametrize("draw, role, heads", [
+    (fs.velocity_arrow, "velocity", 1), (fs.acceleration_arrow, "acceleration", 2)])
+def test_a_velocity_has_one_head_and_an_acceleration_two(draw, role, heads):
+    fig, ax = fs.canvas(6, 3)
+    arrow = draw(ax, (1, 1), (4, 1.5))
+    assert to_hex(arrow.get_edgecolor()) == to_hex(fs.ROLE[role])
+    assert _head_count(fig, arrow) == heads
+    assert fs.ROLE["velocity"] != fs.ROLE["acceleration"] not in (fs.ROLE["flow"], fs.ROLE["heat"])
+
+
+@pytest.mark.parametrize("draw", [fs.velocity_arrow, fs.acceleration_arrow])
+@pytest.mark.parametrize("end, bend", [((3, 1), 0), ((3, 2), 0.4), ((1.3, 1.1), 0), ((1.02, 1), 0)])
+def test_a_motion_arrows_point_is_where_it_ends(draw, end, bend):
+    fig, ax = fs.canvas(6, 3)
+    arrow = draw(ax, (1, 1), end, bend=bend)
+    fig.canvas.draw()
+    points = np.vstack([path.vertices for path in np.atleast_1d(arrow._get_path_in_displaycoord()[0])])
+    assert np.hypot(*(points - ax.transData.transform(end)).T).min() < 1
+
+
+@pytest.mark.parametrize("start, end, kind, heads", [
+    (20, 300, "velocity", 1), (300, 20, "velocity", 1), (0, 120, "acceleration", 2), (200, 90, "acceleration", 2)])
+def test_a_rotation_arrow_points_to_its_end_angle(start, end, kind, heads):
+    fig, ax = fs.canvas(6, 4)
+    center, radius = (3, 2), 0.8
+    arrow = fs.rotation_arrow(ax, center, radius, start, end, kind=kind)
+    assert _head_count(fig, arrow) == heads
+    tip = (center[0] + radius*np.cos(np.radians(end)), center[1] + radius*np.sin(np.radians(end)))
+    points = np.vstack([path.vertices for path in np.atleast_1d(arrow._get_path_in_displaycoord()[0])])
+    assert np.hypot(*(points - ax.transData.transform(tip)).T).min() < 1
+
+
+def test_a_rotation_arrows_kind_is_one_of_two():
+    fig, ax = fs.canvas(6, 4)
+    with pytest.raises(ValueError, match="velocity"):
+        fs.rotation_arrow(ax, (3, 2), 0.8, 0, 90, kind="jerk")
+
+
 def test_a_coordinates_arrow_is_not_drawn_as_a_flow():
     fig, ax = fs.canvas(6, 3)
     arrow = fs.axis_arrow(ax, (1, 1), (2, 1))

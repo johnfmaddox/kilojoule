@@ -62,13 +62,15 @@ Give values as quantities, not text, so the units are always set the same way. `
 | `section_lines(ax, patch, "metal")` | the section lines of `metal` or `masonry` over any matplotlib patch, such as a ring |
 | `heat_arrow`, `flow_arrow`, `radiation_arrow` `(ax, start, end)` | heat transfer (broad), fluid motion (thin, with a swept-back head), radiation (wavy). `flow_arrow` curves with `bend=0.3` |
 | `axis_arrow(ax, start, end)` | the direction of a coordinate, such as x along a fin: thin and black, so that it isn't read as a flow |
+| `velocity_arrow`, `acceleration_arrow` `(ax, start, end)` | a velocity (one filled head) and an acceleration (two heads, one behind the other), each in its own color. Both curve with `bend=0.3` |
+| `rotation_arrow(ax, center, radius, start, end)` | an angular velocity, along an arc from one angle to another in degrees: counterclockwise when `end` is the greater, clockwise when it's the less. `kind="acceleration"` gives an angular acceleration its two heads |
 | `dimension(ax, p1, p2, offset, "L", value)` | a dimension line, `offset` to the left of the direction from `p1` to `p2`. Its arrows go outside when there's no room for them between the points; `arrows="inside"` or `"outside"` decides it yourself. A label too wide for its place beside the line is moved out to clear it |
 | `center_mark(ax, center, r)`, `guide(ax, p1, p2)` | a circle's center, a dotted alignment line |
 | `marker(ax, xy, 1)` | a number in a circle, for a location the problem asks about |
 | `sun(ax, center)` | the sun, as a source of radiation |
 | `resistor_chain(ax, xs, y)` | thermal resistances in series, with a node at each `x` |
 
-For anything else, draw with matplotlib and the tokens, with `arrowstyle=Stealth()` for the head of a flow arrow: `INK` (outlines), `INK2` (dimensions, captions), `RULE` (guides), `ROLE["heat"]`, `FLUID["cold"]`, `SERIES[0]` (plotted lines, in order), `LW["outline"]` and `FONT["small"]`.
+For anything else, draw with matplotlib and the tokens, with `arrowstyle=Stealth()` for the head of a flow arrow and `Heads(2)` for an acceleration's: `INK` (outlines), `INK2` (dimensions, captions), `RULE` (guides), `ROLE["heat"]`, `FLUID["cold"]`, `SERIES[0]` (plotted lines, in order), `LW["outline"]` and `FONT["small"]`.
 
 Metal and masonry have the ANSI section lines for steel (pairs) and brick (single). Draw one large arrow for a heat transfer, outside the solid where there's room, not several small ones. A row of arrows shows a uniform flux.
 
