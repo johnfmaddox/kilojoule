@@ -1321,7 +1321,7 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->   K &=  \begin{pmatrix}k_{1} + k_{2} & -k_{2} \\
+>   \boldsymbol{K} &=  \begin{pmatrix}k_{1} + k_{2} & -k_{2} \\
 > -k_{2} & k_{2}\end{pmatrix} \\
 >     &= \begin{pmatrix}3.0{\color{gray}{00}} & -1.0{\color{gray}{00}}\\ 
 > -1.0{\color{gray}{00}} & 1.0{\color{gray}{00}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \\
@@ -1332,7 +1332,7 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->   F &=  \begin{pmatrix}0\ \mathrm{kN} \\
+>   \boldsymbol{F} &=  \begin{pmatrix}0\ \mathrm{kN} \\
 > F_{2}\end{pmatrix}  = \begin{pmatrix}0.0\\ 
 > 3.0\end{pmatrix}\ \mathrm{kN} = \begin{pmatrix}0.0\\ 
 > 3.0{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.06}}}\end{pmatrix}\ \mathrm{kN}
@@ -1341,15 +1341,15 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->    K \thinspace d  &= F
+>    \boldsymbol{K} \thinspace\boldsymbol{d}  &= \boldsymbol{F}
 > \end{aligned}
 > $$
 >
-> **Solved** line 7 for $d$, as a linear system:
+> **Solved** line 7 for $\boldsymbol{d}$, as a linear system:
 >
 > $$
 > \begin{aligned}
->   d &= \begin{pmatrix}1.5{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.051}}}\\ 
+>   \boldsymbol{d} &= \begin{pmatrix}1.5{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.051}}}\\ 
 > 4{\color{gray}{.50}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.19}}}\end{pmatrix}\ \mathrm{mm}
 > \end{aligned}
 > $$
@@ -1358,7 +1358,7 @@ K @ d == F
 >
 > $$
 > \begin{aligned}
->    K \thinspace d  &= F \\
+>    \boldsymbol{K} \thinspace\boldsymbol{d}  &= \boldsymbol{F} \\
 >    \begin{pmatrix}3.0{\color{gray}{00}} & -1.0{\color{gray}{00}}\\ 
 > -1.0{\color{gray}{00}} & 1.0{\color{gray}{00}}\end{pmatrix}\ \frac{\mathrm{kN}}{\mathrm{mm}} \thinspace\begin{pmatrix}1.5{\color{gray}{00}}\\ 
 > 4{\color{gray}{.50}}\end{pmatrix}\ \mathrm{mm}  &= \begin{pmatrix}0.0\\ 

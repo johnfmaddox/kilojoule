@@ -7,19 +7,19 @@
 \end{align}
 
 \begin{align}
-  V &=  \begin{pmatrix} a  \cdot  x  +  b  \cdot  y  \\   b  \cdot  x  -  a  \cdot  y  \end{pmatrix}  = \begin{pmatrix}2 x + 3 y\\ 
+  \boldsymbol{V} &=  \begin{pmatrix} a  \cdot  x  +  b  \cdot  y  \\   b  \cdot  x  -  a  \cdot  y  \end{pmatrix}  = \begin{pmatrix}2 x + 3 y\\ 
 3 x - 2 y\end{pmatrix}\ \frac{\mathrm{m}}{\mathrm{s}} 
 \end{align}
 
 \begin{align}
-  \mathrm{flow} &=  \mathrm{ \underset{ flow }{ Field } }\left( V, \text{Cartesian coordinates}\ \left( x,\ y \right) \right)  = \mathrm{ \underset{ flow }{ Field } }\left( \begin{pmatrix}2 x + 3 y\\ 
+  \mathrm{flow} &=  \mathrm{ \underset{ flow }{ Field } }\left( \boldsymbol{V}, \text{Cartesian coordinates}\ \left( x,\ y \right) \right)  = \mathrm{ \underset{ flow }{ Field } }\left( \begin{pmatrix}2 x + 3 y\\ 
 3 x - 2 y\end{pmatrix}\ \frac{\mathrm{m}}{\mathrm{s}}, \text{Cartesian coordinates}\ \left( x,\ y \right) \right) =  Field(a velocity field of x, y) 
 \end{align}
 
 The velocity, with its components along x and y:
 
 \begin{align}
-  V &=  \begin{pmatrix}u \\ v\end{pmatrix}  = \begin{pmatrix}2 x + 3 y\\ 
+  \boldsymbol{V} &=  \begin{pmatrix}u \\ v\end{pmatrix}  = \begin{pmatrix}2 x + 3 y\\ 
 3 x - 2 y\end{pmatrix}\ \frac{\mathrm{m}}{\mathrm{s}} 
 \end{align}
 
@@ -37,7 +37,7 @@ Continuity of a flow of constant density:
 where $u$ is $x$ component of the velocity, $x$ is the position along $x$, $v$ is $y$ component of the velocity, and $y$ is the position along $y$. The left side is the rate at which a fluid element's volume grows, for a unit of its volume: the sum of the rates at which it stretches along $x$ and along $y$. A velocity field that satisfies it has a stream function.
 
 \begin{align}
-  \mathrm{div}_{V} &=  \nabla \cdot V  = 0.0\ \frac{1}{\mathrm{s}} 
+  \mathrm{div}_{V} &=  \nabla \cdot \boldsymbol{V}  = 0.0\ \frac{1}{\mathrm{s}} 
 \end{align}
 
 It is zero, so a stream function exists, whose derivatives are the velocity's components:

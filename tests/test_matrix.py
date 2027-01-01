@@ -189,6 +189,16 @@ def test_the_vectors_setting(style, K, d):
     assert "{d}_{ 1 }" in output
 
 
+@pytest.mark.parametrize("line", [
+    "G = [[1, 2], [3, 4]]", "G = [[1, 2], [3]]", "G = (('a', 1), ('b', 2))", "G = pd.DataFrame({'a': [1, 2], 'b': [3, 4]})",
+    "G = kj.Cartesian(x, y)", "G = [20, 30]"])
+def test_only_an_arrays_symbol_is_bold(line):
+    import pandas as pd
+
+    namespace = _namespace(pd=pd, x=kj.Variable("m"), y=kj.Variable("m"))
+    assert "boldsymbol" not in _shown(f"{line}\n", namespace) and "boldsymbol" not in _shown("H = G\n", namespace)
+
+
 def test_the_report_writes_a_vectors_symbol_as_the_lines_do():
     assert r"\boldsymbol{d}}}}$ isn't defined" in _shown("K @ d == F\n", solve=False)
     params["display.vectors"] = "plain"

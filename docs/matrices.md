@@ -17,22 +17,22 @@ K @ d == F
 
 > [!example] Output
 >
-> $$K = \begin{pmatrix}2 & -1\\
+> $$\boldsymbol{K} = \begin{pmatrix}2 & -1\\
 > -1 & 2\end{pmatrix}\ \mathrm{kN/mm}$$
 >
-> $$F = \begin{pmatrix}3\\
+> $$\boldsymbol{F} = \begin{pmatrix}3\\
 > 0\end{pmatrix}\ \mathrm{kN}$$
 >
-> $$K\thinspace d = F$$
+> $$\boldsymbol{K}\thinspace\boldsymbol{d} = \boldsymbol{F}$$
 >
-> **Solved** line 4 for $d$, as a linear system:
+> **Solved** line 4 for $\boldsymbol{d}$, as a linear system:
 >
-> $$d = \begin{pmatrix}2\\
+> $$\boldsymbol{d} = \begin{pmatrix}2\\
 > 1\end{pmatrix}\ \mathrm{mm}$$
 >
 > **Checked** line 4 by putting the solution back in. Each side is worked out by itself, and ✓ means they agree:
 >
-> $$K\thinspace d = F$$
+> $$\boldsymbol{K}\thinspace\boldsymbol{d} = \boldsymbol{F}$$
 >
 > $$\begin{pmatrix}3\\
 > 0\end{pmatrix}\ \mathrm{kN} = \begin{pmatrix}3\\
@@ -67,14 +67,14 @@ The units must fit one matrix, so that every product in a row can be added. If t
 
 | Written | Shown |
 | --- | --- |
-| `K @ d` | $K\thinspace d$ |
-| `d @ K @ d` | $d^{\mathsf{T}} K\thinspace d$ |
-| `K.T` | $K^{\mathsf{T}}$ |
-| `kj.inv(K)` | $K^{-1}$ |
-| `kj.det(K)` | $\left\lvert K \right\rvert$ |
-| `kj.norm(F)` | $\lVert F \rVert$ |
-| `kj.dot(a, b)`, or `a @ b` | $a \cdot b$ |
-| `kj.cross(r, F)` | $r \times F$ |
+| `K @ d` | $\boldsymbol{K}\thinspace\boldsymbol{d}$ |
+| `d @ K @ d` | $\boldsymbol{d}^{\mathsf{T}} \boldsymbol{K}\thinspace\boldsymbol{d}$ |
+| `K.T` | $\boldsymbol{K}^{\mathsf{T}}$ |
+| `kj.inv(K)` | $\boldsymbol{K}^{-1}$ |
+| `kj.det(K)` | $\left\lvert \boldsymbol{K} \right\rvert$ |
+| `kj.norm(F)` | $\lVert \boldsymbol{F} \rVert$ |
+| `kj.dot(a, b)`, or `a @ b` | $\boldsymbol{a} \cdot \boldsymbol{b}$ |
+| `kj.cross(r, F)` | $\boldsymbol{r} \times \boldsymbol{F}$ |
 | `d[0]`, `K[0, 1]` | $d_0$, $K_{0,1}$ |
 
 NumPy's own functions (`np.linalg.inv`, `np.linalg.solve`, `np.cross` and so on) are shown the same way. A vector is shown as a column, and one with more than 10 elements as a transposed row.
@@ -83,11 +83,11 @@ Two settings change the symbols:
 
 | Setting | Values |
 | --- | --- |
-| `display.vectors` | `"plain"` (default); `"bold"`, $\boldsymbol{K}\thinspace\boldsymbol{d}$; `"arrow"`, $\boldsymbol{K}\thinspace\vec{d}$ |
+| `display.vectors` | `"bold"` (default), $\boldsymbol{K}\thinspace\boldsymbol{d}$; `"arrow"`, $\boldsymbol{K}\thinspace\vec{d}$; `"plain"`, $K\thinspace d$. An element's symbol, $d_0$, is plain in each |
 | `display.index_start` | `0` (default), or `1` to show `d[0]` as $d_1$, as most textbooks number them. The code still counts from 0 |
 
 ```python
-kj.setup("thermo", display={"vectors": "bold", "index_start": 1})
+kj.setup("thermo", display={"vectors": "arrow", "index_start": 1})
 ```
 
 ## Matrix equations
@@ -153,7 +153,7 @@ s[i, j] = sigma[i, j] - sigma_m*delta[i, j]
 | --- | --- | --- |
 | `kj.tensor([[…], […]], 'MPa')` | the array | an array of any number of dimensions, from nested lists |
 | `kj.kronecker[i, j]` | $\delta_{ij}$ | 1 where $i = j$, else 0 |
-| `kj.levi_civita[i, j, k]` | $\varepsilon_{ijk}$ | 1, −1 or 0: `kj.levi_civita[i, j, k]*r[j]*F[k]` is $r \times F$ |
+| `kj.levi_civita[i, j, k]` | $\varepsilon_{ijk}$ | 1, −1 or 0: `kj.levi_civita[i, j, k]*r[j]*F[k]` is $\boldsymbol{r} \times \boldsymbol{F}$ |
 
 Give either symbol a short name, as with `delta` above. The Kronecker delta takes its size from the arrays it's used with. With none to take it from, it's 3 by 3.
 
@@ -237,10 +237,10 @@ e = kj.div(q, xy)
 | Written | Shown | Gives |
 | --- | --- | --- |
 | `kj.grad(T, xy)` | $\nabla T$ | a vector |
-| `kj.div(q, xy)` | $\nabla \cdot q$ | a scalar. Of a tensor, the vector $\partial \sigma_{ji}/\partial x_j$ |
-| `kj.curl(V, xy)` | $\nabla \times V$ | a vector of three components, whatever the number of coordinates |
+| `kj.div(q, xy)` | $\nabla \cdot \boldsymbol{q}$ | a scalar. Of a tensor, the vector $\partial \sigma_{ji}/\partial x_j$ |
+| `kj.curl(V, xy)` | $\nabla \times \boldsymbol{V}$ | a vector of three components, whatever the number of coordinates |
 | `kj.laplacian(T, xy)` | $\nabla^2 T$ | a scalar, or a vector for a vector field |
-| `V @ kj.grad(T, xy)` | $V \cdot \nabla T$ | a scalar |
+| `V @ kj.grad(T, xy)` | $\boldsymbol{V} \cdot \nabla T$ | a scalar |
 
 A field is an expression of the variables, such as `T` above, or an unknown function of them. A vector field is a `kj.vector` with a component for each coordinate given.
 

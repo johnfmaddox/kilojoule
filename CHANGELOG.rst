@@ -355,7 +355,9 @@ makes them with ``--write`` (docs/migrating.md).
 - ``t"The exit temperature {T[2]=} …"`` is text with live values, and
   ``kj.Text`` shows it from any cell.
 - Matrices, vectors, index notation and vector calculus
-  (docs/matrices.md).
+  (docs/matrices.md). A vector's or a matrix's symbol is bold, and an
+  element's plain; ``display.vectors`` can put an arrow over a vector, or
+  leave them plain.
 - An array's numbers are written as a single number is, longer names in a
   subscript are upright (:math:`c_{p,\mathrm{air}}`), ``T_inf`` is
   :math:`T_\infty`, and a negative value after an operator is in
@@ -491,7 +493,9 @@ makes them with ``--write`` (docs/migrating.md).
   fittings, pipes in series and in ``Parallel``, a ``Pump`` by its curve
   (at another speed, in series and in parallel), and a ``System`` that
   finds the head a flow takes, the flow a head drives, or where a pump
-  runs, with its power and its suction head against cavitation.
+  runs, with its power and its suction head against cavitation. The
+  friction factor is from Churchill's equation, or with
+  ``friction="Colebrook"``, from 64/Re and Colebrook's.
   ``Pipe.sized`` finds the diameter for a flow, and a ``Network`` the
   flow in every pipe of a network with reservoirs and demands. Each draws
   itself (the pump's curve on the system's, the grade lines, the

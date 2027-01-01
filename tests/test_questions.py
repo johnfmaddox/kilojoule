@@ -65,37 +65,49 @@ def test_text_keys(text, accept):
 
 
 def test_math_and_code_are_not_blanks():
-    question = one("## Q1. T [1 point] <!--[blank]-->\n$\\frac{{a}}{{b}}$ and `{{x}}` is {{$\\nu^{{2}}$; nu}}")
+    question = one("## Q1. T [blank, 1 point]\n$\\frac{{a}}{{b}}$ and `{{x}}` is {{$\\nu^{{2}}$; nu}}")
     assert len(question.items) == 1
     assert question.items[0].key.accept == ["$\\nu^{{2}}$", "nu"]
 
 
 def test_labels():
-    text = "\n\n".join(f"{head} <!--[choice]-->\n- [x] a\n- [ ] b" for head in (
-        "## Question 2: Two", "## (c) Three", "## 10 ways to cool [2 pts]", "### 7b. Four"))
+    text = "\n\n".join(f"{head}\n- [x] a\n- [ ] b" for head in (
+        "## Question 2: Two [choice]", "## (c) Three [Choice]", "## 10 ways to cool [choice, 2 pts]", "### 7b. Four [choice]"))
     found = kq.read_questions(text).questions
     assert [question.label for question in found] == ["2", "c", "3", "7b"]
     assert [question.title for question in found] == ["Two", "Three", "10 ways to cool", "Four"]
+    assert [question.points for question in found] == [1, 1, 2, 1]
+
+
+def test_a_heading_is_a_question_only_with_a_type():
+    text = ("# Flow [optional]\n\n## Given values [kPa]\n\nA line.\n\n## See [short](notes.md)\n\nMore.\n\n"
+            "## 1. Drag [N] on a body [choice, 2 points] <!--[id=D-1]-->\n- [x] a\n- [ ] b\n")
+    (question,) = kq.read_questions(text).questions
+    assert (question.label, question.title, question.type, question.points) == ("D-1", "Drag [N] on a body", "choice", 2)
 
 
 @pytest.mark.parametrize("text, message", [
-    ("## 1. A <!--[choice]-->\n- [x] a\n- [x] b", "2 choices ticked"),
-    ("## 1. A <!--[select]-->\n- [ ] a\n- [ ] b", "no choice ticked"),
-    ("## 1. A <!--[choice]-->\n- [x] a\n- [ ] a", "twice"),
+    ("## 1. A [choice]\n- [x] a\n- [x] b", "2 choices ticked"),
+    ("## 1. A [select]\n- [ ] a\n- [ ] b", "no choice ticked"),
+    ("## 1. A [choice]\n- [x] a\n- [ ] a", "twice"),
     ("## 1. A\n- [x] a\n- [ ] b", "no question type"),
     ("## 1. A\nIt is {{b}}", "no question type"),
-    ("## 1. A <!--[blank]-->\nnothing", "no blank"),
-    ("## 1. A <!--[blank]-->\n{{}}", "no blank|empty blank"),
-    ("## 1. A <!--[blank]-->\n{{[x] a; [x] b}}", "one of them ticked"),
-    ("## 1. A <!--[table]-->\n{{a}}", "no table"),
-    ("## 1. A <!--[match]-->\n- a => b", "two or more pairs"),
-    ("## 1. A <!--[short]-->\nwhy?", "no rubric"),
-    ("## 1. A [3 points] <!--[short]-->\nwhy?\n> [!answer]\n> - [2] b", "adds up to 2"),
-    ("## 1. A <!--[draw]-->\nDraw\n> [!answer]\n> - [2] b", "nothing to draw on"),
-    ("## 1. A <!--[draw x=0..1 y=0..1]-->\n> [!answer]\n> - [2] b {{wiggly}}", "isn't something"),
-    ("## 1. A <!--[chioce]-->\n- [x] a\n- [ ] b", "isn't known"),
-    ("## 1. A <!--[choice bank]-->\n- [x] a\n- [ ] b", "isn't for a choice"),
-    ("## 1. A <!--[choice]-->\n- [x] a\n- [ ] b\n## 1. B <!--[choice]-->\n- [x] a\n- [ ] b", "there twice"),
+    ("## 1. A [blank]\nnothing", "no blank"),
+    ("## 1. A [blank]\n{{}}", "no blank|empty blank"),
+    ("## 1. A [blank]\n{{[x] a; [x] b}}", "one of them ticked"),
+    ("## 1. A [table]\n{{a}}", "no table"),
+    ("## 1. A [match]\n- a => b", "two or more pairs"),
+    ("## 1. A [short]\nwhy?", "no rubric"),
+    ("## 1. A [short, 3 points]\nwhy?\n> [!answer]\n> - [2] b", "adds up to 2"),
+    ("## 1. A [draw]\nDraw\n> [!answer]\n> - [2] b", "nothing to draw on"),
+    ("## 1. A [draw] <!--[x=0..1 y=0..1]-->\n> [!answer]\n> - [2] b {{wiggly}}", "isn't something"),
+    ("## 1. A [chioce]\n- [x] a\n- [ ] b", "no question type"),
+    ("## 1. A [chioce, 2 points]\nwhy?", r"\[chioce, 2 points\] names no question type"),
+    ("## 1. A [2 points] <!--[lines=4]-->\nwhy?", "there is no question type"),
+    ("## 1. A [2 points] <!--[choice]-->\n- [x] a\n- [ ] b", r"written in its heading, where it can be seen: \[choice, 2 points\]"),
+    ("## 1. A [choice] <!--[lnies=4]-->\n- [x] a\n- [ ] b", "lnies=4 isn't known"),
+    ("## 1. A [choice] <!--[bank]-->\n- [x] a\n- [ ] b", "isn't for a choice"),
+    ("## 1. A [choice]\n- [x] a\n- [ ] b\n## 1. B [choice]\n- [x] a\n- [ ] b", "there twice"),
     ("Only words\n", "no questions"),
 ])
 def test_mistakes_are_named(text, message):
@@ -105,7 +117,7 @@ def test_mistakes_are_named(text, message):
 
 def test_every_mistake_with_its_line(tmp_path):
     path = tmp_path / "Q.md"
-    path.write_text("---\ntitle: T\n---\n\n## 1. A <!--[choice]-->\n- [x] a\n\n<!--\nlong\n-->\n## 2. B <!--[blank]-->\nx\n",
+    path.write_text("---\ntitle: T\n---\n\n## 1. A [choice]\n- [x] a\n\n<!--\nlong\n-->\n## 2. B [blank]\nx\n",
                     encoding="utf-8")
     with pytest.raises(kq.QuestionError) as error:
         kq.read_questions(path)
@@ -154,20 +166,20 @@ def test_no_answers():
     assert not result.review
 
 
-SELECT = "## 1. A [4 points] <!--[select{}]-->\n- [x] a1\n- [x] b1\n- [ ] c1\n- [ ] d1"
+SELECT = "## 1. A [select, 4 points]{}\n- [x] a1\n- [x] b1\n- [ ] c1\n- [ ] d1"
 
 
 @pytest.mark.parametrize("answer, partial, whole", [
     ("AB", 4, 4), ("b, a", 4, 4), ("A and B", 4, 4), ("A", 2, 0), ("ABC", 2, 0), ("ABCD", 0, 0), ("CD", 0, 0)])
 def test_select(answer, partial, whole):
     assert marks(SELECT.format(""), a=answer)[0].points == partial
-    assert marks(SELECT.format(" credit=all"), a=answer)[0].points == whole
+    assert marks(SELECT.format(" <!--[credit=all]-->"), a=answer)[0].points == whole
 
 
 @pytest.mark.parametrize("answer, points, why", [
     ("B", 2, ""), ("(b)", 2, ""), ("It falls", 2, ""), ("A", 0, ""), ("AB", 0, "more than one"), ("E", 0, "not one")])
 def test_choice(answer, points, why):
-    mark = marks("## 1. A [2 points] <!--[choice]-->\n- [ ] It rises\n- [x] It falls", a=answer)[0]
+    mark = marks("## 1. A [choice, 2 points]\n- [ ] It rises\n- [x] It falls", a=answer)[0]
     assert mark.points == points
     assert mark.why.startswith(why) and bool(mark.why) == bool(why)
 
@@ -176,12 +188,12 @@ def test_choice(answer, points, why):
     ("steady-state", True, ""), ("The Steady State.", True, ""), ("steady stat", False, "spelled like steady state"),
     ("transient", False, "not in the key")])
 def test_text_blank(answer, right, why):
-    mark = marks("## 1. A <!--[blank]-->\nIt is {{steady state}}", a=answer)[0]
+    mark = marks("## 1. A [blank]\nIt is {{steady state}}", a=answer)[0]
     assert (mark.points == 1, mark.why) == (right, why)
 
 
 def test_opposites_are_never_right():
-    mark = marks("## 1. A <!--[blank]-->\nIt is {{exothermic}}", a="endothermic")[0]
+    mark = marks("## 1. A [blank]\nIt is {{exothermic}}", a="endothermic")[0]
     assert mark.points == 0
 
 
@@ -189,17 +201,17 @@ def test_opposites_are_never_right():
     ("300 K", True, ""), ("26.85 degC", True, ""), ("300", True, "no units"), ("3 x 10^2 K", True, ""),
     ("T = 301 K", True, ""), ("310 K", False, ""), ("300 kg", False, "units that aren't K"), ("warm", False, "not a number")])
 def test_number_blank(answer, right, why):
-    mark = marks("## 1. A <!--[blank]-->\n{{300 K +- 2}}", a=answer)[0]
+    mark = marks("## 1. A [blank]\n{{300 K +- 2}}", a=answer)[0]
     assert (mark.points == 1, mark.why) == (right, why)
 
 
 def test_credit_all_for_a_table():
-    text = "## 1. A [4 points] <!--[table credit=all]-->\n| a | b |\n| - | - |\n| {{1}} | {{2}} |"
+    text = "## 1. A [table, 4 points] <!--[credit=all]-->\n| a | b |\n| - | - |\n| {{1}} | {{2}} |"
     for answers, total in (({"1.1": "1", "1.2": "2"}, 4), ({"1.1": "1", "1.2": "3"}, 0)):
         assert kq.score(kq.read_questions(text), {"s": answers}).total("s") == total
 
 
-SHORT = "## 1. A <!--[short{}]-->\nWhy?\n> [!answer]\n> - [2] area {{{{surface area}}}}\n> - [1] thin {{{{thin; slender}}}}"
+SHORT = "## 1. A [short]{}\nWhy?\n> [!answer]\n> - [2] area {{{{surface area}}}}\n> - [1] thin {{{{thin; slender}}}}"
 
 
 def test_short_response():
@@ -207,8 +219,8 @@ def test_short_response():
     assert (mark.points, mark.why) == (2, "found: area")
     both = "More surface area; it's thin."
     assert marks(SHORT.format(""), a=both)[0].why
-    assert not marks(SHORT.format(" auto"), a=both)[0].why
-    assert marks(SHORT.format(" auto"), a="thinner")[0].why == "none of the phrases found"
+    assert not marks(SHORT.format(" <!--[auto]-->"), a=both)[0].why
+    assert marks(SHORT.format(" <!--[auto]-->"), a="thinner")[0].why == "none of the phrases found"
 
 
 @pytest.mark.parametrize("answer, points", [
@@ -304,7 +316,7 @@ def test_class_from_a_terminal(tmp_path, capsys):
 def _parts(points, count):
     """A question with `count` blanks, each worth the same"""
     cells = " | ".join(f"{{{{{index}}}}}" for index in range(1, count + 1))
-    return (f"## 1. A [{points} point] <!--[table]-->\n| {' | '.join('abcdefgh'[:count])} |\n"
+    return (f"## 1. A [table, {points} point]\n| {' | '.join('abcdefgh'[:count])} |\n"
             f"|{' - |'*count}\n| {cells} |\n")
 
 

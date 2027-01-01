@@ -11,14 +11,14 @@ kilojoule questions key "Convection concepts.md"        # Convection concepts-Ke
 
 ## A question
 
-A question is a heading with its type in a hidden comment. Everything below it, to the next heading, is the question.
+A question is a heading with its type in brackets. Everything below it, to the next heading, is the question.
 
 ```markdown
 ---
 title: Convection concepts
 ---
 
-## 1. Boundary layer growth [2 points] <!--[choice]-->
+## 1. Boundary layer growth [choice, 2 points]
 
 How does the local heat transfer coefficient change along a laminar boundary layer?
 
@@ -30,11 +30,29 @@ How does the local heat transfer coefficient change along a laminar boundary lay
 > The layer thickens downstream, so the temperature gradient at the wall falls.
 ```
 
-- **The number** is what's before the title: `1.`, `Question 1` or `(a)`. Without one, questions are numbered in order. `id=` in the marker gives another name.
-- **The points** are in brackets, as on a [rubric](rubrics.md#structure-and-points)'s parts. Without them, a question is worth 1 point, or what its rubric adds up to.
+- **The number** is what's before the title: `1.`, `Question 1` or `(a)`. Without one, questions are numbered in order. An `id=` [in the comment](#options) gives another name.
+- **The type and the points** are in brackets, `[choice, 2 points]`. Without points, `[choice]`, a question is worth 1 point, or what its rubric adds up to.
 - **Headings without a type** and the text under them are for students: instructions, a passage the next questions are about.
 - **`> [!answer]` and `> [!feedback]`** callouts, and `<!-- comments -->`, never reach students. Feedback is on the key.
 - Figures, tables and math are ordinary Markdown.
+
+### Options
+
+What only kiloJoule needs to know goes in a comment after the brackets, in brackets of its own, where it doesn't show in a Markdown reader:
+
+```markdown
+## 6. Why fins are thin [short, 3 points] <!--[id=M2-06 lines=4]-->
+```
+
+| Option | For | What it does |
+| --- | --- | --- |
+| `id=M2-06` | any type | the question's name in the response file, in place of its number |
+| `credit=all` | `select`, `blank`, `table`, `match` | points only for a fully right answer |
+| `bank`, `extra="..."` | `blank`, `table` | a [word bank](#blanks-and-tables), and wrong answers added to it |
+| `auto` | `short` | settles the full answers from the [phrases found](#short-responses-and-essays) |
+| `lines=4` | `short`, `essay`, `draw` | the space to answer in, on paper |
+| `words=250` | `short`, `essay` | about how long an answer is to be |
+| `x=0..1`, `y=20..80`, `xlabel="..."`, `ylabel="..."` | `draw` | the [axes](#drawings) to draw on |
 
 ## The types
 
@@ -55,14 +73,14 @@ To make a question quicker to grade, move it up the list: a blank with choices o
 
 Tick the right choices, `- [x]`. A `choice` question has exactly one, and a `select` question one or more. True or false is a `choice` with two.
 
-A `select` question gives each right choice an equal share, and takes one away for each wrong choice, never below zero, so picking everything earns nothing extra. `<!--[select credit=all]-->` gives points only for exactly the right choices.
+A `select` question gives each right choice an equal share, and takes one away for each wrong choice, never below zero, so picking everything earns nothing extra. `<!--[credit=all]-->` after the heading's brackets gives points only for exactly the right choices.
 
 ### Blanks and tables
 
 Write each answer where the blank goes, between `{{` and `}}`:
 
 ```markdown
-## 3. Transition [3 points] <!--[blank]-->
+## 3. Transition [blank, 3 points]
 
 Near the leading edge the flow is {{laminar; streamline}}. It becomes turbulent at a Reynolds number
 of about {{5e5 +- 10%}}, where the coefficient {{[x] increases; decreases; stays the same}}.
@@ -79,14 +97,14 @@ of about {{5e5 +- 10%}}, where the coefficient {{[x] increases; decreases; stays
 
 A `table` is a Markdown table with blanks in its cells. The points are shared equally among a question's blanks. `credit=all` gives them only when every one is right.
 
-`bank` turns the answers into a word bank under the question, in alphabetical order with letters, and `extra="..."` adds wrong ones: `<!--[table bank extra="buoyancy to viscous forces"]-->`.
+`bank` turns the answers into a word bank under the question, in alphabetical order with letters, and `extra="..."` adds wrong ones: `[table, 4 points] <!--[bank extra="buoyancy to viscous forces"]-->`.
 
 Braces inside `$...$` and `` `code` `` aren't blanks.
 
 ### Matching
 
 ```markdown
-## 5. Flow and length [3 points] <!--[match]-->
+## 5. Flow and length [match, 3 points]
 
 - Flow along a flat plate => distance from the leading edge
 - Flow across a cylinder => outside diameter
@@ -101,7 +119,7 @@ Students get the left side in order, and the right side in alphabetical order wi
 The rubric goes in an answer callout, a line for each thing to look for with its points. Anything else in the callout is a model answer, for the key.
 
 ```markdown
-## 6. Why fins are thin [3 points] <!--[short lines=4]-->
+## 6. Why fins are thin [short, 3 points] <!--[lines=4]-->
 
 Explain why many thin fins transfer more heat than a few thick ones of the same volume.
 
@@ -120,7 +138,7 @@ The phrases in `{{ }}` are what the scorer looks for. It suggests points from th
 Give a figure to draw on, or have axes made: `x=` and `y=` are their ends.
 
 ```markdown
-## 8. Temperature profile [3 points] <!--[draw x=0..1 y=20..80 xlabel="y/δ" ylabel="temperature (°C)"]-->
+## 8. Temperature profile [draw, 3 points] <!--[x=0..1 y=20..80 xlabel="y/δ" ylabel="temperature (°C)"]-->
 
 Draw the air's temperature from a wall at 80 °C to the edge of the thermal boundary layer.
 

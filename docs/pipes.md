@@ -102,6 +102,24 @@ h_L = discharge.head_loss(Quantity(18, 'L/s'), rho, mu)
 > $$
 <!-- kj:end -->
 
+To check a hand calculation, which usually takes $64/\mathrm{Re}$ in laminar flow and Colebrook's equation in turbulent flow, as the Moody chart does, give the pipe `friction='Colebrook'`:
+
+```python
+by_hand = kj.pipes.Pipe(L=Quantity(112, 'm'), D=Quantity(10, 'cm'), roughness=Quantity(45, 'um'), K=3.2,
+                        friction='Colebrook')
+print(by_hand.head_loss(Quantity(18, 'L/s'), rho, mu))
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> (6.3552 ± 0.0049 ± 0.82_corr) m
+> ```
+<!-- kj:end -->
+
+Above a Reynolds number of 4000 the two differ by about 3 % at most. Between 2300 and 4000 neither of the two equations holds, and a result there warns. At 2300 they don't meet, so the head loss jumps: a head or a pump that would put the flow in the jump is an error that says so. Churchill's equation has no jump, which is why it's the default.
+
 For a duct that isn't round, give its hydraulic diameter. The velocity is then the one of a round pipe of that diameter, so the flow rate is right only for a duct whose area is near that pipe's.
 
 ## A line of pipes
@@ -444,7 +462,7 @@ Wdot = line.power
 > [!example] Output
 >
 > ```text
-> Cell In[10], line 2: UncertaintyWarning: The uncertainty of Wdot, ± 0.0035 kW, is a poor estimate. It takes Wdot to change evenly over the uncertainties of what it's calculated from, and there it curves or jumps: with those values raised and lowered by their uncertainties, it averages about 6.971 kW, not 6.974. Monte Carlo doesn't take that: kj.setup(..., uncertainty={"monte_carlo": True}).
+> Cell In[11], line 2: UncertaintyWarning: The uncertainty of Wdot, ± 0.0035 kW, is a poor estimate. It takes Wdot to change evenly over the uncertainties of what it's calculated from, and there it curves or jumps: with those values raised and lowered by their uncertainties, it averages about 6.971 kW, not 6.974. Monte Carlo doesn't take that: kj.setup(..., uncertainty={"monte_carlo": True}).
 >   Wdot = line.power
 > ```
 >
@@ -468,7 +486,7 @@ unsure.plot();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/pipes-8.png)
+> ![What the cell draws](_static/guides/pipes-9.png)
 <!-- kj:end -->
 
 ### The suction head
@@ -508,7 +526,7 @@ line.plot_grade_lines();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/pipes-10.png)
+> ![What the cell draws](_static/guides/pipes-11.png)
 <!-- kj:end -->
 
 ## Sizing a pipe
@@ -645,7 +663,7 @@ net.plot();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/pipes-12.png)
+> ![What the cell draws](_static/guides/pipes-13.png)
 <!-- kj:end -->
 
 Results, each a dictionary by name: `flows`, `head_losses` and `velocities` by the pipes' names, and `heads` by the places'. A pipe's name is its two places', `'A-B'`, unless it is given one, and its flow is positive from the first place to the second. A junction given an `elevation` has a gage pressure in `pressures`.
@@ -696,7 +714,7 @@ bend.plot();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/pipes-14.png)
+> ![What the cell draws](_static/guides/pipes-15.png)
 <!-- kj:end -->
 
 Results: `F_x` and `F_y` (the force of the fluid on the bend, along the way the flow comes in and a quarter turn counterclockwise from it), `force`, `direction`, `V_in`, `V_out` and `p_out`. The bend's supports, or the bolts of its flanges, hold it with the opposite force.

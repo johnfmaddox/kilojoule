@@ -704,8 +704,9 @@ def element_subscript(index: tuple[int, ...]) -> str:
 
 def matrix_symbol(latex: str, value: Any) -> str:
     """The symbol `latex` of a vector or matrix `value`, in bold or with
-    an arrow if `vectors` says so; any other value's as it is"""
-    if _package.vectors == "plain" or _matrix.plain_symbols.get():
+    an arrow if `vectors` says so; any other value's as it is, a list or
+    a table of values among them"""
+    if _package.vectors == "plain" or _matrix.plain_symbols.get() or not _matrix.is_array(value):
         return latex
     dimensions = len(_matrix.shape(value))
     if not (dimensions == 2 or (dimensions == 1 and (_matrix.is_marked(value) or _matrix.layout.get()))):

@@ -87,7 +87,7 @@ flow.steps("acceleration")
 >
 > $$
 > \begin{aligned}
->   V &=  \begin{pmatrix}u \\
+>   \boldsymbol{V} &=  \begin{pmatrix}u \\
 > v\end{pmatrix}  = \begin{pmatrix}5 x\\ 
 > - 5 y\end{pmatrix}\ \frac{\mathrm{m}}{\mathrm{s}} 
 > \end{aligned}
@@ -185,7 +185,7 @@ q = there.psi - wall.psi
 >
 > $$
 > \begin{aligned}
->   a_{1} &=  \underset{ there }{ acceleration }  = \begin{pmatrix}5.0\\ 
+>   \boldsymbol{a}_{1} &=  \underset{ there }{ acceleration }  = \begin{pmatrix}5.0\\ 
 > 2.5\end{pmatrix}\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
 > \end{aligned}
 > $$

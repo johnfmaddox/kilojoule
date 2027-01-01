@@ -1,7 +1,8 @@
 """Reading a question file: Markdown in, :class:`Question` objects out
 
-A question is a heading with a type marker, ``## 1. Title [2 points]
-<!--[choice]-->``, and everything below it to the next heading. The
+A question is a heading with its type in brackets, ``## 1. Title
+[choice, 2 points]``, and everything below it to the next heading. What
+only kiloJoule needs is in a comment after it, ``<!--[lines=4]-->``. The
 answers are written in place: ticked boxes, ``{{ }}`` blanks, ``=>``
 pairs, and a ``> [!answer]`` callout for what a person grades. See
 docs/questions.md for the format.
@@ -29,7 +30,7 @@ TYPES = {
 }
 #: the types scored from a rubric, in an answer callout
 RUBRIC_TYPES = ("short", "essay", "draw")
-#: options a type marker takes, and the types each is for
+#: options a heading's comment takes, and the types each is for
 OPTIONS = {
     "id": tuple(TYPES),
     "credit": ("select", "blank", "table", "match"),
@@ -53,7 +54,9 @@ _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 _FENCE = re.compile(r"^\s{0,3}(```+|~~~+)")
 _MARKER = re.compile(r"<!--\s*\[([^\]]*)\]\s*-->")
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
-_POINTS = re.compile(r"\[\s*(\d+(?:\.\d+)?)\s*(?:points?|pts?)?\s*\]", re.I)
+#: a heading's brackets: ``[choice, 2 points]``, ``[choice]`` or, with no type, ``[2 points]``; not a link's text
+_TYPE = re.compile(r"\[\s*(?:([a-z]+)\s*(?:,\s*|(?=\])))?(?:(\d+(?:\.\d+)?)\s*(points?|pts?)?)?\s*\](?!\()", re.I)
+_EXAMPLE = "## 1. Boundary layers [choice, 2 points]"
 _LABEL = re.compile(r"^(?:(?:Question|Q)\s*([0-9]+[a-z]?)\b[.):]?|([0-9]+[a-z]?)[.):]|\(([0-9a-z]+)\))\s*", re.I)
 _CHOICE = re.compile(r"^\s{0,3}[-*+]\s+\[([ xX])\]\s+(.*)$")
 _PAIR = re.compile(r"^\s{0,3}[-*+]\s+(?:(.*?)\s+)?=>\s+(.*)$")
@@ -317,9 +320,10 @@ class _Reader:
         for line, head, body in self._sections():
             heading = _HEADING.match(head) if head else None
             marker = _MARKER.search(head) if heading else None
-            if marker:
+            brackets = self._brackets(head) if heading else None
+            if brackets or marker:
                 count += 1
-                question = self._question(line, heading, marker, body, count)
+                question = self._question(line, heading, brackets, marker, body, count)
                 if question:
                     parts.append(question)
                 continue
@@ -328,7 +332,7 @@ class _Reader:
             if any(_CHOICE.match(row) or _CALLOUT.match(row) and "answer" in row.lower() for row in body) \
                     or _take_blanks(text, 0)[1]:
                 self.error(line, "has an answer in it, but no question type: add one to its heading, "
-                                 "such as <!--[choice]-->")
+                                 f"as in {_EXAMPLE}")
             if heading and len(heading[1]) == 1 and not title:
                 title = heading[2]
             if text.strip():
@@ -341,8 +345,7 @@ class _Reader:
                                               f"(also at line {labels[question.label]})")
                 labels.setdefault(question.label, question.line)
         if not labels and not self.errors:
-            self.error(1, "no questions: a question is a heading with a type, such as "
-                          "## 1. Boundary layers <!--[choice]-->")
+            self.error(1, f"no questions: a question is a heading with its type, as in {_EXAMPLE}")
         if self.errors:
             name = f"{self.path.name}, " if self.path else ""
             raise QuestionError("\n".join(f"{name}line {line}: {message}" for line, message in sorted(self.errors)))
@@ -364,20 +367,34 @@ class _Reader:
                 body.append(row)
         yield start, head, body
 
-    def _question(self, line, heading, marker, body, count) -> Optional[Question]:
-        kind, options = self._marker(line, marker[1])
-        if kind is None:
+    @staticmethod
+    def _brackets(head):
+        """The heading's brackets that hold a type, if any do; or else
+        those with a word and points, a type misspelled"""
+        found = [match for match in _TYPE.finditer(_COMMENT.sub("", head)) if match[1]]
+        return next((match for match in found if match[1].lower() in TYPES),
+                    next((match for match in found if match[3]), None))
+
+    def _question(self, line, heading, brackets, marker, body, count) -> Optional[Question]:
+        kind = brackets[1].lower() if brackets else None
+        options = self._options(line, kind, marker[1]) if marker else {}
+        if kind not in TYPES:
+            if options is not None:  # (or else it's said already)
+                self.error(line, f"{f'{brackets[0]} names no' if brackets else 'there is no'} question type: write it in "
+                                 f"the heading, as in {_EXAMPLE}. Types: {', '.join(TYPES)}")
             return None
-        title = _COMMENT.sub("", heading[2]).strip()
-        points = _POINTS.search(title)
-        title = _POINTS.sub("", title, count=1).strip()
+        if options is None:
+            return None
+        title = _COMMENT.sub("", heading[2])
+        title = title.replace(brackets[0], "", 1).strip()
+        points = brackets[2]
         label = _LABEL.match(title)
         if label:
             title = title[label.end():].strip()
         name = str(options.get("id") or (next(filter(None, label.groups())) if label else count))
         if not re.fullmatch(r"[\w-]+", name):
             self.error(line, f"id={name} can have only letters, numbers, - and _")
-        question = Question(name, title, kind, float(points[1]) if points else 1.0, "", line, len(heading[1]), options)
+        question = Question(name, title, kind, float(points) if points else 1.0, "", line, len(heading[1]), options)
         rest = self._callouts(question, body)
         getattr(self, f"_{'rubric' if kind in RUBRIC_TYPES else 'blank' if kind == 'table' else kind}")(question, rest)
         question.text = _MARKER.sub("", question.text).strip("\n")
@@ -398,23 +415,24 @@ class _Reader:
                     self.warnings.append(f"line {line}: question {name}'s figure {unquote(image)} isn't there")
         return question
 
-    def _marker(self, line, text) -> Tuple[Optional[str], dict]:
-        kind, options = None, {}
+    def _options(self, line, kind, text) -> Optional[dict]:
+        """The options in the comment after a heading, ``lines=4``, for a
+        question of type `kind`; ``None`` if one isn't known"""
+        options = {}
         words = [(m[1], m[2] if m[2] is not None else m[3]) for m in _OPTION.finditer(text)]
         for name, value in words:
-            if value is None and name in TYPES and kind is None:
-                kind = name
-            elif name in OPTIONS and (value is None) == (name in FLAGS):
+            if name in OPTIONS and (value is None) == (name in FLAGS):
                 options[name] = True if value is None else value
+            elif value is None and name in TYPES:
+                self.error(line, f"<!--[{text}]-->: a question's type is written in its heading, where it can be seen: "
+                                 f"[{name}, 2 points]")
+                return None
             else:
-                self.error(line, f"[{text}]: {name if value is None else f'{name}={value}'} isn't known here. "
-                                 f"Types: {', '.join(TYPES)}. Options: {', '.join(OPTIONS)}")
-                return None, {}
-        if kind is None:
-            self.error(line, f"[{text}] names no question type: {', '.join(TYPES)}")
-            return None, {}
+                self.error(line, f"<!--[{text}]-->: {name if value is None else f'{name}={value}'} isn't known here. "
+                                 f"Options: {', '.join(OPTIONS)}")
+                return None
         for name in options:
-            if kind not in OPTIONS[name]:
+            if kind in TYPES and kind not in OPTIONS[name]:
                 self.error(line, f"{name} isn't for a {kind} question, only {', '.join(OPTIONS[name])}")
         if options.get("credit") not in (None, "all", "partial"):
             self.error(line, "credit is all or partial")
@@ -426,7 +444,7 @@ class _Reader:
                 self.error(line, f"{name}={options[name]} isn't a range such as {name}=0..10")
         if ("x" in options) != ("y" in options):
             self.error(line, "give both axes, x= and y=")
-        return kind, options
+        return options
 
     def _callouts(self, question, body) -> List[str]:
         """The body without its answer and feedback callouts, which are read"""
@@ -467,7 +485,7 @@ class _Reader:
                     credit.phrases.append(part.strip('"'))
         if credit.checks and not question.axis("x"):
             self.error(question.line, f"question {question.label}: a curve can be checked only on axes: "
-                                      "add x=0..1 y=0..100 to its type")
+                                      "add <!--[x=0..1 y=0..100]--> to its heading")
         question.rubric.append(credit)
 
     # ---------------------------------------------------------- the types

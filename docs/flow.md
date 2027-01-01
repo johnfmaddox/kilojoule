@@ -70,7 +70,7 @@ a = flow.acceleration
 >
 > $$
 > \begin{aligned}
->   a &=  \underset{ flow }{ acceleration }  = \begin{pmatrix}9 x + 24\\ 
+>   \boldsymbol{a} &=  \underset{ flow }{ acceleration }  = \begin{pmatrix}9 x + 24\\ 
 > 9 y\end{pmatrix}\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
 > \end{aligned}
 > $$
@@ -187,7 +187,7 @@ flow.steps('psi')
 >
 > $$
 > \begin{aligned}
->   V &=  \begin{pmatrix}u \\
+>   \boldsymbol{V} &=  \begin{pmatrix}u \\
 > v\end{pmatrix}  = \begin{pmatrix}3.0 x + 8.0\\ 
 > - 3.0 y\end{pmatrix}\ \frac{\mathrm{m}}{\mathrm{s}} 
 > \end{aligned}
@@ -209,7 +209,7 @@ flow.steps('psi')
 >
 > $$
 > \begin{aligned}
->   \mathrm{div}_{V} &=  \nabla \cdot V  = 0.0\ \frac{1}{\mathrm{s}} 
+>   \mathrm{div}_{V} &=  \nabla \cdot \boldsymbol{V}  = 0.0\ \frac{1}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
@@ -550,7 +550,7 @@ theta_s = cylinder.stagnation_angle
 >
 > $$
 > \begin{aligned}
->   F &=  \mathrm{ \underset{ cylinder }{ force } }\left( \rho_{\mathrm{air}}, 3.0\ \mathrm{m} \right)  = \mathrm{ \underset{ cylinder }{ force } }\left( 1.20\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}, 3.0\ \mathrm{m} \right) = \begin{pmatrix}0.0\\ 
+>   \boldsymbol{F} &=  \mathrm{ \underset{ cylinder }{ force } }\left( \rho_{\mathrm{air}}, 3.0\ \mathrm{m} \right)  = \mathrm{ \underset{ cylinder }{ force } }\left( 1.20\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}, 3.0\ \mathrm{m} \right) = \begin{pmatrix}0.0\\ 
 > 18{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 13}}}\end{pmatrix}\ \frac{\mathrm{N}}{\mathrm{m}}
 > \end{aligned}
 > $$
