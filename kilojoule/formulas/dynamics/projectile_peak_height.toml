@@ -1,0 +1,29 @@
+schema = 1
+name = "Projectile: height of the peak"
+aliases = ["maximum height", "apex", "projectile motion", "ballistics"]
+kind = "law"
+description = "Greatest height a projectile reaches above its launch point"
+equation = "h = v_0**2*sin(theta)**2/(2*g)"
+output = "h"
+note = "At the peak the vertical velocity is zero, and the speed is the launch speed times the cosine of the launch angle."
+assumptions = ["no air resistance", "constant gravitational acceleration"]
+see_also = ["projectile_range", "projectile_time_of_flight", "projectile_vertical_velocity"]
+
+[applies_to]
+motion = "projectile"
+
+[symbols]
+h = { quantity = "height of the peak above the launch point", units = "m" }
+v_0 = { quantity = "launch speed", units = "m/s", positive = true }
+theta = { quantity = "launch angle above the horizontal", units = "deg", latex = '\theta' }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { v_0 = "20 m/s", theta = "30 deg", g = "9.81 m/s^2" }
+expect = { h = 5.09684 }
+
+[[figures]]
+file = "figures/projectile_path.svg"
+symbols = ["h", "v_0", "theta"]
+caption = "A projectile: its launch speed and angle, the height of its peak and its range over level ground"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="244.8pt" height="180pt" viewBox="0 0 244.8 180" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 180 
+L 244.8 180 
+L 244.8 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 72 154.8 
+L 108 154.8 
+L 108 126 
+L 72 126 
+z
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 122.4 147.6 
+L 154.8 147.6 
+L 154.8 118.8 
+L 122.4 118.8 
+z
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 25.2 21.6 
+L 20.16 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 33.12 21.6 
+L 28.08 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 41.04 21.6 
+L 36 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 48.96 21.6 
+L 43.92 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 56.88 21.6 
+L 51.84 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 64.8 21.6 
+L 59.76 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 72.72 21.6 
+L 67.68 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 80.64 21.6 
+L 75.6 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 88.56 21.6 
+L 83.52 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 96.48 21.6 
+L 91.44 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 104.4 21.6 
+L 99.36 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 112.32 21.6 
+L 107.28 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 120.24 21.6 
+L 115.2 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 128.16 21.6 
+L 123.12 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 136.08 21.6 
+L 131.04 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 144 21.6 
+L 138.96 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 151.92 21.6 
+L 146.88 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 159.84 21.6 
+L 154.8 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 167.76 21.6 
+L 162.72 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 175.68 21.6 
+L 170.64 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 183.6 21.6 
+L 178.56 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 191.52 21.6 
+L 186.48 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 199.44 21.6 
+L 194.4 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 207.36 21.6 
+L 202.32 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 215.28 21.6 
+L 210.24 15.84 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 21.6 21.6 
+L 223.2 21.6 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 122.4 21.6 
+L 122.4 50.4 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 122.4 66.6 
+C 126.69629 66.6 130.817194 64.893066 133.85513 61.85513 
+C 136.893066 58.817194 138.6 54.69629 138.6 50.4 
+C 138.6 46.10371 136.893066 41.982806 133.85513 38.94487 
+C 130.817194 35.906934 126.69629 34.2 122.4 34.2 
+C 118.10371 34.2 113.982806 35.906934 110.94487 38.94487 
+C 107.906934 41.982806 106.2 46.10371 106.2 50.4 
+C 106.2 54.69629 107.906934 58.817194 110.94487 61.85513 
+C 113.982806 64.893066 118.10371 66.6 122.4 66.6 
+z
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 90 117 
+C 94.29629 117 98.417194 115.293066 101.45513 112.25513 
+C 104.493066 109.217194 106.2 105.09629 106.2 100.8 
+C 106.2 96.50371 104.493066 92.382806 101.45513 89.34487 
+C 98.417194 86.306934 94.29629 84.6 90 84.6 
+C 85.70371 84.6 81.582806 86.306934 78.54487 89.34487 
+C 75.506934 92.382806 73.8 96.50371 73.8 100.8 
+C 73.8 105.09629 75.506934 109.217194 78.54487 112.25513 
+C 81.582806 115.293066 85.70371 117 90 117 
+z
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 73.8 21.6 
+L 73.8 100.8 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 106.2 100.8 
+L 106.2 50.4 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 138.6 50.4 
+L 138.6 118.8 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 90 100.8 
+L 90 126 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $A$ -->
+    <g style="fill: #1a1a1a" transform="translate(86.8125 143.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-rope_and_pulleys-2" d="M 288 0 
+Q 225 0 225 84 
+Q 250 225 306 225 
+Q 566 225 755 328 
+Q 944 431 1081 647 
+Q 1094 659 1094 659 
+L 3378 4513 
+Q 3428 4581 3500 4581 
+L 3584 4581 
+Q 3603 4581 3622 4573 
+Q 3641 4566 3655 4548 
+Q 3669 4531 3669 4513 
+L 4056 378 
+Q 4056 350 4084 294 
+Q 4147 225 4563 225 
+Q 4628 225 4628 141 
+Q 4606 56 4592 28 
+Q 4578 0 4519 0 
+L 2919 0 
+Q 2859 0 2859 84 
+Q 2894 225 2944 225 
+Q 3450 225 3481 397 
+L 3384 1453 
+L 1806 1453 
+L 1294 594 
+Q 1247 525 1247 434 
+Q 1247 322 1355 273 
+Q 1463 225 1594 225 
+Q 1656 225 1656 141 
+Q 1634 50 1621 25 
+Q 1609 0 1550 0 
+L 288 0 
+z
+M 1931 1678 
+L 3359 1678 
+L 3169 3750 
+L 1931 1678 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-rope_and_pulleys-2" transform="translate(0 0.421875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $B$ -->
+    <g style="fill: #1a1a1a" transform="translate(135.37 135.801) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-rope_and_pulleys-3" d="M 319 0 
+Q 256 0 256 84 
+Q 259 100 268 137 
+Q 278 175 293 200 
+Q 309 225 341 225 
+Q 522 225 656 234 
+Q 791 244 884 269 
+Q 959 297 1006 441 
+L 1881 3956 
+Q 1894 4019 1894 4044 
+Q 1894 4113 1819 4122 
+Q 1697 4147 1356 4147 
+Q 1294 4147 1294 4231 
+Q 1297 4247 1306 4286 
+Q 1316 4325 1333 4348 
+Q 1350 4372 1375 4372 
+L 3669 4372 
+Q 3878 4372 4083 4320 
+Q 4288 4269 4461 4156 
+Q 4634 4044 4736 3876 
+Q 4838 3709 4838 3488 
+Q 4838 3247 4714 3040 
+Q 4591 2834 4395 2681 
+Q 4200 2528 3973 2429 
+Q 3747 2331 3500 2284 
+Q 3675 2284 3854 2215 
+Q 4034 2147 4175 2028 
+Q 4316 1909 4402 1743 
+Q 4488 1578 4488 1388 
+Q 4488 1003 4219 684 
+Q 3950 366 3542 183 
+Q 3134 0 2753 0 
+L 319 0 
+z
+M 1497 275 
+Q 1497 225 1716 225 
+L 2631 225 
+Q 2944 225 3231 398 
+Q 3519 572 3692 859 
+Q 3866 1147 3866 1459 
+Q 3866 1650 3786 1820 
+Q 3706 1991 3556 2089 
+Q 3406 2188 3213 2188 
+L 1966 2188 
+L 1522 416 
+Q 1497 328 1497 275 
+z
+M 2009 2356 
+L 2981 2356 
+Q 3288 2356 3577 2512 
+Q 3866 2669 4048 2937 
+Q 4231 3206 4231 3506 
+Q 4231 3784 4057 3965 
+Q 3884 4147 3609 4147 
+L 2731 4147 
+Q 2559 4147 2500 4115 
+Q 2441 4084 2400 3928 
+L 2009 2356 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-rope_and_pulleys-3" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $s_A$ -->
+    <g style="fill: #1a1a1a" transform="translate(46.6575 63.801) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-rope_and_pulleys-4" d="M 556 391 
+Q 728 97 1247 97 
+Q 1472 97 1675 173 
+Q 1878 250 2011 403 
+Q 2144 556 2144 775 
+Q 2144 941 2025 1047 
+Q 1906 1153 1734 1191 
+L 1388 1259 
+Q 1150 1319 997 1481 
+Q 844 1644 844 1875 
+Q 844 2159 998 2378 
+Q 1153 2597 1406 2712 
+Q 1659 2828 1931 2828 
+Q 2222 2828 2451 2689 
+Q 2681 2550 2681 2278 
+Q 2681 2131 2598 2018 
+Q 2516 1906 2369 1906 
+Q 2284 1906 2223 1961 
+Q 2163 2016 2163 2100 
+Q 2163 2175 2205 2245 
+Q 2247 2316 2317 2358 
+Q 2388 2400 2463 2400 
+Q 2406 2538 2251 2600 
+Q 2097 2663 1919 2663 
+Q 1756 2663 1593 2597 
+Q 1431 2531 1332 2404 
+Q 1234 2278 1234 2106 
+Q 1234 1991 1315 1903 
+Q 1397 1816 1516 1778 
+L 1888 1703 
+Q 2066 1666 2214 1570 
+Q 2363 1475 2448 1329 
+Q 2534 1184 2534 997 
+Q 2534 759 2401 528 
+Q 2269 297 2075 159 
+Q 1734 -72 1241 -72 
+Q 900 -72 615 84 
+Q 331 241 331 550 
+Q 331 725 432 854 
+Q 534 984 709 984 
+Q 813 984 883 921 
+Q 953 859 953 756 
+Q 953 609 843 500 
+Q 734 391 588 391 
+L 556 391 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-rope_and_pulleys-4" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-rope_and_pulleys-2" transform="translate(46.777344 -14.84776) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 43.2 100.8 
+L 72 100.8 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <!-- $s_B$ -->
+    <g style="fill: #1a1a1a" transform="translate(197.815 72.801) scale(0.085 -0.085)">
+     <use xlink:href="#kj-rope_and_pulleys-4" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-rope_and_pulleys-3" transform="translate(46.777344 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 154.8 118.8 
+L 194.4 118.8 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 43.2 22.508127 
+Q 43.2 61.2 43.2 99.891873 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 40.68 29.708127 
+L 43.2 22.508127 
+L 45.72 29.708127 
+z
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 45.72 92.691873 
+L 43.2 99.891873 
+L 40.68 92.691873 
+z
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 194.4 22.508127 
+Q 194.4 70.2 194.4 117.891873 
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 191.88 29.708127 
+L 194.4 22.508127 
+L 196.92 29.708127 
+z
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 196.92 110.691873 
+L 194.4 117.891873 
+L 191.88 110.691873 
+z
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 122.4 52.56 
+C 122.972839 52.56 123.522293 52.332409 123.927351 51.927351 
+C 124.332409 51.522293 124.56 50.972839 124.56 50.4 
+C 124.56 49.827161 124.332409 49.277707 123.927351 48.872649 
+C 123.522293 48.467591 122.972839 48.24 122.4 48.24 
+C 121.827161 48.24 121.277707 48.467591 120.872649 48.872649 
+C 120.467591 49.277707 120.24 49.827161 120.24 50.4 
+C 120.24 50.972839 120.467591 51.522293 120.872649 51.927351 
+C 121.277707 52.332409 121.827161 52.56 122.4 52.56 
+z
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: #1a1a1a"/>
+   </g>
+   <g>
+    <path d="M 90 102.96 
+C 90.572839 102.96 91.122293 102.732409 91.527351 102.327351 
+C 91.932409 101.922293 92.16 101.372839 92.16 100.8 
+C 92.16 100.227161 91.932409 99.677707 91.527351 99.272649 
+C 91.122293 98.867591 90.572839 98.64 90 98.64 
+C 89.427161 98.64 88.877707 98.867591 88.472649 99.272649 
+C 88.067591 99.677707 87.84 100.227161 87.84 100.8 
+C 87.84 101.372839 88.067591 101.922293 88.472649 102.327351 
+C 88.877707 102.732409 89.427161 102.96 90 102.96 
+z
+" clip-path="url(#kj-rope_and_pulleys-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-rope_and_pulleys-1">
+   <rect x="0" y="0" width="244.8" height="180"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -1,0 +1,24 @@
+schema = 1
+name = "Relative velocity"
+aliases = ["velocity of one particle relative to another", "relative motion", "translating axes", "velocity as seen from"]
+kind = "law"
+description = "Velocity of one particle as the velocity of another plus its velocity as seen from that one"
+display = "v_B = v_A + v_BA"
+note = "The observer at A moves with A but doesn't turn. The three are vectors: add them by components, or draw the triangle they make."
+instructions = "Under `kj.setup('dynamics')`, `v['B'] == v['A'] + v['B', 'A']` is an equation the solver takes, with unknowns among its components."
+assumptions = ["an observer that moves without turning"]
+see_also = ["relative_position", "relative_acceleration"]
+
+[applies_to]
+motion = "relative"
+
+[symbols]
+v_B = { quantity = "velocity of B, a vector", units = "m/s" }
+v_A = { quantity = "velocity of A", units = "m/s" }
+v_BA = { quantity = "velocity of B as seen from A", units = "m/s", latex = 'v_{B/A}' }
+
+[[figures]]
+file = "figures/relative_velocity_triangle.svg"
+symbols = ["v_A", "v_B", "v_BA"]
+caption = "The velocity of B is the velocity of A plus the velocity of B as seen from A: the three arrows close a triangle"
+credit = "Drawn for kiloJoule, MIT license"

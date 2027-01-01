@@ -8238,6 +8238,106 @@ def path_polar_components(ax):
     sym(ax, (p[0] + 1.65*u_t[0] - 0.1, p[1] + 1.65*u_t[1]), r"v_\theta", size="small")
 
 
+@figure("dynamics", 9.2, 4.6)
+def projectile_path(ax):
+    """A projectile: its launch speed and angle, the height of its peak and its range over level ground"""
+    x0, y0, span, peak = 1.2, 0.9, 6.6, 2.5
+    ground(ax, 0.4, 8.8, y0)
+    xs = np.linspace(0, span, 80)
+    path_curve(ax, [(x0 + x, y0 + 4*peak*x*(span - x)/span**2) for x in xs])
+    slope = math.atan(4*peak/span)
+    particle(ax, (x0, y0))
+    fs.velocity_arrow(ax, (x0, y0), (x0 + 1.9*math.cos(slope), y0 + 1.9*math.sin(slope)))
+    sym(ax, (x0 + 2.05*math.cos(slope) - 0.45, y0 + 2.05*math.sin(slope) + 0.1), "v_0")
+    arc(ax, (x0, y0), 0.95, 0, math.degrees(slope))
+    sym(ax, (x0 + 1.25, y0 + 0.38), r"\theta", size="small")
+    top = (x0 + span/2, y0 + peak)
+    dim(ax, (top[0], y0), top, -0.0, "h")
+    dim(ax, (x0, y0), (x0 + span, y0), -0.55, "R")
+    fs.acceleration_arrow(ax, (7.9, 3.7), (7.9, 2.7), head=0.16)
+    sym(ax, (8.2, 3.2), "g", size="small", ha="left")
+
+
+@figure("dynamics", 7.2, 4.6)
+def relative_motion(ax):
+    """Two particles: the position of each from a fixed origin, and the position of B as seen from A"""
+    o, a, b = (0.9, 0.7), (2.6, 3.4), (6.0, 2.3)
+    fs.axis_arrow(ax, o, (o[0] + 1.3, o[1]))
+    fs.axis_arrow(ax, o, (o[0], o[1] + 1.3))
+    sym(ax, (o[0] + 1.5, o[1]), "x", size="small", ha="left")
+    sym(ax, (o[0], o[1] + 1.55), "y", size="small")
+    sym(ax, (o[0] - 0.28, o[1] - 0.25), "O", size="small")
+    vector(ax, o, a)
+    vector(ax, o, b)
+    vector(ax, a, b)
+    particle(ax, a)
+    particle(ax, b)
+    sym(ax, (a[0] - 0.3, a[1] + 0.32), "A", size="small")
+    sym(ax, (b[0] + 0.32, b[1] + 0.25), "B", size="small")
+    sym(ax, ((o[0] + a[0])/2 - 0.38, (o[1] + a[1])/2 + 0.1), "r_A")
+    sym(ax, ((o[0] + b[0])/2 + 0.25, (o[1] + b[1])/2 - 0.32), "r_B")
+    sym(ax, ((a[0] + b[0])/2 + 0.15, (a[1] + b[1])/2 + 0.38), "r_{B/A}")
+
+
+@figure("dynamics", 9.6, 3.9)
+def relative_velocity_triangle(ax):
+    """The velocity of B is the velocity of A plus the velocity of B as seen from A: the three arrows close a triangle"""
+    # the two particles, each with its velocity
+    a, b = (1.0, 0.9), (1.5, 2.0)
+    va, vb = (2.3, 0.35), (3.0, 1.6)
+    particle(ax, a)
+    particle(ax, b)
+    sym(ax, (a[0] - 0.3, a[1] - 0.28), "A", size="small")
+    sym(ax, (b[0] - 0.3, b[1] + 0.28), "B", size="small")
+    fs.velocity_arrow(ax, a, (a[0] + va[0], a[1] + va[1]))
+    fs.velocity_arrow(ax, b, (b[0] + vb[0], b[1] + vb[1]))
+    sym(ax, (a[0] + va[0]/2 + 0.1, a[1] + va[1]/2 - 0.36), "v_A")
+    sym(ax, (b[0] + vb[0]/2 - 0.35, b[1] + vb[1]/2 + 0.3), "v_B")
+    # the same arrows, tip to tail
+    p = (5.9, 0.8)
+    q = (p[0] + va[0], p[1] + va[1])
+    r = (p[0] + vb[0], p[1] + vb[1])
+    fs.velocity_arrow(ax, p, q)
+    fs.velocity_arrow(ax, q, r)
+    fs.velocity_arrow(ax, p, r)
+    point(ax, p)
+    sym(ax, ((p[0] + q[0])/2 + 0.1, (p[1] + q[1])/2 - 0.36), "v_A")
+    sym(ax, ((q[0] + r[0])/2 + 0.6, (q[1] + r[1])/2), "v_{B/A}")
+    sym(ax, ((p[0] + r[0])/2 - 0.35, (p[1] + r[1])/2 + 0.32), "v_B")
+    note(ax, (5.15, 1.9), "so")
+
+
+@figure("dynamics", 6.8, 5.0)
+def rope_and_pulleys(ax):
+    """Two blocks joined by a rope over pulleys, each located from a fixed line along its own direction of motion"""
+    top, radius = 4.4, 0.45
+    ground(ax, 0.6, 6.2, top, down=False)
+    # A hangs from a moving pulley; the rope's rising side meets a fixed pulley straight above it
+    moving = (2.5, 2.2)
+    fixed = (moving[0] + 2*radius, 3.6)
+    thin(ax, (fixed[0], top), fixed)
+    disk(ax, fixed, radius, fc="white")
+    point(ax, fixed)
+    disk(ax, moving, radius, fc="white")
+    point(ax, moving)
+    # the rope: from the ceiling, under the moving pulley, over the fixed one, down to B
+    block_b = 1.7
+    line(ax, (moving[0] - radius, top), (moving[0] - radius, moving[1]))
+    line(ax, (moving[0] + radius, moving[1]), (moving[0] + radius, fixed[1]))
+    line(ax, (fixed[0] + radius, fixed[1]), (fixed[0] + radius, block_b))
+    # the blocks
+    thin(ax, moving, (moving[0], 1.5))
+    box(ax, moving[0] - 0.5, 0.7, 1.0, 0.8, fc=SOLID, ec=fs.INK)
+    sym(ax, (moving[0], 1.1), "A", size="small")
+    box(ax, fixed[0] + radius - 0.45, block_b - 0.8, 0.9, 0.8, fc=SOLID, ec=fs.INK)
+    sym(ax, (fixed[0] + radius, block_b - 0.4), "B", size="small")
+    # each located from the fixed line above
+    dim(ax, (1.2, top), (1.2, moving[1]), 0.0, "s_A")
+    thin(ax, (1.2, moving[1]), (moving[0] - radius - 0.05, moving[1]), ls=(0, (1, 2)))
+    dim(ax, (5.4, top), (5.4, block_b), 0.0, "s_B")
+    thin(ax, (fixed[0] + radius + 0.45, block_b), (5.4, block_b), ls=(0, (1, 2)))
+
+
 @plot("dynamics", 5.6, 2.5, panels=2)
 def constant_acceleration_graphs(axes):
     """Constant acceleration: the velocity is a straight line against time, and the position a parabola"""

@@ -1,0 +1,23 @@
+schema = 1
+name = "Relative position"
+aliases = ["position of one particle relative to another", "relative motion", "translating axes", "position as seen from"]
+kind = "definition"
+description = "Position of one particle as the position of another plus its position as seen from that one"
+display = "r_B = r_A + r_BA"
+note = "The three are vectors and add tip to tail. The position of A as seen from B is the same arrow the other way."
+instructions = "Under `kj.setup('dynamics')` the table keeps it: `r['B', 'A']` is `r['B'] - r['A']`."
+see_also = ["relative_velocity", "relative_acceleration"]
+
+[applies_to]
+motion = "relative"
+
+[symbols]
+r_B = { quantity = "position of B, a vector from a fixed origin", units = "m" }
+r_A = { quantity = "position of A", units = "m" }
+r_BA = { quantity = "position of B as seen from A", units = "m", latex = 'r_{B/A}' }
+
+[[figures]]
+file = "figures/relative_motion.svg"
+symbols = ["r_A", "r_B", "r_BA"]
+caption = "Two particles: the position of each from a fixed origin, and the position of B as seen from A"
+credit = "Drawn for kiloJoule, MIT license"

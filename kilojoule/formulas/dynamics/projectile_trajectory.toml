@@ -1,0 +1,31 @@
+schema = 1
+name = "Projectile: path"
+aliases = ["trajectory equation", "parabolic path", "projectile motion", "ballistics"]
+kind = "law"
+description = "Height of a projectile at a horizontal distance from its launch point: the equation of its path, with time left out"
+equation = "y = y_0 + x*tan(theta) - g*x**2/(2*v_0**2*cos(theta)**2)"
+output = "y"
+note = "The path is a parabola. Solved for the launch angle that passes through a given point it has two roots, a low path and a high one, or none if the point is out of reach."
+assumptions = ["no air resistance", "constant gravitational acceleration"]
+see_also = ["projectile_range", "projectile_peak_height", "projectile_height"]
+
+[applies_to]
+motion = "projectile"
+
+[symbols]
+y = { quantity = "height at the distance x", units = "m" }
+y_0 = { quantity = "height at launch", units = "m", default = "0 m" }
+x = { quantity = "horizontal distance from the launch point", units = "m" }
+v_0 = { quantity = "launch speed", units = "m/s", positive = true }
+theta = { quantity = "launch angle above the horizontal", units = "deg", latex = '\theta' }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { x = "20 m", v_0 = "20 m/s", theta = "30 deg", g = "9.81 m/s^2" }
+expect = { y = 5.00701 }
+
+[[figures]]
+file = "figures/projectile_path.svg"
+symbols = ["v_0", "theta"]
+caption = "A projectile: its launch speed and angle, the height of its peak and its range over level ground"
+credit = "Drawn for kiloJoule, MIT license"

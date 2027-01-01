@@ -1,0 +1,724 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="331.2pt" height="165.6pt" viewBox="0 0 331.2 165.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 165.6 
+L 331.2 165.6 
+L 331.2 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 18 133.2 
+L 12.96 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 25.92 133.2 
+L 20.88 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 33.84 133.2 
+L 28.8 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 41.76 133.2 
+L 36.72 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 49.68 133.2 
+L 44.64 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 57.6 133.2 
+L 52.56 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 65.52 133.2 
+L 60.48 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 73.44 133.2 
+L 68.4 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 81.36 133.2 
+L 76.32 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 89.28 133.2 
+L 84.24 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 97.2 133.2 
+L 92.16 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 105.12 133.2 
+L 100.08 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 113.04 133.2 
+L 108 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 120.96 133.2 
+L 115.92 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 128.88 133.2 
+L 123.84 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 136.8 133.2 
+L 131.76 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 144.72 133.2 
+L 139.68 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 152.64 133.2 
+L 147.6 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 160.56 133.2 
+L 155.52 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 168.48 133.2 
+L 163.44 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 176.4 133.2 
+L 171.36 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 184.32 133.2 
+L 179.28 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 192.24 133.2 
+L 187.2 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 200.16 133.2 
+L 195.12 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 208.08 133.2 
+L 203.04 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 216 133.2 
+L 210.96 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 223.92 133.2 
+L 218.88 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 231.84 133.2 
+L 226.8 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 239.76 133.2 
+L 234.72 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 247.68 133.2 
+L 242.64 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 255.6 133.2 
+L 250.56 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 263.52 133.2 
+L 258.48 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 271.44 133.2 
+L 266.4 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 279.36 133.2 
+L 274.32 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 287.28 133.2 
+L 282.24 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 295.2 133.2 
+L 290.16 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 303.12 133.2 
+L 298.08 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 311.04 133.2 
+L 306 138.96 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 43.2 133.2 
+L 46.207595 128.700721 
+L 49.21519 124.316808 
+L 52.222785 120.048261 
+L 55.23038 115.895081 
+L 58.237975 111.857266 
+L 61.24557 107.934818 
+L 64.253165 104.127736 
+L 67.260759 100.43602 
+L 70.268354 96.85967 
+L 73.275949 93.398686 
+L 76.283544 90.053068 
+L 79.291139 86.822817 
+L 82.298734 83.707931 
+L 85.306329 80.708412 
+L 88.313924 77.824259 
+L 91.321519 75.055472 
+L 94.329114 72.402051 
+L 97.336709 69.863996 
+L 100.344304 67.441307 
+L 103.351899 65.133985 
+L 106.359494 62.942029 
+L 109.367089 60.865438 
+L 112.374684 58.904214 
+L 115.382278 57.058356 
+L 118.389873 55.327864 
+L 121.397468 53.712738 
+L 124.405063 52.212979 
+L 127.412658 50.828585 
+L 130.420253 49.559558 
+L 133.427848 48.405896 
+L 136.435443 47.367601 
+L 139.443038 46.444672 
+L 142.450633 45.637109 
+L 145.458228 44.944913 
+L 148.465823 44.368082 
+L 151.473418 43.906618 
+L 154.481013 43.560519 
+L 157.488608 43.329787 
+L 160.496203 43.214421 
+L 163.503797 43.214421 
+L 166.511392 43.329787 
+L 169.518987 43.560519 
+L 172.526582 43.906618 
+L 175.534177 44.368082 
+L 178.541772 44.944913 
+L 181.549367 45.637109 
+L 184.556962 46.444672 
+L 187.564557 47.367601 
+L 190.572152 48.405896 
+L 193.579747 49.559558 
+L 196.587342 50.828585 
+L 199.594937 52.212979 
+L 202.602532 53.712738 
+L 205.610127 55.327864 
+L 208.617722 57.058356 
+L 211.625316 58.904214 
+L 214.632911 60.865438 
+L 217.640506 62.942029 
+L 220.648101 65.133985 
+L 223.655696 67.441307 
+L 226.663291 69.863996 
+L 229.670886 72.402051 
+L 232.678481 75.055472 
+L 235.686076 77.824259 
+L 238.693671 80.708412 
+L 241.701266 83.707931 
+L 244.708861 86.822817 
+L 247.716456 90.053068 
+L 250.724051 93.398686 
+L 253.731646 96.85967 
+L 256.739241 100.43602 
+L 259.746835 104.127736 
+L 262.75443 107.934818 
+L 265.762025 111.857266 
+L 268.76962 115.895081 
+L 271.777215 120.048261 
+L 274.78481 124.316808 
+L 277.792405 128.700721 
+L 280.8 133.2 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 14.4 133.2 
+L 316.8 133.2 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $v_0$ -->
+    <g style="fill: #1a1a1a" transform="translate(63.152155 71.065826) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-projectile_path-2" d="M 684 722 
+Q 684 866 718 1037 
+Q 753 1209 787 1320 
+Q 822 1431 944 1753 
+Q 1066 2075 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+Q 1391 1722 1319 1526 
+Q 1247 1331 1186 1089 
+Q 1125 847 1125 641 
+Q 1125 400 1236 248 
+Q 1347 97 1581 97 
+Q 2025 97 2381 781 
+Q 2494 1003 2594 1303 
+Q 2694 1603 2694 1791 
+Q 2694 1984 2631 2092 
+Q 2569 2200 2469 2317 
+Q 2369 2434 2369 2503 
+Q 2369 2628 2472 2731 
+Q 2575 2834 2700 2834 
+Q 2853 2834 2920 2693 
+Q 2988 2553 2988 2375 
+Q 2988 2163 2927 1869 
+Q 2866 1575 2758 1259 
+Q 2650 944 2559 763 
+Q 2138 -72 1575 -72 
+Q 1172 -72 928 129 
+Q 684 331 684 722 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-projectile_path-3" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-projectile_path-2" transform="translate(0 0.71875)"/>
+     <use xlink:href="#kj-projectile_path-3" transform="translate(48.388672 -14.281212) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\theta$ -->
+    <g style="fill: #1a1a1a" transform="translate(86.2025 122.121) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-projectile_path-4" d="M 1031 -72 
+Q 741 -72 566 140 
+Q 391 353 323 653 
+Q 256 953 256 1247 
+L 256 1253 
+Q 256 1572 317 1915 
+Q 378 2259 493 2601 
+Q 609 2944 744 3213 
+Q 838 3400 986 3631 
+Q 1134 3863 1317 4064 
+Q 1500 4266 1711 4389 
+Q 1922 4513 2138 4513 
+L 2144 4513 
+Q 2375 4513 2529 4384 
+Q 2684 4256 2770 4056 
+Q 2856 3856 2890 3628 
+Q 2925 3400 2925 3194 
+Q 2925 2709 2794 2204 
+Q 2663 1700 2431 1228 
+Q 2344 1050 2189 809 
+Q 2034 569 1861 378 
+Q 1688 188 1472 58 
+Q 1256 -72 1038 -72 
+L 1031 -72 
+z
+M 1044 97 
+Q 1256 97 1451 323 
+Q 1647 550 1794 873 
+Q 1941 1197 2052 1536 
+Q 2163 1875 2216 2113 
+L 909 2113 
+Q 809 1709 753 1417 
+Q 697 1125 697 844 
+Q 697 97 1044 97 
+z
+M 959 2338 
+L 2272 2338 
+Q 2341 2619 2381 2808 
+Q 2422 2997 2450 3206 
+Q 2478 3416 2478 3597 
+Q 2478 4347 2138 4347 
+Q 1731 4347 1436 3692 
+Q 1141 3038 959 2338 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-projectile_path-4" transform="translate(0 0.484375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $h$ -->
+    <g style="fill: #1a1a1a" transform="translate(151.615 90.801) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-projectile_path-5" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1356 2363 
+Q 1750 2828 2291 2828 
+Q 2516 2828 2680 2750 
+Q 2844 2672 2936 2514 
+Q 3028 2356 3028 2138 
+Q 3028 1875 2911 1503 
+Q 2794 1131 2619 672 
+Q 2528 463 2528 288 
+Q 2528 97 2675 97 
+Q 2925 97 3092 364 
+Q 3259 631 3328 941 
+Q 3341 978 3378 978 
+L 3456 978 
+Q 3481 978 3497 961 
+Q 3513 944 3513 922 
+Q 3513 916 3506 903 
+Q 3450 672 3339 448 
+Q 3228 225 3059 76 
+Q 2891 -72 2663 -72 
+Q 2438 -72 2278 83 
+Q 2119 238 2119 459 
+Q 2119 578 2169 709 
+Q 2350 1191 2470 1569 
+Q 2591 1947 2591 2234 
+Q 2591 2419 2519 2541 
+Q 2447 2663 2278 2663 
+Q 1934 2663 1678 2452 
+Q 1422 2241 1234 1894 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-projectile_path-5" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $R$ -->
+    <g style="fill: #1a1a1a" transform="translate(158.77 163.521) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-projectile_path-6" d="M 313 0 
+Q 250 0 250 84 
+Q 253 100 262 139 
+Q 272 178 289 201 
+Q 306 225 331 225 
+Q 722 225 878 269 
+Q 959 297 997 441 
+L 1875 3956 
+Q 1888 4019 1888 4044 
+Q 1888 4113 1813 4122 
+Q 1691 4147 1350 4147 
+Q 1288 4147 1288 4231 
+Q 1291 4247 1300 4286 
+Q 1309 4325 1326 4348 
+Q 1344 4372 1369 4372 
+L 3309 4372 
+Q 3541 4372 3791 4319 
+Q 4041 4266 4250 4152 
+Q 4459 4038 4593 3848 
+Q 4728 3659 4728 3406 
+Q 4728 3084 4515 2831 
+Q 4303 2578 3978 2408 
+Q 3653 2238 3347 2169 
+Q 3597 2078 3756 1879 
+Q 3916 1681 3916 1422 
+Q 3916 1388 3914 1370 
+Q 3913 1353 3909 1331 
+L 3859 763 
+Q 3853 638 3847 550 
+Q 3841 463 3841 409 
+Q 3841 234 3892 129 
+Q 3944 25 4097 25 
+Q 4297 25 4448 211 
+Q 4600 397 4647 616 
+Q 4675 672 4709 672 
+L 4769 672 
+Q 4831 672 4831 588 
+Q 4784 403 4682 237 
+Q 4581 72 4426 -34 
+Q 4272 -141 4091 -141 
+Q 3716 -141 3452 26 
+Q 3188 194 3188 550 
+Q 3188 684 3213 788 
+L 3353 1356 
+Q 3378 1434 3378 1538 
+Q 3378 1803 3198 1954 
+Q 3019 2106 2747 2106 
+L 1959 2106 
+L 1538 416 
+Q 1522 363 1522 325 
+Q 1522 259 1600 250 
+Q 1722 225 2059 225 
+Q 2125 225 2125 141 
+Q 2103 50 2090 25 
+Q 2078 0 2016 0 
+L 313 0 
+z
+M 1997 2272 
+L 2706 2272 
+Q 3403 2272 3756 2625 
+Q 3919 2788 4014 3039 
+Q 4109 3291 4109 3541 
+Q 4109 3778 3970 3912 
+Q 3831 4047 3626 4097 
+Q 3422 4147 3175 4147 
+L 2747 4147 
+Q 2572 4147 2515 4117 
+Q 2459 4088 2413 3928 
+L 1997 2272 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-projectile_path-6" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $g$ -->
+    <g style="fill: #1a1a1a" transform="translate(295.2 52.933) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-projectile_path-7" d="M 91 -916 
+Q 91 -759 198 -642 
+Q 306 -525 459 -525 
+Q 563 -525 633 -589 
+Q 703 -653 703 -756 
+Q 703 -872 637 -964 
+Q 572 -1056 469 -1094 
+Q 641 -1147 1006 -1147 
+Q 1300 -1147 1544 -920 
+Q 1788 -694 1863 -397 
+L 2047 353 
+Q 1700 0 1325 0 
+Q 1050 0 854 140 
+Q 659 281 556 515 
+Q 453 750 453 1013 
+Q 453 1306 573 1628 
+Q 694 1950 911 2225 
+Q 1128 2500 1409 2664 
+Q 1691 2828 2003 2828 
+Q 2191 2828 2341 2725 
+Q 2491 2622 2578 2450 
+Q 2641 2700 2853 2700 
+Q 2934 2700 2990 2651 
+Q 3047 2603 3047 2522 
+Q 3047 2503 3045 2493 
+Q 3044 2484 3041 2472 
+L 2309 -434 
+Q 2259 -634 2125 -800 
+Q 1991 -966 1809 -1077 
+Q 1628 -1188 1412 -1250 
+Q 1197 -1313 997 -1313 
+Q 631 -1313 361 -1242 
+Q 91 -1172 91 -916 
+z
+M 1338 166 
+Q 1747 166 2144 728 
+L 2497 2125 
+Q 2453 2347 2322 2505 
+Q 2191 2663 1991 2663 
+Q 1778 2663 1589 2489 
+Q 1400 2316 1275 2075 
+Q 1156 1844 1045 1411 
+Q 934 978 934 728 
+Q 934 509 1034 337 
+Q 1134 166 1338 166 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-projectile_path-7" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 77.4 133.2 
+C 77.4 127.543263 75.996549 121.973913 73.315835 116.992704 
+C 70.635121 112.011494 66.75997 107.772328 62.038804 104.656358 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 43.2 133.2 
+Q 59.857577 107.961246 76.515155 82.722493 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 80.877607 76.112717 
+L 74.201617 81.195558 
+L 78.828692 84.249428 
+z
+" clip-path="url(#kj-projectile_path-1)" style="fill: #1f8a4c; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 162 132.291873 
+Q 162 88.2 162 44.108127 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 164.52 125.091873 
+L 162 132.291873 
+L 159.48 125.091873 
+z
+" clip-path="url(#kj-projectile_path-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 159.48 51.308127 
+L 162 44.108127 
+L 164.52 51.308127 
+z
+" clip-path="url(#kj-projectile_path-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 43.2 136.08 
+L 43.2 157.32 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 280.8 136.08 
+L 280.8 157.32 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 44.108127 153 
+Q 162 153 279.891873 153 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 51.308127 155.52 
+L 44.108127 153 
+L 51.308127 150.48 
+z
+" clip-path="url(#kj-projectile_path-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 272.691873 150.48 
+L 279.891873 153 
+L 272.691873 155.52 
+z
+" clip-path="url(#kj-projectile_path-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 284.4 32.4 
+Q 284.4 44.640967 284.4 56.881934 
+" clip-path="url(#kj-projectile_path-1)" style="fill: none; stroke: #7a3fb5; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 284.4 68.4 
+L 286.416 62.63877 
+L 282.384 62.63877 
+z
+" clip-path="url(#kj-projectile_path-1)" style="fill: #7a3fb5; stroke: #7a3fb5; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 284.4 62.63877 
+L 286.416 56.881934 
+L 282.384 56.881934 
+z
+" clip-path="url(#kj-projectile_path-1)" style="fill: #7a3fb5; stroke: #7a3fb5; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 43.2 137.88 
+C 44.441151 137.88 45.631634 137.386886 46.50926 136.50926 
+C 47.386886 135.631634 47.88 134.441151 47.88 133.2 
+C 47.88 131.958849 47.386886 130.768366 46.50926 129.89074 
+C 45.631634 129.013114 44.441151 128.52 43.2 128.52 
+C 41.958849 128.52 40.768366 129.013114 39.89074 129.89074 
+C 39.013114 130.768366 38.52 131.958849 38.52 133.2 
+C 38.52 134.441151 39.013114 135.631634 39.89074 136.50926 
+C 40.768366 137.386886 41.958849 137.88 43.2 137.88 
+z
+" clip-path="url(#kj-projectile_path-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-projectile_path-1">
+   <rect x="0" y="0" width="331.2" height="165.6"/>
+  </clipPath>
+ </defs>
+</svg>

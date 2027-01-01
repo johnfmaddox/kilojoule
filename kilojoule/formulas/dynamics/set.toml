@@ -28,3 +28,25 @@ description = "Velocity and acceleration as vectors, in rectangular components, 
 [[page_rules]]
 page = "curved-paths"
 where = { motion = "curvilinear" }
+
+[[pages]]
+name = "projectiles"
+title = "Projectiles"
+description = "The position and velocity of a projectile at a time, the equation of its path, and its range, peak and time of flight over level ground."
+
+[[page_rules]]
+page = "projectiles"
+where = { motion = "projectile" }
+
+[[pages]]
+name = "relative-constrained"
+title = "Relative and constrained motion"
+description = "The motion of one particle as seen from another, and of particles joined by a rope."
+
+[[page_rules]]
+page = "relative-constrained"
+where = { motion = "relative" }
+
+[[page_rules]]
+page = "relative-constrained"
+where = { motion = "constrained" }
