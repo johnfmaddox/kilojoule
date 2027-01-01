@@ -88,7 +88,7 @@ def test_the_parts_cover_what_there_is_to_draw():
     code = "\n".join(p.around + p.code for p in PARTS)
     drawn = [n for n in figures.__all__ if callable(getattr(figures, n))]
     # what the others are made of, and what a figure is finished with
-    helpers = {"use_style", "canvas", "trim", "save", "unit_text", "qty", "stipple", "batt", "schemdraw_style", "drawing", "Stealth"}
+    helpers = {"use_style", "canvas", "trim", "save", "unit_text", "qty", "stipple", "batt", "schemdraw_style", "drawing", "Stealth", "Heads"}
     assert [n for n in drawn if n not in helpers and f"fs.{n}(" not in code] == []
     assert [m for m in figures.MATERIALS if f'"{m}"' not in code] == []
     parts = {n for n in dir(thermo) if isinstance(getattr(thermo, n), type)} - {"Crossover", "StateLabelInline"}  # a pipe's own

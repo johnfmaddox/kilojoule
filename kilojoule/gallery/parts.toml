@@ -206,6 +206,36 @@ fs.axis_arrow(ax, ${1:(0.5, 0.6)}, ${2:(1.8, 0.6)})
 fs.label(ax, ${3:(2.0, 0.6)}, "${4:x}", size="small", ha="left")$0
 '''
 
+[velocity_arrow]
+name = "Velocity"
+category = "Arrows"
+description = "The velocity of a point, from the point to where it heads: one filled head. Draw a figure's velocities to one scale."
+size = [5, 1.6]
+code = '''
+fs.velocity_arrow(ax, ${1:(0.5, 0.8)}, ${2:(2.8, 0.8)})
+fs.label(ax, ${3:(3.1, 0.8)}, "${4:v_A}", ha="left")$0
+'''
+
+[acceleration_arrow]
+name = "Acceleration"
+category = "Arrows"
+description = "The acceleration of a point: two filled heads, so it isn't read as a velocity without the color. Its scale is its own, not the velocities'."
+size = [5, 1.6]
+code = '''
+fs.acceleration_arrow(ax, ${1:(0.5, 0.8)}, ${2:(2.8, 0.8)})
+fs.label(ax, ${3:(3.1, 0.8)}, "${4:a_A}", ha="left")$0
+'''
+
+[rotation_arrow]
+name = "Rotation"
+category = "Arrows"
+description = "An angular velocity: an arc about a point, from one angle to another in degrees. It turns counterclockwise when the second angle is the greater. `kind=\"acceleration\"` gives it the two heads of an angular acceleration."
+size = [4, 2.4]
+code = '''
+fs.rotation_arrow(ax, ${1:(1.4, 0.7)}, ${2:0.9}, ${3:20}, ${4:140})
+fs.label(ax, ${5:(2.6, 1.4)}, r"${6:\\omega}", ha="left")$0
+'''
+
 [radiation_arrow]
 name = "Radiation"
 category = "Arrows"
