@@ -10,13 +10,18 @@ The package-wide pint `UnitRegistry` (`ureg`), `Quantity`, and
   for any substance in the registry; plain kg and kmol take on a
   substance, and different substances never combine
 
+- angles: a radian is dropped from a product (``omega*r`` is in m/s), and
+  Hz converts to rad/s and rpm as cycles per second
+
 and a few conveniences (`cfm`, `lbm`, `USD`).
 """
 
 from __future__ import annotations
 
+import functools as _functools
 import operator as _operator
 import sys as _sys
+from contextvars import ContextVar as _ContextVar
 
 import pint
 from pint import UnitRegistry
@@ -1255,6 +1260,163 @@ def _as_matrix(result, *operands):
     return result
 
 
+# ---------------------------------------------------------------------------
+# Angles. A radian is a length over a length, and pint keeps it in a product:
+# omega*r in m·rad/s, a torque times an angular speed in N·m·rad/s. kiloJoule
+# drops it there, so the first is in m/s and the second converts to W with
+# nothing left over. An angle on its own or with time alone keeps its unit
+# (rad, rad/s, rad/s², rpm), and so does a value whose units were typed
+# (``Quantity(500, "N*m/rad")``) or asked for (``.to("N*m/rad")``): the rule
+# is for the result of a product, a quotient or a power. An angle in another
+# unit is converted to radians before it is dropped: 30° × 2 m is 1.047 m.
+#
+# Hz is a count of cycles per second wherever it's converted to or from the
+# rate of an angle: 1 Hz is 2π rad/s and 60 rpm. To or from 1/s it's 1 to 1.
+# ---------------------------------------------------------------------------
+_RADIAN = "radian"
+_TURN = "turn"
+_MISSING = object()
+#: off while text with units is read, and inside an operation whose result
+#: the rule is about to be applied to
+_angle_rule = _ContextVar("kilojoule_angle_rule", default=True)
+_ANGLE_ROOTS = {}  # unit name -> (radians in one, the units left beside the radian), or None
+_TIME_ONLY = {}  # unit name -> whether it measures time alone, or nothing
+_HERTZ = {}  # unit name -> how many hertz it is (kilohertz: 1000), or None
+
+
+def _angle_root(name):
+    """What a unit of angle is in radians: its size, and the units left
+    beside the radian (none for a degree, 1/s for rpm). ``None`` for any
+    other unit, a steradian among them"""
+    found = _ANGLE_ROOTS.get(name, _MISSING)
+    if found is not _MISSING:
+        return found
+    if _REG is None:
+        return None
+    try:
+        factor, root = _REG.get_root_units(name)
+    except Exception:  # not a unit's name
+        found = None
+    else:
+        root = root._units
+        rest = root.remove([_RADIAN]) if _RADIAN in root else None
+        if rest is None or root[_RADIAN] != 1 or any(key != "second" for key in rest):
+            found = None
+        else:
+            found = (float(factor), rest)
+    _ANGLE_ROOTS[name] = found
+    return found
+
+
+def _time_only(name):
+    """Whether a unit measures time alone (s, min, 1/s), or nothing (%)"""
+    found = _TIME_ONLY.get(name)
+    if found is None:
+        try:
+            found = set(_REG.get_dimensionality(name)) <= {"[time]"}
+        except Exception:
+            found = False
+        _TIME_ONLY[name] = found
+    return found
+
+
+def _without_angles(result):
+    """`result`, a product, a quotient or a power, without its units of
+    angle where they multiply another unit: ``omega*r`` in m/s, and ``2 π/ω``
+    in s. An angle alone or with time (rad, rad/s, rpm) is returned as it is"""
+    units = getattr(result, "_units", None)
+    if not units or not isinstance(result, pint.Quantity):
+        return result
+    angles = [(name, exponent, root) for name, exponent in units.items()
+              if (root := _angle_root(name)) is not None]
+    if not angles:
+        return result
+    held = {name for name, _, _ in angles}
+    alone = all(_time_only(name) for name in units if name not in held)
+    if alone and sum(exponent for _, exponent, _ in angles) > 0:
+        return result
+    target = units
+    for name, exponent, (_, rest) in angles:
+        target = target.remove([name])
+        for key, n in rest.items():
+            target = target.add(key, n*exponent)
+    if held == {_RADIAN}:  # the same size
+        return _with_units(result, target)
+    token = _angle_rule.set(False)
+    try:
+        return result.to(target)
+    finally:
+        _angle_rule.reset(token)
+
+
+def _dropping_angles(method):
+    """`method`, which multiplies, divides or raises to a power, with the
+    rule for angles applied to what it returns. The same operations inside
+    it (a Monte Carlo trial's) are left alone, so the result and its
+    uncertainty are converted once, together"""
+
+    @_functools.wraps(method)
+    def wrapped(self, *args, **kwargs):
+        if not _angle_rule.get():
+            return method(self, *args, **kwargs)
+        token = _angle_rule.set(False)
+        try:
+            result = method(self, *args, **kwargs)
+        finally:
+            _angle_rule.reset(token)
+        return _without_angles(result)
+
+    return wrapped
+
+
+#: numpy's functions that multiply or divide units, which the rule for
+#: angles applies to
+_PRODUCTS = frozenset({
+    "multiply", "divide", "true_divide", "floor_divide", "power", "float_power", "square", "sqrt", "cbrt",
+    "reciprocal", "matmul", "dot", "vdot", "cross", "inner", "outer", "tensordot", "einsum", "kron", "prod",
+    "nanprod", "cumprod", "trapz", "trapezoid", "gradient", "det", "inv", "solve",
+})
+
+
+def _hertz(name):
+    """How many hertz a unit is (1000 for kHz), or ``None`` for a unit
+    that isn't hertz with a prefix"""
+    found = _HERTZ.get(name, _MISSING)
+    if found is _MISSING:
+        found = None
+        if name.endswith("hertz"):
+            try:
+                found = float(_REG.get_root_units(name)[0])
+            except Exception:
+                found = None
+        _HERTZ[name] = found
+    return found
+
+
+def _cycles(value, src, dst):
+    """`value`, `src` and `dst` with hertz written as turns per second,
+    when the conversion is between a frequency in hertz and the rate of an
+    angle (rad/s, rpm): 1 Hz is then 2π rad/s. Unchanged for any other
+    conversion, so 1 Hz is still 1/s"""
+    hertz = [(side, name, exponent, size) for side, units in ((1, src), (-1, dst))
+             for name, exponent in units.items() if (size := _hertz(name)) is not None]
+    if not hertz:
+        return value, src, dst
+    count = sum(side*exponent for side, _, exponent, _ in hertz)
+    angle = sum(side*exponent for side, units in ((-1, src), (1, dst))
+                for name, exponent in units.items() if _angle_root(name) is not None)
+    if not count or count != angle:
+        return value, src, dst
+    for side, name, exponent, size in hertz:
+        value = value*size**(side*exponent)
+        units = (src if side == 1 else dst).remove([name]).add(_TURN, exponent).add("second", -exponent)
+        if side == 1:
+            src = units
+        else:
+            dst = units
+    return value, src, dst
+
+
 class UncertainQuantity(_Uncertain, SubstanceQuantity):
     """A value with its units, and with an uncertainty unless it's exact
 
@@ -1333,12 +1495,54 @@ class UncertainQuantity(_Uncertain, SubstanceQuantity):
         # the uncertainty of a temperature in °C is in Δ°C
         return _OFFSET_DIFFERENCE.get(units, units)
 
+    # the rule for angles, on every operation that multiplies units
+
+    @_dropping_angles
+    def _mul_div(self, other, magnitude_op, units_op=None, **kwargs):
+        return super()._mul_div(other, magnitude_op, units_op, **kwargs)
+
+    @_dropping_angles
+    def _imul_div(self, other, magnitude_op, units_op=None, **kwargs):
+        return super()._imul_div(other, magnitude_op, units_op, **kwargs)
+
+    @_dropping_angles
+    def __rtruediv__(self, other):
+        return super().__rtruediv__(other)
+
+    @_dropping_angles
+    def __pow__(self, other):
+        return super().__pow__(other)
+
+    @_dropping_angles
+    def __ipow__(self, other):
+        return super().__ipow__(other)
+
+    def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
+        result = super().__array_ufunc__(ufunc, method, *inputs, **kwargs)
+        if getattr(ufunc, "__name__", "") in _PRODUCTS and _angle_rule.get():
+            return _without_angles(result)
+        return result
+
+    def __array_function__(self, func, types, args, kwargs):
+        result = super().__array_function__(func, types, args, kwargs)
+        if getattr(func, "__name__", "") in _PRODUCTS and _angle_rule.get():
+            return _without_angles(result)
+        return result
+
 
 class _Registry(UnitRegistry):
     """pint's registry, with :class:`UncertainQuantity` as its Quantity,
     defining substance units on first use"""
 
     Quantity = UncertainQuantity
+
+    def parse_expression(self, input_string, case_sensitive=None, **values):
+        # units as they were typed stay as typed: "500 N*m/rad"
+        token = _angle_rule.set(False)
+        try:
+            return super().parse_expression(input_string, case_sensitive, **values)
+        finally:
+            _angle_rule.reset(token)
 
     def parse_unit_name(self, unit_name, case_sensitive=None):
         found = super().parse_unit_name(unit_name, case_sensitive)
@@ -1349,6 +1553,8 @@ class _Registry(UnitRegistry):
         return found
 
     def _convert(self, value, src, dst, inplace=False, **ctx_kwargs):
+        if _REG is not None and src != dst:
+            value, src, dst = _cycles(value, src, dst)
         if _REG is not None and src != dst and (_info(src).substance or _info(dst).substance
                                                 or _has_mixed(src) or _has_mixed(dst)):
             original = src, dst
