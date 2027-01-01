@@ -19,3 +19,12 @@ description = "Position, velocity and acceleration of a particle on a straight p
 [[page_rules]]
 page = "line"
 where = { motion = "rectilinear" }
+
+[[pages]]
+name = "curved-paths"
+title = "Motion along a curved path"
+description = "Velocity and acceleration as vectors, in rectangular components, in components along the path and toward its center of curvature, and in polar components."
+
+[[page_rules]]
+page = "curved-paths"
+where = { motion = "curvilinear" }

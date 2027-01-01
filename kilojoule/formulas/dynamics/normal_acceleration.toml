@@ -1,0 +1,28 @@
+schema = 1
+name = "Normal acceleration"
+aliases = ["centripetal acceleration", "normal component of acceleration", "normal and tangential components", "path coordinates", "circular motion"]
+kind = "law"
+description = "Component of a particle's acceleration toward the center of curvature of its path, from its speed and the path's radius of curvature"
+equation = "a_n = v**2/rho"
+output = "a_n"
+note = "It is there whenever the path curves, at a constant speed too, since the velocity is changing direction. It always points to the inside of the curve. On a circle the radius of curvature is the circle's radius; on a straight path it is infinite and this component is zero."
+see_also = ["tangential_acceleration", "acceleration_from_normal_and_tangential", "path_radius_of_curvature"]
+
+[applies_to]
+motion = "curvilinear"
+components = "normal-tangential"
+
+[symbols]
+a_n = { quantity = "normal acceleration, toward the center of curvature", units = "m/s^2", positive = true }
+v = { quantity = "speed", units = "m/s" }
+rho = { quantity = "radius of curvature of the path", units = "m", latex = '\rho', positive = true }
+
+[[examples]]
+given = { v = "20 m/s", rho = "80 m" }
+expect = { a_n = 5.0 }
+
+[[figures]]
+file = "figures/path_normal_tangential.svg"
+symbols = ["a_n", "v", "rho"]
+caption = "A particle on a curved path: its velocity along the tangent, and its acceleration in parts along the tangent and toward the center of curvature"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,28 @@
+schema = 1
+name = "Direction of the velocity"
+aliases = ["angle of the velocity", "direction of motion", "slope of the path"]
+kind = "definition"
+description = "Angle of a particle's velocity above the x axis, from its components"
+equation = "theta = arctan(v_y/v_x)"
+output = "theta"
+note = "The velocity is tangent to the path, so this is also the slope angle of the path. The arctangent gives an angle between -90 and 90 degrees: add 180 degrees for a velocity whose x component is negative."
+see_also = ["speed_from_components", "particle_velocity_vector"]
+
+[applies_to]
+motion = "curvilinear"
+components = "rectangular"
+
+[symbols]
+theta = { quantity = "angle of the velocity above the x axis", units = "deg", latex = '\theta' }
+v_x = { quantity = "x component of the velocity", units = "m/s" }
+v_y = { quantity = "y component of the velocity", units = "m/s" }
+
+[[examples]]
+given = { v_x = "3 m/s", v_y = "3 m/s" }
+expect = { theta = 45.0 }
+
+[[figures]]
+file = "figures/velocity_components.svg"
+symbols = ["theta", "v_x", "v_y"]
+caption = "The velocity of a particle on a curved path, tangent to the path, with its x and y components"
+credit = "Drawn for kiloJoule, MIT license"

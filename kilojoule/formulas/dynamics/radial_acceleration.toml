@@ -1,0 +1,29 @@
+schema = 1
+name = "Radial acceleration"
+aliases = ["radial component of acceleration", "polar coordinates", "polar components", "centripetal term"]
+kind = "law"
+description = "Component of a particle's acceleration along the line from a fixed point"
+equation = "a_r = r_ddot - r*omega**2"
+output = "a_r"
+note = "The second term is there while the line turns even if the distance is constant: on a circle it is the whole of it, toward the center."
+see_also = ["transverse_acceleration", "radial_velocity", "normal_acceleration"]
+
+[applies_to]
+motion = "curvilinear"
+components = "polar"
+
+[symbols]
+a_r = { quantity = "radial acceleration", units = "m/s^2" }
+r_ddot = { quantity = "second rate of change of the distance", units = "m/s^2", latex = '\ddot{r}' }
+r = { quantity = "distance from the fixed point", units = "m" }
+omega = { quantity = "rate at which the line to the particle turns", units = "rad/s", latex = '\dot{\theta}' }
+
+[[examples]]
+given = { r_ddot = "1 m/s^2", r = "0.5 m", omega = "4 rad/s" }
+expect = { a_r = -7.0 }
+
+[[figures]]
+file = "figures/path_polar_components.svg"
+symbols = ["r"]
+caption = "A particle located by its distance r from a fixed point and the angle of that line: the velocity's parts along the line and across it"
+credit = "Drawn for kiloJoule, MIT license"

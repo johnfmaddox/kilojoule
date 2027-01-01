@@ -8151,6 +8151,93 @@ def displacement_and_distance(ax):
     dim(ax, (start, y), (end, y), -0.95, r"\Delta s")
 
 
+def path_curve(ax, points):
+    """A particle's path: a thin dashed curve through `points`"""
+    xs, ys = zip(*points)
+    return ax.plot(xs, ys, color=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=2)[0]
+
+
+def _arc_points(c, r, a0, a1, n=60):
+    angles = np.radians(np.linspace(a0, a1, n))
+    return [(c[0] + r*math.cos(a), c[1] + r*math.sin(a)) for a in angles]
+
+
+@figure("dynamics", 7.2, 4.6)
+def velocity_components(ax):
+    """The velocity of a particle on a curved path, tangent to the path, with its x and y components"""
+    fs.axis_arrow(ax, (0.6, 0.6), (2.0, 0.6))
+    fs.axis_arrow(ax, (0.6, 0.6), (0.6, 2.0))
+    sym(ax, (2.2, 0.6), "x", size="small", ha="left")
+    sym(ax, (0.6, 2.25), "y", size="small")
+    # the path: an arc whose tangent at the particle rises at 35 degrees
+    c, r, at = (5.4, -0.2), 3.6, 125.0
+    path_curve(ax, _arc_points(c, r, 165, 104))
+    p = (c[0] + r*math.cos(math.radians(at)), c[1] + r*math.sin(math.radians(at)))
+    angle = math.radians(at - 90)
+    length = 2.5
+    tip = (p[0] + length*math.cos(angle), p[1] + length*math.sin(angle))
+    particle(ax, p)
+    thin(ax, p, (tip[0], p[1]), ls=(0, (1, 2)))
+    thin(ax, (tip[0], p[1]), tip, ls=(0, (1, 2)))
+    fs.velocity_arrow(ax, p, (tip[0], p[1]), head=0.16)
+    fs.velocity_arrow(ax, (tip[0], p[1]), tip, head=0.16)
+    fs.velocity_arrow(ax, p, tip)
+    sym(ax, ((p[0] + tip[0])/2 - 0.2, (p[1] + tip[1])/2 + 0.35), "v")
+    sym(ax, ((p[0] + tip[0])/2, p[1] - 0.32), "v_x", size="small")
+    sym(ax, (tip[0] + 0.42, (p[1] + tip[1])/2), "v_y", size="small")
+    arc(ax, p, 0.85, 0, math.degrees(angle))
+    sym(ax, (p[0] + 1.12, p[1] + 0.3), r"\theta", size="small")
+
+
+@figure("dynamics", 7.2, 4.8)
+def path_normal_tangential(ax):
+    """A particle on a curved path: its velocity along the tangent, and its acceleration in parts along the tangent and toward the center of curvature"""
+    c, r, at = (3.5, 0.55), 2.9, 118.0
+    path_curve(ax, _arc_points(c, r, 168, 38))
+    a = math.radians(at)
+    p = (c[0] + r*math.cos(a), c[1] + r*math.sin(a))
+    t = (math.sin(a), -math.cos(a))          # along the path, the way the particle moves (clockwise here)
+    n = (-math.cos(a), -math.sin(a))         # toward the center
+    fs.center_mark(ax, c, 0.12)
+    sym(ax, (c[0] + 0.3, c[1] - 0.28), "C", size="small")
+    dash(ax, c, p)
+    sym(ax, ((c[0] + p[0])/2 + 0.3, (c[1] + p[1])/2), r"\rho", size="small")
+    particle(ax, p)
+    fs.velocity_arrow(ax, p, (p[0] + 2.3*t[0], p[1] + 2.3*t[1]))
+    sym(ax, (p[0] + 2.55*t[0], p[1] + 2.55*t[1]), "v", ha="left")
+    fs.acceleration_arrow(ax, (p[0] + 0.28*n[0], p[1] + 0.28*n[1]),
+                          (p[0] + 0.28*n[0] + 1.5*t[0], p[1] + 0.28*n[1] + 1.5*t[1]), head=0.16)
+    sym(ax, (p[0] + 0.62*n[0] + 1.55*t[0], p[1] + 0.62*n[1] + 1.55*t[1]), "a_t", size="small", ha="left")
+    fs.acceleration_arrow(ax, (p[0] - 0.22*t[0], p[1] - 0.22*t[1]),
+                          (p[0] - 0.22*t[0] + 1.3*n[0], p[1] - 0.22*t[1] + 1.3*n[1]), head=0.16)
+    sym(ax, (p[0] - 0.55*t[0] + 0.9*n[0], p[1] - 0.55*t[1] + 0.9*n[1]), "a_n", size="small", ha="right")
+
+
+@figure("dynamics", 7.2, 4.8)
+def path_polar_components(ax):
+    """A particle located by its distance r from a fixed point and the angle of that line: the velocity's parts along the line and across it"""
+    o, angle, r = (1.1, 0.7), math.radians(33), 4.0
+    p = (o[0] + r*math.cos(angle), o[1] + r*math.sin(angle))
+    u_r = (math.cos(angle), math.sin(angle))
+    u_t = (-math.sin(angle), math.cos(angle))
+    thin(ax, o, (o[0] + 5.2, o[1]))
+    point(ax, o)
+    sym(ax, (o[0] - 0.3, o[1] - 0.25), "O", size="small")
+    line(ax, o, p)
+    sym(ax, (o[0] + 0.5*r*u_r[0] - 0.28*u_r[1], o[1] + 0.5*r*u_r[1] + 0.28*u_r[0]), "r")
+    arc(ax, o, 1.3, 0, math.degrees(angle))
+    sym(ax, (o[0] + 1.62, o[1] + 0.48), r"\theta", size="small")
+    # the path through the particle
+    c = (p[0] + 0.5, p[1] - 3.1)
+    start = math.degrees(math.atan2(p[1] - c[1], p[0] - c[0]))
+    path_curve(ax, _arc_points(c, math.dist(c, p), start - 42, start + 38))
+    particle(ax, p)
+    fs.velocity_arrow(ax, p, (p[0] + 1.3*u_r[0], p[1] + 1.3*u_r[1]), head=0.16)
+    sym(ax, (p[0] + 1.6*u_r[0], p[1] + 1.6*u_r[1]), "v_r", size="small", ha="left")
+    fs.velocity_arrow(ax, p, (p[0] + 1.35*u_t[0], p[1] + 1.35*u_t[1]), head=0.16)
+    sym(ax, (p[0] + 1.65*u_t[0] - 0.1, p[1] + 1.65*u_t[1]), r"v_\theta", size="small")
+
+
 @plot("dynamics", 5.6, 2.5, panels=2)
 def constant_acceleration_graphs(axes):
     """Constant acceleration: the velocity is a straight line against time, and the position a parabola"""

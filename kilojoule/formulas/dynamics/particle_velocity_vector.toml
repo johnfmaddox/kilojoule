@@ -1,0 +1,24 @@
+schema = 1
+name = "Velocity of a particle on a curved path"
+aliases = ["velocity vector", "curvilinear motion", "rate of change of the position vector"]
+kind = "definition"
+description = "Velocity of a particle as a vector: the rate at which its position vector changes"
+display = "v = d(r)/d(t)"
+note = "The velocity is tangent to the path, and its size is the speed, the rate at which the particle moves along the path. In rectangular components each is the rate of one coordinate: the x component is dx/dt."
+instructions = "In a `%%kilojoule` cell, `v = kj.d(r)/kj.d(t)` for `r = kj.vector([x, y])` whose elements are functions of `t = kj.Variable('s')`."
+see_also = ["particle_acceleration_vector", "speed_from_components", "particle_velocity"]
+
+[applies_to]
+motion = "curvilinear"
+components = "rectangular"
+
+[symbols]
+v = { quantity = "velocity, a vector", units = "m/s" }
+r = { quantity = "position vector, from a fixed origin", units = "m" }
+t = { quantity = "time", units = "s" }
+
+[[figures]]
+file = "figures/velocity_components.svg"
+symbols = ["v"]
+caption = "The velocity of a particle on a curved path, tangent to the path, with its x and y components"
+credit = "Drawn for kiloJoule, MIT license"
