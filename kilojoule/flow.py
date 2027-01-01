@@ -253,6 +253,28 @@ def _said(value):
         return f"{number} {value.units:~P}".strip()
 
 
+def _without_noise(value, scale, tolerance=1e-12):
+    """`value` with a number that is rounding noise beside `scale` (in
+    the value's own units) made exactly zero, each component of a vector
+    by itself. What is zero by symmetry comes out of floating-point
+    arithmetic as about 1e-16 of the numbers it was found from. An
+    uncertainty is kept."""
+    if _matrix.shape(value):
+        return _fields._vector([_without_noise(value[index], scale, tolerance) for index, _ in _matrix.elements(value)])
+    try:
+        number = _tools.number(value)
+    except (TypeError, ValueError):
+        return value                                    # an expression: nothing to round
+    if number == 0 or abs(number) > tolerance*scale:
+        return value
+    if not hasattr(value, "units"):
+        return 0.0
+    spread = _uncertainty.spread_of(value)
+    if spread is None or float(np.max(np.abs(spread.size()))) <= tolerance*scale:
+        return Quantity(0.0, value.units)               # its uncertainty is the same rounding
+    return value - Quantity(number, value.units)
+
+
 def _quietly(work):
     """``work()``, an integral worked out numerically, without SciPy's
     warning that it met rounding: an integral that is zero always does"""
@@ -644,7 +666,7 @@ class Field:
             value = _calculus._at_one(value, name, self._variable(name), at)
         return value
 
-    def at(self, **point: Any) -> Point:
+    def at(self, value: Any = None, /, **point: Any) -> Any:
         """The flow at one point: its velocity, speed, vorticity and
         acceleration there, and its stream function and potential where
         it has them::
@@ -656,11 +678,25 @@ class Field:
             there.V, there.speed        # [6 -3] m/s and 6.7082 m/s
             print(there)                # every value there, each with its name
 
+        With a field of this flow first, it gives that field there. This
+        is how a pressure or a pressure coefficient is read at a point,
+        whatever the names ``x`` and ``y`` hold in the notebook::
+
+            flow = kj.flow.uniform(Quantity(10, "m/s")) + kj.flow.source(Quantity(4, "m^2/s"))
+            C_p = flow.pressure_coefficient(Quantity(10, "m/s"))
+            flow.at(C_p, x=Quantity(0, "m"), y=Quantity(1, "m"))      # -0.0040528
+
+        :param value: a field of this flow's coordinates, such as what
+            :meth:`pressure` or :meth:`pressure_coefficient` gives;
+            without one, every value of the flow
         :param **point: a value of each coordinate, by the variable's
             name: ``flow.at(x=Quantity(2, "m"), y=Quantity(1, "m"))``
         :returns: the values, each a quantity: ``.V``, ``.speed``,
-            ``.vorticity``, ``.acceleration``, ``.psi``, ``.phi``
+            ``.vorticity``, ``.acceleration``, ``.psi``, ``.phi``; or
+            `value` at the point
         """
+        if value is not None:
+            return self._at(value, self._point(point))
         return Point(self, self._point(point))
 
     # ------------------------------------------------------------ numbers
@@ -888,8 +924,10 @@ class Field:
                 nearby = math.hypot(*residual((px + 1e-3*scale, py + 0.7e-3*scale)))
                 if not np.isfinite(speed) or speed > 1e-8*max(nearby, 1e-300):
                     continue
+                # a point on an axis is found a rounding error off it
+                px, py = (0.0 if abs(p) < 1e-12*scale else float(p) for p in (px, py))
                 if not any(math.hypot(px - ox, py - oy) < 1e-6*scale for ox, oy in found):
-                    found.append((float(px), float(py)))
+                    found.append((px, py))
         _sources.record_software("SciPy", "solving equations")
         return sorted(found)
 
@@ -1123,7 +1161,7 @@ class Field:
             flow = kj.flow.Field(kj.vector([a*x, -a*y]), kj.Cartesian(x, y))
             p_gage = flow.pressure(Quantity(1000, "kg/m^3"), at={"x": Quantity(0, "m"), "y": Quantity(0, "m")})
             p_gage                                                  # -4500.0*x**2 - 4500.0*y**2 Pa
-            kj.at(p_gage, x=Quantity(2, "m"), y=Quantity(1, "m"))   # -22500 Pa
+            flow.at(p_gage, x=Quantity(2, "m"), y=Quantity(1, "m"))   # -22500 Pa
 
         :param rho: the fluid's density
         :param p_ref: the pressure at the reference (default: zero, for a
@@ -1180,8 +1218,8 @@ class Field:
             U, R = Quantity(10, "m/s"), Quantity(2, "m")
             flow = kj.flow.uniform(U, coordinates=xy) + kj.flow.doublet(U*R**2, coordinates=xy)
             C_p = flow.pressure_coefficient(U)
-            kj.at(C_p, x=Quantity(-2, "m"), y=Quantity(0, "m"))     # 1 at the front, where the flow stops
-            kj.at(C_p, x=Quantity(0, "m"), y=Quantity(2, "m"))      # -3 on top, where the speed is twice the stream's
+            flow.at(C_p, x=Quantity(-2, "m"), y=Quantity(0, "m"))     # 1 at the front, where the flow stops
+            flow.at(C_p, x=Quantity(0, "m"), y=Quantity(2, "m"))      # -3 on top, where the speed is twice the stream's
 
         :param V_ref: the free stream's speed
         :returns: the pressure coefficient, a field
@@ -1236,7 +1274,13 @@ class Field:
         ends = (s, Quantity(0.0, ""), Quantity(2*math.pi, ""))
         parts = [_quietly(lambda c=c, n=n: _calculus.Integral((-pressure*n - rho*c*through)*length, ends))
                  for c, n in ((u, n_x), (v, n_y))]
-        return _fields._vector([part.to("N/m") for part in parts])
+        # a component that is zero by symmetry is the integral's rounding beside the pressure's own size
+        size = sympy.lambdify(parameter, _unknowns._magnitude(
+            (Quantity(_tools.number(rho, "kg/m^3"), "kg/m^3")*(u**2 + v**2)*length).to("N/m")), "numpy")
+        with np.errstate(all="ignore"):
+            sizes = np.abs(np.asarray(size(np.linspace(0.0, 2*math.pi, 33)), dtype=float))
+        scale = float(np.nanmax(sizes)) if np.isfinite(sizes).any() else 0.0
+        return _fields._vector([_without_noise(part.to("N/m"), scale, 1e-9) for part in parts])
 
     # ------------------------------------------------------- other systems
 
@@ -1416,9 +1460,21 @@ class Field:
         :param x: the window's range of x, ``(low, high)``, in the
             lengths' units or as quantities
         :param y: the window's range of y
-        :param **options: what to draw, as :func:`kilojoule.flow.plot`
-            takes them: ``streamlines=``, ``vectors=``, ``color=``,
-            ``through=``, ``body=``, ``t=``, ``ax=``
+        :param **options: what to draw. ``streamlines=`` is how many
+            streamlines, with the same flow between each two (21; 0 for
+            none). ``vectors=True`` adds velocity vectors on a grid, or
+            give how many across the window. ``color=`` is a field to
+            show as filled contours: ``"speed"``, ``"vorticity"``,
+            ``"psi"``, ``"phi"``, or a field of the flow's coordinates
+            such as ``flow.pressure(rho, V_ref=U)``, with
+            ``color_label=`` as the color bar's label for a field of
+            your own. ``through=`` is a point, or a list of points, to
+            draw the streamline through. ``body=False`` leaves what the
+            dividing streamlines enclose unshaded, and
+            ``stagnation=False`` leaves out the stagnation points and
+            the streamlines through them. ``t=`` is the time, for a
+            flow that changes with it, and ``ax=`` the Matplotlib axes
+            to draw on.
         :returns: the Matplotlib axes
         """
         from ._flow_plot import plot
@@ -1500,7 +1556,7 @@ class Point:
 
     def __repr__(self):
         where = ", ".join(f"{name} = {_said(value)}" for name, value in self.point.items())
-        return "\n".join([f"at {where}:"] + [f"  {name} = {_said(value)}" for name, value in self._rows()])
+        return "\n".join([f"at {where}:"] + [f"  {name} = {_tools.shown(value)}" for name, value in self._rows()])
 
 
 # ------------------------------------------------------------- streamlines
@@ -2092,10 +2148,10 @@ class _Body(Field):
 
         :returns: the text, a line for each dimension
         """
-        return "\n".join([repr(self)] + [f"{name} = {_said(value)}" for name, value in self._rows()])
+        return "\n".join([repr(self)] + [f"{name} = {_tools.shown(value)}" for name, value in self._rows()])
 
     def _repr_html_(self):
-        rows = "".join(f"<tr><td>{name}</td><td>{_said(value)}</td></tr>" for name, value in self._rows())
+        rows = "".join(f"<tr><td>{name}</td><td>{_tools.shown(value)}</td></tr>" for name, value in self._rows())
         return f"<table><caption>{self!r}</caption><tbody>{rows}</tbody></table>"
 
     def _kj_steps_(self, stages):
@@ -2155,12 +2211,28 @@ class HalfBody(_Body):
             nose.surface(Quantity(90, "deg"))       # 0.1 m, straight above the source
             nose.surface(Quantity(45, "deg"))       # 0.21213 m
 
-        :param theta: the angle, a quantity in degrees or radians, between
-            0 and 180° (and the same below the centerline)
+        At 180° it is the nose, the stagnation point a distance `b`
+        ahead of the source. The body is the same below the centerline,
+        so an angle below it gives what the angle above does.
+
+        :param theta: the angle, a quantity in degrees or radians
         :returns: the distance
+        :raises ValueError: for the downstream direction itself, along
+            which the body has no end
         """
+        theta = _tools.with_units(theta, "rad", "the angle")
+        turn = Quantity(2*math.pi, "rad")
+        theta = theta - round(_tools.number(theta, "rad")/(2*math.pi))*turn       # within half a turn of downstream
+        if _tools.number(theta, "rad") < 0:
+            theta = -theta
+        at = _tools.number(theta, "rad")
+        if at < 1e-12:
+            raise ValueError("a half body has no end downstream: the downstream direction never meets its surface. "
+                             "Far downstream its half width is m/(2 U), which .width doubles")
+        if math.pi - at < 1e-12:
+            return self.b.to(self._length_units)
         formula, = self._noted("fluids.rankine_half_body_surface")
-        return formula(m=self.m, U=self.U, theta=_tools.with_units(theta, "rad", "the angle")).to(self._length_units)
+        return formula(m=self.m, U=self.U, theta=theta).to(self._length_units)
 
     def steps(self, what: str = "body") -> Steps:
         """How the body's dimensions are reached, as the lines of a
@@ -2318,7 +2390,8 @@ class Cylinder(_Body):
         :returns: the velocity
         """
         formula, = self._noted("fluids.cylinder_surface_velocity")
-        return formula(U=self.U, R=self.R, theta=_tools.with_units(theta, "rad", "the angle"), Gamma_c=self.Gamma)
+        found = formula(U=self.U, R=self.R, theta=_tools.with_units(theta, "rad", "the angle"), Gamma_c=self.Gamma)
+        return _without_noise(found, _tools.number(self.U, str(found.units)))
 
     def surface_pressure_coefficient(self, theta: Any) -> Quantity:
         """The pressure coefficient on the surface at an angle, on the
@@ -2333,7 +2406,8 @@ class Cylinder(_Body):
         :returns: the pressure coefficient
         """
         formula, = self._noted("fluids.cylinder_pressure_coefficient")
-        return formula(U=self.U, R=self.R, theta=_tools.with_units(theta, "rad", "the angle"), Gamma_c=self.Gamma)
+        found = formula(U=self.U, R=self.R, theta=_tools.with_units(theta, "rad", "the angle"), Gamma_c=self.Gamma)
+        return _without_noise(found, 1.0)
 
     @property
     def stagnation_angle(self) -> Quantity:

@@ -222,3 +222,20 @@ def test_each_flow_draws_itself_and_names_its_formulas():
                  "dodge_metzner_friction_factor", "bingham_plastic", "buckingham_reiner", "bingham_plug_radius", "hedstrom_number",
                  "bingham_critical_yield_ratio", "bingham_laminar_reynolds", "pipe_bend_force_x", "pipe_bend_force_y"):
         assert F.get(f"fluids.{name}").figures, name
+
+
+def test_the_velocity_across_the_pipe_has_the_uncertainty_of_the_flow():
+    uncertain = Bingham(tau_y=Quantity(8, "Pa"), mu_p=Quantity(20, "mPa*s").plus_minus("5 %"), rho=Quantity(1200, "kg/m^3"))
+    slurry = PipeFlow(uncertain, D=Quantity(5, "cm"), L=Quantity(20, "m")).solve(pressure_drop=Quantity(20, "kPa"))
+    axis, plug = slurry.velocity(Quantity(0, "mm")), slurry.plug_velocity
+    assert SI(axis, "m/s") == pytest.approx(SI(plug, "m/s"))
+    assert uncertainty.spread_of(axis).size() == pytest.approx(uncertainty.spread_of(plug).size(), rel=1e-6)
+    across = slurry.velocity(Quantity([0, 10, 20, 25], "mm"))
+    assert np.all(uncertainty.spread_of(across).size()[:3] > 0)
+    flow = PipeFlow(gel(), D=Quantity(5, "cm"), L=Quantity(20, "m")).solve(Q=Quantity(2, "L/s").plus_minus(0.1))
+    axis = flow.velocity(Quantity(0, "cm"))
+    # the profile's shape is fixed by n, so the axis has the mean velocity's relative uncertainty
+    assert uncertainty.spread_of(axis).size()/SI(axis, "m/s") == pytest.approx(0.1/2, rel=1e-6)
+    exact = PipeFlow(mud(), D=Quantity(5, "cm"), L=Quantity(20, "m")).solve(pressure_drop=Quantity(20, "kPa"))
+    assert uncertainty.spread_of(exact.velocity(Quantity(0, "mm"))) is None
+    assert f"pressure drop = {flow.pressure_drop}" in flow.table() and "±" in str(flow.pressure_drop)

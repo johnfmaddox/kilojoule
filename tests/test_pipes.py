@@ -465,3 +465,19 @@ def test_each_tool_names_the_library_s_formulas_it_rests_on():
                  "node_continuity", "loop_head_balance", "hardy_cross_correction", "pipe_diameter_swamee_jain",
                  "pipe_flow_rate_swamee_jain"):
         assert F.get(f"fluids.{name}").figures, name
+
+
+def test_a_network_and_a_table_are_worded_for_what_they_hold():
+    net = Network(rho=RHO, mu=MU)
+    net.reservoir("A", head=Quantity(60, "m"))
+    assert repr(net) == "Network(1 place, 0 pipes, not solved)"
+    net.junction("B", demand=Quantity(20, "L/s"))
+    net.pipe("A", "B", L=Quantity(600, "m"), D=Quantity(25, "cm"))
+    assert repr(net) == "Network(2 places, 1 pipe, not solved)"
+    # a table gives a result as the result prints by itself, with its uncertainty
+    line = System(steel(), rho=RHO, mu=MU, static_head=Quantity(12, "m"))
+    line.solve(pump=Pump(shutoff_head=Quantity(40, "m"), max_flow=Quantity(40, "L/s")))
+    assert f"head = {line.head}" in line.table() and "±" in str(line.head)
+    bend = Bend(angle=Quantity(90, "deg"), D_in=Quantity(30, "cm"), D_out=Quantity(20, "cm"), Q=Quantity(0.2, "m^3/s"),
+                rho=RHO, p_in=Quantity(150, "kPa").plus_minus(5))
+    assert f"force on the bend = {bend.force}" in bend.table() and "±" in str(bend.force)

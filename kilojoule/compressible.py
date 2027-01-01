@@ -350,11 +350,12 @@ class Flow(_Tool):
             fast = _tools.number(self.Ma, "") > 1 if supersonic is None else bool(supersonic)
             Ma = _tools.propagated(lambda area, ratio: _q(_c.mach_from_area(_tools.number(area, ""), _tools.number(
                 ratio, ""), fast), ""), _tools.with_units(A_ratio, "", "the area ratio"), g)
-        if p is not None:
-            if "p_0" not in more:
-                raise TypeError("a pressure fixes the state when this flow's stagnation pressure is known")
-            return Flow(p=p, **more)
-        return Flow(Ma=Ma, **more)
+        if p is not None and "p_0" not in more:
+            raise TypeError("a pressure fixes the state when this flow's stagnation pressure is known")
+        there = Flow(p=p, **more) if p is not None else Flow(Ma=Ma, **more)
+        # the same gas, with the ratio of specific heats and the gas constant that this state has
+        there.gas, there._name = self.gas, self._name
+        return there
 
     def steps(self) -> Steps:
         """How the state is reached, as the lines of a ``%%kilojoule``
@@ -727,7 +728,9 @@ class ObliqueShock(_Sides):
 
     def plot(self, ax: Any = None, *, chart: bool = False) -> Any:
         """Draw the shock on its wedge, at its own angles, with the Mach
-        number and the pressure on each side::
+        number on each side and the pressure ratio across it. Where the
+        flow ahead was given a temperature and a pressure (``T=``,
+        ``p=``), those are shown on each side too::
 
             air = kj.idealgas.Properties("Air")
             shock = kj.compressible.ObliqueShock(air, Ma=2.0, theta=Quantity(10, "deg"))
@@ -881,7 +884,9 @@ class Expansion(_Sides):
 
     def plot(self, ax: Any = None) -> Any:
         """Draw the fan around its corner, at its own angles, with the
-        Mach number and the pressure on each side::
+        Mach number on each side and the pressure ratio across it. Where
+        the flow ahead was given a temperature and a pressure (``T=``,
+        ``p=``), those are shown on each side too::
 
             air = kj.idealgas.Properties("Air")
             fan = kj.compressible.Expansion(air, Ma=2.0, theta=Quantity(15, "deg"))

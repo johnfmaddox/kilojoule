@@ -338,6 +338,9 @@ class Panels:
             u, v = wing.velocity(Quantity(25, "cm"), Quantity(20, "cm"))    # above the wing
             print(u, v)                                                     # 50.728 m/s 4.1193 m/s
 
+        At a corner of the outline, where two panels meet, the velocity
+        of this model has no value, and ``nan`` is given there.
+
         :param x: the points' x, a quantity
         :param y: the points' y
         :returns: its x and y components, two arrays of the points' shape
@@ -355,10 +358,14 @@ class Panels:
         sigma = np.asarray(solution["sigma"].magnitude, dtype=float)
         gamma = float(solution["gamma"].magnitude)
         total = np.empty((len(points), 2))
-        for first in range(0, len(points), 4000):                   # in pieces, to keep the arrays small
-            source, vortex = _influence(points[first:first + 4000], self._nodes)
-            total[first:first + 4000] = (np.einsum("ijk,j->ik", source, sigma) + gamma*vortex.sum(axis=1)
-                                         + speed*np.array([math.cos(attack), math.sin(attack)]))
+        # at a corner of the outline the two panels that meet there each give an infinite velocity, and their
+        # sum has no limit: the point is left as nan, without numpy's warnings
+        with np.errstate(divide="ignore", invalid="ignore"):
+            for first in range(0, len(points), 4000):               # in pieces, to keep the arrays small
+                source, vortex = _influence(points[first:first + 4000], self._nodes)
+                total[first:first + 4000] = (np.einsum("ijk,j->ik", source, sigma) + gamma*vortex.sum(axis=1)
+                                             + speed*np.array([math.cos(attack), math.sin(attack)]))
+        total[~np.isfinite(total).all(axis=1)] = np.nan
         return total[:, 0].reshape(shape), total[:, 1].reshape(shape)
 
     def _inside(self, xs, ys):
@@ -567,10 +574,10 @@ class Panels:
         return self.steps()._kj_steps_(stages)
 
     def _rows(self):
-        rows = [("panels", self.n), ("chord", _tools.said(self.chord))]
+        rows = [("panels", self.n), ("chord", _tools.shown(self.chord))]
         if self.lifting:
-            rows += [("circulation", _tools.said(self.circulation)), ("lift coefficient", _tools.said(self.C_l)),
-                     ("moment coefficient about the quarter chord", _tools.said(self.C_m))]
+            rows += [("circulation", _tools.shown(self.circulation)), ("lift coefficient", _tools.shown(self.C_l)),
+                     ("moment coefficient about the quarter chord", _tools.shown(self.C_m))]
         rows.append(("lowest pressure coefficient", f"{float(np.min(self.C_p.magnitude)):.4g}"))
         return rows
 

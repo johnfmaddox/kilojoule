@@ -133,8 +133,17 @@ def results(rows: list) -> str:
     return f'"""\n| Result | |\n| --- | --- |\n{body}\n"""'
 
 
+def shown(value: Any, units: str | None = None) -> str:
+    """A result as a table writes it, in `units` if given: as it prints by
+    itself, with its uncertainty where it has one"""
+    if not hasattr(value, "units"):
+        return said(value)
+    return str(value.to(units) if units else value)
+
+
 def said(value: Any, units: str | None = None) -> str:
-    """A quantity as short text, in `units` if given"""
+    """A quantity as short text, in `units` if given: what names a tool,
+    where an uncertainty would be in the way"""
     if not hasattr(value, "units"):
         return f"{float(value):.5g}"
     value = value.to(units) if units else value

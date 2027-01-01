@@ -151,8 +151,8 @@ print(branched.table())
 > ```text
 > System(3 pipes, at a flow rate)
 > flow rate = 20 l/s
-> head = 17.79 m
-> head lost to friction and fittings = 17.79 m
+> head = (17.790 ± 0.025 ± 2.5_corr) m
+> head lost to friction and fittings = (17.790 ± 0.025 ± 2.5_corr) m
 > pipe            Q (L/s)   V (m/s)         Re        f   h_L (m)
 > 1                    20     2.546  2.538e+05  0.01827     7.825
 > 2                 16.35     3.252  2.593e+05  0.01478     9.966

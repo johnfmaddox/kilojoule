@@ -137,7 +137,7 @@ class Bingham:
     yield stress, and as a Newtonian fluid does for the stress above
     it::
 
-        kj.rheology.Bingham(tau_y=Quantity(8, "Pa"), mu_p=Quantity(0.02, "Pa*s"), rho=Quantity(1200, "kg/m^3"))
+        kj.rheology.Bingham(tau_y=Quantity(8, "Pa"), mu_p=Quantity(20, "mPa*s"), rho=Quantity(1200, "kg/m^3"))
 
     :param tau_y: the yield stress
     :param mu_p: the plastic viscosity
@@ -161,8 +161,8 @@ class Bingham:
     def stress(self, rate: Any) -> Quantity:
         """The shear stress at a shear rate::
 
-            mud = kj.rheology.Bingham(tau_y=Quantity(8, "Pa"), mu_p=Quantity(0.02, "Pa*s"), rho=Quantity(1200, "kg/m^3"))
-            mud.stress(Quantity(100, "1/s"))      # (10.0 ± 0.6) Pa: the 8 Pa it yields at, and 2 Pa for the shearing
+            mud = kj.rheology.Bingham(tau_y=Quantity(8, "Pa"), mu_p=Quantity(20, "mPa*s"), rho=Quantity(1200, "kg/m^3"))
+            mud.stress(Quantity(100, "1/s"))      # 10 Pa: the 8 Pa it yields at, and 2 Pa for the shearing
 
         :param rate: the shear rate
         :returns: the shear stress
@@ -177,9 +177,9 @@ class Bingham:
     def apparent_viscosity(self, rate: Any) -> Quantity:
         """The shear stress over the shear rate, at a shear rate::
 
-            mud = kj.rheology.Bingham(tau_y=Quantity(8, "Pa"), mu_p=Quantity(0.02, "Pa*s"), rho=Quantity(1200, "kg/m^3"))
-            mud.apparent_viscosity(Quantity(100, "1/s"))       # (0.100 ± 0.006) Pa⋅s
-            mud.apparent_viscosity(Quantity(1000, "1/s"))      # (0.028 ± 0.006) Pa⋅s, nearer the plastic viscosity
+            mud = kj.rheology.Bingham(tau_y=Quantity(8, "Pa"), mu_p=Quantity(20, "mPa*s"), rho=Quantity(1200, "kg/m^3"))
+            mud.apparent_viscosity(Quantity(100, "1/s"))       # 0.1 Pa⋅s
+            mud.apparent_viscosity(Quantity(1000, "1/s"))      # 0.028 Pa⋅s, nearer the plastic viscosity
 
         :param rate: the shear rate
         :returns: the apparent viscosity
@@ -469,18 +469,32 @@ class PipeFlow:
         self._value("Re")
         if not self.laminar:
             raise ValueError("the velocity across the pipe is known for laminar flow; this flow is turbulent")
-        radius = np.asarray(_tools.with_units(r, "m", "the radius").to("m").magnitude, dtype=float)
+        r = _tools.with_units(r, "m", "the radius")
+        radius = np.asarray(r.to("m").magnitude, dtype=float)
         R = _tools.number(self.D, "m")/2
         if np.any(radius < 0) or np.any(radius > R*(1 + 1e-12)):
             raise ValueError(f"the radius is from 0 to the pipe's, {R*1000:.5g} mm")
-        V = _tools.number(self.V, "m/s")
+
+        def numbers(r, D):
+            return np.asarray(r.to("m").magnitude, dtype=float), _tools.number(D, "m")/2
+
         if isinstance(self.fluid, PowerLaw):
-            n = _tools.number(self.fluid.n, "")
-            return Quantity(V*(3*n + 1)/(n + 1)*(1 - (radius/R)**((n + 1)/n)), "m/s")
-        tau_y, mu_p, _ = self.fluid._numbers(self.fluid._given())
-        wall = _tools.number(self.wall_shear_stress, "Pa")
-        outside = np.maximum(radius, tau_y/wall*R)
-        return Quantity(wall/(2*mu_p*R)*(R*R - outside**2) - tau_y/mu_p*(R - outside), "m/s")
+            def profile(r, D, V, n):
+                radius, R = numbers(r, D)
+                n = _tools.number(n, "")
+                return Quantity(_tools.number(V, "m/s")*(3*n + 1)/(n + 1)*(1 - (radius/R)**((n + 1)/n)), "m/s")
+
+            return _tools.propagated(profile, r, self.D, self.V, self.fluid.n, what="the velocity across the pipe")
+
+        def profile(r, D, wall, fluid):
+            radius, R = numbers(r, D)
+            tau_y, mu_p, _ = self.fluid._numbers(fluid)
+            wall = _tools.number(wall, "Pa")
+            outside = np.maximum(radius, tau_y/wall*R)          # inside the plug, the velocity at its edge
+            return Quantity(wall/(2*mu_p*R)*(R*R - outside**2) - tau_y/mu_p*(R - outside), "m/s")
+
+        return _tools.propagated(profile, r, self.D, self.wall_shear_stress, self.fluid._given(),
+                                 what="the velocity across the pipe")
 
     def plot(self, ax: Any = None) -> Any:
         """Plot the velocity across the pipe, beside a Newtonian fluid's
@@ -523,7 +537,7 @@ class PipeFlow:
         rows = [("flow rate", "Q"), ("mean velocity", "V"), ("pressure drop", "dp"), ("Reynolds number", "Re"),
                 ("Darcy friction factor", "f"), ("shear stress at the wall", "tau_w"), ("plug radius", "r_plug"),
                 ("plug velocity", "V_plug"), ("Hedstrom number", "He"), ("laminar to a Reynolds number of", "Re_c")]
-        return [("regime", self.regime)] + [(label, _tools.said(self._solution[name])) for label, name in rows
+        return [("regime", self.regime)] + [(label, _tools.shown(self._solution[name])) for label, name in rows
                                             if name in self._solution]
 
     def table(self) -> str:

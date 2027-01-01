@@ -112,7 +112,8 @@ def specific_energy(channel: Any, depths: list, ax: Any = None, jump: bool = Fal
     energy = np.array([_flow(y, Q, n, geometry, numbers)["E"] for y in ys])
     ax.plot(energy, ys, color=line, lw=figures.LW["data"], zorder=3)
     ax.plot([0, top], [0, top], color=figures.INK2, lw=figures.LW["thin"], ls=(0, (4, 3)), zorder=2)
-    ax.annotate("$E = y$", (top, top), xytext=(-4, -10), textcoords="offset points", ha="right", va="top",
+    # above the line, where no flow can be, so the label is clear of the curve
+    ax.annotate("$E = y$", (0.55*top, 0.55*top), xytext=(-6, 4), textcoords="offset points", ha="right", va="bottom",
                 fontsize=figures.FONT["small"], color=figures.INK2)
     critical = _flow(y_c, Q, n, geometry, numbers)["E"]
     ax.plot([critical], [y_c], marker="s", ms=4.5, color=figures.INK2, zorder=5)

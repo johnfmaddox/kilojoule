@@ -372,3 +372,13 @@ def test_an_input_without_units_is_a_number():
     assert SI(Flow(1.4, Ma=2).at(A_ratio=1.5, supersonic=True).Ma) == pytest.approx(SI(Flow(1.4, Ma=Quantity(2, "")).at(
         A_ratio=Quantity(1.5, ""), supersonic=True).Ma))
     assert SI(Expansion(1.4, Ma=2, theta=0).Ma_2) == pytest.approx(2)           # a turn of 0 is 0 in any units
+
+
+def test_another_state_of_a_flow_is_of_the_same_gas():
+    jet = Flow(AIR, Ma=2.0, T=Quantity(220, "K"), p=Quantity(30, "kPa"))
+    for there in (jet.at(Ma=1.0), jet.at(A_ratio=3.0), jet.at(p=Quantity(100, "kPa"))):
+        assert there.gas is AIR and repr(there).startswith("Flow(Air, ")
+        assert SI(there.gamma) == pytest.approx(SI(jet.gamma)) and SI(there.T_0, "K") == pytest.approx(SI(jet.T_0, "K"))
+    assert repr(Flow(Ma=2.0, gamma=1.4).at(Ma=1.0)) == "Flow(gamma = 1.4, Ma=1)"
+    with pytest.raises(TypeError, match="stagnation pressure"):
+        Flow(Ma=2.0, gamma=1.4).at(p=Quantity(100, "kPa"))

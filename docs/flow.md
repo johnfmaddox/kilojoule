@@ -119,6 +119,7 @@ The coordinates are [variables](matrices.md#vector-calculus). In a `%%kilojoule`
 | `acceleration` | the acceleration of a fluid particle, a vector |
 | `strain_rate`, `shear_strain_rate` | the rates at which a fluid element stretches and shears |
 | `at(x=..., y=...)` | all of these at one point |
+| `at(field, x=..., y=...)` | one field of the flow, such as its pressure, at one point |
 | `stagnation_points()` | where the velocity is zero |
 | `streamline(x=..., y=...)` | the streamline through a point |
 | `pathline(t, x=..., y=...)`, `streakline(t, x=..., y=...)` | a particle's path, and a line of dye, in a flow that changes with time |
@@ -157,14 +158,14 @@ print(there)
 >
 > ```text
 > at x = 2 m, y = 1 m:
->   u = 14 m/s
->   v = -3 m/s
->   speed = 14.318 m/s
+>   u = (14.00 ± 0.21) m/s
+>   v = (-3.00 ± 0.18) m/s
+>   speed = (14.32 ± 0.22) m/s
 >   vorticity = 0 1/s
->   a_x = 42 m/s²
->   a_y = 9 m/s²
->   psi = 14 m²/s
->   phi = 20.5 m²/s
+>   a_x = (42.0 ± 1.3) m/s²
+>   a_y = (9.00 ± 0.61) m/s²
+>   psi = (14.00 ± 0.82) m²/s
+>   phi = (20.50 ± 0.82) m²/s
 > ```
 <!-- kj:end -->
 
@@ -303,8 +304,7 @@ In a steady flow the streamlines are also the paths of the particles. In a flow 
 
 ```python
 t = kj.Variable('s', name='t')
-steady = Quantity(1.0, 'm/s') + 0*x/Quantity(1, 's')
-waving = kj.flow.Field(kj.vector([steady, Quantity(1.0, 'm/s')*np.sin(Quantity(2.0, '1/s')*t) + 0*x/Quantity(1, 's')]), xy, time=t)
+waving = kj.flow.Field(kj.vector([Quantity(1.0, 'm/s'), Quantity(1.0, 'm/s')*np.sin(Quantity(2.0, '1/s')*t)]), xy, time=t)
 times = (Quantity(0, 's'), Quantity(3, 's'))
 path = waving.pathline(times, x=Quantity(0, 'm'), y=Quantity(0, 'm'))
 streak = waving.streakline(times, x=Quantity(0, 'm'), y=Quantity(0, 'm'))
@@ -325,6 +325,8 @@ For a steady flow without friction, of constant density:
 
 - **With no vorticity,** Bernoulli's equation holds between any two points: `flow.pressure(rho, V_ref=U)` is the pressure above the pressure where the speed is `U`, and `flow.pressure_coefficient(U)` is `1 - (V/U)²`.
 - **With vorticity,** Bernoulli's equation holds only along each streamline. The pressure is found from Euler's equation instead, by integrating `∇p = -ρa`, and needs a point where it is known: `flow.pressure(rho, at={'x': ..., 'y': ...})`. A flow that no pressure field can drive says so.
+
+Each of these is a field, a function of the flow's coordinates. `flow.at(p, x=..., y=...)` gives its value at one point.
 
 ```python
 %%kilojoule
@@ -548,7 +550,7 @@ theta_s = cylinder.stagnation_angle
 >
 > $$
 > \begin{aligned}
->   F &=  \mathrm{ \underset{ cylinder }{ force } }\left( \rho_{\mathrm{air}}, 3.0\ \mathrm{m} \right)  = \mathrm{ \underset{ cylinder }{ force } }\left( 1.20\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}, 3.0\ \mathrm{m} \right) = \begin{pmatrix}\left(2{\color{gray}{.49}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}}\right)\times 10^{-14}\\ 
+>   F &=  \mathrm{ \underset{ cylinder }{ force } }\left( \rho_{\mathrm{air}}, 3.0\ \mathrm{m} \right)  = \mathrm{ \underset{ cylinder }{ force } }\left( 1.20\ \frac{\mathrm{kg}}{\mathrm{m}^{3}}, 3.0\ \mathrm{m} \right) = \begin{pmatrix}0.0\\ 
 > 18{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 13}}}\end{pmatrix}\ \frac{\mathrm{N}}{\mathrm{m}}
 > \end{aligned}
 > $$

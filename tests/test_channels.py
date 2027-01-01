@@ -319,3 +319,48 @@ def test_each_result_names_the_library_s_formulas_it_rests_on():
                  "hydraulic_depth", "critical_flow", "specific_energy_section", "friction_slope_manning",
                  "gradually_varied_flow", "direct_step", "momentum_function"):
         assert F.get(f"fluids.{name}").figures, name
+
+
+def test_a_section_follows_the_uncertainty_of_the_depth_and_of_its_own_dimensions():
+    section = Trapezoid(b=Quantity(3, "m"), z=2)
+    depth = Quantity(1.2, "m").plus_minus(0.05)
+    state = Channel(section, Q=Quantity(20, "m^3/s"), n=0.015, slope=0.001).at(depth)
+    for found, same in ((section.area(depth), state.A), (section.wetted_perimeter(depth), state.P),
+                        (section.top_width(depth), state.B), (section.hydraulic_radius(depth), state.R_h)):
+        assert SI(found, found.units) == pytest.approx(SI(same, found.units))
+        assert uncertainty.spread_of(found).size() == pytest.approx(uncertainty.spread_of(same.to(found.units)).size())
+    # dA/dy is the top width
+    assert uncertainty.spread_of(section.area(depth)).size() == pytest.approx(0.05*7.8, rel=1e-6)
+    assert uncertainty.spread_of(section.hydraulic_depth(depth)) is not None
+    assert uncertainty.spread_of(section.area(Quantity(2, "m"))) is None          # a whole number is exact
+    wide = Trapezoid(b=Quantity(3, "m").plus_minus(0.1), z=2)
+    assert uncertainty.spread_of(wide.area(Quantity(2, "m"))).size() == pytest.approx(0.1*2)
+    with pytest.raises(ValueError, match="section's height"):
+        Circle(D=Quantity(1.2, "m")).area(Quantity(1.5, "m"))
+
+
+def test_each_section_has_its_own_case_of_the_formulas():
+    m = lambda value: Quantity(value, "m")      # noqa: E731
+    for name, formula in (("A", F.channel_flow_area), ("P_w", F.channel_wetted_perimeter), ("B", F.channel_top_width)):
+        width = {"b": m(4)} if name == "B" else {"b": m(4), "y": m(1.5)}
+        assert SI(formula(**width, section="rectangle"), "m^2" if name == "A" else "m") == pytest.approx(
+            SI(formula(b=m(4), z=0, y=m(1.5), section="trapezoid"), "m^2" if name == "A" else "m"))
+        assert SI(formula(z=1.5, y=m(1.2), section="triangle"), "m^2" if name == "A" else "m") == pytest.approx(
+            SI(formula(b=m(0), z=1.5, y=m(1.2), section="trapezoid"), "m^2" if name == "A" else "m"))
+    # the steps name the section the channel has
+    for section in (Rectangle(b=m(4)), Trapezoid(b=m(3), z=2), Triangle(z=1.5), Circle(D=m(2))):
+        canal = Channel(section, Q=Quantity(3, "m^3/s"), n=0.015, slope=0.001)
+        state = canal.at(m(0.5))
+        source = state.steps().source
+        assert f"section='{section.shape}'" in source and source.count("section=") == source.count(f"'{section.shape}'")
+        assert state.steps().markdown()
+
+
+def test_a_table_gives_a_result_as_it_prints_by_itself():
+    canal = Channel(Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013, slope=0.0008)
+    jump = canal.jump(Quantity(0.4, "m"))
+    assert "±" in str(jump.y_2) and f"depth after = {jump.y_2}" in jump.table()
+    assert f"head lost = {jump.head_loss}" in jump.table()
+    state = canal.at(Quantity(2.0, "m").plus_minus(0.1))
+    assert f"flow area = {state.A}" in state.table() and "±" in str(state.A)
+    assert "critical depth = 0.97179 m" in canal.table()

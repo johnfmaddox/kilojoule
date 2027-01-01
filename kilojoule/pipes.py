@@ -969,12 +969,12 @@ class System:
         return self.steps()._kj_steps_(stages)
 
     def _rows(self):
-        rows = [("flow rate", _tools.said(self.Q)), ("head", _tools.said(self.head)),
-                ("head lost to friction and fittings", _tools.said(self.head_loss))]
+        rows = [("flow rate", _tools.shown(self.Q)), ("head", _tools.shown(self.head)),
+                ("head lost to friction and fittings", _tools.shown(self.head_loss))]
         for name, label in (("efficiency", "pump efficiency"), ("power", "shaft power"), ("NPSH_a", "NPSH available"),
                             ("NPSH_r", "NPSH required")):
             if self._has(name):
-                rows.append((label, _tools.said(self._solution[name])))
+                rows.append((label, _tools.shown(self._solution[name])))
         if self._has("NPSH_a") and self._has("NPSH_r"):
             rows.append(("cavitates", "yes" if self.cavitates else "no"))
         return rows
@@ -1351,7 +1351,9 @@ class Network:
 
     def __repr__(self):
         solved = "solved" if self._solution is not None else "not solved"
-        return f"Network({len(self._nodes)} places, {len(self._links)} pipes, {solved})"
+        places, pipes = len(self._nodes), len(self._links)
+        return (f"Network({places} place{'s' if places != 1 else ''}, {pipes} pipe{'s' if pipes != 1 else ''}, "
+                f"{solved})")
 
 
 # ---------------------------------------------------------------------- bend
@@ -1501,7 +1503,7 @@ class Bend:
         return self.steps()._kj_steps_(stages)
 
     def _rows(self):
-        return [(label, _tools.said(self._solution[name])) for name, label in (
+        return [(label, _tools.shown(self._solution[name])) for name, label in (
             ("V_in", "velocity in"), ("V_out", "velocity out"), ("p_out", "pressure out"), ("F_x", "force along x"),
             ("F_y", "force along y"), ("force", "force on the bend"), ("direction", "its direction, from x"))]
 

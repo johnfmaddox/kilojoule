@@ -95,8 +95,14 @@ def _potential(field, stream):
                  f"#= {b} = (1/{first})*(partial(phi)/partial({held}))" if polar else f"#= {b} = partial(phi)/partial({held})"]
     lines = [*shown,
              f'"Integrating the first over {across}, with {held} held, gives it up to a function of {held} alone, f:"',
-             f"{name}_1 = kj.Integral({what}, {across})",
-             '"The second then gives that function\'s slope:"', slope_line]
+             f"{name}_1 = kj.Integral({what}, {across})"]
+    if _depends_on(part, field._symbols[then]):
+        lines += ['"The second then gives that function\'s slope:"', slope_line]
+    else:
+        # the derivative of a function of one coordinate with respect to the other is refused as a likely
+        # mistake, so a part without the held coordinate is left out of the line
+        lines += [f'"That has no {held} in it, so the second gives that function\'s slope as it stands:"',
+                  slope_line.rsplit(" - ", 1)[0]]
     given = {}
     if _is_zero(field, slope):
         lines += ['"It is zero, so f is a constant, which is taken as zero: a stream function or a potential is '

@@ -2,7 +2,7 @@ schema = 1
 name = "Surface width of a channel section"
 aliases = ["top width", "free surface width", "trapezoidal channel", "partly full pipe"]
 kind = "definition"
-description = "Width of the water surface of an open channel at a depth: a trapezoid, or a circular pipe that flows partly full"
+description = "Width of the water surface of an open channel at a depth: a trapezoid, a rectangle, a triangle, or a circular pipe that flows partly full"
 output = "B"
 note = "It is the rate at which the flow area grows with the depth, which is why it is in the Froude number of a channel that isn't rectangular."
 instructions = "For a pipe, theta is from `circular_section_angle`. `kj.channels.Trapezoid(b, z).top_width(y)` gives the same."
@@ -12,11 +12,19 @@ see_also = ["channel_flow_area", "hydraulic_depth", "critical_flow", "circular_s
 flow = ["open channel"]
 
 [options]
-section = ["trapezoid", "circle"]
+section = ["trapezoid", "rectangle", "triangle", "circle"]
 
 [[cases]]
 when = { section = "trapezoid" }
 equation = "B = b + 2*z*y"
+
+[[cases]]
+when = { section = "rectangle" }
+equation = "B = b"
+
+[[cases]]
+when = { section = "triangle" }
+equation = "B = 2*z*y"
 
 [[cases]]
 when = { section = "circle" }
@@ -33,6 +41,14 @@ theta = { quantity = "angle the water surface subtends at the pipe's center", un
 [[examples]]
 given = { b = "3 m", z = 2, y = "1.2 m", section = "trapezoid" }
 expect = { B = 7.8 }
+
+[[examples]]
+given = { b = "4 m", section = "rectangle" }
+expect = { B = 4.0 }
+
+[[examples]]
+given = { z = 1.5, y = "1.2 m", section = "triangle" }
+expect = { B = 3.6 }
 
 [[examples]]
 given = { D = "1.2 m", theta = "2.461919 rad", section = "circle" }

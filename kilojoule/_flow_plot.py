@@ -50,7 +50,8 @@ def _axes(ax, width=5.6, height=4.2, grid=False):
 
     if ax is not None:
         return ax
-    _, ax = plt.subplots(figsize=(width, height))
+    # the layout keeps the axis labels inside the figure, so that a figure saved as it is has them whole
+    _, ax = plt.subplots(figsize=(width, height), layout="constrained")
     if grid:
         ax.grid(True, color="#e6e6e6", lw=figures.LW["grid"], zorder=0)
         ax.set_axisbelow(True)

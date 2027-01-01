@@ -344,10 +344,10 @@ class Wall:
         return self.steps()._kj_steps_(stages)
 
     def _rows(self):
-        return [("shear stress on the wall", _tools.said(self.tau_w)), ("friction velocity", _tools.said(self.u_tau)),
-                ("viscous length", _tools.said(self.viscous_length)), ("distance at y+ = 1", _tools.said(self.y(1))),
-                ("viscous sublayer, to y+ = 5", _tools.said(self.y(SUBLAYER))),
-                ("logarithmic layer, from y+ = 30", _tools.said(self.y(LOG_LAYER)))]
+        return [("shear stress on the wall", _tools.shown(self.tau_w)), ("friction velocity", _tools.shown(self.u_tau)),
+                ("viscous length", _tools.shown(self.viscous_length)), ("distance at y+ = 1", _tools.shown(self.y(1))),
+                ("viscous sublayer, to y+ = 5", _tools.shown(self.y(SUBLAYER))),
+                ("logarithmic layer, from y+ = 30", _tools.shown(self.y(LOG_LAYER)))]
 
     def table(self) -> str:
         """The wall's scales, as text to print::
@@ -524,10 +524,10 @@ class PipeProfile:
         return pipe(self, ax)
 
     def _rows(self):
-        return [("Reynolds number", _tools.said(self.Re)), ("friction velocity", _tools.said(self.u_tau)),
-                ("Darcy friction factor", _tools.said(self.f)), ("velocity on the axis, law of the wall", _tools.said(self.U_max)),
-                ("velocity on the axis, power law", _tools.said(self.U_max_power)),
-                ("viscous sublayer", _tools.said(self.wall.sublayer_thickness))]
+        return [("Reynolds number", _tools.shown(self.Re)), ("friction velocity", _tools.shown(self.u_tau)),
+                ("Darcy friction factor", _tools.shown(self.f)), ("velocity on the axis, law of the wall", _tools.shown(self.U_max)),
+                ("velocity on the axis, power law", _tools.shown(self.U_max_power)),
+                ("viscous sublayer", _tools.shown(self.wall.sublayer_thickness))]
 
     def table(self) -> str:
         """The profile's results, as text to print::

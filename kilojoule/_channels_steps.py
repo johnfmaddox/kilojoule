@@ -49,30 +49,28 @@ _ZONES = {
 def _section(channel: Channel, given: dict) -> str:
     """Puts the section's dimensions in `given`; gives the option its
     formulas take"""
-    from .channels import Circle, Rectangle, Triangle
-
     section = channel.section
-    if isinstance(section, Circle):
-        given["D"] = section.D
-        return "circle"
-    given["b"] = Quantity(0, "m") if isinstance(section, Triangle) else section.b
-    given["z"] = Quantity(0, "") if isinstance(section, Rectangle) else section.z
-    return "trapezoid"
+    for name in {"circle": "D", "rectangle": "b", "triangle": "z"}.get(section.shape, "bz"):
+        given[name] = getattr(section, name)
+    return section.shape
+
+
+#: what each section's formulas take beside the depth (an angle, for a pipe)
+_DIMENSIONS = {"trapezoid": "b=b, z=z, y={depth}", "rectangle": "b=b, y={depth}", "triangle": "z=z, y={depth}",
+               "circle": "D=D, theta=theta_{tag}"}
 
 
 def _shape(kind: str, depth: str, tag: str, parts: str = "APB") -> list[str]:
     """The lines that find a section's area (A), wetted perimeter (P)
     and top width (B) at the depth named `depth`, into names that end in
     `tag`: the ones `parts` names"""
-    if kind == "circle":
-        lines = {"A": f"A_{tag} = kj.formulas.channel_flow_area(D=D, theta=theta_{tag}, section='circle')",
-                 "P": f"P_{tag} = kj.formulas.channel_wetted_perimeter(D=D, theta=theta_{tag}, section='circle')",
-                 "B": f"B_{tag} = kj.formulas.channel_top_width(D=D, theta=theta_{tag}, section='circle')"}
-        return [f"theta_{tag} = kj.formulas.circular_section_angle(y={depth}, D=D)", *(lines[part] for part in parts)]
-    lines = {"A": f"A_{tag} = kj.formulas.channel_flow_area(b=b, z=z, y={depth}, section='trapezoid')",
-             "P": f"P_{tag} = kj.formulas.channel_wetted_perimeter(b=b, z=z, y={depth}, section='trapezoid')",
-             "B": f"B_{tag} = kj.formulas.channel_top_width(b=b, z=z, y={depth}, section='trapezoid')"}
-    return [lines[part] for part in parts]
+    of = _DIMENSIONS[kind].format(depth=depth, tag=tag)
+    width = "b=b" if kind == "rectangle" else of        # a rectangle is as wide at any depth
+    lines = {"A": f"A_{tag} = kj.formulas.channel_flow_area({of}, section='{kind}')",
+             "P": f"P_{tag} = kj.formulas.channel_wetted_perimeter({of}, section='{kind}')",
+             "B": f"B_{tag} = kj.formulas.channel_top_width({width}, section='{kind}')"}
+    angle = [f"theta_{tag} = kj.formulas.circular_section_angle(y={depth}, D=D)"] if kind == "circle" else []
+    return [*angle, *(lines[part] for part in parts)]
 
 
 def _flow_lines(kind: str, depth: str, tag: str) -> list[str]:

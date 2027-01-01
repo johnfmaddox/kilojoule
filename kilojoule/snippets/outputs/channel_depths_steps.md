@@ -29,7 +29,7 @@ Flow area of a channel section, for section = trapezoid:
     &= 8.1571\ \mathrm{m}^{2} \notag
 \end{align}
 
-where $A_{n}$ is the cross-sectional area of the flow, $b$ is the width of the bed, $z$ is the side slope: how far a side goes out for a unit it rises, and $y_{n}$ is the depth of the flow. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+where $A_{n}$ is the cross-sectional area of the flow, $b$ is the width of the bed, $z$ is the side slope: how far a side goes out for a unit it rises, and $y_{n}$ is the depth of the flow. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$: the trapezoid's equation gives theirs.
 
 Wetted perimeter of a channel section, for section = trapezoid:
 
@@ -94,7 +94,7 @@ Flow area of a channel section, for section = trapezoid:
     &= 4.7333\ \mathrm{m}^{2} \notag
 \end{align}
 
-where $A_{c}$ is the cross-sectional area of the flow and $y_{c}$ is the depth of the flow. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+where $A_{c}$ is the cross-sectional area of the flow and $y_{c}$ is the depth of the flow. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$: the trapezoid's equation gives theirs.
 
 Surface width of a channel section, for section = trapezoid:
 

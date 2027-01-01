@@ -422,3 +422,99 @@ def test_an_angle_and_an_integral_of_a_field():
     assert not F.stream_function.computes and set(F.stream_function.symbols) == {"psi", "u", "y"}
     # what there is to paste for it is the line that shows it
     assert F.stream_function.template() == "#= kj.formulas.stream_function\n"
+
+
+# ------------------------------------------------------ what examples found
+
+def test_the_steps_show_when_the_first_integral_has_one_coordinate():
+    """Toward a wall u = a x, so integrating it over x gives a potential's
+    first part with no y in it: the next line can't take its derivative
+    with y, and the second equation gives the slope as it stands"""
+    flow = kj.flow.Field(kj.vector([Quantity(3.0, "1/s")*x, -Quantity(3.0, "1/s")*y]), xy)
+    steps = flow.steps("phi")
+    assert "f_prime = v\n" in steps.source and "kj.d(phi_1)" not in steps.source
+    assert "has no y in it" in steps.source
+    assert r"\phi" in steps.markdown() and flow.steps().markdown()
+    # the stream function's first part has both coordinates, and keeps its line
+    assert "kj.d(psi_1)/kj.d(x)" in flow.steps("psi").source
+
+
+def test_the_flow_reads_its_own_fields_at_a_point():
+    """Whatever the notebook's x and y hold, the flow knows its coordinates"""
+    U = Quantity(10.0, "m/s")
+    flow = kj.flow.uniform(U) + kj.flow.source(Quantity(4.0, "m^2/s"))
+    there = flow.at(x=Quantity(0, "m"), y=Quantity(1, "m"))
+    C_p = flow.at(flow.pressure_coefficient(U), x=Quantity(0, "m"), y=Quantity(1, "m"))
+    assert SI(C_p, "") == pytest.approx(1 - SI(there.speed, "m/s")**2/100)
+    p = flow.pressure(Quantity(1.2, "kg/m^3"), Quantity(100, "kPa"), V_ref=U)
+    assert SI(flow.at(p, x=Quantity(0, "m"), y=Quantity(1, "m")), "Pa") == pytest.approx(
+        1e5 + 0.6*(100 - SI(there.speed, "m/s")**2))
+    uncertain = Quantity(10.0, "m/s").plus_minus(0.5)
+    stream = kj.flow.uniform(uncertain) + kj.flow.source(Quantity(4.0, "m^2/s"))
+    assert uncertainty.spread_of(stream.at(stream.pressure_coefficient(uncertain), x=Quantity(0, "m"),
+                                           y=Quantity(1, "m"))) is not None
+    with pytest.raises(TypeError, match="given as a quantity"):
+        flow.at(flow.pressure_coefficient(U), x=0.5, y=Quantity(1, "m"))
+
+
+def test_a_corner_of_a_panel_outline_has_no_velocity_and_no_warning():
+    import warnings
+
+    px, py = kj.flow.naca4("2412", n=60, chord=Quantity(1, "m"))
+    wing = kj.flow.Panels(px, py, U=Quantity(40, "m/s"), alpha=Quantity(4, "deg"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        u, v = wing.velocity(px[3], py[3])
+        assert np.isnan(u.magnitude) and np.isnan(v.magnitude)
+        # the color grid of this window has a point on the trailing edge
+        plt.close(wing.plot(x=(-0.5, 1.5), y=(-0.5, 0.5), color="pressure", streamlines=5).figure)
+    u, v = wing.velocity(Quantity(25, "cm"), Quantity(20, "cm"))
+    assert np.isfinite(u.magnitude) and np.isfinite(v.magnitude)
+
+
+def test_a_half_body_s_surface_at_its_nose_and_below_the_centerline():
+    import warnings
+
+    nose = kj.flow.HalfBody(U=Quantity(10, "m/s"), m=Quantity(4, "m^2/s"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert SI(nose.surface(Quantity(180, "deg")), "m") == pytest.approx(SI(nose.b, "m"))
+        assert SI(nose.surface(Quantity(179.99, "deg")), "m") == pytest.approx(SI(nose.b, "m"), rel=1e-6)
+        for angle in (-90, 270, -450):
+            assert SI(nose.surface(Quantity(angle, "deg")), "m") == pytest.approx(0.1)
+        assert SI(nose.surface(Quantity(-45, "deg")), "m") == pytest.approx(SI(nose.surface(Quantity(45, "deg")), "m"))
+    for angle in (0, 360):
+        with pytest.raises(ValueError, match="no end downstream"):
+            nose.surface(Quantity(angle, "deg"))
+    below = nose.surface(Quantity(-90, "deg").plus_minus(2))
+    above = nose.surface(Quantity(90, "deg").plus_minus(2))
+    assert uncertainty.spread_of(below).size() == pytest.approx(uncertainty.spread_of(above).size())
+
+
+def test_what_is_zero_by_symmetry_is_zero():
+    U, R = Quantity(10, "m/s"), Quantity(2, "m")
+    flow = kj.flow.uniform(U) + kj.flow.source(Quantity(4, "m^2/s"))
+    found, = flow.stagnation_points(within={"x": (Quantity(-1, "m"), Quantity(1, "m")),
+                                            "y": (Quantity(-1, "m"), Quantity(1, "m"))})
+    assert found["y"].magnitude == 0 and SI(found["x"], "m") == pytest.approx(-4/(2*math.pi*10))
+    still = kj.flow.Cylinder(U, R)
+    assert still.surface_pressure_coefficient(Quantity(30, "deg")).magnitude == 0
+    assert still.surface_velocity(Quantity(180, "deg")).magnitude == 0
+    assert SI(still.surface_velocity(Quantity(90, "deg")), "m/s") == pytest.approx(-20)
+    force = still.force(Quantity(1.2, "kg/m^3"), Quantity(3, "m"))
+    assert force[0].magnitude == 0 and force[1].magnitude == 0          # d'Alembert
+    turning = kj.flow.Cylinder(U=Quantity(10, "m/s").plus_minus(0.5), R=R, Gamma=Quantity(-50, "m^2/s"))
+    force = turning.force(Quantity(1.2, "kg/m^3"), Quantity(3, "m"))
+    assert force[0].magnitude == 0 and uncertainty.spread_of(force[0]) is None
+    assert SI(force[1], "N/m") == pytest.approx(600) and uncertainty.spread_of(force[1]) is not None
+    # a value that is zero with a real uncertainty keeps it
+    cancelled = kj.flow.Cylinder(U=Quantity(10, "m/s").plus_minus(0.5), R=R, Gamma=-Quantity(4*math.pi*10*2, "m^2/s"))
+    below = cancelled.surface_velocity(Quantity(-90, "deg"))
+    assert abs(SI(below, "m/s")) < 1e-9 and uncertainty.spread_of(below).size() == pytest.approx(1.0)
+
+
+def test_a_constant_component_needs_no_coordinate_in_it():
+    t = kj.Variable("s", name="t")
+    flow = kj.flow.Field(kj.vector([Quantity(1.0, "m/s"), Quantity(1.0, "m/s")*np.sin(Quantity(2.0, "1/s")*t)]), xy, time=t)
+    path = flow.pathline((Quantity(0, "s"), Quantity(3, "s")), x=Quantity(0, "m"), y=Quantity(0, "m"))
+    assert SI(path.x[-1], "m") == pytest.approx(3.0) and SI(path.y[-1], "m") == pytest.approx((1 - math.cos(6))/2, rel=1e-6)

@@ -97,6 +97,18 @@ class Section:
             raise ValueError(f"the depth can't be more than the section's height, {self._deepest:g} m")
         return self._geometry(depth, *self._numbers())
 
+    def _found(self, y: Any, units: str, pick: Any, what: str) -> Quantity:
+        """One result at the depth `y`, which `pick` takes from what
+        :meth:`_geometry` gives, with the uncertainty that the depth's and
+        the section's own dimensions' give it"""
+        depth = _positive(y, "m", "the depth")
+        self._at(depth)                                 # refuses a depth above a closed section
+
+        def result(given):
+            return _q(pick(*self._geometry(_tools.number(given["y"], "m"), *self._numbers(given))), units)
+
+        return _tools.propagated(result, {"y": depth, **self._given()}, what=what)
+
     def area(self, y: Any) -> Quantity:
         """The flow area at a depth::
 
@@ -106,7 +118,7 @@ class Section:
         :param y: the depth of the flow
         :returns: the area
         """
-        return _q(self._at(y)[0], "m^2")
+        return self._found(y, "m^2", lambda area, perimeter, width, moment: area, "the flow area")
 
     def wetted_perimeter(self, y: Any) -> Quantity:
         """The length of the section's wall under water at a depth::
@@ -117,7 +129,7 @@ class Section:
         :param y: the depth of the flow
         :returns: the wetted perimeter
         """
-        return _q(self._at(y)[1], "m")
+        return self._found(y, "m", lambda area, perimeter, width, moment: perimeter, "the wetted perimeter")
 
     def top_width(self, y: Any) -> Quantity:
         """The width of the water surface at a depth::
@@ -128,7 +140,7 @@ class Section:
         :param y: the depth of the flow
         :returns: the top width
         """
-        return _q(self._at(y)[2], "m")
+        return self._found(y, "m", lambda area, perimeter, width, moment: width, "the top width")
 
     def hydraulic_radius(self, y: Any) -> Quantity:
         """The flow area over the wetted perimeter at a depth::
@@ -139,8 +151,7 @@ class Section:
         :param y: the depth of the flow
         :returns: the hydraulic radius
         """
-        found = self._at(y)
-        return _q(found[0]/found[1], "m")
+        return self._found(y, "m", lambda area, perimeter, width, moment: area/perimeter, "the hydraulic radius")
 
     def hydraulic_depth(self, y: Any) -> Quantity:
         """The flow area over the top width at a depth: the depth of a
@@ -152,8 +163,7 @@ class Section:
         :param y: the depth of the flow
         :returns: the hydraulic depth
         """
-        found = self._at(y)
-        return _q(found[0]/found[2], "m")
+        return self._found(y, "m", lambda area, perimeter, width, moment: area/width, "the hydraulic depth")
 
     def __repr__(self):
         said = ", ".join(f"{name}={_tools.said(value)}" for name, value in self._given().items())
@@ -403,7 +413,7 @@ class _Result:
         return list(self._formulas)
 
     def _rows(self):
-        return [(label, _tools.said(self._values[name]) if hasattr(self._values[name], "units") else str(self._values[name]))
+        return [(label, _tools.shown(self._values[name]) if hasattr(self._values[name], "units") else str(self._values[name]))
                 for name, label in self._names.items() if name in self._values]
 
     def table(self) -> str:
@@ -1021,11 +1031,11 @@ class Channel:
 
     def _rows(self):
         found = self._found()
-        rows = [("critical depth", _tools.said(found["y_c"]))]
+        rows = [("critical depth", _tools.shown(found["y_c"]))]
         if not math.isnan(float(found["y_n"].magnitude)):
-            rows += [("normal depth", _tools.said(found["y_n"])), ("velocity at the normal depth", _tools.said(found["V_n"])),
-                     ("Froude number at the normal depth", _tools.said(found["Fr_n"]))]
-        return [*rows, ("critical slope", _tools.said(found["S_c"])), ("slope", self.kind)]
+            rows += [("normal depth", _tools.shown(found["y_n"])), ("velocity at the normal depth", _tools.shown(found["V_n"])),
+                     ("Froude number at the normal depth", _tools.shown(found["Fr_n"]))]
+        return [*rows, ("critical slope", _tools.shown(found["S_c"])), ("slope", self.kind)]
 
     def table(self) -> str:
         """The channel's depths, as text to print::
