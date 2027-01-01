@@ -375,8 +375,8 @@ def _check_derivatives(rel, namespace, registry):
             if not (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div)):
                 continue
             variable = _calculus._differential_of(node.right, namespace)
-            if variable is None:
-                continue
+            if variable is None or not _calculus.is_variable(namespace.get(variable)):
+                continue  # one in a name that isn't a variable has an error of its own, which says so
             symbol = _unknowns._magnitude(namespace.get(variable))
             for call in ast.walk(node.left):
                 if not (isinstance(call, ast.Call) and _calculus._is_d(call.func, namespace) and call.args):

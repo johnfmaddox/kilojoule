@@ -484,3 +484,15 @@ kj.d(T)/kj.d(t) == Quantity(0, "K/s")
 '''
     with pytest.raises(calculus.NotAFunctionError, match=r"kj\.d\(T\)/kj\.d\(t\): T is a function of x, not of t"):
         _run(source)
+
+
+def test_a_derivative_in_an_undeclared_name_asks_for_the_variable():
+    namespace, text = _run("V_1 = kj.d(Quantity(2, '1/s')*eta)/kj.d(eta)")
+    assert "V_1" not in namespace and "isn't defined" in text
+    assert "not a function of" not in text  # eta isn't what's missing a declaration as a function
+
+
+@pytest.mark.parametrize("declared", ["", "s = Unknown('s')\n"])
+def test_a_derivative_in_a_name_that_is_no_variable_is_not_solved(declared):
+    _, text = _run(declared + "x = Unknown('m')\nkj.d(x)/kj.d(s) == Quantity(2, 'm/s')\nx == Quantity(3, 'm')")
+    assert "**Not solved:**" in text and "made with kj.Variable(...)" in text
