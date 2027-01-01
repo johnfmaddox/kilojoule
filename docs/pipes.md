@@ -231,15 +231,19 @@ line.solve(pump=pump)
 >
 > **A pipe system.** Between the surface the liquid is taken from and the one it is delivered to, the mechanical energy balance gives the head the flow takes, the system's head: the static head, and the head lost on the way.
 >
+> System head of a pipe line:
+>
 > $$
 > \begin{aligned}
 >   h_{sys} &=  z_{2} - z_{1}  + \frac{  p_{2} - p_{1}  }{  \rho  \cdot  g  } + h_L
 > \end{aligned}
 > $$
 >
-> System head of a pipe line. It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
+> where $h_{sys}$ is the system head, $z_{2}$ is the height of the surface it is delivered to, $z_{1}$ is the height of the surface the liquid is taken from, $p_{2}$ is the pressure on the surface it is delivered to, $p_{1}$ is the pressure on the surface it is taken from, $\rho$ is the density of the fluid, $g$ is the gravitational acceleration, and $h_L$ is the head lost in the pipes and fittings. It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
 >
 > The head a pipe loses is its friction and its fittings' losses, with the friction factor from the Reynolds number and the relative roughness:
+>
+> Head loss of a pipe with fittings:
 >
 > $$
 > \begin{aligned}
@@ -247,9 +251,11 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Head loss of a pipe with fittings. A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+> where $h_L$ is the head loss, $f$ is the Darcy friction factor, $L$ is the length of the pipe, $D$ is the pipe diameter, $\Sigma K_L$ is the sum of the fittings' loss coefficients, $V$ is the mean velocity in the pipe, and $g$ is the gravitational acceleration. A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
 >
 > A pump runs where the head it gives is the head the system takes:
+>
+> Operating point of a pump:
 >
 > $$
 > \begin{aligned}
@@ -257,7 +263,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Operating point of a pump. The pump's head falls with the flow rate and the system's rises, so the two curves cross at one point. A pump does best with that point near its best efficiency. Closing a valve steepens the system's curve and moves the point to less flow; changing the pump's speed moves the pump's curve.
+> where $h_{pump}$ is the head the pump gives at the flow rate and $h_{sys}$ is the head the system takes at the flow rate. The pump's head falls with the flow rate and the system's rises, so the two curves cross at one point. A pump does best with that point near its best efficiency. Closing a valve steepens the system's curve and moves the point to less flow; changing the pump's speed moves the pump's curve.
 >
 > Both heads depend on the flow rate, and the friction factor with them, so the flow rate has no closed form. It was found by Brent's method, which closes in on the flow rate where the pump's head less the system's is zero:
 >
@@ -283,6 +289,8 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
+> Friction factor for all regimes (Churchill) (Churchill, 1977b):<sup>†</sup>
+>
 > $$
 > \begin{aligned}
 >   f_{1} &=   8  \cdot  {\left({\left(\frac{ 8 }{ Re_{1} }\right)}^{12} + {\left({\left( 2.457  \cdot  \mathrm{ ln }\left( \frac{ 1 }{ {\left(\frac{ 7 }{ Re_{1} }\right)}^{0.9} +  0.27  \cdot  \frac{ \epsilon_{1} }{ D_{1} }  } \right) \right)}^{16} + {\left(\frac{ 37530 }{ Re_{1} }\right)}^{16}\right)}^{-1.5}\right)}^{\frac{ 1 }{ 12 }} \\
@@ -291,7 +299,9 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Friction factor for all regimes (Churchill), from Churchill (1977b). It is $64/\mathrm{Re}$ in laminar flow and within a few percent of Colebrook's equation in turbulent flow, with a smooth passage between the two that has no jump, which suits a solver that must cross the transition. Uncertainty: ±15 %.
+> where $f_{1}$ is the Darcy friction factor and $Re_{1}$ is the Reynolds number. It is $64/\mathrm{Re}$ in laminar flow and within a few percent of Colebrook's equation in turbulent flow, with a smooth passage between the two that has no jump, which suits a solver that must cross the transition.
+>
+> Head loss of a pipe with fittings:
 >
 > $$
 > \begin{aligned}
@@ -301,7 +311,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Head loss of a pipe with fittings. A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+> where $h_{1}$ is the head loss, $L_{1}$ is the length of the pipe, $D_{1}$ is the pipe diameter, $K_{1}$ is the sum of the fittings' loss coefficients, $V_{1}$ is the mean velocity in the pipe, and $g = 9.80665 m/s²$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
 >
 > $$
 > \begin{aligned}
@@ -319,6 +329,8 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
+> Friction factor for all regimes (Churchill) (Churchill, 1977b):<sup>†</sup>
+>
 > $$
 > \begin{aligned}
 >   f_{2} &=   8  \cdot  {\left({\left(\frac{ 8 }{ Re_{2} }\right)}^{12} + {\left({\left( 2.457  \cdot  \mathrm{ ln }\left( \frac{ 1 }{ {\left(\frac{ 7 }{ Re_{2} }\right)}^{0.9} +  0.27  \cdot  \frac{ \epsilon_{2} }{ D_{2} }  } \right) \right)}^{16} + {\left(\frac{ 37530 }{ Re_{2} }\right)}^{16}\right)}^{-1.5}\right)}^{\frac{ 1 }{ 12 }} \\
@@ -327,7 +339,9 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Friction factor for all regimes (Churchill), from Churchill (1977b). It is $64/\mathrm{Re}$ in laminar flow and within a few percent of Colebrook's equation in turbulent flow, with a smooth passage between the two that has no jump, which suits a solver that must cross the transition. Uncertainty: ±15 %.
+> where $f_{2}$ is the Darcy friction factor and $Re_{2}$ is the Reynolds number. It is $64/\mathrm{Re}$ in laminar flow and within a few percent of Colebrook's equation in turbulent flow, with a smooth passage between the two that has no jump, which suits a solver that must cross the transition.
+>
+> Head loss of a pipe with fittings:
 >
 > $$
 > \begin{aligned}
@@ -337,9 +351,11 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Head loss of a pipe with fittings. A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+> where $h_{2}$ is the head loss, $L_{2}$ is the length of the pipe, $D_{2}$ is the pipe diameter, $K_{2}$ is the sum of the fittings' loss coefficients, $V_{2}$ is the mean velocity in the pipe, and $g = 9.80665 m/s²$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
 >
 > Pipes in series add their head losses:
+>
+> Pipes in series:
 >
 > $$
 > \begin{aligned}
@@ -347,7 +363,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Pipes in series. More pipes add the same way. Each pipe's loss is at its own velocity, which differs where the diameters do.
+> where $h_L$ is the head lost in the pipes together, $h_{L,a}$ is the head lost in the first pipe, and $h_{L,b}$ is the head lost in the second pipe. More pipes add the same way. Each pipe's loss is at its own velocity, which differs where the diameters do.
 >
 > $$
 > \begin{aligned}
@@ -357,6 +373,8 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
+> System head of a pipe line:
+>
 > $$
 > \begin{aligned}
 >   h_{\mathrm{sys}} &=   z_{2} - z_{1}  + \frac{  p_{2} - p_{1}  }{  \rho  \cdot  g  } + h_{L} \\
@@ -365,7 +383,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> System head of a pipe line. It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
+> where $h_{\mathrm{sys}}$ is the system head; $z_{2}$ is the height of the surface it is delivered to; $\rho$ is the density of the fluid; $h_{L}$ is the head lost in the pipes and fittings; and $z_{1} = 0 m$, $p_{1} = 101325 Pa$, $p_{2} = 101325 Pa$ and $g = 9.80665 m/s²$ (their defaults). It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
 >
 > The pump's head at that flow rate is the same. It is from the parabola fitted by least squares through the points of its curve:
 >
@@ -375,6 +393,8 @@ line.solve(pump=pump)
 >
 > The power to the pump's shaft, with its efficiency at that flow rate, from its curve:
 >
+> Pump power from its head:
+>
 > $$
 > \begin{aligned}
 >   \dot{W} &=  \frac{    \rho  \cdot  g   \cdot  \dot{V}   \cdot  h_{\mathrm{sys}}  }{ \eta } \\
@@ -383,7 +403,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Pump power from its head. $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
+> where $\dot{W}$ is the power to the pump's shaft, $\dot{V}$ is the volume flow rate, $h_{\mathrm{sys}}$ is the head supplied by the pump, $\eta$ is the efficiency of the pump, and $g = 9.80665 m/s²$ (its default). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
 >
 > **The suction head.** At the pump's inlet the head above the liquid's vapor pressure is what the source's pressure gives, less the pump's height above the source and the head lost on the way to it:
 >
@@ -393,6 +413,8 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
+> Net positive suction head from a tank:
+>
 > $$
 > \begin{aligned}
 >   \mathrm{NPSH} &=    \frac{  p_{\mathrm{source}} - p_{v}  }{  \rho  \cdot  g  } - z_{\mathrm{pump}}  - h_{\mathrm{suction}} \\
@@ -401,9 +423,13 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Net positive suction head from a tank. It is the definition of the suction head with the energy balance from the source's surface to the pump's inlet. A pump above the liquid has a positive height and loses by it; one below gains. It must exceed the suction head the pump requires, or the liquid boils at the inlet.
+> where $\mathrm{NPSH}$ is the net positive suction head available, $p_{\mathrm{source}}$ is the absolute pressure on the surface of the liquid drawn from, $p_{v}$ is the vapor pressure of the liquid, $z_{\mathrm{pump}}$ is the height of the pump's inlet above that surface, $h_{\mathrm{suction}}$ is the head lost in the suction line, and $g = 9.80665 m/s²$ (its default). It is the definition of the suction head with the energy balance from the source's surface to the pump's inlet. A pump above the liquid has a positive height and loses by it; one below gains. It must exceed the suction head the pump requires, or the liquid boils at the inlet.
 >
 > The pump requires 3.0454 m at that flow rate, which is less than the head available, so the liquid doesn't boil at the inlet.
+>
+> <hr width="25%" align="left">
+>
+> <small><sup>†</sup> Uncertainty of Friction factor for all regimes (Churchill): ±15 % (White, 2016, Sec. 6.6).</small>
 <!-- kj:end -->
 
 Near its best efficiency a pump's power hardly changes with the flow rate. The friction factor's uncertainty then leaves little in the power, and that little isn't found well by raising and lowering the friction factor, which kiloJoule says ([where the estimate is poor](uncertainty.md#where-the-estimate-is-poor)):
@@ -500,13 +526,17 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 >
 > **Sizing a pipe.** The head a pipe loses depends on its diameter through the velocity, the Reynolds number and the relative roughness at once:
 >
+> Head loss of a pipe with fittings:
+>
 > $$
 > \begin{aligned}
 >   h_L &= \frac{  \left( \frac{  f  \cdot  L  }{ D } + \Sigma K_L \right)  \cdot  {V}^{2}  }{  2  \cdot  g  }
 > \end{aligned}
 > $$
 >
-> Head loss of a pipe with fittings. A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+> where $h_L$ is the head loss, $f$ is the Darcy friction factor, $L$ is the length of the pipe, $D$ is the pipe diameter, $\Sigma K_L$ is the sum of the fittings' loss coefficients, $V$ is the mean velocity in the pipe, and $g$ is the gravitational acceleration. A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+>
+> Friction factor for all regimes (Churchill) (Churchill, 1977b):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -514,7 +544,7 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > \end{aligned}
 > $$
 >
-> Friction factor for all regimes (Churchill), from Churchill (1977b). where $A = {\left( 2.457  \cdot  \mathrm{ ln }\left( \frac{ 1 }{ {\left(\frac{ 7 }{ \mathrm{Re}_ D }\right)}^{0.9} +  0.27  \cdot  \varepsilon/D  } \right) \right)}^{16}$, $B = {\left(\frac{ 37530 }{ \mathrm{Re}_ D }\right)}^{16}$. It is $64/\mathrm{Re}$ in laminar flow and within a few percent of Colebrook's equation in turbulent flow, with a smooth passage between the two that has no jump, which suits a solver that must cross the transition. Uncertainty: ±15 %.
+> where $f$ is the Darcy friction factor, $\mathrm{Re}_ D$ is the Reynolds number, $A$ is Churchill's turbulent term, $B$ is Churchill's transition term, $A = {\left( 2.457  \cdot  \mathrm{ ln }\left( \frac{ 1 }{ {\left(\frac{ 7 }{ \mathrm{Re}_ D }\right)}^{0.9} +  0.27  \cdot  \varepsilon/D  } \right) \right)}^{16}$, and $B = {\left(\frac{ 37530 }{ \mathrm{Re}_ D }\right)}^{16}$. It is $64/\mathrm{Re}$ in laminar flow and within a few percent of Colebrook's equation in turbulent flow, with a smooth passage between the two that has no jump, which suits a solver that must cross the transition.
 >
 > so the diameter that loses a given head has no closed form. For a pipe without fittings, Swamee and Jain's explicit formula is within a few percent of it:
 >
@@ -526,6 +556,8 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > \end{aligned}
 > $$
 >
+> Pipe diameter for a flow rate and head loss (Swamee–Jain) (Swamee and Jain, 1976):<sup>‡</sup>
+>
 > $$
 > \begin{aligned}
 >   D_{\mathrm{estimate}} &=   0.66  \cdot  {\left( {\epsilon}^{1.25}  \cdot  {\left(\frac{  L  \cdot  {\dot{V}}^{2}  }{  g  \cdot  h_{L}  }\right)}^{4.75}  +   \nu  \cdot  {\dot{V}}^{9.4}   \cdot  {\left(\frac{ L }{  g  \cdot  h_{L}  }\right)}^{5.2} \right)}^{0.04} \\
@@ -534,7 +566,7 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > \end{aligned}
 > $$
 >
-> Pipe diameter for a flow rate and head loss (Swamee–Jain), from Swamee and Jain (1976). For turbulent flow, at Reynolds numbers from 5000 to 3e8, and a pipe without fittings. It is a fit to the Colebrook equation, within 3 % of its diameter over that range. Uncertainty: ±3 %.
+> where $D_{\mathrm{estimate}}$ is the pipe diameter, $\epsilon$ is the roughness height, $L$ is the length of the pipe, $\dot{V}$ is the volume flow rate, $h_{L}$ is the head loss, $\nu$ is the kinematic viscosity, and $g = 9.80665 m/s²$ (its default). For turbulent flow, at Reynolds numbers from 5000 to 3e8, and a pipe without fittings. It is a fit to the Colebrook equation, within 3 % of its diameter over that range.
 >
 > The diameter itself was found by Brent's method, so that the head loss is the one given:
 >
@@ -560,6 +592,8 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > \end{aligned}
 > $$
 >
+> Friction factor for all regimes (Churchill) (Churchill, 1977b):<sup>†</sup>
+>
 > $$
 > \begin{aligned}
 >   f &=   8  \cdot  {\left({\left(\frac{ 8 }{ Re_{D} }\right)}^{12} + {\left({\left( 2.457  \cdot  \mathrm{ ln }\left( \frac{ 1 }{ {\left(\frac{ 7 }{ Re_{D} }\right)}^{0.9} +  0.27  \cdot  \frac{ \epsilon }{ D }  } \right) \right)}^{16} + {\left(\frac{ 37530 }{ Re_{D} }\right)}^{16}\right)}^{-1.5}\right)}^{\frac{ 1 }{ 12 }} \\
@@ -568,7 +602,9 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > \end{aligned}
 > $$
 >
-> Friction factor for all regimes (Churchill), from Churchill (1977b). It is $64/\mathrm{Re}$ in laminar flow and within a few percent of Colebrook's equation in turbulent flow, with a smooth passage between the two that has no jump, which suits a solver that must cross the transition. Uncertainty: ±15 %.
+> where $f$ is the Darcy friction factor and $Re_{D}$ is the Reynolds number. It is $64/\mathrm{Re}$ in laminar flow and within a few percent of Colebrook's equation in turbulent flow, with a smooth passage between the two that has no jump, which suits a solver that must cross the transition.
+>
+> Head loss of a pipe with fittings:
 >
 > $$
 > \begin{aligned}
@@ -578,7 +614,12 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > \end{aligned}
 > $$
 >
-> Head loss of a pipe with fittings. A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+> where $h_{\mathrm{check}}$ is the head loss, $D$ is the pipe diameter, $K_{\mathrm{sum}}$ is the sum of the fittings' loss coefficients, $V$ is the mean velocity in the pipe, and $g = 9.80665 m/s²$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+>
+> <hr width="25%" align="left">
+>
+> <small><sup>†</sup> Uncertainty of Friction factor for all regimes (Churchill): ±15 % (White, 2016, Sec. 6.6).</small><br>
+> <small><sup>‡</sup> Uncertainty of Pipe diameter for a flow rate and head loss (Swamee–Jain): ±3 % (White, 2016, Sec. 6.6).</small>
 <!-- kj:end -->
 
 The pipe it gives is a `Pipe` like any other, with `D` the diameter found. Pipes are made in standard sizes, so the next size up is the one to use.
