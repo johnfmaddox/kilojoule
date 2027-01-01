@@ -367,6 +367,7 @@ Particles in motion <dynamics>
 :caption: Formulas and theory
 
 Overview <formulas/index>
+Dynamics <formulas/dynamics>
 Thermodynamics <formulas/thermo>
 Fluid mechanics <formulas/fluids>
 Heat transfer <formulas/heat_transfer>

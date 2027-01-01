@@ -130,7 +130,8 @@ hand or in results:
 - A formula set for dynamics, with 32 entries on the motion of a
   particle: along a line, along a curved path in rectangular, normal and
   tangential, and polar components, projectiles, relative motion and
-  particles joined by a rope, each with a figure. ``kj.dynamics.Motion``
+  particles joined by a rope, each with a figure, and each of its four
+  topics with an introduction and a worked example. ``kj.dynamics.Motion``
   finds the other two of a particle's position, velocity and acceleration
   from the one given as a function of time, with the instants it stops and
   the distance it travels; ``kj.dynamics.Path`` finds the velocity and the
