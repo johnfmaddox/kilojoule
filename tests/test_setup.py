@@ -95,7 +95,7 @@ def test_no_kj_name_is_also_a_submodule():
 KJ_MODULES = {
     "aliases", "constants", "diffusion", "formulas", "gallery", "humidair", "idealgas",
     "nomenclature", "realfluid", "snippets", "solid",
-    "channels", "compressible", "conduction", "devices", "dimensional", "exchangers", "figures", "flow", "pipes", "problems", "radiation", "reactions", "rheology", "wall",
+    "channels", "compressible", "conduction", "devices", "dimensional", "dynamics", "exchangers", "figures", "flow", "pipes", "problems", "radiation", "reactions", "rheology", "wall",
     "beams", "columns", "sections", "stress",
 }
 
