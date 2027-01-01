@@ -175,7 +175,7 @@ kiloJoule is written for students in an undergraduate engineering course, and it
 
 ## The subjects it knows
 
-The four features above belong to no one subject. On top of them kiloJoule has the property data, the formulas and the tools of the thermal and fluid sciences and of solid mechanics, each formula with the range it holds over and the source it comes from. More branches of engineering are being added.
+The four features above belong to no one subject. On top of them kiloJoule has the property data, the formulas and the tools of the thermal and fluid sciences, of solid mechanics and of dynamics, each formula with the range it holds over and the source it comes from. More branches of engineering are being added.
 
 :::{container} kj-topics
 - [Thermodynamics](formulas/thermo.md)
@@ -188,6 +188,8 @@ The four features above belong to no one subject. On top of them kiloJoule has t
   Diffusion and convective mass transfer, with diffusion coefficients for 64 pairs of gases.
 - [Solid mechanics](formulas/solids.md)
   Stress and strain at a point, the properties of a section, beams on any supports, torsion, columns, and when a part yields or fatigues.
+- [Dynamics](formulas/dynamics.md)
+  The motion of a particle along a line and on a curved path, projectiles, relative motion, and particles tied together by a rope.
 :::
 
 Each subject has an introduction to its physics, a page for every topic with a worked example, and a page for each concept the formulas share, so a formula you meet in a notebook leads back to the idea behind it. See [Formulas and theory](formulas/index.md).
@@ -367,12 +369,12 @@ Particles in motion <dynamics>
 :caption: Formulas and theory
 
 Overview <formulas/index>
-Dynamics <formulas/dynamics>
 Thermodynamics <formulas/thermo>
 Fluid mechanics <formulas/fluids>
 Heat transfer <formulas/heat_transfer>
 Mass transfer <formulas/mass_transfer>
 Solid mechanics <formulas/solids>
+Dynamics <formulas/dynamics>
 Concepts <formulas/concepts/index>
 Textbooks <formulas/textbooks>
 ```

@@ -122,7 +122,13 @@ class _Tool:
         raise NotImplementedError
 
     def table(self) -> str:
-        """The solution, as text to print"""
+        """The solution, as text to print::
+
+            shot = kj.dynamics.Projectile(v_0=Quantity(20, "m/s"), angle=Quantity(30, "deg"))
+            print(shot.table())
+
+        One line for each, with its units.
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):
@@ -347,7 +353,12 @@ class MotionData:
 
     :meth:`Motion.from_data` makes one. Each result is for the measured
     times but the first and the last, which have a neighbor on one side
-    only.
+    only::
+
+        run = kj.dynamics.Motion.from_data(t=Quantity([0, 1, 2, 3], "s"), s=Quantity([0, 2, 8, 18], "m"))
+        run.t_mid      # 1 and 2 s: the times but the first and the last
+        run.v      # 4 and 8 m/s
+        run.a      # 4 and 4 m/s²
 
     :param t: the measured times
     :param s: the position measured at each
@@ -364,7 +375,10 @@ class MotionData:
         return self.t[1:-1]
 
     def steps(self) -> Steps:
-        """How they are worked out, done for the second measurement
+        """How they are worked out, done for the second measurement::
+
+            run = kj.dynamics.Motion.from_data(t=Quantity([0, 1, 2, 3], "s"), s=Quantity([0, 2, 8, 18], "m"))
+            run.steps()
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -382,7 +396,14 @@ class MotionData:
 class State:
     """A particle at one instant of a :class:`Motion`
 
-    :meth:`Motion.at` makes one.
+    :meth:`Motion.at` makes one::
+
+        t = kj.Variable("s", name="t")
+        slider = kj.dynamics.Motion(s=Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t, time=t)
+        then = slider.at(Quantity(2, "s"))
+        then.s      # 2 m
+        then.v      # -3 m/s
+        then.a      # 0 m/s²
 
     :param t: the time
     :param s: its position then
@@ -724,7 +745,13 @@ class Motion:
 
     def at(self, t: Any = None, *, s: Any = None, v: Any = None, until: Any = None) -> State:
         """The particle at an instant: at a time, or when it first has a
-        position or a velocity
+        position or a velocity::
+
+            t = kj.Variable("s", name="t")
+            slider = kj.dynamics.Motion(s=Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t, time=t)
+            slider.at(Quantity(2, "s")).v      # -3 m/s
+            slider.at(s=Quantity(2, "m")).t      # 0.26795 s: when it is first 2 m away
+            slider.at(v=Quantity(0, "m/s")).s      # 4 m: where it first stops
 
         :param t: the time
         :param s: in place of the time, the position it reaches
@@ -790,6 +817,23 @@ class Motion:
             times = start + np.linspace(before, span, 801)
             values = off(times)
             found = np.nonzero((values[:-1] != 0) & (values[:-1]*values[1:] <= 0))[0]
+            # where it comes nearest without crossing, it may just touch, as at the place it turns back
+            sizes = np.abs(values)
+            near = np.nonzero((sizes[1:-1] <= sizes[:-2]) & (sizes[1:-1] <= sizes[2:])
+                              & (values[:-2]*values[1:-1] > 0) & (values[1:-1]*values[2:] > 0))[0] + 1
+            touch = None
+            for i in near:
+                if found.size and i > found[0]:
+                    break
+                from scipy.optimize import minimize_scalar
+
+                least = minimize_scalar(lambda t: abs(float(off([t])[0])), bounds=(times[i - 1], times[i + 1]), method="bounded",
+                                        options={"xatol": 1e-12*max(1.0, abs(times[i + 1]))})
+                if least.fun <= 1e-9*max(abs(size), float(np.ptp(values))):
+                    touch = float(least.x)
+                    break
+            if touch is not None:
+                return Quantity(touch, units, exact=True)  # its time doesn't change evenly with anything
             if found.size:
                 i = int(found[0])
                 when = float(brentq(lambda t: float(off([t])[0]), times[i], times[i + 1], xtol=1e-13*max(1.0, abs(times[i + 1])),
@@ -810,7 +854,12 @@ class Motion:
 
     def stops(self, until: Any = None) -> list[Quantity]:
         """The instants, from the start on, at which the velocity is
-        zero: where the particle stops, and may turn back
+        zero: where the particle stops, and may turn back::
+
+            t = kj.Variable("s", name="t")
+            slider = kj.dynamics.Motion(s=Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t, time=t)
+            slider.stops()[0]      # 1 s
+            slider.stops()[1]      # 3 s
 
         :param until: the last time to look at. A velocity that is a
             polynomial of the time needs none, and gives every such
@@ -860,7 +909,12 @@ class Motion:
                 if t >= start - tolerance and (end is None or t <= end + tolerance)]
 
     def displacement(self, t_1: Any, t_2: Any) -> Quantity:
-        """The change in position from one time to another
+        """The change in position from one time to another::
+
+            t = kj.Variable("s", name="t")
+            slider = kj.dynamics.Motion(s=Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t, time=t)
+            slider.displacement(Quantity(0, "s"), Quantity(4, "s"))      # 4 m
+            slider.displacement(Quantity(1, "s"), Quantity(3, "s"))      # -4 m: it has gone back
 
         :param t_1: the earlier time
         :param t_2: the later time
@@ -871,7 +925,11 @@ class Motion:
     def distance(self, t_1: Any, t_2: Any) -> Quantity:
         """The distance travelled from one time to another: the length
         of the path, which counts both ways for a particle that turns
-        back
+        back::
+
+            t = kj.Variable("s", name="t")
+            slider = kj.dynamics.Motion(s=Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t, time=t)
+            slider.distance(Quantity(0, "s"), Quantity(4, "s"))      # 12 m: 4 m out, 4 m back and 4 m out again
 
         :param t_1: the earlier time
         :param t_2: the later time
@@ -890,7 +948,11 @@ class Motion:
         return total
 
     def average_velocity(self, t_1: Any, t_2: Any) -> Quantity:
-        """The displacement over the time taken
+        """The displacement over the time taken::
+
+            t = kj.Variable("s", name="t")
+            slider = kj.dynamics.Motion(s=Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t, time=t)
+            slider.average_velocity(Quantity(0, "s"), Quantity(4, "s"))      # 1 m/s
 
         :param t_1: the earlier time
         :param t_2: the later time
@@ -899,7 +961,11 @@ class Motion:
         return self.displacement(t_1, t_2)/(self._time(t_2) - self._time(t_1))
 
     def average_speed(self, t_1: Any, t_2: Any) -> Quantity:
-        """The distance travelled over the time taken
+        """The distance travelled over the time taken::
+
+            t = kj.Variable("s", name="t")
+            slider = kj.dynamics.Motion(s=Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t, time=t)
+            slider.average_speed(Quantity(0, "s"), Quantity(4, "s"))      # 3 m/s: 12 m in 4 s, though it ends 4 m away
 
         :param t_1: the earlier time
         :param t_2: the later time
@@ -912,7 +978,11 @@ class Motion:
     def plot(self, until: Any = None, ax: Any = None) -> Any:
         """Draw the position, the velocity and the acceleration against
         time, one above another, with the instants the particle stops
-        marked
+        marked::
+
+            t = kj.Variable("s", name="t")
+            slider = kj.dynamics.Motion(s=Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t, time=t)
+            slider.plot(until=Quantity(4, "s"));
 
         :param until: the time to draw to, from the start; a motion from
             a graph is drawn to the graph's end without it
@@ -929,7 +999,12 @@ class Motion:
 
     def steps(self, t: Any = None) -> Steps:
         """How the other two are reached from the one given, as the
-        lines of a ``%%kilojoule`` cell that find them by hand
+        lines of a ``%%kilojoule`` cell that find them by hand::
+
+            t = kj.Variable("s", name="t")
+            slider = kj.dynamics.Motion(s=Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t, time=t)
+            slider.steps()      # shown as a %%kilojoule cell shows them
+            print(slider.steps().source)      # the lines themselves
 
         :param t: for a motion given by its position or its velocity, a
             time at which to check the numerical solution by the
@@ -955,7 +1030,14 @@ class Motion:
         return [("position", str(self._s)), ("velocity", str(self._v)), ("acceleration", str(self._a))]
 
     def table(self) -> str:
-        """The three, as text to print"""
+        """The three, as text to print::
+
+            t = kj.Variable("s", name="t")
+            slider = kj.dynamics.Motion(s=Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t, time=t)
+            print(slider.table())
+
+        One line for each, with its units.
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):
@@ -995,7 +1077,15 @@ def _simplified(value):
 class PathPoint:
     """A particle at one instant of a :class:`Path`
 
-    :meth:`Path.at` makes one.
+    :meth:`Path.at` makes one::
+
+        t = kj.Variable("s", name="t")
+        hook = kj.dynamics.Path(kj.vector([Quantity(2, "m/s")*t, Quantity(1, "m/s^2")*t**2]), time=t)
+        then = hook.at(Quantity(1, "s"))
+        then.speed      # 2.8284 m/s
+        then.a_t      # 1.4142 m/s²
+        then.a_n      # 1.4142 m/s²
+        then.rho      # 5.6569 m
 
     :param values: its values by name
     :ivar t: the time
@@ -1080,7 +1170,14 @@ class Path:
     @classmethod
     def polar(cls, *, r: Any, theta: Any, time: Any) -> Path:
         """A path given by the particle's distance from the origin and
-        the angle of the line to it, each a function of time
+        the angle of the line to it, each a function of time::
+
+            t = kj.Variable("s", name="t")
+            arm = kj.dynamics.Path.polar(r=Quantity(1, "m") + Quantity(0.5, "m/s", exact=True)*t, theta=Quantity(2, "rad/s")*t, time=t)
+            then = arm.at(Quantity(2, "s"))
+            then.v_r      # 0.5 m/s
+            then.v_theta      # 4 m/s
+            then.a_theta      # 2 m/s²: the Coriolis term alone
 
         :param r: the distance from the origin
         :param theta: the angle of the line to the particle, from the x
@@ -1225,7 +1322,13 @@ class Path:
         return _at(expression, self.time, self._name, t)
 
     def at(self, t: Any) -> PathPoint:
-        """The particle at an instant
+        """The particle at an instant::
+
+            t = kj.Variable("s", name="t")
+            hook = kj.dynamics.Path(kj.vector([Quantity(2, "m/s")*t, Quantity(1, "m/s^2")*t**2]), time=t)
+            then = hook.at(Quantity(1, "s"))
+            then.v      # 2 and 2 m/s
+            then.a_n      # 1.4142 m/s²
 
         :param t: the time
         :returns: its position, velocity and acceleration then, with the
@@ -1245,7 +1348,12 @@ class Path:
 
     def relative_to(self, other: Path) -> Path:
         """This particle's path as seen from another's, which moves
-        without turning
+        without turning::
+
+            t = kj.Variable("s", name="t")
+            car = kj.dynamics.Path(kj.vector([Quantity(3, "m/s")*t, Quantity(0, "m")]), time=t)
+            truck = kj.dynamics.Path(kj.vector([Quantity(1, "m"), Quantity(2, "m/s")*t]), time=t)
+            truck.relative_to(car).at(Quantity(1, "s")).v      # -3 and 2 m/s
 
         :param other: the other particle's path, written with the same
             time
@@ -1260,7 +1368,11 @@ class Path:
 
     def plot(self, until: Any, ax: Any = None, *, at: Any = None, start: Any = None) -> Any:
         """Draw the path in its plane, with the velocity and the
-        acceleration at some instants
+        acceleration at some instants::
+
+            t = kj.Variable("s", name="t")
+            hook = kj.dynamics.Path(kj.vector([Quantity(2, "m/s")*t, Quantity(1, "m/s^2")*t**2]), time=t)
+            hook.plot(until=Quantity(3, "s"), at=[Quantity(1, "s"), Quantity(2, "s")]);
 
         :param until: the time to draw to
         :param ax: Matplotlib axes to draw on (default: a new figure)
@@ -1277,7 +1389,11 @@ class Path:
 
     def steps(self, t: Any = None) -> Steps:
         """How the velocity, the acceleration and their parts are
-        reached from the position, as the lines of a ``%%kilojoule`` cell
+        reached from the position, as the lines of a ``%%kilojoule`` cell::
+
+            t = kj.Variable("s", name="t")
+            hook = kj.dynamics.Path(kj.vector([Quantity(2, "m/s")*t, Quantity(1, "m/s^2")*t**2]), time=t)
+            hook.steps(Quantity(1, "s"))
 
         :param t: a time to work the values out at too
         :returns: the steps; ``.source`` has the lines, to copy
@@ -1295,7 +1411,14 @@ class Path:
 
     def table(self) -> str:
         """The position, the velocity, the acceleration and the speed,
-        as text to print"""
+        as text to print::
+
+            t = kj.Variable("s", name="t")
+            hook = kj.dynamics.Path(kj.vector([Quantity(2, "m/s")*t, Quantity(1, "m/s^2")*t**2]), time=t)
+            print(hook.table())
+
+        One line for each, with its units.
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):
@@ -1312,7 +1435,14 @@ class Path:
 class CurvePoint:
     """A particle at a place on a :class:`Curve`
 
-    :meth:`Curve.at` makes one.
+    :meth:`Curve.at` makes one::
+
+        x = kj.Variable("m", name="x")
+        road = kj.dynamics.Curve(x**2/Quantity(240, "m"), x=x)
+        bottom = road.at(Quantity(0, "m"), speed=Quantity(25, "m/s"), a_t=Quantity(-2, "m/s^2"))
+        bottom.rho      # 120 m
+        bottom.a_n      # 5.2083 m/s²
+        bottom.a_size      # 5.5791 m/s²
 
     :param values: its values by name
     :ivar x: where it is along x
@@ -1334,7 +1464,11 @@ class CurvePoint:
         self.__dict__.update(values)
 
     def steps(self) -> Steps:
-        """How they follow from the curve's shape and the speed
+        """How they follow from the curve's shape and the speed::
+
+            x = kj.Variable("m", name="x")
+            road = kj.dynamics.Curve(x**2/Quantity(240, "m"), x=x)
+            road.at(Quantity(60, "m"), speed=Quantity(25, "m/s")).steps()
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1403,7 +1537,14 @@ class Curve:
         return list(self._formulas)
 
     def at(self, x: Any, *, speed: Any, a_t: Any = None, backward: bool = False) -> CurvePoint:
-        """A particle at a place on the curve
+        """A particle at a place on the curve::
+
+            x = kj.Variable("m", name="x")
+            road = kj.dynamics.Curve(x**2/Quantity(240, "m"), x=x)
+            place = road.at(Quantity(60, "m"), speed=Quantity(25, "m/s"))
+            place.angle      # 26.565 deg
+            place.rho      # 167.71 m
+            place.a_n      # 3.7268 m/s²
 
         :param x: where it is along x
         :param speed: its speed there
@@ -1438,7 +1579,12 @@ class Curve:
 
     def plot(self, x_1: Any, x_2: Any, points: Any = (), ax: Any = None) -> Any:
         """Draw the curve, with the velocity and the acceleration of a
-        particle at places on it
+        particle at places on it::
+
+            x = kj.Variable("m", name="x")
+            road = kj.dynamics.Curve(x**2/Quantity(240, "m"), x=x)
+            place = road.at(Quantity(60, "m"), speed=Quantity(25, "m/s"))
+            road.plot(Quantity(-80, "m"), Quantity(80, "m"), place);
 
         :param x_1: the x to draw from
         :param x_2: the x to draw to
@@ -1459,7 +1605,13 @@ class Instant:
     """A projectile at one instant of its flight: where it is and how it
     moves
 
-    :meth:`Projectile.at` makes one.
+    :meth:`Projectile.at` makes one::
+
+        shot = kj.dynamics.Projectile(v_0=Quantity(20, "m/s"), angle=Quantity(30, "deg"))
+        then = shot.at(t=Quantity(1, "s"))
+        then.x      # 17.321 m
+        then.y      # 5.0967 m
+        then.speed      # 17.322 m/s
 
     :param values: its values by name: ``t``, ``x``, ``y``, ``v_x``,
         ``v_y``, ``speed`` and ``angle``
@@ -1701,7 +1853,11 @@ class Projectile(_Tool):
         return self._solution["angle_f"]
 
     def at(self, *, t: Any = None, x: Any = None) -> Instant:
-        """The projectile at an instant of its flight
+        """The projectile at an instant of its flight::
+
+            shot = kj.dynamics.Projectile(v_0=Quantity(20, "m/s"), angle=Quantity(30, "deg"))
+            shot.at(t=Quantity(1, "s")).y      # 5.0967 m
+            shot.at(x=Quantity(10, "m")).y      # 4.1391 m
 
         :param t: the time since launch
         :param x: in place of the time, its horizontal distance from the
@@ -1742,7 +1898,10 @@ class Projectile(_Tool):
 
     def plot(self, ax: Any = None, *, vectors: bool = True) -> Any:
         """Draw the path from the launch to the ground, with the peak and
-        the range marked
+        the range marked::
+
+            shot = kj.dynamics.Projectile(v_0=Quantity(20, "m/s"), angle=Quantity(30, "deg"))
+            shot.plot();
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :param vectors: ``False`` leaves out the velocity at the launch,
@@ -1755,7 +1914,10 @@ class Projectile(_Tool):
 
     def steps(self) -> Steps:
         """How the flight is worked out, as the lines of a
-        ``%%kilojoule`` cell that find it by hand
+        ``%%kilojoule`` cell that find it by hand::
+
+            shot = kj.dynamics.Projectile(v_0=Quantity(20, "m/s"), angle=Quantity(30, "deg"))
+            shot.steps()
 
         :returns: the steps; ``.source`` has the lines, to copy
         """

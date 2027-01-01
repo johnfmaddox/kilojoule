@@ -27,6 +27,9 @@ This page says which tool answers which question. Each tool has a guide with wor
 | What does a beam's or a shaft's cross section contribute to its strength and stiffness? | `kj.sections` | [Properties of sections](sections.md) | [Sections](formulas/solids-sections.md) |
 | What are a beam's reactions, its shear force and bending moment, and how far does it deflect? | `kj.beams` | [Beams](beams.md) | [Bending](formulas/solids-bending.md), [Deflection](formulas/solids-deflection.md) |
 | What load makes a column buckle, and how much may it carry? | `kj.columns` | [Columns](columns.md) | [Columns and buckling](formulas/solids-columns.md) |
+| Where is a moving particle, how fast does it move, and when does it stop? | `kj.dynamics.Motion` | [Along a line](dynamics.md#along-a-line) | [Motion along a line](formulas/dynamics-line.md) |
+| What is the acceleration on a curved path or a road? | `kj.dynamics.Path`, `kj.dynamics.Curve` | [Along a curved path](dynamics.md#along-a-curved-path) | [Motion along a curved path](formulas/dynamics-curved-paths.md) |
+| How far does a thrown body go, or at what angle must it be thrown? | `kj.dynamics.Projectile` | [A projectile](dynamics.md#a-projectile) | [Projectiles](formulas/dynamics-projectiles.md) |
 
 [Dimensional analysis](dimensional.md), which finds the dimensionless groups of any problem's variables, is with the mathematics, since it belongs to no one subject.
 

@@ -474,6 +474,11 @@ def test_when_it_reaches_a_position_or_a_velocity():
     assert _number(_fall().at(v=_exact(5, "m/s")).t, "s") == pytest.approx(math.atanh(5/math.sqrt(98.1))/math.sqrt(0.981))
     brake = kj.dynamics.Motion(a=_exact(-7, "m/s^2"), v_0=_exact(25, "m/s"), s_0=_exact(0, "m"))  # a motion in time too
     assert _number(brake.at(s=_exact(20, "m")).v, "m/s") == pytest.approx(math.sqrt(625 - 280))
+    # a position it only touches, where it turns back, comes before the one it crosses later
+    t = kj.Variable("s", name="t")
+    slider = kj.dynamics.Motion(s=_exact(1, "m/s^3")*t**3 - _exact(6, "m/s^2")*t**2 + _exact(9, "m/s")*t, time=t)
+    assert _number(slider.at(s=_exact(4, "m")).t, "s") == pytest.approx(1, abs=1e-5)
+    assert _number(slider.at(s=_exact(4.5, "m")).t, "s") > 4
     with pytest.raises(ValueError, match="isn't 300 mm at any time up to"):
         _spring().at(s=Quantity(300, "mm"))
     with pytest.raises(TypeError, match="give one of"):

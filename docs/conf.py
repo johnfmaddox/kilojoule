@@ -87,7 +87,7 @@ extensions = [
 # concepts, so the pages' own first page doesn't list them again. A theory
 # page that has a walkthrough shows the one built into _static/walkthroughs.
 kilojoule_formulas_toctree = False
-kilojoule_formulas_order = ["dynamics", "thermo", "fluids", "heat_transfer", "mass_transfer", "solids"]  # the order they're taught in
+kilojoule_formulas_order = ["thermo", "fluids", "heat_transfer", "mass_transfer", "solids", "dynamics"]  # the order they're taught in
 kilojoule_formulas_walkthroughs = "../_static/walkthroughs"
 
 # Terms linked to the pages that explain them (docs/_ext/kj_terms.py). A word
