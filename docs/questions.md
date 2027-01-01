@@ -50,7 +50,7 @@ What only kiloJoule needs to know goes in a comment after the brackets, in brack
 | `credit=all` | `select`, `blank`, `table`, `match` | points only for a fully right answer |
 | `bank`, `extra="..."` | `blank`, `table` | a [word bank](#blanks-and-tables), and wrong answers added to it |
 | `auto` | `short` | settles the full answers from the [phrases found](#short-responses-and-essays) |
-| `lines=4` | `short`, `essay`, `draw` | the space to answer in, on paper |
+| `lines=4` | `short`, `essay` | the space to answer in, on paper |
 | `words=250` | `short`, `essay` | about how long an answer is to be |
 | `x=0..1`, `y=20..80`, `xlabel="..."`, `ylabel="..."` | `draw` | the [axes](#drawings) to draw on |
 
