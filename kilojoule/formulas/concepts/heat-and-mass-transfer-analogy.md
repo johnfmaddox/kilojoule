@@ -21,6 +21,8 @@ In a [boundary layer](boundary-layer.md) the flow carries heat along the surface
 | [Nusselt number](nusselt-number.md) $hL/k$ | [Sherwood number](sherwood-number.md) $h_m L/D_{AB}$ |
 | [Prandtl number](prandtl-number.md) $\nu/\alpha$ | [Schmidt number](schmidt-number.md) $\nu/D_{AB}$ |
 
+![The velocity, thermal and concentration boundary layers on one plate, for a Prandtl number of 3 and a Schmidt number of 0.6: the thermal layer is the thinnest and the concentration layer the thickest](figures/boundary_layers_three.svg)
+
 ## Using it
 
 There are two ways. The first is to take the heat transfer correlation for the shape, $\mathrm{Nu} = f(\mathrm{Re}, \mathrm{Pr})$, and read it as $\mathrm{Sh} = f(\mathrm{Re}, \mathrm{Sc})$ with the same $f$.

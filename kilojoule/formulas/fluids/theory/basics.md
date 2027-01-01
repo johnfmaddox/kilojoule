@@ -50,6 +50,7 @@ compares inertia with viscous forces, and says whether a flow is laminar or turb
 | Pressure on a body, or shear stress on a wall, without dimensions | [Pressure coefficient](../pressure_coefficient.toml), [friction coefficient](../skin_friction_coefficient.toml) |
 | Shear stress in a thin film under a sliding surface: a bearing, a viscometer | [Shear stress in Couette flow](../couette_shear_stress.toml) |
 | Thickness of a liquid film that runs down a wall | [Thickness of a laminar falling film](../falling_film_thickness.toml) |
+| How many dimensionless groups does a problem have? | [Buckingham Pi theorem](../buckingham_pi_theorem.toml) |
 | Is the flow laminar or turbulent? | [Reynolds number](../reynolds_number.toml) |
 | Does the liquid's open surface matter: waves, open channels, ship models | [Froude number](../froude_number.toml) |
 | Does surface tension matter: drops, sprays, coatings | [Weber](../weber_number.toml), [capillary](../capillary_number.toml) and [Ohnesorge](../ohnesorge_number.toml) numbers |
@@ -166,6 +167,7 @@ The hose needs about 440 kPa, more than four atmospheres, and nearly all of it g
 
 ## Where to go from here
 
+- Finding a problem's dimensionless groups from its variables, with kiloJoule's tool for it: [Dimensional analysis](../../../../docs/dimensional.md).
 - Pressure in a fluid that doesn't move, where Bernoulli's equation reduces to the hydrostatic one: [Fluid statics](statics.md).
 - Friction, fittings and pumps added to Bernoulli's equation: [Flow in pipes and ducts](pipe-flow.md).
 - The meters that Bernoulli's equation makes possible: [Pumps, turbines and flow meters](pumps-meters.md).

@@ -29,6 +29,8 @@ $L_c$ is a [characteristic length](characteristic-length.md): the half-thickness
 
 How long the process takes in all depends on the [Biot number](biot-number.md) as well. When conduction inside is the bottleneck, the body is close to its new temperature by a Fourier number of 1 or 2. When convection at the surface is, it takes much longer, and for a [lumped](lumped-capacitance.md) body the time over the time constant is exactly $\mathrm{Bi}\thinspace\mathrm{Fo}$, both on $L_c = V/A_s$.
 
+![The temperature across a wall whose faces are suddenly cooled, at Fourier numbers from 0.01 to 1: the change works inward from the faces, and then the whole profile sinks](figures/fourier_profiles.svg)
+
 ## Using it
 
 Because time enters as $\alpha t/L^2$, the time to reach a given state goes as the square of the size. With its surfaces held at a fixed temperature, a slab twice as thick takes four times as long to heat through.

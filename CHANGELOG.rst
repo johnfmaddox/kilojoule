@@ -135,8 +135,9 @@ hand or in results:
   an introduction to its physics, a table that leads to the right formula
   and a worked example, and each concept the formulas share (the Reynolds
   number, a boundary layer, thermal resistance) has a page of its own that
-  every formula using it links to. Any of these pages plays as slides, and
-  a course's own sets can have them too (docs/formulas.md).
+  every formula using it links to, with figures of their own such as a
+  Moody chart and the saturation dome. Any of these pages plays as slides,
+  and a course's own sets can have them too (docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
   coefficients of gases (``kj.diffusion``), and surface tension in
   ``realfluid``.

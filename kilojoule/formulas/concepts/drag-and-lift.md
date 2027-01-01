@@ -31,6 +31,8 @@ Friction drag is the shear stress at the wall, added up. At one place it's the s
 | Long cylinder across the flow | form | 1 to 1.2 |
 | Long flat plate across the flow | form | 2.0 |
 
+![A streamlined body and a flat plate across the stream, of the same height: the flow stays attached to the streamlined body and leaves a thin wake, but separates at the plate's edges and leaves a wide wake with eddies in it](figures/wakes.svg)
+
 ## The Reynolds number and the drag crisis
 
 For one shape, $C_D$ depends on the [Reynolds number](reynolds-number.md).

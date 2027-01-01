@@ -16,6 +16,8 @@ Fluid enters a tube with nearly the same velocity all across it. At the wall it 
 
 The [hydrodynamic entry length](../fluids/laminar_hydrodynamic_entry_length.toml) of a laminar flow is about $0.05 \mathrm{Re}_ D D$, with $\mathrm{Re}_ D$ the [Reynolds number](reynolds-number.md) on the diameter $D$. That is over 100 diameters at a Reynolds number of 2300. A turbulent flow mixes across the tube and develops much sooner, in some 10 to 60 diameters almost whatever its Reynolds number. It is usually taken as developed after 10.
 
+![Flow enters a tube with a uniform velocity, a boundary layer grows from each wall, and where the two meet on the centerline, a distance x_fd,h from the inlet, the entry region ends: from there the flow is fully developed, with the parabolic velocity profile of laminar flow](figures/tube_entry_region.svg)
+
 ## The temperature profile
 
 The same happens to the temperature, from the point where heating starts. A thermal boundary layer grows from the wall until it fills the tube. The flow is then thermally fully developed. The fluid goes on warming, so the temperatures themselves keep changing, but the shape of the profile no longer does, and the [convection coefficient](convection-coefficient.md) is constant from there on. Before that point the layer is thinner and the coefficient higher, so a short tube has a higher average coefficient than a long one.

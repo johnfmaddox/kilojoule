@@ -16,6 +16,8 @@ $$
 
 A pump has no one head. The maker's curve gives its head against its flow rate, and for a centrifugal pump, the common kind that flings the liquid outward with a spinning impeller, the head falls as the flow rises. The pipe system has a curve too, the head it needs at each flow rate, which rises with the flow. The pump runs where the two curves cross.
 
+![A pump runs where its curve meets the system's: the static head and the head lost](../figures/pump_system_curves.svg)
+
 ## One pump at another speed, and pumps of one family
 
 For pumps of one shape, the flow rate, the head and the power each make a dimensionless group with the speed $N$ and the size, and the groups of head and power depend only on the group of flow. From that come the [affinity laws](../pump_affinity_laws.toml): for one pump, the flow rate goes as $N$, the head as $N^2$ and the power as $N^3$. Each point of the curve moves to a corresponding point at the new speed.

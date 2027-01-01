@@ -38,6 +38,8 @@ $$
 
 The exergy destroyed is the work that was there to be had and wasn't. The second-law efficiency of a device, or its exergetic efficiency, is the exergy it recovers over the exergy it uses up, so it is 1 only for a reversible device.
 
+![Energy and exergy of the steam through a turbine, for each kilogram: the energy that goes in all comes out, while part of the exergy is destroyed](figures/exergy_bars.svg)
+
 ## Not the same as energy
 
 Energy is conserved and exergy is not. Energy depends on the state alone, and exergy on the environment too. The two can rank losses very differently. The condenser of a steam power plant throws away about half of the fuel's energy, but as heat barely warmer than the environment, which carries almost no exergy. The large loss of exergy is in the boiler, where combustion and heat transfer across a large temperature difference destroy work potential while losing very little energy.

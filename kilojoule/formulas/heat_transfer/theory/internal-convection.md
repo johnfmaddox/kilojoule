@@ -22,6 +22,8 @@ $$
 
 $\overline{h}$ is the coefficient averaged over the wall, and $A_s$ the wall's area. The heat rate is then $q = \overline{h} A_s \Delta T_{\mathrm{lm}}$, with the [log mean](../surface_log_mean_temperature_difference.toml) of the differences at the inlet and the outlet.
 
+![The surface and the mean temperature along a heated tube: under a uniform heat flux the two rise together, and under a uniform surface temperature the fluid closes on the wall](../../concepts/figures/tube_temperatures.svg)
+
 ## Entry region and fully developed flow
 
 Just inside the inlet the boundary layers are thin and $h$ is high. It falls along the tube until the layers fill it. From there on the flow is [fully developed](../../concepts/fully-developed-flow.md): the shapes of the velocity and temperature profiles no longer change, and $h$ is constant. In laminar flow the entry region is long: for the temperature, about $0.05 \mathrm{Re}_ D \mathrm{Pr}$ diameters, with $\mathrm{Re}_ D$ the Reynolds number of the next section and $\mathrm{Pr}$ the fluid's [Prandtl number](../../concepts/prandtl-number.md). A short tube, or one carrying a viscous oil, may never leave it, and its average coefficient is then well above the fully developed one. In turbulent flow about ten diameters are enough, and most tubes can be taken as fully developed over their whole length.

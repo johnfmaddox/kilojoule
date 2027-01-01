@@ -29,6 +29,8 @@ Here $\rho$ is the density, $V$ the velocity, $p$ the pressure and $h$ the entha
 
 The energy balance keeps the [stagnation temperature](stagnation-properties.md) the same. The stagnation pressure falls, though, because the jump is irreversible and the [entropy](entropy.md) rises. A normal shock just above Mach 1 costs little, under 1 percent of the stagnation pressure at Mach 1.2, and a faster one a great deal: 28 percent at Mach 2. The second law is also why a shock only ever slows a supersonic flow: the reverse jump would lower the entropy.
 
+![What a normal shock in air does, against the Mach number ahead of it: the pressure, density and temperature rise, and the stagnation pressure falls](figures/shock_ratios.svg)
+
 ## Normal and oblique
 
 A normal shock stands square to the flow and leaves it subsonic, as inside a nozzle whose back pressure is too high.

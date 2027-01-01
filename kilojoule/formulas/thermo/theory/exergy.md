@@ -34,6 +34,8 @@ $$
 
 This is the Gouy–Stodola relation, and it puts the [second law](../../concepts/second-law.md) in kilojoules. Friction, the pressure drop through a valve, mixing, combustion and heat transfer across a temperature difference all generate entropy, so they all destroy exergy. An exergy balance on a device then reads: the exergy that enters, less the exergy that leaves, less the exergy destroyed, is the change of the exergy stored inside. The destroyed part is the work a reversible device would have delivered and the real one didn't. Worked out for each component of a plant, it shows where the losses are.
 
+![Energy and exergy of the steam through the turbine of the example below, for each kilogram: the energy that goes in all comes out, while part of the exergy is destroyed](../../concepts/figures/exergy_bars.svg)
+
 ## How good a device is
 
 The second-law efficiency compares what a device does with the best the second law allows between the same states:

@@ -20,6 +20,8 @@ $$
 
 What crosses the boundary inward, less what crosses it outward, is the change in what's stored inside. Divided by the time it takes, the same statement is a balance of rates, $\dot{E}_ {\mathrm{in}} - \dot{E}_ {\mathrm{out}} = dE_{\mathrm{st}}/dt$, in watts. The first law of thermodynamics is this statement with heat counted as a transfer of energy.
 
+![Two energy balances: a control volume, a dashed boundary around a region that energy enters and leaves and in which energy is generated and stored, and a surface, a thin dashed box around a piece of a solid's face, where what arrives on one side is what leaves on the other](figures/energy_balance.svg)
+
 ## One law in three subjects
 
 Each subject writes the balance with the terms that matter to it.

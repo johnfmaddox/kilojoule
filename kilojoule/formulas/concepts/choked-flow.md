@@ -15,6 +15,8 @@ Lower the pressure downstream of a nozzle and more gas flows through it, but onl
 
 The pressure of the surroundings a nozzle empties into is its back pressure. Lowering the back pressure of a choked nozzle changes nothing upstream of the sonic throat, because the news would have to travel upstream as a pressure wave, at the speed of sound, against gas moving just as fast.
 
+![The mass flow rate through a converging nozzle as the back pressure is lowered: it rises until the throat is sonic, and then stays](figures/choked_nozzle_flow.svg)
+
 ## When it happens
 
 A nozzle that only converges chokes when the back pressure falls to the critical pressure ratio times the upstream stagnation pressure $p_0$:

@@ -29,6 +29,8 @@ As the surface is made hotter, boiling passes through four regimes. The temperat
 | Transition boiling | 30 to 120 K | Vapor blankets part of the surface, on and off. The flux falls as the surface gets hotter |
 | Film boiling | above about 120 K | A steady film of vapor keeps the liquid off the surface. Heat crosses it by conduction and radiation |
 
+![Four panels of a heated surface under a pool of liquid as it gets hotter: free convection, with plumes of warm liquid and no bubbles; nucleate boiling, with separate bubbles and columns of vapor leaving the surface; transition boiling, with patches of a vapor blanket and liquid touching the surface between them; and film boiling, with an unbroken wavy film of vapor that sheds large bubbles from its crests](figures/boiling_regimes.svg)
+
 ## The two turning points
 
 The peak is the critical heat flux $q''_ {\max}$, a little over 1 MW/m² for water at 1 atm. So much vapor is leaving that liquid can no longer reach the surface ([Critical heat flux](../heat_transfer/critical_heat_flux.toml)). The low point is the minimum heat flux $q''_ {\min}$, at the Leidenfrost point, where the vapor film is only just stable ([Minimum heat flux](../heat_transfer/minimum_heat_flux.toml)). A water drop that skates about on a very hot pan is riding on such a film.

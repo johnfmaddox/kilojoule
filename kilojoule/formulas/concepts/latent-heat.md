@@ -21,6 +21,8 @@ It's the [enthalpy](enthalpy.md) of the saturated vapor less that of the saturat
 
 Melting and freezing have a latent heat too, the latent heat of fusion $h_{sf}$: see [Melting and freezing](melting-and-freezing.md).
 
+![The temperature of a kilogram of water at 1 atm as heat is added: it rises in the liquid, stays at 100 °C while the liquid boils, and rises again in the vapor](figures/heating_water.svg)
+
 ## How large it is
 
 | Substance | Changes phase at | Latent heat, kJ/kg |

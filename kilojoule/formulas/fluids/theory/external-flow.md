@@ -43,6 +43,7 @@ The lift coefficient rises in proportion to the angle until the flow separates f
 | Any body: between a coefficient and a force | [Drag coefficient](../drag_coefficient.toml) | [lift coefficient](../lift_coefficient.toml), [friction coefficient](../skin_friction_coefficient.toml) |
 | Flat plate, laminar over its whole length ($\mathrm{Re}_ L$ below about $5 \times 10^5$) | [Laminar, average friction](../flat_plate_laminar_friction_average.toml) | [local](../flat_plate_laminar_friction_local.toml), [layer thickness](../flat_plate_laminar_boundary_layer.toml) |
 | Flat plate, turbulent over part of it | [Mixed boundary layer, average friction](../flat_plate_mixed_friction_average.toml) | [turbulent, local](../flat_plate_turbulent_friction_local.toml), [layer thickness](../flat_plate_turbulent_boundary_layer.toml), [rough plate](../rough_plate_friction.toml) |
+| The velocity close to the wall under a turbulent layer | [Logarithmic law of the wall](../log_law_of_the_wall.toml) | the [friction velocity](../friction_velocity.toml) and the [distance in wall units](../wall_coordinate.toml) it is written in, the [viscous sublayer](../viscous_sublayer.toml), and [one formula for the whole layer](../spalding_law_of_the_wall.toml) |
 | Sphere | [Sphere drag](../sphere_drag_coefficient.toml) | [Stokes' law](../stokes_drag.toml) in creeping flow |
 | A sphere that falls or rises | [Terminal velocity](../terminal_velocity.toml) | [Stokes settling velocity](../stokes_settling_velocity.toml) for fine particles |
 | Circular cylinder across the flow | [Cylinder drag](../cylinder_drag_coefficient.toml) | [vortex shedding frequency](../cylinder_vortex_shedding.toml), [elliptical cylinder](../khan_elliptical_cylinder_drag.toml) |
@@ -166,6 +167,7 @@ At a Reynolds number of $1.7 \times 10^5$ a cylinder's drag coefficient is close
 ## Where to go from here
 
 - The heat transfer from the same shapes, through the same boundary layers: [External forced convection](../../heat_transfer/theory/external-convection.md).
+- The layer next to the wall in wall units, with kiloJoule's tool for it: [The velocity near a wall](../../../../docs/wall.md).
 - The flow outside the boundary layer, and how circulation gives lift: [Potential flow](potential-flow.md).
 - Boundary layers that meet and fill a pipe: [Flow in pipes and ducts](pipe-flow.md).
 - Bodies in flows fast enough for shock waves: [Compressible flow](compressible.md).

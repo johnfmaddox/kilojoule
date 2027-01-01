@@ -30,6 +30,8 @@ $h$ is the [convection coefficient](convection-coefficient.md), $k$ the [thermal
 
 At a small Biot number convection is the bottleneck, and heat that reaches the surface so slowly has time to even out inside. At a large one conduction is the bottleneck, and the value of $h$ hardly matters.
 
+![The temperature across a wall cooling from both faces, at one moment, for Biot numbers of 0.1, 1 and 10: the smallest leaves the wall at nearly one temperature](figures/biot_profiles.svg)
+
 ## Which length
 
 The length depends on what the number is for. To test whether a body can be lumped, it's the volume over the surface area, $L_c = V/A_s$: the half-thickness $L$ of a wall cooled on both faces, $r_o/2$ for a long cylinder and $r_o/3$ for a sphere. The solutions for a wall, cylinder or sphere that isn't lumped use $L$ or the full radius $r_o$. Each formula says which it expects.

@@ -20,6 +20,10 @@ $$
 
 The three are the pressure head, the velocity head and the elevation head, and their sum $H$ is the total head: the energy of each newton of fluid, in joules per newton, which is metres. It's the height to which that energy could lift the fluid. A pressure difference and a head are the same thing in different units, $\Delta p = \rho g h$, as for [hydrostatic pressure](hydrostatic-pressure.md): 10 m of water is 98 kPa, about one atmosphere.
 
+Drawn along a pipe, the total head is the energy grade line, and the pressure and elevation heads together are the hydraulic grade line, the level to which the fluid would rise in a tube tapped into the pipe:
+
+![The energy grade line falls along a pipe by the head lost, and the hydraulic grade line is a velocity head below it](../fluids/figures/grade_lines.svg)
+
 ## Head loss
 
 With no friction, and no pump or turbine, the total head is the same all along a flow. In a real pipe, friction turns mechanical energy into internal energy, which warms the fluid a little, and the total head falls along the flow. The fall is the [head loss](../fluids/head_loss.toml):

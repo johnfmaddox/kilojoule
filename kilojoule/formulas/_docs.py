@@ -865,6 +865,18 @@ FIGURES = "_figures"
 SLIDES = "_slides"
 
 
+#: a picture on a line of its own: what it shows, and its file
+_PICTURE_LINE = re.compile(r"^!\[([^\]]*)\]\(([^)\s]+)\)[ \t]*$", re.M)
+
+
+def _short(text, limit=90):
+    """The start of a picture's description, cut where a clause ends, for a label"""
+    if len(text) <= limit:
+        return text
+    cut = max(text.rfind(mark, 0, limit) for mark in (": ", ", ", "; "))
+    return (text[:cut] if cut > 30 else text[:text.rfind(" ", 0, limit)]).rstrip(" ,;:")
+
+
 def slides(site: Site) -> dict[str, str]:
     """Each theory page as slides: a page of its own that plays the theory
     page a section at a time, with a recording for each section that has
@@ -894,6 +906,8 @@ def slides(site: Site) -> dict[str, str]:
         if path is None or len(re.findall(r"^## ", body, re.M)) < 2:
             continue
         text = _theory.unlinked(_theory.without_section(body, "Where to go from here"))
+        # a picture's text is its label on a slide: the start of it is enough there
+        text = _PICTURE_LINE.sub(lambda m: f"![{_short(m.group(1))}]({m.group(2)})", text)
         try:
             walkthrough = player.parse(f"# {title}\n\n{summary}\n\n{text}\n", name)
             walkthrough.folder = str(path.parent)

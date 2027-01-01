@@ -29,6 +29,8 @@ Real surfaces lie somewhere between the two. The same pair appears in conduction
 
 $T_\infty$ is the temperature of the fluid away from the surface. Inside a tube the fluid's [mean temperature](mean-temperature.md) $T_m$ takes its place, and the two conditions make it change differently. Under a uniform flux it rises in a straight line. Under a uniform surface temperature it approaches $T_s$ exponentially, and the heat rate takes a [log mean temperature difference](log-mean-temperature-difference.md).
 
+![The surface and the mean temperature along a heated tube, for a uniform heat flux and for a uniform surface temperature](figures/tube_temperatures.svg)
+
 ## When it matters
 
 In laminar flow the condition changes the [convection coefficient](convection-coefficient.md). For [fully developed](fully-developed-flow.md) laminar flow in a tube the [Nusselt number](nusselt-number.md) is 3.66 for a [uniform surface temperature](../heat_transfer/laminar_isothermal_tube.toml) and 4.36 for a [uniform heat flux](../heat_transfer/laminar_isoflux_tube.toml). On a flat plate the local coefficient of a [laminar boundary layer](../heat_transfer/flat_plate_laminar_local.toml) is 36 percent higher with a uniform flux.

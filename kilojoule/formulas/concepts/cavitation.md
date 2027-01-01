@@ -28,6 +28,8 @@ $$
 
 The pressures are absolute. The pump's maker gives the NPSH it requires, found by test, which rises with the flow rate. The [NPSH available](../fluids/npsh_available.toml) from the system has to exceed it. To raise it: set the pump lower, below the supply tank if need be, shorten or widen the suction pipe to cut its head loss, or keep the liquid cool. The atmosphere's pressure is worth about 10.3 m of water, so no pump can lift cold water more than about 10 m by suction.
 
+![A pump drawing from a tank below it: the lift and the suction line's losses take from the head at its inlet](../fluids/figures/suction_line.svg)
+
 ## The cavitation number
 
 For the flow around a body, a propeller or a hydrofoil, the margin is written without dimensions as the [cavitation number](../fluids/cavitation_number.toml):

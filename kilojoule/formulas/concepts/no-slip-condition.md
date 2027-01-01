@@ -14,7 +14,7 @@ The layer of fluid that touches a solid surface moves with the surface. Against 
 
 Two conditions meet at a wall, and only one of them is this. That no fluid passes through the wall is true of any fluid. That none slides along it is the no-slip condition, and it is the work of [viscosity](viscosity.md).
 
-![Velocity profiles of laminar flows between walls: zero at each fixed wall, and the plate's speed at a sliding plate](../fluids/figures/laminar_flows.svg)
+![The velocity above a wall in a real fluid, zero at the wall and rising to the stream's speed, beside that in a fluid with no viscosity, which slips along the wall at the stream's speed](figures/no_slip_profile.svg)
 
 ## What follows from it
 
@@ -23,6 +23,8 @@ A little way from the wall the fluid moves at the speed of the stream, and at th
 Heat transfer rests on it too. The fluid at the wall is at rest, so heat can leave the wall only by conduction through that fluid, and the [convection coefficient](convection-coefficient.md) is set by how thin the layer next to the wall is.
 
 A model that leaves viscosity out, such as [potential flow](../fluids/theory/potential-flow.md), lets the fluid slide along a surface. That is why it gives the pressure on a body well and its friction not at all.
+
+![Velocity profiles of laminar flows between walls: zero at each fixed wall, and the plate's speed at a sliding plate](../fluids/figures/laminar_flows.svg)
 
 ## Where it fails
 

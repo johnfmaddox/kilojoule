@@ -31,6 +31,8 @@ The temperatures are absolute, in kelvins. An engine between 900 K and 300 K can
 
 The Carnot cycle is a reversible cycle that reaches the limit. It takes in all its heat at $T_H$ and rejects all its heat at $T_L$, in two isothermal, constant-temperature, processes, and it goes between the two temperatures by two [isentropic](reversible-and-isentropic-processes.md) ones. Run backward, it is the ideal refrigerator. No practical machine follows it, because heat transfer with no temperature difference would take forever, but every real cycle is judged against it.
 
+![The Carnot cycle on temperature and entropy axes: a rectangle whose area is the net work, over the heat rejected](figures/carnot_cycle.svg)
+
 ## Using it
 
 The limit is a ceiling, not an estimate. Real engines fall well short of it, because their heat transfer and their machines are irreversible. Use it to rule out a claim that beats it, and to see how much could still be gained: the ratio of an engine's efficiency to its Carnot limit is its [second-law efficiency](exergy.md). The common mistake is to put in temperatures in °C.

@@ -27,6 +27,8 @@ Where the physics is too tangled to solve, as in turbulent flow, someone measure
 
 Only the measurements stand behind it. Between the points it interpolates, and the points scatter about it, by 10 to 40 percent in convection. Beyond the last point nothing supports it, and the flow may do something new there: turn turbulent, separate, boil. So a correlation states the range it was fitted over, and two correlations for the same case can differ by their scatter and both be right.
 
+![A correlation drawn through scattered measurements: it holds over the range that was measured, within the scatter, and beyond that range nothing stands behind it](figures/correlation_and_data.svg)
+
 ## What kiloJoule does with the kind
 
 - **Outside a formula's range**, a calculation warns, or says so under its line in a `%%kilojoule` cell.

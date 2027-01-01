@@ -58,6 +58,10 @@ This [mechanical energy balance](../mechanical_energy_balance.toml) is [Bernoull
 | The head along a line, to see where the pressure is lowest | [Hydraulic grade line](../hydraulic_grade_line.toml) | [energy grade line](../energy_grade_line.toml) |
 | The head a pump must supply, or the flow a head drives | [Mechanical energy balance](../mechanical_energy_balance.toml) | [pumping power](../pumping_power.toml) |
 | Where the flow becomes fully developed | [Laminar entry length](../laminar_hydrodynamic_entry_length.toml) | [a duct of any shape](../duct_hydrodynamic_entry_length.toml) |
+| The force a flow puts on a bend, a reducer or a nozzle | [Force on a bend, along the inlet](../pipe_bend_force_x.toml) | [across the inlet](../pipe_bend_force_y.toml) |
+| The velocity across a turbulent pipe flow | [Power-law profile](../turbulent_pipe_power_law.toml) | its [mean velocity](../power_law_mean_velocity.toml) |
+| A liquid that thins or thickens as it is sheared: paint, polymer melts, food | [Power-law fluid](../power_law_fluid.toml) | its [pressure drop](../power_law_pipe_pressure_drop.toml) and [velocity profile](../power_law_velocity_profile.toml) in laminar flow, the [generalized Reynolds number](../metzner_reed_reynolds_number.toml), its [turbulent friction factor](../dodge_metzner_friction_factor.toml) |
+| A material that flows only above a yield stress: slurries, drilling mud, toothpaste | [Bingham plastic](../bingham_plastic.toml) | its [flow rate in a pipe](../buckingham_reiner.toml) and [plug radius](../bingham_plug_radius.toml), the [Hedstrom number](../hedstrom_number.toml), where it [stops being laminar](../bingham_critical_yield_ratio.toml) and at [which Reynolds number](../bingham_laminar_reynolds.toml) |
 | A tube or a channel roughened with ribs | [Ribbed tube](../ribbed_tube_friction.toml) | [ribbed channel](../ribbed_channel_friction.toml) |
 | The pressure surge when a valve slams shut | [Water hammer](../water_hammer.toml) | [pressure wave speed](../pressure_wave_speed.toml) |
 
@@ -193,6 +197,7 @@ The Reynolds number is about 100 000, well into the turbulent range, and the fri
 ## Where to go from here
 
 - kiloJoule's pipe objects, which solve a line with its fittings and its pump, pipes in parallel and whole networks: [Pipe systems](../../../../docs/pipes.md).
+- Liquids whose viscosity isn't one number, with kiloJoule's tools for them: [Liquids that aren't Newtonian](../../../../docs/rheology.md).
 - The machine that supplies the head, and the meters that measure the flow: [Pumps, turbines and flow meters](pumps-meters.md).
 - The heat transfer of the same flows, which needs the same Reynolds number and friction factor: [Internal forced convection](../../heat_transfer/theory/internal-convection.md).
 - A liquid that doesn't fill its pipe, or flows in a channel: [Open-channel flow](open-channel.md).

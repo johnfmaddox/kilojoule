@@ -1,0 +1,1107 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="316.8pt" height="216pt" viewBox="0 0 316.8 216" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_theory_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 216 
+L 316.8 216 
+L 316.8 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 38.4 195.489 
+L 270.4 195.489 
+L 270.4 5 
+L 38.4 5 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 38.4 195.489 
+L 38.4 5 
+" clip-path="url(#kj-wall_profiles-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-wall_profiles-2" d="M 0 0 
+L 0 3 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-wall_profiles-2" x="38.4" y="195.489" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- inner surface, $r_1$ -->
+      <g style="fill: #1a1a1a" transform="translate(8.3525 208.84) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-wall_profiles-3" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-4" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-5" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-6" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-7" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-8" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-9" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-10" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-11" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-12" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-13" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-14" d="M 494 109 
+Q 494 147 500 166 
+L 978 2075 
+Q 1025 2253 1025 2388 
+Q 1025 2663 838 2663 
+Q 638 2663 541 2423 
+Q 444 2184 353 1819 
+Q 353 1800 334 1789 
+Q 316 1778 300 1778 
+L 225 1778 
+Q 203 1778 187 1801 
+Q 172 1825 172 1844 
+Q 241 2122 305 2315 
+Q 369 2509 505 2668 
+Q 641 2828 844 2828 
+Q 1066 2828 1233 2700 
+Q 1400 2572 1441 2363 
+Q 1603 2575 1811 2701 
+Q 2019 2828 2266 2828 
+Q 2469 2828 2623 2709 
+Q 2778 2591 2778 2388 
+Q 2778 2225 2676 2104 
+Q 2575 1984 2406 1984 
+Q 2303 1984 2233 2048 
+Q 2163 2113 2163 2216 
+Q 2163 2356 2266 2467 
+Q 2369 2578 2503 2578 
+Q 2400 2663 2253 2663 
+Q 1978 2663 1775 2467 
+Q 1572 2272 1409 1972 
+L 953 141 
+Q 931 53 854 -9 
+Q 778 -72 684 -72 
+Q 606 -72 550 -22 
+Q 494 28 494 109 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-15" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-wall_profiles-3" transform="translate(0 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-4" transform="translate(27.799973 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-4" transform="translate(83.399918 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-5" transform="translate(138.999863 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-6" transform="translate(183.399826 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-7" transform="translate(222.599792 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-8" transform="translate(255.899765 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-9" transform="translate(295.299728 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-6" transform="translate(350.899673 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-10" transform="translate(390.09964 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-11" transform="translate(420.699615 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-12" transform="translate(470.69957 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-5" transform="translate(515.099533 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-13" transform="translate(559.499496 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-7" transform="translate(587.299469 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-14" transform="translate(620.599442 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-15" transform="translate(665.716629 -14.499962) scale(0.7)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 270.4 195.489 
+L 270.4 5 
+" clip-path="url(#kj-wall_profiles-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-wall_profiles-2" x="270.4" y="195.489" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- outer surface, $r_2 = 3 r_1$ -->
+      <g style="fill: #1a1a1a" transform="translate(229.345 208.84) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-wall_profiles-16" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-17" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-18" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-19" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-20" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-wall_profiles-16" transform="translate(0 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-9" transform="translate(49.999954 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-17" transform="translate(105.599899 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-5" transform="translate(144.499863 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-6" transform="translate(188.899826 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-7" transform="translate(228.099792 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-8" transform="translate(261.399765 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-9" transform="translate(300.799728 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-6" transform="translate(356.399673 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-10" transform="translate(395.59964 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-11" transform="translate(426.199615 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-12" transform="translate(476.19957 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-5" transform="translate(520.599533 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-13" transform="translate(564.999496 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-7" transform="translate(592.799469 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-14" transform="translate(626.099442 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-18" transform="translate(671.216629 -14.499962) scale(0.7)"/>
+       <use xlink:href="#kj-wall_profiles-19" transform="translate(731.937102 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-20" transform="translate(829.622706 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-14" transform="translate(879.622706 0.5)"/>
+       <use xlink:href="#kj-wall_profiles-15" transform="translate(924.739893 -14.499962) scale(0.7)"/>
+      </g>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 38.4 195.489 
+L 270.4 195.489 
+" clip-path="url(#kj-wall_profiles-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-wall_profiles-21" d="M 0 0 
+L -3 0 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-wall_profiles-21" x="38.4" y="195.489" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- $T_{s,2}$ -->
+      <g style="fill: #1a1a1a" transform="translate(17.79 198.9145) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-wall_profiles-22" d="M 294 84 
+Q 297 100 308 140 
+Q 319 181 336 203 
+Q 353 225 384 225 
+Q 934 225 1113 256 
+Q 1284 300 1319 441 
+L 2194 3956 
+Q 2222 4034 2222 4097 
+Q 2222 4147 1997 4147 
+L 1625 4147 
+Q 1197 4147 964 4015 
+Q 731 3884 622 3668 
+Q 513 3453 341 2963 
+Q 319 2906 275 2906 
+L 219 2906 
+Q 153 2906 153 2988 
+L 609 4313 
+Q 622 4372 672 4372 
+L 4453 4372 
+Q 4519 4372 4519 4288 
+L 4306 2963 
+Q 4306 2944 4284 2925 
+Q 4263 2906 4244 2906 
+L 4184 2906 
+Q 4122 2906 4122 2988 
+Q 4191 3441 4191 3628 
+Q 4191 3853 4097 3968 
+Q 4003 4084 3853 4115 
+Q 3703 4147 3463 4147 
+L 3084 4147 
+Q 2913 4147 2853 4115 
+Q 2794 4084 2753 3928 
+L 1875 416 
+Q 1872 403 1870 390 
+Q 1869 378 1863 359 
+Q 1863 278 1959 256 
+Q 2125 225 2669 225 
+Q 2731 225 2731 141 
+Q 2709 50 2696 25 
+Q 2684 0 2625 0 
+L 359 0 
+Q 294 0 294 84 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-23" d="M 556 391 
+Q 728 97 1247 97 
+Q 1472 97 1675 173 
+Q 1878 250 2011 403 
+Q 2144 556 2144 775 
+Q 2144 941 2025 1047 
+Q 1906 1153 1734 1191 
+L 1388 1259 
+Q 1150 1319 997 1481 
+Q 844 1644 844 1875 
+Q 844 2159 998 2378 
+Q 1153 2597 1406 2712 
+Q 1659 2828 1931 2828 
+Q 2222 2828 2451 2689 
+Q 2681 2550 2681 2278 
+Q 2681 2131 2598 2018 
+Q 2516 1906 2369 1906 
+Q 2284 1906 2223 1961 
+Q 2163 2016 2163 2100 
+Q 2163 2175 2205 2245 
+Q 2247 2316 2317 2358 
+Q 2388 2400 2463 2400 
+Q 2406 2538 2251 2600 
+Q 2097 2663 1919 2663 
+Q 1756 2663 1593 2597 
+Q 1431 2531 1332 2404 
+Q 1234 2278 1234 2106 
+Q 1234 1991 1315 1903 
+Q 1397 1816 1516 1778 
+L 1888 1703 
+Q 2066 1666 2214 1570 
+Q 2363 1475 2448 1329 
+Q 2534 1184 2534 997 
+Q 2534 759 2401 528 
+Q 2269 297 2075 159 
+Q 1734 -72 1241 -72 
+Q 900 -72 615 84 
+Q 331 241 331 550 
+Q 331 725 432 854 
+Q 534 984 709 984 
+Q 813 984 883 921 
+Q 953 859 953 756 
+Q 953 609 843 500 
+Q 734 391 588 391 
+L 556 391 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-wall_profiles-24" d="M 634 -1153 
+Q 634 -1125 659 -1100 
+Q 891 -878 1019 -587 
+Q 1147 -297 1147 25 
+L 1147 103 
+Q 1044 0 891 0 
+Q 744 0 641 103 
+Q 538 206 538 353 
+Q 538 503 641 603 
+Q 744 703 891 703 
+Q 1119 703 1216 492 
+Q 1313 281 1313 25 
+Q 1313 -331 1170 -651 
+Q 1028 -972 769 -1228 
+Q 744 -1241 728 -1241 
+Q 697 -1241 665 -1212 
+Q 634 -1184 634 -1153 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-wall_profiles-22" transform="translate(0 0.6875)"/>
+       <use xlink:href="#kj-wall_profiles-23" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+       <use xlink:href="#kj-wall_profiles-24" transform="translate(91.142578 -14.312462) scale(0.7)"/>
+       <use xlink:href="#kj-wall_profiles-18" transform="translate(124.522501 -14.312462) scale(0.7)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 38.4 14.070905 
+L 270.4 14.070905 
+" clip-path="url(#kj-wall_profiles-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-wall_profiles-21" x="38.4" y="14.070905" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- $T_{s,1}$ -->
+      <g style="fill: #1a1a1a" transform="translate(17.79 17.496405) scale(0.085 -0.085)">
+       <use xlink:href="#kj-wall_profiles-22" transform="translate(0 0.6875)"/>
+       <use xlink:href="#kj-wall_profiles-23" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+       <use xlink:href="#kj-wall_profiles-24" transform="translate(91.142578 -14.312462) scale(0.7)"/>
+       <use xlink:href="#kj-wall_profiles-15" transform="translate(124.522501 -14.312462) scale(0.7)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- Temperature -->
+     <g style="fill: #1a1a1a" transform="translate(12.140469 124.117547) rotate(-90) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-wall_profiles-25" d="M 4384 2893 
+L 4262 4333 
+L 352 4333 
+L 230 2893 
+L 390 2893 
+C 480 3923 576 4134 1542 4134 
+C 1658 4134 1824 4134 1888 4122 
+C 2022 4096 2022 4026 2022 3878 
+L 2022 506 
+C 2022 288 2022 198 1350 198 
+L 1094 198 
+L 1094 0 
+C 1357 19 2010 19 2304 19 
+C 2598 19 3258 19 3520 0 
+L 3520 198 
+L 3264 198 
+C 2592 198 2592 288 2592 506 
+L 2592 3878 
+C 2592 4006 2592 4096 2707 4122 
+C 2778 4134 2950 4134 3072 4134 
+C 4038 4134 4134 3923 4224 2893 
+L 4384 2893 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-wall_profiles-26" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-wall_profiles-27" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-wall_profiles-25"/>
+      <use xlink:href="#kj-wall_profiles-5" transform="translate(63.90625 0)"/>
+      <use xlink:href="#kj-wall_profiles-26" transform="translate(108.3125 0)"/>
+      <use xlink:href="#kj-wall_profiles-27" transform="translate(191.609375 0)"/>
+      <use xlink:href="#kj-wall_profiles-5" transform="translate(250 0)"/>
+      <use xlink:href="#kj-wall_profiles-6" transform="translate(294.40625 0)"/>
+      <use xlink:href="#kj-wall_profiles-11" transform="translate(333.609375 0)"/>
+      <use xlink:href="#kj-wall_profiles-17" transform="translate(383.609375 0)"/>
+      <use xlink:href="#kj-wall_profiles-9" transform="translate(422.515625 0)"/>
+      <use xlink:href="#kj-wall_profiles-6" transform="translate(478.109375 0)"/>
+      <use xlink:href="#kj-wall_profiles-5" transform="translate(517.3125 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 38.4 14.070905 
+L 270.4 195.489 
+L 270.4 195.489 
+" clip-path="url(#kj-wall_profiles-1)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 38.4 14.070905 
+L 44.229146 22.167324 
+L 50.058291 29.885264 
+L 55.887437 37.258536 
+L 61.716583 44.316614 
+L 68.711558 52.406421 
+L 75.706533 60.118353 
+L 82.701508 67.486141 
+L 89.696482 74.539193 
+L 96.691457 81.303301 
+L 104.852261 88.859763 
+L 113.013065 96.085522 
+L 121.173869 103.008315 
+L 129.334673 109.652528 
+L 138.661307 116.932334 
+L 147.98794 123.90472 
+L 157.314573 130.594602 
+L 166.641206 137.023983 
+L 177.133668 143.969889 
+L 187.626131 150.63539 
+L 198.118593 157.042248 
+L 209.776884 163.881067 
+L 221.435176 170.447891 
+L 233.093467 176.763531 
+L 245.917588 183.44265 
+L 258.741709 189.862089 
+L 270.4 195.489 
+L 270.4 195.489 
+" clip-path="url(#kj-wall_profiles-1)" style="fill: none; stroke: #f47230; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 38.4 14.070905 
+L 41.897487 22.035602 
+L 45.394975 29.54733 
+L 48.892462 36.643663 
+L 53.555779 45.516708 
+L 58.219095 53.780445 
+L 62.882412 61.495552 
+L 67.545729 68.714909 
+L 72.209045 75.484812 
+L 76.872362 81.845967 
+L 81.535678 87.834306 
+L 86.198995 93.481672 
+L 90.862312 98.816382 
+L 95.525628 103.863699 
+L 101.354774 109.802929 
+L 107.18392 115.367444 
+L 113.013065 120.591621 
+L 118.842211 125.505759 
+L 124.671357 130.13666 
+L 130.500503 134.508128 
+L 136.329648 138.641368 
+L 143.324623 143.313347 
+L 150.319598 147.698555 
+L 157.314573 151.82261 
+L 164.309548 155.708165 
+L 172.470352 159.966576 
+L 180.631156 163.955832 
+L 188.79196 167.70067 
+L 196.952764 171.222885 
+L 206.279397 175.000303 
+L 215.60603 178.537409 
+L 226.098492 182.25697 
+L 236.590955 185.728101 
+L 247.083417 188.974885 
+L 258.741709 192.344839 
+L 270.4 195.489 
+L 270.4 195.489 
+" clip-path="url(#kj-wall_profiles-1)" style="fill: none; stroke: #00b894; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 38.4 195.489 
+L 38.4 5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 38.4 195.489 
+L 270.4 195.489 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <!-- plane wall -->
+    <g style="fill: #257de0" transform="translate(182.24 112.201326) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-wall_profiles-28" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-wall_profiles-29" d="M 4499 2560 
+L 4499 2758 
+C 4358 2746 4173 2739 4032 2739 
+L 3437 2758 
+L 3437 2560 
+C 3667 2554 3808 2438 3808 2253 
+C 3808 2214 3808 2202 3776 2118 
+L 3194 480 
+L 2560 2266 
+C 2534 2342 2528 2355 2528 2387 
+C 2528 2560 2778 2560 2906 2560 
+L 2906 2758 
+L 2240 2739 
+C 2048 2739 1862 2746 1670 2758 
+L 1670 2560 
+C 1907 2560 2010 2547 2074 2464 
+C 2106 2426 2176 2234 2221 2112 
+L 1670 563 
+L 1062 2272 
+C 1030 2349 1030 2362 1030 2387 
+C 1030 2560 1280 2560 1408 2560 
+L 1408 2758 
+L 710 2739 
+L 115 2758 
+L 115 2560 
+C 435 2560 512 2541 589 2336 
+L 1395 70 
+C 1427 -19 1446 -70 1530 -70 
+C 1613 -70 1626 -32 1658 58 
+L 2304 1869 
+L 2957 51 
+C 2982 -19 3002 -70 3085 -70 
+C 3168 -70 3187 -13 3213 51 
+L 3962 2150 
+C 4077 2470 4275 2554 4499 2560 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-wall_profiles-27"/>
+     <use xlink:href="#kj-wall_profiles-28" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-wall_profiles-11" transform="translate(83.390625 0)"/>
+     <use xlink:href="#kj-wall_profiles-4" transform="translate(133.390625 0)"/>
+     <use xlink:href="#kj-wall_profiles-5" transform="translate(188.984375 0)"/>
+     <use xlink:href="#kj-wall_profiles-7" transform="translate(233.390625 0)"/>
+     <use xlink:href="#kj-wall_profiles-29" transform="translate(266.6875 0)"/>
+     <use xlink:href="#kj-wall_profiles-11" transform="translate(336.09375 0)"/>
+     <use xlink:href="#kj-wall_profiles-28" transform="translate(386.09375 0)"/>
+     <use xlink:href="#kj-wall_profiles-28" transform="translate(413.890625 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- cylinder -->
+    <g style="fill: #f47230" transform="translate(78.454531 126.1444) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-wall_profiles-30" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2413 2554 2515 2445 2515 2285 
+C 2515 2221 2509 2208 2477 2131 
+L 1830 557 
+L 1120 2278 
+C 1094 2342 1082 2368 1082 2394 
+C 1082 2560 1318 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 429 2560 550 2560 640 2336 
+L 1600 0 
+L 1440 -378 
+C 1299 -730 1120 -1171 710 -1171 
+C 678 -1171 531 -1171 410 -1056 
+C 608 -1030 659 -890 659 -787 
+C 659 -621 538 -518 390 -518 
+C 262 -518 122 -602 122 -794 
+C 122 -1082 390 -1312 710 -1312 
+C 1114 -1312 1376 -947 1530 -582 
+L 2656 2150 
+C 2822 2554 3149 2560 3251 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-wall_profiles-31" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-wall_profiles-12"/>
+     <use xlink:href="#kj-wall_profiles-30" transform="translate(44.40625 0)"/>
+     <use xlink:href="#kj-wall_profiles-28" transform="translate(97.203125 0)"/>
+     <use xlink:href="#kj-wall_profiles-3" transform="translate(125 0)"/>
+     <use xlink:href="#kj-wall_profiles-4" transform="translate(152.796875 0)"/>
+     <use xlink:href="#kj-wall_profiles-31" transform="translate(208.390625 0)"/>
+     <use xlink:href="#kj-wall_profiles-5" transform="translate(263.984375 0)"/>
+     <use xlink:href="#kj-wall_profiles-6" transform="translate(308.390625 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- sphere -->
+    <g style="fill: #00b894" transform="translate(51.838203 147.914571) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-wall_profiles-32" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-wall_profiles-8"/>
+     <use xlink:href="#kj-wall_profiles-27" transform="translate(39.40625 0)"/>
+     <use xlink:href="#kj-wall_profiles-32" transform="translate(95 0)"/>
+     <use xlink:href="#kj-wall_profiles-5" transform="translate(150.59375 0)"/>
+     <use xlink:href="#kj-wall_profiles-6" transform="translate(195 0)"/>
+     <use xlink:href="#kj-wall_profiles-5" transform="translate(234.203125 0)"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-wall_profiles-1">
+   <rect x="38.4" y="5" width="232" height="190.489"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -42,6 +42,8 @@ $$
 
 This is the Colebrook equation, a fit to measurements on commercial pipes, good to about 15 percent. The Moody chart is a plot of it and of the laminar line: $f$ against $\mathrm{Re}_ D$, with a curve for each relative roughness. Because $f$ is on both sides, it's solved by trial, which the [Moody friction factor](../fluids/moody_friction_factor.toml) formula does. [Haaland](../fluids/haaland.toml) and [Swamee–Jain](../fluids/swamee_jain.toml) come within a few percent of it with $f$ on one side only. The roughness $\varepsilon$ is about 0.05 mm for commercial steel and 0.26 mm for cast iron.
 
+![The Moody chart: the Darcy friction factor against the Reynolds number, with the laminar line and a curve of the Colebrook equation for each relative roughness](figures/moody_chart.svg)
+
 ## Darcy or Fanning
 
 Two friction factors are in use, and they differ by a factor of four. The Fanning friction factor is the shear stress at the wall over the dynamic pressure, the same thing as the [friction coefficient](drag-and-lift.md) $C_f$ of a flow over a surface. The Darcy friction factor, the one on this page, is four times that: in laminar flow, 64 over the Reynolds number against 16. Before using a value from a chart or a paper, check which one it is.

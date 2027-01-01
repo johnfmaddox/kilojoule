@@ -34,6 +34,8 @@ When the flux is uniform this is $q = q'' A$, and for a long cylinder $q = q' L$
 
 Which one stays the same depends on the shape. In steady conduction through a plane wall, the rate and the flux are both the same at every depth. Through the wall of a pipe the rate is the same at every radius, but the flux falls on the way out, because the same heat crosses a larger and larger area. So a flux always comes with the surface it's for: the inside of a tube or its outside.
 
+![A quarter of a pipe's wall, cut across the pipe's axis, with heat flowing outward through it: the arrows are close together where they cross the inner surface at r_1 and spread apart at the outer one at r_2, the same heat rate over a larger area](figures/pipe_wall_flux.svg)
+
 ## Direction and sign
 
 Heat flows from the higher temperature to the lower one, and a flux has a direction: it's a vector, and $q''$ at a surface is its part normal to the surface. Each formula says which way it counts as positive. [Newton's law of cooling](convection-coefficient.md) gives a positive $q$ when the surface is hotter than the fluid, and [Fourier's law](fouriers-law.md) a positive flux in the direction in which the temperature falls. The energy balances of thermodynamics count heat into the system as positive.

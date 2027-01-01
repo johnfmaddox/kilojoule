@@ -3,6 +3,7 @@ title: Dimensionless groups
 summary: Combinations of a problem's quantities in which the units cancel, such as the Reynolds number. A few of them stand for all the variables of a problem, and two cases with the same values behave alike whatever their size, speed and fluid.
 group: Foundations
 terms: [dimensionless group, dimensionless number, dimensionless parameter, dimensional analysis, dynamic similarity, Buckingham pi theorem]
+formulas: [fluids.buckingham_pi_theorem]
 ---
 
 # Dimensionless groups
@@ -17,7 +18,7 @@ Most groups are the ratio of two effects that compete in the problem, and the va
 
 The drag on a sphere depends on its diameter, its speed, and the fluid's density and viscosity. That's four variables, and a table of results would need four dimensions. Written without dimensions, the same results are one curve: a [drag coefficient](drag-and-lift.md) against a Reynolds number.
 
-The same is true of any problem. A relation among $n$ quantities whose units are built from $k$ basic dimensions (mass, length, time, temperature) can be written among $n - k$ dimensionless groups. This is the Buckingham pi theorem, and finding the groups is called dimensional analysis.
+The same is true of any problem. A relation among $n$ quantities whose units are built from $k$ basic dimensions (mass, length, time, temperature) can be written among $n - k$ dimensionless groups. This is the [Buckingham pi theorem](../fluids/buckingham_pi_theorem.toml), and finding the groups is called dimensional analysis, which kiloJoule can do from a list of a problem's variables ([Dimensional analysis](../../../docs/dimensional.md)).
 
 ## Similarity
 

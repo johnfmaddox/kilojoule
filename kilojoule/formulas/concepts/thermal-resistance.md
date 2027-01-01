@@ -30,11 +30,15 @@ Anything that passes heat in proportion to a temperature difference has one:
 
 $k$ is the wall's thermal conductivity, $h$ the [convection coefficient](convection-coefficient.md), and $R''_ {t,c}$ the joint's [contact resistance](contact-resistance.md) for a unit of area.
 
+Only in the plane wall does the temperature fall in a straight line. In a cylindrical or a spherical wall the area the heat crosses grows with the radius, so the gradient is steepest at the inner surface:
+
+![The temperature through a plane, a cylindrical and a spherical wall between the same two surface temperatures: a straight line only in the plane wall](figures/wall_profiles.svg)
+
 ## Circuits
 
 Resistances that the same heat passes through one after another are in series, and they add. Resistances that join the same two temperatures side by side are in parallel, and their reciprocals add. A wall between two fluids is a series circuit from one fluid's temperature to the other's: convection, any layer of deposit, the wall, and convection again.
 
-![A wall between a hot and a cold fluid with a layer of deposit on each face, and under it the circuit: five resistances in series from the hot fluid's temperature to the cold fluid's](../heat_transfer/figures/overall_coefficient.svg)
+![A wall of two layers, A and B, between a hot fluid and a cold one, with the temperature drawn across it, a drop in each fluid's film and a straight line of its own slope through each layer, and under it the circuit: four resistances in series from one fluid's temperature to the other's, with the heat rate q through them all](figures/composite_wall.svg)
 
 Once the total resistance gives $q$, the temperature at any junction follows from $q$ and the resistance up to it. The largest resistance in a series takes the largest share of the temperature difference, and it's the one worth changing: lower it to cool something better, raise it to insulate. The reciprocal of the total is often written $UA$, with $U$ the [overall heat transfer coefficient](overall-heat-transfer-coefficient.md). [Steady conduction](../heat_transfer/theory/steady-conduction.md) works through a circuit for an insulated pipe.
 

@@ -40,6 +40,8 @@ It has no units, and it sorts flows into kinds:
 
 A compressible flow is one in which the density changes enough to count. Every gas can be compressed, but one that flows slowly hardly is. A formula marked `flow = compressible` is for the fast flows, and nearly all of them take an ideal gas with constant specific heats.
 
+![A source of sound that moves slower than sound, at a Mach number of 0.5: the circular waves it sent out earlier, each centered where the source was then, lie one inside the next, crowded together ahead of the source and spread apart behind it, so the sound gets ahead of the source](figures/subsonic_source.svg)
+
 ## Faster than sound
 
 Pressure waves are how a fluid learns of a body ahead: they run upstream, and the fluid starts to move aside before it arrives. In a supersonic flow they can't run upstream. A source that moves faster than sound leaves its waves behind, inside a Mach cone of half-angle $\mu$, the Mach angle, with $\sin \mu = 1/\mathrm{Ma}$.

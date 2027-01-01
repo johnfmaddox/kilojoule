@@ -38,6 +38,8 @@ $$
 
 It runs from 0 for saturated liquid to 1 for saturated vapor, and it has no meaning for a compressed liquid or a superheated vapor. A property of the mixture is the average of the two phases, weighted by mass. With $f$ for the saturated liquid, $g$ for the saturated vapor and $fg$ for the difference between them, $v = v_f + x v_{fg}$ and $h = h_f + x h_{fg}$. The difference $h_{fg}$ is the [latent heat](latent-heat.md) of vaporization.
 
+![Water on temperature and specific volume axes: the saturation dome, a line of constant pressure through the liquid, the mixture and the vapor, and a state in the mixture placed by its quality](figures/saturation_dome.svg)
+
 ## Mix-ups to avoid
 
 Quality is a fraction by mass. The fraction by volume, the void fraction of a [two-phase flow](two-phase-flow.md), is far larger at low pressure, because the vapor is so much less dense. Saturated air is a different use of the word: [humid air](humidity.md) is saturated when the vapor in it is at its saturation pressure.

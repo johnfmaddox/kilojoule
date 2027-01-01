@@ -27,6 +27,8 @@ In a two-phase flow a liquid and a gas share a channel. Usually they're a liquid
 
 The void fraction is far larger than the [quality](saturation-and-quality.md). In water boiling at atmospheric pressure, vapor that is a tenth of the mass fills over nine tenths of the tube. The homogeneous model takes both phases at one velocity, a slip ratio of 1, and treats them as a single fluid with a [mixture density](../fluids/homogeneous_density.toml). A separated flow model lets the vapor slip ahead, which gives a smaller [void fraction](../fluids/void_fraction.toml).
 
+![Four lengths of a vertical tube in which gas and liquid flow upward together, as the share of gas grows: bubbly flow, with small bubbles spread through the liquid; slug flow, with bullet-shaped bubbles nearly as wide as the tube and liquid between them; annular flow, with a film of liquid on the wall around a core of gas; and mist flow, with drops carried by the gas past a dry wall](figures/flow_patterns.svg)
+
 ## Pressure drop
 
 The pressure falls along a two-phase flow for three reasons: friction, the acceleration of the mixture as liquid turns to vapor, and in a channel that rises, the weight of the fluid. The friction is written as the pressure gradient of a single-phase flow, found from a [friction factor](friction-factor.md), times a two-phase multiplier $\phi^2$. The Lockhart-Martinelli method multiplies the gradient of the liquid flowing alone in the channel, and chooses $\phi^2$ by the Martinelli parameter, whose square is that gradient over the one of the vapor flowing alone. Multipliers run from a few to a few hundred, and the best correlations are good to about 30 percent.

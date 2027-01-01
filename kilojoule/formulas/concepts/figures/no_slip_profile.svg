@@ -1,0 +1,962 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="338.4pt" height="154.8pt" viewBox="0 0 338.4 154.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_theory_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 154.8 
+L 338.4 154.8 
+L 338.4 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 14.4 119.52 
+L 158.4 119.52 
+L 158.4 111.6 
+L 14.4 111.6 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #e3e6ea; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 180 119.52 
+L 324 119.52 
+L 324 111.6 
+L 180 111.6 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #e3e6ea; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 70.2 111.6 
+L 70.2 25.2 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $u = 0$ -->
+    <g style="fill: #1a1a1a" transform="translate(39.78 105.3) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-no_slip_profile-2" d="M 678 697 
+Q 678 906 734 1126 
+Q 791 1347 892 1617 
+Q 994 1888 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+Q 1488 1969 1388 1706 
+Q 1288 1444 1234 1272 
+Q 1181 1100 1147 934 
+Q 1113 769 1113 603 
+Q 1113 391 1203 244 
+Q 1294 97 1497 97 
+Q 1906 97 2216 603 
+Q 2222 628 2226 651 
+Q 2231 675 2234 697 
+L 2694 2553 
+Q 2716 2638 2794 2698 
+Q 2872 2759 2963 2759 
+Q 3041 2759 3098 2709 
+Q 3156 2659 3156 2578 
+Q 3156 2541 3150 2528 
+L 2688 684 
+Q 2644 494 2644 372 
+Q 2644 97 2828 97 
+Q 3034 97 3136 351 
+Q 3238 606 3309 941 
+Q 3322 978 3359 978 
+L 3438 978 
+Q 3463 978 3478 956 
+Q 3494 934 3494 916 
+Q 3425 641 3361 444 
+Q 3297 247 3159 87 
+Q 3022 -72 2816 -72 
+Q 2613 -72 2452 39 
+Q 2291 150 2234 341 
+Q 2088 153 1894 40 
+Q 1700 -72 1484 -72 
+Q 1116 -72 897 129 
+Q 678 331 678 697 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-3" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-4" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-no_slip_profile-2" transform="translate(0 0.390625)"/>
+     <use xlink:href="#kj-no_slip_profile-3" transform="translate(77.177792 0.390625)"/>
+     <use xlink:href="#kj-no_slip_profile-4" transform="translate(174.863396 0.390625)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $u_\infty$ -->
+    <g style="fill: #1a1a1a" transform="translate(95.95 16.38) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-no_slip_profile-5" d="M 1575 -72 
+Q 1213 -72 933 140 
+Q 653 353 506 690 
+Q 359 1028 359 1381 
+Q 359 1653 445 1912 
+Q 531 2172 693 2378 
+Q 856 2584 1086 2706 
+Q 1316 2828 1594 2828 
+Q 1881 2828 2150 2718 
+Q 2419 2609 2642 2428 
+Q 2866 2247 3059 2009 
+L 3250 1753 
+Q 3441 2056 3672 2295 
+Q 3903 2534 4195 2681 
+Q 4488 2828 4819 2828 
+Q 5097 2828 5325 2704 
+Q 5553 2581 5712 2368 
+Q 5872 2156 5953 1898 
+Q 6034 1641 6034 1381 
+Q 6034 1019 5882 683 
+Q 5731 347 5451 137 
+Q 5172 -72 4800 -72 
+Q 4381 -72 4004 153 
+Q 3628 378 3334 750 
+L 3144 1006 
+Q 2850 528 2451 228 
+Q 2053 -72 1575 -72 
+z
+M 1509 153 
+Q 2322 153 2963 1241 
+L 2625 1672 
+Q 2331 2059 2078 2278 
+Q 1825 2497 1491 2497 
+Q 1206 2497 986 2336 
+Q 766 2175 645 1915 
+Q 525 1656 525 1375 
+Q 525 1159 592 942 
+Q 659 725 787 547 
+Q 916 369 1098 261 
+Q 1281 153 1509 153 
+z
+M 3769 1088 
+Q 4063 700 4316 481 
+Q 4569 263 4903 263 
+Q 5116 263 5294 356 
+Q 5472 450 5601 609 
+Q 5731 769 5800 969 
+Q 5869 1169 5869 1381 
+Q 5869 1678 5750 1961 
+Q 5631 2244 5407 2425 
+Q 5184 2606 4884 2606 
+Q 4072 2606 3431 1516 
+L 3769 1088 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-no_slip_profile-2" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-no_slip_profile-5" transform="translate(57.177734 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- a real fluid -->
+    <g style="fill: #5f5f5f" transform="translate(66.31543 142.281) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-no_slip_profile-6" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-7" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-8" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-9" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-10" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-11" d="M 3373 0 
+L 3373 198 
+C 2944 198 2874 198 2874 486 
+L 2874 4442 
+L 2643 4403 
+C 2618 4403 2611 4410 2586 4422 
+C 2381 4512 2118 4512 2048 4512 
+C 1376 4512 678 4154 678 3488 
+L 678 2758 
+L 173 2758 
+L 173 2560 
+L 678 2560 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 890 19 
+L 1600 0 
+L 1600 198 
+C 1171 198 1101 198 1101 486 
+L 1101 2560 
+L 2451 2560 
+L 2451 486 
+C 2451 198 2381 198 1952 198 
+L 1952 0 
+L 2662 19 
+L 3373 0 
+z
+M 2451 2758 
+L 1082 2758 
+L 1082 3482 
+C 1082 4077 1568 4371 2042 4371 
+C 2099 4371 2272 4371 2451 4314 
+C 2394 4288 2291 4224 2291 4058 
+C 2291 3942 2342 3846 2451 3808 
+L 2451 2758 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-12" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-13" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-14" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-no_slip_profile-6"/>
+     <use xlink:href="#kj-no_slip_profile-7" transform="translate(50 0)"/>
+     <use xlink:href="#kj-no_slip_profile-8" transform="translate(83.296875 0)"/>
+     <use xlink:href="#kj-no_slip_profile-9" transform="translate(122.5 0)"/>
+     <use xlink:href="#kj-no_slip_profile-6" transform="translate(166.90625 0)"/>
+     <use xlink:href="#kj-no_slip_profile-10" transform="translate(216.90625 0)"/>
+     <use xlink:href="#kj-no_slip_profile-7" transform="translate(244.703125 0)"/>
+     <use xlink:href="#kj-no_slip_profile-11" transform="translate(278 0)"/>
+     <use xlink:href="#kj-no_slip_profile-12" transform="translate(333.59375 0)"/>
+     <use xlink:href="#kj-no_slip_profile-13" transform="translate(389.1875 0)"/>
+     <use xlink:href="#kj-no_slip_profile-14" transform="translate(416.984375 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 235.8 111.6 
+L 235.8 25.2 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $u = u_\infty$ -->
+    <g style="fill: #1a1a1a" transform="translate(197.08 105.3) scale(0.1 -0.1)">
+     <use xlink:href="#kj-no_slip_profile-2" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-no_slip_profile-3" transform="translate(77.177792 0.8125)"/>
+     <use xlink:href="#kj-no_slip_profile-2" transform="translate(174.863396 0.8125)"/>
+     <use xlink:href="#kj-no_slip_profile-5" transform="translate(232.04113 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $u_\infty$ -->
+    <g style="fill: #1a1a1a" transform="translate(261.55 16.38) scale(0.1 -0.1)">
+     <use xlink:href="#kj-no_slip_profile-2" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-no_slip_profile-5" transform="translate(57.177734 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- a fluid with no viscosity -->
+    <g style="fill: #5f5f5f" transform="translate(207.444063 142.23425) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-no_slip_profile-15" d="M 4499 2560 
+L 4499 2758 
+C 4358 2746 4173 2739 4032 2739 
+L 3437 2758 
+L 3437 2560 
+C 3667 2554 3808 2438 3808 2253 
+C 3808 2214 3808 2202 3776 2118 
+L 3194 480 
+L 2560 2266 
+C 2534 2342 2528 2355 2528 2387 
+C 2528 2560 2778 2560 2906 2560 
+L 2906 2758 
+L 2240 2739 
+C 2048 2739 1862 2746 1670 2758 
+L 1670 2560 
+C 1907 2560 2010 2547 2074 2464 
+C 2106 2426 2176 2234 2221 2112 
+L 1670 563 
+L 1062 2272 
+C 1030 2349 1030 2362 1030 2387 
+C 1030 2560 1280 2560 1408 2560 
+L 1408 2758 
+L 710 2739 
+L 115 2758 
+L 115 2560 
+C 435 2560 512 2541 589 2336 
+L 1395 70 
+C 1427 -19 1446 -70 1530 -70 
+C 1613 -70 1626 -32 1658 58 
+L 2304 1869 
+L 2957 51 
+C 2982 -19 3002 -70 3085 -70 
+C 3168 -70 3187 -13 3213 51 
+L 3962 2150 
+C 4077 2470 4275 2554 4499 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-16" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-17" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-18" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-19" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-20" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2451 2554 2522 2406 2522 2285 
+C 2522 2227 2509 2202 2483 2131 
+L 1830 499 
+L 1114 2285 
+C 1075 2368 1075 2394 1075 2394 
+C 1075 2560 1325 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 525 2560 550 2522 634 2323 
+L 1555 51 
+C 1594 -38 1606 -70 1690 -70 
+C 1773 -70 1798 -13 1824 51 
+L 2662 2131 
+C 2720 2278 2829 2554 3251 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-21" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-22" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-no_slip_profile-23" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2413 2554 2515 2445 2515 2285 
+C 2515 2221 2509 2208 2477 2131 
+L 1830 557 
+L 1120 2278 
+C 1094 2342 1082 2368 1082 2394 
+C 1082 2560 1318 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 429 2560 550 2560 640 2336 
+L 1600 0 
+L 1440 -378 
+C 1299 -730 1120 -1171 710 -1171 
+C 678 -1171 531 -1171 410 -1056 
+C 608 -1030 659 -890 659 -787 
+C 659 -621 538 -518 390 -518 
+C 262 -518 122 -602 122 -794 
+C 122 -1082 390 -1312 710 -1312 
+C 1114 -1312 1376 -947 1530 -582 
+L 2656 2150 
+C 2822 2554 3149 2560 3251 2560 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-no_slip_profile-6"/>
+     <use xlink:href="#kj-no_slip_profile-7" transform="translate(50 0)"/>
+     <use xlink:href="#kj-no_slip_profile-11" transform="translate(83.296875 0)"/>
+     <use xlink:href="#kj-no_slip_profile-12" transform="translate(138.890625 0)"/>
+     <use xlink:href="#kj-no_slip_profile-13" transform="translate(194.484375 0)"/>
+     <use xlink:href="#kj-no_slip_profile-14" transform="translate(222.28125 0)"/>
+     <use xlink:href="#kj-no_slip_profile-7" transform="translate(277.875 0)"/>
+     <use xlink:href="#kj-no_slip_profile-15" transform="translate(311.171875 0)"/>
+     <use xlink:href="#kj-no_slip_profile-13" transform="translate(383.375 0)"/>
+     <use xlink:href="#kj-no_slip_profile-16" transform="translate(411.171875 0)"/>
+     <use xlink:href="#kj-no_slip_profile-17" transform="translate(450.078125 0)"/>
+     <use xlink:href="#kj-no_slip_profile-7" transform="translate(505.671875 0)"/>
+     <use xlink:href="#kj-no_slip_profile-18" transform="translate(538.96875 0)"/>
+     <use xlink:href="#kj-no_slip_profile-19" transform="translate(594.5625 0)"/>
+     <use xlink:href="#kj-no_slip_profile-7" transform="translate(644.5625 0)"/>
+     <use xlink:href="#kj-no_slip_profile-20" transform="translate(677.859375 0)"/>
+     <use xlink:href="#kj-no_slip_profile-13" transform="translate(730.65625 0)"/>
+     <use xlink:href="#kj-no_slip_profile-21" transform="translate(758.453125 0)"/>
+     <use xlink:href="#kj-no_slip_profile-22" transform="translate(797.859375 0)"/>
+     <use xlink:href="#kj-no_slip_profile-19" transform="translate(842.265625 0)"/>
+     <use xlink:href="#kj-no_slip_profile-21" transform="translate(892.265625 0)"/>
+     <use xlink:href="#kj-no_slip_profile-13" transform="translate(931.671875 0)"/>
+     <use xlink:href="#kj-no_slip_profile-16" transform="translate(959.46875 0)"/>
+     <use xlink:href="#kj-no_slip_profile-23" transform="translate(995.578125 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 70.2 111.6 
+L 85.719189 102.42 
+L 93.515534 97.56 
+L 100.043358 93.24 
+L 105.375773 89.46 
+L 110.306412 85.68 
+L 114.185789 82.44 
+L 117.727197 79.2 
+L 120.919268 75.96 
+L 123.75588 72.72 
+L 125.847405 70.02 
+L 127.693661 67.32 
+L 129.299456 64.62 
+L 130.672126 61.92 
+L 131.821541 59.22 
+L 132.760098 56.52 
+L 133.62923 53.28 
+L 134.246962 50.04 
+L 134.649146 46.8 
+L 134.901053 43.02 
+L 134.998738 37.62 
+L 135 25.2 
+L 135 25.2 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 300.6 111.6 
+L 300.6 25.2 
+L 300.6 25.2 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 70.2 100.8 
+Q 77.106627 100.8 84.013254 100.8 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 88.363432 100.8 
+L 82.963432 98.775 
+L 84.718432 100.8 
+L 82.963432 102.825 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 70.2 90 
+Q 85.243351 90 100.286703 90 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 104.637651 90 
+L 99.237651 87.975 
+L 100.992651 90 
+L 99.237651 92.025 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 70.2 79.2 
+Q 91.789426 79.2 113.378853 79.2 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 117.727197 79.2 
+L 112.327197 77.175 
+L 114.082197 79.2 
+L 112.327197 81.225 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 70.2 68.4 
+Q 96.417355 68.4 122.634709 68.4 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 126.98434 68.4 
+L 121.58434 66.375 
+L 123.33934 68.4 
+L 121.58434 70.425 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 70.2 57.6 
+Q 99.130791 57.6 128.061582 57.6 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 132.40908 57.6 
+L 127.00908 55.575 
+L 128.76408 57.6 
+L 127.00908 59.625 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 70.2 46.8 
+Q 100.251224 46.8 130.302448 46.8 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 134.649146 46.8 
+L 129.249146 44.775 
+L 131.004146 46.8 
+L 129.249146 48.825 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 70.2 36 
+Q 100.426685 36 130.653369 36 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 135 36 
+L 129.6 33.975 
+L 131.355 36 
+L 129.6 38.025 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 70.2 25.2 
+Q 100.426685 25.2 130.653369 25.2 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 135 25.2 
+L 129.6 23.175 
+L 131.355 25.2 
+L 129.6 27.225 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 235.8 108.36 
+Q 266.026685 108.36 296.253369 108.36 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 300.6 108.36 
+L 295.2 106.335 
+L 296.955 108.36 
+L 295.2 110.385 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 235.8 97.965 
+Q 266.026685 97.965 296.253369 97.965 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 300.6 97.965 
+L 295.2 95.94 
+L 296.955 97.965 
+L 295.2 99.99 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 235.8 87.57 
+Q 266.026685 87.57 296.253369 87.57 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 300.6 87.57 
+L 295.2 85.545 
+L 296.955 87.57 
+L 295.2 89.595 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 235.8 77.175 
+Q 266.026685 77.175 296.253369 77.175 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 300.6 77.175 
+L 295.2 75.15 
+L 296.955 77.175 
+L 295.2 79.2 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 235.8 66.78 
+Q 266.026685 66.78 296.253369 66.78 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 300.6 66.78 
+L 295.2 64.755 
+L 296.955 66.78 
+L 295.2 68.805 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 235.8 56.385 
+Q 266.026685 56.385 296.253369 56.385 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 300.6 56.385 
+L 295.2 54.36 
+L 296.955 56.385 
+L 295.2 58.41 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 235.8 45.99 
+Q 266.026685 45.99 296.253369 45.99 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 300.6 45.99 
+L 295.2 43.965 
+L 296.955 45.99 
+L 295.2 48.015 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 235.8 35.595 
+Q 266.026685 35.595 296.253369 35.595 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 300.6 35.595 
+L 295.2 33.57 
+L 296.955 35.595 
+L 295.2 37.62 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 235.8 25.2 
+Q 266.026685 25.2 296.253369 25.2 
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 300.6 25.2 
+L 295.2 23.175 
+L 296.955 25.2 
+L 295.2 27.225 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 70.2 113.58 
+C 70.725102 113.58 71.228768 113.371375 71.600071 113.000071 
+C 71.971375 112.628768 72.18 112.125102 72.18 111.6 
+C 72.18 111.074898 71.971375 110.571232 71.600071 110.199929 
+C 71.228768 109.828625 70.725102 109.62 70.2 109.62 
+C 69.674898 109.62 69.171232 109.828625 68.799929 110.199929 
+C 68.428625 110.571232 68.22 111.074898 68.22 111.6 
+C 68.22 112.125102 68.428625 112.628768 68.799929 113.000071 
+C 69.171232 113.371375 69.674898 113.58 70.2 113.58 
+z
+" clip-path="url(#kj-no_slip_profile-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-no_slip_profile-1">
+   <rect x="0" y="0" width="338.4" height="154.8"/>
+  </clipPath>
+ </defs>
+</svg>

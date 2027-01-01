@@ -31,6 +31,8 @@ $$
 
 It is the velocity that the [Reynolds number](reynolds-number.md) of a pipe, the [friction factor](friction-factor.md) and every loss formula are built on, written $V$ or $u_m$. The velocity on the axis is higher: twice the mean in [laminar](laminar-and-turbulent-flow.md) flow in a round tube, and about 1.2 times the mean in turbulent flow.
 
+![The velocity profile of laminar flow in a pipe, a parabola that is fastest at the center, beside the uniform profile at the mean velocity V, half the speed at the center, which carries the same flow rate](figures/mean_velocity.svg)
+
 ## Why the mass flow rate is the one to carry
 
 Mass is conserved, so in a steady flow the mass flow rate is the same at every section of a duct, whatever happens to the area, the density or the velocity along the way ([conservation of mass](conservation-of-mass.md)). The volume flow rate stays the same only while the density does, which is true of a liquid and not of a gas that is heated or compressed. That makes $\dot{m}$ the natural measure of a flow in an energy balance, where the heat a stream takes up is $\dot{m} c_p \Delta T$. A pipe's Reynolds number can be written with it directly too: [Reynolds number from the mass flow rate](../fluids/mass_flow_reynolds_number.toml).

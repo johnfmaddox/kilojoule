@@ -32,6 +32,8 @@ $$
 
 Heat $Q$ that enters across a boundary at the absolute temperature $T_b$ brings entropy $Q/T_b$ with it, and heat that leaves takes entropy out. Mass carries its own entropy, in at the inlets $i$ and out at the exits $e$. Work carries none. The last term is the entropy generated inside the system, and the [second law](second-law.md) says it is never negative. The library has the balance for a [closed system](../thermo/second_law_closed_system.toml) and for a [steady flow](../thermo/second_law_steady_flow.toml).
 
+![The entropy that crosses a system's boundary, drawn as a dashed line: heat Q that enters where the boundary is at T_b carries Q/T_b, the mass that flows in and out carries its own, and work carries none, while inside the system the entropy generated is never negative](figures/entropy_balance.svg)
+
 ## What generates it
 
 Anything irreversible: friction, heat flowing across a temperature difference, mixing, a fluid dropping in pressure through a valve, combustion, current in a resistance. When heat $Q$ passes from a body at $T_H$ to one at $T_L$, for example, the cold body gains more entropy than the hot one loses, and the difference is the [entropy generated](../thermo/entropy_generation_heat_transfer.toml):

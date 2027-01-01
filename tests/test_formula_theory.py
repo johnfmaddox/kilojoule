@@ -379,6 +379,15 @@ def test_a_theory_page_plays_as_slides(library, tmp_path):
     assert not (out / "_slides" / "flow.html").exists()
 
 
+def test_a_slides_picture_is_labelled_by_the_start_of_its_description():
+    long = "A wall of two layers, A and B, between a hot fluid and a cold one, with the temperature drawn across it and a circuit"
+    assert _docs._short(long) == "A wall of two layers, A and B, between a hot fluid and a cold one"
+    assert _docs._short("A boundary layer on a flat plate") == "A boundary layer on a flat plate"
+    cut = _docs._short("The Moody chart: " + "a very long description " * 6)  # no clause ends late enough: a word's end
+    assert cut.startswith("The Moody chart: a very long description") and len(cut) <= 90 and not cut.endswith(" ")
+    assert len(_docs._short("word " * 60)) <= 90
+
+
 def test_a_page_whose_examples_are_run_where_its_written_runs_nothing_as_a_walkthrough():
     from kilojoule.walkthrough import _page
 

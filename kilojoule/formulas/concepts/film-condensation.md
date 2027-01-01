@@ -28,6 +28,8 @@ On a surface the liquid doesn't wet, the condensate forms drops. They grow, merg
 
 It's hard to keep. Coatings that stop wetting wear off and surfaces oxidize, so condensers are designed for film condensation.
 
+![A cold vertical wall with vapor beside it, twice: in film condensation a film of liquid covers the wall and thickens downward, and the temperature rises across it from T_s at the wall to T_sat at its face; in dropwise condensation separate drops of several sizes sit on the wall with bare wall between them, and a large one runs down](figures/condensation_modes.svg)
+
 ## What to watch for
 
 A gas that doesn't condense, such as air that has leaked into a steam condenser, collects at the surface, and the vapor has to diffuse through it. Even a little cuts the rate greatly. The formulas here are for a pure vapor.

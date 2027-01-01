@@ -49,6 +49,8 @@ For each [flow arrangement](flow-arrangements.md) the effectiveness depends on N
 
 At a small NTU the arrangement hardly matters. At a large one it decides the result, and area added beyond an NTU of about 3 buys less and less.
 
+![The effectiveness of a counterflow and of a parallel-flow heat exchanger against NTU, a curve for each ratio of the heat capacity rates](figures/effectiveness_ntu_chart.svg)
+
 ## Using it
 
 It suits rating: the exchanger and the inlet temperatures are given, and the heat rate and the outlets are wanted. Work out the two heat capacity rates, NTU and $C_r$, take $\varepsilon$ from the relation for the arrangement, and the rest follows with no trial and error. It also sizes an exchanger, with the relation solved for NTU. The [log mean temperature difference](log-mean-temperature-difference.md) rests on the same assumptions and gives the same answers.
