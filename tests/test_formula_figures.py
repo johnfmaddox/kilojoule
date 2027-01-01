@@ -95,7 +95,8 @@ def test_each_figure_has_a_small_copy_for_search_tables(name, uses):
 def test_every_figure_of_the_library_is_drawn_by_the_tool(uses):
     drawn = {file_of(name).resolve() for name in NAMES}
     assert set(uses) == drawn
-    on_disk = {f.resolve() for f in tool.FORMULAS.rglob("figures/*.svg")}
+    # the theory pages' own figures are drawn by tools/build_theory_figures.py (tests/test_theory_figures.py)
+    on_disk = {f.resolve() for f in tool.FORMULAS.rglob("figures/*.svg") if f.parents[1].name not in ("concepts", "theory")}
     assert on_disk == drawn, "a figure file that no drawing makes, or the other way around"
 
 
