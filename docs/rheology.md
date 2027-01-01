@@ -146,7 +146,7 @@ flow
 >
 > Metzner and Reed's generalized Reynolds number is the one that puts the laminar friction factor of any power-law fluid on the Newtonian line, 64 over it:
 >
-> Generalized Reynolds number (Metzner and Reed) (Metzner and Reed, 1955):
+> Generalized Reynolds number (Metzner and Reed, 1955):
 >
 > $$
 > \begin{aligned}
@@ -234,7 +234,7 @@ fast.solve(Q=Quantity(20, 'L/s'))
 >
 > Metzner and Reed's generalized Reynolds number is the one that puts the laminar friction factor of any power-law fluid on the Newtonian line, 64 over it:
 >
-> Generalized Reynolds number (Metzner and Reed) (Metzner and Reed, 1955):
+> Generalized Reynolds number (Metzner and Reed, 1955):
 >
 > $$
 > \begin{aligned}
@@ -248,7 +248,7 @@ fast.solve(Q=Quantity(20, 'L/s'))
 >
 > It is above 2100, so the flow is taken as turbulent. Dodge and Metzner's equation gives the Fanning friction factor of a smooth pipe, which is a quarter of the Darcy one:
 >
-> Turbulent friction factor of a power-law fluid (Dodge and Metzner) (Dodge and Metzner, 1959):<sup>†</sup>
+> Turbulent friction factor of a power-law fluid (Dodge and Metzner, 1959):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -406,7 +406,7 @@ slurry
 >
 > The flow is laminar up to the Reynolds number of Hanks's criterion, which this one is below:
 >
-> Laminar limit of a Bingham plastic's pipe flow (Hanks) (Hanks, 1963):
+> Laminar limit of a Bingham plastic's pipe flow (Hanks, 1963):
 >
 > $$
 > \begin{aligned}

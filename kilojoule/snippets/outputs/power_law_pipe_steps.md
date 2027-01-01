@@ -25,7 +25,7 @@ where $\tau$ is the shear stress; $K$ is the consistency index: the shear stress
 
 Metzner and Reed's generalized Reynolds number is the one that puts the laminar friction factor of any power-law fluid on the Newtonian line, 64 over it:
 
-Generalized Reynolds number (Metzner and Reed) (Metzner and Reed, 1955):
+Generalized Reynolds number (Metzner and Reed, 1955):
 
 \begin{align}
   Re_{\mathrm{MR}} &=  \frac{   \rho  \cdot  {V}^{2}   \cdot  {\left(\frac{  D  \cdot  \gamma_{0}  }{ V }\right)}^{n}  }{   K  \cdot  {8}^{\left( n - 1 \right)}   \cdot  {\left(\frac{  3  \cdot  n  + 1 }{  4  \cdot  n  }\right)}^{n}  } \\
