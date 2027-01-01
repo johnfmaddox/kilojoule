@@ -54,6 +54,18 @@ def test_a_variable_is_a_quantity_and_not_an_unknown():
     assert calculus.is_variable(t) and not unknowns.is_unknown(t)
 
 
+def test_two_variables_with_no_name_print_with_different_ones():
+    x, y = kj.Variable("m"), kj.Variable("m")
+    first, second = str(x.magnitude), str(y.magnitude)
+    assert first != second and first.startswith("_variable") and second.startswith("_variable")
+    assert str((x*y).magnitude) in (f"{first}*{second}", f"{second}*{first}")
+    assert repr(kj.Cartesian(x, y)) == f"kj.Cartesian({first}, {second})"
+    assert str(x.magnitude) == first  # the same one each time
+    namespace = {"kj": kj, "pair": (x, y)}
+    output = Calculations(namespace=namespace, input_string="c = kj.Cartesian(pair[0], pair[1])\n").cell_output
+    assert first[1:] not in output and r"_{\mathrm{variable}}" in output  # a cell shows what it did
+
+
 def test_an_unknown_function_is_an_unknown_quantity_it_can_be_called():
     t = kj.Variable("min")
     T = kj.Unknown("degC", of=t)
@@ -173,6 +185,34 @@ def test_a_solved_function_takes_an_array_for_a_plot():
     times = Quantity(np.array([0.0, 30.0, 60.0]), "min")
     values = namespace["T"](times).to("degC").magnitude
     assert values == pytest.approx([_exact(namespace, m) for m in (0, 30, 60)], rel=1e-9)
+
+
+def test_a_derivative_of_a_solved_function_is_named_with_its_order():
+    namespace = _mug()
+    Calculations(namespace=namespace, input_string=MUG, solve=True)
+    T, t = namespace["T"], namespace["t"]
+    assert repr(kj.d(T)/kj.d(t)).startswith("dT/dt(t) = ")
+    second = kj.d(T, 2)/kj.d(t)**2
+    assert repr(second).startswith("d^2T/dt^2(t) = ") and repr(second).endswith("K/min²")
+
+
+def test_a_derivative_in_a_variable_with_no_name_says_to_name_it():
+    namespace = _mug()
+    Calculations(namespace=namespace, input_string=MUG, solve=True)
+    T = namespace["T"]
+    with pytest.raises(TypeError, match=r"T is a function of t, not _variable\d*: give the variable its name, "
+                                        r"as in kj.Variable\(\.\.\., name='t'\)"):
+        kj.d(T)/kj.d(kj.Variable("min"))
+    with pytest.raises(TypeError, match="T is a function of t, not s$"):
+        kj.d(T)/kj.d(kj.Variable("min", name="s"))
+
+
+def test_an_unknown_function_given_its_name_is_declared_as_one_without():
+    namespace = _mug()
+    source = MUG.replace('of=t)', 'of=t, name="T")')
+    output = Calculations(namespace=namespace, input_string=source, solve=True).cell_output
+    assert "**Solved** lines 4 and 5 for $T$, symbolically" in output
+    assert namespace["T"](Quantity(30, "min")).to("degC").magnitude == pytest.approx(_exact(namespace, 30), rel=1e-7)
 
 
 COOLING = """t = kj.Variable("min")

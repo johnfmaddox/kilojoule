@@ -55,6 +55,8 @@ _COUNT = itertools.count(1)
 #: inside :func:`uncertain_places`, the list they're put in
 _places = contextvars.ContextVar("kilojoule_uncertain_places", default=None)
 _CLASSES = None
+#: an unnamed variable's ``dummy_index`` -> the number it prints with
+_PRINTED = {}
 
 
 def _classes():
@@ -69,6 +71,14 @@ def _classes():
 
         class VariableDummy(sympy.Dummy):
             """``kj.Variable(...)`` before it's assigned to a name"""
+
+            def _sympystr(self, printer):
+                from .. import display
+
+                if display._in_calculations.get():
+                    return f"_{self.name}"  # a %%kilojoule cell names its variables, and shows the rest as sympy does
+                # numbered in the order they're first printed, so that two in one expression can be told apart
+                return f"_{self.name}{_PRINTED.setdefault(self.dummy_index, len(_PRINTED) + 1)}"
 
         _CLASSES = (VariableSymbol, VariableDummy)
     return _CLASSES
@@ -89,7 +99,8 @@ def Variable(units: str | pint.Unit | None = None, *, name: str | None = None,
 
     :param units: its units, such as ``"min"`` or ``"m"`` (default: none)
     :param name: the symbol's name (default, in a ``%%kilojoule`` cell:
-        the name it's assigned to)
+        the name it's assigned to; elsewhere it prints as ``_variable1``,
+        ``_variable2`` and so on)
     :param complex: whether its values are complex numbers, as the
         position ``z = x + 1j*y`` in a potential flow is. The real part of
         a function of one is worked out as for a complex number
@@ -224,7 +235,7 @@ def unknown_function(units: str, name: str | None, of: Quantity | float | tuple[
     of each of a tuple of them, ``of=(t, x)``"""
     symbols = _symbols(of)
     function = _function(name or f"unknown{next(_COUNT)}", of, declaration)
-    function.kilojoule_dummy = not name
+    function.kilojoule_dummy = True  # a declaration, with name= too, until it's assigned to a name
     return _quantity(function(*symbols), units)
 
 
@@ -706,7 +717,9 @@ def derivative(of: Quantity | SolvedFunction | Indexed, variable: Quantity | Ind
                         f"as in kj.d(T, 2)/kj.d(t)**2")
     if isinstance(of, SolvedFunction):
         if symbol not in of.symbols:
-            raise TypeError(f"{of.name} is a function of {_listed(of.symbols)}, not {symbol}")
+            named = "" if not is_unnamed_variable(variable) else (
+                f": give the variable its name, as in kj.Variable(..., name={str(of.symbols[0])!r})")
+            raise TypeError(f"{of.name} is a function of {_listed(of.symbols)}, not {symbol}{named}")
         return of.derivative(order, symbol)
     if not _unknowns.is_unknown(of):
         of = in_absolute(of)  # a field in °C: its derivative is K per meter
@@ -1430,7 +1443,8 @@ class SolvedFunction:
                 found._changes = changes
             return found
         found = self._differentiated(self.expression, order, symbol)
-        return SolvedFunction(f"d{self.name}/d{symbol}", self.variable, units, expression=found,
+        nth = f"^{order}" if order > 1 else ""  # d^2T/dt^2
+        return SolvedFunction(f"d{nth}{self.name}/d{symbol}{nth}", self.variable, units, expression=found,
                               changes=changes if self._changes else None)
 
     def _differentiated(self, expression, order, symbol):

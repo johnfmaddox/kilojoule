@@ -1031,7 +1031,8 @@ class Formula:
                                 - BUILTIN_CONSTANTS.keys())
             if undeclared:
                 raise FormulaError(
-                    f"{place}: the equation uses {', '.join(undeclared)}, which isn't declared; "
+                    f"{place}: the equation uses {', '.join(undeclared)}, which "
+                    f"{"isn't" if len(undeclared) == 1 else "aren't"} declared; "
                     "list each symbol under [symbols], a constant under [constants], or a "
                     "coefficient in [[cases]]")
         condition_names = set().union(*(c.names for c in self.range)) if self.range else set()
@@ -1389,7 +1390,8 @@ class Formula:
                                     - coefficients - BUILTIN_CONSTANTS.keys())
                 if undeclared:
                     raise FormulaError(f"{place}: the intermediate {name} = {text!r} uses "
-                                       f"{', '.join(undeclared)}, which isn't declared")
+                                       f"{', '.join(undeclared)}, which "
+                                       f"{"isn't" if len(undeclared) == 1 else "aren't"} declared")
                 used |= names | {name}
         for case in self.cases or [None]:
             depends = self._depends_on(case)
@@ -2174,7 +2176,7 @@ class Formula:
 
             check = kj.formulas.ideal_gas_law.balance(p=Quantity(100, "kPa"), v=Quantity(0.861, "m^3/kg"),
                                                       R=Quantity(0.287, "kJ/kg/K"), T=Quantity(300, "K"))
-            check           # Ideal gas law: 86.1 kPa⋅m³/kg = 86.1 kJ/kg ✓
+            check           # Ideal gas law: 86.1 kJ/kg = 86.1 kJ/kg ✓
             bool(check)     # True: these are air's values
 
         :param **given: every symbol's value, and the options
@@ -3178,7 +3180,11 @@ class RangeNote:
 
 class Balance:
     """Whether a formula's sides agree for every symbol's value: true
-    when they do, within ``display.check_tolerance``"""
+    when they do, within ``display.check_tolerance``
+
+    It's shown with both sides in the right side's units; ``lhs`` and
+    ``rhs`` keep the units the equation gives each.
+    """
 
     def __init__(self, formula: Formula, lhs: Quantity, rhs: Quantity) -> None:
         from .. import display
@@ -3194,8 +3200,9 @@ class Balance:
         return self.agree
 
     def __repr__(self):
-        mark = "✓" if self.agree else f"≠, residual {_format_value(self.residual)}"
-        return f"{self.formula.name}: {_format_value(self.lhs)} = {_format_value(self.rhs)} {mark}"
+        lhs = self.lhs.to(self.rhs.units)  # one unit for both sides, so that they can be compared by eye
+        mark = "✓" if self.agree else f"≠, residual {_format_value(lhs - self.rhs)}"
+        return f"{self.formula.name}: {_format_value(lhs)} = {_format_value(self.rhs)} {mark}"
 
 
 class RangeCheck:

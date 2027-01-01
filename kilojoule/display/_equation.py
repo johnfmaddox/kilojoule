@@ -45,8 +45,8 @@ def _tex_arguments(**tex) -> dict:
 class Equation:
     """An equation that's shown, from any cell, and not run::
 
-        Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
-        Equation("eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in", show="sn")
+        kj.Equation("Qdot - Wdot = mdot*(h[2] - h[1] + (Vel[2]**2 - Vel[1]**2)/2)")
+        kj.Equation("eta_th = Wdot_net/Qdot_in = 1 - Qdot_out/Qdot_in", show="sn")
 
     It's for a governing equation, a rearrangement or an intermediate
     form: Python on each side of each ``=``, as after ``#=`` in a
@@ -63,7 +63,7 @@ class Equation:
     more than calculate isn't made (it shows as ``??``).
 
     `text` can be a formula in place of text:
-    ``Equation(kj.formulas.hilpert, Re_D="Re_D_water", show="sn")`` shows
+    ``kj.Equation(kj.formulas.hilpert, Re_D="Re_D_water", show="sn")`` shows
     the formula with the notebook's names, as a report writes one: its
     name and source introduce it, a sentence after it says what each
     variable is, and a correlation's uncertainty is a footnote.
@@ -419,7 +419,7 @@ class Text:
     """Text with values in it, from any cell: a template string
     (``t"…"``), shown as a ``%%kilojoule`` cell shows one::
 
-        Text(t"The exit temperature {T[2]=} is below the limit {T_max}.")
+        kj.Text(t"The exit temperature {T[2]=} is below the limit {T_max}.")
 
     ``{x}`` is the value as a result is shown, and ``{x=}`` the symbol and
     the value. After a colon come the significant figures and a unit:

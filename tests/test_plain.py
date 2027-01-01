@@ -106,6 +106,15 @@ def test_a_differential_equation(script):
     assert names["theta_w"].symbol.name == "t"
 
 
+def test_a_differential_equation_for_a_function_given_its_name(script):
+    names = script("t = kj.Variable('min')\ntheta_w = Unknown('K', of=t, name='theta_w')\n"
+                   "k_t = Quantity(0.05, '1/min')\n"
+                   "kj.solve('kj.d(theta_w)/kj.d(t) = -k_t*theta_w', "
+                   "\"theta_w(Quantity(0, 'min')) = Quantity(65, 'K')\")\n"
+                   "after = theta_w(Quantity(10, 'min'))")
+    assert names["after"].to("K").magnitude == pytest.approx(65*math.exp(-0.5))
+
+
 def test_in_a_loop_each_pass_solves_again(script):
     names = script("x, y = Unknown('m'), Unknown('m')\nres = []\nfor L in (5*m, 7*m):\n"
                    "    res.append(kj.solve('x + y = L', 'x - y = 1*m')['x'])")

@@ -160,3 +160,14 @@ def test_text_is_exported():
     import kilojoule
 
     assert kilojoule.Text is Text and "Text" not in kilojoule.__all__  # kj.Text
+
+
+def test_the_class_examples_are_written_with_kj_as_a_notebook_writes_them():
+    # the usual first lines define neither name by itself: kj.Equation, kj.Text
+    import re
+
+    from kilojoule.display import Equation
+
+    for made in (Equation, Text):
+        calls = re.findall(rf"(\S*){made.__name__}\(", made.__doc__)
+        assert calls and all(before.endswith("kj.") for before in calls), calls

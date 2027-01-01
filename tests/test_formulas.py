@@ -461,6 +461,15 @@ def test_every_symbol_given_is_a_check():
     assert "✓" in repr(good) and "residual" in repr(bad)
 
 
+def test_a_check_shows_both_sides_in_the_right_sides_units():
+    given = dict(R=Quantity(0.287, "kJ/kg/K"), T=Quantity(300, "K"))
+    good = formulas.ideal_gas_law.balance(p=Quantity(100, "kPa"), v=Quantity(0.861, "m^3/kg"), **given)
+    assert repr(good) == "Ideal gas law: 86.1 kJ/kg = 86.1 kJ/kg ✓"
+    assert str(good.lhs.units) != str(good.rhs.units)  # each side is kept as the equation gives it
+    bad = formulas.ideal_gas_law.balance(p=Quantity(100, "kPa"), v=Quantity(0.9, "m^3/kg"), **given)
+    assert repr(bad) == "Ideal gas law: 90 kJ/kg = 86.1 kJ/kg ≠, residual 3.9 kJ/kg"
+
+
 # -------------------------------------------------------------------- range
 
 
@@ -614,6 +623,7 @@ def test_formula_in_a_notebook():
 
 @pytest.mark.parametrize("fields, message", [
     (dict(equation="y = 2*x*z", symbols={"y": {}, "x": {}}), "uses z, which isn't declared"),
+    (dict(equation="y = 2*x*z*w", symbols={"y": {}, "x": {}}), "uses w, z, which aren't declared"),
     (dict(equation="y = 2*x", symbols={"y": {}, "x": {}, "w": {}}), "isn't in the equation"),
     (dict(equation="y = 2*x", symbols={"y": {}, "show": {}}), "can't be named 'show'"),
     (dict(equation="y = x[1]", symbols={"y": {}, "x": {}}), "uses Subscript"),

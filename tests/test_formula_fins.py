@@ -77,6 +77,9 @@ def test_intermediates_must_be_declared(tmp_path):
     with pytest.raises(FormulaError, match="uses c, which isn't declared"):
         Formula("t", name="t", kind="model", output="y", equation="y = c*b",
                 intermediates={"c": "2*a"}, symbols=symbols)
+    with pytest.raises(FormulaError, match="uses c, d, which aren't declared"):
+        Formula("t", name="t", kind="model", output="y", equation="y = a*b",
+                intermediates={"a": "2*c*d"}, symbols=symbols)
     with pytest.raises(FormulaError, match="depends on itself"):
         Formula("t", name="t", kind="model", output="y", equation="y = a*b",
                 intermediates={"a": "2*a"}, symbols=symbols)

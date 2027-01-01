@@ -238,7 +238,7 @@ def maximize(objective: Any, /, *equations: str | Equation, over: Sequence | Non
     its arguments' names have. The call gives back a
     :class:`~kilojoule._plain.Solution`::
 
-        r = Design("mm", bounds=(1, 50))
+        r = kj.Design("mm", bounds=(1, 50))
         best = kj.maximize("Q", "Q = h*A*dT", "A = 2*pi*r*L", "r <= r_max")
         best = kj.maximize(heat_rate)      # def heat_rate(r): ...
 
