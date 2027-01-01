@@ -1647,10 +1647,10 @@ def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):
     app = SimpleNamespace(srcdir=str(tmp_path), config=config)
     _sphinx._generate(app)
     assert {p.name for p in (tmp_path / "formulas").iterdir()} == {
-        "index.md", "fluids.md", "heat_transfer.md", "mass_transfer.md", "solids.md", "textbooks.md",
+        "index.md", "dynamics.md", "fluids.md", "heat_transfer.md", "mass_transfer.md", "solids.md", "textbooks.md",
         "textbooks.bergman7.md", "textbooks.bergman8.md", "thermo.md", "_figures", "_slides", "concepts",
         *(f"{s.name}-{p.name}.md" for s in (formulas.heat_transfer, formulas.fluids, formulas.solids, formulas.thermo,
-                                           formulas.mass_transfer) for p in s.pages)}
+                                           formulas.mass_transfer, formulas.dynamics) for p in s.pages)}
     index = (tmp_path / "formulas" / "index.md").read_text(encoding="utf-8")
     assert index.startswith("---\ntitle: Formulas and theory\n") and "{toctree}" not in index  # the docs' contents list them
     assert (tmp_path / "formulas" / "concepts" / "reynolds-number.md").is_file()

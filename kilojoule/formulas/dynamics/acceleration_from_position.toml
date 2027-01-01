@@ -1,0 +1,22 @@
+schema = 1
+name = "Acceleration, velocity and position without time"
+aliases = ["velocity and position", "acceleration as a function of position", "velocity as a function of position"]
+kind = "law"
+description = "Relation between the acceleration, the velocity and the position of a particle on a line, with time left out"
+display = "a*d(s) = v*d(v)"
+note = "It follows from a = dv/dt and v = ds/dt with dt removed. Use it where the acceleration is known as a function of position, as under a spring or gravity far from the ground: integrating both sides gives the velocity at each position."
+see_also = ["particle_velocity", "particle_acceleration", "constant_acceleration_speed"]
+
+[applies_to]
+motion = "rectilinear"
+
+[symbols]
+a = { quantity = "acceleration", units = "m/s^2" }
+v = { quantity = "velocity", units = "m/s" }
+s = { quantity = "position along the line", units = "m" }
+
+[[figures]]
+file = "figures/rectilinear_motion.svg"
+symbols = ["s", "v", "a"]
+caption = "A particle on a line: its position s from the origin O, its velocity and its acceleration"
+credit = "Drawn for kiloJoule, MIT license"

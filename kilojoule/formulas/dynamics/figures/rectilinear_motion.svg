@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="345.6pt" height="104.4pt" viewBox="0 0 345.6 104.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 104.4 
+L 345.6 104.4 
+L 345.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 18 59.4 
+L 295.2 59.4 
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $s$ -->
+    <g style="fill: #1a1a1a" transform="translate(334.8 62.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-rectilinear_motion-2" d="M 556 391 
+Q 728 97 1247 97 
+Q 1472 97 1675 173 
+Q 1878 250 2011 403 
+Q 2144 556 2144 775 
+Q 2144 941 2025 1047 
+Q 1906 1153 1734 1191 
+L 1388 1259 
+Q 1150 1319 997 1481 
+Q 844 1644 844 1875 
+Q 844 2159 998 2378 
+Q 1153 2597 1406 2712 
+Q 1659 2828 1931 2828 
+Q 2222 2828 2451 2689 
+Q 2681 2550 2681 2278 
+Q 2681 2131 2598 2018 
+Q 2516 1906 2369 1906 
+Q 2284 1906 2223 1961 
+Q 2163 2016 2163 2100 
+Q 2163 2175 2205 2245 
+Q 2247 2316 2317 2358 
+Q 2388 2400 2463 2400 
+Q 2406 2538 2251 2600 
+Q 2097 2663 1919 2663 
+Q 1756 2663 1593 2597 
+Q 1431 2531 1332 2404 
+Q 1234 2278 1234 2106 
+Q 1234 1991 1315 1903 
+Q 1397 1816 1516 1778 
+L 1888 1703 
+Q 2066 1666 2214 1570 
+Q 2363 1475 2448 1329 
+Q 2534 1184 2534 997 
+Q 2534 759 2401 528 
+Q 2269 297 2075 159 
+Q 1734 -72 1241 -72 
+Q 900 -72 615 84 
+Q 331 241 331 550 
+Q 331 725 432 854 
+Q 534 984 709 984 
+Q 813 984 883 921 
+Q 953 859 953 756 
+Q 953 609 843 500 
+Q 734 391 588 391 
+L 556 391 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-rectilinear_motion-2" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 46.8 67.32 
+L 46.8 51.48 
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $O$ -->
+    <g style="fill: #1a1a1a" transform="translate(43.5275 80.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-rectilinear_motion-3" d="M 1947 -141 
+Q 1466 -141 1094 79 
+Q 722 300 520 692 
+Q 319 1084 319 1563 
+Q 319 2259 714 2950 
+Q 1109 3641 1756 4077 
+Q 2403 4513 3109 4513 
+Q 3475 4513 3778 4381 
+Q 4081 4250 4290 4017 
+Q 4500 3784 4614 3471 
+Q 4728 3159 4728 2791 
+Q 4728 2263 4503 1739 
+Q 4278 1216 3879 786 
+Q 3481 356 2984 107 
+Q 2488 -141 1947 -141 
+z
+M 1997 50 
+Q 2463 50 2866 345 
+Q 3269 641 3553 1108 
+Q 3838 1575 3989 2089 
+Q 4141 2603 4141 3047 
+Q 4141 3394 4022 3683 
+Q 3903 3972 3656 4148 
+Q 3409 4325 3066 4325 
+Q 2728 4325 2409 4162 
+Q 2091 4000 1831 3731 
+Q 1566 3459 1359 3057 
+Q 1153 2656 1047 2214 
+Q 941 1772 941 1381 
+Q 941 838 1208 444 
+Q 1475 50 1997 50 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-rectilinear_motion-3" transform="translate(0 0.484375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $s$ -->
+    <g style="fill: #1a1a1a" transform="translate(115.0025 96.921) scale(0.085 -0.085)">
+     <use xlink:href="#kj-rectilinear_motion-2" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $v$ -->
+    <g style="fill: #1a1a1a" transform="translate(264.6 42.201) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-rectilinear_motion-4" d="M 684 722 
+Q 684 866 718 1037 
+Q 753 1209 787 1320 
+Q 822 1431 944 1753 
+Q 1066 2075 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+Q 1391 1722 1319 1526 
+Q 1247 1331 1186 1089 
+Q 1125 847 1125 641 
+Q 1125 400 1236 248 
+Q 1347 97 1581 97 
+Q 2025 97 2381 781 
+Q 2494 1003 2594 1303 
+Q 2694 1603 2694 1791 
+Q 2694 1984 2631 2092 
+Q 2569 2200 2469 2317 
+Q 2369 2434 2369 2503 
+Q 2369 2628 2472 2731 
+Q 2575 2834 2700 2834 
+Q 2853 2834 2920 2693 
+Q 2988 2553 2988 2375 
+Q 2988 2163 2927 1869 
+Q 2866 1575 2758 1259 
+Q 2650 944 2559 763 
+Q 2138 -72 1575 -72 
+Q 1172 -72 928 129 
+Q 684 331 684 722 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-rectilinear_motion-4" transform="translate(0 0.71875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $a$ -->
+    <g style="fill: #1a1a1a" transform="translate(250.2 20.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-rectilinear_motion-5" d="M 1113 -72 
+Q 709 -72 476 233 
+Q 244 538 244 953 
+Q 244 1363 456 1803 
+Q 669 2244 1030 2536 
+Q 1391 2828 1806 2828 
+Q 1997 2828 2147 2725 
+Q 2297 2622 2381 2444 
+Q 2453 2700 2663 2700 
+Q 2744 2700 2798 2651 
+Q 2853 2603 2853 2522 
+Q 2853 2503 2851 2493 
+Q 2850 2484 2847 2472 
+L 2400 684 
+Q 2356 494 2356 372 
+Q 2356 97 2541 97 
+Q 2741 97 2845 351 
+Q 2950 606 3022 941 
+Q 3034 978 3072 978 
+L 3150 978 
+Q 3175 978 3190 956 
+Q 3206 934 3206 916 
+Q 3094 469 2961 198 
+Q 2828 -72 2528 -72 
+Q 2313 -72 2147 54 
+Q 1981 181 1941 391 
+Q 1528 -72 1113 -72 
+z
+M 1119 97 
+Q 1350 97 1567 270 
+Q 1784 444 1941 678 
+Q 1947 684 1947 697 
+L 2291 2088 
+L 2297 2106 
+Q 2259 2334 2132 2498 
+Q 2006 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-rectilinear_motion-5" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 295.2 59.4 
+Q 311.4 59.4 326.792225 59.4 
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 319.592225 56.52 
+L 326.792225 59.4 
+L 319.592225 62.28 
+z
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 187.2 62.28 
+L 187.2 90.72 
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 46.8 62.28 
+L 46.8 90.72 
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 186.291873 86.4 
+Q 117 86.4 47.708127 86.4 
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 179.091873 83.88 
+L 186.291873 86.4 
+L 179.091873 88.92 
+z
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 54.908127 88.92 
+L 47.708127 86.4 
+L 54.908127 83.88 
+z
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 187.2 39.6 
+Q 217.440198 39.6 247.680396 39.6 
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: none; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 255.6 39.6 
+L 247.680396 36.828 
+L 247.680396 42.372 
+z
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: #1f8a4c; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 187.2 18 
+Q 206.281604 18 225.363208 18 
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: none; stroke: #7a3fb5; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 241.2 18 
+L 233.279956 15.228 
+L 233.279956 20.772 
+z
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: #7a3fb5; stroke: #7a3fb5; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 233.279956 18 
+L 225.363208 15.228 
+L 225.363208 20.772 
+z
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: #7a3fb5; stroke: #7a3fb5; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 187.2 64.08 
+C 188.441151 64.08 189.631634 63.586886 190.50926 62.70926 
+C 191.386886 61.831634 191.88 60.641151 191.88 59.4 
+C 191.88 58.158849 191.386886 56.968366 190.50926 56.09074 
+C 189.631634 55.213114 188.441151 54.72 187.2 54.72 
+C 185.958849 54.72 184.768366 55.213114 183.89074 56.09074 
+C 183.013114 56.968366 182.52 58.158849 182.52 59.4 
+C 182.52 60.641151 183.013114 61.831634 183.89074 62.70926 
+C 184.768366 63.586886 185.958849 64.08 187.2 64.08 
+z
+" clip-path="url(#kj-rectilinear_motion-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-rectilinear_motion-1">
+   <rect x="0" y="0" width="345.6" height="104.4"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -8105,6 +8105,84 @@ def circular_plate(ax):
     note(ax, (7.7, 0.35), "simply supported")
 
 
+# ================================================================ dynamics
+
+def particle(ax, xy, r=0.13):
+    """A particle: a small filled circle"""
+    return ax.add_patch(Circle(xy, r, facecolor=fs.INK, edgecolor="none", zorder=7))
+
+
+@figure("dynamics", 9.6, 2.9)
+def rectilinear_motion(ax):
+    """A particle on a line: its position s from the origin O, its velocity and its acceleration"""
+    y, origin, at = 1.25, 1.3, 5.2
+    thin(ax, (0.5, y), (8.2, y))
+    fs.axis_arrow(ax, (8.2, y), (9.1, y))
+    sym(ax, (9.3, y), "s", size="small", ha="left")
+    thin(ax, (origin, y - 0.22), (origin, y + 0.22))
+    sym(ax, (origin, y - 0.5), "O", size="small")
+    particle(ax, (at, y))
+    dim(ax, (at, y), (origin, y), 0.75, "s")
+    fs.velocity_arrow(ax, (at, y + 0.55), (at + 1.9, y + 0.55))
+    sym(ax, (at + 2.15, y + 0.55), "v", size="small", ha="left")
+    fs.acceleration_arrow(ax, (at, y + 1.15), (at + 1.5, y + 1.15))
+    sym(ax, (at + 1.75, y + 1.15), "a", size="small", ha="left")
+
+
+@figure("dynamics", 9.6, 3.4)
+def displacement_and_distance(ax):
+    """A particle that turns back: its displacement is the change in its position, and the distance it travels is the length of its path"""
+    y, start, turn, end = 1.55, 2.2, 8.0, 5.0
+    thin(ax, (0.5, y), (8.6, y))
+    fs.axis_arrow(ax, (8.6, y), (9.3, y))
+    sym(ax, (9.45, y), "s", size="small", ha="left")
+    # the path out and back, drawn a little above the line so both legs show
+    out, back = y + 0.55, y + 0.95
+    dash(ax, (start, out), (turn, out))
+    ax.add_patch(Arc((turn, (out + back)/2), back - out, back - out, theta1=-90, theta2=90, color=fs.INK2,
+                     lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=2))
+    dash(ax, (turn, back), (end + 0.25, back))
+    vector(ax, (end + 0.3, back), (end, back), color=fs.INK2, lw=fs.LW["thin"], head=0.18)
+    note(ax, ((start + turn)/2, back + 0.45), "distance travelled, $s_T$")
+    particle(ax, (start, y))
+    particle(ax, (end, y))
+    sym(ax, (start, y - 0.45), "1", size="small")
+    sym(ax, (end, y - 0.45), "2", size="small")
+    dim(ax, (start, y), (end, y), -0.95, r"\Delta s")
+
+
+@plot("dynamics", 5.6, 2.5, panels=2)
+def constant_acceleration_graphs(axes):
+    """Constant acceleration: the velocity is a straight line against time, and the position a parabola"""
+    t = np.linspace(0, 4, 100)
+    v0, a, s0 = 1.0, 0.5, 0.6
+    left, right = axes
+    left.plot(t, v0 + a*t, color=fs.ROLE["velocity"], lw=fs.LW["data"])
+    left.fill_between(t, 0, v0 + a*t, color=fs.RULE, alpha=0.35, lw=0)
+    left.text(2.0, 0.55, r"area $= \Delta s$", ha="center", color=fs.INK2, fontsize=fs.FONT["small"])
+    left.plot([1.6, 2.8, 2.8], [v0 + a*1.6, v0 + a*1.6, v0 + a*2.8], color=fs.INK2, lw=fs.LW["thin"])
+    left.text(2.95, v0 + a*2.1, "slope $a_c$", color=fs.INK2, fontsize=fs.FONT["small"], va="center")
+    left.set_xlim(0, 4)
+    left.set_ylim(0, 3.6)
+    left.set_xticks([0, 4])
+    left.set_xticklabels(["0", "$t$"])
+    left.set_yticks([v0, v0 + a*4])
+    left.set_yticklabels(["$v_0$", "$v$"])
+    left.set_xlabel("time", fontsize=fs.FONT["small"])
+    left.set_ylabel("velocity", fontsize=fs.FONT["small"])
+    right.plot(t, s0 + v0*t + a*t**2/2, color=fs.SERIES[0], lw=fs.LW["data"])
+    right.set_xlim(0, 4)
+    right.set_ylim(0, 9.4)
+    right.set_xticks([0, 4])
+    right.set_xticklabels(["0", "$t$"])
+    right.set_yticks([s0, s0 + v0*4 + a*8])
+    right.set_yticklabels(["$s_0$", "$s$"])
+    right.set_xlabel("time", fontsize=fs.FONT["small"])
+    right.set_ylabel("position", fontsize=fs.FONT["small"])
+    for ax in axes:
+        ax.grid(False)
+
+
 def own_ids(svg, name):
     """`svg` with each ``id`` that something refers to renamed
     ``kj-<name>-<n>`` and the others dropped: a notebook page holds every
