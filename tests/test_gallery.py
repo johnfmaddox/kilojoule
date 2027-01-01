@@ -52,7 +52,7 @@ def test_a_part_is_complete_and_draws(part):
     assert numbers == list(range(1, len(numbers) + 1))
     assert part.picture.is_file(), "run tools/build_gallery.py"
     space = run(text_of(part.whole()))
-    fig = figures._drawing_figure(space["d"]) if "d" in space else space["fig"]
+    fig = space["fig"] if "fig" in space else figures._drawing_figure(space["d"])
     fig.canvas.draw()
 
 
