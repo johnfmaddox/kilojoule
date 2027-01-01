@@ -1,0 +1,28 @@
+schema = 1
+name = "Continuity at a junction"
+aliases = ["junction equation", "node equation", "Kirchhoff's first law for pipes", "pipe network"]
+kind = "law"
+description = "Flow balance of a junction of pipes: what the pipes bring in is what they take away and what is drawn off there"
+equation = "Vdot_demand = Vdot_in - Vdot_out"
+output = "Vdot_demand"
+note = "One such equation holds at every junction of a network. With a head balance around every loop, they fix the flow in every pipe."
+instructions = "`kj.pipes.Network` solves a network: `reservoir(...)`, `junction(..., demand=...)` and `pipe(...)` build it, and `solve()` finds the flows and heads."
+see_also = ["loop_head_balance", "hardy_cross_correction", "pipes_in_parallel"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+Vdot_demand = { quantity = "flow drawn off at the junction", units = "m^3/s", latex = '\dot{V}_{demand}' }
+Vdot_in = { quantity = "sum of the flows the pipes bring to the junction", units = "m^3/s", latex = '\Sigma\dot{V}_{in}' }
+Vdot_out = { quantity = "sum of the flows the pipes take from it", units = "m^3/s", latex = '\Sigma\dot{V}_{out}', default = "0 m^3/s" }
+
+[[examples]]
+given = { Vdot_in = "55 L/s", Vdot_out = "20 L/s" }
+expect = { Vdot_demand = 0.035 }
+
+[[figures]]
+file = "figures/pipe_network.svg"
+symbols = ["Vdot_demand", "Vdot_in", "Vdot_out"]
+caption = "A network of pipes: the flows balance at each junction, and the head losses around each loop add up to nothing"
+credit = "Drawn for kiloJoule, MIT license"

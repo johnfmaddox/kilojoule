@@ -1,0 +1,16 @@
+name = "Pipes in parallel"
+category = "Fluid flow"
+order = 20
+description = "How a flow divides between pipes side by side: each branch's share, found so that the branches lose the same head. A branch can be a list of pipes in series, and the `Parallel` can follow other pipes in the line."
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+mu = Quantity(1.0, 'mPa*s')
+'''
+code = '''
+a = kj.pipes.Pipe(L=Quantity(${1:100}, '${2:m}'), D=Quantity(${3:8}, '${4:cm}'))
+b = kj.pipes.Pipe(L=Quantity(${5:150}, '${2:m}'), D=Quantity(${6:5}, '${4:cm}'), K=${7:2})
+line = kj.pipes.System(kj.pipes.Parallel(a, b), rho=${8:rho}, mu=${9:mu})
+line.solve(Q=Quantity(${10:20}, '${11:L/s}'))
+line   # its results as a table; line.flow_rates has each branch's share, line.head_loss the head they all lose$0
+'''

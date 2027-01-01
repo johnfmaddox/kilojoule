@@ -29,7 +29,7 @@ from kilojoule.symbols import *
 | [Matrices, index notation and vector calculus](matrices.md) | `kj.matrix`, `kj.vector`, `kj.Index`, `kj.grad`, `kj.div`, `kj.curl` |
 | [Formulas and sources](formulas.md) | `kj.formulas`, `kj.Formula`, `kj.Sources`, references |
 | [Conduction, radiation and heat exchangers](models.md) | `kj.conduction.Grid`, `kj.radiation.Enclosure`, view factors, `kj.exchangers.HeatExchanger`, `kj.devices.Compressor` |
-| [Flow fields and compressible flow](fluids.md) | `kj.flow.Field`, `kj.flow.source`, `kj.flow.Cylinder`, `kj.flow.Panels`, `kj.compressible.Nozzle`, `kj.compressible.ObliqueShock` |
+| [Flow fields, compressible flow and pipes](fluids.md) | `kj.flow.Field`, `kj.flow.source`, `kj.flow.Cylinder`, `kj.flow.Panels`, `kj.compressible.Nozzle`, `kj.compressible.ObliqueShock`, `kj.pipes.System`, `kj.pipes.Pump`, `kj.pipes.Network` |
 | [Figures, parts and snippets](figures.md) | `kj.figures`, `kj.gallery`, `kj.snippets` |
 | [Exporting, homework and teaching](teaching.md) | `export_html`, `export_pdf`, answer checks, and the tools a course is built with |
 
@@ -54,7 +54,7 @@ Solving and optimizing <solving>
 Matrices, index notation and vector calculus <matrices>
 Formulas and sources <formulas>
 Conduction, radiation and heat exchangers <models>
-Flow fields and compressible flow <fluids>
+Flow fields, compressible flow and pipes <fluids>
 Figures, parts and snippets <figures>
 Exporting, homework and teaching <teaching>
 ```

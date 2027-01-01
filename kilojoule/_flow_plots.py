@@ -1,10 +1,12 @@
 """The fluid flow plots of an editor's Plots view
 (:mod:`kilojoule._plot_finder` lists them with the others): a flow field
 from its two velocity components, a nozzle at a back pressure, the curve
-of deflection against shock angle, and a duct's Fanno or Rayleigh line.
+of deflection against shock angle, a duct's Fanno or Rayleigh line, and a
+pump on a pipe line: its curve over the line's, and the grade lines.
 Each is drawn in the view from what's typed there, by the tool of
-:mod:`kilojoule.flow` or :mod:`kilojoule.compressible` whose plot it is,
-and written into a notebook as the lines that make that tool and draw it.
+:mod:`kilojoule.flow`, :mod:`kilojoule.compressible` or
+:mod:`kilojoule.pipes` whose plot it is, and written into a notebook as
+the lines that make that tool and draw it.
 
 A flow field's components are typed as numbers: expressions of x and y,
 the numbers of the two coordinates in their units, that give the numbers
@@ -29,6 +31,20 @@ FUNCTIONS = {"sin": "sin", "cos": "cos", "tan": "tan", "exp": "exp", "sqrt": "sq
 _GAS = ("gas", "gas", "air", "A gas's name or formula, as the Properties view lists them, taken as an ideal gas; or its "
         "ratio of specific heats, such as 1.4")
 _NO_YES = ("no", "yes")
+_PUMPS = ("one", "two in series", "two in parallel")
+#: a pipe line with a pump, which two plots draw
+_LINE = (
+    ("rho", "density", "998 kg/m^3", "The liquid's density, with its units"),
+    ("mu", "viscosity", "1.0 mPa*s", "The liquid's dynamic viscosity, with its units"),
+    ("L", "pipe length", "120 m", "The pipe's length, with its units"),
+    ("D", "pipe diameter", "10 cm", "The pipe's inner diameter, with its units"),
+    ("roughness", "roughness", "0.045 mm", "The roughness height of the pipe's wall; 0 mm for a smooth pipe"),
+    ("K", "fittings' K", "4.5", "The loss coefficients of the pipe's fittings added up; an exit into a tank is 1"),
+    ("static", "static head", "12 m", "How much higher the liquid is delivered than it is taken from"),
+    ("Q", "pump flows", "0, 10, 20, 30 L/s", "The flow rates of points on the pump's curve, with their units after the last"),
+    ("H", "pump heads", "40, 37, 28, 13 m", "The pump's head at each of those flow rates, with their units after the last"),
+    ("pumps", "pumps", "one", "One pump, or two like pumps together", _PUMPS),
+)
 
 #: each plot: its name, what it shows, and its fields as (name, label, value, hint, choices)
 PLOTS = {
@@ -76,7 +92,13 @@ PLOTS = {
                           ("T", "temperature in", "500 K", "The temperature at the inlet, with its units"),
                           ("p", "pressure in", "400 kPa", "The pressure at the inlet, with its units"),
                           ("q", "heat added", "600 kJ/kg", "The heat added for a unit of the gas's mass; negative for cooling"))),
+    "pump_system": ("Pump and system curves", "A pump's curve over a pipe line's, with the operating point where they "
+                    "meet: the flow rate the pump drives through the line, and the head it gives there.", _LINE),
+    "grade_lines": ("Grade lines of a pipe line", "The energy and hydraulic grade lines along a pipe line with a pump at "
+                    "its start: the head the liquid has at each place, and that head less its velocity head.", _LINE),
 }
+#: the plots of a pipe line with a pump
+_PIPES = ("pump_system", "grade_lines")
 
 
 # ------------------------------------------------------------- what's typed
@@ -125,6 +147,43 @@ def _quantity(text, what, like):
     except Exception:
         raise ValueError(f"{what}: {text!r} isn't in units such as {like}") from None
     return value
+
+
+def _listed(text, what, like):
+    """Values typed with their units after the last, as ``(number texts, units)``: ``0, 10, 20 L/s``"""
+    from .units import Quantity
+
+    found = re.fullmatch(r"\s*([-+0-9.eE,\s]+?)\s*([^\d\s,][^,]*)?\s*", text)
+    parts = [part for part in re.split(r"[,\s]+", found.group(1).strip()) if part] if found else []
+    if len(parts) < 2:
+        raise ValueError(f"{what}: give two values or more with their units, such as 0, 10, 20 {like}")
+    units = (found.group(2) or "").strip()
+    for part in parts:
+        _number(part, what)
+    try:
+        Quantity(1, units).to(like)
+    except Exception:
+        raise ValueError(f"{what}: {text!r} isn't in units such as {like}") from None
+    return parts, units
+
+
+def _line(typed):
+    """The pipe line typed, solved with its pump"""
+    from . import pipes
+    from .units import Quantity
+
+    flows, flow_units = _listed(typed["Q"], "pump flows", "L/s")
+    heads, head_units = _listed(typed["H"], "pump heads", "m")
+    if len(flows) != len(heads):
+        raise ValueError(f"The pump's curve has {len(flows)} flow rates and {len(heads)} heads: give a head for each flow rate")
+    pump = pipes.Pump(Q=Quantity([float(flow) for flow in flows], flow_units),
+                      H=Quantity([float(head) for head in heads], head_units))
+    pump = {"one": pump, "two in series": pump.in_series(2), "two in parallel": pump.in_parallel(2)}[typed["pumps"]]
+    pipe = pipes.Pipe(L=_quantity(typed["L"], "pipe length", "m"), D=_quantity(typed["D"], "pipe diameter", "m"),
+                      roughness=_quantity(typed["roughness"], "roughness", "mm"), K=_number(typed["K"], "fittings' K"))
+    line = pipes.System(pipe, rho=_quantity(typed["rho"], "density", "kg/m^3"), mu=_quantity(typed["mu"], "viscosity", "Pa*s"),
+                        static_head=_quantity(typed["static"], "static head", "m"))
+    return line.solve(pump=pump)
 
 
 def _written(text, what):
@@ -280,6 +339,13 @@ def figure(id: str, typed: dict[str, str], Figure: Any, size: tuple) -> tuple[An
             said = [] if field.is_incompressible else ["Its velocity has a divergence, so it has no stream function."]
             said.append("It has no vorticity." if field.is_irrotational else "It has vorticity.")
             return made, " ".join(said)
+        if id in _PIPES:
+            line = _line(typed)
+            made = Figure(figsize=size)
+            ax = _styled(made.add_subplot(1, 1, 1))
+            line.plot(ax=ax) if id == "pump_system" else line.plot_grade_lines(ax=ax)
+            return made, (f"The pump runs at {_said(line.Q)} against a head of {_said(line.head)}, of which "
+                          f"{_said(line.head_loss)} is lost in the pipe.")
         tool = _tool(id, typed)
         if id == "nozzle":
             made = Figure(figsize=(size[0], size[1]*1.35))
@@ -333,6 +399,19 @@ def code(id: str, typed: dict[str, str], kj: str = "kj", cells: Collection[str] 
                   f"u = Quantity({u}, '{typed['velocity']}')", f"v = Quantity({v}, '{typed['velocity']}')",
                   f"flow = {kj}.flow.Field({kj}.vector([u, v]), {kj}.Cartesian(x, y))",
                   f"flow.plot(x=({_plain(x[0])}, {_plain(x[1])}), y=({_plain(y[0])}, {_plain(y[1])}){more})"]
+        return escape("\n".join(lines)) + "$0"
+    if id in _PIPES:
+        _line(typed)  # (what's typed is checked as it's drawn)
+        (flows, flow_units), (heads, head_units) = _listed(typed["Q"], "pump flows", "L/s"), _listed(typed["H"], "pump heads", "m")
+        together = {"one": "pump", "two in series": "pump.in_series(2)", "two in parallel": "pump.in_parallel(2)"}[typed["pumps"]]
+        lines += [f"pipe = {kj}.pipes.Pipe(L={_written(typed['L'], 'pipe length')}, D={_written(typed['D'], 'pipe diameter')}, "
+                  f"roughness={_written(typed['roughness'], 'roughness')}, K={typed['K'].strip()})",
+                  f"pump = {kj}.pipes.Pump(Q=Quantity([{', '.join(flows)}], \"{flow_units}\"), "
+                  f"H=Quantity([{', '.join(heads)}], \"{head_units}\"))",
+                  f"line = {kj}.pipes.System(pipe, rho={_written(typed['rho'], 'density')}, mu={_written(typed['mu'], 'viscosity')},",
+                  f"    static_head={_written(typed['static'], 'static head')})",
+                  f"line.solve(pump={together})",
+                  "line.plot()" if id == "pump_system" else "line.plot_grade_lines()"]
         return escape("\n".join(lines)) + "$0"
     _tool(id, typed)
     _, loads, variable = _gas(typed["gas"], kj)

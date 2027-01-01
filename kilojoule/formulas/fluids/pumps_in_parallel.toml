@@ -1,0 +1,28 @@
+schema = 1
+name = "Pumps in parallel"
+aliases = ["duty and standby pumps", "parallel pumping"]
+kind = "law"
+description = "Flow rate of like pumps side by side: at each head their flow rates add"
+equation = "Vdot = n*Vdot_one"
+output = "Vdot"
+note = "Each works against the same head. Pumps in parallel suit a flat system curve, one that is mostly static head; the flow rises by less than the number of pumps, since the system takes more head at more flow."
+instructions = "`kj.pipes.Pump(...).in_parallel(2)` is the pumps together, as one pump."
+see_also = ["pumps_in_series", "pump_operating_point"]
+
+[applies_to]
+equipment = ["pump"]
+
+[symbols]
+Vdot = { quantity = "flow rate of the pumps together", units = "m^3/s", latex = '\dot{V}' }
+n = { quantity = "number of pumps", positive = true }
+Vdot_one = { quantity = "flow rate of one pump at the head", units = "m^3/s", latex = '\dot{V}_{one}' }
+
+[[examples]]
+given = { n = 2, Vdot_one = "12 L/s" }
+expect = { Vdot = 0.024 }
+
+[[figures]]
+file = "figures/pumps_combined.svg"
+symbols = ["Vdot", "Vdot_one"]
+caption = "Two like pumps in series give twice the head at each flow rate, and in parallel twice the flow at each head"
+credit = "Drawn for kiloJoule, MIT license"

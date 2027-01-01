@@ -1,0 +1,34 @@
+schema = 1
+name = "System head of a pipe line"
+aliases = ["system curve", "system head curve", "required head", "static head"]
+kind = "law"
+description = "Head a pump must supply to drive a flow through a pipe line: the static head between its ends, and the head lost on the way"
+equation = "h_sys = z_2 - z_1 + (p_2 - p_1)/(rho*g) + h_L"
+output = "h_sys"
+note = "It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does."
+instructions = "`kj.pipes.System(...)` works it out for a line of pipes, `System.curve(Q)` at several flow rates, and `System.solve(pump=...)` finds where a pump's curve meets it."
+see_also = ["mechanical_energy_balance", "head_loss", "pump_operating_point"]
+
+[applies_to]
+flow = ["internal"]
+equipment = ["pump"]
+
+[symbols]
+h_sys = { quantity = "system head", units = "m", latex = 'h_{sys}' }
+z_1 = { quantity = "height of the surface the liquid is taken from", units = "m", default = "0 m" }
+z_2 = { quantity = "height of the surface it is delivered to", units = "m" }
+p_1 = { quantity = "pressure on the surface it is taken from", units = "Pa", default = "101.325 kPa" }
+p_2 = { quantity = "pressure on the surface it is delivered to", units = "Pa", default = "101.325 kPa" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+h_L = { quantity = "head lost in the pipes and fittings", units = "m", latex = 'h_L' }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { z_2 = "12 m", p_2 = "150 kPa", rho = "998 kg/m^3", h_L = "7.13 m" }
+expect = { h_sys = 24.1034 }
+
+[[figures]]
+file = "figures/pump_system_curves.svg"
+symbols = ["h_sys", "h_L"]
+caption = "A pump runs where its curve meets the system's: the static head and the head lost"
+credit = "Drawn for kiloJoule, MIT license"

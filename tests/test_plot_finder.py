@@ -134,7 +134,7 @@ def test_a_curves_code_runs_and_draws_what_the_view_drew():
 
 # -------------------------------------------------------------- fluid flow
 
-FLOW = ("flow_field", "nozzle", "oblique_chart", "fanno_line", "rayleigh_line")
+FLOW = ("flow_field", "nozzle", "oblique_chart", "fanno_line", "rayleigh_line", "pump_system", "grade_lines")
 
 
 @pytest.mark.parametrize("id", FLOW)
@@ -153,9 +153,32 @@ def test_a_fluid_flow_plot_is_drawn_and_its_code_draws_the_same_tool(id):
     exec(text_of(snippet), made)  # noqa: S102  (the plot's own lines)
     for figure in set(plt.get_fignums()) - set(before):
         plt.close(figure)
-    tool = made[{"flow_field": "flow", "nozzle": "nozzle", "oblique_chart": "shock", "fanno_line": "pipe", "rayleigh_line": "duct"}[id]]
+    tool = made[{"flow_field": "flow", "nozzle": "nozzle", "oblique_chart": "shock", "fanno_line": "pipe", "rayleigh_line": "duct",
+                 "pump_system": "line", "grade_lines": "line"}[id]]
     assert type(tool).__name__ == {"flow_field": "Field", "nozzle": "Nozzle", "oblique_chart": "ObliqueShock", "fanno_line": "Fanno",
-                                   "rayleigh_line": "Rayleigh"}[id]
+                                   "rayleigh_line": "Rayleigh", "pump_system": "System", "grade_lines": "System"}[id]
+
+
+def test_a_pump_on_a_pipe_line_is_drawn_from_its_curve_s_points():
+    curves = plots.get("pump_system")
+    assert plots.draw(curves)["message"] == ("The pump runs at 23.289 l/s against a head of 23.729 m, of which 11.729 m is lost "
+                                             "in the pipe.")
+    # two pumps move more; a smooth pipe with no lift loses less
+    one = float(plots.draw(curves)["message"].split()[4])
+    assert float(plots.draw(curves, {"pumps": "two in parallel"})["message"].split()[4]) > one
+    assert float(plots.draw(curves, {"roughness": "0 mm", "static": "0 m"})["message"].split()[4]) > one
+    code = text_of(plots.code(curves, {"pumps": "two in series", "Q": "0 15 30 m^3/h", "H": "40, 33, 13 m"}, "kilo"))
+    assert code.startswith('pipe = kilo.pipes.Pipe(L=Quantity(120, "m"), D=Quantity(10, "cm"), roughness=Quantity(0.045, "mm"), K=4.5)')
+    assert 'pump = kilo.pipes.Pump(Q=Quantity([0, 15, 30], "m^3/h"), H=Quantity([40, 33, 13], "m"))' in code
+    assert code.endswith("line.solve(pump=pump.in_series(2))\nline.plot()")
+    assert text_of(plots.code(plots.get("grade_lines"))).endswith("line.solve(pump=pump)\nline.plot_grade_lines()")
+    for typed, why in (({"Q": "0, 10, 20 L/s"}, "3 flow rates and 4 heads"), ({"H": "40, 37, 28, 13"}, "isn't in units such as m"),
+                       ({"Q": "10 L/s", "H": "30 m"}, "give two values or more"), ({"static": "60 m"}, "can't start a flow"),
+                       ({"D": "10"}, "isn't in units such as m"), ({"K": "four"}, "isn't a number")):
+        told = plots.draw(curves, typed)
+        assert told["picture"] == "" and why in told["message"], told
+        with pytest.raises(ValueError, match=why):
+            plots.code(curves, typed)
 
 
 def test_a_flow_field_is_read_as_mathematics_only():

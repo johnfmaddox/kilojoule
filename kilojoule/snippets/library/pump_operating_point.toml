@@ -1,0 +1,20 @@
+name = "Pump on a pipe line"
+category = "Fluid flow"
+order = 18
+description = "Where a pump runs on a pipe line: its curve over the line's, with the operating point. `pump.in_series(2)`, `pump.in_parallel(2)` and `pump.at_speed(0.8)` are pumps too."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+mu = Quantity(1.0, 'mPa*s')
+pump = kj.pipes.Pump(Q=Quantity([0, 10, 20, 30], 'L/s'), H=Quantity([40, 37, 28, 13], 'm'),
+                     efficiency=[0, 0.62, 0.78, 0.60], NPSH_r=Quantity([1.5, 1.8, 2.6, 4.0], 'm'))
+'''
+code = '''
+pipe = kj.pipes.Pipe(L=Quantity(${1:120}, '${2:m}'), D=Quantity(${3:10}, '${4:cm}'), roughness=Quantity(${5:0.045}, '${6:mm}'), K=${7:4.5})
+line = kj.pipes.System(pipe, rho=${8:rho}, mu=${9:mu}, static_head=Quantity(${10:12}, '${11:m}'))
+line.solve(pump=${12:pump})
+line.plot()
+plt.show()
+line   # its results as a table; each is also a value: line.Q, line.head, line.power, line.efficiency$0
+'''

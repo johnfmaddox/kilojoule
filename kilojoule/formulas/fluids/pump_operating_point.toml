@@ -1,0 +1,22 @@
+schema = 1
+name = "Operating point of a pump"
+aliases = ["duty point", "pump and system matching", "pump selection", "matching a pump to a system"]
+kind = "law"
+description = "A pump on a pipe line runs at the flow rate where the head it gives is the head the line takes"
+display = "h_pump = h_sys"
+note = "The pump's head falls with the flow rate and the system's rises, so the two curves cross at one point. A pump does best with that point near its best efficiency. Closing a valve steepens the system's curve and moves the point to less flow; changing the pump's speed moves the pump's curve."
+instructions = "`kj.pipes.System(...).solve(pump=kj.pipes.Pump(...))` finds it, with the power and the suction head there, and `.plot()` draws the two curves."
+see_also = ["system_head", "pump_power", "pump_affinity_laws", "npsh_from_source"]
+
+[applies_to]
+equipment = ["pump"]
+
+[symbols]
+h_pump = { quantity = "head the pump gives at the flow rate", units = "m", latex = 'h_{pump}' }
+h_sys = { quantity = "head the system takes at the flow rate", units = "m", latex = 'h_{sys}' }
+
+[[figures]]
+file = "figures/pump_system_curves.svg"
+symbols = ["h_pump", "h_sys"]
+caption = "A pump runs where its curve meets the system's: the static head and the head lost"
+credit = "Drawn for kiloJoule, MIT license"

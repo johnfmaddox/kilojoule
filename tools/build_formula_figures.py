@@ -1167,6 +1167,191 @@ def pump_curves(ax):
     ax.set_ylim(0, 1.2)
 
 
+def _pump_curve(Q, shutoff=1.0, fall=0.55):
+    return shutoff - fall*Q**2
+
+
+@plot("fluids", 4.2, 3.0)
+def pump_system_curves(ax):
+    """A pump runs where its curve meets the system's: the static head and the head lost"""
+    Q = np.linspace(0, 1.3, 120)
+    static, rise = 0.3, 0.62
+    pump, system = _pump_curve(Q), static + rise*Q**2
+    ax.plot(Q[pump >= 0], pump[pump >= 0], color=fs.SERIES[0], lw=fs.LW["data"])
+    ax.plot(Q[system <= 1.15], system[system <= 1.15], color=fs.SERIES[1], lw=fs.LW["data"])
+    Q_op = ((1.0 - static)/(0.55 + rise))**0.5
+    h_op = _pump_curve(Q_op)
+    ax.plot([Q_op, Q_op], [0, h_op], color=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)))
+    ax.plot([0, Q_op], [h_op, h_op], color=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)))
+    ax.plot([0, 1.3], [static, static], color=fs.INK2, lw=fs.LW["thin"], ls=(0, (1, 2)))
+    ax.plot([Q_op], [h_op], "o", color=fs.INK, ms=4.5, zorder=6)
+    ax.annotate("operating point", (Q_op, h_op), xytext=(14, 12), textcoords="offset points", fontsize=fs.FONT["small"],
+                color=fs.INK, ha="left", arrowprops=dict(arrowstyle="-", color=fs.INK2, lw=fs.LW["thin"]))
+    ax.text(0.04, 1.03, "pump, $h_{pump}$", fontsize=fs.FONT["small"], color=fs.SERIES[0], va="bottom")
+    ax.text(1.1, 0.3 + rise*1.1**2 + 0.04, "system, $h_{sys}$", fontsize=fs.FONT["small"], color=fs.SERIES[1], ha="right", va="bottom")
+    ax.text(1.32, static, "static head", fontsize=fs.FONT["small"], color=fs.INK2, va="center", ha="left")
+    ax.annotate("", (1.05, static + rise*1.05**2 - 0.015), (1.05, static + 0.015),
+                arrowprops=dict(arrowstyle="<->", color=fs.INK2, lw=fs.LW["thin"], shrinkA=0, shrinkB=0))
+    ax.text(1.08, static + 0.33, "$h_L$", fontsize=fs.FONT["small"], color=fs.INK2, va="center", ha="left")
+    _bare(ax, r"flow rate, $\dot{V}$", "head")
+    ax.set_xlim(0, 1.75)
+    ax.set_ylim(0, 1.25)
+
+
+@plot("fluids", 4.2, 3.0)
+def pumps_combined(ax):
+    """Two like pumps in series give twice the head at each flow rate, and in parallel twice the flow at each head"""
+    Q = np.linspace(0, 2.8, 240)
+    one, series, parallel = _pump_curve(Q), 2*_pump_curve(Q), _pump_curve(Q/2)
+    system = 0.35 + 0.34*Q**2
+    for curve, color, name, at in ((one, fs.SERIES[0], "one pump", (0.05, 1.04)), (series, fs.SERIES[2], "two in series", (0.05, 2.04)),
+                                   (parallel, fs.SERIES[3], "two in parallel", (2.02, 0.5))):
+        keep = curve >= 0
+        ax.plot(Q[keep], curve[keep], color=color, lw=fs.LW["data"])
+        ax.text(*at, name, fontsize=fs.FONT["small"], color=color, va="bottom", ha="left")
+        cross = np.argmin(np.abs(curve - system) + 10*(~keep))
+        ax.plot([Q[cross]], [curve[cross]], "o", color=fs.INK, ms=3.5, zorder=6)
+    keep = system <= 2.1
+    ax.plot(Q[keep], system[keep], color=fs.SERIES[1], lw=fs.LW["data"])
+    ax.text(Q[keep][-1] + 0.04, 2.1, "system", fontsize=fs.FONT["small"], color=fs.SERIES[1], va="center", ha="left")
+    _bare(ax, r"flow rate, $\dot{V}$", "head")
+    ax.set_xlim(0, 3.1)
+    ax.set_ylim(0, 2.3)
+
+
+def _pipe(ax, *points, lw=2.2):
+    return line(ax, *points, lw=lw)
+
+
+def _pump_symbol(ax, c, r=0.42):
+    """A pump: a circle with a filled triangle pointing the way of the flow"""
+    disk(ax, c, r, fc="white", z=4)
+    poly(ax, [(c[0] - 0.6*r, c[1] - 0.6*r), (c[0] - 0.6*r, c[1] + 0.6*r), (c[0] + 0.76*r, c[1])], fc=fs.INK, z=5)
+
+
+@figure("fluids", 11.0, 3.6)
+def pipes_series_parallel(ax):
+    """In series the flow is the same and the head losses add; in parallel the head loss is the same and the flows add"""
+    # in series
+    y = 1.8
+    _pipe(ax, (0.5, y), (2.6, y), lw=3.4)
+    _pipe(ax, (2.6, y), (4.8, y), lw=1.8)
+    for x in (0.5, 2.6, 4.8):
+        point(ax, (x, y), r=0.07)
+    flow(ax, (0.7, y + 0.35), (1.5, y + 0.35))
+    sym(ax, (1.1, y + 0.72), r"\dot{V}", size="small")
+    flow(ax, (3.1, y + 0.35), (3.9, y + 0.35))
+    sym(ax, (3.5, y + 0.72), r"\dot{V}", size="small")
+    note(ax, (1.55, y - 0.42), "pipe a, loses $h_{L,a}$")
+    note(ax, (3.7, y - 0.42), "pipe b, loses $h_{L,b}$")
+    note(ax, (2.65, 0.45), "in series: $h_L = h_{L,a} + h_{L,b}$")
+    # in parallel
+    x0, x1 = 6.3, 10.5
+    _pipe(ax, (x0 - 0.5, y), (x0, y))
+    _pipe(ax, (x1, y), (x1 + 0.4, y))
+    _pipe(ax, (x0, y), (x0 + 0.6, y + 0.75), (x1 - 0.6, y + 0.75), (x1, y), lw=3.0)
+    _pipe(ax, (x0, y), (x0 + 0.6, y - 0.75), (x1 - 0.6, y - 0.75), (x1, y), lw=1.8)
+    for x in (x0, x1):
+        point(ax, (x, y), r=0.07)
+    flow(ax, (7.9, y + 1.0), (8.8, y + 1.0))
+    sym(ax, (8.35, y + 1.32), r"\dot{V}_a", size="small")
+    flow(ax, (7.9, y - 0.5), (8.8, y - 0.5))
+    sym(ax, (8.35, y - 0.2), r"\dot{V}_b", size="small")
+    sym(ax, (x0 - 0.45, y + 0.35), r"\dot{V}", size="small")
+    note(ax, (8.4, 0.45), r"in parallel: $\dot{V} = \dot{V}_a + \dot{V}_b$, one $h_L$")
+
+
+@figure("fluids", 8.6, 5.4)
+def suction_line(ax):
+    """A pump drawing from a tank below it: the lift and the suction line's losses take from the head at its inlet"""
+    box(ax, 0.6, 0.6, 3.4, 1.6)
+    line(ax, (0.6, 2.9), (0.6, 0.6), (4.0, 0.6), (4.0, 2.9))
+    thin(ax, (0.6, 2.2), (4.0, 2.2))
+    surface_mark(ax, 1.3, 2.2)
+    sym(ax, (2.2, 2.75), "p_{source}", size="small")
+    # the suction line up to the pump, and the discharge
+    _pipe(ax, (3.2, 1.1), (3.2, 4.3), (5.4, 4.3))
+    _pump_symbol(ax, (5.82, 4.3))
+    _pipe(ax, (6.24, 4.3), (8.0, 4.3))
+    flow(ax, (6.7, 4.62), (7.6, 4.62))
+    note(ax, (5.82, 3.55), "pump")
+    note(ax, (4.3, 4.68), "suction line, $h_{L,s}$")
+    thin(ax, (4.0, 2.2), (7.6, 2.2), ls=(0, (4, 3)))
+    dim(ax, (7.2, 2.2), (7.2, 4.3), 0, "z_{pump}", label_pad=0.42)
+    note(ax, (5.6, 1.25), "the liquid boils at the inlet\nwhere its pressure falls to $p_v$", ha="left")
+
+
+@figure("fluids", 11.0, 6.2)
+def grade_lines(ax):
+    """The energy grade line falls along a pipe by the head lost; the hydraulic grade line is a velocity head below it"""
+    # reservoirs
+    box(ax, 0.4, 1.0, 2.0, 1.4)
+    line(ax, (0.4, 2.9), (0.4, 1.0), (2.4, 1.0), (2.4, 2.9))
+    thin(ax, (0.4, 2.4), (2.4, 2.4))
+    surface_mark(ax, 0.9, 2.4)
+    box(ax, 8.6, 3.6, 2.0, 1.4)
+    line(ax, (8.6, 5.5), (8.6, 3.6), (10.6, 3.6), (10.6, 5.5))
+    thin(ax, (8.6, 5.0), (10.6, 5.0))
+    surface_mark(ax, 10.1, 5.0)
+    # the pipe and the pump
+    _pipe(ax, (2.4, 1.4), (4.0, 1.4))
+    _pump_symbol(ax, (4.4, 1.4), r=0.4)
+    _pipe(ax, (4.8, 1.4), (7.4, 1.4), (7.4, 4.0), (8.6, 4.0))
+    note(ax, (4.4, 0.7), "pump")
+    # the grade lines against distance along the pipe, drawn over the run
+    egl = [(2.4, 2.4), (2.4, 2.3), (4.4, 2.05), (4.4, 5.75), (7.4, 5.38), (8.6, 5.18), (8.6, 5.0)]
+    velocity_head = 0.3
+    hgl = [(2.4, 2.3 - velocity_head), (4.4, 2.05 - velocity_head), (4.4, 5.75 - velocity_head), (7.4, 5.38 - velocity_head),
+           (8.6, 5.18 - velocity_head)]
+    line(ax, *egl, color=fs.SERIES[1], lw=fs.LW["data"], z=6)
+    line(ax, *hgl, color=fs.SERIES[0], lw=fs.LW["data"], ls=(0, (5, 2)), z=6)
+    ax.text(4.55, 5.86, "energy grade line", fontsize=fs.FONT["small"], color=fs.SERIES[1], va="bottom", ha="left")
+    ax.text(4.55, 5.2, "hydraulic grade line", fontsize=fs.FONT["small"], color=fs.SERIES[0], va="top", ha="left")
+    dim(ax, (3.7, 2.05), (3.7, 5.75), 0)
+    thin(ax, (3.6, 5.75), (4.4, 5.75))
+    sym(ax, (3.15, 4.2), "h_{pump}", size="small")
+    dim(ax, (7.0, 5.43 - velocity_head), (7.0, 5.43), 0)
+    note(ax, (7.15, 4.72), r"$V^2/2g$", ha="left")
+    thin(ax, (0.2, 0.35), (10.8, 0.35))
+    note(ax, (5.5, 0.14), "datum")
+    note(ax, (2.2, 3.3), "falls by\nthe head lost", ha="center")
+
+
+@figure("fluids", 9.6, 5.8)
+def pipe_network(ax):
+    """A network of pipes: the flows balance at each junction, and the head losses around each loop add up to nothing"""
+    nodes = {"A": (2.6, 4.4), "B": (5.6, 4.4), "C": (8.4, 4.4), "D": (2.6, 1.6), "E": (5.6, 1.6), "F": (8.4, 1.6)}
+    pipes = [("A", "B"), ("B", "C"), ("A", "D"), ("B", "E"), ("C", "F"), ("D", "E"), ("E", "F")]
+    # the reservoir
+    box(ax, 0.3, 4.0, 1.3, 0.9)
+    line(ax, (0.3, 5.25), (0.3, 4.0), (1.6, 4.0), (1.6, 5.25))
+    thin(ax, (0.3, 4.9), (1.6, 4.9))
+    surface_mark(ax, 0.75, 4.9, s=0.16)
+    _pipe(ax, (1.6, 4.4), nodes["A"])
+    for a, b in pipes:
+        _pipe(ax, nodes[a], nodes[b])
+        (xa, ya), (xb, yb) = nodes[a], nodes[b]
+        xm, ym, dx, dy = (xa + xb)/2, (ya + yb)/2, (xb - xa), (yb - ya)
+        size = (dx*dx + dy*dy)**0.5
+        ox, oy = (0.0, 0.28) if dy == 0 else (0.28, 0.0)
+        flow(ax, (xm - 0.4*dx/size + ox, ym - 0.4*dy/size + oy), (xm + 0.4*dx/size + ox, ym + 0.4*dy/size + oy))
+    for name, xy in nodes.items():
+        disk(ax, xy, 0.13, fc="white", z=6)
+    # the demands
+    for name, (dx, dy) in (("C", (0.75, 0.0)), ("E", (0.0, -0.8)), ("F", (0.75, 0.0))):
+        x, y = nodes[name]
+        vector(ax, (x + 0.16*(dx != 0), y - 0.16*(dy != 0)), (x + dx, y + dy), color=fs.ROLE["flow"])
+    sym(ax, (5.6 + 0.2, 1.6 - 0.62), r"\dot{V}_{demand}", size="small", ha="left")
+    # the loops
+    for cx in (4.1, 7.0):
+        arc(ax, (cx, 3.0), 0.55, 40, 320)
+        head_at = (cx + 0.55*math.cos(math.radians(40)), 3.0 + 0.55*math.sin(math.radians(40)))
+        poly(ax, [(head_at[0] - 0.02, head_at[1] + 0.2), (head_at[0] + 0.17, head_at[1] - 0.02), (head_at[0] - 0.12, head_at[1] - 0.06)],
+             fc=fs.INK2, z=5)
+        sym(ax, (cx, 3.0), r"\Sigma h_L = 0", size="small")
+    note(ax, (5.5, 5.25), r"at each junction $\Sigma\dot{V}_{in} = \Sigma\dot{V}_{out} + \dot{V}_{demand}$")
+
+
 # ================================================================== thermo
 
 def _bare(ax, xlabel, ylabel):

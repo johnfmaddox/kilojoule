@@ -97,7 +97,7 @@ def test_names_that_load_on_first_use_are_listed_before_they_load():
         """
         import sys
         import kilojoule as kj
-        lazy = ["compressible", "conduction", "devices", "equilibrium", "exchangers", "figures", "flow", "problems", "radiation", "reactions"]
+        lazy = ["compressible", "conduction", "devices", "equilibrium", "exchangers", "figures", "flow", "pipes", "problems", "radiation", "reactions"]
         print([name for name in lazy if name not in dir(kj)],
               [name for name in lazy if name in vars(kj)],
               [name for name in lazy if f"kilojoule.{name}" in sys.modules])

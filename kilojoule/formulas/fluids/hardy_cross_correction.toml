@@ -1,0 +1,30 @@
+schema = 1
+name = "Hardy Cross flow correction"
+aliases = ["Hardy Cross method", "loop method", "pipe network by hand", "method of balancing heads"]
+kind = "model"
+description = "Flow to add around a loop of a pipe network so that its head losses come nearer to balance: one step of the Hardy Cross method"
+equation = "Delta_Vdot = -h_loop/(n*hq_sum)"
+output = "Delta_Vdot"
+note = "Start with flows that balance at every junction, add this correction to every pipe of a loop, in the direction of travel, and repeat over the loops until the corrections are small. It is Newton's method for one loop at a time, with each pipe's head loss taken as its flow to the power n."
+instructions = "`kj.pipes.Network(...).solve()` finds the same flows by Newton's method on all the junctions' heads together, which needs no first guess of the flows."
+references = [{ key = "Cross1936" }]
+see_also = ["loop_head_balance", "node_continuity"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+Delta_Vdot = { quantity = "flow to add around the loop, in the direction of travel", units = "m^3/s", latex = '\Delta\dot{V}' }
+h_loop = { quantity = "head losses added around the loop, each with its flow's sign", units = "m", latex = '\Sigma h_L' }
+hq_sum = { quantity = "sum over the loop's pipes of each head loss over its flow rate, both without sign", units = "s/m^2", latex = '\Sigma\,\lvert h_L/\dot{V}\rvert' }
+n = { quantity = "power of the flow rate the head loss goes as: 2 with a constant friction factor, 1.852 for Hazen-Williams", default = "2" }
+
+[[examples]]
+given = { h_loop = "0.3 m", hq_sum = "850 s/m^2" }
+expect = { Delta_Vdot = -0.000176471 }
+
+[[figures]]
+file = "figures/pipe_network.svg"
+symbols = ["Delta_Vdot", "h_loop"]
+caption = "A network of pipes: the flows balance at each junction, and the head losses around each loop add up to nothing"
+credit = "Drawn for kiloJoule, MIT license"

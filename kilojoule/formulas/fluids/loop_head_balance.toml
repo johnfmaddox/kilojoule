@@ -1,0 +1,28 @@
+schema = 1
+name = "Head balance around a loop"
+aliases = ["loop equation", "Kirchhoff's second law for pipes", "pipe network"]
+kind = "law"
+description = "Around any closed loop of a pipe network, the head losses counted with the direction of travel add up to nothing"
+equation = "h_loop = h_with - h_against"
+output = "h_loop"
+note = "Each place has one head, so going around a loop and back returns to it. The sum left over with a set of guessed flows is what a loop method, such as Hardy Cross's, drives to zero."
+instructions = "`kj.pipes.Network(...).solve()` satisfies it in every loop; `Network.head_losses` has each pipe's, with its flow's sign."
+see_also = ["node_continuity", "hardy_cross_correction", "pipes_in_parallel"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+h_loop = { quantity = "head left unbalanced around the loop, zero in the solution", units = "m", latex = '\Sigma h_L' }
+h_with = { quantity = "sum of the head losses of the pipes whose flow goes the way of travel", units = "m", latex = '\Sigma h_{L,+}' }
+h_against = { quantity = "sum of the head losses of the pipes whose flow goes against it", units = "m", latex = '\Sigma h_{L,-}' }
+
+[[examples]]
+given = { h_with = "9.4 m", h_against = "9.1 m" }
+expect = { h_loop = 0.3 }
+
+[[figures]]
+file = "figures/pipe_network.svg"
+symbols = ["h_loop"]
+caption = "A network of pipes: the flows balance at each junction, and the head losses around each loop add up to nothing"
+credit = "Drawn for kiloJoule, MIT license"

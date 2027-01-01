@@ -1,0 +1,15 @@
+name = "Flow rate a head drives through a pipe"
+category = "Fluid flow"
+order = 16
+description = "The flow rate through a pipe when the head across it is known: the head of a tank above its outlet, say. `static_head=` is how much higher the liquid is delivered than it is taken from."
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+mu = Quantity(1.0, 'mPa*s')
+'''
+code = '''
+pipe = kj.pipes.Pipe(L=Quantity(${1:120}, '${2:m}'), D=Quantity(${3:10}, '${4:cm}'), roughness=Quantity(${5:0.045}, '${6:mm}'), K=${7:4.5})
+line = kj.pipes.System(pipe, rho=${8:rho}, mu=${9:mu})
+line.solve(head=Quantity(${10:8}, '${11:m}'))
+line   # its results as a table; each is also a value: line.Q, line.velocities, line.friction_factors$0
+'''

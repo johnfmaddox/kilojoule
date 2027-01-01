@@ -1,0 +1,14 @@
+name = "Pipe sized for a flow rate"
+category = "Fluid flow"
+order = 17
+description = "The diameter of the pipe that carries a flow rate at a head loss, with its steps: the search that finds it, Swamee and Jain's explicit formula beside it, and the check."
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+mu = Quantity(1.0, 'mPa*s')
+'''
+code = '''
+%%kilojoule
+kj.pipes.Pipe.sized(Q=Quantity(${1:18}, '${2:L/s}'), head_loss=Quantity(${3:5}, '${4:m}'), L=Quantity(${5:120}, '${6:m}'),
+                    rho=${7:rho}, mu=${8:mu}, roughness=Quantity(${9:0.045}, '${10:mm}'), K=${11:0})$0
+'''

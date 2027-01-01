@@ -1,0 +1,28 @@
+schema = 1
+name = "Pipes in parallel"
+aliases = ["parallel pipes", "branching pipes", "flow division", "loop"]
+kind = "law"
+description = "Flow in pipes side by side between the same two points: it divides so that each loses the same head, and the branches' flows add up to the whole"
+equation = "Vdot = Vdot_a + Vdot_b"
+output = "Vdot"
+note = "The head lost is the same by any branch, since the two ends have one head each. The share of each branch isn't known beforehand: it is found so that the head losses agree."
+instructions = "`kj.pipes.Parallel(pipe_a, pipe_b)` is an element of a `kj.pipes.System`, which finds each branch's share; `System.flow_rates` has them."
+see_also = ["pipes_in_series", "head_loss", "loop_head_balance"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+Vdot = { quantity = "flow rate of the branches together", units = "m^3/s", latex = '\dot{V}' }
+Vdot_a = { quantity = "flow rate in the first branch", units = "m^3/s", latex = '\dot{V}_a' }
+Vdot_b = { quantity = "flow rate in the second branch", units = "m^3/s", latex = '\dot{V}_b' }
+
+[[examples]]
+given = { Vdot_a = "12 L/s", Vdot_b = "8 L/s" }
+expect = { Vdot = 0.02 }
+
+[[figures]]
+file = "figures/pipes_series_parallel.svg"
+symbols = ["Vdot", "Vdot_a", "Vdot_b"]
+caption = "In series the flow is the same and the head losses add; in parallel the head loss is the same and the flows add"
+credit = "Drawn for kiloJoule, MIT license"

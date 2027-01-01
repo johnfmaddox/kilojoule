@@ -1690,6 +1690,13 @@ REFERENCES = (
         doi="10.1029/2010GL045777", access="free to read (AGU)",
         note="the solar constant, 1360.8 W/m^2",
     ),
+    # ---- pipe networks (kilojoule.formulas, fluids)
+    Reference(
+        key="Cross1936", authors=("H. Cross",), year=1936,
+        title="Analysis of Flow in Networks of Conduits or Conductors",
+        publication="Univ. of Illinois Engineering Experiment Station Bulletin 286",
+        url="https://www.ideals.illinois.edu/items/4876", access="free to read (University of Illinois IDEALS)",
+    ),
     # ---- friction factors (kilojoule.formulas, fluids)
     Reference(
         key="Swamee1976", authors=("P. K. Swamee", "A. K. Jain"), year=1976,

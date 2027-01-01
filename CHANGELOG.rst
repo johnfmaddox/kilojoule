@@ -128,7 +128,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 685 formulas in heat transfer, fluid mechanics,
+- A library of 700 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
@@ -468,6 +468,24 @@ makes them with ``--write`` (docs/migrating.md).
   ``Rayleigh`` ducts (docs/compressible.md). Each draws itself, shows its
   steps in a ``%%kilojoule`` cell, and follows the uncertainty of what it
   is given into every result.
+- ``kj.pipes`` has pipe systems (docs/pipes.md): a ``Pipe`` with its
+  fittings, pipes in series and in ``Parallel``, a ``Pump`` by its curve
+  (at another speed, in series and in parallel), and a ``System`` that
+  finds the head a flow takes, the flow a head drives, or where a pump
+  runs, with its power and its suction head against cavitation.
+  ``Pipe.sized`` finds the diameter for a flow, and a ``Network`` the
+  flow in every pipe of a network with reservoirs and demands. Each draws
+  itself (the pump's curve on the system's, the grade lines, the
+  network), shows its steps, and follows uncertainty, the friction
+  factor's own included. Fifteen formulas go with them: the system head,
+  the operating point, pumps and pipes in series and in parallel, the
+  grade lines, the suction head from a tank, a junction's and a loop's
+  balances, the Hardy Cross correction, and Swamee and Jain's explicit
+  diameter and flow rate. Nine snippets start a pipe problem (a head
+  loss, a flow rate, a pipe's size, a pump on a line with its plot and
+  with its steps, pipes in parallel, the suction head, the grade lines, a
+  network), and the extensions' Plots view draws a pump's curve over a
+  pipe line's, and the line's grade lines.
 - Fourteen snippets for fluid flow, in a category of their own
   (``kj.snippets``, and the extensions' Snippets views): a flow field, a
   stream function with its steps, a streamline, potential flows added

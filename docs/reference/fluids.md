@@ -1,11 +1,11 @@
 ---
-title: Flow fields and compressible flow
+title: Flow fields, compressible flow and pipes
 updated: 2026-12-31
 ---
 
-# Flow fields and compressible flow
+# Flow fields, compressible flow and pipes
 
-The velocity field of a flow in a plane, the potential flows that add up to the flow around a body, and the tools of compressible flow: shocks, fans, nozzles and ducts.
+The velocity field of a flow in a plane, the potential flows that add up to the flow around a body, the tools of compressible flow (shocks, fans, nozzles and ducts), and pipe systems with their pumps.
 
 ## Flow fields
 
@@ -96,4 +96,32 @@ The velocity field of a flow in a plane, the potential flows that add up to the 
 
 .. autoclass:: kilojoule.compressible.Rayleigh
    :members: choked, steps, plot, table, formulas
+```
+
+## Pipe systems
+
+[Pipe systems](../pipes.md) is the guide. A solved system or network has `steps()`, `formulas` and `table()`.
+
+| Name | What it does | Guide |
+| --- | --- | --- |
+| `kj.pipes.Pipe` | a length of round pipe with its fittings: `.head_loss()`, and `Pipe.sized()` for the diameter that carries a flow | [A pipe](../pipes.md#a-pipe) |
+| `kj.pipes.Parallel` | pipes side by side between the same two points of a system | [In series and in parallel](../pipes.md#in-series-and-in-parallel) |
+| `kj.pipes.Pump` | a pump by its curve: `.head()`, `.efficiency()`, `.at_speed()`, `.in_series()`, `.in_parallel()` | [A pump](../pipes.md#a-pump) |
+| `kj.pipes.System` | a line of pipes solved at a flow rate, at a head, or with a pump: `.Q`, `.head`, `.power`, `.NPSH_available`, `.cavitates`, `.plot()`, `.plot_grade_lines()` | [A line of pipes](../pipes.md#a-line-of-pipes) |
+| `kj.pipes.Network` | pipes that meet at junctions: `.reservoir()`, `.junction()`, `.pipe()`, `.solve()`, `.flows`, `.heads`, `.plot()` | [A network](../pipes.md#a-network) |
+
+```{eval-rst}
+.. autoclass:: kilojoule.pipes.Pipe
+   :members: head_loss, sized, steps
+
+.. autoclass:: kilojoule.pipes.Parallel
+
+.. autoclass:: kilojoule.pipes.Pump
+   :members: head, efficiency, shutoff_head, at_speed, in_series, in_parallel
+
+.. autoclass:: kilojoule.pipes.System
+   :members: solve, Q, head, head_loss, pressure_drop, fluid_power, power, efficiency, NPSH_available, NPSH_required, cavitates, flow_rates, velocities, reynolds_numbers, friction_factors, head_losses, curve, formulas, plot, plot_grade_lines, steps, table
+
+.. autoclass:: kilojoule.pipes.Network
+   :members: reservoir, junction, pipe, solve, flows, heads, head_losses, velocities, pressures, unbalanced, formulas, plot, steps, table
 ```

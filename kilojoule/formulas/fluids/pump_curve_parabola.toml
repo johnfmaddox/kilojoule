@@ -1,0 +1,29 @@
+schema = 1
+name = "Parabolic pump curve"
+aliases = ["pump characteristic", "pump head curve", "shutoff head", "free delivery"]
+kind = "model"
+description = "Head of a centrifugal pump against its flow rate, as a parabola between its shutoff head and its largest flow"
+equation = "h_pump = h_0*(1 - (Vdot/Vdot_max)**2)"
+output = "h_pump"
+note = "A stand-in for a maker's curve when only its two ends are known: the head at no flow, and the flow at no head. A measured curve is flatter near shutoff, so fit the maker's points when they are at hand."
+instructions = "`kj.pipes.Pump(shutoff_head=..., max_flow=...)` is this curve; `kj.pipes.Pump(Q=..., H=...)` fits a parabola through a maker's points."
+see_also = ["pump_operating_point", "pump_affinity_laws"]
+
+[applies_to]
+equipment = ["pump"]
+
+[symbols]
+h_pump = { quantity = "head the pump gives", units = "m", latex = 'h_{pump}' }
+h_0 = { quantity = "shutoff head, at no flow", units = "m", latex = 'h_0', positive = true }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+Vdot_max = { quantity = "flow rate at no head, the free delivery", units = "m^3/s", latex = '\dot{V}_{max}', positive = true }
+
+[[examples]]
+given = { h_0 = "40 m", Vdot = "20 L/s", Vdot_max = "35 L/s" }
+expect = { h_pump = 26.9388 }
+
+[[figures]]
+file = "figures/pump_system_curves.svg"
+symbols = ["h_pump"]
+caption = "A pump runs where its curve meets the system's: the static head and the head lost"
+credit = "Drawn for kiloJoule, MIT license"

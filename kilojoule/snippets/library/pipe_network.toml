@@ -1,0 +1,23 @@
+name = "Pipe network"
+category = "Fluid flow"
+order = 23
+description = "The flow in every pipe of a network and the head at every junction, drawn. A reservoir holds a head, a junction takes a flow out, and `at=` says where each is drawn."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+mu = Quantity(1.0, 'mPa*s')
+'''
+code = '''
+net = kj.pipes.Network(rho=${1:rho}, mu=${2:mu})
+net.reservoir('A', head=Quantity(${3:60}, 'm'), at=(0, 1))
+net.junction('B', demand=Quantity(${4:20}, 'L/s'), at=(2, 1))
+net.junction('C', demand=Quantity(${5:35}, 'L/s'), at=(1, 0))
+net.pipe('A', 'B', L=Quantity(${6:600}, 'm'), D=Quantity(${7:25}, 'cm'))
+net.pipe('A', 'C', L=Quantity(${8:800}, 'm'), D=Quantity(${9:20}, 'cm'))
+net.pipe('B', 'C', L=Quantity(${10:500}, 'm'), D=Quantity(${11:15}, 'cm'))
+net.solve()
+net.plot()
+plt.show()
+net   # its results as tables; net.flows['A-B'] and net.heads['C'] are values$0
+'''
