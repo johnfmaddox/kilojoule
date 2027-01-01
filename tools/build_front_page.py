@@ -8,7 +8,8 @@ lines. A ``# %% hide`` cell runs and isn't shown. A ``# %% show: LABEL`` cell
 is the code a page shows (``literalinclude`` from that line to the next
 ``# %%``, so no label may start with another), and what it gives is written to
 
-- ``docs/front/out/LABEL.md``, which ``docs/index.md`` includes, and
+- ``docs/front/out/LABEL.md``, which the docs' pages include (``docs/index.md``,
+  ``tour.md``, ``instructors.md``), and
 - ``docs/_static/front/LABEL.png``, a picture of it for the README, which
   GitHub and PyPI show without MathJax (taken with Edge or Chrome).
 
@@ -17,7 +18,7 @@ an output is written as the release's (``CITATION.cff``), not the working
 copy's. Afterward the pages are checked (``--check`` does only this, and so
 does ``tests/test_front_page.py``): the numbers they state against the
 library ("137 fluids" must be exact, "more than 300 formulas" must be true),
-the cells and outputs ``index.md`` names, the walkthroughs the pages show
+the cells and outputs the docs' pages name, the walkthroughs the pages show
 (``tools/build_walkthrough.py`` builds them), the notebook a link to the browser
 site opens (``tools/build_lite.py`` makes it), and the README's code against
 the examples.
@@ -40,7 +41,10 @@ ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "docs" / "front"
 OUT = FRONT / "out"
 STATIC = ROOT / "docs" / "_static" / "front"
-PAGES = [ROOT / "docs" / "index.md", ROOT / "README.md"]
+# The pages that show the examples or state the library's size: the front
+# page and the pages it leads to, and the README
+DOCS = [ROOT / "docs" / name for name in ("index.md", "tour.md", "start.md", "instructors.md")]
+PAGES = DOCS + [ROOT / "README.md"]
 
 CELL = re.compile(r"^# %% (hide|show: ([\w-]+))\s*$")
 DATA_IMAGE = re.compile(r"data:image/png;base64,([A-Za-z0-9+/=]+)")
@@ -268,13 +272,14 @@ def check():
                 if number >= count if more else number != count:
                     problems.append(f"{path.name} says {more}{stated} {noun}; the library has {count:,}")
     shown = {label: source for path in sorted(FRONT.glob("*.py")) for label, source in cells(path) if label}
-    index = pages.get(ROOT / "docs" / "index.md", "")
-    for label in re.findall(r'^:(?:start-after|end-before): "# %% show: ([\w-]+)"', index, re.M):
-        if label not in shown:
-            problems.append(f"index.md shows the cell {label!r}, which no example in docs/front has")
-    for name in re.findall(r"^```\{include\} front/out/([\w-]+\.md)", index, re.M):
-        if not (OUT / name).exists():
-            problems.append(f"index.md includes front/out/{name}, which isn't built")
+    for path in DOCS:
+        text = pages.get(path, "")
+        for label in re.findall(r'^:(?:start-after|end-before): "# %% show: ([\w-]+)"', text, re.M):
+            if label not in shown:
+                problems.append(f"{path.name} shows the cell {label!r}, which no example in docs/front has")
+        for name in re.findall(r"^```\{include\} front/out/([\w-]+\.md)", text, re.M):
+            if not (OUT / name).exists():
+                problems.append(f"{path.name} includes front/out/{name}, which isn't built")
     for path, text in pages.items():
         for name in sorted(set(re.findall(r"_static/walkthroughs/([\w-]+\.(?:html|gif|pdf))", text))):
             if not (ROOT / "docs" / "_static" / "walkthroughs" / name).exists():

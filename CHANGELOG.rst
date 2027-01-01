@@ -180,7 +180,10 @@ hand or in results:
   ``kilojoule course update`` (docs/course-files.md).
 
 **Docs.** An install page, a first notebook, guides to the core of
-kiloJoule, and a reference written by hand.
+kiloJoule, and a reference written by hand. A page for instructors
+(docs/instructors.md), a reading path for each kind of reader
+(docs/start.md) and a glossary, and a term a guide uses links to the
+page that explains it.
 
 The lists below give the details, by what they change for a notebook
 written for 0.6: what to change, what looks or calculates differently,

@@ -13,6 +13,8 @@ kiloJoule is a Python package for engineering and science calculations in Jupyte
 
 **[Try it in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb)**, with nothing to install.
 
+**Teaching a course?** [kiloJoule for instructors](https://kilojoule.readthedocs.io/en/latest/instructors.html) shows how one solution notebook makes the student version, the worksheet, the rubric and an exam with other numbers on every copy. For everyone else, [Where to start](https://kilojoule.readthedocs.io/en/latest/start.html) has a short reading path for students, engineers, newcomers to engineering and researchers.
+
 A notebook starts with three lines, then says what's known:
 
 ```python
@@ -63,7 +65,7 @@ The [documentation](https://kilojoule.readthedocs.io/en/latest/#watch-a-solution
 
 ## What it does
 
-The [documentation](https://kilojoule.readthedocs.io/en/latest/) shows each of these with its output.
+The [documentation](https://kilojoule.readthedocs.io/en/latest/) and its [tour](https://kilojoule.readthedocs.io/en/latest/tour.html) show each of these with its output.
 
 ### Solves the equations you write
 

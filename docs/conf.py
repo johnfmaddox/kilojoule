@@ -24,6 +24,8 @@ __location__ = os.path.join(
 # NOTE: this repo uses a flat layout (kilojoule/ lives at the repo root, not
 # under src/), so the docs root's parent is what needs to be on sys.path.
 sys.path.insert(0, os.path.join(__location__, ".."))
+# the docs' own extensions
+sys.path.insert(0, os.path.join(__location__, "_ext"))
 
 # -- The reference -----------------------------------------------------------
 # docs/reference/*.md say what's documented, name by name: the functions and
@@ -76,6 +78,9 @@ extensions = [
     "sphinxcontrib.mermaid",
     # a page per built-in formula set, written into formulas/ each build
     "kilojoule.formulas._sphinx",
+    # a term a guide or a reference entry uses links to the page that explains
+    # it: the glossary (glossary.md) or a concept page of the formulas
+    "kj_terms",
 ]
 
 # The formula pages: the docs' contents (index.md) list the subjects and the
@@ -84,6 +89,18 @@ extensions = [
 kilojoule_formulas_toctree = False
 kilojoule_formulas_order = ["thermo", "fluids", "heat_transfer", "mass_transfer", "solids"]  # the order they're taught in
 kilojoule_formulas_walkthroughs = "../_static/walkthroughs"
+
+# Terms linked to the pages that explain them (docs/_ext/kj_terms.py). A word
+# that means something else on a page is left alone there: a correlation
+# between two uncertain values isn't a correlation of heat transfer data, and
+# a plot's markers aren't a line's.
+kilojoule_terms_not = {
+    "uncertainty": ["correlation", "markers"],
+    "uncertainty-theory": ["correlation", "continuity"],
+    "uncertainty-data": ["correlation"],
+}
+# "Specific energy" is the open-channel one only on the channels' pages
+kilojoule_terms_only = {"specific energy": ["channels", "reference/fluids"]}
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]

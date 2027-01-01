@@ -1,3 +1,7 @@
+---
+hide-toc: true
+---
+
 # kiloJoule
 
 ::::{container} kj-banner
@@ -11,237 +15,76 @@
 ```
 ::::
 
-:::{container} kj-lead
-kiloJoule is a Python package for engineering and science calculations in Jupyter notebooks. You write each step as ordinary Python. kiloJoule keeps the units, looks up the property data, and typesets the step with its numbers in it, the way you'd write it out by hand. The result is a calculation someone else can check: every number has its units, its significant figures and its source.
+:::{container} kj-lead kj-center kj-landing
+Write an engineering calculation as ordinary Python in a Jupyter notebook. kiloJoule shows it the way you'd write it out by hand: the equation, the numbers with their units, and the result.
 :::
 
-:::{container} kj-links
-[Get started](#get-started) [Try it in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb) [What it does](#what-it-does) [Good practice](#good-practice-built-in) [Source on GitHub](https://github.com/johnfmaddox/kilojoule)
+:::{container} kj-links kj-center
+[Get started](#get-started) [Try it in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb) [For instructors](instructors.md) [Source on GitHub](https://github.com/johnfmaddox/kilojoule)
 :::
 
-A notebook starts with three lines, then says what's known:
+A car of 1,500 kg moving at 65 mph brakes to a stop in 45 m. How much energy do the brakes take away, and what is the average force?
 
-```{literalinclude} front/turbine.py
+::::::{container} kj-pair
+:::::{container} kj-code
+```{literalinclude} front/hero.py
 :language: python
-:start-after: "# %% show: setup-turbine"
-:end-before: "# %% show: turbine"
+:start-after: "# %% show: hero"
 ```
-
-A cell that starts with `%%kilojoule` then shows each calculation: the equation in symbols, the numbers and units that went into it, and the result.
-
-```{literalinclude} front/turbine.py
-:language: python
-:start-after: "# %% show: turbine"
+:::::
+:::::{container} kj-output
+```{include} front/out/hero.md
 ```
+:::::
+::::::
 
-::::{container} kj-output
-```{include} front/out/turbine.md
-```
-::::
+The cell on the left is the whole solution. Nothing is typed twice, so the numbers a reader sees are the numbers that were calculated: change a value, run the notebook again, and the write-up follows.
 
-The cell is the solution. Nothing is typed twice, so the numbers on the page are the numbers that were calculated: change a value, run the notebook again, and the write-up follows. Each property lookup shows the state it was asked for, and a unit conversion shows as the factor it is.
+## What every calculation gets
 
-## Good practice, built in
+Four things hold for any calculation, whatever the subject. They are what kiloJoule is for, and the place to start whether your work is a homework problem, a lab report, a design study or a thesis. [The ideas behind a calculation](ideas.md) introduces each of them from the beginning.
 
-A calculation that someone else has to check, grade or build on needs more than the right number. kiloJoule does on every line what a careful engineer does by hand:
-
-- **Every step shows its work.** The equation in symbols, then the numbers that went into it with their units, then the result: the layout a hand calculation is taught in and a reviewer expects ([Calculations](calculations.md)).
-- **Units are checked.** Every number has its units, a conversion is shown as the factor it is, and units that don't agree stop the calculation on the line with the mistake ([Units](#units-in-every-number)).
-- **Digits mean something.** Each value carries its uncertainty, so a result is shown to the figures that mean something, with the uncertain ones in gray, and it can say where its uncertainty comes from ([Uncertainty](#uncertainty-carried-through)).
-- **Every value has a source.** Properties and formulas come from published references, and the notebook lists the ones it used ([Sources](#sources-cited)).
-- **Formulas stay in their range.** A correlation used outside the conditions it was fitted for gives a warning, and so does a property outside what its data covers ([Formulas](#formulas-with-their-ranges-and-sources)).
-- **Results are checked.** The solver tests its answer against your equations. Where it solves them numerically, it shows each one with the numbers in and both sides agreeing, and an equation that should hold and doesn't shows the difference ([Solving equations](#equations-solved-as-written)).
-- **The report comes from the calculation.** One line turns the notebook into a PDF or a web page, with the code left out for a clean report or included so a reader can check it. The report is made from the code that ran, so it can't disagree with the numbers ([Exporting](exporting.md)).
-
-## Watch a solution develop
-
-A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in. At the end it says how well the answer is known, and where its numbers came from. It plays by itself while it's in view. Press any of its buttons to take over, or **Contents** to go to a step:
-
-<iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html?play&loop&tall=1480" title="Walkthrough: heat lost from a warm plate, in eight steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
-
-Every step was run: the frame shows what kiloJoule gave for the cell at that step. [Walkthroughs](walkthroughs.md) says how one is written.
-
-## What it does
-
-:::{container} kj-topics
-- [Units in every number](#units-in-every-number)
-  Mixed units convert in the open, and units that don't match are an error.
-- [Properties by name](#properties-by-name)
-  Fluids, gases, humid air and solids, all asked for the same way.
-- [States in a table](#states-in-a-table-cycles-on-a-diagram)
-  Two properties fix a state. The table feeds the calculations and the diagrams.
-- [Equations solved as written](#equations-solved-as-written)
-  Say what's unknown and state the equations.
-- [Differential equations](#differential-equations)
-  A derivative in an equation, and the solution is a function.
-- [Formulas with their sources](#formulas-with-their-ranges-and-sources)
-  More than 500 formulas that know their range and where they come from.
-- [Uncertainty carried through](#uncertainty-carried-through)
-  Each result knows how well it's known, and which of its digits are certain.
-- [Designs optimized](#designs-optimized)
-  Name a design variable and what to make smallest or largest.
-- [Sources cited](#sources-cited)
-  The references behind every value a notebook used.
-- [Tools for teaching](#tools-for-teaching)
-  Student versions, worksheets, rubrics and problem banks from one notebook.
+:::{container} kj-topics kj-four
+- [Its work is shown](#its-work-is-shown)
+  The equation in symbols, then with its numbers, then the result.
+- [Its units are checked](#units-in-every-number)
+  Mixed units convert in the open, and units that don't agree are an error.
+- [Its uncertainty is carried](#uncertainty-carried-through)
+  Each result knows how well it's known, and which of its digits mean something.
+- [Its equations are solved](#equations-solved-as-written)
+  Say what's unknown and state the equations, algebraic or differential.
 :::
+
+### Its work is shown
+
+The example above is the whole idea. Each line of a `%%kilojoule` cell is shown three ways: the equation in symbols, the same equation with the numbers and units that went into it, and the result. That is the layout a hand calculation is taught in, and the one a grader or a reviewer expects to check.
+
+The names you type become the symbols you'd write: `KE` stays KE, `Wdot_t` is shown as $\dot{W}_ t$ and `eta_c` as $\eta_c$. A unit conversion is shown as the factor it is, so nobody has to take it on trust. See [Calculations with `%%kilojoule`](calculations.md) and [Names and symbols](names.md).
 
 ### Units in every number
 
-Every value is a quantity: a number with its units, from the [Pint](https://pint.readthedocs.io) library. Units from different systems go into one calculation, and the conversion is shown as a factor. Units that can't be combined raise an error on the line with the mistake, so they never reach the answer.
+Every value is a quantity: a number with its units. Units from different systems go into one calculation, and the conversion is shown as a factor. Units that can't be combined, such as a length added to a time, raise an error on the line with the mistake, so they never reach the answer.
 
+Water flows at 8 ft/s in a pipe 0.75 inch across. The flow rate in liters per minute:
+
+::::::{container} kj-pair
+:::::{container} kj-code
 ```{literalinclude} front/units.py
 :language: python
 :start-after: "# %% show: units"
 ```
-
-::::{container} kj-output
+:::::
+:::::{container} kj-output
 ```{include} front/out/units.md
 ```
-::::
+:::::
+::::::
 
-### Properties by name
-
-Open a substance by its name, then ask for a property with the values you know. The call is the same for every kind of substance.
-
-```{literalinclude} front/properties.py
-:language: python
-:start-after: "# %% show: setup-properties"
-:end-before: "# %% show: properties"
-```
-
-```{literalinclude} front/properties.py
-:language: python
-:start-after: "# %% show: properties"
-```
-
-::::{container} kj-output
-```{include} front/out/properties.md
-```
-::::
-
-Every value comes from a public source:
-
-- **Fluids:** 137 fluids from [CoolProp](http://www.coolprop.org)'s equations of state, as liquid, vapor or a mixture of the two, and liquids CoolProp doesn't have, such as glycols and engine oils.
-- **Ideal gases:** NASA's fits for more than a thousand gases, with air and the products of combustion among them.
-- **Humid air:** the properties a psychrometric chart gives.
-- **Solids:** the conductivity, specific heat and density of more than 150 solids, and the emissivity of more than 60 surfaces.
-- **Diffusion:** the diffusion coefficients of 64 pairs of gases.
-
-See [Substances](substances.md) and [Heat-transfer properties](heat-transfer-properties.md).
-
-### States in a table, cycles on a diagram
-
-A notebook keeps its states in one table. Give two properties of a state, and `fix` looks up the rest. Here are the four states of a steam power cycle:
-
-```{literalinclude} front/cycle.py
-:language: python
-:start-after: "# %% show: cycle-states"
-:end-before: "# %% show: cycle-efficiency"
-```
-
-::::{container} kj-output
-```{include} front/out/cycle-states.md
-```
-::::
-
-The table's columns are the names you calculate with:
-
-```{literalinclude} front/cycle.py
-:language: python
-:start-after: "# %% show: cycle-efficiency"
-:end-before: "# %% show: cycle-diagram"
-```
-
-::::{container} kj-output
-```{include} front/out/cycle-efficiency.md
-```
-::::
-
-Its states go onto a property diagram as they are:
-
-```{literalinclude} front/cycle.py
-:language: python
-:start-after: "# %% show: cycle-diagram"
-```
-
-::::{container} kj-output
-```{include} front/out/cycle-diagram.md
-```
-::::
-
-See [State and process tables](tables.md).
-
-### Equations solved as written
-
-Declare what's unknown and state the equations with `==`, in the order you think of them. kiloJoule finds which equations to combine, solves them with algebra where it can and numerically where it can't, and checks the result.
-
-A plate in the sun absorbs 800 W/m². It loses heat to the air by convection and to the sky by radiation, so its temperature is in the equations to the first power and to the fourth. `--solve numeric` asks for a numerical solution; plain `--solve` tries algebra first:
-
-```{literalinclude} front/solve.py
-:language: python
-:start-after: "# %% show: solve"
-:end-before: "# %% show: ode"
-```
-
-::::{container} kj-output
-```{include} front/out/solve.md
-```
-::::
-
-Matrix equations, index notation and vector calculus are written the same way. See [Solving equations](solver.md) and [Matrices and vectors](matrices.md).
-
-### Differential equations
-
-An unknown can be a function. Declare it with what it's a function of, write its derivative as `kj.d(T_c)/kj.d(t)`, and give the conditions it meets. kiloJoule solves an equation in symbols when it has such a solution, and shows the steps; otherwise it solves it numerically. Initial-value and boundary-value problems, and systems of equations, are written the same way.
-
-Coffee at 88 °C cools in a 22 °C room:
-
-```{literalinclude} front/solve.py
-:language: python
-:start-after: "# %% show: ode"
-```
-
-::::{container} kj-output
-```{include} front/out/ode.md
-```
-::::
-
-The solved function is used like any other: evaluated at a time, differentiated or integrated. See [Solving equations](solver.md).
-
-### Formulas with their ranges and sources
-
-`kj.formulas` has more than 800 formulas: the laws, definitions and correlations of heat transfer, fluid flow, solid mechanics, thermodynamics and mass transfer. Search by words, and narrow the list by what applies:
-
-```{literalinclude} front/formulas.py
-:language: python
-:start-after: "# %% show: search-formulas"
-:end-before: "# %% show: formulas"
-```
-
-::::{container} kj-output
-```{include} front/out/search-formulas.md
-```
-::::
-
-In a calculation, a formula shows as its equation, warns when a value is outside its range, and names its source:
-
-```{literalinclude} front/formulas.py
-:language: python
-:start-after: "# %% show: formulas"
-:end-before: "# %% show: sources"
-```
-
-::::{container} kj-output
-```{include} front/out/formulas.md
-```
-::::
-
-See [Formulas](formulas.md), and [Formulas and theory](formulas/index.md) for every formula, with an introduction to each topic and a page for each concept they share.
+See [Units and quantities](units.md).
 
 ### Uncertainty carried through
 
-No measured value is exact, and a result is only as good as what went into it. A kiloJoule value carries its uncertainty: you state how well you know a number, or its digits say so, and a property comes with the uncertainty its source reports. Every calculation carries those through, and the solver, the formulas and solved differential equations do too.
+No measured value is exact, and a result is only as good as what went into it. A kiloJoule value carries its uncertainty: you state how well you know a number, or its digits say so, and a property comes with the uncertainty its source reports. Every calculation carries those through.
 
 Each result has its ±, a 95 % interval, and stops at its second uncertain digit, with the uncertain ones in gray. Here heat is conducted through a stainless steel wall, and the temperatures of its two faces were measured:
 
@@ -262,7 +105,7 @@ Each result has its ±, a 95 % interval, and stops at its second uncertain digit
 ```
 ::::
 
-The thickness and the temperatures were given with their uncertainties, and the conductivity has the 4 % its source reports. A result can say what its uncertainty comes from:
+A result can say what its uncertainty comes from:
 
 ```{literalinclude} front/uncertainty.py
 :language: python
@@ -276,68 +119,135 @@ The thickness and the temperatures were given with their uncertainties, and the 
 
 Nearly two thirds of it is the two temperature readings: each is good to 0.1 °C, but they are only 2.5 °C apart. A better thermometer would improve this result more than a better value of the conductivity. See [Uncertainty](uncertainty.md), and [How uncertainty is calculated](uncertainty-theory.md) for the method and its references.
 
-### Designs optimized
+### Equations solved as written
 
-Name a design variable and the result to make smallest or largest. kiloJoule searches for the best value, with calculus when the problem allows it, and shows how it got there. This is the thickness of insulation that costs least over ten years, counting the insulation and the heat lost through it:
+Declare what's unknown and state the equations with `==`, in the order you think of them. kiloJoule finds which equations to combine, solves them with algebra where it can and numerically where it can't, and checks the result.
 
-```{literalinclude} front/optimize.py
+A plate in the sun absorbs 800 W/m². It loses heat to the air by convection and to the sky by radiation, so its temperature is in the equations to the first power and to the fourth:
+
+```{literalinclude} front/solve.py
 :language: python
-:start-after: "# %% show: optimize"
+:start-after: "# %% show: solve"
+:end-before: "# %% show: ode"
 ```
 
 ::::{container} kj-output
-```{include} front/out/optimize.md
+```{include} front/out/solve.md
 ```
 ::::
 
-It can also aim at a target value, or trade one goal off against another. See [Optimizing a design](optimizer.md).
+An unknown can also be a function. Declare it with what it's a function of, write its derivative as `kj.d(T_c)/kj.d(t)`, and give the conditions it meets. Where an equation has a solution in symbols, kiloJoule finds it and shows the steps. Coffee at 88 °C cools in a 22 °C room:
 
-### Sources cited
-
-A result is only as trustworthy as the data behind it, and a report has to say where its values came from. kiloJoule records the source of every property and formula as it's used, and `kj.Sources()` at the end of a notebook lists them, each with what it was used for, along with the software and its versions. After the formula example above:
-
-```{literalinclude} front/formulas.py
+```{literalinclude} front/solve.py
 :language: python
-:start-after: "# %% show: sources"
+:start-after: "# %% show: ode"
 ```
 
 ::::{container} kj-output
-```{include} front/out/sources.md
+```{include} front/out/ode.md
 ```
 ::::
 
-See [Sources](sources.md).
+Boundary-value problems, systems of equations, integrals, fields that vary in space and time, and matrix equations are written the same way. See [Solving equations](solver.md) and [Matrices and vectors](matrices.md).
 
-### Figures in one style
+## Where to start
 
-`kj.figures` draws schematics in one style: cut solids by material, fluids, arrows for heat and for flow, dimensions, and labels that take their values from the calculation. See [Figures](figures.md).
+kiloJoule is written for students in an undergraduate engineering course, and it is meant to be useful well past one. Pick the line that fits you. Each leads to a short reading path on [Where to start](start.md).
 
-:::{container} kj-picture
-![The figure style's arrows, materials, fluids, labels and plot colors](_static/figures/style-card.svg)
+:::{container} kj-paths kj-four
+- **Students**
+  Your course uses kiloJoule, or you want your homework to read like a worked example.
+  [Start as a student](start.md#students)
+- **Engineers and scientists**
+  Calculations you can hand to a reviewer: units checked, sources cited, and a report made from the code that ran.
+  [Start as a professional](start.md#engineers-and-scientists)
+- **New to engineering**
+  You know some Python, and the subject is new. Every formula comes with the idea behind it.
+  [Start from the ideas](start.md#new-to-engineering)
+- **Graduate students and researchers**
+  Differential and integral equations solved with their steps, index notation, and uncertainty by Monte Carlo.
+  [Start with the advanced tools](start.md#graduate-students-and-researchers)
 :::
 
-### Tools for teaching
-
-kiloJoule is made for courses as well as for calculations. The solution notebook is the one source for what a class needs:
-
-- **Student versions and worksheets.** The notebook and the printed worksheet a student gets are made from the solution, with the cells you marked ([Student versions](assignments.md)).
-- **Rubrics.** Points are written beside the steps they grade, and the score sheet fills in the points for correct answers ([Grading rubrics](rubrics.md), [Grading from a folder](grading.md)).
-- **Problem banks.** Problems are kept with their topics and history, and a problem can go out with different numbers for each student ([Problem banks](problems.md)).
-- **Course files.** Students get the course's files with git and one command, and check their homework before turning it in ([Course files](course-files.md), [Checking and turning in homework](homework.md)).
-
-### In VS Code and JupyterLab
-
-kiloJoule's extensions for VS Code and JupyterLab search the formulas beside the notebook and insert the one you pick, with each argument a part to fill in and Tab to go to the next. They have more than 20 snippets to start from, for plots, property diagrams, tables, and solver and optimizer cells, a gallery of parts for schematics and cycle diagrams, a list of every substance and material to look up a state of, and steps that check a homework notebook's answers and make the files to turn in. See [The VS Code extension](editor.md) and [The JupyterLab extension](jupyterlab.md).
-
-:::{container} kj-picture
-![The Formulas view beside a notebook in VS Code: a search for "cylinder cross flow", and the Churchill-Bernstein correlation inserted and calculated](../vscode/images/formulas.png)
+:::{container} kj-band
+**Teaching a course?** kiloJoule began in thermodynamics and heat transfer classrooms, and it comes with the tools to run one: student versions, worksheets, rubrics, problem banks, exams with different numbers for each student, and step-by-step walkthroughs, all made from the solution notebook. [See kiloJoule for instructors](instructors.md)
 :::
 
-JupyterLab's comes with kiloJoule: `pip install kilojoule` puts it in JupyterLab 4 and Jupyter Notebook 7, with nothing more to install. Its formulas and snippets are in [the site that runs in your browser](https://johnfmaddox.github.io/kilojoule/lab/index.html?path=1%20Calculations%20with%20units.ipynb) too: click **kJ** at the right.
+## The subjects it knows
 
-:::{container} kj-picture
-![The Formulas view beside a notebook in JupyterLab: the same search, and the Churchill-Bernstein correlation inserted and calculated to a Nusselt number of 46.98](../jupyterlab/images/formulas.png)
+The four features above belong to no one subject. On top of them kiloJoule has the property data, the formulas and the tools of the thermal and fluid sciences and of solid mechanics, each formula with the range it holds over and the source it comes from. More branches of engineering are being added.
+
+:::{container} kj-topics
+- [Thermodynamics](formulas/thermo.md)
+  Properties of 137 fluids and more than a thousand gases, states in a table, cycles on a diagram, mixtures and combustion.
+- [Fluid mechanics](formulas/fluids.md)
+  Pipe systems and pumps, open channels, compressible flow, potential flow, and dimensional analysis.
+- [Heat transfer](formulas/heat_transfer.md)
+  Conduction, convection and radiation, heat exchangers, fins, and transient conduction solved exactly or on a grid.
+- [Mass transfer](formulas/mass_transfer.md)
+  Diffusion and convective mass transfer, with diffusion coefficients for 64 pairs of gases.
+- [Solid mechanics](formulas/solids.md)
+  Stress and strain at a point, the properties of a section, beams on any supports, torsion, columns, and when a part yields or fatigues.
 :::
+
+Each subject has an introduction to its physics, a page for every topic with a worked example, and a page for each concept the formulas share, so a formula you meet in a notebook leads back to the idea behind it. See [Formulas and theory](formulas/index.md).
+
+A steam power cycle, from four states in a table to its efficiency and its diagram:
+
+```{literalinclude} front/cycle.py
+:language: python
+:start-after: "# %% show: cycle-diagram"
+```
+
+::::{container} kj-output
+```{include} front/out/cycle-diagram.md
+```
+::::
+
+[A tour of kiloJoule](tour.md#states-in-a-table-cycles-on-a-diagram) builds this cycle line by line.
+
+## Watch a solution develop
+
+A solution rarely starts at its first line. This one starts from what's asked, the heat a warm plate loses to a breeze, and works back to what's known. Each step adds lines to the cell, and kiloJoule shows what is still unknown until the last pieces go in. It plays by itself while it's in view. Press any of its buttons to take over, or **Contents** to go to a step:
+
+<iframe class="kj-walkthrough" src="_static/walkthroughs/cooling-a-plate.html?play&loop&tall=1480" title="Walkthrough: heat lost from a warm plate, in eight steps" loading="lazy" style="width: 100%; height: 820px; border: 1px solid #d9dee4; border-radius: 6px;"></iframe>
+
+Every step was run: the frame shows what kiloJoule gave for the cell at that step. [Walkthroughs](walkthroughs.md) says how one is written.
+
+## More of what it does
+
+[A tour of kiloJoule](tour.md) shows each of these with an example that was run.
+
+:::{container} kj-topics
+- [Properties by name](tour.md#properties-by-name)
+  Fluids, gases, humid air and solids, all asked for the same way.
+- [States in a table](tour.md#states-in-a-table-cycles-on-a-diagram)
+  Two properties fix a state. The table feeds the calculations and the diagrams.
+- [Formulas with their sources](tour.md#formulas-with-their-ranges-and-sources)
+  More than 800 formulas that know their range and where they come from.
+- [Designs optimized](tour.md#designs-optimized)
+  Name a design variable and what to make smallest or largest.
+- [Sources cited](tour.md#sources-cited)
+  The references behind every value a notebook used.
+- [Figures in one style](tour.md#figures-in-one-style)
+  Schematics whose labels take their values from the calculation.
+- [Reports from the notebook](exporting.md)
+  A PDF or a web page in one line, with the code shown or left out.
+- [In VS Code and JupyterLab](tour.md#in-vs-code-and-jupyterlab)
+  Search the formulas beside the notebook and insert the one you pick.
+:::
+
+## Good practice, built in
+
+A calculation that someone else has to check, grade or build on needs more than the right number. kiloJoule does on every line what a careful engineer does by hand:
+
+- **Every step shows its work.** The equation in symbols, then the numbers that went into it with their units, then the result ([Calculations](calculations.md)).
+- **Units are checked.** Every number has its units, a conversion is shown as the factor it is, and units that don't agree stop the calculation on the line with the mistake ([Units](units.md)).
+- **Digits mean something.** Each value carries its uncertainty, so a result is shown to the figures that mean something, and it can say where its uncertainty comes from ([Uncertainty](uncertainty.md)).
+- **Every value has a source.** Properties and formulas come from published references, and the notebook lists the ones it used ([Sources](sources.md)).
+- **Formulas stay in their range.** A correlation used outside the conditions it was fitted for gives a warning, and so does a property outside what its data covers ([Formulas](formulas.md)).
+- **Results are checked.** The solver tests its answer against your equations, and an equation that should hold and doesn't shows the difference ([Solving equations](solver.md)).
+- **The report comes from the calculation.** One line turns the notebook into a PDF or a web page. The report is made from the code that ran, so it can't disagree with the numbers ([Exporting](exporting.md)).
 
 ## Get started
 
@@ -359,55 +269,89 @@ from kilojoule.symbols import *
 kj.setup("thermo")
 ```
 
-`setup` takes a preset, such as `"thermo"`, `"heat transfer"`, `"fluids"` or `"humid air"`, that chooses the units and the columns of the states table. Then write a `%%kilojoule` cell like the ones above. `%%kj` is a short form of the same thing. [Your first notebook](first-notebook.md) works one small problem from an empty notebook to a finished one. [Setting up a notebook](setup.md) and [Calculations with `%%kilojoule`](calculations.md) then say what each part does.
+`setup` takes a preset, such as `"thermo"`, `"heat transfer"`, `"fluids"` or `"humid air"`, that chooses the units and the columns of the states table. Then write a `%%kilojoule` cell like the ones above. `%%kj` is a short form of the same thing. [Your first notebook](first-notebook.md) works one small problem from an empty notebook to a finished one, and [Where to start](start.md) says what to read after it.
 
 kiloJoule is free and open source, under the MIT license. Its code is on [GitHub](https://github.com/johnfmaddox/kilojoule), where questions and bug reports are welcome.
-
-## Guides
 
 ```{toctree}
 :maxdepth: 1
 :caption: Start here
 
+Where to start <start>
+A tour of kiloJoule <tour>
 Installing kiloJoule <install>
 Your first notebook <first-notebook>
-Setting up a notebook <setup>
-Calculations with %%kilojoule <calculations>
-Units and quantities <units>
-Uncertainty <uncertainty>
-Names and symbols <names>
-Nomenclature <nomenclature>
-Equations and text <equations>
+kiloJoule for instructors <instructors>
 ```
 
 ```{toctree}
 :maxdepth: 1
-:caption: Calculating
+:caption: Every calculation
 
-State and process tables <tables>
+The ideas behind a calculation <ideas>
+Setting up a notebook <setup>
+Calculations with %%kilojoule <calculations>
+Units and quantities <units>
+Uncertainty <uncertainty>
 Solving equations <solver>
+Names and symbols <names>
+Nomenclature <nomenclature>
+Equations and text <equations>
+Sources <sources>
+Exporting a notebook <exporting>
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: More mathematics
+
 Matrices and vectors <matrices>
 Optimizing a design <optimizer>
+Dimensional analysis <dimensional>
+How uncertainty is calculated <uncertainty-theory>
+Uncertainty data <uncertainty-data>
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Properties
+
+Properties of substances <properties>
+Substances <substances>
+State and process tables <tables>
+Property diagrams <property-diagrams>
+Humid air <humid-air>
+Heat-transfer properties <heat-transfer-properties>
+Combustion tables <combustion-tables>
+Property conventions <conventions>
+Property names <property-names>
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Thermal and fluid tools
+
+Choosing a tool <tools>
 Formulas <formulas>
+Compressors, turbines, pumps and other devices <devices>
+Heat exchangers <exchangers>
 Conduction on a grid <conduction>
 Radiation in an enclosure <radiation>
-Heat exchangers <exchangers>
-Compressors, turbines, pumps and other devices <devices>
-Flow fields and potential flow <flow>
-Compressible flow <compressible>
 Pipe systems <pipes>
 Open channels <channels>
+Compressible flow <compressible>
+Flow fields and potential flow <flow>
 Liquids that aren't Newtonian <rheology>
 The velocity near a wall <wall>
-Dimensional analysis <dimensional>
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Solid mechanics tools
+
 Stress and strain at a point <stress>
 Properties of sections <sections>
 Beams <beams>
-Sources <sources>
-How uncertainty is calculated <uncertainty-theory>
-Uncertainty data <uncertainty-data>
-Figures <figures>
-Styles by role <styles>
 ```
 
 ```{toctree}
@@ -426,15 +370,10 @@ Textbooks <formulas/textbooks>
 
 ```{toctree}
 :maxdepth: 1
-:caption: Properties
+:caption: Figures
 
-Substances <substances>
-Humid air <humid-air>
-Property diagrams <property-diagrams>
-Heat-transfer properties <heat-transfer-properties>
-Combustion tables <combustion-tables>
-Property conventions <conventions>
-Property names <property-names>
+Figures <figures>
+Styles by role <styles>
 ```
 
 ```{toctree}
@@ -461,7 +400,6 @@ JupyterLab extension <jupyterlab>
 In a browser <lite>
 The kilojoule command <command-line>
 Settings files <settings>
-Exporting a notebook <exporting>
 Migrating notebooks <migrating>
 ```
 
@@ -470,6 +408,7 @@ Migrating notebooks <migrating>
 :caption: Reference
 
 Reference <reference/index>
+Glossary <glossary>
 Changelog <changelog>
 ```
 

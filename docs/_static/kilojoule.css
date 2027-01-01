@@ -396,3 +396,225 @@ article mjx-container[display="true"] {
   overflow-x: auto;
   overflow-y: hidden;
 }
+
+/* ---- The front page's layout (docs/index.md) and the pages it leads to
+   (start.md, instructors.md, tour.md). ---- */
+
+/* The front page and the instructors' page have no list of their own
+   sections at the right, so they take that room: two columns of an example,
+   or a wide line of one, need it */
+.content:has(.kj-landing) {
+  width: 62em;
+  max-width: 100%;
+}
+/* Its examples and cards take the width; its sentences keep a line a
+   reader can follow */
+.content:has(.kj-landing) section > p,
+.content:has(.kj-landing) section > ul,
+.content:has(.kj-landing) section > ol {
+  max-width: 46em;
+}
+
+/* A lead and its buttons in the middle, under the banner */
+.kj-center {
+  text-align: center;
+}
+.kj-lead.kj-center p {
+  margin-inline: auto;
+  max-width: 38em;
+}
+.kj-links.kj-center p {
+  justify-content: center;
+}
+
+/* An example as two columns: the cell that's written, and what it shows.
+   One column where the page is narrow. */
+.docutils.container.kj-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 0.9em;
+  align-items: stretch;
+  margin: 1.2em 0 1.6em;
+}
+.kj-pair > .kj-code,
+.kj-pair > .kj-output {
+  margin: 0;
+  min-width: 0;
+}
+.docutils.container.kj-code {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5em 0 0;
+  border: 1px solid var(--color-background-border, var(--kj-line));
+  border-left: 4px solid var(--color-brand-primary, var(--kj-navy));
+  border-radius: 0 6px 6px 0;
+  background: var(--color-code-background, var(--kj-panel));
+}
+.kj-code::before,
+.kj-pair > .kj-output::before {
+  display: block;
+  margin: 0.1em 0 0.3em;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.kj-code::before {
+  content: "You write";
+  padding: 0 1rem;
+  color: var(--color-foreground-secondary, var(--kj-quiet));
+}
+.kj-pair > .kj-output::before {
+  content: "kiloJoule shows";
+}
+.kj-code div[class*="highlight-"],
+.kj-code .highlight {
+  flex: 1;
+  margin: 0;
+  border: 0;
+  border-radius: 0 0 6px 0;
+  background: transparent;
+}
+.kj-code pre {
+  padding: 0.4em 1rem 0.9em;
+  font-size: 0.86em;
+  line-height: 1.6;
+}
+.kj-pair > .kj-output {
+  font-size: 0.92em;
+}
+@media (max-width: 58em) {
+  .docutils.container.kj-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The readers: a card for each, with who it's for and the way in */
+.kj-paths ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  gap: 0.8em;
+  margin: 1em 0 1.4em;
+  padding: 0;
+  list-style: none;
+}
+.kj-paths li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0.9em 1em 0.8em;
+  border: 1px solid var(--color-background-border, var(--kj-line));
+  border-left: 4px solid var(--kj-orange);
+  border-radius: 0 6px 6px 0;
+  background: var(--color-background-primary, #fff);
+  list-style: none;
+}
+.kj-paths li p {
+  margin: 0;
+  font-size: 0.92em;
+  line-height: 1.45;
+}
+.kj-paths li strong {
+  display: block;
+  margin-bottom: 0.25em;
+  font-size: 1.15em;
+  color: var(--color-brand-primary, var(--kj-navy));
+}
+.kj-paths li a {
+  display: block;
+  margin-top: auto;
+  padding-top: 0.6em;
+  font-weight: 600;
+  text-decoration: none;
+}
+.kj-paths li a::before {      /* the card is one link all over */
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.kj-paths li a::after {
+  content: " \2192";
+}
+.kj-paths li:hover,
+.kj-paths li:focus-within {
+  border-color: var(--kj-orange);
+  box-shadow: 0 0 0 1px var(--kj-orange);
+}
+
+/* A band across the page: the one thing a reader of a kind shouldn't miss */
+.docutils.container.kj-band {
+  margin: 1.4em 0 2.2em;
+  padding: 1em 1.3em;
+  border-radius: 6px;
+  background: var(--kj-navy);
+  color: #fff;
+}
+.kj-band p {
+  margin: 0;
+  line-height: 1.55;
+}
+.kj-band strong {
+  color: #fff;
+}
+.kj-band a,
+.kj-band a:visited {
+  display: inline-block;
+  margin-left: 0.2em;
+  padding: 0.1em 0.7em;
+  border-radius: 999px;
+  background: var(--kj-orange);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.kj-band a:hover,
+.kj-band a:focus {
+  box-shadow: 0 0 0 2px #fff;
+}
+
+/* A diagram drawn for the page: no frame around it */
+.kj-picture.kj-plain img {
+  border: 0;
+  margin-inline: auto;
+}
+
+/* Four cards in a row where there's room, two where there isn't */
+.kj-four ul {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 76em) {
+  .kj-four ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 30em) {
+  .kj-four ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The first example sits in the first screen: less air around its lines */
+.kj-pair > .kj-output div.math,
+.kj-pair > .kj-output mjx-container[display="true"] {
+  margin: 0.25em 0 !important;
+}
+.kj-links.kj-center p {
+  margin-bottom: 1.3em;
+}
+
+/* A term linked to the page that explains it (docs/_ext/kj_terms.py): quiet,
+   so a page of them still reads as text */
+a.kj-term,
+a.kj-term:visited {
+  color: inherit;
+  text-decoration: underline dotted var(--color-foreground-muted, #8a939e);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+a.kj-term:hover,
+a.kj-term:focus {
+  color: var(--color-link, var(--kj-navy));
+  text-decoration: underline solid;
+}

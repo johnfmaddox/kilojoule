@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 454" width="900" height="454" role="img" aria-labelledby="one-notebook-title one-notebook-desc" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="one-notebook-title">One solution notebook makes what a class needs</title>
+<desc id="one-notebook-desc">A solution notebook, written once with marks, is the source of the student notebook, the printed worksheet, the answer checks, the rubric and score sheet, the exam versions, the posted solution and the walkthrough.</desc>
+<rect width="900" height="454" fill="#ffffff"/>
+<defs><marker id="one-notebook-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#1f4e79"/></marker></defs>
+<path d="M230,227.0 C290,227.0 270,47.0 336,47.0" fill="none" stroke="#1f4e79" stroke-width="1.6" stroke-opacity="0.75" marker-end="url(#one-notebook-arrow)"/>
+<rect x="340" y="22" width="544" height="50" rx="5" fill="#f6f8fa" stroke="#d9dee4"/>
+<rect x="340" y="22" width="5" height="50" fill="#e07a2f"/>
+<text x="360" y="53.0" font-size="17.5" font-weight="600" fill="#1f4e79">Student notebook</text>
+<text x="572" y="52.5" font-size="15" fill="#4a5562">your marked cells, with answers to fill in</text>
+<path d="M230,227.0 C290,227.0 270,107.0 336,107.0" fill="none" stroke="#1f4e79" stroke-width="1.6" stroke-opacity="0.75" marker-end="url(#one-notebook-arrow)"/>
+<rect x="340" y="82" width="544" height="50" rx="5" fill="#f6f8fa" stroke="#d9dee4"/>
+<rect x="340" y="82" width="5" height="50" fill="#e07a2f"/>
+<text x="360" y="113.0" font-size="17.5" font-weight="600" fill="#1f4e79">Printed worksheet</text>
+<text x="572" y="112.5" font-size="15" fill="#4a5562">the statement and room for hand work</text>
+<path d="M230,227.0 C290,227.0 270,167.0 336,167.0" fill="none" stroke="#1f4e79" stroke-width="1.6" stroke-opacity="0.75" marker-end="url(#one-notebook-arrow)"/>
+<rect x="340" y="142" width="544" height="50" rx="5" fill="#f6f8fa" stroke="#d9dee4"/>
+<rect x="340" y="142" width="5" height="50" fill="#e07a2f"/>
+<text x="360" y="173.0" font-size="17.5" font-weight="600" fill="#1f4e79">Answer checks</text>
+<text x="572" y="172.5" font-size="15" fill="#4a5562">students test answers before turning in</text>
+<path d="M230,227.0 C290,227.0 270,227.0 336,227.0" fill="none" stroke="#1f4e79" stroke-width="1.6" stroke-opacity="0.75" marker-end="url(#one-notebook-arrow)"/>
+<rect x="340" y="202" width="544" height="50" rx="5" fill="#f6f8fa" stroke="#d9dee4"/>
+<rect x="340" y="202" width="5" height="50" fill="#e07a2f"/>
+<text x="360" y="233.0" font-size="17.5" font-weight="600" fill="#1f4e79">Rubric and score sheet</text>
+<text x="572" y="232.5" font-size="15" fill="#4a5562">points beside the steps they grade</text>
+<path d="M230,227.0 C290,227.0 270,287.0 336,287.0" fill="none" stroke="#1f4e79" stroke-width="1.6" stroke-opacity="0.75" marker-end="url(#one-notebook-arrow)"/>
+<rect x="340" y="262" width="544" height="50" rx="5" fill="#f6f8fa" stroke="#d9dee4"/>
+<rect x="340" y="262" width="5" height="50" fill="#e07a2f"/>
+<text x="360" y="293.0" font-size="17.5" font-weight="600" fill="#1f4e79">Exam versions</text>
+<text x="572" y="292.5" font-size="15" fill="#4a5562">other numbers on each copy, with its key</text>
+<path d="M230,227.0 C290,227.0 270,347.0 336,347.0" fill="none" stroke="#1f4e79" stroke-width="1.6" stroke-opacity="0.75" marker-end="url(#one-notebook-arrow)"/>
+<rect x="340" y="322" width="544" height="50" rx="5" fill="#f6f8fa" stroke="#d9dee4"/>
+<rect x="340" y="322" width="5" height="50" fill="#e07a2f"/>
+<text x="360" y="353.0" font-size="17.5" font-weight="600" fill="#1f4e79">Posted solution</text>
+<text x="572" y="352.5" font-size="15" fill="#4a5562">a PDF or a web page of the notebook</text>
+<path d="M230,227.0 C290,227.0 270,407.0 336,407.0" fill="none" stroke="#1f4e79" stroke-width="1.6" stroke-opacity="0.75" marker-end="url(#one-notebook-arrow)"/>
+<rect x="340" y="382" width="544" height="50" rx="5" fill="#f6f8fa" stroke="#d9dee4"/>
+<rect x="340" y="382" width="5" height="50" fill="#e07a2f"/>
+<text x="360" y="413.0" font-size="17.5" font-weight="600" fill="#1f4e79">Walkthrough</text>
+<text x="572" y="412.5" font-size="15" fill="#4a5562">the solution played a step at a time</text>
+<rect x="16" y="168.0" width="214" height="118" rx="9" fill="#1f4e79"/>
+<text x="123.0" y="215.0" font-size="21" font-weight="700" fill="#ffffff" text-anchor="middle">Solution notebook</text>
+<text x="123.0" y="241.0" font-size="15" fill="#dbe7f3" text-anchor="middle">written once, with a mark</text>
+<text x="123.0" y="261.0" font-size="15" fill="#dbe7f3" text-anchor="middle">on what students keep</text>
+</svg>
