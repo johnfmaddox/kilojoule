@@ -14,7 +14,7 @@ $$
 q''_s = h (T_s - T_\mathrm{sat})
 $$
 
-for boiling, and $h (T_\mathrm{sat} - T_s)$ for condensation. In a pool, or on a surface in still vapor, nothing outside drives the flow. The difference in density between liquid and vapor does, which is why $g (\rho_l - \rho_v)$ is in nearly every formula on this page, along with the [surface tension](../../concepts/surface-tension.md) $\sigma$ wherever bubbles form.
+for boiling, and $h (T_\mathrm{sat} - T_s)$ for condensation. In a pool, or on a surface in still vapor, nothing outside drives the flow. The difference in density between liquid and vapor does, which is why $g (\rho_l - \rho_v)$ is in nearly every formula on this page, along with the [surface tension](../../concepts/surface-tension.md) $\sigma$ wherever bubbles form or drops hang.
 
 ## Boiling in a pool
 
@@ -23,6 +23,16 @@ In pool boiling the surface lies under liquid that is otherwise at rest. What ha
 ![The boiling curve: heat flux against excess temperature, with the free convection, nucleate, transition and film boiling regimes](../figures/boiling_curve.svg)
 
 In nucleate boiling, bubbles grow from small cavities in the surface and stir the liquid against it. The heat flux rises as about the cube of $\Delta T_e$, and it depends on the liquid and the surface's finish together, which Rohsenow's correlation takes as a measured coefficient $C_{s,f}$. At the critical heat flux, so much vapor is leaving that liquid can't reach the surface: a limit that belongs to the fluid and hardly to the surface. Beyond it is film boiling, where a film of vapor covers the surface and heat crosses it by conduction and, from a very hot surface, by radiation.
+
+Above a large horizontal plate, that film lies under the liquid: a heavy fluid on top of a light one, which is unstable. Gravity pulls the liquid down through the vapor and surface tension holds the surface between them flat, so only long waves grow. This is the Taylor instability. The scale of the waves is the [capillary length](../../concepts/surface-tension.md) $\ell$, and the fastest to grow has the [wavelength](../../fluids/taylor_wavelength.toml) $\lambda$:
+
+$$
+\ell = \sqrt{\frac{\sigma}{g (\rho_l - \rho_v)}} \qquad \lambda = 2 \pi \sqrt{3}\thinspace\ell
+$$
+
+![Film boiling above a horizontal plate: bubbles leave the vapor film a wavelength apart](../figures/film_boiling_plate.svg)
+
+Bubbles leave from the crests of these waves, about a wavelength apart. For water at 1 atm $\ell$ is 2.5 mm, and the bubbles are about 27 mm apart. Vapor flows to them through the thin film in between, and the heat conducts across that film. So the coefficient depends on $\ell$ and not on the size of the plate.
 
 ## Boiling in a flow
 
@@ -35,6 +45,12 @@ A vapor condenses on a surface colder than $T_\mathrm{sat}$. Most often the liqu
 ![Film condensation on a vertical plate: the film of condensate thickens as it runs down](../figures/film_condensation.svg)
 
 Nusselt's analysis of a smooth laminar film gives the coefficient on a vertical plate and, with another constant, on a horizontal tube or a sphere. Lower down a tall surface the film ripples and then turns turbulent, and a film Reynolds number, built on the flow rate of condensate, says where. Inside a tube at high vapor velocity, the vapor's drag thins the film more than gravity does, and the formulas look like those of flow boiling. A liquid that doesn't wet the surface condenses in drops, with a coefficient about ten times higher.
+
+Under a cold horizontal plate, the film has no slope to drain down. It hangs from the plate with the vapor below it, again a heavy fluid above a light one, and the same instability gathers it into drops, which grow until they fall.
+
+![Condensation under a cold plate: drops hang and fall from a level one, and ridges run down a tilted one](../figures/condensation_under_plate.svg)
+
+Nearly all the heat crosses the thin film between the drops, so here too the coefficient depends on the capillary length and not on the size of the plate. Under a plate tilted by a few degrees the condensate gathers into ridges, which carry it down the slope. Drops and ridges are closer together than the bubbles of film boiling: their measured spacing is 21 to 28 % more than that of the shortest waves that grow, $2 \pi \ell$.
 
 ## Choosing a formula
 
