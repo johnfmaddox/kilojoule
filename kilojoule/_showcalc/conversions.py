@@ -181,7 +181,7 @@ def conversion(from_units: pint.util.UnitsContainer | None, to_units: pint.util.
         return replace(first, then=second)
     from ..units import _drop
 
-    source, target = _normalized(from_units), _normalized(to_units)
+    source, target = _unlabeled(_normalized(from_units), _normalized(to_units))
     if source == target:
         return None
     plain_source, plain_target = _drop(source), _drop(target)
@@ -229,6 +229,22 @@ def conversion(from_units: pint.util.UnitsContainer | None, to_units: pint.util.
     if (min(_digits(scale), _EXACT), scale < 1) <= (min(_digits(inverse), _EXACT), inverse < 1):
         return Factor(scale, target, 1, source)
     return Factor(1, target, inverse, source)
+
+
+def _unlabeled(source, target):
+    """`source` and `target` without their radians, where no other unit of
+    angle is in either: a radian dropped from a product (rad/s times m, in
+    m/s) changes no number, so it's no conversion to show. Degrees, rpm
+    or Hz on either side keep the radians, and their factor"""
+    from ..units import _RADIAN, _angle_root, _hertz
+
+    if _RADIAN not in source and _RADIAN not in target:
+        return source, target
+    if any(name != _RADIAN and (_angle_root(name) is not None or _hertz(name) is not None)
+           for name in (*source, *target)):
+        return source, target
+    return (UnitsContainer({k: v for k, v in source.items() if k != _RADIAN}),
+            UnitsContainer({k: v for k, v in target.items() if k != _RADIAN}))
 
 
 #: digits a factor's number is written with when it has more: a

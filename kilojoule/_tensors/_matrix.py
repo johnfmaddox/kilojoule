@@ -691,14 +691,41 @@ def is_matrix_line(nodes: list[ast.AST], namespace: dict[str, Any]) -> bool:
     return False
 
 
+#: whether the line being shown has a matrix in it. Its vectors are then
+#: columns, whatever ``display.vector_values`` says: a matrix times a sum
+#: of unit vectors isn't how a matrix equation is written
+with_matrices = contextvars.ContextVar("kilojoule_with_matrices", default=False)
+
+_MATRIX_FUNCTIONS = frozenset({"matrix", "inv", "det", "solve", "tensor", "transpose"})
+
+
+def has_matrices(nodes: list[ast.AST], namespace: dict[str, Any]) -> bool:
+    """Whether expressions `nodes` hold a matrix: one made or worked on by
+    a matrix function, a name that is one, or an index of index notation"""
+    for node in nodes:
+        for child in ast.walk(node):
+            match child:
+                case ast.Call() if function_name(child, namespace) in _MATRIX_FUNCTIONS:
+                    return True
+                case ast.Name(id=name) if name in namespace and (
+                        len(shape(namespace[name])) > 1 if is_array(namespace[name])
+                        else type(namespace[name]).__name__ in ("Index", "Indexed")
+                        and type(namespace[name]).__module__ == "kilojoule._tensors._index"):
+                    return True
+    return False
+
+
 @contextlib.contextmanager
 def line(nodes: list[ast.AST], namespace: dict[str, Any]) -> Iterator[None]:
     """While a line with expressions `nodes` is shown, its vectors are
     columns if it calculates with matrices"""
     token = layout.set("columns") if is_matrix_line(nodes, namespace) else None
+    matrices = with_matrices.set(True) if token is not None and has_matrices(nodes, namespace) else None
     try:
         yield
     finally:
+        if matrices is not None:
+            with_matrices.reset(matrices)
         if token is not None:
             layout.reset(token)
 

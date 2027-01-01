@@ -315,6 +315,7 @@ Flags go after the magic's name and apply to the whole cell. Each has a setting 
 | `--rubric sr` | how this cell's marked lines appear in the rubric ([Grading rubrics](rubrics.md#equations)) | `display.rubric` |
 | `--traceback`, `--no-traceback` | show an error with its full traceback, or with only your own lines ([When a line fails](#when-a-line-fails)) | `display.traceback` |
 | `-v`, `--verbose`, `-V`, `--no-verbose` | show kiloJoule's debugging messages under this cell, or don't | `display.verbose` |
+| `--unit-vectors`, `--no-unit-vectors` | write the value of a vector of two or three elements with unit vectors, or as a column ([Unit vectors](matrices.md#unit-vectors)) | `display.vector_values` |
 | `--incompressible`, `--no-incompressible` | take the liquid in this cell's pumps as incompressible, or look their isentropic outlets up ([A pump](devices.md#a-pump)) | `devices.incompressible` |
 
 ```python

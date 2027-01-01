@@ -1046,7 +1046,35 @@ class Renderer:
         if len(node.args) == 2:
             units = getattr(self.evaluator.outcome(node).value, "units", None)
             units = f"\\ {units:~L}" if units is not None and f"{units:~L}" else ""
+        if name == "vector" and self._in_unit_vectors(node, rows):
+            return Rendered(f"{self._component_sum(rows)}{units}", value)
         return Rendered(f"\\begin{{pmatrix}}{text}\\end{{pmatrix}}{units}", value)
+
+    def _in_unit_vectors(self, node, rows) -> bool:
+        """Whether ``kj.vector([...])`` is written as a sum along the unit
+        vectors, as its value is (``display.vector_values``)"""
+        from .. import display
+
+        if display.vector_values != "unit vectors" or len(rows.elts) not in (2, 3) or _matrix.with_matrices.get():
+            return False
+        outcome = self.evaluator.outcome(node)
+        return outcome.ok and not isinstance(outcome.value, _matrix.MixedArray)
+
+    def _component_sum(self, rows) -> str:
+        """The elements of a vector as written, each with its unit vector;
+        a 0 written as such is left out"""
+        from .. import display
+
+        terms = []
+        for element in rows.elts:
+            if isinstance(element, ast.Constant) and not isinstance(element.value, bool) and element.value == 0:
+                terms.append(None)
+                continue
+            negative = isinstance(element, ast.UnaryOp) and isinstance(element.op, ast.USub)
+            shown = element.operand if negative else element
+            grouped = isinstance(shown, ast.BinOp) and isinstance(shown.op, ast.Add | ast.Sub)
+            terms.append((self.render(shown).symbolic.strip(), negative, grouped))
+        return display.unit_vector_sum(terms)
 
     def _render_matrix_call(self, node):
         """A call of a matrix function (``np.linalg.inv(K)``,

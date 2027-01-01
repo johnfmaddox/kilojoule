@@ -147,3 +147,33 @@ def test_hertz_converts_in_place_in_arrays_and_in_sums():
     assert f.magnitude == pytest.approx(2*np.pi)
     assert np.allclose(Quantity(np.array([1.0, 2.0]), "Hz").to("rad/s").magnitude, [2*np.pi, 4*np.pi])
     assert (exact(1.0, "Hz") + exact(2*np.pi, "rad/s")).to("Hz").magnitude == pytest.approx(2.0)
+
+
+# -- what a %%kilojoule line shows
+
+
+def _shown(source):
+    from kilojoule.display import Calculations
+
+    namespace = {"Quantity": Quantity, "pi": np.pi}
+    return " ".join(Calculations(namespace=namespace, input_string=source).cell_output.split())
+
+
+def test_a_dropped_radian_is_no_conversion_to_show():
+    output = _shown('omega = Quantity(12, "rad/s")\nr = Quantity(0.15, "m", exact=True)\n'
+                    'v = omega*r\nperiod = 2*pi/omega\n')
+    assert "\\frac{ 1 }" not in output and "1\\ \\mathrm{rad}" not in output
+    assert "1.8\\ \\frac{\\mathrm{m}}{\\mathrm{s}}" in output
+
+
+def test_degrees_and_rpm_show_their_factor():
+    output = _shown('r = Quantity(0.15, "m", exact=True)\narc = Quantity(30, "deg")*r\n')
+    assert "57.29578\\ \\mathrm{deg}" in output
+    output = _shown('r = Quantity(0.15, "m", exact=True)\nv_rim = Quantity(1200, "rpm")*r\n')
+    assert "\\mathrm{rpm} \\cdot \\mathrm{s}" in output
+
+
+def test_hertz_to_an_angular_speed_shows_two_pi():
+    output = _shown('f = Quantity(50, "Hz")\nomega = f.to("rad/s")\n')
+    assert "\\frac{ 6.283185\\ \\mathrm{rad}/\\mathrm{s} }{ 1\\ \\mathrm{Hz} }" in output
+    assert "314.16" in output

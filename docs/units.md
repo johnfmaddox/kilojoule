@@ -1,6 +1,6 @@
 ---
 title: Units and quantities
-updated: 2026-12-27
+updated: 2026-12-31
 ---
 
 # Units and quantities
@@ -267,6 +267,173 @@ T_ratio = T_2/T_1
 
 - **Temperatures from the states table and from property lookups are absolute**, and are shown in the unit `kj.setup(..., T="degC")` names. So `temperature[2]/temperature[1]` and `temperature[1]*(pressure[2]/pressure[1])**0.286` work as written, and the stage with values shows the K that was used ([State and process tables](tables.md)).
 - **A value in K taken from a temperature in °C is ambiguous.** In `T_1 - x` with `x` in K, `x` could be a temperature or a difference, and the two give different answers. kiloJoule raises `AmbiguousTemperatureError` and asks which: write a difference in `delta_degC`, or make both absolute with `.to("K")`.
+
+## Angles
+
+An angle is a quantity in `rad`, `deg` or `rev`, and an angular speed in `rad/s`, `deg/s` or `rpm`. A radian is a length divided by a length, so it has no place in the units of a speed or a power. kiloJoule drops it from a product or a quotient with another unit, which gives the units a hand calculation writes:
+
+```python
+%%kilojoule
+omega = Quantity(12, "rad/s")
+alpha = Quantity(4, "rad/s^2")
+r = Quantity(0.15, "m")
+v = omega*r
+a_t = alpha*r
+a_n = omega**2*r
+period = 2*pi/omega
+theta = alpha*Quantity(3, "s")**2/2
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \omega &=  12\ \frac{\mathrm{rad}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \alpha &=  4\ \frac{\mathrm{rad}}{\mathrm{s}^{2}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   r &=  \left(0.15{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.006}}}\right)\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   v &=   \omega  \cdot  r \\
+>     &=  12\ \frac{\mathrm{rad}}{\mathrm{s}}  \cdot  0.15\ \mathrm{m} \\
+>     &= \left(1.8{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.068}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{t} &=   \alpha  \cdot  r \\
+>     &=  4\ \frac{\mathrm{rad}}{\mathrm{s}^{2}}  \cdot  0.15\ \mathrm{m} \\
+>     &= \left(0.6{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.023}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}^{2}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{n} &=   {\omega}^{2}  \cdot  r \\
+>     &=  {\left(12\ \frac{\mathrm{rad}}{\mathrm{s}} \right)}^{2}  \cdot  0.15\ \mathrm{m} \\
+>     &= \left(21{\color{gray}{.60}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.81}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}^{2}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{period} &=  \frac{  2  \cdot  \pi  }{ \omega } \\
+>     &= \frac{  2  \cdot   3.1416   }{ 12\ \frac{\mathrm{rad}}{\mathrm{s}} } \\
+>     &= 0.5236\ \mathrm{s}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \theta &=  \frac{  \alpha  \cdot  {3\ \mathrm{s}}^{2}  }{ 2 } \\
+>     &= \frac{  4\ \frac{\mathrm{rad}}{\mathrm{s}^{2}}  \cdot  {\left(3\ \mathrm{s} \right)}^{2}  }{ 2 } \\
+>     &= 18.0\ \mathrm{rad}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **An angle alone or with time keeps its unit:** `rad`, `rad/s`, `rad/s^2`, as `theta` does above.
+- **Degrees, revolutions and rpm are converted to radians first**, and the factor is shown, so an arc length or a rim speed comes out right whatever the angle was typed in:
+
+```python
+%%kilojoule
+arc = Quantity(30, "deg")*r
+v_rim = Quantity(1200, "rpm")*r
+P_shaft = (Quantity(10, "N*m")*Quantity(1200, "rpm")).to("kW")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \mathrm{arc} &=   30\ \mathrm{deg}  \cdot  r \\
+>     &= 30\ \mathrm{deg}  \cdot  0.15\ \mathrm{m} \cdot \left( \frac{ 1 }{ 57.29578\ \mathrm{deg} } \right) \\
+>     &= \left(0.07{\color{gray}{85}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0030}}}\right)\ \mathrm{m}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   v_{\mathrm{rim}} &=   1200\ \mathrm{rpm}  \cdot  r \\
+>     &= 1200\ \mathrm{rpm}  \cdot  0.15\ \mathrm{m} \cdot \left( \frac{ 1 }{ 9.549297\ \mathrm{rpm} \cdot \mathrm{s} } \right) \\
+>     &= \left(18{\color{gray}{.85}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.71}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   P_{\mathrm{shaft}} &=   10\ \mathrm{m} \cdot \mathrm{N}  \cdot  1200\ \mathrm{rpm} \\
+>     &= 10\ \mathrm{m} \cdot \mathrm{N}  \cdot  1200\ \mathrm{rpm} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 9549.297\ \mathrm{m} \cdot \mathrm{N} \cdot \mathrm{rpm} } \right) \\
+>     &= 1.2566\ \mathrm{kW}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **Units you type or ask for are kept.** A torsional stiffness typed as `Quantity(500, "N*m/rad")` stays in N·m/rad, and `.to("N*m/rad")` gives it back after a calculation. The rule is for the result of a product, a quotient or a power.
+- **An angular speed from a speed and a radius** is in 1/s, since nothing in `v/r` says it is an angle. Convert it to say so: `(v/r).to("rad/s")`.
+
+### Frequency
+
+A frequency in Hz counts cycles per second. Converted to an angular speed, each cycle is 2π radians, and the factor is shown:
+
+```python
+%%kilojoule
+f = Quantity(50, "Hz")
+omega_f = f.to("rad/s")
+n = f.to("rpm")
+tau = (1/f).to("ms")
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   f &=  50\ \mathrm{Hz} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \omega_{f} &=  f  = 50\ \mathrm{Hz} \cdot \left( \frac{ 6.283185\ \mathrm{rad}/\mathrm{s} }{ 1\ \mathrm{Hz} } \right) = 314.16\ \frac{\mathrm{rad}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   n &=  f  = 50\ \mathrm{Hz} \cdot \left( \frac{ 60\ \mathrm{rpm} }{ 1\ \mathrm{Hz} } \right) = 3000.0\ \mathrm{rpm}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \tau &=  \frac{ 1 }{ f } \\
+>     &= \frac{ 1 }{ 50\ \mathrm{Hz} } \cdot \left( \frac{ 1000\ \mathrm{Hz} \cdot \mathrm{ms} }{ 1 } \right) \\
+>     &= 20.0\ \mathrm{ms}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+> [!warning] Convert, don't multiply
+>
+> Write `f.to("rad/s")` for ω = 2πf. The product `2*pi*f` is still in Hz, so converting it to rad/s multiplies by 2π a second time. The factor in the output shows it.
+
+Between Hz and 1/s nothing changes: `(1/period).to("Hz")` is the number it was.
 
 ## Pure numbers
 

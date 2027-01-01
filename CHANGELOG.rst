@@ -278,6 +278,14 @@ makes them with ``--write`` (docs/migrating.md).
   kiloJoule knows it's a temperature; the error gives both readings and how
   to write each. It was read one way or the other without a word.
 - USCS tables have US units in every column.
+- A radian is dropped from a product or a quotient with another unit:
+  ``omega*r`` is in m/s, not m·rad/s, and a torque times an angular speed
+  converts to W with nothing left over. Degrees, revolutions and rpm are
+  converted to radians first, so ``Quantity(30, "deg")*r`` is an arc
+  length. An angle alone or with time keeps its unit, and so do units you
+  type or ask for with ``.to()`` (docs/units.md).
+- 1 Hz is 2π rad/s and 60 rpm. It converted to 1 rad/s. Between Hz and
+  1/s nothing changes.
 - Results show their uncertainty and are rounded where it is, to two digits
   of it, not always to five figures: ``Quantity(2.5, "m")*Quantity(1.25,
   "m")`` shows 3.125 ± 0.072 m². The value itself is unchanged.
@@ -363,7 +371,11 @@ makes them with ``--write`` (docs/migrating.md).
 - Matrices, vectors, index notation and vector calculus
   (docs/matrices.md). A vector's or a matrix's symbol is bold, and an
   element's plain; ``display.vectors`` can put an arrow over a vector, or
-  leave them plain.
+  leave them plain. A vector's value can be written with unit
+  vectors, (3 i + 4 j) kN: the ``display.vector_values`` setting, or a
+  cell's ``--unit-vectors``. The derivative of a vector of functions of
+  a variable is taken element by element, and ``kj.norm`` of one is a
+  function too.
 - An array's numbers are written as a single number is, longer names in a
   subscript are upright (:math:`c_{p,\mathrm{air}}`), ``T_inf`` is
   :math:`T_\infty`, and a negative value after an operator is in

@@ -79,16 +79,56 @@ The units must fit one matrix, so that every product in a row can be added. If t
 
 NumPy's own functions (`np.linalg.inv`, `np.linalg.solve`, `np.cross` and so on) are shown the same way. A vector is shown as a column, and one with more than 10 elements as a transposed row.
 
-Two settings change the symbols:
+Three settings change how they are written:
 
 | Setting | Values |
 | --- | --- |
 | `display.vectors` | `"bold"` (default), $\boldsymbol{K}\thinspace\boldsymbol{d}$; `"arrow"`, $\boldsymbol{K}\thinspace\vec{d}$; `"plain"`, $K\thinspace d$. An element's symbol, $d_0$, is plain in each |
 | `display.index_start` | `0` (default), or `1` to show `d[0]` as $d_1$, as most textbooks number them. The code still counts from 0 |
+| `display.vector_values` | `"column"` (default), or `"unit vectors"` to write a vector of two or three elements as its components along $\mathbf{i}$, $\mathbf{j}$ and $\mathbf{k}$ |
 
 ```python
 kj.setup("thermo", display={"vectors": "arrow", "index_start": 1})
 ```
+
+### Unit vectors
+
+Statics and dynamics write a vector as a sum of its components. `display.vector_values` set to `"unit vectors"` does that for a notebook, and `%%kilojoule --unit-vectors` for one cell (`--no-unit-vectors` gives the columns back):
+
+```python
+%%kilojoule --unit-vectors
+omega = kj.vector([0, 0, 2.0], "rad/s")
+r_BA = kj.vector([0.3, -0.4, 0.0], "m")
+v_B = kj.cross(omega, r_BA)
+```
+
+> [!example] Output
+>
+> $$\omega = 2.0\thinspace\mathbf{k}\ \frac{\mathrm{rad}}{\mathrm{s}} \qquad r_{\mathrm{BA}} = \left( 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right)\ \mathrm{m}$$
+>
+> $$v_B = \omega \times r_{\mathrm{BA}} = 2.0\thinspace\mathbf{k}\ \frac{\mathrm{rad}}{\mathrm{s}} \times \left( 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right)\ \mathrm{m} = \left( 0.8\thinspace\mathbf{i} + 0.6\thinspace\mathbf{j} \right)\ \frac{\mathrm{m}}{\mathrm{s}}$$
+
+- A component of 0 is left out, and a vector of zeros is written 0.
+- A component that is a sum, or a value shown with its ±, is in parentheses.
+- A vector of four or more elements, one whose elements have units of their own, and any vector on a line with a matrix in it stay columns: $K\thinspace d$ is a matrix times a column.
+
+### Vectors that change with time
+
+The elements of a vector can be functions of a [variable](solver.md#differential-equations). Its derivative is taken element by element, so a position gives a velocity and an acceleration, and `kj.norm` of it is a function too:
+
+```python
+%%kilojoule --unit-vectors
+t = kj.Variable("s")
+r = kj.vector([Quantity(2.0, "m/s")*t, Quantity(1.0, "m/s^2")*t**2])
+v = kj.d(r)/kj.d(t)
+a = kj.d(r, 2)/kj.d(t)**2
+speed = kj.norm(v)
+v_2 = kj.at(v, t=Quantity(2.0, "s"))
+```
+
+> [!example] Output
+>
+> $$v = \frac{\mathrm{d} r}{\mathrm{d} t} = \left( 2.0\thinspace\mathbf{i} + 2.0\thinspace t\thinspace\mathbf{j} \right)\ \frac{\mathrm{m}}{\mathrm{s}} \qquad a = \frac{\mathrm{d}^{2} r}{\mathrm{d} t^{2}} = 2.0\thinspace\mathbf{j}\ \frac{\mathrm{m}}{\mathrm{s}^{2}}$$
 
 ## Matrix equations
 

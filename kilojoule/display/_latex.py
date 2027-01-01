@@ -679,6 +679,8 @@ def array_latex(value: Quantity | Cartesian | MixedArray | np.ndarray, indices: 
         texts[index] = text
     shape = _matrix.shape(value)
     transposed = ""
+    if not indices and _in_unit_vectors(value, shape):
+        return _unit_vector_latex(value, array, texts)
     if len(shape) == 1:
         across = _matrix.layout.get() == "row" or shape[0] > _COLUMN
         rows = (" & " if across else "\\\\ \n").join(texts[i] for i in range(shape[0]))
@@ -691,6 +693,78 @@ def array_latex(value: Quantity | Cartesian | MixedArray | np.ndarray, indices: 
         text = f"\\begin{{pmatrix}}{rows}\\end{{pmatrix}}_{{ {indices} }}"
     units = ""
     if isinstance(value, Quantity):
+        shown = display_units(value) if unknowns.is_unknown(value) else None
+        units = f"{ureg.Unit(shown) if shown else value.units:~L}"
+    return f"{text}\\ {units}" if units else text
+
+
+#: the unit vectors along x, y and z, in bold
+UNIT_VECTORS = ("\\mathbf{i}", "\\mathbf{j}", "\\mathbf{k}")
+
+
+def _in_unit_vectors(value, shape) -> bool:
+    """Whether a vector of this `shape` is written with unit vectors: the
+    ``vector_values`` setting says so, it has two or three elements in one
+    unit, and the line has no matrix in it"""
+    return (_package.vector_values == "unit vectors" and len(shape) == 1 and shape[0] in (2, 3)
+            and not isinstance(value, _matrix.MixedArray)
+            and _matrix.layout.get() != "row" and not _matrix.with_matrices.get())
+
+
+def _is_zero(item) -> bool:
+    """Whether an element is the number 0, which a sum of components leaves out"""
+    number = getattr(item, "magnitude", item)
+    if isinstance(number, bool) or getattr(number, "free_symbols", None):
+        return False
+    try:
+        return complex(number) == 0
+    except (TypeError, ValueError):
+        return False
+
+
+def unit_vector_sum(terms: list[tuple[str, bool, bool] | None]) -> str:
+    """Components written as a sum along i, j and k
+
+    :param terms: for each component, its LaTeX without a sign, whether it
+        is negative, and whether it needs parentheses (a sum, or a value
+        with its ±); or ``None`` for one that is left out
+    :returns: the sum, in parentheses if it has more than one term
+    """
+    written = []
+    for unit, term in zip(UNIT_VECTORS, terms):
+        if term is None:
+            continue
+        text, negative, grouped = term
+        if grouped:
+            text = f"\\left( {text} \\right)"
+        sign = ("-" if negative else "") if not written else (" - " if negative else " + ")
+        written.append(f"{sign}{text}\\,{unit}")
+    if not written:
+        return "0"
+    text = "".join(written)
+    return f"\\left( {text} \\right)" if len(written) > 1 else text
+
+
+def _unit_vector_latex(value, array, texts) -> str:
+    """A vector of two or three elements as the sum of its components:
+    ``(3 i + 4 j) kN``. A component of 0 is left out."""
+    terms = []
+    for index, item in _matrix.elements(array):
+        text = texts[index].strip()
+        number = getattr(item, "magnitude", item)
+        if _is_zero(item) and "\\pm" not in text:
+            terms.append(None)
+            continue
+        is_sum = bool(getattr(number, "is_Add", False))
+        negative = text.startswith("-") and not is_sum
+        if negative:
+            text = text[1:].lstrip()
+        terms.append((text, negative, is_sum or "\\pm" in text))
+    text = unit_vector_sum(terms)
+    units = ""
+    if isinstance(value, Quantity):
+        from .._showcalc import unknowns
+
         shown = display_units(value) if unknowns.is_unknown(value) else None
         units = f"{ureg.Unit(shown) if shown else value.units:~L}"
     return f"{text}\\ {units}" if units else text

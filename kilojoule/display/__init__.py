@@ -265,6 +265,11 @@ inverse_functions = "power"
 #: matrix in bold) or ``"plain"``. An element's symbol, d_0, is plain in any
 vectors = "bold"
 
+#: how the value of a vector of two or three elements is written:
+#: ``"column"``, or ``"unit vectors"``, a sum of its components along i,
+#: j and k
+vector_values = "column"
+
 #: the first index shown for an element of an array, ``d[0]``: 0, as the
 #: code has it, or 1
 index_start = 0
@@ -282,7 +287,7 @@ from ._latex import (
     symbol_to_latex, set_latex, _MULTI_SUBSCRIPT_NAME_RE, escape_multi_subscript_names, to_numeric, times_ten,
     numeric_to_string, array_latex, element_subscript, matrix_symbol, string_item_latex, to_latex, name_to_latex,
     over_to_latex, subscript_base, process_subscript, index_to_latex, adjust_italics, as_operand,
-    shows_uncertainty, shown_as,
+    shows_uncertainty, shown_as, unit_vector_sum,
 )
 from ._format import FormatCalculation, _units_text
 from ._calculations import Calculations
@@ -299,5 +304,5 @@ __all__ = [
     "post_latex_substitutions", "post_sympy_latex_substitutions", "pre_latex_substitutions",
     "pre_sympy_latex_substitutions", "process_subscript", "Quantities", "QuantityTables", "set_latex",
     "significant_figures", "string_item_latex", "subscript_base", "Summary", "symbol_to_latex", "Text", "times_ten",
-    "to_latex", "to_numeric", "unknown_stages", "upright_multichar_names", "variable_name_latex_subs", "vectors",
+    "to_latex", "to_numeric", "unknown_stages", "upright_multichar_names", "unit_vector_sum", "variable_name_latex_subs", "vector_values", "vectors",
 ]

@@ -129,6 +129,7 @@ FLAGS = [
     ("--traceback", "display.traceback"), ("--no-traceback", "display.traceback"),
     ("--verbose", "display.verbose"), ("--no-verbose", "display.verbose"),
     ("--incompressible", "devices.incompressible"), ("--no-incompressible", "devices.incompressible"),
+    ("--unit-vectors", "display.vector_values"), ("--no-unit-vectors", "display.vector_values"),
 ]
 
 
@@ -190,6 +191,18 @@ def test_strict_for_a_notebook_or_a_cell(shell, settings, setting, flag, strict)
             _run(shell, cell)
     else:
         assert "Unknowns" in _run(shell, cell)[0]
+
+
+@pytest.mark.parametrize("setting, flag, unit", [
+    ("column", "", False), ("column", "--unit-vectors", True),
+    ("unit vectors", "", True), ("unit vectors", "--no-unit-vectors", False)])
+def test_unit_vectors_for_a_notebook_or_a_cell(shell, settings, setting, flag, unit):
+    settings["display.vector_values"] = setting
+    shell.run_cell("import kilojoule as kj").raise_error()
+    shown, _ = _run(shell, f"%%kilojoule {flag}\nF_unit = kj.vector([3.0, 4.0], 'kN')\n")
+    assert ("\\mathbf{i}" in shown) is unit
+    assert ("pmatrix" in shown) is not unit
+    assert settings["display.vector_values"] == setting  # the flag is for its cell only
 
 
 def test_a_plain_solve_isnt_strict(settings):
