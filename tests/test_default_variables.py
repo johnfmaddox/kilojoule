@@ -147,6 +147,16 @@ def test_time_is_a_variable_and_a_column_in_dynamics(notebook):
     close(names["v"][1], "m/s", 12)
 
 
+def test_time_is_the_variable_in_any_calculation_in_dynamics(notebook):
+    names = notebook("dynamics")
+    run(names, "s_1 = Quantity(3, 'm/s^2')*t**2/2")
+    run(names, "v_1 = d(s_1)/d(t)")
+    close(names["v_1"]/names["t"], "m/s^2", 3)
+    names = notebook("thermo")  # a quality isn't a position
+    with pytest.raises(TypeError, match="Column"):
+        run(names, "h_m = Quantity(2000, 'kJ/kg')*x")
+
+
 # ---------------------------------------------------------------- d(...)
 
 

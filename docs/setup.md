@@ -22,7 +22,7 @@ kj.setup("thermo", units="kSI", T="degC")
 <!-- kj:end -->
 
 - **`import kilojoule as kj`** brings in the package. Everything you call is reached through it: `kj.setup`, `kj.states`, `kj.realfluid`, `kj.formulas`.
-- **`from kilojoule.symbols import *`** brings in the names you write inside calculations: `Quantity` and `qty`, `Unknown`, the math functions (`sqrt`, `exp`, `ln`, `sin`, `pi` and the rest), and the columns of the states and processes tables (`T`, `p`, `h`, `s`, `q`, `w` and the rest).
+- **`from kilojoule.symbols import *`** brings in the names you write inside calculations: `Quantity` and `qty`, `Unknown`, the derivative `d`, the math functions (`sqrt`, `exp`, `ln`, `sin`, `pi` and the rest), and the columns of the states and processes tables (`T`, `p`, `h`, `s`, `q`, `w` and the rest).
 - **`kj.setup(...)`** says what the notebook works with: the subject, the units, and any settings. It prints one line saying what it set up.
 
 Property objects are made after it, so they answer in the notebook's units:
@@ -443,7 +443,7 @@ display(Markdown("\n".join(_rows)))
 | `solver.fit` | whether a solved cell fits its unknowns to each equation that holds a list of measured values, Nu_m == C*Re_m**n, without a #[fit] marker on it, and takes the others as exact; a cell's --fit or --no-fit says otherwise | `False` |
 | `solver.positive_lengths` | whether an unknown length is taken as positive unless it's declared with bounds of its own. Off, a length may be negative, as a coordinate can be: the dynamics preset turns it off | `True` |
 | `solver.solved_lines` | where the solution goes once the solver, or the optimizer, has given a line's unknowns values: 'in report' writes it out after the note of which lines were solved, and leaves the line in symbols where it is, its unknowns no longer marked; 'in place' draws the line again where it is, with the values, in an earlier cell's output too | `'in report'` |
-| `solver.variables` | the units of an independent variable a `%%kilojoule` call form makes (T(t), q(r=R_o)) when the cell takes it at no value with units, name: units; t in s and x, y, z, r in m by default | 5 entries |
+| `solver.variables` | the names that are independent variables where a cell uses them as one (d(h)/d(t), Integral(f, (x, a, b)), of=t), without being declared, and their units; also the units of one a call form makes (T(t), q(r=R_o)) when the cell takes it at no value with units. name: units; t in s and x, y, z, r in m by default | 5 entries |
 | `solver.time_limit` | how long, in seconds, the solver tries for a symbolic solution of a group of equations before it solves them numerically ('auto') or gives up ('symbolic') | `5.0` |
 | `solver.steps_time_limit` | how long, in seconds, the symbolic steps of a differential equation's solution may take before the report leaves them out and says so | `30.0` |
 | `solver.intervals` | how many intervals the solver divides the range across into, x in T(t, x), or both in a steady T(x, y), for a partial differential equation with no exact solution: twice as many take about twice as long, or four times for a steady one, and leave a quarter of the error | `100` |

@@ -63,6 +63,12 @@ hand or in results:
   ``Unknown(..., complex=True)`` and ``kj.Variable(..., complex=True)``
   keep a complex solution, for a potential flow, a vibration or an AC
   circuit; an unknown is real otherwise.
+- A derivative is written ``d(T)/d(t)``, and time and position need no
+  declaration in one: ``t``, ``x``, ``y``, ``z`` and ``r`` are independent
+  variables where a cell uses them as one, in a derivative, an integral or
+  an unknown's ``of=``, and what they always were anywhere else. The
+  ``solver.variables`` setting has the names and their units. ``d`` by
+  itself is still a name of your own, such as a diameter (docs/solver.md).
 - An optimizer, which picks the best values for a design, with targets and
   trade-offs (docs/optimizer.md). Both work in plain Python too.
 - Uncertainty carried through a calculation, from what you state, from the

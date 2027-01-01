@@ -220,7 +220,7 @@ m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)
 T(t_0) == T_0
 ```
 
-- `kj.d(T)/kj.d(t)` is the derivative dT/dt, and `kj.d(T, 2)/kj.d(t)**2` the second derivative. They're shown with an upright d, as on `#=` lines. Of a whole equation, on a line of its own, `kj.d(2*s_A + s_B == l)/kj.d(t)` gives the equation between the rates ([Particles tied together](dynamics.md#particles-tied-together)).
+- `kj.d(T)/kj.d(t)` is the derivative dT/dt, and `kj.d(T, 2)/kj.d(t)**2` the second derivative. They're shown with an upright d, as on `#=` lines. `d(T)/d(t)` is the same, [without the `kj.`](#the-derivative-d). Of a whole equation, on a line of its own, `kj.d(2*s_A + s_B == l)/kj.d(t)` gives the equation between the rates ([Particles tied together](dynamics.md#particles-tied-together)).
 - `T(t_0)` is the function's value at a point. The point is a value of the variable, with its units.
 - `kj.at(kj.d(T)/kj.d(x), x=L)` is a derivative at a point, for a condition such as an insulated end: `kj.at(kj.d(T)/kj.d(x), x=L) == 0`. `kj.at` takes any expression of the function: the center of a cylinder, where the equation has $1/r$, takes `kj.at(r*kj.d(T)/kj.d(r), r=0) == 0` (no heat crosses r = 0). The point is put in after the solution, so `r*dT/dr` at r = 0 isn't 0 before T is known.
 - A bare 0 on one side of an equation has the other side's units: `k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0`. It doesn't set a function's units (see [Functions and variables from calls](#functions-and-variables-from-calls)). In a check row, a side that agrees with an exact 0 is shown as 0, not as float noise.
@@ -424,18 +424,63 @@ T(t=t_0) == T_0
 - A keyword gives a point: `q(r=R_o)` makes r a variable and q a function of r, and it is q at r = R_o. It's shown as $q(R_o)$.
 - Once T is a function, `T(t_0)` and `T(t=t_0)` are both its value at a point. Before T exists, `T(t_0)` is an error: it doesn't say what T's variable is called. Write `T(t=t_0)` or `T(t)` instead.
 
-A variable takes the units of the first value the cell gives it with units (`t_0` above, in min). If the cell gives none, it takes its `solver.variables` setting: t in s, and x, y, z and r in m, unless a profile says otherwise:
+A variable takes the units of the first value the cell gives it with units (`t_0` above, in min). If the cell gives none, it takes its `solver.variables` setting: t in s, and x, y, z and r in m, unless a profile says otherwise ([below](#variables-without-a-declaration)).
+
+A function takes the units its name gives (T in K, shown in °C, as `temperature[2]` does) when they fit the first equation it's in. Otherwise it takes that equation's units: `q(r=R_o) == h*(T_s - T_inf)` gives q in W/m², not the processes table's kJ/kg. A function whose name gives no units (θ) also takes the equation's.
+
+`from kilojoule.symbols import *` makes T, x, q and other short names table columns. A call form makes the name a function or a variable instead, as `T = Unknown("degC", of=t)` would, and the cell's list says so. A variable keeps its column: after `T(x)`, `x` is the position and `x[2]` is still state 2's quality. A function doesn't, and `temperature[2]` then gives an error that explains it. To keep the column, use another name for the function, such as `T_w(t)`.
+
+A function of two variables is made the same way: `T(t, x)`. `T(t=0, x=x)` and `T(t, x=0)` are its values where one of them is given, shown as $T(0, x)$ and $T(t, 0)$. See [Partial differential equations](#partial-differential-equations).
+
+### Variables without a declaration
+
+Time and position are what most functions depend on, so five names can be independent variables with no declaration: `t` in s, and `x`, `y`, `z` and `r` in m. Use one the way a variable is used, and it is one:
+
+```python
+%%kilojoule
+g_0 = Quantity(9.81, "m/s^2")
+h = g_0*t**2/2
+V = d(h)/d(t)
+```
+
+Here `d(h)/d(t)` says that $t$ is a variable, so $h$ is a function of it, and $V = g_0 t$. Three things say so:
+
+| The cell has | The variable |
+| --- | --- |
+| a derivative, `d(h)/d(t)` | what it's taken with respect to |
+| an integral, `kj.Integral(f, (x, a, b))` | what it's over, in the units of its limits |
+| an unknown function, `Unknown("K", of=t)` | what it's a function of |
+
+The cell's list names each variable made this way, with its units. The line that says so can be in a later cell than the one that first has the name: in the example, `h` could be in one cell and `V` in the next.
+
+**Anywhere else, the name is what it always was:**
+
+- With a value (`t = Quantity(3, "s")`), it's that value.
+- With none, it's an unknown. A value you forgot to give is still reported, and an equation can be solved for it, even if an earlier cell used the name as a variable. Under the [dynamics preset](setup.md#the-dynamics-preset), `x == v_0*t_f` finds the distance $x$.
+- Where the name is a table's column, as `x` (quality) is under most presets, it's still the column. Under the dynamics preset the column `t` is a time too, so there `s = v_0*t` takes `t` as the variable, and `t["A"]` is the time at A.
+
+The names and their units are the `solver.variables` setting. A course's profile can change a unit or add a name:
 
 ```toml
 [profiles.me325.solver.variables]
 t = "min"
+xi = "mm"
 ```
 
-A function takes the units its name gives (T in K, shown in °C, as `temperature[2]` does) when they fit the first equation it's in. Otherwise it takes that equation's units: `q(r=R_o) == h*(T_s - T_inf)` gives q in W/m², not the processes table's kJ/kg. A function whose name gives no units (θ) also takes the equation's.
+For any other name, or other units in one notebook, declare the variable: `t = kj.Variable("min")`.
 
-`from kilojoule.symbols import *` makes T, x, q and other short names table columns. A call form makes the name a function or a variable instead, as `T = Unknown("degC", of=t)` would. The cell's list says so, and `temperature[2]` then gives an error that explains it. To keep the column, use another name for the function, such as `T_w(t)`.
+### The derivative d
 
-A function of two variables is made the same way: `T(t, x)`. `T(t=0, x=x)` and `T(t, x=0)` are its values where one of them is given, shown as $T(0, x)$ and $T(t, 0)$. See [Partial differential equations](#partial-differential-equations).
+`d` is `kj.d`, so a derivative can be written as it's read: `d(T)/d(t)`, and `d(T, 2)/d(x)**2` for a second derivative. In a `%%kilojoule` cell only `d(...)`, with parentheses, is the derivative. `d` by itself is a name like any other, such as a diameter:
+
+```python
+%%kilojoule
+d = Quantity(25, "mm")
+A = pi*d**2/4
+V = d(h)/d(t)
+```
+
+In an ordinary Python cell a name has one meaning at a time: after `d = Quantity(25, "mm")`, write `kj.d(...)` there. A function of your own named `d` is used instead of the derivative.
 
 > [!note] Not solved yet
 >
@@ -885,7 +930,7 @@ plt.plot(times, T(t=times).to('degC'))
 
 ## Integrals
 
-`kj.Integral(f, (t, a, b))` is the integral of `f` from `t = a` to `t = b`, where `t` is a variable made with `kj.Variable`. It's shown as on a `#=` line, with its limits:
+`kj.Integral(f, (t, a, b))` is the integral of `f` from `t = a` to `t = b`, where `t` is an independent variable: one of the names that [need no declaration](#variables-without-a-declaration), or one made with `kj.Variable`. It's shown as on a `#=` line, with its limits:
 
 ```python
 %%kilojoule

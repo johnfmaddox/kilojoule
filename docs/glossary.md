@@ -161,7 +161,7 @@ A solution found by trying values and improving them until the equations hold, f
 ### Independent variable
 <!-- kj:terms independent variable -->
 
-The quantity a function depends on, such as time or position. Declare one with `kj.Variable("s")`. See [Differential equations](solver.md#differential-equations).
+The quantity a function depends on, such as time or position. In a derivative or an integral, `t`, `x`, `y`, `z` and `r` are variables [without being declared](solver.md#variables-without-a-declaration). Declare any other with `kj.Variable("s")`. See [Differential equations](solver.md#differential-equations).
 
 ### Differential equation
 <!-- kj:terms differential equation, ordinary differential equation -->

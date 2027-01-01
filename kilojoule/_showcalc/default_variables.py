@@ -163,6 +163,15 @@ def read_alone(node: ast.AST) -> set[str]:
             if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Load) and id(child) not in indexed}
 
 
+def worked_with(node: ast.AST) -> set[str]:
+    """The names an assignment calculates with, as in ``s = v*t``: what a
+    table's whole column can't be"""
+    if not isinstance(node, (ast.Assign, ast.AnnAssign)) or node.value is None:
+        return set()
+    return {child.id for part in _walk(node.value) if isinstance(part, (ast.BinOp, ast.UnaryOp))
+            for child in ast.iter_child_nodes(part) if isinstance(child, ast.Name)}
+
+
 def calls_only(node: ast.AST, name: str) -> bool:
     """Whether `node` has `name` only where it's called: ``d(h)``"""
     called = {id(child.func) for child in ast.walk(node) if isinstance(child, ast.Call)}

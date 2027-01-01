@@ -1401,19 +1401,29 @@ class Session:
     def _default_variables(self, node):
         """Make the names the cell uses as independent variables, and the
         statement reads, variables"""
+        from .. import params
         from ..organization import Column
         from . import default_variables
 
-        if not self.as_variables and not any(auto.default for auto in self.registry.variables.values()):
-            return
         for name in sorted(default_variables.read_alone(node) - self.bound):
             value, entry = self.namespace.get(name), self.registry.entries.get(name)
             if name in self.as_variables and (value is None or isinstance(value, Column)) and (
                     entry is None or entry.kind == "undefined"):
                 self._make_variable(name, default=True)
+            elif isinstance(value, Column) and name in default_variables.worked_with(node):
+                # s = v*t under the dynamics preset, whose column t is the time at each instant
+                units = params["solver.variables"].get(name)
+                if units and value.units is not None and _same_dimensions(self._one(value.units), units):
+                    self._make_variable(name, default=True)
             auto = self.registry.variables.get(name)
             if auto is not None and auto.default and self.namespace.get(name) is auto.value:
                 _note_line(self.variables_used, name, self.line)
+
+    @staticmethod
+    def _one(units):
+        from ..units import Quantity
+
+        return Quantity(1, units)
 
     def _make_variable(self, name, default=False):
         """Make `name` an independent variable: the one an earlier cell

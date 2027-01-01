@@ -26,7 +26,7 @@ In a `%%kilojoule` cell, an equation is a line with `==`, and the cell's `--solv
 
 | Name | What it does | Guide |
 | --- | --- | --- |
-| `kj.d()` | a differential: `kj.d(T)/kj.d(t)` is a derivative | [Differential equations](../solver.md#differential-equations) |
+| `kj.d()`, or `d()` | a differential: `d(T)/d(t)` is a derivative | [Differential equations](../solver.md#differential-equations) |
 | `kj.at()` | a function or a derivative at one point, for a boundary condition | [Differential equations](../solver.md#differential-equations) |
 | `kj.Integral()` | the integral of a function over a variable | [Integrals](../solver.md#integrals) |
 

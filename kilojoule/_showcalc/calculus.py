@@ -96,6 +96,8 @@ def Variable(units: str | pint.Unit | None = None, *, name: str | None = None,
 
     It's what an unknown function is a function of, and what a derivative
     is taken with respect to: ``kj.d(T)/kj.d(t)``. Nothing solves for it.
+    In a ``%%kilojoule`` cell ``t``, ``x``, ``y``, ``z`` and ``r`` need no
+    declaration where they're used as one; declare them for other units.
 
     :param units: its units, such as ``"min"`` or ``"m"`` (default: none)
     :param name: the symbol's name (default, in a ``%%kilojoule`` cell:
@@ -755,6 +757,11 @@ def d(x: Any, n: int = 1) -> Differential:
         T = Unknown("degC", of=t)
         m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)      # its energy balance
         T(Quantity(0, "min")) == T_0                  # solved: T(t) = 20 + 70 exp(-0.1 t) °C, t in min
+
+    ``from kilojoule.symbols import *`` gives it as ``d`` too:
+    ``d(T)/d(t)``. In a ``%%kilojoule`` cell only a call of ``d`` is the
+    derivative, and ``d`` by itself is a name of your own, such as a
+    diameter.
 
     It's shown with an upright d, which the ``display.differential``
     setting changes.
