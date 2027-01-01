@@ -1,0 +1,34 @@
+schema = 1
+name = "Angle of twist"
+aliases = ["twist of a shaft", "TL/GJ", "torsional deflection"]
+kind = "law"
+description = "Angle one end of a round shaft of uniform section turns relative to the other under a torque"
+equation = "phi = T*L/(G*J)"
+output = "phi"
+note = "For a shaft in parts, each with its own torque, section or material, add the angles of the parts."
+assumptions = ["linear elastic material", "round section, solid or hollow", "uniform torque and section along the length"]
+references = [{ key = "Timoshenko1955" }]
+see_also = ["torsion_shear_stress", "torsional_stiffness", "polar_second_moment"]
+
+[applies_to]
+topic = ["torsion"]
+loading = ["torsion"]
+member = ["shaft"]
+section = ["circle", "hollow circle"]
+
+[symbols]
+phi = { quantity = "angle of twist", units = "rad", latex = '\phi' }
+T = { quantity = "torque on the section", units = "N*m" }
+L = { quantity = "length of the member", units = "m", positive = true }
+G = { quantity = "shear modulus (modulus of rigidity)", units = "Pa", positive = true }
+J = { quantity = "polar second moment of area of the section", units = "m^4", positive = true }
+
+[[examples]]
+given = { T = "500 N*m", L = "1.5 m", G = "77 GPa", J = 2.51327e-7 }
+expect = { phi = 0.0387553 }
+
+[[figures]]
+file = "figures/shaft_torsion.svg"
+symbols = ["phi", "T", "L"]
+caption = "A round shaft twisted by a torque: the angle of twist, and the shear stress that grows from zero at the axis to its largest at the surface"
+credit = "Drawn for kiloJoule, MIT license"

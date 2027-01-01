@@ -1,0 +1,36 @@
+schema = 1
+name = "Johnson column formula"
+aliases = ["J. B. Johnson parabola", "parabolic column formula", "intermediate column", "inelastic buckling"]
+kind = "model"
+description = "Critical average stress of a column too short for Euler's formula, on a parabola from the yield strength down to Euler's curve"
+equation = "sigma_cr = S_y - (S_y*K*L/(2*pi*r))**2/E"
+output = "sigma_cr"
+note = "A fit to tests of columns that yield in part before they buckle. It meets Euler's curve, with the same slope, where the critical stress is half the yield strength."
+instructions = "Use it for a slenderness ratio below transition_slenderness, and Euler's formula above."
+assumptions = ["a straight column loaded along its axis", "ductile material"]
+references = [{ key = "Johnson1893" }]
+see_also = ["transition_slenderness", "critical_buckling_stress", "euler_buckling_load"]
+
+[applies_to]
+topic = ["buckling"]
+loading = ["buckling"]
+member = ["column"]
+material = ["ductile"]
+
+[symbols]
+sigma_cr = { quantity = "critical stress", units = "Pa", latex = '\sigma_{cr}' }
+S_y = { quantity = "yield strength", units = "Pa", latex = 'S_y', positive = true }
+K = { quantity = "effective length factor of the column's ends", positive = true, default = 1 }
+L = { quantity = "length of the column", units = "m", positive = true }
+r = { quantity = "least radius of gyration of the section", units = "m", positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+
+[[examples]]
+given = { S_y = "250 MPa", L = "1.6 m", r = "20 mm", E = "200 GPa" }
+expect = { sigma_cr = 1.99339e8 }
+
+[[figures]]
+file = "figures/column_curve.svg"
+symbols = ["S_y", "sigma_cr"]
+caption = "Critical stress of a column against its slenderness ratio: Euler's curve for long columns, and Johnson's parabola down from the yield strength for shorter ones"
+credit = "Drawn for kiloJoule, MIT license"

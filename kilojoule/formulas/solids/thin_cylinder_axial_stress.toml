@@ -1,0 +1,32 @@
+schema = 1
+name = "Axial stress in a thin-walled cylinder"
+aliases = ["longitudinal stress", "pr/2t"]
+kind = "law"
+description = "Stress along the wall of a closed thin-walled cylinder under pressure"
+equation = "sigma_a = p*r/(2*t)"
+output = "sigma_a"
+note = "The pressure on the closed ends pulls on the wall. A pipe whose ends are free to slide in their seals has none."
+assumptions = ["wall thin against the radius, r/t of 10 or more", "away from the ends and from openings", "closed ends"]
+range = ["r/t >= 10"]
+see_also = ["thin_cylinder_hoop_stress", "thin_sphere_stress"]
+
+[applies_to]
+topic = ["pressure vessels"]
+loading = ["pressure"]
+member = ["thin-walled vessel"]
+
+[symbols]
+sigma_a = { quantity = "axial stress", units = "Pa", latex = '\sigma_a' }
+p = { quantity = "pressure inside, above the pressure outside", units = "Pa" }
+r = { quantity = "inner radius", units = "m", positive = true }
+t = { quantity = "thickness of the wall", units = "m", positive = true }
+
+[[examples]]
+given = { p = "2 MPa", r = "0.5 m", t = "10 mm" }
+expect = { sigma_a = 5e7 }
+
+[[figures]]
+file = "figures/thin_vessels.svg"
+symbols = ["p", "r", "t", "sigma_a"]
+caption = "A thin-walled cylinder and sphere under pressure: the hoop stress around the cylinder is twice the stress along it"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,46 @@
+schema = 1
+name = "Neutral axis of a curved beam"
+aliases = ["curved beam", "crane hook", "radius of the neutral axis"]
+kind = "law"
+description = "Radius, from the center of curvature, of the neutral axis of a curved beam in bending"
+output = "r_n"
+note = "It is the section's area over the integral of dA/r, and is always inside the centroid, toward the center of curvature."
+assumptions = ["linear elastic material", "sections stay plane"]
+references = [{ key = "Timoshenko1956" }]
+see_also = ["curved_beam_stress"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+section = ["rectangle", "circle"]
+
+[options]
+section = ["rectangle", "circle"]
+
+[[cases]]
+when = { section = "rectangle" }
+equation = "r_n = (r_o - r_i)/ln(r_o/r_i)"
+
+[[cases]]
+when = { section = "circle" }
+equation = "r_n = (sqrt(r_o) + sqrt(r_i))**2/4"
+
+[symbols]
+r_n = { quantity = "radius of the neutral axis", units = "m", latex = 'r_n', positive = true }
+r_o = { quantity = "radius of the outer fiber", units = "m", positive = true }
+r_i = { quantity = "radius of the inner fiber", units = "m", positive = true }
+
+[[examples]]
+given = { r_i = "40 mm", r_o = "100 mm", section = "rectangle" }
+expect = { r_n = 0.0654814 }
+
+[[examples]]
+given = { r_i = "40 mm", r_o = "100 mm", section = "circle" }
+expect = { r_n = 0.0666228 }
+
+[[figures]]
+file = "figures/curved_beam.svg"
+symbols = ["r_n", "r_i", "r_o"]
+caption = "A curved beam in bending: the neutral axis lies inside the centroid, and the stress is largest at the inner fiber"
+credit = "Drawn for kiloJoule, MIT license"

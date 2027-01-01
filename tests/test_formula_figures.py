@@ -48,7 +48,7 @@ def uses():
 
 def test_there_are_figures():
     assert len(NAMES) >= 140
-    assert {name.split("/")[0] for name in NAMES} >= {"fluids", "heat_transfer", "thermo"}
+    assert {name.split("/")[0] for name in NAMES} >= {"fluids", "heat_transfer", "solids", "thermo"}
 
 
 @pytest.mark.parametrize("name", NAMES)

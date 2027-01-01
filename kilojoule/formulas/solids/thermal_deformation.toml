@@ -1,0 +1,29 @@
+schema = 1
+name = "Thermal deformation"
+aliases = ["thermal elongation", "expansion of a bar", "thermal growth"]
+kind = "law"
+description = "Change of length of a member free to expand when its temperature changes"
+equation = "delta_T = alpha*Delta_T*L"
+output = "delta_T"
+see_also = ["thermal_strain", "thermal_stress", "axial_deformation"]
+
+[applies_to]
+topic = ["axial loading"]
+loading = ["thermal"]
+member = ["bar"]
+
+[symbols]
+delta_T = { quantity = "change of length", units = "m", latex = '\delta_T' }
+alpha = { quantity = "coefficient of linear thermal expansion", units = "1/K", latex = '\alpha' }
+Delta_T = { quantity = "temperature change", units = "K", latex = '\Delta T' }
+L = { quantity = "length of the member", units = "m", positive = true }
+
+[[examples]]
+given = { alpha = "12e-6 1/K", Delta_T = "50 K", L = "2 m" }
+expect = { delta_T = 0.0012 }
+
+[[figures]]
+file = "figures/thermal_bar.svg"
+symbols = ["delta_T", "L", "alpha", "Delta_T"]
+caption = "A bar that warms: free at one end it lengthens, and held between walls it is compressed"
+credit = "Drawn for kiloJoule, MIT license"

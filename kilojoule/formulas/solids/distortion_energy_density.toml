@@ -1,0 +1,30 @@
+schema = 1
+name = "Distortion energy density"
+aliases = ["energy of distortion", "deviatoric strain energy"]
+kind = "law"
+description = "Part of the strain energy of a unit of volume that goes into changing its shape, not its volume, from the von Mises stress"
+equation = "u_d = (1 + nu)/(3*E)*sigma_vm**2"
+output = "u_d"
+note = "The distortion energy criterion says a ductile material yields when this reaches its value at yield in a tension test, which is the von Mises stress reaching the yield strength."
+assumptions = ["isotropic linear elastic material"]
+see_also = ["von_mises_stress", "strain_energy_density"]
+
+[applies_to]
+topic = ["failure", "energy"]
+material = ["ductile"]
+
+[symbols]
+u_d = { quantity = "distortion energy for a unit of volume", units = "J/m^3", latex = 'u_d' }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+sigma_vm = { quantity = "von Mises stress", units = "Pa", latex = '\sigma^\prime' }
+
+[[examples]]
+given = { nu = 0.3, E = "200 GPa", sigma_vm = "250 MPa" }
+expect = { u_d = 135417.0 }
+
+[[figures]]
+file = "figures/yield_surfaces.svg"
+symbols = []
+caption = "Failure criteria in the plane of two principal stresses: the distortion energy ellipse around the maximum shear stress hexagon for a ductile material, and the Coulomb-Mohr lines for a brittle one"
+credit = "Drawn for kiloJoule, MIT license"

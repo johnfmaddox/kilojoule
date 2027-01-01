@@ -1,0 +1,30 @@
+schema = 1
+name = "Plane stress from measured strains"
+aliases = ["biaxial Hooke's law", "stress from strain gauges", "stress-strain relations for plane stress"]
+kind = "law"
+description = "Normal stress along x at a free surface from the two normal strains measured there"
+equation = "sigma_x = E/(1 - nu**2)*(epsilon_x + nu*epsilon_y)"
+output = "sigma_x"
+note = "The stress along y is the same with x and y changed round, and the shear stress is G gamma_xy."
+assumptions = ["isotropic linear elastic material", "plane stress: no stress normal to the surface"]
+see_also = ["generalized_hookes_law", "strain_rosette", "hookes_law_shear"]
+
+[applies_to]
+topic = ["stress and strain"]
+
+[symbols]
+sigma_x = { quantity = "normal stress along x", units = "Pa", latex = '\sigma_x' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+epsilon_x = { quantity = "normal strain along x", latex = '\varepsilon_x' }
+epsilon_y = { quantity = "normal strain along y", latex = '\varepsilon_y' }
+
+[[examples]]
+given = { E = "200 GPa", nu = 0.3, epsilon_x = 0.0005, epsilon_y = -0.0001 }
+expect = { sigma_x = 1.03297e8 }
+
+[[figures]]
+file = "figures/stress_element.svg"
+symbols = ["sigma_x"]
+caption = "The stresses on a small cube of material: a normal stress on each face, and the shear stresses in the x-y plane"
+credit = "Drawn for kiloJoule, MIT license"

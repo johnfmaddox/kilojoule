@@ -1,0 +1,30 @@
+schema = 1
+name = "Direction of the principal planes"
+aliases = ["principal directions", "angle of the principal stresses", "tan 2 theta_p"]
+kind = "law"
+description = "Angle from the x axis, counterclockwise, to the normal of one of the two principal planes"
+equation = "theta_p = arctan(2*tau_xy/(sigma_x - sigma_y))/2"
+output = "theta_p"
+note = "The other principal plane is at right angles to it, and the planes of largest shear stress are at 45 degrees to both."
+instructions = "This angle is between -45 and 45 degrees, and belongs to the larger principal stress when sigma_x is larger than sigma_y. With sigma_x = sigma_y the principal planes are at 45 degrees."
+assumptions = ["plane stress: no stress on the faces normal to z"]
+see_also = ["principal_stresses", "plane_stress_normal", "principal_axes_angle"]
+
+[applies_to]
+topic = ["transformation"]
+
+[symbols]
+theta_p = { quantity = "angle of a principal plane's normal from the x axis", units = "deg", latex = '\theta_p' }
+sigma_x = { quantity = "normal stress on the x face", units = "Pa", latex = '\sigma_x' }
+sigma_y = { quantity = "normal stress on the y face", units = "Pa", latex = '\sigma_y' }
+tau_xy = { quantity = "shear stress on the x face along y", units = "Pa", latex = '\tau_{xy}' }
+
+[[examples]]
+given = { sigma_x = "80 MPa", sigma_y = "-40 MPa", tau_xy = "25 MPa" }
+expect = { theta_p = 11.3099 }
+
+[[figures]]
+file = "figures/mohr_circle.svg"
+symbols = ["theta_p"]
+caption = "Mohr's circle for plane stress: its center is the average normal stress, its radius the largest in-plane shear stress, and its ends on the axis the principal stresses"
+credit = "Drawn for kiloJoule, MIT license"

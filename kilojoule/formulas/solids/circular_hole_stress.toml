@@ -1,0 +1,40 @@
+schema = 1
+name = "Stress around a round hole in a plate"
+aliases = ["Kirsch solution", "hole in a plate", "stress concentration of a hole", "K_t = 3"]
+kind = "law"
+description = "Hoop stress around a small round hole in a wide plate under tension in one direction, at a radius and an angle from the load"
+equation = "sigma_theta = sigma/2*(1 + a**2/r**2) - sigma/2*(1 + 3*a**4/r**4)*cos(2*theta)"
+output = "sigma_theta"
+note = "At the hole's edge, across the load, it is three times the plate's stress, and on the load's line it is the plate's stress in compression. Three radii from the center the hole adds only 7 %."
+assumptions = ["linear elastic material", "plate much wider than the hole", "plane stress"]
+references = [{ key = "Kirsch1898" }, { key = "Timoshenko1970" }]
+see_also = ["stress_concentration_factor", "finite_width_hole_factor", "elliptical_hole_factor"]
+
+[applies_to]
+topic = ["stress concentration"]
+member = ["plate"]
+
+[symbols]
+sigma_theta = { quantity = "hoop stress around the hole", units = "Pa", latex = '\sigma_\theta' }
+sigma = { quantity = "stress in the plate far from the hole", units = "Pa", latex = '\sigma' }
+a = { quantity = "radius of the hole", units = "m", positive = true }
+r = { quantity = "distance from the hole's center", units = "m", positive = true }
+theta = { quantity = "angle from the direction of the load", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { sigma = "50 MPa", a = "10 mm", r = "10 mm", theta = "90 deg" }
+expect = { sigma_theta = 1.5e8 }
+
+[[examples]]
+given = { sigma = "50 MPa", a = "10 mm", r = "10 mm", theta = "0 deg" }
+expect = { sigma_theta = -5e7 }
+
+[[examples]]
+given = { sigma = "50 MPa", a = "10 mm", r = "30 mm", theta = "90 deg" }
+expect = { sigma_theta = 5.37037e7 }
+
+[[figures]]
+file = "figures/plate_with_hole.svg"
+symbols = ["sigma", "a", "r", "theta"]
+caption = "A plate with a round hole in tension: the stress at the hole's edge, across the load, is three times the stress far from it"
+credit = "Drawn for kiloJoule, MIT license"

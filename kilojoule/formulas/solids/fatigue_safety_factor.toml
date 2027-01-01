@@ -1,0 +1,64 @@
+schema = 1
+name = "Fatigue factor of safety with a mean stress"
+aliases = ["Goodman line", "modified Goodman", "Gerber parabola", "Soderberg line", "ASME elliptic", "mean stress correction", "fatigue failure criterion"]
+kind = "model"
+description = "Factor of safety against fatigue failure of a part under a stress amplitude and a mean stress together, by the Goodman, Gerber, Soderberg or ASME elliptic criterion"
+output = "n"
+note = "Each is a curve on the plot of amplitude against mean stress, from the endurance limit at no mean stress to a strength at no amplitude, and the factor scales both stresses out to it. Goodman's line is the usual choice for design; Gerber's parabola runs through the middle of test data for ductile metals; Soderberg's line also guards against yielding."
+instructions = "For mean stresses in tension. Goodman's and Gerber's do not check first-cycle yielding: compare sigma_a + sigma_m with the yield strength as well. The stresses are those at the notch, with the fatigue notch factor applied to the amplitude: see fatigue_notch_factor."
+range = ["sigma_m >= 0"]
+references = [{ key = "Goodman1899" }, { key = "Gerber1874" }, { key = "Soderberg1930" }]
+see_also = ["stress_amplitude", "cycle_mean_stress", "goodman_equivalent_stress", "fatigue_notch_factor", "basquin_equation"]
+
+[applies_to]
+topic = ["fatigue"]
+loading = ["cyclic"]
+
+[options]
+criterion = ["Goodman", "Gerber", "Soderberg", "ASME elliptic"]
+
+[[cases]]
+when = { criterion = "Goodman" }
+equation = "1/n = sigma_a/S_e + sigma_m/S_ut"
+
+[[cases]]
+when = { criterion = "Gerber" }
+equation = "n*sigma_a/S_e + (n*sigma_m/S_ut)**2 = 1"
+
+[[cases]]
+when = { criterion = "Soderberg" }
+equation = "1/n = sigma_a/S_e + sigma_m/S_y"
+
+[[cases]]
+when = { criterion = "ASME elliptic" }
+equation = "(n*sigma_a/S_e)**2 + (n*sigma_m/S_y)**2 = 1"
+
+[symbols]
+n = { quantity = "factor of safety", positive = true }
+sigma_a = { quantity = "stress amplitude", units = "Pa", latex = '\sigma_a' }
+sigma_m = { quantity = "mean stress", units = "Pa", latex = '\sigma_m' }
+S_e = { quantity = "endurance limit of the part, or its fatigue strength at the life wanted", units = "Pa", latex = 'S_e', positive = true }
+S_ut = { quantity = "ultimate tensile strength", units = "Pa", latex = 'S_{ut}', positive = true }
+S_y = { quantity = "yield strength", units = "Pa", latex = 'S_y', positive = true }
+
+[[examples]]
+given = { criterion = "Goodman", sigma_a = "80 MPa", sigma_m = "100 MPa", S_e = "200 MPa", S_ut = "500 MPa" }
+expect = { n = 1.66667 }
+
+[[examples]]
+given = { criterion = "Gerber", sigma_a = "80 MPa", sigma_m = "100 MPa", S_e = "200 MPa", S_ut = "500 MPa" }
+expect = { n = 2.07107 }
+
+[[examples]]
+given = { criterion = "Soderberg", sigma_a = "80 MPa", sigma_m = "100 MPa", S_e = "200 MPa", S_y = "400 MPa" }
+expect = { n = 1.53846 }
+
+[[examples]]
+given = { criterion = "ASME elliptic", sigma_a = "80 MPa", sigma_m = "100 MPa", S_e = "200 MPa", S_y = "400 MPa" }
+expect = { n = 2.12 }
+
+[[figures]]
+file = "figures/fatigue_diagram.svg"
+symbols = ["criterion", "sigma_a", "sigma_m", "S_e", "S_ut", "S_y"]
+caption = "Stress amplitude against mean stress: the Goodman line, the Gerber parabola, the Soderberg line and the ASME ellipse, each from the endurance limit to a strength"
+credit = "Drawn for kiloJoule, MIT license"

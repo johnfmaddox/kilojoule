@@ -1,0 +1,31 @@
+schema = 1
+name = "Griffith's fracture stress"
+aliases = ["Griffith criterion", "brittle fracture stress", "energy balance of a crack"]
+kind = "law"
+description = "Stress at which a crack through a wide plate of an ideally brittle material grows: when the strain energy released pays for the new surfaces"
+equation = "sigma_f = sqrt(2*E*gamma_s/(pi*a))"
+output = "sigma_f"
+note = "For glass and other solids that break without plastic flow. In metals the work of plastic flow at the tip is far larger than the surface energy and takes its place: use the fracture toughness with stress_intensity_factor."
+assumptions = ["linear elastic, ideally brittle material", "plane stress", "plate much wider than the crack"]
+references = [{ key = "Griffith1921" }]
+see_also = ["stress_intensity_factor", "energy_release_rate"]
+
+[applies_to]
+topic = ["fracture"]
+material = ["brittle"]
+
+[symbols]
+sigma_f = { quantity = "stress at fracture", units = "Pa", latex = '\sigma_f' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+gamma_s = { quantity = "surface energy of the material", units = "J/m^2", latex = '\gamma_s', positive = true }
+a = { quantity = "half the length of the crack", units = "m", positive = true }
+
+[[examples]]
+given = { E = "70 GPa", gamma_s = "1 J/m^2", a = "1 mm" }
+expect = { sigma_f = 6.67558e6 }
+
+[[figures]]
+file = "figures/crack_geometries.svg"
+symbols = ["a"]
+caption = "A crack through a plate in tension: in the middle of a wide plate, at an edge, and in the middle of a plate of finite width"
+credit = "Drawn for kiloJoule, MIT license"

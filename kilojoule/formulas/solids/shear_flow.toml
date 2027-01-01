@@ -1,0 +1,31 @@
+schema = 1
+name = "Shear flow in a built-up beam"
+aliases = ["VQ/I", "shear per unit length", "horizontal shear"]
+kind = "law"
+description = "Force along a unit of length of a joint in a beam built of parts, which the glue, nails or welds there must carry"
+equation = "q = V*Q/I"
+output = "q"
+instructions = "Q is the first moment, about the whole section's neutral axis, of the part the joint holds on."
+assumptions = ["linear elastic material", "the parts act as one beam"]
+see_also = ["fastener_spacing", "transverse_shear_stress", "first_moment_of_area"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["shear"]
+member = ["beam"]
+
+[symbols]
+q = { quantity = "shear flow along the joint", units = "N/m" }
+V = { quantity = "shear force at the section", units = "N" }
+Q = { quantity = "first moment, about the neutral axis, of the part the joint holds on", units = "m^3", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+
+[[examples]]
+given = { V = "20 kN", Q = 0.000108, I = 8.64e-6 }
+expect = { q = 250000.0 }
+
+[[figures]]
+file = "figures/built_up_beam.svg"
+symbols = ["V", "q"]
+caption = "A beam built of boards: the shear flow along a joint is what its fasteners carry"
+credit = "Drawn for kiloJoule, MIT license"

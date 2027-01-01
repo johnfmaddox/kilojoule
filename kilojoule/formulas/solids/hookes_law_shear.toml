@@ -1,0 +1,28 @@
+schema = 1
+name = "Hooke's law in shear"
+aliases = ["shear modulus", "modulus of rigidity", "tau = G gamma"]
+kind = "law"
+description = "Shear stress in a linear elastic material: the shear modulus times the shear strain"
+equation = "tau = G*gamma"
+output = "tau"
+assumptions = ["linear elastic material"]
+see_also = ["hookes_law", "shear_modulus", "shear_strain"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["shear"]
+
+[symbols]
+tau = { quantity = "shear stress", units = "Pa", latex = '\tau' }
+G = { quantity = "shear modulus (modulus of rigidity)", units = "Pa", positive = true }
+gamma = { quantity = "shear strain", latex = '\gamma' }
+
+[[examples]]
+given = { G = "77 GPa", gamma = 0.001 }
+expect = { tau = 7.7e7 }
+
+[[figures]]
+file = "figures/shear_element.svg"
+symbols = ["tau", "gamma"]
+caption = "A block sheared by a stress on its faces: the shear strain is the angle its sides turn by"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,51 @@
+schema = 1
+name = "Effective length factor of a column"
+aliases = ["K factor", "end conditions of a column", "effective length"]
+kind = "law"
+description = "Factor that a column's length is multiplied by to give the length of the pinned column that buckles at the same load, for each kind of ends"
+equation = "K = K_e"
+output = "K"
+note = "The effective length is the distance between the points of the buckled shape where it changes the way it curves. Real built-in ends give a little, so design codes use somewhat larger values: 0.65 and 0.80 in place of 0.5 and 0.7, and 2.1 for 2."
+references = [{ key = "Timoshenko1961" }]
+see_also = ["euler_buckling_load", "slenderness_ratio"]
+
+[applies_to]
+topic = ["buckling"]
+loading = ["buckling"]
+member = ["column"]
+
+[options]
+ends = ["pinned-pinned", "fixed-fixed", "fixed-pinned", "fixed-free"]
+
+[[cases]]
+when = { ends = "pinned-pinned" }
+K_e = 1.0
+
+[[cases]]
+when = { ends = "fixed-fixed" }
+K_e = 0.5
+
+[[cases]]
+when = { ends = "fixed-pinned" }
+K_e = 0.6991556596428412
+
+[[cases]]
+when = { ends = "fixed-free" }
+K_e = 2.0
+
+[symbols]
+K = { quantity = "effective length factor", positive = true }
+
+[[examples]]
+given = { ends = "fixed-pinned" }
+expect = { K = 0.6992 }
+
+[[examples]]
+given = { ends = "fixed-free" }
+expect = { K = 2.0 }
+
+[[figures]]
+file = "figures/column_end_conditions.svg"
+symbols = ["ends", "K"]
+caption = "Columns with four kinds of ends and their buckled shapes, each with its effective length factor"
+credit = "Drawn for kiloJoule, MIT license"

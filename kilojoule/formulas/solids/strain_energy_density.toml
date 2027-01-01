@@ -1,0 +1,28 @@
+schema = 1
+name = "Strain energy density"
+aliases = ["elastic energy per unit volume", "strain energy per volume"]
+kind = "law"
+description = "Elastic energy stored in a unit of volume of a linear elastic material under stress in one direction"
+equation = "u = sigma**2/(2*E)"
+output = "u"
+note = "It is the area under the stress-strain line, sigma epsilon/2. In shear it is tau**2/(2 G)."
+assumptions = ["linear elastic material", "stress in one direction"]
+see_also = ["modulus_of_resilience", "axial_strain_energy", "distortion_energy_density"]
+
+[applies_to]
+topic = ["stress and strain", "energy"]
+
+[symbols]
+u = { quantity = "strain energy for a unit of volume", units = "J/m^3" }
+sigma = { quantity = "normal stress", units = "Pa", latex = '\sigma' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+
+[[examples]]
+given = { sigma = "200 MPa", E = "200 GPa" }
+expect = { u = 100000.0 }
+
+[[figures]]
+file = "figures/stress_strain_curve.svg"
+symbols = ["sigma", "E"]
+caption = "A stress-strain curve of a ductile metal: the elastic slope, the yield strength by the 0.2 % offset, the ultimate strength, and the true stress above the engineering stress"
+credit = "Drawn for kiloJoule, MIT license"

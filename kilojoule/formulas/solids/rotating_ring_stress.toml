@@ -1,0 +1,31 @@
+schema = 1
+name = "Hoop stress in a thin spinning ring"
+aliases = ["rotating rim", "flywheel rim stress", "rho v^2"]
+kind = "law"
+description = "Hoop stress in a thin ring that spins about its axis"
+equation = "sigma = rho*omega**2*r**2"
+output = "sigma"
+note = "It is the density times the square of the rim's speed, whatever the ring's section: a rim's material alone sets the speed it can reach."
+assumptions = ["ring thin against its radius"]
+see_also = ["rotating_disk_stress"]
+
+[applies_to]
+topic = ["pressure vessels"]
+loading = ["inertia"]
+member = ["disk"]
+
+[symbols]
+sigma = { quantity = "hoop stress", units = "Pa", latex = '\sigma' }
+rho = { quantity = "density of the material", units = "kg/m^3", latex = '\rho', positive = true }
+omega = { quantity = "angular speed", units = "rad/s", latex = '\omega' }
+r = { quantity = "mean radius of the ring", units = "m", positive = true }
+
+[[examples]]
+given = { rho = "7850 kg/m^3", omega = "1000 rad/s", r = "150 mm" }
+expect = { sigma = 1.76625e8 }
+
+[[figures]]
+file = "figures/rotating_disk.svg"
+symbols = ["omega", "r"]
+caption = "A spinning disk with a bore, and a thin spinning ring"
+credit = "Drawn for kiloJoule, MIT license"

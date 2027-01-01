@@ -1,0 +1,33 @@
+schema = 1
+name = "Torsion formula"
+aliases = ["shear stress in a shaft", "T r/J", "T c/J", "torsional shear stress"]
+kind = "law"
+description = "Shear stress in a round shaft under a torque, at a distance from its axis"
+equation = "tau = T*r/J"
+output = "tau"
+note = "The stress grows in proportion to the distance from the axis and is largest at the surface. It holds for round sections, solid or hollow, only: other sections warp."
+assumptions = ["linear elastic material", "round section, solid or hollow", "the section is away from where the torque is applied"]
+references = [{ key = "Timoshenko1955" }]
+see_also = ["angle_of_twist", "polar_second_moment", "solid_shaft_shear_stress", "rectangular_bar_torsion_stress"]
+
+[applies_to]
+topic = ["torsion"]
+loading = ["torsion"]
+member = ["shaft"]
+section = ["circle", "hollow circle"]
+
+[symbols]
+tau = { quantity = "shear stress", units = "Pa", latex = '\tau' }
+T = { quantity = "torque on the section", units = "N*m" }
+r = { quantity = "distance from the axis (the outer radius for the largest stress)", units = "m" }
+J = { quantity = "polar second moment of area of the section", units = "m^4", positive = true }
+
+[[examples]]
+given = { T = "500 N*m", r = "20 mm", J = 2.51327e-7 }
+expect = { tau = 3.97887e7 }
+
+[[figures]]
+file = "figures/shaft_torsion.svg"
+symbols = ["T", "r", "tau"]
+caption = "A round shaft twisted by a torque: the angle of twist, and the shear stress that grows from zero at the axis to its largest at the surface"
+credit = "Drawn for kiloJoule, MIT license"

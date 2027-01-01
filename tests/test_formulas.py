@@ -1612,9 +1612,9 @@ def test_the_sphinx_extension_writes_the_built_in_sets(tmp_path):
     app = SimpleNamespace(srcdir=str(tmp_path), config=config)
     _sphinx._generate(app)
     assert {p.name for p in (tmp_path / "formulas").iterdir()} == {
-        "index.md", "fluids.md", "heat_transfer.md", "mass_transfer.md", "textbooks.md", "textbooks.bergman7.md",
-        "textbooks.bergman8.md", "thermo.md", "_figures", "_slides", "concepts",
-        *(f"{s.name}-{p.name}.md" for s in (formulas.heat_transfer, formulas.fluids, formulas.thermo,
+        "index.md", "fluids.md", "heat_transfer.md", "mass_transfer.md", "solids.md", "textbooks.md",
+        "textbooks.bergman7.md", "textbooks.bergman8.md", "thermo.md", "_figures", "_slides", "concepts",
+        *(f"{s.name}-{p.name}.md" for s in (formulas.heat_transfer, formulas.fluids, formulas.solids, formulas.thermo,
                                            formulas.mass_transfer) for p in s.pages)}
     index = (tmp_path / "formulas" / "index.md").read_text(encoding="utf-8")
     assert index.startswith("---\ntitle: Formulas and theory\n") and "{toctree}" not in index  # the docs' contents list them
@@ -1755,6 +1755,25 @@ def test_every_heat_transfer_formula_is_on_a_topic_page():
                   "meyer_tube": "internal-convection", "film_boiling_radiation": "boiling-condensation",
                   "packed_bed": "external-convection", "overall_surface_efficiency": "fins",
                   "film_temperature": "convection-basics"}
+
+
+def test_every_solids_formula_is_on_a_topic_page():
+    """As for heat transfer: a new formula needs a topic a rule names, or a place in a page's ids, in
+    kilojoule/formulas/solids/set.toml"""
+    solids = formulas.solids
+    assert [f.id for f in solids if solids.page_of(f) is None] == []
+    assert all(any(solids.page_of(f) == page for f in solids) for page in solids.pages)
+    assert [page.name for page in solids.pages] == ["basics", "axial", "torsion", "bending", "deflection", "sections",
+                                                    "transformation", "failure", "vessels", "columns", "energy", "fatigue",
+                                                    "fracture", "contact-springs-plates"]
+    on = {i: solids.page_of(solids.formulas[i]).name for i in (
+        "hookes_law", "flexure_formula", "beam_maximum_moment", "strain_energy_density", "fatigue_notch_factor",
+        "paris_law", "octahedral_shear_stress", "polar_second_moment", "euler_buckling_load", "helical_spring_rate")}
+    assert on == {"hookes_law": "basics", "flexure_formula": "bending", "beam_maximum_moment": "deflection",
+                  "strain_energy_density": "basics", "fatigue_notch_factor": "fatigue", "paris_law": "fracture",
+                  "octahedral_shear_stress": "transformation", "polar_second_moment": "sections",
+                  "euler_buckling_load": "columns", "helical_spring_rate": "contact-springs-plates"}
+    assert formulas.flexure_formula.docs_url.endswith("/formulas/solids-bending.html#formula-solids-flexure-formula")
 
 
 def test_every_fluids_formula_is_on_a_topic_page():

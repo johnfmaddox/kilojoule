@@ -1,0 +1,31 @@
+schema = 1
+name = "Largest bending stress"
+aliases = ["M c/I", "Mc/I", "M/S", "extreme fiber stress"]
+kind = "law"
+description = "Size of the normal stress at the fiber of a beam's section farthest from the neutral axis"
+equation = "sigma_max = M*c/I"
+output = "sigma_max"
+note = "It is the moment over the section modulus, S = I/c."
+assumptions = ["linear elastic material", "straight beam whose sections stay plane", "bending about a principal axis of the section"]
+see_also = ["flexure_formula", "section_modulus", "elastic_section_modulus", "plastic_moment"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+
+[symbols]
+sigma_max = { quantity = "largest normal stress", units = "Pa", latex = '\sigma_{max}' }
+M = { quantity = "bending moment at the section", units = "N*m" }
+c = { quantity = "distance from the neutral axis to the farthest fiber", units = "m", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+
+[[examples]]
+given = { M = "5 kN*m", c = "60 mm", I = 8.64e-6 }
+expect = { sigma_max = 3.47222e7 }
+
+[[figures]]
+file = "figures/beam_bending_stress.svg"
+symbols = ["M", "c", "sigma_max"]
+caption = "A beam's section under a bending moment: the stress grows in proportion to the distance from the neutral axis"
+credit = "Drawn for kiloJoule, MIT license"

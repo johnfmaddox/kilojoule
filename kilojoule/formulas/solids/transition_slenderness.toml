@@ -1,0 +1,30 @@
+schema = 1
+name = "Slenderness ratio between short and long columns"
+aliases = ["column constant", "critical slenderness ratio", "Johnson-Euler transition"]
+kind = "model"
+description = "Slenderness ratio at which Johnson's parabola meets Euler's curve, where the critical stress is half the yield strength"
+equation = "lambda_t = sqrt(2*pi**2*E/S_y)"
+output = "lambda_t"
+note = "A column more slender than this follows Euler's formula, and a shorter one Johnson's. About 126 for a steel with a yield strength of 250 MPa."
+references = [{ key = "Johnson1893" }]
+see_also = ["johnson_column", "critical_buckling_stress", "slenderness_ratio"]
+
+[applies_to]
+topic = ["buckling"]
+loading = ["buckling"]
+member = ["column"]
+
+[symbols]
+lambda_t = { quantity = "slenderness ratio at the transition", latex = '\lambda_t', positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+S_y = { quantity = "yield strength", units = "Pa", latex = 'S_y', positive = true }
+
+[[examples]]
+given = { E = "200 GPa", S_y = "250 MPa" }
+expect = { lambda_t = 125.664 }
+
+[[figures]]
+file = "figures/column_curve.svg"
+symbols = ["S_y"]
+caption = "Critical stress of a column against its slenderness ratio: Euler's curve for long columns, and Johnson's parabola down from the yield strength for shorter ones"
+credit = "Drawn for kiloJoule, MIT license"

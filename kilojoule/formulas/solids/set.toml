@@ -1,0 +1,143 @@
+schema = 1
+title = "Solid mechanics"
+description = "Stress and strain, bars, shafts and beams, the deflection of beams, properties of sections, stress at a point and Mohr's circle, failure criteria, pressure vessels, columns, energy methods, fatigue, stress concentration and fracture, contact, springs and plates."
+version = "2026.12"
+
+[applies_to]
+topic = ["stress and strain", "axial loading", "torsion", "bending", "deflection", "section properties", "transformation", "failure", "pressure vessels", "buckling", "energy", "fatigue", "stress concentration", "fracture", "contact", "springs", "plates"]
+loading = ["axial", "shear", "torsion", "bending", "combined", "pressure", "thermal", "inertia", "buckling", "impact", "cyclic", "contact"]
+member = ["bar", "shaft", "beam", "column", "thin-walled vessel", "thick-walled cylinder", "disk", "plate", "spring"]
+section = ["rectangle", "circle", "hollow circle", "triangle", "semicircle", "thin-walled", "I-section"]
+support = ["cantilever", "simply supported", "fixed", "propped cantilever"]
+material = ["ductile", "brittle"]
+
+# The pages its docs are split into, in the order the docs show them. A
+# formula goes on the page that lists its ID; otherwise on the page of the
+# first [[page_rules]] entry, below, that it fits.
+
+[[pages]]
+name = "basics"
+title = "Stress, strain and material behavior"
+description = "Normal and shear stress and strain, Hooke's law and the elastic constants, thermal strain, the stress-strain curve, strain energy density and the factor of safety."
+
+[[pages]]
+name = "axial"
+title = "Axial loading"
+description = "The stretch of bars, thermal stress, stresses on inclined planes, and bars that statics alone can't solve."
+
+[[pages]]
+name = "torsion"
+title = "Torsion"
+description = "Round shafts, the angle of twist, power, thin-walled tubes, and rectangular and open sections."
+
+[[pages]]
+name = "bending"
+title = "Bending and shear in beams"
+description = "The flexure formula, curvature, the shear formula and shear flow, bending about two axes, composite and curved beams, and the plastic moment."
+
+[[pages]]
+name = "deflection"
+title = "Deflection of beams"
+description = "The elastic curve, shear and moment relations, and the deflections, slopes and moments of cantilevers, simply supported beams and built-in beams."
+
+[[pages]]
+name = "sections"
+title = "Properties of sections"
+description = "Second moments of area, the polar second moment, section moduli, the parallel axis theorem, the radius of gyration and principal axes."
+
+[[pages]]
+name = "transformation"
+title = "Stress and strain at a point"
+description = "Stress and strain on turned planes, principal stresses and strains, Mohr's circle, the largest shear stress, and strain rosettes."
+
+[[pages]]
+name = "failure"
+title = "Failure criteria"
+description = "The von Mises and Tresca stresses for ductile materials, the Coulomb-Mohr criterion for brittle ones, and shafts under bending and torsion."
+
+[[pages]]
+name = "vessels"
+title = "Pressure vessels, cylinders and disks"
+description = "Thin-walled cylinders and spheres, thick-walled cylinders, press fits, and spinning disks and rings."
+
+[[pages]]
+name = "columns"
+title = "Columns and buckling"
+description = "Euler's buckling load, effective lengths, the slenderness ratio, Johnson's formula for shorter columns, and the secant formula for loads off the axis."
+
+[[pages]]
+name = "energy"
+title = "Energy methods and impact"
+description = "Strain energy of bars, shafts and beams, Castigliano's theorem, and the impact of a falling weight."
+
+[[pages]]
+name = "fatigue"
+title = "Fatigue"
+description = "Stress cycles, stress-life and strain-life curves, mean stress criteria, Miner's rule, and notches in fatigue."
+ids = ["fatigue_notch_factor", "notch_sensitivity"]
+
+[[pages]]
+name = "fracture"
+title = "Stress concentration and fracture"
+description = "Stress concentration factors, holes in plates, the stress intensity factor, the plastic zone at a crack tip, and fatigue crack growth."
+
+[[pages]]
+name = "contact-springs-plates"
+title = "Contact, springs and plates"
+description = "Hertz contact of spheres and cylinders, helical springs, and round plates under pressure."
+
+[[page_rules]]
+page = "basics"
+where = { topic = "stress and strain" }
+
+[[page_rules]]
+page = "axial"
+where = { topic = "axial loading" }
+
+[[page_rules]]
+page = "torsion"
+where = { topic = "torsion" }
+
+[[page_rules]]
+page = "deflection"
+where = { topic = "deflection" }
+
+[[page_rules]]
+page = "bending"
+where = { topic = "bending" }
+
+[[page_rules]]
+page = "sections"
+where = { topic = "section properties" }
+
+[[page_rules]]
+page = "transformation"
+where = { topic = "transformation" }
+
+[[page_rules]]
+page = "failure"
+where = { topic = "failure" }
+
+[[page_rules]]
+page = "vessels"
+where = { topic = "pressure vessels" }
+
+[[page_rules]]
+page = "columns"
+where = { topic = "buckling" }
+
+[[page_rules]]
+page = "energy"
+where = { topic = "energy" }
+
+[[page_rules]]
+page = "fracture"
+where = { topic = ["stress concentration", "fracture"] }
+
+[[page_rules]]
+page = "fatigue"
+where = { topic = "fatigue" }
+
+[[page_rules]]
+page = "contact-springs-plates"
+where = { topic = ["contact", "springs", "plates"] }

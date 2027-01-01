@@ -1,0 +1,32 @@
+schema = 1
+name = "Stress in a thin-walled sphere"
+aliases = ["spherical pressure vessel", "pr/2t"]
+kind = "law"
+description = "Stress in the wall of a thin-walled sphere under pressure, the same in every direction along the wall"
+equation = "sigma = p*r/(2*t)"
+output = "sigma"
+note = "Half the hoop stress of a cylinder of the same radius and wall, which is why a sphere holds a given pressure with the least material."
+assumptions = ["wall thin against the radius, r/t of 10 or more", "away from the ends and from openings"]
+range = ["r/t >= 10"]
+see_also = ["thin_cylinder_hoop_stress"]
+
+[applies_to]
+topic = ["pressure vessels"]
+loading = ["pressure"]
+member = ["thin-walled vessel"]
+
+[symbols]
+sigma = { quantity = "stress in the wall", units = "Pa", latex = '\sigma' }
+p = { quantity = "pressure inside, above the pressure outside", units = "Pa" }
+r = { quantity = "inner radius", units = "m", positive = true }
+t = { quantity = "thickness of the wall", units = "m", positive = true }
+
+[[examples]]
+given = { p = "2 MPa", r = "0.5 m", t = "10 mm" }
+expect = { sigma = 5e7 }
+
+[[figures]]
+file = "figures/thin_vessels.svg"
+symbols = ["p", "r", "t"]
+caption = "A thin-walled cylinder and sphere under pressure: the hoop stress around the cylinder is twice the stress along it"
+credit = "Drawn for kiloJoule, MIT license"

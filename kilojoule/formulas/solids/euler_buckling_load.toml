@@ -1,0 +1,38 @@
+schema = 1
+name = "Euler buckling load"
+aliases = ["critical load", "Euler column formula", "elastic buckling", "pi^2 EI/L^2"]
+kind = "law"
+description = "Axial load at which a straight slender column buckles"
+equation = "P_cr = pi**2*E*I/(K*L)**2"
+output = "P_cr"
+note = "The column buckles about the axis with the smallest second moment of area. The load doesn't depend on the material's strength, only on its stiffness."
+instructions = "It holds while the stress at this load is below the proportional limit, which is for slender columns: check with critical_buckling_stress, and use johnson_column for shorter ones. The factor K is 1 for pinned ends: see effective_length_factor."
+assumptions = ["linear elastic material", "a perfectly straight column loaded along its axis", "uniform section"]
+references = [{ key = "Euler1744" }, { key = "Timoshenko1961" }]
+see_also = ["effective_length_factor", "critical_buckling_stress", "slenderness_ratio", "johnson_column", "secant_formula"]
+
+[applies_to]
+topic = ["buckling"]
+loading = ["buckling"]
+member = ["column"]
+
+[symbols]
+P_cr = { quantity = "critical load", units = "N", latex = 'P_{cr}' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+I = { quantity = "smallest second moment of area of the section", units = "m^4", positive = true }
+K = { quantity = "effective length factor of the column's ends", positive = true, default = 1 }
+L = { quantity = "length of the column", units = "m", positive = true }
+
+[[examples]]
+given = { E = "200 GPa", I = 2.16e-6, L = "3 m" }
+expect = { P_cr = 473741.0 }
+
+[[examples]]
+given = { E = "200 GPa", I = 2.16e-6, L = "3 m", K = 0.5 }
+expect = { P_cr = 1.89496e6 }
+
+[[figures]]
+file = "figures/column_end_conditions.svg"
+symbols = ["L", "K"]
+caption = "Columns with four kinds of ends and their buckled shapes, each with its effective length factor"
+credit = "Drawn for kiloJoule, MIT license"

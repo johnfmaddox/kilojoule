@@ -1,0 +1,32 @@
+schema = 1
+name = "Largest shear stress in a hollow round shaft"
+aliases = ["tubular shaft", "hollow shaft torsion"]
+kind = "law"
+description = "Shear stress at the outer surface of a hollow round shaft under a torque, from its two diameters"
+equation = "tau_max = 16*T*d_o/(pi*(d_o**4 - d_i**4))"
+output = "tau_max"
+note = "Material near the axis carries little stress, so a hollow shaft carries more torque for its weight than a solid one."
+assumptions = ["linear elastic material", "round section"]
+see_also = ["torsion_shear_stress", "solid_shaft_shear_stress", "thin_walled_tube_shear_stress"]
+
+[applies_to]
+topic = ["torsion"]
+loading = ["torsion"]
+member = ["shaft"]
+section = ["hollow circle"]
+
+[symbols]
+tau_max = { quantity = "largest shear stress", units = "Pa", latex = '\tau_{max}' }
+T = { quantity = "torque on the section", units = "N*m" }
+d_o = { quantity = "outer diameter", units = "m", positive = true }
+d_i = { quantity = "inner diameter", units = "m" }
+
+[[examples]]
+given = { T = "500 N*m", d_o = "50 mm", d_i = "40 mm" }
+expect = { tau_max = 3.45051e7 }
+
+[[figures]]
+file = "figures/shaft_torsion.svg"
+symbols = ["T", "tau_max"]
+caption = "A round shaft twisted by a torque: the angle of twist, and the shear stress that grows from zero at the axis to its largest at the surface"
+credit = "Drawn for kiloJoule, MIT license"

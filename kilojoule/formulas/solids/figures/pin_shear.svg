@@ -1,0 +1,1058 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="453.6pt" height="151.2pt" viewBox="0 0 453.6 151.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 151.2 
+L 453.6 151.2 
+L 453.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 32.4 61.2 
+L 100.8 61.2 
+L 100.8 46.8 
+L 32.4 46.8 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 68.4 75.6 
+L 136.8 75.6 
+L 136.8 61.2 
+L 68.4 61.2 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 201.6 50.4 
+L 270 50.4 
+L 270 39.6 
+L 201.6 39.6 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 201.6 82.8 
+L 270 82.8 
+L 270 72 
+L 201.6 72 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 234 72 
+L 309.6 72 
+L 309.6 50.4 
+L 234 50.4 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 360 75.6 
+L 414 75.6 
+L 414 50.4 
+L 360 50.4 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 75.6 84.6 
+L 93.6 84.6 
+L 93.6 37.8 
+L 75.6 37.8 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #b9bec4; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $F$ -->
+    <g style="fill: #1a1a1a" transform="translate(13.4375 45.801) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pin_shear-2" d="M 300 0 
+Q 238 0 238 84 
+Q 241 100 250 139 
+Q 259 178 276 201 
+Q 294 225 319 225 
+Q 709 225 863 269 
+Q 947 297 984 441 
+L 1863 3956 
+Q 1875 4019 1875 4044 
+Q 1875 4113 1797 4122 
+Q 1678 4147 1338 4147 
+Q 1275 4147 1275 4231 
+Q 1278 4247 1287 4286 
+Q 1297 4325 1314 4348 
+Q 1331 4372 1356 4372 
+L 4738 4372 
+Q 4800 4372 4800 4288 
+L 4647 2963 
+Q 4647 2944 4625 2925 
+Q 4603 2906 4581 2906 
+L 4525 2906 
+Q 4459 2906 4459 2988 
+Q 4500 3278 4500 3463 
+Q 4500 3781 4362 3931 
+Q 4225 4081 4015 4114 
+Q 3806 4147 3438 4147 
+L 2753 4147 
+Q 2578 4147 2522 4117 
+Q 2466 4088 2419 3928 
+L 2009 2297 
+L 2491 2297 
+Q 2728 2297 2875 2322 
+Q 3022 2347 3119 2419 
+Q 3216 2491 3280 2627 
+Q 3344 2763 3397 2988 
+Q 3416 3047 3463 3047 
+L 3519 3047 
+Q 3584 3047 3584 2963 
+L 3194 1381 
+Q 3166 1325 3128 1325 
+L 3072 1325 
+Q 3009 1325 3009 1409 
+Q 3025 1475 3034 1519 
+Q 3044 1563 3058 1645 
+Q 3072 1728 3072 1791 
+Q 3072 1975 2909 2025 
+Q 2747 2075 2484 2075 
+L 1959 2075 
+L 1544 416 
+Q 1528 353 1528 353 
+Q 1528 278 1575 269 
+Q 1741 225 2228 225 
+Q 2291 225 2291 141 
+Q 2269 50 2256 25 
+Q 2244 0 2181 0 
+L 300 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pin_shear-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $F$ -->
+    <g style="fill: #1a1a1a" transform="translate(150.2375 81.801) scale(0.085 -0.085)">
+     <use xlink:href="#kj-pin_shear-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- single shear -->
+    <g style="fill: #5f5f5f" transform="translate(63.056484 114.150266) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pin_shear-3" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-4" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-5" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-6" d="M 3104 2586 
+C 3104 2694 3027 2899 2778 2899 
+C 2650 2899 2368 2861 2099 2598 
+C 1830 2810 1562 2829 1421 2829 
+C 826 2829 384 2387 384 1894 
+C 384 1613 525 1370 685 1235 
+C 602 1139 486 928 486 704 
+C 486 506 570 262 768 134 
+C 384 26 179 -250 179 -506 
+C 179 -966 813 -1318 1594 -1318 
+C 2349 -1318 3014 -992 3014 -493 
+C 3014 -269 2925 58 2598 237 
+C 2259 416 1888 416 1498 416 
+C 1338 416 1062 416 1018 422 
+C 813 448 678 646 678 851 
+C 678 877 678 1024 787 1152 
+C 1037 973 1299 954 1421 954 
+C 2016 954 2458 1395 2458 1888 
+C 2458 2125 2355 2362 2195 2509 
+C 2426 2726 2656 2758 2771 2758 
+C 2771 2758 2816 2758 2835 2752 
+C 2765 2726 2733 2656 2733 2579 
+C 2733 2470 2816 2394 2918 2394 
+C 2982 2394 3104 2438 3104 2586 
+z
+M 1978 1894 
+C 1978 1722 1971 1517 1875 1357 
+C 1824 1280 1677 1101 1421 1101 
+C 864 1101 864 1741 864 1888 
+C 864 2061 870 2266 966 2426 
+C 1018 2502 1165 2682 1421 2682 
+C 1978 2682 1978 2042 1978 1894 
+z
+M 2682 -506 
+C 2682 -851 2227 -1171 1600 -1171 
+C 954 -1171 512 -845 512 -506 
+C 512 -211 755 26 1037 45 
+L 1414 45 
+C 1965 45 2682 45 2682 -506 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-7" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-8" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-9" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-10" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-11" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-12" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pin_shear-3"/>
+     <use xlink:href="#kj-pin_shear-4" transform="translate(39.40625 0)"/>
+     <use xlink:href="#kj-pin_shear-5" transform="translate(67.203125 0)"/>
+     <use xlink:href="#kj-pin_shear-6" transform="translate(122.796875 0)"/>
+     <use xlink:href="#kj-pin_shear-7" transform="translate(172.796875 0)"/>
+     <use xlink:href="#kj-pin_shear-8" transform="translate(200.59375 0)"/>
+     <use xlink:href="#kj-pin_shear-9" transform="translate(245 0)"/>
+     <use xlink:href="#kj-pin_shear-3" transform="translate(278.296875 0)"/>
+     <use xlink:href="#kj-pin_shear-10" transform="translate(317.703125 0)"/>
+     <use xlink:href="#kj-pin_shear-8" transform="translate(373.296875 0)"/>
+     <use xlink:href="#kj-pin_shear-11" transform="translate(417.703125 0)"/>
+     <use xlink:href="#kj-pin_shear-12" transform="translate(467.703125 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $V = F$ -->
+    <g style="fill: #1a1a1a" transform="translate(74.3575 131.481) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pin_shear-13" d="M 1409 -72 
+L 897 4006 
+Q 850 4147 416 4147 
+Q 353 4147 353 4231 
+Q 366 4300 384 4336 
+Q 403 4372 459 4372 
+L 2022 4372 
+Q 2056 4372 2072 4347 
+Q 2088 4322 2088 4288 
+Q 2063 4147 2003 4147 
+Q 1503 4147 1472 3975 
+L 1894 628 
+L 3866 3775 
+Q 3922 3881 3922 3944 
+Q 3922 4056 3820 4101 
+Q 3719 4147 3584 4147 
+Q 3519 4147 3519 4231 
+Q 3531 4281 3540 4309 
+Q 3550 4338 3569 4355 
+Q 3588 4372 3628 4372 
+L 4863 4372 
+Q 4922 4372 4922 4288 
+Q 4897 4147 4838 4147 
+Q 4356 4147 4084 3725 
+Q 4072 3713 4063 3713 
+L 1703 -72 
+Q 1656 -141 1581 -141 
+L 1491 -141 
+Q 1419 -141 1409 -72 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-14" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pin_shear-13" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-pin_shear-14" transform="translate(78.300838 0.6875)"/>
+     <use xlink:href="#kj-pin_shear-2" transform="translate(175.986443 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 241.2 91.8 
+L 259.2 91.8 
+L 259.2 30.6 
+L 241.2 30.6 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #b9bec4; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $F/2$ -->
+    <g style="fill: #1a1a1a" transform="translate(178.3875 63.563) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pin_shear-15" d="M 359 -1472 
+Q 359 -1453 366 -1447 
+L 2591 4722 
+Q 2603 4759 2634 4779 
+Q 2666 4800 2706 4800 
+Q 2763 4800 2798 4765 
+Q 2834 4731 2834 4672 
+L 2834 4647 
+L 609 -1522 
+Q 572 -1600 488 -1600 
+Q 434 -1600 396 -1562 
+Q 359 -1525 359 -1472 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-16" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pin_shear-2"/>
+     <use xlink:href="#kj-pin_shear-15" transform="translate(64.306641 0)"/>
+     <use xlink:href="#kj-pin_shear-16" transform="translate(114.306641 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $F$ -->
+    <g style="fill: #1a1a1a" transform="translate(324.8375 51.201) scale(0.085 -0.085)">
+     <use xlink:href="#kj-pin_shear-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- double shear -->
+    <g style="fill: #5f5f5f" transform="translate(226.787148 114.201) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pin_shear-17" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-18" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-19" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-20" d="M 3334 1382 
+C 3334 2195 2707 2829 1978 2829 
+C 1478 2829 1203 2528 1101 2413 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 0 
+L 838 0 
+L 1069 397 
+C 1165 250 1434 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1389 
+C 2803 1152 2790 768 2605 480 
+C 2470 282 2227 70 1882 70 
+C 1594 70 1363 224 1210 461 
+C 1120 595 1120 614 1120 730 
+L 1120 2048 
+C 1120 2170 1120 2176 1190 2278 
+C 1440 2637 1792 2688 1946 2688 
+C 2234 2688 2464 2522 2618 2278 
+C 2784 2016 2803 1651 2803 1389 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pin_shear-17"/>
+     <use xlink:href="#kj-pin_shear-18" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-pin_shear-19" transform="translate(105.59375 0)"/>
+     <use xlink:href="#kj-pin_shear-20" transform="translate(161.1875 0)"/>
+     <use xlink:href="#kj-pin_shear-7" transform="translate(216.78125 0)"/>
+     <use xlink:href="#kj-pin_shear-8" transform="translate(244.578125 0)"/>
+     <use xlink:href="#kj-pin_shear-9" transform="translate(288.984375 0)"/>
+     <use xlink:href="#kj-pin_shear-3" transform="translate(322.28125 0)"/>
+     <use xlink:href="#kj-pin_shear-10" transform="translate(361.6875 0)"/>
+     <use xlink:href="#kj-pin_shear-8" transform="translate(417.28125 0)"/>
+     <use xlink:href="#kj-pin_shear-11" transform="translate(461.6875 0)"/>
+     <use xlink:href="#kj-pin_shear-12" transform="translate(511.6875 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $V = F/2$ -->
+    <g style="fill: #1a1a1a" transform="translate(235.7075 131.243) scale(0.085 -0.085)">
+     <use xlink:href="#kj-pin_shear-13"/>
+     <use xlink:href="#kj-pin_shear-14" transform="translate(78.300838 0)"/>
+     <use xlink:href="#kj-pin_shear-2" transform="translate(175.986443 0)"/>
+     <use xlink:href="#kj-pin_shear-15" transform="translate(240.293083 0)"/>
+     <use xlink:href="#kj-pin_shear-16" transform="translate(290.293083 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 378 97.2 
+L 396 97.2 
+L 396 28.8 
+L 378 28.8 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #b9bec4; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $d$ -->
+    <g style="fill: #1a1a1a" transform="translate(384.7475 12.681) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pin_shear-21" d="M 1113 -72 
+Q 709 -72 476 233 
+Q 244 538 244 953 
+Q 244 1363 456 1803 
+Q 669 2244 1030 2536 
+Q 1391 2828 1806 2828 
+Q 1994 2828 2145 2723 
+Q 2297 2619 2381 2444 
+L 2741 3872 
+Q 2766 3981 2772 4044 
+Q 2772 4147 2356 4147 
+Q 2291 4147 2291 4231 
+Q 2294 4247 2305 4287 
+Q 2316 4328 2333 4350 
+Q 2350 4372 2381 4372 
+L 3244 4441 
+Q 3322 4441 3322 4359 
+L 2400 678 
+Q 2356 572 2356 372 
+Q 2356 97 2541 97 
+Q 2741 97 2845 351 
+Q 2950 606 3022 941 
+Q 3034 978 3072 978 
+L 3150 978 
+Q 3175 978 3190 956 
+Q 3206 934 3206 916 
+Q 3094 469 2961 198 
+Q 2828 -72 2528 -72 
+Q 2313 -72 2147 54 
+Q 1981 181 1941 391 
+Q 1528 -72 1113 -72 
+z
+M 1119 97 
+Q 1350 97 1567 270 
+Q 1784 444 1941 678 
+Q 1947 684 1947 703 
+L 2297 2113 
+Q 2259 2338 2131 2500 
+Q 2003 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pin_shear-21" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $t$ -->
+    <g style="fill: #1a1a1a" transform="translate(431.1475 65.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pin_shear-22" d="M 397 519 
+Q 397 613 416 697 
+L 878 2534 
+L 206 2534 
+Q 141 2534 141 2619 
+Q 166 2759 225 2759 
+L 934 2759 
+L 1191 3803 
+Q 1216 3888 1291 3947 
+Q 1366 4006 1459 4006 
+Q 1541 4006 1595 3957 
+Q 1650 3909 1650 3828 
+Q 1650 3809 1648 3798 
+Q 1647 3788 1644 3775 
+L 1388 2759 
+L 2047 2759 
+Q 2113 2759 2113 2675 
+Q 2109 2659 2100 2621 
+Q 2091 2584 2075 2559 
+Q 2059 2534 2028 2534 
+L 1331 2534 
+L 872 684 
+Q 825 503 825 372 
+Q 825 97 1013 97 
+Q 1294 97 1511 361 
+Q 1728 625 1844 941 
+Q 1869 978 1894 978 
+L 1972 978 
+Q 1997 978 2012 961 
+Q 2028 944 2028 922 
+Q 2028 909 2022 903 
+Q 1881 516 1612 222 
+Q 1344 -72 997 -72 
+Q 744 -72 570 93 
+Q 397 259 397 519 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pin_shear-22" transform="translate(0 0.40625)"/>
+    </g>
+   </g>
+   <g>
+    <!-- bearing -->
+    <g style="fill: #5f5f5f" transform="translate(373.170898 114.150266) scale(0.085 -0.085)">
+     <use xlink:href="#kj-pin_shear-20"/>
+     <use xlink:href="#kj-pin_shear-8" transform="translate(58.390625 0)"/>
+     <use xlink:href="#kj-pin_shear-11" transform="translate(102.796875 0)"/>
+     <use xlink:href="#kj-pin_shear-12" transform="translate(152.796875 0)"/>
+     <use xlink:href="#kj-pin_shear-4" transform="translate(192 0)"/>
+     <use xlink:href="#kj-pin_shear-5" transform="translate(219.796875 0)"/>
+     <use xlink:href="#kj-pin_shear-6" transform="translate(275.390625 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\sigma_b = F/(t\,d)$ -->
+    <g style="fill: #1a1a1a" transform="translate(365.41 131.243) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pin_shear-23" d="M 1197 -72 
+Q 913 -72 692 64 
+Q 472 200 351 431 
+Q 231 663 231 941 
+Q 231 1238 365 1566 
+Q 500 1894 733 2166 
+Q 966 2438 1259 2598 
+Q 1553 2759 1863 2759 
+L 3475 2759 
+Q 3541 2759 3587 2715 
+Q 3634 2672 3634 2597 
+Q 3634 2503 3567 2433 
+Q 3500 2363 3406 2363 
+L 2625 2363 
+Q 2809 2088 2809 1697 
+Q 2809 1375 2684 1062 
+Q 2559 750 2337 492 
+Q 2116 234 1820 81 
+Q 1525 -72 1197 -72 
+z
+M 1203 97 
+Q 1553 97 1823 370 
+Q 2094 644 2237 1039 
+Q 2381 1434 2381 1772 
+Q 2381 2047 2229 2205 
+Q 2078 2363 1806 2363 
+Q 1434 2363 1173 2113 
+Q 913 1863 783 1484 
+Q 653 1106 653 756 
+Q 653 481 798 289 
+Q 944 97 1203 97 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-24" d="M 1106 -72 
+Q 719 -72 503 231 
+Q 288 534 288 941 
+Q 288 1000 317 1173 
+Q 347 1347 347 1388 
+L 966 3872 
+Q 991 3981 997 4044 
+Q 997 4147 581 4147 
+Q 519 4147 519 4231 
+Q 522 4247 533 4287 
+Q 544 4328 561 4350 
+Q 578 4372 609 4372 
+L 1472 4441 
+Q 1550 4441 1550 4359 
+L 1075 2472 
+Q 1438 2828 1806 2828 
+Q 2078 2828 2273 2684 
+Q 2469 2541 2566 2306 
+Q 2663 2072 2663 1806 
+Q 2663 1497 2542 1167 
+Q 2422 838 2209 555 
+Q 1997 272 1712 100 
+Q 1428 -72 1106 -72 
+z
+M 1119 97 
+Q 1338 97 1528 280 
+Q 1719 463 1838 691 
+Q 1966 947 2077 1386 
+Q 2188 1825 2188 2088 
+Q 2188 2316 2092 2489 
+Q 1997 2663 1791 2663 
+Q 1559 2663 1348 2492 
+Q 1138 2322 978 2088 
+L 800 1363 
+Q 697 959 691 716 
+Q 691 475 795 286 
+Q 900 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-25" d="M 1984 -1588 
+Q 1628 -1306 1370 -942 
+Q 1113 -578 948 -165 
+Q 784 247 703 697 
+Q 622 1147 622 1600 
+Q 622 2059 703 2509 
+Q 784 2959 951 3375 
+Q 1119 3791 1378 4153 
+Q 1638 4516 1984 4788 
+Q 1984 4800 2016 4800 
+L 2075 4800 
+Q 2094 4800 2109 4783 
+Q 2125 4766 2125 4744 
+Q 2125 4716 2113 4703 
+Q 1800 4397 1592 4047 
+Q 1384 3697 1257 3301 
+Q 1131 2906 1075 2482 
+Q 1019 2059 1019 1600 
+Q 1019 -434 2106 -1491 
+Q 2125 -1509 2125 -1544 
+Q 2125 -1559 2108 -1579 
+Q 2091 -1600 2075 -1600 
+L 2016 -1600 
+Q 1984 -1600 1984 -1588 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pin_shear-26" d="M 416 -1600 
+Q 359 -1600 359 -1544 
+Q 359 -1516 372 -1503 
+Q 1466 -434 1466 1600 
+Q 1466 3634 384 4691 
+Q 359 4706 359 4744 
+Q 359 4766 376 4783 
+Q 394 4800 416 4800 
+L 475 4800 
+Q 494 4800 506 4788 
+Q 966 4425 1272 3906 
+Q 1578 3388 1720 2800 
+Q 1863 2213 1863 1600 
+Q 1863 1147 1786 708 
+Q 1709 269 1542 -157 
+Q 1375 -584 1119 -945 
+Q 863 -1306 506 -1588 
+Q 494 -1600 475 -1600 
+L 416 -1600 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pin_shear-23"/>
+     <use xlink:href="#kj-pin_shear-24" transform="translate(57.080078 -14.999962) scale(0.7)"/>
+     <use xlink:href="#kj-pin_shear-14" transform="translate(112.844496 0)"/>
+     <use xlink:href="#kj-pin_shear-2" transform="translate(210.5301 0)"/>
+     <use xlink:href="#kj-pin_shear-15" transform="translate(274.836741 0)"/>
+     <use xlink:href="#kj-pin_shear-25" transform="translate(324.836741 0)"/>
+     <use xlink:href="#kj-pin_shear-22" transform="translate(363.6551 0)"/>
+     <use xlink:href="#kj-pin_shear-21" transform="translate(416.406132 0)"/>
+     <use xlink:href="#kj-pin_shear-26" transform="translate(468.408085 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 32.4 54 
+Q 20.7 54 10.291214 54 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 19.651214 57.9312 
+L 10.291214 54 
+L 19.651214 50.0688 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 136.8 68.4 
+Q 148.5 68.4 158.908786 68.4 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 149.548786 64.4688 
+L 158.908786 68.4 
+L 149.548786 72.3312 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 64.8 61.2 
+L 104.4 61.2 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke-dasharray: 3.6,2.4; stroke-dashoffset: 0; stroke: #c8362d; stroke-width: 1.2"/>
+   </g>
+   <g>
+    <path d="M 201.6 45 
+Q 190.8 45 181.291214 45 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 190.651214 48.9312 
+L 181.291214 45 
+L 190.651214 41.0688 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 201.6 77.4 
+Q 190.8 77.4 181.291214 77.4 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 190.651214 81.3312 
+L 181.291214 77.4 
+L 190.651214 73.4688 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 309.6 61.2 
+Q 321.3 61.2 331.708786 61.2 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 322.348786 57.2688 
+L 331.708786 61.2 
+L 322.348786 65.1312 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 230.4 50.4 
+L 270 50.4 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke-dasharray: 3.6,2.4; stroke-dashoffset: 0; stroke: #c8362d; stroke-width: 1.2"/>
+   </g>
+   <g>
+    <path d="M 230.4 72 
+L 270 72 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke-dasharray: 3.6,2.4; stroke-dashoffset: 0; stroke: #c8362d; stroke-width: 1.2"/>
+   </g>
+   <g>
+    <path d="M 378 25.92 
+L 378 13.68 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 396 25.92 
+L 396 13.68 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 361.8 18 
+Q 369.9 18 377.091873 18 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 369.891873 15.48 
+L 377.091873 18 
+L 369.891873 20.52 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 412.2 18 
+Q 404.1 18 396.908127 18 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 404.108127 20.52 
+L 396.908127 18 
+L 404.108127 15.48 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 416.88 75.6 
+L 429.12 75.6 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 416.88 50.4 
+L 429.12 50.4 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 424.8 74.691873 
+Q 424.8 63 424.8 51.308127 
+" clip-path="url(#kj-pin_shear-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 427.32 67.491873 
+L 424.8 74.691873 
+L 422.28 67.491873 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 422.28 58.508127 
+L 424.8 51.308127 
+L 427.32 58.508127 
+z
+" clip-path="url(#kj-pin_shear-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-pin_shear-1">
+   <rect x="0" y="0" width="453.6" height="151.2"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -1,0 +1,31 @@
+schema = 1
+name = "Contact half-width of two parallel cylinders"
+aliases = ["Hertz line contact", "roller contact", "cylinder on a plate"]
+kind = "law"
+description = "Half the width of the strip over which two parallel cylinders pressed together touch"
+equation = "b = sqrt(4*F*R/(pi*L*E_star))"
+output = "b"
+assumptions = ["linear elastic materials", "smooth surfaces without friction", "a contact patch small against the radii", "cylinders long against the strip's width"]
+references = [{ key = "Hertz1882" }, { key = "Johnson1985" }]
+see_also = ["hertz_cylinder_contact_pressure", "contact_modulus", "effective_contact_radius"]
+
+[applies_to]
+topic = ["contact"]
+loading = ["contact"]
+
+[symbols]
+b = { quantity = "half-width of the contact strip", units = "m", positive = true }
+F = { quantity = "force pressing the cylinders together", units = "N", positive = true }
+R = { quantity = "effective radius: 1/R = 1/R_1 + 1/R_2", units = "m", positive = true }
+L = { quantity = "length of the contact", units = "m", positive = true }
+E_star = { quantity = "contact modulus of the two materials", units = "Pa", latex = 'E^*', positive = true }
+
+[[examples]]
+given = { F = "1 kN", R = "10 mm", L = "20 mm", E_star = 1.0989e11 }
+expect = { b = 7.61133e-5 }
+
+[[figures]]
+file = "figures/hertz_contact.svg"
+symbols = ["F", "b"]
+caption = "Two spheres, and two parallel cylinders, pressed together: the contact patch and the pressure over it"
+credit = "Drawn for kiloJoule, MIT license"

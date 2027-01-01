@@ -1,0 +1,49 @@
+schema = 1
+name = "Section modulus of common shapes"
+aliases = ["bh^2/6", "pi d^3/32", "section modulus of a rectangle"]
+kind = "definition"
+description = "Elastic section modulus of a rectangle, a solid circle or a hollow circle about its centroidal axis"
+output = "S"
+see_also = ["section_modulus", "second_moment_of_area", "plastic_section_modulus", "maximum_bending_stress"]
+
+[applies_to]
+topic = ["section properties"]
+loading = ["bending"]
+section = ["rectangle", "circle", "hollow circle"]
+
+[options]
+shape = ["rectangle", "circle", "hollow circle"]
+
+[[cases]]
+when = { shape = "rectangle" }
+equation = "S = b*h**2/6"
+
+[[cases]]
+when = { shape = "circle" }
+equation = "S = pi*d**3/32"
+
+[[cases]]
+when = { shape = "hollow circle" }
+equation = "S = pi*(d_o**4 - d_i**4)/(32*d_o)"
+
+[symbols]
+S = { quantity = "elastic section modulus", units = "m^3", positive = true }
+b = { quantity = "width, parallel to the axis", units = "m", positive = true }
+h = { quantity = "height, across the axis", units = "m", positive = true }
+d = { quantity = "diameter", units = "m", positive = true }
+d_o = { quantity = "outer diameter", units = "m", positive = true }
+d_i = { quantity = "inner diameter", units = "m" }
+
+[[examples]]
+given = { shape = "rectangle", b = "60 mm", h = "120 mm" }
+expect = { S = 0.000144 }
+
+[[examples]]
+given = { shape = "circle", d = "40 mm" }
+expect = { S = 6.28319e-6 }
+
+[[figures]]
+file = "figures/section_shapes.svg"
+symbols = ["shape", "b", "h", "d"]
+caption = "Sections and the dimensions their second moments of area are written with, each about the centroidal axis drawn"
+credit = "Drawn for kiloJoule, MIT license"

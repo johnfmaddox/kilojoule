@@ -1,0 +1,54 @@
+schema = 1
+name = "Polar second moment of area"
+aliases = ["polar moment of inertia", "J", "pi d^4/32"]
+kind = "definition"
+description = "Polar second moment of area of a round section about its axis"
+output = "J"
+note = "It is the sum of the second moments of area about two diameters at right angles. For a section that isn't round, the angle of twist needs the torsion constant instead, which is smaller."
+see_also = ["torsion_shear_stress", "angle_of_twist", "second_moment_of_area", "rectangular_bar_torsion_constant"]
+
+[applies_to]
+topic = ["section properties"]
+loading = ["torsion"]
+section = ["circle", "hollow circle", "thin-walled"]
+
+[options]
+shape = ["circle", "hollow circle", "thin-walled tube"]
+
+[[cases]]
+when = { shape = "circle" }
+equation = "J = pi*d**4/32"
+
+[[cases]]
+when = { shape = "hollow circle" }
+equation = "J = pi*(d_o**4 - d_i**4)/32"
+
+[[cases]]
+when = { shape = "thin-walled tube" }
+equation = "J = 2*pi*r_m**3*t"
+
+[symbols]
+J = { quantity = "polar second moment of area of the section", units = "m^4", positive = true }
+d = { quantity = "diameter", units = "m", positive = true }
+d_o = { quantity = "outer diameter", units = "m", positive = true }
+d_i = { quantity = "inner diameter", units = "m" }
+r_m = { quantity = "mean radius of the wall", units = "m", latex = 'r_m', positive = true }
+t = { quantity = "thickness of the wall", units = "m", positive = true }
+
+[[examples]]
+given = { shape = "circle", d = "40 mm" }
+expect = { J = 2.51327e-7 }
+
+[[examples]]
+given = { shape = "hollow circle", d_o = "50 mm", d_i = "40 mm" }
+expect = { J = 3.62265e-7 }
+
+[[examples]]
+given = { shape = "thin-walled tube", r_m = "25 mm", t = "2 mm" }
+expect = { J = 1.9635e-7 }
+
+[[figures]]
+file = "figures/shaft_torsion.svg"
+symbols = []
+caption = "A round shaft twisted by a torque: the angle of twist, and the shear stress that grows from zero at the axis to its largest at the surface"
+credit = "Drawn for kiloJoule, MIT license"

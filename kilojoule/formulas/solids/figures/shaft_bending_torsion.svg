@@ -1,0 +1,658 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="403.2pt" height="158.4pt" viewBox="0 0 403.2 158.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 158.4 
+L 403.2 158.4 
+L 403.2 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 57.6 97.2 
+L 216 97.2 
+L 216 61.2 
+L 57.6 61.2 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 315 91.8 
+L 347.4 91.8 
+L 347.4 59.4 
+L 315 59.4 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $M$ -->
+    <g style="fill: #1a1a1a" transform="translate(8.78 82.26) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-shaft_bending_torsion-2" d="M 325 0 
+Q 263 0 263 84 
+Q 266 100 275 137 
+Q 284 175 300 200 
+Q 316 225 347 225 
+Q 956 225 1056 616 
+L 1888 3956 
+Q 1900 4019 1900 4044 
+Q 1900 4113 1825 4122 
+Q 1703 4147 1363 4147 
+Q 1300 4147 1300 4231 
+Q 1303 4247 1312 4286 
+Q 1322 4325 1339 4348 
+Q 1356 4372 1381 4372 
+L 2509 4372 
+Q 2581 4372 2591 4300 
+L 3091 634 
+L 5422 4300 
+Q 5466 4372 5544 4372 
+L 6631 4372 
+Q 6694 4372 6694 4288 
+Q 6691 4272 6681 4233 
+Q 6672 4194 6655 4170 
+Q 6638 4147 6613 4147 
+Q 6222 4147 6069 4103 
+Q 5984 4075 5947 3928 
+L 5069 416 
+Q 5056 353 5056 325 
+Q 5056 300 5064 283 
+Q 5072 266 5086 261 
+Q 5100 256 5131 250 
+Q 5253 225 5594 225 
+Q 5656 225 5656 141 
+Q 5634 50 5621 25 
+Q 5609 0 5550 0 
+L 3878 0 
+Q 3816 0 3816 84 
+Q 3819 100 3828 139 
+Q 3838 178 3855 201 
+Q 3872 225 3897 225 
+Q 4288 225 4441 269 
+Q 4525 297 4563 441 
+L 5484 4147 
+L 2900 72 
+Q 2863 0 2772 0 
+Q 2691 0 2681 72 
+L 2138 4097 
+L 1259 588 
+Q 1253 572 1250 548 
+Q 1247 525 1241 494 
+Q 1241 328 1386 276 
+Q 1531 225 1741 225 
+Q 1806 225 1806 141 
+Q 1784 56 1770 28 
+Q 1756 0 1697 0 
+L 325 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-shaft_bending_torsion-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $M$ -->
+    <g style="fill: #1a1a1a" transform="translate(257.9 82.26) scale(0.1 -0.1)">
+     <use xlink:href="#kj-shaft_bending_torsion-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T$ -->
+    <g style="fill: #1a1a1a" transform="translate(184.6925 44.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-shaft_bending_torsion-3" d="M 294 84 
+Q 297 100 308 140 
+Q 319 181 336 203 
+Q 353 225 384 225 
+Q 934 225 1113 256 
+Q 1284 300 1319 441 
+L 2194 3956 
+Q 2222 4034 2222 4097 
+Q 2222 4147 1997 4147 
+L 1625 4147 
+Q 1197 4147 964 4015 
+Q 731 3884 622 3668 
+Q 513 3453 341 2963 
+Q 319 2906 275 2906 
+L 219 2906 
+Q 153 2906 153 2988 
+L 609 4313 
+Q 622 4372 672 4372 
+L 4453 4372 
+Q 4519 4372 4519 4288 
+L 4306 2963 
+Q 4306 2944 4284 2925 
+Q 4263 2906 4244 2906 
+L 4184 2906 
+Q 4122 2906 4122 2988 
+Q 4191 3441 4191 3628 
+Q 4191 3853 4097 3968 
+Q 4003 4084 3853 4115 
+Q 3703 4147 3463 4147 
+L 3084 4147 
+Q 2913 4147 2853 4115 
+Q 2794 4084 2753 3928 
+L 1875 416 
+Q 1872 403 1870 390 
+Q 1869 378 1863 359 
+Q 1863 278 1959 256 
+Q 2125 225 2669 225 
+Q 2731 225 2731 141 
+Q 2709 50 2696 25 
+Q 2684 0 2625 0 
+L 359 0 
+Q 294 0 294 84 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-shaft_bending_torsion-3" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T$ -->
+    <g style="fill: #1a1a1a" transform="translate(83.8925 44.001) scale(0.085 -0.085)">
+     <use xlink:href="#kj-shaft_bending_torsion-3" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $d$ -->
+    <g style="fill: #1a1a1a" transform="translate(125.5475 81.801) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-shaft_bending_torsion-4" d="M 1113 -72 
+Q 709 -72 476 233 
+Q 244 538 244 953 
+Q 244 1363 456 1803 
+Q 669 2244 1030 2536 
+Q 1391 2828 1806 2828 
+Q 1994 2828 2145 2723 
+Q 2297 2619 2381 2444 
+L 2741 3872 
+Q 2766 3981 2772 4044 
+Q 2772 4147 2356 4147 
+Q 2291 4147 2291 4231 
+Q 2294 4247 2305 4287 
+Q 2316 4328 2333 4350 
+Q 2350 4372 2381 4372 
+L 3244 4441 
+Q 3322 4441 3322 4359 
+L 2400 678 
+Q 2356 572 2356 372 
+Q 2356 97 2541 97 
+Q 2741 97 2845 351 
+Q 2950 606 3022 941 
+Q 3034 978 3072 978 
+L 3150 978 
+Q 3175 978 3190 956 
+Q 3206 934 3206 916 
+Q 3094 469 2961 198 
+Q 2828 -72 2528 -72 
+Q 2313 -72 2147 54 
+Q 1981 181 1941 391 
+Q 1528 -72 1113 -72 
+z
+M 1119 97 
+Q 1350 97 1567 270 
+Q 1784 444 1941 678 
+Q 1947 684 1947 703 
+L 2297 2113 
+Q 2259 2338 2131 2500 
+Q 2003 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-shaft_bending_torsion-4" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 159.48 61.2 
+L 313.2 58.32 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $\sigma$ -->
+    <g style="fill: #1a1a1a" transform="translate(382.735 78.201) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-shaft_bending_torsion-5" d="M 1197 -72 
+Q 913 -72 692 64 
+Q 472 200 351 431 
+Q 231 663 231 941 
+Q 231 1238 365 1566 
+Q 500 1894 733 2166 
+Q 966 2438 1259 2598 
+Q 1553 2759 1863 2759 
+L 3475 2759 
+Q 3541 2759 3587 2715 
+Q 3634 2672 3634 2597 
+Q 3634 2503 3567 2433 
+Q 3500 2363 3406 2363 
+L 2625 2363 
+Q 2809 2088 2809 1697 
+Q 2809 1375 2684 1062 
+Q 2559 750 2337 492 
+Q 2116 234 1820 81 
+Q 1525 -72 1197 -72 
+z
+M 1203 97 
+Q 1553 97 1823 370 
+Q 2094 644 2237 1039 
+Q 2381 1434 2381 1772 
+Q 2381 2047 2229 2205 
+Q 2078 2363 1806 2363 
+Q 1434 2363 1173 2113 
+Q 913 1863 783 1484 
+Q 653 1106 653 756 
+Q 653 481 798 289 
+Q 944 97 1203 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-shaft_bending_torsion-5" transform="translate(0 0.890625)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\tau$ -->
+    <g style="fill: #1a1a1a" transform="translate(363.53 57.897) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-shaft_bending_torsion-6" d="M 997 97 
+Q 997 141 1006 166 
+L 1678 2363 
+L 1100 2363 
+Q 866 2363 662 2216 
+Q 459 2069 325 1844 
+Q 313 1819 288 1819 
+L 213 1819 
+Q 153 1819 153 1881 
+Q 153 1894 166 1919 
+Q 375 2275 614 2517 
+Q 853 2759 1153 2759 
+L 3116 2759 
+Q 3184 2759 3231 2712 
+Q 3278 2666 3278 2597 
+Q 3278 2503 3211 2433 
+Q 3144 2363 3047 2363 
+L 1888 2363 
+L 1459 153 
+Q 1434 50 1365 -17 
+Q 1297 -84 1191 -84 
+Q 1109 -84 1053 -32 
+Q 997 19 997 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-shaft_bending_torsion-6" transform="translate(0 0.890625)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 39.6 79.2 
+L 248.4 79.2 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke-dasharray: 5.4,1.8,1.2,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 153 67.68 
+L 159.48 67.68 
+L 159.48 61.2 
+L 153 61.2 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #b9bec4; stroke: #1a1a1a; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 37.8 104.141532 
+L 36.703228 103.475297 
+L 35.637224 102.760867 
+L 34.604103 101.999658 
+L 33.605918 101.193183 
+L 32.644649 100.343043 
+L 31.722206 99.450925 
+L 30.840419 98.5186 
+L 30.00104 97.547921 
+L 29.205735 96.540813 
+L 28.456083 95.499276 
+L 27.753572 94.425379 
+L 27.099598 93.321254 
+L 26.495458 92.189091 
+L 25.942351 91.031141 
+L 25.441377 89.8497 
+L 24.99353 88.647116 
+L 24.599699 87.425775 
+L 24.260665 86.188103 
+L 23.977103 84.936556 
+L 23.749574 83.67362 
+L 23.578531 82.401803 
+L 23.464314 81.123628 
+L 23.407148 79.841634 
+L 23.407148 78.558366 
+L 23.464314 77.276372 
+L 23.578531 75.998197 
+L 23.749574 74.72638 
+L 23.977103 73.463444 
+L 24.260665 72.211897 
+L 24.599699 70.974225 
+L 24.99353 69.752884 
+L 25.441377 68.5503 
+L 25.942351 67.368859 
+L 26.495458 66.210909 
+L 27.099598 65.078746 
+L 27.753572 63.974621 
+L 28.456083 62.900724 
+L 29.205735 61.859187 
+L 30.00104 60.852079 
+L 30.840419 59.8814 
+L 31.722206 58.949075 
+L 32.644649 58.056957 
+L 33.605918 57.206817 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 33.605918 57.206817 
+Q 35.702959 55.732643 36.719685 55.017906 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 28.377134 56.922072 
+L 36.719685 55.017906 
+L 32.103759 62.223267 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 235.8 104.141532 
+L 236.896772 103.475297 
+L 237.962776 102.760867 
+L 238.995897 101.999658 
+L 239.994082 101.193183 
+L 240.955351 100.343043 
+L 241.877794 99.450925 
+L 242.759581 98.5186 
+L 243.59896 97.547921 
+L 244.394265 96.540813 
+L 245.143917 95.499276 
+L 245.846428 94.425379 
+L 246.500402 93.321254 
+L 247.104542 92.189091 
+L 247.657649 91.031141 
+L 248.158623 89.8497 
+L 248.60647 88.647116 
+L 249.000301 87.425775 
+L 249.339335 86.188103 
+L 249.622897 84.936556 
+L 249.850426 83.67362 
+L 250.021469 82.401803 
+L 250.135686 81.123628 
+L 250.192852 79.841634 
+L 250.192852 78.558366 
+L 250.135686 77.276372 
+L 250.021469 75.998197 
+L 249.850426 74.72638 
+L 249.622897 73.463444 
+L 249.339335 72.211897 
+L 249.000301 70.974225 
+L 248.60647 69.752884 
+L 248.158623 68.5503 
+L 247.657649 67.368859 
+L 247.104542 66.210909 
+L 246.500402 65.078746 
+L 245.846428 63.974621 
+L 245.143917 62.900724 
+L 244.394265 61.859187 
+L 243.59896 60.852079 
+L 242.759581 59.8814 
+L 241.877794 58.949075 
+L 240.955351 58.056957 
+L 239.994082 57.206817 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 239.994082 57.206817 
+Q 237.897041 55.732643 236.880315 55.017906 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 241.496241 62.223267 
+L 236.880315 55.017906 
+L 245.222866 56.922072 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 188.70032 106.853402 
+L 189.101217 106.591731 
+L 189.497854 106.268708 
+L 189.889346 105.885057 
+L 190.274813 105.441637 
+L 190.653394 104.93944 
+L 191.024239 104.379592 
+L 191.38652 103.763347 
+L 191.739423 103.092085 
+L 192.082158 102.36731 
+L 192.413959 101.590644 
+L 192.734082 100.763827 
+L 193.041809 99.888712 
+L 193.336451 98.967259 
+L 193.61735 98.00153 
+L 193.883874 96.99369 
+L 194.135429 95.945995 
+L 194.371449 94.860793 
+L 194.591406 93.740514 
+L 194.794808 92.587667 
+L 194.9812 91.404834 
+L 195.150163 90.194665 
+L 195.301319 88.959869 
+L 195.43433 87.703214 
+L 195.548898 86.427513 
+L 195.644765 85.135624 
+L 195.721718 83.83044 
+L 195.779585 82.514885 
+L 195.818234 81.191906 
+L 195.837581 79.864465 
+L 195.837581 78.535535 
+L 195.818234 77.208094 
+L 195.779585 75.885115 
+L 195.721718 74.56956 
+L 195.644765 73.264376 
+L 195.548898 71.972487 
+L 195.43433 70.696786 
+L 195.301319 69.440131 
+L 195.150163 68.205335 
+L 194.9812 66.995166 
+L 194.794808 65.812333 
+L 194.591406 64.659486 
+L 194.371449 63.539207 
+L 194.135429 62.454005 
+L 193.883874 61.40631 
+L 193.61735 60.39847 
+L 193.336451 59.432741 
+L 193.041809 58.511288 
+L 192.734082 57.636173 
+L 192.413959 56.809356 
+L 192.082158 56.03269 
+L 191.739423 55.307915 
+L 191.38652 54.636653 
+L 191.024239 54.020408 
+L 190.653394 53.46056 
+L 190.274813 52.958363 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 190.653394 53.46056 
+Q 189.676857 52.503579 189.643479 52.47087 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 193.03238 60.328309 
+L 189.643479 52.47087 
+L 197.567856 55.70015 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 87.90032 51.546598 
+L 88.301217 51.808269 
+L 88.697854 52.131292 
+L 89.089346 52.514943 
+L 89.474813 52.958363 
+L 89.853394 53.46056 
+L 90.224239 54.020408 
+L 90.58652 54.636653 
+L 90.939423 55.307915 
+L 91.282158 56.03269 
+L 91.613959 56.809356 
+L 91.934082 57.636173 
+L 92.241809 58.511288 
+L 92.536451 59.432741 
+L 92.81735 60.39847 
+L 93.083874 61.40631 
+L 93.335429 62.454005 
+L 93.571449 63.539207 
+L 93.791406 64.659486 
+L 93.994808 65.812333 
+L 94.1812 66.995166 
+L 94.350163 68.205335 
+L 94.501319 69.440131 
+L 94.63433 70.696786 
+L 94.748898 71.972487 
+L 94.844765 73.264376 
+L 94.921718 74.56956 
+L 94.979585 75.885115 
+L 95.018234 77.208094 
+L 95.037581 78.535535 
+L 95.037581 79.864465 
+L 95.018234 81.191906 
+L 94.979585 82.514885 
+L 94.921718 83.83044 
+L 94.844765 85.135624 
+L 94.748898 86.427513 
+L 94.63433 87.703214 
+L 94.501319 88.959869 
+L 94.350163 90.194665 
+L 94.1812 91.404834 
+L 93.994808 92.587667 
+L 93.791406 93.740514 
+L 93.571449 94.860793 
+L 93.335429 95.945995 
+L 93.083874 96.99369 
+L 92.81735 98.00153 
+L 92.536451 98.967259 
+L 92.241809 99.888712 
+L 91.934082 100.763827 
+L 91.613959 101.590644 
+L 91.282158 102.36731 
+L 90.939423 103.092085 
+L 90.58652 103.763347 
+L 90.224239 104.379592 
+L 89.853394 104.93944 
+L 89.474813 105.441637 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 89.853394 104.93944 
+Q 88.876857 105.896421 88.843479 105.92913 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 96.767856 102.69985 
+L 88.843479 105.92913 
+L 92.23238 98.071691 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 136.8 96.291873 
+Q 136.8 79.2 136.8 62.108127 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 139.32 89.091873 
+L 136.8 96.291873 
+L 134.28 89.091873 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 134.28 69.308127 
+L 136.8 62.108127 
+L 139.32 69.308127 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 358.2 75.6 
+Q 366.3 75.6 373.108786 75.6 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 365.818786 72.5382 
+L 373.108786 75.6 
+L 365.818786 78.6618 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 352.8 87.264 
+Q 352.8 75.6 352.8 64.710728 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 350.2296 70.830728 
+L 352.8 64.710728 
+L 355.3704 70.830728 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 319.536 54 
+Q 331.2 54 342.089272 54 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 335.969272 51.4296 
+L 342.089272 54 
+L 335.969272 56.5704 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 304.2 75.6 
+Q 296.1 75.6 289.291214 75.6 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 296.581214 78.6618 
+L 289.291214 75.6 
+L 296.581214 72.5382 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 309.6 63.936 
+Q 309.6 75.6 309.6 86.489272 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 312.1704 80.369272 
+L 309.6 86.489272 
+L 307.0296 80.369272 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 342.864 97.2 
+Q 331.2 97.2 320.310728 97.2 
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 326.430728 99.7704 
+L 320.310728 97.2 
+L 326.430728 94.6296 
+z
+" clip-path="url(#kj-shaft_bending_torsion-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-shaft_bending_torsion-1">
+   <rect x="0" y="0" width="403.2" height="158.4"/>
+  </clipPath>
+ </defs>
+</svg>

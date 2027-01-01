@@ -1,0 +1,28 @@
+schema = 1
+name = "Thermal strain"
+aliases = ["thermal expansion", "coefficient of thermal expansion", "CTE"]
+kind = "law"
+description = "Strain of a material free to expand when its temperature changes"
+equation = "epsilon_T = alpha*Delta_T"
+output = "epsilon_T"
+note = "It is the same in every direction of an isotropic material and brings no stress unless the expansion is held back."
+see_also = ["thermal_deformation", "thermal_stress"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["thermal"]
+
+[symbols]
+epsilon_T = { quantity = "thermal strain", latex = '\varepsilon_T' }
+alpha = { quantity = "coefficient of linear thermal expansion", units = "1/K", latex = '\alpha' }
+Delta_T = { quantity = "temperature change", units = "K", latex = '\Delta T' }
+
+[[examples]]
+given = { alpha = "12e-6 1/K", Delta_T = "50 K" }
+expect = { epsilon_T = 0.0006 }
+
+[[figures]]
+file = "figures/thermal_bar.svg"
+symbols = ["alpha", "Delta_T"]
+caption = "A bar that warms: free at one end it lengthens, and held between walls it is compressed"
+credit = "Drawn for kiloJoule, MIT license"

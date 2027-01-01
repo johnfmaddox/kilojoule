@@ -1,0 +1,48 @@
+schema = 1
+name = "Largest stress in a spinning disk"
+aliases = ["rotating disc", "flywheel stress", "centrifugal stress"]
+kind = "law"
+description = "Largest stress in a flat disk of uniform thickness that spins about its axis: at the center of a solid disk, or the hoop stress at the bore of a disk with a hole"
+output = "sigma_max"
+note = "Even a pinhole at the center doubles the largest stress of a solid disk."
+assumptions = ["linear elastic material", "thin disk of uniform thickness: plane stress", "free edges"]
+references = [{ key = "Timoshenko1970" }]
+see_also = ["rotating_ring_stress", "thick_cylinder_stress"]
+
+[applies_to]
+topic = ["pressure vessels"]
+loading = ["inertia"]
+member = ["disk"]
+
+[options]
+disk = ["solid", "with a bore"]
+
+[[cases]]
+when = { disk = "solid" }
+equation = "sigma_max = (3 + nu)/8*rho*omega**2*r_o**2"
+
+[[cases]]
+when = { disk = "with a bore" }
+equation = "sigma_max = (3 + nu)/4*rho*omega**2*(r_o**2 + (1 - nu)/(3 + nu)*r_i**2)"
+
+[symbols]
+sigma_max = { quantity = "largest stress", units = "Pa", latex = '\sigma_{max}' }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+rho = { quantity = "density of the material", units = "kg/m^3", latex = '\rho', positive = true }
+omega = { quantity = "angular speed", units = "rad/s", latex = '\omega' }
+r_o = { quantity = "outer radius", units = "m", latex = 'r_o', positive = true }
+r_i = { quantity = "radius of the bore", units = "m", latex = 'r_i', positive = true }
+
+[[examples]]
+given = { disk = "solid", nu = 0.3, rho = "7850 kg/m^3", omega = "1000 rad/s", r_o = "150 mm" }
+expect = { sigma_max = 7.28578e7 }
+
+[[examples]]
+given = { disk = "with a bore", nu = 0.3, rho = "7850 kg/m^3", omega = "1000 rad/s", r_o = "150 mm", r_i = "25 mm" }
+expect = { sigma_max = 1.46574e8 }
+
+[[figures]]
+file = "figures/rotating_disk.svg"
+symbols = ["omega", "r_o", "r_i"]
+caption = "A spinning disk with a bore, and a thin spinning ring"
+credit = "Drawn for kiloJoule, MIT license"

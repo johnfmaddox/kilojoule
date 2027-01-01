@@ -1,0 +1,81 @@
+schema = 1
+name = "Deflection of a simply supported beam"
+aliases = ["simple beam", "PL^3/48EI", "5 w L^4/(384 E I)", "beam table", "pinned beam"]
+kind = "law"
+description = "Deflection of a beam on a pin and a roller at a distance from its left support, under a force at its middle, a force anywhere, a uniform load, or a moment at its right end"
+output = "delta"
+function_of = "x"
+note = "At the middle: P L**3/(48 E I) and 5 w L**4/(384 E I). Under an end moment the largest is M_0 L**2/(9 sqrt(3) E I), at L/sqrt(3) from the other end."
+instructions = "Loads add: the deflection under several is the sum of each one's. For other loads and supports use `kj.beams.Beam`."
+assumptions = ["linear elastic material", "uniform section", "small slopes", "deflection from bending alone, not from shear"]
+range = ["0 <= x <= L"]
+references = [{ key = "Timoshenko1955" }]
+see_also = ["beam_maximum_deflection", "beam_end_slope", "cantilever_beam_deflection", "fixed_beam_deflection"]
+
+[applies_to]
+topic = ["deflection"]
+loading = ["bending"]
+member = ["beam"]
+support = ["simply supported"]
+
+[options]
+load = ["center force", "force at a", "uniform load", "end moment"]
+
+[[cases]]
+when = { load = "center force" }
+equation = "delta = P*xi*(3*L**2 - 4*xi**2)/(48*E*I)"
+intermediates = { xi = "L/2 - abs(x - L/2)" }
+
+[[cases]]
+when = { load = "force at a" }
+equation = "delta = P*(L - a)*x*(L**2 - (L - a)**2 - x**2)/(6*L*E*I) + P*((x - a + abs(x - a))/2)**3/(6*E*I)"
+
+[[cases]]
+when = { load = "uniform load" }
+equation = "delta = w*x*(L**3 - 2*L*x**2 + x**3)/(24*E*I)"
+
+[[cases]]
+when = { load = "end moment" }
+equation = "delta = M_0*x*(L**2 - x**2)/(6*L*E*I)"
+
+[symbols]
+delta = { quantity = "deflection, in the direction of the load", units = "m", latex = '\delta' }
+x = { quantity = "distance from the left support", units = "m" }
+P = { quantity = "force on the beam", units = "N" }
+a = { quantity = "distance of the force from the left support", units = "m" }
+w = { quantity = "load for a unit of length", units = "N/m" }
+M_0 = { quantity = "moment applied to the beam", units = "N*m", latex = 'M_0' }
+xi = { quantity = "distance from the nearer support", units = "m", latex = '\xi' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+L = { quantity = "length of the beam", units = "m", positive = true }
+
+[[examples]]
+given = { load = "center force", P = "10 kN", x = "2 m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta = 0.00771605 }
+
+[[examples]]
+given = { load = "center force", P = "10 kN", x = "3 m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta = 0.00530478 }
+
+[[examples]]
+given = { load = "force at a", P = "10 kN", a = "2 m", x = "2 m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta = 0.00771605 }
+
+[[examples]]
+given = { load = "force at a", P = "10 kN", a = "1 m", x = "3 m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta = 0.00337577 }
+
+[[examples]]
+given = { load = "uniform load", w = "5 kN/m", x = "2 m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta = 0.00964506 }
+
+[[examples]]
+given = { load = "end moment", M_0 = "6 kN*m", x = "2 m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta = 0.00347222 }
+
+[[figures]]
+file = "figures/simply_supported_beams.svg"
+symbols = ["load", "L", "x", "a"]
+caption = "A simply supported beam with a force at its middle, a force anywhere, a uniform load, and a moment at one end"
+credit = "Drawn for kiloJoule, MIT license"

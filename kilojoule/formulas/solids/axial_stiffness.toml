@@ -1,0 +1,29 @@
+schema = 1
+name = "Axial stiffness of a bar"
+aliases = ["spring constant of a rod", "AE/L", "bar stiffness"]
+kind = "definition"
+description = "Force for a unit of stretch of a straight member of uniform section"
+equation = "k = A*E/L"
+output = "k"
+see_also = ["axial_deformation", "torsional_stiffness"]
+
+[applies_to]
+topic = ["axial loading"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+k = { quantity = "axial stiffness", units = "N/m", positive = true }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+L = { quantity = "length of the member", units = "m", positive = true }
+
+[[examples]]
+given = { A = "400 mm^2", E = "200 GPa", L = "2 m" }
+expect = { k = 4e7 }
+
+[[figures]]
+file = "figures/axial_bar.svg"
+symbols = ["A", "L"]
+caption = "A bar in tension: the force over the section's area is the stress, and the stretch over the length is the strain; the bar narrows as it stretches"
+credit = "Drawn for kiloJoule, MIT license"

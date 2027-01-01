@@ -1,0 +1,52 @@
+schema = 1
+name = "Brittle Coulomb-Mohr criterion"
+aliases = ["Coulomb-Mohr theory", "Mohr-Coulomb criterion", "brittle failure criterion", "Mohr's failure criterion"]
+kind = "model"
+description = "Factor of safety against fracture of a brittle material, which is stronger in compression than in tension, from the largest and the smallest principal stress"
+output = "n"
+note = "With both stresses in tension it is the maximum normal stress criterion, and with both in compression the same against the compressive strength; between, the two strengths are joined by a straight line."
+instructions = "In plane stress the zero stress normal to the plane counts as one of the three principal stresses. Give the compressive strength as a positive number."
+assumptions = ["isotropic brittle material"]
+references = [{ key = "Mohr1900" }]
+see_also = ["factor_of_safety", "von_mises_stress", "principal_stresses"]
+
+[applies_to]
+topic = ["failure"]
+material = ["brittle"]
+
+[[cases]]
+when = "sigma_1 >= 0 and sigma_3 >= 0"
+equation = "n = S_ut/sigma_1"
+
+[[cases]]
+when = "sigma_1 >= 0 and sigma_3 < 0"
+equation = "1/n = sigma_1/S_ut - sigma_3/S_uc"
+
+[[cases]]
+when = "sigma_1 < 0 and sigma_3 < 0"
+equation = "n = -S_uc/sigma_3"
+
+[symbols]
+n = { quantity = "factor of safety", positive = true }
+sigma_1 = { quantity = "largest principal stress", units = "Pa", latex = '\sigma_1' }
+sigma_3 = { quantity = "smallest principal stress", units = "Pa", latex = '\sigma_3' }
+S_ut = { quantity = "ultimate strength in tension", units = "Pa", latex = 'S_{ut}', positive = true }
+S_uc = { quantity = "ultimate strength in compression, as a positive number", units = "Pa", latex = 'S_{uc}', positive = true }
+
+[[examples]]
+given = { sigma_1 = "100 MPa", sigma_3 = "-200 MPa", S_ut = "300 MPa", S_uc = "900 MPa" }
+expect = { n = 1.8 }
+
+[[examples]]
+given = { sigma_1 = "100 MPa", sigma_3 = "20 MPa", S_ut = "300 MPa", S_uc = "900 MPa" }
+expect = { n = 3.0 }
+
+[[examples]]
+given = { sigma_1 = "-50 MPa", sigma_3 = "-300 MPa", S_ut = "300 MPa", S_uc = "900 MPa" }
+expect = { n = 3.0 }
+
+[[figures]]
+file = "figures/yield_surfaces.svg"
+symbols = ["sigma_1"]
+caption = "Failure criteria in the plane of two principal stresses: the distortion energy ellipse around the maximum shear stress hexagon for a ductile material, and the Coulomb-Mohr lines for a brittle one"
+credit = "Drawn for kiloJoule, MIT license"

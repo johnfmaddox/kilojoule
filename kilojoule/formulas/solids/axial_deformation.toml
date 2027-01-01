@@ -1,0 +1,32 @@
+schema = 1
+name = "Axial deformation"
+aliases = ["elongation of a bar", "PL/AE", "extension", "stretch of a rod"]
+kind = "law"
+description = "Change of length of a straight member of uniform section under an axial force"
+equation = "delta = P*L/(A*E)"
+output = "delta"
+note = "For a member in parts, each with its own force, section or material, add the changes of the parts."
+assumptions = ["linear elastic material", "uniform section and force along the length"]
+see_also = ["normal_stress", "axial_stiffness", "thermal_deformation", "tapered_bar_deformation"]
+
+[applies_to]
+topic = ["axial loading"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+delta = { quantity = "change of length, positive when the member lengthens", units = "m", latex = '\delta' }
+P = { quantity = "axial force, positive in tension", units = "N" }
+L = { quantity = "length of the member", units = "m", positive = true }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+
+[[examples]]
+given = { P = "50 kN", L = "2 m", A = "400 mm^2", E = "200 GPa" }
+expect = { delta = 0.00125 }
+
+[[figures]]
+file = "figures/axial_bar.svg"
+symbols = ["delta", "P", "L", "A"]
+caption = "A bar in tension: the force over the section's area is the stress, and the stretch over the length is the strain; the bar narrows as it stretches"
+credit = "Drawn for kiloJoule, MIT license"

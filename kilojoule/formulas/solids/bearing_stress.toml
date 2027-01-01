@@ -1,0 +1,29 @@
+schema = 1
+name = "Bearing stress"
+aliases = ["bearing pressure", "contact stress of a pin"]
+kind = "definition"
+description = "Average pressure between a pin and the plate it bears on: the force over the pin's diameter times the plate's thickness"
+equation = "sigma_b = F/(t*d)"
+output = "sigma_b"
+note = "The real pressure varies around the half of the hole it acts on; the projected area, t d, gives the value design rules are written for."
+see_also = ["direct_shear_stress"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["contact"]
+
+[symbols]
+sigma_b = { quantity = "bearing stress", units = "Pa", latex = '\sigma_b' }
+F = { quantity = "force the pin passes to the plate", units = "N" }
+t = { quantity = "thickness of the plate", units = "m", positive = true }
+d = { quantity = "diameter of the pin", units = "m", positive = true }
+
+[[examples]]
+given = { F = "20 kN", t = "10 mm", d = "20 mm" }
+expect = { sigma_b = 1e8 }
+
+[[figures]]
+file = "figures/pin_shear.svg"
+symbols = ["F", "t", "d"]
+caption = "A pin in single shear and in double shear, and the bearing stress where it presses on a plate"
+credit = "Drawn for kiloJoule, MIT license"

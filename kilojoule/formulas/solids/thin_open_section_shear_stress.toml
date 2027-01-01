@@ -1,0 +1,34 @@
+schema = 1
+name = "Shear stress in a thin open section in torsion"
+aliases = ["torsion of a thin strip", "open section torsion", "torsion of an angle or channel"]
+kind = "law"
+description = "Largest shear stress in a thin strip, or an open section made of thin walls of one thickness, under a torque"
+equation = "tau_max = 3*T/(b*t**2)"
+output = "tau_max"
+note = "The torsion constant is b t**3/3. An open section is far weaker and softer in torsion than a closed tube of the same wall: slitting a tube along its length can cut its stiffness a hundredfold."
+instructions = "For an angle, a channel or an I-section, b is the whole length of the walls' median lines. With walls of several thicknesses the torsion constant is the sum of each wall's b t**3/3, and the stress in each wall is T t/J_t."
+assumptions = ["linear elastic material", "wall thin against its length", "the section is free to warp"]
+references = [{ key = "Timoshenko1970" }]
+see_also = ["thin_walled_tube_shear_stress", "rectangular_bar_torsion_stress"]
+
+[applies_to]
+topic = ["torsion"]
+loading = ["torsion"]
+member = ["shaft"]
+section = ["thin-walled"]
+
+[symbols]
+tau_max = { quantity = "largest shear stress", units = "Pa", latex = '\tau_{max}' }
+T = { quantity = "torque on the section", units = "N*m" }
+b = { quantity = "length of the wall's median line", units = "m", positive = true }
+t = { quantity = "thickness of the wall", units = "m", positive = true }
+
+[[examples]]
+given = { T = "20 N*m", b = "100 mm", t = "4 mm" }
+expect = { tau_max = 3.75e7 }
+
+[[figures]]
+file = "figures/noncircular_torsion.svg"
+symbols = ["t", "tau_max"]
+caption = "A rectangular bar and a thin open section in torsion, each with the place of its largest shear stress"
+credit = "Drawn for kiloJoule, MIT license"

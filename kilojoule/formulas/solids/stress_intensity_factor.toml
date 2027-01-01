@@ -1,0 +1,36 @@
+schema = 1
+name = "Stress intensity factor"
+aliases = ["K_I", "mode I stress intensity", "linear elastic fracture mechanics", "LEFM"]
+kind = "law"
+description = "Strength of the stress field at the tip of a crack opened by a stress across it"
+equation = "K_I = Y*sigma*sqrt(pi*a)"
+output = "K_I"
+note = "The crack grows fast when it reaches the material's fracture toughness. The geometry factor is 1 for a through crack of length 2a in a wide plate, and 1.12 for an edge crack of depth a."
+instructions = "For the largest crack a stress can bear, solve it for a with K_I at the fracture toughness: `kj.formulas.stress_intensity_factor.evaluate('a', K_I=..., sigma=...)`. A center crack in a plate of finite width: center_crack_geometry_factor."
+assumptions = ["linear elastic material", "a plastic zone at the tip that is small against the crack"]
+references = [{ key = "Irwin1957" }]
+see_also = ["center_crack_geometry_factor", "crack_tip_plastic_zone", "energy_release_rate", "griffith_fracture_stress", "paris_law"]
+
+[applies_to]
+topic = ["fracture"]
+material = ["brittle"]
+
+[symbols]
+K_I = { quantity = "stress intensity factor", units = "Pa*m**0.5", latex = 'K_I' }
+Y = { quantity = "geometry factor", positive = true, default = 1 }
+sigma = { quantity = "stress across the crack, far from it", units = "Pa", latex = '\sigma' }
+a = { quantity = "length of an edge crack, or half the length of a crack inside the part", units = "m", positive = true }
+
+[[examples]]
+given = { sigma = "100 MPa", a = "5 mm" }
+expect = { K_I = 1.25331e7 }
+
+[[examples]]
+given = { Y = 1.12, sigma = "100 MPa", a = "5 mm" }
+expect = { K_I = 1.40371e7 }
+
+[[figures]]
+file = "figures/crack_geometries.svg"
+symbols = ["sigma", "a"]
+caption = "A crack through a plate in tension: in the middle of a wide plate, at an edge, and in the middle of a plate of finite width"
+credit = "Drawn for kiloJoule, MIT license"

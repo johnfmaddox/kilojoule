@@ -1,0 +1,53 @@
+schema = 1
+name = "Shear stress in a helical spring"
+aliases = ["Wahl factor", "spring stress", "Wahl correction", "coil spring stress"]
+kind = "law"
+description = "Largest shear stress in the wire of a helical spring under a force, at the inside of the coil"
+output = "tau_max"
+note = "Without a factor it is the torsion of a straight wire under a torque F D/2. The direct shear factor adds the force's own shear, which is enough under a steady load; Wahl's factor adds the wire's curvature as well, which counts in fatigue."
+references = [{ key = "Wahl1929" }]
+see_also = ["helical_spring_rate", "solid_shaft_shear_stress"]
+
+[applies_to]
+topic = ["springs"]
+member = ["spring"]
+loading = ["torsion"]
+
+[options]
+factor = ["Wahl", "direct shear", "none"]
+
+[[cases]]
+when = { factor = "Wahl" }
+equation = "tau_max = ((4*D/d - 1)/(4*D/d - 4) + 0.615*d/D)*8*F*D/(pi*d**3)"
+
+[[cases]]
+when = { factor = "direct shear" }
+equation = "tau_max = (1 + 0.5*d/D)*8*F*D/(pi*d**3)"
+
+[[cases]]
+when = { factor = "none" }
+equation = "tau_max = 8*F*D/(pi*d**3)"
+
+[symbols]
+tau_max = { quantity = "largest shear stress", units = "Pa", latex = '\tau_{max}' }
+F = { quantity = "force on the spring", units = "N" }
+D = { quantity = "mean diameter of the coil", units = "m", positive = true }
+d = { quantity = "diameter of the wire", units = "m", positive = true }
+
+[[examples]]
+given = { factor = "Wahl", F = "200 N", D = "30 mm", d = "4 mm" }
+expect = { tau_max = 2.85855e8 }
+
+[[examples]]
+given = { factor = "direct shear", F = "200 N", D = "30 mm", d = "4 mm" }
+expect = { tau_max = 2.54648e8 }
+
+[[examples]]
+given = { factor = "none", F = "200 N", D = "30 mm", d = "4 mm" }
+expect = { tau_max = 2.38732e8 }
+
+[[figures]]
+file = "figures/helical_spring.svg"
+symbols = ["F", "d", "D"]
+caption = "A helical compression spring of round wire under a force, and the wire's section"
+credit = "Drawn for kiloJoule, MIT license"

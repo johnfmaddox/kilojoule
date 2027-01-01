@@ -1,0 +1,30 @@
+schema = 1
+name = "Shear stress on an inclined plane"
+aliases = ["stress on an oblique plane", "shear on a 45 degree plane"]
+kind = "law"
+description = "Size of the shear stress on a plane through an axially loaded bar, from the angle between the plane's normal and the bar's axis"
+equation = "tau_theta = P/(2*A)*sin(2*theta)"
+output = "tau_theta"
+note = "It is largest at 45 degrees, where it is half the normal stress on the cross section. This is why a ductile bar in tension yields along slanted planes."
+see_also = ["inclined_plane_normal_stress", "plane_stress_shear", "maximum_in_plane_shear_stress"]
+
+[applies_to]
+topic = ["axial loading"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+tau_theta = { quantity = "shear stress on the plane", units = "Pa", latex = '\tau_\theta' }
+P = { quantity = "axial force", units = "N" }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+theta = { quantity = "angle of the plane's normal from the bar's axis", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { P = "50 kN", A = "400 mm^2", theta = "30 deg" }
+expect = { tau_theta = 5.41266e7 }
+
+[[figures]]
+file = "figures/inclined_plane.svg"
+symbols = ["tau_theta", "theta", "P"]
+caption = "The normal and the shear stress on a plane cut at an angle through a bar in tension"
+credit = "Drawn for kiloJoule, MIT license"

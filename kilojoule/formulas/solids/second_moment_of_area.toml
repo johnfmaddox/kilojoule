@@ -1,0 +1,95 @@
+schema = 1
+name = "Second moment of area"
+aliases = ["area moment of inertia", "moment of inertia of a section", "bh^3/12", "second moment of inertia"]
+kind = "definition"
+description = "Second moment of area of a section about the axis through its centroid, for the usual shapes"
+output = "I"
+note = "It measures how far the area lies from the axis, and with the modulus of elasticity it is a beam's stiffness in bending. Each is about the centroidal axis parallel to the width b, or any diameter of a round shape."
+instructions = "For a section made of parts, move each part's to the section's centroid with parallel_axis_theorem and add them, or use `kj.sections`. The semicircle's axis is parallel to its straight edge."
+see_also = ["parallel_axis_theorem", "polar_second_moment", "elastic_section_modulus", "radius_of_gyration", "flexure_formula"]
+
+[applies_to]
+topic = ["section properties"]
+section = ["rectangle", "circle", "hollow circle", "triangle", "semicircle", "thin-walled", "I-section"]
+
+[options]
+shape = ["rectangle", "circle", "hollow circle", "triangle", "semicircle", "thin ring", "I-section", "rectangular tube"]
+
+[[cases]]
+when = { shape = "rectangle" }
+equation = "I = b*h**3/12"
+
+[[cases]]
+when = { shape = "circle" }
+equation = "I = pi*d**4/64"
+
+[[cases]]
+when = { shape = "hollow circle" }
+equation = "I = pi*(d_o**4 - d_i**4)/64"
+
+[[cases]]
+when = { shape = "triangle" }
+equation = "I = b*h**3/36"
+
+[[cases]]
+when = { shape = "semicircle" }
+equation = "I = (pi/8 - 8/(9*pi))*r**4"
+
+[[cases]]
+when = { shape = "thin ring" }
+equation = "I = pi*r_m**3*t"
+
+[[cases]]
+when = { shape = "I-section" }
+equation = "I = (b*h**3 - (b - t_w)*(h - 2*t_f)**3)/12"
+
+[[cases]]
+when = { shape = "rectangular tube" }
+equation = "I = (b*h**3 - (b - 2*t)*(h - 2*t)**3)/12"
+
+[symbols]
+I = { quantity = "second moment of area about the centroidal axis", units = "m^4", positive = true }
+b = { quantity = "width, parallel to the axis", units = "m", positive = true }
+h = { quantity = "height, across the axis", units = "m", positive = true }
+d = { quantity = "diameter", units = "m", positive = true }
+d_o = { quantity = "outer diameter", units = "m", positive = true }
+d_i = { quantity = "inner diameter", units = "m" }
+r = { quantity = "radius of the semicircle", units = "m", positive = true }
+r_m = { quantity = "mean radius of the ring", units = "m", latex = 'r_m', positive = true }
+t = { quantity = "thickness of the wall", units = "m", positive = true }
+t_w = { quantity = "thickness of the web", units = "m", latex = 't_w', positive = true }
+t_f = { quantity = "thickness of each flange", units = "m", latex = 't_f', positive = true }
+
+[[examples]]
+given = { shape = "rectangle", b = "60 mm", h = "120 mm" }
+expect = { I = 8.64e-6 }
+
+[[examples]]
+given = { shape = "circle", d = "40 mm" }
+expect = { I = 1.25664e-7 }
+
+[[examples]]
+given = { shape = "hollow circle", d_o = "50 mm", d_i = "40 mm" }
+expect = { I = 1.81132e-7 }
+
+[[examples]]
+given = { shape = "triangle", b = "60 mm", h = "90 mm" }
+expect = { I = 1.215e-6 }
+
+[[examples]]
+given = { shape = "semicircle", r = "50 mm" }
+expect = { I = 6.85981e-7 }
+
+[[examples]]
+given = { shape = "I-section", b = "100 mm", h = "200 mm", t_w = "6 mm", t_f = "10 mm" }
+expect = { I = 2.09827e-5 }
+
+[[examples]]
+given = { shape = "rectangular tube", b = "60 mm", h = "100 mm", t = "5 mm" }
+expect = { I = 1.9625e-6 }
+
+[[figures]]
+file = "figures/section_shapes.svg"
+symbols = ["shape", "b", "h", "d"]
+caption = "Sections and the dimensions their second moments of area are written with, each about the centroidal axis drawn"
+credit = "Drawn for kiloJoule, MIT license"

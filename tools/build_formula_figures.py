@@ -6654,6 +6654,1457 @@ def compressibility_correction(ax):
     ax.set_ylabel("$C_p/C_{p,0}$", fontsize=fs.FONT["small"])
 
 
+# ================================================================== solids
+
+DARK = "#b9bec4"    # a second solid beside a plain one: a pin, a stiffer material
+
+
+def body(ax, x, y, w, h, fc=SOLID, z=2):
+    """An uncut solid: a rectangle in a plain tint, with its outline"""
+    return ax.add_patch(Rectangle((x, y), w, h, facecolor=fc, edgecolor=fs.INK, lw=fs.LW["outline"], zorder=z))
+
+
+def cut(ax, x, y, w, h, z=2):
+    """A cut section, in the tint of metal"""
+    return solid(ax, x, y, w, h, "metal", z=z)
+
+
+def wall(ax, x, y0, y1, left=True):
+    """A built-in support: a line with hatch marks on the side away from the member"""
+    line(ax, (x, y0), (x, y1))
+    d = -0.16 if left else 0.16
+    for y in np.arange(y0 + 0.1, y1 + 0.01, 0.2):
+        thin(ax, (x, y), (x + d, y - 0.14), z=2)
+
+
+def pin(ax, x, y, s=0.24):
+    """A pin support under the point (x, y): a triangle on the ground"""
+    ax.add_patch(Polygon([(x, y), (x - s, y - 1.5*s), (x + s, y - 1.5*s)], closed=True, facecolor="white", edgecolor=fs.INK,
+                         lw=fs.LW["outline"], zorder=4))
+    ground(ax, x - 1.6*s, x + 1.6*s, y - 1.5*s)
+
+
+def roller(ax, x, y, s=0.24):
+    """A roller support under the point (x, y): a triangle on two wheels"""
+    ax.add_patch(Polygon([(x, y), (x - s, y - 1.1*s), (x + s, y - 1.1*s)], closed=True, facecolor="white", edgecolor=fs.INK,
+                         lw=fs.LW["outline"], zorder=4))
+    for dx in (-0.5*s, 0.5*s):
+        ax.add_patch(Circle((x + dx, y - 1.4*s), 0.28*s, facecolor="white", edgecolor=fs.INK, lw=fs.LW["thin"], zorder=4))
+    ground(ax, x - 1.6*s, x + 1.6*s, y - 1.7*s)
+
+
+def spread(ax, x0, x1, y, h=0.5, n=7, h1=None, up=False):
+    """A distributed load on the line y from x0 to x1: a row of arrows under a line, h high at x0 and h1 at x1"""
+    h1 = h if h1 is None else h1
+    sign = -1 if up else 1
+    for x in np.linspace(x0, x1, n):
+        high = h + (h1 - h)*(x - x0)/(x1 - x0)
+        if high > 0.14:
+            vector(ax, (x, y + sign*high), (x, y), color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+    thin(ax, (x0, y + sign*h), (x1, y + sign*h1))
+
+
+def sag(ax, xs, ys):
+    """A deflected shape: a dashed curve"""
+    return ax.plot(xs, ys, color=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=3)[0]
+
+
+def twist(ax, c, rx, ry, a0, a1):
+    """A torque about an axis seen from the side: part of an ellipse around the axis, with a head where it ends"""
+    t = np.radians(np.linspace(a0, a1, 60))
+    xs, ys = c[0] + rx*np.cos(t), c[1] + ry*np.sin(t)
+    ax.plot(xs[:-4], ys[:-4], color=fs.INK, lw=fs.LW["flow"], zorder=6, solid_capstyle="round")
+    return ax.add_patch(FancyArrowPatch((xs[-6], ys[-6]), (xs[-1], ys[-1]), arrowstyle="-|>,head_length=0.22,head_width=0.09",
+                                        mutation_scale=72*fs.UNIT, color=fs.INK, lw=fs.LW["flow"], zorder=6, shrinkA=0, shrinkB=0))
+
+
+def plane_element(ax, c, s, angle=0.0, names=(r"\sigma_x", r"\sigma_y", r"\tau_{xy}"), a=0.7, fc=SOLID, size="small"):
+    """A square element of side s at c, turned by an angle in degrees, with a normal stress on each face and the
+    shear stresses along them in their positive senses; a name left out leaves its arrows out"""
+    t = math.radians(angle)
+    ex, ey = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])
+    c, h = np.asarray(c, float), s/2
+    poly(ax, [tuple(c + h*(i*ex + j*ey)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fc=fc, ec=fs.INK, z=2)
+    for n, along, k in ((ex, ey, 0), (ey, ex, 1), (-ex, -ey, 0), (-ey, -ex, 1)):
+        face = c + h*n
+        if names[k]:
+            vector(ax, tuple(face + 0.3*n), tuple(face + (0.3 + a)*n))
+        if names[2]:
+            p = face + 0.15*n
+            vector(ax, tuple(p - 0.36*s*along), tuple(p + 0.36*s*along), color=fs.INK2, lw=fs.LW["thin"], head=0.17)
+    if names[0]:
+        sym(ax, tuple(c + (h + 0.3 + a + 0.3)*ex), names[0], size=size)
+    if names[1]:
+        sym(ax, tuple(c + (h + 0.3 + a + 0.26)*ey), names[1], size=size)
+    if names[2]:
+        sym(ax, tuple(c + (h + 0.5)*ex + (0.36*s + 0.24)*ey), names[2], size=size)
+
+
+def both_ways(ax, p1, p2, s=None, at=None, size="small"):
+    """A length marked inside a body: a thin line with a head at each end"""
+    ax.add_patch(FancyArrowPatch(p1, p2, arrowstyle="<|-|>,head_length=0.16,head_width=0.06", mutation_scale=72*fs.UNIT,
+                                 color=fs.INK2, lw=fs.LW["thin"], zorder=6, shrinkA=0, shrinkB=0))
+    if s:
+        sym(ax, at, s, size=size)
+
+
+def radius_line(ax, c, r, angle, s, out=0.24, size="small", start=0.0):
+    """A radius drawn from c at an angle in degrees, with a head at the circle and its name beside its middle"""
+    e = np.array([math.cos(math.radians(angle)), math.sin(math.radians(angle))])
+    c = np.asarray(c, float)
+    vector(ax, tuple(c + start*e), tuple(c + r*e), color=fs.INK2, lw=fs.LW["thin"], head=0.16)
+    sym(ax, tuple(c + (start + r)/2*e + out*np.array([-e[1], e[0]])), s, size=size)
+
+
+@figure("solids", 9.4, 3.6)
+def axial_bar(ax):
+    """A bar in tension: the force over the section's area is the stress, and the stretch over the length is the strain; the bar narrows as it stretches"""
+    wall(ax, 1.0, 0.9, 2.9)
+    body(ax, 1.0, 1.5, 5.2, 0.8)
+    ax.add_patch(Rectangle((1.0, 1.56), 6.0, 0.68, facecolor="none", edgecolor=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=3))
+    vector(ax, (7.0, 1.9), (8.3, 1.9))
+    sym(ax, (8.6, 1.9), "P")
+    dim(ax, (1.0, 1.5), (6.2, 1.5), -0.6, "L")
+    dim(ax, (6.2, 2.3), (7.0, 2.3), 0.45, r"\delta")
+    dash(ax, (3.4, 1.25), (3.4, 2.55), z=4)
+    sym(ax, (3.4, 2.82), "A", size="small")
+    for y in (1.66, 1.82, 1.98, 2.14):
+        vector(ax, (3.4, y), (4.05, y), color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+    sym(ax, (4.35, 2.62), r"\sigma", size="small")
+
+
+@figure("solids", 12.6, 4.2)
+def pin_shear(ax):
+    """A pin in single shear and in double shear, and the bearing stress where it presses on a plate"""
+    body(ax, 0.9, 2.5, 1.9, 0.4)
+    body(ax, 1.9, 2.1, 1.9, 0.4)
+    body(ax, 2.1, 1.85, 0.5, 1.3, fc=DARK, z=3)
+    vector(ax, (0.9, 2.7), (0.25, 2.7))
+    vector(ax, (3.8, 2.3), (4.45, 2.3))
+    sym(ax, (0.45, 3.0), "F", size="small")
+    sym(ax, (4.25, 2.0), "F", size="small")
+    line(ax, (1.8, 2.5), (2.9, 2.5), color=fs.ROLE["heat"], ls=(0, (3, 2)), z=6)
+    note(ax, (2.35, 1.1), "single shear")
+    sym(ax, (2.35, 0.62), "V = F", size="small")
+    body(ax, 5.6, 2.8, 1.9, 0.3)
+    body(ax, 5.6, 1.9, 1.9, 0.3)
+    body(ax, 6.5, 2.2, 2.1, 0.6)
+    body(ax, 6.7, 1.65, 0.5, 1.7, fc=DARK, z=3)
+    for y in (2.95, 2.05):
+        vector(ax, (5.6, y), (5.0, y))
+    sym(ax, (5.15, 2.5), "F/2", size="small")
+    vector(ax, (8.6, 2.5), (9.25, 2.5))
+    sym(ax, (9.1, 2.85), "F", size="small")
+    for y in (2.8, 2.2):
+        line(ax, (6.4, y), (7.5, y), color=fs.ROLE["heat"], ls=(0, (3, 2)), z=6)
+    note(ax, (6.95, 1.1), "double shear")
+    sym(ax, (6.95, 0.62), "V = F/2", size="small")
+    body(ax, 10.0, 2.1, 1.5, 0.7)
+    body(ax, 10.5, 1.5, 0.5, 1.9, fc=DARK, z=3)
+    dim(ax, (10.5, 3.4), (11.0, 3.4), 0.3, "d")
+    dim(ax, (11.5, 2.1), (11.5, 2.8), -0.3, "t")
+    note(ax, (10.75, 1.1), "bearing")
+    sym(ax, (10.75, 0.62), r"\sigma_b = F/(t\,d)", size="small")
+
+
+@figure("solids", 7.0, 4.0)
+def shear_element(ax):
+    """A block sheared by a stress on its faces: the shear strain is the angle its sides turn by"""
+    ground(ax, 1.4, 5.2, 0.9)
+    ax.add_patch(Rectangle((1.9, 0.9), 2.6, 2.0, facecolor="none", edgecolor=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=3))
+    poly(ax, [(1.9, 0.9), (4.5, 0.9), (5.1, 2.9), (2.5, 2.9)], fc=SOLID, ec=fs.INK, z=2)
+    vector(ax, (2.7, 3.15), (4.1, 3.15))
+    sym(ax, (3.4, 3.45), r"\tau")
+    dim(ax, (4.5, 2.9), (5.1, 2.9), 0.5, r"\delta_s")
+    dim(ax, (1.9, 0.9), (1.9, 2.9), 0.55, "h")
+    arc(ax, (1.9, 0.9), 1.3, 73.3, 90)
+    sym(ax, (2.13, 2.45), r"\gamma", size="small")
+
+
+@plot("solids", 4.6, 3.1)
+def stress_strain_curve(ax):
+    """A stress-strain curve of a ductile metal: the elastic slope, the yield strength by the 0.2 % offset, the ultimate strength, and the true stress above the engineering stress"""
+    E, S_y, offset, n = 6000.0, 300.0, 0.01, 10
+    stress = np.linspace(0, 400, 200)
+    strain = stress/E + offset*(stress/S_y)**n
+    neck = np.linspace(strain[-1], 0.32, 40)
+    fall = 400 - 55*((neck - strain[-1])/(0.32 - strain[-1]))**2
+    ax.plot(np.r_[strain, neck], np.r_[stress, fall], color=fs.SERIES[0], lw=fs.LW["data"])
+    ax.plot(strain, stress*(1 + strain), color=fs.SERIES[1], lw=fs.LW["data"], ls="--")
+    ax.plot([offset, offset + S_y/E], [0, S_y], color=fs.INK2, lw=fs.LW["thin"], ls=":")
+    ax.plot([offset + S_y/E], [S_y], "o", color=fs.INK, ms=3.5)
+    ax.plot([strain[-1]], [400], "o", color=fs.INK, ms=3.5)
+    ax.text(0.075, S_y - 18, "$S_y$", fontsize=fs.FONT["small"], va="top")
+    ax.text(strain[-1], 418, "$S_{ut}$", fontsize=fs.FONT["small"], ha="center")
+    ax.plot([0.012, 0.03, 0.03], [72, 72, 180], color=fs.INK2, lw=fs.LW["thin"])
+    ax.text(0.034, 120, "$E$", fontsize=fs.FONT["small"], va="center")
+    ax.text(0.2, 500, "true", color=fs.SERIES[1], fontsize=fs.FONT["small"], ha="right")
+    ax.text(0.29, 330, "engineering", color=fs.SERIES[0], fontsize=fs.FONT["small"], ha="center", va="top")
+    ax.set_xlim(0, 0.34)
+    ax.set_ylim(0, 540)
+    _bare(ax, r"strain, $\varepsilon$", r"stress, $\sigma$")
+
+
+@figure("solids", 9.6, 4.8)
+def stress_element(ax):
+    """The stresses on a small cube of material: a normal stress on each face, and the shear stresses in the x-y plane"""
+    f, d = np.array([1.5, 1.2]), np.array([0.75, 0.55])
+    s = 2.0
+    front = [f, f + (s, 0), f + (s, s), f + (0, s)]
+    poly(ax, [tuple(p) for p in front], fc=SOLID, ec=fs.INK, z=3)
+    poly(ax, [tuple(front[3]), tuple(front[2]), tuple(front[2] + d), tuple(front[3] + d)], fc="#e6e8ea", ec=fs.INK, z=2)
+    poly(ax, [tuple(front[1]), tuple(front[1] + d), tuple(front[2] + d), tuple(front[2])], fc="#cdd1d5", ec=fs.INK, z=2)
+    right = f + (s, s/2) + d/2
+    top = f + (s/2, s) + d/2
+    vector(ax, tuple(right + (0.1, 0)), tuple(right + (1.2, 0)))
+    sym(ax, tuple(right + (1.5, 0.0)), r"\sigma_x", size="small")
+    vector(ax, tuple(top + (0, 0.1)), tuple(top + (0, 1.1)))
+    sym(ax, tuple(top + (0.38, 0.95)), r"\sigma_y", size="small")
+    center = f + (s/2, s/2)
+    vector(ax, tuple(center), tuple(center - 1.5*d))
+    sym(ax, tuple(center - 1.5*d + (-0.1, -0.28)), r"\sigma_z", size="small")
+    o = np.array([0.95, 3.7])
+    for e, name in (((0.7, 0), "x"), ((0, 0.7), "y"), (tuple(-0.55*d), "z")):
+        fs.axis_arrow(ax, tuple(o), tuple(o + e))
+        sym(ax, tuple(o + 1.3*np.array(e)), name, size="small")
+    plane_element(ax, (7.3, 2.4), 1.5, a=0.6)
+    note(ax, (7.3, 0.3), "plane stress")
+
+
+@figure("solids", 10.2, 4.2)
+def thermal_bar(ax):
+    """A bar that warms: free at one end it lengthens, and held between walls it is compressed"""
+    wall(ax, 1.0, 2.5, 3.8)
+    body(ax, 1.0, 2.85, 4.4, 0.6)
+    ax.add_patch(Rectangle((5.4, 2.85), 0.6, 0.6, facecolor="none", edgecolor=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=3))
+    dim(ax, (5.4, 3.45), (6.0, 3.45), 0.35, r"\delta_T")
+    sym(ax, (3.2, 3.15), r"\alpha,\ \Delta T", size="small")
+    sym(ax, (8.3, 3.15), r"\delta_T = \alpha\,\Delta T\,L", size="small")
+    wall(ax, 1.0, 0.75, 2.05)
+    wall(ax, 5.4, 0.75, 2.05, left=False)
+    body(ax, 1.0, 1.1, 4.4, 0.6)
+    vector(ax, (1.1, 1.4), (1.9, 1.4), color=fs.INK2, lw=fs.LW["thin"])
+    vector(ax, (5.3, 1.4), (4.5, 1.4), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, (3.2, 1.4), r"\sigma", size="small")
+    sym(ax, (8.3, 1.4), r"\sigma = -E\,\alpha\,\Delta T", size="small")
+    dim(ax, (1.0, 1.1), (5.4, 1.1), -0.45, "L")
+
+
+@figure("solids", 8.6, 4.2)
+def inclined_plane(ax):
+    """The normal and the shear stress on a plane cut at an angle through a bar in tension"""
+    t = math.radians(35)
+    c = np.array([4.4, 2.1])
+    run = 0.6*math.tan(t)
+    poly(ax, [(1.2, 1.5), (c[0] + run, 1.5), (c[0] - run, 2.7), (1.2, 2.7)], fc=SOLID, ec=fs.INK, z=2)
+    vector(ax, (1.2, 2.1), (0.3, 2.1))
+    sym(ax, (0.5, 2.45), "P")
+    n, along = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])
+    dash(ax, tuple(c), (7.6, 2.1))
+    vector(ax, tuple(c), tuple(c + 1.7*n))
+    sym(ax, tuple(c + 1.95*n + (0.2, 0.05)), r"\sigma_\theta", size="small")
+    vector(ax, tuple(c), tuple(c - 1.15*along), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, tuple(c - 1.25*along + (0.38, -0.05)), r"\tau_\theta", size="small")
+    arc(ax, tuple(c), 1.0, 0, 35)
+    sym(ax, tuple(c + (1.25, 0.32)), r"\theta", size="small")
+    sym(ax, (7.8, 2.1), "x", size="small")
+
+
+@figure("solids", 10.0, 4.4)
+def bar_cases(ax):
+    """A tapered round bar under an axial force, and a bar that hangs under its own weight"""
+    wall(ax, 0.9, 0.9, 3.5)
+    poly(ax, [(0.9, 1.3), (0.9, 3.1), (4.9, 2.6), (4.9, 1.8)], fc=SOLID, ec=fs.INK, z=2)
+    vector(ax, (4.9, 2.2), (5.9, 2.2))
+    sym(ax, (6.15, 2.2), "P")
+    both_ways(ax, (1.5, 1.4), (1.5, 3.0), "d_2", (1.85, 2.2))
+    both_ways(ax, (4.5, 1.86), (4.5, 2.54), "d_1", (4.15, 2.2))
+    dim(ax, (0.9, 1.25), (4.9, 1.25), -0.4, "L")
+    ground(ax, 7.2, 9.2, 3.9, down=False)
+    body(ax, 7.9, 1.0, 0.6, 2.9)
+    dim(ax, (8.5, 1.0), (8.5, 3.9), -0.5, "L")
+    sym(ax, (8.2, 2.45), r"\rho", size="small")
+    vector(ax, (6.9, 3.3), (6.9, 2.3), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, (6.62, 2.8), "g", size="small")
+
+
+@figure("solids", 10.6, 4.4)
+def indeterminate_bars(ax):
+    """Two members side by side that share a load, and a bar held at both ends with a force along it"""
+    ground(ax, 0.8, 4.0, 0.8)
+    body(ax, 1.2, 0.8, 0.7, 2.3, fc=DARK)
+    body(ax, 2.3, 0.8, 1.3, 2.3)
+    body(ax, 0.95, 3.1, 2.9, 0.28, fc="#8f959b", z=3)
+    vector(ax, (2.4, 4.25), (2.4, 3.4))
+    sym(ax, (2.75, 4.0), "P")
+    sym(ax, (1.55, 1.95), "A_1", size="small")
+    sym(ax, (2.95, 1.95), "A_2", size="small")
+    wall(ax, 5.6, 1.3, 3.1)
+    wall(ax, 9.8, 1.3, 3.1, left=False)
+    body(ax, 5.6, 1.9, 4.2, 0.6)
+    point(ax, (7.0, 2.2))
+    vector(ax, (7.0, 2.2), (8.2, 2.2))
+    sym(ax, (8.45, 2.2), "P", size="small")
+    dim(ax, (5.6, 1.9), (7.0, 1.9), -0.4, "a")
+    dim(ax, (5.6, 1.9), (9.8, 1.9), -0.95, "L")
+    note(ax, (5.85, 2.8), "A")
+    note(ax, (9.55, 2.8), "B")
+
+
+@figure("solids", 10.8, 4.4)
+def shaft_torsion(ax):
+    """A round shaft twisted by a torque: the angle of twist, and the shear stress that grows from zero at the axis to its largest at the surface"""
+    wall(ax, 0.9, 1.1, 3.3)
+    body(ax, 0.9, 1.6, 4.6, 1.2)
+    dash(ax, (0.9, 2.2), (5.5, 2.2), z=4)
+    thin(ax, (0.9, 2.2), (5.5, 2.68), z=4)
+    arc(ax, (0.9, 2.2), 4.0, 0, 6)
+    sym(ax, (5.15, 2.42), r"\phi", size="small")
+    twist(ax, (5.5, 2.2), 0.35, 0.95, -80, 80)
+    sym(ax, (6.25, 2.2), "T")
+    dim(ax, (0.9, 1.6), (5.5, 1.6), -0.5, "L")
+    c = np.array([8.8, 2.2])
+    disk(ax, tuple(c), 1.3, fc=fs.MATERIALS["metal"]["fill"], z=2)
+    thin(ax, tuple(c), tuple(c + (1.3, 0)), z=4)
+    for r in (0.33, 0.65, 0.98, 1.3):
+        vector(ax, tuple(c + (r, 0)), tuple(c + (r, 0.72*r)), color=fs.INK2, lw=fs.LW["thin"], head=0.14)
+    thin(ax, tuple(c), tuple(c + (1.3, 0.72*1.3)), z=4)
+    sym(ax, tuple(c + (0.55, -0.22)), "r", size="small")
+    sym(ax, tuple(c + (1.62, 1.12)), r"\tau_{max}", size="small")
+    sym(ax, tuple(c + (0.62, 0.72)), r"\tau", size="small")
+    point(ax, tuple(c), r=0.045)
+
+
+@figure("solids", 7.8, 4.6)
+def thin_walled_tube(ax):
+    """A closed thin-walled tube in torsion: the shear flow around the wall, and the area its median line encloses"""
+    c = (3.6, 2.3)
+    ax.add_patch(Ellipse(c, 4.5, 3.1, facecolor=fs.MATERIALS["metal"]["fill"], edgecolor=fs.INK, lw=fs.LW["outline"], zorder=2))
+    ax.add_patch(Ellipse(c, 3.9, 2.5, facecolor="#f4f4f4", edgecolor=fs.INK, lw=fs.LW["outline"], zorder=3))
+    ax.add_patch(Ellipse(c, 4.2, 2.8, facecolor="none", edgecolor=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=4))
+    for a in (60, 150, 240, 330):
+        t = math.radians(a)
+        p = np.array([c[0] + 2.1*math.cos(t), c[1] + 1.4*math.sin(t)])
+        e = np.array([-2.1*math.sin(t), 1.4*math.cos(t)])
+        e = e/np.hypot(*e)
+        vector(ax, tuple(p - 0.32*e), tuple(p + 0.32*e), head=0.18)
+    sym(ax, (4.95, 3.85), "q", size="small")
+    sym(ax, (3.6, 2.75), "A_m")
+    turning(ax, (3.6, 1.9), 0.45, 200, 520)
+    sym(ax, (4.35, 1.75), "T", size="small")
+    thin(ax, (5.62, 2.0), (6.35, 1.45))
+    sym(ax, (6.5, 1.32), "t", size="small")
+    thin(ax, (1.72, 1.55), (1.2, 0.85))
+    sym(ax, (1.05, 0.62), "s", size="small")
+
+
+@figure("solids", 9.6, 4.4)
+def noncircular_torsion(ax):
+    """A rectangular bar and a thin open section in torsion, each with the place of its largest shear stress"""
+    cut(ax, 1.3, 1.6, 2.8, 1.2)
+    dim(ax, (1.3, 1.6), (4.1, 1.6), -0.45, "a")
+    dim(ax, (1.3, 1.6), (1.3, 2.8), 0.45, "b")
+    for y in (1.6, 2.8):
+        point(ax, (2.7, y), r=0.07)
+    sym(ax, (2.7, 3.12), r"\tau_{max}", size="small")
+    turning(ax, (2.7, 2.2), 0.32, 200, 520)
+    sym(ax, (3.3, 2.2), "T", size="small")
+    cut(ax, 6.2, 0.9, 0.2, 2.9)
+    cut(ax, 6.2, 3.6, 1.9, 0.2)
+    cut(ax, 6.2, 0.9, 1.9, 0.2)
+    dash(ax, (8.1, 3.7), (6.3, 3.7), (6.3, 1.0), (8.1, 1.0), z=5)
+    dim(ax, (8.1, 3.6), (8.1, 3.8), -0.35, "t")
+    point(ax, (6.2, 2.35), r=0.07)
+    sym(ax, (5.62, 2.35), r"\tau_{max}", size="small")
+    note(ax, (7.4, 2.35), "b: the length\nof the median line", ha="center")
+
+
+@figure("solids", 10.4, 4.6)
+def beam_bending_stress(ax):
+    """A beam's section under a bending moment: the stress grows in proportion to the distance from the neutral axis"""
+    body(ax, 1.7, 1.2, 2.2, 2.2)
+    centerline(ax, (1.2, 2.3), (5.2, 2.3))
+    turning(ax, (1.35, 2.3), 0.62, 240, 120)
+    sym(ax, (0.42, 2.3), "M")
+    for y in (3.4, 3.03, 2.67):
+        vector(ax, (3.9 + 0.82*(y - 2.3), y), (3.9, y), color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+    for y in (1.93, 1.57, 1.2):
+        vector(ax, (3.9, y), (3.9 + 0.82*(2.3 - y), y), color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+    thin(ax, (4.8, 3.4), (3.9, 2.3), (4.8, 1.2))
+    turning(ax, (5.45, 2.3), 0.62, -60, 60)
+    sym(ax, (6.4, 2.3), "M")
+    both_ways(ax, (2.3, 2.3), (2.3, 3.4), "c", (2.08, 2.85))
+    both_ways(ax, (3.1, 2.3), (3.1, 2.95), "y", (3.32, 2.62))
+    sym(ax, (4.7, 3.72), r"\sigma", size="small")
+    sym(ax, (4.75, 0.88), r"\sigma_{max}", size="small")
+    cut(ax, 8.0, 1.2, 1.3, 2.2)
+    centerline(ax, (7.6, 2.3), (9.7, 2.3))
+    point(ax, (8.65, 2.3), r=0.05)
+    note(ax, (8.65, 0.75), "neutral axis:\nthrough the centroid")
+
+
+@figure("solids", 8.4, 5.0)
+def beam_curvature(ax):
+    """A length of a bent beam: its neutral axis curves to a radius, the fibers above shorten and those below lengthen"""
+    o, rho = np.array([4.2, 4.55]), 3.2
+    angles = np.radians(np.linspace(246, 294, 60))
+    inner = [tuple(o + 2.8*np.array([math.cos(a), math.sin(a)])) for a in angles]
+    outer = [tuple(o + 3.6*np.array([math.cos(a), math.sin(a)])) for a in angles[::-1]]
+    poly(ax, inner + outer, fc=SOLID, ec=fs.INK, z=2)
+    xs, ys = o[0] + rho*np.cos(angles), o[1] + rho*np.sin(angles)
+    ax.plot(xs, ys, color=fs.INK2, lw=fs.LW["thin"], ls=(0, (9, 3, 2, 3)), zorder=4)
+    for a in (angles[0], angles[-1]):
+        thin(ax, tuple(o), tuple(o + 2.8*np.array([math.cos(a), math.sin(a)])))
+    point(ax, tuple(o), r=0.05)
+    sym(ax, (3.28, 3.0), r"\rho", size="small")
+    both_ways(ax, (4.2, 1.35), (4.2, 1.75), "y", (4.45, 1.55))
+    left = o + 3.2*np.array([math.cos(angles[0]), math.sin(angles[0])])
+    right = o + 3.2*np.array([math.cos(angles[-1]), math.sin(angles[-1])])
+    turning(ax, tuple(left + (-0.35, -0.1)), 0.55, 250, 130)
+    turning(ax, tuple(right + (0.35, -0.1)), 0.55, -70, 50)
+    sym(ax, tuple(left + (-1.25, -0.05)), "M")
+    sym(ax, tuple(right + (1.25, -0.05)), "M")
+    sym(ax, (6.9, 4.1), r"\kappa = 1/\rho", size="small")
+
+
+@figure("solids", 10.2, 4.8)
+def beam_shear_stress(ax):
+    """The shear stress across a rectangular section, largest at the neutral axis, and the area beyond the cut that its first moment is taken of"""
+    cut(ax, 2.2, 1.0, 1.8, 3.0)
+    body(ax, 2.2, 3.3, 1.8, 0.7, fc=DARK, z=3)
+    centerline(ax, (1.9, 2.5), (4.3, 2.5))
+    sym(ax, (3.1, 3.65), r"A^\prime", size="small")
+    dim(ax, (4.0, 2.5), (4.0, 3.65), -0.45, r"\bar{y}^\prime")
+    dim(ax, (2.2, 4.0), (4.0, 4.0), 0.35, "t")
+    dim(ax, (2.2, 2.5), (2.2, 3.3), 0.45, "y")
+    vector(ax, (0.7, 3.7), (0.7, 1.5))
+    sym(ax, (0.42, 2.6), "V")
+    ys = np.linspace(1.0, 4.0, 60)
+    xs = 6.6 + 1.7*(1 - ((ys - 2.5)/1.5)**2)
+    poly(ax, [(6.6, 1.0)] + list(zip(xs, ys)) + [(6.6, 4.0)], fc="#f0f0f0", ec="none", z=1)
+    ax.plot(xs, ys, color=fs.INK, lw=fs.LW["outline"], zorder=3)
+    line(ax, (6.6, 1.0), (6.6, 4.0))
+    for y in (1.45, 1.975, 2.5, 3.025, 3.55):
+        vector(ax, (6.6, y), (6.6 + 1.7*(1 - ((y - 2.5)/1.5)**2), y), color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+    dash(ax, (4.0, 3.3), (6.6, 3.3))
+    sym(ax, (8.75, 2.5), r"\tau_{max}", size="small")
+    sym(ax, (8.1, 3.3), r"\tau", size="small")
+    sym(ax, (3.1, 0.45), r"Q = A^\prime\,\bar{y}^\prime", size="small")
+
+
+@figure("solids", 9.8, 4.8)
+def built_up_beam(ax):
+    """A beam built of boards: the shear flow along a joint is what its fasteners carry"""
+    solid(ax, 1.0, 3.1, 2.6, 0.6, "wood")
+    solid(ax, 2.0, 0.9, 0.6, 2.2, "wood")
+    line(ax, (2.3, 3.82), (2.3, 2.45), lw=1.6, z=5)
+    line(ax, (2.15, 3.82), (2.45, 3.82), lw=1.6, z=5)
+    vector(ax, (0.55, 3.6), (0.55, 1.6))
+    sym(ax, (0.3, 2.6), "V")
+    note(ax, (2.3, 0.45), "section")
+    solid(ax, 5.0, 3.1, 4.2, 0.6, "wood")
+    solid(ax, 5.0, 0.9, 4.2, 2.2, "wood")
+    for x in (5.6, 6.6, 7.6, 8.6):
+        line(ax, (x, 3.82), (x, 2.45), lw=1.6, z=5)
+        line(ax, (x - 0.15, 3.82), (x + 0.15, 3.82), lw=1.6, z=5)
+    dim(ax, (6.6, 3.82), (7.6, 3.82), 0.4, "s")
+    for x in (5.1, 6.1, 7.1, 8.1):
+        vector(ax, (x, 3.2), (x + 0.45, 3.2), color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+        vector(ax, (x + 0.45, 3.0), (x, 3.0), color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+    sym(ax, (9.5, 3.1), "q", size="small")
+    note(ax, (7.1, 0.45), "side")
+
+
+@figure("solids", 8.6, 5.2)
+def unsymmetric_bending(ax):
+    """A section bent by a moment that is not about a principal axis: the neutral axis is not along the moment"""
+    c = np.array([4.5, 2.6])
+    cut(ax, c[0] - 0.8, c[1] - 1.5, 1.6, 3.0)
+    fs.axis_arrow(ax, tuple(c), tuple(c + (0, 2.35)))
+    sym(ax, tuple(c + (0.25, 2.3)), "y", size="small")
+    fs.axis_arrow(ax, tuple(c), tuple(c + (-2.9, 0)))
+    sym(ax, tuple(c + (-3.1, 0.22)), "z", size="small")
+    t, a = math.radians(30), math.radians(66.6)
+    m = np.array([-math.cos(t), math.sin(t)])
+    vector(ax, tuple(c), tuple(c + 2.3*m))
+    vector(ax, tuple(c), tuple(c + 2.05*m))
+    sym(ax, tuple(c + 2.55*m + (-0.1, 0.18)), "M")
+    n = np.array([-math.cos(a), math.sin(a)])
+    dash(ax, tuple(c - 2.2*n), tuple(c + 2.45*n), z=5)
+    note(ax, tuple(c - 2.2*n + (1.05, 0.0)), "neutral axis")
+    arc(ax, tuple(c), 1.25, 150, 180)
+    sym(ax, tuple(c + (-1.5, 0.38)), r"\theta", size="small")
+    arc(ax, tuple(c), 0.7, 113.4, 180)
+    sym(ax, tuple(c + (-0.62, 0.72)), r"\alpha", size="small")
+    vector(ax, tuple(c), tuple(c + (2.3*m[0], 0)), color=fs.INK2, lw=fs.LW["thin"])
+    vector(ax, tuple(c), tuple(c + (0, 2.3*m[1])), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, tuple(c + (2.3*m[0], -0.28)), "M_z", size="small")
+    sym(ax, tuple(c + (0.42, 2.3*m[1] - 0.1)), "M_y", size="small")
+
+
+@figure("solids", 10.0, 4.6)
+def composite_beam(ax):
+    """A beam of two materials and its transformed section, the stiffer material widened by the ratio of the moduli"""
+    solid(ax, 1.3, 1.5, 1.8, 2.3, "wood")
+    body(ax, 1.3, 1.2, 1.8, 0.3, fc=DARK)
+    sym(ax, (2.2, 2.65), "E_1", size="small")
+    thin(ax, (3.1, 1.35), (3.6, 1.1))
+    sym(ax, (3.85, 1.0), "E_2", size="small")
+    dim(ax, (1.3, 3.8), (3.1, 3.8), 0.35, "b")
+    vector(ax, (4.0, 2.5), (4.8, 2.5), color=fs.INK2, lw=fs.LW["thin"])
+    solid(ax, 6.5, 1.5, 1.8, 2.3, "wood")
+    solid(ax, 5.3, 1.2, 4.2, 0.3, "wood")
+    dim(ax, (5.3, 1.2), (9.5, 1.2), -0.4, r"n\,b")
+    centerline(ax, (5.0, 2.15), (9.8, 2.15))
+    both_ways(ax, (7.4, 2.15), (7.4, 3.4), "y", (7.65, 2.8))
+    note(ax, (2.2, 0.35), "the beam")
+    note(ax, (7.4, 0.35), "transformed: all of material 1")
+    sym(ax, (9.2, 3.55), r"n = E_2/E_1", size="small")
+
+
+@figure("solids", 9.8, 6.0)
+def curved_beam(ax):
+    """A curved beam in bending: the neutral axis lies inside the centroid, and the stress is largest at the inner fiber"""
+    o = np.array([4.9, 1.6])
+    r_i, r_n, r_c, r_o = 2.1, 2.72, 2.85, 3.6
+    angles = np.radians(np.linspace(0, 90, 60))
+
+    def at(r, a):
+        return o + r*np.array([math.cos(a), math.sin(a)])
+
+    poly(ax, [tuple(at(r_i, a)) for a in angles] + [tuple(at(r_o, a)) for a in angles[::-1]], fc=SOLID, ec=fs.INK, z=2)
+    for r, style in ((r_c, (0, (9, 3, 2, 3))), (r_n, (0, (4, 3)))):
+        ax.plot(*zip(*[at(r, a) for a in angles]), color=fs.INK2, lw=fs.LW["thin"], ls=style, zorder=4)
+    point(ax, tuple(o), r=0.05)
+    for r, a, name in ((r_i, 15, "r_i"), (r_n, 33, "r_n"), (r_c, 52, "r_c"), (r_o, 72, "r_o")):
+        radius_line(ax, o, r, a, name, out=-0.22)
+    for r in np.linspace(r_i, r_o, 7):                       # the stress on the face at the top, which faces left
+        length = 4.2*(r_n - r)/r
+        if abs(length) > 0.14:
+            start, end = ((o[0], o[1] + r), (o[0] - length, o[1] + r)) if length > 0 else ((o[0] + length, o[1] + r), (o[0], o[1] + r))
+            vector(ax, start, end, color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+    radii = np.linspace(r_i, r_o, 30)
+    ax.plot(o[0] - np.abs(4.2*(r_n - radii)/radii), o[1] + radii, color=fs.INK2, lw=fs.LW["thin"], zorder=4)
+    sym(ax, (o[0] - 1.35, o[1] + r_i + 0.02), r"\sigma", size="small")
+    turning(ax, (o[0] - 2.1, o[1] + r_c), 0.6, 240, 120)
+    sym(ax, (o[0] - 3.05, o[1] + r_c), "M")
+    turning(ax, (o[0] + r_c, o[1] - 0.2), 0.6, 215, 325)
+    sym(ax, (o[0] + r_c + 1.0, o[1] - 0.65), "M")
+    note(ax, (2.1, 1.6), "dashed: the neutral axis\nchain line: the centroid", ha="center")
+
+
+@figure("solids", 10.4, 4.2)
+def plastic_bending(ax):
+    """The stress across a rectangular section as the moment grows: elastic, partly yielded, and fully plastic"""
+    cut(ax, 0.8, 1.2, 1.1, 2.2)
+    centerline(ax, (0.5, 2.3), (2.2, 2.3))
+    dim(ax, (0.8, 1.2), (1.9, 1.2), -0.35, "b")
+    dim(ax, (0.8, 1.2), (0.8, 3.4), 0.35, "h")
+    for x, core, name in ((3.6, 1.1, "elastic"), (6.1, 0.5, "partly yielded"), (8.6, 0.0, "fully plastic")):
+        line(ax, (x, 1.2), (x, 3.4))
+        top = [(x, 2.3), (x + 0.9, 2.3 + core), (x + 0.9, 3.4), (x, 3.4)] if core else [(x, 2.3), (x + 0.9, 2.3), (x + 0.9, 3.4), (x, 3.4)]
+        bottom = [(x, 2.3), (x - 0.9, 2.3 - core), (x - 0.9, 1.2), (x, 1.2)] if core else [(x, 2.3), (x - 0.9, 2.3), (x - 0.9, 1.2), (x, 1.2)]
+        poly(ax, top, fc="#f0f0f0", ec=fs.INK2, lw=fs.LW["thin"], z=1)
+        poly(ax, bottom, fc="#f0f0f0", ec=fs.INK2, lw=fs.LW["thin"], z=1)
+        note(ax, (x, 0.55), name)
+    sym(ax, (4.5, 3.72), "S_y", size="small")
+    sym(ax, (9.5, 3.72), "S_y", size="small")
+    note(ax, (4.25, 2.95), "compression", ha="left")
+    note(ax, (2.95, 1.65), "tension", ha="right")
+    sym(ax, (9.75, 2.3), "M_p", size="small")
+
+
+@figure("solids", 8.6, 4.4)
+def beam_sign_convention(ax):
+    """A beam's distributed load, shear force and bending moment in their positive senses"""
+    body(ax, 2.8, 1.7, 3.0, 0.9)
+    spread(ax, 2.8, 5.8, 2.6, h=0.55, n=7)
+    sym(ax, (4.3, 3.45), "w", size="small")
+    vector(ax, (2.55, 1.55), (2.55, 2.75))
+    vector(ax, (6.05, 2.75), (6.05, 1.55))
+    sym(ax, (2.28, 2.95), "V", size="small")
+    sym(ax, (6.32, 1.35), "V", size="small")
+    turning(ax, (2.3, 2.15), 0.75, 235, 125)
+    turning(ax, (6.3, 2.15), 0.75, -55, 55)
+    sym(ax, (1.2, 2.15), "M")
+    sym(ax, (7.4, 2.15), "M")
+    fs.axis_arrow(ax, (2.8, 0.75), (6.1, 0.75))
+    sym(ax, (6.35, 0.75), "x", size="small")
+
+
+def _beam(ax, x0, y, L, left=None, right=None, t=0.16):
+    """A beam as a thin bar from x0 to x0 + L at the height y, on the supports named: "fixed", "pin" or "roller" """
+    body(ax, x0, y - t/2, L, t, z=3)
+    for x, kind, is_left in ((x0, left, True), (x0 + L, right, False)):
+        if kind == "fixed":
+            wall(ax, x, y - 0.5, y + 0.5, left=is_left)
+        elif kind == "pin":
+            pin(ax, x, y - t/2)
+        elif kind == "roller":
+            roller(ax, x, y - t/2)
+
+
+def _sag(ax, x0, y, L, shape, depth=0.42, t=0.16):
+    """The deflected shape of a beam: `shape` of the position along it, from 0 to 1, scaled to `depth` at its lowest"""
+    s = np.linspace(0, 1, 80)
+    d = np.array([shape(v) for v in s], float)
+    d = d/np.abs(d).max()
+    sag(ax, x0 + L*s, y - t/2 - depth*d)
+    return lambda v: y - t/2 - depth*shape(v)/np.abs(np.array([shape(u) for u in s])).max()
+
+
+@figure("solids", 11.2, 5.4)
+def cantilever_beams(ax):
+    """A cantilever with a force at its end, a uniform load, a moment at its end, and a load that falls to zero at its end"""
+    L = 3.6
+    for (x0, y), load in (((0.9, 4.1), "end force"), ((6.3, 4.1), "uniform load"), ((0.9, 1.6), "end moment"), ((6.3, 1.6), "triangular load")):
+        _beam(ax, x0, y, L, left="fixed")
+        if load == "end force":
+            _sag(ax, x0, y, L, lambda s: s**2*(3 - s))
+            vector(ax, (x0 + L, y + 0.95), (x0 + L, y + 0.1))
+            sym(ax, (x0 + L + 0.28, y + 0.75), "P", size="small")
+            dim(ax, (x0, y - 0.6), (x0 + L, y - 0.6), -0.3, "L")
+            dim(ax, (x0, y + 0.55), (x0 + 2.2, y + 0.55), 0.25, "x")
+            both_ways(ax, (x0 + L + 0.45, y - 0.08), (x0 + L + 0.45, y - 0.5), r"\delta", (x0 + L + 0.72, y - 0.3))
+        elif load == "uniform load":
+            _sag(ax, x0, y, L, lambda s: s**2*(6 - 4*s + s**2))
+            spread(ax, x0, x0 + L, y + 0.08, h=0.5, n=8)
+            sym(ax, (x0 + L/2, y + 0.85), "w", size="small")
+        elif load == "end moment":
+            _sag(ax, x0, y, L, lambda s: s**2)
+            turning(ax, (x0 + L, y), 0.5, 80, -80)
+            sym(ax, (x0 + L + 0.8, y + 0.3), "M_0", size="small")
+        else:
+            _sag(ax, x0, y, L, lambda s: s**2*(10 - 10*s + 5*s**2 - s**3))
+            spread(ax, x0, x0 + L, y + 0.08, h=0.7, h1=0.0, n=8)
+            sym(ax, (x0 + 0.35, y + 1.02), "w", size="small")
+
+
+@figure("solids", 11.2, 5.8)
+def simply_supported_beams(ax):
+    """A simply supported beam with a force at its middle, a force anywhere, a uniform load, and a moment at one end"""
+    L = 3.8
+
+    def off_center(s, a=0.3):
+        b = 1 - a
+        return b*s*(1 - b**2 - s**2) + max(s - a, 0.0)**3
+
+    def center(s):
+        xi = 0.5 - abs(s - 0.5)
+        return xi*(3 - 4*xi**2)
+
+    for (x0, y), load in (((0.8, 4.0), "center force"), ((6.3, 4.0), "force at a"), ((0.8, 1.5), "uniform load"), ((6.3, 1.5), "end moment")):
+        _beam(ax, x0, y, L, left="pin", right="roller")
+        if load == "center force":
+            _sag(ax, x0, y, L, center)
+            vector(ax, (x0 + L/2, y + 0.95), (x0 + L/2, y + 0.1))
+            sym(ax, (x0 + L/2 + 0.28, y + 0.75), "P", size="small")
+            dim(ax, (x0, y + 0.3), (x0 + L, y + 0.3), 0.85, "L")
+        elif load == "force at a":
+            _sag(ax, x0, y, L, off_center)
+            vector(ax, (x0 + 0.3*L, y + 0.95), (x0 + 0.3*L, y + 0.1))
+            sym(ax, (x0 + 0.3*L + 0.28, y + 0.75), "P", size="small")
+            dim(ax, (x0, y + 0.3), (x0 + 0.3*L, y + 0.3), 0.85, "a")
+            dim(ax, (x0, y - 0.75), (x0 + 0.62*L, y - 0.75), -0.25, "x")
+        elif load == "uniform load":
+            _sag(ax, x0, y, L, lambda s: s*(1 - 2*s**2 + s**3))
+            spread(ax, x0, x0 + L, y + 0.08, h=0.5, n=8)
+            sym(ax, (x0 + L/2, y + 0.85), "w", size="small")
+        else:
+            _sag(ax, x0, y, L, lambda s: s*(1 - s**2))
+            turning(ax, (x0 + L, y), 0.55, -30, 150)
+            sym(ax, (x0 + L + 0.8, y + 0.5), "M_0", size="small")
+
+
+@figure("solids", 11.6, 3.4)
+def fixed_beams(ax):
+    """A beam built in at both ends, and one built in at one end and propped at the other"""
+    L, y = 3.0, 1.7
+
+    def center(s):
+        xi = 0.5 - abs(s - 0.5)
+        return xi**2*(3 - 4*xi)
+
+    x0 = 0.8
+    _beam(ax, x0, y, L, left="fixed", right="fixed")
+    _sag(ax, x0, y, L, center, depth=0.32)
+    vector(ax, (x0 + L/2, y + 0.95), (x0 + L/2, y + 0.1))
+    sym(ax, (x0 + L/2 + 0.28, y + 0.75), "P", size="small")
+    dim(ax, (x0, y - 0.55), (x0 + L, y - 0.55), -0.3, "L")
+    x0 = 4.6
+    _beam(ax, x0, y, L, left="fixed", right="fixed")
+    _sag(ax, x0, y, L, lambda s: s**2*(1 - s)**2, depth=0.32)
+    spread(ax, x0, x0 + L, y + 0.08, h=0.5, n=7)
+    sym(ax, (x0 + L/2, y + 0.85), "w", size="small")
+    x0 = 8.4
+    _beam(ax, x0, y, L, left="fixed", right="roller")
+    _sag(ax, x0, y, L, lambda s: s**2*(3 - 5*s + 2*s**2), depth=0.32)
+    spread(ax, x0, x0 + L, y + 0.08, h=0.5, n=7)
+    sym(ax, (x0 + L/2, y + 0.85), "w", size="small")
+    dim(ax, (x0, y - 0.55), (x0 + 1.9, y - 0.55), -0.3, "x")
+
+
+@figure("solids", 11.8, 6.2)
+def section_shapes(ax):
+    """Sections and the dimensions their second moments of area are written with, each about the centroidal axis drawn"""
+    metal = fs.MATERIALS["metal"]["fill"]
+
+    def axis(x, y, half):
+        centerline(ax, (x - half, y), (x + half, y))
+
+    y = 4.6
+    cut(ax, 0.9, y - 0.8, 1.1, 1.6)                                           # rectangle
+    axis(1.45, y, 0.95)
+    dim(ax, (0.9, y - 0.8), (2.0, y - 0.8), -0.3, "b")
+    dim(ax, (0.9, y - 0.8), (0.9, y + 0.8), 0.3, "h")
+    disk(ax, (4.2, y), 0.8, fc=metal, z=2)                                    # circle
+    axis(4.2, y, 1.15)
+    dim(ax, (3.4, y - 0.8), (5.0, y - 0.8), -0.3, "d")
+    disk(ax, (7.2, y), 0.85, fc=metal, z=2)                                   # hollow circle
+    disk(ax, (7.2, y), 0.5, fc="white", z=3)
+    axis(7.2, y, 1.2)
+    dim(ax, (6.35, y - 0.85), (8.05, y - 0.85), -0.3, "d_o")
+    both_ways(ax, (6.7, y + 0.18), (7.7, y + 0.18), "d_i", (7.2, y + 0.38))
+    poly(ax, [(9.5, y - 0.75), (11.1, y - 0.75), (10.3, y + 0.9)], fc=metal, ec=fs.INK, z=2)   # triangle
+    axis(10.3, y - 0.2, 1.15)
+    dim(ax, (9.5, y - 0.75), (11.1, y - 0.75), -0.3, "b")
+    dim(ax, (9.5, y - 0.75), (9.5, y + 0.9), 0.3, "h")
+    y = 1.85
+    t = np.radians(np.linspace(0, 180, 40))
+    poly(ax, list(zip(1.45 + 0.9*np.cos(t), y - 0.45 + 0.9*np.sin(t))), fc=metal, ec=fs.INK, z=2)      # semicircle
+    axis(1.45, y - 0.45 + 0.382, 1.2)
+    radius_line(ax, (1.45, y - 0.45), 0.9, 55, "r", out=0.2)
+    disk(ax, (4.2, y), 0.85, fc=metal, z=2)                                   # thin ring
+    disk(ax, (4.2, y), 0.72, fc="white", z=3)
+    axis(4.2, y, 1.2)
+    radius_line(ax, (4.2, y), 0.785, 50, "r_m", out=0.24)
+    thin(ax, (4.2 + 0.785*math.cos(math.radians(-35)), y + 0.785*math.sin(math.radians(-35))), (5.3, y - 0.85))
+    sym(ax, (5.45, y - 0.95), "t", size="small")
+    x = 7.2                                                                   # I-section
+    poly(ax, [(x - 0.7, y - 0.95), (x + 0.7, y - 0.95), (x + 0.7, y - 0.7), (x + 0.09, y - 0.7), (x + 0.09, y + 0.7),
+              (x + 0.7, y + 0.7), (x + 0.7, y + 0.95), (x - 0.7, y + 0.95), (x - 0.7, y + 0.7), (x - 0.09, y + 0.7),
+              (x - 0.09, y - 0.7), (x - 0.7, y - 0.7)], fc=metal, ec=fs.INK, z=2)
+    axis(x, y, 1.15)
+    dim(ax, (x - 0.7, y - 0.95), (x + 0.7, y - 0.95), -0.28, "b")
+    dim(ax, (x - 0.7, y - 0.95), (x - 0.7, y + 0.95), 0.3, "h")
+    sym(ax, (x + 0.42, y + 0.28), "t_w", size="small")
+    sym(ax, (x + 1.0, y + 0.82), "t_f", size="small")
+    x = 10.3                                                                  # rectangular tube
+    cut(ax, x - 0.6, y - 0.9, 1.2, 1.8)
+    box(ax, x - 0.45, y - 0.75, 0.9, 1.5, fc="white", ec=fs.INK, z=3)
+    axis(x, y, 1.05)
+    dim(ax, (x - 0.6, y - 0.9), (x + 0.6, y - 0.9), -0.28, "b")
+    dim(ax, (x - 0.6, y - 0.9), (x - 0.6, y + 0.9), 0.3, "h")
+    sym(ax, (x + 0.85, y + 0.55), "t", size="small")
+
+
+@figure("solids", 7.4, 4.4)
+def parallel_axis(ax):
+    """A section's centroidal axis and a parallel axis a distance away"""
+    t = np.radians(np.linspace(0, 360, 80))
+    r = 1.25 + 0.25*np.cos(3*t) + 0.18*np.sin(2*t)
+    poly(ax, list(zip(3.4 + 1.25*r*np.cos(t), 2.75 + 0.85*r*np.sin(t))), fc=fs.MATERIALS["metal"]["fill"], ec=fs.INK, z=2)
+    point(ax, (3.4, 2.75))
+    note(ax, (3.62, 2.98), "C", color=fs.INK)
+    centerline(ax, (0.9, 2.75), (6.3, 2.75))
+    line(ax, (0.9, 0.8), (6.3, 0.8), color=fs.INK2, lw=fs.LW["thin"])
+    dim(ax, (5.9, 0.8), (5.9, 2.75), 0.0, "d", label_pad=0.28)
+    sym(ax, (2.55, 3.3), "A", size="small")
+    sym(ax, (6.65, 2.75), "I_c", size="small")
+    sym(ax, (6.65, 0.8), "I", size="small")
+
+
+@figure("solids", 7.2, 5.2)
+def principal_axes(ax):
+    """An angle section with its centroidal x and y axes and its principal axes, turned from them"""
+    poly(ax, [(2.2, 1.0), (4.9, 1.0), (4.9, 1.45), (2.65, 1.45), (2.65, 4.2), (2.2, 4.2)], fc=fs.MATERIALS["metal"]["fill"], ec=fs.INK, z=2)
+    c = np.array([3.05, 2.1])
+    point(ax, tuple(c))
+    fs.axis_arrow(ax, tuple(c - (1.9, 0)), tuple(c + (2.9, 0)))
+    fs.axis_arrow(ax, tuple(c - (0, 1.6)), tuple(c + (0, 2.6)))
+    sym(ax, tuple(c + (3.1, 0.0)), "x", size="small")
+    sym(ax, tuple(c + (0.0, 2.8)), "y", size="small")
+    a = math.radians(-32)
+    e1, e2 = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+    dash(ax, tuple(c - 1.9*e1), tuple(c + 2.7*e1), z=5)
+    dash(ax, tuple(c - 1.5*e2), tuple(c + 2.5*e2), z=5)
+    note(ax, tuple(c + 2.95*e1), "1", color=fs.INK)
+    note(ax, tuple(c + 2.75*e2), "2", color=fs.INK)
+    arc(ax, tuple(c), 1.5, -32, 0)
+    sym(ax, tuple(c + (1.85, -0.5)), r"\theta_p", size="small")
+
+
+@figure("solids", 10.2, 4.8)
+def stress_transformation(ax):
+    """A plane stress element, and the same point's stresses on an element turned through an angle"""
+    plane_element(ax, (2.4, 2.4), 1.5, a=0.6)
+    c = np.array([7.2, 2.4])
+    plane_element(ax, tuple(c), 1.5, angle=30, names=(r"\sigma_{x^\prime}", r"\sigma_{y^\prime}", r"\tau_{x^\prime y^\prime}"), a=0.6)
+    dash(ax, tuple(c), tuple(c + (2.55, 0)), z=1)
+    arc(ax, tuple(c), 2.25, 0, 30)
+    sym(ax, tuple(c + (2.5, 0.55)), r"\theta", size="small")
+    sym(ax, tuple(c + (2.75, 0.0)), "x", size="small")
+    vector(ax, (4.7, 2.4), (5.2, 2.4), color=fs.INK2, lw=fs.LW["thin"])
+
+
+@figure("solids", 9.0, 5.6)
+def mohr_circle(ax):
+    """Mohr's circle for plane stress: its center is the average normal stress, its radius the largest in-plane shear stress, and its ends on the axis the principal stresses"""
+    c, r = np.array([4.9, 2.9]), 1.9
+    fs.axis_arrow(ax, (1.0, 2.9), (8.3, 2.9))
+    sym(ax, (8.55, 2.9), r"\sigma", size="small")
+    fs.axis_arrow(ax, (1.9, 5.25), (1.9, 0.45))
+    sym(ax, (1.9, 0.22), r"\tau", size="small")
+    ax.add_patch(Circle(tuple(c), r, facecolor="#f4f4f4", edgecolor=fs.INK, lw=fs.LW["outline"], zorder=2))
+    a = math.radians(-40)
+    x_pt, y_pt = c + r*np.array([math.cos(a), math.sin(a)]), c - r*np.array([math.cos(a), math.sin(a)])
+    thin(ax, tuple(x_pt), tuple(y_pt), z=4)
+    for p, name, off in ((x_pt, r"X\,(\sigma_x,\ \tau_{xy})", (0.95, -0.28)), (y_pt, r"Y\,(\sigma_y,\ -\tau_{xy})", (-0.6, 0.35))):
+        point(ax, tuple(p))
+        sym(ax, tuple(p + off), name, size="small")
+    point(ax, tuple(c), r=0.05)
+    for x, name in ((c[0] + r, r"\sigma_1"), (c[0] - r, r"\sigma_2")):
+        point(ax, (x, c[1]))
+        sym(ax, (x + (0.32 if x > c[0] else -0.32), c[1] + 0.27), name, size="small")
+    point(ax, (c[0], c[1] - r))
+    sym(ax, (c[0], c[1] - r - 0.32), r"\tau_{max}", size="small")
+    arc(ax, tuple(c), 0.75, -40, 0)
+    sym(ax, tuple(c + (1.15, -0.32)), r"2\theta_p", size="small")
+    sym(ax, tuple(c + (-0.1, 0.32)), r"\sigma_{avg}", size="small")
+
+
+@figure("solids", 8.4, 4.4)
+def mohr_circles_3d(ax):
+    """The three Mohr's circles of a state of stress: the largest shear stress of all is the radius of the outer one"""
+    y, s3, s2, s1 = 0.95, 1.7, 3.9, 6.5
+    t = np.radians(np.linspace(0, 180, 80))
+    outer = list(zip((s1 + s3)/2 + (s1 - s3)/2*np.cos(t), y + (s1 - s3)/2*np.sin(t)))
+    poly(ax, outer, fc="#e9ebed", ec="none", z=1)
+    for a, b in ((s3, s2), (s2, s1)):
+        poly(ax, list(zip((a + b)/2 + (b - a)/2*np.cos(t), y + (b - a)/2*np.sin(t))), fc="white", ec="none", z=2)
+    for a, b in ((s3, s1), (s3, s2), (s2, s1)):
+        ax.plot((a + b)/2 + (b - a)/2*np.cos(t), y + (b - a)/2*np.sin(t), color=fs.INK, lw=fs.LW["outline"], zorder=3)
+    fs.axis_arrow(ax, (0.6, y), (7.7, y))
+    sym(ax, (7.95, y), r"\sigma", size="small")
+    fs.axis_arrow(ax, (1.0, y), (1.0, 4.0))
+    sym(ax, (1.0, 4.2), r"\tau", size="small")
+    for x, name in ((s3, r"\sigma_3"), (s2, r"\sigma_2"), (s1, r"\sigma_1")):
+        point(ax, (x, y))
+        sym(ax, (x, y - 0.35), name, size="small")
+    top = ((s1 + s3)/2, y + (s1 - s3)/2)
+    point(ax, top)
+    dash(ax, ((s1 + s3)/2, y), top, z=4)
+    sym(ax, (top[0] + 0.5, top[1] + 0.2), r"\tau_{abs}", size="small")
+
+
+@figure("solids", 9.6, 3.8)
+def strain_element(ax):
+    """A small element stretched along x and y and sheared: the strains of plane strain"""
+    s = 1.5
+    for x0, kind, name in ((0.9, "x", r"\varepsilon_x"), (4.0, "y", r"\varepsilon_y"), (6.9, "shear", r"\gamma_{xy}")):
+        ax.add_patch(Rectangle((x0, 1.1), s, s, facecolor="none", edgecolor=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)), zorder=3))
+        if kind == "x":
+            body(ax, x0, 1.1, s + 0.45, s)
+            dim(ax, (x0 + s, 1.1 + s), (x0 + s + 0.45, 1.1 + s), 0.3, r"\varepsilon_x\,dx")
+            dim(ax, (x0, 1.1), (x0 + s, 1.1), -0.3, "dx")
+        elif kind == "y":
+            body(ax, x0, 1.1, s, s + 0.45)
+            dim(ax, (x0 + s, 1.1 + s), (x0 + s, 1.1 + s + 0.45), -0.3, r"\varepsilon_y\,dy")
+            dim(ax, (x0, 1.1), (x0, 1.1 + s), 0.3, "dy")
+        else:
+            poly(ax, [(x0, 1.1), (x0 + s, 1.1 + 0.22), (x0 + s + 0.3, 1.1 + s + 0.22), (x0 + 0.3, 1.1 + s)], fc=SOLID, ec=fs.INK, z=2)
+            arc(ax, (x0, 1.1), 1.05, 0, 8.3)
+            arc(ax, (x0, 1.1), 1.05, 78.7, 90)
+            note(ax, (x0 + 1.0, 0.55), "the two angles add to")
+            sym(ax, (x0 + 2.3, 0.55), name, size="small")
+    fs.axis_arrow(ax, (0.3, 0.45), (0.95, 0.45))
+    fs.axis_arrow(ax, (0.3, 0.45), (0.3, 1.1))
+    sym(ax, (1.12, 0.45), "x", size="small")
+    sym(ax, (0.3, 1.28), "y", size="small")
+
+
+def _gauge(ax, c, angle, name, start=0.55, length=1.5, width=0.3):
+    """A strain gauge along a direction from c: a narrow grid with its name past its end"""
+    t = math.radians(angle)
+    e, n = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])
+    c = np.asarray(c, float)
+    corners = [c + start*e - width/2*n, c + (start + length)*e - width/2*n, c + (start + length)*e + width/2*n, c + start*e + width/2*n]
+    poly(ax, [tuple(p) for p in corners], fc="#f4e9d6", ec=fs.INK, lw=fs.LW["thin"], z=3)
+    for k in (-0.25, 0.0, 0.25):
+        thin(ax, tuple(c + (start + 0.1)*e + k*width*n), tuple(c + (start + length - 0.1)*e + k*width*n), z=4)
+    sym(ax, tuple(c + (start + length + 0.28)*e), name, size="small")
+
+
+@figure("solids", 9.4, 4.4)
+def strain_rosette(ax):
+    """Strain rosettes: three gauges at 0, 45 and 90 degrees, and at 0, 60 and 120 degrees"""
+    for c, angles, title in (((1.3, 1.0), (0, 45, 90), "rectangular"), ((5.6, 1.0), (0, 60, 120), "delta")):
+        for angle, name in zip(angles, ("a", "b", "c")):
+            _gauge(ax, c, angle, name)
+        arc(ax, c, 0.45, 0, angles[1])
+        sym(ax, (c[0] + 0.78, c[1] + 0.26), rf"{angles[1]}^\circ", size="small")
+        fs.axis_arrow(ax, (c[0] + 2.65, c[1]), (c[0] + 3.3, c[1]))
+        sym(ax, (c[0] + 3.5, c[1]), "x", size="small")
+        note(ax, (c[0] + 1.0, 0.3), title)
+
+
+@plot("solids", 6.6, 3.2, panels=2)
+def yield_surfaces(axes):
+    """Failure criteria in the plane of two principal stresses: the distortion energy ellipse around the maximum shear stress hexagon for a ductile material, and the Coulomb-Mohr lines for a brittle one"""
+    ax = axes[0]
+    t = np.linspace(0, 2*math.pi, 200)
+    u, v = math.sqrt(2)*np.cos(t), math.sqrt(2/3)*np.sin(t)
+    ax.plot((u - v)/math.sqrt(2), (u + v)/math.sqrt(2), color=fs.SERIES[0], lw=fs.LW["data"])
+    ax.plot([1, 1, 0, -1, -1, 0, 1], [0, 1, 1, 0, -1, -1, 0], color=fs.SERIES[1], lw=fs.LW["data"], ls="--")
+    ax.text(-0.78, 1.1, "distortion\nenergy", color=fs.SERIES[0], fontsize=fs.FONT["small"], ha="center", va="center")
+    ax.text(-0.05, -0.42, "maximum\nshear stress", color=fs.SERIES[1], fontsize=fs.FONT["small"], ha="center", va="center")
+    ax.set_xlim(-1.45, 1.45)
+    ax.set_ylim(-1.45, 1.45)
+    ax.set_xticks([-1, 0, 1])
+    ax.set_yticks([-1, 0, 1])
+    ax.set_xlabel(r"$\sigma_1/S_y$", fontsize=fs.FONT["small"])
+    ax.set_ylabel(r"$\sigma_2/S_y$", fontsize=fs.FONT["small"])
+    ax = axes[1]
+    ax.plot([1, 1, 0, -3, -3, 0, 1], [0, 1, 1, 0, -3, -3, 0], color=fs.SERIES[2], lw=fs.LW["data"])
+    ax.text(-1.5, -1.5, "Coulomb-Mohr", color=fs.SERIES[2], fontsize=fs.FONT["small"], ha="center", va="center")
+    ax.text(-3.0, 0.25, "$-S_{uc}$", fontsize=fs.FONT["small"], ha="center")
+    ax.set_xlim(-3.6, 1.7)
+    ax.set_ylim(-3.6, 1.7)
+    ax.set_xticks([-3, -2, -1, 0, 1])
+    ax.set_yticks([-3, -2, -1, 0, 1])
+    ax.set_xlabel(r"$\sigma_1/S_{ut}$", fontsize=fs.FONT["small"])
+    ax.set_ylabel(r"$\sigma_2/S_{ut}$", fontsize=fs.FONT["small"])
+    for one in axes:
+        one.axhline(0, color=fs.INK2, lw=fs.LW["thin"])
+        one.axvline(0, color=fs.INK2, lw=fs.LW["thin"])
+        one.set_aspect("equal")
+
+
+@figure("solids", 11.2, 4.4)
+def shaft_bending_torsion(ax):
+    """A round shaft under a bending moment and a torque, and the stresses on an element at its surface"""
+    body(ax, 1.6, 1.7, 4.4, 1.0)
+    centerline(ax, (1.1, 2.2), (6.9, 2.2))
+    turning(ax, (1.45, 2.2), 0.8, 240, 120)
+    turning(ax, (6.15, 2.2), 0.8, -60, 60)
+    sym(ax, (0.38, 2.2), "M")
+    sym(ax, (7.3, 2.2), "M")
+    twist(ax, (5.2, 2.2), 0.24, 0.78, -80, 80)
+    twist(ax, (2.4, 2.2), 0.24, 0.78, 80, -80)
+    sym(ax, (5.2, 3.25), "T", size="small")
+    sym(ax, (2.4, 3.25), "T", size="small")
+    dim(ax, (3.8, 1.7), (3.8, 2.7), 0.0, "d", label_pad=0.25)
+    ax.add_patch(Rectangle((4.25, 2.52), 0.18, 0.18, facecolor=DARK, edgecolor=fs.INK, lw=fs.LW["thin"], zorder=5))
+    thin(ax, (4.43, 2.7), (8.7, 2.78))
+    plane_element(ax, (9.2, 2.3), 0.9, names=(r"\sigma", None, r"\tau"), a=0.45)
+
+
+@figure("solids", 11.4, 4.6)
+def thin_vessels(ax):
+    """A thin-walled cylinder and sphere under pressure: the hoop stress around the cylinder is twice the stress along it"""
+    neutral = fs.FLUID["neutral"]
+    ax.add_patch(Ellipse((1.5, 2.3), 0.9, 2.0, facecolor=neutral, edgecolor=fs.INK, lw=fs.LW["outline"], zorder=1))
+    ax.add_patch(Ellipse((5.1, 2.3), 0.9, 2.0, facecolor=neutral, edgecolor=fs.INK, lw=fs.LW["outline"], zorder=1))
+    box(ax, 1.5, 1.3, 3.6, 2.0, fc=neutral, z=2)
+    line(ax, (1.5, 3.3), (5.1, 3.3))
+    line(ax, (1.5, 1.3), (5.1, 1.3))
+    sym(ax, (2.1, 2.3), "p")
+    plane_element(ax, (3.7, 2.3), 0.55, names=(r"\sigma_a", r"\sigma_h", None), a=0.45, fc=DARK)
+    c = np.array([7.3, 2.3])
+    disk(ax, tuple(c), 1.15, fc=fs.MATERIALS["metal"]["fill"], z=2)
+    disk(ax, tuple(c), 1.0, fc=neutral, z=3)
+    radius_line(ax, c, 1.0, 35, "r", out=0.2)
+    thin(ax, tuple(c + (1.075*math.cos(math.radians(-40)), 1.075*math.sin(math.radians(-40)))), tuple(c + (1.35, -1.25)))
+    sym(ax, tuple(c + (1.5, -1.35)), "t", size="small")
+    sym(ax, tuple(c + (-0.35, -0.3)), "p")
+    note(ax, (3.3, 0.5), "cylinder")
+    note(ax, tuple(c + (0, -1.8)), "section")
+    c = np.array([10.1, 2.3])
+    disk(ax, tuple(c), 1.0, fc=fs.MATERIALS["metal"]["fill"], z=2)
+    disk(ax, tuple(c), 0.87, fc=neutral, z=3)
+    sym(ax, tuple(c), "p")
+    note(ax, tuple(c + (0, -1.8)), "sphere")
+
+
+@figure("solids", 10.2, 5.0)
+def thick_cylinder(ax):
+    """A thick-walled cylinder under pressure inside and outside, with the radial and hoop stresses through its wall"""
+    c, r_i, r_o = np.array([2.7, 2.5]), 0.85, 1.75
+    disk(ax, tuple(c), r_o, fc=fs.MATERIALS["metal"]["fill"], z=2)
+    disk(ax, tuple(c), r_i, fc=fs.FLUID["neutral"], z=3)
+    for a in range(0, 360, 60):
+        e = np.array([math.cos(math.radians(a)), math.sin(math.radians(a))])
+        vector(ax, tuple(c + 0.3*e), tuple(c + (r_i - 0.04)*e), color=fs.INK2, lw=fs.LW["thin"], head=0.15, z=5)
+    for a in range(30, 390, 45):
+        e = np.array([math.cos(math.radians(a)), math.sin(math.radians(a))])
+        vector(ax, tuple(c + (r_o + 0.5)*e), tuple(c + (r_o + 0.04)*e), color=fs.INK2, lw=fs.LW["thin"], head=0.15, z=5)
+    sym(ax, tuple(c), "p_i", size="small")
+    sym(ax, tuple(c + (-2.1, 1.6)), "p_o", size="small")
+    radius_line(ax, c, r_o, 100, "r_o", out=-0.26, start=r_i)
+    radius_line(ax, c, r_i, 215, "r_i", out=-0.22, start=0.25)
+    o = np.array([6.2, 2.2])
+    fs.axis_arrow(ax, tuple(o), tuple(o + (3.5, 0)))
+    sym(ax, tuple(o + (3.7, 0)), "r", size="small")
+    thin(ax, tuple(o + (0, -1.6)), tuple(o + (0, 2.4)))
+    radii = np.linspace(1.0, 2.1, 40)
+    A, B = 1/(2.1**2 - 1), 2.1**2/(2.1**2 - 1)
+    xs = o[0] + 0.5 + (radii - 1)*2.3
+    ax.plot(xs, o[1] + 1.25*(A + B/radii**2), color=fs.SERIES[0], lw=fs.LW["data"], zorder=4)
+    ax.plot(xs, o[1] + 1.25*(A - B/radii**2), color=fs.SERIES[1], lw=fs.LW["data"], ls="--", zorder=4)
+    for x, name in ((xs[0], "r_i"), (xs[-1], "r_o")):
+        dash(ax, (x, o[1] - 1.45), (x, o[1] + 2.2))
+        sym(ax, (x, o[1] - 1.7), name, size="small")
+    sym(ax, (xs[12], o[1] + 1.95), r"\sigma_\theta", size="small")
+    sym(ax, (xs[14], o[1] - 0.95), r"\sigma_r", size="small")
+    sym(ax, (o[0] - 0.42, o[1] - 1.25), "-p_i", size="small")
+
+
+@figure("solids", 9.8, 4.8)
+def press_fit(ax):
+    """A hub shrunk onto a shaft: the interference before assembly and the pressure it leaves between them"""
+    c = np.array([2.5, 2.5])
+    disk(ax, tuple(c), 1.8, fc=fs.MATERIALS["metal"]["fill"], z=2)
+    disk(ax, tuple(c), 0.95, fc=DARK, z=3)
+    disk(ax, tuple(c), 0.3, fc="white", z=4)
+    for a in range(20, 380, 60):
+        e = np.array([math.cos(math.radians(a)), math.sin(math.radians(a))])
+        both_ways(ax, tuple(c + 0.72*e), tuple(c + 1.18*e))
+    sym(ax, tuple(c + (1.32, 0.62)), "p", size="small")
+    radius_line(ax, c, 1.8, 140, "r_o", out=0.24, start=0.95)
+    radius_line(ax, c, 0.95, 250, "R", out=-0.2, start=0.3)
+    thin(ax, tuple(c + (0.2, -0.1)), tuple(c + (1.0, -2.0)))
+    sym(ax, tuple(c + (1.25, -2.15)), "r_i", size="small")
+    body(ax, 5.9, 0.9, 1.5, 1.6, fc=DARK)
+    cut(ax, 7.7, 2.3, 1.5, 1.7)
+    dash(ax, (5.6, 2.5), (9.4, 2.5))
+    dash(ax, (5.6, 2.3), (9.4, 2.3))
+    dim(ax, (9.4, 2.3), (9.4, 2.5), 0.0, r"\delta", label_pad=0.3)
+    note(ax, (6.65, 1.7), "shaft", color=fs.INK)
+    note(ax, (8.45, 3.15), "hub", color=fs.INK)
+    note(ax, (7.5, 0.45), "before assembly")
+    centerline(ax, (5.6, 0.9), (9.4, 0.9))
+
+
+@figure("solids", 9.4, 5.0)
+def rotating_disk(ax):
+    """A spinning disk with a bore, and a thin spinning ring"""
+    c = np.array([2.5, 2.3])
+    disk(ax, tuple(c), 1.7, fc=fs.MATERIALS["metal"]["fill"], z=2)
+    disk(ax, tuple(c), 0.42, fc="white", z=3)
+    radius_line(ax, c, 1.7, 30, "r_o", out=0.22, start=0.42)
+    radius_line(ax, c, 0.42, 200, "r_i", out=0.24)
+    turning(ax, tuple(c), 1.95, 60, 115)
+    sym(ax, tuple(c + (0.35, 2.3)), r"\omega", size="small")
+    c = np.array([7.0, 2.3])
+    disk(ax, tuple(c), 1.42, fc=fs.MATERIALS["metal"]["fill"], z=2)
+    disk(ax, tuple(c), 1.24, fc="white", z=3)
+    radius_line(ax, c, 1.33, 30, "r", out=0.22)
+    turning(ax, tuple(c), 1.7, 60, 115)
+    sym(ax, tuple(c + (0.35, 2.05)), r"\omega", size="small")
+    point(ax, tuple(c), r=0.045)
+
+
+def _column(ax, x0, shape, bottom, top, name, k, y0=1.15, L=3.0, bow=0.42):
+    """A column from y0 to y0 + L with its buckled shape, its ends drawn as named ("fixed", "pinned" or "free")"""
+    s = np.linspace(0, 1, 80)
+    d = np.array([shape(v) for v in s])
+    d = d/np.abs(d).max()
+    dash(ax, (x0, y0), (x0, y0 + L), z=2)
+    ax.plot(x0 + bow*d, y0 + L*s, color=fs.INK, lw=1.8, zorder=4, solid_capstyle="round")
+    for y, kind, at_top in ((y0, bottom, False), (y0 + L, top, True)):
+        x = x0 + bow*(d[-1] if at_top else d[0])
+        if kind == "fixed":
+            ground(ax, x0 - 0.5, x0 + 0.5, y, down=not at_top)
+        elif kind == "pinned":
+            ax.add_patch(Circle((x, y), 0.09, facecolor="white", edgecolor=fs.INK, lw=fs.LW["outline"], zorder=6))
+            ground(ax, x0 - 0.5, x0 + 0.5, y + (0.12 if at_top else -0.12), down=not at_top)
+    top_x = x0 + bow*d[-1]
+    vector(ax, (top_x, y0 + L + 0.95), (top_x, y0 + L + 0.2))
+    note(ax, (x0, 0.62), name)
+    sym(ax, (x0, 0.25), f"K = {k}", size="small")
+
+
+@figure("solids", 10.8, 5.4)
+def column_end_conditions(ax):
+    """Columns with four kinds of ends and their buckled shapes, each with its effective length factor"""
+    k = 4.4934
+    _column(ax, 1.5, lambda s: math.sin(math.pi*s), "pinned", "pinned", "pinned-pinned", "1")
+    _column(ax, 4.2, lambda s: 1 - math.cos(2*math.pi*s), "fixed", "fixed", "fixed-fixed", "0.5")
+    _column(ax, 6.9, lambda s: math.sin(k*(1 - s)) - (1 - s)*math.sin(k), "fixed", "pinned", "fixed-pinned", "0.7")
+    _column(ax, 9.3, lambda s: 1 - math.cos(math.pi*s/2), "fixed", "free", "fixed-free", "2")
+    dim(ax, (1.5, 1.15), (1.5, 4.15), 0.9, "L")
+    sym(ax, (1.85, 4.95), "P", size="small")
+
+
+@plot("solids", 4.6, 3.1)
+def column_curve(ax):
+    """Critical stress of a column against its slenderness ratio: Euler's curve for long columns, and Johnson's parabola down from the yield strength for shorter ones"""
+    E, S_y = 200e3, 250.0
+    transition = math.sqrt(2*math.pi**2*E/S_y)
+    long = np.linspace(transition, 220, 80)
+    short = np.linspace(0, transition, 80)
+    above = np.linspace(82, transition, 40)
+    ax.plot(long, math.pi**2*E/long**2/S_y, color=fs.SERIES[0], lw=fs.LW["data"])
+    ax.plot(above, math.pi**2*E/above**2/S_y, color=fs.SERIES[0], lw=fs.LW["thin"], ls=":")
+    ax.plot(short, 1 - (S_y*short/(2*math.pi))**2/E/S_y, color=fs.SERIES[1], lw=fs.LW["data"], ls="--")
+    ax.plot([transition], [0.5], "o", color=fs.INK, ms=3.5)
+    ax.axhline(1, color=fs.RULE, lw=fs.LW["thin"], ls=":")
+    ax.text(170, 0.36, "Euler", color=fs.SERIES[0], fontsize=fs.FONT["small"], ha="center")
+    ax.text(45, 0.72, "Johnson", color=fs.SERIES[1], fontsize=fs.FONT["small"], ha="center")
+    ax.text(transition + 6, 0.55, r"$\lambda_t$", fontsize=fs.FONT["small"])
+    ax.set_xlim(0, 220)
+    ax.set_ylim(0, 1.15)
+    ax.set_xlabel("slenderness ratio, $K L/r$", fontsize=fs.FONT["small"])
+    ax.set_ylabel(r"$\sigma_{cr}/S_y$", fontsize=fs.FONT["small"])
+
+
+@figure("solids", 6.6, 5.4)
+def eccentric_column(ax):
+    """A column loaded off its axis, which bends from the start"""
+    y0, L, x0, e = 1.1, 2.9, 3.0, 0.5
+    s = np.linspace(0, 1, 60)
+    centerline(ax, (x0, y0 - 0.3), (x0, y0 + L + 0.3))
+    ax.plot(x0 - 0.45*np.sin(math.pi*s), y0 + L*s, color=fs.INK, lw=2.0, zorder=4)
+    line(ax, (x0 - 0.1, y0 + L), (x0 + e + 0.25, y0 + L), lw=2.0, z=4)
+    line(ax, (x0 - 0.1, y0), (x0 + e + 0.25, y0), lw=2.0, z=4)
+    vector(ax, (x0 + e, y0 + L + 0.95), (x0 + e, y0 + L + 0.05))
+    vector(ax, (x0 + e, y0 - 0.95), (x0 + e, y0 - 0.05))
+    sym(ax, (x0 + e + 0.3, y0 + L + 0.75), "P", size="small")
+    sym(ax, (x0 + e + 0.3, y0 - 0.75), "P", size="small")
+    dim(ax, (x0, y0 + L + 0.35), (x0 + e, y0 + L + 0.35), 0.75, "e")
+    dim(ax, (x0 - 0.1, y0), (x0 - 0.1, y0 + L), 1.1, "L")
+
+
+@figure("solids", 8.4, 3.8)
+def castigliano(ax):
+    """A beam under a force: the deflection at the force, along it, is the rate at which the strain energy grows with the force"""
+    x0, y, L = 1.0, 2.5, 5.2
+
+    def shape(s, a=0.6):
+        b = 1 - a
+        return b*s*(1 - b**2 - s**2) + max(s - a, 0.0)**3
+
+    _beam(ax, x0, y, L, left="pin", right="roller")
+    low = _sag(ax, x0, y, L, shape, depth=0.55)
+    vector(ax, (x0 + 0.6*L, y + 1.0), (x0 + 0.6*L, y + 0.1))
+    sym(ax, (x0 + 0.6*L + 0.28, y + 0.8), "P", size="small")
+    both_ways(ax, (x0 + 0.6*L, y - 0.08), (x0 + 0.6*L, low(0.6)), r"\delta", (x0 + 0.6*L + 0.25, y - 0.38))
+    sym(ax, (x0 + L + 1.1, y + 0.75), r"\delta = \partial U/\partial P", size="small")
+
+
+@figure("solids", 7.8, 4.6)
+def impact(ax):
+    """A weight dropped onto a beam from a height"""
+    x0, y, L = 1.0, 1.7, 5.2
+
+    def center(s):
+        xi = 0.5 - abs(s - 0.5)
+        return xi*(3 - 4*xi**2)
+
+    _beam(ax, x0, y, L, left="pin", right="roller")
+    low = _sag(ax, x0, y, L, center, depth=0.5)
+    body(ax, x0 + L/2 - 0.4, 3.3, 0.8, 0.7, fc=DARK)
+    note(ax, (x0 + L/2, 3.65), "W", color=fs.INK)
+    dim(ax, (x0 + L/2 + 0.4, y + 0.08), (x0 + L/2 + 0.4, 3.3), -0.35, "h")
+    vector(ax, (x0 + L/2 - 0.85, 3.5), (x0 + L/2 - 0.85, 2.5), color=fs.INK2, lw=fs.LW["thin"])
+    both_ways(ax, (x0 + L/2, y - 0.08), (x0 + L/2, low(0.5)), r"n_i\,\delta_{st}", (x0 + L/2 + 0.75, y - 0.98))
+
+
+@plot("solids", 4.4, 2.8)
+def stress_cycle(ax):
+    """A stress that cycles between a largest and a smallest value: its amplitude and its mean"""
+    t = np.linspace(0, 3.2, 300)
+    ax.plot(t, 60 + 120*np.sin(2*math.pi*t), color=fs.SERIES[0], lw=fs.LW["data"])
+    for y, name in ((180, r"$\sigma_{max}$"), (60, r"$\sigma_m$"), (-60, r"$\sigma_{min}$")):
+        ax.axhline(y, color=fs.RULE, lw=fs.LW["thin"], ls=":")
+        ax.text(3.28, y, name, fontsize=fs.FONT["small"], va="center")
+    ax.axhline(0, color=fs.INK2, lw=fs.LW["thin"])
+    ax.annotate("", xy=(1.25, 180), xytext=(1.25, 60), arrowprops={"arrowstyle": "<->", "color": fs.INK2, "lw": fs.LW["thin"]})
+    ax.text(1.32, 105, r"$\sigma_a$", fontsize=fs.FONT["small"], va="center")
+    ax.set_xlim(0, 3.75)
+    ax.set_ylim(-95, 215)
+    _bare(ax, "time", r"stress, $\sigma$")
+
+
+@plot("solids", 4.4, 2.9)
+def sn_curve(ax):
+    """A stress-life curve: the stress amplitude a part survives falls along a straight line on logarithmic axes as the number of cycles grows"""
+    cycles = np.geomspace(1e3, 1e6, 50)
+    ax.loglog(cycles, 900*(2*cycles)**-0.09, color=fs.SERIES[0], lw=fs.LW["data"])
+    limit = 900*(2e6)**-0.09
+    ax.loglog([1e6, 1e8], [limit, limit], color=fs.SERIES[0], lw=fs.LW["data"], ls="--")
+    ax.loglog(np.geomspace(1e6, 1e8, 20), 900*(2*np.geomspace(1e6, 1e8, 20))**-0.09, color=fs.SERIES[0], lw=fs.LW["thin"], ls=":")
+    ax.text(3e4, 395, "slope $b$", fontsize=fs.FONT["small"], color=fs.INK2)
+    ax.text(1e7, limit*1.05, "endurance limit\n(steels)", fontsize=fs.FONT["small"], color=fs.INK2, ha="center", va="bottom")
+    ax.set_xlim(1e3, 1e8)
+    ax.set_ylim(150, 520)
+    ax.set_yticks([200, 300, 400, 500])
+    ax.set_yticklabels(["200", "300", "400", "500"])
+    ax.minorticks_off()
+    ax.set_xlabel("cycles to failure, $N_f$", fontsize=fs.FONT["small"])
+    ax.set_ylabel(r"stress amplitude, $\sigma_a$ (MPa)", fontsize=fs.FONT["small"])
+
+
+@plot("solids", 5.0, 3.1)
+def fatigue_diagram(ax):
+    """Stress amplitude against mean stress: the Goodman line, the Gerber parabola, the Soderberg line and the ASME ellipse, each from the endurance limit to a strength"""
+    x = np.linspace(0, 1, 120)
+    y_ratio = 0.8
+    ax.plot(x, 1 - x, color=fs.SERIES[0], lw=fs.LW["data"])
+    ax.plot(x, 1 - x**2, color=fs.SERIES[1], lw=fs.LW["data"], ls="--")
+    short = x[x <= y_ratio]
+    ax.plot(short, 1 - short/y_ratio, color=fs.SERIES[2], lw=fs.LW["data"], ls="-.")
+    ax.plot(short, np.sqrt(1 - (short/y_ratio)**2), color=fs.SERIES[3], lw=fs.LW["data"], ls=":")
+    for one, name in zip(ax.get_lines(), ("Goodman", "Gerber", "Soderberg", "ASME elliptic")):
+        one.set_label(name)
+    ax.legend(loc="upper right", fontsize=fs.FONT["small"], frameon=False, handlelength=2.4)
+    ax.set_xlim(0, 1.5)
+    ax.set_ylim(0, 1.12)
+    ax.set_xticks([0, y_ratio, 1])
+    ax.set_xticklabels(["0", "$S_y$", "$S_{ut}$"])
+    ax.set_yticks([0, 1])
+    ax.set_yticklabels(["0", "$S_e$"])
+    ax.set_xlabel(r"mean stress, $\sigma_m$", fontsize=fs.FONT["small"])
+    ax.set_ylabel(r"stress amplitude, $\sigma_a$", fontsize=fs.FONT["small"])
+
+
+@plot("solids", 4.4, 2.8)
+def miner_blocks(ax):
+    """Blocks of cycles at several stress amplitudes, each using up its share of the life at that amplitude"""
+    edges, heights = [0, 3, 4.5, 8], [0.55, 1.0, 0.35]
+    for k, (left, right, high) in enumerate(zip(edges, edges[1:], heights)):
+        ax.fill_between([left, right], 0, high, color=fs.SERIES[k], alpha=0.35, lw=0)
+        ax.plot([left, left, right, right], [0, high, high, 0], color=fs.SERIES[k], lw=fs.LW["data"])
+        ax.text((left + right)/2, high + 0.05, f"$n_{k + 1}$ of $N_{k + 1}$", fontsize=fs.FONT["small"], ha="center")
+    ax.set_xlim(0, 8.4)
+    ax.set_ylim(0, 1.25)
+    _bare(ax, "cycles", r"stress amplitude, $\sigma_a$")
+
+
+@figure("solids", 9.2, 4.2)
+def notch(ax):
+    """A notch in a bar: the stress at its root rises above the nominal stress, the more the sharper the notch"""
+    x0, x1, y0, y1, r, xc = 1.6, 6.6, 1.2, 3.2, 0.38, 4.1
+    t = np.radians(np.linspace(180, 360, 30))
+    top = list(zip(xc + r*np.cos(t), y1 + r*np.sin(t)))
+    bottom = list(zip(xc + r*np.cos(t), y0 - r*np.sin(t)))
+    poly(ax, [(x0, y0)] + bottom + [(x1, y0), (x1, y1)] + top[::-1] + [(x0, y1)], fc=SOLID, ec=fs.INK, z=2)
+    for y in (1.5, 2.2, 2.9):
+        vector(ax, (x0, y), (x0 - 0.8, y), color=fs.INK2, lw=fs.LW["thin"])
+        vector(ax, (x1, y), (x1 + 0.8, y), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, (x1 + 1.25, 2.2), r"\sigma_{nom}", size="small")
+    ys = np.linspace(y0 + r, y1 - r, 40)
+    u = (ys - (y0 + y1)/2)/((y1 - y0)/2 - r)
+    xs = xc + 0.45 + 0.75*u**6
+    dash(ax, (xc, y0 + r), (xc, y1 - r), z=4)
+    ax.plot(xs, ys, color=fs.INK, lw=fs.LW["outline"], zorder=5)
+    for y in np.linspace(y0 + r, y1 - r, 5):
+        v = (y - (y0 + y1)/2)/((y1 - y0)/2 - r)
+        vector(ax, (xc, y), (xc + 0.45 + 0.75*v**6, y), color=fs.INK2, lw=fs.LW["thin"], head=0.14)
+    sym(ax, (xc + 1.75, y1 - r - 0.05), r"\sigma_{max}", size="small")
+    thin(ax, (xc - 0.27, y1 - 0.27), (xc - 0.9, y1 + 0.5))
+    sym(ax, (xc - 1.05, y1 + 0.68), "r", size="small")
+    sym(ax, (4.1, 0.35), r"\sigma_{max} = K_t\,\sigma_{nom}", size="small")
+
+
+@figure("solids", 9.4, 5.0)
+def plate_with_hole(ax):
+    """A plate with a round hole in tension: the stress at the hole's edge, across the load, is three times the stress far from it"""
+    body(ax, 1.5, 0.9, 6.2, 3.4)
+    c, a = np.array([4.6, 2.6]), 0.5
+    disk(ax, tuple(c), a, fc="white", z=3)
+    for y in (1.25, 1.95, 2.6, 3.25, 3.95):
+        vector(ax, (1.5, y), (0.7, y), color=fs.INK2, lw=fs.LW["thin"])
+        vector(ax, (7.7, y), (8.5, y), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, (8.85, 2.6), r"\sigma", size="small")
+    ys = np.linspace(c[1] + a, 4.3, 40)
+    ratio = 0.5*(2 + (a/(ys - c[1]))**2 + 3*(a/(ys - c[1]))**4)
+    ax.plot(c[0] + 0.42*ratio, ys, color=fs.INK, lw=fs.LW["outline"], zorder=5)
+    dash(ax, (c[0], c[1] + a), (c[0], 4.3), z=4)
+    for y in np.linspace(c[1] + a, 4.25, 4):
+        k = 0.5*(2 + (a/(y - c[1]))**2 + 3*(a/(y - c[1]))**4)
+        vector(ax, (c[0], y), (c[0] + 0.42*k, y), color=fs.INK2, lw=fs.LW["thin"], head=0.14, z=6)
+    sym(ax, (c[0] + 1.62, c[1] + a + 0.02), r"3\sigma", size="small")
+    e = np.array([math.cos(math.radians(-50)), math.sin(math.radians(-50))])
+    thin(ax, tuple(c), tuple(c + 1.5*e), z=5)
+    point(ax, tuple(c + 1.5*e))
+    sym(ax, tuple(c + 0.95*e + (0.22, 0.12)), "r", size="small")
+    dash(ax, tuple(c), tuple(c + (1.7, 0)), z=4)
+    arc(ax, tuple(c), 1.05, -50, 0)
+    sym(ax, tuple(c + (1.3, -0.42)), r"\theta", size="small")
+    both_ways(ax, tuple(c + (-a, 0)), tuple(c + (a, 0)), "d", tuple(c + (0, 0.2)))
+    both_ways(ax, (2.1, 0.9), (2.1, 4.3), "w", (2.35, 2.6))
+    thin(ax, tuple(c + (-0.2, -0.3)), (3.4, 1.45))
+    sym(ax, (3.1, 1.4), "a = d/2", size="small")
+
+
+@figure("solids", 7.2, 5.0)
+def elliptical_hole(ax):
+    """An elliptical hole in a plate in tension, with its semi-axes and the radius of its tip"""
+    body(ax, 1.2, 1.1, 4.8, 2.8)
+    c = (3.6, 2.5)
+    ax.add_patch(Ellipse(c, 2.6, 0.8, facecolor="white", edgecolor=fs.INK, lw=fs.LW["outline"], zorder=3))
+    for x in (1.7, 2.65, 3.6, 4.55, 5.5):
+        vector(ax, (x, 3.9), (x, 4.65), color=fs.INK2, lw=fs.LW["thin"])
+        vector(ax, (x, 1.1), (x, 0.35), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, (6.25, 4.4), r"\sigma", size="small")
+    both_ways(ax, c, (c[0] + 1.3, c[1]), "a", (c[0] + 0.65, c[1] + 0.2))
+    both_ways(ax, c, (c[0], c[1] + 0.4), "b", (c[0] - 0.2, c[1] + 0.2))
+    ax.add_patch(Circle((c[0] - 1.3 + 0.123, c[1]), 0.123, facecolor="none", edgecolor=fs.ROLE["heat"], lw=fs.LW["thin"], zorder=5))
+    thin(ax, (c[0] - 1.25, c[1] - 0.12), (c[0] - 1.75, c[1] - 0.75))
+    sym(ax, (c[0] - 1.55, c[1] - 0.98), r"\rho_t = b^2/a", size="small")
+
+
+def _cracked(ax, x0, w, crack, edge=False, y0=1.0, h=2.7):
+    """A plate in tension along its height with a crack across it: through its middle, or from its left edge"""
+    body(ax, x0, y0, w, h)
+    for x in np.linspace(x0 + 0.3, x0 + w - 0.3, 4):
+        vector(ax, (x, y0 + h), (x, y0 + h + 0.6), color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+        vector(ax, (x, y0), (x, y0 - 0.6), color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+    y = y0 + h/2
+    left = x0 if edge else x0 + w/2 - crack/2
+    t = np.linspace(0, 1, 30)
+    gap = 0.06*np.sqrt(np.clip(1 - t**2, 0, 1)) if edge else 0.06*np.sqrt(np.clip(1 - (2*t - 1)**2, 0, 1))
+    poly(ax, list(zip(left + crack*t, y + gap)) + list(zip(left + crack*t[::-1], y - gap[::-1])), fc="white", ec=fs.INK, lw=fs.LW["thin"], z=4)
+    return left, y
+
+
+@figure("solids", 11.0, 4.8)
+def crack_geometries(ax):
+    """A crack through a plate in tension: in the middle of a wide plate, at an edge, and in the middle of a plate of finite width"""
+    left, y = _cracked(ax, 0.8, 2.9, 1.1)
+    dim(ax, (left, y), (left + 1.1, y), 0.4, "2a")
+    sym(ax, (2.25, 0.18), "Y = 1", size="small")
+    left, y = _cracked(ax, 4.5, 2.6, 0.8, edge=True)
+    dim(ax, (left, y), (left + 0.8, y), 0.4, "a")
+    sym(ax, (5.8, 0.18), "Y = 1.12", size="small")
+    left, y = _cracked(ax, 8.0, 2.2, 0.9)
+    dim(ax, (left, y), (left + 0.9, y), 0.4, "2a")
+    dim(ax, (8.0, 1.0), (10.2, 1.0), 0.45, "w")
+    sym(ax, (9.1, 0.18), r"Y = \sqrt{\sec(\pi a/w)}", size="small")
+    sym(ax, (3.95, 4.15), r"\sigma", size="small")
+
+
+@plot("solids", 4.4, 2.9)
+def crack_tip(ax):
+    """The stress ahead of a crack tip, which a plastic zone cuts off at the yield strength"""
+    r = np.linspace(0.02, 3, 300)
+    elastic = 1/np.sqrt(r)
+    r_y = 1/1.6**2
+    ax.plot(r[elastic <= 1.6], elastic[elastic <= 1.6], color=fs.SERIES[0], lw=fs.LW["data"])
+    ax.plot(r[elastic > 1.6], elastic[elastic > 1.6], color=fs.SERIES[0], lw=fs.LW["thin"], ls=":")
+    ax.axvspan(0, 2*r_y, color=fs.RULE, alpha=0.4, lw=0)
+    ax.plot([0, r_y], [1.6, 1.6], color=fs.SERIES[1], lw=fs.LW["data"], ls="--")
+    ax.text(2.1, 1.66, "$S_y$", fontsize=fs.FONT["small"], color=fs.SERIES[1])
+    ax.axhline(1.6, color=fs.RULE, lw=fs.LW["thin"], ls=":")
+    ax.plot([r_y, r_y], [0, 1.6], color=fs.INK2, lw=fs.LW["thin"], ls=":")
+    ax.text(r_y, -0.16, "$r_y$", fontsize=fs.FONT["small"], ha="center", va="top")
+    ax.text(r_y, 2.55, "plastic\nzone", fontsize=fs.FONT["small"], color=fs.INK2, ha="center")
+    ax.text(1.7, 0.95, r"$K_I/\sqrt{2\pi r}$", fontsize=fs.FONT["small"], color=fs.SERIES[0])
+    ax.set_xlim(0, 3)
+    ax.set_ylim(0, 3.2)
+    _bare(ax, "distance ahead of the crack tip, $r$", "stress across the crack")
+
+
+@plot("solids", 4.4, 3.0)
+def crack_growth(ax):
+    """Growth of a fatigue crack for each cycle against the range of the stress intensity factor, on logarithmic axes: the straight middle part is the Paris law"""
+    k = np.geomspace(5.15, 58, 300)
+    rate = 1e-11*k**3*(1 - (5/k)**3)/(1 - k/60)
+    ax.loglog(k, rate, color=fs.SERIES[0], lw=fs.LW["data"])
+    mid = np.geomspace(9, 32, 10)
+    ax.loglog(mid, 1e-11*mid**3, color=fs.SERIES[1], lw=fs.LW["data"], ls="--")
+    ax.text(12.5, 6e-9, "slope $m$", fontsize=fs.FONT["small"], color=fs.SERIES[1])
+    for x, name in ((5, "threshold"), (60, "toughness")):
+        ax.axvline(x, color=fs.RULE, lw=fs.LW["thin"], ls=":")
+    ax.text(5.3, 2.5e-6, "threshold", fontsize=fs.FONT["small"], color=fs.INK2)
+    ax.text(56, 3e-10, "fracture\ntoughness", fontsize=fs.FONT["small"], color=fs.INK2, ha="right")
+    ax.set_xlim(4, 80)
+    ax.set_ylim(1e-10, 1e-5)
+    ax.set_xticks([5, 10, 20, 50])
+    ax.set_xticklabels(["5", "10", "20", "50"])
+    ax.minorticks_off()
+    ax.set_xlabel(r"range of the stress intensity factor, $\Delta K$ (MPa m$^{1/2}$)", fontsize=fs.FONT["small"])
+    ax.set_ylabel("growth in a cycle (m)", fontsize=fs.FONT["small"])
+
+
+@figure("solids", 10.0, 4.8)
+def hertz_contact(ax):
+    """Two spheres, and two parallel cylinders, pressed together: the contact patch and the pressure over it"""
+    y = 2.4
+    for cy, start, end in ((y + 1.9, 205, 335), (y - 1.9, 25, 155)):
+        t = np.radians(np.linspace(start, end, 60))
+        arc_points = list(zip(2.6 + 1.9*np.cos(t), cy + 1.9*np.sin(t)))
+        poly(ax, arc_points, fc=SOLID, ec="none", z=1)
+        ax.plot(*zip(*arc_points), color=fs.INK, lw=fs.LW["outline"], zorder=3)
+    radius_line(ax, (2.6, y + 1.9), 1.9, -58, "R_1", out=0.24, start=1.0)
+    radius_line(ax, (2.6, y - 1.9), 1.9, 58, "R_2", out=-0.24, start=1.0)
+    vector(ax, (2.6, 4.65), (2.6, 3.75))
+    vector(ax, (2.6, 0.15), (2.6, 1.05))
+    sym(ax, (2.9, 4.45), "F", size="small")
+    line(ax, (2.2, y), (3.0, y), color=fs.ROLE["heat"], lw=2.2, z=5)
+    base, half, high = 1.5, 1.3, 1.7
+    xs = np.linspace(-half, half, 80)
+    p = high*np.sqrt(1 - (xs/half)**2)
+    poly(ax, list(zip(7.2 + xs, base + p)), fc="#f0f0f0", ec="none", z=1)
+    ax.plot(7.2 + xs, base + p, color=fs.INK, lw=fs.LW["outline"], zorder=3)
+    line(ax, (7.2 - half - 0.5, base), (7.2 + half + 0.5, base))
+    for x in (-0.9, -0.45, 0, 0.45, 0.9):
+        vector(ax, (7.2 + x, base + high*math.sqrt(1 - (x/half)**2)), (7.2 + x, base), color=fs.INK2, lw=fs.LW["thin"], head=0.15)
+    sym(ax, (7.2, base + high + 0.25), "p_0", size="small")
+    dim(ax, (7.2, base), (7.2 + half, base), -0.4, r"a\ \mathrm{or}\ b")
+    thin(ax, (3.0, y), (5.9, base), z=2)
+    note(ax, (7.2, 0.35), "the pressure over the patch")
+
+
+@figure("solids", 8.8, 4.8)
+def helical_spring(ax):
+    """A helical compression spring of round wire under a force, and the wire's section"""
+    y0, y1, xc, half = 1.3, 3.8, 2.6, 0.9
+    s = np.linspace(0, 1, 400)
+    ax.plot(xc + half*np.cos(2*math.pi*5.5*s), y0 + (y1 - y0)*s, color=fs.INK, lw=2.6, zorder=3, solid_capstyle="round")
+    body(ax, xc - 1.3, y1, 2.6, 0.16, fc=DARK)
+    ground(ax, xc - 1.5, xc + 1.5, y0)
+    vector(ax, (xc, y1 + 0.95), (xc, y1 + 0.2))
+    sym(ax, (xc + 0.3, y1 + 0.75), "F", size="small")
+    dim(ax, (xc - half, y0 - 0.2), (xc + half, y0 - 0.2), -0.3, "D")
+    c = np.array([6.6, 2.4])
+    disk(ax, tuple(c), 0.85, fc=fs.MATERIALS["metal"]["fill"], z=2)
+    dim(ax, tuple(c + (-0.85, -0.85)), tuple(c + (0.85, -0.85)), -0.3, "d")
+    point(ax, tuple(c + (-0.85, 0)), r=0.07)
+    sym(ax, tuple(c + (-1.35, 0.25)), r"\tau_{max}", size="small")
+    note(ax, tuple(c + (0, 1.45)), "the wire, cut across:\nthe coil's axis is to the left")
+    centerline(ax, tuple(c + (-2.1, -1.2)), tuple(c + (-2.1, 1.2)))
+
+
+def _plate(ax, x0, clamped, y=2.1, a=1.7, t=0.22):
+    """A round plate seen from the side, its middle at x0 + a, under a uniform pressure"""
+    cut(ax, x0, y, 2*a, t)
+    spread(ax, x0, x0 + 2*a, y + t + 0.05, h=0.5, n=8)
+    s = np.linspace(-1, 1, 60)
+    shape = (1 - s**2)**2 if clamped else (1 - s**2)*(5.3/1.3 - s**2)/(5.3/1.3)
+    sag(ax, x0 + a + a*s, y - 0.1 - 0.42*shape)
+    if clamped:
+        for x, left in ((x0, True), (x0 + 2*a, False)):
+            wall(ax, x, y - 0.45, y + t + 0.45, left=left)
+    else:
+        pin(ax, x0, y)
+        pin(ax, x0 + 2*a, y)
+    centerline(ax, (x0 + a, y - 1.1), (x0 + a, y + 1.2))
+    sym(ax, (x0 + a + 0.4, y + t + 0.85), "p", size="small")
+    dim(ax, (x0 + a, y - 0.75), (x0 + 2*a, y - 0.75), -0.3, "a")
+
+
+@figure("solids", 10.4, 4.6)
+def circular_plate(ax):
+    """A round plate under uniform pressure with its edge clamped, and with its edge simply supported"""
+    _plate(ax, 1.0, True)
+    _plate(ax, 6.0, False)
+    dim(ax, (1.0, 2.1), (1.0, 2.32), 0.45, "t")
+    note(ax, (2.7, 0.35), "clamped")
+    note(ax, (7.7, 0.35), "simply supported")
+
+
 def own_ids(svg, name):
     """`svg` with each ``id`` that something refers to renamed
     ``kj-<name>-<n>`` and the others dropped: a notebook page holds every

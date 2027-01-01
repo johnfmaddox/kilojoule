@@ -3229,7 +3229,7 @@ Seen at: <https://iifiir.org/en/fridoc/a-generalized-model-for-viscosity-and-the
 
 ## Correlations
 
-What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 221, 65 have a published figure, for 109 none was found, and 47 add none.
+What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 228, 65 have a published figure, for 116 none was found, and 47 add none.
 
 **Used** is the interval that holds about 95 % of the data, worked out from what's **stated** ([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a textbook or a review and not the paper the correlation comes from.
 
@@ -3318,11 +3318,15 @@ These add nothing, and say so where they're used.
 
 **Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one:** Chan et al., slot jet on a convex surface, average (`heat_transfer.chan_slot_convex_average`); Chan et al., slot jet on a convex surface, stagnation line (`heat_transfer.chan_slot_convex_stagnation`); Goldstein and Behbahani, single round orifice jet (`heat_transfer.goldstein_behbahani_jet`); Goldstein and Seol, row of round jets (`heat_transfer.goldstein_seol_jet_row`); Goldstein, Behbahani and Heppelmann, single round orifice jet (`heat_transfer.goldstein_heppelmann_jet`); Gori and Bossi, slot jet on a cylinder (`heat_transfer.gori_bossi_slot_cylinder`); Huang and El-Genk, single round pipe jet (`heat_transfer.huang_el_genk_jet`); Huber and Viskanta, square array of round jets (`heat_transfer.huber_viskanta_jet_array`); Lytle and Webb, close round jet, average (`heat_transfer.lytle_webb_average`); Lytle and Webb, close round jet, stagnation point (`heat_transfer.lytle_webb_stagnation`); Lytle and Webb, radius of the second peak (`heat_transfer.lytle_webb_peak_radius`); Martin, array of round nozzles (`heat_transfer.martin_round_nozzle_array`); Martin, array of slot nozzles (`heat_transfer.martin_slot_nozzle_array`); Martin, single round nozzle (`heat_transfer.martin_round_nozzle`); Martin, single slot nozzle (`heat_transfer.martin_slot_nozzle`); Mohanty and Tawfek, stagnation point of a round jet (`heat_transfer.mohanty_tawfek_stagnation`); San and Lai, stagnation point in a staggered array of jets (`heat_transfer.san_lai_jet_array`); Tawfek, single round jet (`heat_transfer.tawfek_jet`); Wen and Jang, single round pipe jet (`heat_transfer.wen_jang_jet`).
 
+**The scatter is that of the crack growth tests the coefficient and exponent come from:** Fatigue life of a growing crack (`solids.paris_life`); Paris law (`solids.paris_law`).
+
 **No figure was found for this form:** Flat plate, mixed boundary layer, average Sherwood number (`mass_transfer.flat_plate_mixed_average_sherwood`); Flat plate, turbulent, local Sherwood number (`mass_transfer.flat_plate_turbulent_local_sherwood`).
 
 **None is given in the source read; the original paper may state one:** Water film on horizontal tubes, heat transfer coefficient (Mizushina) (`heat_transfer.mizushina_film_coefficient`); Wetted tube bank, mass transfer to air (Mizushina) (`mass_transfer.mizushina_evaporative_mass_transfer`).
 
 **The paper gives none; it says only that the results of its tests correlate well:** Zukauskas (`heat_transfer.zukauskas`); Zukauskas, tube bank (`heat_transfer.zukauskas_tube_bank`).
+
+**The scatter is that of the fatigue tests the coefficient and exponent come from, commonly a factor of several in life:** Basquin's equation (`solids.basquin_equation`).
 
 **No figure was found; it's for low and moderate pressures only:** Compressibility factor from the second virial coefficient (Pitzer) (`thermo.pitzer_virial`).
 
@@ -3336,6 +3340,8 @@ These add nothing, and say so where they're used.
 
 **No figure was found for this form; lienhard_flat_plate_local has one, 11 % in air and 15 % in liquids:** Flat plate, turbulent, local (`heat_transfer.flat_plate_turbulent_local`).
 
+**A closed form in place of a series solution, whose closeness isn't stated here:** Geometry factor of a center crack in a strip (`solids.center_crack_geometry_factor`).
+
 **None is given in the text read; the original papers may state one:** Inclined plate, free convection (`heat_transfer.inclined_plate_free_convection`).
 
 **None is given with it; it is a blend of the sublayer's line and the logarithmic law:** Law of the wall in one formula (Spalding) (`fluids.spalding_law_of_the_wall`).
@@ -3343,6 +3349,8 @@ These add nothing, and say so where they're used.
 **None is given with the constants; authors' values of them differ by a few percent:** Logarithmic law of the wall (`fluids.log_law_of_the_wall`).
 
 **The paper gives a figure only for the equation that joins it to turbulent flow (meyer_tube):** Meyer et al., laminar flow in a horizontal tube with free convection (`heat_transfer.meyer_laminar_mixed_convection`).
+
+**Each form is a fit through scattered fatigue tests of notched bars, and no figure for the scatter is given here:** Notch sensitivity (`solids.notch_sensitivity`).
 
 **The report gives confidence intervals of the fitted constants (5% on a), not a scatter of the data about the fit:** Nusselt number of a screen or felt matrix (`heat_transfer.matrix_nusselt_number`).
 
@@ -3355,6 +3363,10 @@ These add nothing, and say so where they're used.
 **The paper gives a scatter for its friction factor, and none for this equation:** Ribbed tube, Stanton number (Webb, Eckert and Goldstein) (`heat_transfer.ribbed_tube_stanton`).
 
 **From a turbulence model; the data for a uniform surface temperature are sparse:** Seban–Shimazaki, liquid metal, uniform surface temperature (`heat_transfer.seban_shimazaki`).
+
+**The scatter is that of the fatigue tests the constants come from, commonly a factor of several in life:** Strain-life relation (`solids.coffin_manson`).
+
+**A fit to Howland's elastic solution, whose closeness isn't stated here:** Stress concentration of a hole in a plate of finite width (`solids.finite_width_hole_factor`).
 
 **The paper gives none for its charts; compared with the nine banks it shows measurements of, at Reynolds numbers of 2e4 to 1e6, they are 13 % low to 17 % high for the staggered ones and 28 % low to 47 % high for the aligned ones:** Tube bank, pressure drop (`fluids.tube_bank_pressure_drop`).
 

@@ -1,0 +1,49 @@
+schema = 1
+name = "Diameter of a shaft under bending and torsion"
+aliases = ["shaft design", "static shaft sizing", "combined bending and torsion"]
+kind = "law"
+description = "Smallest diameter of a solid round shaft that carries a bending moment and a torque with a factor of safety against yielding"
+output = "d"
+note = "At the surface the bending stress is 32 M/(pi d**3) and the torsional shear stress 16 T/(pi d**3). The von Mises stress there is 16/(pi d**3) sqrt(4 M**2 + 3 T**2)."
+instructions = "For steady loads. A turning shaft's bending stress reverses each turn, which calls for a fatigue criterion as well: see fatigue_safety_factor."
+assumptions = ["ductile material", "steady loads", "no stress concentration"]
+see_also = ["von_mises_stress", "tresca_stress", "solid_shaft_shear_stress", "maximum_bending_stress", "fatigue_safety_factor"]
+
+[applies_to]
+topic = ["failure"]
+material = ["ductile"]
+member = ["shaft"]
+loading = ["bending", "torsion", "combined"]
+section = ["circle"]
+
+[options]
+criterion = ["distortion energy", "maximum shear stress"]
+
+[[cases]]
+when = { criterion = "distortion energy" }
+equation = "d = (16*n/(pi*S_y)*sqrt(4*M**2 + 3*T**2))**(1/3)"
+
+[[cases]]
+when = { criterion = "maximum shear stress" }
+equation = "d = (32*n/(pi*S_y)*sqrt(M**2 + T**2))**(1/3)"
+
+[symbols]
+d = { quantity = "diameter of the shaft", units = "m", positive = true }
+n = { quantity = "factor of safety", positive = true }
+S_y = { quantity = "yield strength", units = "Pa", latex = 'S_y', positive = true }
+M = { quantity = "bending moment", units = "N*m" }
+T = { quantity = "torque", units = "N*m" }
+
+[[examples]]
+given = { criterion = "distortion energy", n = 2, S_y = "350 MPa", M = "300 N*m", T = "400 N*m" }
+expect = { d = 0.0298784 }
+
+[[examples]]
+given = { criterion = "maximum shear stress", n = 2, S_y = "350 MPa", M = "300 N*m", T = "400 N*m" }
+expect = { d = 0.0307594 }
+
+[[figures]]
+file = "figures/shaft_bending_torsion.svg"
+symbols = ["M", "T", "d"]
+caption = "A round shaft under a bending moment and a torque, and the stresses on an element at its surface"
+credit = "Drawn for kiloJoule, MIT license"

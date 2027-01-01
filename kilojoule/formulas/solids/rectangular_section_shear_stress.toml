@@ -1,0 +1,38 @@
+schema = 1
+name = "Shear stress across a rectangular section"
+aliases = ["parabolic shear distribution"]
+kind = "law"
+description = "Shear stress in a rectangular beam section at a distance from the neutral axis"
+equation = "tau = 6*V/(b*h**3)*(h**2/4 - y**2)"
+output = "tau"
+function_of = "y"
+note = "A parabola: zero at the top and bottom, and 3 V/(2 A) at the neutral axis."
+assumptions = ["linear elastic material", "section narrow against its depth"]
+see_also = ["transverse_shear_stress", "maximum_transverse_shear_stress"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["shear"]
+member = ["beam"]
+section = ["rectangle"]
+
+[symbols]
+tau = { quantity = "shear stress", units = "Pa", latex = '\tau' }
+V = { quantity = "shear force at the section", units = "N" }
+b = { quantity = "width of the section", units = "m", positive = true }
+h = { quantity = "depth of the section", units = "m", positive = true }
+y = { quantity = "distance from the neutral axis", units = "m" }
+
+[[examples]]
+given = { V = "20 kN", b = "60 mm", h = "120 mm", y = "0 mm" }
+expect = { tau = 4.16667e6 }
+
+[[examples]]
+given = { V = "20 kN", b = "60 mm", h = "120 mm", y = "30 mm" }
+expect = { tau = 3.125e6 }
+
+[[figures]]
+file = "figures/beam_shear_stress.svg"
+symbols = ["V", "y", "tau"]
+caption = "The shear stress across a rectangular section, largest at the neutral axis, and the area beyond the cut that its first moment is taken of"
+credit = "Drawn for kiloJoule, MIT license"

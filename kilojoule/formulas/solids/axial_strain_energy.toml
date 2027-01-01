@@ -1,0 +1,32 @@
+schema = 1
+name = "Strain energy of a bar under an axial force"
+aliases = ["elastic energy of a rod", "P^2 L/2AE"]
+kind = "law"
+description = "Elastic energy stored in a straight member of uniform section under an axial force"
+equation = "U = P**2*L/(2*A*E)"
+output = "U"
+note = "It is the work the force does as it grows from zero, half the force times the change of length."
+assumptions = ["linear elastic material", "uniform section and force along the length"]
+see_also = ["strain_energy_density", "torsional_strain_energy", "bending_strain_energy", "castigliano_theorem"]
+
+[applies_to]
+topic = ["energy"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+U = { quantity = "strain energy", units = "J" }
+P = { quantity = "axial force", units = "N" }
+L = { quantity = "length of the member", units = "m", positive = true }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+
+[[examples]]
+given = { P = "50 kN", L = "2 m", A = "400 mm^2", E = "200 GPa" }
+expect = { U = 31.25 }
+
+[[figures]]
+file = "figures/axial_bar.svg"
+symbols = ["P", "L", "A"]
+caption = "A bar in tension: the force over the section's area is the stress, and the stretch over the length is the strain; the bar narrows as it stretches"
+credit = "Drawn for kiloJoule, MIT license"

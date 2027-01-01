@@ -1,0 +1,33 @@
+schema = 1
+name = "Bending stress in a composite beam"
+aliases = ["transformed section method", "beam of two materials", "reinforced beam"]
+kind = "law"
+description = "Normal stress in the transformed material of a composite beam, from the transformed section's second moment of area"
+equation = "sigma_2 = -n_E*M*y/I_t"
+output = "sigma_2"
+note = "In the material kept, the stress is the flexure formula's with the transformed section's second moment of area, without the ratio."
+instructions = "Widen material 2 by the modular ratio, parallel to the neutral axis, then find the centroid and the second moment of area of the section that results."
+assumptions = ["linear elastic materials", "the materials are bonded and don't slip", "sections stay plane"]
+see_also = ["modular_ratio", "flexure_formula"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+
+[symbols]
+sigma_2 = { quantity = "normal stress in the transformed material", units = "Pa", latex = '\sigma_2' }
+n_E = { quantity = "modular ratio, E_2/E_1", latex = 'n', positive = true }
+M = { quantity = "bending moment at the section", units = "N*m" }
+y = { quantity = "distance from the transformed section's neutral axis, positive upward", units = "m" }
+I_t = { quantity = "second moment of area of the transformed section", units = "m^4", latex = 'I_t', positive = true }
+
+[[examples]]
+given = { n_E = 16, M = "2 kN*m", y = "-50 mm", I_t = 5e-5 }
+expect = { sigma_2 = 3.2e7 }
+
+[[figures]]
+file = "figures/composite_beam.svg"
+symbols = ["y"]
+caption = "A beam of two materials and its transformed section, the stiffer material widened by the ratio of the moduli"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,34 @@
+schema = 1
+name = "Geometry factor of a center crack in a strip"
+aliases = ["finite width correction", "secant correction", "Feddersen's formula"]
+kind = "correlation"
+description = "Geometry factor of the stress intensity factor for a crack through the middle of a strip of finite width in tension"
+equation = "Y = sqrt(1/cos(pi*a/w))"
+output = "Y"
+note = "It rises from 1 for a short crack as the crack takes up the strip's width."
+range = ["a/w <= 0.4"]
+references = [{ key = "Feddersen1966" }]
+see_also = ["stress_intensity_factor"]
+
+[applies_to]
+topic = ["fracture"]
+material = ["brittle"]
+member = ["plate"]
+
+[[uncertainty]]
+unstated = "a closed form in place of a series solution, whose closeness isn't stated here"
+
+[symbols]
+Y = { quantity = "geometry factor", positive = true }
+a = { quantity = "half the length of the crack", units = "m", positive = true }
+w = { quantity = "width of the strip", units = "m", positive = true }
+
+[[examples]]
+given = { a = "10 mm", w = "100 mm" }
+expect = { Y = 1.02541 }
+
+[[figures]]
+file = "figures/crack_geometries.svg"
+symbols = ["a", "w"]
+caption = "A crack through a plate in tension: in the middle of a wide plate, at an edge, and in the middle of a plate of finite width"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,28 @@
+schema = 1
+name = "Mean stress of a cycle"
+aliases = ["midrange stress", "steady stress"]
+kind = "definition"
+description = "Average of the largest and the smallest value of a cycling stress"
+equation = "sigma_m = (sigma_max + sigma_min)/2"
+output = "sigma_m"
+note = "A mean stress in tension shortens the fatigue life at a given amplitude, and one in compression lengthens it."
+see_also = ["stress_amplitude", "stress_ratio", "fatigue_safety_factor"]
+
+[applies_to]
+topic = ["fatigue"]
+loading = ["cyclic"]
+
+[symbols]
+sigma_m = { quantity = "mean stress", units = "Pa", latex = '\sigma_m' }
+sigma_max = { quantity = "largest stress of the cycle", units = "Pa", latex = '\sigma_{max}' }
+sigma_min = { quantity = "smallest stress of the cycle", units = "Pa", latex = '\sigma_{min}' }
+
+[[examples]]
+given = { sigma_max = "180 MPa", sigma_min = "-60 MPa" }
+expect = { sigma_m = 6e7 }
+
+[[figures]]
+file = "figures/stress_cycle.svg"
+symbols = ["sigma_m", "sigma_max", "sigma_min"]
+caption = "A stress that cycles between a largest and a smallest value: its amplitude and its mean"
+credit = "Drawn for kiloJoule, MIT license"

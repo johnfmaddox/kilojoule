@@ -447,7 +447,7 @@ where = { geometry = ["straight fin", "pin fin", "annular fin"] }    # any of th
 - **Links follow.** `f.docs_url`, search results and the editor's views go to the page a formula is on. The page's address is the set's with a hyphen and the page's name before `.html`: `.../heat_transfer-fins.html`.
 - **`kilojoule formulas validate` checks the pages:** a rule that names a page, a key or a value the set doesn't have is an error, and so is an ID that isn't one of the set's formulas or is listed on two pages.
 
-The built-in set `heat_transfer` has twelve pages, from steady conduction to heat pipes; `fluids` has ten, from basic relations to two-phase flow; `thermo` has eight and `mass_transfer` two.
+The built-in set `heat_transfer` has twelve pages, from steady conduction to heat pipes; `fluids` has ten, from basic relations to two-phase flow; `solids` has fourteen, from stress and strain to contact, springs and plates; `thermo` has eight and `mass_transfer` two.
 
 ### Theory pages
 

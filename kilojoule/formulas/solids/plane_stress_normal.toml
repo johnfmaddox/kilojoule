@@ -1,0 +1,31 @@
+schema = 1
+name = "Stress transformation: normal stress"
+aliases = ["plane stress transformation", "stress on a rotated element", "transformation equations"]
+kind = "law"
+description = "Normal stress on a plane whose normal is turned counterclockwise from the x axis, from the stresses on the x and y faces"
+equation = "sigma_n = (sigma_x + sigma_y)/2 + (sigma_x - sigma_y)/2*cos(2*theta) + tau_xy*sin(2*theta)"
+output = "sigma_n"
+note = "The normal stress on the face at right angles is this at the angle plus 90 degrees, and the two always add to sigma_x + sigma_y."
+instructions = "`kj.stress.State` gives every result of a state of stress together, and draws Mohr's circle."
+assumptions = ["plane stress: no stress on the faces normal to z"]
+see_also = ["plane_stress_shear", "principal_stresses", "principal_angle", "inclined_plane_normal_stress"]
+
+[applies_to]
+topic = ["transformation"]
+
+[symbols]
+sigma_n = { quantity = "normal stress on the turned plane", units = "Pa", latex = '\sigma_{x^\prime}' }
+sigma_x = { quantity = "normal stress on the x face", units = "Pa", latex = '\sigma_x' }
+sigma_y = { quantity = "normal stress on the y face", units = "Pa", latex = '\sigma_y' }
+tau_xy = { quantity = "shear stress on the x face along y", units = "Pa", latex = '\tau_{xy}' }
+theta = { quantity = "angle of the plane's normal from the x axis, counterclockwise", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { sigma_x = "80 MPa", sigma_y = "-40 MPa", tau_xy = "25 MPa", theta = "30 deg" }
+expect = { sigma_n = 7.16506e7 }
+
+[[figures]]
+file = "figures/stress_transformation.svg"
+symbols = ["sigma_x", "sigma_y", "tau_xy", "theta", "sigma_n"]
+caption = "A plane stress element, and the same point's stresses on an element turned through an angle"
+credit = "Drawn for kiloJoule, MIT license"

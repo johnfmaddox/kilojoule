@@ -1,0 +1,34 @@
+schema = 1
+name = "Stress concentration of an elliptical hole"
+aliases = ["Inglis solution", "elliptical notch", "1 + 2a/b", "1 + 2 sqrt(a/rho)"]
+kind = "law"
+description = "Stress concentration factor at the ends of an elliptical hole in a wide plate under tension across the hole's long axis"
+equation = "K_t = 1 + 2*a/b"
+output = "K_t"
+note = "With the tip's radius, b**2/a, it is 1 + 2 sqrt(a/rho_t): the stress at a notch grows with the square root of its depth over its tip radius, without limit as the hole flattens to a crack."
+assumptions = ["linear elastic material", "plate much wider than the hole", "plane stress"]
+references = [{ key = "Inglis1913" }]
+see_also = ["circular_hole_stress", "stress_concentration_factor", "stress_intensity_factor"]
+
+[applies_to]
+topic = ["stress concentration"]
+member = ["plate"]
+
+[symbols]
+K_t = { quantity = "stress concentration factor", latex = 'K_t', positive = true }
+a = { quantity = "semi-axis across the load", units = "m", positive = true }
+b = { quantity = "semi-axis along the load", units = "m", positive = true }
+
+[[examples]]
+given = { a = "10 mm", b = "10 mm" }
+expect = { K_t = 3.0 }
+
+[[examples]]
+given = { a = "20 mm", b = "5 mm" }
+expect = { K_t = 9.0 }
+
+[[figures]]
+file = "figures/elliptical_hole.svg"
+symbols = ["a", "b"]
+caption = "An elliptical hole in a plate in tension, with its semi-axes and the radius of its tip"
+credit = "Drawn for kiloJoule, MIT license"

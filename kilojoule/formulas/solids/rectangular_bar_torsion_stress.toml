@@ -1,0 +1,43 @@
+schema = 1
+name = "Largest shear stress in a rectangular bar in torsion"
+aliases = ["Saint-Venant torsion of a rectangle", "torsion of a noncircular section"]
+kind = "law"
+description = "Shear stress at the middle of the longer sides of a solid rectangular section under a torque, the largest in it"
+equation = "tau_max = T*b/J_t*(1 - 8/pi**2*(sqrt(1 - tanh(pi*a/(2*b))**2) + sqrt(1 - tanh(3*pi*a/(2*b))**2)/9 + sqrt(1 - tanh(5*pi*a/(2*b))**2)/25))"
+output = "tau_max"
+note = "The stress is zero at the corners and largest at the points of the edge nearest the axis, the opposite of what the round shaft's formula would suggest. A square has 4.81 T/a**3."
+instructions = "The first three terms of Saint-Venant's series are kept. Each is 1 over a hyperbolic cosine, written here as the square root of 1 less a hyperbolic tangent squared, which stays finite for a long thin strip."
+assumptions = ["linear elastic material", "the section is free to warp"]
+range = ["a >= b"]
+references = [{ key = "Timoshenko1970" }]
+see_also = ["rectangular_bar_torsion_constant", "torsion_shear_stress", "thin_open_section_shear_stress"]
+
+[applies_to]
+topic = ["torsion"]
+loading = ["torsion"]
+member = ["shaft"]
+section = ["rectangle"]
+
+[intermediates]
+J_t = "a*b**3*(1/3 - 64/pi**5*(b/a)*(tanh(pi*a/(2*b)) + tanh(3*pi*a/(2*b))/243 + tanh(5*pi*a/(2*b))/3125))"
+
+[symbols]
+tau_max = { quantity = "largest shear stress", units = "Pa", latex = '\tau_{max}' }
+T = { quantity = "torque on the section", units = "N*m" }
+a = { quantity = "longer side of the section", units = "m", positive = true }
+b = { quantity = "shorter side of the section", units = "m", positive = true }
+J_t = { quantity = "torsion constant", units = "m^4", latex = 'J_t', positive = true }
+
+[[examples]]
+given = { T = "100 N*m", a = "20 mm", b = "20 mm" }
+expect = { tau_max = 6.00474e7 }
+
+[[examples]]
+given = { T = "100 N*m", a = "60 mm", b = "20 mm" }
+expect = { tau_max = 1.55933e7 }
+
+[[figures]]
+file = "figures/noncircular_torsion.svg"
+symbols = ["a", "b", "tau_max"]
+caption = "A rectangular bar and a thin open section in torsion, each with the place of its largest shear stress"
+credit = "Drawn for kiloJoule, MIT license"

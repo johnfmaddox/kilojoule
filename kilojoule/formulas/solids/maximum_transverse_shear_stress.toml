@@ -1,0 +1,50 @@
+schema = 1
+name = "Largest shear stress in a beam's section"
+aliases = ["3V/2A", "4V/3A", "shear stress at the neutral axis"]
+kind = "law"
+description = "Shear stress at the neutral axis of a beam's section, as a multiple of the average, V/A"
+equation = "tau_max = C*V/A"
+output = "tau_max"
+note = "A rectangle has 3/2 of the average, a solid circle 4/3 and a thin-walled round tube 2. In an I-beam the web carries nearly all of the shear, and V over the web's area is close."
+assumptions = ["linear elastic material"]
+see_also = ["transverse_shear_stress", "rectangular_section_shear_stress"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["shear"]
+member = ["beam"]
+section = ["rectangle", "circle", "thin-walled"]
+
+[options]
+section = ["rectangle", "circle", "thin-walled tube"]
+
+[[cases]]
+when = { section = "rectangle" }
+C = 1.5
+
+[[cases]]
+when = { section = "circle" }
+C = 1.3333333333333333
+
+[[cases]]
+when = { section = "thin-walled tube" }
+C = 2.0
+
+[symbols]
+tau_max = { quantity = "largest shear stress", units = "Pa", latex = '\tau_{max}' }
+V = { quantity = "shear force at the section", units = "N" }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+
+[[examples]]
+given = { V = "20 kN", A = "7200 mm^2", section = "rectangle" }
+expect = { tau_max = 4.16667e6 }
+
+[[examples]]
+given = { V = "20 kN", A = "7200 mm^2", section = "circle" }
+expect = { tau_max = 3.7037e6 }
+
+[[figures]]
+file = "figures/beam_shear_stress.svg"
+symbols = ["V", "tau_max"]
+caption = "The shear stress across a rectangular section, largest at the neutral axis, and the area beyond the cut that its first moment is taken of"
+credit = "Drawn for kiloJoule, MIT license"

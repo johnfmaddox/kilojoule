@@ -1,0 +1,28 @@
+schema = 1
+name = "Stress concentration factor"
+aliases = ["K_t", "theoretical stress concentration factor", "stress raiser", "notch factor"]
+kind = "definition"
+description = "Largest stress at a hole, notch, groove or fillet: the nominal stress there times the shape's stress concentration factor"
+equation = "sigma_max = K_t*sigma_nom"
+output = "sigma_max"
+note = "The factor depends on the shape alone while the material is elastic. A ductile part under a steady load yields at the notch and sheds the peak, so the factor matters most for brittle materials and for fatigue."
+instructions = "Check what the factor's source takes as the nominal stress: the stress on the section left at the notch, or on the whole section."
+see_also = ["circular_hole_stress", "finite_width_hole_factor", "elliptical_hole_factor", "fatigue_notch_factor"]
+
+[applies_to]
+topic = ["stress concentration"]
+
+[symbols]
+sigma_max = { quantity = "largest stress at the notch", units = "Pa", latex = '\sigma_{max}' }
+K_t = { quantity = "stress concentration factor", latex = 'K_t', positive = true }
+sigma_nom = { quantity = "nominal stress", units = "Pa", latex = '\sigma_{nom}' }
+
+[[examples]]
+given = { K_t = 2.5, sigma_nom = "80 MPa" }
+expect = { sigma_max = 2e8 }
+
+[[figures]]
+file = "figures/notch.svg"
+symbols = ["K_t", "sigma_max", "sigma_nom"]
+caption = "A notch in a bar: the stress at its root rises above the nominal stress, the more the sharper the notch"
+credit = "Drawn for kiloJoule, MIT license"

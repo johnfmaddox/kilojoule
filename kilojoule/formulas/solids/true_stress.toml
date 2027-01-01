@@ -1,0 +1,29 @@
+schema = 1
+name = "True stress"
+aliases = ["true stress from engineering stress", "Cauchy stress in a tension test"]
+kind = "definition"
+description = "Stress on the section as it is at the moment, from the engineering stress and strain of a tension test"
+equation = "sigma_t = sigma*(1 + epsilon)"
+output = "sigma_t"
+note = "Engineering stress is the force over the section's area before loading. The two agree while strains are small."
+assumptions = ["the volume stays the same (plastic flow)", "uniform strain along the gauge length: before necking"]
+see_also = ["true_strain", "normal_stress"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["axial"]
+
+[symbols]
+sigma_t = { quantity = "true stress", units = "Pa", latex = '\sigma_t' }
+sigma = { quantity = "engineering stress", units = "Pa", latex = '\sigma' }
+epsilon = { quantity = "engineering strain", latex = '\varepsilon' }
+
+[[examples]]
+given = { sigma = "400 MPa", epsilon = 0.1 }
+expect = { sigma_t = 4.4e8 }
+
+[[figures]]
+file = "figures/stress_strain_curve.svg"
+symbols = ["sigma", "epsilon"]
+caption = "A stress-strain curve of a ductile metal: the elastic slope, the yield strength by the 0.2 % offset, the ultimate strength, and the true stress above the engineering stress"
+credit = "Drawn for kiloJoule, MIT license"

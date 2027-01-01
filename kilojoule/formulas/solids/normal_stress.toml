@@ -1,0 +1,29 @@
+schema = 1
+name = "Normal stress"
+aliases = ["axial stress", "tensile stress", "compressive stress", "P/A"]
+kind = "definition"
+description = "Average normal stress on a section of a member: the force normal to the section over its area"
+equation = "sigma = P/A"
+output = "sigma"
+note = "It is the stress everywhere on the section when the force acts through the section's centroid and the section is away from the ends, holes and changes of shape. Tension is positive."
+see_also = ["axial_deformation", "hookes_law", "stress_concentration_factor"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+sigma = { quantity = "normal stress on the section", units = "Pa", latex = '\sigma' }
+P = { quantity = "force normal to the section, positive in tension", units = "N" }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+
+[[examples]]
+given = { P = "50 kN", A = "400 mm^2" }
+expect = { sigma = 1.25e8 }
+
+[[figures]]
+file = "figures/axial_bar.svg"
+symbols = ["P", "A", "sigma"]
+caption = "A bar in tension: the force over the section's area is the stress, and the stretch over the length is the strain; the bar narrows as it stretches"
+credit = "Drawn for kiloJoule, MIT license"

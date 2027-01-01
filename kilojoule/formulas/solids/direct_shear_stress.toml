@@ -1,0 +1,28 @@
+schema = 1
+name = "Average shear stress"
+aliases = ["direct shear", "single shear", "double shear", "punching shear", "V/A"]
+kind = "definition"
+description = "Average shear stress on a section that a force slides along: the force over the area sheared"
+equation = "tau = V/A"
+output = "tau"
+note = "A pin in double shear is cut at two sections, each carrying half the load, V = F/2. The stress is an average: it isn't uniform over the section."
+see_also = ["bearing_stress", "transverse_shear_stress"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["shear"]
+
+[symbols]
+tau = { quantity = "average shear stress on the section", units = "Pa", latex = '\tau' }
+V = { quantity = "force along the section", units = "N" }
+A = { quantity = "area of the section sheared", units = "m^2", positive = true }
+
+[[examples]]
+given = { V = "20 kN", A = "314.159 mm^2" }
+expect = { tau = 6.3662e7 }
+
+[[figures]]
+file = "figures/pin_shear.svg"
+symbols = ["V"]
+caption = "A pin in single shear and in double shear, and the bearing stress where it presses on a plate"
+credit = "Drawn for kiloJoule, MIT license"

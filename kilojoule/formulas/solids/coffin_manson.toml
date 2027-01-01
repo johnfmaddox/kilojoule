@@ -1,0 +1,37 @@
+schema = 1
+name = "Strain-life relation"
+aliases = ["Coffin-Manson relation", "strain-life curve", "low-cycle fatigue", "Basquin-Coffin-Manson"]
+kind = "correlation"
+description = "Strain amplitude of a fully reversed cycle that a material survives for a number of cycles to failure, its elastic and plastic parts together"
+equation = "epsilon_a = sigma_f/E*(2*N_f)**b + epsilon_f*(2*N_f)**c"
+output = "epsilon_a"
+note = "The elastic part, Basquin's, governs long lives, and the plastic part short ones. The four constants are fitted to strain-controlled fatigue tests; the ductility exponent is between about -0.5 and -0.7."
+instructions = "For the life at a strain amplitude, solve it for N_f: `kj.formulas.coffin_manson.evaluate('N_f', epsilon_a=..., ...)`."
+references = [{ key = "Coffin1954" }, { key = "Manson1953" }, { key = "Basquin1910" }]
+see_also = ["basquin_equation"]
+
+[applies_to]
+topic = ["fatigue"]
+loading = ["cyclic"]
+
+[[uncertainty]]
+unstated = "the scatter is that of the fatigue tests the constants come from, commonly a factor of several in life"
+
+[symbols]
+epsilon_a = { quantity = "strain amplitude", latex = '\varepsilon_a' }
+sigma_f = { quantity = "fatigue strength coefficient of the material", units = "Pa", latex = '\sigma_f^\prime', positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+N_f = { quantity = "cycles to failure", latex = 'N_f', positive = true }
+b = { quantity = "fatigue strength exponent of the material" }
+epsilon_f = { quantity = "fatigue ductility coefficient of the material", latex = '\varepsilon_f^\prime', positive = true }
+c = { quantity = "fatigue ductility exponent of the material" }
+
+[[examples]]
+given = { sigma_f = "900 MPa", E = "200 GPa", N_f = 10000.0, b = -0.09, epsilon_f = 0.5, c = -0.6 }
+expect = { epsilon_a = 0.00315879 }
+
+[[figures]]
+file = "figures/sn_curve.svg"
+symbols = ["N_f"]
+caption = "A stress-life curve: the stress amplitude a part survives falls along a straight line on logarithmic axes as the number of cycles grows"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,31 @@
+schema = 1
+name = "Thermal stress of a restrained bar"
+aliases = ["stress from restrained expansion", "thermal stress between rigid walls"]
+kind = "law"
+description = "Stress in a member held at a fixed length when its temperature changes"
+equation = "sigma = -E*alpha*Delta_T"
+output = "sigma"
+note = "Warming compresses it. The stress doesn't depend on the member's length or section, only on how fully it is held: supports that give a little take part of it away."
+assumptions = ["linear elastic material", "the ends cannot move at all"]
+see_also = ["thermal_deformation", "thermal_strain", "fixed_bar_reaction"]
+
+[applies_to]
+topic = ["axial loading"]
+loading = ["thermal"]
+member = ["bar"]
+
+[symbols]
+sigma = { quantity = "normal stress", units = "Pa", latex = '\sigma' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+alpha = { quantity = "coefficient of linear thermal expansion", units = "1/K", latex = '\alpha' }
+Delta_T = { quantity = "temperature change", units = "K", latex = '\Delta T' }
+
+[[examples]]
+given = { E = "200 GPa", alpha = "12e-6 1/K", Delta_T = "50 K" }
+expect = { sigma = -1.2e8 }
+
+[[figures]]
+file = "figures/thermal_bar.svg"
+symbols = ["sigma", "alpha", "Delta_T"]
+caption = "A bar that warms: free at one end it lengthens, and held between walls it is compressed"
+credit = "Drawn for kiloJoule, MIT license"

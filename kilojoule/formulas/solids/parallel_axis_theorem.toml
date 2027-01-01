@@ -1,0 +1,29 @@
+schema = 1
+name = "Parallel axis theorem"
+aliases = ["transfer of axes", "Steiner's theorem", "I + A d^2"]
+kind = "law"
+description = "Second moment of area about an axis, from the one about the parallel axis through the centroid"
+equation = "I = I_c + A*d**2"
+output = "I"
+note = "The centroidal axis has the smallest second moment of area of all the axes parallel to it."
+instructions = "For a section made of parts, apply it to each part with d the distance from the part's centroid to the whole section's, and add. A hole is a part with a negative area and second moment."
+see_also = ["second_moment_of_area", "radius_of_gyration"]
+
+[applies_to]
+topic = ["section properties"]
+
+[symbols]
+I = { quantity = "second moment of area about the axis", units = "m^4", positive = true }
+I_c = { quantity = "second moment of area about the parallel axis through the centroid", units = "m^4", latex = 'I_c' }
+A = { quantity = "area", units = "m^2" }
+d = { quantity = "distance between the two axes", units = "m" }
+
+[[examples]]
+given = { I_c = 8.64e-6, A = "7200 mm^2", d = "60 mm" }
+expect = { I = 3.456e-5 }
+
+[[figures]]
+file = "figures/parallel_axis.svg"
+symbols = ["d", "A"]
+caption = "A section's centroidal axis and a parallel axis a distance away"
+credit = "Drawn for kiloJoule, MIT license"

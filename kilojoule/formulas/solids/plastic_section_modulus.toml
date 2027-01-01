@@ -1,0 +1,51 @@
+schema = 1
+name = "Plastic section modulus"
+aliases = ["Z", "plastic modulus", "shape factor"]
+kind = "definition"
+description = "Plastic section modulus of a section: the first moments of its two halves of equal area, about the axis that divides them, added"
+output = "Z"
+note = "Over the elastic section modulus it gives the shape factor, how much more moment the section carries fully yielded than at first yield: 1.5 for a rectangle, 1.70 for a solid circle, and about 1.1 to 1.2 for an I-beam."
+see_also = ["plastic_moment", "elastic_section_modulus"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+section = ["rectangle", "circle", "hollow circle"]
+
+[options]
+section = ["rectangle", "circle", "hollow circle"]
+
+[[cases]]
+when = { section = "rectangle" }
+equation = "Z = b*h**2/4"
+
+[[cases]]
+when = { section = "circle" }
+equation = "Z = d**3/6"
+
+[[cases]]
+when = { section = "hollow circle" }
+equation = "Z = (d_o**3 - d_i**3)/6"
+
+[symbols]
+Z = { quantity = "plastic section modulus", units = "m^3", positive = true }
+b = { quantity = "width of the rectangle, parallel to the axis", units = "m", positive = true }
+h = { quantity = "depth of the rectangle", units = "m", positive = true }
+d = { quantity = "diameter of the circle", units = "m", positive = true }
+d_o = { quantity = "outer diameter", units = "m", positive = true }
+d_i = { quantity = "inner diameter", units = "m" }
+
+[[examples]]
+given = { b = "60 mm", h = "120 mm", section = "rectangle" }
+expect = { Z = 0.000216 }
+
+[[examples]]
+given = { d = "40 mm", section = "circle" }
+expect = { Z = 1.06667e-5 }
+
+[[figures]]
+file = "figures/plastic_bending.svg"
+symbols = ["b", "h"]
+caption = "The stress across a rectangular section as the moment grows: elastic, partly yielded, and fully plastic"
+credit = "Drawn for kiloJoule, MIT license"

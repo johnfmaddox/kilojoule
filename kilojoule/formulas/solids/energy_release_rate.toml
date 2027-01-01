@@ -1,0 +1,45 @@
+schema = 1
+name = "Energy release rate"
+aliases = ["strain energy release rate", "crack driving force", "G = K^2/E"]
+kind = "law"
+description = "Energy a body gives up for a unit of new crack area, from the stress intensity factor"
+output = "G_r"
+note = "Fracture toughness can be given either way: as a critical stress intensity factor or as a critical energy release rate."
+assumptions = ["linear elastic material", "a crack opened by a stress across it"]
+references = [{ key = "Irwin1957" }]
+see_also = ["stress_intensity_factor", "griffith_fracture_stress"]
+
+[applies_to]
+topic = ["fracture"]
+material = ["brittle"]
+
+[options]
+state = ["plane stress", "plane strain"]
+
+[[cases]]
+when = { state = "plane stress" }
+equation = "G_r = K_I**2/E"
+
+[[cases]]
+when = { state = "plane strain" }
+equation = "G_r = K_I**2*(1 - nu**2)/E"
+
+[symbols]
+G_r = { quantity = "energy release rate", units = "J/m^2", latex = '\mathcal{G}' }
+K_I = { quantity = "stress intensity factor", units = "Pa*m**0.5", latex = 'K_I' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+
+[[examples]]
+given = { state = "plane stress", K_I = "30 MPa*m**0.5", E = "70 GPa" }
+expect = { G_r = 12857.1 }
+
+[[examples]]
+given = { state = "plane strain", K_I = "30 MPa*m**0.5", E = "70 GPa", nu = 0.33 }
+expect = { G_r = 11457.0 }
+
+[[figures]]
+file = "figures/crack_tip.svg"
+symbols = ["K_I"]
+caption = "The stress ahead of a crack tip, which a plastic zone cuts off at the yield strength"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,30 @@
+schema = 1
+name = "Normal stress on an inclined plane"
+aliases = ["stress on an oblique plane", "oblique section of a bar"]
+kind = "law"
+description = "Normal stress on a plane through an axially loaded bar, from the angle between the plane's normal and the bar's axis"
+equation = "sigma_theta = P/A*cos(theta)**2"
+output = "sigma_theta"
+note = "It is largest on the cross section itself, at 0 degrees."
+see_also = ["inclined_plane_shear_stress", "plane_stress_normal", "normal_stress"]
+
+[applies_to]
+topic = ["axial loading"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+sigma_theta = { quantity = "normal stress on the plane", units = "Pa", latex = '\sigma_\theta' }
+P = { quantity = "axial force, positive in tension", units = "N" }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+theta = { quantity = "angle of the plane's normal from the bar's axis", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { P = "50 kN", A = "400 mm^2", theta = "30 deg" }
+expect = { sigma_theta = 9.375e7 }
+
+[[figures]]
+file = "figures/inclined_plane.svg"
+symbols = ["sigma_theta", "theta", "P"]
+caption = "The normal and the shear stress on a plane cut at an angle through a bar in tension"
+credit = "Drawn for kiloJoule, MIT license"

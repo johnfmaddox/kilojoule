@@ -1,0 +1,33 @@
+schema = 1
+name = "Shear formula"
+aliases = ["transverse shear stress", "VQ/It", "V Q/(I t)", "beam shear stress"]
+kind = "law"
+description = "Shear stress in a beam at a cut across its section, from the shear force and the first moment of the area beyond the cut"
+equation = "tau = V*Q/(I*t)"
+output = "tau"
+note = "It is zero at the top and bottom of the section and largest at the neutral axis for most sections. The same stress acts along the beam, between its layers."
+assumptions = ["linear elastic material", "the stress is uniform across the width at the cut: a section narrow against its depth"]
+references = [{ key = "Timoshenko1955" }]
+see_also = ["first_moment_of_area", "maximum_transverse_shear_stress", "shear_flow", "flexure_formula"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["shear"]
+member = ["beam"]
+
+[symbols]
+tau = { quantity = "shear stress at the cut", units = "Pa", latex = '\tau' }
+V = { quantity = "shear force at the section", units = "N" }
+Q = { quantity = "first moment, about the neutral axis, of the area beyond the cut", units = "m^3", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+t = { quantity = "width of the section at the cut", units = "m", positive = true }
+
+[[examples]]
+given = { V = "20 kN", Q = 0.000108, I = 8.64e-6, t = "60 mm" }
+expect = { tau = 4.16667e6 }
+
+[[figures]]
+file = "figures/beam_shear_stress.svg"
+symbols = ["V", "Q", "t", "tau"]
+caption = "The shear stress across a rectangular section, largest at the neutral axis, and the area beyond the cut that its first moment is taken of"
+credit = "Drawn for kiloJoule, MIT license"

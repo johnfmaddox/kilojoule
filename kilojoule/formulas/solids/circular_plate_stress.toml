@@ -1,0 +1,46 @@
+schema = 1
+name = "Largest stress in a round plate under pressure"
+aliases = ["circular plate stress", "clamped plate stress", "diaphragm stress"]
+kind = "law"
+description = "Largest bending stress in a round plate under a uniform pressure: at the edge of a clamped plate, or at the center of a simply supported one"
+output = "sigma_max"
+assumptions = ["linear elastic material", "plate thin against its radius", "deflection small against the thickness"]
+references = [{ key = "Timoshenko1959" }]
+see_also = ["circular_plate_deflection", "plate_flexural_rigidity"]
+
+[applies_to]
+topic = ["plates"]
+member = ["plate"]
+loading = ["bending", "pressure"]
+
+[options]
+edge = ["clamped", "simply supported"]
+
+[[cases]]
+when = { edge = "clamped" }
+equation = "sigma_max = 3*p*a**2/(4*t**2)"
+
+[[cases]]
+when = { edge = "simply supported" }
+equation = "sigma_max = 3*(3 + nu)*p*a**2/(8*t**2)"
+
+[symbols]
+sigma_max = { quantity = "largest bending stress", units = "Pa", latex = '\sigma_{max}' }
+p = { quantity = "pressure on the plate", units = "Pa" }
+a = { quantity = "radius of the plate", units = "m", positive = true }
+t = { quantity = "thickness of the plate", units = "m", positive = true }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+
+[[examples]]
+given = { edge = "clamped", p = "50 kPa", a = "100 mm", t = "5 mm" }
+expect = { sigma_max = 1.5e7 }
+
+[[examples]]
+given = { edge = "simply supported", p = "50 kPa", a = "100 mm", t = "5 mm", nu = 0.3 }
+expect = { sigma_max = 2.475e7 }
+
+[[figures]]
+file = "figures/circular_plate.svg"
+symbols = ["edge", "p", "a", "t"]
+caption = "A round plate under uniform pressure with its edge clamped, and with its edge simply supported"
+credit = "Drawn for kiloJoule, MIT license"

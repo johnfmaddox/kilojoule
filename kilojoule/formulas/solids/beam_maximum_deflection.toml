@@ -1,0 +1,97 @@
+schema = 1
+name = "Largest deflection of a beam"
+aliases = ["beam deflection table", "maximum deflection", "PL^3/3EI", "5 w L^4/(384 E I)"]
+kind = "law"
+description = "Largest deflection of a beam of uniform section, for the usual supports and loads"
+output = "delta_max"
+note = "A cantilever's is at its free end; a simply supported or built-in beam's is at its middle; the propped cantilever's is at 0.579 of its length from the built-in end."
+instructions = "A cantilever's force and moment are at its free end, and the other beams' force is at the middle. For the deflection at any place see cantilever_beam_deflection, simply_supported_beam_deflection, fixed_beam_deflection and propped_cantilever_deflection."
+assumptions = ["linear elastic material", "uniform section", "small slopes", "deflection from bending alone, not from shear"]
+references = [{ key = "Timoshenko1955" }]
+see_also = ["beam_maximum_moment", "beam_end_slope", "cantilever_beam_deflection", "simply_supported_beam_deflection", "fixed_beam_deflection", "propped_cantilever_deflection"]
+
+[applies_to]
+topic = ["deflection"]
+loading = ["bending"]
+member = ["beam"]
+support = ["cantilever", "simply supported", "fixed", "propped cantilever"]
+
+[options]
+support = ["cantilever", "simply supported", "fixed", "propped cantilever"]
+load = ["end force", "center force", "uniform load", "end moment"]
+
+[[cases]]
+when = { support = "cantilever", load = "end force" }
+equation = "delta_max = P*L**3/(3*E*I)"
+
+[[cases]]
+when = { support = "cantilever", load = "uniform load" }
+equation = "delta_max = w*L**4/(8*E*I)"
+
+[[cases]]
+when = { support = "cantilever", load = "end moment" }
+equation = "delta_max = M_0*L**2/(2*E*I)"
+
+[[cases]]
+when = { support = "simply supported", load = "center force" }
+equation = "delta_max = P*L**3/(48*E*I)"
+
+[[cases]]
+when = { support = "simply supported", load = "uniform load" }
+equation = "delta_max = 5*w*L**4/(384*E*I)"
+
+[[cases]]
+when = { support = "fixed", load = "center force" }
+equation = "delta_max = P*L**3/(192*E*I)"
+
+[[cases]]
+when = { support = "fixed", load = "uniform load" }
+equation = "delta_max = w*L**4/(384*E*I)"
+
+[[cases]]
+when = { support = "propped cantilever", load = "uniform load" }
+equation = "delta_max = (39 + 55*sqrt(33))*w*L**4/(65536*E*I)"
+
+[symbols]
+delta_max = { quantity = "largest deflection", units = "m", latex = '\delta_{max}' }
+P = { quantity = "force on the beam", units = "N" }
+w = { quantity = "load for a unit of length", units = "N/m" }
+M_0 = { quantity = "moment applied to the beam", units = "N*m", latex = 'M_0' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+L = { quantity = "length of the beam", units = "m", positive = true }
+
+[[examples]]
+given = { support = "cantilever", load = "end force", P = "1 kN", L = "2 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta_max = 0.00154321 }
+
+[[examples]]
+given = { support = "simply supported", load = "uniform load", w = "5 kN/m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta_max = 0.00964506 }
+
+[[examples]]
+given = { support = "fixed", load = "center force", P = "10 kN", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta_max = 0.00192901 }
+
+[[examples]]
+given = { support = "propped cantilever", load = "uniform load", w = "5 kN/m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta_max = 0.00401268 }
+tolerance = 0.002
+
+[[figures]]
+file = "figures/cantilever_beams.svg"
+symbols = ["L"]
+caption = "A cantilever with a force at its end, a uniform load, a moment at its end, and a load that falls to zero at its end"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/simply_supported_beams.svg"
+symbols = ["L"]
+caption = "A simply supported beam with a force at its middle, a force anywhere, a uniform load, and a moment at one end"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/fixed_beams.svg"
+symbols = ["L"]
+caption = "A beam built in at both ends, and one built in at one end and propped at the other"
+credit = "Drawn for kiloJoule, MIT license"

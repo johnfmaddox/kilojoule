@@ -1,0 +1,28 @@
+schema = 1
+name = "Section modulus"
+aliases = ["elastic section modulus", "S = I/c", "I/c"]
+kind = "definition"
+description = "Elastic section modulus of a section: its second moment of area over the distance from the neutral axis to the farthest fiber"
+equation = "S = I/c"
+output = "S"
+note = "The largest bending stress is the moment over it. A section that isn't symmetric about the neutral axis has two, one for each side."
+see_also = ["maximum_bending_stress", "elastic_section_modulus", "plastic_section_modulus"]
+
+[applies_to]
+topic = ["section properties"]
+loading = ["bending"]
+
+[symbols]
+S = { quantity = "elastic section modulus", units = "m^3", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+c = { quantity = "distance from the neutral axis to the farthest fiber", units = "m", positive = true }
+
+[[examples]]
+given = { I = 8.64e-6, c = "60 mm" }
+expect = { S = 0.000144 }
+
+[[figures]]
+file = "figures/beam_bending_stress.svg"
+symbols = ["c"]
+caption = "A beam's section under a bending moment: the stress grows in proportion to the distance from the neutral axis"
+credit = "Drawn for kiloJoule, MIT license"

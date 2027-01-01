@@ -1,0 +1,32 @@
+schema = 1
+name = "Axial stress in a thick-walled cylinder"
+aliases = ["longitudinal stress of a thick cylinder"]
+kind = "law"
+description = "Stress along a closed thick-walled cylinder under pressure, uniform over its wall"
+equation = "sigma_a = (p_i*r_i**2 - p_o*r_o**2)/(r_o**2 - r_i**2)"
+output = "sigma_a"
+assumptions = ["linear elastic material", "closed ends", "away from the ends"]
+references = [{ key = "Timoshenko1970" }]
+see_also = ["thick_cylinder_stress", "thin_cylinder_axial_stress"]
+
+[applies_to]
+topic = ["pressure vessels"]
+loading = ["pressure"]
+member = ["thick-walled cylinder"]
+
+[symbols]
+sigma_a = { quantity = "axial stress", units = "Pa", latex = '\sigma_a' }
+p_i = { quantity = "pressure inside", units = "Pa", latex = 'p_i' }
+p_o = { quantity = "pressure outside", units = "Pa", latex = 'p_o', default = "0 Pa" }
+r_i = { quantity = "inner radius", units = "m", latex = 'r_i', positive = true }
+r_o = { quantity = "outer radius", units = "m", latex = 'r_o', positive = true }
+
+[[examples]]
+given = { p_i = "50 MPa", r_i = "50 mm", r_o = "100 mm" }
+expect = { sigma_a = 1.66667e7 }
+
+[[figures]]
+file = "figures/thick_cylinder.svg"
+symbols = ["p_i", "r_i", "r_o"]
+caption = "A thick-walled cylinder under pressure inside and outside, with the radial and hoop stresses through its wall"
+credit = "Drawn for kiloJoule, MIT license"

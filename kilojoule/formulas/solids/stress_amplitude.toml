@@ -1,0 +1,27 @@
+schema = 1
+name = "Stress amplitude"
+aliases = ["alternating stress", "cyclic stress"]
+kind = "definition"
+description = "Half the range of a cycling stress"
+equation = "sigma_a = (sigma_max - sigma_min)/2"
+output = "sigma_a"
+see_also = ["cycle_mean_stress", "stress_ratio", "fatigue_safety_factor"]
+
+[applies_to]
+topic = ["fatigue"]
+loading = ["cyclic"]
+
+[symbols]
+sigma_a = { quantity = "stress amplitude", units = "Pa", latex = '\sigma_a' }
+sigma_max = { quantity = "largest stress of the cycle", units = "Pa", latex = '\sigma_{max}' }
+sigma_min = { quantity = "smallest stress of the cycle", units = "Pa", latex = '\sigma_{min}' }
+
+[[examples]]
+given = { sigma_max = "180 MPa", sigma_min = "-60 MPa" }
+expect = { sigma_a = 1.2e8 }
+
+[[figures]]
+file = "figures/stress_cycle.svg"
+symbols = ["sigma_a", "sigma_max", "sigma_min"]
+caption = "A stress that cycles between a largest and a smallest value: its amplitude and its mean"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,32 @@
+schema = 1
+name = "Flexure formula"
+aliases = ["bending stress", "M y/I", "My/I", "beam bending stress"]
+kind = "law"
+description = "Normal stress in a straight beam under a bending moment, at a distance from the neutral axis"
+equation = "sigma = -M*y/I"
+output = "sigma"
+note = "With a moment that bends the beam concave upward taken as positive, and y measured upward from the neutral axis, the fibers above are compressed and those below stretched. The neutral axis passes through the section's centroid."
+assumptions = ["linear elastic material", "straight beam whose sections stay plane", "bending about a principal axis of the section"]
+references = [{ key = "Timoshenko1955" }]
+see_also = ["maximum_bending_stress", "second_moment_of_area", "bending_curvature", "transverse_shear_stress", "unsymmetric_bending_stress"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+
+[symbols]
+sigma = { quantity = "normal stress along the beam", units = "Pa", latex = '\sigma' }
+M = { quantity = "bending moment at the section", units = "N*m" }
+y = { quantity = "distance from the neutral axis, positive upward", units = "m" }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+
+[[examples]]
+given = { M = "5 kN*m", y = "60 mm", I = 8.64e-6 }
+expect = { sigma = -3.47222e7 }
+
+[[figures]]
+file = "figures/beam_bending_stress.svg"
+symbols = ["M", "y", "sigma"]
+caption = "A beam's section under a bending moment: the stress grows in proportion to the distance from the neutral axis"
+credit = "Drawn for kiloJoule, MIT license"

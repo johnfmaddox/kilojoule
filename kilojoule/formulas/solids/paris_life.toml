@@ -1,0 +1,43 @@
+schema = 1
+name = "Fatigue life of a growing crack"
+aliases = ["crack growth life", "integrated Paris law", "cycles to grow a crack"]
+kind = "correlation"
+description = "Cycles for a fatigue crack to grow from one length to another under a stress range that stays the same, by the Paris law with a constant geometry factor"
+equation = "N = a_i/(C*(Delta_K_i/K_ref)**m)*((a_f/a_i)**(1 - m/2) - 1)/(1 - m/2)"
+output = "N"
+note = "Most of the life goes by while the crack is short, so the first length matters far more than the last."
+instructions = "The coefficient is the growth in a cycle at a range of K_ref, as in paris_law. Where the geometry factor changes much between the two lengths, add up the growth numerically instead."
+range = ["m > 2"]
+references = [{ key = "Paris1963" }]
+see_also = ["paris_law", "stress_intensity_factor"]
+
+[applies_to]
+topic = ["fracture", "fatigue"]
+loading = ["cyclic"]
+
+[[uncertainty]]
+unstated = "the scatter is that of the crack growth tests the coefficient and exponent come from"
+
+[intermediates]
+Delta_K_i = "Y*Delta_sigma*sqrt(pi*a_i)"
+
+[symbols]
+N = { quantity = "cycles to grow the crack", positive = true }
+a_i = { quantity = "first length of the crack", units = "m", latex = 'a_i', positive = true }
+a_f = { quantity = "last length of the crack", units = "m", latex = 'a_f', positive = true }
+C = { quantity = "growth in one cycle at a range of K_ref", units = "m", positive = true }
+K_ref = { quantity = "range that the coefficient is given for", units = "Pa*m**0.5", latex = 'K_{ref}', positive = true, default = "1 MPa*m**0.5" }
+m = { quantity = "exponent of the material" }
+Y = { quantity = "geometry factor", positive = true, default = 1 }
+Delta_sigma = { quantity = "range of the stress over a cycle", units = "Pa", latex = '\Delta\sigma', positive = true }
+Delta_K_i = { quantity = "range of the stress intensity factor at the first length", units = "Pa*m**0.5", latex = '\Delta K_i', positive = true }
+
+[[examples]]
+given = { a_i = "1 mm", a_f = "10 mm", C = "1e-11 m", m = 3, Delta_sigma = "100 MPa" }
+expect = { N = 776634.0 }
+
+[[figures]]
+file = "figures/crack_growth.svg"
+symbols = ["m"]
+caption = "Growth of a fatigue crack for each cycle against the range of the stress intensity factor, on logarithmic axes: the straight middle part is the Paris law"
+credit = "Drawn for kiloJoule, MIT license"

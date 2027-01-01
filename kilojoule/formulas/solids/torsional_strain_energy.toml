@@ -1,0 +1,31 @@
+schema = 1
+name = "Strain energy of a shaft under a torque"
+aliases = ["elastic energy of a shaft", "T^2 L/2GJ"]
+kind = "law"
+description = "Elastic energy stored in a round shaft of uniform section under a torque"
+equation = "U = T**2*L/(2*G*J)"
+output = "U"
+assumptions = ["linear elastic material", "round section", "uniform torque and section along the length"]
+see_also = ["axial_strain_energy", "bending_strain_energy", "angle_of_twist"]
+
+[applies_to]
+topic = ["energy"]
+loading = ["torsion"]
+member = ["shaft"]
+
+[symbols]
+U = { quantity = "strain energy", units = "J" }
+T = { quantity = "torque on the section", units = "N*m" }
+L = { quantity = "length of the member", units = "m", positive = true }
+G = { quantity = "shear modulus (modulus of rigidity)", units = "Pa", positive = true }
+J = { quantity = "polar second moment of area of the section", units = "m^4", positive = true }
+
+[[examples]]
+given = { T = "500 N*m", L = "1.5 m", G = "77 GPa", J = 2.51327e-7 }
+expect = { U = 9.68882 }
+
+[[figures]]
+file = "figures/shaft_torsion.svg"
+symbols = ["T", "L"]
+caption = "A round shaft twisted by a torque: the angle of twist, and the shear stress that grows from zero at the axis to its largest at the surface"
+credit = "Drawn for kiloJoule, MIT license"

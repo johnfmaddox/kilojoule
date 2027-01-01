@@ -1,0 +1,24 @@
+schema = 1
+name = "Castigliano's theorem"
+aliases = ["Castigliano's second theorem", "energy method for deflection", "dummy load method"]
+kind = "law"
+description = "The deflection of a linear elastic structure at a force, along the force, is the rate at which its strain energy grows with that force"
+display = "delta = partial(U)/partial(P)"
+note = "The rotation at a couple is the same with the couple in place of the force. For the deflection where no force acts, put a force there, take the derivative, and then set that force to zero."
+assumptions = ["linear elastic material", "small deflections", "supports that don't move"]
+references = [{ key = "Castigliano1879" }]
+see_also = ["axial_strain_energy", "bending_strain_energy", "torsional_strain_energy"]
+
+[applies_to]
+topic = ["energy"]
+
+[symbols]
+delta = { quantity = "deflection at the force, along it", units = "m", latex = '\delta' }
+U = { quantity = "strain energy of the structure", units = "J" }
+P = { quantity = "the force", units = "N" }
+
+[[figures]]
+file = "figures/castigliano.svg"
+symbols = ["P", "delta"]
+caption = "A beam under a force: the deflection at the force, along it, is the rate at which the strain energy grows with the force"
+credit = "Drawn for kiloJoule, MIT license"

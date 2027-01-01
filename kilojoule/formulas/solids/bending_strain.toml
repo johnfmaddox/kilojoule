@@ -1,0 +1,29 @@
+schema = 1
+name = "Strain in a bent beam"
+aliases = ["strain from curvature", "plane sections remain plane", "y/rho"]
+kind = "law"
+description = "Normal strain of a fiber of a bent beam, from the curvature of the neutral axis and the fiber's distance from it"
+equation = "epsilon = -kappa*y"
+output = "epsilon"
+note = "It follows from the sections staying plane alone, so it holds for any material, elastic or not."
+see_also = ["bending_curvature", "flexure_formula"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+
+[symbols]
+epsilon = { quantity = "normal strain along the beam", latex = '\varepsilon' }
+kappa = { quantity = "curvature of the neutral axis", units = "1/m", latex = '\kappa' }
+y = { quantity = "distance from the neutral axis, positive toward the center of curvature", units = "m" }
+
+[[examples]]
+given = { kappa = "0.002 1/m", y = "60 mm" }
+expect = { epsilon = -0.00012 }
+
+[[figures]]
+file = "figures/beam_curvature.svg"
+symbols = ["kappa", "y"]
+caption = "A length of a bent beam: its neutral axis curves to a radius, the fibers above shorten and those below lengthen"
+credit = "Drawn for kiloJoule, MIT license"

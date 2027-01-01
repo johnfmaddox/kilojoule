@@ -1,0 +1,28 @@
+schema = 1
+name = "Largest in-plane shear strain"
+aliases = ["maximum shear strain"]
+kind = "law"
+description = "Largest shear strain between any two directions at right angles in the x-y plane"
+equation = "gamma_max = 2*sqrt(((epsilon_x - epsilon_y)/2)**2 + (gamma_xy/2)**2)"
+output = "gamma_max"
+note = "It is the difference of the two principal strains."
+see_also = ["principal_strains", "plane_strain_shear"]
+
+[applies_to]
+topic = ["transformation"]
+
+[symbols]
+gamma_max = { quantity = "largest in-plane shear strain", latex = '\gamma_{max}' }
+epsilon_x = { quantity = "normal strain along x", latex = '\varepsilon_x' }
+epsilon_y = { quantity = "normal strain along y", latex = '\varepsilon_y' }
+gamma_xy = { quantity = "shear strain between x and y", latex = '\gamma_{xy}' }
+
+[[examples]]
+given = { epsilon_x = 0.0005, epsilon_y = -0.0003, gamma_xy = 0.0002 }
+expect = { gamma_max = 0.000824621 }
+
+[[figures]]
+file = "figures/strain_element.svg"
+symbols = ["gamma_xy"]
+caption = "A small element stretched along x and y and sheared: the strains of plane strain"
+credit = "Drawn for kiloJoule, MIT license"

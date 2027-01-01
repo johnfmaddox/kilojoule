@@ -97,7 +97,7 @@ T_30 = T_c(Quantity(30, "min")).to("degC")
 
 ### Knows the formulas, their ranges and their sources
 
-`kj.formulas` has more than 500 formulas: the laws, definitions and correlations of heat transfer, fluid flow, thermodynamics and mass transfer. Search them by words and by what applies. In a calculation, a formula shows as its equation, warns when a value is outside its range, and names its source:
+`kj.formulas` has more than 800 formulas: the laws, definitions and correlations of heat transfer, fluid flow, solid mechanics, thermodynamics and mass transfer. Search them by words and by what applies. In a calculation, a formula shows as its equation, warns when a value is outside its range, and names its source:
 
 ```python
 %%kilojoule
