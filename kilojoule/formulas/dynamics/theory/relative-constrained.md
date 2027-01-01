@@ -158,12 +158,12 @@ t_c = Quantity(110, "m")/v_F
 
 The ferry heads 23.6° upstream of straight across, and crosses at 4.6 m/s in 24 s. Part of its speed through the water is spent holding it against the current, so it crosses more slowly than it would in still water. If the river ran faster than the ferry, the first equation would have no solution: the triangle couldn't close, and the ferry couldn't land straight across however it headed.
 
-The rope of the figure ties two blocks in the same way that the triangle ties the velocities: one equation, so one unknown. With block A moving at 3 m/s the way its position is measured:
+The rope of the figure ties two blocks in the same way that the triangle ties the velocities: one equation, so one unknown. Block A moves at 3 m/s the way its position is measured. Write the rope's length, and take its rate of change:
 
 ```python
 %%kilojoule --solve
 v_A = Quantity(3, "m/s")
-2*v_A + v_B == Quantity(0, "m/s")
+kj.d(2*s_A + s_B == l)/kj.d(t)
 ```
 
 <!-- kj:output -->
@@ -175,9 +175,11 @@ v_A = Quantity(3, "m/s")
 > \end{aligned}
 > $$
 >
+> The rate of change of $2  \cdot  s_{A}  + s_{B} = l$:
+>
 > $$
 > \begin{aligned}
->    2  \cdot  v_{A}  + v_{B} &= 0\ \frac{\mathrm{m}}{\mathrm{s}}
+>    2  \cdot  v_{A}  + v_{B} &= 0
 > \end{aligned}
 > $$
 >
@@ -185,8 +187,8 @@ v_A = Quantity(3, "m/s")
 >
 > $$
 > \begin{aligned}
->   v_{B} &= 0\ \frac{\mathrm{m}}{\mathrm{s}} - 2 \cdot v_{A} \\
->     &= 0\ \frac{\mathrm{m}}{\mathrm{s}} - 2 \cdot 3\ \frac{\mathrm{m}}{\mathrm{s}} \\
+>   v_{B} &= - 2 \cdot v_{A} \\
+>     &= - 2 \cdot 3\ \frac{\mathrm{m}}{\mathrm{s}} \\
 >     &= -6.0\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$

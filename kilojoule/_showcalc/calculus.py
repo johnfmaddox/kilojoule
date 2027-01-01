@@ -763,7 +763,10 @@ def d(x: Any, n: int = 1) -> Differential:
     ``kj.d(X)/kj.d(t)`` with ``X = kj.vector([x_1, x_2])``.
 
     :param x: what it's the differential of: an unknown function, a
-        vector of them, or a variable
+        vector of them, or a variable. On a line of its own in a
+        ``%%kilojoule`` cell it can be an equation,
+        ``kj.d(2*s_A + s_B == l)/kj.d(t)``, which gives the equation
+        between the two sides' rates, ``2*v_A + v_B == 0``
     :param n: the order: 2 for the top of a second derivative
     :returns: the differential, to divide by another
     :raises NotAFunctionError: when it's divided by another, for an
@@ -772,6 +775,9 @@ def d(x: Any, n: int = 1) -> Differential:
     """
     if not isinstance(n, int) or isinstance(n, bool) or n < 1:
         raise TypeError(f"kj.d(x, n) takes a whole number n of 1 or more; not {n!r}")
+    if isinstance(x, bool):
+        raise TypeError("the derivative of an equation is a line of its own in a %%kilojoule cell: "
+                        "kj.d(2*s_A + s_B == l)/kj.d(t)")
     _register_with_pint()
     return Differential(x, n)
 

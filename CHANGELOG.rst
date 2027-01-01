@@ -142,6 +142,9 @@ hand or in results:
   finds a projectile's flight from its launch, or the launch angle or
   speed that reaches a range or a target. Each draws itself, shows its
   steps and carries uncertainty (docs/dynamics.md).
+- The rate of change of an equation: ``kj.d(2*s_A + s_B == l)/kj.d(t)`` on a
+  line of its own gives ``2*v_A + v_B == 0``, with the rates' names from the
+  positions' under ``kj.setup("dynamics")`` and a dot on the others.
 - A preset for dynamics, ``kj.setup("dynamics")``: ``t``, ``s``, ``v``,
   ``a``, ``theta``, ``omega`` and ``alpha`` are the time, position,
   velocity, acceleration, angle, angular velocity and angular acceleration

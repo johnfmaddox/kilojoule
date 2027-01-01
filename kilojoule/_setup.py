@@ -325,7 +325,10 @@ PRESETS = {
             # coordinates: x isn't a quality here, nor y a mole fraction
             "x": "length", "y": "length", "z": "length",
             # a height, a diameter, a length, a radius and a radius of curvature
-            "h": "length", "d": "length", "L": "length", "R": "length", "rho": "length"},
+            "h": "length", "d": "length", "L": "length", "R": "length", "rho": "length",
+            # the coordinates' rates, as the derivative of an equation names them
+            "xdot": "velocity", "ydot": "velocity", "zdot": "velocity",
+            "xddot": "acceleration", "yddot": "acceleration", "zddot": "acceleration"},
         relative=True,
         # x, y, h, m, k, rho and T are a notebook's own: a coordinate, a height, a radius of curvature
         own_names=True),

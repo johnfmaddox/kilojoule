@@ -220,7 +220,7 @@ m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)
 T(t_0) == T_0
 ```
 
-- `kj.d(T)/kj.d(t)` is the derivative dT/dt, and `kj.d(T, 2)/kj.d(t)**2` the second derivative. They're shown with an upright d, as on `#=` lines.
+- `kj.d(T)/kj.d(t)` is the derivative dT/dt, and `kj.d(T, 2)/kj.d(t)**2` the second derivative. They're shown with an upright d, as on `#=` lines. Of a whole equation, on a line of its own, `kj.d(2*s_A + s_B == l)/kj.d(t)` gives the equation between the rates ([Particles tied together](dynamics.md#particles-tied-together)).
 - `T(t_0)` is the function's value at a point. The point is a value of the variable, with its units.
 - `kj.at(kj.d(T)/kj.d(x), x=L)` is a derivative at a point, for a condition such as an insulated end: `kj.at(kj.d(T)/kj.d(x), x=L) == 0`. `kj.at` takes any expression of the function: the center of a cylinder, where the equation has $1/r$, takes `kj.at(r*kj.d(T)/kj.d(r), r=0) == 0` (no heat crosses r = 0). The point is put in after the solution, so `r*dT/dr` at r = 0 isn't 0 before T is known.
 - A bare 0 on one side of an equation has the other side's units: `k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0`. It doesn't set a function's units (see [Functions and variables from calls](#functions-and-variables-from-calls)). In a check row, a side that agrees with an exact 0 is shown as 0, not as float noise.

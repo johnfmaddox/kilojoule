@@ -538,6 +538,78 @@ v_rel = truck.relative_to(car).v
 > $$
 <!-- kj:end -->
 
+## Particles tied together
+
+A rope, a rod or a surface ties the positions of two particles together by an equation. The rate of change of that equation ties their velocities, and its second rate of change their accelerations. Write the equation once, and take its derivative on a line of its own:
+
+![Two blocks joined by a rope over pulleys, each located from a fixed line along its own direction of motion](../kilojoule/formulas/dynamics/figures/rope_and_pulleys.svg)
+
+```python
+%%kilojoule --solve
+v_A = Quantity(3, "m/s")
+a_A = Quantity(-2, "m/s^2")
+kj.d(2*s_A + s_B == l)/kj.d(t)
+kj.d(2*s_A + s_B == l, 2)/kj.d(t)**2
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   v_{A} &=  3\ \frac{\mathrm{m}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{A} &=  -2\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
+> \end{aligned}
+> $$
+>
+> The rate of change of $2  \cdot  s_{A}  + s_{B} = l$:
+>
+> $$
+> \begin{aligned}
+>    2  \cdot  v_{A}  + v_{B} &= 0
+> \end{aligned}
+> $$
+>
+> **Solved** line 4 for $v_{B}$, symbolically:
+>
+> $$
+> \begin{aligned}
+>   v_{B} &= - 2 \cdot v_{A} \\
+>     &= - 2 \cdot 3\ \frac{\mathrm{m}}{\mathrm{s}} \\
+>     &= -6.0\ \frac{\mathrm{m}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> The second rate of change of $2  \cdot  s_{A}  + s_{B} = l$:
+>
+> $$
+> \begin{aligned}
+>    2  \cdot  a_{A}  + a_{B} &= 0
+> \end{aligned}
+> $$
+>
+> **Solved** line 5 for $a_{B}$, symbolically:
+>
+> $$
+> \begin{aligned}
+>   a_{B} &= - 2 \cdot a_{A} \\
+>     &= - 2 \cdot \left( -2\ \frac{\mathrm{m}}{\mathrm{s}^{2}} \right) \\
+>     &= 4.0\ \frac{\mathrm{m}}{\mathrm{s}^{2}}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **The names say what changes with time.** The rate of a position `s_A` is the velocity `v_A`, that of a velocity `v_A` the acceleration `a_A`, and that of an angle `theta_2` the angular velocity `omega_2`, whose own rate is `alpha_2`. This is under `kj.setup("dynamics")`.
+- **A coordinate** `x_B`, `y_B` or `z_B` has the rate `xdot_B`, shown as $\dot{x}_ B$, and the second rate `xddot_B`.
+- **Every other name is a constant**: the rope's length `l`, a radius `r_2`, a height `h`. Say that one varies with `varying=`, and its rate is shown with a dot: `kj.d(L**2 == x_B**2 + h**2, varying=L)/kj.d(t)` has `Ldot` in it.
+- **Nothing has to have a value for the derivative**: the rope's length isn't needed to relate the velocities.
+- **The equation** can have sums, products, quotients, powers, square roots, sines, cosines, tangents, exponentials and logarithms.
+
 ## A projectile
 
 `kj.dynamics.Projectile` is a particle in flight under gravity alone. Give its launch speed and angle:
@@ -550,7 +622,7 @@ shot.plot();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/dynamics-14.png)
+> ![What the cell draws](_static/guides/dynamics-15.png)
 <!-- kj:end -->
 
 ![A projectile: its launch speed and angle, the height of its peak and its range over level ground](../kilojoule/formulas/dynamics/figures/projectile_path.svg)
@@ -630,7 +702,7 @@ cliff
 > | impact speed | 28.52 m/s |
 > | impact angle | -60.381 deg |
 >
-> ![What the cell draws](_static/guides/dynamics-16.png)
+> ![What the cell draws](_static/guides/dynamics-17.png)
 <!-- kj:end -->
 
 ### Aiming

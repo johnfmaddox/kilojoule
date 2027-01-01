@@ -27,6 +27,7 @@ from .._showcalc import indices as _indices
 from .._showcalc import nabla as _nabla
 from .._showcalc import labels as _labels
 from .._showcalc import notes as _notes
+from .._showcalc import rates as _rates
 from .._showcalc import text as _text
 from .._showcalc import calculus as _calculus
 from .._showcalc import solver as _solver
@@ -284,7 +285,10 @@ class Calculations:
         self.namespace = get_caller_namespace() if namespace is None else namespace
         self._labels = _labels.registry(self.namespace)
         self.cell_string = input_string or self.namespace["_ih"][-1]
-        self.input_lines = self.cell_string.split("\n")
+        # a line that is the derivative of an equation is read as the equation it gives; the
+        # lines replaced, by number, with the equation each was the derivative of
+        self._run_string, self._rates = _rates.replaced(self.cell_string)
+        self.input_lines = self._run_string.split("\n")
         self.output = ""
         self.progression = progression
         if isinstance(uncertainty, bool):
@@ -396,7 +400,7 @@ class Calculations:
         """
         self.cell_output = ""
         self.lenient = None if self.strict else _unknowns.Session(self.namespace)
-        cell = parse_cell(self.cell_string)
+        cell = parse_cell(self._run_string)
         self.tree = cell.tree
         if self.lenient is not None:
             # the points call forms' variables take their units from
@@ -1846,6 +1850,8 @@ class Calculations:
             named = dict(self._named) if hidden or self._in_compound else self._named
             symbolic = "s" in (self._line_stages(options, None) or self._default_stages())
             before, notes = self._formula_text(expansion.shown(named, node.lineno, symbolic))
+        if node.lineno in self._rates and isinstance(value, Equation):
+            before = "\n\n".join(filter(None, [self._rate_text(*self._rates[node.lineno]), before]))
         notes += [note.markdown for note in outside]
         for note in outside:
             _warnings.said(note.message)
@@ -1855,6 +1861,16 @@ class Calculations:
             for note in outside:
                 note.warn()
         return markdown, value
+
+    def _rate_text(self, equation, order):
+        """The line over an equation between rates: the equation it's the
+        derivative of, in the notebook's symbols"""
+        # the names alone, with no values: what isn't known isn't marked here
+        names = {name: value for name, value in self.namespace.items() if callable(value)}
+        renderer = Renderer(Evaluator(names), self.cell_string.split("\n"))
+        left, right = (renderer.render(side).symbolic.strip() for side in (equation.left, equation.comparators[0]))
+        which = {1: "rate of change", 2: "second rate of change"}.get(order, f"derivative of order {order}")
+        return f"The {which} of ${left} = {right}$:"
 
     def _canceled(self, node, source_code):
         """Statement `node` with its canceled terms (``cancel(x)``) and
