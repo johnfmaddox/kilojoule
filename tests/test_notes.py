@@ -241,6 +241,20 @@ def test_the_pdf_export_keeps_an_equation_with_the_text_around_it():
     assert kept.endswith("Next.\n\n\\begin{align}\n  c &= d\n\\end{align}\n\nWhere it ends.\n")
 
 
+def test_the_pdf_export_ends_a_small_headings_line_before_text():
+    """LaTeX runs a ``####`` heading on into the text after it, as a notebook doesn't"""
+    text = ("#### (b) The coefficient\n\nHilpert (Hilpert, 1933):\n\n\\begin{align}\n  a &= b\n\\end{align}\n\n"
+            "#### (c) The rate\n\n\\begin{align}\n  c &= d\n\\end{align}\n\n### Larger\n\nText.\n\n"
+            "##### Smaller\n\n$x$ is small.\n\n#### A table\n\n| a |\n|---|\n| 1 |\n")
+    kept, changed = _pdf.headings_on_their_own_lines(text)
+    assert changed == 2
+    assert "#### (b) The coefficient\n\n`\\leavevmode\\par{}`{=latex}Hilpert (Hilpert, 1933):" in kept
+    assert "##### Smaller\n\n`\\leavevmode\\par{}`{=latex}$x$ is small." in kept
+    # a heading before an equation, a table or another heading is on its own line already, and a larger one always is
+    assert "#### (c) The rate\n\n\\begin{align}" in kept and "### Larger\n\nText." in kept
+    assert "#### A table\n\n| a |" in kept
+
+
 def test_a_superscript_of_your_own_isnt_taken_for_a_mark():
     nb = _notebook(_output('#= $a\\,{}^{2}$ = b  #[note="n"]\n'))
     _pdf.restore_footnotes(nb)

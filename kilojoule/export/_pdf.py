@@ -2066,10 +2066,30 @@ def keep_with_equation(text: str) -> tuple[str, int]:
     return text, leads + noted + plain
 
 
+# A "####" heading is LaTeX's \paragraph, which runs on into the text after it.
+# A notebook shows a heading on a line of its own, whatever follows, so text
+# after one in a cell's output starts a new line in the PDF too.
+_HEADING_THEN_TEXT_RE = re.compile(r"(?m)^(#{4,6} [^\n]*\n\n)(?=[^\W_]|[$(\"'“‘](?!\$)|\*\*|_)")
+
+
+def headings_on_their_own_lines(text: str) -> tuple[str, int]:
+    r"""`text`, the Markdown of a cell's output, with each small heading
+    (``####`` and below) that text follows on a line of its own
+
+    Such a heading with an equation, a table or another heading after it
+    already is. Before text, a ``\leavevmode\par`` ends the heading's line.
+
+    :returns: `(text, number of headings changed)`
+    """
+    return _HEADING_THEN_TEXT_RE.subn(lambda m: m.group(1) + "`\\leavevmode\\par{}`{=latex}", text)
+
+
+
 def keep_equation_text(nb: dict[str, Any]) -> int:
     """Keep each equation of the code cells' ``text/markdown`` outputs on
-    the page of the text that belongs to it (mutates `nb` in place): see
-    :func:`keep_with_equation`
+    the page of the text that belongs to it, and each small heading on a
+    line of its own (mutates `nb` in place): see :func:`keep_with_equation`
+    and :func:`headings_on_their_own_lines`
 
     :returns: number of places changed
     """
@@ -2081,6 +2101,8 @@ def keep_equation_text(nb: dict[str, Any]) -> int:
             if src is None:
                 continue
             new, n = keep_with_equation("".join(src) if isinstance(src, list) else src)
+            new, headings = headings_on_their_own_lines(new)
+            n += headings
             if n:
                 count += n
                 data["text/markdown"] = new.splitlines(keepends=True) if isinstance(src, list) else new
