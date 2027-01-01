@@ -12,7 +12,7 @@ builds_on: [bernoulli-equation, head-and-head-loss, saturation-and-quality, hydr
 
 ## Boiling without heat
 
-A liquid boils when its pressure falls to its vapor pressure $p_v$, the [saturation pressure](saturation-and-quality.md) at its temperature. For water at 20 °C that's 2.34 kPa, about 2 percent of an atmosphere. A flow can get there with no heating at all. By [Bernoulli's equation](bernoulli-equation.md) the pressure falls wherever a liquid speeds up: just inside the inlet of a pump, over the back of a propeller blade, in the throat of a valve or a venturi. Where it reaches $p_v$, bubbles of vapor form. That is cavitation.
+A liquid boils when its pressure falls to its vapor pressure $p_v$, the [saturation pressure](saturation-and-quality.md) at its temperature. For water at 20 °C that's 2.34 kPa, about 2 percent of an atmosphere. A flow can get there with no heating at all. By [Bernoulli's equation](bernoulli-equation.md) the pressure falls wherever a liquid speeds up: just inside the inlet of a pump, over the back of a propeller blade, in the throat of a valve or a venturi. Where it reaches $p_v$, bubbles of vapor form, starting from tiny pockets of gas in the liquid or on a surface ([nucleation](nucleation.md)). That is cavitation.
 
 ## Why it matters
 

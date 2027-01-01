@@ -1,7 +1,7 @@
 ---
 title: Boiling and condensation
 summary: Heat transfer with a change of phase at a surface. Boiling in a pool and in a flow, the critical heat flux, and condensation in films and in drops, outside and inside tubes.
-builds_on: [latent-heat, boiling-curve, film-condensation, saturation-and-quality, convection-coefficient, jakob-number, surface-tension]
+builds_on: [latent-heat, boiling-curve, nucleation-sites, flow-boiling, film-condensation, saturation-and-quality, convection-coefficient, jakob-number, surface-tension]
 ---
 
 # Boiling and condensation
@@ -22,7 +22,7 @@ In pool boiling the surface lies under liquid that is otherwise at rest. What ha
 
 ![The boiling curve: heat flux against excess temperature, with the free convection, nucleate, transition and film boiling regimes](../figures/boiling_curve.svg)
 
-In nucleate boiling, bubbles grow from small cavities in the surface and stir the liquid against it. The heat flux rises as about the cube of $\Delta T_e$, and it depends on the liquid and the surface's finish together, which Rohsenow's correlation takes as a measured coefficient $C_{s,f}$. At the critical heat flux, so much vapor is leaving that liquid can't reach the surface: a limit that belongs to the fluid and hardly to the surface. Beyond it is film boiling, where a film of vapor covers the surface and heat crosses it by conduction and, from a very hot surface, by radiation.
+In nucleate boiling, bubbles grow from [small cavities](../../concepts/nucleation-sites.md) in the surface and stir the liquid against it. The heat flux rises as about the cube of $\Delta T_e$, and it depends on the liquid and the surface's finish together, which Rohsenow's correlation takes as a measured coefficient $C_{s,f}$. At the critical heat flux, so much vapor is leaving that liquid can't reach the surface: a limit that belongs to the fluid and hardly to the surface. Beyond it is film boiling, where a film of vapor covers the surface and heat crosses it by conduction and, from a very hot surface, by radiation.
 
 Above a large horizontal plate, that film lies under the liquid: a heavy fluid on top of a light one, which is unstable. Gravity pulls the liquid down through the vapor and surface tension holds the surface between them flat, so only long waves grow. This is the Taylor instability. The scale of the waves is the [capillary length](../../concepts/surface-tension.md) $\ell$, and the fastest to grow has the [wavelength](../../fluids/taylor_wavelength.toml) $\lambda$:
 
@@ -34,9 +34,23 @@ $$
 
 Bubbles leave from the crests of these waves, about a wavelength apart. For water at 1 atm $\ell$ is 2.5 mm, and the bubbles are about 27 mm apart. Vapor flows to them through the thin film in between, and the heat conducts across that film. So the coefficient depends on $\ell$ and not on the size of the plate.
 
+## Where the bubbles start
+
+A surface at the saturation temperature doesn't boil. [Surface tension](../../concepts/surface-tension.md) squeezes a small bubble, and the liquid has to be superheated for the vapor in it to push back. The start of a bubble is called [nucleation](../../concepts/nucleation.md), and the smaller the bubble is when it starts, the more superheat it takes: about 3 K in water at 1 atm for a radius of 10 μm, and 22 K for 1 μm.
+
+On a real surface bubbles start at [nucleation sites](../../concepts/nucleation-sites.md), pits and scratches that still held a little vapor when the liquid covered them. The radius that counts is that of the pit's mouth.
+
+![Liquid flowing over three cavities in a surface: over a steep cone whose angle is smaller than the contact angle, the liquid traps vapor below it; in a wide cone, a liquid with a small contact angle runs to the bottom and drives the vapor out; and a reentrant cavity, a narrow neck that opens into a wider space, holds its vapor even where the liquid wets the surface](../../concepts/figures/vapor_in_cavities.svg)
+
+A liquid that wets the surface well floods the wide pits, and boiling then starts late and suddenly. A reentrant cavity, narrower at its mouth than inside, keeps its vapor anyway, and tubes made for boiling are covered with them. This is why the finish of the surface matters so much in nucleate boiling, and why Rohsenow's coefficient has to be measured for each liquid and surface.
+
 ## Boiling in a flow
 
-In a boiler tube or an evaporator the liquid is pumped through a heated tube and boils on the way: flow boiling. Two mechanisms work together. Bubbles form at the wall, as in a pool. And the flow carries heat by forced convection, more strongly along the tube as the vapor, far less dense than the liquid, speeds the flow up. Each correlation has a part for nucleate boiling and a part for convection, both built on the coefficient the liquid would have flowing alone, and they differ in how they join the two. All of them follow the [quality](../../concepts/saturation-and-quality.md) $X$, the fraction of the mass flow that is vapor, and all hold only while the wall stays wet. [Two-phase flow](../../concepts/two-phase-flow.md) describes the flow itself.
+In a boiler tube or an evaporator the liquid is pumped through a heated tube and boils on the way: [flow boiling](../../concepts/flow-boiling.md). The regimes follow one another along the tube, from the first bubbles at the wall, through a film of liquid around a core of vapor, to drops carried in the vapor.
+
+![A vertical tube heated evenly along its length, with the wall's and the fluid's temperature and the heat transfer coefficient plotted beside it: liquid alone, subcooled boiling, saturated boiling, a film that evaporates while the coefficient climbs, dryout where the coefficient falls and the wall's temperature jumps, drops in vapor, and vapor alone](../../concepts/figures/flow_boiling_regions.svg)
+
+While the wall is wet, two mechanisms work together. Bubbles form at the wall, as in a pool. And the flow carries heat by forced convection, more strongly along the tube as the vapor, far less dense than the liquid, speeds the flow up. Each correlation has a part for nucleate boiling and a part for convection, both built on the coefficient the liquid would have flowing alone, and they differ in how they join the two. All of them follow the [quality](../../concepts/saturation-and-quality.md) $X$, the fraction of the mass flow that is vapor, and all hold only while the wall stays wet. At dryout the film is gone, the coefficient drops to that of a vapor, and the wall's temperature jumps. At a high heat flux the wall can lose its liquid much earlier, when the bubbles on it join into a layer of vapor: departure from nucleate boiling. [Two-phase flow](../../concepts/two-phase-flow.md) describes the flow itself.
 
 ## Condensation
 

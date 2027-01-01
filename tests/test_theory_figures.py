@@ -114,3 +114,36 @@ def test_the_walls_profiles_are_the_librarys_exact_series():
     assert float(tool.wall_theta(1.0, 0.5, 0.0)) == pytest.approx(float(plane_wall_theta(1.0, 0.5, 0.0)))
     center, face = tool.wall_theta(0.1, 2.0, np.array([0.0, 1.0]))
     assert 0.95 < face/center < 1  # a small Biot number: the wall is at nearly one temperature
+
+
+def test_a_bubbles_superheat_is_the_young_laplace_pressure_along_the_saturation_curve():
+    # for a large bubble, the pressure it holds over the slope of the saturation curve
+    from CoolProp.CoolProp import PropsSI
+
+    p, r = 101325.0, 1e-4
+    liquid, vapor = ({name: PropsSI(name, "P", p, "Q", quality, "Water") for name in "TIHD"} for quality in (0, 1))
+    pressure = number(kj.formulas.young_laplace(sigma=Quantity(liquid["I"], "N/m"), R=Quantity(r, "m")).to("Pa"))
+    assert pressure == pytest.approx(2*liquid["I"]/r)
+    slope = (vapor["H"] - liquid["H"])/(liquid["T"]*(1/vapor["D"] - 1/liquid["D"]))
+    assert tool.cavity_superheat_of_water(r) == pytest.approx(pressure/slope, rel=0.01)
+    # a small one needs less than in proportion, since the curve steepens, and the page quotes these
+    assert tool.cavity_superheat_of_water(1e-5) == pytest.approx(3.1, abs=0.05)
+    assert tool.cavity_superheat_of_water(1e-6) == pytest.approx(21.9, abs=0.1)
+
+
+def test_the_active_cavities_are_where_the_liquid_is_as_hot_as_a_bubble_needs():
+    superheat, layer = tool.ACTIVE["superheat"], tool.ACTIVE["layer"]
+    for r in tool.active_cavities(superheat, layer):
+        assert superheat*(1 - r/layer) == pytest.approx(tool.cavity_superheat_of_water(r), rel=0.07)
+    assert [round(1e6*r) for r in tool.active_cavities(superheat, layer)] == [8, 42]  # as the page says
+
+
+def test_the_boiling_tubes_curves_agree_with_one_another():
+    at = dict(tool.REGIONS)
+    heights = np.linspace(at["liquid"], at["end"], 200)
+    fluid, wall, h = np.array([tool.boiling_tube_curves(z) for z in heights]).T
+    assert h*(wall - fluid) == pytest.approx(np.ones(200))  # one heat flux all along
+    film = (heights >= at["film"]) & (heights < at["drops"])
+    assert np.all(np.diff(h[film]) > 0) and np.all(np.diff(wall[heights < at["subcooled"]]) > 0)
+    before, after = (tool.boiling_tube_curves(at["drops"] + step) for step in (-1e-9, 0))
+    assert after[2] < 0.2*before[2] and after[1] > before[1] + 1  # the wall jumps at dryout

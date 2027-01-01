@@ -1052,6 +1052,361 @@ def condensation_modes(ax):
     sym(ax, (5.0, 2.85), "g", ha="left", size="small")
 
 
+# ------------------------------------------------------------------ nucleation, and boiling along a tube
+
+METAL = fs.MATERIALS["metal"]["fill"]
+
+
+def _wall(ax, outline, low):
+    """A cut piece of metal whose top surface is the open line `outline`,
+    from left to right; its sides and its bottom, at `low`, are where the
+    picture ends"""
+    (x0, _), (x1, _) = outline[0], outline[-1]
+    poly(ax, [(x0, low), *outline, (x1, low)], fc=METAL, z=2)
+    line(ax, *outline, z=4)
+
+
+def _bow(a, b, angle, n=40):
+    """The circular arc from `a` to `b` that leaves `a` at `angle` degrees
+    from the straight line between them, to its left"""
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    if abs(angle) < 1e-9:
+        return [tuple(a), tuple(b)]
+    half, turn = np.linalg.norm(b - a)/2, math.radians(angle)
+    along = (b - a)/(2*half)
+    left = np.array([-along[1], along[0]])
+    R = half/math.sin(turn)
+    center = (a + b)/2 - left*R*math.cos(turn)
+    return [tuple(center + R*(math.sin(v)*along + math.cos(v)*left)) for v in np.linspace(-turn, turn, n)]
+
+
+@figure("concepts", 12.0, 4.7)
+def vapor_in_cavities(ax):
+    """Liquid flowing over three cavities in a surface, each full of vapor before it came. Over a steep conical cavity whose cone angle is smaller than the contact angle, the liquid's leaning front reaches the far lip before the bottom, and vapor is trapped below it. In a wide cone, a liquid with a small contact angle runs down the near wall and drives the vapor out. A reentrant cavity, a narrow neck that opens into a wider space, holds its vapor even where the liquid wets the surface"""
+    W, ys, top, low = 3.4, 2.55, 3.95, 0.65
+    lefts = [0.25 + 4.05*k for k in range(3)]
+    for x, name in zip(lefts, ("steep cone: vapor trapped", "wide cone: flooded", "reentrant: vapor held")):
+        note(ax, (x + W/2, top + 0.35), name)
+    for x, phi, theta, down in ((lefts[0], 20, 80, None), (lefts[1], 42, 36, 0.5)):
+        R, f = 0.62 if phi < 30 else 0.95, math.radians(phi)
+        c, deep = x + 1.75, R/math.tan(f)
+        lean = math.radians(90 + phi - theta)                # the front's direction from where it meets the near wall
+        if down is None:                                     # how far down the near wall it is when it meets the far lip
+            down = 2*R*math.tan(lean)/(math.cos(f) + math.sin(f)*math.tan(lean))
+            end = (c + R, ys)
+        else:
+            end = None
+        foot = (c - R + down*math.sin(f), ys - down*math.cos(f))
+        if end:
+            # past the far lip the front goes on over the flat surface, at its contact angle
+            away = math.radians(180 - theta)
+            front = [foot, end, (end[0] + (top - ys)/math.tan(away), top)]
+        else:
+            front = [foot, (foot[0] + (top - foot[1])/math.tan(lean), top)]
+        poly(ax, [(x, ys), (c - R, ys), *front, (x, top)], z=3)
+        line(ax, *front, color=fs.INK2, lw=fs.LW["thin"], z=5)
+        _wall(ax, [(x, ys), (c - R, ys), (c, ys - deep), (c + R, ys), (x + W, ys)], low)
+        poly(ax, [(c - R, ys), *([foot, end] if end else [foot, (c - R, ys)])], z=3)
+        poly(ax, [(c - R, ys + 0.02), (foot[0], foot[1]), *([end] if end else [(foot[0], ys + 0.02)])], z=3)
+        flow(ax, (x + 0.3, ys + 0.72), (x + 1.0, ys + 0.72))
+        note(ax, (x + 0.62, ys + 1.08), "liquid")
+        # the contact angle, through the liquid, and the cone's
+        arc(ax, foot, 0.4, math.degrees(lean), 90 + phi, z=6)
+        middle = math.radians((math.degrees(lean) + 90 + phi)/2)
+        sym(ax, (foot[0] + 0.57*math.cos(middle), foot[1] + 0.57*math.sin(middle)), r"\theta", size="small")
+        arc(ax, (c, ys - deep), 0.55 if phi < 30 else 0.3, 90 - phi, 90 + phi, z=6)
+        sym(ax, (c, ys - deep + 0.72 if phi < 30 else ys - deep + 0.46), r"\beta", size="small")
+        sym(ax, (x + W/2 + 0.05, 0.28), r"\theta > \beta" if end else r"\theta < \beta", size="small")
+    thin(ax, (lefts[0] + 1.85, ys - 0.62), (lefts[0] + 2.55, ys - 0.62), z=6)
+    note(ax, (lefts[0] + 2.62, ys - 0.62), "vapor", ha="left")
+    # a narrow neck over a round chamber
+    x = lefts[2]
+    c, neck, R, lip = x + 1.7, 0.2, 0.62, 0.42
+    spread = math.asin(neck/R)
+    middle = ys - lip - R*math.cos(spread)
+    chamber = [(c + R*math.sin(v), middle + R*math.cos(v)) for v in np.linspace(-spread, spread - 2*np.pi, 90)]
+    box(ax, x, ys, W, top - ys)
+    _wall(ax, [(x, ys), (c - neck, ys), *chamber, (c + neck, ys), (x + W, ys)], low)
+    poly(ax, chamber, fc="white", z=3)
+    sag = _bow((c - neck, ys - lip), (c + neck, ys - lip), -48)
+    poly(ax, [(c - neck, ys + 0.02), *sag, (c + neck, ys + 0.02)], z=3)
+    line(ax, *sag, color=fs.INK2, lw=fs.LW["thin"], z=5)
+    note(ax, (x + 0.62, ys + 1.08), "liquid")
+    note(ax, (c, middle - 0.1), "vapor")
+    thin(ax, (c + neck + 0.02, ys - 0.2), (c + 1.0, ys + 0.5), z=6)
+    note(ax, (c + 1.05, ys + 0.62), "neck")
+    note(ax, (x + W/2, 0.28), r"holds at a small $\theta$ too")
+
+
+@figure("concepts", 12.0, 4.4)
+def bubble_leaving_a_cavity(ax):
+    """A bubble growing out of a cavity whose mouth has radius r_c, in three steps: first a shallow cap with a radius larger than r_c, then half a sphere whose radius is r_c, the smallest it ever has, and then most of a larger sphere, which grows by itself"""
+    W, ys, rc, low = 3.3, 1.85, 0.55, 0.6
+    lefts = [0.3 + 4.05*k for k in range(3)]
+    for x, edge, text in zip(lefts, (38, 90, 138), ("r > r_c", "r = r_c", "r > r_c")):
+        c = x + W/2
+        box(ax, x, ys, W, 2.35)
+        _wall(ax, [(x, ys), (c - rc, ys), (c, ys - 1.0), (c + rc, ys), (x + W, ys)], low)
+        cap = _bow((c - rc, ys), (c + rc, ys), edge)
+        poly(ax, [(c, ys - 1.0), *cap], fc="white", z=3)
+        line(ax, *cap, color=fs.INK2, lw=fs.LW["thin"], z=5)
+        R = rc/math.sin(math.radians(edge))
+        center = (c, ys - R*math.cos(math.radians(edge)))
+        toward = math.radians({38: 112, 90: 40, 138: 35}[edge])
+        tip = (center[0] + R*math.cos(toward), center[1] + R*math.sin(toward))
+        point(ax, center, r=0.045)
+        vector(ax, center, tip, color=fs.INK2, lw=fs.LW["thin"])
+        sym(ax, (x + W/2, 0.28), text, size="small")
+        sym(ax, {38: (c + 0.1, ys - 0.2), 90: (c + 0.05, ys + 0.3), 138: (c + 0.12, center[1] + 0.34)}[edge], "r", size="small")
+    note(ax, (lefts[0] + 0.55, ys + 2.1), "liquid")
+    c = lefts[0] + W/2
+    dim(ax, (c, ys), (c + rc, ys), 0.75, "r_c")
+    for k in (0, 1):
+        vector(ax, (lefts[k] + W + 0.17, ys + 0.9), (lefts[k + 1] - 0.17, ys + 0.9), color=fs.INK2, lw=fs.LW["thin"])
+
+
+def cavity_superheat_of_water(r, p=101325.0):
+    """How far above its boiling point, in K, water under the pressure `p`
+    (Pa) has to be for a bubble of radius `r` (m) to hold its own: the vapor
+    in it is at the liquid's pressure and 2 sigma/r more, and saturated"""
+    from CoolProp.CoolProp import PropsSI
+
+    T_sat = PropsSI("T", "P", p, "Q", 0, "Water")
+    T = T_sat
+    for _ in range(60):
+        T = PropsSI("T", "P", p + 2*PropsSI("I", "T", T, "Q", 0, "Water")/r, "Q", 1, "Water")
+    return T - T_sat
+
+
+@plot("concepts", 4.6, 3.1)
+def cavity_superheat(ax):
+    """The superheat that water needs to grow a bubble from a cavity, against the radius of the cavity's mouth, at 1 and at 10 atm: at 1 atm about 22 K for a mouth of 1 micrometer and 3 K for 10 micrometers, and far less at 10 atm"""
+    r = np.geomspace(0.3, 100, 60)
+    for p, name, color, at in ((1, "1 atm", fs.SERIES[0], (12, 4.1)), (10, "10 atm", fs.SERIES[1], (4.2, 1.25))):
+        ax.plot(r, [cavity_superheat_of_water(x*1e-6, p*101325.0) for x in r], color=color, lw=fs.LW["data"])
+        small(ax, *at, name, color=color)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(0.3, 100)
+    ax.set_ylim(0.1, 100)
+    ax.set_xticks([0.3, 1, 3, 10, 30, 100], ["0.3", "1", "3", "10", "30", "100"])
+    ax.set_yticks([0.1, 1, 10, 100], ["0.1", "1", "10", "100"])
+    ax.minorticks_off()
+    axes_labels(ax, r"Radius of the cavity's mouth, $r_c$ ($\mu$m)", r"Superheat needed, $\Delta T$ (K)")
+
+
+#: the example the chart of active cavities draws: a wall 5 K above water's boiling point, under warm liquid 50 μm thick
+ACTIVE = {"superheat": 5.0, "layer": 50e-6}
+
+
+def active_cavities(superheat, layer, p=101325.0):
+    """The smallest and the largest radius (m) of the cavities that can
+    grow a bubble, where the liquid's temperature falls in a straight line
+    from the wall's to saturation across `layer` (m) and a bubble stands
+    as high as its radius"""
+    needed = cavity_superheat_of_water(1e-4, p)*1e-4          # superheat times radius, the same for every large bubble
+    root = math.sqrt(1 - 4*needed/(superheat*layer))
+    return layer*(1 - root)/2, layer*(1 + root)/2
+
+
+@plot("concepts", 4.6, 3.1)
+def active_cavity_sizes(ax):
+    """Which cavities are active under a layer of warm water 50 micrometers thick on a wall 5 K above the boiling point: the liquid's superheat falls in a straight line away from the wall, the superheat a bubble needs falls with its radius, and between the two places where they cross, about 8 and 42 micrometers, the liquid at the bubble's top is warm enough"""
+    superheat, layer = ACTIVE["superheat"], ACTIVE["layer"]*1e6
+    low, high = (1e6*r for r in active_cavities(superheat, layer*1e-6))
+    needed = cavity_superheat_of_water(1e-4)*100
+    r = np.linspace(4, 60, 300)
+    inside = np.linspace(low, high, 100)
+    ax.fill_between(inside, needed/inside, superheat*(1 - inside/layer), color=fs.SERIES[0], alpha=0.14, lw=0)
+    ax.plot([0, layer, 60], [superheat, 0, 0], color=fs.SERIES[1], lw=fs.LW["data"])
+    ax.plot(r, needed/r, color=fs.SERIES[0], lw=fs.LW["data"])
+    for x, side, aside in ((low, "left", 0.8), (high, "right", -0.8)):
+        ax.plot([x, x], [0, needed/x], color=fs.INK2, lw=fs.LW["thin"], ls=DASHED)
+        small(ax, x + aside, 0.13, f"{x:.0f} $\\mu$m", ha=side)
+    small(ax, 23, 1.95, "active", ha="center")
+    small(ax, 8.2, 4.75, "the liquid has", color=fs.SERIES[1])
+    small(ax, 44, 1.02, "a bubble needs", color=fs.SERIES[0])
+    ax.set_xlim(0, 60)
+    ax.set_ylim(0, 6)
+    axes_labels(ax, r"Radius, and height above the wall ($\mu$m)", "Superheat (K)")
+
+
+def _film(ax, xc, D, y0, y1, thick, waves=0.03, phase=0.0):
+    """A liquid film on both walls of a vertical tube, `thick` a function of
+    height, with waves that die out as it thins"""
+    ys = np.linspace(y0, y1, 240)
+    for side, start in ((-1, phase), (1, phase + 2.2)):
+        t = np.array([thick(y) for y in ys])
+        t = t*(1 + waves/0.17*np.sin(2*np.pi*(ys - y0)/0.62 + start))
+        xs = xc + side*(D/2 - t)
+        poly(ax, [(xc + side*D/2, y0)] + list(zip(xs, ys)) + [(xc + side*D/2, y1)], z=1)
+        ax.plot(xs, ys, color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+
+
+#: where the regions of a boiling tube begin, as the figure draws them, from the inlet up
+REGIONS = (("liquid", 1.0), ("subcooled", 1.95), ("saturated", 3.0), ("film", 4.95), ("drops", 7.0), ("vapor", 8.35), ("end", 9.1))
+
+
+def boiling_tube_curves(z):
+    """What the figure of a boiling tube plots at the height `z`, without
+    units: the fluid's temperature, the wall's, and the coefficient. The
+    wall's is the fluid's plus the flux over the coefficient."""
+    at = dict(REGIONS)
+    T_sat, flux = 1.5, 1.0
+    boil = 3.2
+    fluid = float(np.interp(z, [at["liquid"], at["saturated"], at["drops"], at["vapor"], at["end"]], [0, T_sat, T_sat, 2.25, 2.95]))
+    if z < at["subcooled"]:
+        h = 1.0
+    elif z < at["saturated"]:          # the wall stays near one temperature while the liquid warms
+        start = float(np.interp(at["subcooled"], [at["liquid"], at["saturated"]], [0, T_sat])) + flux
+        wall = start + (T_sat + flux/boil - start)*(1 - (1 - (z - at["subcooled"])/(at["saturated"] - at["subcooled"]))**2)
+        h = flux/(wall - fluid)
+    elif z < at["film"]:
+        h = boil
+    elif z < at["drops"]:
+        h = boil + 2.6*((z - at["film"])/(at["drops"] - at["film"]))**1.3
+    else:
+        h = float(np.interp(z, [at["drops"], at["vapor"], at["end"]], [0.45, 0.72, 0.72]))
+    return fluid, fluid + flux/h, h
+
+
+@figure("concepts", 12.0, 9.9)
+def flow_boiling_regions(ax):
+    """A vertical tube heated evenly along its length, which liquid enters at the bottom and vapor leaves at the top, with the wall's and the fluid's temperature and the heat transfer coefficient plotted beside it. From the bottom: liquid alone; subcooled boiling, with bubbles at the wall; saturated boiling in bubbly and then slug flow; annular flow, whose liquid film evaporates while the coefficient climbs; dryout, where the film ends, the coefficient falls and the wall's temperature jumps; drops in vapor; and vapor alone"""
+    at = dict(REGIONS)
+    xc, D, y0, y1 = 3.35, 1.0, at["liquid"], at["end"]
+    for side in (-1, 1):
+        line(ax, (xc + side*D/2, y0), (xc + side*D/2, y1))
+    flow(ax, (xc, y0 - 0.68), (xc, y0 - 0.12))
+    flow(ax, (xc, y1 + 0.1), (xc, y1 + 0.66))
+    for y in np.arange(y0 + 0.55, y1, 1.0):
+        base.heat(ax, (xc - D/2 - 0.55, y), (xc - D/2 - 0.06, y), width=0.1)
+    # what fills it
+    generator = np.random.default_rng(11)
+    box(ax, xc - D/2, y0, D, at["film"] - y0)
+    for y in (2.1, 2.32, 2.5, 2.68, 2.85):
+        for side in (-1, 1):
+            r = 0.035 + 0.03*(y - 2.1)
+            _bubble(ax, (xc + side*(D/2 - r - 0.02), y + 0.06*side), r)
+    for x, y, r in _scatter(generator, 11, xc - D/2 + 0.04, xc + D/2 - 0.04, 2.98, 3.8, (0.045, 0.06, 0.08)):
+        _bubble(ax, (x, y), r)
+    poly(ax, _bullet(xc, 3.83, 0.8, 0.37, nose=0.45), fc="white", ec=fs.INK2, lw=fs.LW["thin"], z=1.6)
+    _film(ax, xc, D, at["film"], at["drops"], lambda y: 0.19*(1 - (y - at["film"])/(at["drops"] - at["film"]))**0.7)
+    a = np.linspace(np.pi, 2*np.pi, 40)                     # the rounded tail of the vapor core
+    left, right = xc - D/2 + 0.19, xc + D/2 - 0.19*(1 + 0.03/0.17*math.sin(2.2))
+    tail = [((left + right)/2 + (right - left)/2*math.cos(v), at["film"] + 0.2*math.sin(v)) for v in a]
+    poly(ax, tail, fc="white", z=1.5)
+    line(ax, *tail, color=fs.INK2, lw=fs.LW["thin"])
+    for x, y, r in _scatter(generator, 15, xc - D/2 + 0.07, xc + D/2 - 0.07, at["drops"] + 0.05, at["vapor"] - 0.15, (0.025, 0.035, 0.045), apart=0.1):
+        _bubble(ax, (x, y), r, fc=base.LIQUID)
+    # the regions' names
+    for name, low, high in (("liquid", "liquid", "subcooled"), ("subcooled\nboiling", "subcooled", "saturated"),
+                            ("saturated\nboiling", "saturated", "film"), ("film\nevaporation", "film", "drops"),
+                            ("drops\nin vapor", "drops", "vapor"), ("vapor", "vapor", "end")):
+        note(ax, (1.35, (at[low] + at[high])/2), name)
+    for name, y in (("bubbly", 3.4), ("slug", 4.45), ("annular", 5.95), ("mist", 7.65)):
+        note(ax, (xc + D/2 + 0.2, y), name, ha="left")
+    note(ax, (1.35, y1 + 0.42), "heat transfer", color=fs.INK)
+    note(ax, (xc + D/2 + 0.2, y1 + 0.42), "flow pattern", ha="left", color=fs.INK)
+    # the curves, along the same height
+    zs = np.unique(np.concatenate([np.linspace(y0, y1, 500), [at["drops"] - 1e-6, at["drops"]]]))
+    values = np.array([boiling_tube_curves(z) for z in zs])
+    (xT, wT), (xh, wh) = (5.75, 2.75), (9.05, 2.6)
+    for x, w in ((xT, wT), (xh, wh)):
+        fs.axis_arrow(ax, (x, y0), (x + w + 0.25, y0))
+        line(ax, (x, y0), (x, y1), color=fs.INK2, lw=fs.LW["thin"])
+    for key in ("subcooled", "saturated", "film", "drops", "vapor"):
+        ax.plot([xc + D/2 + 0.1, xh + wh], [at[key]]*2, color=fs.RULE, lw=fs.LW["thin"], ls=DASHED, zorder=0)
+    largest = values[:, 1].max()
+    for column, color in ((0, fs.SERIES[0]), (1, fs.SERIES[1])):
+        ax.plot(xT + 0.15 + (wT - 0.25)*values[:, column]/largest, zs, color=color, lw=fs.LW["data"], zorder=5, solid_joinstyle="round")
+    ax.plot(xh + (wh - 0.2)*values[:, 2]/values[:, 2].max(), zs, color=fs.SERIES[2], lw=fs.LW["data"], zorder=5, solid_joinstyle="round")
+    note(ax, (xT + wT/2, y0 - 0.38), "temperature")
+    note(ax, (xh + wh/2, y0 - 0.38), "coefficient, $h$")
+    place = lambda T: xT + 0.15 + (wT - 0.25)*T/largest
+    sym(ax, (place(1.5) - 0.3, 4.0), r"T_{sat}", size="small")
+    sym(ax, (place(1.5 + 1/3.2) + 0.32, 4.0), "T_s", size="small")
+    thin(ax, (xh + 1.05, at["drops"] + 0.03), (xh + 1.45, at["drops"] + 0.42), z=6)
+    note(ax, (xh + 1.5, at["drops"] + 0.52), "dryout", ha="left")
+    sym(ax, (xT - 0.42, at["saturated"]), "X = 0", size="small")
+
+
+@figure("concepts", 9.8, 5.5)
+def boiling_crises(ax):
+    """Two lengths of a heated vertical tube where the heat transfer fails: departure from nucleate boiling, where the core is still liquid and bubbles crowd together at the wall until a patch of vapor covers it, and dryout, where the core is already vapor and the liquid film on the wall thins until it ends, leaving drops in the vapor above"""
+    D, y0, y1 = 1.5, 1.05, 4.55
+    for xc, name in ((2.5, "departure from\nnucleate boiling"), (7.0, "dryout")):
+        for side in (-1, 1):
+            line(ax, (xc + side*D/2, y0), (xc + side*D/2, y1))
+            for y in (1.5, 2.8, 4.1):
+                base.heat(ax, (xc + side*(D/2 + 0.55), y), (xc + side*(D/2 + 0.06), y), width=0.1)
+        flow(ax, (xc, y0 - 0.65), (xc, y0 - 0.12))
+        note(ax, (xc, y1 + 0.5), name)
+    # bubbles crowd at the wall, and join into a patch of vapor
+    xc = 2.5
+    box(ax, xc - D/2, y0, D, y1 - y0)
+    generator = np.random.default_rng(4)
+    for side in (-1, 1):
+        inner, outer = xc + side*(D/2 - 0.3), xc + side*(D/2 - 0.02)
+        for x, y, r in _scatter(generator, 15, min(inner, outer), max(inner, outer), y0 + 0.03, 2.75, (0.04, 0.05, 0.065), apart=0.015):
+            _bubble(ax, (x, y), r)
+        wall = xc + side*D/2
+        xs, ys = _smooth(((0, 2.85), (0.17, 2.92), (0.22, 3.15), (0.17, 3.42), (0.24, 3.7), (0.2, 3.98), (0.08, 4.14), (0, 4.17)))
+        poly(ax, list(zip(wall - side*xs, ys)), fc="white", z=1.5)
+        ax.plot(wall - side*xs, ys, color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+    note(ax, (xc, 1.9), "liquid")
+    thin(ax, (xc + D/2 - 0.1, 3.5), (xc + D/2 + 0.75, 3.5), z=6)
+    note(ax, (xc + D/2 + 0.82, 3.5), "vapor", ha="left")
+    # the film thins to nothing
+    xc, end = 7.0, 3.25
+    _film(ax, xc, D, y0, end, lambda y: 0.24*(1 - (y - y0)/(end - y0))**0.6)
+    for x, y, r in _scatter(generator, 15, xc - D/2 + 0.08, xc + D/2 - 0.08, end - 0.1, y1 - 0.03, (0.03, 0.04, 0.05), apart=0.12):
+        _bubble(ax, (x, y), r, fc=base.LIQUID)
+    note(ax, (xc, 1.9), "vapor")
+    thin(ax, (xc + D/2 - 0.1, 2.1), (xc + D/2 + 0.75, 2.1), z=6)
+    note(ax, (xc + D/2 + 0.82, 2.1), "film", ha="left")
+    thin(ax, (xc + D/2 - 0.03, 3.5), (xc + D/2 + 0.75, 3.5), z=6)
+    note(ax, (xc + D/2 + 0.82, 3.5), "dry wall", ha="left")
+
+
+@figure("concepts", 11.6, 3.5)
+def horizontal_tube_boiling(ax):
+    """Four cross-sections of a level tube in which a liquid boils: at a low mass flux the liquid lies along the bottom with a flat surface; faster, its surface is wavy and wets more of the wall; faster still, the liquid is a film all around the wall, thicker at the bottom; and where that film dries out, the top of the tube is dry first"""
+    R, y = 0.95, 1.95
+    for k, name in enumerate(("stratified", "wavy", "annular", "dry at the top")):
+        c = 1.5 + 2.85*k
+        if k < 2:
+            # below a level or a wavy surface
+            xs = np.linspace(-R, R, 300)
+            level = np.full_like(xs, -0.42) if k == 0 else -0.22 + 0.055*np.cos(2*np.pi*xs/0.5) + 0.34*(xs/R)**2
+            wall = np.sqrt(np.maximum(R**2 - xs**2, 0))
+            inside = np.abs(level) < wall
+            xs, level, wall = xs[inside], level[inside], wall[inside]
+            poly(ax, [*zip(c + xs, y + level), *zip(c + xs[::-1], y - wall[::-1])], z=1)
+            ax.plot(c + xs, y + level, color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+        else:
+            # a film all around, or one that ends before the top
+            t = np.linspace(-np.pi/2 - np.pi, -np.pi/2 + np.pi, 361)
+            from_bottom = t + np.pi/2
+            circle = np.column_stack([c + R*np.cos(t), y + R*np.sin(t)])
+            thick = 0.2 - 0.12*np.sin(t) if k == 2 else 0.24*np.clip(1 - (from_bottom/(0.7*np.pi))**2, 0, None)**0.8
+            inner = np.column_stack([c + (R - thick)*np.cos(t), y + (R - thick)*np.sin(t)])
+            wet = thick > 1e-9
+            if k == 2:
+                poly(ax, circle, z=1)
+                poly(ax, inner, fc="white", z=1.2)
+                ax.plot(*inner.T, color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+            else:
+                poly(ax, [*circle[wet], *inner[wet][::-1]], z=1)
+                ax.plot(*inner[wet].T, color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+        disk(ax, (c, y), R, fc="none", z=4)
+        note(ax, (c, 0.55), name)
+    note(ax, (1.5, y + 0.3), "vapor")
+    note(ax, (1.5, y - 0.66), "liquid")
+    vector(ax, (10.0 + 1.45, 2.5), (10.0 + 1.45, 1.5))
+    sym(ax, (10.0 + 1.25, 2.0), "g", size="small")
+
+
 # ------------------------------------------------------------------ drawing them
 
 def build(names, png=None, folder=None):

@@ -2,8 +2,8 @@
 title: Two-phase flow
 summary: A liquid and a gas, most often a liquid and its own vapor, flowing together in one channel, as in a boiler tube, an evaporator or a condenser. The vapor takes most of the room and moves faster than the liquid, and the friction is far higher than for either alone.
 group: Fluid flow
-terms: [two-phase flow, flow boiling, two-phase multiplier, two-phase friction, two-phase pressure drop, two-phase frictional pressure drop, void fraction of a two-phase flow, homogeneous model, separated flow model, slip ratio, Martinelli parameter, Lockhart-Martinelli method]
-applies_to: [phase=two-phase, phase=flow boiling]
+terms: [two-phase flow, two-phase multiplier, two-phase friction, two-phase pressure drop, two-phase frictional pressure drop, void fraction of a two-phase flow, homogeneous model, separated flow model, slip ratio, Martinelli parameter, Lockhart-Martinelli method]
+applies_to: [phase=two-phase]
 formulas: [fluids.void_fraction, fluids.homogeneous_density, fluids.two_phase_friction_gradient]
 builds_on: [saturation-and-quality, friction-factor, mass-flow-rate]
 ---
@@ -35,4 +35,4 @@ The pressure falls along a two-phase flow for three reasons: friction, the accel
 
 ## Flow boiling
 
-Flow boiling is the boiling of a liquid as it's pumped through a heated channel, as against [pool boiling](boiling-curve.md) in a liquid at rest. The quality rises along the channel, and heat leaves the wall in two ways: bubbles form on it, as in a pool, and the fast, thin liquid film of annular flow carries heat to its surface, where it evaporates. Correlations such as [Chen's](../heat_transfer/chen_flow_boiling.toml) add the two together. Where the film dries out, the wall meets vapor and the heat transfer drops sharply. A formula marked `phase = flow boiling` is for this heat transfer, and one marked `phase = two-phase` for the pressure drop or the void fraction of any liquid flowing with its vapor or a gas.
+A liquid that boils as it's pumped through a heated channel makes its own two-phase flow. The quality rises along the channel, and the patterns follow one another: bubbles, slugs, a film on the wall, and then drops in vapor. How much heat the wall passes on depends on which of them is there, and above all on whether the wall is still wet. [Flow boiling regimes](flow-boiling.md) goes through them in order. A formula marked `phase = flow boiling` is for this heat transfer, and one marked `phase = two-phase` for the pressure drop or the void fraction of any liquid flowing with its vapor or a gas.

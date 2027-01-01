@@ -12,7 +12,7 @@ builds_on: [latent-heat, saturation-and-quality, convection-coefficient, heat-ra
 
 ## Pool boiling and the excess temperature
 
-Pool boiling is boiling at a heated surface under a pool of liquid that is otherwise at rest. Nothing pumps the liquid: the bubbles and buoyancy do all the stirring. Boiling in a liquid that is pumped past the surface is flow boiling ([two-phase flow](two-phase-flow.md)).
+Pool boiling is boiling at a heated surface under a pool of liquid that is otherwise at rest. Nothing pumps the liquid: the bubbles and buoyancy do all the stirring. Boiling in a liquid that is pumped past the surface is [flow boiling](flow-boiling.md).
 
 What drives it is the excess temperature, $\Delta T_e = T_s - T_\mathrm{sat}$: how far the surface is above the liquid's [saturation temperature](saturation-and-quality.md). It's also called the wall superheat. The boiling curve is the surface [heat flux](heat-rate-and-heat-flux.md) $q''_ s$ plotted against it.
 
@@ -25,7 +25,7 @@ As the surface is made hotter, boiling passes through four regimes. The temperat
 | Regime | $\Delta T_e$, water at 1 atm | What happens at the surface |
 |---|---|---|
 | Free convection | below about 5 K | No bubbles. Warmed liquid rises and evaporates at the top of the pool |
-| Nucleate boiling | 5 to 30 K | Bubbles grow from small cavities in the surface and stir the liquid against it. The flux climbs as about $\Delta T_e^3$ |
+| Nucleate boiling | 5 to 30 K | Bubbles grow from [small cavities](nucleation-sites.md) in the surface and stir the liquid against it. The flux climbs as about $\Delta T_e^3$ |
 | Transition boiling | 30 to 120 K | Vapor blankets part of the surface, on and off. The flux falls as the surface gets hotter |
 | Film boiling | above about 120 K | A steady film of vapor keeps the liquid off the surface. Heat crosses it by conduction and radiation |
 
