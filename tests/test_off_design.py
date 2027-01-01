@@ -57,7 +57,7 @@ def test_an_exchanger_keeps_its_area_and_coefficient():
     assert SI(curves["hot.T_out"], "K")[2] == pytest.approx(SI(design.hot.T_out, "K"), rel=1e-12)
     # more of the cold stream cools the hot one further
     assert np.all(np.diff(SI(curves["q"], "W")) > 0) and np.all(np.diff(SI(curves["hot.T_out"], "K")) < 0)
-    assert curves["effectiveness"].shape == (5,) and not hasattr(curves["effectiveness"], "units")
+    assert curves["effectiveness"].shape == (5,) and curves["effectiveness"].dimensionless
     # the design point itself is untouched
     assert SI(design.q, "W") == pytest.approx(150e3) and SI(design.cold._arguments["m_dot"], "kg/s") == 1.5
 
@@ -296,7 +296,7 @@ def test_a_tower_keeps_its_conductance_as_the_water_flow_changes():
         design.off_design("water", C=Quantity([1000.0], "W/K"))
     steps = scaled.steps()
     steps.markdown()
-    assert float(steps.values["Me"]) == pytest.approx(scaled.points[-1].NTU, rel=1e-9)
+    assert float(steps.values["Me"]) == pytest.approx(float(scaled.points[-1].NTU), rel=1e-9)
     assert [formula.id for formula in scaled.formulas] == ["merkel_number", "coefficient_flow_factor"]
 
 
@@ -415,10 +415,11 @@ def test_the_table_lists_each_value():
     for head in ("cold stream's mass flow rate (kg/s)", "heat rate (kW)", "hot outlet (°C)", "cold outlet (°C)",
                  "effectiveness", "UA (W/K)"):
         assert head in lines[0]
-    assert lines[3].split()[:2] == ["1.5", "150"]
+    # the exchanger's own heat rate: what its inputs do to it cancels there, to first order
+    assert lines[3].split()[:2] == ["1.5", "150.00000"]
     chosen = curves.table("q", "NTU").splitlines()
-    assert "transfer units" in chosen[0] and "hot outlet" not in chosen[0] and len(chosen[1].split()) == 3
-    assert curves._repr_markdown_().count("\n") == 6 and "| 1.5 | 150 |" in curves._repr_markdown_()
+    assert "transfer units" in chosen[0] and "hot outlet" not in chosen[0] and chosen[1].count("±") == 2
+    assert curves._repr_markdown_().count("\n") == 6 and "| 1.5 | 150.00000 ± " in curves._repr_markdown_()
     assert repr(curves).startswith("OffDesign(HeatExchanger(shell and tube") and "cold stream's m_dot, 5 values" in repr(curves)
 
 
@@ -468,8 +469,8 @@ def test_the_steps_reach_the_curves_answer(name):
     steps = curves.steps()
     shown = steps.markdown()
     assert SI(steps.values["UA"], "W/K") == pytest.approx(SI(curves.points[-1].UA, "W/K"), rel=1e-9)
-    assert r"\frac" in shown and "keeps its size" in shown and "| 1.5 | 150 |" in shown.replace("6.27", "1.5")
-    assert "heat rate | " in shown and f"{SI(curves.points[-1].q, 'kW'):.5g} kW" in shown
+    assert r"\frac" in shown and "keeps its size" in shown and "| 1.5 | 150.00" in shown.replace("6.27", "1.5")
+    assert "heat rate | " in shown and str(curves.points[-1].q.to("kW")) in shown
     first = curves.steps(point=0)
     first.markdown()
     assert SI(first.values["UA"], "W/K") == pytest.approx(SI(curves.points[0].UA, "W/K"), rel=1e-9)

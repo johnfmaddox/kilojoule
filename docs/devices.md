@@ -552,19 +552,19 @@ Wdot_in = circulator.power_in.to('W')
 >
 > $$
 > \begin{aligned}
->   \Delta{}p &=  \underset{ circulator }{ \verb!pressure_rise! }  = 15.455\ \mathrm{kPa} 
+>   \Delta{}p &=  \underset{ circulator }{ \verb!pressure_rise! }  = \left(1{\color{#CC5F14}{5.455}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 2.3_{\mathrm{corr}}}}}\right)\ \mathrm{kPa} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   H &=  \underset{ circulator }{ head }  = 1.5919\ \mathrm{m} 
+>   H &=  \underset{ circulator }{ head }  = \left(1{\color{#CC5F14}{.5919}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.24_{\mathrm{corr}}}}}\right)\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{W}_{\mathrm{in}} &=  \underset{ circulator }{ \verb!power_in! }  = 0.089207\ \mathrm{kW} \cdot \left( \frac{ 1000\ \mathrm{W} }{ 1\ \mathrm{kW} } \right) = 89.207\ \mathrm{W}
+>   \dot{W}_{\mathrm{in}} &=  \underset{ circulator }{ \verb!power_in! }  = 0.0{\color{#CC5F14}{89207}}\ \mathrm{kW} \cdot \left( \frac{ 1000\ \mathrm{W} }{ 1\ \mathrm{kW} } \right) = \left({\color{#CC5F14}{89.207}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 13_{\mathrm{corr}}}}}\right)\ \mathrm{W}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -963,8 +963,8 @@ The condenser itself can be sized as a heat exchanger. The compressor's outlet i
 
 ```python
 condenser = kj.exchangers.HeatExchanger('counterflow')
-condenser.hot(fluid=r134a, m_dot=Quantity(0.05, 'kg/s'), p=compressor.p_out, h_in=compressor.h_out, x_out=0)
-condenser.cold(fluid=water, m_dot=Quantity(0.4, 'kg/s'), p=Quantity(1, 'atm'), T_in=Quantity(20, 'degC'))
+condenser.hot(fluid=r134a, m_dot=Quantity(0.050, 'kg/s'), p=compressor.p_out, h_in=compressor.h_out, x_out=0)
+condenser.cold(fluid=water, m_dot=Quantity(0.400, 'kg/s'), p=Quantity(1, 'atm'), T_in=Quantity(20, 'degC'))
 condenser.solve()
 ```
 
@@ -980,19 +980,19 @@ T_water_out = condenser.cold.T_out.to('degC')
 >
 > $$
 > \begin{aligned}
->   \dot{Q}_{\mathrm{cond}} &=  \underset{ condenser }{ q }  = 8951.7\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 8.9517\ \mathrm{kW}
+>   \dot{Q}_{\mathrm{cond}} &=  \underset{ condenser }{ q }  = 8{\color{gray}{.95}}\times 10^{3}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(8{\color{gray}{.95}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mathrm{UA} &=  \underset{ condenser }{ UA }  = 523.97\ \frac{\mathrm{W}}{\mathrm{K}} 
+>   \mathrm{UA} &=  \underset{ condenser }{ UA }  = \left(52{\color{gray}{4.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 9.3}}}\right)\ \frac{\mathrm{W}}{\mathrm{K}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{\mathrm{water},\mathrm{out}} &=  \underset{ condenser.cold }{ \verb!T_out! }  = 298.5\ \mathrm{K} = 25.351\ \mathrm{{}^{\circ}C}
+>   T_{\mathrm{water},\mathrm{out}} &=  \underset{ condenser.cold }{ \verb!T_out! }  = 298.5{\color{gray}{01}}\ \mathrm{K} = \left(25.3{\color{gray}{51}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.082}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 <!-- kj:end -->

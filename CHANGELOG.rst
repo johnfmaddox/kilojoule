@@ -514,7 +514,8 @@ makes them with ``--write`` (docs/migrating.md).
   temperature), for its results off the design point as arrays, a table
   and a plot. ``resistance_share=`` and ``flow_exponent=`` let a
   conductance change with the flow rate, and ``size=`` takes a function
-  for anything else.
+  for anything else. All of these tools carry the uncertainty of what
+  they're given, and of the properties they look up, into their results.
 - ``kj.devices`` has a ``Compressor``, a ``Turbine``, a ``Pump``, a
   ``Fan``, a ``Nozzle``, a ``Diffuser`` and a ``Valve``: from the fluid's
   state at the inlet and an efficiency, each finds the outlet state, and

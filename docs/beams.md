@@ -323,7 +323,7 @@ beam
 >
 > | Result | |
 > | --- | --- |
-> | largest deflection | 42.824 mm |
+> | largest deflection | (42.824 ± 0.028) mm |
 > | where | 6 m |
 <!-- kj:end -->
 

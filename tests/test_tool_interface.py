@@ -206,7 +206,7 @@ def test_the_air_is_given_the_same_way_in_every_tool():
     for state in (humid, dict(humidity_ratio=omega), dict(wet_bulb_temperature=T_wb)):
         tool = coil().air(m_dot=Q(2, "kg/s"), T_in=T_in, **state).solve(hA_air=Q(8, "kW/K"), hA_coolant=Q(12, "kW/K"))
         answers.append(tool.q.magnitude)
-        assert tool.air.humidity_ratio_in == pytest.approx(omega, rel=1e-4)
+        assert tool.air.humidity_ratio_in.magnitude == pytest.approx(omega, rel=1e-4)
     assert answers == pytest.approx([answers[0]]*3, rel=1e-4)
 
 

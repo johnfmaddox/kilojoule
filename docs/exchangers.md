@@ -34,31 +34,31 @@ T_c_out = hx.cold.T_out.to('degC')
 >
 > $$
 > \begin{aligned}
->   q &=  \underset{ hx }{ q }  = 3.5558\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 355.58\ \mathrm{kW}
+>   q &=  \underset{ hx }{ q }  = 3.5{\color{gray}{56}}\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(35{\color{gray}{5.6}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 4.8}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \epsilon &=  \underset{ hx }{ effectiveness }  =  0.65125  
+>   \epsilon &=  \underset{ hx }{ effectiveness }  = 0.65{\color{gray}{13}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0086}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   F &=  \underset{ hx }{ F }  =  0.67887  
+>   F &=  \underset{ hx }{ F }  = 0.67{\color{gray}{89}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0076}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{h,\mathrm{out}} &=  \underset{ hx.hot }{ \verb!T_out! }  = 338.49\ \mathrm{K} = 65.337\ \mathrm{{}^{\circ}C}
+>   T_{h,\mathrm{out}} &=  \underset{ hx.hot }{ \verb!T_out! }  = 33{\color{gray}{8.5}}\ \mathrm{K} = \left(6{\color{gray}{5.3}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.1}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{c,\mathrm{out}} &=  \underset{ hx.cold }{ \verb!T_out! }  = 349.86\ \mathrm{K} = 76.712\ \mathrm{{}^{\circ}C}
+>   T_{c,\mathrm{out}} &=  \underset{ hx.cold }{ \verb!T_out! }  = 34{\color{gray}{9.9}}\ \mathrm{K} = \left(7{\color{gray}{6.7}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.5}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -181,13 +181,13 @@ F = hx.F
 >
 > $$
 > \begin{aligned}
->   \mathrm{UA} &=  \underset{ hx }{ UA }  = 4715.8\ \frac{\mathrm{W}}{\mathrm{K}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 4.7158\ \frac{\mathrm{kW}}{\mathrm{K}}
+>   \mathrm{UA} &=  \underset{ hx }{ UA }  = 4{\color{gray}{.72}}\times 10^{3}\ \frac{\mathrm{W}}{\mathrm{K}} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(4{\color{gray}{.72}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.14}}}\right)\ \frac{\mathrm{kW}}{\mathrm{K}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   F &=  \underset{ hx }{ F }  =  0.87896  
+>   F &=  \underset{ hx }{ F }  = 0.87{\color{gray}{90}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0086}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -311,8 +311,8 @@ water = kj.realfluid.Properties('Water')
 r134a = kj.realfluid.Properties('R134a')
 
 condenser = kj.exchangers.HeatExchanger('counterflow')
-condenser.hot(fluid=r134a, m_dot=Quantity(0.05, 'kg/s'), p=Quantity(1, 'MPa'), T_in=Quantity(70, 'degC'))
-condenser.cold(fluid=water, m_dot=Quantity(0.4, 'kg/s'), p=Quantity(1, 'atm'), T_in=Quantity(20, 'degC'))
+condenser.hot(fluid=r134a, m_dot=Quantity(0.050, 'kg/s'), p=Quantity(1, 'MPa'), T_in=Quantity(70, 'degC'))
+condenser.cold(fluid=water, m_dot=Quantity(0.400, 'kg/s'), p=Quantity(1, 'atm'), T_in=Quantity(20, 'degC'))
 condenser.solve(pinch=Quantity(3, 'delta_degC'))
 condenser.plot();
 ```
@@ -339,13 +339,13 @@ T_h_out = condenser.hot.T_out.to('degC')
 >
 > $$
 > \begin{aligned}
->   q &=  \underset{ condenser }{ q }  = 1.1014\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 11.014\ \mathrm{kW}
+>   q &=  \underset{ condenser }{ q }  = 1.1{\color{gray}{01}}\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(11{\color{gray}{.01}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.17}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mathrm{UA} &=  \underset{ condenser }{ UA }  = 709.64\ \frac{\mathrm{W}}{\mathrm{K}} 
+>   \mathrm{UA} &=  \underset{ condenser }{ UA }  = \left(7{\color{gray}{10}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 13}}}\right)\ \frac{\mathrm{W}}{\mathrm{K}} 
 > \end{aligned}
 > $$
 >
@@ -397,7 +397,7 @@ q = condenser.q.to('kW')
 >
 > $$
 > \begin{aligned}
->   q &=  \underset{ condenser }{ q }  = 1.1223\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 11.223\ \mathrm{kW}
+>   q &=  \underset{ condenser }{ q }  = 1.1{\color{gray}{22}}\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(11{\color{gray}{.22}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.17}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -429,7 +429,7 @@ Deposits build up on an exchanger's surfaces in service: scale, sediment, corros
 
 ```python
 service = kj.exchangers.HeatExchanger('shell and tube', shell='E', tube_passes=2)
-service.hot(C=Quantity(4.2, 'kW/K'), T_in=Quantity(150, 'degC'), T_out=Quantity(80, 'degC'))
+service.hot(C=Quantity(4.20, 'kW/K'), T_in=Quantity(150, 'degC'), T_out=Quantity(80, 'degC'))
 service.cold(m_dot=Quantity(1.5, 'kg/s'), c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
 service.solve(U=Quantity(1200, 'W/m^2/K'), fouling=Quantity(0.0004, 'm^2*K/W'))
 ```
@@ -448,31 +448,31 @@ q_new = service.clean().q.to('kW')
 >
 > $$
 > \begin{aligned}
->   A_{f} &=  \underset{ service }{ A }  = 5.8162\ \mathrm{m}^{2} 
+>   A_{f} &=  \underset{ service }{ A }  = \left(5{\color{gray}{.82}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.29}}}\right)\ \mathrm{m}^{2} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   A_{c} &=  \underset{ service }{ \verb!A_clean! }  = 3.9299\ \mathrm{m}^{2} 
+>   A_{c} &=  \underset{ service }{ \verb!A_clean! }  = \left(3.9{\color{gray}{30}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.081}}}\right)\ \mathrm{m}^{2} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mathrm{CF} &=  \underset{ service }{ cleanliness }  =  0.67568  
+>   \mathrm{CF} &=  \underset{ service }{ cleanliness }  = 0.6{\color{gray}{76}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.031}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \mathrm{OS} &=  \underset{ service }{ \verb!over_surface! }  =  0.48  
+>   \mathrm{OS} &=  \underset{ service }{ \verb!over_surface! }  = 0.4{\color{gray}{80}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.068}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{new}} &=  \underset{ service.clean() }{ q }  = 3.3598\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 335.98\ \mathrm{kW}
+>   q_{\mathrm{new}} &=  \underset{ service.clean() }{ q }  = 3.3{\color{gray}{60}}\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(33{\color{gray}{6.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 4.5}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -505,7 +505,7 @@ service  #[show=r]
 >
 > $$
 > \begin{aligned}
->   C_{\mathrm{min}} &=  4.2\ \frac{\mathrm{kW}}{\mathrm{K}} 
+>   C_{\mathrm{min}} &=  4.20\ \frac{\mathrm{kW}}{\mathrm{K}} 
 > \end{aligned}
 > $$
 >
@@ -527,13 +527,13 @@ service  #[show=r]
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{max}} &=  54{\color{gray}{6.0}}\ \mathrm{kW} 
+>   q_{\mathrm{max}} &=  546{\color{gray}{.00}}\ \mathrm{kW} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   q &=  29{\color{gray}{4.0}}\ \mathrm{kW} 
+>   q &=  294{\color{gray}{.00}}\ \mathrm{kW} 
 > \end{aligned}
 > $$
 >
@@ -563,7 +563,7 @@ service  #[show=r]
 >
 > $$
 > \begin{aligned}
->   \mathrm{UA} &=  4{\color{gray}{.72}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
+>   \mathrm{UA} &=  4.7{\color{gray}{16}}\ \frac{\mathrm{kW}}{\mathrm{K}} 
 > \end{aligned}
 > $$
 >
@@ -966,31 +966,31 @@ m_dot_evap = tower.evaporation
 >
 > $$
 > \begin{aligned}
->   T_{w,\mathrm{out}} &=  \underset{ tower.water }{ \verb!T_out! }  = 302.37\ \mathrm{K} = 29.215\ \mathrm{{}^{\circ}C}
+>   T_{w,\mathrm{out}} &=  \underset{ tower.water }{ \verb!T_out! }  = 302.3{\color{gray}{65}}\ \mathrm{K} = \left(29.2{\color{gray}{15}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.061}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \Delta{}T_{\mathrm{range}} &=  \underset{ tower }{ range }  = 10.785\ \mathrm{\Delta {}^{\circ}C} 
+>   \Delta{}T_{\mathrm{range}} &=  \underset{ tower }{ range }  = \left(10.7{\color{gray}{85}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.061}}}\right)\ \mathrm{\Delta {}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \Delta{}T_{\mathrm{approach}} &=  \underset{ tower }{ approach }  = 5.2151\ \mathrm{\Delta {}^{\circ}C} 
+>   \Delta{}T_{\mathrm{approach}} &=  \underset{ tower }{ approach }  = \left(5.2{\color{gray}{15}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.061}}}\right)\ \mathrm{\Delta {}^{\circ}C} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   q &=  \underset{ tower }{ q }  = 4.5146\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 451.46\ \mathrm{kW}
+>   q &=  \underset{ tower }{ q }  = 4.5{\color{gray}{15}}\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(45{\color{gray}{1.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 2.6}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{m}_{\mathrm{evap}} &=  \underset{ tower }{ evaporation }  = 0.16212\ \frac{\mathrm{kg}}{\mathrm{s}} 
+>   \dot{m}_{\mathrm{evap}} &=  \underset{ tower }{ evaporation }  = \left(0.16{\color{gray}{21}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0010}}}\right)\ \frac{\mathrm{kg}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -1051,43 +1051,43 @@ f_wet = coil.wet_fraction
 >
 > $$
 > \begin{aligned}
->   q &=  \underset{ coil }{ q }  = 4.6397\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 46.397\ \mathrm{kW}
+>   q &=  \underset{ coil }{ q }  = 4.6{\color{gray}{40}}\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(46{\color{gray}{.40}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.39}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{sensible}} &=  \underset{ coil }{ \verb!q_sensible! }  = 3.211\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 32.11\ \mathrm{kW}
+>   q_{\mathrm{sensible}} &=  \underset{ coil }{ \verb!q_sensible! }  = 3.2{\color{gray}{11}}\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(32{\color{gray}{.11}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.24}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   q_{\mathrm{latent}} &=  \underset{ coil }{ \verb!q_latent! }  = 1.4287\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 14.287\ \mathrm{kW}
+>   q_{\mathrm{latent}} &=  \underset{ coil }{ \verb!q_latent! }  = 1.4{\color{gray}{29}}\times 10^{4}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(14{\color{gray}{.29}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.20}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{m}_{\mathrm{condensate}} &=  \underset{ coil }{ condensate }  = 0.0057583\ \frac{\mathrm{kg}}{\mathrm{s}} 
+>   \dot{m}_{\mathrm{condensate}} &=  \underset{ coil }{ condensate }  = \left(0.005{\color{gray}{76}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00010}}}\right)\ \frac{\mathrm{kg}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{a,\mathrm{out}} &=  \underset{ coil.air }{ \verb!T_out! }  = 284.52\ \mathrm{K} = 11.374\ \mathrm{{}^{\circ}C}
+>   T_{a,\mathrm{out}} &=  \underset{ coil.air }{ \verb!T_out! }  = 284{\color{gray}{.52}}\ \mathrm{K} = \left(11{\color{gray}{.37}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \omega_{\mathrm{out}} &=  \underset{ coil.air }{ \verb!humidity_ratio_out! }  =  0.0083164  
+>   \omega_{\mathrm{out}} &=  \underset{ coil.air }{ \verb!humidity_ratio_out! }  = \left(0.0083{\color{gray}{16}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000069}}}\right)\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   f_{\mathrm{wet}} &=  \underset{ coil }{ \verb!wet_fraction! }  =  0.80798  
+>   f_{\mathrm{wet}} &=  \underset{ coil }{ \verb!wet_fraction! }  = 0.8{\color{gray}{08}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.010}}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -1127,31 +1127,31 @@ m_dot_evap = evaporative.evaporation
 >
 > $$
 > \begin{aligned}
->   q &=  \underset{ evaporative }{ q }  = 1.1911\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = 119.11\ \mathrm{kW}
+>   q &=  \underset{ evaporative }{ q }  = 1.19{\color{gray}{11}}\times 10^{5}\ \mathrm{W} \cdot \left( \frac{ 1\ \mathrm{kW} }{ 1000\ \mathrm{W} } \right) = \left(119{\color{gray}{.11}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.86}}}\right)\ \mathrm{kW}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{w} &=  \underset{ evaporative.water }{ T }  = 303.75\ \mathrm{K} = 30.599\ \mathrm{{}^{\circ}C}
+>   T_{w} &=  \underset{ evaporative.water }{ T }  = 303.7{\color{gray}{49}}\ \mathrm{K} = \left(30.5{\color{gray}{99}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.034}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{w,\mathrm{max}} &=  \underset{ evaporative.water }{ \verb!T_max! }  = 304.4\ \mathrm{K} = 31.249\ \mathrm{{}^{\circ}C}
+>   T_{w,\mathrm{max}} &=  \underset{ evaporative.water }{ \verb!T_max! }  = 304.3{\color{gray}{99}}\ \mathrm{K} = \left(31.2{\color{gray}{49}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.026}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{a,\mathrm{out}} &=  \underset{ evaporative.air }{ \verb!T_out! }  = 301.56\ \mathrm{K} = 28.414\ \mathrm{{}^{\circ}C}
+>   T_{a,\mathrm{out}} &=  \underset{ evaporative.air }{ \verb!T_out! }  = 301.5{\color{gray}{64}}\ \mathrm{K} = \left(28.4{\color{gray}{14}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.023}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   \dot{m}_{\mathrm{evap}} &=  \underset{ evaporative }{ evaporation }  = 0.050564\ \frac{\mathrm{kg}}{\mathrm{s}} 
+>   \dot{m}_{\mathrm{evap}} &=  \underset{ evaporative }{ evaporation }  = \left(0.050{\color{gray}{56}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00032}}}\right)\ \frac{\mathrm{kg}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -1308,12 +1308,12 @@ cooler.solve(UA=UA, KA=KA)
 >
 > | Result | |
 > | --- | --- |
-> | heat rate | 181.65 kW |
-> | fluid outlet | 34.36 °C |
-> | water at the sprays and in the sump | 31.64 °C |
-> | warmest water in the coil | 34.9 °C |
-> | leaving air, taken as saturated | 30.24 °C |
-> | water evaporated | 0.0656 kg/s |
+> | heat rate | (181.65 ± 0.89) kW |
+> | fluid outlet | (34.357 ± 0.077) °C |
+> | water at the sprays and in the sump | (31.642 ± 0.086) °C |
+> | warmest water in the coil | (34.898 ± 0.064) °C |
+> | leaving air, taken as saturated | (30.241 ± 0.043) °C |
+> | water evaporated | (0.06564 ± 0.00054) kg/s |
 >
 > <hr width="25%" align="left">
 >
@@ -1401,7 +1401,7 @@ wheel.solve(sensible=0.75, latent=0.70)
 > $$
 > \begin{aligned}
 >   \omega_{2} &=   \omega_{1} -   \epsilon_{l}  \cdot  \frac{ \dot{m}_{\mathrm{min}} }{ \dot{m}_{s} }   \cdot  \left(  \omega_{1} - \omega_{3}  \right) \\
->     &=  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} -    0.7   \cdot  \frac{ 1.0\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.2\ \frac{\mathrm{kg}}{\mathrm{s}} }   \cdot  \left(  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
+>     &=  0.0178{\color{gray}{52}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} -    0.7   \cdot  \frac{ 1.0\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.2\ \frac{\mathrm{kg}}{\mathrm{s}} }   \cdot  \left(  0.0178{\color{gray}{52}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.0093{\color{gray}{40}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
 >     &= \left(0.012{\color{gray}{89}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00037}}}\right)\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
@@ -1411,14 +1411,14 @@ wheel.solve(sensible=0.75, latent=0.70)
 > $$
 > \begin{aligned}
 >   \omega_{4} &=  \omega_{3} +  \frac{ \dot{m}_{s} }{ \dot{m}_{e} }  \cdot  \left(  \omega_{1} - \omega_{2}  \right) \\
->     &= 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} +  \frac{ 1.2\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.0\ \frac{\mathrm{kg}}{\mathrm{s}} }  \cdot  \left(  0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.012{\color{gray}{89}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
->     &= 0.015299\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
+>     &= 0.0093{\color{gray}{40}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} +  \frac{ 1.2\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.0\ \frac{\mathrm{kg}}{\mathrm{s}} }  \cdot  \left(  0.0178{\color{gray}{52}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} - 0.012{\color{gray}{89}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
+>     &= \left(0.0152{\color{gray}{99}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000076}}}\right)\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   h_{1} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{1}, \omega = \omega_{1} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 35\ \mathrm{{}^{\circ}C}, \omega = 0.017852\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(81{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.81}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{1} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{1}, \omega = \omega_{1} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 35\ \mathrm{{}^{\circ}C}, \omega = 0.0178{\color{gray}{52}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(81{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.84}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
@@ -1430,7 +1430,7 @@ wheel.solve(sensible=0.75, latent=0.70)
 >
 > $$
 > \begin{aligned}
->   h_{3} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{3}, \omega = \omega_{3} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 24\ \mathrm{{}^{\circ}C}, \omega = 0.0093403\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(47{\color{gray}{.91}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.48}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>   h_{3} &=  \underset{ \mathrm{air} }{ h }\left( T = T_{3}, \omega = \omega_{3} \right)  = \underset{ \mathrm{air} }{ h }\left( T = 24\ \mathrm{{}^{\circ}C}, \omega = 0.0093{\color{gray}{40}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(47{\color{gray}{.91}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.49}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
@@ -1438,13 +1438,13 @@ wheel.solve(sensible=0.75, latent=0.70)
 > \begin{aligned}
 >   h_{4} &=  h_{3} +  \frac{ \dot{m}_{s} }{ \dot{m}_{e} }  \cdot  \left(  h_{1} - h_{2}  \right) \\
 >     &= 47{\color{gray}{.91}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} +  \frac{ 1.2\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.0\ \frac{\mathrm{kg}}{\mathrm{s}} }  \cdot  \left(  81{\color{gray}{.00}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}} - 6{\color{gray}{1.2}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}  \right) \\
->     &= \left(71{\color{gray}{.69}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.72}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
+>     &= \left(71{\color{gray}{.69}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.74}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   T_{4} &=  \underset{ \mathrm{air} }{ T }\left( h = h_{4}, \omega = \omega_{4} \right)  = \underset{ \mathrm{air} }{ T }\left( h = 71{\color{gray}{.69}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.015299\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(32{\color{gray}{.33}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.69}}}\right)\ \mathrm{{}^{\circ}C}
+>   T_{4} &=  \underset{ \mathrm{air} }{ T }\left( h = h_{4}, \omega = \omega_{4} \right)  = \underset{ \mathrm{air} }{ T }\left( h = 71{\color{gray}{.69}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{a}}}, \omega = 0.0152{\color{gray}{99}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{kg}_{\mathrm{a}}} \right) = \left(32{\color{gray}{.33}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.69}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
@@ -1500,12 +1500,12 @@ curves
 >
 > | cold stream's mass flow rate (kg/s) | heat rate (kW) | hot outlet (°C) | cold outlet (°C) | effectiveness |
 > | --- | --- | --- | --- | --- |
-> | 0.5 | 193.38 | 103.96 | 112.53 | 0.71175 |
-> | 1 | 263.32 | 87.306 | 82.994 | 0.48457 |
-> | 1.5 | 294 | 80 | 66.89 | 0.53846 |
-> | 2 | 310.93 | 75.969 | 57.193 | 0.56947 |
-> | 2.5 | 321.61 | 73.425 | 50.776 | 0.58903 |
-> | 3 | 328.96 | 71.677 | 46.233 | 0.60249 |
+> | 0.5 | 193.38 ± 0.78 | 103.96 ± 0.18 | 112.53 ± 0.37 | 0.7117 ± 0.0029 |
+> | 1 | 263.3 ± 1.9 | 87.31 ± 0.45 | 82.99 ± 0.46 | 0.4846 ± 0.0036 |
+> | 1.5 | 294.0 ± 2.5 | 80.00 ± 0.59 | 66.89 ± 0.41 | 0.5385 ± 0.0046 |
+> | 2 | 310.9 ± 2.9 | 75.97 ± 0.68 | 57.19 ± 0.35 | 0.5695 ± 0.0052 |
+> | 2.5 | 321.6 ± 3.1 | 73.43 ± 0.73 | 50.78 ± 0.30 | 0.5890 ± 0.0056 |
+> | 3 | 329.0 ± 3.3 | 71.68 ± 0.77 | 46.23 ± 0.26 | 0.6025 ± 0.0059 |
 <!-- kj:end -->
 
 You name the stream, and give the one input that changes by the name the stream takes it by (`m_dot=`, `C=`, `T_in=`, `T=`, `x_in=` and the others), with its values: a quantity that holds an array, or a list for an input without units. The exchanger keeps its area and its overall coefficient when it was solved with `U=`, and its `UA` otherwise, deposits and all.
@@ -1563,8 +1563,8 @@ curves
 > $$
 > \begin{aligned}
 >   \mathrm{UA} &=  \frac{ \mathrm{UA}_{d} }{   s  \cdot  {\left(\frac{ \dot{m} }{ \dot{m}_{d} }\right)}^{-n}  + 1 - s  } \\
->     &= \frac{ 4715.8\ \frac{\mathrm{W}}{\mathrm{K}} }{    0.4   \cdot  {\left(\frac{ 3.0\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.5\ \frac{\mathrm{kg}}{\mathrm{s}} }\right)}^{-\left(  0.8  \right)}  + 1 -  0.4   } \\
->     &= \left(56{\color{gray}{84}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 47}}}\right)\ \frac{\mathrm{W}}{\mathrm{K}}
+>     &= \frac{ 47{\color{gray}{16}}\ \frac{\mathrm{W}}{\mathrm{K}} }{    0.4   \cdot  {\left(\frac{ 3.0\ \frac{\mathrm{kg}}{\mathrm{s}} }{ 1.5\ \frac{\mathrm{kg}}{\mathrm{s}} }\right)}^{-\left(  0.8  \right)}  + 1 -  0.4   } \\
+>     &= \left(5{\color{gray}{.68}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.16}}}\right)\times 10^{3}\ \frac{\mathrm{W}}{\mathrm{K}}
 > \end{aligned}
 > $$
 >
@@ -1574,28 +1574,28 @@ curves
 >
 > | Result | |
 > | --- | --- |
-> | heat rate | 357.38 kW |
-> | hot outlet | 64.91 °C |
-> | cold outlet | 48.499 °C |
-> | effectiveness | 0.65454 |
-> | UA | 5683.5 W/K |
+> | heat rate | (357.4 ± 4.3) kW |
+> | hot outlet | (64.9 ± 1.0) °C |
+> | cold outlet | (48.50 ± 0.34) °C |
+> | effectiveness | 0.6545 ± 0.0077 |
+> | UA | (5.68 ± 0.16)e+03 W/K |
 >
 > The same at 12 of the 26 values of the cold stream's mass flow rate:
 >
 > | cold stream's mass flow rate (kg/s) | heat rate (kW) | hot outlet (°C) | cold outlet (°C) | effectiveness | UA (W/K) |
 > | --- | --- | --- | --- | --- | --- |
-> | 0.5 | 171.36 | 109.2 | 101.99 | 0.63068 | 3016.6 |
-> | 0.7 | 208.83 | 100.28 | 91.371 | 0.54901 | 3529.9 |
-> | 1 | 249.59 | 90.574 | 79.71 | 0.45931 | 4089.1 |
-> | 1.2 | 270.01 | 85.713 | 73.829 | 0.49452 | 4373.9 |
-> | 1.4 | 286.73 | 81.732 | 68.996 | 0.52514 | 4611.2 |
-> | 1.6 | 300.67 | 78.412 | 64.957 | 0.55068 | 4812.7 |
-> | 1.9 | 317.73 | 74.35 | 60.007 | 0.58193 | 5064.9 |
-> | 2.1 | 327.16 | 72.106 | 57.27 | 0.59919 | 5207.4 |
-> | 2.3 | 335.37 | 70.149 | 54.884 | 0.61424 | 5333.7 |
-> | 2.5 | 342.6 | 68.428 | 52.785 | 0.62748 | 5446.7 |
-> | 2.8 | 351.95 | 66.202 | 50.071 | 0.6446 | 5595.6 |
-> | 3 | 357.38 | 64.91 | 48.499 | 0.65454 | 5683.5 |
+> | 0.5 | 171.4 ± 2.4 | 109.20 ± 0.56 | 102.0 ± 1.1 | 0.6307 ± 0.0088 | (3.02 ± 0.12)e+03 |
+> | 0.7 | 208.8 ± 3.0 | 100.28 ± 0.70 | 91.4 ± 1.0 | 0.5490 ± 0.0078 | (3.53 ± 0.13)e+03 |
+> | 1 | 249.6 ± 3.5 | 90.57 ± 0.83 | 79.71 ± 0.85 | 0.4593 ± 0.0065 | (4.09 ± 0.14)e+03 |
+> | 1.2 | 270.0 ± 3.7 | 85.71 ± 0.89 | 73.83 ± 0.75 | 0.4945 ± 0.0068 | (4.37 ± 0.15)e+03 |
+> | 1.4 | 286.7 ± 3.9 | 81.73 ± 0.93 | 69.00 ± 0.67 | 0.5251 ± 0.0071 | (4.61 ± 0.15)e+03 |
+> | 1.6 | 300.7 ± 4.0 | 78.41 ± 0.95 | 64.96 ± 0.60 | 0.5507 ± 0.0073 | (4.81 ± 0.16)e+03 |
+> | 1.9 | 317.7 ± 4.1 | 74.35 ± 0.98 | 60.01 ± 0.52 | 0.5819 ± 0.0075 | (5.06 ± 0.16)e+03 |
+> | 2.1 | 327.2 ± 4.2 | 72.11 ± 0.99 | 57.27 ± 0.48 | 0.5992 ± 0.0076 | (5.21 ± 0.16)e+03 |
+> | 2.3 | 335.4 ± 4.2 | 70.1 ± 1.0 | 54.88 ± 0.44 | 0.6142 ± 0.0077 | (5.33 ± 0.16)e+03 |
+> | 2.5 | 342.6 ± 4.2 | 68.4 ± 1.0 | 52.78 ± 0.41 | 0.6275 ± 0.0077 | (5.45 ± 0.16)e+03 |
+> | 2.8 | 352.0 ± 4.2 | 66.2 ± 1.0 | 50.07 ± 0.37 | 0.6446 ± 0.0077 | (5.60 ± 0.16)e+03 |
+> | 3 | 357.4 ± 4.3 | 64.9 ± 1.0 | 48.50 ± 0.34 | 0.6545 ± 0.0077 | (5.68 ± 0.16)e+03 |
 <!-- kj:end -->
 
 - **`resistance_share` comes from the design point.** It is $1/(hA)$ of that stream over $1/UA$, both at the design flow rate: work the stream's coefficient out there with its correlation. A gas against a liquid has nearly all of the resistance on the gas's side.
@@ -1625,11 +1625,11 @@ print(sprays.table('q', 'fluid.T_out', 'water.T'))
 >
 > ```text
 > water's mass flow rate (kg/s)  heat rate (kW)  fluid outlet (°C)  spray water (°C)
->                             3          180.11             34.489            31.285
->                             4          181.15               34.4            31.527
->                        4.5833          181.65             34.357            31.642
->                             5          181.98             34.329            31.713
->                             6          182.68             34.268            31.856
+>                             3   180.11 ± 0.91     34.489 ± 0.079    31.285 ± 0.089
+>                             4   181.15 ± 0.90     34.400 ± 0.077    31.527 ± 0.087
+>                        4.5833   181.65 ± 0.89     34.357 ± 0.077    31.642 ± 0.086
+>                             5   181.98 ± 0.89     34.329 ± 0.076    31.713 ± 0.085
+>                             6   182.68 ± 0.88     34.268 ± 0.075    31.856 ± 0.083
 > ```
 <!-- kj:end -->
 
@@ -1658,6 +1658,58 @@ tower.off_design('air', wet_bulb_temperature=Quantity(np.linspace(14, 28, 15), '
 | `EnthalpyWheel` | `'supply'`, `'exhaust'` | its two rated effectivenesses | |
 
 All of them take `size=`. The air's state can change by `relative_humidity=`, `wet_bulb_temperature=` or `humidity_ratio=`, whichever of them the design point was given.
+
+## Uncertainty
+
+A value given with [an uncertainty](uncertainty.md), or typed with decimals, is followed into every result. So is the uncertainty of what a tool looks up on its way: a fluid's properties, the humid air's, and a passage's friction factor. An overall conductance from a correlation is often no better known than 20 %:
+
+```python
+C_h = Quantity(4.20, 'kW/K', uncertainty=0.05)
+m_dot_c = Quantity(1.50, 'kg/s', uncertainty=0.02)
+UA = Quantity(9.0, 'kW/K', uncertainty=1.8)
+unsure = kj.exchangers.HeatExchanger('shell and tube', shell='E', tube_passes=2)
+unsure.hot(C=C_h, T_in=Quantity(150, 'degC'))
+unsure.cold(m_dot=m_dot_c, c_p=Quantity(4.18, 'kJ/kg/K'), T_in=Quantity(20, 'degC'))
+unsure.solve(UA=UA)
+print(unsure.table())
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ```text
+> shell and tube, one pass (E) with 2 tube passes
+> stream                            T in (K)    T out (K)
+> hot     C = (4.20 ± 0.05) kW/K      423.15  338.5 ± 3.2
+> cold    C = (6.270 ± 0.084) kW/K    293.15  349.9 ± 2.2
+> q = (356 ± 14) kW
+> UA = (9.0 ± 1.8) kW/K
+> effectiveness = 0.651 ± 0.025
+> F = 0.679 ± 0.080
+> ```
+<!-- kj:end -->
+
+The heat rate is known to 4 %, though the conductance is only known to 20 %: an exchanger this size already transfers most of what two tube passes can, so more or less conductance changes it little. The budget says how much of the uncertainty comes from each value:
+
+```python
+unsure.q.uncertainty_budget()
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> | Cause | Uncertainty | Share | From |
+> |:--|--:|--:|:--|
+> | UA | 1.3e+04 W | 96.3% | given |
+> | C_h | 2.2e+03 W | 2.6% | given |
+> | m_dot_c | 1.4e+03 W | 1.1% | given |
+> | a typed value | 1.5e+02 W | 0.0% | the last digit typed |
+<!-- kj:end -->
+
+- **How it's found.** The tool is solved again with each uncertain value raised and lowered by its uncertainty, and half the difference is that value's part in each result. The properties from one source are raised and lowered together.
+- **What has none of its own.** The relation between the effectiveness and the transfer units is the exact solution of the exchanger's energy balances. No uncertainty is published for Merkel's method or for the coil's surface balance, so theirs isn't in the ±.
+- **What takes time.** A tool that looks properties up along the way (a fluid in an exchanger, a tower, a coil, an evaporative cooler) takes up to a few seconds the first time one of its results is read, and nothing after that. `%%kilojoule --uncertainty quick` leaves these out, as it does [the others that take time](uncertainty.md#the-ones-that-take-time).
+- **Off the design point.** The values a curve is drawn over are exact: it shows what the tool does at just that flow rate. `curves['q'].uncertainty` and the table have the uncertainty at each point, and the plot draws the values alone.
 
 ## The formulas behind it, and their sources
 

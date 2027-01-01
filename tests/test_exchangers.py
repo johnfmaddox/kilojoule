@@ -191,7 +191,7 @@ def test_rating_and_sizing_agree():
     d_1, d_2 = (hx.hot.T_in - hx.cold.T_out).magnitude, (hx.hot.T_out - hx.cold.T_in).magnitude
     lmtd = (d_1 - d_2)/math.log(d_1/d_2)
     assert hx.F*lmtd*9000 == pytest.approx(hx.q.magnitude, rel=1e-9)
-    assert hx.mean_temperature_difference.magnitude == pytest.approx(hx.F*lmtd, rel=1e-9)
+    assert hx.mean_temperature_difference.magnitude == pytest.approx(float(hx.F)*lmtd, rel=1e-9)
     q = hx.q
     # the same exchanger from its heat rate, its effectiveness, and an outlet
     assert shell_and_tube().solve(q=q).UA.magnitude == pytest.approx(9000, rel=1e-8)
@@ -325,7 +325,7 @@ def test_water_to_water_with_looked_up_properties():
     simple.cold(C=Quantity(0.8*4182, "W/K"), T_in=Quantity(15, "degC"))
     simple.solve(UA=Quantity(4000, "W/K"))
     assert hx.q.magnitude == pytest.approx(simple.q.magnitude, rel=5e-3)
-    assert hx.hot.x_out is None and hx.effectiveness == pytest.approx(simple.effectiveness, rel=5e-3)
+    assert hx.hot.x_out is None and hx.effectiveness == pytest.approx(float(simple.effectiveness), rel=5e-3)
     with pytest.raises(AttributeError, match="heat capacity rates that stay the same"):
         hx.NTU
     with pytest.raises(ValueError, match="needs counterflow or parallel flow"):
@@ -498,7 +498,7 @@ def test_a_dry_cooling_coil_is_a_counterflow_exchanger():
     P = exchangers.arrangement_effectiveness("counterflow", 1/(1/8000 + 1/12000)/C_air, C_air/6285)
     assert coil.q.magnitude == pytest.approx(P*C_air*21, rel=1e-4)
     assert coil.wet_fraction == 0 and coil.condensate.magnitude == 0 and coil.q_latent.magnitude == pytest.approx(0, abs=1e-6)
-    assert coil.air.humidity_ratio_out == pytest.approx(omega) and coil.coolant.T_out.magnitude == pytest.approx(279.15 + coil.q.magnitude/6285)
+    assert coil.air.humidity_ratio_out.magnitude == pytest.approx(omega) and coil.coolant.T_out.magnitude == pytest.approx(279.15 + coil.q.magnitude/6285)
 
 
 def test_a_coil_whose_air_leaves_past_saturation_is_solved():
@@ -511,7 +511,7 @@ def test_a_coil_whose_air_leaves_past_saturation_is_solved():
     air = kj.humidair.Properties()
     omega_in = float(air.humidity_ratio(temperature=Quantity(27, "degC"), relative_humidity=0.7).magnitude)
     saturated = float(air.humidity_ratio(temperature=coil.air.T_out, relative_humidity=1.0).magnitude)
-    omega_out = coil.air.humidity_ratio_out
+    omega_out = coil.air.humidity_ratio_out.to("kg/kg").magnitude
     assert saturated < omega_out < 1.01*saturated
     assert coil.condensate.magnitude == pytest.approx(2*(omega_in - omega_out), rel=1e-6)
     assert coil.q.magnitude == pytest.approx(6285*(coil.coolant.T_out.magnitude - 279.15), rel=1e-6)
@@ -529,7 +529,7 @@ def test_a_wet_cooling_coil_conserves_energy_and_water():
     omega_in = float(air.humidity_ratio(temperature=Quantity(27, "degC"), relative_humidity=0.5).magnitude)
     drained = coil.condensate.magnitude*4186*10         # leaving near 10 degC
     assert 2*(h_in - h_out) - drained == pytest.approx(coil.q.magnitude, rel=5e-3)
-    assert coil.condensate.magnitude == pytest.approx(2*(omega_in - coil.air.humidity_ratio_out), rel=1e-6)
+    assert coil.condensate.magnitude == pytest.approx(2*(omega_in - coil.air.humidity_ratio_out.magnitude), rel=1e-6)
     assert coil.q.magnitude == pytest.approx(6285*(coil.coolant.T_out.magnitude - 279.15), rel=1e-6)
     assert coil.q_sensible.magnitude + coil.q_latent.magnitude == pytest.approx(coil.q.magnitude)
     assert 0 < coil.wet_fraction < 1 and coil.q_latent.magnitude > 0 and coil.air.relative_humidity_out <= 1
@@ -654,7 +654,7 @@ def test_an_exchanger_names_the_formulas_it_used(options, C_hot, C_cold, expecte
     assert relation.references, "the arrangement's relation has its source"
     if "epsilon" in relation.symbols and "NTU" in relation.symbols:      # on the smaller heat capacity rate
         given = dict(NTU=hx.NTU) if "C_r" not in relation.symbols else dict(NTU=hx.NTU, C_r=hx.C_r)
-        assert value(relation, **given) == pytest.approx(hx.effectiveness, rel=1e-9)
+        assert value(relation, **given) == pytest.approx(float(hx.effectiveness), rel=1e-9)
 
 
 def test_what_an_exchanger_used_is_in_the_sources():

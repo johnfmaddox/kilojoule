@@ -37,7 +37,7 @@ def agrees(hx, steps):
     found = steps.values
     assert found["q"].to("W").magnitude == pytest.approx(hx.q.magnitude, rel=1e-6)
     assert found["UA"].to("W/K").magnitude == pytest.approx(hx.UA.magnitude, rel=1e-6)
-    assert found["epsilon"] == pytest.approx(hx.effectiveness, rel=1e-6)
+    assert found["epsilon"] == pytest.approx(float(hx.effectiveness), rel=1e-6)
     for name, stream in (("T_h_out", hx.hot), ("T_c_out", hx.cold)):
         if stream.T_out != stream.T_in:       # one that stays at one temperature has no line for its outlet
             assert found[name].to("K").magnitude == pytest.approx(stream.T_out.magnitude, abs=1e-4)
@@ -149,7 +149,7 @@ def test_fluids_that_are_looked_up_show_a_parts_equations_and_the_zones():
     condenser.cold(fluid=water, m_dot=Quantity(0.4, "kg/s"), p=Quantity(1, "atm"), T_in=Quantity(20, "degC"))
     condenser.solve(pinch=Quantity(3, "delta_degC"))
     text = condenser.steps().markdown("sr")
-    assert r"\Delta{}T_{\mathrm{lm}}" in text and "| two-phase | liquid |" in text and "| heat rate | 11.014 kW |" in text
+    assert r"\Delta{}T_{\mathrm{lm}}" in text and "| two-phase | liquid |" in text and "| heat rate | (11.0 ± 1.3) kW |" in text
 
 
 def test_the_tower_and_the_coil_show_their_equations_and_results():
@@ -160,11 +160,11 @@ def test_the_tower_and_the_coil_show_their_equations_and_results():
     tower.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
     tower.solve(NTU=1.5)
     text = tower.steps().markdown("sr")
-    assert r"\mathrm{Me}" in text and "(Merkel, 1925" in text and "| water outlet | 29.22 °C |" in text
+    assert r"\mathrm{Me}" in text and "(Merkel, 1925" in text and "| water outlet | (29.215 ± 0.061) °C |" in text
     coil = exchangers.CoolingCoil()
     coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
     coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4190, "J/kg/K"), T_in=Quantity(6, "degC"))
     coil.solve(hA_air=Quantity(8000, "W/K"), hA_coolant=Quantity(12000, "W/K"))
     text = coil.steps().markdown("sr")
-    assert r"\dot{m}_w" in text and "(Threlkeld, 1970" in text and "| condensate | 0.00576 kg/s |" in text
+    assert r"\dot{m}_w" in text and "(Threlkeld, 1970" in text and "| condensate | (0.00576 ± 0.00010) kg/s |" in text
     assert hasattr(type(tower), "_kj_steps_") and hasattr(type(coil), "_kj_steps_")

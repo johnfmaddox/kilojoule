@@ -224,6 +224,18 @@ def untracked() -> Iterator[None]:
         _untracked.reset(token)
 
 
+@contextlib.contextmanager
+def tracked() -> Iterator[None]:
+    """Follow uncertainties again inside a ``with`` that's in an
+    :func:`untracked` one: for a property looked up on the way through a
+    calculation with plain numbers, whose source's uncertainty is wanted"""
+    token = _untracked.set(False)
+    try:
+        yield
+    finally:
+        _untracked.reset(token)
+
+
 def perturbing() -> bool:
     """Whether what's being evaluated now is only for an uncertainty: a
     function with an input raised or lowered by its own. Such an

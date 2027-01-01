@@ -213,7 +213,7 @@ def test_the_cooler_names_its_formulas_and_shows_its_steps(caplog):
     with caplog.at_level(logging.WARNING):
         in_cell = _Lines(None, namespace=dict(cooler=cooler), input_string="cooler", execute=True).cell_output
     assert not caplog.records and in_cell == shown
-    assert "evaporative condenser" in cooler.table() and "KA = 5.4 kg/s" in cooler.table()
+    assert "evaporative condenser" in cooler.table() and "KA = (5.40 ± 0.06) kg/s" in cooler.table()
 
 
 def test_the_coolers_plot():
@@ -241,12 +241,12 @@ def test_the_wheels_leaving_states_give_back_its_effectivenesses(flows):
     smallest = min(flows)
     lookup = lambda name, T, **given: number(getattr(AIR, name)(temperature=Quantity(T, "degC"), **given))  # noqa: E731
     omega_1, omega_3 = lookup("humidity_ratio", 35, relative_humidity=0.5), lookup("humidity_ratio", 24, relative_humidity=0.5)
-    T_2, omega_2 = solved.supply.T_out.to("degC").magnitude, solved.supply.humidity_ratio_out
+    T_2, omega_2 = solved.supply.T_out.to("degC").magnitude, number(solved.supply.humidity_ratio_out)
     # the standard's Equation C1, on temperatures and on humidity ratios
     assert m_s*(35 - T_2)/(smallest*(35 - 24)) == pytest.approx(0.75)
     assert m_s*(omega_1 - omega_2)/(smallest*(omega_1 - omega_3)) == pytest.approx(0.70)
     # what the supply air gives, the exhaust air takes: water and energy
-    omega_4, T_4 = solved.exhaust.humidity_ratio_out, solved.exhaust.T_out
+    omega_4, T_4 = number(solved.exhaust.humidity_ratio_out), solved.exhaust.T_out
     assert m_e*(omega_4 - omega_3) == pytest.approx(m_s*(omega_1 - omega_2)) == pytest.approx(solved.moisture.magnitude)
     h = lambda T, omega: float(AIR.specific_enthalpy(temperature=T, humidity_ratio=omega).to("J/kg").magnitude)  # noqa: E731
     h_1, h_2 = h(Quantity(35, "degC"), omega_1), h(solved.supply.T_out, omega_2)
@@ -262,7 +262,7 @@ def test_the_wheels_leaving_states_give_back_its_effectivenesses(flows):
 def test_a_wheel_without_a_desiccant_and_a_wheel_in_winter():
     heat_only = wheel().solve(sensible=0.75)
     assert heat_only.moisture.magnitude == 0 and heat_only.q_latent.magnitude == pytest.approx(0, abs=1e-6)
-    assert heat_only.supply.humidity_ratio_out == pytest.approx(number(AIR.humidity_ratio(temperature=Quantity(35, "degC"), relative_humidity=0.5)))
+    assert number(heat_only.supply.humidity_ratio_out) == pytest.approx(number(AIR.humidity_ratio(temperature=Quantity(35, "degC"), relative_humidity=0.5)))
     assert heat_only.supply.relative_humidity_out > 0.5      # cooled at the same humidity ratio
     winter = EnthalpyWheel()
     winter.supply(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(-5, "degC"), relative_humidity=0.6)
@@ -309,11 +309,11 @@ def test_the_steps_of_a_wheel_reach_its_answer(flows):
     shown = steps.markdown()
     found = steps.values
     assert found["T_2"].to("K").magnitude == pytest.approx(solved.supply.T_out.magnitude, abs=1e-9)
-    assert number(found["omega_2"]) == pytest.approx(solved.supply.humidity_ratio_out)
-    assert number(found["omega_4"]) == pytest.approx(solved.exhaust.humidity_ratio_out)
+    assert number(found["omega_2"]) == pytest.approx(number(solved.supply.humidity_ratio_out))
+    assert number(found["omega_4"]) == pytest.approx(number(solved.exhaust.humidity_ratio_out))
     assert found["T_4"].to("K").magnitude == pytest.approx(solved.exhaust.T_out.magnitude, abs=1e-6)
     assert found["q"].to("W").magnitude == pytest.approx(solved.q.magnitude, rel=1e-9)
-    assert float(found["epsilon_t"]) == pytest.approx(solved.effectiveness, rel=1e-9)
+    assert float(found["epsilon_t"]) == pytest.approx(float(solved.effectiveness), rel=1e-9)
     assert ("m_dot_min = m_dot_e" in steps.source) == (flows[0] > flows[1])
     assert "(AHRI, 2018" in shown and r"\omega_{2}" in shown
 
@@ -328,7 +328,7 @@ def test_a_line_of_a_cell_that_ends_in_a_solved_wheel_shows_its_steps(caplog):
     assert "T_{4}" in brief and len(brief) < len(whole)/2
     assert [formula.id for formula in found.formulas] == [
         "energy_recovery_sensible_effectiveness", "energy_recovery_latent_effectiveness", "energy_recovery_total_effectiveness"]
-    assert "total 0.719" in found.table()
+    assert "total 0.7187 ± 0.0060" in found.table()
 
 
 # ------------------------------------------------------------- the formulas

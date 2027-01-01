@@ -51,6 +51,7 @@ import math
 import warnings
 from typing import TYPE_CHECKING, Any
 
+from ._tools import shown as _shown
 from .units import Quantity
 
 if TYPE_CHECKING:
@@ -140,12 +141,6 @@ def _said(value, units=None):
     if not hasattr(value, "units"):
         return f"{float(value):.4g}"
     return f"{(value.to(units) if units else value):.5g~P}"
-
-
-def _results(rows):
-    """A Markdown table of results, as a line of the steps"""
-    body = "\n".join(f"| {name} | {value} |" for name, value in rows)
-    return f'"""\n| Result | |\n| --- | --- |\n{body}\n"""'
 
 
 class _Device:
@@ -532,14 +527,14 @@ class Compressor(_Device):
 
     def _rows(self):
         solution = self._solved()
-        rows = [("inlet", f"{_said(self.p_in, 'kPa')}, {_said(self._temperature(self.T_in))}, h = {_said(self.h_in, 'kJ/kg')}"),
-                ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, h = {_said(self.h_out, 'kJ/kg')}"),
-                ("isentropic outlet", f"{_said(self.T_out_s)}, h = {_said(self.h_out_s, 'kJ/kg')}")]
+        rows = [("inlet", f"{_shown(self.p_in, 'kPa')}, {_shown(self._temperature(self.T_in))}, h = {_shown(self.h_in, 'kJ/kg')}"),
+                ("outlet", f"{_shown(self.p_out, 'kPa')}, {_shown(self.T_out)}, h = {_shown(self.h_out, 'kJ/kg')}"),
+                ("isentropic outlet", f"{_shown(self.T_out_s)}, h = {_shown(self.h_out_s, 'kJ/kg')}")]
         if solution["x_out"] is not None:
-            rows.append(("quality at the outlet", f"{solution['x_out']:.4f}"))
-        rows += [("efficiency", f"{solution['efficiency']:.4f}"), ("w_in", _said(self.w_in, "kJ/kg"))]
+            rows.append(("quality at the outlet", _shown(solution["x_out"])))
+        rows += [("efficiency", _shown(solution["efficiency"])), ("w_in", _shown(self.w_in, "kJ/kg"))]
         if solution["m_dot"] is not None:
-            rows.append(("power_in", _said(self.power_in)))
+            rows.append(("power_in", _shown(self.power_in)))
         return rows
 
 
@@ -770,14 +765,14 @@ class Turbine(_Device):
 
     def _rows(self):
         solution = self._solved()
-        rows = [("inlet", f"{_said(self.p_in, 'kPa')}, {_said(self._temperature(self.T_in))}, h = {_said(self.h_in, 'kJ/kg')}"),
-                ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, h = {_said(self.h_out, 'kJ/kg')}"),
-                ("isentropic outlet", f"{_said(self.T_out_s)}, h = {_said(self.h_out_s, 'kJ/kg')}")]
+        rows = [("inlet", f"{_shown(self.p_in, 'kPa')}, {_shown(self._temperature(self.T_in))}, h = {_shown(self.h_in, 'kJ/kg')}"),
+                ("outlet", f"{_shown(self.p_out, 'kPa')}, {_shown(self.T_out)}, h = {_shown(self.h_out, 'kJ/kg')}"),
+                ("isentropic outlet", f"{_shown(self.T_out_s)}, h = {_shown(self.h_out_s, 'kJ/kg')}")]
         if solution["x_out"] is not None:
-            rows.append(("quality at the outlet", f"{solution['x_out']:.4f}"))
-        rows += [("efficiency", f"{solution['efficiency']:.4f}"), ("w_out", _said(self.w_out, "kJ/kg"))]
+            rows.append(("quality at the outlet", _shown(solution["x_out"])))
+        rows += [("efficiency", _shown(solution["efficiency"])), ("w_out", _shown(self.w_out, "kJ/kg"))]
         if solution["m_dot"] is not None:
-            rows.append(("power_out", _said(self.power_out)))
+            rows.append(("power_out", _shown(self.power_out)))
         return rows
 
 
@@ -1063,14 +1058,14 @@ class Pump(_Device):
         solution = self._solved()
         rows = []
         if self.fluid is not None:
-            rows += [("inlet", f"{_said(self.p_in, 'kPa')}, {_said(self._temperature(self.T_in))}, h = {_said(self.h_in, 'kJ/kg')}"),
-                     ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, h = {_said(self.h_out, 'kJ/kg')}")]
-        rows += [("pressure rise", _said(self.pressure_rise)), ("head", _said(self.head)),
-                 ("efficiency", f"{solution['efficiency']:.4f}"),
+            rows += [("inlet", f"{_shown(self.p_in, 'kPa')}, {_shown(self._temperature(self.T_in))}, h = {_shown(self.h_in, 'kJ/kg')}"),
+                     ("outlet", f"{_shown(self.p_out, 'kPa')}, {_shown(self.T_out)}, h = {_shown(self.h_out, 'kJ/kg')}")]
+        rows += [("pressure rise", _shown(self.pressure_rise)), ("head", _shown(self.head)),
+                 ("efficiency", _shown(solution["efficiency"])),
                  ("isentropic work", "the liquid as incompressible" if solution["incompressible"] else "looked up"),
-                 ("w_in", _said(self.w_in, "kJ/kg"))]
+                 ("w_in", _shown(self.w_in, "kJ/kg"))]
         if solution["m_dot"] is not None:
-            rows.append(("power_in", _said(self.power_in)))
+            rows.append(("power_in", _shown(self.power_in)))
         return rows
 
     def __repr__(self):
@@ -1222,11 +1217,11 @@ class Fan(_Device):
 
     def _rows(self):
         solution = self._solved()
-        rows = [("pressure rise", _said(self.pressure_rise, "Pa")), ("volume flow rate", _said(self.V_dot)),
-                ("mass flow rate", _said(self.m_dot)), ("efficiency", f"{solution['efficiency']:.4f}"),
-                ("air power", _said(self.air_power)), ("power_in", _said(self.power_in))]
+        rows = [("pressure rise", _shown(self.pressure_rise, "Pa")), ("volume flow rate", _shown(self.V_dot)),
+                ("mass flow rate", _shown(self.m_dot)), ("efficiency", _shown(solution["efficiency"])),
+                ("air power", _shown(self.air_power)), ("power_in", _shown(self.power_in))]
         if self._c_p is not None:
-            rows.append(("temperature rise", _said(self.temperature_rise)))
+            rows.append(("temperature rise", _shown(self.temperature_rise)))
         return rows
 
     def __repr__(self):
@@ -1433,13 +1428,13 @@ class Nozzle(_Device):
 
     def _rows(self):
         solution = self._solved()
-        rows = [("inlet", f"{_said(self.p_in, 'kPa')}, {_said(self._temperature(self.T_in))}, {_said(self.V_in)}"),
-                ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, {_said(self.V_out)}"),
-                ("isentropic outlet velocity", _said(self.V_out_s)), ("efficiency", f"{solution['efficiency']:.4f}")]
+        rows = [("inlet", f"{_shown(self.p_in, 'kPa')}, {_shown(self._temperature(self.T_in))}, {_shown(self.V_in)}"),
+                ("outlet", f"{_shown(self.p_out, 'kPa')}, {_shown(self.T_out)}, {_shown(self.V_out)}"),
+                ("isentropic outlet velocity", _shown(self.V_out_s)), ("efficiency", _shown(solution["efficiency"]))]
         if solution["x_out"] is not None:
-            rows.append(("quality at the outlet", f"{solution['x_out']:.4f}"))
+            rows.append(("quality at the outlet", _shown(solution["x_out"])))
         if solution["m_dot"] is not None:
-            rows.append(("flow area at the outlet", _said(self.A_out)))
+            rows.append(("flow area at the outlet", _shown(self.A_out)))
         return rows
 
 
@@ -1613,10 +1608,10 @@ class Diffuser(_Device):
 
     def _rows(self):
         solution = self._solved()
-        return [("inlet", f"{_said(self.p_in, 'kPa')}, {_said(self._temperature(self.T_in))}, {_said(self.V_in)}"),
-                ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, {_said(self.V_out)}"),
-                ("isentropic outlet pressure", _said(self.p_out_s, "kPa")),
-                ("efficiency", f"{solution['efficiency']:.4f}"), ("pressure rise", _said(self.pressure_rise))]
+        return [("inlet", f"{_shown(self.p_in, 'kPa')}, {_shown(self._temperature(self.T_in))}, {_shown(self.V_in)}"),
+                ("outlet", f"{_shown(self.p_out, 'kPa')}, {_shown(self.T_out)}, {_shown(self.V_out)}"),
+                ("isentropic outlet pressure", _shown(self.p_out_s, "kPa")),
+                ("efficiency", _shown(solution["efficiency"])), ("pressure rise", _shown(self.pressure_rise))]
 
 
 # -------------------------------------------------------------------- valve
@@ -1751,9 +1746,9 @@ class Valve(_Device):
 
     def _rows(self):
         solution = self._solved()
-        rows = [("inlet", f"{_said(self.p_in, 'kPa')}, {_said(self._temperature(self.T_in))}, h = {_said(self.h_in, 'kJ/kg')}"),
-                ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, h = {_said(self.h_out, 'kJ/kg')}")]
+        rows = [("inlet", f"{_shown(self.p_in, 'kPa')}, {_shown(self._temperature(self.T_in))}, h = {_shown(self.h_in, 'kJ/kg')}"),
+                ("outlet", f"{_shown(self.p_out, 'kPa')}, {_shown(self.T_out)}, h = {_shown(self.h_out, 'kJ/kg')}")]
         if solution["x_out"] is not None:
-            rows.append(("quality at the outlet", f"{solution['x_out']:.4f}"))
-        rows.append(("entropy generated", _said(self.entropy_generated, "kJ/K/kg")))
+            rows.append(("quality at the outlet", _shown(solution["x_out"])))
+        rows.append(("entropy generated", _shown(self.entropy_generated, "kJ/K/kg")))
         return rows

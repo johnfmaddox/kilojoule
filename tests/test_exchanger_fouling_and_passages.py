@@ -164,9 +164,9 @@ def test_the_steps_of_a_fouled_exchanger_reach_its_answer(given):
     if given != "conductance":
         assert found["A"].to("m^2").magnitude == pytest.approx(hx.A.magnitude, rel=1e-6)
     if given != "sized clean":
-        assert float(found["CF"]) == pytest.approx(hx.cleanliness, rel=1e-6)
+        assert float(found["CF"]) == pytest.approx(float(hx.cleanliness), rel=1e-6)
     if given in ("area", "sized", "both"):
-        assert float(found["OS"]) == pytest.approx(hx.over_surface, rel=1e-6)
+        assert float(found["OS"]) == pytest.approx(float(hx.over_surface), rel=1e-6)
         assert found["U_f"].to("W/m^2/K").magnitude == pytest.approx(U_SERVICE)
         assert "fouled_overall_coefficient" in steps.source and "Lienhard" in shown
 
@@ -210,7 +210,7 @@ def test_turbulent_friction_is_colebrooks(roughness):
     haaland = (-1.8*math.log10((relative/3.7)**1.11 + 6.9/Re))**-2
     assert tubes.f == pytest.approx(haaland, rel=0.02)
     head = 992.3*tubes.velocity.magnitude**2/2
-    assert tubes.pressure_drop.magnitude == pytest.approx(tubes.f*3/0.016*head, rel=1e-12)
+    assert tubes.pressure_drop.magnitude == pytest.approx(float(tubes.f)*3/0.016*head, rel=1e-12)
 
 
 def test_passes_put_the_tubes_in_series():
@@ -219,7 +219,7 @@ def test_passes_put_the_tubes_in_series():
     assert two.velocity.magnitude == pytest.approx(2*one.velocity.magnitude)
     head = 992.3*two.velocity.magnitude**2/2
     assert two.fittings_pressure_drop.magnitude == pytest.approx(2*1.5*head)
-    assert two.friction_pressure_drop.magnitude == pytest.approx(2*two.f*3.0/0.016*head)
+    assert two.friction_pressure_drop.magnitude == pytest.approx(2*float(two.f)*3.0/0.016*head)
     assert two.pressure_drop.magnitude == pytest.approx(two.friction_pressure_drop.magnitude + two.fittings_pressure_drop.magnitude)
     assert two.shaft_power.magnitude == pytest.approx(two.pumping_power.magnitude/0.7)
     assert one.shaft_power.magnitude == one.pumping_power.magnitude
@@ -270,8 +270,8 @@ def test_the_steps_of_a_passage_reach_its_answer(options, flow):
     shown = steps.markdown()
     found = steps.values
     assert found["V"].to("m/s").magnitude == pytest.approx(passage.velocity.magnitude, rel=1e-9)
-    assert float(found["Re_D"]) == pytest.approx(passage.Re, rel=1e-9)
-    assert float(found["f"]) == pytest.approx(passage.f, rel=1e-9)
+    assert float(found["Re_D"]) == pytest.approx(float(passage.Re), rel=1e-9)
+    assert float(found["f"]) == pytest.approx(float(passage.f), rel=1e-9)
     assert found["Delta_p"].to("Pa").magnitude == pytest.approx(passage.pressure_drop.magnitude, rel=1e-9)
     assert found["Wdot_pump"].to("W").magnitude == pytest.approx(passage.pumping_power.magnitude, rel=1e-9)
     if "efficiency" in flow:

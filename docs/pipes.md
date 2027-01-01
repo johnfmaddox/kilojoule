@@ -287,7 +287,7 @@ line.solve(pump=pump)
 >
 > | Result | |
 > | --- | --- |
-> | flow rate | 23.585 L/s |
+> | flow rate | (23.5853 ± 0.0031 ± 0.61_corr) L/s |
 >
 > At that flow rate, pipe by pipe:
 >
@@ -590,7 +590,7 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 >
 > | Result | |
 > | --- | --- |
-> | diameter | 105.31 mm |
+> | diameter | (105.311 ± 0.018 ± 2.9_corr) mm |
 >
 > With it, the head loss comes back:
 >

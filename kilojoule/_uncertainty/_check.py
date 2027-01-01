@@ -74,18 +74,22 @@ def warn(value: Any, name: str | None = None, place: tuple[str, int] | None = No
     return True
 
 
-def say_first_order() -> None:
+def say_first_order(message: str = "The value of a function, its derivative or its integral has its uncertainty to "
+                                   "first order, and so does what's calculated from it: Monte Carlo doesn't work the "
+                                   "function out again in every trial.") -> None:
     """Say that the value of a function, a derivative or an integral has
     its uncertainty to first order where Monte Carlo was asked for, once
-    for each line of a cell each time it's run"""
+    for each line of a cell each time it's run
+
+    :param message: what to say in place of that, for another result that
+        has
+    """
     if not _core.drawing() or _core.perturbing() or _core.trying():
         return
     place = _place()
     if not _first_time(place):
         return
-    warnings.warn_explicit(
-        "The value of a function, its derivative or its integral has its uncertainty to first order, and so does what's "
-        "calculated from it: Monte Carlo doesn't work the function out again in every trial.", UncertaintyWarning, *place)
+    warnings.warn_explicit(message, UncertaintyWarning, *place)
 
 
 def say_uneven(up: Any, down: Any, units: str) -> None:
