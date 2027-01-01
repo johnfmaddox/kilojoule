@@ -118,6 +118,7 @@ specific_flow_exergy = "psi"
 # ---- motion (the dynamics preset's columns)
 time = "t"
 position = "s"
+position_vector = "r"
 acceleration = "a"
 angle = "theta"
 angular_velocity = "omega"

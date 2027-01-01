@@ -11,8 +11,8 @@ from kilojoule._showcalc import unknowns
 from kilojoule.display import Calculations
 from kilojoule.units import Quantity
 
-SYMBOLS = {"t": "time", "s": "position", "v": "velocity", "a": "acceleration", "theta": "angle",
-           "omega": "angular_velocity", "alpha": "angular_acceleration"}
+SYMBOLS = {"t": "time", "s": "position", "r": "position_vector", "v": "velocity", "a": "acceleration",
+           "theta": "angle", "omega": "angular_velocity", "alpha": "angular_acceleration"}
 
 
 @pytest.fixture
@@ -56,8 +56,8 @@ def test_its_symbols_are_its_columns(notebook):
 def test_its_units(notebook, system, length):
     _setup_in(notebook, "dynamics", units=system)
     units = {name: f"{Quantity(1, notebook[name].units).units:~}" for name in SYMBOLS}
-    assert units == {"t": "s", "s": length, "v": f"{length} / s", "a": f"{length} / s ** 2", "theta": "rad",
-                     "omega": "rad / s", "alpha": "rad / s ** 2"}
+    assert units == {"t": "s", "s": length, "r": length, "v": f"{length} / s", "a": f"{length} / s ** 2",
+                     "theta": "rad", "omega": "rad / s", "alpha": "rad / s ** 2"}
 
 
 def test_other_presets_keep_their_names_and_leave_the_new_ones_free(notebook):
@@ -68,7 +68,7 @@ def test_other_presets_keep_their_names_and_leave_the_new_ones_free(notebook):
         assert notebook["s"].full_name == "specific_entropy" and notebook["v"].full_name == "specific_volume"
         assert notebook["omega"].full_name == "humidity_ratio"
         assert notebook["Delta_s"].full_name == "Delta_specific_entropy"
-        for name in ("t", "a", "theta", "alpha", "position", "time", "Delta_t"):
+        for name in ("t", "r", "a", "theta", "alpha", "position", "time", "Delta_t"):
             assert name not in notebook and not hasattr(kj, name) and name not in symbols.__all__, (preset, name)
 
 
@@ -152,3 +152,63 @@ def test_the_line_setup_prints_names_no_temperature(notebook, capsys):
         kj.setup("dynamics")
     printed = capsys.readouterr().out
     assert "set up for dynamics: SI units, states and processes tables empty" in printed
+
+
+# -- vectors at points, and one point as seen from another
+
+
+def _numbers(quantity, units):
+    return np.asarray(quantity.to(units).magnitude, dtype=float)
+
+
+def test_a_point_has_vectors_in_the_table(notebook):
+    _setup_in(notebook, "dynamics")
+    _shown(notebook, 'r["A"] = kj.vector([0, 0.3, 0], "m")\nv["A"] = kj.vector([0, -3.0, 0], "m/s")\n')
+    assert np.allclose(_numbers(kj.states["A", "v"], "m/s"), [0, -3, 0])
+    assert np.allclose(_numbers(notebook["r"]["A"], "m"), [0, 0.3, 0])
+
+
+def test_one_point_seen_from_another_comes_from_the_two(notebook):
+    _setup_in(notebook, "dynamics")
+    output = _shown(notebook, (
+        'r["A"] = kj.vector([0, 0.3, 0], "m")\nr["B"] = kj.vector([0.4, 0, 0], "m")\n'
+        'd = kj.norm(r["B", "A"])\n'))
+    r = notebook["r"]
+    assert ("B", "A") in r and ("A", "C") not in r
+    assert np.allclose(_numbers(r["B", "A"], "m"), [0.4, -0.3, 0])
+    assert np.allclose(_numbers(r["A", "B"], "m"), [-0.4, 0.3, 0])
+    assert notebook["d"].to("m").magnitude == pytest.approx(0.5)
+    assert "{r}_{ B/A }" in output and "Unknowns" not in output
+
+
+def test_one_point_seen_from_another_can_be_given(notebook):
+    _setup_in(notebook, "dynamics")
+    output = _shown(notebook, (
+        'v["A"] = kj.vector([0, -3.0, 0], "m/s")\n'
+        'r["B", "A"] = kj.vector([0.4, -0.3, 0], "m")\n'
+        'omega["AB"] = Quantity(7.5, "rad/s", exact=True)\n'
+        'v["B", "A"] = kj.cross(kj.vector([0, 0, omega["AB"]]), r["B", "A"])\n'
+        'v["B"] = v["A"] + v["B", "A"]\n'))
+    assert r"{v}_{ B/A } &= {\omega}_{ {\mathrm{AB}} }\,\mathbf{k} \times {r}_{ B/A }" in output
+    assert np.allclose(_numbers(notebook["v"]["B"], "m/s"), [2.25, 0, 0])
+    assert "B/A" in kj.states.rows
+
+
+def test_the_solver_finds_a_bodys_angular_velocity_from_the_vector_equation(notebook):
+    _setup_in(notebook, "dynamics")
+    output = _shown(notebook, (
+        'r["B", "A"] = kj.vector([0.4, -0.3, 0], "m")\n'
+        'v["A"] = kj.vector([0, -3.0, 0], "m/s")\n'
+        'v["B"] = kj.vector([v_Bx, 0, 0])\n'
+        'v["B"] == v["A"] + kj.cross(kj.vector([0, 0, omega_AB]), r["B", "A"])\n'), solve=True)
+    assert "Not solved" not in output and r"\checkmark" in output
+    assert notebook["omega_AB"].to("rad/s").magnitude == pytest.approx(7.5)
+    assert notebook["v_Bx"].to("m/s").magnitude == pytest.approx(2.25)
+    assert r"\mathrm{Vel}" not in output  # the column is shown under its symbol here, v
+
+
+def test_elsewhere_a_second_index_is_still_a_species(notebook):
+    _setup_in(notebook, "thermo")
+    assert not notebook["v"].relative and not kj.states.dict.own("position_vector").relative
+    with pytest.raises(Exception, match="substance"):
+        notebook["v"]["B", "A"]

@@ -691,6 +691,9 @@ class Renderer:
                     # p_i[2, 'CO2'], a partial pressure: p_{CO2,2}
                     symbol = display.name_to_latex(node.value.id[:-2])
                     base = Rendered(symbol, symbol)
+            elif len(found) == 2 and getattr(self._value_of(node.value), "relative", False):
+                # v['B', 'A']: B as seen from A, v_{B/A}
+                subscript = "/".join(self._index_latex(index) for index in found)
             elif display.index_start and _matrix.is_array(self._value_of(node.value)):
                 # A[0, 1] shown as A_{1,2}
                 subscript = ",".join(

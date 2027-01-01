@@ -955,6 +955,42 @@ def _process_index(var, slc):
     return tuple(part.strip("'\"") for part in pair)
 
 
+def _relative_index(var, slc):
+    """``(point, reference)`` if `slc` is the index of one point as seen
+    from another in a column of the dynamics preset, ``v['B', 'A']``;
+    else ``None``"""
+    import kilojoule
+
+    states = getattr(kilojoule, "states", None)
+    name = var.strip()
+    column = (states.dict.own(name) or states.dict.get(name)) if states is not None else None
+    if not getattr(column, "relative", False):
+        return None
+    # as written, 'B', 'A', or as the table keeps it, B/A
+    parts = [part.strip() for part in slc.split("," if "," in slc else "/")]
+    if len(parts) != 2 or not all(parts):
+        return None
+    return tuple(part.strip("'\"") for part in parts)
+
+
+def _column_symbol(var):
+    """The name a table entry written by its column's key is shown
+    under: the nomenclature's symbol, where that isn't the key (``v`` for
+    the velocity column ``Vel`` under the dynamics preset)"""
+    import kilojoule
+
+    name = var.strip()
+    for table in (getattr(kilojoule, "states", None), getattr(kilojoule, "processes", None)):
+        if table is None:
+            continue
+        column = table.dict.own(name)
+        if column is not None and getattr(column, "full_name", None):
+            symbol = column.symbol
+            if symbol != name and table.dict.names.get(symbol) == name:
+                return symbol
+    return var
+
+
 def _species_index(var, slc):
     """``(state, species LaTeX)`` if `slc` is the index of a state's
     species, ``y[2, 'CO2']``: two parts, the second a quoted substance; else ``None``"""
@@ -984,8 +1020,13 @@ def index_to_latex(code: str, check_italics: bool | None = None) -> str:
     var, slc = code.split("[", 1)
     if check_italics is None:
         check_italics = _package.upright_multichar_names
-    var_sym = to_latex(var, check_italics=check_italics)
+    var_sym = to_latex(_column_symbol(var), check_italics=check_italics)
     slc = slc[:-1]
+    if (pair := _relative_index(var, slc)) is not None:
+        # one point as seen from another: v_{B/A}
+        point, reference = (adjust_italics(part, in_subscript=True) if check_italics else part
+                            for part in pair)
+        return f"{{ {subscript_base(var_sym)} }}_{{ {point}/{reference} }}"
     if (pair := _process_index(var, slc)) is not None:
         first, last = (adjust_italics(part, in_subscript=True) if check_italics else part
                        for part in pair)

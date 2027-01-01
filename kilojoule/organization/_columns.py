@@ -125,6 +125,10 @@ class Column:
         self.display_units = None
         """The unit a temperature column is shown in (``"degC"``,
         ``"degF"``), or `None` to show values in `self.units`"""
+        self.relative = False
+        """Whether a second index is the point the first is seen from,
+        ``v['B', 'A']``, as under the dynamics preset; otherwise it is a
+        state's species, ``N[2, 'CO2']``"""
         self.set_units(units)
 
     @property
@@ -224,6 +228,8 @@ class Column:
         key = self._key(item)
         if isinstance(key, SpeciesKey):
             return self._species_value(key)
+        if isinstance(key, RelativeKey) and (between := self._between(key)) is not None:
+            return between
         try:
             value = self.dict[key]
         except KeyError:
@@ -288,13 +294,16 @@ class Column:
         """Whether the column has a value for a state: ``1 in h``, or for
         a state's species: ``(2, 'CO2') in N``"""
         key = self._key(item)
-        if isinstance(key, SpeciesKey):
-            return key in self.species
-        return key in self.dict
+        return self._holds(key)
 
     def _holds(self, key):
-        """Whether the column has a value for an entry's key"""
-        return key in (self.species if isinstance(key, SpeciesKey) else self.dict)
+        """Whether the column has a value for an entry's key: one of its
+        own, or for one point seen from another, both points' values"""
+        if isinstance(key, SpeciesKey):
+            return key in self.species
+        if isinstance(key, RelativeKey) and self._between(key) is not None:
+            return True
+        return key in self.dict
 
     def _pop(self, key, default=None):
         """Remove an entry by its key, and return its value"""
@@ -306,13 +315,26 @@ class Column:
         state's species (a :class:`SpeciesKey`)"""
         if isinstance(item, SpeciesKey):
             return item
+        if isinstance(item, RelativeKey):
+            return item
         if isinstance(item, tuple):
+            if len(item) == 2 and self.relative:
+                return RelativeKey(*item)
             if len(item) == 2:
                 return species_key(*item)
             raise KeyError(f"{self.property_symbol}{list(item)}: an entry of a states column is "
                            f"a state, {self.property_symbol}[2], or a state's species, "
                            f"{self.property_symbol}[2, 'CO2']")
         return str(item)
+
+    def _between(self, key):
+        """``v['B', 'A']`` from the two points, ``v['B'] - v['A']``, when
+        the column has both; ``None`` when it doesn't, and the entry is
+        then what was given for it, or an unknown"""
+        of, seen_from = self.dict.get(key.point), self.dict.get(key.reference)
+        if of is None or seen_from is None:
+            return None
+        return of - seen_from
 
     def index_text(self, key: str | SpeciesKey) -> str:
         """How an entry's ID is written in its name, ``T[2s]``: the ID
@@ -323,9 +345,11 @@ class Column:
 
     def entry_index(self, key: str | SpeciesKey) -> str:
         """An entry's index as Python code: ``1`` or ``'2s'``; a
-        species', ``2, 'CO2'``"""
+        species', ``2, 'CO2'``; a point seen from another, ``'B', 'A'``"""
         if isinstance(key, SpeciesKey):
             return f"{_index_text(key.state)}, {key.label!r}"
+        if isinstance(key, RelativeKey):
+            return f"{_index_text(key.point)}, {_index_text(key.reference)}"
         return _index_text(key)
 
     # -- a state's species
@@ -689,6 +713,22 @@ FRACTION_COLUMNS = {"y": "kmol", "mf": "kg"}
 #: amounts (from the state's), and, for an ideal gas, its molar h, s and
 #: g at the state's T and its partial pressure, on the formation basis
 SPECIES_FILLED = ("y", "mf", "M", "p_i", "N", "m", "mdot", "h_molar", "s_molar", "g_molar")
+
+
+class RelativeKey(str):
+    """The key of one point as seen from another in a column of the
+    dynamics preset, ``v['B', 'A']``: the text ``"B/A"``, which is how it
+    is written in a subscript and as the table's row, with the two
+    points as ``point`` and ``reference``"""
+
+    def __new__(cls, point, reference):
+        key = super().__new__(cls, f"{point}/{reference}")
+        key.point = str(point)
+        key.reference = str(reference)
+        return key
+
+    def __reduce__(self):
+        return RelativeKey, (self.point, self.reference)
 
 
 class SpeciesKey(str):

@@ -131,9 +131,10 @@ hand or in results:
   ``a``, ``theta``, ``omega`` and ``alpha`` are the time, position,
   velocity, acceleration, angle, angular velocity and angular acceleration
   at an instant or a point, with the change between two instants in the
-  processes table (``Delta_s[1, 2]``). An undefined ``x_B`` is a
-  coordinate, a length may be negative, and vectors are written with unit
-  vectors (docs/setup.md).
+  processes table (``Delta_s[1, 2]``). A point's entry can be a vector,
+  and ``v["B", "A"]`` is B as seen from A, shown as v with the subscript
+  B/A. An undefined ``x_B`` is a coordinate, a length may be negative,
+  and vectors are written with unit vectors (docs/setup.md).
 
 **Formulas and properties**
 

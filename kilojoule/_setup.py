@@ -222,6 +222,7 @@ _HUMID_AIR = {
 _DYNAMICS = {
     "time": "time",
     "position": "length",
+    "position_vector": "length",
     "Vel": "velocity",
     "acceleration": "acceleration",
     "angle": "angle",
@@ -283,6 +284,7 @@ class Preset:
     description: str = ""
     differences: bool = False  # fill in the processes table's Delta_ columns
     names: dict = field(default_factory=dict)  # undefined names that start like no column: start -> kind
+    relative: bool = False  # a second index is the point the first is seen from, v['B', 'A'], not a species
 
 
 _ABSOLUTE = {"SI": "K", "kSI": "K", "USCS": "degR"}
@@ -319,7 +321,8 @@ PRESETS = {
         description="dynamics: the motion of particles, bodies and machines",
         differences=True,
         # coordinates: x isn't a quality here, nor y a mole fraction
-        names={"x": "length", "y": "length", "z": "length", "r": "length"}),
+        names={"x": "length", "y": "length", "z": "length"},
+        relative=True),
 }
 
 #: Every column a preset uses, and its kind in the first preset that has it.
@@ -798,6 +801,7 @@ def configure_states(table: QuantityTable, preset_name: str, system: str, T: str
     preset = PRESETS[preset_name]
     for name, column in table.dict.items():
         column.dict.clear()
+        column.relative = preset.relative and name in preset.columns
         kind = preset.columns.get(name, COLUMNS.get(name, PRESET_ONLY_COLUMNS.get(name)))
         if kind is None:
             continue  # a column the notebook added itself; keep its units

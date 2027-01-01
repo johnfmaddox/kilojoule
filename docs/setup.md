@@ -54,6 +54,7 @@ Every preset's table but the last has `T`, `p`, `v`, `h`, `s`, `x`, `Vel`, `Vol`
 | --- | --- | --- | --- |
 | `time` | `t` | s | s |
 | `position` | `s` | m | ft |
+| `position_vector` | `r` | m | ft |
 | `velocity` | `v` | m/s | ft/s |
 | `acceleration` | `a` | m/s² | ft/s² |
 | `angle` | `theta` | rad | rad |
@@ -126,6 +127,73 @@ r_A = kj.vector([0.3, -0.4, 0], "m")
 
 - **The symbols mean motion here.** `v` is a velocity, `s` a position and `omega` an angular velocity, where the other presets have a specific volume, a specific entropy and a humidity ratio. `t`, `a`, `theta` and `alpha` are columns only under this preset: in any other notebook they stay names of your own, for a time, a thermal diffusivity or a fin's temperature.
 - **The change between two instants** is the [processes table's](tables.md#changes-in-state-properties) `Delta_` column: `Delta_s[1, 2]` is `s[2] - s[1]`, a displacement, and `Delta_t[1, 2]` the time it took.
+- **A point's entry can be a vector:** `r["A"] = kj.vector([0, 0.3, 0], "m")`. A radius goes in the same column, or in a name of its own such as `r_w`.
+- **A second index is the point the first is seen from:** `v["B", "A"]` is the velocity of B as seen from A, shown as $v_{B/A}$. It is `v["B"] - v["A"]` when the table has both, and otherwise what you give it, so the relation between two points of a body is written as it is by hand:
+
+```python
+%%kilojoule --solve
+r["B", "A"] = kj.vector([0.4, -0.3, 0], "m")
+v["A"] = kj.vector([0, -3.0, 0], "m/s")
+v["B"] = kj.vector([v_Bx, 0, 0])
+v["B"] == v["A"] + kj.cross(kj.vector([0, 0, omega_AB]), r["B", "A"])
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   {r}_{ B/A } &=  \left( 0.4\thinspace\mathbf{i} - 0.3\thinspace\mathbf{j} \right)\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {v}_{ A } &=  -3.0\thinspace\mathbf{j}\ \frac{\mathrm{m}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {v}_{ B } &=  v_{\mathrm{Bx}}\thinspace\mathbf{i} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   {v}_{ B } &= {v}_{ A } +  \omega_{\mathrm{AB}}\thinspace\mathbf{k} \times {r}_{ B/A } 
+> \end{aligned}
+> $$
+>
+> **Solved** lines 4 and 5 for $\omega_{\mathrm{AB}}$, ${ v }_ { B }$, $v_{\mathrm{Bx}}$, symbolically:
+>
+> $$
+> \begin{aligned}
+>   \omega_{\mathrm{AB}} &= 7.5\ \frac{\mathrm{rad}}{\mathrm{s}} \\
+>   { v }_{ B } &= 2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} \\
+>   v_{\mathrm{Bx}} &= 2.25\ \frac{\mathrm{m}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> **Worked out** line 4 with the solution:
+>
+> $$
+> \begin{aligned}
+>   {v}_{ B } &=  v_{\mathrm{Bx}}\thinspace\mathbf{i}  = 2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> **Checked** line 5 by putting the solution back in. Each side is worked out by itself, and $\checkmark$ means they agree:
+>
+> $$
+> \begin{aligned}
+>   {v}_{ B } &= {v}_{ A } +  \omega_{\mathrm{AB}}\thinspace\mathbf{k} \times {r}_{ B/A } \\
+>   2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} &= -3.0\thinspace\mathbf{j}\ \frac{\mathrm{m}}{\mathrm{s}} +  7.5\thinspace\mathbf{k}\ \frac{\mathrm{rad}}{\mathrm{s}} \times \left( 0.4\thinspace\mathbf{i} - 0.3\thinspace\mathbf{j} \right)\ \mathrm{m} \\
+>   2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} &= 2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} \quad \checkmark
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
 - **An undefined name takes its units from how it starts:** `v_0` is in m/s, `alpha_2` in rad/s², and `x_B`, `y_B`, `z_B` and `r_B` are lengths, since `x` is a coordinate here and not a quality.
 - **An unknown length may be negative**, as a coordinate can be (`solver.positive_lengths` is off). Elsewhere [a length is positive](solver.md#more-than-one-solution) unless you declare it otherwise.
 - **A vector is written with unit vectors**, $\left( 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right)\ \mathrm{m}$ ([Unit vectors](matrices.md#unit-vectors)).
