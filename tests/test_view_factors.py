@@ -117,6 +117,14 @@ def test_polygons_refuse_what_they_cannot_take():
         view_factor(square, [(0, 0, 1), (1, 0, 1)])
     with pytest.raises(ValueError, match="isn't flat"):
         view_factor(square, [(0, 0, 1), (1, 0, 1), (1, 1, 1.5), (0, 1, 1)])
+    # the area is of a flat polygon too, with an allowance that goes with the polygon's size
+    for scale in (1e-6, 1.0, 1e6):
+        with pytest.raises(ValueError, match="isn't flat: its corners aren't in one plane"):
+            area(np.array([(0, 0, 0), (1, 0, 0), (1, 1, 1e-3), (0, 1, 0)])*scale)
+        assert area(np.array([(0, 0, 0), (1, 0, 0), (1, 1, 1e-9), (0, 1, 0)])*scale) == pytest.approx(scale**2, rel=1e-6, abs=0)
+    with pytest.raises(ValueError, match="isn't flat"):
+        area(Quantity([(0, 0, 0), (1, 0, 0), (1, 1, 1), (0, 1, 0)], "m"))
+    assert area([(0, 0, 0), (1, 0, 0), (2, 0, 0)]) == 0
     with pytest.raises(ValueError, match="lengths"):
         view_factor(Quantity(np.array(square), "kg"), Quantity(np.array(square) + [0, 0, 1], "kg"))
 

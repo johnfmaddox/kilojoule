@@ -74,6 +74,25 @@ def test_the_steps_start_from_what_the_exchanger_was_given(given):
     assert ({"q": "q", "effectiveness": "epsilon", "area": "A"}[given]) in steps.given
 
 
+@pytest.mark.parametrize("arrangement", ["counterflow", "parallel flow"])
+@pytest.mark.parametrize("rates", [(4.2, 6.27), (6.27, 4.2), (math.inf, 4.2)])
+def test_the_steps_start_from_a_pinch(arrangement, rates):
+    hx = HeatExchanger(arrangement)
+    if math.isinf(rates[0]):
+        hx.hot(T=Quantity(150, "degC"))
+    else:
+        hx.hot(C=Quantity(rates[0], "kW/K"), T_in=Quantity(150, "degC"))
+    hx.cold(C=Quantity(rates[1], "kW/K"), T_in=Quantity(20, "degC"))
+    hx.solve(pinch=Quantity(10, "delta_degC"))
+    steps = hx.steps()
+    steps.markdown("r")
+    agrees(hx, steps)
+    assert "Delta_T_pinch" in steps.given
+    where = "both streams leave" if arrangement == "parallel flow" and math.isfinite(rates[0]) else (
+        "the hot stream leaves" if rates[0] < rates[1] else "the cold stream leaves")
+    assert where in steps.source
+
+
 def test_a_stream_at_one_temperature_and_one_in_kelvins():
     hx = exchanger(dict(arrangement="cross flow"), "UA", C_hot=math.inf)
     steps = hx.steps()

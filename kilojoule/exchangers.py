@@ -620,6 +620,15 @@ def _lumped_steps(hx):
         elif "q" in asked:
             given["q"] = asked["q"]
             lines.append("epsilon = (q/q_max).to('')")
+        elif "pinch" in asked:
+            # with steady heat capacity rates the two temperatures are closest at an end: where both streams leave
+            # in parallel flow, and otherwise where the stream with the smaller rate does
+            given["Delta_T_pinch"] = asked["pinch"]
+            together = spec.name == "parallel flow" and not single
+            where = "both streams leave" if together else f"the {'hot' if small == 'h' else 'cold'} stream leaves"
+            rate = "/(1/C_h + 1/C_c)" if together else "*C_min"
+            lines += [f'"The two temperatures are closest where {where}:"',
+                      f"q = ((T_h_in - T_c_in - Delta_T_pinch){rate}).to('{q_units}')", "epsilon = (q/q_max).to('')"]
         else:
             given["epsilon"] = float(_number(asked["effectiveness"], "the effectiveness"))
             lines.append(f"q = (epsilon*q_max).to('{q_units}')")
@@ -2228,7 +2237,7 @@ class AirStream(_ToolStream):
     @property
     def relative_humidity_out(self) -> float:
         """Its relative humidity as it leaves; 1 for air that would leave a
-        wheel past saturation"""
+        coil or a wheel past saturation"""
         return self._out("relative_humidity")
 
     def __repr__(self):
@@ -2824,7 +2833,10 @@ class CoolingCoil(_AirTool):
         T_a, omega, _, q, sensible, condensate = found.y[:, -1]
         x = np.linspace(0, 1, 401)
         wet = np.array([surface(*found.sol(point)[:3])[1] > 0 for point in x])
-        relative = float(self._humid("relative_humidity", "", temperature=Quantity(T_a, "K"), humidity_ratio=omega))
+        # the march can end a little past saturation, where the humid air's properties have no relative humidity
+        most = float(self._humid("humidity_ratio", "", temperature=Quantity(T_a, "K"), relative_humidity=1.0))
+        relative = 1.0 if omega >= most else float(
+            self._humid("relative_humidity", "", temperature=Quantity(T_a, "K"), humidity_ratio=omega))
         leaving = dict(T=float(T_a), h=h(T_a, omega), omega=float(omega), relative_humidity=min(relative, 1.0))
         self._solution = dict(q=q, sensible=sensible, condensate=condensate, T_coolant=T_c_out, wet=float(np.mean(wet)),
                               out={"air": leaving})

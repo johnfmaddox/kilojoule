@@ -258,6 +258,15 @@ def test_an_enclosure_names_what_it_lacks():
         box2.surface("e", A=1, T=T1)
     with pytest.raises(TypeError, match="not both"):
         box2.surface("f", A=1, epsilon=0.5, T=T1, q=0)
+    with pytest.raises(TypeError, match="give its temperature T or its net radiation rate q$"):
+        box2.surface("f", A=1, epsilon=0.5)
+    # a name the enclosure doesn't have gets the same answer from exchange as from view_factor
+    box2.view_factor("b", "a", 0.7)
+    box2.solve()
+    for ask in (lambda: box2.view_factor("a", "wall", 0.5), lambda: box2.exchange("a", "wall"),
+                lambda: box2.exchange("wall", "a")):
+        with pytest.raises(KeyError, match="the enclosure has no surface 'wall'; it has a, b"):
+            ask()
     rates = Enclosure()
     rates.surface("a", A=1, q=0)
     rates.surface("b", A=1, epsilon=0.5, q=Q(10, "W"))

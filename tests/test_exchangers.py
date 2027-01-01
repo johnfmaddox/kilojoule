@@ -501,6 +501,22 @@ def test_a_dry_cooling_coil_is_a_counterflow_exchanger():
     assert coil.air.humidity_ratio_out == pytest.approx(omega) and coil.coolant.T_out.magnitude == pytest.approx(279.15 + coil.q.magnitude/6285)
 
 
+def test_a_coil_whose_air_leaves_past_saturation_is_solved():
+    # with damper air the march along the coil ends a little past the saturation curve
+    coil = exchangers.CoolingCoil()
+    coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.7)
+    coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.19, "kJ/kg/K"), T_in=Quantity(6, "degC"))
+    coil.solve(hA_air=Quantity(8, "kW/K"), hA_coolant=Quantity(12, "kW/K"))
+    assert coil.air.relative_humidity_out == 1
+    air = kj.humidair.Properties()
+    omega_in = float(air.humidity_ratio(temperature=Quantity(27, "degC"), relative_humidity=0.7).magnitude)
+    saturated = float(air.humidity_ratio(temperature=coil.air.T_out, relative_humidity=1.0).magnitude)
+    omega_out = coil.air.humidity_ratio_out
+    assert saturated < omega_out < 1.01*saturated
+    assert coil.condensate.magnitude == pytest.approx(2*(omega_in - omega_out), rel=1e-6)
+    assert coil.q.magnitude == pytest.approx(6285*(coil.coolant.T_out.magnitude - 279.15), rel=1e-6)
+
+
 def test_a_wet_cooling_coil_conserves_energy_and_water():
     air = kj.humidair.Properties()
     coil = exchangers.CoolingCoil()

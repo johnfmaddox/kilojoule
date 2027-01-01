@@ -171,7 +171,8 @@ class Enclosure:
         if name in self.surfaces:
             raise ValueError(f"the enclosure already has a surface {name!r}")
         if (T is None) == (q is None):
-            raise TypeError(f"surface {name!r}: give its temperature T or its net radiation rate q, not both")
+            raise TypeError(f"surface {name!r}: give its temperature T or its net radiation rate q"
+                            + ("" if T is None else ", not both"))
         A = _magnitude(A, "m^2", f"the area of {name!r}")
         if A <= 0:
             raise ValueError(f"surface {name!r}: its area must be positive")
@@ -374,6 +375,9 @@ class Enclosure:
         :param j: the surface it reaches, by name
         :returns: the net rate, in W
         """
+        for name in (i, j):
+            if name not in self.surfaces:
+                raise KeyError(f"the enclosure has no surface {name!r}; it has {', '.join(self.surfaces) or 'none'}")
         names, _, _, J = self._solved()
         a, b = names.index(i), names.index(j)
         return Quantity(self.surfaces[i].A * self.F[a, b] * (J[a] - J[b]), "W")
@@ -506,9 +510,15 @@ def area(polygon: Sequence | Quantity) -> Quantity | float:
     :param polygon: its corners in order, each as ``(x, y, z)``: quantities of length, or plain numbers in one unit
     :returns: the area: in m² when the corners have units, and otherwise
         a number in the corners' unit squared
+    :raises ValueError: when the corners aren't in one plane
     """
     points, units = _corners(polygon, "")
-    A = float(np.linalg.norm(_view_factors._newell(points - points.mean(axis=0))))
+    centered = points - points.mean(axis=0)
+    vector = _view_factors._newell(centered)
+    A = float(np.linalg.norm(vector))
+    # a corner may be out of the plane by a millionth of the polygon's size, as for a view factor
+    if np.abs(centered @ vector).max() > 1e-6*np.abs(centered).max()*A:
+        raise ValueError("the polygon isn't flat: its corners aren't in one plane")
     _sources.record_software("NumPy", "linear algebra")
     return A if units is None else Quantity(A, "m^2")
 
