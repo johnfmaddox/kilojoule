@@ -82,7 +82,7 @@ extensions = [
 # concepts, so the pages' own first page doesn't list them again. A theory
 # page that has a walkthrough shows the one built into _static/walkthroughs.
 kilojoule_formulas_toctree = False
-kilojoule_formulas_order = ["thermo", "fluids", "heat_transfer", "mass_transfer"]  # the order they're taught in
+kilojoule_formulas_order = ["thermo", "fluids", "heat_transfer", "mass_transfer", "solids"]  # the order they're taught in
 kilojoule_formulas_walkthroughs = "../_static/walkthroughs"
 
 # Add any paths that contain templates here, relative to this directory.

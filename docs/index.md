@@ -419,6 +419,7 @@ Thermodynamics <formulas/thermo>
 Fluid mechanics <formulas/fluids>
 Heat transfer <formulas/heat_transfer>
 Mass transfer <formulas/mass_transfer>
+Solid mechanics <formulas/solids>
 Concepts <formulas/concepts/index>
 Textbooks <formulas/textbooks>
 ```

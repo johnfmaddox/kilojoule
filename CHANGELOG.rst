@@ -546,6 +546,10 @@ makes them with ``--write`` (docs/migrating.md).
   deflection of beams, properties of sections, stress at a point, failure
   criteria, pressure vessels, columns, energy methods, fatigue, stress
   concentration and fracture, contact, springs and plates.
+  Each of its fourteen topics opens with an introduction and a worked
+  example, and seventeen concepts they share (stress, strain, Hooke's
+  law, the second moment of area, buckling, fatigue) have pages of their
+  own.
 - ``kj.stress.State`` is the stress at a point, in a plane or in three
   dimensions: its principal stresses and their directions, the largest
   shear stress, the stresses on a turned element, the von Mises and

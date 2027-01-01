@@ -1,6 +1,6 @@
 ---
 title: Concepts
-groups: [Foundations, Dimensionless groups, Fluid flow, Conduction, Convection, Phase change, Heat exchangers, Radiation, Mass transfer, Thermodynamics]
+groups: [Foundations, Dimensionless groups, Fluid flow, Solid mechanics, Conduction, Convection, Phase change, Heat exchangers, Radiation, Mass transfer, Thermodynamics]
 ---
 
 # Concepts
