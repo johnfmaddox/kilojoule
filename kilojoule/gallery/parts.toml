@@ -44,11 +44,11 @@ category = "Whole figures"
 description = "Axes for a data plot at its printed size, with light gridlines. The lines take the style's colors in order: `fs.SERIES[0]`, `fs.SERIES[1]` and so on. The width is `\"full\"`, `\"two-thirds\"`, `\"half\"` or a number of inches."
 frame = "none"
 code = '''
-x = np.linspace(0, 10, 100)
+distance = np.linspace(0, 10, 100)
 
 fig, ax = fs.plot_axes("${1|two-thirds,full,half|}", ${2:2.8})
-ax.plot(x, 20 + 60*np.exp(-x/3), color=fs.SERIES[0], lw=fs.LW["data"], label="${3:fin}")
-ax.plot(x, 20 + 60*np.exp(-x/6), color=fs.SERIES[1], lw=fs.LW["data"], label="${4:wider fin}")
+ax.plot(distance, 20 + 60*np.exp(-distance/3), color=fs.SERIES[0], lw=fs.LW["data"], label="${3:fin}")
+ax.plot(distance, 20 + 60*np.exp(-distance/6), color=fs.SERIES[1], lw=fs.LW["data"], label="${4:wider fin}")
 ax.set_xlabel("${5:Distance from the base (cm)}")
 ax.set_ylabel("${6:Temperature (°C)}")
 ax.legend(frameon=False)$0
@@ -57,15 +57,15 @@ ax.legend(frameon=False)$0
 [network]
 name = "Thermal resistances"
 category = "Whole figures"
-description = "Resistances in series, with a node at each `x`. It returns the middle of each one, for its label."
+description = "Resistances in series, with a node at each position in `nodes`. It returns the middle of each one, for its label."
 size = [9, 2.4]
 code = '''
 nodes = ${1:[1, 3.3, 5.6, 7.9]}
 middles = fs.resistor_chain(ax, nodes, ${2:1.2})
-for x, name in zip(nodes, ${3:["T_1", "T_2", "T_3", "T_4"]}):
-    fs.label(ax, (x, 0.75), name)
-for (x, y), name in zip(middles, ${4:["R_1", "R_2", "R_3"]}):
-    fs.label(ax, (x, y + 0.55), name)$0
+for node, name in zip(nodes, ${3:["T_1", "T_2", "T_3", "T_4"]}):
+    fs.label(ax, (node, 0.75), name)
+for (x_mid, y_mid), name in zip(middles, ${4:["R_1", "R_2", "R_3"]}):
+    fs.label(ax, (x_mid, y_mid + 0.55), name)$0
 '''
 
 # -------------------------------------------------------- solids and fluids
@@ -180,8 +180,8 @@ description = "A row of heat arrows, for a flux that's the same everywhere on a 
 size = [6, 2.6]
 around = 'fs.material(ax, 0.5, 0.2, 4, 0.7, "metal")'
 code = '''
-for x in ${1:(1, 2, 3, 4)}:
-    fs.heat_arrow(ax, (x, ${2:2.2}), (x, ${3:1}), width=0.14)
+for position in ${1:(1, 2, 3, 4)}:
+    fs.heat_arrow(ax, (position, ${2:2.2}), (position, ${3:1}), width=0.14)
 fs.label(ax, ${4:(4.5, 1.7)}, "${5:q''}", ha="left")$0
 '''
 
@@ -191,8 +191,8 @@ category = "Arrows"
 description = "Thin arrows that show which way a fluid flows, from tail to tip."
 size = [5, 2]
 code = '''
-for y in ${1:(0.5, 1, 1.5)}:
-    fs.flow_arrow(ax, (${2:0.4}, y), (${3:2.2}, y))
+for height in ${1:(0.5, 1, 1.5)}:
+    fs.flow_arrow(ax, (${2:0.4}, height), (${3:2.2}, height))
 fs.label(ax, ${4:(2.5, 1)}, r"${5:u_\\infty, T_\\infty}", ha="left")$0
 '''
 

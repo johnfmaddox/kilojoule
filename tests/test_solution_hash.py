@@ -252,3 +252,22 @@ def test_an_unknown_is_not_an_answer(tmp_path, monkeypatch):
                           ext_hash_location=tmp_path / "none")
     shown, kind = sh.check_solution("q", namespace={"q": Unknown("W")}, single_check=False)
     assert "??" in shown and kind == "incorrect"
+
+
+@pytest.mark.parametrize("month, zone", [(1, "CST"), (7, "CDT")])
+def test_name_and_date_shows_the_zone_of_the_date(monkeypatch, month, zone):
+    """The zone's abbreviation follows the date: standard time in winter,
+    daylight time in summer."""
+    import datetime as datetime_module
+
+    class FixedDate(datetime_module.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return tz.localize(cls(2027, month, 15, 9, 30))
+
+    monkeypatch.setattr(datetime_module, "datetime", FixedDate)
+    captured = []
+    monkeypatch.setattr(sh, "display", lambda obj: captured.append(obj.data))
+    sh.name_and_date("Jane Student")
+    assert captured[0] == "Jane Student"
+    assert captured[1].endswith(f"15, 2027 (09:30 AM {zone})")

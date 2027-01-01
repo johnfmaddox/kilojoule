@@ -84,6 +84,10 @@ _SRC_RE = re.compile(r"""\b(?:src|href)\s*=\s*["']([^"']+)["']""", re.I)
 _CHECK_RE = re.compile(r"\bcheck_solutions?\s*\(")
 _STORE_RE = re.compile(r"\bstore_solutions?\s*\(")
 _HASH_FILE = ".solution_hashes"
+#: the warning for kept code that checks answers with no hashes to copy: a
+#: build that writes the hashes itself takes it back
+NO_HASHES = (f"kept code calls check_solutions() but there's no {_HASH_FILE} beside the solution: "
+             "run the solution first")
 
 
 @dataclass
@@ -1209,8 +1213,7 @@ def export_student(notebook: str | Path | None = None, output: str | Path | None
         if (source.parent / _HASH_FILE).exists():
             wanted.append(_HASH_FILE)
         else:
-            warnings.append(f"kept code calls check_solutions() but there's no {_HASH_FILE} beside the "
-                            "solution: run the solution first")
+            warnings.append(NO_HASHES)
     wanted += [str(f) for f in include]
     if worksheet is None:
         worksheet = worksheet_metadata(worksheet_folder(source) / f"{source.stem}-Worksheet.json")

@@ -766,6 +766,8 @@ def publish(course_file: str | Path, on: str | datetime.date | None = None, writ
     origin: Dict[str, str] = {}
     for entry in course.entries:
         label = f"{entry.folder}/{entry.title}" if entry.folder != "." else entry.title
+        if _is_assignment(entry.path) and entry.title == entry.path.name:
+            label = entry.written  # its problems go in a folder named for it: nothing is published under the file's name
         if not entry.released(on):
             result.waiting.append(f"{label} ({entry.release.isoformat()})")
             continue

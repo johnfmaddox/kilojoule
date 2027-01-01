@@ -66,7 +66,7 @@ from ._dealt import UNIQUE, Choice, Deal, Hand, assignment_name, choice_record, 
 from ._handouts import HANDOUTS_SUFFIX, write_handouts
 from ._layout import default_checks
 from ._record import assignment_record, sha256
-from ._student import EditedByHandError, NbgraderMetadataError, StudentExport, export_student
+from ._student import NO_HASHES, EditedByHandError, NbgraderMetadataError, StudentExport, export_student
 from ._worksheet import (
     _inline_latex,
     _pandoc_latex,
@@ -651,6 +651,10 @@ def build_assignment(manifest: str | Path, pdf: bool = True, overwrite: bool = F
                                      hashes=[student_folder] if its_checks == "find" else [],
                                      remove=[student_folder] if its_checks == "none" else [])
                 warnings += [f"{name}: answers: {w}" for w in made.warnings]
+                if made.hashes and NO_HASHES in problem.student.warnings:
+                    # the export looked for the hashes beside the solution, and they've been written from the answers
+                    problem.student.warnings.remove(NO_HASHES)
+                    warnings.remove(f"{name}: {NO_HASHES}")
             except (OSError, ValueError) as e:
                 warnings.append(f"{name}: answers not written: {e}")
         if run and problem.student is not None:

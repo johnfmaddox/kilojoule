@@ -68,15 +68,20 @@ class Scores:
 
     def report(self) -> str:
         left = [row for row in self.review if row.points is None]
-        lines = [f"{self.questions.title}: {len(self.points)} students, {self.questions.points:g} points"]
+        lines = [f"{self.questions.title}: {_count(len(self.points), 'student')}, {_count(self.questions.points, 'point')}"]
         if self.points:
             totals = [self.total(student) for student in self.points]
             average = _digits.as_text(sum(totals) / len(totals), 3)
             lines.append(f"  average {average}, from {min(totals):g} to {max(totals):g}")
         for column, (right, count) in self.right.items():
             lines.append(f"  {column}: {right} of {count} right")
-        lines.append(f"{len(left)} answers to look at" if left else "Nothing left to look at")
+        lines.append(f"{_count(len(left), 'answer')} to look at" if left else "Nothing left to look at")
         return "\n".join(lines)
+
+
+def _count(number: float, what: str) -> str:
+    """``1 student``, ``3 students``, ``2.5 points``"""
+    return f"{number:g} {what}" if number == 1 else f"{number:g} {what}s"
 
 
 # ------------------------------------------------------------------ answers

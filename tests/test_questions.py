@@ -353,3 +353,11 @@ def test_points_that_dont_fit(tmp_path):
     path.write_text("question,item,answer,students,suggested,out of,points,why\n1,1,x,1,0,2,3,look\n", encoding="utf-8")
     with pytest.raises(ValueError, match="row 2: points '3'"):
         kq.read_review(path)
+
+
+def test_the_report_counts_one_of_a_thing_in_the_singular():
+    quiz = "# Quiz\n\n## 1. A [1 point] <!--[short]-->\nWhy?\n> [!answer]\n> - [1] area {{surface area}}\n"
+    one_student = kq.score(quiz, {"101": {"1": "more surface area"}}).report().splitlines()
+    assert (one_student[0], one_student[-1]) == ("Quiz: 1 student, 1 point", "1 answer to look at")
+    two = kq.score(quiz, {"101": {"1": "more surface area"}, "102": {"1": "it's thin"}}).report().splitlines()
+    assert (two[0], two[-1]) == ("Quiz: 2 students, 1 point", "2 answers to look at")

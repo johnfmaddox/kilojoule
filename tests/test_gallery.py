@@ -62,6 +62,24 @@ def test_a_part_goes_in_a_figure_that_is_started(part):
     run(f"{STARTED}\n{frame}\n{text_of(part.alone(have(STARTED)))}")
 
 
+@pytest.mark.parametrize("part", PARTS, ids=lambda p: p.id)
+def test_a_part_keeps_the_names_of_the_symbols(part):
+    """A part's cell goes in a notebook whose first lines are ``from
+    kilojoule.symbols import *``, where ``x``, ``y``, ``T`` and the rest
+    are the tables' columns: assigning one would break the cells after it"""
+    from kilojoule import symbols
+
+    assigned = set()
+    for node in ast.walk(ast.parse(text_of(part.whole()))):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):  # assignments, loop and with targets
+            assigned.add(node.id)
+        elif isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            assigned.add(node.name)
+        elif isinstance(node, ast.alias):
+            assigned.add((node.asname or node.name).split(".")[0])
+    assert sorted(assigned & set(symbols.__all__)) == []
+
+
 def test_no_picture_is_left_over():
     assert {p.name for p in gallery._PICTURES.iterdir()} == {p.picture.name for p in PARTS}
 

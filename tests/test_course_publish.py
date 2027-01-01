@@ -280,6 +280,30 @@ def test_an_assignment_file_publishes_its_problems_in_a_folder(tmp_path):
     assert not any("/Solution/" in f for f in got)  # solutions: false by default
 
 
+def test_an_assignment_file_not_released_is_named_as_the_course_file_writes_it(tmp_path):
+    root = tmp_path / "course"
+    problem(root / "Homework" / "HW 3", "Fin")
+    (root / "Homework" / "HW 3" / "HW 3.md").write_text(
+        "---\ntitle: HW 3\nproblems:\n  - Fin/Fin.ipynb\n---\nOne problem.\n", encoding="utf-8")
+    front = """
+        clone: ../out
+        contents:
+          Homework:
+            - path: Homework/HW 3/HW 3.md
+              release: 2027-02-01
+              solutions: 2027-02-17{}
+        """
+    result = publish(course_file(tmp_path, front.format("")), on=dt.date(2027, 1, 15), write=False)
+    assert result.waiting == ["Homework/HW 3/HW 3.md (2027-02-01)"]
+    result = publish(course_file(tmp_path, front.format("")), on=dt.date(2027, 2, 10), write=False)
+    assert "Homework/HW 3/Fin/Student/Fin.ipynb" in result.added
+    assert result.solutions_waiting == ["Homework/HW 3/HW 3.md (2027-02-17)"]
+    assert "Solutions not released yet:\n  Homework/HW 3/HW 3.md (2027-02-17)" in result.report()
+    # with a title, its folder in the repository has that name
+    titled = course_file(tmp_path, front.format("\n              title: Homework 3"))
+    assert publish(titled, on=dt.date(2027, 1, 15), write=False).waiting == ["Homework/Homework 3 (2027-02-01)"]
+
+
 @needs_git
 def test_publish_on_the_command_line(course, capsys):
     path, clone = course

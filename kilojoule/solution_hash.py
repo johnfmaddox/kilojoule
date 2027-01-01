@@ -108,7 +108,8 @@ def name_and_date(Name: str) -> None:
 
     today = datetime.now(pytz.timezone("US/Central"))
     display(Markdown(Name))
-    display(Markdown(today.strftime("%B %d, %Y (%I:%M %p CDT)")))
+    # %Z is the zone's abbreviation on that date: CST in winter, CDT in summer
+    display(Markdown(today.strftime("%B %d, %Y (%I:%M %p %Z)")))
 
 
 class QuietError(Exception):

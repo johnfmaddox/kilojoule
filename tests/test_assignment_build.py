@@ -96,6 +96,29 @@ def test_build_keeps_a_rubric_with_scores_typed_in(tmp_path):
     assert any(w.startswith("P1: rubric kept as it is") for w in result.warnings)
 
 
+@needs_pandoc
+def test_build_warns_of_missing_hashes_only_when_it_wrote_none(tmp_path):
+    """Outside a problem folder's layout the student version looks for the
+    hashes beside the solution, but a build writes them from the saved
+    answers"""
+    saved, unsaved = turbine(), turbine()  # unsaved: its find answers have no value, so no hashes can be written
+    for cell in saved["cells"]:
+        for output in cell.get("outputs", []):
+            for entry in output["metadata"].get("kilojoule", {}).get("find", []):
+                entry["value"] = {"base": 2.0, "base_units": "", "units": ""}
+    for name, nb in (("P1", saved), ("P2", unsaved)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / f"{name}.ipynb").write_text(json.dumps(nb))
+    manifest = tmp_path / "HW-Rubric.md"
+    manifest.write_text("---\ntitle: HW 1\nproblems:\n  - P1/P1.ipynb\n  - P2/P2.ipynb\n---\n")
+    result = build_assignment(manifest, pdf=False)
+    assert (tmp_path / "P1" / "student" / ".solution_hashes").is_file()
+    assert not (tmp_path / "P2" / "student" / ".solution_hashes").exists()
+    assert [w.split(":")[0] for w in result.warnings if "no .solution_hashes" in w] == ["P2"]
+    first, second = (problem.student for problem in result.problems)
+    assert not first.warnings and "no .solution_hashes" in second.warnings[0]
+
+
 def test_build_refuses_the_old_rubrics_list(tmp_path):
     manifest = tmp_path / "Exam-Rubric.md"
     manifest.write_text("---\ntitle: X\nrubrics:\n  - P1/P1-Rubric.md\n---\n")
