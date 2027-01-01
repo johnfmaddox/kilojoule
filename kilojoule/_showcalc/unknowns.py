@@ -805,6 +805,7 @@ def table_cell(container: Any, key: str | int | tuple[str | int, ...], symbol: s
     """
     from ..organization import Column, ProcessColumn, ProcessTable, QuantityTable
 
+    container = getattr(container, "__dict__", {}).get("kilojoule_column", container)  # x, a variable too
     if isinstance(container, ProcessColumn):
         # q[2, 3], q['comp']
         parts = key if isinstance(key, tuple) else (key,)
@@ -853,9 +854,10 @@ def table_unknown(column: Column | DifferenceColumn | FlowColumn | ProcessColumn
 
     :param depth: how far up the stack the reading code is, from here
     """
-    frame = sys._getframe(depth)
+    from ..common import past_indexing
     from .solver import trial_entry
 
+    frame = past_indexing(sys._getframe(depth))
     trial = trial_entry(column, state, frame)
     if trial is not None:
         return trial
@@ -1076,6 +1078,13 @@ class AutoVariable:
     (``solver.variables``) or ``None`` (no units)"""
     point: str | None = None
     """for units from a point, the point as written"""
+    default: bool = False
+    """whether a name of the ``solver.variables`` setting was used as a
+    variable (``d(h)/d(t)``), with no call form"""
+    column: object = None
+    """the table column the name is too: ``x[1]`` is still its entry"""
+    released: bool = False
+    """whether a later cell has it as an unknown instead"""
 
 
 class LenientLocals(dict):
@@ -1191,6 +1200,15 @@ class Session:
     """the relations starting those over took out of use, for the note"""
     solved_before: bool = False
     """whether one of them had a value from the solver"""
+    as_variables: frozenset = frozenset()
+    """the names of the ``solver.variables`` setting that the cell uses as
+    independent variables and gives no value"""
+    worked_out: dict = field(default_factory=dict)
+    """a variable made in this cell -> the names earlier cells couldn't
+    work out while it was undefined, which are functions of it now"""
+    _not_used: set = field(default_factory=set)
+    """the variables of earlier cells' that this one doesn't use as one"""
+    _without_d: bool = False
 
     def __post_init__(self):
         if self.registry is None:
@@ -1244,6 +1262,53 @@ class Session:
             self.store(name, calculus.with_named_variables(value, named))
         self.line, self.made, self.pending = line, made_here, []
         logger.debug("unknowns from plain Python: %s", ", ".join(registry.declared) or "none")
+
+    def start(self) -> None:
+        """Before the cell's first statement: find the names it uses as
+        independent variables, and those an earlier cell did and it
+        doesn't. ``d`` read on its own is a name like any other, not
+        ``kj.d``, while the cell runs."""
+        from .. import params
+        from . import calculus, default_variables
+
+        tree, namespace = self.tree, self.namespace
+        if tree is None:
+            return
+        names = [n for n in ast.walk(tree) if isinstance(n, ast.Name)]
+        given = {n.id for n in names if not isinstance(n.ctx, ast.Load)}
+        used = default_variables.used_as_variables(tree, namespace)
+        self.as_variables = frozenset(used & set(params["solver.variables"]) - given)
+        if namespace.get("d") is calculus.d and not default_variables.calls_only(tree, "d"):
+            del namespace["d"]
+            self._without_d = True
+        for form in (form for node in tree.body for form in calculus.call_forms(node, namespace)):
+            used |= set(form.variables or ())
+        self._not_used = {name for name, auto in self.registry.variables.items()
+                          if name not in used | given and namespace.get(name) is auto.value}
+
+    def _finds(self, node, name) -> bool:
+        """Whether statement `node` is an equation with nothing to find but
+        `name`, a variable of an earlier cell's"""
+        from . import calculus, default_variables
+
+        if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Compare)
+                and all(isinstance(op, ast.Eq) for op in node.value.ops)):
+            return False
+        names = default_variables.read_alone(node)
+        if name not in names or self.missing(node):
+            return False
+        values = [self.namespace.get(other) for other in names - {name}]
+        return not any(calculus.is_callable(v) or calculus.of_variables(v) for v in values)
+
+    def _release(self, name, auto):
+        """Variable `name` is what it was before: an undefined name, or a
+        table's column"""
+        del self.namespace[name]
+        if auto.column is not None:
+            self.namespace[name] = auto.column
+        auto.released = True
+        self._not_used.discard(name)
+        logger.debug("variable %s is an unknown in this cell", name)
 
     def _close_used(self, name) -> bool:
         """Before `name` is declared again: take the equations and limits
@@ -1299,9 +1364,13 @@ class Session:
         """Put the plain-Python unknowns that have no value back in their
         names, where plain Python left them: those no line replaced, or
         `everything`, after a plain call"""
+        from . import calculus
+
         for name, made in self.registry.declared.items():
             if name not in self.namespace and (everything or not self._replaced(name)):
                 self.namespace[name] = made
+        if self._without_d and "d" not in self.namespace and "d" not in self.registry.entries:
+            self.namespace["d"] = calculus.d
 
     # ---------------------------------------------------------- statements
 
@@ -1319,10 +1388,88 @@ class Session:
                              if indices.is_indexed(n, self.namespace) and isinstance(n.value, ast.Name)}
         self.refused = {}
         if node is not None:
+            for name in [name for name in self._not_used if self._finds(node, name)]:
+                self._release(name, self.registry.variables[name])
+            self._default_variables(node)
             self._vectors(node)
             self._call_forms(node)
             if self.registry.unsettled:
                 self._settle_units(node)
+
+    # --------------------------------------------- variables not declared
+
+    def _default_variables(self, node):
+        """Make the names the cell uses as independent variables, and the
+        statement reads, variables"""
+        from ..organization import Column
+        from . import default_variables
+
+        if not self.as_variables and not any(auto.default for auto in self.registry.variables.values()):
+            return
+        for name in sorted(default_variables.read_alone(node) - self.bound):
+            value, entry = self.namespace.get(name), self.registry.entries.get(name)
+            if name in self.as_variables and (value is None or isinstance(value, Column)) and (
+                    entry is None or entry.kind == "undefined"):
+                self._make_variable(name, default=True)
+            auto = self.registry.variables.get(name)
+            if auto is not None and auto.default and self.namespace.get(name) is auto.value:
+                _note_line(self.variables_used, name, self.line)
+
+    def _make_variable(self, name, default=False):
+        """Make `name` an independent variable: the one an earlier cell
+        made and a later one had as an unknown, or a new one"""
+        from ..organization import Column
+        from . import calculus
+
+        value, auto = self.namespace.get(name), self.registry.variables.get(name)
+        if auto is None or not auto.released:
+            units, units_from, point = self._variable_units(name, limits=default)
+            made = calculus.Variable(units, name=name)
+            auto = AutoVariable(name, made, self.line, units_from, point, default)
+            if isinstance(value, Column):
+                auto.column = value
+                if hasattr(made, "units"):
+                    made.kilojoule_column = value  # x[1] is still the table's
+            if value is not None:
+                self.registry.replaced[name] = _column_text(value, self.namespace)
+            self.registry.variables[name] = auto
+        auto.released = False
+        self.namespace[name] = auto.value
+        self.registry.entries.pop(name, None)  # t used before as an unknown
+        _note_line(self.variables_used, name, self.line)
+        if default:
+            self._worked_out_from(name)
+        logger.debug("variable %s, units from %s", name, auto.units_from)
+        return auto.value
+
+    def _worked_out_from(self, name):
+        """Work out what earlier cells left unknown because `name` was
+        undefined, now that it's a variable: ``h = g*t**2/2`` in one cell
+        and ``d(h)/d(t)`` in the next"""
+        from . import solver
+
+        entries, known = self.registry.entries, {name}
+        waiting = True
+        while waiting:
+            waiting = False
+            for other, entry in list(entries.items()):
+                if (entry.kind != "depends" or entry.source is None or isinstance(other, (Cell, Indexed))
+                        or not entry.depends or not known.issuperset(entry.depends)):
+                    continue
+                try:
+                    code = compile(ast.parse(entry.source.strip(), mode="eval"), _infer.cell_filename(), "eval")
+                    value = eval(code, self.namespace)
+                except Exception as error:
+                    logger.debug("%s isn't worked out from the variable %s: %s", other, name, error)
+                    continue
+                if contains_unknown(value):
+                    continue
+                del entries[other]
+                self.namespace[other] = value
+                solver.close([rel for rel in self.registry.relations if rel.target == other])
+                known.add(other)
+                self.worked_out.setdefault(name, []).append(other)
+                waiting = True
 
     # ------------------------------------------------------------- vectors
 
@@ -1587,28 +1734,23 @@ class Session:
                     f"{_written(form)}: {name} is already defined, so it can't be {form.function}'s variable: "
                     f"a name that isn't defined is made one, or one declared with kj.Variable('units')")
             return None
-        units, units_from, point = self._variable_units(name)
-        made = calculus.Variable(units, name=name)
-        if value is not None:
-            self.registry.replaced[name] = _column_text(value, self.namespace)
-        self.namespace[name] = made
-        self.registry.entries.pop(name, None)  # t used before as an unknown
-        self.registry.variables[name] = AutoVariable(name, made, self.line, units_from, point)
-        _note_line(self.variables_used, name, self.line)
-        logger.debug("variable %s (call form), units %s from %s", name, units, units_from)
-        return made
+        return self._make_variable(name)
 
-    def _variable_units(self, name):
-        """``(units, units_from, point)`` for a variable a call form makes:
-        those of the first value the cell takes it at, else its
-        ``solver.variables`` setting, else none"""
+    def _variable_units(self, name, limits=False):
+        """``(units, units_from, point)`` for a variable that isn't
+        declared: those of the first value the cell takes it at, or with
+        `limits` of an integral's limits, else its ``solver.variables``
+        setting, else none"""
         import ast
 
         from .. import params
         from ..units import Quantity
-        from . import calculus
+        from . import calculus, default_variables
 
-        for node in calculus.points(self.tree, name) if self.tree is not None else ():
+        points = calculus.points(self.tree, name) if self.tree is not None else []
+        if limits and self.tree is not None:
+            points += default_variables.limits_of(self.tree, name, self.namespace)
+        for node in points:
             try:
                 value = eval(compile(ast.Expression(node), _infer.cell_filename(), "eval"), self.namespace)
             except Exception:
@@ -2247,7 +2389,7 @@ class Session:
                     text += f" (did you mean `{match}`?)"
                 text += f"; used on {lines(used_on)}"
                 text += "; " + _units_note(entry)
-                if isinstance(name, str) and _is_display_form(name) and not _is_vector_entry(entry):
+                if isinstance(name, str) and name != "d" and _is_display_form(name) and not _is_vector_entry(entry):
                     # cancel(x) on a calculation: a #= line's display form
                     call = "tex.NAME(…)" if name == "tex" else f"{name}(…)"
                     where = ("an assignment or an equation, or use `kj.cancel`" if name == "cancel"
@@ -2356,8 +2498,11 @@ class Session:
                 else:
                     text += f"units {shown}, its `solver.variables` setting"
             if name in self.registry.replaced:
-                text += (f". {name} was {self.registry.replaced[name]} before; it's the variable now, "
-                         f"so `{name}[...]` isn't the table's in this notebook")
+                text += f". {name} is {self.registry.replaced[name]} too: `{name}[...]` is still the table's"
+            if name in self.worked_out:
+                given = [f"${name_to_latex(other)}$" for other in self.worked_out[name]]
+                text += (f". {' and '.join([', '.join(given[:-1]), given[-1]] if given[1:] else given)}, from an "
+                         f"earlier cell, {'are functions' if given[1:] else 'is a function'} of it")
             rows.append(text)
         if not rows:
             return ""

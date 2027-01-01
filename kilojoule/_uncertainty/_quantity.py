@@ -943,6 +943,9 @@ class Uncertain:
     # ---------------------------------------------------------------- arrays
 
     def __getitem__(self, key):
+        column = self.__dict__.get("kilojoule_column")
+        if column is not None:  # x[1], with x an independent variable and a table's column
+            return column[key]
         result = super().__getitem__(key)
         mine = _get(self)
         if mine is None and _symbolic.has(self) and _core.tracking() and hasattr(result, "_magnitude"):
@@ -958,6 +961,9 @@ class Uncertain:
             return result
 
     def __setitem__(self, key, value):
+        if "kilojoule_column" in self.__dict__:
+            self.__dict__["kilojoule_column"][key] = value
+            return
         mine, theirs = _get(self), _get(value)
         super().__setitem__(key, value)
         if mine is None and theirs is None:

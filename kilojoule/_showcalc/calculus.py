@@ -870,7 +870,11 @@ def at(f: Any, *args: Any, **point: Any) -> Any:
     if args or not point:
         raise TypeError("in code, kj.at(f, x=a) gives f at one point: a keyword for each variable, by its name")
     namespace, outer = get_caller_namespace(), sys._getframe(1).f_globals  # in a function, the module's too
-    given = {name: (namespace.get(name, outer.get(name)), value) for name, value in point.items()}
+    made = _unknowns.registry(namespace).variables  # x, the variable of an earlier cell's and a value since
+    given = {}
+    for name, value in point.items():
+        variable = namespace.get(name, outer.get(name))
+        given[name] = made[name].value if name in made and not is_variable(variable) else variable, value
     if any(_size(value) for _, value in given.values()):
         return _at_arrays(f, given)
     for name, (variable, value) in given.items():

@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any, Callable, Sequence
 from . import _optimize, _warnings
 from . import display as _display
 from ._params import solver_warning
+from ._showcalc import default_variables as _default_variables
 from ._showcalc import equations as _equations
 from ._showcalc import notes as _notes
 from ._showcalc import solver as _solver
@@ -451,9 +452,10 @@ class _Call(_display.Calculations):
             for line in _statements(given, given in defining.values()):
                 lines.append(line)
                 self._given_at.append(given)
-        self.cell_string = "\n".join(lines)
-        self.input_lines = lines
+        self.cell_string = _default_variables.written_out("\n".join(lines), self.namespace)  # d(T) is kj.d(T)
+        self.input_lines = self.cell_string.split("\n")
         self.tree = self.lenient.tree = ast.parse(self.cell_string)
+        self.lenient.start()
 
     def _enter(self, index, node):
         """Run a statement, and keep the equation it makes"""

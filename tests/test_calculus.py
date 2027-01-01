@@ -117,11 +117,12 @@ def test_what_is_written_wrongly_says_how_to_write_it(wrong, message):
         wrong(t, T)
 
 
-def test_kj_d_and_at_are_not_in_the_star_import():
+def test_of_the_calculus_names_only_d_is_in_the_star_import():
     import kilojoule.symbols
 
-    for name in ("d", "at", "Variable"):
+    for name in ("at", "Variable", "Integral"):
         assert name not in kj.__all__ and name not in kilojoule.symbols.__all__
+    assert "d" in kj.__all__ and kilojoule.symbols.d is kj.d
 
 
 # ---------------------------------------------------------------- %%kilojoule
@@ -899,7 +900,7 @@ theta_L = theta(L)
     # theta's name gives no units: line 3's
     assert "**Solved** lines 2, 3 and 4 for $\\theta$, symbolically" in output
     assert namespace["theta_L"].to("delta_degC").magnitude == pytest.approx(60 / math.cosh(2.0), rel=1e-6)
-    assert "x was the `kj.states` column before; it's the variable now" in output
+    assert "x is the `kj.states` column too: `x[...]` is still the table's" in output
 
 
 HEAT = """kj.d(T(t, x))/kj.d(t) == alpha*kj.d(T, 2)/kj.d(x)**2

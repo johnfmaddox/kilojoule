@@ -18,8 +18,10 @@
       ``exp1``, the exponential integral $E_1$; and
       ``blackbody_fraction``, the fraction of a blackbody's emission
       below a wavelength, a function of λT
-    - ``Quantity``, its short name ``qty``, ``Unknown``, and
-      ``cancel``, a term struck through and left out
+    - ``Quantity``, its short name ``qty``, ``Unknown``,
+      ``cancel``, a term struck through and left out, and ``d``, the
+      derivative: ``d(T)/d(t)``. In a ``%%kilojoule`` cell only a call is
+      the derivative, and ``d`` alone is a name of your own
     - every table column, whatever the preset, under its full name and
       its short name: the ``states`` columns (``temperature`` and ``T``,
       ``specific_enthalpy`` and ``h``, ...), the ``processes`` columns
@@ -39,7 +41,7 @@
 
 from kilojoule import _math
 from kilojoule._math import *
-from kilojoule import Quantity, qty, Unknown, cancel
+from kilojoule import Quantity, qty, Unknown, cancel, d
 
 # the states columns (kilojoule._setup.COLUMNS)
 from kilojoule import (
@@ -90,7 +92,7 @@ from kilojoule import (
 )
 
 __all__ = [
-    "Quantity", "qty", "Unknown", "cancel",
+    "Quantity", "qty", "Unknown", "cancel", "d",
     # states columns
     "T", "p", "v", "u", "h", "s", "x", "phase", "m", "mdot", "Vol", "Vdot", "Vel", "X", "Xdot",
     "phi", "psi", "y", "mf", "M", "N", "R", "c_v", "c_p", "gamma", "m_a", "m_w",

@@ -14,6 +14,7 @@ from typing import Any, TYPE_CHECKING
 
 from . import units
 import inspect
+import types
 import warnings
 
 if TYPE_CHECKING:
@@ -477,6 +478,15 @@ def preferred_units_from_type(quantity_type: str, unit_system: str = "SI_C") -> 
 
 
 # Adapted from: https://stackoverflow.com/questions/6618795/get-locals-from-calling-namespace-in-python
+def past_indexing(frame: types.FrameType | None) -> types.FrameType | None:
+    """The code that reads a table's entry, from `frame`, which asked the
+    column for it: the one before, if that is a quantity's own indexing
+    (``x[1]``, with ``x`` an independent variable too)"""
+    if frame is not None and frame.f_code is units.Quantity.__getitem__.__code__:
+        return frame.f_back
+    return frame
+
+
 def get_caller_namespace(n: int = 2) -> dict[str, Any]:
     """Get the local variables in the caller's frame, `n` frames up.
 

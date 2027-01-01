@@ -288,8 +288,9 @@ def _regex_rules(value):
     return dict(value)
 
 
-#: ``solver.variables``'s default: the units of a variable a call form
-#: makes (``T(t)``) when the cell gives it no point with units
+#: ``solver.variables``'s default: the names that are independent
+#: variables where a cell uses them as one, and their units, when the cell
+#: gives no point with units
 DEFAULT_VARIABLE_UNITS = {"t": "s", "x": "m", "y": "m", "z": "m", "r": "m"}
 
 
@@ -929,9 +930,10 @@ def _parameters():
             "again where it is, with the values, in an earlier cell's output too"),
         "solver.variables": _Parameter(
             lambda: dict(DEFAULT_VARIABLE_UNITS), _variable_units,
-            "the units of an independent variable a %%kilojoule call form makes (T(t), q(r=R_o)) "
-            "when the cell takes it at no value with units, name: units; t in s and x, y, z, r in m "
-            "by default", mapping=True),
+            "the names that are independent variables where a cell uses them as one (d(h)/d(t), "
+            "Integral(f, (x, a, b)), of=t), without being declared, and their units; also the units of "
+            "one a call form makes (T(t), q(r=R_o)) when the cell takes it at no value with units. "
+            "name: units; t in s and x, y, z, r in m by default", mapping=True),
         "solver.time_limit": _Parameter(
             5.0, _seconds,
             "how long, in seconds, the solver tries for a symbolic solution of a group of "

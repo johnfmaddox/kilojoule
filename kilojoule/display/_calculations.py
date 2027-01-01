@@ -27,6 +27,7 @@ from .._showcalc import indices as _indices
 from .._showcalc import nabla as _nabla
 from .._showcalc import labels as _labels
 from .._showcalc import notes as _notes
+from .._showcalc import default_variables as _default_variables
 from .._showcalc import rates as _rates
 from .._showcalc import text as _text
 from .._showcalc import calculus as _calculus
@@ -288,6 +289,7 @@ class Calculations:
         # a line that is the derivative of an equation is read as the equation it gives; the
         # lines replaced, by number, with the equation each was the derivative of
         self._run_string, self._rates = _rates.replaced(self.cell_string)
+        self._run_string = _default_variables.written_out(self._run_string, self.namespace)  # d(T) is kj.d(T)
         self.input_lines = self._run_string.split("\n")
         self.output = ""
         self.progression = progression
@@ -435,6 +437,7 @@ class Calculations:
             self._run_parts(cell, rubric_markers, options)
             return
         self.lenient.adopt()  # x = Unknown("m") in an ordinary cell
+        self.lenient.start()
         try:
             self._run_parts(cell, rubric_markers, options)
         finally:

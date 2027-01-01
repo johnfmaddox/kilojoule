@@ -52,7 +52,8 @@ from kilojoule._tensors._fields import Cartesian, Cylindrical, Spherical, curl, 
 from kilojoule._tensors._index import Index, kronecker, levi_civita, tensor
 from kilojoule._tensors._matrix import cross, det, dot, inv, matrix, norm, vector
 # an independent variable, a derivative and a value at a point (kj.Variable,
-# kj.d(T)/kj.d(t), kj.at(f, x=a)): kj.<name> only, as notebooks use d as a name
+# d(T)/d(t), kj.at(f, x=a)). Of these only d is imported by name: in a %%kilojoule
+# cell, d alone is still the notebook's own, a diameter
 from kilojoule._showcalc.calculus import Integral, Variable, at, d
 from kilojoule._optimize import Front, maximize, minimize, target, tradeoff
 from kilojoule._plain import Solution, solve
@@ -203,7 +204,7 @@ params.reset()
 # ``from kilojoule import *``: the functions and constants, no variable
 # names, as ``from sympy import *`` defines no ``x``. The columns
 # come from ``from kilojoule.symbols import *``; the rest is kj.<name>.
-__all__ = ["Quantity", "qty", "Unknown", "cancel"]
+__all__ = ["Quantity", "qty", "Unknown", "cancel", "d"]
 __all__ += _math.__all__  # a form editors (Pylance) follow
 
 

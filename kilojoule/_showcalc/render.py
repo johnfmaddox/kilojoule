@@ -1547,6 +1547,11 @@ class Renderer:
 
             if forms.form_name(node) == "cancel":
                 return "cancel"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "d":
+            from . import calculus
+
+            if self.evaluator.namespace.get("d") is calculus.d:  # in a notebook with no name for kiloJoule
+                return "partial" if self._partial else "d"
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr in ("d", "at", "Integral") and isinstance(node.func.value, ast.Name)):
             return None

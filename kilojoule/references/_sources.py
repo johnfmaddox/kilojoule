@@ -322,8 +322,10 @@ def from_notebook(depth: int = 2) -> bool:
     """Whether the code `depth` frames up (by default, whatever called the
     function that asks) is the notebook's, not kiloJoule's: a cell, a
     ``%%kilojoule`` line or a script, not a table display or a fix() report"""
+    from ..common import past_indexing
+
     try:
-        frame = sys._getframe(depth)
+        frame = past_indexing(sys._getframe(depth))
     except ValueError:
         return False
     name = frame.f_code.co_filename
