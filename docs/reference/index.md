@@ -31,7 +31,7 @@ from kilojoule.symbols import *
 | [Conduction, radiation and heat exchangers](models.md) | `kj.conduction.Grid`, `kj.radiation.Enclosure`, view factors, `kj.exchangers.HeatExchanger`, `kj.devices.Compressor` |
 | [Flow fields, compressible flow, pipes and channels](fluids.md) | `kj.flow.Field`, `kj.flow.source`, `kj.flow.Cylinder`, `kj.flow.Panels`, `kj.compressible.Nozzle`, `kj.compressible.ObliqueShock`, `kj.pipes.System`, `kj.pipes.Pump`, `kj.pipes.Network`, `kj.channels.Channel`, `kj.rheology.PipeFlow`, `kj.wall.Wall`, `kj.dimensional.pi_groups` |
 | [Stress, sections, beams and columns](solids.md) | `kj.stress`, `kj.sections`, `kj.beams`, `kj.columns`: `kj.stress.State`, `kj.sections.tee`, `kj.beams.Beam`, `kj.columns.Column` |
-| [Particles in motion](dynamics.md) | `kj.dynamics.Motion`, `kj.dynamics.Path`, `kj.dynamics.Projectile` |
+| [Particles in motion](dynamics.md) | `kj.dynamics.Motion`, `kj.dynamics.Path`, `kj.dynamics.Curve`, `kj.dynamics.Projectile` |
 | [Figures, parts and snippets](figures.md) | `kj.figures`, `kj.gallery`, `kj.snippets` |
 | [Exporting, homework and teaching](teaching.md) | `export_html`, `export_pdf`, answer checks, and the tools a course is built with |
 

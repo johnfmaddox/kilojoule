@@ -20,6 +20,13 @@ of curvature, and their parts along and across the line from the origin. ::
     orbit.v, orbit.speed, orbit.a_n, orbit.rho
     orbit.at(Quantity(2, "s")).a
 
+A :class:`Curve` is a path whose shape is known, y as a function of x,
+such as a road: the velocity and the acceleration of a particle at a place
+on it, from its speed there. ::
+
+    road = kj.dynamics.Curve(x**2/Quantity(240, "m"), x=x)
+    road.at(Quantity(0, "m"), speed=Quantity(25, "m/s"), a_t=Quantity(-2, "m/s^2")).a
+
 A :class:`Projectile` is a particle in flight under gravity alone. Give
 what is known of the launch and of where it lands or what it must hit,
 and it finds the rest, draws the path and shows the steps. ::
@@ -50,7 +57,7 @@ if TYPE_CHECKING:
     from .display._steps import Steps
     from .formulas import Formula
 
-__all__ = ["Motion", "Path", "Projectile"]
+__all__ = ["Curve", "Motion", "Path", "Projectile"]
 
 _NAN = float("nan")
 
@@ -249,6 +256,129 @@ def _integrated(given, what, of, symbol, s_0, v_0, time, t_0):
                  for place, (name, evaluate) in enumerate(zip(names, nominal)))
 
 
+def _central(given):
+    """The velocity and the acceleration at each measurement but the first
+    and the last, from the parabola through it and its two neighbors"""
+    import numpy as np
+
+    t, s = (np.asarray(given[name].magnitude, dtype=float) for name in ("t", "s"))
+    before, after = np.diff(t)[:-1], np.diff(t)[1:]
+    back, ahead = np.diff(s)[:-1]/before, np.diff(s)[1:]/after  # the slopes on each side
+    rate = given["s"].units/given["t"].units
+    return {"v": Quantity((after*back + before*ahead)/(before + after), rate),
+            "a": Quantity(2*(ahead - back)/(before + after), rate/given["t"].units)}
+
+
+class _Pieces:
+    """A motion whose position, velocity or acceleration is a graph in
+    straight pieces: each piece's three, as polynomials of the time since
+    it began
+
+    :param given: which of the three the graph is of
+    :param times: its corners' times
+    :param values: the value at each
+    :param s_0: the position at the first corner
+    :param v_0: the velocity there
+    """
+
+    def __init__(self, given, times, values, s_0, v_0):
+        import numpy as np
+
+        # a step is two corners at one time: no piece of its own
+        pieces = [i for i in range(len(times) - 1) if times[i + 1] > times[i]]
+        self.starts = np.array([times[i] for i in pieces])
+        self.ends = np.array([times[i + 1] for i in pieces])
+        self.s, self.v, self.a = [], [], []
+        position, velocity = s_0, v_0
+        for i in pieces:
+            length = times[i + 1] - times[i]
+            line = np.polynomial.Polynomial([values[i], (values[i + 1] - values[i])/length])
+            if given == "s":
+                s, v, a = line, line.deriv(), line.deriv(2)
+            elif given == "v":
+                s, v, a = line.integ(k=position), line, line.deriv()
+            else:
+                v = line.integ(k=velocity)
+                s, a = v.integ(k=position), line
+            position, velocity = float(s(length)), float(v(length))
+            for kept, one in ((self.s, s), (self.v, v), (self.a, a)):
+                kept.append(one)
+
+    def value(self, which, x):
+        """The position, velocity or acceleration at times `x`; at a
+        corner, the piece that starts there"""
+        import numpy as np
+
+        x = np.asarray(x, dtype=float)
+        flat = x.reshape(-1)
+        slack = 1e-9*max(1.0, abs(self.starts[0]), abs(self.ends[-1]))
+        if flat.size and (flat.min() < self.starts[0] - slack or flat.max() > self.ends[-1] + slack):
+            raise ValueError(f"the graph goes from {self.starts[0]:g} to {self.ends[-1]:g}; it says nothing of other times")
+        index = np.clip(np.searchsorted(self.starts, flat, side="right") - 1, 0, len(self.starts) - 1)
+        pieces = getattr(self, which)
+        return np.array([pieces[i](t - self.starts[i]) for i, t in zip(index, flat)]).reshape(x.shape)
+
+    def stops(self):
+        """The times at which the velocity is zero or changes sign; of a
+        piece at rest, when it begins"""
+        found, before = [], None
+        for start, end, v in zip(self.starts, self.ends, self.v):
+            size = max(abs(float(v(x))) for x in (0.0, (end - start)/2, end - start))
+            if before is not None and before*float(v(0.0)) < 0:
+                found.append(start)  # a position graph's corner, where it turns back at once
+            if size == 0:
+                found.append(start)
+            else:
+                trimmed = v.trim(1e-14*size)
+                roots = trimmed.roots() if trimmed.degree() else []
+                found += [start + float(r.real) for r in roots
+                          if abs(r.imag) < 1e-12*(end - start) and -1e-12 <= r.real/(end - start) <= 1 + 1e-12]
+            before = float(v(end - start))
+        kept = []
+        for t in sorted(found):
+            if not kept or t - kept[-1] > 1e-9*max(1.0, abs(t)):
+                kept.append(float(t))
+        return kept
+
+
+class MotionData:
+    """A particle's velocity and acceleration from measurements of its
+    position, by central differences
+
+    :meth:`Motion.from_data` makes one. Each result is for the measured
+    times but the first and the last, which have a neighbor on one side
+    only.
+
+    :param t: the measured times
+    :param s: the position measured at each
+    :param v: the velocity, at every time but the first and the last
+    :param a: the acceleration there
+    """
+
+    def __init__(self, t: Quantity, s: Quantity, v: Quantity, a: Quantity) -> None:
+        self.t, self.s, self.v, self.a = t, s, v, a
+
+    @property
+    def t_mid(self) -> Quantity:
+        """The times that the velocity and the acceleration are for"""
+        return self.t[1:-1]
+
+    def steps(self) -> Steps:
+        """How they are worked out, done for the second measurement
+
+        :returns: the steps; ``.source`` has the lines, to copy
+        """
+        from ._dynamics_steps import data_steps
+
+        return data_steps(self)
+
+    def _kj_steps_(self, stages):
+        return self.steps()._kj_steps_(stages)
+
+    def __repr__(self):
+        return f"MotionData({len(self.t)} measurements, {_tools.said(self.t[0])} to {_tools.said(self.t[-1])})"
+
+
 class State:
     """A particle at one instant of a :class:`Motion`
 
@@ -426,6 +556,143 @@ class Motion:
             names.append("dynamics.acceleration_from_position")
         self._formulas = _tools.used(*names)
 
+    @classmethod
+    def from_graph(cls, *, t: Any, s: Any = None, v: Any = None, a: Any = None, s_0: Any = None, v_0: Any = None,
+                   time: Any = None) -> Motion:
+        """A motion given as a graph against time made of straight
+        pieces, by its corners::
+
+            trip = kj.dynamics.Motion.from_graph(
+                t=Quantity([0, 10, 30, 45], "s"), v=Quantity([0, 15, 15, 0], "m/s"), s_0=Quantity(0, "m"))
+
+        The slopes of the pieces and the areas under them give the other
+        two exactly. A step in an acceleration is two corners at one
+        time.
+
+        :param t: the corners' times, in order
+        :param s: the position at each
+        :param v: in place of the position, the velocity at each
+        :param a: in place of the position, the acceleration at each
+        :param s_0: the position at the first corner, for a graph of the
+            velocity or the acceleration
+        :param v_0: the velocity there, for a graph of the acceleration
+        :param time: the time, a ``kj.Variable``, for the functions it
+            gives (default: ``t``, in the units of the corners' times)
+        :returns: the motion
+        """
+        import numpy as np
+
+        from ._showcalc import calculus
+        from ._uncertainty import _symbolic
+
+        given = [name for name, value in (("s", s), ("v", v), ("a", a)) if value is not None]
+        if len(given) != 1:
+            raise TypeError("give a graph of the position, the velocity or the acceleration: one of s=, v= and a=")
+        self = cls.__new__(cls)
+        self.given, self.of = given[0], "graph"
+        what = {"s": s, "v": v, "a": a}[self.given]
+        for name, value in (("t", t), (self.given, what)):
+            if not hasattr(value, "units") or np.ndim(value.magnitude) != 1 or len(value.magnitude) < 2:
+                raise TypeError(f"{name}= is the graph's corners, an array of two values or more with units: "
+                                f"Quantity([0, 10, 30], \"{'s' if name == 't' else 'm/s'}\")")
+        if len(t.magnitude) != len(what.magnitude):
+            raise ValueError(f"the graph has {len(t.magnitude)} times and {len(what.magnitude)} values: a corner has one of each")
+        words = {"s": "position", "v": "velocity", "a": "acceleration"}
+        need = {"s": (), "v": ("s_0",), "a": ("s_0", "v_0")}[self.given]
+        for name, value in (("s_0", s_0), ("v_0", v_0)):
+            if (name in need) != (value is not None):
+                raise TypeError(f"a graph of the {words[self.given]} " + (f"needs {' and '.join(n + '=' for n in need)}"
+                                if name in need else f"gives {name} itself: leave {name}= out"))
+        second = t.units
+        _given(Quantity(1.0, second), "s", "t=")
+        length = {"s": what.units, "v": what.units*second, "a": what.units*second**2}[self.given]
+        length = (s_0.to(length) if s_0 is not None else Quantity(1.0, length)).units if self.given == "s" else s_0.units
+        self.s_0 = None if s_0 is None else _given(s_0, f"{length:~}", "the starting position")
+        self.v_0 = None if v_0 is None else _given(v_0, f"{length/second:~}", "the starting velocity")
+        units = {"s": length, "v": length/second, "a": length/second**2}
+        corners = _given(what, f"{units[self.given]:~}", f"{self.given}=").to(units[self.given])
+        times = [float(x) for x in t.magnitude]
+        if any(later < earlier for earlier, later in zip(times, times[1:])):
+            raise ValueError("the corners' times go forward, each later than the one before")
+        values = [float(x) for x in corners.magnitude]
+        if self.given != "a" and any(t_1 == t_2 and x_1 != x_2
+                                     for t_1, t_2, x_1, x_2 in zip(times, times[1:], values, values[1:])):
+            raise ValueError(f"the {words[self.given]} can't step from one value to another at one time; only an acceleration can")
+        start = [0.0 if x is None else _tools.number(x, f"{u:~}") for x, u in ((self.s_0, units["s"]), (self.v_0, units["v"]))]
+        # how each number of the graph changes with each cause of its uncertainty
+        moved = {"t": [_symbolic.changes_of(t[i]) or {} for i in range(len(times))],
+                 "x": [_symbolic.changes_of(corners[i]) or {} for i in range(len(times))],
+                 "0": [{} if x is None else _symbolic.changes_of(x.to(u)) or {}
+                       for x, u in ((self.s_0, units["s"]), (self.v_0, units["v"]))]}
+
+        def pieces(cause=None, way=0):
+            def put(numbers, changes):
+                return [number + way*change.get(cause, 0.0) for number, change in zip(numbers, changes)]
+            return _Pieces(self.given, put(times, moved["t"]), put(values, moved["x"]), *put(start, moved["0"]))
+
+        causes = list(dict.fromkeys(cause for group in moved.values() for changes in group for cause in changes))
+        pairs = {}
+        self._pieces = pieces()
+        self.time = calculus.Variable(f"{second:~}", name="t") if time is None else time
+        if not calculus.is_variable(self.time):
+            raise TypeError("time= is the time as a variable, kj.Variable('s', name='t')")
+        self._symbol, time_units = calculus._variable_parts(self.time)
+        if time_units != second:
+            raise ValueError(f"time= is in {time_units:~}, and the graph's times in {second:~}: use one")
+        self._name = str(self._symbol)
+        self.t_0 = t[0]
+        self._corners = t, corners
+
+        def function(name):
+            def changes():
+                found = {}
+                for cause in causes:
+                    if cause not in pairs:
+                        pairs[cause] = pieces(cause, 1), pieces(cause, -1)
+                    more, less = pairs[cause]
+                    low, high = max(more.starts[0], less.starts[0]), min(more.ends[-1], less.ends[-1])
+                    found[cause] = calculus.SolvedFunction(
+                        f"d{name}", self.time, units[name], evaluate=lambda x, more=more, less=less, low=low, high=high:
+                        (more.value(name, np.clip(x, low, high)) - less.value(name, np.clip(x, low, high)))/2).expression
+                return found
+            return calculus.SolvedFunction(name, self.time, units[name], evaluate=lambda x: self._pieces.value(name, x),
+                                           changes=changes, start=times[0], how="integrated")
+
+        self._s, self._v, self._a = (function(name) for name in ("s", "v", "a"))
+        self._formulas = _tools.used("dynamics.particle_velocity", "dynamics.particle_acceleration")
+        return self
+
+    @classmethod
+    def from_data(cls, *, t: Any, s: Any) -> MotionData:
+        """The velocity and the acceleration from a position measured at
+        a number of times, by central differences::
+
+            run = kj.dynamics.Motion.from_data(t=Quantity([0, 0.1, 0.2, 0.3], "s"),
+                                               s=Quantity([0, 5, 20, 45], "mm", uncertainty=0.5))
+            run.v, run.a        # at the times run.t_mid
+
+        A difference of two nearly equal positions is far less certain
+        than either, and the acceleration is a difference of differences,
+        so small errors in the positions are large ones in it: look at
+        the uncertainties.
+
+        :param t: the times, three or more, each later than the one before
+        :param s: the position measured at each
+        :returns: the measurements, with the velocity and the
+            acceleration at all but the first and the last
+        """
+        import numpy as np
+
+        for name, value, units in (("t", t, "s"), ("s", s, "m")):
+            if not hasattr(value, "units") or np.ndim(value.magnitude) != 1 or len(value.magnitude) < 3:
+                raise TypeError(f"{name}= is an array of three measurements or more with units: Quantity([0, 1, 2], \"{units}\")")
+        if len(t.magnitude) != len(s.magnitude):
+            raise ValueError(f"there are {len(t.magnitude)} times and {len(s.magnitude)} positions: one of each goes together")
+        if not np.all(np.diff(np.asarray(t.magnitude, dtype=float)) > 0):
+            raise ValueError("the times go forward, each later than the one before")
+        found = _tools.propagated(_central, {"t": t, "s": s}, what="a motion from measurements")
+        return MotionData(t, s, found["v"], found["a"])
+
     # -- the three, as functions of the time
 
     @property
@@ -507,6 +774,8 @@ class Motion:
         if first == 0.0:
             return self.t_0
         # how far to look: the time given, or from about how long it would take at the rate it starts with, on and on
+        if until is None and self.of == "graph":
+            until = Quantity(float(self._pieces.ends[-1]), units, exact=True)
         if until is not None:
             spans = [_tools.number(self._time(until, "until="), f"{units:~}") - start]
         else:
@@ -558,6 +827,9 @@ class Motion:
 
         units = self.t_0.units
         start = _tools.number(self.t_0)
+        if self.of == "graph":
+            last = self._pieces.ends[-1] if until is None else _tools.number(self._time(until, "until="), f"{units:~}")
+            return [Quantity(t, units, exact=True) for t in self._pieces.stops() if t <= last*(1 + 1e-12)]
         end = None if until is None else _tools.number(self._time(until, "until="), f"{units:~}")
         if self.of == "time" and not calculus.of_variables(self._v):
             return []
@@ -637,19 +909,23 @@ class Motion:
 
     # -- shown
 
-    def plot(self, until: Any, ax: Any = None) -> Any:
+    def plot(self, until: Any = None, ax: Any = None) -> Any:
         """Draw the position, the velocity and the acceleration against
         time, one above another, with the instants the particle stops
         marked
 
-        :param until: the time to draw to, from the start
+        :param until: the time to draw to, from the start; a motion from
+            a graph is drawn to the graph's end without it
         :param ax: three Matplotlib axes to draw on, top to bottom
             (default: a new figure)
         :returns: the three axes
         """
         from ._dynamics_plot import motion
 
-        return motion(self, self._time(until, "until="), ax)
+        if until is None and self.of != "graph":
+            raise TypeError("give until=, the time to draw to")
+        until = Quantity(float(self._pieces.ends[-1]), self.t_0.units) if until is None else self._time(until, "until=")
+        return motion(self, until, ax)
 
     def steps(self, t: Any = None) -> Steps:
         """How the other two are reached from the one given, as the
@@ -660,8 +936,10 @@ class Motion:
             integrals that leave time out
         :returns: the steps; ``.source`` has the lines, to copy
         """
-        from ._dynamics_steps import motion_steps, state_steps
+        from ._dynamics_steps import graph_steps, motion_steps, state_steps
 
+        if self.of == "graph":
+            return graph_steps(self)
         if self.of != "time":
             return state_steps(self, None if t is None else self._time(t))
         return motion_steps(self)
@@ -686,6 +964,8 @@ class Motion:
 
     def __repr__(self):
         words = {"s": "position", "v": "velocity", "a": "acceleration"}
+        if self.of == "graph":
+            return f"Motion(from a graph of its {words[self.given]}, {len(self._pieces.starts)} straight pieces)"
         of = self._name if self.of == "time" else f"its {self.of}"
         return f"Motion(from its {words[self.given]}, a function of {of})"
 
@@ -1027,6 +1307,152 @@ class Path:
 
 
 # --------------------------------------------------------------- projectile
+
+
+class CurvePoint:
+    """A particle at a place on a :class:`Curve`
+
+    :meth:`Curve.at` makes one.
+
+    :param values: its values by name
+    :ivar x: where it is along x
+    :ivar y: its height there
+    :ivar slope: the curve's slope, dy/dx
+    :ivar angle: the angle of the curve there above the x axis
+    :ivar rho: the curve's radius of curvature there, infinite where it
+        doesn't bend
+    :ivar speed: the particle's speed
+    :ivar a_t: the part of its acceleration along its motion, positive
+        while it speeds up
+    :ivar a_n: the part toward the center of curvature
+    :ivar v: its velocity, a vector
+    :ivar a: its acceleration, a vector
+    :ivar a_size: the size of its acceleration
+    """
+
+    def __init__(self, values: dict) -> None:
+        self.__dict__.update(values)
+
+    def steps(self) -> Steps:
+        """How they follow from the curve's shape and the speed
+
+        :returns: the steps; ``.source`` has the lines, to copy
+        """
+        from ._dynamics_steps import curve_steps
+
+        return curve_steps(self)
+
+    def _kj_steps_(self, stages):
+        return self.steps()._kj_steps_(stages)
+
+    def __repr__(self):
+        return f"CurvePoint(x={_tools.said(self.x)}, rho={_tools.said(self.rho)}, a_n={_tools.said(self.a_n)})"
+
+
+class Curve:
+    """A path whose shape is known, its height y as a function of x::
+
+        x = kj.Variable("m", name="x")
+        road = kj.dynamics.Curve(x**2/Quantity(240, "m"), x=x)
+        place = road.at(Quantity(0, "m"), speed=Quantity(25, "m/s"), a_t=Quantity(-2, "m/s^2"))
+        place.rho, place.a_n, place.a
+
+    The shape gives the direction and the radius of curvature at every
+    place. With the speed there and the rate at which it changes, that
+    is enough for the velocity and the acceleration.
+
+    :param y: the height, an expression of `x`
+    :param x: the horizontal position, the ``kj.Variable`` it's written
+        with
+    :raises TypeError: for a `y` with no units, or an `x` that isn't a
+        variable
+    :raises ValueError: for an expression of anything but `x`, or a height
+        that isn't in a unit of `x`'s kind
+    """
+
+    def __init__(self, y: Any, *, x: Any) -> None:
+        from ._showcalc import calculus
+
+        if not calculus.is_variable(x):
+            raise TypeError("x= is the horizontal position as a variable, kj.Variable('m', name='x')")
+        if not hasattr(y, "units"):
+            raise TypeError("the height is an expression of x with units, such as x**2/Quantity(240, 'm')")
+        y = _expression(y)
+        self.x = x
+        self._symbol, self._units = calculus._variable_parts(x)
+        self._name = str(self._symbol)
+        free = getattr(getattr(y, "magnitude", None), "free_symbols", set()) or set()
+        if free - {self._symbol}:
+            raise ValueError(f"the height is an expression of {', '.join(sorted(map(str, free - {self._symbol})))}, not of "
+                             f"{self._name} alone")
+        self.y = _given(y, f"{self._units:~}", "the height").to(self._units)
+        self._slope = _rate(self.y, x)
+        self._bend = _rate(self._slope, x)
+        self._formulas = _tools.used("dynamics.path_radius_of_curvature", "dynamics.normal_acceleration",
+                                     "dynamics.acceleration_from_normal_and_tangential")
+
+    @property
+    def slope(self) -> Quantity:
+        """The slope dy/dx, as an expression of x"""
+        return self._slope
+
+    @property
+    def formulas(self) -> list[Formula]:
+        """The formulas of :mod:`kilojoule.formulas` that the results
+        rest on"""
+        return list(self._formulas)
+
+    def at(self, x: Any, *, speed: Any, a_t: Any = None, backward: bool = False) -> CurvePoint:
+        """A particle at a place on the curve
+
+        :param x: where it is along x
+        :param speed: its speed there
+        :param a_t: the rate at which its speed changes: positive while
+            it speeds up (default: a steady speed)
+        :param backward: whether it moves toward smaller x
+        :returns: its velocity and acceleration, and the curve's
+            direction and radius of curvature there
+        """
+        import numpy as np
+
+        from ._tensors import _matrix
+
+        x = _given(x, f"{self._units:~}", "the place x")
+        speed = _given(speed, "m/s", "speed=")
+        if _tools.number(speed) < 0:
+            raise ValueError("a speed isn't negative; for a particle moving toward smaller x, backward=True")
+        a_t = Quantity(0.0, (speed.units**2/self._units), exact=True) if a_t is None else _given(a_t, "m/s^2", "a_t=")
+        y, slope, bend = (_at(f, self.x, self._name, x) for f in (self.y, self._slope, self._bend))
+        slope = slope.to("")
+        long = np.sqrt(1 + slope**2)
+        straight = _tools.number(bend) == 0
+        rho = Quantity(float("inf"), self._units, exact=True) if straight else long**3/abs(bend)
+        a_n = Quantity(0.0, a_t.units, exact=True) if straight else (speed**2/rho).to(a_t.units)
+        way = -1 if backward else 1
+        side = -1 if _tools.number(bend) < 0 else 1  # the inside of the bend is above it, or below
+        values = {"x": x, "y": y, "slope": slope, "angle": np.arctan(slope).to("deg"), "rho": rho, "speed": speed,
+                  "a_t": a_t, "a_n": a_n, "bend": bend, "a_size": np.sqrt(a_t**2 + a_n**2),
+                  "v": _matrix.vector([way*speed/long, way*speed*slope/long]),
+                  "a": _matrix.vector([(way*a_t - side*a_n*slope)/long, (way*a_t*slope + side*a_n)/long])}
+        return CurvePoint(values)
+
+    def plot(self, x_1: Any, x_2: Any, points: Any = (), ax: Any = None) -> Any:
+        """Draw the curve, with the velocity and the acceleration of a
+        particle at places on it
+
+        :param x_1: the x to draw from
+        :param x_2: the x to draw to
+        :param points: the places, each from :meth:`at`
+        :param ax: Matplotlib axes to draw on (default: a new figure)
+        :returns: the axes
+        """
+        from ._dynamics_plot import curve
+
+        return curve(self, _given(x_1, f"{self._units:~}", "x_1"), _given(x_2, f"{self._units:~}", "x_2"),
+                     [points] if isinstance(points, CurvePoint) else list(points), ax)
+
+    def __repr__(self):
+        return f"Curve(y = {self.y})"
 
 
 class Instant:

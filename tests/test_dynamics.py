@@ -538,6 +538,154 @@ def test_what_a_motion_of_its_state_refuses(arguments, error, message):
         kj.dynamics.Motion(**arguments(x, w))
 
 
+# ---------------------------------------------- a motion from a graph, or from measurements
+
+
+def _points(values, units):
+    return Quantity([float(v) for v in values], units, exact=True)
+
+
+def _trip():
+    return kj.dynamics.Motion.from_graph(t=_points([0, 10, 30, 45], "s"), v=_points([0, 15, 15, 0], "m/s"), s_0=_exact(0, "m"))
+
+
+def test_a_velocity_graphs_slopes_and_areas():
+    trip = _trip()
+    assert _number(trip.at(_exact(45, "s")).s, "m") == pytest.approx(75 + 300 + 112.5)
+    assert _number(trip.at(_exact(5, "s")).s, "m") == pytest.approx(18.75)
+    assert _number(trip.at(_exact(40, "s")).a, "m/s^2") == pytest.approx(-1)
+    assert _number(trip.at(s=_exact(200, "m")).t, "s") == pytest.approx(10 + 125/15)
+    assert [_number(t, "s") for t in trip.stops()] == [0, 45]
+    with pytest.raises(ValueError, match="says nothing of other times"):
+        trip.at(_exact(50, "s"))
+
+
+def test_an_acceleration_graph_with_a_step():
+    burst = kj.dynamics.Motion.from_graph(t=_points([0, 2, 2, 5], "s"), a=_points([3, 3, -2, -2], "m/s^2"),
+                                          s_0=_exact(1, "m"), v_0=_exact(0, "m/s"))
+    at_step = burst.at(_exact(2, "s"))
+    assert (_number(at_step.v, "m/s"), _number(at_step.a, "m/s^2")) == pytest.approx((6, -2))  # at the step, what follows
+    assert _number(burst.at(_exact(5, "s")).s, "m") == pytest.approx(16)
+    steps = burst.steps()
+    assert "the acceleration steps" in steps.markdown()
+    assert _number(steps.values["s_4"], "m") == pytest.approx(16) and _number(steps.values["v_4"], "m/s") == pytest.approx(0)
+
+
+def test_a_position_graph_that_turns_back():
+    there_and_back = kj.dynamics.Motion.from_graph(t=_points([0, 2, 4, 5], "s"), s=_points([0, 6, 2, 2], "m"))
+    assert [_number(t, "s") for t in there_and_back.stops()] == [2, 4]
+    assert _number(there_and_back.distance(_exact(0, "s"), _exact(5, "s")), "m") == pytest.approx(10)
+    assert _number(there_and_back.displacement(_exact(0, "s"), _exact(5, "s")), "m") == pytest.approx(2)
+
+
+def test_a_graphs_uncertainty_is_what_its_areas_give():
+    v = Quantity([0.0, 15.0, 15.0], "m/s", uncertainty=0.5)
+    trip = kj.dynamics.Motion.from_graph(t=_points([0, 10, 20], "s"), v=v, s_0=_exact(0, "m"))
+    by_hand = (v[0] + v[1])/2*_exact(10, "s") + (v[1] + v[2])/2*_exact(10, "s")
+    assert _spread(trip.at(_exact(20, "s")).s, "m") == pytest.approx(_spread(by_hand, "m"))
+
+
+def test_a_graph_draws_to_its_end():
+    import matplotlib.pyplot as plt
+
+    axes = _trip().plot()
+    assert axes[0].get_xlim()[1] == pytest.approx(45)
+    plt.close(axes[0].figure)
+    with pytest.raises(TypeError, match="give until="):
+        _spring().plot()
+
+
+@pytest.mark.parametrize("arguments, error, message", [
+    (dict(t=[0, 1], v=[0, 1]), TypeError, "needs s_0="),
+    (dict(t=[0, 1], s=[0, 1], s_0=0), TypeError, "gives s_0 itself"),
+    (dict(t=[0, 1, 1], v=[0, 1, 2], s_0=0), ValueError, "can't step"),
+    (dict(t=[0, 2, 1], s=[0, 1, 2]), ValueError, "go forward"),
+    (dict(t=[0, 1, 2], s=[0, 1]), ValueError, "3 times and 2 values"),
+    (dict(t=[0, 1]), TypeError, "one of s=, v= and a="),
+])
+def test_what_a_graph_refuses(arguments, error, message):
+    units = {"t": "s", "s": "m", "v": "m/s", "s_0": "m"}
+    given = {name: _points(value, units[name]) if isinstance(value, list) else _exact(value, units[name])
+             for name, value in arguments.items()}
+    with pytest.raises(error, match=message):
+        kj.dynamics.Motion.from_graph(**given)
+
+
+def test_measurements_of_a_constant_acceleration_give_it_back():
+    times = np.array([0, 0.1, 0.25, 0.3, 0.5])  # not evenly spaced
+    run = kj.dynamics.Motion.from_data(t=_points(times, "s"), s=Quantity(2 + 3*times - 4*times**2, "m", uncertainty=0.001))
+    assert np.allclose(run.v.to("m/s").magnitude, 3 - 8*times[1:-1]) and np.allclose(run.a.to("m/s^2").magnitude, -8)
+    before, after = 0.15, 0.05
+    weights = np.array([-after/before, after/before - before/after, before/after])/(before + after)
+    assert _spread(run.v[1], "m/s") == pytest.approx(0.001*np.linalg.norm(weights))
+    steps = run.steps()
+    steps.markdown()
+    assert _number(steps.values["v_2"], "m/s") == pytest.approx(_number(run.v[0], "m/s"))
+    assert _number(steps.values["a_2"], "m/s^2") == pytest.approx(-8)
+    with pytest.raises(TypeError, match="three measurements or more"):
+        kj.dynamics.Motion.from_data(t=_points([0, 1], "s"), s=_points([0, 1], "m"))
+
+
+# ------------------------------------------------------- a path of known shape
+
+
+def _road(sign=1):
+    x = kj.Variable("m", name="x")
+    return kj.dynamics.Curve(sign*x**2/_exact(240, "m"), x=x)
+
+
+def test_braking_at_the_bottom_of_a_curve():
+    place = _road().at(_exact(0, "m"), speed=_exact(25, "m/s"), a_t=_exact(-2, "m/s^2"))
+    assert _number(place.rho, "m") == pytest.approx(120) and _number(place.a_size, "m/s^2") == pytest.approx(math.hypot(2, 625/120))
+    steps = place.steps()
+    steps.markdown()
+    assert _number(steps.values["a"], "m/s^2") == pytest.approx(_number(place.a_size, "m/s^2"))
+
+
+@pytest.mark.parametrize("backward", [False, True])
+def test_a_curve_and_the_same_motion_in_time(backward):
+    t = kj.Variable("s", name="t")
+    across = (-1 if backward else 1)*_exact(20, "m/s")*t
+    then = kj.dynamics.Path(kj.vector([across, across**2/_exact(240, "m")]), time=t).at(_exact(3, "s"))
+    place = _road().at(_exact(-60 if backward else 60, "m"), speed=then.speed, a_t=then.a_t, backward=backward)
+    for name, units in (("v", "m/s"), ("a", "m/s^2")):
+        found, want = (np.asarray(getattr(one, name).to(units).magnitude, dtype=float) for one in (place, then))
+        assert np.allclose(found, want), name
+
+
+def test_the_acceleration_points_to_the_inside_of_the_bend():
+    def upward(road):
+        return float(road.at(_exact(0, "m"), speed=_exact(25, "m/s")).a.to("m/s^2").magnitude[1])
+    assert upward(_road()) == pytest.approx(625/120) and upward(_road(-1)) == pytest.approx(-625/120)
+
+
+def test_a_straight_road_turns_nothing():
+    x = kj.Variable("m", name="x")
+    place = kj.dynamics.Curve(x/2, x=x).at(_exact(3, "m"), speed=_exact(5, "m/s"), a_t=_exact(1, "m/s^2"))
+    assert math.isinf(_number(place.rho, "m")) and _number(place.a_n, "m/s^2") == 0
+    assert "doesn't bend here" in place.steps().markdown()
+
+
+def test_a_curve_draws_and_follows_uncertainty():
+    import matplotlib.pyplot as plt
+
+    place = _road().at(_exact(0, "m"), speed=Quantity(25.0, "m/s", uncertainty=0.5))
+    assert _spread(place.a_n, "m/s^2") == pytest.approx(2*25*0.5/120)
+    ax = _road().plot(_exact(-80, "m"), _exact(80, "m"), place)
+    assert len(ax.patches) == 2  # a velocity and an acceleration
+    plt.close(ax.figure)
+
+
+def test_what_a_curve_refuses():
+    x = kj.Variable("m", name="x")
+    with pytest.raises(ValueError, match="the height must be in m"):
+        kj.dynamics.Curve(x**2, x=x)
+    with pytest.raises(TypeError, match="as a variable"):
+        kj.dynamics.Curve(x, x=_exact(1, "m"))
+    with pytest.raises(ValueError, match="backward=True"):
+        _road().at(_exact(0, "m"), speed=_exact(-1, "m/s"))
+
+
 def test_a_paths_velocity_and_acceleration_are_the_positions_rates(t):
     path = parabola(t)
     point = path.at(SI(1.5, "s"))

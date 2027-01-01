@@ -341,6 +341,113 @@ stone.steps(Quantity(2, "s"))
 - **`at(s=...)` looks for the first time** and stops looking after a while if the particle never gets there. `until=` says how far to look. `stops()` always needs it here.
 - **An uncertainty**, in the start or in the function itself, is followed by integrating again with each uncertain value raised and lowered.
 
+### From a graph
+
+A graph made of straight pieces is given by its corners. The slopes of the pieces and the areas under them give the other two exactly. A car speeds up for 10 s, holds 15 m/s for 20 s, and stops in 15 s:
+
+```python
+trip = kj.dynamics.Motion.from_graph(t=Quantity([0, 10, 30, 45], "s"), v=Quantity([0, 15, 15, 0], "m/s"),
+                                     s_0=Quantity(0, "m"))
+trip.plot();
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/dynamics-9.png)
+<!-- kj:end -->
+
+```python
+%%kilojoule
+trip
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> **Motion along a line.** The velocity is a graph of straight pieces. Over each straight piece the acceleration is its slope, and the change in position is the area under it, a trapezoid:
+>
+> $$
+> \begin{aligned}
+>   a_{12} &=  \frac{  v_{2} - v_{1}  }{  t_{2} - t_{1}  } \\
+>     &= \frac{  15\ \frac{\mathrm{m}}{\mathrm{s}} - 0\ \frac{\mathrm{m}}{\mathrm{s}}  }{  10\ \mathrm{s} - 0\ \mathrm{s}  } \\
+>     &= 1.5\ \frac{\mathrm{m}}{\mathrm{s}^{2}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{2} &=  s_{1} +  \frac{ v_{1} + v_{2} }{ 2 }  \cdot  \left(  t_{2} - t_{1}  \right) \\
+>     &= 0\ \mathrm{m} +  \frac{ 0\ \frac{\mathrm{m}}{\mathrm{s}} + 15\ \frac{\mathrm{m}}{\mathrm{s}} }{ 2 }  \cdot  \left(  10\ \mathrm{s} - 0\ \mathrm{s}  \right) \\
+>     &= 75.0\ \mathrm{m}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{23} &=  \frac{  v_{3} - v_{2}  }{  t_{3} - t_{2}  } \\
+>     &= \frac{  15\ \frac{\mathrm{m}}{\mathrm{s}} - 15\ \frac{\mathrm{m}}{\mathrm{s}}  }{  30\ \mathrm{s} - 10\ \mathrm{s}  } \\
+>     &= 0.0\ \frac{\mathrm{m}}{\mathrm{s}^{2}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{3} &=  s_{2} +  \frac{ v_{2} + v_{3} }{ 2 }  \cdot  \left(  t_{3} - t_{2}  \right) \\
+>     &= 75.0\ \mathrm{m} +  \frac{ 15\ \frac{\mathrm{m}}{\mathrm{s}} + 15\ \frac{\mathrm{m}}{\mathrm{s}} }{ 2 }  \cdot  \left(  30\ \mathrm{s} - 10\ \mathrm{s}  \right) \\
+>     &= 375.0\ \mathrm{m}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{34} &=  \frac{  v_{4} - v_{3}  }{  t_{4} - t_{3}  } \\
+>     &= \frac{  0\ \frac{\mathrm{m}}{\mathrm{s}} - 15\ \frac{\mathrm{m}}{\mathrm{s}}  }{  45\ \mathrm{s} - 30\ \mathrm{s}  } \\
+>     &= -1.0\ \frac{\mathrm{m}}{\mathrm{s}^{2}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{4} &=  s_{3} +  \frac{ v_{3} + v_{4} }{ 2 }  \cdot  \left(  t_{4} - t_{3}  \right) \\
+>     &= 375.0\ \mathrm{m} +  \frac{ 15\ \frac{\mathrm{m}}{\mathrm{s}} + 0\ \frac{\mathrm{m}}{\mathrm{s}} }{ 2 }  \cdot  \left(  45\ \mathrm{s} - 30\ \mathrm{s}  \right) \\
+>     &= 487.5\ \mathrm{m}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+It is a `Motion`, so `at`, `stops`, `distance` and the averages work as above. **A step in an acceleration** is two corners at one time: `t=Quantity([0, 2, 2, 5], "s"), a=Quantity([3, 3, -2, -2], "m/s^2")`.
+
+### From measurements
+
+`Motion.from_data` gives the velocity and the acceleration from a position measured at a number of times, by central differences:
+
+```python
+%%kilojoule
+run = kj.dynamics.Motion.from_data(t=Quantity([0, 0.1, 0.2, 0.3, 0.4], "s", exact=True),
+                                   s=Quantity([0, 5, 20, 45, 80], "mm", uncertainty=0.5))  #[hide]
+v_r = run.v
+a_r = run.a
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   v_{r} &=  \underset{ run }{ v }  = \begin{pmatrix}10{\color{gray}{0.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 3.5}}} & 20{\color{gray}{0.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 3.5}}} & 30{\color{gray}{0.0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 3.5}}}\end{pmatrix}\ \frac{\mathrm{mm}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{r} &=  \underset{ run }{ a }  = \begin{pmatrix}\left(1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.12}}}\right)\times 10^{3} & \left(1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.12}}}\right)\times 10^{3} & \left(1{\color{gray}{.00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.12}}}\right)\times 10^{3}\end{pmatrix}\ \frac{\mathrm{mm}}{\mathrm{s}^{2}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+The results are for the times `run.t_mid`, all but the first and the last. Look at the uncertainties: half a millimeter in each position makes the first velocity uncertain by 3.5 percent and the acceleration, which is a difference of differences, by 12. Measuring more often with the same instrument makes both worse, not better. `run.steps()` shows how it's done.
+
 ## Along a curved path
 
 `kj.dynamics.Path` is a particle whose position vector is known as a function of time. Its velocity and acceleration are the position's rates, as vectors:
@@ -358,7 +465,7 @@ hook.plot(until=Quantity(3, "s"));
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/dynamics-9.png)
+> ![What the cell draws](_static/guides/dynamics-12.png)
 <!-- kj:end -->
 
 The velocity has one arrowhead and the acceleration two. The velocity is along the path; the acceleration points to the side the path curves toward.
@@ -538,6 +645,78 @@ v_rel = truck.relative_to(car).v
 > $$
 <!-- kj:end -->
 
+### A road of known shape
+
+`kj.dynamics.Curve` is a path given by its shape, y as a function of x. The shape gives the direction and the radius of curvature at each place, and with the speed there, the velocity and the acceleration. A car brakes at 2 m/s² as it passes the bottom of a dip at 25 m/s:
+
+```python
+x = kj.Variable("m", name="x")
+road = kj.dynamics.Curve(x**2/Quantity(240, "m"), x=x)
+bottom = road.at(Quantity(0, "m"), speed=Quantity(25, "m/s"), a_t=Quantity(-2, "m/s^2"))
+road.plot(Quantity(-80, "m"), Quantity(80, "m"), bottom);
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/dynamics-17.png)
+<!-- kj:end -->
+
+```python
+%%kilojoule
+bottom
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> **A particle on a curve of known shape.** The slope of the curve and the rate at which it changes, its first and second derivatives at this place, are
+>
+> | Result | |
+> | --- | --- |
+> | slope, dy/dx | 0 |
+> | its rate of change, d²y/dx² | 0.0083333 1/m |
+>
+> Radius of curvature of a path:
+>
+> $$
+> \begin{aligned}
+>   \rho &=  \frac{ {\left(1 + {\mathrm{slope}}^{2}\right)}^{1.5} }{  \left| \mathrm{bend} \right| } \\
+>     &= \frac{ {\left(1 + {0.0}^{2}\right)}^{1.5} }{  \left| 0.0083333\ \frac{1}{\mathrm{m}} \right| } \\
+>     &= 120.0\ \mathrm{m}
+> \end{aligned}
+> $$
+>
+> where $\rho$ is the radius of curvature, $\mathrm{slope}$ is the slope of the path, and $\mathrm{bend}$ is the rate at which the slope changes along $x$. It is the radius of the circle that fits the path best at the point. Where the slope doesn't change the path is straight there and the radius is infinite.
+>
+> Normal acceleration:
+>
+> $$
+> \begin{aligned}
+>   a_{n} &=  \frac{ {\mathrm{speed}}^{2} }{ \rho } \\
+>     &= \frac{ {\left(25\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2} }{ 120.0\ \mathrm{m} } \\
+>     &= 5.2083\ \frac{\mathrm{m}}{\mathrm{s}^{2}}
+> \end{aligned}
+> $$
+>
+> where $a_{n}$ is the normal acceleration, toward the center of curvature; $\mathrm{speed}$ is the speed; and $\rho$ is the radius of curvature of the path. It is there whenever the path curves, at a constant speed too, since the velocity is changing direction. It always points to the inside of the curve. On a circle the radius of curvature is the circle's radius; on a straight path it is infinite and this component is zero.
+>
+> Acceleration from its normal and tangential components:
+>
+> $$
+> \begin{aligned}
+>   a &=  \sqrt{{a_{t}}^{2} + {a_{n}}^{2}} \\
+>     &= \sqrt{{\left(-2\ \frac{\mathrm{m}}{\mathrm{s}^{2}} \right)}^{2} + {\left(5.2083\ \frac{\mathrm{m}}{\mathrm{s}^{2}} \right)}^{2}} \\
+>     &= 5.5791\ \frac{\mathrm{m}}{\mathrm{s}^{2}}
+> \end{aligned}
+> $$
+>
+> where $a$ is the size of the acceleration, $a_{t}$ is the tangential acceleration, and $a_{n}$ is the normal acceleration.
+<!-- kj:end -->
+
+- `bottom.v` and `bottom.a` are vectors, `bottom.a_n` the part toward the center of curvature, `bottom.rho` the radius and `bottom.angle` the road's angle above the horizontal.
+- **A steady speed** needs no `a_t`. `backward=True` is for a particle moving toward smaller x.
+
 ## Particles tied together
 
 A rope, a rod or a surface ties the positions of two particles together by an equation. The rate of change of that equation ties their velocities, and its second rate of change their accelerations. Write the equation once, and take its derivative on a line of its own:
@@ -622,7 +801,7 @@ shot.plot();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/dynamics-15.png)
+> ![What the cell draws](_static/guides/dynamics-20.png)
 <!-- kj:end -->
 
 ![A projectile: its launch speed and angle, the height of its peak and its range over level ground](../kilojoule/formulas/dynamics/figures/projectile_path.svg)
@@ -702,7 +881,7 @@ cliff
 > | impact speed | 28.52 m/s |
 > | impact angle | -60.381 deg |
 >
-> ![What the cell draws](_static/guides/dynamics-17.png)
+> ![What the cell draws](_static/guides/dynamics-22.png)
 <!-- kj:end -->
 
 ### Aiming
@@ -1039,7 +1218,5 @@ Each relation is also a formula of the library, with its figure: `kj.formulas.pr
 ## Not here yet
 
 - A projectile landing on a slope, or with air resistance.
-- A motion given as a graph in straight pieces, or as measurements.
 - An acceleration that depends on two of the time, the position and the velocity at once, as a damped spring's does: write its [differential equation](solver.md#differential-equations) in a cell that solves.
-- A path given as y(x) with a speed along it.
 - The uncertainty of a path drawn as a band.

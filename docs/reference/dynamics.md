@@ -13,12 +13,16 @@ The tools for the motion of a particle. The relations they use are in the formul
 
 | Name | What it does | Guide |
 | --- | --- | --- |
-| `kj.dynamics.Motion` | a particle on a line from its position, velocity or acceleration as a function of time, of position or of velocity: `.s`, `.v`, `.a`, `.at()`, `.stops()`, `.distance()`, `.plot()`, `.steps()` | [Along a line](../dynamics.md#along-a-line) |
+| `kj.dynamics.Motion` | a particle on a line from its position, velocity or acceleration as a function of time, of position or of velocity: `.s`, `.v`, `.a`, `.at()`, `.stops()`, `.distance()`, `.plot()`, `.steps()`; `Motion.from_graph(t=, v=, s_0=)`, `Motion.from_data(t=, s=)` | [Along a line](../dynamics.md#along-a-line) |
+| `kj.dynamics.MotionData` | the velocity and the acceleration from measured positions | [From measurements](../dynamics.md#from-measurements) |
 | `kj.dynamics.State` | the particle at one time: its position, velocity and acceleration | [Along a line](../dynamics.md#along-a-line) |
 
 ```{eval-rst}
 .. autoclass:: kilojoule.dynamics.Motion
-   :members: s, v, a, at, stops, displacement, distance, average_velocity, average_speed, formulas, plot, steps, table
+   :members: from_graph, from_data, s, v, a, at, stops, displacement, distance, average_velocity, average_speed, formulas, plot, steps, table
+
+.. autoclass:: kilojoule.dynamics.MotionData
+   :members: t_mid, steps
 
 .. autoclass:: kilojoule.dynamics.State
 ```
@@ -29,12 +33,20 @@ The tools for the motion of a particle. The relations they use are in the formul
 | --- | --- | --- |
 | `kj.dynamics.Path` | a particle on a curved path from its position vector as a function of time: `.v`, `.a`, `.speed`, `.a_t`, `.a_n`, `.rho`, `.v_r`, `.v_theta`, `.at()`, `.relative_to()`, `.plot()`, `.steps()`; `Path.polar(r=, theta=, time=)` | [Along a curved path](../dynamics.md#along-a-curved-path) |
 | `kj.dynamics.PathPoint` | the particle at one time, with every part of its velocity and acceleration | [Along a curved path](../dynamics.md#along-a-curved-path) |
+| `kj.dynamics.Curve` | a path given by its shape, y(x): `.slope`, `.at(x, speed=, a_t=)`, `.plot()` | [A road of known shape](../dynamics.md#a-road-of-known-shape) |
+| `kj.dynamics.CurvePoint` | a particle at a place on it: its velocity, acceleration and the radius of curvature | [A road of known shape](../dynamics.md#a-road-of-known-shape) |
 
 ```{eval-rst}
 .. autoclass:: kilojoule.dynamics.Path
    :members: polar, r, v, a, speed, a_t, a_n, rho, distance, theta, v_r, v_theta, a_r, a_theta, at, relative_to, formulas, plot, steps, table
 
 .. autoclass:: kilojoule.dynamics.PathPoint
+
+.. autoclass:: kilojoule.dynamics.Curve
+   :members: slope, at, formulas, plot
+
+.. autoclass:: kilojoule.dynamics.CurvePoint
+   :members: steps
 ```
 
 ## Projectiles

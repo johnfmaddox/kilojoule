@@ -124,6 +124,9 @@ def motion(tool: Any, until: Any, axes: Any = None) -> Any:
                 ax.spines[side].set_color(figures.INK2)
             ax.tick_params(width=figures.LW["thin"], length=3, labelsize=figures.FONT["small"])
     times = np.linspace(start, end, 300)
+    if tool.of == "graph":  # its corners, and each step drawn upright
+        corners = tool._pieces.starts[(tool._pieces.starts > start) & (tool._pieces.starts < end)]
+        times = np.unique(np.concatenate([times, corners, corners - 1e-9*(end - start)]))
     at = Quantity(times, units)
     stops = [_tools.number(t) for t in tool.stops(until=until)]
     plain = styles.no_color
@@ -196,4 +199,43 @@ def path(tool: Any, start: Any, until: Any, ax: Any = None, at: Any = None) -> A
     length = f"{x_values.to_base_units().units:~P}"
     ax.set_xlabel(f"x, {length}", fontsize=figures.FONT["small"])
     ax.set_ylabel(f"y, {length}", fontsize=figures.FONT["small"])
+    return ax
+
+
+def curve(tool: Any, x_1: Any, x_2: Any, points: list, ax: Any = None) -> Any:
+    """A curve y(x), with the velocity (one arrowhead) and the
+    acceleration (two) of a particle at places on it
+
+    :param tool: the :class:`kilojoule.dynamics.Curve`
+    :param x_1: the x to draw from
+    :param x_2: the x to draw to
+    :param points: the places, each a
+        :class:`kilojoule.dynamics.CurvePoint`
+    :param ax: Matplotlib axes to draw on (default: a new figure)
+    :returns: the axes
+    """
+    from . import dynamics, figures
+    from .units import Quantity
+
+    units = tool._units
+    first, last = _tools.number(x_1, f"{units:~}"), _tools.number(x_2, f"{units:~}")
+    if not last > first:
+        raise ValueError("x_2 is greater than x_1")
+    ax = _axes(ax, 5.6, 3.4)
+    x = np.linspace(first, last, 400)
+    y = np.asarray(dynamics._at(tool.y, tool.x, tool._name, Quantity(x, units)).magnitude, dtype=float)*np.ones_like(x)
+    ax.plot(x, y, color=figures.INK if styles.no_color else figures.SERIES[0], lw=figures.LW["data"], zorder=3)
+    span = max(float(np.ptp(x)), float(np.ptp(y)))
+    for name, kind, role in (("v", "m/s", "velocity"), ("a", "m/s^2", "acceleration")):
+        vectors = [np.asarray(getattr(point, name).to(kind).magnitude, dtype=float) for point in points]
+        largest = max((float(np.hypot(*vector)) for vector in vectors), default=0.0)
+        for point, vector in zip(points, vectors):
+            place = _tools.number(point.x, f"{units:~}"), _tools.number(point.y, f"{units:~}")
+            if largest:
+                _arrow(ax, place, tuple(0.22*span/largest*vector), role)
+            ax.plot(*place, "o", color=figures.INK, ms=3.5, zorder=6)
+    ax.set_aspect("equal", adjustable="datalim")
+    ax.margins(0.12)
+    ax.set_xlabel(f"x, {units:~P}", fontsize=figures.FONT["small"])
+    ax.set_ylabel(f"y, {units:~P}", fontsize=figures.FONT["small"])
     return ax

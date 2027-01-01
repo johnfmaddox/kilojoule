@@ -12,7 +12,7 @@ from . import _tools
 
 if TYPE_CHECKING:
     from .display._steps import Steps
-    from .dynamics import Motion, Path, Projectile
+    from .dynamics import CurvePoint, Motion, MotionData, Path, Projectile
 
 _LAUNCH = "v_0=v_0, theta=theta"
 
@@ -173,6 +173,90 @@ def state_steps(tool: Motion, at: Any = None) -> Steps:
                   'which check it:"',
                   f"t_check = t_0 + kj.Integral(1/a, ({x}, v_0, v_1))",
                   f"s_check = s_0 + kj.Integral({x}/a, ({x}, v_0, v_1))"]
+    return Steps("\n".join(lines), given)
+
+
+def curve_steps(point: CurvePoint) -> Steps:
+    """The steps of a particle's acceleration at a place on a curve of
+    known shape
+
+    :param point: the particle there
+    :returns: the steps
+    """
+    from .display._steps import Steps
+
+    given = {"slope": point.slope, "bend": point.bend, "speed": point.speed, "a_t": point.a_t}
+    lines = ['"**A particle on a curve of known shape.** The slope of the curve and the rate at which it changes, its first '
+             'and second derivatives at this place, are"',
+             _tools.results([("slope, dy/dx", point.slope), ("its rate of change, d²y/dx²", point.bend)])]
+    if _tools.number(point.bend) == 0:
+        lines += ['"The curve doesn\'t bend here, so its radius of curvature is infinite and nothing turns the velocity: the '
+                  'acceleration is all along the path."', "a = abs(a_t)"]
+    else:
+        lines += ["rho = kj.formulas.path_radius_of_curvature(slope=slope, bend=bend)",
+                  "a_n = kj.formulas.normal_acceleration(v=speed, rho=rho)",
+                  "a = kj.formulas.acceleration_from_normal_and_tangential(a_t=a_t, a_n=a_n)"]
+    return Steps("\n".join(lines), given)
+
+
+def graph_steps(tool: Motion) -> Steps:
+    """The steps of a motion given as a graph in straight pieces: each
+    piece's slope, and the area under it
+
+    :param tool: the motion
+    :returns: the steps
+    """
+    from .display._steps import Steps
+
+    times, corners = tool._corners
+    count, given = len(times.magnitude), {}
+    for i in range(count):
+        given[f"t_{i + 1}"], given[f"{tool.given}_{i + 1}"] = times[i], corners[i]
+    if tool.s_0 is not None:
+        given["s_1"] = tool.s_0
+    if tool.v_0 is not None:
+        given["v_1"] = tool.v_0
+    words = {"s": "position", "v": "velocity", "a": "acceleration"}
+    how = {"s": "The velocity over each straight piece is its slope, and there is no acceleration but at the corners:",
+           "v": "Over each straight piece the acceleration is its slope, and the change in position is the area under it, "
+                "a trapezoid:",
+           "a": "Over each straight piece the change in velocity is the area under it, a trapezoid. The position follows from "
+                "integrating once more:"}[tool.given]
+    lines = [f'"**Motion along a line.** The {words[tool.given]} is a graph of straight pieces. {how}"']
+    for i in range(1, count):
+        j = i + 1
+        if not float(times[i].magnitude) > float(times[i - 1].magnitude):
+            lines.append(f'"At the time of corners {i} and {j} the acceleration steps; the velocity and the position don\'t."')
+            lines += [f"v_{j} = v_{i}", f"s_{j} = s_{i}"]
+            continue
+        pair = f"{i}{j}" if j < 10 else f"{i}_{j}"
+        if tool.given == "s":
+            lines.append(f"v_{pair} = (s_{j} - s_{i})/(t_{j} - t_{i})")
+        elif tool.given == "v":
+            lines += [f"a_{pair} = (v_{j} - v_{i})/(t_{j} - t_{i})", f"s_{j} = s_{i} + (v_{i} + v_{j})/2*(t_{j} - t_{i})"]
+        else:
+            lines += [f"v_{j} = v_{i} + (a_{i} + a_{j})/2*(t_{j} - t_{i})",
+                      f"s_{j} = s_{i} + v_{i}*(t_{j} - t_{i}) + (2*a_{i} + a_{j})/6*(t_{j} - t_{i})**2"]
+    return Steps("\n".join(lines), given)
+
+
+def data_steps(tool: MotionData) -> Steps:
+    """The steps of central differences, for the second measurement
+
+    :param tool: the measurements and what they give
+    :returns: the steps
+    """
+    from .display._steps import Steps
+
+    given = {f"{name}_{i + 1}": getattr(tool, name)[i] for name in ("t", "s") for i in range(3)}
+    lines = ['"**Motion from measurements.** The slopes of the straight lines from a measurement to the one before it and '
+             'the one after it are the average velocities on its two sides:"',
+             "v_12 = (s_2 - s_1)/(t_2 - t_1)", "v_23 = (s_3 - s_2)/(t_3 - t_2)",
+             '"The velocity at the measurement is their average, each weighted by the other side\'s time, and the '
+             'acceleration is their change over the time between the middles of the two sides. Both are exact for a motion '
+             'at a constant acceleration:"',
+             "v_2 = ((t_3 - t_2)*v_12 + (t_2 - t_1)*v_23)/(t_3 - t_1)", "a_2 = (v_23 - v_12)/((t_3 - t_1)/2)",
+             '"Every other measurement but the first and the last is done the same way."']
     return Steps("\n".join(lines), given)
 
 
