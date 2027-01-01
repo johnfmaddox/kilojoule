@@ -308,6 +308,8 @@ hbar = Nubar_D*k_air/D  #[uncertainty=hide]
 <!-- kj:output -->
 > [!example] Output
 >
+> Dittus–Boelter (Dittus and Boelter, 1930; Winterton, 1998):<sup>†</sup>
+>
 > $$
 > \begin{aligned}
 >   \overline{Nu}_{D} &=    0.023  \cdot  {Re_{D}}^{\frac{ 4 }{ 5 }}   \cdot  {Pr}^{0.4} \\
@@ -316,7 +318,7 @@ hbar = Nubar_D*k_air/D  #[uncertainty=hide]
 > \end{aligned}
 > $$
 >
-> Dittus–Boelter, from Dittus and Boelter (1930); Winterton (1998). process = heating: $n = 0.4$. Properties at the mean temperature $T_{m}$. Uncertainty: ±25 %.
+> where $\overline{Nu}_ {D}$ is the Nusselt number, $Re_{D}$ is the Reynolds number, $Pr$ is the Prandtl number, and $n = 0.4$ for process = heating. Properties at the mean temperature $T_{m}$.
 >
 > $$
 > \begin{aligned}
@@ -325,6 +327,10 @@ hbar = Nubar_D*k_air/D  #[uncertainty=hide]
 >     &= 1{\color{#CC5F14}{51}}{\color{gray}{.04}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
+>
+> <hr width="25%" align="left">
+>
+> <small><sup>†</sup> Uncertainty of Dittus–Boelter: ±25 % (Lienhard V and Lienhard IV, 2024, p. 369).</small>
 <!-- kj:end -->
 
 A digit is colored from the place of the uncertainty's first digit on: the 0.19 starts in the tenths, so the tenths and everything after them are its digits. An exact value has none. With a set number of figures, as in `display={"significant_figures": 5}`, the digits after those two are colored too, so 442.46 W ± 11 W is $4{\color{gray}{42.46}}\ \mathrm{W}$. The tables of states show the same colors, and the same underlines.
@@ -435,7 +441,7 @@ q_b = k_b*(T_hot - T_cold)/L_b   #[show=snruU]
 > \begin{aligned}
 >   q_{b} &=  \frac{  k_{b}  \cdot  \left(  T_{\mathrm{hot}} - T_{\mathrm{cold}}  \right)  }{ L_{b} } \\
 >     &= \frac{  0.72\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}\right)}  \cdot  \left(  22.5\ \mathrm{{}^{\circ}C} - 4.0\ \mathrm{{}^{\circ}C}  \right)  }{ 0.250\ \mathrm{m} } \\
->     &= \left(53{\color{gray}{.28}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.49}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}} \\
+>     &= \left(53{\color{gray}{.28}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.49}}}\right)\ \frac{\mathrm{W}}{\mathrm{m}^{2}}\\
 >   u_{q_{b}} &= \Big[ \left( \frac{\partial q_{b}}{\partial k_{b}}\thinspace u_{k_{b}} \right)^{2} + \left( \frac{\partial q_{b}}{\partial T_{\mathrm{hot}}}\thinspace u_{T_{\mathrm{hot}}} \right)^{2} + \left( \frac{\partial q_{b}}{\partial T_{\mathrm{cold}}}\thinspace u_{T_{\mathrm{cold}}} \right)^{2} \\
 >     &\qquad + \left( \frac{\partial q_{b}}{\partial L_{b}}\thinspace u_{L_{b}} \right)^{2} \Big]^{1/2} \\
 >     &= \Big[ \left( \frac{T_{\mathrm{hot}} - T_{\mathrm{cold}}}{L_{b}} \cdot u_{k_{b}} \right)^{2} + \left( \frac{k_{b}}{L_{b}} \cdot u_{T_{\mathrm{hot}}} \right)^{2} + \left( - \frac{k_{b}}{L_{b}} \cdot u_{T_{\mathrm{cold}}} \right)^{2} \\
@@ -534,6 +540,8 @@ f_pipe = kj.formulas.moody_friction_factor(Re_D=Re_pipe, epsilon=Quantity(0, "mm
 > \end{aligned}
 > $$
 >
+> Moody friction factor (Moody, 1944; Colebrook, 1939), for $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$:
+>
 > $$
 > \begin{aligned}
 >   f_{\mathrm{pipe}} &=  \frac{ 64 }{ Re_{\mathrm{pipe}} } \\
@@ -542,7 +550,7 @@ f_pipe = kj.formulas.moody_friction_factor(Re_D=Re_pipe, epsilon=Quantity(0, "mm
 > \end{aligned}
 > $$
 >
-> Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$: $f = \frac{ 64 }{ \mathrm{Re}_ D }$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
+> where $f_{\mathrm{pipe}}$ is the Darcy friction factor, $Re_{\mathrm{pipe}}$ is the Reynolds number, and $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
 <!-- kj:end -->
 
 The warning compares the result with the average of what it would be with its inputs raised and lowered by their uncertainties. For a straight line the two are the same. It's given when they differ by a third of the ± or more: the range the result really covers is then off to one side of the ± by about that much. The usual reasons are:
@@ -593,6 +601,8 @@ f_mc = kj.formulas.moody_friction_factor(Re_D=Re_mc, epsilon=Quantity(0, "mm"), 
 > \end{aligned}
 > $$
 >
+> Moody friction factor (Moody, 1944; Colebrook, 1939), for $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$:
+>
 > $$
 > \begin{aligned}
 >   f_{\mathrm{mc}} &=  \frac{ 64 }{ Re_{\mathrm{mc}} } \\
@@ -601,7 +611,7 @@ f_mc = kj.formulas.moody_friction_factor(Re_D=Re_mc, epsilon=Quantity(0, "mm"), 
 > \end{aligned}
 > $$
 >
-> Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D \le \mathrm{Re}_ {cr}$: $f = \frac{ 64 }{ \mathrm{Re}_ D }$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
+> where $f_{\mathrm{mc}}$ is the Darcy friction factor, $Re_{\mathrm{mc}}$ is the Reynolds number, and $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
 <!-- kj:end -->
 
 An interval that isn't even about its value is written by its two ends in place of a ±. This one leaves its value out: at 2300 the friction factor is the lowest it can be, since a lower Reynolds number raises the laminar one, and past 2300 the flow is turbulent. The factor is somewhere from 0.028 to 0.047, and 0.0278 alone would mislead.
@@ -961,6 +971,8 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 > \end{aligned}
 > $$
 >
+> Dittus–Boelter (Dittus and Boelter, 1930; Winterton, 1998):<sup>†</sup>
+>
 > $$
 > \begin{aligned}
 >   \overline{Nu}_{D} &=    0.023  \cdot  {Re_{D}}^{\frac{ 4 }{ 5 }}   \cdot  {Pr}^{0.4} \\
@@ -969,7 +981,7 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 > \end{aligned}
 > $$
 >
-> Dittus–Boelter, from Dittus and Boelter (1930); Winterton (1998). process = heating: $n = 0.4$. Properties at the mean temperature $T_{m}$. Uncertainty: ±25 %.
+> where $\overline{Nu}_ {D}$ is the Nusselt number, $Re_{D}$ is the Reynolds number, $Pr$ is the Prandtl number, and $n = 0.4$ for process = heating. Properties at the mean temperature $T_{m}$.
 >
 > $$
 > \begin{aligned}
@@ -978,6 +990,10 @@ hbar = Nubar_D*Quantity(0.0263, "W/m/K")/Quantity(0.0200, "m")
 >     &= \left(1{\color{#CC5F14}{51}}{\color{gray}{.04}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.56}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 38_{\mathrm{corr}}}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
+>
+> <hr width="25%" align="left">
+>
+> <small><sup>†</sup> Uncertainty of Dittus–Boelter: ±25 % (Lienhard V and Lienhard IV, 2024, p. 369).</small>
 <!-- kj:end -->
 
 The first ± says what better measurements could improve. The second says what the correlation costs, and only a better correlation, or a measurement in its place, improves that. The [colors](#coloring-the-digits) show which digits each one reaches: gray for the first, orange for those only the second does.

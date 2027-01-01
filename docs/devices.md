@@ -137,13 +137,15 @@ compressor
 >
 > The efficiency is the isentropic work over the work the compressor takes, which gives the outlet's enthalpy:
 >
+> Isentropic efficiency, compressor:
+>
 > $$
 > \begin{aligned}
 >   \eta_{c} &= \frac{  h_{e,s} - h_{i}  }{  h_{e} - h_{i}  }
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, compressor. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
+> where $\eta_{c}$ is the isentropic compressor efficiency, $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy, $h_{i}$ is the specific enthalpy at the inlet, and $h_{e}$ is the specific enthalpy at the exit. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
 >
 > $$
 > \begin{aligned}
@@ -258,13 +260,15 @@ turbine
 >
 > The efficiency is the work the turbine gives over the isentropic work, which gives the outlet's enthalpy:
 >
+> Isentropic efficiency, turbine:
+>
 > $$
 > \begin{aligned}
 >   \eta_{t} &= \frac{  h_{i} - h_{e}  }{  h_{i} - h_{e,s}  }
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, turbine. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy.
+> where $\eta_{t}$ is the isentropic turbine efficiency, $h_{i}$ is the specific enthalpy at the inlet, $h_{e}$ is the specific enthalpy at the exit, and $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy.
 >
 > $$
 > \begin{aligned}
@@ -368,13 +372,15 @@ pump
 >
 > The efficiency is the isentropic work over the work the pump takes, as a compressor's is, which gives the outlet's enthalpy:
 >
+> Isentropic efficiency, compressor:
+>
 > $$
 > \begin{aligned}
 >   \eta_{c} &= \frac{  h_{e,s} - h_{i}  }{  h_{e} - h_{i}  }
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, compressor. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
+> where $\eta_{c}$ is the isentropic compressor efficiency, $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy, $h_{i}$ is the specific enthalpy at the inlet, and $h_{e}$ is the specific enthalpy at the exit. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
 >
 > $$
 > \begin{aligned}
@@ -459,13 +465,15 @@ by_hand
 >
 > A liquid hardly changes volume, so the isentropic work is its specific volume times the pressure rise. The efficiency is that work over the work the pump takes:
 >
+> Isentropic efficiency, pump:
+>
 > $$
 > \begin{aligned}
 >   \eta_{p} &= \frac{  v  \cdot  \left(  p_{e} - p_{i}  \right)  }{  h_{e} - h_{i}  }
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, pump. $v$ is the specific volume of the liquid at the inlet, taken as constant.
+> where $\eta_{p}$ is the isentropic pump efficiency, $v$ is the specific volume of the liquid, $p_{e}$ is the pressure at the exit, $p_{i}$ is the pressure at the inlet, $h_{e}$ is the specific enthalpy at the exit, and $h_{i}$ is the specific enthalpy at the inlet. $v$ is the specific volume of the liquid at the inlet, taken as constant.
 >
 > $$
 > \begin{aligned}
@@ -582,6 +590,8 @@ fan
 >
 > The power the fan gives the air is the volume flow rate times the pressure rise, and the power it takes is that over its efficiency:
 >
+> Pumping power:
+>
 > $$
 > \begin{aligned}
 >   \dot{W}_{\mathrm{air}} &=   \Delta{}p  \cdot  \dot{V} \\
@@ -590,7 +600,7 @@ fan
 > \end{aligned}
 > $$
 >
-> Pumping power. $\dot{V}$ is the volume flow rate, $\dot{m}/\rho$. Divide by the pump's efficiency for the shaft power.
+> where $\Delta{}p$ is the pressure drop and $\dot{V}$ is the volume flow rate. $\dot{V}$ is the volume flow rate, $\dot{m}/\rho$. Divide by the pump's efficiency for the shaft power.
 >
 > $$
 > \begin{aligned}
@@ -602,6 +612,8 @@ fan
 >
 > All of that power ends up in the air, which warms by:
 >
+> Temperature rise of air through a fan:
+>
 > $$
 > \begin{aligned}
 >   \Delta{}T &=  \frac{ \Delta{}p }{   \rho  \cdot  c_{p}   \cdot  \eta_{f}  } \\
@@ -610,7 +622,7 @@ fan
 > \end{aligned}
 > $$
 >
-> Temperature rise of air through a fan. The steady-flow energy balance (`steady_flow_energy`) for an adiabatic fan: the work for a unit mass of air, $\Delta p/(\rho\thinspace\eta)$, is its rise in enthalpy, $c_{p}\thinspace\Delta T$. The part of the work that raises the pressure becomes heat too, further along the duct, as friction brings the pressure back down. Air near room conditions warms by about 1 K for each kPa of pressure rise at an efficiency of 0.8.
+> where $\Delta{}T$ is the temperature rise of the air, $\Delta{}p$ is the pressure rise across the fan, $\rho$ is the density of the air, $c_{p}$ is the specific heat of the air, and $\eta_{f}$ is the efficiency of the fan. The steady-flow energy balance (`steady_flow_energy`) for an adiabatic fan: the work for a unit mass of air, $\Delta p/(\rho\thinspace\eta)$, is its rise in enthalpy, $c_{p}\thinspace\Delta T$. The part of the work that raises the pressure becomes heat too, further along the duct, as friction brings the pressure back down. Air near room conditions warms by about 1 K for each kPa of pressure rise at an efficiency of 0.8.
 <!-- kj:end -->
 
 - **`V_dot=` or `m_dot=`** gives the flow rate; the fan has both afterward, with `air_power`, `power_in`, `w_in` and `temperature_rise`.
@@ -660,13 +672,15 @@ nozzle
 >
 > The efficiency is the drop in enthalpy over the drop of the isentropic expansion, which gives the outlet's enthalpy:
 >
+> Isentropic efficiency, nozzle:
+>
 > $$
 > \begin{aligned}
 >   \eta_{N} &= \frac{  h_{i} - h_{e}  }{  h_{i} - h_{e,s}  }
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, nozzle. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. The enthalpy drops equal the kinetic energy gains when the inlet velocity is negligible.
+> where $\eta_{N}$ is the isentropic nozzle efficiency, $h_{i}$ is the specific enthalpy at the inlet, $h_{e}$ is the specific enthalpy at the exit, and $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. The enthalpy drops equal the kinetic energy gains when the inlet velocity is negligible.
 >
 > $$
 > \begin{aligned}
@@ -678,6 +692,8 @@ nozzle
 >
 > With no heat transfer and no work, the drop in enthalpy becomes kinetic energy:
 >
+> Exit velocity of a nozzle:
+>
 > $$
 > \begin{aligned}
 >   \mathrm{Vel}_{e} &=  \sqrt{{\mathrm{Vel}_{i}}^{2} +  2  \cdot  \left(  h_{i} - h_{e}  \right) } \\
@@ -686,7 +702,7 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Exit velocity of a nozzle. The steady-flow energy balance with no heat, work or height change. One $\mathrm{kJ/kg}$ is 1000 $\mathrm{m^{2}/s^{2}}$: a drop of 1 $\mathrm{kJ/kg}$ from rest gives 44.7 $\mathrm{m/s}$.
+> where $\mathrm{Vel}_ {e}$ is the velocity at the exit, $\mathrm{Vel}_ {i}$ is the velocity at the inlet, $h_{i}$ is the specific enthalpy at the inlet, and $h_{e}$ is the specific enthalpy at the exit. The steady-flow energy balance with no heat, work or height change. One $\mathrm{kJ/kg}$ is 1000 $\mathrm{m^{2}/s^{2}}$: a drop of 1 $\mathrm{kJ/kg}$ from rest gives 44.7 $\mathrm{m/s}$.
 >
 > $$
 > \begin{aligned}
@@ -768,13 +784,15 @@ diffuser
 >
 > The efficiency is the enthalpy rise an isentropic diffuser needs to reach the outlet pressure, over the actual rise. That isentropic rise, with the inlet's entropy, gives the pressure:
 >
+> Isentropic efficiency, diffuser:
+>
 > $$
 > \begin{aligned}
 >   \eta_{D} &= \frac{  h_{e,s} - h_{i}  }{  h_{e} - h_{i}  }
 > \end{aligned}
 > $$
 >
-> Isentropic efficiency, diffuser. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. The energy balance fixes the actual rise, $h_{e} - h_{i}$, as the kinetic energy the fluid gives up, whatever the losses; friction shows as a lower exit pressure than an isentropic diffuser would reach. It has the form of a compressor's efficiency, with the fluid's own kinetic energy in place of the work.
+> where $\eta_{D}$ is the isentropic diffuser efficiency, $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy, $h_{i}$ is the specific enthalpy at the inlet, and $h_{e}$ is the specific enthalpy at the exit. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. The energy balance fixes the actual rise, $h_{e} - h_{i}$, as the kinetic energy the fluid gives up, whatever the losses; friction shows as a lower exit pressure than an isentropic diffuser would reach. It has the form of a compressor's efficiency, with the fluid's own kinetic energy in place of the work.
 >
 > $$
 > \begin{aligned}
@@ -838,13 +856,15 @@ valve
 >
 > A valve does no work and is too small to exchange much heat, so the enthalpy stays the same:
 >
+> Throttling valve:
+>
 > $$
 > \begin{aligned}
 >   h_{e} &=  h_{i}  = \left(25{\color{gray}{5.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 2.6}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{R134a}}} = \left(25{\color{gray}{5.5}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 2.6}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}}
 > \end{aligned}
 > $$
 >
-> Throttling valve. The steady-flow energy balance (`steady_flow_energy`) with no heat transfer, no work and no change of kinetic or potential energy. An ideal gas leaves at the temperature it entered at, since its enthalpy depends on temperature alone. A real fluid's temperature changes, by its Joule-Thomson coefficient (`joule_thomson_coefficient`). A liquid that leaves below its saturation pressure flashes: part of it evaporates and the mixture leaves colder, which is how a refrigerator's expansion valve works. The process is irreversible, and the fluid's entropy rises.
+> where $h_{e}$ is the specific enthalpy at the exit and $h_{i}$ is the specific enthalpy at the inlet. The steady-flow energy balance (`steady_flow_energy`) with no heat transfer, no work and no change of kinetic or potential energy. An ideal gas leaves at the temperature it entered at, since its enthalpy depends on temperature alone. A real fluid's temperature changes, by its Joule-Thomson coefficient (`joule_thomson_coefficient`). A liquid that leaves below its saturation pressure flashes: part of it evaporates and the mixture leaves colder, which is how a refrigerator's expansion valve works. The process is irreversible, and the fluid's entropy rises.
 >
 > $$
 > \begin{aligned}

@@ -192,13 +192,15 @@ flow.steps('psi')
 >
 > A flow of constant density conserves mass where its velocity has no divergence:
 >
+> Continuity of a flow of constant density:
+>
 > $$
 > \begin{aligned}
 >   \frac{ \partial u }{ \partial x } + \frac{ \partial v }{ \partial y } &= 0
 > \end{aligned}
 > $$
 >
-> Continuity of a flow of constant density. The left side is the rate at which a fluid element's volume grows, for a unit of its volume: the sum of the rates at which it stretches along $x$ and along $y$. A velocity field that satisfies it has a stream function.
+> where $u$ is $x$ component of the velocity, $x$ is the position along $x$, $v$ is $y$ component of the velocity, and $y$ is the position along $y$. The left side is the rate at which a fluid element's volume grows, for a unit of its volume: the sum of the rates at which it stretches along $x$ and along $y$. A velocity field that satisfies it has a stream function.
 >
 > $$
 > \begin{aligned}
@@ -208,13 +210,15 @@ flow.steps('psi')
 >
 > It is zero, so a stream function exists, whose derivatives are the velocity's components:
 >
+> Stream function:
+>
 > $$
 > \begin{aligned}
 >   u &= \frac{ \partial \psi }{ \partial y }
 > \end{aligned}
 > $$
 >
-> Stream function. With $v = -\partial\psi/\partial x$ for the $y$ component, the velocity it gives conserves mass whatever the function is. It is constant along each streamline, and its difference between two streamlines is the volume flow rate between them for a unit of depth.
+> where $u$ is $x$ component of the velocity, $\psi$ is the stream function, and $y$ is the position along $y$. With $v = -\partial\psi/\partial x$ for the $y$ component, the velocity it gives conserves mass whatever the function is. It is constant along each streamline, and its difference between two streamlines is the volume flow rate between them for a unit of depth.
 >
 > $$
 > \begin{aligned}
@@ -415,13 +419,17 @@ nose
 >
 > **A half body.** A uniform stream along x and a source at the origin add to the flow around it:
 >
+> Uniform stream: stream function:
+>
 > $$
 > \begin{aligned}
 >   \psi &=  U  \cdot  \left(   y  \cdot  \mathrm{ cos }\left( \alpha \right)  -  x  \cdot  \mathrm{ sin }\left( \alpha \right)   \right) 
 > \end{aligned}
 > $$
 >
-> Uniform stream: stream function. Along $x$ it is $U\thinspace y$: the streamlines are evenly spaced lines along the stream.
+> where $\psi$ is the stream function, $U$ is the speed of the stream, $y$ is the position along $y$, $\alpha$ is the angle of the stream above the $x$ axis, and $x$ is the position along $x$. Along $x$ it is $U\thinspace y$: the streamlines are evenly spaced lines along the stream.
+>
+> Line source: stream function:
 >
 > $$
 > \begin{aligned}
@@ -429,7 +437,7 @@ nose
 > \end{aligned}
 > $$
 >
-> Line source: stream function. The streamlines are rays from the source. Going once around the source the stream function rises by $m$, the flow that leaves it, so the angle is kept between -180 and 180 degrees and the function has a step along the negative $x$ axis.
+> where $\psi$ is the stream function; $m$ is the strength of the source, the volume flow rate from it for a unit of depth; negative for a sink; and $\theta$ is the angle around the source, from the $x$ axis. The streamlines are rays from the source. Going once around the source the stream function rises by $m$, the flow that leaves it, so the angle is kept between -180 and 180 degrees and the function has a step along the negative $x$ axis.
 >
 > $$
 > \begin{aligned}
@@ -441,6 +449,8 @@ nose
 >
 > Ahead of the source its velocity, m/(2 pi r), is against the stream's. The two cancel at the stagnation point, a distance b ahead of the source:
 >
+> Half body: distance to the stagnation point:
+>
 > $$
 > \begin{aligned}
 >   b &=  \frac{ m }{   2  \cdot  \pi   \cdot  U  } \\
@@ -449,7 +459,7 @@ nose
 > \end{aligned}
 > $$
 >
-> Half body: distance to the stagnation point. The streamline through this point divides the stream from the source's fluid and can be taken for the surface of a body that goes on downstream without end. Far downstream the body's full width is $m/U$, or $2\thinspace\pi\thinspace b$: the source's flow moving at the stream's speed.
+> where $b$ is the distance from the source to the stagnation point, $m$ is the strength of the source, and $U$ is the speed of the stream. The streamline through this point divides the stream from the source's fluid and can be taken for the surface of a body that goes on downstream without end. Far downstream the body's full width is $m/U$, or $2\thinspace\pi\thinspace b$: the source's flow moving at the stream's speed.
 >
 > The angle there is 180 degrees, so on the streamline through that point, the body's surface, the stream function is half the source's strength:
 >
@@ -463,13 +473,15 @@ nose
 >
 > Setting the stream function to that value gives the surface:
 >
+> Half body: surface:
+>
 > $$
 > \begin{aligned}
 >   r &= \frac{  m  \cdot  \left(  \pi - \frac{ \theta }{ \mathrm{rad}_{1} }  \right)  }{    2  \cdot  \pi   \cdot  U   \cdot  \mathrm{ sin }\left( \theta \right)  }
 > \end{aligned}
 > $$
 >
-> Half body: surface. The streamline on which the stream function is $m/2$. At 90 degrees the half width is $\pi\thinspace b/2$, a quarter of $m/U$, and it approaches $m/(2\thinspace U)$ far downstream.
+> where $r$ is the distance from the source to the surface; $m$ is the strength of the source; $\theta$ is the angle around the source, from the downstream direction; and $U$ is the speed of the stream. The streamline on which the stream function is $m/2$. At 90 degrees the half width is $\pi\thinspace b/2$, a quarter of $m/U$, and it approaches $m/(2\thinspace U)$ far downstream.
 >
 > Far downstream the source's fluid moves at the stream's speed, which takes the width
 >

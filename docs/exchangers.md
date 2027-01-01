@@ -226,6 +226,8 @@ hx.solve()
 > \end{aligned}
 > $$
 >
+> Heat capacity rate ratio:
+>
 > $$
 > \begin{aligned}
 >   C_{r} &=  \frac{ C_{\mathrm{min}} }{ C_{\mathrm{max}} } \\
@@ -234,7 +236,7 @@ hx.solve()
 > \end{aligned}
 > $$
 >
-> Heat capacity rate ratio. $0 \le C_{r} \le 1$. $C_{r} = 0$ when one stream boils or condenses, since its heat capacity rate is then infinite.
+> where $C_{\mathrm{min}}$ is the smaller heat capacity rate and $C_{\mathrm{max}}$ is the larger heat capacity rate. $0 \le C_{r} \le 1$. $C_{r} = 0$ when one stream boils or condenses, since its heat capacity rate is then infinite.
 >
 > $$
 > \begin{aligned}
@@ -260,13 +262,15 @@ hx.solve()
 > \end{aligned}
 > $$
 >
+> Effectiveness, shell and tube, one shell pass (Kays and London, 1984):
+>
 > $$
 > \begin{aligned}
 >   \epsilon_{1} &= \frac{ 2 }{ 1 + C_{r} + \frac{  \sqrt{1 + {C_{r}}^{2}}  \cdot  \left( 1 + \mathrm{ exp }\left(  -\mathrm{NTU}_1  \cdot  \sqrt{1 + {C_{r}}^{2}}  \right) \right)  }{  1 - \mathrm{ exp }\left(  -\mathrm{NTU}_1  \cdot  \sqrt{1 + {C_{r}}^{2}}  \right)  } }
 > \end{aligned}
 > $$
 >
-> Effectiveness, shell and tube, one shell pass, from Kays and London (1984). For one shell pass, $\epsilon = \epsilon_{1}$ and $\mathrm{NTU} = \mathrm{NTU}_ 1$. For $n$ shell passes, $\mathrm{NTU}_ 1 = \mathrm{NTU}/n$, from the area of one shell, and `multiple_shell_pass_effectiveness` combines them.
+> where $\epsilon_{1}$ is the effectiveness of one shell pass, $C_{r}$ is the heat capacity rate ratio, and $\mathrm{NTU}_ 1$ is the number of transfer units of one shell pass. For one shell pass, $\epsilon = \epsilon_{1}$ and $\mathrm{NTU} = \mathrm{NTU}_ 1$. For $n$ shell passes, $\mathrm{NTU}_ 1 = \mathrm{NTU}/n$, from the area of one shell, and `multiple_shell_pass_effectiveness` combines them.
 >
 > Solved for the number of transfer units:
 >
@@ -511,13 +515,15 @@ service  #[show=r]
 > \end{aligned}
 > $$
 >
+> Heat capacity rate ratio:
+>
 > $$
 > \begin{aligned}
 >   C_{r} &=  0.6{\color{gray}{70}} 
 > \end{aligned}
 > $$
 >
-> Heat capacity rate ratio. $0 \le C_{r} \le 1$. $C_{r} = 0$ when one stream boils or condenses, since its heat capacity rate is then infinite.
+> $0 \le C_{r} \le 1$. $C_{r} = 0$ when one stream boils or condenses, since its heat capacity rate is then infinite.
 >
 > $$
 > \begin{aligned}
@@ -537,13 +543,15 @@ service  #[show=r]
 > \end{aligned}
 > $$
 >
+> Effectiveness, shell and tube, one shell pass (Kays and London, 1984):
+>
 > $$
 > \begin{aligned}
 >   \epsilon_{1} &= \frac{ 2 }{ 1 + C_{r} + \frac{  \sqrt{1 + {C_{r}}^{2}}  \cdot  \left( 1 + \mathrm{ exp }\left(  -\mathrm{NTU}_1  \cdot  \sqrt{1 + {C_{r}}^{2}}  \right) \right)  }{  1 - \mathrm{ exp }\left(  -\mathrm{NTU}_1  \cdot  \sqrt{1 + {C_{r}}^{2}}  \right)  } }
 > \end{aligned}
 > $$
 >
-> Effectiveness, shell and tube, one shell pass, from Kays and London (1984). For one shell pass, $\epsilon = \epsilon_{1}$ and $\mathrm{NTU} = \mathrm{NTU}_ 1$. For $n$ shell passes, $\mathrm{NTU}_ 1 = \mathrm{NTU}/n$, from the area of one shell, and `multiple_shell_pass_effectiveness` combines them.
+> where $\epsilon_{1}$ is the effectiveness of one shell pass, $C_{r}$ is the heat capacity rate ratio, and $\mathrm{NTU}_ 1$ is the number of transfer units of one shell pass. For one shell pass, $\epsilon = \epsilon_{1}$ and $\mathrm{NTU} = \mathrm{NTU}_ 1$. For $n$ shell passes, $\mathrm{NTU}_ 1 = \mathrm{NTU}/n$, from the area of one shell, and `multiple_shell_pass_effectiveness` combines them.
 >
 > Solved for the number of transfer units:
 >
@@ -559,13 +567,15 @@ service  #[show=r]
 > \end{aligned}
 > $$
 >
+> Overall heat transfer coefficient of a fouled surface (Lienhard V and Lienhard IV, 2024, Eq. 2.36):
+>
 > $$
 > \begin{aligned}
 >   U_{f} &=  8{\color{gray}{11}}\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)} 
 > \end{aligned}
 > $$
 >
-> Overall heat transfer coefficient of a fouled surface, from Lienhard V and Lienhard IV (2024), Eq. 2.36. Deposits add a resistance in series with the others. ${{R}'}'_ {f}$ is for a unit of the area that $U$ is based on, and is of the order of 1e-4 $\mathrm{m^{2}\thinspace K/W}$ for most liquids: it matters where $U_{c}$ is large ($U_{c}\thinspace {{R}'}'_ {f}$ is not small) and hardly at all where a gas side limits $U$.
+> where $U_{f}$ is the overall heat transfer coefficient, fouled. Deposits add a resistance in series with the others. ${{R}'}'_ {f}$ is for a unit of the area that $U$ is based on, and is of the order of 1e-4 $\mathrm{m^{2}\thinspace K/W}$ for most liquids: it matters where $U_{c}$ is large ($U_{c}\thinspace {{R}'}'_ {f}$ is not small) and hardly at all where a gas side limits $U$.
 >
 > $$
 > \begin{aligned}
@@ -573,13 +583,17 @@ service  #[show=r]
 > \end{aligned}
 > $$
 >
+> Cleanliness factor:
+>
 > $$
 > \begin{aligned}
 >   \mathrm{CF} &=  0.6{\color{gray}{76}} 
 > \end{aligned}
 > $$
 >
-> Cleanliness factor. 1 for a clean surface, less as deposits build up. With `fouled_overall_coefficient`, $\mathit{CF} = 1/(1 + U_{c}\thinspace {{R}'}'_ {f})$: the same deposit costs an exchanger with a large clean coefficient more than one with a small coefficient.
+> 1 for a clean surface, less as deposits build up. With `fouled_overall_coefficient`, $\mathit{CF} = 1/(1 + U_{c}\thinspace {{R}'}'_ {f})$: the same deposit costs an exchanger with a large clean coefficient more than one with a small coefficient.
+>
+> Extra area for fouling:
 >
 > $$
 > \begin{aligned}
@@ -587,7 +601,7 @@ service  #[show=r]
 > \end{aligned}
 > $$
 >
-> Extra area for fouling. For the same heat rate and mean temperature difference, $U_{f}\thinspace A_{f} = U_{c}\thinspace A_{c}$, so $A_{f}/A_{c} = U_{c}/U_{f} = 1 + U_{c}\thinspace {{R}'}'_ {f}$ and $\mathit{OS} = A_{f}/A_{c} - 1$. It is the cleanliness factor's other face: $\mathit{OS} = 1/\mathrm{CF} - 1$.
+> where $\mathrm{OS}$ is the extra area for fouling, as a fraction of the clean area. For the same heat rate and mean temperature difference, $U_{f}\thinspace A_{f} = U_{c}\thinspace A_{c}$, so $A_{f}/A_{c} = U_{c}/U_{f} = 1 + U_{c}\thinspace {{R}'}'_ {f}$ and $\mathit{OS} = A_{f}/A_{c} - 1$. It is the cleanliness factor's other face: $\mathit{OS} = 1/\mathrm{CF} - 1$.
 >
 > $$
 > \begin{aligned}
@@ -660,6 +674,8 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \end{aligned}
 > $$
 >
+> Velocity in the tubes of a multipass exchanger:
+>
 > $$
 > \begin{aligned}
 >   V &=  \frac{  \dot{m}  \cdot  N_{p}  }{   \rho  \cdot  N_{t}   \cdot  A_{c}  } \\
@@ -668,7 +684,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \end{aligned}
 > $$
 >
-> Velocity in the tubes of a multipass exchanger. Each pass has $N_t/N_p$ tubes side by side, which share the flow. $A_c$ is the flow area of one tube, $\pi\thinspace D^{2}/4$ for a round one. More passes for the same tubes mean a higher velocity: a better convection coefficient, and a pressure drop that rises with about the cube of the number of passes.
+> where $V$ is the mean velocity in the tubes; $\dot{m}$ is the mass flow rate of the stream; $N_{p}$ is the number of passes; $\rho$ is the fluid density; $N_{t}$ is the number of tubes, all passes together; and $A_{c}$ is the flow area of one tube. Each pass has $N_t/N_p$ tubes side by side, which share the flow. $A_c$ is the flow area of one tube, $\pi\thinspace D^{2}/4$ for a round one. More passes for the same tubes mean a higher velocity: a better convection coefficient, and a pressure drop that rises with about the cube of the number of passes.
 >
 > $$
 > \begin{aligned}
@@ -678,13 +694,17 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \end{aligned}
 > $$
 >
+> Moody friction factor (Moody, 1944; Colebrook, 1939):<sup>†</sup>
+>
 > $$
 > \begin{aligned}
 >   f &=  \mathrm{ \underset{ formulas }{ \verb!moody_friction_factor! } }\left( \mathrm{ \verb!Re_D! } = Re_{D}, \mathrm{ epsilon } = \epsilon, \mathrm{ D } = D \right)  = \mathrm{ \underset{ formulas }{ \verb!moody_friction_factor! } }\left( \mathrm{ \verb!Re_D! } = 3.6{\color{gray}{57}}\times 10^{4}, \mathrm{ epsilon } = 0.0015\ \mathrm{mm}, \mathrm{ D } = 16\ \mathrm{mm} \right) = 0.02{\color{#CC5F14}{27}}{\color{gray}{08}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000051}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 0.0034_{\mathrm{corr}}}}}
 > \end{aligned}
 > $$
 >
-> Moody friction factor, from Moody (1944); Colebrook (1939). $\mathrm{Re}_ D > \mathrm{Re}_ {cr}$: $\frac{ 1 }{ \sqrt{f} } = -2.0  \cdot  \mathrm{ log10 }\left( \frac{ \frac{ \epsilon }{ D } }{ 3.7 } + \frac{ 2.51 }{  \mathrm{Re}_ D  \cdot  \sqrt{f}  } \right)$, with $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %. Uncertainty: ±15 %.
+> where $f$ is the Darcy friction factor, $\epsilon$ is the roughness height, $D$ is the tube diameter, $Re_{D}$ is the Reynolds number, $\frac{ 1 }{ \sqrt{f} } = -2.0  \cdot  \mathrm{ log10 }\left( \frac{ \frac{ \epsilon }{ D } }{ 3.7 } + \frac{ 2.51 }{  \mathrm{Re}_ D  \cdot  \sqrt{f}  } \right)$ for $\mathrm{Re}_ D > \mathrm{Re}_ {cr}$, and $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
+>
+> Pressure drop through the tubes of a multipass exchanger (Moody, 1944):
 >
 > $$
 > \begin{aligned}
@@ -694,7 +714,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \end{aligned}
 > $$
 >
-> Pressure drop through the tubes of a multipass exchanger, from Moody (1944). The Darcy-Weisbach equation for the $N_p$ passes in series, each of length $L$, with each pass's fittings as a loss coefficient $K_p$ on the velocity in the tubes. $V$ is the velocity in the tubes (`tube_pass_velocity`) and $D$ their diameter (the hydraulic diameter for channels that are not round).
+> where $\Delta{}p$ is the pressure drop, $L$ is the length of one pass, $D$ is the tube diameter (hydraulic diameter), and $K_{p}$ is the sum of the loss coefficients of one pass. The Darcy-Weisbach equation for the $N_p$ passes in series, each of length $L$, with each pass's fittings as a loss coefficient $K_p$ on the velocity in the tubes. $V$ is the velocity in the tubes (`tube_pass_velocity`) and $D$ their diameter (the hydraulic diameter for channels that are not round).
 >
 > $$
 > \begin{aligned}
@@ -704,6 +724,8 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \end{aligned}
 > $$
 >
+> Pumping power:
+>
 > $$
 > \begin{aligned}
 >   \dot{W}_{\mathrm{pump}} &=   \Delta{}p  \cdot  \dot{V} \\
@@ -712,7 +734,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \end{aligned}
 > $$
 >
-> Pumping power. $\dot{V}$ is the volume flow rate, $\dot{m}/\rho$. Divide by the pump's efficiency for the shaft power.
+> where $\dot{V}$ is the volume flow rate. $\dot{V}$ is the volume flow rate, $\dot{m}/\rho$. Divide by the pump's efficiency for the shaft power.
 >
 > $$
 > \begin{aligned}
@@ -721,6 +743,10 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 >     &= \left(1{\color{#CC5F14}{11}}{\color{gray}{.59}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.19}}}\thinspace {\color{#CC5F14}{{\scriptstyle \pm\thinspace 12_{\mathrm{corr}}}}}\right)\ \mathrm{W}
 > \end{aligned}
 > $$
+>
+> <hr width="25%" align="left">
+>
+> <small><sup>†</sup> Uncertainty of Moody friction factor: ±15 % (White, 2016, Sec. 6.6).</small>
 <!-- kj:end -->
 
 | Option of `Passage` | What it is |
@@ -1186,6 +1212,8 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
+> Water film on horizontal tubes, heat transfer coefficient (Mizushina) (Mizushina et al., 1967; Erens and Dreyer, 1989, Eq. 29):<sup>†</sup>
+>
 > $$
 > \begin{aligned}
 >   h_{w} &=   C  \cdot  {\left(\frac{ \Gamma_{w} }{ d_{o} }\right)}^{\frac{ 1 }{ 3 }} \\
@@ -1194,7 +1222,9 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
-> Water film on horizontal tubes, heat transfer coefficient (Mizushina), from Mizushina et al. (1967); Erens and Dreyer (1989), Eq. 29. A dimensional fit, with $h_w$ in $\mathrm{W/m^{2}\thinspace K}$ when $\Gamma$ is in $\mathrm{kg/m\thinspace s}$ and $d_o$ in $m$. $\Gamma$ is the flow of water down one side of a tube per length of tube: with the water spread over $N$ tubes side by side, each of length $L$, $\Gamma = \dot{m}_ {w}$/(2 N $L$). Parker and Treybal's fit has the same form with a somewhat smaller constant. Uncertainty: none published was found.
+> where $h_{w}$ is the heat transfer coefficient between the tube and the water film; $\Gamma_{w}$ is the flow of water down one side of a tube, per length of tube; and $d_{o}$ is the tube outer diameter. A dimensional fit, with $h_w$ in $\mathrm{W/m^{2}\thinspace K}$ when $\Gamma$ is in $\mathrm{kg/m\thinspace s}$ and $d_o$ in $m$. $\Gamma$ is the flow of water down one side of a tube per length of tube: with the water spread over $N$ tubes side by side, each of length $L$, $\Gamma = \dot{m}_ {w}$/(2 N $L$). Parker and Treybal's fit has the same form with a somewhat smaller constant.
+>
+> Overall heat transfer coefficient, plain tube, for basis = outer surface:
 >
 > $$
 > \begin{aligned}
@@ -1204,7 +1234,7 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
-> Overall heat transfer coefficient, plain tube. basis = outer surface: $U = \frac{ 1 }{ \frac{ D_{o} }{  D_{i}  \cdot  h_{i}  } + \frac{  {{R}'}'_ {f,i}  \cdot  D_{o}  }{ D_{i} } + \frac{  D_{o}  \cdot  \mathrm{ ln }\left( \frac{ D_{o} }{ D_{i} } \right)  }{  2  \cdot  k  } + {{R}'}'_ {f,o} + \frac{ 1 }{ h_{o} } }$, with ${{R}'}'_ {f,i} = 0 K⋅m²/W$, ${{R}'}'_ {f,o} = 0 K⋅m²/W$ (their defaults). From $1/\mathrm{UA} = 1/(h_{i}\thinspace A_{i}) + R''_ {f,i}/A_{i} + \ln(D_{o}/D_{i})/(2\thinspace\pi\thinspace k\thinspace L) + R''_ {f,o}/A_{o} + 1/(h_{o}\thinspace A_{o})$, divided by $A_{o} = \pi\thinspace D_{o}\thinspace L$ or $A_{i} = \pi\thinspace D_{i}\thinspace L$, so the length cancels. $U_{o}\thinspace A_{o} = U_{i}\thinspace A_{i}$.
+> where $U$ is the overall heat transfer coefficient, $d_{i}$ is the tube inner diameter, $h_{i}$ is the inner surface convection coefficient, $k_{t}$ is the tube wall thermal conductivity, $h_{w}$ is the outer surface convection coefficient, and ${{R}'}'_ {f,i} = 0 K⋅m²/W$ and ${{R}'}'_ {f,o} = 0 K⋅m²/W$ (their defaults). From $1/\mathrm{UA} = 1/(h_{i}\thinspace A_{i}) + R''_ {f,i}/A_{i} + \ln(D_{o}/D_{i})/(2\thinspace\pi\thinspace k\thinspace L) + R''_ {f,o}/A_{o} + 1/(h_{o}\thinspace A_{o})$, divided by $A_{o} = \pi\thinspace D_{o}\thinspace L$ or $A_{i} = \pi\thinspace D_{i}\thinspace L$, so the length cancels. $U_{o}\thinspace A_{o} = U_{i}\thinspace A_{i}$.
 >
 > $$
 > \begin{aligned}
@@ -1230,6 +1260,8 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
+> Wetted tube bank, mass transfer to air (Mizushina) (Mizushina et al., 1967; Erens and Dreyer, 1989, Eqs. 25 to 27):<sup>‡</sup>
+>
 > $$
 > \begin{aligned}
 >   Ka &=     C  \cdot  {Re_{a}}^{0.9}   \cdot  {Re_{w}}^{0.15}   \cdot  {\left(\frac{ d_{o} }{ d_{\mathrm{ref}} }\right)}^{-2.6} \\
@@ -1238,7 +1270,7 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
-> Wetted tube bank, mass transfer to air (Mizushina), from Mizushina et al. (1967); Erens and Dreyer (1989), Eqs. 25 to 27. A dimensional fit: $K a$ in $\mathrm{kg/m^{3}\thinspace s}$ with $d_o$ in $m$. $\mathrm{Re}_ a$ is the air's Reynolds number on the tube's outer diameter and its velocity through the narrowest section between tubes, and $\mathrm{Re}_ w = 4\thinspace\Gamma/\mu_{w}$ the water film's, with $\Gamma$ the flow of water down one side of a tube per length. Times the volume of the bank it is $K\thinspace A$, the conductance for `enthalpy_potential_heat_flux`. Uncertainty: none published was found.
+> where $Ka$ is the mass transfer coefficient times the air-water surface per volume; $Re_{a}$ is the Reynolds number of the air, on the tube diameter and the velocity through the narrowest section; and $Re_{w}$ is the Reynolds number of the water film, $4\thinspace\Gamma/\mu_{w}$. A dimensional fit: $K a$ in $\mathrm{kg/m^{3}\thinspace s}$ with $d_o$ in $m$. $\mathrm{Re}_ a$ is the air's Reynolds number on the tube's outer diameter and its velocity through the narrowest section between tubes, and $\mathrm{Re}_ w = 4\thinspace\Gamma/\mu_{w}$ the water film's, with $\Gamma$ the flow of water down one side of a tube per length. Times the volume of the bank it is $K\thinspace A$, the conductance for `enthalpy_potential_heat_flux`.
 >
 > $$
 > \begin{aligned}
@@ -1250,15 +1282,19 @@ cooler.solve(UA=UA, KA=KA)
 >
 > At each point of the coil the air takes heat from the water film, as sensible heat and as vapor together, in proportion to one enthalpy difference (Merkel's method):
 >
+> Heat flux from a wet surface to air (enthalpy potential) (Merkel, 1925; Erens and Dreyer, 1989, Eq. 21):
+>
 > $$
 > \begin{aligned}
 >   q'' &=  K  \cdot  \left(  h_{s,w} - h_a  \right) 
 > \end{aligned}
 > $$
 >
-> Heat flux from a wet surface to air (enthalpy potential), from Merkel (1925); Erens and Dreyer (1989), Eq. 21. Merkel's simplification: with a Lewis number of 1 the sensible heat, $h_{c}\thinspace (T_{w} - T_{a})$, and the heat carried by the vapor, $K\thinspace (\omega_{\mathrm{sw}} - \omega_{a})\thinspace h_{fg}$, add up to one mass transfer coefficient times one enthalpy difference, and $K = h_{c}/c_{\mathrm{pm}}$ with $c_{\mathrm{pm}}$ the humid air's specific heat. Along the surface the air's enthalpy rises by this flux over its flow: $\dot{m}_ {a}\thinspace\mathrm{d} h_a = K\thinspace (h_{s,w} - h_a)$ dA.
+> where $q''$ is the heat flux from the wet surface to the air, sensible and latent together; $K$ is the mass transfer coefficient, on the humidity ratio; $h_{s,w}$ is the enthalpy of saturated air at the water's temperature; and $h_a$ is the enthalpy of the air. Merkel's simplification: with a Lewis number of 1 the sensible heat, $h_{c}\thinspace (T_{w} - T_{a})$, and the heat carried by the vapor, $K\thinspace (\omega_{\mathrm{sw}} - \omega_{a})\thinspace h_{fg}$, add up to one mass transfer coefficient times one enthalpy difference, and $K = h_{c}/c_{\mathrm{pm}}$ with $c_{\mathrm{pm}}$ the humid air's specific heat. Along the surface the air's enthalpy rises by this flux over its flow: $\dot{m}_ {a}\thinspace\mathrm{d} h_a = K\thinspace (h_{s,w} - h_a)$ dA.
 >
 > The film is heated by the fluid in the tubes and cooled by the air, and what is left over warms the water as it falls:
+>
+> Energy balance of the water film in an evaporative cooler (Erens and Dreyer, 1989, Eqs. 17, 21 and 22; Parker and Treybal, 1961):
 >
 > $$
 > \begin{aligned}
@@ -1266,7 +1302,7 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
-> Energy balance of the water film in an evaporative cooler, from Erens and Dreyer (1989), Eqs. 17, 21 and 22; Parker and Treybal (1961). The net flux warms the water as it falls over the tubes: $\dot{m}_ {w}\thinspace c_{\mathrm{pw}}\thinspace\mathrm{d} T_w = q''_ w\thinspace\mathrm{dA}$. The water is pumped from the sump back to the sprays, so it returns to the top at the temperature it left the bottom with, and over the whole coil the net heat is zero: all the heat of the fluid in the tubes goes to the air. Where the tubes are hottest the water warms, and lower down it cools again.
+> where $q''_ w$ is the net heat flux into the water film; $U$ is the overall heat transfer coefficient from the fluid in the tubes to the water film, on the outer surface; $T_p$ is the temperature of the fluid in the tubes; $T_w$ is the temperature of the water film; $K$ is the mass transfer coefficient, on the humidity ratio; $h_{s,w}$ is the enthalpy of saturated air at the water's temperature; and $h_a$ is the enthalpy of the air. The net flux warms the water as it falls over the tubes: $\dot{m}_ {w}\thinspace c_{\mathrm{pw}}\thinspace\mathrm{d} T_w = q''_ w\thinspace\mathrm{dA}$. The water is pumped from the sump back to the sprays, so it returns to the top at the temperature it left the bottom with, and over the whole coil the net heat is zero: all the heat of the fluid in the tubes goes to the air. Where the tubes are hottest the water warms, and lower down it cools again.
 >
 > The cooler solves these with the air's and the fluid's own balances from the top of the coil to the bottom, for the water temperature that comes back to the sprays as it left the sump. Over the whole coil the water keeps none of the heat: all of it goes to the air.
 >
@@ -1278,6 +1314,11 @@ cooler.solve(UA=UA, KA=KA)
 > | warmest water in the coil | 34.9 °C |
 > | leaving air, taken as saturated | 30.24 °C |
 > | water evaporated | 0.0656 kg/s |
+>
+> <hr width="25%" align="left">
+>
+> <small><sup>†</sup> No published uncertainty was found for Water film on horizontal tubes, heat transfer coefficient (Mizushina).</small><br>
+> <small><sup>‡</sup> No published uncertainty was found for Wetted tube bank, mass transfer to air (Mizushina).</small>
 <!-- kj:end -->
 
 The paper's own solution by Merkel's method is 180.7 kW. It does not give its coefficient inside the tubes, so the agreement is as close as can be expected.
@@ -1325,13 +1366,15 @@ wheel.solve(sensible=0.75, latent=0.70)
 > \end{aligned}
 > $$
 >
+> Energy recovery ventilator, sensible effectiveness (AHRI, 2018, Eq. C1):
+>
 > $$
 > \begin{aligned}
 >   \varepsilon_s &= \frac{  \dot{m}_2  \cdot  \left(  T_1 - T_2  \right)  }{  \dot{m}_{\min}  \cdot  \left(  T_1 - T_3  \right)  }
 > \end{aligned}
 > $$
 >
-> Energy recovery ventilator, sensible effectiveness, from AHRI (2018), Eq. C1. The stations are those of the standard: 1 is the supply (outdoor) air entering and 2 leaving, 3 the exhaust (return) air entering and 4 leaving. The capacity rates of the standard are $\dot{m}\thinspace c_{p}$ for sensible heat and $\dot{m}\thinspace h_{fg}$ for moisture, with one $c_{p}$ and one $h_{fg}$ for both streams, so their ratio is the ratio of the dry air flows.
+> where $\varepsilon_s$ is the sensible effectiveness, $\dot{m}_ 2$ is the mass flow rate of dry air in the supply stream, $T_1$ is the temperature of the supply air entering (outdoor air), $T_2$ is the temperature of the supply air leaving, $\dot{m}_ {\min}$ is the smaller of the supply and exhaust flows of dry air, and $T_3$ is the temperature of the exhaust air entering (return air). The stations are those of the standard: 1 is the supply (outdoor) air entering and 2 leaving, 3 the exhaust (return) air entering and 4 leaving. The capacity rates of the standard are $\dot{m}\thinspace c_{p}$ for sensible heat and $\dot{m}\thinspace h_{fg}$ for moisture, with one $c_{p}$ and one $h_{fg}$ for both streams, so their ratio is the ratio of the dry air flows.
 >
 > Solved for the supply air's leaving temperature:
 >
@@ -1343,13 +1386,15 @@ wheel.solve(sensible=0.75, latent=0.70)
 > \end{aligned}
 > $$
 >
+> Energy recovery ventilator, latent effectiveness (AHRI, 2018, Eq. C1):
+>
 > $$
 > \begin{aligned}
 >   \varepsilon_l &= \frac{  \dot{m}_2  \cdot  \left(  \omega_1 - \omega_2  \right)  }{  \dot{m}_{\min}  \cdot  \left(  \omega_1 - \omega_3  \right)  }
 > \end{aligned}
 > $$
 >
-> Energy recovery ventilator, latent effectiveness, from AHRI (2018), Eq. C1. The stations are those of the standard: 1 is the supply (outdoor) air entering and 2 leaving, 3 the exhaust (return) air entering and 4 leaving. The capacity rates of the standard are $\dot{m}\thinspace c_{p}$ for sensible heat and $\dot{m}\thinspace h_{fg}$ for moisture, with one $c_{p}$ and one $h_{fg}$ for both streams, so their ratio is the ratio of the dry air flows.
+> where $\varepsilon_l$ is the latent effectiveness, $\dot{m}_ 2$ is the mass flow rate of dry air in the supply stream, $\omega_1$ is the humidity ratio of the supply air entering (outdoor air), $\omega_2$ is the humidity ratio of the supply air leaving, $\dot{m}_ {\min}$ is the smaller of the supply and exhaust flows of dry air, and $\omega_3$ is the humidity ratio of the exhaust air entering (return air). The stations are those of the standard: 1 is the supply (outdoor) air entering and 2 leaving, 3 the exhaust (return) air entering and 4 leaving. The capacity rates of the standard are $\dot{m}\thinspace c_{p}$ for sensible heat and $\dot{m}\thinspace h_{fg}$ for moisture, with one $c_{p}$ and one $h_{fg}$ for both streams, so their ratio is the ratio of the dry air flows.
 >
 > Solved for its leaving humidity ratio:
 >
@@ -1411,6 +1456,8 @@ wheel.solve(sensible=0.75, latent=0.70)
 > \end{aligned}
 > $$
 >
+> Energy recovery ventilator, total effectiveness (AHRI, 2018, Eq. C2):
+>
 > $$
 > \begin{aligned}
 >   \epsilon_{t} &=  \frac{  \dot{m}_{s}  \cdot  \left(  h_{1} - h_{2}  \right)  }{  \dot{m}_{\mathrm{min}}  \cdot  \left(  h_{1} - h_{3}  \right)  } \\
@@ -1419,7 +1466,7 @@ wheel.solve(sensible=0.75, latent=0.70)
 > \end{aligned}
 > $$
 >
-> Energy recovery ventilator, total effectiveness, from AHRI (2018), Eq. C2. Enthalpies are per mass of dry air (`moist_air_enthalpy`). The standard writes the numerator and denominator as $\dot{m}\thinspace c_{p}\thinspace\lvert t_{1} - t_{2} \rvert + \dot{m}\thinspace h_{fg}\thinspace\lvert W_{1} - W_{2} \rvert$, with fixed values of $c_{p}$ and $h_{fg}$ for rating: the same thing when heat and moisture go the same way, with the enthalpy of moist air taken as linear. It lies between the sensible and the latent effectiveness.
+> where $\epsilon_{t}$ is the total effectiveness, $\dot{m}_ {s}$ is the mass flow rate of dry air in the supply stream, $h_{1}$ is the enthalpy of the supply air entering (outdoor air), $h_{2}$ is the enthalpy of the supply air leaving, $\dot{m}_ {\mathrm{min}}$ is the smaller of the supply and exhaust flows of dry air, and $h_{3}$ is the enthalpy of the exhaust air entering (return air). Enthalpies are per mass of dry air (`moist_air_enthalpy`). The standard writes the numerator and denominator as $\dot{m}\thinspace c_{p}\thinspace\lvert t_{1} - t_{2} \rvert + \dot{m}\thinspace h_{fg}\thinspace\lvert W_{1} - W_{2} \rvert$, with fixed values of $c_{p}$ and $h_{fg}$ for rating: the same thing when heat and moisture go the same way, with the enthalpy of moist air taken as linear. It lies between the sensible and the latent effectiveness.
 <!-- kj:end -->
 
 | Result | What it is |
@@ -1511,6 +1558,8 @@ curves
 >
 > Off its design point the exchanger keeps its size, and only the cold stream's mass flow rate changes. Its conductance changes because that stream's convection coefficient does, with the flow rate to the power n. At the design point that stream's side has the share s of the resistance between the two streams:
 >
+> Overall conductance off the design flow rate:
+>
 > $$
 > \begin{aligned}
 >   \mathrm{UA} &=  \frac{ \mathrm{UA}_{d} }{   s  \cdot  {\left(\frac{ \dot{m} }{ \dot{m}_{d} }\right)}^{-n}  + 1 - s  } \\
@@ -1519,7 +1568,7 @@ curves
 > \end{aligned}
 > $$
 >
-> Overall conductance off the design flow rate. The resistances between the two streams are in series: $1/\mathrm{UA}$ is the varied stream's convection resistance plus the rest (the wall, any deposits and the other stream's convection). At the design point the first is the share $s$ of $1/UA_d$. Off it, that stream's coefficient goes as $\dot{m}^{n}$ (`coefficient_flow_factor`), so its resistance is multiplied by $(\dot{m}/\dot{m}_ d)^{-n}$ while the rest stays. With $s = 0$ the conductance stays $UA_d$; with $s = 1$ it follows the coefficient.
+> where $\mathrm{UA}$ is the overall conductance at the flow rate $\dot{m}$, $\mathrm{UA}_ {d}$ is the overall conductance at the design point, $s$ is the share of the design resistance $1/UA_d$ on the varied stream's side, $\dot{m}$ is the mass flow rate of the varied stream, $\dot{m}_ {d}$ is its mass flow rate at the design point, and $n$ is the exponent of the Reynolds number in that stream's convection correlation. The resistances between the two streams are in series: $1/\mathrm{UA}$ is the varied stream's convection resistance plus the rest (the wall, any deposits and the other stream's convection). At the design point the first is the share $s$ of $1/UA_d$. Off it, that stream's coefficient goes as $\dot{m}^{n}$ (`coefficient_flow_factor`), so its resistance is multiplied by $(\dot{m}/\dot{m}_ d)^{-n}$ while the rest stays. With $s = 0$ the conductance stays $UA_d$; with $s = 1$ it follows the coefficient.
 >
 > With that, the exchanger is solved as at its design point. With the cold stream's mass flow rate at 3 kg/s:
 >

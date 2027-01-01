@@ -117,13 +117,17 @@ jet
 >
 > Brought to rest without heat transfer, the gas turns its kinetic energy into enthalpy: its stagnation temperature is its own plus V squared over 2 c_p, which for an ideal gas with constant specific heats depends on the Mach number alone. Without losses its entropy stays the same too, which gives the pressure and the density:
 >
+> Stagnation temperature:
+>
 > $$
 > \begin{aligned}
 >   T_0 &= T + \frac{ {V}^{2} }{  2  \cdot  c_p  }
 > \end{aligned}
 > $$
 >
-> Stagnation temperature. The energy balance of a steady flow, $h + V^{2}/2$ the same before and after, with the enthalpy of an ideal gas of constant specific heat. It needs no assumption about losses: friction or a shock doesn't change it. Over the static temperature it is $1 + (\gamma - 1)/2$ $\mathrm{Ma}^{2}$.
+> where $T$ is the static temperature, the temperature of the moving gas; $V$ is the velocity; and $c_p$ is the specific heat at constant pressure. The energy balance of a steady flow, $h + V^{2}/2$ the same before and after, with the enthalpy of an ideal gas of constant specific heat. It needs no assumption about losses: friction or a shock doesn't change it. Over the static temperature it is $1 + (\gamma - 1)/2$ $\mathrm{Ma}^{2}$.
+>
+> Isentropic flow, stagnation to static ratios (Ames Research Staff, 1953), for property = temperature:
 >
 > $$
 > \begin{aligned}
@@ -133,7 +137,9 @@ jet
 > \end{aligned}
 > $$
 >
-> Isentropic flow, stagnation to static ratios, from Ames Research Staff (1953). property = temperature: $r = 1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {\mathrm{Ma}}^{2}$. The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
+> where $T_{\mathrm{ratio}}$ is the stagnation value over static value: $T_{0}/T$, $p_{0}/p$ or $\rho_{0}/\rho$; $\gamma$ is the ratio of specific heats, $c_{p}/c_{v}$; and $Ma$ is the Mach number. The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
+>
+> Isentropic flow, stagnation to static ratios (Ames Research Staff, 1953), for property = pressure:
 >
 > $$
 > \begin{aligned}
@@ -143,7 +149,7 @@ jet
 > \end{aligned}
 > $$
 >
-> Isentropic flow, stagnation to static ratios, from Ames Research Staff (1953). property = pressure: $r = {\left(1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {\mathrm{Ma}}^{2} \right)}^{\frac{ \gamma }{  \gamma - 1  }}$. The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
+> where $p_{\mathrm{ratio}}$ is the stagnation value over static value: $T_{0}/T$, $p_{0}/p$ or $\rho_{0}/\rho$. The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
 >
 > $$
 > \begin{aligned}
@@ -161,6 +167,8 @@ jet
 > \end{aligned}
 > $$
 >
+> Speed of sound in an ideal gas (Ames Research Staff, 1953):
+>
 > $$
 > \begin{aligned}
 >   c &=  \sqrt{  \gamma  \cdot  R   \cdot  T } \\
@@ -169,7 +177,7 @@ jet
 > \end{aligned}
 > $$
 >
-> Speed of sound in an ideal gas, from Ames Research Staff (1953). It depends on the temperature alone: 340 $\mathrm{m/s}$ in air at 15 ${}^{\circ}\mathrm{C}$. In general it is the square root of the derivative of pressure with density at constant entropy, which for a liquid is $\sqrt{K/\rho}$.
+> where $c$ is the speed of sound; $R$ is the gas constant of the gas, the universal constant over its molar mass; and $T$ is the absolute temperature. It depends on the temperature alone: 340 $\mathrm{m/s}$ in air at 15 ${}^{\circ}\mathrm{C}$. In general it is the square root of the derivative of pressure with density at constant entropy, which for a liquid is $\sqrt{K/\rho}$.
 >
 > $$
 > \begin{aligned}
@@ -181,6 +189,8 @@ jet
 >
 > The area the same flow would pass through, over the throat at which it would be sonic:
 >
+> Area ratio of isentropic nozzle flow (Ames Research Staff, 1953):
+>
 > $$
 > \begin{aligned}
 >   A_{\mathrm{ratio}} &=   \frac{ 1 }{ Ma }  \cdot  {\left( \frac{ 2 }{ \gamma + 1 }  \cdot  \left( 1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma}^{2}  \right) \right)}^{\frac{ \gamma + 1 }{  2  \cdot  \left(  \gamma - 1  \right)  }} \\
@@ -189,9 +199,11 @@ jet
 > \end{aligned}
 > $$
 >
-> Area ratio of isentropic nozzle flow, from Ames Research Staff (1953). The area has its minimum at Mach 1: a subsonic flow speeds up as a duct narrows, a supersonic one as it widens, so a nozzle must converge and then diverge to reach supersonic speed. Each area ratio above 1 has two Mach numbers, one on each side of 1.
+> where $A_{\mathrm{ratio}}$ is the area over the sonic throat area, $A/A^*$. The area has its minimum at Mach 1: a subsonic flow speeds up as a duct narrows, a supersonic one as it widens, so a nozzle must converge and then diverge to reach supersonic speed. Each area ratio above 1 has two Mach numbers, one on each side of 1.
 >
 > A small disturbance spreads in this supersonic flow within a cone of half-angle
+>
+> Mach angle (Ames Research Staff, 1953):
 >
 > $$
 > \begin{aligned}
@@ -201,7 +213,7 @@ jet
 > \end{aligned}
 > $$
 >
-> Mach angle, from Ames Research Staff (1953). In the time a body moving at $V$ goes a distance $V\thinspace t$, the sound it made at the start has spread to a distance $c\thinspace t$, and $c$ over $V$ is 1 over the Mach number. Nothing is heard outside the cone. It is also the angle of a shock too weak to turn the flow, and of each wave of an expansion fan.
+> In the time a body moving at $V$ goes a distance $V\thinspace t$, the sound it made at the start has spread to a distance $c\thinspace t$, and $c$ over $V$ is 1 over the Mach number. Nothing is heard outside the cone. It is also the angle of a shock too weak to turn the flow, and of each wave of an expansion fan.
 <!-- kj:end -->
 
 A line that ends in a solved tool shows its steps, as here. `jet.steps()` gives the same anywhere, and `print(jet.steps().source)` the lines themselves.
@@ -242,13 +254,17 @@ shock
 >
 > **A normal shock.** The gas passes through it too quickly to exchange heat, and it is too thin for friction on a wall to count. Mass, momentum and energy are therefore the same on its two sides:
 >
+> Mass balance across a shock:
+>
 > $$
 > \begin{aligned}
 >    \rho_1  \cdot  V_1  &=  \rho_2  \cdot  V_2 
 > \end{aligned}
 > $$
 >
-> Mass balance across a shock. The first of the three balances that fix what is behind a shock. For an oblique shock the velocities are the parts normal to it.
+> where $\rho_1$ is the density ahead of the shock; $V_1$ is the velocity ahead of the shock, normal to it; $\rho_2$ is the density behind the shock; and $V_2$ is the velocity behind the shock, normal to it. The first of the three balances that fix what is behind a shock. For an oblique shock the velocities are the parts normal to it.
+>
+> Momentum balance across a shock:
 >
 > $$
 > \begin{aligned}
@@ -256,7 +272,9 @@ shock
 > \end{aligned}
 > $$
 >
-> Momentum balance across a shock. The second of the three balances. No wall is long enough in a shock's thickness for friction to count, so pressure is the only force.
+> where $p_1$ is the pressure ahead of the shock; $\rho_1$ is the density ahead of the shock; $V_1$ is the velocity ahead of the shock, normal to it; $p_2$ is the pressure behind the shock; $\rho_2$ is the density behind the shock; and $V_2$ is the velocity behind the shock, normal to it. The second of the three balances. No wall is long enough in a shock's thickness for friction to count, so pressure is the only force.
+>
+> Energy balance across a shock:
 >
 > $$
 > \begin{aligned}
@@ -264,9 +282,11 @@ shock
 > \end{aligned}
 > $$
 >
-> Energy balance across a shock. The third of the three balances. The gas passes through a shock too quickly to exchange heat, so its stagnation enthalpy, and for an ideal gas its stagnation temperature, is the same on both sides.
+> where $h_1$ is the specific enthalpy ahead of the shock; $V_1$ is the velocity ahead of the shock, normal to it; $h_2$ is the specific enthalpy behind the shock; and $V_2$ is the velocity behind the shock, normal to it. The third of the three balances. The gas passes through a shock too quickly to exchange heat, so its stagnation enthalpy, and for an ideal gas its stagnation temperature, is the same on both sides.
 >
 > For an ideal gas with constant specific heats these three have one solution besides no change at all, which gives everything behind the shock from the Mach number ahead:
+>
+> Normal shock relations (Ames Research Staff, 1953), for property = Mach number behind:
 >
 > $$
 > \begin{aligned}
@@ -276,7 +296,9 @@ shock
 > \end{aligned}
 > $$
 >
-> Normal shock relations, from Ames Research Staff (1953). property = Mach number behind: $r = \sqrt{\frac{ {\mathrm{Ma}_ 1}^{2} + \frac{ 2 }{  \gamma - 1  } }{  \frac{   2  \cdot  \gamma   \cdot  {\mathrm{Ma}_ 1}^{2}  }{  \gamma - 1  } - 1  }}$. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
+> where $Ma_{2}$ is the Mach number behind the shock, or the value behind over the value ahead; $Ma_{1}$ is the Mach number ahead of the shock; and $\gamma$ is the ratio of specific heats, $c_{p}/c_{v}$. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
+>
+> Normal shock relations (Ames Research Staff, 1953), for property = pressure:
 >
 > $$
 > \begin{aligned}
@@ -286,7 +308,9 @@ shock
 > \end{aligned}
 > $$
 >
-> Normal shock relations, from Ames Research Staff (1953). property = pressure: $r = 1 +  \frac{  2  \cdot  \gamma  }{ \gamma + 1 }  \cdot  \left(  {\mathrm{Ma}_ 1}^{2} - 1  \right)$. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
+> where $p_{\mathrm{ratio}}$ is the Mach number behind the shock, or the value behind over the value ahead. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
+>
+> Normal shock relations (Ames Research Staff, 1953), for property = density:
 >
 > $$
 > \begin{aligned}
@@ -296,7 +320,9 @@ shock
 > \end{aligned}
 > $$
 >
-> Normal shock relations, from Ames Research Staff (1953). property = density: $r = \frac{  \left( \gamma + 1 \right)  \cdot  {\mathrm{Ma}_ 1}^{2}  }{  \left(  \gamma - 1  \right)  \cdot  {\mathrm{Ma}_ 1}^{2}  + 2 }$. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
+> where $\rho_{\mathrm{ratio}}$ is the Mach number behind the shock, or the value behind over the value ahead. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
+>
+> Normal shock relations (Ames Research Staff, 1953), for property = temperature:
 >
 > $$
 > \begin{aligned}
@@ -306,9 +332,11 @@ shock
 > \end{aligned}
 > $$
 >
-> Normal shock relations, from Ames Research Staff (1953). property = temperature: $r = \frac{ 1 +  \frac{  2  \cdot  \gamma  }{ \gamma + 1 }  \cdot  \left(  {\mathrm{Ma}_ 1}^{2} - 1  \right)  }{ \frac{  \left( \gamma + 1 \right)  \cdot  {\mathrm{Ma}_ 1}^{2}  }{  \left(  \gamma - 1  \right)  \cdot  {\mathrm{Ma}_ 1}^{2}  + 2 } }$. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
+> where $T_{\mathrm{ratio}}$ is the Mach number behind the shock, or the value behind over the value ahead. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
 >
 > The stagnation temperature is the same behind it, since the energy is. The stagnation pressure is lower, which is the shock's loss:
+>
+> Normal shock relations (Ames Research Staff, 1953), for property = stagnation pressure:
 >
 > $$
 > \begin{aligned}
@@ -318,7 +346,7 @@ shock
 > \end{aligned}
 > $$
 >
-> Normal shock relations, from Ames Research Staff (1953). property = stagnation pressure: $r = {\left(\frac{ \frac{  \left( \gamma + 1 \right)  \cdot  {\mathrm{Ma}_ 1}^{2}  }{ 2 } }{ 1 + \frac{  \left(  \gamma - 1  \right)  \cdot  {\mathrm{Ma}_ 1}^{2}  }{ 2 } }\right)}^{\frac{ \gamma }{  \gamma - 1  }}  \cdot  {\left(1 +  \frac{  2  \cdot  \gamma  }{ \gamma + 1 }  \cdot  \left(  {\mathrm{Ma}_ 1}^{2} - 1  \right) \right)}^{\frac{ -1 }{  \gamma - 1  }}$. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
+> where $p_{0,\mathrm{ratio}}$ is the Mach number behind the shock, or the value behind over the value ahead. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
 >
 > With the stream's pressure and temperature, the values behind:
 >
@@ -338,6 +366,8 @@ shock
 > \end{aligned}
 > $$
 >
+> Speed of sound in an ideal gas (Ames Research Staff, 1953):
+>
 > $$
 > \begin{aligned}
 >   c_{2} &=  \sqrt{  \gamma  \cdot  R   \cdot  T_{2} } \\
@@ -346,7 +376,7 @@ shock
 > \end{aligned}
 > $$
 >
-> Speed of sound in an ideal gas, from Ames Research Staff (1953). It depends on the temperature alone: 340 $\mathrm{m/s}$ in air at 15 ${}^{\circ}\mathrm{C}$. In general it is the square root of the derivative of pressure with density at constant entropy, which for a liquid is $\sqrt{K/\rho}$.
+> where $c_{2}$ is the speed of sound; $R$ is the gas constant of the gas, the universal constant over its molar mass; and $T_{2}$ is the absolute temperature. It depends on the temperature alone: 340 $\mathrm{m/s}$ in air at 15 ${}^{\circ}\mathrm{C}$. In general it is the square root of the derivative of pressure with density at constant entropy, which for a liquid is $\sqrt{K/\rho}$.
 >
 > $$
 > \begin{aligned}
@@ -358,6 +388,8 @@ shock
 >
 > The entropy the gas gains follows from that loss:
 >
+> Entropy rise across a shock:
+>
 > $$
 > \begin{aligned}
 >   \Delta{}s &=   -R  \cdot  \mathrm{ ln }\left( p_{0,\mathrm{ratio}} \right) \\
@@ -366,7 +398,7 @@ shock
 > \end{aligned}
 > $$
 >
-> Entropy rise across a shock. The stagnation temperature doesn't change across a shock, so the entropy of the stagnation states differs by the pressure term alone. It is positive only for a shock in a supersonic flow, which is why none stands in a subsonic one. It holds for any adiabatic flow with losses, a duct with friction for one.
+> where $\Delta{}s$ is the specific entropy behind less ahead and $p_{0,\mathrm{ratio}}$ is the stagnation pressure behind over stagnation pressure ahead. The stagnation temperature doesn't change across a shock, so the entropy of the stagnation states differs by the pressure term alone. It is positive only for a shock in a supersonic flow, which is why none stands in a subsonic one. It holds for any adiabatic flow with losses, a duct with friction for one.
 <!-- kj:end -->
 
 Results: `Ma_2`, the ratios `p_ratio`, `T_ratio`, `rho_ratio` and `p_0_ratio` (behind over ahead), the values `p_2`, `T_2`, `rho_2`, `V_2`, `p_01`, `p_02`, `T_0`, the `entropy_rise`, and `pitot_ratio`, what a Pitot tube in the supersonic stream reads over the stream's pressure.
@@ -521,13 +553,17 @@ nozzle
 >
 > With a sonic throat and no shock, two flows fill this nozzle: one subsonic after the throat, and one supersonic.
 >
+> Mach number in a nozzle, subsonic branch (Ames Research Staff, 1953):
+>
 > $$
 > \begin{aligned}
 >   Ma_{\mathrm{sub}} &=  \mathrm{ \underset{ formulas }{ \verb!nozzle_mach_subsonic! } }\left( \mathrm{ \verb!A_ratio! } = A_{\mathrm{ratio}}, \mathrm{ gamma } = \gamma \right)  = \mathrm{ \underset{ formulas }{ \verb!nozzle_mach_subsonic! } }\left( \mathrm{ \verb!A_ratio! } = 3.0, \mathrm{ gamma } = 1.4{\color{gray}{00}} \right) = 0.197{\color{gray}{45}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00029}}}
 > \end{aligned}
 > $$
 >
-> Mach number in a nozzle, subsonic branch, from Ames Research Staff (1953). Upstream of the throat, and downstream of it when the back pressure is too high for the flow to turn supersonic.
+> where $Ma_{\mathrm{sub}}$ is the Mach number; $A_{\mathrm{ratio}}$ is the area over the sonic throat area, $A/A^*$; and $\gamma$ is the ratio of specific heats, $c_{p}/c_{v}$. Upstream of the throat, and downstream of it when the back pressure is too high for the flow to turn supersonic.
+>
+> Mach number in a nozzle, supersonic branch (Ames Research Staff, 1953):
 >
 > $$
 > \begin{aligned}
@@ -535,9 +571,11 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Mach number in a nozzle, supersonic branch, from Ames Research Staff (1953). In the diverging part of a nozzle that is choked and running supersonic.
+> where $Ma_{\mathrm{sup}}$ is the Mach number. In the diverging part of a nozzle that is choked and running supersonic.
 >
 > Their exit pressures are the highest back pressure at which the nozzle is choked, and the back pressure it is designed for:
+>
+> Isentropic flow, stagnation to static ratios (Ames Research Staff, 1953), for property = pressure:
 >
 > $$
 > \begin{aligned}
@@ -547,7 +585,9 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Isentropic flow, stagnation to static ratios, from Ames Research Staff (1953). property = pressure: $r = {\left(1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {\mathrm{Ma}}^{2} \right)}^{\frac{ \gamma }{  \gamma - 1  }}$. The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
+> The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
+>
+> Isentropic flow, stagnation to static ratios (Ames Research Staff, 1953), for property = pressure:
 >
 > $$
 > \begin{aligned}
@@ -557,9 +597,11 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Isentropic flow, stagnation to static ratios, from Ames Research Staff (1953). property = pressure: $r = {\left(1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {\mathrm{Ma}}^{2} \right)}^{\frac{ \gamma }{  \gamma - 1  }}$. The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
+> The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
 >
 > A normal shock at the exit of the supersonic flow would raise its pressure to
+>
+> Normal shock relations (Ames Research Staff, 1953), for property = pressure:
 >
 > $$
 > \begin{aligned}
@@ -569,11 +611,13 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Normal shock relations, from Ames Research Staff (1953). property = pressure: $r = 1 +  \frac{  2  \cdot  \gamma  }{ \gamma + 1 }  \cdot  \left(  {\mathrm{Ma}_ 1}^{2} - 1  \right)$. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
+> where $Ma_{\mathrm{sup}}$ is the Mach number ahead of the shock. A shock is a jump a few mean free paths thick from supersonic to subsonic flow; mass, momentum and energy balance across it, but the stagnation pressure falls, the more the stronger the shock. The density ratio cannot exceed $(\gamma + 1)/(\gamma - 1)$, 6 for air.
 >
 > The back pressure is between the first and the last of these: too low for a subsonic flow throughout, and too high for a supersonic flow to reach the exit. A normal shock stands in the diverging part, and behind it the flow is subsonic and leaves at the back pressure.
 >
 > The shock lowers the stagnation pressure and widens the throat the flow would be sonic in, by the same factor, since the same mass flows ahead of the shock and behind it. Their product is therefore known, and it leaves one equation for the exit's Mach number:
+>
+> Nozzle with a shock inside: Mach number at the exit:
 >
 > $$
 > \begin{aligned}
@@ -583,7 +627,7 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Nozzle with a shock inside: Mach number at the exit. A shock lowers the stagnation pressure and enlarges the sonic throat area by the same factor, since the same mass flows on both sides, so their product behind the shock is the reservoir's pressure times the throat's area. The exit's pressure over its stagnation pressure, times the exit's area over its sonic area, is then known, and that product depends on the exit's Mach number alone. The exit's pressure is the back pressure, the flow there being subsonic.
+> where $Ma_{e}$ is the Mach number at the exit; $p_{b}$ is the back pressure, which is the exit's; $A_{e}$ is the area of the exit; $p_{0}$ is the stagnation pressure of the reservoir; and $A_{t}$ is the area of the throat. A shock lowers the stagnation pressure and enlarges the sonic throat area by the same factor, since the same mass flows on both sides, so their product behind the shock is the reservoir's pressure times the throat's area. The exit's pressure over its stagnation pressure, times the exit's area over its sonic area, is then known, and that product depends on the exit's Mach number alone. The exit's pressure is the back pressure, the flow there being subsonic.
 >
 > $$
 > \begin{aligned}
@@ -593,6 +637,8 @@ nozzle
 >
 > The stagnation pressure behind the shock, from that Mach number and the back pressure:
 >
+> Isentropic flow, stagnation to static ratios (Ames Research Staff, 1953), for property = pressure:
+>
 > $$
 > \begin{aligned}
 >   p_{02} &=   p_{b}  \cdot  {\left(1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma_{e}}^{2} \right)}^{\frac{ \gamma }{  \gamma - 1  }} \\
@@ -601,7 +647,7 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Isentropic flow, stagnation to static ratios, from Ames Research Staff (1953). property = pressure: $r = {\left(1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {\mathrm{Ma}}^{2} \right)}^{\frac{ \gamma }{  \gamma - 1  }}$. The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
+> where $Ma_{e}$ is the Mach number. The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
 >
 > The shock that loses that much stands where the Mach number is
 >
@@ -615,6 +661,8 @@ nozzle
 >
 > which is where the nozzle's area is
 >
+> Area ratio of isentropic nozzle flow (Ames Research Staff, 1953):
+>
 > $$
 > \begin{aligned}
 >   A_{s} &=   A_{t}  \cdot   \frac{ 1 }{ Ma_{1} }  \cdot  {\left( \frac{ 2 }{ \gamma + 1 }  \cdot  \left( 1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {Ma_{1}}^{2}  \right) \right)}^{\frac{ \gamma + 1 }{  2  \cdot  \left(  \gamma - 1  \right)  }} \\
@@ -623,9 +671,11 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Area ratio of isentropic nozzle flow, from Ames Research Staff (1953). The area has its minimum at Mach 1: a subsonic flow speeds up as a duct narrows, a supersonic one as it widens, so a nozzle must converge and then diverge to reach supersonic speed. Each area ratio above 1 has two Mach numbers, one on each side of 1.
+> where $Ma_{1}$ is the Mach number. The area has its minimum at Mach 1: a subsonic flow speeds up as a duct narrows, a supersonic one as it widens, so a nozzle must converge and then diverge to reach supersonic speed. Each area ratio above 1 has two Mach numbers, one on each side of 1.
 >
 > The exit's temperature, from its Mach number:
+>
+> Isentropic flow, stagnation to static ratios (Ames Research Staff, 1953), for property = temperature:
 >
 > $$
 > \begin{aligned}
@@ -635,7 +685,9 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Isentropic flow, stagnation to static ratios, from Ames Research Staff (1953). property = temperature: $r = 1 +  \frac{  \gamma - 1  }{ 2 }  \cdot  {\mathrm{Ma}}^{2}$. The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
+> The stagnation state is what the gas would reach if brought to rest without losses. The stagnation temperature stays the same along any adiabatic flow; the stagnation pressure also needs the flow to be free of friction and shocks. At Mach 1 the ratios are 1.2, 1.893 and 1.577 for air.
+>
+> Speed of sound in an ideal gas (Ames Research Staff, 1953):
 >
 > $$
 > \begin{aligned}
@@ -645,9 +697,11 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Speed of sound in an ideal gas, from Ames Research Staff (1953). It depends on the temperature alone: 340 $\mathrm{m/s}$ in air at 15 ${}^{\circ}\mathrm{C}$. In general it is the square root of the derivative of pressure with density at constant entropy, which for a liquid is $\sqrt{K/\rho}$.
+> where $R$ is the gas constant of the gas, the universal constant over its molar mass; and $T_{e}$ is the absolute temperature. It depends on the temperature alone: 340 $\mathrm{m/s}$ in air at 15 ${}^{\circ}\mathrm{C}$. In general it is the square root of the derivative of pressure with density at constant entropy, which for a liquid is $\sqrt{K/\rho}$.
 >
 > The throat is sonic, so the flow rate is the most the reservoir can give through it, whatever the back pressure:
+>
+> Mass flow rate of a choked nozzle (Ames Research Staff, 1953):
 >
 > $$
 > \begin{aligned}
@@ -657,9 +711,11 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Mass flow rate of a choked nozzle, from Ames Research Staff (1953). Once the back pressure is below the critical pressure (`critical_pressure_ratio` times $p_0$), lowering it further passes no more flow: news of it cannot travel upstream through the sonic throat. The flow then depends only on the upstream stagnation state, which is how sonic nozzles meter gas. For air it is 0.0404 A $p_0/\sqrt{T_0}$ in SI units.
+> where $\dot{m}$ is the mass flow rate, $A_{t}$ is the throat area, $p_{0}$ is the stagnation pressure upstream, and $T_{0}$ is the stagnation temperature upstream. Once the back pressure is below the critical pressure (`critical_pressure_ratio` times $p_0$), lowering it further passes no more flow: news of it cannot travel upstream through the sonic throat. The flow then depends only on the upstream stagnation state, which is how sonic nozzles meter gas. For air it is 0.0404 A $p_0/\sqrt{T_0}$ in SI units.
 >
 > The thrust is the momentum the flow leaves with, and the exit's pressure above the back pressure on the exit's area:
+>
+> Thrust of a nozzle:
 >
 > $$
 > \begin{aligned}
@@ -669,7 +725,7 @@ nozzle
 > \end{aligned}
 > $$
 >
-> Thrust of a nozzle. The momentum balance of the nozzle and what is in it. The second term is zero at the design condition, where the jet leaves at the surroundings' pressure, and the thrust of a given flow is then at its largest. A rocket's nozzle that is underexpanded at altitude loses what a longer nozzle would have turned into velocity.
+> where $F$ is the thrust, $V_{e}$ is the velocity at the exit, $p_{e}$ is the pressure at the exit, and $p_{b}$ is the pressure of the surroundings. The momentum balance of the nozzle and what is in it. The second term is zero at the design condition, where the jet leaves at the surroundings' pressure, and the thrust of a given flow is then at its largest. A rocket's nozzle that is underexpanded at altitude loses what a longer nozzle would have turned into velocity.
 <!-- kj:end -->
 
 Results: `regime`, `choked`, `m_dot`, `Ma_exit`, `Ma_throat`, `p_exit`, `T_exit`, `V_exit`, `thrust`, `jet_turn` (the angle the jet's edge turns through outside a supersonic exit), and with a shock `A_shock`, `Ma_shock_1`, `Ma_shock_2` and `p_0_exit_ratio`.
@@ -731,6 +787,8 @@ pipe
 >
 > The friction length in which the inlet's flow would reach Mach 1:
 >
+> Fanno flow: length to choking (Ames Research Staff, 1953):
+>
 > $$
 > \begin{aligned}
 >   \mathrm{fL}_{\mathrm{star},1} &=  \frac{  1 - {Ma_{1}}^{2}  }{  \gamma  \cdot  {Ma_{1}}^{2}  } +  \frac{ \gamma + 1 }{  2  \cdot  \gamma  }  \cdot  \mathrm{ ln }\left( \frac{  \left( \gamma + 1 \right)  \cdot  {Ma_{1}}^{2}  }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {Ma_{1}}^{2}  } \right) \\
@@ -739,7 +797,7 @@ pipe
 > \end{aligned}
 > $$
 >
-> Fanno flow: length to choking, from Ames Research Staff (1953). Friction drives both subsonic and supersonic flow toward Mach 1. The length between two Mach numbers is the difference of their values; a duct longer than the length to choking forces the flow at its inlet to change. $f$ is the Darcy friction factor, averaged along the duct.
+> where $\mathrm{fL}_ {\mathrm{star},1}$ is the friction factor times the length to the sonic point over the hydraulic diameter, $f\thinspace L^*/D$; $Ma_{1}$ is the Mach number; and $\gamma$ is the ratio of specific heats, $c_{p}/c_{v}$. Friction drives both subsonic and supersonic flow toward Mach 1. The length between two Mach numbers is the difference of their values; a duct longer than the length to choking forces the flow at its inlet to change. $f$ is the Darcy friction factor, averaged along the duct.
 >
 > The duct is shorter, so the flow leaves with this much friction length still ahead of it, at the Mach number that has it:
 >
@@ -759,6 +817,8 @@ pipe
 >
 > Each property over its value at Mach 1 depends on the Mach number alone, so its ratio across the duct is the ratio of two of those:
 >
+> Fanno flow: ratios to the sonic state, for property = pressure and Fanno flow: ratios to the sonic state, for property = pressure:
+>
 > $$
 > \begin{aligned}
 >   p_{\mathrm{ratio}} &=  \frac{  \frac{ 1 }{ Ma_{2} }  \cdot  \sqrt{\frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {Ma_{2}}^{2}  }}  }{  \frac{ 1 }{ Ma_{1} }  \cdot  \sqrt{\frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {Ma_{1}}^{2}  }}  } \\
@@ -767,7 +827,11 @@ pipe
 > \end{aligned}
 > $$
 >
-> Fanno flow: ratios to the sonic state. property = pressure: $r = \frac{ 1 }{ \mathrm{Ma} }  \cdot  \sqrt{\frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {\mathrm{Ma}}^{2}  }}$. The stagnation temperature is the same all along the duct, and so is the mass flow for a unit of area. The ratio of a property between two places is the ratio of its two values here. The stagnation pressure falls toward the sonic state from either side: friction always costs stagnation pressure.
+> Fanno flow: ratios to the sonic state: $Ma_{2}$ is the Mach number. The stagnation temperature is the same all along the duct, and so is the mass flow for a unit of area. The ratio of a property between two places is the ratio of its two values here. The stagnation pressure falls toward the sonic state from either side: friction always costs stagnation pressure.
+>
+> Fanno flow: ratios to the sonic state: The stagnation temperature is the same all along the duct, and so is the mass flow for a unit of area. The ratio of a property between two places is the ratio of its two values here. The stagnation pressure falls toward the sonic state from either side: friction always costs stagnation pressure.
+>
+> Fanno flow: ratios to the sonic state, for property = temperature:
 >
 > $$
 > \begin{aligned}
@@ -777,7 +841,9 @@ pipe
 > \end{aligned}
 > $$
 >
-> Fanno flow: ratios to the sonic state. property = temperature: $r = \frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {\mathrm{Ma}}^{2}  }$. The stagnation temperature is the same all along the duct, and so is the mass flow for a unit of area. The ratio of a property between two places is the ratio of its two values here. The stagnation pressure falls toward the sonic state from either side: friction always costs stagnation pressure.
+> The stagnation temperature is the same all along the duct, and so is the mass flow for a unit of area. The ratio of a property between two places is the ratio of its two values here. The stagnation pressure falls toward the sonic state from either side: friction always costs stagnation pressure.
+>
+> Fanno flow: ratios to the sonic state, for property = stagnation pressure:
 >
 > $$
 > \begin{aligned}
@@ -787,7 +853,7 @@ pipe
 > \end{aligned}
 > $$
 >
-> Fanno flow: ratios to the sonic state. property = stagnation pressure: $r = \frac{ 1 }{ \mathrm{Ma} }  \cdot  {\left(\frac{ 1 }{ \frac{ \gamma + 1 }{ 2 +  \left(  \gamma - 1  \right)  \cdot  {\mathrm{Ma}}^{2}  } }\right)}^{\frac{ \gamma + 1 }{  2  \cdot  \left(  \gamma - 1  \right)  }}$. The stagnation temperature is the same all along the duct, and so is the mass flow for a unit of area. The ratio of a property between two places is the ratio of its two values here. The stagnation pressure falls toward the sonic state from either side: friction always costs stagnation pressure.
+> The stagnation temperature is the same all along the duct, and so is the mass flow for a unit of area. The ratio of a property between two places is the ratio of its two values here. The stagnation pressure falls toward the sonic state from either side: friction always costs stagnation pressure.
 >
 > With the inlet's pressure and temperature, the outlet's:
 >
