@@ -64,7 +64,7 @@ The velocity is a straight line against time, and the position a parabola. Each 
 | A stopping distance, or the velocity at a position, with no time | [Constant acceleration: velocity at a position](../constant_acceleration_speed.toml) |
 | An average over an interval | [Average velocity](../average_velocity.toml), [Average speed](../average_speed.toml), [Average acceleration](../average_acceleration.toml) |
 
-Ask first whether the acceleration is constant. If it is, the three relations do everything. If it isn't, they are wrong however well the numbers fit them, and the motion is found by differentiating or integrating. kiloJoule's [motion along a line](../../../../docs/dynamics.md) does either for a position, a velocity or an acceleration given as a function of time, and finds the stops, the displacement and the distance.
+Ask first whether the acceleration is constant. If it is, the three relations do everything. If it isn't, they are wrong however well the numbers fit them, and the motion is found by differentiating or integrating. kiloJoule's [motion along a line](../../../../docs/dynamics.md) does either for a position, a velocity or an acceleration given as a function of time, or an acceleration given as a function of position or of velocity, and finds the stops, the displacement and the distance.
 
 ## Example: stopping behind a truck
 

@@ -18,7 +18,7 @@ kj.setup("dynamics", quiet=True)
 
 ## Along a line
 
-`kj.dynamics.Motion` is a particle on a straight path whose position, velocity or acceleration is known as a function of time. Give one, and it finds the other two:
+`kj.dynamics.Motion` is a particle on a straight path whose position, velocity or acceleration is known as a function of time (or, [below](#from-where-it-is-or-how-fast-it-moves), of where it is or how fast it moves). Give one, and it finds the other two:
 
 ```python
 %%kilojoule
@@ -228,6 +228,119 @@ s_b = brake.at(t_b).s
 - **A turn about a fixed axis** is the same motion with an angle, an angular velocity and an angular acceleration: `kj.dynamics.Motion(a=Quantity(4, "rad/s^2"), v_0=Quantity(0, "rad/s"), s_0=Quantity(0, "rad"))`.
 - **An uncertainty** in what is given, or in a starting value, is followed into the three and into every value read from them.
 
+### From where it is, or how fast it moves
+
+Forces often give an acceleration that isn't known as a function of time. A spring's depends on where the particle is, and drag depends on how fast it moves. Write the acceleration with that variable, and say which it is with `position=` or `velocity=` in place of `time=`. Here a mass on a spring is let go 200 mm from where it would rest:
+
+```python
+x = kj.Variable("m", name="x")
+mass = kj.dynamics.Motion(a=-Quantity(4, "1/s^2")*x, position=x,
+                          s_0=Quantity(200, "mm"), v_0=Quantity(0, "m/s"))
+mass.plot(until=Quantity(4, "s"));
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/dynamics-6.png)
+<!-- kj:end -->
+
+`at` takes a position or a velocity in place of a time, and gives the instant the particle first has it. The mass passes through its rest position at
+
+```python
+%%kilojoule
+middle = mass.at(s=Quantity(0, "m"))
+t_m = middle.t
+v_m = middle.v
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \mathrm{middle} &=  \mathrm{ \underset{ mass }{ at } }\left( \mathrm{ s } = 0\ \mathrm{m} \right)  =  State(t=0.7854 s, s=0 mm, v=-400 mm/s, a=0 mm/s²)  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   t_{m} &=  \underset{ middle }{ t }  = 0.7854\ \mathrm{s} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   v_{m} &=  \underset{ middle }{ v }  = -400.0\ \frac{\mathrm{mm}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+A stone that falls from rest with a drag that grows as the square of its speed:
+
+```python
+w = kj.Variable("m/s", name="w")
+stone = kj.dynamics.Motion(a=Quantity(9.81, "m/s^2", exact=True) - Quantity(0.02, "1/m", exact=True)*w**2, velocity=w,
+                           s_0=Quantity(0, "m"), v_0=Quantity(0, "m/s"))
+```
+
+```python
+%%kilojoule
+stone.steps(Quantity(2, "s"))
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> **Motion along a line.** The acceleration is known as a function of the velocity:
+>
+> $$a = 9.81 - 0.02 w^{2}\ \frac{\mathrm{m}}{\mathrm{s}^{2}}$$
+>
+> Acceleration of a particle:
+>
+> $$
+> \begin{aligned}
+>   a &= \frac{ \mathrm{d} v }{ \mathrm{d} t }
+> \end{aligned}
+> $$
+>
+> where $a$ is the acceleration, $v$ is the velocity, and $t$ is the time. The acceleration is the slope of the velocity plotted against time. With the same sign as the velocity the particle speeds up, and with the other sign it slows down.
+>
+> The position and the velocity are found from it numerically: from the start, each short step of time changes the position by the velocity times the step and the velocity by the acceleration times the step, with steps short enough that their error is left out of the digits shown.
+>
+> At the time asked for it gives
+>
+> | Result | |
+> | --- | --- |
+> | time, $t_1$ | 2 s |
+> | position, $s_1$ | 17.489 m |
+> | velocity, $v_1$ | 15.71 m/s |
+>
+> The time is the integral of dv/a from the start to there, and the change in position that of v dv/a, which check it:
+>
+> $$
+> \begin{aligned}
+>   t_{\mathrm{check}} &=  t_{0} + \int_{ v_{0} }^{ v_{1} } \frac{ 1 }{ a } \thinspace\mathrm{d} w \\
+>     &= 0.0\ \mathrm{s} + \int_{ 0\ \frac{\mathrm{m}}{\mathrm{s}} }^{ 15.71\ \frac{\mathrm{m}}{\mathrm{s}} } \frac{ 1 }{ \left( 9.81 - 0.02 w^{2} \right)\ \frac{\mathrm{m}}{\mathrm{s}^{2}} } \thinspace\mathrm{d} w \\
+>     &= 2.0\ \mathrm{s}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{\mathrm{check}} &=  s_{0} + \int_{ v_{0} }^{ v_{1} } \frac{ w }{ a } \thinspace\mathrm{d} w \\
+>     &= 0\ \mathrm{m} + \int_{ 0\ \frac{\mathrm{m}}{\mathrm{s}} }^{ 15.71\ \frac{\mathrm{m}}{\mathrm{s}} } \frac{ w }{ \left( 9.81 - 0.02 w^{2} \right)\ \frac{\mathrm{m}}{\mathrm{s}^{2}} } \thinspace\mathrm{d} w \\
+>     &= 17.489\ \mathrm{m}
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **The motion is integrated numerically** from its start, since few of these have a formula for the position in terms of time. `.s`, `.v` and `.a` are functions of time all the same, and `kj.at(mass.v, t=...)` gives one's value.
+- **`steps(t)` checks the solution** at a time by another route: the integrals that leave time out, done from the start to where the particle is then.
+- **A velocity known as a function of position** is given the same way: `kj.dynamics.Motion(v=Quantity(2, "1/s")*x, position=x, s_0=Quantity(1, "m"))`.
+- **`at(s=...)` looks for the first time** and stops looking after a while if the particle never gets there. `until=` says how far to look. `stops()` always needs it here.
+- **An uncertainty**, in the start or in the function itself, is followed by integrating again with each uncertain value raised and lowered.
+
 ## Along a curved path
 
 `kj.dynamics.Path` is a particle whose position vector is known as a function of time. Its velocity and acceleration are the position's rates, as vectors:
@@ -245,7 +358,7 @@ hook.plot(until=Quantity(3, "s"));
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/dynamics-6.png)
+> ![What the cell draws](_static/guides/dynamics-9.png)
 <!-- kj:end -->
 
 The velocity has one arrowhead and the acceleration two. The velocity is along the path; the acceleration points to the side the path curves toward.
@@ -437,7 +550,7 @@ shot.plot();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/dynamics-11.png)
+> ![What the cell draws](_static/guides/dynamics-14.png)
 <!-- kj:end -->
 
 ![A projectile: its launch speed and angle, the height of its peak and its range over level ground](../kilojoule/formulas/dynamics/figures/projectile_path.svg)
@@ -517,7 +630,7 @@ cliff
 > | impact speed | 28.52 m/s |
 > | impact angle | -60.381 deg |
 >
-> ![What the cell draws](_static/guides/dynamics-13.png)
+> ![What the cell draws](_static/guides/dynamics-16.png)
 <!-- kj:end -->
 
 ### Aiming
@@ -854,6 +967,7 @@ Each relation is also a formula of the library, with its figure: `kj.formulas.pr
 ## Not here yet
 
 - A projectile landing on a slope, or with air resistance.
-- A motion whose acceleration is known as a function of the velocity or of the position, or whose velocity is known as a function of the position; a motion given as a graph in straight pieces, or as measurements.
+- A motion given as a graph in straight pieces, or as measurements.
+- An acceleration that depends on two of the time, the position and the velocity at once, as a damped spring's does: write its [differential equation](solver.md#differential-equations) in a cell that solves.
 - A path given as y(x) with a speed along it.
 - The uncertainty of a path drawn as a band.

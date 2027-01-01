@@ -133,8 +133,9 @@ hand or in results:
   particles joined by a rope, each with a figure, and each of its four
   topics with an introduction and a worked example. ``kj.dynamics.Motion``
   finds the other two of a particle's position, velocity and acceleration
-  from the one given as a function of time, with the instants it stops and
-  the distance it travels; ``kj.dynamics.Path`` finds the velocity and the
+  from the one given as a function of time, or an acceleration or a
+  velocity given as a function of position or of velocity, with the
+  instants it stops and the distance it travels; ``kj.dynamics.Path`` finds the velocity and the
   acceleration of a particle on a curved path from its position vector,
   with their parts along the path, toward its center of curvature, and
   along and across the line from the origin; ``kj.dynamics.Projectile``

@@ -123,6 +123,59 @@ def motion_steps(tool: Motion) -> Steps:
     return Steps("\n".join(lines), given)
 
 
+def state_steps(tool: Motion, at: Any = None) -> Steps:
+    """The steps of a motion along a line whose acceleration or velocity
+    is known as a function of its position or its velocity: the relation
+    that leaves time out, and at a time, the integrals that the numerical
+    solution has to satisfy
+
+    :param tool: the motion
+    :param at: a time to check the solution at
+    :returns: the steps
+    """
+    import sympy
+
+    from .display._steps import Steps
+
+    x = str(tool._of.magnitude)
+    what = f"{tool.given} = {sympy.latex(tool._what.magnitude)}\\ {tool._what.units:~L}".replace("\\", "\\\\")
+    given = {x: tool._of, tool.given: tool._what, "s_0": tool.s_0, "t_0": tool.t_0}
+    if tool.v_0 is not None:
+        given["v_0"] = tool.v_0
+    lines = [f'"**Motion along a line.** The {"acceleration" if tool.given == "a" else "velocity"} is known as a function '
+             f'of the {tool.of}:"', f'"$${what}$$"']
+    how = ('"The position and the velocity are found from it numerically: from the start, each short step of time changes '
+           'the position by the velocity times the step and the velocity by the acceleration times the step, with steps '
+           'short enough that their error is left out of the digits shown."')
+    if tool.given == "v":
+        lines += ['"The acceleration follows from it by the chain rule, a = (dv/ds)(ds/dt):"', f"a = v*kj.d(v)/kj.d({x})"]
+    elif tool.of == "position":
+        lines += ['"With time left out, the acceleration, the velocity and the position are related by"',
+                  "#= formulas.acceleration_from_position"]
+    else:
+        lines += ["#= formulas.particle_acceleration"]
+    lines.append(how)
+    if at is None:
+        return Steps("\n".join(lines), given)
+    there = tool.at(at)
+    given.update(t_1=there.t, s_1=there.s, v_1=there.v)
+    lines += ['"At the time asked for it gives"',
+              _tools.results([("time, $t_1$", there.t), ("position, $s_1$", there.s), ("velocity, $v_1$", there.v)])]
+    if tool.given == "v":
+        lines += ['"The time is the integral of ds/v from the start to there, which checks it:"',
+                  f"t_check = t_0 + kj.Integral(1/v, ({x}, s_0, s_1))"]
+    elif tool.of == "position":
+        sign = "-" if _tools.number(there.v) < 0 else ""
+        lines += ['"Integrating both sides of a ds = v dv from the start to there gives the velocity again, which checks it:"',
+                  f"v_check = {sign}kj.sqrt(v_0**2 + 2*kj.Integral(a, ({x}, s_0, s_1)))"]
+    else:
+        lines += ['"The time is the integral of dv/a from the start to there, and the change in position that of v dv/a, '
+                  'which check it:"',
+                  f"t_check = t_0 + kj.Integral(1/a, ({x}, v_0, v_1))",
+                  f"s_check = s_0 + kj.Integral({x}/a, ({x}, v_0, v_1))"]
+    return Steps("\n".join(lines), given)
+
+
 def path_steps(tool: Path, at: Any = None) -> Steps:
     """The steps of a motion along a curved path: the velocity and the
     acceleration from the position vector, and the acceleration's parts

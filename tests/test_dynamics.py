@@ -395,6 +395,149 @@ def parabola(t):
     return kj.dynamics.Path(kj.vector([SI(2.0, "m/s")*t, SI(1.0, "m/s^2")*t**2]), time=t)
 
 
+# ------------------------------------- a motion known by where it is, or how fast
+
+
+def _exact(value, units):
+    return Quantity(float(value), units, exact=True)
+
+
+def _spring(start=None):
+    x = kj.Variable("m", name="x")
+    return kj.dynamics.Motion(a=-_exact(4, "1/s^2")*x, position=x, s_0=start or _exact(200, "mm"), v_0=_exact(0, "m/s"))
+
+
+def _fall(c=None):
+    w = kj.Variable("m/s", name="w")
+    return kj.dynamics.Motion(a=_exact(9.81, "m/s^2") - (c or _exact(0.1, "1/m"))*w**2, velocity=w, s_0=_exact(0, "m"),
+                              v_0=_exact(0, "m/s"))
+
+
+def _growth():
+    x = kj.Variable("m", name="x")
+    return kj.dynamics.Motion(v=_exact(2, "1/s")*x, position=x, s_0=_exact(1, "m"))
+
+
+def _number(value, units):
+    return float(value.to(units).magnitude)
+
+
+def _spread(value, units):
+    return float(value.to(units).uncertainty.magnitude)
+
+
+def test_a_spring_against_its_closed_form():
+    mass = _spring()
+    then = mass.at(_exact(0.5, "s"))
+    assert _number(then.s, "mm") == pytest.approx(200*math.cos(1))
+    assert _number(then.v, "mm/s") == pytest.approx(-400*math.sin(1))
+    assert _number(then.a, "mm/s^2") == pytest.approx(-800*math.cos(1))
+    stops = mass.stops(until=Quantity(4, "s"))
+    assert [_number(t, "s") for t in stops] == pytest.approx([0, math.pi/2, math.pi], abs=1e-8)
+    assert _number(mass.distance(_exact(0, "s"), _exact(math.pi, "s")), "mm") == pytest.approx(800)
+    assert "acceleration_from_position" in [f.id for f in mass.formulas]
+
+
+def test_a_fall_with_drag_against_its_closed_form():
+    then = _fall().at(_exact(1, "s"))
+    k = math.sqrt(0.981)
+    assert _number(then.v, "m/s") == pytest.approx(math.sqrt(98.1)*math.tanh(k))
+    assert _number(then.s, "m") == pytest.approx(math.log(math.cosh(k))/0.1)
+
+
+def test_gravity_far_from_the_ground_keeps_its_energy():
+    # not linear, and the position kept in km
+    r = kj.Variable("km", name="r")
+    rocket = kj.dynamics.Motion(a=-_exact(398600, "km^3/s^2")/r**2, position=r, s_0=_exact(6371, "km"), v_0=_exact(5, "km/s"))
+    then = rocket.at(_exact(300, "s"))
+    distance = _number(then.s, "km")
+    assert _number(then.v, "km/s") == pytest.approx(math.sqrt(25 + 2*398600*(1/distance - 1/6371)))
+
+
+def test_from_a_velocity_known_by_position():
+    then = _growth().at(_exact(1, "s"))
+    assert [_number(then.s, "m"), _number(then.v, "m/s"), _number(then.a, "m/s^2")] == pytest.approx(
+        [math.e**2, 2*math.e**2, 4*math.e**2])
+
+
+def test_a_start_at_another_time_and_units_of_the_variables_own():
+    x = kj.Variable("cm", name="x")
+    late = kj.dynamics.Motion(a=-_exact(4, "1/s^2")*x, position=x, s_0=_exact(0.2, "m"), v_0=_exact(0, "km/hour"),
+                              t_0=_exact(3, "s"))
+    assert _number(late.at(_exact(3.5, "s")).s, "mm") == pytest.approx(200*math.cos(1))
+
+
+def test_when_it_reaches_a_position_or_a_velocity():
+    there = _spring().at(s=_exact(0, "mm"))
+    assert _number(there.t, "s") == pytest.approx(math.pi/4) and _number(there.v, "mm/s") == pytest.approx(-400)
+    assert there.s.magnitude == 0 and there.a.magnitude == 0  # what was asked for, with no rounding
+    assert _number(_fall().at(v=_exact(5, "m/s")).t, "s") == pytest.approx(math.atanh(5/math.sqrt(98.1))/math.sqrt(0.981))
+    brake = kj.dynamics.Motion(a=_exact(-7, "m/s^2"), v_0=_exact(25, "m/s"), s_0=_exact(0, "m"))  # a motion in time too
+    assert _number(brake.at(s=_exact(20, "m")).v, "m/s") == pytest.approx(math.sqrt(625 - 280))
+    with pytest.raises(ValueError, match="isn't 300 mm at any time up to"):
+        _spring().at(s=Quantity(300, "mm"))
+    with pytest.raises(TypeError, match="give one of"):
+        _spring().at(Quantity(1, "s"), s=Quantity(0, "m"))
+
+
+def test_uncertainty_follows_a_motion_that_is_integrated():
+    start = Quantity(200.0, "mm", uncertainty=10.0)
+    assert _spread(_spring(start).at(_exact(0.5, "s")).s, "mm") == pytest.approx(10*math.cos(1), rel=1e-6)
+    # at a position, not a time: the instant changes too
+    assert _spread(_spring(start).at(s=_exact(0, "mm")).v, "mm/s") == pytest.approx(20, rel=1e-6)
+
+    def speed(c):
+        return math.sqrt(9.81/c)*math.tanh(math.sqrt(9.81*c))
+    found = _fall(Quantity(0.1, "1/m", uncertainty=0.005)).at(_exact(1, "s")).v
+    assert _spread(found, "m/s") == pytest.approx(abs(speed(0.105) - speed(0.095))/2, rel=1e-5)
+
+
+def test_one_cause_in_the_function_and_in_the_start():
+    x = kj.Variable("m", name="x")
+    k = Quantity(2.0, "1/s", uncertainty=0.1)
+    found = kj.dynamics.Motion(v=k*x, position=x, s_0=k*_exact(1, "m*s")).at(_exact(0.5, "s")).s
+    assert _spread(found, "m") == pytest.approx((2.1*math.exp(1.05) - 1.9*math.exp(0.95))/2, rel=1e-5)
+
+
+@pytest.mark.parametrize("make, checks", [(_spring, ["v"]), (_fall, ["t", "s"]), (_growth, ["t"])])
+def test_the_integrals_in_the_steps_give_the_solution_again(make, checks):
+    steps = make().steps(_exact(0.6, "s"))
+    assert "numerically" in steps.markdown()
+    for name in checks:
+        found, kept = steps.values[f"{name}_check"], steps.values[f"{name}_1"]
+        assert _number(found, str(kept.units)) == pytest.approx(float(kept.magnitude), rel=1e-7), name
+
+
+def test_a_motion_that_is_integrated_draws_and_tabulates():
+    import matplotlib.pyplot as plt
+
+    mass = _spring()
+    axes = mass.plot(until=Quantity(4, "s"))
+    assert len(axes) == 3 and "position, mm" in axes[0].get_ylabel()
+    plt.close(axes[0].figure)
+    assert repr(mass) == "Motion(from its acceleration, a function of its position)"
+    assert "position at the start = 200 mm" in mass.table()
+    with pytest.raises(ValueError, match="integrated numerically.*until="):
+        mass.stops()
+
+
+@pytest.mark.parametrize("arguments, error, message", [
+    (lambda x, w: dict(a=-_exact(4, "1/s^2")*x, position=x, s_0=_exact(1, "m")), TypeError, "s_0= and v_0="),
+    (lambda x, w: dict(v=_exact(2, "1/s")*x, position=x, s_0=_exact(1, "m"), v_0=_exact(1, "m/s")), TypeError, "isn't needed"),
+    (lambda x, w: dict(v=_exact(2, "1/s")*x, velocity=w, s_0=_exact(1, "m")), TypeError, "function of the time"),
+    (lambda x, w: dict(a=-_exact(4, "1/s^2")*x, position=x, velocity=w, s_0=_exact(1, "m"), v_0=_exact(0, "m/s")),
+     TypeError, "both the position and the velocity"),
+    (lambda x, w: dict(a=-_exact(4, "1/s")*w, position=x, s_0=_exact(1, "m"), v_0=_exact(0, "m/s")), ValueError, "not of the position"),
+    (lambda x, w: dict(a=-_exact(4, "1/s")*x, position=x, s_0=_exact(1, "m"), v_0=_exact(0, "m/s")), ValueError, "the acceleration must be"),
+    (lambda x, w: dict(a=-_exact(4, "1/s^2")*x, position=Quantity(1, "m"), s_0=_exact(1, "m"), v_0=_exact(0, "m/s")),
+     TypeError, "as a variable"),
+])
+def test_what_a_motion_of_its_state_refuses(arguments, error, message):
+    x, w = kj.Variable("m", name="x"), kj.Variable("m/s", name="w")
+    with pytest.raises(error, match=message):
+        kj.dynamics.Motion(**arguments(x, w))
+
+
 def test_a_paths_velocity_and_acceleration_are_the_positions_rates(t):
     path = parabola(t)
     point = path.at(SI(1.5, "s"))

@@ -13,7 +13,7 @@ The tools for the motion of a particle. The relations they use are in the formul
 
 | Name | What it does | Guide |
 | --- | --- | --- |
-| `kj.dynamics.Motion` | a particle on a line from its position, velocity or acceleration as a function of time: `.s`, `.v`, `.a`, `.at()`, `.stops()`, `.distance()`, `.plot()`, `.steps()` | [Along a line](../dynamics.md#along-a-line) |
+| `kj.dynamics.Motion` | a particle on a line from its position, velocity or acceleration as a function of time, of position or of velocity: `.s`, `.v`, `.a`, `.at()`, `.stops()`, `.distance()`, `.plot()`, `.steps()` | [Along a line](../dynamics.md#along-a-line) |
 | `kj.dynamics.State` | the particle at one time: its position, velocity and acceleration | [Along a line](../dynamics.md#along-a-line) |
 
 ```{eval-rst}

@@ -1,8 +1,9 @@
 """The motion of particles: ``kj.dynamics``
 
 A :class:`Motion` is a particle on a line whose position, velocity or
-acceleration is known as a function of time: it finds the other two, the
-instants at which the particle stops, and how far it travels. ::
+acceleration is known as a function of time, or of its own position or
+velocity: it finds the other two, the instants at which the particle
+stops, and how far it travels. ::
 
     t = kj.Variable("s", name="t")
     car = kj.dynamics.Motion(a=Quantity(6, "m/s^3")*t - Quantity(4, "m/s^2"), v_0=Quantity(2, "m/s"),
@@ -147,6 +148,8 @@ def _at(expression, time, name, value):
     constant as it is"""
     from ._showcalc import calculus
 
+    if isinstance(expression, calculus.SolvedFunction):
+        return expression(value)  # integrated numerically
     if not hasattr(getattr(expression, "magnitude", None), "free_symbols"):
         return expression  # a number already
     # an expression with no time left in it (a derivative that came out constant) still goes
@@ -163,6 +166,87 @@ def _since(value, time, name, t_0):
 
     whole = _expression(calculus.Integral(value, time))
     return whole - _at(whole, time, name, t_0)
+
+
+def _integrated(given, what, of, symbol, s_0, v_0, time, t_0):
+    """The position, the velocity and the acceleration, as functions of
+    the time, of a particle whose acceleration or velocity is known as a
+    function of where it is or of how fast it moves
+
+    The equation of motion is integrated numerically from the start, by
+    the integrator the solver uses. For each cause of uncertainty, in the
+    start or in the function given, it's integrated again with that value
+    raised and lowered, and half the difference is the change it makes.
+
+    :param given: what is known, ``"a"`` or ``"v"``
+    :param what: it, an expression of `symbol`
+    :param of: the variable it is a function of, a position or a velocity
+    :param symbol: that variable's symbol
+    :param s_0: the position at the start
+    :param v_0: the velocity at the start; ``None`` where `given` is the
+        velocity
+    :param time: the time, a variable
+    :param t_0: the time it starts
+    """
+    import numpy as np
+    import sympy
+
+    from ._showcalc import calculus
+    from ._uncertainty import _symbolic
+
+    length, second = s_0.units, t_0.units
+    units = {"s": length, "v": length/second, "a": length/second**2}
+    # the variable's own units may be others: km for a position that is kept in m
+    along = "s" if of.units.dimensionality == length.dimensionality else "v"
+    into = float(Quantity(1.0, units[along]).to(of.units).magnitude)
+    scale = float(Quantity(1.0, what.units).to(units[given]).magnitude)
+    start = [_tools.number(s_0, f"{length:~}")]
+    moved = [_symbolic.changes_of(s_0) or {}]
+    if given == "a":
+        start.append(_tools.number(v_0, f"{units['v']:~}"))
+        moved.append(_symbolic.changes_of(v_0.to(units["v"])) or {})
+    function = sympy.sympify(what.magnitude)
+    function_changes = _symbolic.changes_of(what) or {}
+
+    def solved(cause=None, way=0):
+        """Its three functions of the time, with one cause's change added or taken away"""
+        expression = function if cause is None else function + way*function_changes.get(cause, 0)
+        known = sympy.lambdify(symbol, expression, "math")
+        first = [value + way*changes.get(cause, 0.0) for value, changes in zip(start, moved)]
+        if given == "a":
+            state = 0 if along == "s" else 1
+            motion = calculus._Integrated(lambda t, y: [y[1], scale*known(into*y[state])], _tools.number(t_0), first, 2)
+            return (lambda x: motion.value(x, 0), lambda x: motion.value(x, 1),
+                    lambda x: motion.value(x, 1, slope=True))
+        motion = calculus._Integrated(lambda t, y: [scale*known(into*y[0])], _tools.number(t_0), first, 1)
+        # a = v dv/ds
+        rate = sympy.lambdify(symbol, expression*sympy.diff(expression, symbol), "math")
+        acceleration = np.vectorize(lambda place: scale**2*into*rate(into*place), otypes=[float])
+        return (lambda x: motion.value(x, 0), lambda x: motion.value(x, 0, slope=True),
+                lambda x: acceleration(motion.value(x, 0)))
+
+    causes = list(dict.fromkeys([*function_changes, *(cause for changes in moved for cause in changes)]))
+    pairs = {}
+
+    def changes(place):
+        def work():
+            found = {}
+            for cause in causes:
+                if cause not in pairs:
+                    pairs[cause] = solved(cause, 1), solved(cause, -1)
+                more, less = (functions[place] for functions in pairs[cause])
+                found[cause] = calculus.SolvedFunction(
+                    f"d{names[place]}", time, units[names[place]],
+                    evaluate=lambda x, more=more, less=less: (more(x) - less(x))/2).expression
+            return found
+        return work
+
+    names = ("s", "v", "a")
+    nominal = solved()
+    # solved functions, not expressions of them: each evaluates itself, with its uncertainty there
+    return tuple(calculus.SolvedFunction(name, time, units[name], evaluate=evaluate, changes=changes(place),
+                                         start=_tools.number(t_0))
+                 for place, (name, evaluate) in enumerate(zip(names, nominal)))
 
 
 class State:
@@ -186,7 +270,7 @@ class State:
 
 class Motion:
     """A particle moving along a line, from its position, its velocity or
-    its acceleration as a function of time::
+    its acceleration as a function of time, of position or of velocity::
 
         t = kj.Variable("s", name="t")
         car = kj.dynamics.Motion(a=Quantity(6, "m/s^3")*t - Quantity(4, "m/s^2"),
@@ -199,6 +283,18 @@ class Motion:
     a velocity, the position needs where the particle starts, `s_0`; from
     an acceleration, the velocity needs `v_0` as well. A constant, such as
     a steady acceleration, is given as a quantity.
+
+    Forces often give an acceleration that depends on where the particle
+    is, as a spring's does, or on how fast it moves, as drag does. Say
+    which with `position` or `velocity` in place of `time`::
+
+        x = kj.Variable("m", name="x")
+        mass = kj.dynamics.Motion(a=-Quantity(4, "1/s^2")*x, position=x,
+                                  s_0=Quantity(200, "mm"), v_0=Quantity(0, "m/s"))
+
+    Such a motion is integrated numerically from its start, and its
+    position, velocity and acceleration are functions of time all the
+    same.
 
     The same holds for a turn about a fixed axis, with an angle, an
     angular velocity and an angular acceleration in their places.
@@ -213,6 +309,10 @@ class Motion:
     :param t_0: the time the motion starts (default: zero)
     :param time: the time, the ``kj.Variable`` the expression is written
         with. A constant needs none: its time is then ``t``, in seconds
+    :param position: the position, the ``kj.Variable`` that an
+        acceleration or a velocity is written with in place of the time
+    :param velocity: the velocity, the ``kj.Variable`` that an
+        acceleration is written with in place of the time
     :raises TypeError: unless one of `s`, `v` and `a` is given, with the
         starting values it needs; or for a value given as a plain number
     :raises ValueError: for units that don't go together, or an
@@ -220,7 +320,7 @@ class Motion:
     """
 
     def __init__(self, *, s: Any = None, v: Any = None, a: Any = None, s_0: Any = None, v_0: Any = None,
-                 t_0: Any = None, time: Any = None) -> None:
+                 t_0: Any = None, time: Any = None, position: Any = None, velocity: Any = None) -> None:
         from ._showcalc import calculus
 
         given = [name for name, value in (("s", s), ("v", v), ("a", a)) if value is not None]
@@ -233,6 +333,11 @@ class Motion:
             raise TypeError(f"{self.given}= is a quantity or an expression of the time with units, not {what!r}")
         what = _expression(what)
         free = getattr(getattr(what, "magnitude", None), "free_symbols", set()) or set()
+        self.of = "position" if position is not None else "velocity" if velocity is not None else "time"
+        """what the one given is a function of: ``"time"``, ``"position"`` or ``"velocity"``"""
+        if self.of != "time":
+            self._from_state(what, free, position, velocity, s_0, v_0, t_0, time)
+            return
         if time is None:
             if free:
                 raise TypeError(f"{self.given}= is an expression of {', '.join(sorted(map(str, free)))}: give the time "
@@ -278,6 +383,49 @@ class Motion:
             names += ["dynamics.constant_acceleration_velocity", "dynamics.constant_acceleration_position"]
         self._formulas = _tools.used(*names)
 
+    def _from_state(self, what, free, position, velocity, s_0, v_0, t_0, time):
+        """Set up a motion known as a function of its position or its velocity"""
+        from ._showcalc import calculus
+
+        if position is not None and velocity is not None:
+            raise TypeError("an acceleration of both the position and the velocity isn't built: write its differential "
+                            "equation in a %%kilojoule --solve cell")
+        of = position if position is not None else velocity
+        if not calculus.is_variable(of):
+            units = "m" if position is not None else "m/s"
+            raise TypeError(f"{self.of}= is the {self.of} as a variable, kj.Variable('{units}', name='x')")
+        if self.given == "s" or (self.given == "v" and velocity is not None):
+            raise TypeError(f"{self.given}= is a function of the time: {self.of}= goes with an acceleration"
+                            + (" or a velocity" if position is not None else ""))
+        symbol, _ = calculus._variable_parts(of)
+        if free - {symbol}:
+            raise ValueError(f"{self.given}= is an expression of {', '.join(sorted(map(str, free - {symbol})))}, not of "
+                             f"the {self.of} {symbol} alone")
+        need = ("s_0", "v_0") if self.given == "a" else ("s_0",)
+        if any({"s_0": s_0, "v_0": v_0}[name] is None for name in need):
+            raise TypeError(f"a motion given by its {'acceleration' if self.given == 'a' else 'velocity'} needs "
+                            f"{' and '.join(n + '=' for n in need)}: where it starts" + (" and how fast" if "v_0" in need else ""))
+        if "v_0" not in need and v_0 is not None:
+            raise TypeError("v_0= isn't needed for a motion given by its velocity: it follows from what is given")
+        if time is not None and not calculus.is_variable(time):
+            raise TypeError("time= is the time as a variable, kj.Variable('s', name='t')")
+        self.time = calculus.Variable("s", name="t") if time is None else time
+        self._symbol, time_units = calculus._variable_parts(self.time)
+        self._name = str(self._symbol)
+        self.t_0 = Quantity(0.0, time_units, exact=True) if t_0 is None else _given(t_0, str(time_units), "the starting time")
+        length = of.units if position is not None else of.units*time_units
+        rate = length/time_units
+        _given(Quantity(1.0, what.units), f"{rate/time_units if self.given == 'a' else rate:~}",
+               f"the {'acceleration' if self.given == 'a' else 'velocity'}")
+        self.s_0 = _given(s_0, f"{length:~}", "the starting position")
+        self.v_0 = None if v_0 is None else _given(v_0, f"{rate:~}", "the starting velocity")
+        self._what, self._of = what, of
+        self._s, self._v, self._a = _integrated(self.given, what, of, symbol, self.s_0, self.v_0, self.time, self.t_0)
+        names = ["dynamics.particle_velocity", "dynamics.particle_acceleration"]
+        if position is not None:
+            names.append("dynamics.acceleration_from_position")
+        self._formulas = _tools.used(*names)
+
     # -- the three, as functions of the time
 
     @property
@@ -307,14 +455,89 @@ class Motion:
     def _time(self, t, what="the time"):
         return _given(t, f"{self.t_0.units:~}", what)
 
-    def at(self, t: Any) -> State:
-        """The particle at an instant
+    def at(self, t: Any = None, *, s: Any = None, v: Any = None, until: Any = None) -> State:
+        """The particle at an instant: at a time, or when it first has a
+        position or a velocity
 
         :param t: the time
+        :param s: in place of the time, the position it reaches
+        :param v: in place of the time, the velocity it reaches
+        :param until: with `s` or `v`, the last time to look at (default:
+            as far as it takes, within reason)
         :returns: its position, velocity and acceleration then
+        :raises ValueError: if it never has that position or velocity in
+            the time looked at
         """
-        t = self._time(t)
-        return State(t, self._value(self._s, t), self._value(self._v, t), self._value(self._a, t))
+        if sum(value is not None for value in (t, s, v)) != 1:
+            raise TypeError("give one of the time t, the position s= and the velocity v=")
+        if t is not None:
+            t = self._time(t)
+            return State(t, self._value(self._s, t), self._value(self._v, t), self._value(self._a, t))
+        name, target = ("s", s) if s is not None else ("v", v)
+        t = self._when(name, target, until)
+        found = State(t, self._value(self._s, t), self._value(self._v, t), self._value(self._a, t))
+        # what was asked for is itself, not the rounding left by the search for its time
+        target = target.to(getattr(found, name).units)
+        setattr(found, name, target)
+        if self.given == "a" and (name, self.of) in (("s", "position"), ("v", "velocity")):
+            found.a = _at(self._what, self._of, str(self._of.magnitude), target).to(found.a.units)
+        return found
+
+    def _when(self, name, target, until):
+        """The first time, from the start on, at which the position or the
+        velocity is `target`, with its uncertainty"""
+        import numpy as np
+        from scipy.optimize import brentq
+
+        from ._uncertainty import _symbolic
+
+        word = {"s": "position", "v": "velocity"}[name]
+        function, slope = (self._s, self._v) if name == "s" else (self._v, self._a)
+        units = self.t_0.units
+        target = _given(target, f"{self._value(function, self.t_0).units:~}", f"{name}=")
+        size = _tools.number(target, f"{self._value(function, self.t_0).units:~}")
+        start = _tools.number(self.t_0)
+
+        def off(times):
+            times = np.asarray(times, dtype=float)
+            values = self._value(function, Quantity(times, units))
+            return np.asarray(values.magnitude, dtype=float)*np.ones_like(times) - size
+
+        first = float(off([start])[0])
+        if first == 0.0:
+            return self.t_0
+        # how far to look: the time given, or from about how long it would take at the rate it starts with, on and on
+        if until is not None:
+            spans = [_tools.number(self._time(until, "until="), f"{units:~}") - start]
+        else:
+            rates = [abs(float(_tools.number(self._value(f, self.t_0)))) for f in (self._v, self._a)]
+            guesses = ([abs(first)/rates[0]] if name == "s" and rates[0] else []) + \
+                      ([math.sqrt(2*abs(first)/rates[1])] if name == "s" and rates[1] else []) + \
+                      ([abs(first)/rates[1]] if name == "v" and rates[1] else [])
+            span = min(guesses, default=1.0)
+            spans = [span*2**k for k in range(1, 11)]
+        before = 0.0
+        for span in spans:
+            times = start + np.linspace(before, span, 801)
+            values = off(times)
+            found = np.nonzero((values[:-1] != 0) & (values[:-1]*values[1:] <= 0))[0]
+            if found.size:
+                i = int(found[0])
+                when = float(brentq(lambda t: float(off([t])[0]), times[i], times[i + 1], xtol=1e-13*max(1.0, abs(times[i + 1])),
+                                    rtol=1e-14))
+                break
+            before = span
+        else:
+            raise ValueError(f"the {word} isn't {_tools.said(target)} at any time up to {_tools.said(Quantity(start + before, units))}"
+                             + ("" if until is not None else "; give until= to look further"))
+        t = Quantity(when, units, exact=True)
+        rate = _tools.number(self._value(slope, t))
+        if not rate:
+            return t  # it only just gets there: its time then doesn't change evenly with anything
+        # first order: where it would be late by a change in the target less the change in the function there
+        there = _symbolic.changes_of(self._value(function, t)) or {}
+        asked = _symbolic.changes_of(target.to(self._value(function, t).units)) or {}
+        return _symbolic.attach(t, {cause: (asked.get(cause, 0.0) - there.get(cause, 0.0))/rate for cause in {**there, **asked}})
 
     def stops(self, until: Any = None) -> list[Quantity]:
         """The instants, from the start on, at which the velocity is
@@ -336,9 +559,9 @@ class Motion:
         units = self.t_0.units
         start = _tools.number(self.t_0)
         end = None if until is None else _tools.number(self._time(until, "until="), f"{units:~}")
-        if not calculus.of_variables(self._v):
+        if self.of == "time" and not calculus.of_variables(self._v):
             return []
-        expression = sympy.sympify(self._v.magnitude)
+        expression = self._v.expression if self.of != "time" else sympy.sympify(self._v.magnitude)
         if expression.is_polynomial(self._symbol):
             # every zero of a polynomial, from its coefficients
             coefficients = [complex(sympy.N(c)) for c in sympy.Poly(expression, self._symbol).all_coeffs()]
@@ -348,8 +571,9 @@ class Motion:
         else:
             # any other velocity may be zero again and again: looked for up to a time
             if end is None:
-                raise ValueError("this velocity isn't a polynomial of the time, so it may be zero any number of "
-                                 "times; give until=, the last time to look at")
+                raise ValueError(("this motion is integrated numerically" if self.of != "time" else
+                                  "this velocity isn't a polynomial of the time") + ", so its velocity may be zero any "
+                                 "number of times; give until=, the last time to look at")
             from scipy.optimize import brentq
 
             speed = sympy.lambdify(self._symbol, expression, "numpy")
@@ -427,20 +651,29 @@ class Motion:
 
         return motion(self, self._time(until, "until="), ax)
 
-    def steps(self) -> Steps:
+    def steps(self, t: Any = None) -> Steps:
         """How the other two are reached from the one given, as the
         lines of a ``%%kilojoule`` cell that find them by hand
 
+        :param t: for a motion given by its position or its velocity, a
+            time at which to check the numerical solution by the
+            integrals that leave time out
         :returns: the steps; ``.source`` has the lines, to copy
         """
-        from ._dynamics_steps import motion_steps
+        from ._dynamics_steps import motion_steps, state_steps
 
+        if self.of != "time":
+            return state_steps(self, None if t is None else self._time(t))
         return motion_steps(self)
 
     def _kj_steps_(self, stages):
         return self.steps()._kj_steps_(stages)
 
     def _rows(self):
+        if self.of != "time":
+            start = self.at(self.t_0)
+            return [(f"{word} at the start", _tools.said(value)) for word, value in
+                    (("position", start.s), ("velocity", start.v), ("acceleration", start.a))]
         return [("position", str(self._s)), ("velocity", str(self._v)), ("acceleration", str(self._a))]
 
     def table(self) -> str:
@@ -453,7 +686,8 @@ class Motion:
 
     def __repr__(self):
         words = {"s": "position", "v": "velocity", "a": "acceleration"}
-        return f"Motion(from its {words[self.given]}, a function of {self._name})"
+        of = self._name if self.of == "time" else f"its {self.of}"
+        return f"Motion(from its {words[self.given]}, a function of {of})"
 
 
 # --------------------------------------------------------------------- path
