@@ -270,7 +270,7 @@ T_ratio = T_2/T_1
 
 ## Angles
 
-An angle is a quantity in `rad`, `deg` or `rev`, and an angular speed in `rad/s`, `deg/s` or `rpm`. A radian is a length divided by a length, so it has no place in the units of a speed or a power. kiloJoule drops it from a product or a quotient with another unit, which gives the units a hand calculation writes:
+An angle is a quantity in `rad`, `deg` or `turn` (a revolution), and an angular speed in `rad/s`, `deg/s` or `rpm`. A radian is a length divided by a length, so it has no place in the units of a speed or a power. kiloJoule drops it from a product or a quotient with another unit, which gives the units a hand calculation writes:
 
 ```python
 %%kilojoule
