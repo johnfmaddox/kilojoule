@@ -126,6 +126,12 @@ def test_a_search_table_with_the_small_copies_stays_light():
     assert len(table) < 100_000
 
 
+@pytest.mark.parametrize("name", ["build_formula_figures.py", "build_theory_figures.py"])
+def test_no_function_of_the_tool_replaces_another(name):
+    written = re.findall(r"^def (\w+)", (Path(tool.__file__).parent / name).read_text(encoding="utf-8"), re.M)
+    assert sorted(written) == sorted(set(written))
+
+
 def test_own_ids_renames_what_is_referred_to_and_drops_the_rest():
     svg = ('<svg><defs><path id="a" d="M0 0"/><clipPath id="p1"><rect/></clipPath></defs>'
            '<g id="axes_1"><use xlink:href="#a"/><g clip-path="url(#p1)"><use xlink:href="#a"/></g></g></svg>')

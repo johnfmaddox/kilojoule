@@ -401,7 +401,7 @@ def pitot_and_tank(ax):
     dash(ax, (6.9, 1.3), (8.4, 1.3))
 
 
-def _pipe(ax, x0, x1, y, D):
+def _pipe_walls(ax, x0, x1, y, D):
     box(ax, x0, y - D/2, x1 - x0, D, fc=fs.FLUID["neutral"])
     line(ax, (x0, y + D/2), (x1, y + D/2))
     line(ax, (x0, y - D/2), (x1, y - D/2))
@@ -421,7 +421,7 @@ def flow_meters(ax):
             line(ax, *bot)
             taps = (xm - 1.1, xm - 0.08)
         else:
-            _pipe(ax, x0, x1, y, D)
+            _pipe_walls(ax, x0, x1, y, D)
             if name == "orifice":
                 for s in (1, -1):
                     box(ax, xm - 0.06, y + s*d/2 if s > 0 else y - D/2, 0.12, (D - d)/2, fc=fs.INK, z=4)
@@ -445,7 +445,7 @@ def flow_meters(ax):
 def orifice_taps(ax):
     """An orifice plate of bore d in a pipe of diameter D, with its corner taps, flange taps, and D and D/2 taps"""
     y, D, d, x0, x1, xp, t = 2.1, 2.0, 1.0, 2.2, 10.4, 5.6, 0.16
-    _pipe(ax, x0, x1, y, D)
+    _pipe_walls(ax, x0, x1, y, D)
     for s in (1, -1):
         box(ax, xp, y + d/2 if s > 0 else y - D/2, t, (D - d)/2, fc=fs.INK, z=4)
     flow(ax, (0.5, y), (1.9, y))
