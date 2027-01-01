@@ -7,9 +7,37 @@ updated: 2026-12-31
 
 The tools for the motion of a particle. The relations they use are in the formula set [Dynamics](../formulas/dynamics.md), and [`kj.setup("dynamics")`](../setup.md#the-dynamics-preset) gives a notebook the names and tables for the subject.
 
-## Projectiles
+## Along a line
 
 [Particles in motion](../dynamics.md) is the guide.
+
+| Name | What it does | Guide |
+| --- | --- | --- |
+| `kj.dynamics.Motion` | a particle on a line from its position, velocity or acceleration as a function of time: `.s`, `.v`, `.a`, `.at()`, `.stops()`, `.distance()`, `.plot()`, `.steps()` | [Along a line](../dynamics.md#along-a-line) |
+| `kj.dynamics.State` | the particle at one time: its position, velocity and acceleration | [Along a line](../dynamics.md#along-a-line) |
+
+```{eval-rst}
+.. autoclass:: kilojoule.dynamics.Motion
+   :members: s, v, a, at, stops, displacement, distance, average_velocity, average_speed, formulas, plot, steps, table
+
+.. autoclass:: kilojoule.dynamics.State
+```
+
+## Along a curved path
+
+| Name | What it does | Guide |
+| --- | --- | --- |
+| `kj.dynamics.Path` | a particle on a curved path from its position vector as a function of time: `.v`, `.a`, `.speed`, `.a_t`, `.a_n`, `.rho`, `.v_r`, `.v_theta`, `.at()`, `.relative_to()`, `.plot()`, `.steps()`; `Path.polar(r=, theta=, time=)` | [Along a curved path](../dynamics.md#along-a-curved-path) |
+| `kj.dynamics.PathPoint` | the particle at one time, with every part of its velocity and acceleration | [Along a curved path](../dynamics.md#along-a-curved-path) |
+
+```{eval-rst}
+.. autoclass:: kilojoule.dynamics.Path
+   :members: polar, r, v, a, speed, a_t, a_n, rho, distance, theta, v_r, v_theta, a_r, a_theta, at, relative_to, formulas, plot, steps, table
+
+.. autoclass:: kilojoule.dynamics.PathPoint
+```
+
+## Projectiles
 
 | Name | What it does | Guide |
 | --- | --- | --- |

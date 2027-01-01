@@ -1,0 +1,15 @@
+name = "Motion along a curved path"
+category = "Dynamics"
+order = 3
+description = "A particle on a curved path from its position vector as a function of time: its velocity and acceleration, with the path drawn and the two vectors on it. `path.at(t)` has the speed, the parts of the acceleration along the path and toward its center of curvature, and the radius of curvature. In a `%%kilojoule` cell, a line with `path` alone shows the steps."
+imports = ["matplotlib"]
+preset = "dynamics"
+code = '''
+t = kj.Variable('s', name='t')
+r_t = kj.vector([${1:Quantity(2, 'm/s')*t}, ${2:Quantity(1, 'm/s^2')*t**2}])
+path = kj.dynamics.Path(r_t, time=t)
+path.plot(until=Quantity(${3:3}, 's'))
+plt.show()
+point = path.at(Quantity(${4:1}, 's'))
+point.speed, point.a_t, point.a_n, point.rho$0
+'''

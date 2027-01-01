@@ -1,0 +1,13 @@
+name = "Motion along a line"
+category = "Dynamics"
+order = 2
+description = "A particle on a line from its acceleration as a function of time and where it starts: its velocity and position, the instants it stops and the distance it travels, with the three graphs. Give `s=` or `v=` in place of `a=` for a motion known by its position or its velocity. In a `%%kilojoule` cell, a line with `motion` alone shows the steps."
+imports = ["matplotlib"]
+preset = "dynamics"
+code = '''
+t = kj.Variable('s', name='t')
+motion = kj.dynamics.Motion(a=${1:Quantity(6, 'm/s^3')*t - Quantity(4, 'm/s^2')}, v_0=Quantity(${2:2}, '${3:m/s}'), s_0=Quantity(${4:0}, '${5:m}'), time=t)
+motion.plot(until=Quantity(${6:3}, 's'))
+plt.show()
+motion   # the three as functions of t; also motion.at(Quantity(2, 's')), motion.stops(), motion.distance(t_1, t_2)$0
+'''

@@ -6,13 +6,13 @@ formula library's formulas
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from . import _tools
 
 if TYPE_CHECKING:
     from .display._steps import Steps
-    from .dynamics import Projectile
+    from .dynamics import Motion, Path, Projectile
 
 _LAUNCH = "v_0=v_0, theta=theta"
 
@@ -79,4 +79,84 @@ def projectile_steps(tool: Projectile) -> Steps:
               '"and so with the speed and the direction"',
               "v_f = kj.formulas.speed_from_components(v_x=v_x, v_y=v_yf)",
               "theta_f = kj.formulas.velocity_direction(v_x=v_x, v_y=v_yf)"]
+    return Steps("\n".join(lines), given)
+
+
+def motion_steps(tool: Motion) -> Steps:
+    """The steps of a motion along a line: the other two of position,
+    velocity and acceleration from the one given
+
+    :param tool: the motion
+    :returns: the steps
+    """
+    from ._showcalc import calculus
+    from .display._steps import Steps
+
+    t = tool._name
+    given = {t: tool.time}
+    lines = ['"**Motion along a line.** The velocity is the rate at which the position changes, and the acceleration '
+             'is the rate at which the velocity changes:"',
+             "#= formulas.particle_velocity", "#= formulas.particle_acceleration"]
+
+    def rate(name, of, expression):
+        if calculus.of_variables(expression):
+            return [f"{name} = kj.d({of})/kj.d({t})"]
+        return [f'"The {"position" if of == "s" else "velocity"} is constant, so its rate is zero."']
+
+    def integral(name, of, start, word, whose):
+        return [f'"The {word} is its value at the start plus what the {whose} adds up to since: its integral over '
+                f'the time, less that integral\'s value at the start."',
+                f"Delta_{name} = kj.Integral({of}, {t})",
+                f"{name} = {start} + Delta_{name} - kj.at(Delta_{name}, {t}=t_0)"]
+
+    if tool.given == "s":
+        given["s"] = tool.s
+        lines += ['"From the position:"', *rate("v", "s", tool.s), *rate("a", "v", tool.v)]
+    elif tool.given == "v":
+        given.update(v=tool.v, s_0=tool.s_0, t_0=tool.t_0)
+        lines += ['"From the velocity, the acceleration is its rate:"', *rate("a", "v", tool.v),
+                  *integral("s", "v", "s_0", "position", "velocity")]
+    else:
+        given.update(a=tool.a, v_0=tool.v_0, s_0=tool.s_0, t_0=tool.t_0)
+        lines += [*integral("v", "a", "v_0", "velocity", "acceleration"),
+                  *integral("s", "v", "s_0", "position", "velocity")]
+    return Steps("\n".join(lines), given)
+
+
+def path_steps(tool: Path, at: Any = None) -> Steps:
+    """The steps of a motion along a curved path: the velocity and the
+    acceleration from the position vector, and the acceleration's parts
+    along the path and toward its center of curvature
+
+    :param tool: the path
+    :param at: a time to work the values out at too
+    :returns: the steps
+    """
+    from ._showcalc import calculus
+    from .display._steps import Steps
+
+    t = tool._name
+    given = {t: tool.time, "r": tool.r}
+    lines = ['"**Motion along a curved path.** The velocity is the rate at which the position vector changes, and the '
+             'acceleration is the rate at which the velocity changes:"',
+             "#= formulas.particle_velocity_vector", f"v = kj.d(r)/kj.d({t})",
+             "#= formulas.particle_acceleration_vector", f"a = kj.d(v)/kj.d({t})",
+             '"The speed is the size of the velocity:"', "speed = kj.norm(v)"]
+    moving = calculus.of_variables(tool.speed) or _tools.number(tool.speed.to_base_units()) != 0
+    turning = calculus.of_variables(tool.a_n) or _tools.number(tool.a_n.to_base_units()) != 0
+    if moving:
+        lines += ['"Along the path the acceleration has a part that changes the speed: its part along the velocity."',
+                  "a_t = kj.dot(v, a)/speed",
+                  '"The rest of it turns the velocity, and points toward the center of curvature:"',
+                  "a_n = kj.sqrt(kj.dot(a, a) - a_t**2)"]
+        if turning:
+            lines += ['"The normal part is the speed squared over the radius of curvature, which gives that radius:"',
+                      "#= formulas.normal_acceleration", "rho = speed**2/a_n"]
+        else:
+            lines.append('"The normal part is zero: the path is straight."')
+    if at is not None:
+        given["t_1"] = at
+        lines.append('"At the time asked for:"')
+        names = ["v", "a", "speed"] + (["a_t", "a_n"] if moving else []) + (["rho"] if moving and turning else [])
+        lines += [f"{name}_1 = kj.at({name}, {t}=t_1)" for name in names]
     return Steps("\n".join(lines), given)

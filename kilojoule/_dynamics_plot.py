@@ -1,5 +1,7 @@
 """The pictures of :mod:`kilojoule.dynamics`'s tools: a projectile's path
-with its peak, its range and its velocity along the way
+with its peak, its range and its velocity along the way, the
+position, velocity and acceleration of a motion along a line against
+time, and a curved path with its velocity and acceleration drawn on it
 """
 
 from __future__ import annotations
@@ -90,4 +92,108 @@ def projectile(tool: Any, ax: Any = None, vectors: bool = True) -> Any:
     ax.set_ylim(low - 0.1*span, high + 0.14*span)
     ax.set_xlabel("distance, m", fontsize=figures.FONT["small"])
     ax.set_ylabel("height, m", fontsize=figures.FONT["small"])
+    return ax
+
+
+def motion(tool: Any, until: Any, axes: Any = None) -> Any:
+    """The position, the velocity and the acceleration of a motion along
+    a line against time, one above another
+
+    :param tool: the :class:`kilojoule.dynamics.Motion`
+    :param until: the time to draw to, from the motion's start
+    :param axes: three Matplotlib axes, top to bottom (default: a new
+        figure)
+    :returns: the three axes
+    """
+    import matplotlib.pyplot as plt
+
+    from . import dynamics, figures
+    from .units import Quantity
+
+    units = tool.t_0.units
+    start, end = _tools.number(tool.t_0), _tools.number(until, f"{units:~}")
+    if not end > start:
+        raise ValueError("until= is a time after the motion's start")
+    if axes is None:
+        _, axes = plt.subplots(3, 1, figsize=(5.6, 5.2), sharex=True)
+        for ax in axes:
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+            for side in ("left", "bottom"):
+                ax.spines[side].set_linewidth(figures.LW["thin"])
+                ax.spines[side].set_color(figures.INK2)
+            ax.tick_params(width=figures.LW["thin"], length=3, labelsize=figures.FONT["small"])
+    times = np.linspace(start, end, 300)
+    at = Quantity(times, units)
+    stops = [_tools.number(t) for t in tool.stops(until=until)]
+    plain = styles.no_color
+    rows = (("position", tool.s, figures.SERIES[0], "-"), ("velocity", tool.v, figures.ROLE["velocity"], "--"),
+            ("acceleration", tool.a, figures.ROLE["acceleration"], ":"))
+    for ax, (word, expression, color, dashes) in zip(axes, rows):
+        values = dynamics._at(expression, tool.time, tool._name, at)
+        numbers = np.asarray(values.magnitude, dtype=float)*np.ones_like(times)
+        ax.plot(times, numbers, color=figures.INK if plain else color, lw=figures.LW["data"],
+                ls=dashes if plain else "-", zorder=3)
+        ax.axhline(0.0, color=figures.RULE, lw=figures.LW["thin"], zorder=1)
+        for stop in stops:
+            ax.axvline(stop, color=figures.INK2, lw=figures.LW["thin"], ls=(0, (1, 2)), zorder=2)
+        ax.set_ylabel(f"{word}, {values.units:~P}", fontsize=figures.FONT["small"])
+    axes[-1].set_xlabel(f"time, {units:~P}", fontsize=figures.FONT["small"])
+    axes[0].set_xlim(start, end)
+    axes[0].figure.align_ylabels(list(axes))
+    return axes
+
+
+def path(tool: Any, start: Any, until: Any, ax: Any = None, at: Any = None) -> Any:
+    """A curved path in its plane, with the velocity (one arrowhead) and
+    the acceleration (two) at some instants
+
+    :param tool: the :class:`kilojoule.dynamics.Path`
+    :param start: the time to draw from
+    :param until: the time to draw to
+    :param ax: Matplotlib axes to draw on (default: a new figure)
+    :param at: the times to draw the vectors at (default: three, evenly
+        spaced); an empty list for none
+    :returns: the axes
+    """
+    from . import dynamics, figures
+    from .units import Quantity
+
+    units = tool._units
+    first, last = _tools.number(start, f"{units:~}"), _tools.number(until, f"{units:~}")
+    if not last > first:
+        raise ValueError("until= is a time after the start")
+    ax = _axes(ax, 5.0, 4.2)
+    times = np.linspace(first, last, 400)
+
+    def numbers(expression, when):
+        values = dynamics._at(expression, tool.time, tool._name, Quantity(when, units))
+        return np.asarray(values.to_base_units().magnitude, dtype=float)*np.ones_like(when), values
+
+    (x, x_values), (y, _) = numbers(tool._x[0], times), numbers(tool._x[1], times)
+    color = figures.INK if styles.no_color else figures.SERIES[0]
+    ax.plot(x, y, color=color, lw=figures.LW["data"], zorder=3)
+    ax.plot([x[0]], [y[0]], "o", color=figures.INK, ms=4, zorder=4)
+    span = max(float(np.ptp(x)), float(np.ptp(y)), 1e-9)
+    if at is None:
+        marks = np.linspace(first, last, 5)[1:-1]
+    else:
+        marks = np.array([_tools.number(tool._time(t), f"{units:~}") for t in at], dtype=float)
+    if len(marks):
+        here = [numbers(c, marks)[0] for c in tool._x[:2]]
+        v = [numbers(c, marks)[0] for c in tool._v[:2]]
+        a = [numbers(c, marks)[0] for c in tool._a[:2]]
+        for vectors, role in ((v, "velocity"), (a, "acceleration")):
+            largest = float(np.max(np.hypot(*vectors)))
+            if largest == 0:
+                continue
+            scale = 0.22*span/largest
+            for i in range(len(marks)):
+                _arrow(ax, (here[0][i], here[1][i]), (scale*vectors[0][i], scale*vectors[1][i]), role)
+        ax.plot(here[0], here[1], "o", color=figures.INK, ms=3.5, zorder=6)
+    ax.set_aspect("equal", adjustable="datalim")
+    ax.margins(0.18)
+    length = f"{x_values.to_base_units().units:~P}"
+    ax.set_xlabel(f"x, {length}", fontsize=figures.FONT["small"])
+    ax.set_ylabel(f"y, {length}", fontsize=figures.FONT["small"])
     return ax

@@ -1,5 +1,24 @@
 """The motion of particles: ``kj.dynamics``
 
+A :class:`Motion` is a particle on a line whose position, velocity or
+acceleration is known as a function of time: it finds the other two, the
+instants at which the particle stops, and how far it travels. ::
+
+    t = kj.Variable("s", name="t")
+    car = kj.dynamics.Motion(a=Quantity(6, "m/s^3")*t - Quantity(4, "m/s^2"), v_0=Quantity(2, "m/s"),
+                             s_0=Quantity(0, "m"), time=t)
+    car.v, car.s, car.stops(), car.distance(Quantity(0, "s"), Quantity(3, "s"))
+    car.plot(until=Quantity(3, "s"))
+
+A :class:`Path` is a particle on a curved path whose position vector is
+known as a function of time: its velocity and acceleration as vectors,
+their parts along the path and toward its center of curvature, the radius
+of curvature, and their parts along and across the line from the origin. ::
+
+    orbit = kj.dynamics.Path(kj.vector([R*kj.cos(omega*t), R*kj.sin(omega*t)]), time=t)
+    orbit.v, orbit.speed, orbit.a_n, orbit.rho
+    orbit.at(Quantity(2, "s")).a
+
 A :class:`Projectile` is a particle in flight under gravity alone. Give
 what is known of the launch and of where it lands or what it must hit,
 and it finds the rest, draws the path and shows the steps. ::
@@ -30,7 +49,7 @@ if TYPE_CHECKING:
     from .display._steps import Steps
     from .formulas import Formula
 
-__all__ = ["Projectile"]
+__all__ = ["Motion", "Path", "Projectile"]
 
 _NAN = float("nan")
 
@@ -101,6 +120,676 @@ class _Tool:
     def _repr_html_(self):
         rows = "".join(f"<tr><td>{name}</td><td>{value}</td></tr>" for name, value in self._rows())
         return f"<table><caption>{self!r}</caption><tbody>{rows}</tbody></table>"
+
+
+# ------------------------------------------------------------------- motion
+
+
+def _expression(value):
+    """A function that kiloJoule's calculus gave, as a quantity whose
+    magnitude is its expression; any other value as it is"""
+    from ._showcalc import calculus
+
+    return value.quantity() if isinstance(value, calculus.SolvedFunction) else value
+
+
+def _rate(value, time):
+    """The derivative of an expression of the time; zero for a constant"""
+    from ._showcalc import calculus
+
+    if not calculus.of_variables(value):
+        return Quantity(0.0, value.units/time.units, exact=True)
+    return _expression(calculus.d(value)/calculus.d(time))
+
+
+def _at(expression, time, name, value):
+    """An expression of the time at one time, or at an array of them; a
+    constant as it is"""
+    from ._showcalc import calculus
+
+    if not hasattr(getattr(expression, "magnitude", None), "free_symbols"):
+        return expression  # a number already
+    # an expression with no time left in it (a derivative that came out constant) still goes
+    # through: its uncertainty is an expression too, and becomes a number here
+    if calculus._size(value):
+        return calculus._at_arrays(expression, {name: (time, value)})
+    return calculus._at_one(expression, name, time, value)
+
+
+def _since(value, time, name, t_0):
+    """The integral of an expression of the time from `t_0` on, as an
+    expression of the time"""
+    from ._showcalc import calculus
+
+    whole = _expression(calculus.Integral(value, time))
+    return whole - _at(whole, time, name, t_0)
+
+
+class State:
+    """A particle at one instant of a :class:`Motion`
+
+    :meth:`Motion.at` makes one.
+
+    :param t: the time
+    :param s: its position then
+    :param v: its velocity
+    :param a: its acceleration
+    """
+
+    def __init__(self, t: Quantity, s: Quantity, v: Quantity, a: Quantity) -> None:
+        self.t, self.s, self.v, self.a = t, s, v, a
+
+    def __repr__(self):
+        return (f"State(t={_tools.said(self.t)}, s={_tools.said(self.s)}, v={_tools.said(self.v)}, "
+                f"a={_tools.said(self.a)})")
+
+
+class Motion:
+    """A particle moving along a line, from its position, its velocity or
+    its acceleration as a function of time::
+
+        t = kj.Variable("s", name="t")
+        car = kj.dynamics.Motion(a=Quantity(6, "m/s^3")*t - Quantity(4, "m/s^2"),
+                                 v_0=Quantity(2, "m/s"), s_0=Quantity(0, "m"), time=t)
+        car.v, car.s                    # functions of t
+        car.at(Quantity(3, "s")).v
+        car.stops(), car.distance(Quantity(0, "s"), Quantity(3, "s"))
+
+    Give one of the three. From a position the others are its rates. From
+    a velocity, the position needs where the particle starts, `s_0`; from
+    an acceleration, the velocity needs `v_0` as well. A constant, such as
+    a steady acceleration, is given as a quantity.
+
+    The same holds for a turn about a fixed axis, with an angle, an
+    angular velocity and an angular acceleration in their places.
+
+    :param s: the position, an expression of the time
+    :param v: in place of the position, the velocity
+    :param a: in place of the position, the acceleration
+    :param s_0: the position at the start, for a motion given by its
+        velocity or its acceleration
+    :param v_0: the velocity at the start, for a motion given by its
+        acceleration
+    :param t_0: the time the motion starts (default: zero)
+    :param time: the time, the ``kj.Variable`` the expression is written
+        with. A constant needs none: its time is then ``t``, in seconds
+    :raises TypeError: unless one of `s`, `v` and `a` is given, with the
+        starting values it needs; or for a value given as a plain number
+    :raises ValueError: for units that don't go together, or an
+        expression of something other than one variable
+    """
+
+    def __init__(self, *, s: Any = None, v: Any = None, a: Any = None, s_0: Any = None, v_0: Any = None,
+                 t_0: Any = None, time: Any = None) -> None:
+        from ._showcalc import calculus
+
+        given = [name for name, value in (("s", s), ("v", v), ("a", a)) if value is not None]
+        if len(given) != 1:
+            raise TypeError("give the position, the velocity or the acceleration as a function of time: one of s=, "
+                            "v= and a=")
+        self.given = given[0]
+        what = {"s": s, "v": v, "a": a}[self.given]
+        if not hasattr(what, "units"):
+            raise TypeError(f"{self.given}= is a quantity or an expression of the time with units, not {what!r}")
+        what = _expression(what)
+        free = getattr(getattr(what, "magnitude", None), "free_symbols", set()) or set()
+        if time is None:
+            if free:
+                raise TypeError(f"{self.given}= is an expression of {', '.join(sorted(map(str, free)))}: give the time "
+                                "it is a function of too, time=t, the variable it was written with")
+            time = calculus.Variable("s", name="t")  # a constant: any time will do
+        elif not calculus.is_variable(time):
+            raise TypeError("time= is the time as a variable, kj.Variable('s', name='t')")
+        self.time = time
+        symbol, time_units = calculus._variable_parts(time)
+        self._symbol, self._name = symbol, str(symbol)
+        if free - {symbol}:
+            raise ValueError(f"{self.given}= is an expression of {', '.join(sorted(map(str, free - {symbol})))}, not of "
+                             f"the time {self._name} alone")
+        self.t_0 = Quantity(0.0, time_units, exact=True) if t_0 is None else _given(t_0, str(time_units), "the starting time")
+        # the units the position has: the velocity's times the time's, and so on
+        position = {"s": what.units, "v": what.units*time_units, "a": what.units*time_units**2}[self.given]
+        need = {"s": (), "v": ("s_0",), "a": ("s_0", "v_0")}[self.given]
+        starts = {"s_0": s_0, "v_0": v_0}
+        for name in ("s_0", "v_0"):
+            if name in need and starts[name] is None:
+                raise TypeError(f"a motion given by its {'velocity' if self.given == 'v' else 'acceleration'} needs "
+                                f"{' and '.join(n + '=' for n in need)}: where it starts"
+                                + (" and how fast" if "v_0" in need else ""))
+            if name not in need and starts[name] is not None:
+                raise TypeError(f"{name}= isn't needed for a motion given by its "
+                                f"{'position' if self.given == 's' else 'velocity'}: it follows from what is given")
+        self.s_0 = None if s_0 is None else _given(s_0, f"{position:~}", "the starting position")
+        self.v_0 = None if v_0 is None else _given(v_0, f"{position/time_units:~}", "the starting velocity")
+        if self.given == "s":
+            self._s = what
+            self._v = _rate(self._s, time)
+            self._a = _rate(self._v, time)
+        elif self.given == "v":
+            self._v = what
+            self._a = _rate(self._v, time)
+            self._s = self.s_0 + _since(self._v, time, self._name, self.t_0)
+        else:
+            self._a = what
+            self._v = self.v_0 + _since(self._a, time, self._name, self.t_0)
+            self._s = self.s_0 + _since(self._v, time, self._name, self.t_0)
+        names = ["dynamics.particle_velocity", "dynamics.particle_acceleration"]
+        if self.given == "a" and not calculus.of_variables(what):
+            names += ["dynamics.constant_acceleration_velocity", "dynamics.constant_acceleration_position"]
+        self._formulas = _tools.used(*names)
+
+    # -- the three, as functions of the time
+
+    @property
+    def s(self) -> Quantity:
+        """The position, as an expression of the time"""
+        return self._s
+
+    @property
+    def v(self) -> Quantity:
+        """The velocity, as an expression of the time"""
+        return self._v
+
+    @property
+    def a(self) -> Quantity:
+        """The acceleration, as an expression of the time"""
+        return self._a
+
+    @property
+    def formulas(self) -> list[Formula]:
+        """The formulas of :mod:`kilojoule.formulas` that the motion
+        rests on"""
+        return list(self._formulas)
+
+    def _value(self, expression, t):
+        return _at(expression, self.time, self._name, t)
+
+    def _time(self, t, what="the time"):
+        return _given(t, f"{self.t_0.units:~}", what)
+
+    def at(self, t: Any) -> State:
+        """The particle at an instant
+
+        :param t: the time
+        :returns: its position, velocity and acceleration then
+        """
+        t = self._time(t)
+        return State(t, self._value(self._s, t), self._value(self._v, t), self._value(self._a, t))
+
+    def stops(self, until: Any = None) -> list[Quantity]:
+        """The instants, from the start on, at which the velocity is
+        zero: where the particle stops, and may turn back
+
+        :param until: the last time to look at. A velocity that is a
+            polynomial of the time needs none, and gives every such
+            instant
+        :returns: the times, earliest first; none for a particle that is
+            always moving, or always at rest
+        :raises ValueError: for a velocity that isn't a polynomial of
+            the time, unless `until` says where to stop looking
+        """
+        import numpy as np
+        import sympy
+
+        from ._showcalc import calculus
+
+        units = self.t_0.units
+        start = _tools.number(self.t_0)
+        end = None if until is None else _tools.number(self._time(until, "until="), f"{units:~}")
+        if not calculus.of_variables(self._v):
+            return []
+        expression = sympy.sympify(self._v.magnitude)
+        if expression.is_polynomial(self._symbol):
+            # every zero of a polynomial, from its coefficients
+            coefficients = [complex(sympy.N(c)) for c in sympy.Poly(expression, self._symbol).all_coeffs()]
+            roots = np.roots(coefficients) if len(coefficients) > 1 else []
+            found = sorted({round(float(root.real), 12) for root in roots
+                            if abs(root.imag) < 1e-9*max(1.0, abs(root))})
+        else:
+            # any other velocity may be zero again and again: looked for up to a time
+            if end is None:
+                raise ValueError("this velocity isn't a polynomial of the time, so it may be zero any number of "
+                                 "times; give until=, the last time to look at")
+            from scipy.optimize import brentq
+
+            speed = sympy.lambdify(self._symbol, expression, "numpy")
+            times = np.linspace(start, end, 4001)
+            values = np.asarray(speed(times), dtype=float)*np.ones_like(times)
+            found = [float(t) for t, value in zip(times, values) if value == 0.0]
+            for i in np.nonzero(values[:-1]*values[1:] < 0)[0]:
+                found.append(float(brentq(speed, times[i], times[i + 1])))
+            found = sorted(set(found))
+        tolerance = 1e-12*max(1.0, abs(start))
+        return [Quantity(t, units, exact=True) for t in found
+                if t >= start - tolerance and (end is None or t <= end + tolerance)]
+
+    def displacement(self, t_1: Any, t_2: Any) -> Quantity:
+        """The change in position from one time to another
+
+        :param t_1: the earlier time
+        :param t_2: the later time
+        :returns: the position at `t_2` less the position at `t_1`
+        """
+        return self._value(self._s, self._time(t_2)) - self._value(self._s, self._time(t_1))
+
+    def distance(self, t_1: Any, t_2: Any) -> Quantity:
+        """The distance travelled from one time to another: the length
+        of the path, which counts both ways for a particle that turns
+        back
+
+        :param t_1: the earlier time
+        :param t_2: the later time
+        :returns: the distance, positive
+        """
+        t_1, t_2 = self._time(t_1), self._time(t_2)
+        first, last = _tools.number(t_1, f"{self.t_0.units:~}"), _tools.number(t_2, f"{self.t_0.units:~}")
+        if last < first:
+            raise ValueError("the distance is travelled from the earlier time to the later one")
+        turns = [t for t in self.stops(until=t_2) if first < _tools.number(t, f"{self.t_0.units:~}") < last]
+        marks = [t_1, *turns, t_2]
+        total = None
+        for before, after in zip(marks, marks[1:]):
+            leg = abs(self._value(self._s, after) - self._value(self._s, before))
+            total = leg if total is None else total + leg
+        return total
+
+    def average_velocity(self, t_1: Any, t_2: Any) -> Quantity:
+        """The displacement over the time taken
+
+        :param t_1: the earlier time
+        :param t_2: the later time
+        :returns: the average velocity
+        """
+        return self.displacement(t_1, t_2)/(self._time(t_2) - self._time(t_1))
+
+    def average_speed(self, t_1: Any, t_2: Any) -> Quantity:
+        """The distance travelled over the time taken
+
+        :param t_1: the earlier time
+        :param t_2: the later time
+        :returns: the average speed
+        """
+        return self.distance(t_1, t_2)/(self._time(t_2) - self._time(t_1))
+
+    # -- shown
+
+    def plot(self, until: Any, ax: Any = None) -> Any:
+        """Draw the position, the velocity and the acceleration against
+        time, one above another, with the instants the particle stops
+        marked
+
+        :param until: the time to draw to, from the start
+        :param ax: three Matplotlib axes to draw on, top to bottom
+            (default: a new figure)
+        :returns: the three axes
+        """
+        from ._dynamics_plot import motion
+
+        return motion(self, self._time(until, "until="), ax)
+
+    def steps(self) -> Steps:
+        """How the other two are reached from the one given, as the
+        lines of a ``%%kilojoule`` cell that find them by hand
+
+        :returns: the steps; ``.source`` has the lines, to copy
+        """
+        from ._dynamics_steps import motion_steps
+
+        return motion_steps(self)
+
+    def _kj_steps_(self, stages):
+        return self.steps()._kj_steps_(stages)
+
+    def _rows(self):
+        return [("position", str(self._s)), ("velocity", str(self._v)), ("acceleration", str(self._a))]
+
+    def table(self) -> str:
+        """The three, as text to print"""
+        return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
+
+    def _repr_html_(self):
+        rows = "".join(f"<tr><td>{name}</td><td>{value}</td></tr>" for name, value in self._rows())
+        return f"<table><caption>{self!r}</caption><tbody>{rows}</tbody></table>"
+
+    def __repr__(self):
+        words = {"s": "position", "v": "velocity", "a": "acceleration"}
+        return f"Motion(from its {words[self.given]}, a function of {self._name})"
+
+
+# --------------------------------------------------------------------- path
+
+
+def _simplified(value):
+    """An expression with its magnitude simplified, so that the speed
+    around a circle is a number and not a sum of a sine's and a cosine's
+    squares; as it is if that takes too long or fails"""
+    from ._showcalc import calculus
+
+    if not calculus.of_variables(value):
+        return value
+    import sympy
+
+    from ._uncertainty import _symbolic
+
+    try:
+        magnitude = sympy.simplify(value.magnitude)
+    except Exception:
+        return value
+    return _symbolic.attach(Quantity(magnitude, value.units), _symbolic.changes_of(value))
+
+
+class PathPoint:
+    """A particle at one instant of a :class:`Path`
+
+    :meth:`Path.at` makes one.
+
+    :param values: its values by name
+    :ivar t: the time
+    :ivar r: its position, a vector
+    :ivar v: its velocity, a vector
+    :ivar a: its acceleration, a vector
+    :ivar speed: its speed
+    :ivar a_t: the part of its acceleration along the path, positive
+        while it speeds up
+    :ivar a_n: the part toward the center of curvature
+    :ivar rho: the radius of curvature of the path there
+    :ivar v_r: the part of its velocity along the line from the origin
+    :ivar v_theta: the part across that line, positive counterclockwise
+    :ivar a_r: the part of its acceleration along the line from the
+        origin
+    :ivar a_theta: the part across it
+    """
+
+    def __init__(self, values: dict) -> None:
+        self.__dict__.update(values)
+
+    def __repr__(self):
+        return f"PathPoint(t={_tools.said(self.t)}, speed={_tools.said(self.speed)})"
+
+
+class Path:
+    """A particle on a curved path, from its position vector as a
+    function of time::
+
+        t = kj.Variable("s", name="t")
+        r = kj.vector([Quantity(2, "m/s")*t, Quantity(1, "m/s^2")*t**2])
+        hook = kj.dynamics.Path(r, time=t)
+        hook.v, hook.a                  # vectors, functions of t
+        hook.speed, hook.a_t, hook.a_n, hook.rho
+        hook.at(Quantity(2, "s")).a_n
+
+    The velocity and the acceleration are the position's rates. Along the
+    path the acceleration has a part that changes the speed, ``a_t``, and
+    a part that turns the velocity, ``a_n``, toward the center of
+    curvature. Seen from the origin, in a plane, each of the velocity and
+    the acceleration has a part along the line to the particle and a
+    part across it.
+
+    :param r: the position vector, two or three components in one unit,
+        each an expression of the time or a constant
+    :param time: the time, the ``kj.Variable`` the components are written
+        with
+    :raises TypeError: for a position that isn't a vector of two or three
+        components with units, or a `time` that isn't a variable
+    :raises ValueError: for components of anything but the time
+    """
+
+    def __init__(self, r: Any, *, time: Any) -> None:
+        from ._showcalc import calculus
+        from ._tensors import _matrix
+
+        if isinstance(r, (list, tuple)):
+            r = _matrix.vector(list(r))
+        if isinstance(r, _matrix.MixedArray) or not hasattr(r, "units") or _matrix.shape(r) not in ((2,), (3,)):
+            raise TypeError("the position is a vector of two or three components in one unit, "
+                            "kj.vector([x, y]), each an expression of the time")
+        if not calculus.is_variable(time):
+            raise TypeError("time= is the time as a variable, kj.Variable('s', name='t')")
+        self.time = time
+        self._symbol, time_units = calculus._variable_parts(time)
+        self._name = str(self._symbol)
+        self._units = time_units
+        self._x = [r[i] for i in range(_matrix.shape(r)[0])]
+        for component in self._x:
+            free = getattr(getattr(component, "magnitude", None), "free_symbols", set()) or set()
+            if free - {self._symbol}:
+                raise ValueError(f"the position is an expression of {', '.join(sorted(map(str, free - {self._symbol})))}, "
+                                 f"not of the time {self._name} alone")
+        self._v = [_rate(x, time) for x in self._x]
+        self._a = [_rate(v, time) for v in self._v]
+        self._formulas = _tools.used(
+            "dynamics.particle_velocity_vector", "dynamics.particle_acceleration_vector",
+            "dynamics.speed_from_components", "dynamics.tangential_acceleration", "dynamics.normal_acceleration",
+            "dynamics.radial_velocity", "dynamics.transverse_velocity", "dynamics.radial_acceleration",
+            "dynamics.transverse_acceleration")
+
+    @classmethod
+    def polar(cls, *, r: Any, theta: Any, time: Any) -> Path:
+        """A path given by the particle's distance from the origin and
+        the angle of the line to it, each a function of time
+
+        :param r: the distance from the origin
+        :param theta: the angle of the line to the particle, from the x
+            axis, counterclockwise
+        :param time: the time, the ``kj.Variable`` they are written with
+        :returns: the path
+        """
+        import numpy as np
+
+        from ._tensors import _matrix
+
+        if not hasattr(r, "units") or not hasattr(theta, "units"):
+            raise TypeError("r= and theta= are a distance and an angle with units, each an expression of the time")
+        return cls(_matrix.vector([r*np.cos(theta), r*np.sin(theta)]), time=time)
+
+    # -- vectors
+
+    def _vector(self, components):
+        from ._tensors import _matrix
+
+        return _matrix.vector(list(components))
+
+    @property
+    def r(self) -> Quantity:
+        """The position vector, as expressions of the time"""
+        return self._vector(self._x)
+
+    @property
+    def v(self) -> Quantity:
+        """The velocity vector"""
+        return self._vector(self._v)
+
+    @property
+    def a(self) -> Quantity:
+        """The acceleration vector"""
+        return self._vector(self._a)
+
+    @property
+    def formulas(self) -> list[Formula]:
+        """The formulas of :mod:`kilojoule.formulas` that the results
+        rest on"""
+        return list(self._formulas)
+
+    # -- along the path
+
+    @staticmethod
+    def _dot(a, b):
+        total = a[0]*b[0]
+        for p, q in zip(a[1:], b[1:]):
+            total = total + p*q
+        return total
+
+    @property
+    def speed(self) -> Quantity:
+        """The speed, the size of the velocity"""
+        import numpy as np
+
+        return _simplified(np.sqrt(self._dot(self._v, self._v)))
+
+    @property
+    def a_t(self) -> Quantity:
+        """The tangential acceleration: the rate of the speed, which is
+        the acceleration's part along the velocity"""
+        return _simplified(self._dot(self._v, self._a)/self.speed)
+
+    def _turning(self):
+        """The size of the velocity crossed with the acceleration"""
+        import numpy as np
+
+        v, a = self._v, self._a
+        if len(v) == 2:
+            return abs(v[0]*a[1] - v[1]*a[0])
+        cross = [v[1]*a[2] - v[2]*a[1], v[2]*a[0] - v[0]*a[2], v[0]*a[1] - v[1]*a[0]]
+        return np.sqrt(self._dot(cross, cross))
+
+    @property
+    def a_n(self) -> Quantity:
+        """The normal acceleration, toward the center of curvature: the
+        acceleration's part across the velocity, never negative"""
+        return _simplified(self._turning()/self.speed)
+
+    @property
+    def rho(self) -> Quantity:
+        """The radius of curvature of the path; infinite where it is
+        straight"""
+        return _simplified(self.speed**3/self._turning())
+
+    # -- from the origin, in a plane
+
+    def _planar(self, what):
+        if len(self._x) != 2:
+            raise AttributeError(f"{what} is for a path in a plane, along and across the line from the origin; this "
+                                 "path has three components")
+
+    @property
+    def distance(self) -> Quantity:
+        """The distance from the origin"""
+        import numpy as np
+
+        return _simplified(np.sqrt(self._dot(self._x, self._x)))
+
+    @property
+    def theta(self) -> Quantity:
+        """The angle of the line from the origin to the particle, from
+        the x axis, counterclockwise"""
+        import numpy as np
+
+        self._planar("theta")
+        return np.arctan2(self._x[1], self._x[0])
+
+    @property
+    def v_r(self) -> Quantity:
+        """The radial velocity: the rate of the distance from the origin"""
+        self._planar("v_r")
+        return _simplified(self._dot(self._x, self._v)/self.distance)
+
+    @property
+    def v_theta(self) -> Quantity:
+        """The transverse velocity, across the line from the origin,
+        positive counterclockwise"""
+        self._planar("v_theta")
+        return _simplified((self._x[0]*self._v[1] - self._x[1]*self._v[0])/self.distance)
+
+    @property
+    def a_r(self) -> Quantity:
+        """The radial acceleration, along the line from the origin"""
+        self._planar("a_r")
+        return _simplified(self._dot(self._x, self._a)/self.distance)
+
+    @property
+    def a_theta(self) -> Quantity:
+        """The transverse acceleration, across the line from the origin"""
+        self._planar("a_theta")
+        return _simplified((self._x[0]*self._a[1] - self._x[1]*self._a[0])/self.distance)
+
+    # -- at a time
+
+    def _time(self, t, what="the time"):
+        return _given(t, f"{self._units:~}", what)
+
+    def _value(self, expression, t):
+        return _at(expression, self.time, self._name, t)
+
+    def at(self, t: Any) -> PathPoint:
+        """The particle at an instant
+
+        :param t: the time
+        :returns: its position, velocity and acceleration then, with the
+            parts of each
+        """
+        t = self._time(t)
+        values = {"t": t,
+                  "r": self._vector([self._value(x, t) for x in self._x]),
+                  "v": self._vector([self._value(x, t) for x in self._v]),
+                  "a": self._vector([self._value(x, t) for x in self._a])}
+        for name in ("speed", "a_t", "a_n", "rho"):
+            values[name] = self._value(getattr(self, name), t)
+        if len(self._x) == 2:
+            for name in ("v_r", "v_theta", "a_r", "a_theta"):
+                values[name] = self._value(getattr(self, name), t)
+        return PathPoint(values)
+
+    def relative_to(self, other: Path) -> Path:
+        """This particle's path as seen from another's, which moves
+        without turning
+
+        :param other: the other particle's path, written with the same
+            time
+        :returns: the path of this one from that one: its position,
+            velocity and acceleration are the differences
+        """
+        if not isinstance(other, Path) or other._symbol != self._symbol or len(other._x) != len(self._x):
+            raise TypeError("the other path is a Path of as many components, written with the same time")
+        return Path(self._vector([mine - theirs for mine, theirs in zip(self._x, other._x)]), time=self.time)
+
+    # -- shown
+
+    def plot(self, until: Any, ax: Any = None, *, at: Any = None, start: Any = None) -> Any:
+        """Draw the path in its plane, with the velocity and the
+        acceleration at some instants
+
+        :param until: the time to draw to
+        :param ax: Matplotlib axes to draw on (default: a new figure)
+        :param at: the times to draw the velocity and the acceleration
+            at: a list of quantities (default: three, evenly spaced);
+            an empty list for none
+        :param start: the time to draw from (default: zero)
+        :returns: the Matplotlib axes
+        """
+        from ._dynamics_plot import path
+
+        start = Quantity(0.0, self._units, exact=True) if start is None else self._time(start, "start=")
+        return path(self, start, self._time(until, "until="), ax, at)
+
+    def steps(self, t: Any = None) -> Steps:
+        """How the velocity, the acceleration and their parts are
+        reached from the position, as the lines of a ``%%kilojoule`` cell
+
+        :param t: a time to work the values out at too
+        :returns: the steps; ``.source`` has the lines, to copy
+        """
+        from ._dynamics_steps import path_steps
+
+        return path_steps(self, None if t is None else self._time(t))
+
+    def _kj_steps_(self, stages):
+        return self.steps()._kj_steps_(stages)
+
+    def _rows(self):
+        return [("position", str(self.r)), ("velocity", str(self.v)), ("acceleration", str(self.a)),
+                ("speed", str(self.speed))]
+
+    def table(self) -> str:
+        """The position, the velocity, the acceleration and the speed,
+        as text to print"""
+        return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
+
+    def _repr_html_(self):
+        rows = "".join(f"<tr><td>{name}</td><td>{value}</td></tr>" for name, value in self._rows())
+        return f"<table><caption>{self!r}</caption><tbody>{rows}</tbody></table>"
+
+    def __repr__(self):
+        return f"Path({len(self._x)} components, a function of {self._name})"
 
 
 # --------------------------------------------------------------- projectile

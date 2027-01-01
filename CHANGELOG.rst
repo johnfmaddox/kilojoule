@@ -130,10 +130,16 @@ hand or in results:
 - A formula set for dynamics, with 32 entries on the motion of a
   particle: along a line, along a curved path in rectangular, normal and
   tangential, and polar components, projectiles, relative motion and
-  particles joined by a rope, each with a figure. ``kj.dynamics.Projectile``
+  particles joined by a rope, each with a figure. ``kj.dynamics.Motion``
+  finds the other two of a particle's position, velocity and acceleration
+  from the one given as a function of time, with the instants it stops and
+  the distance it travels; ``kj.dynamics.Path`` finds the velocity and the
+  acceleration of a particle on a curved path from its position vector,
+  with their parts along the path, toward its center of curvature, and
+  along and across the line from the origin; ``kj.dynamics.Projectile``
   finds a projectile's flight from its launch, or the launch angle or
-  speed that reaches a range or a target, with its path drawn, its steps
-  and its uncertainty (docs/dynamics.md).
+  speed that reaches a range or a target. Each draws itself, shows its
+  steps and carries uncertainty (docs/dynamics.md).
 - A preset for dynamics, ``kj.setup("dynamics")``: ``t``, ``s``, ``v``,
   ``a``, ``theta``, ``omega`` and ``alpha`` are the time, position,
   velocity, acceleration, angle, angular velocity and angular acceleration

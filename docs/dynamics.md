@@ -14,7 +14,412 @@ from kilojoule.symbols import *
 kj.setup("dynamics", quiet=True)
 -->
 
-`kj.dynamics` has tools for the motion of a particle, and [`kj.setup("dynamics")`](setup.md#the-dynamics-preset) gives a notebook the names the subject uses: `t`, `s`, `v`, `a`, and vectors written with unit vectors. The relations are in the formula set [Dynamics](formulas/dynamics.md), each with its figure, so a problem can be worked by hand in a `%%kilojoule` cell, with a tool to check it or to draw it.
+`kj.dynamics` has tools for the motion of a particle, along a line, along a curved path and in flight, and [`kj.setup("dynamics")`](setup.md#the-dynamics-preset) gives a notebook the names the subject uses: `t`, `s`, `v`, `a`, and vectors written with unit vectors. The relations are in the formula set [Dynamics](formulas/dynamics.md), each with its figure, so a problem can be worked by hand in a `%%kilojoule` cell, with a tool to check it or to draw it.
+
+## Along a line
+
+`kj.dynamics.Motion` is a particle on a straight path whose position, velocity or acceleration is known as a function of time. Give one, and it finds the other two:
+
+```python
+%%kilojoule
+t = kj.Variable("s")
+s_t = Quantity(1, "m/s^3")*t**3 - Quantity(6, "m/s^2")*t**2 + Quantity(9, "m/s")*t
+```
+
+```python
+slider = kj.dynamics.Motion(s=s_t, time=t)
+slider.plot(until=Quantity(4, "s"));
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/dynamics-1.png)
+<!-- kj:end -->
+
+![A particle on a line: its position s from the origin O, its velocity and its acceleration](../kilojoule/formulas/dynamics/figures/rectilinear_motion.svg)
+
+The dotted lines mark the instants the particle stops, where the velocity is zero and the position turns back. The three are functions of the time, and each shows as one in a `%%kilojoule` cell:
+
+```python
+%%kilojoule
+v_t = slider.v
+a_t = slider.a
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   v_{t} &=  \underset{ slider }{ v }  = \left( 3 t^{2} - 12 t + 9 \right)\ \frac{\mathrm{m}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{t} &=  \underset{ slider }{ a }  = \left( 6 t - 12 \right)\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+| Given | |
+| --- | --- |
+| `s=` | the position, an expression of the time |
+| `v=`, with `s_0=` | in its place, the velocity, and the position at the start |
+| `a=`, with `v_0=` and `s_0=` | in its place, the acceleration, and the velocity and the position at the start |
+| `t_0=` | the time the motion starts (default: zero) |
+| `time=` | the variable the expression is written with. A constant, such as a steady acceleration, needs none |
+
+| Result | What it is |
+| --- | --- |
+| `s`, `v`, `a` | the position, velocity and acceleration, as expressions of the time |
+| `at(t)` | the three at one time |
+| `stops()` | the instants the velocity is zero, from the start on |
+| `displacement(t_1, t_2)`, `distance(t_1, t_2)` | the change in position, and the length of the path, which counts both ways for a particle that turns back |
+| `average_velocity(t_1, t_2)`, `average_speed(t_1, t_2)` | each over the time taken |
+| `plot(until=...)` | the three graphs, one above another |
+| `steps()`, `formulas` | how the other two are reached, and the library's formulas behind them |
+
+```python
+%%kilojoule
+t_stop = slider.stops()
+Delta_s_04 = slider.displacement(Quantity(0, "s"), Quantity(4, "s"))
+s_T = slider.distance(Quantity(0, "s"), Quantity(4, "s"))
+v_sp = slider.average_speed(Quantity(0, "s"), Quantity(4, "s"))
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   t_{\mathrm{stop}} &=  \mathrm{ \underset{ slider }{ stops } }\left(  \right)  = \left[ 1.0\ \mathrm{s}, 3.0\ \mathrm{s} \right] 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \Delta{}s_{04} &=  \mathrm{ \underset{ slider }{ displacement } }\left( 0\ \mathrm{s}, 4\ \mathrm{s} \right)  = 4.0\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{T} &=  \mathrm{ \underset{ slider }{ distance } }\left( 0\ \mathrm{s}, 4\ \mathrm{s} \right)  = 12.0\ \mathrm{m} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   v_{\mathrm{sp}} &=  \mathrm{ \underset{ slider }{ \verb!average_speed! } }\left( 0\ \mathrm{s}, 4\ \mathrm{s} \right)  = 3.0\ \frac{\mathrm{m}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+The particle ends 4 m from where it began and has travelled 12 m: 4 m out, 4 m back and 4 m out again.
+
+### From an acceleration
+
+With the acceleration given, the velocity and the position are its integrals from the start, so it needs where the particle starts and how fast. A line that ends in the tool shows the steps:
+
+```python
+%%kilojoule
+car = kj.dynamics.Motion(a=Quantity(6, "m/s^3")*t - Quantity(4, "m/s^2"), v_0=Quantity(2, "m/s"), s_0=Quantity(1, "m"), time=t)
+car
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \mathrm{car} &=  \mathrm{ \underset{ dynamics }{ Motion } }\left( \mathrm{ a } =   6\ \frac{\mathrm{m}}{\mathrm{s}^{3}}  \cdot  t  - 4\ \frac{\mathrm{m}}{\mathrm{s}^{2}} , \mathrm{ \verb!v_0! } = 2\ \frac{\mathrm{m}}{\mathrm{s}}, \mathrm{ \verb!s_0! } = 1\ \mathrm{m}, \mathrm{ time } = t \right)  =  Motion(from its acceleration, a function of t)  
+> \end{aligned}
+> $$
+>
+> **Motion along a line.** The velocity is the rate at which the position changes, and the acceleration is the rate at which the velocity changes:
+>
+> $$
+> \begin{aligned}
+>   v &= \frac{ \mathrm{d} s }{ \mathrm{d} t }
+> \end{aligned}
+> $$
+>
+> Velocity of a particle. The velocity is the slope of the position plotted against time. It is positive while the particle moves the way $s$ is measured, and negative the other way; its size is the speed.
+>
+> $$
+> \begin{aligned}
+>   a &= \frac{ \mathrm{d} v }{ \mathrm{d} t }
+> \end{aligned}
+> $$
+>
+> Acceleration of a particle. The acceleration is the slope of the velocity plotted against time. With the same sign as the velocity the particle speeds up, and with the other sign it slows down.
+>
+> The velocity is its value at the start plus what the acceleration adds up to since: its integral over the time, less that integral's value at the start.
+>
+> $$
+> \begin{aligned}
+>   \Delta{}v &=  \int a \thinspace\mathrm{d} t  = \int \left( 6 t - 4 \right)\ \frac{\mathrm{m}}{\mathrm{s}^{2}} \thinspace\mathrm{d} t = \left( 3 t^{2} - 4 t \right)\ \frac{\mathrm{m}}{\mathrm{s}}\quad \left( t\ \text{in}\ \mathrm{s} \right)
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   v &=   v_{0} + \Delta{}v - \left. \Delta{}v \right|_{ t = t_{0} } \\
+>     &=  2\ \frac{\mathrm{m}}{\mathrm{s}} + \Delta{}v\left( t \right) - \left. \Delta{}v\left( t \right) \right|_{ t = 0.0\ \mathrm{s} } \\
+>     &= \left( 3 t^{2} - 4 t + 2 \right)\ \frac{\mathrm{m}}{\mathrm{s}}\quad \left( t\ \text{in}\ \mathrm{s} \right)
+> \end{aligned}
+> $$
+>
+> The position is its value at the start plus what the velocity adds up to since: its integral over the time, less that integral's value at the start.
+>
+> $$
+> \begin{aligned}
+>   \Delta{}s &=  \int v \thinspace\mathrm{d} t  = \int v\left( t \right) \thinspace\mathrm{d} t = \left( t^{3} - 2 t^{2} + 2 t \right)\ \mathrm{m}\quad \left( t\ \text{in}\ \mathrm{s} \right)
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s &=   s_{0} + \Delta{}s - \left. \Delta{}s \right|_{ t = t_{0} } \\
+>     &=  1\ \mathrm{m} + \Delta{}s\left( t \right) - \left. \Delta{}s\left( t \right) \right|_{ t = 0.0\ \mathrm{s} } \\
+>     &= \left( t^{3} - 2 t^{2} + 2 t + 1 \right)\ \mathrm{m}\quad \left( t\ \text{in}\ \mathrm{s} \right)
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+A constant acceleration is a quantity, with no variable to name:
+
+```python
+%%kilojoule
+brake = kj.dynamics.Motion(a=Quantity(-2.5, "m/s^2"), v_0=Quantity(12, "m/s"), s_0=Quantity(0, "m"))
+t_b = brake.stops()[0]
+s_b = brake.at(t_b).s
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \mathrm{brake} &=  \mathrm{ \underset{ dynamics }{ Motion } }\left( \mathrm{ a } = -2.5\ \frac{\mathrm{m}}{\mathrm{s}^{2}}, \mathrm{ \verb!v_0! } = 12\ \frac{\mathrm{m}}{\mathrm{s}}, \mathrm{ \verb!s_0! } = 0\ \mathrm{m} \right)  =  Motion(from its acceleration, a function of t)  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   t_{b} &=  {\mathrm{ \underset{ brake }{ stops } }\left(  \right)}_{ 0 }  = 4.8\ \mathrm{s} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   s_{b} &=  \underset{ brake.at(\verb!t_b!) }{ s }  = \left(28{\color{gray}{.80}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.65}}}\right)\ \mathrm{m} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+- **A velocity that isn't a polynomial of the time** can be zero any number of times, so `stops()` then needs `until=`, the last time to look at.
+- **A turn about a fixed axis** is the same motion with an angle, an angular velocity and an angular acceleration: `kj.dynamics.Motion(a=Quantity(4, "rad/s^2"), v_0=Quantity(0, "rad/s"), s_0=Quantity(0, "rad"))`.
+- **An uncertainty** in what is given, or in a starting value, is followed into the three and into every value read from them.
+
+## Along a curved path
+
+`kj.dynamics.Path` is a particle whose position vector is known as a function of time. Its velocity and acceleration are the position's rates, as vectors:
+
+```python
+%%kilojoule
+r_t = kj.vector([Quantity(2, "m/s")*t, Quantity(1, "m/s^2")*t**2])
+```
+
+```python
+hook = kj.dynamics.Path(r_t, time=t)
+hook.plot(until=Quantity(3, "s"));
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/dynamics-6.png)
+<!-- kj:end -->
+
+The velocity has one arrowhead and the acceleration two. The velocity is along the path; the acceleration points to the side the path curves toward.
+
+```python
+%%kilojoule
+v_t = hook.v
+a_t_ = hook.a
+speed = hook.speed
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   v_{t} &=  \underset{ hook }{ v }  = \left( 2.0\thinspace\mathbf{i} + 2 t\thinspace\mathbf{j} \right)\ \frac{\mathrm{m}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{t,} &=  \underset{ hook }{ a }  = 2.0\thinspace\mathbf{j}\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{speed} &=  \underset{ hook }{ speed }  = 2.0 \left(t^{2} + 1\right)^{0.5}\ \frac{\mathrm{m}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+![A particle on a curved path: its velocity along the tangent, and its acceleration in parts along the tangent and toward the center of curvature](../kilojoule/formulas/dynamics/figures/path_normal_tangential.svg)
+
+Along the path the acceleration has a part that changes the speed and a part that turns the velocity. At one time:
+
+```python
+%%kilojoule
+point = hook.at(Quantity(1, "s"))
+a_t = point.a_t
+a_n = point.a_n
+rho = point.rho
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \mathrm{point} &=  \mathrm{ \underset{ hook }{ at } }\left( 1\ \mathrm{s} \right)  =  PathPoint(t=1 s, speed=2.8284 m/s)  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{t} &=  \underset{ point }{ \verb!a_t! }  = 1.4142\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{n} &=  \underset{ point }{ \verb!a_n! }  = 1.4142\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \rho &=  \underset{ point }{ rho }  = 5.6569\ \mathrm{m} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+| Result | What it is |
+| --- | --- |
+| `r`, `v`, `a` | the position, velocity and acceleration vectors, as expressions of the time |
+| `speed` | the size of the velocity |
+| `a_t`, `a_n` | the acceleration's part along the path, positive while the particle speeds up, and its part toward the center of curvature |
+| `rho` | the radius of curvature of the path |
+| `distance`, `theta` | in a plane: the distance from the origin, and the angle of the line to the particle |
+| `v_r`, `v_theta`, `a_r`, `a_theta` | in a plane: the velocity's and the acceleration's parts along that line and across it |
+| `at(t)` | all of these at one time |
+| `relative_to(other)` | this particle's path as seen from another's |
+| `plot(until=...)` | the path, with the velocity and the acceleration at some instants (`at=[...]` chooses them) |
+| `steps()`, `steps(t)`, `formulas` | how they are reached, at a time too, and the library's formulas behind them |
+
+### In polar coordinates
+
+![A particle located by its distance r from a fixed point and the angle of that line: the velocity's parts along the line and across it](../kilojoule/formulas/dynamics/figures/path_polar_components.svg)
+
+`Path.polar` takes the distance from the origin and the angle of the line to the particle, each a function of time:
+
+```python
+%%kilojoule
+spiral = kj.dynamics.Path.polar(r=Quantity(0.1, "m") + Quantity(0.05, "m/s")*t, theta=Quantity(2, "rad/s")*t, time=t)
+there = spiral.at(Quantity(1.5, "s"))
+v_r = there.v_r
+v_theta = there.v_theta
+a_r = there.a_r
+a_theta = there.a_theta
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \mathrm{spiral} &=  \mathrm{ \underset{ dynamics.Path }{ polar } }\left( \mathrm{ r } = 0.1\ \mathrm{m} +  0.05\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  t , \mathrm{ theta } =  2\ \frac{\mathrm{rad}}{\mathrm{s}}  \cdot  t , \mathrm{ time } = t \right)  =  Path(2 components, a function of t)  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{there} &=  \mathrm{ \underset{ spiral }{ at } }\left( 1.5\ \mathrm{s} \right)  =  PathPoint(t=1.5 s, speed=0.35355 m/s)  
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   v_{r} &=  \underset{ there }{ \verb!v_r! }  = \left(0.05{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.006}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   v_{\theta} &=  \underset{ there }{ \verb!v_theta! }  = \left(0{\color{gray}{.35}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.11}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{r} &=  \underset{ there }{ \verb!a_r! }  = \left(-0{\color{gray}{.70}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.23}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   a_{\theta} &=  \underset{ there }{ \verb!a_theta! }  = \left(0.2{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.023}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
+
+The radial acceleration is negative though the distance grows steadily: the line turns, and that alone pulls the acceleration toward the origin. The transverse acceleration is the Coriolis term, twice the distance's rate times the line's.
+
+### One particle seen from another
+
+```python
+%%kilojoule
+car = kj.dynamics.Path(kj.vector([Quantity(3, "m/s")*t, Quantity(0, "m")]), time=t)
+truck = kj.dynamics.Path(kj.vector([Quantity(1, "m"), Quantity(2, "m/s")*t]), time=t)
+v_rel = truck.relative_to(car).v
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> $$
+> \begin{aligned}
+>   \mathrm{car} &=  \mathrm{ \underset{ dynamics }{ Path } }\left( \left( 3\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  t\thinspace\mathbf{i} + 0\ \mathrm{m}\thinspace\mathbf{j} \right), \mathrm{ time } = t \right) \\
+>     &= \mathrm{ \underset{ dynamics }{ Path } }\left( 3 t\thinspace\mathbf{i}\ \mathrm{m}, \mathrm{ time } = t \right) \\
+>     &=  Path(2 components, a function of t) 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   \mathrm{truck} &=  \mathrm{ \underset{ dynamics }{ Path } }\left( \left( 1\ \mathrm{m}\thinspace\mathbf{i} + 2\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  t\thinspace\mathbf{j} \right), \mathrm{ time } = t \right) \\
+>     &= \mathrm{ \underset{ dynamics }{ Path } }\left( \left( 1\thinspace\mathbf{i} + 2 t\thinspace\mathbf{j} \right)\ \mathrm{m}, \mathrm{ time } = t \right) \\
+>     &=  Path(2 components, a function of t) 
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   v_{\mathrm{rel}} &=  \underset{ truck.\verb!relative_to!(car) }{ v }  = \left( -3.0\thinspace\mathbf{i} + 2.0\thinspace\mathbf{j} \right)\ \frac{\mathrm{m}}{\mathrm{s}} 
+> \end{aligned}
+> $$
+<!-- kj:end -->
 
 ## A projectile
 
@@ -28,7 +433,7 @@ shot.plot();
 <!-- kj:output -->
 > [!example] Output
 >
-> ![What the cell draws](_static/guides/dynamics-1.png)
+> ![What the cell draws](_static/guides/dynamics-11.png)
 <!-- kj:end -->
 
 ![A projectile: its launch speed and angle, the height of its peak and its range over level ground](../kilojoule/formulas/dynamics/figures/projectile_path.svg)
@@ -108,7 +513,7 @@ cliff
 > | impact speed | 28.52 m/s |
 > | impact angle | -60.381 deg |
 >
-> ![What the cell draws](_static/guides/dynamics-3.png)
+> ![What the cell draws](_static/guides/dynamics-13.png)
 <!-- kj:end -->
 
 ### Aiming
@@ -435,5 +840,6 @@ Each relation is also a formula of the library, with its figure: `kj.formulas.pr
 ## Not here yet
 
 - A projectile landing on a slope, or with air resistance.
-- `Motion`, for a particle along a line from its position, velocity or acceleration, and `Path`, for a curved path in its components.
+- A motion whose acceleration is known as a function of the velocity or of the position, or whose velocity is known as a function of the position; a motion given as a graph in straight pieces, or as measurements.
+- A path given as y(x) with a speed along it.
 - The uncertainty of a path drawn as a band.

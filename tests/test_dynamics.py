@@ -222,3 +222,299 @@ def test_it_draws_and_tabulates():
     assert shot.plot(own) is own
     assert "range = " in shot.table() and "<table>" in shot._repr_html_()
     assert repr(shot).startswith("Projectile(v_0=15 m/s")
+
+
+# -------------------------------------------------------------------- motion
+
+
+@pytest.fixture
+def t():
+    return kj.Variable("s", name="t")
+
+
+def at(motion, seconds):
+    state = motion.at(SI(seconds, "s"))
+    return [float(q.to_base_units().magnitude) for q in (state.s, state.v, state.a)]
+
+
+def test_from_a_position_the_others_are_its_rates(t):
+    motion = kj.dynamics.Motion(s=SI(1.0, "m/s^3")*t**3 - SI(6.0, "m/s^2")*t**2 + SI(9.0, "m/s")*t, time=t)
+    assert motion.given == "s" and motion.time is t
+    for seconds in (0.0, 1.5, 4.0):
+        assert at(motion, seconds) == pytest.approx(
+            [seconds**3 - 6*seconds**2 + 9*seconds, 3*seconds**2 - 12*seconds + 9, 6*seconds - 12])
+    assert f"{motion.v.units:~}" == "m / s" and f"{motion.a.units:~}" == "m / s ** 2"
+
+
+def test_from_an_acceleration_with_where_it_starts(t):
+    motion = kj.dynamics.Motion(a=SI(6.0, "m/s^3")*t - SI(4.0, "m/s^2"), v_0=SI(2.0, "m/s"), s_0=SI(1.0, "m"), time=t)
+    assert at(motion, 0.0) == pytest.approx([1.0, 2.0, -4.0])
+    assert at(motion, 3.0) == pytest.approx([27 - 18 + 6 + 1, 27 - 12 + 2, 14.0])
+
+
+def test_a_constant_acceleration_against_the_librarys_relations():
+    a_c, v_0, s_0, time = SI(-2.5, "m/s^2"), SI(12.0, "m/s"), SI(5.0, "m"), SI(4.0, "s")
+    motion = kj.dynamics.Motion(a=a_c, v_0=v_0, s_0=s_0)
+    state = motion.at(time)
+    assert number(state.v, "m/s") == pytest.approx(
+        number(formulas.constant_acceleration_velocity(v_0=v_0, a_c=a_c, t=time), "m/s"))
+    assert number(state.s, "m") == pytest.approx(
+        number(formulas.constant_acceleration_position(s_0=s_0, v_0=v_0, a_c=a_c, t=time), "m"))
+    assert {f.id for f in motion.formulas} >= {"constant_acceleration_velocity", "particle_velocity"}
+    assert [number(stop, "s") for stop in motion.stops()] == pytest.approx([4.8])
+    # the velocity is zero where the third relation says it is
+    assert number(motion.at(motion.stops()[0]).s, "m") == pytest.approx(
+        number(formulas.constant_acceleration_speed(v=SI(0.0, "m/s"), v_0=v_0, a_c=a_c, s_0=s_0), "m"))
+
+
+def test_a_start_at_another_time(t):
+    motion = kj.dynamics.Motion(v=SI(3.0, "m/s^2")*t, s_0=SI(10.0, "m"), t_0=SI(2.0, "s"), time=t)
+    assert number(motion.at(SI(2.0, "s")).s, "m") == pytest.approx(10.0)
+    assert number(motion.at(SI(4.0, "s")).s, "m") == pytest.approx(10.0 + 1.5*(16 - 4))
+    assert [number(stop, "s") for stop in motion.stops()] == []  # it stops at t = 0, before it starts
+
+
+def test_the_stops_and_the_distance_of_a_particle_that_turns_back(t):
+    motion = kj.dynamics.Motion(s=SI(1.0, "m/s^3")*t**3 - SI(6.0, "m/s^2")*t**2 + SI(9.0, "m/s")*t, time=t)
+    assert [number(stop, "s") for stop in motion.stops()] == pytest.approx([1.0, 3.0])
+    assert [number(stop, "s") for stop in motion.stops(until=SI(2.0, "s"))] == pytest.approx([1.0])
+    start, end = SI(0.0, "s"), SI(4.0, "s")
+    assert number(motion.displacement(start, end), "m") == pytest.approx(4.0)
+    assert number(motion.distance(start, end), "m") == pytest.approx(12.0)  # 4 out, 4 back, 4 out
+    assert number(motion.average_velocity(start, end), "m/s") == pytest.approx(1.0)
+    assert number(motion.average_speed(start, end), "m/s") == pytest.approx(3.0)
+    with pytest.raises(ValueError, match="earlier time"):
+        motion.distance(end, start)
+
+
+def test_a_velocity_that_isnt_a_polynomial_needs_a_time_to_look_to(t):
+    motion = kj.dynamics.Motion(s=SI(0.2, "m")*kj.sin(SI(3.0, "rad/s")*t), time=t)
+    with pytest.raises(ValueError, match="until="):
+        motion.stops()
+    stops = [number(stop, "s") for stop in motion.stops(until=SI(2.0, "s"))]
+    assert stops == pytest.approx([math.pi/6, math.pi/2])
+    # a quarter of a swing out and back: twice the amplitude
+    assert number(motion.distance(SI(0.0, "s"), SI(math.pi/3, "s")), "m") == pytest.approx(0.4)
+
+
+def test_a_turn_about_an_axis_is_the_same_motion():
+    spin = kj.dynamics.Motion(a=SI(4.0, "rad/s^2"), v_0=SI(0.0, "rad/s"), s_0=SI(0.0, "rad"))
+    state = spin.at(SI(3.0, "s"))
+    assert number(state.s, "rad") == pytest.approx(18.0) and number(state.v, "rad/s") == pytest.approx(12.0)
+    assert number(state.s, "turn") == pytest.approx(18/(2*math.pi))
+
+
+def test_a_variable_of_ones_own():
+    tau = kj.Variable("min", name="tau")
+    motion = kj.dynamics.Motion(v=SI(2.0, "m/min^2")*tau, s_0=SI(0.0, "m"), time=tau)
+    assert motion.time is tau
+    assert number(motion.at(SI(3.0, "min")).s, "m") == pytest.approx(9.0)
+    assert number(motion.at(SI(120.0, "s")).s, "m") == pytest.approx(4.0)
+
+
+def test_uncertainty_follows_a_motion():
+    motion = kj.dynamics.Motion(a=Quantity(-2.5, "m/s^2", uncertainty=0.1), v_0=Quantity(12.0, "m/s", uncertainty=0.2),
+                                s_0=SI(0.0, "m"))
+    state = motion.at(SI(4.0, "s"))
+    assert number(state.v.uncertainty, "m/s") == pytest.approx(math.hypot(0.2, 0.1*4.0), rel=0.02)
+    assert number(state.s.uncertainty, "m") == pytest.approx(math.hypot(0.2*4.0, 0.1*8.0), rel=0.02)
+
+
+def test_uncertainty_follows_a_rate_that_comes_out_constant(t):
+    motion = kj.dynamics.Motion(s=Quantity(2.0, "m/s", uncertainty=0.1)*t, time=t)
+    state = motion.at(SI(3.0, "s"))
+    assert number(state.v, "m/s") == pytest.approx(2.0)
+    assert number(state.v.uncertainty, "m/s") == pytest.approx(0.1)
+    assert number(state.s.uncertainty, "m") == pytest.approx(0.3)
+    assert number(state.a, "m/s^2") == 0.0
+
+
+@pytest.mark.parametrize("arguments, error, message", [
+    ({}, TypeError, "one of s=, v= and a="),
+    ({"a": SI(1.0, "m/s^2")}, TypeError, "needs s_0= and v_0="),
+    ({"v": SI(1.0, "m/s")}, TypeError, "needs s_0="),
+    ({"a": SI(1.0, "m/s^2"), "v_0": SI(1.0, "m/s"), "s_0": SI(1.0, "s")}, ValueError, "starting position must be in m"),
+    ({"a": 2.0, "v_0": SI(1.0, "m/s"), "s_0": SI(1.0, "m")}, TypeError, "with units"),
+    ({"a": SI(1.0, "m/s^2"), "v_0": SI(1.0, "m/s"), "s_0": SI(1.0, "m"), "time": SI(1.0, "s")}, TypeError, "kj.Variable"),
+])
+def test_what_a_motion_refuses(arguments, error, message):
+    with pytest.raises(error, match=message):
+        kj.dynamics.Motion(**arguments)
+
+
+def test_a_start_that_follows_from_what_is_given_is_refused(t):
+    with pytest.raises(TypeError, match="isn't needed"):
+        kj.dynamics.Motion(s=SI(1.0, "m/s")*t, v_0=SI(1.0, "m/s"), time=t)
+    with pytest.raises(TypeError, match="give the time it is a function of"):
+        kj.dynamics.Motion(s=SI(1.0, "m/s")*t)
+    x = kj.Variable("m", name="x")
+    with pytest.raises(ValueError, match="not of the time t alone"):
+        kj.dynamics.Motion(s=SI(1.0, "m/s")*t + x, time=t)
+
+
+@pytest.mark.parametrize("make", [
+    lambda t: kj.dynamics.Motion(s=SI(1.0, "m/s^3")*t**3 - SI(6.0, "m/s^2")*t**2 + SI(9.0, "m/s")*t, time=t),
+    lambda t: kj.dynamics.Motion(v=SI(3.0, "m/s^2")*t, s_0=SI(10.0, "m"), t_0=SI(2.0, "s"), time=t),
+    lambda t: kj.dynamics.Motion(a=SI(6.0, "m/s^3")*t - SI(4.0, "m/s^2"), v_0=SI(2.0, "m/s"), s_0=SI(1.0, "m"), time=t),
+    lambda t: kj.dynamics.Motion(a=SI(-2.5, "m/s^2"), v_0=SI(12.0, "m/s"), s_0=SI(5.0, "m"), time=t),
+])
+def test_a_motions_steps_done_by_hand_give_what_it_gives(t, make):
+    from kilojoule import dynamics
+
+    motion = make(t)
+    steps = motion.steps()
+    shown = steps.markdown()
+    assert "**Motion along a line.**" in shown and "Traceback" not in shown
+    probe = SI(3.0, "s")
+    state = motion.at(probe)
+    for name, expected in (("s", state.s), ("v", state.v)):
+        found = dynamics._at(dynamics._expression(steps.values[name]), motion.time, "t", probe)
+        assert float(found.to_base_units().magnitude) == pytest.approx(float(expected.to_base_units().magnitude))
+
+
+def test_a_motion_draws_three_graphs_and_tabulates(t):
+    motion = kj.dynamics.Motion(s=SI(1.0, "m/s^3")*t**3 - SI(6.0, "m/s^2")*t**2 + SI(9.0, "m/s")*t, time=t)
+    axes = motion.plot(until=SI(4.0, "s"))
+    assert len(axes) == 3 and axes[0].get_ylabel() == "position, m" and axes[2].get_xlabel() == "time, s"
+    assert all(len(ax.lines) >= 4 for ax in axes)  # the curve, the zero line and the two stops
+    with pytest.raises(ValueError, match="after the motion's start"):
+        motion.plot(until=SI(0.0, "s"))
+    assert "velocity = " in motion.table() and "<table>" in motion._repr_html_()
+    assert repr(motion) == "Motion(from its position, a function of t)"
+
+
+# ---------------------------------------------------------------------- path
+
+
+def vector_numbers(vector, units):
+    return np.asarray(vector.to(units).magnitude, dtype=float)
+
+
+def parabola(t):
+    """x = 2 t, y = t²: the path y = x²/4"""
+    return kj.dynamics.Path(kj.vector([SI(2.0, "m/s")*t, SI(1.0, "m/s^2")*t**2]), time=t)
+
+
+def test_a_paths_velocity_and_acceleration_are_the_positions_rates(t):
+    path = parabola(t)
+    point = path.at(SI(1.5, "s"))
+    assert np.allclose(vector_numbers(point.r, "m"), [3.0, 2.25])
+    assert np.allclose(vector_numbers(point.v, "m/s"), [2.0, 3.0])
+    assert np.allclose(vector_numbers(point.a, "m/s^2"), [0.0, 2.0])
+    assert number(point.speed, "m/s") == pytest.approx(math.hypot(2.0, 3.0))
+
+
+def test_the_parts_of_the_acceleration_along_and_across_the_path(t):
+    path = parabola(t)
+    point = path.at(SI(1.0, "s"))
+    # v = (2, 2), a = (0, 2): half of a along v, half across
+    assert number(point.a_t, "m/s^2") == pytest.approx(math.sqrt(2))
+    assert number(point.a_n, "m/s^2") == pytest.approx(math.sqrt(2))
+    assert number(point.a_t, "m/s^2")**2 + number(point.a_n, "m/s^2")**2 == pytest.approx(4.0)
+    # the tangential part is the rate of the speed
+    rate = kj.d(path.speed)/kj.d(t)
+    assert number(kj.at(rate, t=SI(1.0, "s")), "m/s^2") == pytest.approx(number(point.a_t, "m/s^2"))
+
+
+def test_the_radius_of_curvature_against_the_librarys_formula(t):
+    path = parabola(t)
+    point = path.at(SI(1.0, "s"))  # x = 2 m on y = x²/4: slope 1, its rate 1/2 per m
+    expected = formulas.path_radius_of_curvature(slope=1.0, bend=SI(0.5, "1/m"))
+    assert number(point.rho, "m") == pytest.approx(number(expected, "m"))
+    assert number(point.a_n, "m/s^2") == pytest.approx(
+        number(formulas.normal_acceleration(v=point.speed, rho=point.rho), "m/s^2"))
+
+
+def test_motion_around_a_circle(t):
+    R, omega = SI(0.25, "m"), SI(1.5, "rad/s")
+    circle = kj.dynamics.Path(kj.vector([R*kj.cos(omega*t), R*kj.sin(omega*t)]), time=t)
+    # a constant speed, so nothing along the path; all of it toward the center
+    assert number(circle.speed, "m/s") == pytest.approx(0.375)
+    assert number(circle.a_t, "m/s^2") == pytest.approx(0.0, abs=1e-12)
+    assert number(circle.a_n, "m/s^2") == pytest.approx(1.5**2*0.25)
+    assert number(circle.rho, "m") == pytest.approx(0.25)
+    assert number(circle.v_r, "m/s") == pytest.approx(0.0, abs=1e-12)
+    assert number(circle.v_theta, "m/s") == pytest.approx(0.375)
+    assert number(circle.a_r, "m/s^2") == pytest.approx(-1.5**2*0.25)
+
+
+def test_polar_parts_against_the_librarys_formulas(t):
+    r_0, r_dot, theta_dot = SI(0.1, "m"), SI(0.05, "m/s"), SI(2.0, "rad/s")
+    spiral = kj.dynamics.Path.polar(r=r_0 + r_dot*t, theta=theta_dot*t, time=t)
+    point = spiral.at(SI(1.5, "s"))
+    r = SI(0.175, "m")
+    assert number(point.v_r, "m/s") == pytest.approx(0.05)
+    assert number(point.v_theta, "m/s") == pytest.approx(number(formulas.transverse_velocity(r=r, omega=theta_dot), "m/s"))
+    assert number(point.a_r, "m/s^2") == pytest.approx(
+        number(formulas.radial_acceleration(r_ddot=SI(0.0, "m/s^2"), r=r, omega=theta_dot), "m/s^2"))
+    assert number(point.a_theta, "m/s^2") == pytest.approx(
+        number(formulas.transverse_acceleration(r=r, alpha=SI(0.0, "rad/s^2"), r_dot=r_dot, omega=theta_dot), "m/s^2"))
+    assert number(spiral.at(SI(1.5, "s")).speed, "m/s") == pytest.approx(math.hypot(0.05, 0.35))
+
+
+def test_a_path_in_space_has_no_polar_parts(t):
+    helix = kj.dynamics.Path(kj.vector([SI(1.0, "m")*kj.cos(SI(2.0, "rad/s")*t), SI(1.0, "m")*kj.sin(SI(2.0, "rad/s")*t),
+                                        SI(0.5, "m/s")*t]), time=t)
+    point = helix.at(SI(0.7, "s"))
+    assert number(point.speed, "m/s") == pytest.approx(math.hypot(2.0, 0.5))
+    assert number(point.a_n, "m/s^2") == pytest.approx(4.0)
+    assert number(point.rho, "m") == pytest.approx((4.0 + 0.25)/4.0)
+    assert not hasattr(point, "v_r")
+    with pytest.raises(AttributeError, match="in a plane"):
+        helix.v_theta
+
+
+def test_one_path_seen_from_another(t):
+    a = kj.dynamics.Path(kj.vector([SI(3.0, "m/s")*t, SI(0.0, "m")]), time=t)
+    b = kj.dynamics.Path(kj.vector([SI(1.0, "m"), SI(2.0, "m/s")*t]), time=t)
+    seen = b.relative_to(a).at(SI(2.0, "s"))
+    assert np.allclose(vector_numbers(seen.r, "m"), [1.0 - 6.0, 4.0])
+    assert np.allclose(vector_numbers(seen.v, "m/s"), [-3.0, 2.0])
+    with pytest.raises(TypeError, match="same time"):
+        b.relative_to(kj.dynamics.Path(kj.vector([SI(1.0, "m"), SI(1.0, "m")]), time=kj.Variable("s", name="u")))
+
+
+@pytest.mark.parametrize("r, message, error", [
+    (lambda t: SI(1.0, "m/s")*t, "vector of two or three", TypeError),
+    (lambda t: kj.vector([SI(1.0, "m/s")*t, SI(0.1, "rad/s")*t]), "vector of two or three", TypeError),
+    (lambda t: kj.vector([SI(1.0, "m/s")*t, SI(1.0, "m/s")*kj.Variable("s", name="u")]), "not of the time t alone",
+     ValueError),
+])
+def test_what_a_path_refuses(t, r, message, error):
+    with pytest.raises(error, match=message):
+        kj.dynamics.Path(r(t), time=t)
+    with pytest.raises(TypeError, match="kj.Variable"):
+        kj.dynamics.Path(kj.vector([SI(1.0, "m"), SI(1.0, "m")]), time=SI(1.0, "s"))
+
+
+def test_uncertainty_follows_a_path(t):
+    path = kj.dynamics.Path(kj.vector([Quantity(2.0, "m/s", uncertainty=0.1)*t, SI(1.0, "m/s^2")*t**2]), time=t)
+    point = path.at(SI(1.0, "s"))
+    assert np.allclose(np.asarray(point.v.uncertainty.to("m/s").magnitude, dtype=float), [0.1, 0.0])
+    # speed = sqrt(vx² + vy²): its change with vx is vx/speed
+    assert number(point.speed.uncertainty, "m/s") == pytest.approx(0.1*2/math.hypot(2, 2), rel=0.02)
+
+
+def test_a_paths_steps_done_by_hand_give_what_it_gives(t):
+    path = parabola(t)
+    steps = path.steps(SI(1.0, "s"))
+    shown = steps.markdown()
+    assert "**Motion along a curved path.**" in shown and "Traceback" not in shown
+    point, found = path.at(SI(1.0, "s")), steps.values
+    for name in ("speed", "a_t", "a_n", "rho"):
+        assert float(found[f"{name}_1"].to_base_units().magnitude) == pytest.approx(
+            float(getattr(point, name).to_base_units().magnitude)), name
+    straight = kj.dynamics.Path(kj.vector([SI(2.0, "m/s")*t, SI(1.0, "m/s")*t]), time=t)
+    assert "the path is straight" in straight.steps().markdown()
+
+
+def test_a_path_draws_and_tabulates(t):
+    path = parabola(t)
+    ax = path.plot(until=SI(3.0, "s"))
+    assert len(ax.patches) == 6  # a velocity and an acceleration at each of three instants
+    assert len(path.plot(until=SI(3.0, "s"), at=[]).patches) == 0
+    assert len(path.plot(until=SI(3.0, "s"), at=[SI(1.0, "s")]).patches) == 2
+    with pytest.raises(ValueError, match="after the start"):
+        path.plot(until=SI(0.0, "s"))
+    assert "speed = " in path.table() and "<table>" in path._repr_html_()
+    assert repr(path) == "Path(2 components, a function of t)"
